@@ -1,0 +1,221 @@
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { api, qs } from '@/lib/api'
+import { addDays, hour, isoDay, plural } from '@/lib/format'
+import { useNow, useStation } from '@/lib/station'
+import type { CalItem, Playlist, Slot } from '@/lib/types'
+import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, cx } from '@/ui'
+import { usePlaylists } from '@/ui/nastro'
+import { PlaylistForm } from '@/ui/playlist-form'
+import { ScheduleEditor, newSlot } from '@/ui/schedule-editor'
+
+const H = 44 // altezza di un'ora
+
+/** Giorno (AAAA-MM-GG) e minuti dalla mezzanotte nel fuso della stazione. */
+function local(t: string | number, tz?: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]))
+  return { day: `${p.year}-${p.month}-${p.day}`, min: Number(p.hour) * 60 + Number(p.minute) }
+}
+const monday = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7))
+
+interface Box {
+  it: CalItem
+  top: number
+  bottom: number
+  lane: number
+  lanes: number
+}
+/** Affianca i programmi che si sovrappongono. */
+function layout(items: { it: CalItem; top: number; bottom: number }[]): Box[] {
+  const out: Box[] = []
+  let group: Box[] = []
+  let end = -1
+  const flush = () => {
+    const n = Math.max(0, ...group.map((g) => g.lane + 1))
+    group.forEach((g) => (g.lanes = n))
+    out.push(...group)
+    group = []
+  }
+  for (const x of [...items].sort((a, b) => a.top - b.top || b.bottom - a.bottom)) {
+    if (x.top >= end) flush()
+    let lane = 0
+    while (group.some((g) => g.lane === lane && g.bottom > x.top)) lane++
+    group.push({ ...x, lane, lanes: 1 })
+    end = Math.max(end, x.bottom)
+  }
+  flush()
+  return out
+}
+
+export function CalendarPage() {
+  const s = useStation()
+  const nav = useNavigate()
+  const tz = s.overview?.station.timezone
+  const [week, setWeek] = useState(() => monday(new Date()))
+  const now = useNow(30_000)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
+  const q = useQuery({ queryKey: [s.id, 'calendar', isoDay(week)], queryFn: () => api.get<CalItem[]>(`${s.base}/calendar${qs({ from: isoDay(week), to: isoDay(days[6]) })}`), placeholderData: keepPreviousData })
+  const pls = usePlaylists().data ?? []
+  const [edit, setEdit] = useState<Playlist | null>(null)
+  const [add, setAdd] = useState<Slot | null>(null)
+  const can = s.can('playlists')
+  const scroll = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 6.5 * H })
+  }, [])
+
+  const cols = useMemo(
+    () =>
+      days.map((d) => {
+        const key = isoDay(d)
+        const list: { it: CalItem; top: number; bottom: number }[] = []
+        for (const it of q.data ?? []) {
+          const a = local(it.start, tz)
+          const b = local(it.end, tz)
+          if (a.day > key || b.day < key || (b.day === key && b.min === 0 && a.day < key)) continue
+          const top = a.day < key ? 0 : a.min
+          const bottom = it.point ? top + 26 : b.day > key ? 1440 : b.min
+          if (it.point && a.day !== key) continue
+          list.push({ it, top, bottom: Math.max(bottom, top + 26) })
+        }
+        return layout(list)
+      }),
+    [q.data, week, tz], // eslint-disable-line
+  )
+  const today = local(now, tz)
+  const open = (it: CalItem) => {
+    if (it.kind === 'streamer') nav(s.link('dj'))
+    else setEdit(pls.find((p) => p.id === it.id) ?? null)
+  }
+  return (
+    <Page
+      wide
+      title="Palinsesto"
+      intro="Le fasce orarie di playlist e DJ. Dove non c'è niente suonano le playlist in rotazione."
+      actions={
+        can && (
+          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(newSlot())}>
+            Programma una playlist
+          </Button>
+        )
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <IconButton label="Settimana precedente" onClick={() => setWeek(addDays(week, -7))}>
+          <ChevronLeft className="size-5" />
+        </IconButton>
+        <h2 className="min-w-52 text-center text-base font-bold">
+          {week.toLocaleDateString('it-IT', { day: 'numeric', month: week.getMonth() === days[6].getMonth() ? undefined : 'long' })} – {days[6].toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}
+        </h2>
+        <IconButton label="Settimana successiva" onClick={() => setWeek(addDays(week, 7))}>
+          <ChevronRight className="size-5" />
+        </IconButton>
+        <Button small onClick={() => setWeek(monday(new Date()))}>
+          Oggi
+        </Button>
+        <span className="ml-auto text-[13px] text-muted">Fuso orario {tz}</span>
+      </div>
+      {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
+      <div className="overflow-hidden rounded-panel bg-surface">
+        <div ref={scroll} className="max-h-[70dvh] overflow-auto">
+          <div className="grid min-w-[46rem] grid-cols-[3.2rem_repeat(7,1fr)]">
+            <div className="sticky top-0 left-0 z-20 border-b border-line bg-surface" />
+            {days.map((d) => (
+              <div key={+d} className={cx('sticky top-0 z-10 border-b border-l border-line bg-surface px-2 py-2.5 text-[13px]', isoDay(d) === today.day ? 'font-bold' : 'text-muted')}>
+                {d.toLocaleDateString('it-IT', { weekday: 'short' })} <span className={cx('num ml-0.5', isoDay(d) === today.day && 'rounded-full bg-brand px-1.5 py-0.5 text-on-brand')}>{d.getDate()}</span>
+              </div>
+            ))}
+            <div className="relative" style={{ height: 24 * H }}>
+              {Array.from({ length: 23 }, (_, h) => (
+                <span key={h} className="num absolute right-2 -translate-y-1/2 text-xs text-muted" style={{ top: (h + 1) * H }}>
+                  {String(h + 1).padStart(2, '0')}:00
+                </span>
+              ))}
+            </div>
+            {cols.map((boxes, i) => (
+              <div key={i} className="relative border-l border-line" style={{ height: 24 * H, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${H - 1}px, color-mix(in srgb, var(--c-line) 60%, transparent) ${H - 1}px ${H}px)` }}>
+                {can &&
+                  Array.from({ length: 24 }, (_, h) => (
+                    <button
+                      key={h}
+                      type="button"
+                      tabIndex={-1}
+                      aria-label={`Programma ${days[i].toLocaleDateString('it-IT', { weekday: 'long' })} alle ${h}`}
+                      onClick={() => setAdd(newSlot({ start_time: h * 100, end_time: ((h + 1) % 24) * 100, days: [i + 1] }))}
+                      className="group absolute inset-x-0 grid place-items-center text-muted hover:bg-brand-soft/50"
+                      style={{ top: h * H, height: H - 1 }}
+                    >
+                      <Plus className="size-4 opacity-0 group-hover:opacity-100" />
+                    </button>
+                  ))}
+                {boxes.map((b) => {
+                  const c = b.it.kind === 'streamer' ? '#e0352b' : b.it.color || '#2f6f73'
+                  return (
+                    <button
+                      key={b.it.kind + b.it.item_id + b.top}
+                      type="button"
+                      title={`${b.it.title}, ${b.it.point ? `alle ${hour(b.it.start, tz)}` : `${hour(b.it.start, tz)}–${hour(b.it.end, tz)}`}${b.it.enabled ? '' : ' (spenta)'}`}
+                      onClick={() => open(b.it)}
+                      className={cx('absolute overflow-hidden rounded-[4px] border-t-[3px] px-1.5 py-0.5 text-left text-xs leading-tight transition hover:brightness-95 dark:hover:brightness-125', !b.it.enabled && 'opacity-45')}
+                      style={{ top: (b.top / 60) * H + 1, height: ((b.bottom - b.top) / 60) * H - 2, left: `calc(${(b.lane / b.lanes) * 100}% + 2px)`, width: `calc(${100 / b.lanes}% - 4px)`, borderColor: c, background: `color-mix(in srgb, ${c} 24%, var(--c-surface))` }}
+                    >
+                      <span className="narrow block truncate font-bold">{b.it.title}</span>
+                      {b.bottom - b.top > 50 && (
+                        <span className="narrow num block truncate text-ink/75">
+                          {b.it.kind === 'streamer' ? 'DJ, ' : ''}
+                          {hour(b.it.start, tz)}–{hour(b.it.end, tz)}
+                        </span>
+                      )}
+                    </button>
+                  )
+                })}
+                {isoDay(days[i]) === today.day && <span className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-lamp" style={{ top: (today.min / 60) * H }} />}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      {edit && <PlaylistForm p={edit} tab="quando" onClose={() => setEdit(null)} />}
+      {add && <AddSlot slot={add} pls={pls} onClose={() => setAdd(null)} />}
+    </Page>
+  )
+}
+
+function AddSlot({ slot, pls, onClose }: { slot: Slot; pls: Playlist[]; onClose: () => void }) {
+  const s = useStation()
+  const qc = useQueryClient()
+  const [v, setV] = useState([slot])
+  const [id, setId] = useState(0)
+  const [create, setCreate] = useState(false)
+  if (create) return <PlaylistForm p={{ schedule: v }} onClose={onClose} />
+  const cur = pls.find((p) => p.id === id)
+  return (
+    <FormDialog
+      open
+      title="Programma una playlist"
+      action="Metti in palinsesto"
+      onClose={onClose}
+      extra={<Button onClick={() => setCreate(true)}>Creane una nuova</Button>}
+      onSubmit={async () => {
+        if (!cur) throw new Error('Scegli la playlist')
+        await api.put(`${s.base}/playlists/${id}`, { ...cur, schedule: [...cur.schedule, ...v] })
+        for (const k of ['playlists', 'calendar', 'health', 'queue']) void qc.invalidateQueries({ queryKey: [s.id, k] })
+        onClose()
+      }}
+    >
+      <Field label="Playlist" help={cur?.schedule.length ? `Ha già ${plural(cur.schedule.length, 'fascia', 'fasce')}: questa si aggiunge.` : cur ? 'Adesso è in rotazione tutto il giorno: con una fascia suonerà solo in quell’orario.' : undefined}>
+        <Select value={id} onChange={(e) => setId(Number(e.target.value))} autoFocus>
+          <option value={0}>Scegli…</option>
+          {pls.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <ScheduleEditor value={v} onChange={setV} />
+    </FormDialog>
+  )
+}

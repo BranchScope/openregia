@@ -1,0 +1,691 @@
+import { X, Search, Check, Copy, Loader2, Inbox } from 'lucide-react'
+import { cloneElement, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, NavLink } from 'react-router'
+import { here } from '@/lib/api'
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+
+// ---------------------------------------------------------------- pulsanti
+
+type Variant = 'primary' | 'soft' | 'plain' | 'danger' | 'lamp'
+const variants: Record<Variant, string> = {
+  primary: 'bg-brand text-on-brand hover:opacity-90',
+  soft: 'border border-line bg-surface text-ink hover:bg-sunken',
+  plain: 'text-ink hover:bg-sunken',
+  danger: 'text-lamp hover:bg-lamp-soft',
+  lamp: 'bg-[#c9281e] text-white hover:opacity-90',
+}
+export const btn = (v: Variant = 'soft', small = false) =>
+  cx(
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-ctl font-semibold whitespace-nowrap transition disabled:opacity-50',
+    small ? 'min-h-8 px-2.5 py-1 text-[13px]' : 'min-h-10 px-4 py-2 text-sm',
+    variants[v],
+  )
+
+export function Button({
+  variant = 'soft',
+  small,
+  busy,
+  icon,
+  className,
+  children,
+  ...p
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; small?: boolean; busy?: boolean; icon?: ReactNode }) {
+  return (
+    <button type="button" {...p} disabled={p.disabled || busy} className={cx(btn(variant, small), className)}>
+      {busy ? <Loader2 className="size-4 animate-spin" /> : icon}
+      {children}
+    </button>
+  )
+}
+
+export function IconButton({ label, className, children, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} {...p} className={cx('inline-grid size-9 shrink-0 place-items-center rounded-ctl text-muted transition hover:bg-sunken hover:text-ink disabled:opacity-40', className)}>
+      {children}
+    </button>
+  )
+}
+
+export const LinkButton = ({ to, variant = 'soft', small, children, icon }: { to: string; variant?: Variant; small?: boolean; children: ReactNode; icon?: ReactNode }) => (
+  <Link to={to} className={btn(variant, small)}>
+    {icon}
+    {children}
+  </Link>
+)
+
+// ---------------------------------------------------------------- campi
+
+export function Field({ label, help, error, children, className }: { label: ReactNode; help?: ReactNode; error?: string; children: ReactElement<any>; className?: string }) {
+  const id = useId()
+  return (
+    <div className={cx('grid content-start gap-1.5', className)}>
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      {cloneElement(children, { id, 'aria-describedby': help || error ? id + 'h' : undefined, 'aria-invalid': !!error || undefined })}
+      {(error || help) && (
+        <p id={id + 'h'} className={cx('text-[13px] leading-snug', error ? 'text-lamp' : 'text-muted')}>
+          {error || help}
+        </p>
+      )}
+    </div>
+  )
+}
+export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx('ctl', className)} />
+export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={cx('ctl', className)} />
+export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('ctl', className)} />
+
+/** Numero facoltativo: vuoto significa "automatico". */
+export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> & { value: number | null | undefined; onValue: (v: number | null) => void; unit?: string }) {
+  const [text, setText] = useState(value == null ? '' : String(value))
+  const last = useRef(value)
+  useEffect(() => {
+    if (value !== last.current) {
+      last.current = value
+      setText(value == null ? '' : String(value))
+    }
+  }, [value])
+  return (
+    <div className="relative">
+      <input
+        {...p}
+        inputMode="decimal"
+        className={cx('ctl num', unit && 'pr-14')}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = parseFloat(e.target.value.replace(',', '.'))
+          const v = e.target.value.trim() === '' || isNaN(n) ? null : n
+          last.current = v
+          onValue(v)
+        }}
+      />
+      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-[13px] text-muted">{unit}</span>}
+    </div>
+  )
+}
+
+export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; help?: ReactNode; disabled?: boolean }) {
+  return (
+    <label className={cx('flex items-start gap-3 py-1', disabled && 'opacity-60')}>
+      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="mt-0.5 h-[22px] w-10 shrink-0 rounded-full border border-line bg-sunken p-[3px] transition peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand [&>i]:block [&>i]:size-[14px] [&>i]:rounded-full [&>i]:bg-muted [&>i]:transition peer-checked:[&>i]:translate-x-[18px] peer-checked:[&>i]:bg-on-brand">
+        <i />
+      </span>
+      <span className="grid gap-0.5">
+        <span className="text-sm font-semibold">{label}</span>
+        {help && <span className="text-[13px] leading-snug text-muted">{help}</span>}
+      </span>
+    </label>
+  )
+}
+
+export const Checkbox = ({ checked, onChange, label, mixed, disabled }: { checked: boolean; mixed?: boolean; onChange: (v: boolean) => void; label: string | ReactNode; disabled?: boolean }) => {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = !!mixed
+  }, [mixed])
+  return (
+    <label className="flex items-center gap-2.5 text-sm">
+      <input ref={ref} type="checkbox" className="size-[17px] shrink-0 accent-(--c-brand)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      {typeof label === 'string' ? <span>{label}</span> : label}
+    </label>
+  )
+}
+
+/** Scelta tra poche opzioni, ognuna spiegata. */
+export function Choice<T extends string>({ value, onChange, options, columns = 1, name }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; help?: string; disabled?: boolean }[]; columns?: 1 | 2 | 3; name?: string }) {
+  const id = useId()
+  return (
+    <div role="radiogroup" className={cx('grid gap-2', columns === 2 && 'sm:grid-cols-2', columns === 3 && 'sm:grid-cols-3')}>
+      {options.map((o) => (
+        <label
+          key={o.value}
+          className={cx('flex gap-3 rounded-ctl border p-3 transition has-focus-visible:outline-2 has-focus-visible:outline-brand', value === o.value ? 'border-brand bg-brand-soft/50' : 'border-line hover:bg-sunken/60', o.disabled && 'opacity-50')}
+        >
+          <input type="radio" className="mt-0.5 size-4 shrink-0 accent-(--c-brand)" name={name ?? id} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
+          <span className="grid gap-0.5">
+            <span className="text-sm font-semibold">{o.label}</span>
+            {o.help && <span className="text-[13px] leading-snug text-muted">{o.help}</span>}
+          </span>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-ctl bg-sunken p-1">
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] px-3 text-[13px] font-semibold whitespace-nowrap transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export function SearchInput({ value, onChange, placeholder = 'Cerca', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const [t, setT] = useState(value)
+  useEffect(() => setT(value), [value])
+  useEffect(() => {
+    if (t === value) return
+    const h = setTimeout(() => onChange(t), 250)
+    return () => clearTimeout(h)
+  }, [t]) // eslint-disable-line
+  return (
+    <div className={cx('relative', className)}>
+      <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
+      <input type="search" aria-label={placeholder} className="ctl pl-9" placeholder={placeholder} value={t} onChange={(e) => setT(e.target.value)} />
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- finestre
+
+export function Dialog({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (open && d && !d.open) d.showModal()
+  }, [open])
+  if (!open) return null
+  const w = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }[size]
+  return createPortal(
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault()
+        onClose()
+      }}
+      className={cx('max-h-[92dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
+    >
+      <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
+        <h2 className="wide text-lg leading-tight font-bold">{title}</h2>
+        <IconButton label="Chiudi" onClick={onClose} className="-mr-2">
+          <X className="size-5" />
+        </IconButton>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6">{children}</div>
+      {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
+    </dialog>,
+    document.body,
+  )
+}
+
+/** Finestra con un modulo: Invio salva, gli errori restano vicino ai pulsanti. */
+export function FormDialog({ onSubmit, action = 'Salva', extra, danger, ...p }: { onSubmit: () => Promise<unknown>; action?: string; extra?: ReactNode; danger?: boolean; open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const id = useId()
+  useEffect(() => setErr(''), [p.open])
+  return (
+    <Dialog
+      {...p}
+      footer={
+        <>
+          {err && (
+            <p role="alert" className="mr-auto max-w-sm text-sm font-medium text-lamp">
+              {err}
+            </p>
+          )}
+          {!err && extra && <div className="mr-auto">{extra}</div>}
+          <Button onClick={p.onClose}>Annulla</Button>
+          <Button type="submit" form={id} variant={danger ? 'lamp' : 'primary'} busy={busy}>
+            {action}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={id}
+        className="grid gap-5"
+        onSubmit={async (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setBusy(true)
+          setErr('')
+          try {
+            await onSubmit()
+          } catch (x: any) {
+            setErr(x.message)
+          } finally {
+            setBusy(false)
+          }
+        }}
+      >
+        {p.children}
+      </form>
+    </Dialog>
+  )
+}
+
+// ---------------------------------------------------------------- avvisi e conferme
+
+interface Toast {
+  id: number
+  text: string
+  kind: 'ok' | 'error'
+}
+let toasts: Toast[] = []
+let seq = 0
+const subs = new Set<() => void>()
+const emit = () => subs.forEach((f) => f())
+const sub = (f: () => void) => {
+  subs.add(f)
+  return () => subs.delete(f)
+}
+export function toast(text: string, kind: Toast['kind'] = 'ok') {
+  const id = ++seq
+  toasts = [...toasts.slice(-3), { id, text, kind }]
+  emit()
+  setTimeout(
+    () => {
+      toasts = toasts.filter((t) => t.id !== id)
+      emit()
+    },
+    kind === 'error' ? 8000 : 3500,
+  )
+}
+interface Ask {
+  title: string
+  body?: ReactNode
+  action: string
+  danger?: boolean
+  match?: string
+  resolve: (v: boolean) => void
+}
+let ask: Ask | null = null
+export const confirm = (o: Omit<Ask, 'resolve'>) =>
+  new Promise<boolean>((resolve) => {
+    ask = { ...o, resolve }
+    emit()
+  })
+
+export function Overlays() {
+  const list = useSyncExternalStore(sub, () => toasts)
+  const q = useSyncExternalStore(sub, () => ask)
+  const [typed, setTyped] = useState('')
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => setTyped(''), [q])
+  useEffect(() => {
+    // Il livello popover tiene gli avvisi sopra le finestre aperte.
+    const h = host.current as any
+    if (!h?.showPopover) return
+    try {
+      h.hidePopover()
+    } catch {
+      /* già chiuso */
+    }
+    if (list.length) h.showPopover()
+  }, [list])
+  const end = (v: boolean) => {
+    q?.resolve(v)
+    ask = null
+    emit()
+  }
+  return (
+    <>
+      <div ref={host} popover="manual" role="status" aria-live="polite" className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] gap-2 bg-transparent p-1 open:grid [&:popover-open]:grid">
+        {list.map((t) => (
+          <div key={t.id} className={cx('rounded-ctl px-4 py-3 text-sm font-medium shadow-lg', t.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
+            {t.text}
+          </div>
+        ))}
+      </div>
+      {q && (
+        <FormDialog
+          open
+          size="sm"
+          title={q.title}
+          onClose={() => end(false)}
+          action={q.action}
+          danger={q.danger}
+          onSubmit={async () => {
+            if (q.match && typed.trim() !== q.match) throw new Error(`Scrivi «${q.match}» per confermare`)
+            end(true)
+          }}
+        >
+          {q.body && <div className="text-sm leading-relaxed text-muted">{q.body}</div>}
+          {q.match && (
+            <Field label={`Per confermare scrivi ${q.match}`}>
+              <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
+            </Field>
+          )}
+        </FormDialog>
+      )}
+    </>
+  )
+}
+
+/** Esegue un'azione mostrando attesa, errore e conferma. */
+export function useAction() {
+  const [busy, setBusy] = useState<string | null>(null)
+  const run = useCallback(async (key: string, fn: () => Promise<unknown>, ok?: string) => {
+    setBusy(key)
+    try {
+      await fn()
+      if (ok) toast(ok)
+      return true
+    } catch (e: any) {
+      toast(e.message, 'error')
+      return false
+    } finally {
+      setBusy(null)
+    }
+  }, [])
+  return { busy, run }
+}
+
+export function useForm<T extends object>(initial: T) {
+  const [v, setV] = useState(initial)
+  const set = useCallback(<K extends keyof T>(k: K, x: T[K]) => setV((o) => ({ ...o, [k]: x })), [])
+  const text = (k: keyof T) => ({ value: (v[k] as any) ?? '', onChange: (e: { target: { value: string } }) => set(k, e.target.value as any) })
+  const num = (k: keyof T) => ({ value: v[k] as any, onValue: (x: number | null) => set(k, (x ?? 0) as any) })
+  const flag = (k: keyof T) => ({ checked: !!v[k], onChange: (x: boolean) => set(k, x as any) })
+  return { v, set, setV, text, num, flag }
+}
+
+// ---------------------------------------------------------------- menu a comparsa
+
+export function Menu({ label, icon, items, button }: { label: string; icon?: ReactNode; button?: ReactNode; items: (false | null | undefined | { label: string; icon?: ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean })[] }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState({ top: 0, left: 0, up: false })
+  const ref = useRef<HTMLButtonElement>(null)
+  const pop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+      if (e instanceof MouseEvent && pop.current?.contains(e.target as Node)) return
+      setOpen(false)
+    }
+    const t = setTimeout(() => {
+      addEventListener('click', close)
+      addEventListener('keydown', close)
+      addEventListener('scroll', close, true)
+    })
+    pop.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true })
+    return () => {
+      clearTimeout(t)
+      removeEventListener('click', close)
+      removeEventListener('keydown', close)
+      removeEventListener('scroll', close, true)
+    }
+  }, [open])
+  const list = items.filter(Boolean) as { label: string; icon?: ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean }[]
+  return (
+    <>
+      <button
+        ref={ref}
+        type="button"
+        aria-label={button ? undefined : label}
+        title={button ? undefined : label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation()
+          const r = ref.current!.getBoundingClientRect()
+          const up = r.bottom + list.length * 38 + 20 > innerHeight
+          setPos({ top: up ? r.top - 6 : r.bottom + 6, left: Math.max(8, Math.min(r.right - 224, innerWidth - 232)), up })
+          setOpen(!open)
+        }}
+        className={button ? btn('soft') : 'inline-grid size-9 shrink-0 place-items-center rounded-ctl text-muted transition hover:bg-sunken hover:text-ink'}
+      >
+        {button ?? icon}
+      </button>
+      {open &&
+        createPortal(
+          <div
+            ref={pop}
+            role="menu"
+            style={{ top: pos.top, left: pos.left, transform: pos.up ? 'translateY(-100%)' : undefined }}
+            className="fixed z-50 w-56 rounded-ctl border border-line bg-surface p-1 shadow-xl"
+            onKeyDown={(e) => {
+              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+              e.preventDefault()
+              const bs = [...pop.current!.querySelectorAll('button')]
+              const i = bs.indexOf(document.activeElement as HTMLButtonElement)
+              bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus()
+            }}
+          >
+            {list.map((i) => (
+              <button
+                key={i.label}
+                type="button"
+                role="menuitem"
+                disabled={i.disabled}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setOpen(false)
+                  i.onClick()
+                }}
+                className={cx('flex w-full items-center gap-2.5 rounded-[4px] px-3 py-2 text-left text-sm font-medium transition outline-none focus-visible:bg-sunken disabled:opacity-40', i.danger ? 'text-lamp hover:bg-lamp-soft' : 'hover:bg-sunken')}
+              >
+                <span className="grid size-4 place-items-center [&>svg]:size-4">{i.icon}</span>
+                {i.label}
+              </button>
+            ))}
+          </div>,
+          (ref.current?.closest('dialog') as Element) ?? document.body,
+        )}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- struttura delle pagine
+
+export function Page({ title, intro, actions, children, wide }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+  const t = typeof title === 'string' ? title : ''
+  useEffect(() => {
+    if (t) document.title = `${t} – OpenRegia`
+  }, [t])
+  return (
+    <div className={cx('grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8', !wide && 'max-w-6xl')}>
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="grid gap-1">
+          <h1 className="wide text-[26px] leading-tight font-extrabold">{title}</h1>
+          {intro && <p className="max-w-[68ch] text-muted">{intro}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </header>
+      {children}
+    </div>
+  )
+}
+
+/** Blocco di impostazioni: spiegazione a sinistra, campi a destra. */
+export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="grid gap-x-10 gap-y-4 border-t border-line pt-6 lg:grid-cols-[17rem_1fr]">
+      <div className="grid content-start gap-1.5">
+        <h2 className="text-base font-bold">{title}</h2>
+        {intro && <p className="text-[13px] leading-relaxed text-muted">{intro}</p>}
+      </div>
+      <div className="grid max-w-2xl content-start gap-5">{children}</div>
+    </section>
+  )
+}
+
+export const Panel = ({ title, actions, children, className, flush }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; flush?: boolean }) => (
+  <section className={cx('min-w-0 rounded-panel bg-surface', className)}>
+    {(title || actions) && (
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-1">
+        <h2 className="text-base font-bold">{title}</h2>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </header>
+    )}
+    <div className={flush ? 'pb-2' : cx('px-5 pb-5', !title && 'pt-5')}>{children}</div>
+  </section>
+)
+
+export function Tabs({ items }: { items: { to: string; label: ReactNode; end?: boolean }[] }) {
+  return (
+    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-line">
+      {items.map((i) => (
+        <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => cx('border-b-[3px] px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition', isActive ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink')}>
+          {i.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+export const Empty = ({ title, children, action, icon }: { title: string; children?: ReactNode; action?: ReactNode; icon?: ReactNode }) => (
+  <div className="grid justify-items-center gap-2 px-6 py-12 text-center">
+    <span className="mb-1 text-muted [&>svg]:size-8 [&>svg]:stroke-[1.5]">{icon ?? <Inbox />}</span>
+    <p className="text-base font-bold">{title}</p>
+    {children && <div className="max-w-md text-sm leading-relaxed text-muted">{children}</div>}
+    {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
+  </div>
+)
+
+export const Loading = ({ rows = 4 }: { rows?: number }) => (
+  <div aria-busy="true" aria-label="Caricamento" className="grid gap-3 p-5">
+    {Array.from({ length: rows }, (_, i) => (
+      <div key={i} className="h-5 animate-pulse rounded-[4px] bg-sunken" style={{ width: `${92 - ((i * 23) % 45)}%` }} />
+    ))}
+  </div>
+)
+
+export const ErrorBox = ({ error, retry }: { error: unknown; retry?: () => void }) => (
+  <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-lamp-soft px-4 py-3 text-sm font-medium">
+    <span>{(error as Error)?.message || 'Qualcosa è andato storto'}</span>
+    {retry && (
+      <Button small onClick={retry}>
+        Riprova
+      </Button>
+    )}
+  </div>
+)
+
+type Tone = 'neutral' | 'brand' | 'ok' | 'amber' | 'lamp'
+const tones: Record<Tone, string> = { neutral: 'bg-sunken text-ink', brand: 'bg-brand-soft text-ink', ok: 'bg-ok-soft text-ok', amber: 'bg-amber-soft text-amber', lamp: 'bg-lamp-soft text-lamp' }
+export const Tag = ({ tone = 'neutral', children, title }: { tone?: Tone; children: ReactNode; title?: string }) => (
+  <span title={title} className={cx('inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-xs leading-tight font-semibold whitespace-nowrap', tones[tone])}>
+    {children}
+  </span>
+)
+
+export const Notice = ({ tone = 'brand', children, action }: { tone?: Tone; children: ReactNode; action?: ReactNode }) => (
+  <div className={cx('flex flex-wrap items-center justify-between gap-3 rounded-ctl px-4 py-3 text-sm leading-relaxed', tone === 'neutral' ? 'bg-sunken' : tone === 'brand' ? 'bg-brand-soft' : tone === 'amber' ? 'bg-amber-soft' : tone === 'ok' ? 'bg-ok-soft' : 'bg-lamp-soft')}>
+    <div className="max-w-[80ch]">{children}</div>
+    {action}
+  </div>
+)
+
+export function CopyText({ text, label }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false)
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <code className="min-w-0 truncate rounded-[4px] bg-sunken px-2 py-1 font-sans text-[13px] font-medium" title={text}>
+        {text}
+      </code>
+      <IconButton
+        label={label ?? 'Copia'}
+        className="size-8"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text)
+          } catch {
+            // Senza HTTPS gli appunti non sono disponibili: si usa il metodo classico.
+            const t = document.createElement('textarea')
+            t.value = text
+            ;(document.querySelector('dialog[open]') ?? document.body).append(t)
+            t.select()
+            document.execCommand('copy')
+            t.remove()
+          }
+          setDone(true)
+          setTimeout(() => setDone(false), 1500)
+        }}
+      >
+        {done ? <Check className="size-4 text-ok" /> : <Copy className="size-4" />}
+      </IconButton>
+    </span>
+  )
+}
+
+export const Table = ({ head, children, className }: { head: (ReactNode | { label: ReactNode; className: string })[]; children: ReactNode; className?: string }) => (
+  <div className="overflow-x-auto">
+    <table className={cx('w-full border-collapse text-left text-sm', className)}>
+      <thead>
+        <tr className="border-b border-line text-[13px] text-muted">
+          {head.map((h, i) => {
+            const o = h && typeof h === 'object' && 'label' in (h as any) ? (h as { label: ReactNode; className: string }) : { label: h as ReactNode, className: '' }
+            return (
+              <th key={i} className={cx('px-3 py-2.5 font-semibold whitespace-nowrap first:pl-5 last:pr-5', o.className)}>
+                {o.label}
+              </th>
+            )
+          })}
+        </tr>
+      </thead>
+      <tbody className="[&>tr]:border-b [&>tr]:border-line/60 [&>tr:last-child]:border-0 [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">{children}</tbody>
+    </table>
+  </div>
+)
+
+export function Pager({ total, limit, offset, onChange }: { total: number; limit: number; offset: number; onChange: (o: number) => void }) {
+  if (total <= limit) return null
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
+      <span className="num">
+        Da {offset + 1} a {Math.min(offset + limit, total)} di {total.toLocaleString('it-IT')}
+      </span>
+      <div className="flex gap-2">
+        <Button small disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
+          Precedenti
+        </Button>
+        <Button small disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
+          Successivi
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
+  const p = max > 0 ? Math.min(1, value / max) : 0
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-brand-soft" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
+      <div className={cx('h-full rounded-full', p > 0.95 ? 'bg-lamp' : p > 0.85 ? 'bg-amber' : 'bg-brand')} style={{ width: `${p * 100}%` }} />
+    </div>
+  )
+}
+
+/** Riceve file trascinati o scelti dal computer. */
+export function FilePick({ accept, multiple, onFiles, children, className }: { accept?: string; multiple?: boolean; onFiles: (f: File[]) => void; children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <button type="button" className={className ?? btn('soft')} onClick={() => ref.current?.click()}>
+        {children}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        hidden
+        accept={accept}
+        multiple={multiple}
+        onChange={(e) => {
+          const f = [...(e.target.files ?? [])]
+          e.target.value = ''
+          if (f.length) onFiles(f)
+        }}
+      />
+    </>
+  )
+}
+
+const initials = (s: string) => s.split(/[\s._-]+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).slice(0, 2).map((w) => [...w][0].toUpperCase()).join('')
+
+export function Art({ src, className, name }: { src?: string; className?: string; name?: string }) {
+  const [bad, setBad] = useState(false)
+  useEffect(() => setBad(false), [src])
+  return src && !bad ? <img src={here(src)} alt="" loading="lazy" onError={() => setBad(true)} className={cx('shrink-0 bg-sunken object-cover', className)} /> : <div className={cx('grid shrink-0 place-items-center bg-sunken text-[13px] font-bold text-muted', className)}>{name && initials(name)}</div>
+}
