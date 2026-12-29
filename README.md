@@ -63,7 +63,7 @@ Listeners only need 80 and 443. To change a port, edit `.env` and run `./openreg
 
 ## Day to day
 
-| | |
+| Command | What it does |
 |---|---|
 | `./openregia.sh update` | Backs up your data and moves to the latest version |
 | `./openregia.sh backup --media` | Saves everything in `./backups`; without `--media`, everything except the music |

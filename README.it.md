@@ -60,7 +60,7 @@ A chi ascolta bastano la 80 e la 443. Per cambiare una porta modifica `.env` e l
 
 ## Ogni giorno
 
-| | |
+| Comando | Cosa fa |
 |---|---|
 | `./openregia.sh update` | Salva un backup e passa all'ultima versione |
 | `./openregia.sh backup --media` | Salva tutto in `./backups`; senza `--media`, tutto tranne la musica |
