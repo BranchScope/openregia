@@ -1,0 +1,8 @@
+.env
+backups/
+node_modules/
+dist/
+.liq-check/
+*.log
+__pycache__/
+backend/livetest/.pass
