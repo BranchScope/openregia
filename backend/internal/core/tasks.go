@@ -149,6 +149,7 @@ func (a *App) uniques(hour time.Time) {
 }
 
 func (a *App) cleanup() {
+	a.DB.Exec("DELETE FROM track_lyrics WHERE media_id NOT IN (SELECT id FROM media)")
 	s := a.Settings()
 	now := time.Now()
 	a.DB.Where("expires_at < ?", now).Delete(&model.Session{})
@@ -337,7 +338,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
 	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{},
-		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}

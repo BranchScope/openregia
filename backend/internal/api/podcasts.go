@@ -218,7 +218,7 @@ func (s *Server) podcastRoutes() {
 		if e.MediaPath != "" {
 			_ = d.Delete(e.MediaPath)
 		}
-		if info.HasArt && e.ArtAt == 0 && audio.ExtractArt(tmp, episodeArt(c, e)) == nil {
+		if info.HasArt && e.ArtAt == 0 && audio.ExtractArt(tmp, episodeArt(c, e), info) == nil {
 			e.ArtAt = time.Now().Unix()
 		}
 		e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil

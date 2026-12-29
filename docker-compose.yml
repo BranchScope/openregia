@@ -56,11 +56,25 @@ services:
     volumes:
       - data:/var/openregia
       - certs:/certs
+      - bots:/bots
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ulimits:
       nofile: 65536
     stop_grace_period: 40s
+    logging: *logs
+
+  bots: # optional: plays the station in the calls of Telegram and Discord. Turn it on with ./openregia.sh bots on
+    image: ghcr.io/branchscope/openregia:bots-${OPENREGIA_VERSION:-latest}
+    profiles: [bots]
+    restart: unless-stopped
+    depends_on: [openregia]
+    volumes:
+      - bots:/bots:ro # the secret it shares with OpenRegia
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *logs
 
   db:
@@ -84,3 +98,4 @@ volumes:
   data:
   db:
   certs:
+  bots:

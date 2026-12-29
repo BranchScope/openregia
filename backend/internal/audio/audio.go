@@ -24,6 +24,7 @@ var Extensions = map[string]string{
 	".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg", ".oga": "audio/ogg",
 	".opus": "audio/ogg", ".flac": "audio/flac", ".wav": "audio/wav", ".aif": "audio/aiff", ".aiff": "audio/aiff", ".wma": "audio/x-ms-wma",
 	".wv": "audio/x-wavpack", ".mpc": "audio/x-musepack", ".ape": "audio/x-ape",
+	".m4v": "video/mp4", ".mov": "video/quicktime", ".mkv": "video/x-matroska", ".webm": "video/webm",
 }
 
 func IsAudio(p string) bool { _, ok := Extensions[strings.ToLower(filepath.Ext(p))]; return ok }
@@ -39,6 +40,8 @@ type Info struct {
 	Duration float64
 	Tags     map[string]string
 	HasArt   bool
+	HasVideo bool // moving pictures, not a cover
+	cover    int  // stream the cover is in
 	Codec    string
 }
 
@@ -78,10 +81,15 @@ func Probe(p string) (*Info, error) {
 			Tags     map[string]string `json:"tags"`
 		} `json:"format"`
 		Streams []struct {
+			Index    int               `json:"index"`
 			Type     string            `json:"codec_type"`
 			Codec    string            `json:"codec_name"`
 			Duration string            `json:"duration"`
 			Tags     map[string]string `json:"tags"`
+			Rate     string            `json:"avg_frame_rate"`
+			Is       struct {
+				Cover int `json:"attached_pic"`
+			} `json:"disposition"`
 		} `json:"streams"`
 	}
 	if err := json.Unmarshal(out, &r); err != nil {
@@ -102,7 +110,13 @@ func Probe(p string) (*Info, error) {
 				}
 			}
 		case "video":
-			inf.HasArt = true
+			if s.Is.Cover == 1 || s.Codec == "mjpeg" || s.Codec == "png" || s.Codec == "gif" || strings.HasPrefix(s.Rate, "0/") {
+				if !inf.HasArt {
+					inf.HasArt, inf.cover = true, s.Index
+				}
+			} else {
+				inf.HasVideo = true
+			}
 		}
 	}
 	for k, v := range r.Format.Tags {
@@ -140,12 +154,17 @@ func decodeLength(p string) (float64, error) {
 	return us / 1e6, nil
 }
 
-// ExtractArt saves the embedded cover as JPEG (longest side 1200px).
-func ExtractArt(src, dst string) error {
+// ExtractArt saves the cover inside a file. A video has none: a moment of it will do.
+func ExtractArt(src, dst string, inf *Info) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	_, _, err := run(ctx, "ffmpeg", "-v", "error", "-y", "-i", arg(src), "-an", "-map", "0:v:0", "-frames:v", "1",
-		"-vf", "scale='min(1200,iw)':'min(1200,ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", "mjpeg", "-q:v", "3", arg(dst))
+	// Seeking, even to zero, skips the cover of the files whose sound starts a little later.
+	in := []string{"-i", arg(src), "-map", "0:" + strconv.Itoa(inf.cover)}
+	if !inf.HasArt {
+		in = []string{"-ss", strconv.FormatFloat(inf.Duration/4, 'f', 1, 64), "-i", arg(src), "-map", "0:v:0"}
+	}
+	_, _, err := run(ctx, "ffmpeg", append(append([]string{"-v", "error", "-y"}, in...), "-an", "-frames:v", "1",
+		"-vf", "scale='min(1200,iw)':'min(1200,ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", "mjpeg", "-q:v", "3", arg(dst))...)
 	return err
 }
 

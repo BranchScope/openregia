@@ -1,5 +1,8 @@
-# For those who downloaded the code: builds the image here instead of pulling a ready-made one.
+# For those who downloaded the code: builds the images here instead of pulling the ready-made ones.
 services:
   openregia:
     build: .
     image: openregia:local
+  bots:
+    build: ./bots
+    image: openregia-bots:local

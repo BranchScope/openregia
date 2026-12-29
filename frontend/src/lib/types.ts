@@ -150,6 +150,7 @@ export interface NowPlaying {
   online: boolean
   listen_url: string
   hls_url: string
+  video_url?: string
   public_url: string
   mounts: { id: number; name: string; url: string; format: string; bitrate: number; is_default: boolean; listeners: number; kind: string }[]
   listeners: { total: number; unique: number }
@@ -158,6 +159,58 @@ export interface NowPlaying {
   next: Song | null
   history: Song[]
   time: string
+}
+export interface LiveVideo {
+  id: number
+  name: string
+  platform: string
+  address: string
+  key: string
+  shape: 'horizontal' | 'vertical'
+  quality: string
+  is_enabled: boolean
+  status: 'off' | 'connecting' | 'on_air' | 'error'
+  error: string
+  since: string | null
+}
+export interface BotAccount {
+  id: number
+  kind: 'telegram' | 'discord'
+  token: string
+  api_id: number
+  api_hash: string
+  is_enabled: boolean
+  signed_in: boolean
+  state: { status: 'off' | 'connecting' | 'waiting' | 'ready' | 'error'; error: string; name: string; user: string; need: '' | 'phone' | 'code' | 'password' | 'wait'; invite: string; places: { id: string; title: string; kind: string }[] }
+}
+export interface BotCall {
+  id: number
+  account_id: number
+  place: string
+  title: string
+  video: boolean
+  quality: string
+  volume: number
+  is_enabled: boolean
+  status: 'off' | 'connecting' | 'on_air' | 'error'
+  error: string
+  since: string | null
+}
+export interface VideoPlatform {
+  type: string
+  name: string
+  address: string
+  shape: LiveVideo['shape']
+  quality: string
+  help: string[]
+  link: string
+  new_key: boolean
+}
+export interface VideoInfo {
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; page: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
+  platforms: VideoPlatform[]
+  qualities: { id: string; video: number; audio: number }[]
+  late: number
 }
 export interface OnAir {
   title: string

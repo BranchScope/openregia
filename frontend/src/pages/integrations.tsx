@@ -1,14 +1,35 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { MoreVertical, Pencil, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { Navigate, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Webhook, WebhookType } from '@/lib/types'
-import { Button, Checkbox, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Switch, Table, Tag, Textarea, confirm, toast, useAction } from '@/ui'
+import { Button, Checkbox, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Switch, Table, Tabs, Tag, Textarea, confirm, toast, useAction } from '@/ui'
+import { Calls } from './calls'
+import { Lives } from './lives'
 
 export function IntegrationsPage() {
+  const { view = 'notifications' } = useParams()
+  const s = useStation()
+  if (!['notifications', 'live', 'calls'].includes(view)) return <Navigate to={s.link('integrations')} replace />
+  return (
+    <Page title={t('integrations')} intro={t('your_station_on_the_other_platforms')}>
+      <Tabs
+        items={[
+          { to: s.link('integrations'), label: t('notifications'), end: true },
+          { to: s.link('integrations/live'), label: t('live_video'), end: true },
+          { to: s.link('integrations/calls'), label: t('calls_tab'), end: true },
+        ]}
+      />
+      {view === 'live' ? <Lives /> : view === 'calls' ? <Calls /> : <Notifications />}
+    </Page>
+  )
+}
+
+function Notifications() {
   const s = useStation()
   const qc = useQueryClient()
   const { run, busy } = useAction()
@@ -20,18 +41,18 @@ export function IntegrationsPage() {
   const can = s.can('webhooks')
   const type = (name: string) => types?.types.find((x) => x.type === name)
   return (
-    <Page
-      title={t('integrations')}
-      intro={t('tell_other_services_when_something_happens')}
-      actions={
-        can && (
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
-            {t('new_integration')}
-          </Button>
-        )
-      }
-    >
-      <Panel flush>
+    <>
+      <Panel
+        flush
+        title={t('tell_other_services_when_something_happens')}
+        actions={
+          can && (
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
+              {t('new_integration')}
+            </Button>
+          )
+        }
+      >
         {!q.data ? (
           <Loading />
         ) : !q.data.length ? (
@@ -111,7 +132,7 @@ export function IntegrationsPage() {
         </ul>
       </Dialog>
       {edit && types && <WebhookForm w={edit} kind={type(edit.type!)!} triggers={types.triggers} onClose={() => setEdit(null)} again={again} />}
-    </Page>
+    </>
   )
 }
 

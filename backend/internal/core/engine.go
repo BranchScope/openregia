@@ -27,6 +27,7 @@ import (
 	"openregia/internal/model"
 	"openregia/internal/schedule"
 	"openregia/internal/storage"
+	"openregia/internal/video"
 )
 
 // Engine puts a station on air: it starts Liquidsoap, keeps the queue, follows the schedule.
@@ -61,6 +62,10 @@ type Engine struct {
 
 	lmu  sync.Mutex // live show
 	live *Live
+
+	vmu      sync.Mutex // video
+	video    atomic.Pointer[video.Engine]
+	videoOff time.Time // last moment the station was running
 
 	quit chan struct{}
 	once sync.Once
@@ -333,6 +338,7 @@ func (e *Engine) Restart() error {
 
 func (e *Engine) shutdown() {
 	e.once.Do(func() { close(e.quit) })
+	e.stopVideo()
 	e.StopProc()
 }
 
@@ -401,6 +407,9 @@ func (e *Engine) loop() {
 		case <-t.C:
 			if e.Running() {
 				e.safely(e.tick)
+			}
+			if n%3 == 0 {
+				e.safely(e.SyncVideo)
 			}
 			if n%600 == 599 && e.Running() {
 				e.writeEmergency()

@@ -231,7 +231,7 @@ export function App() {
             <Route path="podcasts" element={<PodcastsPage />} />
             <Route path="podcasts/:id" element={<PodcastPage />} />
             <Route path="streams" element={<Navigate to="../audio" replace />} />
-            <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="integrations/:view?" element={<IntegrationsPage />} />
             <Route path="public-page" element={<BrandingPage />} />
             <Route path="audio/:view?" element={<AudioPage />} />
             <Route path="settings" element={<SettingsPage />} />

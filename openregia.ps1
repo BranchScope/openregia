@@ -31,6 +31,7 @@ Usage: .\openregia.ps1 COMMAND
   backup [-Media]                       save a backup in .\backups (-Media: music too)
   restore FILE                          put everything back as it was in that backup
   reset-password EMAIL                  choose a new password for a user
+  bots on | off                         play the station in Telegram and Discord calls
   uninstall                             stop everything; asks before deleting data
 
 Install options: -Version 1.0.0|latest|edge, -HttpPort N, -HttpsPort N
@@ -175,11 +176,26 @@ function Restore-Radio {
   Show-Address
 }
 
+function Set-Bots {
+  if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
+  Assert-Docker
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  if ($Argument -eq 'on') {
+    Set-Setting 'COMPOSE_PROFILES' 'bots'
+    Start-Radio
+    Write-Host 'The bots are on. Set them up in your station, under Integrations > Calls.'
+  } else {
+    docker compose --profile bots rm -sf bots
+    Set-Setting 'COMPOSE_PROFILES' ''
+    Write-Host 'The bots are off. Their settings are still here.'
+  }
+}
+
 function Uninstall-Radio {
   Assert-Docker
-  docker compose down --remove-orphans
+  docker compose --profile bots down --remove-orphans
   Write-Host 'OpenRegia is stopped. Your data (music, settings, statistics) is still here.'
-  if (Confirm-Choice 'Delete the data too? It cannot be recovered.' -Always) { docker compose down -v; Write-Host 'Data deleted.' }
+  if (Confirm-Choice 'Delete the data too? It cannot be recovered.' -Always) { docker compose --profile bots down -v; Write-Host 'Data deleted.' }
 }
 
 switch ($Command) {
@@ -193,6 +209,7 @@ switch ($Command) {
   'backup' { Assert-Docker; Backup-Radio }
   'restore' { Restore-Radio }
   'reset-password' { if (-not $Argument) { Show-Usage; exit 1 }; Assert-Docker; docker compose exec openregia openregia reset-password $Argument }
+  'bots' { Set-Bots }
   'uninstall' { Uninstall-Radio }
   default { Show-Usage }
 }

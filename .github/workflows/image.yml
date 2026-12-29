@@ -27,3 +27,17 @@ jobs:
           tags: ${{ inputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The bots for Telegram and Discord live next to it, with the same version: openregia:bots-1.2.3
+      - id: bots
+        env:
+          TAGS: ${{ inputs.tags }}
+        run: |
+          { echo 'tags<<END'; echo "$TAGS" | sed 's/openregia:/openregia:bots-/'; echo END; } >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: ./bots
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.bots.outputs.tags }}
+          cache-from: type=gha,scope=bots
+          cache-to: type=gha,mode=max,scope=bots

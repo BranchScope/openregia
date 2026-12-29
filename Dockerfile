@@ -25,10 +25,11 @@ FROM savonet/liquidsoap:v2.4.7 AS base
 USER root
 # The postgresql-client version must match the database in docker-compose.yml.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg postgresql-client-17 tzdata \
+ && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fonts-dejavu-core fonts-droid-fallback fonts-nanum postgresql-client-17 tzdata \
  && rm -rf /var/lib/apt/lists/* \
+ && find /usr/share/fonts/truetype/nanum -type f ! -name NanumGothic.ttf ! -name NanumGothicBold.ttf -delete \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \
- && install -d -m 0700 -o liquidsoap -g liquidsoap /certs
+ && install -d -m 0700 -o liquidsoap -g liquidsoap /certs /bots
 USER liquidsoap
 WORKDIR /var/openregia
 

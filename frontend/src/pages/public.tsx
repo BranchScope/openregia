@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, Download, Moon, Pause, Play, Rss, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
+import { ChevronLeft, Download, Moon, Pause, Play, Rss, Square, ThumbsDown, ThumbsUp, Volume2, X, MonitorPlay } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
@@ -142,6 +142,68 @@ function useSources(np?: NowPlaying): [Source[], Source | undefined, (id: string
 
 // ---------------------------------------------------------------- player parts
 
+/** The live video of the station, in place of the cover. */
+function Screen({ url, onClose }: { url: string; onClose: () => void }) {
+  const el = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = el.current
+    if (!v) return
+    let gone = false
+    let stop = () => {}
+    const start = () => void v.play().catch(() => {}) // some browsers want one more tap: the controls are there
+    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      let timer = 0
+      const open = () => {
+        v.src = url
+        start()
+      }
+      const again = () => (timer = window.setTimeout(open, 4000)) // the station restarted
+      v.addEventListener('error', again)
+      stop = () => {
+        clearTimeout(timer)
+        v.removeEventListener('error', again)
+      }
+      open()
+    } else {
+      void import('hls.js/light').then(({ default: Hls }) => {
+        if (gone) return
+        let h: InstanceType<typeof Hls>
+        let timer = 0
+        const open = () => {
+          h = new Hls({ liveSyncDurationCount: 3 })
+          h.on(Hls.Events.ERROR, (_: unknown, d: any) => {
+            if (!d.fatal) return
+            h.destroy()
+            timer = window.setTimeout(open, 4000) // the station restarted
+          })
+          h.loadSource(url)
+          h.attachMedia(v)
+          start()
+        }
+        stop = () => {
+          clearTimeout(timer)
+          h?.destroy()
+        }
+        open()
+      })
+    }
+    return () => {
+      gone = true
+      stop()
+      v.removeAttribute('src')
+      v.load()
+    }
+  }, [url])
+  return (
+    <div className="grid gap-3">
+      <video ref={el} controls playsInline className="aspect-video w-full rounded-panel bg-black shadow-2xl" />
+      <button className="justify-self-start text-sm font-semibold underline underline-offset-4" onClick={onClose}>
+        {t('back_to_audio_only')}
+      </button>
+    </div>
+  )
+}
+
 function PlayButton({ src, big, className }: { src?: Source; big?: boolean; className?: string }) {
   const [r, p] = useRadio()
   const on = !r.file && r.state !== 'off'
@@ -255,6 +317,7 @@ function Station({ short, home }: { short: string; home: boolean }) {
   const [list, src, setSrc] = useSources(np)
   const hero = useRef<HTMLElement>(null)
   const [away, setAway] = useState(false)
+  const [watch, setWatch] = useState(false)
   useExtras(b)
   useEffect(() => src && p.source(src), [src?.id, src?.url]) // eslint-disable-line
   const name = np?.station.name ?? ''
@@ -293,7 +356,8 @@ function Station({ short, home }: { short: string; home: boolean }) {
               </Link>
             )}
           </div>
-          <div className="grid items-end gap-x-10 gap-y-6 md:grid-cols-[minmax(0,20rem)_1fr]">
+          {watch && np.video_url && <Screen url={here(np.video_url)} onClose={() => setWatch(false)} />}
+          <div className={cx('grid items-end gap-x-10 gap-y-6 md:grid-cols-[minmax(0,20rem)_1fr]', watch && np.video_url && 'hidden')}>
             <Art src={now?.art ?? `/api/public/${short}/art/default`} className="aspect-square w-52 rounded-panel shadow-2xl ring-1 ring-on-brand/25 md:w-full" />
             <div className="grid min-w-0 gap-5">
               <div className="grid gap-2" aria-live="polite">
@@ -309,6 +373,17 @@ function Station({ short, home }: { short: string; home: boolean }) {
                 <PlayButton big src={np.online ? src : undefined} className="bg-(--c-on-brand) text-brand shadow-lg" />
                 {q.data.votes && now?.song_id && <Vote short={short} song={now} />}
                 <Volume className="max-sm:hidden" />
+                {np.video_url && (
+                  <button
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-current px-4 font-semibold transition hover:bg-on-brand/10"
+                    onClick={() => {
+                      p.stop()
+                      setWatch(true)
+                    }}
+                  >
+                    <MonitorPlay className="size-5" /> {t('watch')}
+                  </button>
+                )}
                 <PlayerState />
               </div>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

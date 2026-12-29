@@ -23,6 +23,7 @@ usage() {
   backup [--media]                      save a backup in ./backups (--media: music too)
   restore FILE                          put everything back as it was in that backup
   reset-password EMAIL                  choose a new password for a user
+  bots on | off                         play the station in Telegram and Discord calls
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.0.0|latest|edge, --http-port N, --https-port N"
@@ -164,11 +165,20 @@ cmd_restore() {
   finish
 }
 
+cmd_bots() {
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  case "${1:-}" in
+    on) put COMPOSE_PROFILES bots; up; say "The bots are on. Set them up in your station, under Integrations > Calls." ;;
+    off) dc --profile bots rm -sf bots; put COMPOSE_PROFILES ""; say "The bots are off. Their settings are still here." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
 cmd_uninstall() {
   need_docker
-  dc down --remove-orphans
+  dc --profile bots down --remove-orphans
   say "OpenRegia is stopped. Your data (music, settings, statistics) is still here."
-  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc down -v; say "Data deleted."; fi
+  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc --profile bots down -v; say "Data deleted."; fi
 }
 
 main() {
@@ -183,6 +193,7 @@ main() {
     backup) need_docker; shift; cmd_backup "$@" ;;
     restore) need_docker; shift; cmd_restore "$@" ;;
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
+    bots) cmd_bots "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

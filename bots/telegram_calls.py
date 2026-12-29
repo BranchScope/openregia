@@ -1,0 +1,231 @@
+"""Telegram: a bot answers the commands written in the groups, an account joins the calls (bots are not allowed to)."""
+import asyncio
+import contextlib
+import time
+
+from pyrogram import Client, enums, errors, filters
+from pyrogram.types import BotCommand
+from pytgcalls import PyTgCalls
+from pytgcalls import exceptions as call_errors
+from pytgcalls import filters as call_filters
+from pytgcalls.types import AudioQuality, ChatUpdate, GroupCallConfig, MediaStream, VideoQuality
+
+from common import AGENT, Account, Problem
+
+QUALITIES = {"1080": VideoQuality.FHD_1080p, "720": VideoQuality.HD_720p, "480": VideoQuality.SD_480p, "360": VideoQuality.SD_360p}
+GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Status.CLOSED_VOICE_CHAT
+WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
+
+
+class TelegramAccount(Account):
+    KEYS = ("token", "api_id", "api_hash", "session")
+
+    def __init__(self, api, settings):
+        self.bot = self.me = self.tg = None
+        self.login = self.login_seq = self.step = None
+        self.need, self.session, self.login_error = "", "", ""
+        self.phone = self.code_hash = ""
+        super().__init__(api, settings)
+
+    def state(self):
+        return super().state() | {"need": self.need, "session": self.session, "login_seq": self.login_seq or 0, "login_error": self.login_error}
+
+    def update(self, settings):
+        super().update(settings)
+        step = settings.get("login")
+        if step and step["seq"] != self.login_seq:
+            self.login_seq = step["seq"]
+            self.step = asyncio.create_task(self._login(step))  # kept, or Python may throw it away halfway
+
+    def _client(self, name, **more):
+        return Client(f"{name}-{self.id}", api_id=self.settings["api_id"], api_hash=self.settings["api_hash"], in_memory=True,
+                      app_version="OpenRegia", device_model="OpenRegia", system_version="Radio", **more)
+
+    # ---------------------------------------------------------------- signing in
+
+    async def _login(self, step):
+        """One step of the sign-in: the phone number, then the code, then the password if the account has one."""
+        self.login_error = ""
+        try:
+            if step.get("phone"):
+                if self.login:
+                    with contextlib.suppress(Exception):
+                        await self.login.disconnect()
+                self.login, self.phone = self._client("login"), step["phone"]
+                await self.login.connect()
+                self.code_hash = (await self.login.send_code(self.phone)).phone_code_hash
+                self.need = "code"
+            elif not self.login:
+                self.need = "phone"
+            elif step.get("code"):
+                try:
+                    if not await self.login.sign_in(self.phone, self.code_hash, step["code"]):
+                        raise errors.PhoneNumberUnoccupied()
+                    await self._signed_in()
+                except errors.SessionPasswordNeeded:
+                    self.need = "password"
+            elif step.get("password"):
+                await self.login.check_password(step["password"])
+                await self._signed_in()
+        except WRONG_APP:
+            self.need, self.login_error = "phone", "the_api_id_or_hash_is_wrong"
+        except (errors.PhoneNumberInvalid, errors.PhoneNumberUnoccupied, errors.PhoneNumberBanned):
+            self.need, self.login_error = "phone", "telegram_does_not_know_this_number"
+        except (errors.PhoneCodeInvalid, errors.PhoneCodeEmpty):
+            self.need, self.login_error = "code", "the_code_is_wrong"
+        except errors.PhoneCodeExpired:
+            self.need, self.login_error = "phone", "the_code_has_expired"
+        except errors.PasswordHashInvalid:
+            self.need, self.login_error = "password", "the_password_is_wrong"
+        except errors.FloodWait as e:
+            self.need, self.login_error = "phone", "too_many_attempts_try_later"
+            self.detail = str(e.value)
+        except Exception as e:
+            self.need, self.login_error, self.detail = "phone", "the_service_answered_error", f"{type(e).__name__}: {e}"[:200]
+
+    async def _signed_in(self):
+        self.session = await self.login.export_session_string()
+        with contextlib.suppress(Exception):
+            await self.login.disconnect()
+        self.login, self.need = None, ""
+
+    # ---------------------------------------------------------------- connection
+
+    async def connect(self):
+        await self.disconnect()
+        s = self.settings
+        if not (s["api_id"] and s["api_hash"] and s["token"]):
+            raise Problem("the_setup_is_not_finished")
+        try:
+            self.bot = self._client("bot", bot_token=s["token"])
+            self._commands(self.bot)
+            await self.bot.start()
+        except WRONG_APP:
+            raise Problem("the_api_id_or_hash_is_wrong")
+        except (errors.AccessTokenInvalid, errors.AccessTokenExpired):
+            raise Problem("the_bot_token_is_wrong")
+        self.name = "@" + (self.bot.me.username or "")
+        self.invite = f"https://t.me/{self.bot.me.username}?startgroup=openregia&admin=invite_users+manage_video_chats"
+        with contextlib.suppress(errors.RPCError):
+            await self.bot.set_bot_commands([BotCommand(k, v) for k, v in s["texts"]["commands"].items()])
+        if not s["session"]:
+            self.status, self.error = "waiting", ""
+            self.need = self.need or "phone"
+            await asyncio.Event().wait()
+        try:
+            self.me = self._client("user", session_string=s["session"], no_updates=False)
+            await self.me.start()
+        except (errors.AuthKeyUnregistered, errors.SessionRevoked, errors.UserDeactivated, errors.SessionExpired, errors.AuthKeyDuplicated):
+            self.need = self.need or "phone"  # unless somebody is already signing in again
+            raise Problem("the_account_signed_out")
+        self.user = " ".join(x for x in (self.me.me.first_name, self.me.me.last_name) if x)
+        self.need, self.session = "", ""
+        self.tg = PyTgCalls(self.me)
+
+        @self.tg.on_update(call_filters.chat_update(GONE))
+        async def gone(_, update):
+            for c in self.calls.values():
+                if str(update.chat_id) == c.settings["place"]:
+                    c.gone = True
+                    c.ended.set()
+
+        @self.tg.on_update(call_filters.stream_end())
+        async def silent(_, update):
+            for c in self.calls.values():
+                if str(update.chat_id) == c.settings["place"]:
+                    c.ended.set()
+
+        await self.tg.start()
+        while True:
+            await self._list_places()
+            self.status, self.error, self.detail = "ready", "", ""
+            for _ in range(20):
+                await asyncio.sleep(3)
+                if not self.me.is_connected:
+                    return
+
+    async def _list_places(self):
+        """The groups and channels of the account. It also teaches the library where they are."""
+        found, kinds = [], (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP, enums.ChatType.CHANNEL)
+        async for d in self.me.get_dialogs(limit=300):
+            if d.chat.type in kinds:
+                found.append({"id": str(d.chat.id), "title": d.chat.title or "", "kind": "channel" if d.chat.type == enums.ChatType.CHANNEL else "group"})
+        self.places = found[:200]
+
+    async def disconnect(self):
+        self.status = "connecting"
+        for c in (self.me, self.bot):
+            if c:
+                with contextlib.suppress(Exception):
+                    await asyncio.wait_for(c.stop(), 8)
+        self.bot = self.me = self.tg = None
+
+    # ---------------------------------------------------------------- commands in the groups
+
+    def _commands(self, bot):
+        names = ["start", "help", "now", "play", "video", "stop"]
+
+        @bot.on_message(filters.command(names))
+        async def command(_, m):
+            name = m.command[0].lower()
+            group = m.chat.type in (enums.ChatType.GROUP, enums.ChatType.SUPERGROUP)
+            if name in ("play", "video", "stop"):
+                if not group:
+                    await m.reply(self.settings["texts"]["only_in_groups"])
+                    return
+                if not await self._in_charge(m):
+                    await m.reply(self.settings["texts"]["only_admins"])
+                    return
+                if name != "stop" and self.me:
+                    await self._invite(m.chat.id)
+            text = await self.api.command(self.id, name, m.chat.id if group else "", m.chat.title or "")
+            if text:
+                await m.reply(text, disable_web_page_preview=True)
+
+    async def _in_charge(self, m):
+        if m.sender_chat and m.sender_chat.id == m.chat.id:
+            return True  # an anonymous administrator
+        if not m.from_user:
+            return False
+        member = await self.bot.get_chat_member(m.chat.id, m.from_user.id)
+        return member.status in (enums.ChatMemberStatus.OWNER, enums.ChatMemberStatus.ADMINISTRATOR)
+
+    async def _invite(self, chat):
+        """Brings the account into the group, if the bot is allowed to invite people."""
+        with contextlib.suppress(errors.RPCError, ValueError, KeyError):
+            await self.me.get_chat_member(chat, "me")
+            return
+        with contextlib.suppress(errors.RPCError, ValueError, KeyError):
+            link = await self.bot.create_chat_invite_link(chat, member_limit=1)
+            await self.me.join_chat(link.invite_link)
+            await self._list_places()
+
+    # ---------------------------------------------------------------- calls
+
+    async def play(self, call):
+        s, chat = call.settings, int(call.settings["place"])
+        call.gone = False
+        if s["video"] and s["video_url"]:  # its sound comes along, in time with the picture
+            stream = MediaStream(s["video_url"], AudioQuality.HIGH, QUALITIES.get(s["quality"], VideoQuality.HD_720p), headers={"User-Agent": AGENT})
+        else:
+            stream = MediaStream(await self.api.pick(s), AudioQuality.HIGH, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
+        try:
+            await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
+        except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
+            raise Problem("start_the_call_or_make_the_account_admin")
+        except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
+            raise Problem("the_account_is_not_in_the_group")
+        except (call_errors.NoAudioSourceFound, call_errors.NoVideoSourceFound):
+            raise Problem("the_station_cannot_be_heard")
+        with contextlib.suppress(Exception):
+            await self.tg.change_volume_call(chat, max(1, min(200, s["volume"])))
+        call.live()
+        await call.ended.wait()
+        if call.gone:
+            await self.api.command(self.id, "closed", s["place"])
+            await asyncio.sleep(10)
+
+    async def leave(self, call):
+        if self.tg and not call.gone:
+            with contextlib.suppress(call_errors.NotInCallError, call_errors.NoActiveGroupCall):
+                await self.tg.leave_call(int(call.settings["place"]))

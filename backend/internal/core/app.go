@@ -93,6 +93,8 @@ type App struct {
 	relays   relayStats
 	https    httpsState
 	proxy    frontProxy
+	bots     bots
+	lyrics   lyricsDesk
 	Started  time.Time
 	ctx      context.Context
 	stop     context.CancelFunc
@@ -187,6 +189,7 @@ func New(cfg Config) (*App, error) {
 	}
 	a.initHTTPS()
 	a.loadStandby()
+	a.startBots()
 	if err := a.seed(); err != nil {
 		return nil, err
 	}

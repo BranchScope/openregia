@@ -81,6 +81,7 @@ type Mount struct {
 	ringSize int
 	head     []byte
 	clients  map[*Client]struct{}
+	taps     map[chan []byte]struct{}
 	lastData time.Time
 }
 
@@ -222,6 +223,29 @@ func (m *Mount) Online() bool {
 	return m.src != nil && time.Since(m.lastData) < 15*time.Second
 }
 
+// Tap hands the sound of an address to a part of OpenRegia, which does not count as a listener.
+// The channel closes if whoever reads it falls behind.
+func (m *Mount) Tap() (sound <-chan []byte, stop func()) {
+	ch := make(chan []byte, clientBuffer)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.taps == nil {
+		m.taps = map[chan []byte]struct{}{}
+	}
+	m.taps[ch] = struct{}{}
+	if len(m.head) > 0 {
+		ch <- m.head
+	}
+	return ch, func() {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		if _, ok := m.taps[ch]; ok {
+			delete(m.taps, ch)
+			close(ch)
+		}
+	}
+}
+
 func (m *Mount) SetTitle(t string) {
 	m.mu.Lock()
 	m.title = t
@@ -298,6 +322,14 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 			m.ringSize -= len(m.ring[0].data)
 			m.ring[0] = chunk{}
 			m.ring = m.ring[1:]
+		}
+	}
+	for t := range m.taps {
+		select {
+		case t <- d:
+		default: // stuck: it will come back by itself
+			delete(m.taps, t)
+			close(t)
 		}
 	}
 	for cl := range m.clients {

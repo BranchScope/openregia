@@ -38,6 +38,8 @@ jobs:
       - run: npm ci
       - name: Translation files match the texts in the code
         run: npm run locales
+      - name: The guides are translated and their links work
+        run: node ../scripts/docs.mjs
       - run: npm run build
 
   audio:
@@ -72,6 +74,12 @@ jobs:
           bash openregia.sh restore backups/*.tar.gz
           bash openregia.sh update
           curl -fsS http://localhost/api/status | grep '"setup_done":true'
+      - name: The bots start and find OpenRegia
+        run: |
+          bash openregia.sh bots on
+          for _ in $(seq 1 30); do docker compose logs bots | grep -q 'connected to OpenRegia' && exit 0; sleep 1; done; exit 1
+      - name: The rules of the calls
+        run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_discord.py
       - if: failure()
         run: docker compose logs --tail 200
 

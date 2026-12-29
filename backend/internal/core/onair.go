@@ -188,6 +188,7 @@ type NowPlaying struct {
 	Online    bool        `json:"online"`
 	ListenURL string      `json:"listen_url"`
 	HLSURL    string      `json:"hls_url"`
+	VideoURL  string      `json:"video_url,omitempty"` // to watch the station, when the public page offers it
 	PublicURL string      `json:"public_url"`
 	Mounts    []MountView `json:"mounts"`
 	Listeners struct {
@@ -262,6 +263,9 @@ func (e *Engine) NowPlaying() *NowPlaying {
 	if st.EnableHLS {
 		np.HLSURL = a.URL("/hls/" + st.ShortName + "/live.m3u8")
 	}
+	if st.Video.Page && np.Online {
+		np.VideoURL = a.URL("/hls/" + st.ShortName + "/video.m3u8")
+	}
 	if l := e.Live(); l != nil {
 		np.Live.Active, np.Live.Streamer, np.Live.Since = true, l.Name, &l.Started
 		if l.ArtAt > 0 {
@@ -334,6 +338,7 @@ func (a *App) replayable(st *model.Station, hs []model.SongHistory) map[uint]str
 func (e *Engine) publish() *NowPlaying {
 	np := e.NowPlaying()
 	e.app.Bus.Publish(e.id, "nowplaying", np, true)
+	e.showVideo(time.Second)
 	return np
 }
 

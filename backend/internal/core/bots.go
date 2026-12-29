@@ -1,0 +1,377 @@
+package core
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"log/slog"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// The calls of Telegram and Discord are the job of another program (the bots folder), in its own optional container.
+// It asks for work every two seconds and says how things are going. The two share a secret, in a volume only they see.
+
+type bots struct {
+	mu     sync.Mutex
+	token  string
+	seen   time.Time
+	states map[uint]*BotReport
+	steps  map[uint]*BotStep // sign-ins in progress. Never written to the database
+}
+
+// BotReport is what the program says about an account.
+type BotReport struct {
+	model.BotState
+	Detail     string `json:"detail"`
+	Session    string `json:"session"`
+	LoginSeq   int64  `json:"login_seq"`
+	LoginError string `json:"login_error"`
+	Calls      map[string]struct {
+		Status string `json:"status"`
+		Error  string `json:"error"`
+		Detail string `json:"detail"`
+		Since  int64  `json:"since"`
+	} `json:"calls"`
+}
+
+// BotStep is one step of the sign-in on Telegram.
+type BotStep struct {
+	Seq      int64  `json:"seq"`
+	Phone    string `json:"phone,omitempty"`
+	Code     string `json:"code,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// BotWork is what an account has to do.
+type BotWork struct {
+	ID      uint           `json:"id"`
+	Kind    string         `json:"kind"`
+	Token   string         `json:"token"`
+	APIID   int            `json:"api_id"`
+	APIHash string         `json:"api_hash"`
+	Session string         `json:"session"`
+	Login   *BotStep       `json:"login"`
+	Now     string         `json:"now"`
+	Texts   map[string]any `json:"texts"`
+	Calls   []BotCallWork  `json:"calls"`
+}
+type BotCallWork struct {
+	ID       uint   `json:"id"`
+	Place    string `json:"place"`
+	Video    bool   `json:"video"`
+	Quality  string `json:"quality"`
+	Volume   int    `json:"volume"`
+	URL      string `json:"url"`
+	Fallback string `json:"fallback"`
+	VideoURL string `json:"video_url"`
+}
+
+// startBots prepares the secret, if the volume shared with the bots is there.
+func (a *App) startBots() {
+	dir := os.Getenv("BOTS_DIR")
+	if dir == "" {
+		dir = "/bots"
+	}
+	if st, err := os.Stat(dir); err != nil || !st.IsDir() {
+		return
+	}
+	p := filepath.Join(dir, "token")
+	b, err := os.ReadFile(p)
+	if err != nil || len(b) < 32 {
+		r := make([]byte, 32)
+		_, _ = rand.Read(r)
+		b = []byte(hex.EncodeToString(r))
+		if err := os.WriteFile(p, b, 0o600); err != nil {
+			slog.Warn("the bots cannot be used", "error", err)
+			return
+		}
+	}
+	a.bots.mu.Lock()
+	a.bots.token = strings.TrimSpace(string(b))
+	a.bots.mu.Unlock()
+}
+
+// BotsAllowed tells whether a request comes from the program of the bots.
+func (a *App) BotsAllowed(token string) bool {
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	return a.bots.token != "" && subtle.ConstantTimeCompare([]byte(token), []byte(a.bots.token)) == 1
+}
+
+// BotsOn tells whether that program is running.
+func (a *App) BotsOn() bool {
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	return time.Since(a.bots.seen) < 15*time.Second
+}
+
+// SyncBots takes the news from the bots and returns what they have to do.
+func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
+	a.bots.mu.Lock()
+	a.bots.seen, a.bots.states = time.Now(), reports
+	if a.bots.steps == nil {
+		a.bots.steps = map[uint]*BotStep{}
+	}
+	for id, r := range reports {
+		if s := a.bots.steps[id]; s != nil && s.Seq == r.LoginSeq {
+			delete(a.bots.steps, id) // done: codes and passwords do not stay around
+		}
+	}
+	a.bots.mu.Unlock()
+	for id, r := range reports {
+		if r.Session != "" {
+			a.DB.Model(&model.BotAccount{}).Where("id = ? AND session <> ?", id, r.Session).Update("session", r.Session)
+		}
+	}
+	var accounts []model.BotAccount
+	work := []BotWork{}
+	standby := a.StandbyState()
+	if standby != nil && !standby.Active {
+		return work
+	}
+	a.DB.Where("is_enabled").Order("id").Find(&accounts)
+	for _, b := range accounts {
+		if standby != nil && b.Kind == "telegram" {
+			continue // Telegram signs an account out if it connects from two servers at the same time
+		}
+		e := a.Engine(b.StationID)
+		st, np := e.Station(), e.NowPlaying()
+		w := BotWork{ID: b.ID, Kind: b.Kind, Token: b.Token, APIID: b.APIID, APIHash: b.APIHash, Session: b.Session, Calls: []BotCallWork{}, Texts: a.botTexts()}
+		if np.Now != nil && np.Online {
+			w.Now = np.Now.Text
+		}
+		a.bots.mu.Lock()
+		w.Login = a.bots.steps[b.ID]
+		token := a.bots.token
+		a.bots.mu.Unlock()
+		if np.Online {
+			var calls []model.BotCall
+			a.DB.Where("account_id = ? AND is_enabled", b.ID).Order("id").Find(&calls)
+			for _, c := range calls {
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: np.ListenURL,
+					Fallback: inside + localPath(np.ListenURL)}
+				if x.Video {
+					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
+				}
+				w.Calls = append(w.Calls, x)
+			}
+		}
+		work = append(work, w)
+	}
+	return work
+}
+
+const inside = "http://openregia:8080" // this program, as the containers next to it see it
+
+func localPath(u string) string {
+	if x, err := url.Parse(u); err == nil {
+		return x.RequestURI()
+	}
+	return "/"
+}
+
+// BotsVideo reports whether some call shows the video of the station.
+func (e *Engine) botsVideo() (quality string, on bool) {
+	var c model.BotCall
+	r := e.app.DB.Where("station_id = ? AND is_enabled AND video", e.id).Order("length(quality) DESC, quality DESC").Limit(1).Find(&c)
+	return c.Quality, r.RowsAffected > 0
+}
+
+// CheckBotAccount and CheckBotCall clean up what people write.
+func CheckBotAccount(b *model.BotAccount) error {
+	b.Token, b.APIHash = strings.TrimSpace(b.Token), strings.TrimSpace(b.APIHash)
+	switch b.Kind {
+	case "telegram":
+		if b.APIID <= 0 || len(b.APIHash) != 32 {
+			return i18n.Err("the_api_id_or_hash_is_wrong")
+		}
+	case "discord":
+		b.APIID, b.APIHash = 0, ""
+	default:
+		return i18n.Err("unknown_platform")
+	}
+	if len(b.Token) < 30 || strings.ContainsAny(b.Token, " \t\r\n\"'") {
+		return i18n.Err("the_bot_token_is_wrong")
+	}
+	return nil
+}
+
+func CheckBotCall(c *model.BotCall) error {
+	if n, err := strconv.ParseInt(c.Place, 10, 64); err != nil || n == 0 {
+		return i18n.Err("choose_where_to_play")
+	}
+	if c.Volume < 1 || c.Volume > 200 {
+		c.Volume = 100
+	}
+	if videoQuality(c.Quality, "horizontal", 0).Video == 0 || c.Quality == "" {
+		c.Quality = "720"
+	}
+	return nil
+}
+
+func (a *App) botTexts() map[string]any {
+	return map[string]any{
+		"commands":       map[string]string{"play": a.T("bot_play"), "video": a.T("bot_video"), "stop": a.T("bot_stop"), "now": a.T("bot_now")},
+		"only_in_groups": a.T("bot_only_in_groups"), "only_admins": a.T("bot_only_admins"), "join_a_channel_first": a.T("bot_join_a_channel_first"),
+	}
+}
+
+// BotLogin hands the bots one step of the sign-in.
+func (a *App) BotLogin(id uint, s BotStep) {
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	if a.bots.steps == nil {
+		a.bots.steps = map[uint]*BotStep{}
+	}
+	s.Seq = time.Now().UnixMilli()
+	a.bots.steps[id] = &s
+}
+
+// ShowBot fills in how an account is doing.
+func (a *App) ShowBot(b *model.BotAccount, lang string) {
+	b.SignedIn = b.Session != ""
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	r := a.bots.states[b.ID]
+	if r == nil || !b.IsEnabled || time.Since(a.bots.seen) > 15*time.Second {
+		b.State = &model.BotState{Status: "off", Places: []model.BotPlace{}}
+		return
+	}
+	s := r.BotState
+	if s.Error == "" {
+		s.Error = r.LoginError
+	}
+	if err := explainBot(s.Error, r.Detail); err != nil {
+		s.Error = i18n.Error(lang, err)
+	}
+	if a.bots.steps[b.ID] != nil {
+		s.Need = "wait"
+	}
+	b.State = &s
+}
+
+// ShowCall fills in how a call is going.
+func (a *App) ShowCall(c *model.BotCall, lang string) {
+	c.Status = "off"
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	r := a.bots.states[c.AccountID]
+	if r == nil || !c.IsEnabled || time.Since(a.bots.seen) > 15*time.Second {
+		return
+	}
+	s, ok := r.Calls[strconv.Itoa(int(c.ID))]
+	if !ok {
+		return
+	}
+	c.Status = s.Status
+	if s.Since > 0 {
+		t := time.Unix(s.Since, 0)
+		c.Since = &t
+	}
+	if err := explainBot(s.Error, s.Detail); err != nil {
+		c.Error = i18n.Error(lang, err)
+	}
+}
+
+func explainBot(id, detail string) error {
+	switch id {
+	case "":
+		return nil
+	case "the_setup_is_not_finished":
+		return i18n.Err("the_setup_is_not_finished")
+	case "the_api_id_or_hash_is_wrong":
+		return i18n.Err("the_api_id_or_hash_is_wrong")
+	case "the_bot_token_is_wrong":
+		return i18n.Err("the_bot_token_is_wrong")
+	case "telegram_does_not_know_this_number":
+		return i18n.Err("telegram_does_not_know_this_number")
+	case "the_code_is_wrong":
+		return i18n.Err("the_code_is_wrong")
+	case "the_code_has_expired":
+		return i18n.Err("the_code_has_expired")
+	case "the_password_is_wrong":
+		return i18n.Err("the_password_is_wrong")
+	case "too_many_attempts_try_later":
+		return i18n.Err("too_many_attempts_try_later")
+	case "the_account_signed_out":
+		return i18n.Err("the_account_signed_out")
+	case "start_the_call_or_make_the_account_admin":
+		return i18n.Err("start_the_call_or_make_the_account_admin")
+	case "the_account_is_not_in_the_group":
+		return i18n.Err("the_account_is_not_in_the_group")
+	case "the_station_cannot_be_heard":
+		return i18n.Err("the_station_cannot_be_heard")
+	case "the_bot_cannot_see_the_channel":
+		return i18n.Err("the_bot_cannot_see_the_channel")
+	case "the_bot_may_not_speak_there":
+		return i18n.Err("the_bot_may_not_speak_there")
+	case "discord_does_not_answer":
+		return i18n.Err("discord_does_not_answer")
+	case "the_bot_was_sent_away":
+		return i18n.Err("the_bot_was_sent_away")
+	}
+	return i18n.Err("the_service_answered_error", "error", detail)
+}
+
+// BotCommand does what somebody asked in a chat, and returns the answer to write there.
+func (a *App) BotCommand(account uint, command, place, title string) (string, error) {
+	var b model.BotAccount
+	if err := a.DB.First(&b, account).Error; err != nil {
+		return "", err
+	}
+	e := a.Engine(b.StationID)
+	st, np := e.Station(), e.NowPlaying()
+	page := np.PublicURL
+	switch command {
+	case "start", "help":
+		return a.T("bot_hello", "name", st.Name) + "\n\n/play " + a.T("bot_play") + "\n/video " + a.T("bot_video") + "\n/stop " + a.T("bot_stop") + "\n/now " + a.T("bot_now"), nil
+	case "now":
+		if !np.Online || np.Now == nil {
+			return a.T("bot_off_air", "name", st.Name), nil
+		}
+		s := np.Now.Text
+		if np.Next != nil {
+			s += "\n" + a.T("next_track_name", "name", np.Next.Text)
+		}
+		return s + "\n" + page, nil
+	case "play", "video":
+		if place == "" {
+			return a.T("bot_only_in_groups"), nil
+		}
+		if b.Kind == "telegram" && b.Session == "" {
+			return a.T("bot_no_account_yet"), nil
+		}
+		var c model.BotCall
+		if a.DB.Where("account_id = ? AND place = ?", b.ID, place).First(&c).Error != nil {
+			c = model.BotCall{StationID: b.StationID, AccountID: b.ID, Place: place, Quality: "720", Volume: 100}
+		}
+		c.IsEnabled, c.Video = true, command == "video"
+		if title != "" {
+			c.Title = title
+		}
+		if err := a.DB.Save(&c).Error; err != nil {
+			return "", err
+		}
+		e.SyncVideo()
+		if !np.Online {
+			return a.T("bot_off_air", "name", st.Name), nil
+		}
+		return a.T("bot_here_i_come", "name", st.Name), nil
+	case "stop", "closed":
+		a.DB.Model(&model.BotCall{}).Where("account_id = ? AND place = ?", b.ID, place).Update("is_enabled", false)
+		e.SyncVideo()
+		if command == "stop" {
+			return a.T("bot_bye"), nil
+		}
+	}
+	return "", nil
+}

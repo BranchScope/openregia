@@ -259,11 +259,30 @@ var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 
 func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
 	st := a.StationByName(station)
-	if st == nil || !st.EnableHLS || !hlsName.MatchString(file) {
+	watch := strings.HasPrefix(file, "video")
+	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !st.Video.Page {
 		http.NotFound(w, r)
 		return
 	}
+	a.serveHLS(w, r, st, file)
+}
+
+// ServeBotsVideo hands the video to the calls, even when people cannot watch it on the public page.
+func (a *App) ServeBotsVideo(w http.ResponseWriter, r *http.Request, station uint, file string) {
+	var st model.Station
+	if !strings.HasPrefix(file, "video") || !hlsName.MatchString(file) || a.DB.First(&st, station).Error != nil {
+		http.NotFound(w, r)
+		return
+	}
+	a.serveHLS(w, r, &st, file)
+}
+
+func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file string) {
+	watch := strings.HasPrefix(file, "video")
 	p := filepath.Join(a.Engine(st.ID).HLSDir(), file)
+	if watch {
+		p = filepath.Join(a.Engine(st.ID).VideoDir(), file)
+	}
 	fi, err := os.Stat(p)
 	if err != nil {
 		http.NotFound(w, r)

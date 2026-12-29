@@ -1,0 +1,10 @@
+# Telegram: a bot for the commands, an account that joins the calls
+pyrogrammod==2.4.1
+tgcrypto-pyrofork==1.2.8
+py-tgcalls==3.0.1
+ntgcalls==3.0.7
+# Discord: voice channels, with the end-to-end encryption that Discord requires
+discord.py==2.7.1
+davey==0.2.2
+PyNaCl==1.6.2
+aiohttp>=3.13,<4

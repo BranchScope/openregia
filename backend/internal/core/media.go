@@ -306,8 +306,9 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 		os.Remove(a.waveformPath(&m))
 	}
 	m.Length, m.Size, m.Mtime, m.SongID = pr.Duration, info.Size, info.Mtime, SongID(m.Artist, m.Title)
-	if pr.HasArt {
-		if err := audio.ExtractArt(local, a.MediaArt(&m)); err == nil {
+	m.HasVideo = pr.HasVideo
+	if pr.HasArt || pr.HasVideo && m.ArtAt == 0 {
+		if err := audio.ExtractArt(local, a.MediaArt(&m), pr); err == nil {
 			m.ArtAt = time.Now().Unix()
 		} // a broken cover must not prevent the track from playing
 	}
@@ -470,6 +471,9 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 
 // SaveTags writes the details edited in the management area back to the file.
 func (a *App) SaveTags(m *model.Media, withArt bool) error {
+	if m.HasVideo { // rewriting a video would be slow, and its picture is not a cover
+		return nil
+	}
 	d, err := a.Driver(m.StorageID)
 	if err != nil {
 		return err

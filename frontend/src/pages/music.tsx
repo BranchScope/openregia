@@ -397,7 +397,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     <span className={cx('absolute inset-0 grid place-items-center bg-black/55 text-white transition', on ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100')}>{on ? <Pause className="size-4" /> : <Play className="size-4" />}</span>
                   </button>
                 </td>
-                <td className="max-w-80 min-w-44">
+                <td className="max-w-80 min-w-44 max-sm:w-full max-sm:max-w-0 max-sm:min-w-0">
                   <button className="block max-w-full truncate text-left font-semibold hover:underline" onClick={() => open({ media: m.id })}>
                     {mediaTitle(m)}
                   </button>

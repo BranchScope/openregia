@@ -185,6 +185,7 @@ type Station struct {
 	Branding  Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
 	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
 	Recommend Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
+	Video     VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
 	RecordingsStorageID uint `json:"recordings_storage_id"`
@@ -196,6 +197,17 @@ type Station struct {
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`
+}
+
+// VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.
+type VideoConfig struct {
+	Still        bool   `json:"still"`         // without the bars that move with the music
+	NoClips      bool   `json:"no_clips"`      // do not show the video of the tracks that have one
+	HideNext     bool   `json:"hide_next"`     // do not say which track comes next
+	Page         bool   `json:"page"`          // on the public page too
+	Lyrics       bool   `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
+	LyricsOnline bool   `json:"lyrics_online"` // look for the missing ones on LRCLIB
+	PageQuality  string `json:"page_quality"`
 }
 
 type BroadcastConfig struct {
@@ -348,6 +360,7 @@ type Media struct {
 	Mtime      int64     `json:"mtime"`
 	UploadedAt time.Time `json:"uploaded_at"`
 	ArtAt      int64     `json:"art_updated_at"`
+	HasVideo   bool      `json:"has_video"`
 
 	Amplify   *float64 `json:"amplify"`
 	CueIn     *float64 `json:"cue_in"`
@@ -641,6 +654,79 @@ type Webhook struct {
 	LastError string            `json:"last_error"`
 }
 
+// TrackLyrics are the lyrics found for a track, with their times. Empty text: looked for, not found.
+type TrackLyrics struct {
+	MediaID   uint `gorm:"primaryKey"`
+	SongID    string
+	Text      string
+	CheckedAt time.Time
+}
+
+// LiveVideo is a platform where the station goes live with a video: YouTube, Twitch, Instagram...
+type LiveVideo struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	Name      string `json:"name"`
+	Platform  string `json:"platform"`
+	Address   string `json:"address"` // only when the platform gives a different one to everybody
+	Key       string `json:"key"`
+	Shape     string `json:"shape"`   // horizontal, vertical
+	Quality   string `json:"quality"` // 1080, 720, 480, 360
+	IsEnabled bool   `json:"is_enabled"`
+
+	Status string     `gorm:"-" json:"status"` // off, connecting, on_air, error
+	Error  string     `gorm:"-" json:"error"`
+	Since  *time.Time `gorm:"-" json:"since"`
+}
+
+// BotAccount is what the station uses to join the calls of Telegram (a bot and an account) or Discord (a bot).
+type BotAccount struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	Kind      string `json:"kind"` // telegram, discord
+	Token     string `json:"token"`
+	APIID     int    `json:"api_id"`
+	APIHash   string `json:"api_hash"`
+	Session   string `json:"-"` // the signed-in Telegram account
+	IsEnabled bool   `json:"is_enabled"`
+
+	SignedIn bool      `gorm:"-" json:"signed_in"`
+	State    *BotState `gorm:"-" json:"state"`
+}
+
+// BotCall is a call where the station plays: the voice chat of a Telegram group, a voice channel on Discord.
+type BotCall struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	AccountID uint   `gorm:"index" json:"account_id"`
+	Place     string `json:"place"`
+	Title     string `json:"title"`
+	Video     bool   `json:"video"`
+	Quality   string `json:"quality"`
+	Volume    int    `json:"volume"` // percent
+	IsEnabled bool   `json:"is_enabled"`
+
+	Status string     `gorm:"-" json:"status"` // off, connecting, on_air, error
+	Error  string     `gorm:"-" json:"error"`
+	Since  *time.Time `gorm:"-" json:"since"`
+}
+
+// BotState is what the program of the bots says about an account.
+type BotState struct {
+	Status string     `json:"status"` // connecting, waiting, ready, error
+	Error  string     `json:"error"`
+	Name   string     `json:"name"` // of the bot
+	User   string     `json:"user"` // of the Telegram account
+	Need   string     `json:"need"` // phone, code, password: the next step to sign in
+	Invite string     `json:"invite"`
+	Places []BotPlace `json:"places"`
+}
+type BotPlace struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Kind  string `json:"kind"` // group, channel, voice, stage
+}
+
 type SftpUser struct {
 	ID           uint   `gorm:"primaryKey" json:"id"`
 	StationID    uint   `gorm:"index" json:"station_id"`
@@ -703,8 +789,8 @@ func All() []any {
 	return []any{
 		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
-		&Media{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
+		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
 		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &StudioMessage{},
-		&Listener{}, &Analytics{}, &Webhook{}, &SftpUser{}, &Podcast{}, &Episode{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{},
 	}
 }

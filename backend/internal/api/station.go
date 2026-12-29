@@ -1,6 +1,7 @@
 package api
 
 import (
+	"image/jpeg"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"openregia/internal/schedule"
 	"openregia/internal/storage"
 	"openregia/internal/stream"
+	"openregia/internal/video"
 )
 
 func stationView(c *Ctx, st *model.Station) *model.Station {
@@ -32,11 +34,7 @@ var brandFiles = map[string]struct {
 }{"default_art": {1200, false}, "background": {2400, false}, "logo": {600, true}}
 
 func (c *Ctx) brandPath(kind string) string {
-	ext := ".jpg"
-	if brandFiles[kind].png {
-		ext = ".png"
-	}
-	return c.App.Path("branding", core.Slug(c.Station.ShortName)+"-"+itoa(c.Station.ID)+"-"+kind+ext)
+	return c.App.BrandPath(c.Station, kind)
 }
 
 func checkRecommend(st *model.Station) error {
@@ -486,6 +484,70 @@ func (s *Server) stationRoutes() {
 			return bad("sending_failed_error", "error", core.Explain(err))
 		}
 		return c.OK()
+	})
+
+	// ------------------------------------------------ live video
+	register(s, resource[model.LiveVideo]{path: "lives", perm: "webhooks", class: "live_video", name: func(l *model.LiveVideo) string { return l.Name },
+		defaults: func(_ *Ctx, l *model.LiveVideo) { l.IsEnabled = true },
+		check: func(_ *Ctx, old, l *model.LiveVideo) error {
+			if old != nil && l.Key == hidden {
+				l.Key = old.Key
+			}
+			return core.CheckLiveVideo(l)
+		},
+		after: func(c *Ctx, _, _ *model.LiveVideo) { c.App.Engine(c.Station.ID).SyncVideo() },
+		show: func(c *Ctx, list []*model.LiveVideo) { // secret keys never go back to the browser
+			states, _ := c.App.Engine(c.Station.ID).VideoStates()
+			for _, l := range list {
+				if l.Key != "" {
+					l.Key = hidden
+				}
+				l.Status = "off"
+				if s, ok := states[itoa(l.ID)]; ok && l.IsEnabled {
+					l.Status, l.Since = string(s.Status), &s.Since
+					if err := core.ExplainVideo(s.Error); err != nil {
+						l.Error = i18n.Error(c.Lang(), err)
+					}
+				}
+			}
+		}})
+	s.botRoutes()
+	s.handle("GET", "/api/stations/{station}/video", "station:view", "live_video_settings_and_state", func(c *Ctx) error {
+		states, late := c.App.Engine(c.Station.ID).VideoStates()
+		return c.JSON(map[string]any{"settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})
+	})
+	s.handle("PUT", "/api/stations/{station}/video", "station:webhooks", "change_the_live_video", func(c *Ctx) error {
+		b, err := readBody(c)
+		if err != nil {
+			return err
+		}
+		st := c.Station
+		before := toMap(st)
+		if err := patch(&st.Video, b); err != nil {
+			return err
+		}
+		if !oneOf(st.Video.PageQuality, "1080", "720", "480", "360") {
+			st.Video.PageQuality = "480"
+		}
+		if err := c.DB.Model(st).Select("video").Updates(st).Error; err != nil {
+			return err
+		}
+		c.Audit("update", "station", st.ID, st.Name, diff(before, toMap(st)))
+		e := c.App.Engine(st.ID)
+		e.Reload()
+		e.SyncVideo()
+		e.RefreshVideo()
+		return c.JSON(st.Video)
+	})
+	s.handle("GET", "/api/stations/{station}/video/preview", "station:view", "preview_of_the_live_video", func(c *Ctx) error {
+		size := video.Size{W: 1280, H: 720}
+		if c.Q("shape") == "vertical" {
+			size = video.Size{W: 720, H: 1280}
+		}
+		look, card, _ := c.App.Engine(c.Station.ID).VideoScene()
+		c.W.Header().Set("Content-Type", "image/jpeg")
+		c.W.Header().Set("Cache-Control", "no-store")
+		return jpeg.Encode(c.W, video.Preview(size, look, card), &jpeg.Options{Quality: 88})
 	})
 
 	// ------------------------------------------------ DJs

@@ -85,7 +85,7 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
               <Input value={f.v.custom_fields[c.short_name] ?? ''} onChange={(e) => f.set('custom_fields', { ...f.v.custom_fields, [c.short_name]: e.target.value })} />
             </Field>
           ))}
-          <Field label={t('lyrics')} className="sm:col-span-2">
+          <Field label={t('lyrics')} help={t('with_times_they_scroll_in_the_live_video')} className="sm:col-span-2">
             <Textarea rows={4} {...f.text('lyrics')} />
           </Field>
           <dl className="grid gap-x-6 gap-y-1 border-t border-line pt-4 text-[13px] text-muted sm:col-span-2 sm:grid-cols-2 [&_dd]:text-ink [&>div]:flex [&>div]:gap-2">

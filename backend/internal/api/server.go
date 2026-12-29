@@ -393,7 +393,7 @@ func toMap(v any) map[string]any {
 	return m
 }
 
-var secretKey = regexp.MustCompile(`(?i)pass|secret|token|key`)
+var secretKey = regexp.MustCompile(`(?i)pass|secret|token|key|hash`)
 
 func diff(before, after map[string]any) map[string]any {
 	out := map[string]any{}

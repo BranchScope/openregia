@@ -1,0 +1,166 @@
+import asyncio
+import logging
+import time
+
+import aiohttp
+
+log = logging.getLogger("bots")
+AGENT = "OpenRegia-Bots"
+
+
+class Api:
+    def __init__(self, http: aiohttp.ClientSession, base: str, token_file: str):
+        self.http, self.base, self.token_file = http, base, token_file
+
+    async def post(self, path: str, body: dict) -> dict:
+        with open(self.token_file) as f:
+            token = f.read().strip()
+        async with self.http.post(self.base + path, json=body, headers={"X-Bots-Token": token, "X-OpenRegia": "1"}) as r:
+            if r.status != 200:
+                raise RuntimeError(f"answer {r.status}")
+            return await r.json()
+
+    async def command(self, account: int, name: str, place="", title: str = "") -> str:
+        """Hands a command written in a chat to OpenRegia, which decides and answers with the text to show."""
+        r = await self.post("/api/bots/command", {"account": account, "command": name, "place": str(place), "title": title})
+        return r.get("text", "")
+
+    async def pick(self, call: dict) -> str:
+        """The public address of the station if it can be reached from here, otherwise the internal one."""
+        for url in (call["url"], call["fallback"]):
+            try:
+                async with self.http.get(url, headers={"User-Agent": AGENT}, timeout=aiohttp.ClientTimeout(total=6)) as r:
+                    if r.status == 200:
+                        return url
+            except Exception:
+                pass
+        return call["fallback"]
+
+
+class Problem(Exception):
+    """Something the administrator can fix. OpenRegia knows how to explain it from its id."""
+
+    def __init__(self, id: str, detail: str = ""):
+        super().__init__(id)
+        self.id, self.detail = id, detail
+
+
+class Account:
+    """What Telegram and Discord have in common: a connection, and calls to keep going."""
+
+    KEYS = ("token",)  # changing one of these means starting over
+
+    def __init__(self, api: Api, settings: dict):
+        self.api, self.settings = api, settings
+        self.id = settings["id"]
+        self.status, self.error, self.detail = "connecting", "", ""
+        self.name = self.user = self.invite = ""
+        self.places: list[dict] = []
+        self.calls: dict[str, Call] = {}
+        self.task = asyncio.create_task(self._run())
+
+    def outdated(self, new: dict) -> bool:
+        return any(new.get(k) != self.settings.get(k) for k in self.KEYS)
+
+    def update(self, settings: dict) -> None:
+        self.settings = settings
+        wanted = {str(c["id"]): c for c in settings["calls"]}
+        for key in list(self.calls):
+            if key not in wanted or self.calls[key].outdated(wanted[key]):
+                self.calls.pop(key).stop()
+        for key, c in wanted.items():
+            if key not in self.calls:
+                self.calls[key] = Call(self, c)
+
+    def state(self) -> dict:
+        return {
+            "status": self.status, "error": self.error, "detail": self.detail,
+            "name": self.name, "user": self.user, "invite": self.invite, "places": self.places,
+            "calls": {k: {"status": c.status, "error": c.error, "detail": c.detail, "since": c.since} for k, c in self.calls.items()},
+        }
+
+    async def _run(self) -> None:
+        wait = 5
+        while True:
+            started = time.monotonic()
+            try:
+                await self.connect()
+            except asyncio.CancelledError:
+                raise
+            except Problem as e:
+                self.status, self.error, self.detail = "error", e.id, e.detail
+            except Exception as e:
+                log.warning("account %s: %s", self.id, type(e).__name__)
+                self.status, self.error, self.detail = "error", "the_service_answered_error", f"{type(e).__name__}: {e}"[:200]
+            wait = 5 if time.monotonic() - started > 120 else min(wait * 2, 300)
+            await asyncio.sleep(wait)
+
+    async def close(self) -> None:
+        for c in self.calls.values():
+            c.stop()
+        await asyncio.gather(*(c.task for c in self.calls.values()), return_exceptions=True)
+        self.task.cancel()
+        await asyncio.gather(self.task, return_exceptions=True)
+        try:
+            await asyncio.wait_for(self.disconnect(), 10)
+        except Exception:
+            pass
+
+    async def connect(self) -> None:
+        """Connects, sets status to ready, and returns only when the connection is lost."""
+        raise NotImplementedError
+
+    async def disconnect(self) -> None:
+        raise NotImplementedError
+
+    async def play(self, call: "Call") -> None:
+        """Joins the call and returns when the sound stops. Sets call.live() once people can hear."""
+        raise NotImplementedError
+
+    async def leave(self, call: "Call") -> None:
+        raise NotImplementedError
+
+
+class Call:
+    KEYS = ("place", "video", "quality", "volume", "url", "video_url")
+
+    def __init__(self, account: Account, settings: dict):
+        self.account, self.settings = account, settings
+        self.status, self.error, self.detail, self.since = "connecting", "", "", 0
+        self.gone = False  # somebody closed it or sent us away: it is not up to us to insist
+        self.ended = asyncio.Event()
+        self.task = asyncio.create_task(self._run())
+
+    def outdated(self, new: dict) -> bool:
+        return any(new.get(k) != self.settings.get(k) for k in self.KEYS)
+
+    def live(self) -> None:
+        self.status, self.error, self.detail, self.since = "on_air", "", "", int(time.time())
+
+    def stop(self) -> None:
+        self.task.cancel()
+
+    async def _run(self) -> None:
+        wait = 3
+        try:
+            while True:
+                while self.account.status != "ready":
+                    self.status = "connecting"
+                    await asyncio.sleep(1)
+                started = time.monotonic()
+                self.ended.clear()
+                try:
+                    await self.account.play(self)
+                    self.status = "connecting"
+                except Problem as e:
+                    self.status, self.error, self.detail = "error", e.id, e.detail
+                except Exception as e:
+                    log.warning("call %s: %s", self.settings["id"], type(e).__name__)
+                    self.status, self.error, self.detail = "error", "the_service_answered_error", f"{type(e).__name__}: {e}"[:200]
+                wait = 3 if time.monotonic() - started > 60 else min(wait * 2, 120)
+                await asyncio.sleep(wait)
+        finally:
+            try:
+                await asyncio.wait_for(self.account.leave(self), 8)
+            except Exception:
+                pass

@@ -1,0 +1,369 @@
+// Package video turns a station into a live video: it draws a picture with the track on air, moves it with the
+// music, and hands it to one encoder per quality. Nearly everything stays still from one frame to the next, which
+// is what keeps it light: 1080p takes about a seventh of one processor core.
+package video
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"golang.org/x/image/draw"
+)
+
+// Size is the resolution of a video.
+type Size struct{ W, H int }
+
+func (s Size) Vertical() bool { return s.H > s.W }
+
+// Look is what stays the same from one track to the next.
+type Look struct {
+	Station, Tagline, Address string
+	Accent                    color.RGBA
+	Photo                     image.Image // background picture, optional
+	Bars                      bool        // bars that move with the music
+}
+
+// Card is what changes with every track.
+type Card struct {
+	Label, Title, Artist, Next string
+	Cover                      image.Image // nil draws one with the initials of the station
+	Started                    time.Time
+	Length                     float64 // seconds, 0 when nobody knows
+	Lyrics                     []Line  // empty without
+}
+
+const Bands = 64 // bars measured in the sound
+
+var (
+	darkInk  = color.RGBA{0x12, 0x18, 0x1b, 255}
+	lightInk = color.RGBA{255, 255, 255, 255}
+)
+
+// scene is a card laid out for one size: the parts that stay still are already drawn.
+type scene struct {
+	size  Size
+	still *image.RGBA // what is behind the moving parts
+	base  *frame
+	ink   color.RGBA
+	card  Card
+	bars  image.Rectangle // empty without bars
+	count int
+	track image.Rectangle // progress line
+	times [2]image.Point  // where the elapsed time ends and the length starts
+	small *face
+	clip  image.Rectangle // where the video of the track goes
+	strip *frame          // title shown for a while over a full screen video
+	stamp string          // elapsed time already drawn
+	stage *frame
+	patch image.Rectangle
+	sheet *sheet // the lyrics
+}
+
+func luminance(c color.RGBA) float64 {
+	f := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.04045 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*f(c.R) + 0.7152*f(c.G) + 0.0722*f(c.B)
+}
+
+func inkOn(c color.RGBA) color.RGBA {
+	l := luminance(c)
+	if (l+0.05)/(luminance(darkInk)+0.05) >= 1.05/(l+0.05) {
+		return darkInk
+	}
+	return lightInk
+}
+
+func blend(a, b color.RGBA, k float64) color.RGBA {
+	m := func(x, y uint8) uint8 { return uint8(float64(x)*(1-k) + float64(y)*k) }
+	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 255}
+}
+
+func fillRect(m *image.RGBA, r image.Rectangle, c color.Color) {
+	draw.Draw(m, r, image.NewUniform(c), image.Point{}, draw.Src)
+}
+
+// cover scales a picture until it fills the area, and trims what is left over.
+func cover(dst *image.RGBA, r image.Rectangle, src image.Image) {
+	b := src.Bounds()
+	if b.Empty() || r.Empty() {
+		return
+	}
+	k := min(float64(b.Dx())/float64(r.Dx()), float64(b.Dy())/float64(r.Dy()))
+	w, h := int(float64(r.Dx())*k), int(float64(r.Dy())*k)
+	x, y := b.Min.X+(b.Dx()-w)/2, b.Min.Y+(b.Dy()-h)/2
+	draw.CatmullRom.Scale(dst, r, src, image.Rect(x, y, x+w, y+h), draw.Over, nil)
+}
+
+// initials are the letters on the cover of the tracks that do not have one.
+func initials(name string) string {
+	out := ""
+	for _, w := range strings.Fields(name) {
+		r, _ := utf8.DecodeRuneInString(w)
+		out += strings.ToUpper(string(r))
+		if utf8.RuneCountInString(out) == 2 {
+			break
+		}
+	}
+	return out
+}
+
+func drawnCover(dst *image.RGBA, r image.Rectangle, name string, accent color.RGBA) {
+	back := blend(accent, darkInk, 0.82)
+	n := float64(r.Dx())
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			d := math.Hypot(float64(x-r.Min.X), float64(r.Max.Y-y)) / n // waves from the bottom left corner
+			c := back
+			for _, ring := range [...]float64{0.25, 0.45, 0.65, 0.85} {
+				if e := math.Abs(d-ring) * n; e < 0.028*n {
+					c = blend(back, accent, min(1, 0.028*n-e))
+				}
+			}
+			dst.SetRGBA(x, y, c)
+		}
+	}
+	f := newFace(bold, n*0.3)
+	s := initials(name)
+	f.draw(dst, s, r.Max.X-int(n*0.07)-f.width(s), r.Min.Y+int(n*0.32), lightInk)
+}
+
+func newScene(size Size, l *Look, c Card, clip bool) *scene {
+	s := &scene{size: size, card: c, base: newFrame(size.W, size.H), stage: newFrame(size.W, size.H)}
+	k := float64(min(size.W, size.H)) / 720
+	px := func(v float64) int { return int(math.Round(v * k)) }
+	rect := func(x, y, w, h float64) image.Rectangle { return image.Rect(px(x), px(y), px(x+w), px(y+h)) }
+	full := image.Rect(0, 0, size.W, size.H)
+	m := image.NewRGBA(full)
+	bars := l.Accent
+	if l.Photo != nil {
+		cover(m, full, l.Photo)
+		for i := 0; i < len(m.Pix); i += 4 { // the text must stay readable on any photo
+			m.Pix[i], m.Pix[i+1], m.Pix[i+2], m.Pix[i+3] = m.Pix[i]/3, m.Pix[i+1]/3, m.Pix[i+2]/3, 255
+		}
+		s.ink = lightInk
+		if luminance(bars) < 0.12 {
+			bars = lightInk
+		}
+	} else {
+		fillRect(m, full, l.Accent)
+		s.ink = inkOn(l.Accent)
+		bars = s.ink
+	}
+	back := l.Accent
+	if l.Photo != nil {
+		back = color.RGBA{40, 40, 40, 255}
+	}
+	soft := blend(back, s.ink, 0.78)
+
+	var art, text image.Rectangle
+	var top, large, artist float64
+	var words image.Rectangle // the lyrics
+	var letters float64
+	sing := len(c.Lyrics) > 0 && !clip
+	lines := 3
+	if size.Vertical() { // the apps cover the top and the bottom with their own buttons
+		art, text, top, large, artist, lines = rect(64, 184, 592, 592), rect(64, 802, 592, 260), 128, 54, 30, 2
+		if clip {
+			s.clip = rect(0, 230, 720, 405)
+			art, text = image.Rectangle{}, rect(64, 690, 592, 372)
+			lines = 3
+		}
+		if sing {
+			art, text, large, artist = rect(64, 184, 236, 236), rect(324, 184, 332, 236), 36, 24
+			words, letters = rect(64, 460, 592, 612), 48
+		}
+		s.bars, s.count = rect(0, 1116, 720, 164), 36
+	} else {
+		art, text, top, large, artist = rect(64, 128, 392, 392), rect(504, 128, 712, 392), 70, 72, 32
+		s.bars, s.count = rect(0, 590, float64(size.W)/k, 130), 64
+		if clip {
+			s.clip = full
+		}
+		if sing {
+			art, text, large, artist = rect(64, 112, 200, 200), rect(64, 336, 380, 236), 36, 24
+			words, letters = rect(500, 112, 716, 452), 44
+		}
+	}
+	if !l.Bars {
+		s.bars = image.Rectangle{}
+	}
+
+	x := px(64)
+	name := newFace(bold, 32*k)
+	left := x + name.draw(m, name.cut(l.Station, size.W*3/5), x, px(top), s.ink)
+	small := newFace(medium, 22*k)
+	s.small = small
+	if l.Address != "" && !size.Vertical() {
+		w := small.width(l.Address)
+		if at := size.W - x - w; at > left+px(30) {
+			small.draw(m, l.Address, at, px(top), soft)
+		}
+	} else if l.Tagline != "" && size.Vertical() {
+		small.draw(m, small.cut(l.Tagline, size.W-2*x), x, px(top)+px(32), soft)
+	}
+
+	if !art.Empty() {
+		if c.Cover != nil {
+			cover(m, art, c.Cover)
+		} else {
+			drawnCover(m, art, l.Station, l.Accent)
+		}
+	}
+
+	// Text: label, title, artist, then the progress line at the bottom of the column.
+	labels := newFace(medium, 24*k)
+	y := text.Min.Y + px(24)
+	if c.Label != "" {
+		dot(m, text.Min.X+px(7), y-px(8), 7.5*k, s.ink)
+		labels.draw(m, labels.cut(c.Label, text.Dx()-px(26)), text.Min.X+px(26), y, s.ink)
+		y += px(16)
+	}
+	f, rows := fit(bold, c.Title, text.Dx(), lines, large*k, 30*k)
+	for _, r := range rows {
+		y += int(f.size * 1.08)
+		f.draw(m, r, text.Min.X, y, s.ink)
+	}
+	if c.Artist != "" {
+		af := newFace(medium, artist*k)
+		y += px(artist * 1.45)
+		af.draw(m, af.cut(c.Artist, text.Dx()), text.Min.X, y, s.ink)
+	}
+	line := text.Max.Y - px(44)
+	if size.Vertical() && !sing {
+		line = max(y+px(46), text.Max.Y-px(44))
+	}
+	if c.Length > 0 {
+		w := max(small.width("00:00"), small.width(clock(c.Length)))
+		s.track = image.Rect(text.Min.X+w+px(14), line-px(3), text.Max.X-w-px(14), line+px(3))
+		s.times = [2]image.Point{{text.Min.X, line + px(8)}, {text.Max.X - small.width(clock(c.Length)), line + px(8)}}
+		fillRect(m, s.track, blend(back, s.ink, 0.28))
+		small.draw(m, clock(c.Length), s.times[1].X, s.times[1].Y, soft)
+		s.patch = s.stage.even(image.Rect(text.Min.X-2, line-px(18), s.track.Min.X-px(4), line+px(18)))
+	}
+	if c.Next != "" {
+		small.draw(m, small.cut(c.Next, text.Dx()), text.Min.X, line+px(44), soft)
+	}
+	if clip && !size.Vertical() {
+		s.strip = newStrip(size, k, l, c)
+	}
+	if sing {
+		s.sheet = newSheet(c.Lyrics, s.stage.even(words), letters*k)
+	}
+	s.still = m
+	s.base.set(m, full)
+	if !s.clip.Empty() && s.strip == nil {
+		s.base.fill(s.clip, color.RGBA{0, 0, 0, 255})
+	}
+	s.stage.copyFrom(s.base, full)
+	s.ink = bars
+	return s
+}
+
+// newStrip is the title that shows up over a full screen video.
+func newStrip(size Size, k float64, l *Look, c Card) *frame {
+	f, a := newFace(bold, 30*k), newFace(medium, 24*k)
+	w := min(max(f.width(c.Title), a.width(c.Artist))+int(48*k), size.W*3/4) &^ 1
+	h := int(104*k) &^ 1
+	m := image.NewRGBA(image.Rect(0, 0, w, h))
+	ink := inkOn(l.Accent)
+	fillRect(m, m.Rect, l.Accent)
+	f.draw(m, f.cut(c.Title, w-int(44*k)), int(24*k), int(46*k), ink)
+	a.draw(m, a.cut(c.Artist, w-int(44*k)), int(24*k), int(80*k), ink)
+	s := newFrame(w, h)
+	s.set(m, m.Rect)
+	return s
+}
+
+func clock(sec float64) string {
+	n := int(sec)
+	if n >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", n/3600, n/60%60, n%60)
+	}
+	return fmt.Sprintf("%d:%02d", n/60, n%60)
+}
+
+// render updates the moving parts. elapsed is in seconds, and so is position, which counts from the beginning of the file; clip, if there is one, is the picture of the track's own video.
+func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *frame) *frame {
+	f := s.stage
+	if clip != nil && s.strip != nil { // full screen
+		f.copyFrom(clip, image.Rect(0, 0, f.w, f.h))
+		if elapsed < 9 || s.card.Length > 30 && s.card.Length-elapsed < 7 {
+			x, y := f.w/20&^1, (f.h-s.strip.h-f.h/12)&^1
+			f.paste(s.strip, image.Rect(x, y, x+s.strip.w, y+s.strip.h), image.Point{})
+		}
+		return f
+	}
+	if clip != nil {
+		f.paste(clip, s.clip, image.Point{})
+	}
+	if s.card.Length > 0 {
+		e := min(max(elapsed, 0), s.card.Length)
+		done := s.track
+		done.Max.X = done.Min.X + int(float64(done.Dx())*e/s.card.Length)
+		f.fill(done, s.ink)
+		if t := clock(e); t != s.stamp {
+			s.stamp = t
+			m := image.NewRGBA(s.patch)
+			draw.Draw(m, s.patch, s.still, s.patch.Min, draw.Src)
+			s.small.draw(m, t, s.times[0].X, s.times[0].Y, inkFor(s.still, s.patch.Min))
+			f.set(m, s.patch)
+		}
+	}
+	if s.sheet != nil {
+		s.sheet.draw(f, s.still, inkFor(s.still, s.sheet.box.Min), position)
+	}
+	if !s.bars.Empty() && levels != nil {
+		f.copyFrom(s.base, s.bars)
+		step := float64(s.bars.Dx()) / float64(s.count)
+		for i := range s.count {
+			lo, hi := i*Bands/s.count, max((i+1)*Bands/s.count, i*Bands/s.count+1)
+			v := float32(0)
+			for _, x := range levels[lo:hi] {
+				v = max(v, x)
+			}
+			h := int(float64(v) * float64(s.bars.Dy()))
+			x := s.bars.Min.X + int(float64(i)*step+step*0.14)
+			f.fill(image.Rect(x, s.bars.Max.Y-max(h, 4), x+int(step*0.72), s.bars.Max.Y), s.ink)
+		}
+	}
+	return f
+}
+
+// inkFor picks light or dark letters for what is behind them.
+func inkFor(m *image.RGBA, p image.Point) color.RGBA { return inkOn(m.RGBAAt(p.X, p.Y)) }
+
+// Preview draws the video as it is now, with the bars at a standstill.
+func Preview(size Size, l Look, c Card) image.Image {
+	s := newScene(size, &l, c, false)
+	var v [Bands]float32
+	for i := range v {
+		x := float64(i)
+		v[i] = float32(0.5 + 0.22*math.Sin(x*0.9) + 0.2*math.Sin(x*0.37+1) - x/Bands*0.25)
+	}
+	at := time.Since(c.Started).Seconds()
+	if !l.Bars {
+		return s.render(at, at, nil, nil).image()
+	}
+	return s.render(at, at, &v, nil).image()
+}
+
+// dot draws a small full circle with smooth edges.
+func dot(m *image.RGBA, cx, cy int, r float64, c color.RGBA) {
+	n := int(r) + 1
+	for dy := -n; dy <= n; dy++ {
+		for dx := -n; dx <= n; dx++ {
+			a := min(1, max(0, r+0.5-math.Hypot(float64(dx), float64(dy))))
+			m.SetRGBA(cx+dx, cy+dy, blend(m.RGBAAt(cx+dx, cy+dy), c, a))
+		}
+	}
+}

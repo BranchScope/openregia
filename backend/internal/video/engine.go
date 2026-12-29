@@ -1,0 +1,839 @@
+package video
+
+import (
+	"bufio"
+	"context"
+	"encoding/binary"
+	"image"
+	"io"
+	"log/slog"
+	"os"
+	"os/exec"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Quality is what one encoder makes. Every output with the same quality shares the encoder.
+type Quality struct {
+	Size  Size
+	Video int // kbps
+	Audio int // kbps
+}
+
+// Output is a place that receives the video.
+type Output struct {
+	ID      string
+	Quality Quality
+	URL     string // rtmp:// or rtmps://, key included
+	Dir     string // or a folder, for HLS
+	Secret  string // hidden from messages
+}
+
+type Status string
+
+const (
+	Connecting Status = "connecting"
+	OnAir      Status = "on_air"
+	Failed     Status = "error"
+)
+
+type State struct {
+	Status Status    `json:"status"`
+	Error  string    `json:"error,omitempty"` // what ffmpeg said
+	Since  time.Time `json:"since"`
+}
+
+// Clip is the video of a track.
+type Clip struct {
+	Path    string
+	Started time.Time
+	Length  float64
+	Start   float64 // where the track begins inside the file
+	Sound   bool    // its picture is not wanted: only the position matters, for the lyrics
+}
+
+// Engine makes the video of one station, as long as there is at least one output.
+type Engine struct {
+	// Listen starts following the sound of the station. It returns the pieces as they come, the format, and a way to stop.
+	Listen func() (sound <-chan []byte, format string, stop func(), ok bool)
+	Log    *slog.Logger
+
+	mu       sync.Mutex
+	look     Look
+	card     Card
+	clip     *Clip
+	version  int // grows when look, card or clip change
+	outputs  map[string]*push
+	encoders map[Quality]*encoder
+	cancel   context.CancelFunc
+	done     chan struct{}
+}
+
+func (e *Engine) Show(l Look, c Card, clip *Clip) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.look, e.card, e.clip = l, c, clip
+	e.version++
+}
+
+// Set starts and stops what is needed to serve exactly these outputs.
+func (e *Engine) Set(want []Output) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.outputs == nil {
+		e.outputs, e.encoders = map[string]*push{}, map[Quality]*encoder{}
+	}
+	for id, p := range e.outputs {
+		if !slices.Contains(want, p.out) {
+			p.close()
+			delete(e.outputs, id)
+		}
+	}
+	used := map[Quality]bool{}
+	for _, o := range want {
+		used[o.Quality] = true
+		if e.encoders[o.Quality] == nil {
+			e.encoders[o.Quality] = e.newEncoder(o.Quality)
+		}
+		if e.outputs[o.ID] == nil {
+			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality], e.Log)
+		}
+	}
+	for q, x := range e.encoders {
+		if !used[q] {
+			x.close()
+			delete(e.encoders, q)
+		}
+	}
+	switch {
+	case len(want) > 0 && e.cancel == nil:
+		ctx, cancel := context.WithCancel(context.Background())
+		e.cancel, e.done = cancel, make(chan struct{})
+		go e.run(ctx, e.done)
+	case len(want) == 0 && e.cancel != nil:
+		e.cancel()
+		e.cancel = nil
+	}
+}
+
+// States tells how each output is doing.
+func (e *Engine) States() map[string]State {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := map[string]State{}
+	for id, p := range e.outputs {
+		out[id] = p.state()
+	}
+	return out
+}
+
+// Late counts the frames skipped because the processor could not keep up.
+func (e *Engine) Late() (n int64) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, x := range e.encoders {
+		n += x.late.Load()
+	}
+	return n
+}
+
+// ---------------------------------------------------------------- sound
+
+// follow keeps the jar full: ffmpeg turns whatever the station sends into plain samples.
+func (e *Engine) follow(ctx context.Context, j *jar) {
+	for ctx.Err() == nil {
+		if sound, format, stop, ok := e.Listen(); ok {
+			e.decode(ctx, sound, format, j)
+			stop()
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string, j *jar) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format, "-i", "pipe:0",
+		"-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-flush_packets", "1", "pipe:1")
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
+		return
+	}
+	go func() {
+		defer cancel()
+		defer in.Close()
+		for {
+			select {
+			case b, ok := <-sound:
+				if !ok {
+					return
+				}
+				if _, err := in.Write(b); err != nil {
+					return
+				}
+			case <-time.After(15 * time.Second): // the station stopped: start again with a fresh decoder
+				return
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	buf, s := make([]byte, 16384), make([]int16, 8192)
+	r := bufio.NewReaderSize(out, 65536)
+	for {
+		n, err := io.ReadAtLeast(r, buf, 4)
+		if err != nil {
+			break
+		}
+		for n%4 != 0 { // keep the two channels together
+			b, err := r.ReadByte()
+			if err != nil {
+				break
+			}
+			buf[n] = b
+			n++
+		}
+		for i := range n / 2 {
+			s[i] = int16(binary.LittleEndian.Uint16(buf[2*i:]))
+		}
+		j.put(s[:n/2])
+	}
+	_ = cmd.Wait()
+}
+
+// ---------------------------------------------------------------- clock
+
+type tick struct {
+	n      int64
+	pcm    []byte
+	levels *[Bands]float32
+	at     time.Time // the moment of the broadcast shown in this frame
+	show   *shown
+}
+
+// shown is what the encoders must draw, until something changes.
+type shown struct {
+	version int
+	look    Look
+	card    Card
+	start   float64 // where the track begins inside the file
+	clip    *located
+}
+
+// located is a video whose position was found by comparing its sound with the one on air.
+type located struct {
+	path string
+	at   float64 // seconds into the file at frame n
+	n    int64
+	end  float64
+	mute bool // no picture: see Clip.Sound
+}
+
+// position tells how far into its file the track is, in this frame.
+func (t *tick) position() float64 {
+	if l := t.show.clip; l != nil {
+		return l.at + float64(t.n-l.n)/FPS
+	}
+	return t.at.Sub(t.show.card.Started).Seconds() + t.show.start
+}
+
+func (e *Engine) run(ctx context.Context, done chan struct{}) {
+	defer close(done)
+	j, m := &jar{}, &meter{}
+	go e.follow(ctx, j)
+	start := time.Now()
+	pcm := make([]int16, PerTick)
+	heard := make([]float32, 0, past*2) // the last seconds of sound, at 4 kHz
+	var show *shown
+	var levels *[Bands]float32
+	found := make(chan *located, 1)
+	var next time.Time // when to look for the position of the video
+	tries := 0
+	for n := int64(0); ctx.Err() == nil; n++ {
+		time.Sleep(time.Until(start.Add(time.Duration(n) * time.Second / FPS)))
+		if time.Since(start.Add(time.Duration(n)*time.Second/FPS)) > 5*time.Second { // the computer was asleep
+			start = time.Now().Add(-time.Duration(n) * time.Second / FPS)
+		}
+		j.take(pcm)
+		m.add(pcm)
+		if len(heard) >= past*2 {
+			heard = append(heard[:0], heard[len(heard)-past:]...)
+		}
+		heard = slower(pcm, heard)
+		if n%2 == 0 { // the bars move 15 times per second: the eye is happy and the encoder works less
+			v := m.measure()
+			levels = &v
+		}
+		e.mu.Lock()
+		if show == nil || show.version != e.version {
+			old := show
+			show = &shown{version: e.version, look: e.look, card: e.card}
+			if e.clip != nil {
+				show.start = e.clip.Start
+			}
+			switch {
+			case e.clip == nil:
+				next = time.Time{}
+			case old != nil && old.clip != nil && old.clip.path == e.clip.Path && old.clip.mute == e.clip.Sound && old.card.Started.Equal(e.card.Started):
+				show.clip = old.clip // only something around it changed
+			default:
+				next, tries = time.Now().Add(4*time.Second), 0
+			}
+		}
+		clip := e.clip
+		list := make([]*encoder, 0, len(e.encoders))
+		for _, x := range e.encoders {
+			list = append(list, x)
+		}
+		e.mu.Unlock()
+		if !next.IsZero() && time.Now().After(next) && clip != nil {
+			next = time.Time{}
+			if tries++; tries <= 4 {
+				piece := slices.Clone(heard[max(0, len(heard)-Rate/slow*5/2):])
+				go func() {
+					at := locate(ctx, clip, piece, n, time.Since(clip.Started).Seconds()+clip.Start)
+					select {
+					case found <- at:
+					case <-ctx.Done():
+					}
+				}()
+			}
+		}
+		select {
+		case at := <-found:
+			if at == nil {
+				next = time.Now().Add(5 * time.Second)
+			} else if clip != nil && at.path == clip.Path && at.mute == clip.Sound {
+				s := *show
+				s.clip = at
+				show = &s
+			}
+		default:
+		}
+		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-reserve * time.Second / (Rate * 2)), show: show}
+		for i, v := range pcm {
+			binary.LittleEndian.PutUint16(t.pcm[2*i:], uint16(v))
+		}
+		for _, x := range list {
+			select {
+			case x.ticks <- t:
+			default: // sound and picture skip together, so they stay in step
+				x.late.Add(1)
+			}
+		}
+	}
+}
+
+// locate compares the last sound on air, which ended at frame n, with the file.
+func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float64) *located {
+	from := max(0, guess-9)
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	raw, err := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", "14", "-i", c.Path,
+		"-map", "0:a:0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1").Output()
+	if err != nil {
+		return nil
+	}
+	pcm := make([]int16, len(raw)/2)
+	for i := range pcm {
+		pcm[i] = int16(binary.LittleEndian.Uint16(raw[2*i:]))
+	}
+	at, score := find(piece, slower(pcm, nil))
+	if score < 0.5 {
+		return nil
+	}
+	return &located{path: c.Path, mute: c.Sound, at: from + float64(at+len(piece))*slow/Rate, n: n}
+}
+
+// ---------------------------------------------------------------- encoders
+
+type encoder struct {
+	q     Quality
+	ticks chan tick
+	stop  context.CancelFunc
+	late  atomic.Int64
+	log   *slog.Logger
+
+	mu   sync.Mutex
+	out  map[chan []byte]bool // true once it received its first complete picture
+	head map[int][]byte       // the last tables of the stream, which say what is inside
+}
+
+func (e *Engine) newEncoder(q Quality) *encoder {
+	ctx, cancel := context.WithCancel(context.Background())
+	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[int][]byte{}}
+	go x.run(ctx)
+	return x
+}
+
+func (x *encoder) close() { x.stop() }
+
+func (x *encoder) join() (chan []byte, func()) {
+	ch := make(chan []byte, 512)
+	x.mu.Lock()
+	x.out[ch] = false
+	x.mu.Unlock()
+	return ch, func() {
+		x.mu.Lock()
+		if _, ok := x.out[ch]; ok {
+			delete(x.out, ch)
+			close(ch)
+		}
+		x.mu.Unlock()
+	}
+}
+
+func (x *encoder) run(ctx context.Context) {
+	for ctx.Err() == nil {
+		if err := x.encode(ctx); err != nil && ctx.Err() == nil {
+			x.log.Error("video encoder", "error", err)
+		}
+		x.mu.Lock() // whoever was receiving starts over with the new encoder
+		for ch := range x.out {
+			delete(x.out, ch)
+			close(ch)
+		}
+		x.mu.Unlock()
+		select {
+		case <-ctx.Done():
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+func (x *encoder) encode(ctx context.Context) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	q := x.q
+	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
+	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats",
+		"-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
+		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
+		"-map", "0:v", "-map", "1:a",
+		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
+		"-c:v", "libx264", "-preset", "superfast", "-tune", "zerolatency", "-profile:v", "high", "-threads", "2", "-g", strconv.Itoa(2*FPS), "-keyint_min", strconv.Itoa(2*FPS), "-sc_threshold", "0",
+		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(2*q.Video)+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-flush_packets", "1", "-muxdelay", "0", "-f", "mpegts", "pipe:1")
+	var said tail
+	cmd.Stderr = &said
+	video, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return err
+	}
+	pr, audio, err := os.Pipe()
+	if err != nil {
+		return err
+	}
+	cmd.ExtraFiles = []*os.File{pr}
+	if err := cmd.Start(); err != nil {
+		_ = pr.Close()
+		_ = audio.Close()
+		return err
+	}
+	_ = pr.Close()
+	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
+	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
+	go func() {
+		defer audio.Close()
+		for b := range pcm {
+			if _, err := audio.Write(b); err != nil {
+				cancel()
+				for range pcm {
+				}
+			}
+		}
+	}()
+	go func() {
+		defer close(pcm)
+		defer close(frames)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case t := <-x.ticks:
+				select {
+				case frames <- t:
+				case <-ctx.Done():
+					return
+				}
+				select {
+				case pcm <- t.pcm:
+				case <-ctx.Done():
+					return
+				}
+			}
+		}
+	}()
+	go func() {
+		defer cancel()
+		defer video.Close()
+		p := painter{size: q.Size}
+		defer p.close()
+		for t := range frames {
+			if _, err := video.Write(p.paint(ctx, &t).pix); err != nil {
+				return
+			}
+		}
+	}()
+	buf := make([]byte, packet*174)
+	for {
+		n, err := io.ReadAtLeast(out, buf, packet)
+		if r := n % packet; err == nil && r > 0 {
+			_, err = io.ReadFull(out, buf[n:n+packet-r])
+			n += packet - r
+		}
+		if err != nil {
+			break
+		}
+		x.share(slices.Clone(buf[:n]))
+	}
+	err = cmd.Wait()
+	if s := said.String(); s != "" && ctx.Err() == nil {
+		x.log.Error("video encoder", "said", s)
+	}
+	return err
+}
+
+const packet = 188 // bytes, in an MPEG transport stream
+
+// share hands out a piece of the stream. Whoever just joined starts from the first complete picture.
+func (x *encoder) share(b []byte) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	start := -1
+	for i := 0; i < len(b); i += packet {
+		switch pid := int(b[i+1]&0x1f)<<8 | int(b[i+2]); {
+		case pid == 0 || pid == 4096: // tables
+			x.head[pid] = b[i : i+packet]
+		case pid == 256 && start < 0 && b[i+3]&0x20 != 0 && b[i+4] > 0 && b[i+5]&0x40 != 0:
+			start = i
+		}
+	}
+	for ch, going := range x.out {
+		p := b
+		if !going {
+			if start < 0 || len(x.head) < 2 {
+				continue
+			}
+			p = slices.Concat(x.head[0], x.head[4096], b[start:])
+			x.out[ch] = true
+		}
+		select {
+		case ch <- p:
+		default: // the platform takes it too slowly: better to start over than to send broken pictures
+			delete(x.out, ch)
+			close(ch)
+		}
+	}
+}
+
+// painter draws the frames of one encoder.
+type painter struct {
+	size Size
+	show *shown
+	now  *scene
+	wait chan *scene // the next scene, while it is being laid out
+	was  *frame      // the picture before the change
+	fade int
+	mix  *frame
+	film *film
+}
+
+const fadeFrames = 14
+
+func (p *painter) paint(ctx context.Context, t *tick) *frame {
+	if p.show != t.show {
+		old := p.show
+		p.show = t.show
+		if c := t.show.clip; c == nil || old == nil || old.clip != c {
+			p.film.close()
+			p.film = nil
+			if c != nil && !c.mute {
+				box := image.Rect(0, 0, p.size.W, p.size.H)
+				if p.size.Vertical() {
+					box = image.Rect(0, 0, p.size.W, p.size.W*405/720&^1)
+				}
+				p.film = newFilm(ctx, c, box, t.n)
+			}
+		}
+		if old == nil || old.version != t.show.version {
+			p.layOut(t.show, false)
+		}
+	}
+	var pic *frame
+	if p.film != nil {
+		var end bool
+		if pic, end = p.film.at(t.n); end {
+			p.film.close()
+			p.film = nil
+			p.layOut(t.show, false)
+		} else if pic != nil && !p.film.shown {
+			p.film.shown = true
+			p.layOut(t.show, true)
+		}
+	}
+	select {
+	case s := <-p.wait:
+		if p.now != nil {
+			if p.was == nil {
+				p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
+			}
+			copy(p.was.pix, p.now.stage.pix)
+			p.fade = fadeFrames
+		}
+		p.now, p.wait = s, nil
+	default:
+	}
+	if p.now == nil {
+		p.now = <-p.wait // only for the very first frame
+		p.wait = nil
+	}
+	if p.now.clip.Empty() {
+		pic = nil
+	}
+	f := p.now.render(t.at.Sub(p.now.card.Started).Seconds(), t.position(), t.levels, pic)
+	if p.fade > 0 {
+		p.fade--
+		p.mix.mix(f, p.was, 256*p.fade/fadeFrames)
+		return p.mix
+	}
+	return f
+}
+
+// layOut prepares the scene aside, so the video never waits for it.
+func (p *painter) layOut(s *shown, clip bool) {
+	ch, size := make(chan *scene, 1), p.size
+	p.wait = ch
+	go func() { ch <- newScene(size, &s.look, s.card, clip) }()
+}
+
+func (p *painter) close() { p.film.close() }
+
+// film reads the video of a track, already at the right size, and gives the picture for each frame of the broadcast.
+type film struct {
+	from   int64 // the frame of the broadcast where the first picture goes
+	pics   chan *frame
+	last   *frame
+	count  int64
+	cancel context.CancelFunc
+	shown  bool
+	ended  bool
+}
+
+func newFilm(ctx context.Context, c *located, box image.Rectangle, n int64) *film {
+	ctx, cancel := context.WithCancel(ctx)
+	f := &film{from: n + 2*FPS, pics: make(chan *frame, 6), cancel: cancel} // two seconds to open the file
+	at := c.at + float64(f.from-c.n)/FPS
+	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
+	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64), "-i", c.path, "-map", "0:v:0", "-an", "-sn",
+		"-vf", "fps="+strconv.Itoa(FPS)+",scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2,setsar=1",
+		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1")
+	out, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
+		close(f.pics)
+		return f
+	}
+	go func() {
+		defer func() { close(f.pics); cancel(); _ = cmd.Wait() }()
+		for {
+			p := newFrame(box.Dx(), box.Dy())
+			if _, err := io.ReadFull(out, p.pix); err != nil {
+				return
+			}
+			select {
+			case f.pics <- p:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return f
+}
+
+// at returns the picture for frame n, nil while it is too early, and whether the video is over.
+func (f *film) at(n int64) (pic *frame, end bool) {
+	for !f.ended && f.count <= n-f.from {
+		select {
+		case p, ok := <-f.pics:
+			if !ok {
+				f.ended = true
+				break
+			}
+			f.last = p
+			f.count++
+			continue
+		default: // not ready yet: the last picture stays a little longer
+		}
+		break
+	}
+	if n < f.from {
+		return nil, false
+	}
+	return f.last, f.ended
+}
+
+func (f *film) close() {
+	if f != nil {
+		f.cancel()
+	}
+}
+
+// ---------------------------------------------------------------- outputs
+
+// push sends the video to one platform, and tries again when the connection breaks.
+type push struct {
+	out  Output
+	stop context.CancelFunc
+	log  *slog.Logger
+
+	mu sync.Mutex
+	st State
+}
+
+func newPush(o Output, x *encoder, log *slog.Logger) *push {
+	ctx, cancel := context.WithCancel(context.Background())
+	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}}
+	go p.run(ctx, x)
+	return p
+}
+
+func (p *push) close() { p.stop() }
+
+func (p *push) state() State { p.mu.Lock(); defer p.mu.Unlock(); return p.st }
+
+func (p *push) set(s Status, err string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st.Status != s || p.st.Error != err {
+		p.st = State{Status: s, Error: err, Since: time.Now()}
+	}
+}
+
+func (p *push) run(ctx context.Context, x *encoder) {
+	wait := 3 * time.Second
+	for ctx.Err() == nil {
+		at := time.Now()
+		said := p.send(ctx, x)
+		if ctx.Err() != nil {
+			return
+		}
+		if p.state().Status == OnAir && time.Since(at) > time.Minute {
+			wait = 3 * time.Second
+		}
+		if p.out.Secret != "" {
+			said = strings.ReplaceAll(said, p.out.Secret, "…")
+		}
+		p.set(Failed, said)
+		p.log.Warn("video output", "output", p.out.ID, "said", said, "again_in", wait)
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
+		wait = min(wait*2, time.Minute)
+	}
+}
+
+func (p *push) send(ctx context.Context, x *encoder) string {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
+		"-f", "mpegts", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy"}
+	if p.out.Dir != "" {
+		_ = os.RemoveAll(p.out.Dir)
+		if err := os.MkdirAll(p.out.Dir, 0o755); err != nil {
+			return err.Error()
+		}
+		defer os.RemoveAll(p.out.Dir)
+		args = append(args, "-f", "hls", "-hls_time", "2", "-hls_list_size", "8", "-hls_delete_threshold", "4", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
+			"-hls_segment_filename", p.out.Dir+"/video"+strconv.FormatInt(time.Now().Unix(), 36)+"_%d.ts", p.out.Dir+"/video.m3u8")
+	} else {
+		args = append(args, "-rw_timeout", "20000000", "-flvflags", "no_duration_filesize", "-f", "flv", p.out.URL)
+	}
+	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+	var said tail
+	cmd.Stderr = &said
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err.Error()
+	}
+	progress, err := cmd.StdoutPipe()
+	if err != nil {
+		return err.Error()
+	}
+	if err := cmd.Start(); err != nil {
+		return err.Error()
+	}
+	feed, leave := x.join()
+	defer leave()
+	slow := atomic.Bool{}
+	go func() {
+		defer in.Close()
+		for {
+			select {
+			case b, ok := <-feed:
+				if !ok {
+					slow.Store(true)
+					return
+				}
+				if _, err := in.Write(b); err != nil {
+					return
+				}
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	for sc := bufio.NewScanner(progress); sc.Scan(); {
+		k, v, _ := strings.Cut(sc.Text(), "=")
+		if n, _ := strconv.ParseInt(strings.TrimSpace(v), 10, 64); k == "out_time_us" && n > 4_000_000 {
+			p.set(OnAir, "")
+		}
+	}
+	err = cmd.Wait()
+	switch s := said.String(); {
+	case s != "":
+		return s
+	case slow.Load():
+		return "too slow"
+	case err != nil:
+		return err.Error()
+	}
+	return "closed"
+}
+
+// tail keeps the last lines a program wrote.
+type tail struct {
+	mu sync.Mutex
+	b  []byte
+}
+
+func (t *tail) Write(b []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.b = append(t.b, b...)
+	if len(t.b) > 1200 {
+		t.b = append(t.b[:0], t.b[len(t.b)-1200:]...)
+	}
+	return len(b), nil
+}
+
+func (t *tail) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return strings.TrimSpace(string(t.b))
+}
