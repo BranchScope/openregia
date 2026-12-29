@@ -9,6 +9,7 @@ import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLoca
 import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
+import { ThemePicker } from './themes'
 
 /** Bar that only appears when there are changes to save. */
 export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSave: () => Promise<unknown>; onReset: () => void; note?: ReactNode }) {
@@ -53,6 +54,14 @@ export function useStationForm() {
     for (const k of ['overview', 'health', 'mounts']) void qc.invalidateQueries({ queryKey: [s.id, k] })
     void qc.invalidateQueries({ queryKey: ['me'] })
   }
+  /** Saves a part right away, and leaves alone what is still being written elsewhere in the form. */
+  const now = async <K extends 'broadcast' | 'branding' | 'access' | 'recommend'>(k: K, x: Partial<Station[K]>) => {
+    await api.put(s.base, { [k]: x })
+    const old = JSON.parse(saved.current) as Station
+    saved.current = JSON.stringify({ ...old, [k]: { ...old[k], ...x } })
+    f.setV((o) => ({ ...o, [k]: { ...o[k], ...x } }))
+    void qc.invalidateQueries({ queryKey: ['pub'] })
+  }
   const sub = <K extends 'broadcast' | 'branding' | 'access' | 'recommend'>(k: K) => {
     const o = (f.v[k] ?? {}) as Station[K]
     const set = <F extends keyof Station[K]>(n: F, x: Station[K][F]) => f.set(k, { ...o, [n]: x })
@@ -64,7 +73,7 @@ export function useStationForm() {
       flag: (n: keyof Station[K]) => ({ checked: !!o[n], onChange: (x: boolean) => set(n, x as any) }),
     }
   }
-  return { ...f, ready, sub, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => q.data && f.setV(q.data)} /> }
+  return { ...f, ready, sub, now, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => f.setV(JSON.parse(saved.current))} /> }
 }
 
 const zones: string[] = (() => {
@@ -224,6 +233,7 @@ export function BrandingPage() {
       }
     >
       {!f.v.enable_public_page && <Notice tone="amber">{t('the_public_page_is_off_turn')}</Notice>}
+      <ThemePicker short={short} v={v} apply={(x) => f.now('branding', x)} />
       <Section title={t('images')} intro={t('they_are_applied_as_soon')}>
         <BrandImage kind="logo" title={t('logo')} help={t('square_ideally_with_a_transparent_background')} short={short} v={v} done={() => void f.refresh()} />
         <BrandImage kind="default_art" title={t('default_cover')} help={t('for_tracks_without_a_cover')} short={short} v={v} done={() => void f.refresh()} />

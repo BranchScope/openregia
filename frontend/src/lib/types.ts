@@ -79,6 +79,31 @@ export interface Branding {
   facebook: string
   whatsapp: string
   offline_message: string
+  theme: string
+  themes: Theme[] | null
+}
+export type Look = 'classic' | 'dial' | 'poster' | 'cassette' | 'sky' | 'sleeve'
+export type FontId = 'archivo' | 'saira' | 'anybody' | 'shantell' | 'forum' | 'hanken'
+export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'messages' | 'podcasts' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
+export interface Block {
+  id: string
+  kind: BlockKind
+  half: boolean
+  title: string
+  text: string
+  image: string
+  link: string
+}
+/** A look of the public page made by the station, starting from an official one. */
+export interface Theme {
+  id: string
+  name: string
+  look: Look
+  accent: string
+  page: string
+  font: FontId | ''
+  corners: '' | 'square' | 'soft' | 'round'
+  blocks: Block[]
 }
 export interface Recommended {
   station_id: number

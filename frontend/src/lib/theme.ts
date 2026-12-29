@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -22,12 +22,16 @@ function paint(theme: Theme) {
   watching.forEach((f) => f())
 }
 
+/** A part of the screen that is light or dark on its own, such as the page inside the theme editor. */
+export const Shade = createContext<boolean | null>(null)
 /** What is on screen now, whoever decided it. */
-export const useDark = () =>
-  useSyncExternalStore(
+export const useDark = () => {
+  const dark = useSyncExternalStore(
     (f) => (watching.add(f), () => void watching.delete(f)),
     () => document.documentElement.classList.contains('dark'),
   )
+  return useContext(Shade) ?? dark
+}
 
 export function applyTheme(theme: Theme) {
   try {

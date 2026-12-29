@@ -221,15 +221,6 @@ func hexToColor(s string) color.RGBA {
 	return color.RGBA{uint8(n >> 16), uint8(n >> 8), uint8(n), 255}
 }
 
-// BrandPath is where the logo, the background and the default cover of a station are.
-func (a *App) BrandPath(st *model.Station, kind string) string {
-	ext := ".jpg"
-	if kind == "logo" {
-		ext = ".png"
-	}
-	return a.Path("branding", Slug(st.ShortName)+"-"+strconv.Itoa(int(st.ID))+"-"+kind+ext)
-}
-
 // VideoScene describes what the video of a station shows right now.
 func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	st, a := e.Station(), e.app

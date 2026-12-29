@@ -32,12 +32,14 @@
   --color-rail-muted: var(--c-rail-muted);
   --color-rail-line: var(--c-rail-line);
 
-  --radius-ctl: 6px;
-  --radius-panel: 10px;
+  --radius-ctl: var(--r-ctl);
+  --radius-panel: var(--r-panel);
 }
 
 :root {
   color-scheme: light;
+  --r-ctl: 6px;
+  --r-panel: 10px;
   --c-bg: #edf1f0;
   --c-surface: #ffffff;
   --c-sunken: #e1e8e7;
@@ -185,6 +187,26 @@
   .row-hover {
     @apply transition-colors hover:bg-sunken/60;
   }
+}
+
+/* A part of the screen that is light or dark on its own. */
+.shade-light {
+  color-scheme: light;
+}
+.shade-dark {
+  color-scheme: dark;
+}
+
+/* A public page with a theme: letters and shapes come from it. */
+.themed {
+  background: var(--c-bg);
+  color: var(--c-ink);
+  font-family: var(--f-body);
+}
+.themed .wide {
+  font-family: var(--f-head);
+  font-variation-settings: var(--f-axes);
+  font-weight: var(--f-weight);
 }
 
 /* The red lamp: lit only when the station is really broadcasting. */

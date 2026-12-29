@@ -334,7 +334,7 @@ func (s *Server) mediaRoutes() {
 		if err != nil {
 			return err
 		}
-		if err := c.App.SaveImage(c.R.Body, c.App.MediaArt(m), 1200, false); err != nil {
+		if err := c.App.SaveImage(c.R.Body, c.App.MediaArt(m), 1200); err != nil {
 			return err
 		}
 		m.ArtAt = time.Now().Unix()

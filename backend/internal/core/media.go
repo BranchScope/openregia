@@ -534,8 +534,8 @@ func (a *App) Waveform(m *model.Media) ([]byte, error) {
 	return b, nil
 }
 
-// SaveImage converts and saves an uploaded image.
-func (a *App) SaveImage(r io.Reader, dst string, max int, png bool) error {
+// SaveImage converts an uploaded image to what the name of `dst` says: .jpg, .png or .webp.
+func (a *App) SaveImage(r io.Reader, dst string, max int) error {
 	tmp, err := os.CreateTemp(a.Path("tmp"), "img-*")
 	if err != nil {
 		return err
@@ -549,9 +549,12 @@ func (a *App) SaveImage(r io.Reader, dst string, max int, png bool) error {
 	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
 	out := tmp.Name() + ".out"
 	defer os.Remove(out)
-	if png {
+	switch filepath.Ext(dst) {
+	case ".png":
 		err = audio.NormalizePNG(tmp.Name(), out, max)
-	} else {
+	case ".webp":
+		err = audio.NormalizeWebP(tmp.Name(), out, max)
+	default:
 		err = audio.NormalizeImage(tmp.Name(), out, max)
 	}
 	if err != nil {

@@ -1,0 +1,104 @@
+/* A cassette with a handwritten label, the keys of the recorder, the card inside the box. */
+@layer components {
+  .tape {
+    border-radius: 22px;
+    background: var(--shell);
+    box-shadow:
+      inset 0 0 0 3px color-mix(in srgb, var(--shell) 72%, #000),
+      inset 0 3px 0 4px color-mix(in srgb, var(--shell) 86%, #fff),
+      0 26px 0 -10px var(--shade);
+  }
+  .tape-label {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #fdfdfb;
+    color: #1c3f94;
+  }
+  .tape-label::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: min(6.5rem, 34%);
+    background: linear-gradient(var(--one) 33.3%, var(--two) 33.3% 66.6%, var(--three) 66.6%);
+  }
+  .hand {
+    font-family: var(--f-head);
+    font-weight: 600;
+  }
+  .tape-window {
+    position: relative;
+    z-index: 1;
+    border-radius: 999px;
+    background: #24262c;
+    box-shadow: 0 0 0 6px #fdfdfb;
+  }
+  .reel {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: reel 5s linear infinite paused;
+  }
+  .tape[data-on='true'] .reel {
+    animation-play-state: running;
+  }
+  @keyframes reel {
+    to {
+      rotate: -360deg;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reel {
+      animation: none;
+    }
+  }
+  .tape-foot {
+    background: color-mix(in srgb, var(--shell) 82%, #000);
+    clip-path: polygon(5% 0, 95% 0, 100% 100%, 0 100%);
+  }
+  .tape-foot i {
+    border-radius: 50%;
+    background: var(--c-bg);
+  }
+  .tape-key {
+    display: flex;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 10px;
+    background: var(--c-surface);
+    color: var(--c-ink);
+    font-weight: 700;
+    font-size: 1.1rem;
+    line-height: 1.2;
+    text-align: center;
+    box-shadow: 0 6px 0 var(--shade);
+    transition: translate 0.08s;
+  }
+  .tape-key:active:not(:disabled),
+  .tape-key[aria-pressed='true'] {
+    translate: 0 5px;
+    box-shadow: 0 1px 0 var(--shade);
+  }
+  .tape-key.play {
+    background: var(--one);
+    color: var(--on-one);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--one) 68%, #000);
+  }
+  .tape-key.play:disabled {
+    opacity: 0.55;
+  }
+  .tape-key.play:active:not(:disabled) {
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--one) 68%, #000);
+  }
+  .tape-card {
+    --pen: light-dark(#1c3f94, #a9c1ff);
+    --rule: light-dark(#cbd4e8, #ffffff2b);
+    background: var(--c-surface);
+  }
+  .tape-card li {
+    border-bottom: 1.5px solid var(--rule);
+    color: var(--pen);
+  }
+}

@@ -74,7 +74,7 @@ func (s *Server) publicRoutes() {
 		if st.EnableOnDemand {
 			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 		}
-		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
+		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
 			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
 	})
 	pub("GET", "/recommended", "other_stations_suggested_on_the_page", false, func(c *Ctx) error {
@@ -120,6 +120,12 @@ func (s *Server) publicRoutes() {
 		}
 		if k == "logo" {
 			return defaultArt(c)
+		}
+		return errNotFound
+	})
+	pub("GET", "/picture/{id}", "picture_of_a_theme", true, func(c *Ctx) error {
+		if id := c.R.PathValue("id"); pictureID.MatchString(id) && serveImage(c, c.App.PicturePath(c.Station.ID, id)) {
+			return nil
 		}
 		return errNotFound
 	})

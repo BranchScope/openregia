@@ -1,16 +1,17 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Headphones, Unplug } from 'lucide-react'
-import { Suspense, lazy, useState } from 'react'
+import { Suspense, useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { country, dateTime, span } from '@/lib/format'
+import { later } from '@/lib/later'
 import { useNow, useStation } from '@/lib/station'
 import type { Listener } from '@/lib/types'
 import { Empty, IconButton, Loading, Page, Pager, Panel, Segmented, Select, Table, btn, useAction } from '@/ui'
 import { usePeriod } from '@/ui/period'
 import type { Place } from '@/ui/world-map'
 
-const WorldMap = lazy(() => import('@/ui/world-map'))
+const WorldMap = later<{ places: Place[] }>(() => import('@/ui/world-map'))
 const place = (l: Listener) => (l.country ? [l.city, country(l.country)].filter(Boolean).join(', ') : t('local_network_or_unknown'))
 
 export function ListenersPage() {

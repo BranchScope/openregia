@@ -44,6 +44,12 @@ export const timeOfDay = (h: number) => hour(Date.UTC(2024, 0, 1, 0, Math.round(
 export const hourRange = (a: T, b: T, tz?: string) => (date(a, { timeZone: tz }) === date(b, { timeZone: tz }) ? new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: tz }).formatRange(new Date(a), new Date(b)) : `${hour(a, tz)}–${hour(b, tz)}`)
 /** The same with hours after midnight, decimals included. */
 export const timeRange = (a: number, b: number) => hourRange(Date.UTC(2024, 0, 1, 0, Math.round(a * 60)), Date.UTC(2024, 0, 1, 0, Math.round(b * 60)), 'UTC')
+/** The shortest way to say it, for tight spaces: 7 – 10 AM or 7–10. */
+export const shortRange = (a: number, b: number) => {
+  if (a % 1 || b % 1) return timeRange(a, b)
+  if (!h12) return `${a}–${b}`
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatRange(Date.UTC(2024, 0, 1, a), Date.UTC(2024, 0, 1, b === 24 ? 0 : b))
+}
 /** 14 → 2 PM or 14:00 */
 export const hourMark = (h: number) => (h12 ? new Date(Date.UTC(2024, 0, 1, h)).toLocaleTimeString(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }) : timeOfDay(h))
 /** For tight scales, just the number: every six hours it also says AM or PM. */

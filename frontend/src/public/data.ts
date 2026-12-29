@@ -1,0 +1,102 @@
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { t } from '@/lib/i18n'
+import { api, here } from '@/lib/api'
+import { listen } from '@/lib/events'
+import { remember, useRadio } from '@/lib/radio'
+import type { Source } from '@/lib/radio'
+import type { Look, NowPlaying, Theme } from '@/lib/types'
+
+export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
+
+export interface Brand {
+  accent: string
+  logo: string
+  background: string
+  tagline: string
+  contacts: string
+  privacy: string
+  instagram: string
+  facebook: string
+  whatsapp: string
+  offline_message: string
+  css: string
+  js: string
+}
+export interface Pub {
+  theme: Theme | Look
+  nowplaying: NowPlaying
+  branding: Brand
+  standby: string
+  votes: boolean
+  messages: boolean
+  requests: boolean
+  on_demand: boolean
+  on_demand_download: boolean
+  podcasts: number
+  djs: boolean
+  recommends: boolean
+}
+export interface Row {
+  id: string
+  title: string
+  artist: string
+  album: string
+  length: number
+  art: string
+}
+
+export function usePub(short: string) {
+  const [, radio] = useRadio()
+  const q = useQuery({ queryKey: ['pub', short], enabled: !!short, queryFn: () => api.get<Pub>(`/public/${short}`), staleTime: 60_000 })
+  useEffect(() => {
+    if (q.data) radio.standby = q.data.standby
+  }, [q.data]) // eslint-disable-line
+  return q
+}
+
+/** What is on air, in real time. `skew` corrects listeners' wrong clocks. */
+export function useLive(short: string, first?: NowPlaying) {
+  const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }) }) : undefined), [short])
+  return v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
+}
+
+/** CSS and code added by the station. */
+export function useExtras(b?: Brand, js = true) {
+  useEffect(() => {
+    if (!b) return
+    const els: HTMLElement[] = []
+    if (b.css) {
+      const e = document.createElement('style')
+      e.textContent = b.css
+      els.push(e)
+    }
+    if (b.js && js) {
+      const e = document.createElement('script')
+      e.textContent = b.js
+      els.push(e)
+    }
+    els.forEach((e) => document.head.append(e))
+    return () => els.forEach((e) => e.remove())
+  }, [b?.css, b?.js]) // eslint-disable-line
+}
+
+export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id: string) => void] {
+  const [id, setId] = useState(() => remember.read('openregia-quality', ''))
+  const list = useMemo(() => {
+    const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url) }))
+    if (np?.hls_url) l.push({ id: 'hls', url: here(np.hls_url), hls: true })
+    return l
+  }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url]) // eslint-disable-line
+  return [
+    list,
+    list.find((x) => x.id === id) ?? list[0],
+    (v) => {
+      remember.write('openregia-quality', v)
+      setId(v)
+    },
+  ]
+}
+
+export const onAir = (np: NowPlaying) => (np.live.active ? t('live_with_name', { name: np.live.streamer }) : np.online ? t('on_air_now') : t('off_air'))

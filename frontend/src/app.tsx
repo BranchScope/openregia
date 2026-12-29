@@ -1,9 +1,10 @@
-import { Component, Suspense, lazy, useEffect } from 'react'
-import type { ComponentType, ReactNode } from 'react'
+import { Component, Suspense, useEffect } from 'react'
+import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
-import { ahead } from './lib/ahead'
+import { fetchAhead } from './lib/ahead'
 import { ApiError, api } from './lib/api'
+import { later } from './lib/later'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { LANGUAGES, savedLanguage, setLanguage } from './lib/i18n'
 import { takePending } from './lib/prefs'
@@ -15,21 +16,13 @@ import { StationShell, SystemShell } from './ui/shell'
 const pages = new Set<() => Promise<any>>()
 const page = <P = object,>(load: () => Promise<any>, name: string) => {
   pages.add(load)
-  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType<P> })))
+  return later<P>(load, name)
 }
 /** Once the management area is up, the other pages arrive in the background: on a phone every tap would wait for a download. */
 function useAllPages() {
   useEffect(() => {
     if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
-    const timer = setTimeout(async () => {
-      ahead.on = true
-      try {
-        for (const load of pages) if (load !== pub && load !== access) await load()
-      } catch {
-        /* no connection right now: each page will be fetched when it is opened */
-      }
-      ahead.on = false
-    }, 1200)
+    const timer = setTimeout(() => void fetchAhead([...pages].filter((x) => x !== pub && x !== access)), 1200)
     return () => clearTimeout(timer)
   }, [])
 }
@@ -61,6 +54,7 @@ const settings = () => import('./pages/settings')
 const SettingsPage = page(settings, 'SettingsPage')
 const BrandingPage = page(settings, 'BrandingPage')
 const LogPage = page(settings, 'LogPage')
+const ThemeEditor = page(() => import('./pages/theme-editor'), 'ThemeEditor')
 const system = () => import('./pages/system')
 const SystemPage = page(system, 'SystemPage')
 const StoragePage = page(system, 'StoragePage')
@@ -147,7 +141,7 @@ function Body() {
   )
 }
 
-function StationRoot() {
+function StationRoot({ bare }: { bare?: boolean }) {
   const ref = useParams().station!
   const { pathname, search } = useLocation()
   const station = useMe().data!.stations.find((s) => s.uuid === ref || String(s.id) === ref)
@@ -169,7 +163,7 @@ function StationRoot() {
   if (station.uuid !== ref) return <Navigate to={pathname.replace(ref, station.uuid) + search} replace /> // links saved when stations had a number
   return (
     <StationProvider key={station.id} station={station}>
-      <StationShell />
+      {bare ? <Outlet /> : <StationShell />}
     </StationProvider>
   )
 }
@@ -261,6 +255,16 @@ export function App() {
             <Route path="/account/keys" element={<KeysPage />} />
             <Route path="/account/api" element={<ApiPage />} />
           </Route>
+        </Route>
+        <Route
+          path="/station/:station/public-page/:theme"
+          element={
+            <Private>
+              <StationRoot bare />
+            </Private>
+          }
+        >
+          <Route index element={<ThemeEditor />} />
         </Route>
         <Route path="/:station" element={<PublicStation />} />
         <Route path="/:station/embed" element={<EmbedPage />} />

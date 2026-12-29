@@ -1,0 +1,11 @@
+/* A poster printed with two inks: where they overlap they mix, like on paper. */
+@layer components {
+  .poster {
+    isolation: isolate;
+    background: var(--c-bg);
+  }
+  .poster-dots {
+    background: radial-gradient(circle, var(--second) 32%, #0000 34%) 0 0/15px 15px;
+    mask: linear-gradient(120deg, #0000 20%, #000 90%);
+  }
+}

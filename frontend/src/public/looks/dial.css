@@ -1,0 +1,91 @@
+/* An old receiver: brushed metal, a lit glass with the hours of the day, a big knob. */
+@layer components {
+  [data-theme='dial'] {
+    --metal: repeating-linear-gradient(90deg, #0000 0 2px, light-dark(#ffffff1f, #ffffff0a) 2px 3px, light-dark(#0000000d, #0000002b) 3px 5px);
+    background-image: var(--metal), linear-gradient(light-dark(#ffffff1f, #ffffff0a), light-dark(#0000001a, #00000040));
+  }
+  .dial-glass {
+    border-radius: 10px;
+    background: radial-gradient(90% 120% at 50% 100%, var(--glow) 0, var(--c-surface) 48%, var(--c-bg) 100%);
+    box-shadow:
+      inset 0 0 0 3px color-mix(in srgb, var(--c-bg) 60%, #000),
+      inset 0 14px 30px #000c,
+      0 1px 0 #fff9,
+      0 0 0 7px var(--rim),
+      0 0 0 8px var(--rim-edge);
+  }
+  .dial-lit {
+    text-shadow: 0 0 22px color-mix(in srgb, var(--c-brand) 60%, transparent);
+  }
+  .dial-ticks {
+    background: repeating-linear-gradient(90deg, var(--c-brand) 0 1.5px, #0000 1.5px calc(100% / var(--ticks)));
+  }
+  .dial-needle {
+    width: 4px;
+    border-radius: 2px;
+    background: var(--needle);
+    box-shadow: 0 0 14px var(--needle);
+  }
+  .dial-knob {
+    color: #1d2021;
+    background: conic-gradient(from 20deg, #f3f4f3, #9ea3a1, #eceeec, #8d9391, #f3f4f3, #a4a9a7, #f3f4f3);
+    box-shadow:
+      0 0 0 9px light-dark(#2b2f30, #0c0e0f),
+      0 18px 26px -6px #0008,
+      inset 0 0 0 1px #fff;
+  }
+  .dial-knob::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: linear-gradient(var(--needle), var(--needle)) top / 5px 20px no-repeat;
+    rotate: -130deg;
+    transition: rotate 0.45s cubic-bezier(0.3, 1.4, 0.6, 1);
+  }
+  .dial-knob[data-on='true']::before {
+    rotate: 0deg;
+  }
+  .dial-knob:active:not(:disabled) {
+    scale: 0.98;
+  }
+  .dial-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 0;
+  }
+  .dial-key {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1.2rem;
+    font-family: var(--f-head);
+    font-weight: 600;
+    font-size: 1.1rem;
+    font-variation-settings: var(--f-axes);
+    color: light-dark(#1d2021, #eef0ee);
+    background: linear-gradient(light-dark(#f4f5f4, #4b5051), light-dark(#c9cdca, #303435));
+    box-shadow:
+      inset 0 0 0 1px light-dark(#7f8583, #0d0f10),
+      inset 0 2px 0 light-dark(#fff, #ffffff2e),
+      0 5px 0 light-dark(#7f8583, #0d0f10);
+  }
+  .dial-key:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .dial-key:last-of-type {
+    border-radius: 0 6px 6px 0;
+  }
+  .dial-key:first-child:last-of-type {
+    border-radius: 6px;
+  }
+  .dial-key[aria-pressed='true'],
+  .dial-key:active {
+    translate: 0 4px;
+    background: linear-gradient(light-dark(#b1b6b3, #202324), light-dark(#d5d8d5, #34393a));
+    box-shadow:
+      inset 0 3px 6px #0006,
+      inset 0 0 0 1px light-dark(#5e6462, #000);
+  }
+}

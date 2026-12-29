@@ -104,7 +104,7 @@ func (s *Server) podcastRoutes() {
 		return &e, c.DB.Where("podcast_id = ?", p.ID).First(&e, c.ID("episode")).Error
 	}
 	on("POST", "/art", "upload_the_cover", func(c *Ctx, p *model.Podcast) error {
-		if err := c.App.SaveImage(c.R.Body, podcastArt(c, p), 3000, false); err != nil {
+		if err := c.App.SaveImage(c.R.Body, podcastArt(c, p), 3000); err != nil {
 			return err
 		}
 		c.DB.Model(p).Update("art_at", time.Now().Unix())
@@ -172,7 +172,7 @@ func (s *Server) podcastRoutes() {
 		if err != nil {
 			return err
 		}
-		if err := c.App.SaveImage(c.R.Body, episodeArt(c, e), 3000, false); err != nil {
+		if err := c.App.SaveImage(c.R.Body, episodeArt(c, e), 3000); err != nil {
 			return err
 		}
 		c.DB.Model(e).Update("art_at", time.Now().Unix())

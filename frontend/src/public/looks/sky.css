@@ -1,0 +1,57 @@
+/* The sky of the hour it is at the station: the sun, or the moon, is the button. */
+@layer components {
+  .sky {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(var(--s0) 0, var(--s1) 34%, var(--s2) 60%, var(--s3) 78%, var(--s4) 92%);
+  }
+  .sky-star {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .sky-sun {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    translate: -50% -50%;
+    background: var(--sun);
+    color: var(--sun-ink);
+    box-shadow: 0 0 90px 30px color-mix(in srgb, var(--sun) 55%, transparent);
+    transition:
+      scale 0.2s,
+      box-shadow 0.6s;
+  }
+  .sky-sun:hover:not(:disabled) {
+    scale: 1.04;
+  }
+  .sky-sun[data-on='true'] {
+    box-shadow: 0 0 120px 55px color-mix(in srgb, var(--sun) 65%, transparent);
+  }
+  .sky-sun[data-moon='true'] {
+    background: radial-gradient(circle at 34% 30%, #d3d8ee 0 9%, #0000 10%), radial-gradient(circle at 68% 74%, #d3d8ee 0 12%, #0000 13%), radial-gradient(circle at 76% 34%, #d3d8ee 0 5%, #0000 6%), var(--sun);
+  }
+  .sky-pill {
+    display: inline-flex;
+    min-height: 2.9rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1.4rem;
+    border: 1.5px solid #ffffffa0;
+    border-radius: 99px;
+    font-weight: 700;
+  }
+  .sky-pill:hover,
+  .sky-pill[aria-pressed='true'] {
+    background: #fff;
+    color: #2c1745;
+  }
+  .sky-photo {
+    mask: linear-gradient(#0000, #000 55%);
+  }
+}

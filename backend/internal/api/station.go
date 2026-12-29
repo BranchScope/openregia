@@ -28,10 +28,8 @@ func stationView(c *Ctx, st *model.Station) *model.Station {
 	return st
 }
 
-var brandFiles = map[string]struct {
-	max int
-	png bool
-}{"default_art": {1200, false}, "background": {2400, false}, "logo": {600, true}}
+// brandFiles are the images of a station, with their largest size.
+var brandFiles = map[string]int{"default_art": 1200, "background": 2400, "logo": 600}
 
 func (c *Ctx) brandPath(kind string) string {
 	return c.App.BrandPath(c.Station, kind)
@@ -169,6 +167,9 @@ func (s *Server) stationRoutes() {
 		if err := checkRecommend(st); err != nil {
 			return err
 		}
+		if err := checkThemes(&st.Branding); err != nil {
+			return err
+		}
 		br := &st.Broadcast
 		if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "stereotool") {
 			return bad("invalid_audio_setting")
@@ -184,6 +185,9 @@ func (s *Server) stationRoutes() {
 		if err := c.DB.Save(st).Error; err != nil {
 			return err
 		}
+		if old.ShortName != st.ShortName {
+			c.App.RenameBranding(&old, st)
+		}
 		c.Audit("update", "station", st.ID, st.Name, diff(before, toMap(st)))
 		e := c.App.Engine(st.ID)
 		e.Reload()
@@ -197,11 +201,11 @@ func (s *Server) stationRoutes() {
 	})
 	s.handle("POST", "/api/stations/{station}/branding/{kind}", "station:profile", "upload_a_logo_background_or_default", func(c *Ctx) error {
 		k := c.R.PathValue("kind")
-		o, ok := brandFiles[k]
+		size, ok := brandFiles[k]
 		if !ok {
 			return errNotFound
 		}
-		if err := c.App.SaveImage(c.R.Body, c.brandPath(k), o.max, o.png); err != nil {
+		if err := c.App.SaveImage(c.R.Body, c.brandPath(k), size); err != nil {
 			return err
 		}
 		return c.setBrand(k, itoa(uint(time.Now().Unix())))
@@ -213,6 +217,15 @@ func (s *Server) stationRoutes() {
 		}
 		os.Remove(c.brandPath(k))
 		return c.setBrand(k, "")
+	})
+
+	s.handle("POST", "/api/stations/{station}/pictures", "station:profile", "upload_a_picture_for_a_theme", func(c *Ctx) error {
+		id := core.Token(8)
+		if err := c.App.SaveImage(c.R.Body, c.App.PicturePath(c.Station.ID, id), 1600); err != nil {
+			return err
+		}
+		c.App.CleanPictures(c.Station)
+		return c.JSON(map[string]string{"id": id})
 	})
 
 	// ------------------------------------------------ broadcast
@@ -584,7 +597,7 @@ func (s *Server) stationRoutes() {
 		if err := c.DB.Where("station_id = ?", c.Station.ID).First(&d, c.ID("id")).Error; err != nil {
 			return err
 		}
-		if err := c.App.SaveImage(c.R.Body, c.App.Path("art", "streamer", itoa(d.ID)+".jpg"), 1000, false); err != nil {
+		if err := c.App.SaveImage(c.R.Body, c.App.Path("art", "streamer", itoa(d.ID)+".jpg"), 1000); err != nil {
 			return err
 		}
 		c.DB.Model(&d).Update("art_at", time.Now().Unix())

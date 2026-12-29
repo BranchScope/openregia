@@ -350,6 +350,10 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		_ = a.UpdateSettings(func(s *Settings) { s.MainStationID, s.MainHome = 0, false })
 	}
 	os.RemoveAll(a.Path("stations", fmt.Sprint(id)))
+	os.RemoveAll(a.Path("branding", "pictures", fmt.Sprint(id)))
+	for _, k := range brandKinds {
+		os.Remove(a.BrandPath(&st, k))
+	}
 	for _, sid := range []uint{st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID} {
 		var used int64
 		a.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", sid, sid, sid).Count(&used)
@@ -367,7 +371,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	return nil
 }
 
-// CloneStation copies a station: only the chosen parts, never the files.
+// CloneStation copies a station: only the chosen parts, and never the music.
 func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) (*model.Station, error) {
 	var o model.Station
 	if err := a.DB.First(&o, src).Error; err != nil {
@@ -386,6 +390,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 		return nil, err
 	}
 	id := n.ID
+	a.copyBranding(&o, &n)
 	if parts["mounts"] {
 		a.DB.Where("station_id = ?", id).Delete(&model.Mount{})
 		a.DB.Where("station_id = ?", id).Delete(&model.HlsStream{})

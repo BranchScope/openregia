@@ -1,0 +1,274 @@
+import { useQuery } from '@tanstack/react-query'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import type { ComponentType, CSSProperties, ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { t } from '@/lib/i18n'
+import { api, here } from '@/lib/api'
+import { later } from '@/lib/later'
+import { useRadio } from '@/lib/radio'
+import { useDark } from '@/lib/theme'
+import type { Source } from '@/lib/radio'
+import type { Block as BlockData, Look, NowPlaying, Theme } from '@/lib/types'
+import { cx } from '@/ui'
+import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule } from './blocks'
+import type { OthersData } from './blocks'
+import { useCover } from './cover'
+import { useExtras, useLive, usePub, useSources } from './data'
+import type { Pub } from './data'
+import Classic from './looks/classic'
+import { Bar, Screen, artOf } from './player'
+import type { Hero } from './player'
+import { LOOKS, dress, startingBlocks, useFont } from './themes'
+
+export function Missing() {
+  return (
+    <main className="grid min-h-dvh place-content-center gap-3 p-6 text-center">
+      <h1 className="wide text-2xl font-extrabold">{t('this_station_doesnt_exist')}</h1>
+      <p className="text-muted">{t('the_address_is_wrong')}</p>
+      <Link to="/" className="font-semibold underline">
+        {t('go_to_the_home_page')}
+      </Link>
+    </main>
+  )
+}
+
+/** The player of each theme: only the one in use is downloaded. */
+export const FILES = {
+  dial: () => import('./looks/dial'),
+  poster: () => import('./looks/poster'),
+  cassette: () => import('./looks/cassette'),
+  sky: () => import('./looks/sky'),
+  sleeve: () => import('./looks/sleeve'),
+}
+type Player = { h: Hero; video?: ReactNode }
+/** If it does not arrive the station can still be heard, with the classic one. */
+const player = (load: () => Promise<any>) => later<Player>(() => load().catch(() => ({ default: Classic })))
+const PLAYERS: Record<Look, ComponentType<Player>> = {
+  classic: Classic,
+  dial: player(FILES.dial),
+  poster: player(FILES.poster),
+  cassette: player(FILES.cassette),
+  sky: player(FILES.sky),
+  sleeve: player(FILES.sleeve),
+}
+
+export interface PageData {
+  short: string
+  home: boolean
+  pub: Pub
+  np: NowPlaying
+  skew: number
+  list: Source[]
+  src?: Source
+  pick: (id: string) => void
+  rec?: OthersData
+}
+/** Everything the page of a station shows, kept up to date. */
+export function usePage(short: string, home: boolean): { d?: PageData; error: unknown } {
+  const q = usePub(short)
+  const live = useLive(short, q.data?.nowplaying)
+  const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
+  const [list, src, pick] = useSources(live?.np)
+  return { error: q.error, d: q.data && live ? { short, home, pub: q.data, np: live.np, skew: live.skew, list, src, pick, rec } : undefined }
+}
+
+/** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
+export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; empty?: ReactNode }) {
+  const { pub, short, np } = d
+  switch (x.kind) {
+    case 'schedule':
+      return <Schedule short={short} tz={np.station.timezone} title={x.title} empty={empty} />
+    case 'about':
+      return np.station.description ? (
+        <Block title={x.title}>
+          <p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{np.station.description}</p>
+        </Block>
+      ) : (
+        empty
+      )
+    case 'history':
+      return np.history.length ? (
+        <Block title={x.title || t('recently_played')}>
+          <History np={np} again={pub.on_demand} download={pub.on_demand_download} />
+        </Block>
+      ) : (
+        empty
+      )
+    case 'requests':
+      return pub.requests ? (
+        <Block id="requests" title={x.title || t('request_a_song')}>
+          <Requests short={short} />
+        </Block>
+      ) : (
+        empty
+      )
+    case 'messages':
+      return pub.messages ? (
+        <Block id="messages" title={x.title || t('message_the_studio')}>
+          <Message short={short} />
+        </Block>
+      ) : (
+        empty
+      )
+    case 'podcasts':
+      return pub.podcasts ? <Podcasts short={short} title={x.title} empty={empty} /> : empty
+    case 'ondemand':
+      return pub.on_demand ? <OnDemand short={short} download={pub.on_demand_download} title={x.title} /> : empty
+    case 'others':
+      return <Others r={d.rec} title={x.title} empty={empty} />
+    case 'text':
+      return x.text || x.title ? (
+        <Block title={x.title}>{x.text && <p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{x.text}</p>}</Block>
+      ) : (
+        empty
+      )
+    case 'picture': {
+      if (!x.image) return empty
+      const img = <img src={here(`/api/public/${short}/picture/${x.image}`)} alt={x.link ? x.text || x.title : ''} className="w-full rounded-panel" />
+      return (
+        <Block title={x.title}>
+          <figure className="grid gap-2">
+            {x.link ? (
+              <a href={x.link} target="_blank" rel="noreferrer">
+                {img}
+              </a>
+            ) : (
+              img
+            )}
+            {x.text && <figcaption className="text-sm text-muted">{x.text}</figcaption>}
+          </figure>
+        </Block>
+      )
+    }
+    case 'link':
+      return x.title && x.link ? (
+        <div className="grid gap-2">
+          <a href={x.link} target={/^http/.test(x.link) ? '_blank' : undefined} rel="noreferrer" className="wide grid min-h-16 place-items-center rounded-panel bg-brand px-6 py-4 text-center text-xl font-extrabold text-on-brand transition hover:brightness-95">
+            {x.title}
+          </a>
+          {x.text && <p className="text-center text-sm text-muted">{x.text}</p>}
+        </div>
+      ) : (
+        empty
+      )
+  }
+}
+export const blockGrid = 'grid grid-cols-1 items-start gap-x-14 gap-y-12 @min-[64rem]:grid-cols-2'
+export const blockWidth = (x: BlockData) => cx('min-w-0', !x.half && '@min-[64rem]:col-span-2')
+
+/** The page of a station wearing a theme. The editor passes its own way to lay out the parts. */
+export function PageView({ d, theme, player, arrange, bar }: { d: PageData; theme: Theme | Look; player?: (p: ReactNode) => ReactNode; arrange?: (blocks: BlockData[]) => ReactNode; bar?: boolean }) {
+  const { short, pub, np, rec } = d
+  const b = pub.branding
+  const [r, p] = useRadio()
+  const top = useRef<HTMLElement>(null)
+  const [away, setAway] = useState(false)
+  const [watch, setWatch] = useState(false)
+  const sleeve = (typeof theme === 'object' ? theme.look : theme) === 'sleeve'
+  const cover = useCover(sleeve ? here(np.now?.art ?? `/api/public/${short}/art/default`) : '')
+  const night = useDark()
+  const x = useMemo(() => dress(theme, b.accent, night, cover), [theme, b.accent, night, cover])
+  const ready = useFont(x.font)
+  const Player = PLAYERS[x.look]
+  const blocks = x.blocks ?? startingBlocks(x.look, rec?.place)
+  const has = (k: BlockData['kind']) => blocks.find((y) => y.kind === k)
+  const jumps = [
+    { id: 'requests', on: pub.requests, x: has('requests'), label: t('request_a_song') },
+    { id: 'messages', on: pub.messages, x: has('messages'), label: t('message_the_studio') },
+  ].flatMap((j) => (j.on && j.x ? { id: j.id, label: j.x.title || j.label } : []))
+  useEffect(() => {
+    if (!bar) return
+    const root = document.documentElement.style // what shows when the page is pulled past its end
+    root.setProperty('--c-bg', x.page)
+    return () => void root.removeProperty('--c-bg')
+  }, [x, bar])
+  useEffect(() => {
+    if (!bar) return
+    const look = () => {
+      const r = top.current?.getBoundingClientRect()
+      setAway(!!r && r.bottom < r.height * 0.15) // the player has been scrolled past
+    }
+    look()
+    addEventListener('scroll', look, { passive: true })
+    addEventListener('resize', look)
+    return () => {
+      removeEventListener('scroll', look)
+      removeEventListener('resize', look)
+    }
+  }, [bar])
+  const sound = r.state !== 'off'
+  useEffect(() => {
+    if (sound) setWatch(false) // the video has its own sound: never both
+  }, [sound])
+  const h: Hero = {
+    short,
+    name: np.station.name,
+    b,
+    np,
+    skew: d.skew,
+    src: np.online ? d.src : undefined,
+    many: d.list.length > 1,
+    pick: d.pick,
+    votes: pub.votes,
+    main: rec?.main,
+    watching: watch,
+    watch: () => {
+      p.stop()
+      setWatch(true)
+    },
+    jumps,
+    again: pub.on_demand,
+    download: pub.on_demand_download,
+    x,
+    cover,
+  }
+  const video = watch && np.video_url ? <Screen url={here(np.video_url)} onClose={() => setWatch(false)} /> : undefined
+  const hero = ready && <Player h={h} video={video} />
+  return (
+    <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>
+      <Suspense fallback={<div className="min-h-dvh" aria-busy />}>
+        <div className={cx('@container', bar && 'pb-28')}>
+          <header ref={top}>{player ? player(hero) : hero}</header>
+          {ready && (
+            <>
+              <main className="mx-auto max-w-6xl px-5 py-10 @min-[40rem]:px-8">
+                {arrange ? (
+                  arrange(blocks)
+                ) : (
+                  <div className={blockGrid}>
+                    {blocks.map((y) => (
+                      <div key={y.id} className={cx(blockWidth(y), 'empty:hidden')}>
+                        <BlockView x={y} d={d} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </main>
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} />
+            </>
+          )}
+        </div>
+      </Suspense>
+      {bar && (r.file || (away && np.online)) && <Bar np={np} src={d.src} />}
+    </div>
+  )
+}
+
+export function Station({ short, home }: { short: string; home: boolean }) {
+  const { d, error } = usePage(short, home)
+  const [r, p] = useRadio()
+  const preview = useSearchParams()[0].get('theme') as Look
+  const { np, src, pub } = d ?? {}
+  useExtras(pub?.branding)
+  useEffect(() => src && p.source(src), [src?.id, src?.url]) // eslint-disable-line
+  const name = np?.station.name ?? ''
+  const on = !r.file && r.state !== 'off'
+  useEffect(() => {
+    document.title = on && np?.now ? `${np.now.text} – ${name}` : name || t('radio')
+    if (on && np?.now) p.info({ title: np.now.title || name, artist: np.now.artist || name, art: np.now.art })
+  }, [on, np?.now?.text, name]) // eslint-disable-line
+  if (error) return <Missing />
+  if (!d) return <div className="min-h-dvh" aria-busy />
+  return <PageView d={d} theme={LOOKS.includes(preview) ? preview : d.pub.theme} bar />
+}
+export { artOf }

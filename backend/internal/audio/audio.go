@@ -174,14 +174,20 @@ func NormalizeImage(src, dst string, max int) error { return convertImage(src, d
 // NormalizePNG does the same but keeps transparency (logos).
 func NormalizePNG(src, dst string, max int) error { return convertImage(src, dst, max, "png") }
 
+// NormalizeWebP keeps transparency too, in a file as small as a JPEG.
+func NormalizeWebP(src, dst string, max int) error { return convertImage(src, dst, max, "libwebp") }
+
 func convertImage(src, dst string, max int, codec string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	m := strconv.Itoa(max)
 	a := []string{"-v", "error", "-y", "-i", arg(src), "-frames:v", "1", "-vf",
 		"scale='min(" + m + ",iw)':'min(" + m + ",ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", codec}
-	if codec == "mjpeg" {
+	switch codec {
+	case "mjpeg":
 		a = append(a, "-q:v", "3")
+	case "libwebp":
+		a = append(a, "-quality", "86")
 	}
 	_, _, err := run(ctx, "ffmpeg", append(a, arg(dst))...)
 	return err
