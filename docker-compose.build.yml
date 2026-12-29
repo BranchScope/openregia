@@ -1,0 +1,5 @@
+# Per chi ha scaricato il codice: costruisce l'immagine qui invece di prenderla già pronta.
+services:
+  openregia:
+    build: .
+    image: openregia:local

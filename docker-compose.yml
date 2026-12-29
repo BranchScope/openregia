@@ -1,0 +1,86 @@
+# OpenRegia: gestionale per web radio. https://github.com/BranchScope/openregia
+# Le impostazioni stanno nel file .env, creato da openregia.sh (o openregia.ps1 su Windows).
+name: openregia
+
+services:
+  nginx: # la porta d'ingresso: pagine, ascolto e HTTPS
+    image: nginx:1.31-alpine
+    restart: unless-stopped
+    user: "100:101" # lo stesso utente del gestionale, per leggere i certificati
+    depends_on: [openregia]
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/attesa.html:/etc/nginx/pagine/attesa.html:ro
+      - certs:/certs:ro
+    entrypoint: [nginx, -g, "daemon off;"]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits:
+      nofile: 65536
+    healthcheck:
+      test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 6s
+      start_period: 90s
+    logging: &logs
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  openregia:
+    image: ghcr.io/branchscope/openregia:${OPENREGIA_VERSION:-latest}
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?Manca POSTGRES_PASSWORD nel file .env}@db:5432/openregia?sslmode=disable
+      TZ: ${TZ:-Europe/Rome}
+      DOMAIN: ${DOMAIN:-}
+      SETUP_CODE: ${SETUP_CODE:-}
+      ACME_DIRECTORY: ${ACME_DIRECTORY:-}
+      TRUSTED_PROXY: nginx
+      # Le porte come le vede chi si collega da fuori: finiscono nelle istruzioni per DJ e lettori.
+      PUBLIC_STREAM_PORT: ${STREAM_PORT:-8000}
+      PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
+      PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
+    ports:
+      - "${STREAM_PORT:-8000}:8000"
+      - "${SHOUTCAST_PORT:-8001}:8001"
+      - "${SFTP_PORT:-2022}:2022"
+    volumes:
+      - data:/var/openregia
+      - certs:/certs
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits:
+      nofile: 65536
+    stop_grace_period: 40s
+    logging: *logs
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: openregia
+      POSTGRES_DB: openregia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Manca POSTGRES_PASSWORD nel file .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U openregia -d openregia]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_grace_period: 40s
+    logging: *logs
+
+volumes:
+  data:
+  db:
+  certs:
