@@ -16,7 +16,7 @@ func Command(socket, cmd string) (string, error) {
 	}
 	c, err := net.DialTimeout("unix", socket, 2*time.Second)
 	if err != nil {
-		return "", i18n.Err("The station's audio engine isn't running")
+		return "", i18n.Err("the_stations_audio_engine_isnt_running")
 	}
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(5 * time.Second))

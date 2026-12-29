@@ -21,29 +21,29 @@ import (
 
 // Global and station permissions, with the description shown in the management area.
 var GlobalActions = [][2]string{
-	{"settings", i18n.Note("Change the system settings")},
-	{"stations", i18n.Note("Create, edit and delete stations")},
-	{"users", i18n.Note("Manage users and roles")},
-	{"storage", i18n.Note("Manage storage")},
-	{"backups", i18n.Note("Manage backups")},
-	{"custom_fields", i18n.Note("Manage custom fields")},
-	{"logs", i18n.Note("See logs and activity")},
+	{"settings", i18n.Note("change_the_system_settings")},
+	{"stations", i18n.Note("create_edit_and_delete_stations")},
+	{"users", i18n.Note("manage_users_and_roles")},
+	{"storage", i18n.Note("manage_storage")},
+	{"backups", i18n.Note("manage_backups")},
+	{"custom_fields", i18n.Note("manage_custom_fields")},
+	{"logs", i18n.Note("see_logs_and_activity")},
 }
 
 var StationActions = [][2]string{
-	{"view", i18n.Note("See the station")},
-	{"reports", i18n.Note("See reports")},
-	{"logs", i18n.Note("See logs")},
-	{"profile", i18n.Note("Edit profile and branding")},
-	{"broadcast", i18n.Note("Start, stop and skip tracks")},
-	{"streamers", i18n.Note("Manage DJs")},
-	{"mounts", i18n.Note("Manage streams and HLS")},
-	{"relays", i18n.Note("Manage relays")},
-	{"media", i18n.Note("Manage music")},
-	{"playlists", i18n.Note("Manage playlists and schedule")},
-	{"webhooks", i18n.Note("Manage integrations")},
-	{"podcasts", i18n.Note("Manage podcasts")},
-	{"studio", i18n.Note("Use the studio (live from the browser and messages)")},
+	{"view", i18n.Note("see_the_station")},
+	{"reports", i18n.Note("see_reports")},
+	{"logs", i18n.Note("see_logs")},
+	{"profile", i18n.Note("edit_profile_and_branding")},
+	{"broadcast", i18n.Note("start_stop_and_skip_tracks")},
+	{"streamers", i18n.Note("manage_djs")},
+	{"mounts", i18n.Note("manage_streams_and_hls")},
+	{"relays", i18n.Note("manage_relays")},
+	{"media", i18n.Note("manage_music")},
+	{"playlists", i18n.Note("manage_playlists_and_schedule")},
+	{"webhooks", i18n.Note("manage_integrations")},
+	{"podcasts", i18n.Note("manage_podcasts")},
+	{"studio", i18n.Note("use_the_studio_live")},
 }
 
 func Token(n int) string {
@@ -89,7 +89,7 @@ func CheckPassword(hash, p string) bool {
 
 func ValidPassword(p string) error {
 	if len([]rune(p)) < 8 {
-		return i18n.Err("The password needs at least 8 characters")
+		return i18n.Err("the_password_needs_at_least_8")
 	}
 	return nil
 }

@@ -36,7 +36,7 @@ func jingleSongs(c *Ctx, p *model.Playlist) func() {
 }
 
 func (s *Server) playlistRoutes() {
-	register(s, resource[model.Playlist]{path: "playlists", perm: "playlists", class: "Playlist", name: func(p *model.Playlist) string { return p.Name },
+	register(s, resource[model.Playlist]{path: "playlists", perm: "playlists", class: "playlist", name: func(p *model.Playlist) string { return p.Name },
 		query: func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule").Preload("Folders") },
 		defaults: func(c *Ctx, p *model.Playlist) {
 			p.IsEnabled, p.Type, p.Source, p.Order, p.Weight, p.AvoidDuplicates, p.InRequests, p.InOnDemand = true, model.PlaylistDefault, model.SourceSongs, model.OrderShuffle, 3, true, true, true
@@ -46,34 +46,34 @@ func (s *Server) playlistRoutes() {
 		check: func(c *Ctx, old, p *model.Playlist) error {
 			p.Name = strings.TrimSpace(p.Name)
 			if p.Name == "" {
-				return bad("Give the playlist a name")
+				return bad("give_the_playlist_a_name")
 			}
 			if !oneOf(p.Type, model.PlaylistDefault, model.PlaylistPerSongs, model.PlaylistPerMinutes, model.PlaylistPerHour, model.PlaylistAdvanced) || !oneOf(p.Source, model.SourceSongs, model.SourceRemote, model.SourceGroup) || !oneOf(p.Order, model.OrderShuffle, model.OrderRandom, model.OrderSequential) {
-				return bad("Invalid playlist type")
+				return bad("invalid_playlist_type")
 			}
 			p.Weight, p.PerSongs = int(clamp(float64(p.Weight), 1, 25)), int(clamp(float64(p.PerSongs), 1, 1000))
 			p.PerMinutes, p.PerHourMinute = int(clamp(float64(p.PerMinutes), 1, 1440)), int(clamp(float64(p.PerHourMinute), 0, 59))
 			if p.Color != "" && !hexColor.MatchString(p.Color) {
-				return bad("The color must be in the form #rrggbb")
+				return bad("the_color_must")
 			}
 			if p.Source == model.SourceRemote {
 				u, err := url.Parse(p.RemoteURL)
 				if err != nil || u.Host == "" || !oneOf(u.Scheme, "http", "https") {
-					return bad("Write the address of the remote stream, with http:// or https://")
+					return bad("write_the_address_of_the_remote")
 				}
 				if !oneOf(p.RemoteType, "stream", "playlist") {
-					return bad("Invalid remote stream type")
+					return bad("invalid_remote_stream_type")
 				}
 				p.RemoteBuffer = clamp(p.RemoteBuffer, 1, 60)
 			}
 			if p.Source == model.SourceGroup {
 				if len(p.Members) == 0 {
-					return bad("Add at least one block to the lineup")
+					return bad("add_at_least_one_block")
 				}
 				for i, m := range p.Members {
 					q, err := c.playlist(m.PlaylistID)
 					if err != nil || q.Source != model.SourceSongs {
-						return bad("Block {n} of the lineup doesn't point to a playlist of tracks", i+1)
+						return bad("block_n_of_the_lineup_doesnt", "n", i+1)
 					}
 					p.Members[i].Count = int(clamp(float64(m.Count), 1, 50))
 				}
@@ -150,7 +150,7 @@ func (s *Server) playlistRoutes() {
 		c.App.Engine(c.Station.ID).MarkDirty()
 	}
 
-	h("GET", "/songs", "view", "Tracks in the playlist", func(c *Ctx, p *model.Playlist) error {
+	h("GET", "/songs", "view", "tracks_in_the_playlist", func(c *Ctx, p *model.Playlist) error {
 		type row struct {
 			ID         uint    `json:"id"`
 			MediaID    uint    `json:"media_id"`
@@ -174,13 +174,13 @@ func (s *Server) playlistRoutes() {
 			FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ? ORDER BY `+order, p.ID).Scan(&rows)
 		return c.JSON(rows)
 	})
-	h("POST", "/songs", "playlists", "Add tracks", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/songs", "playlists", "add_tracks", func(c *Ctx, p *model.Playlist) error {
 		var in struct{ IDs []uint }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if p.Source != model.SourceSongs {
-			return bad("This playlist has no tracks of its own")
+			return bad("this_playlist_has_no_tracks")
 		}
 		var ids []uint
 		c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, in.IDs).Pluck("id", &ids)
@@ -188,7 +188,7 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"added": n})
 	})
-	h("POST", "/songs/remove", "playlists", "Remove tracks", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/songs/remove", "playlists", "remove_tracks", func(c *Ctx, p *model.Playlist) error {
 		var in struct {
 			IDs []uint
 			All bool
@@ -206,7 +206,7 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"removed": n})
 	})
-	h("PUT", "/order", "playlists", "Reorder the tracks", func(c *Ctx, p *model.Playlist) error {
+	h("PUT", "/order", "playlists", "reorder_the_tracks", func(c *Ctx, p *model.Playlist) error {
 		var ids []uint
 		if err := c.Bind(&ids); err != nil {
 			return err
@@ -225,19 +225,19 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.OK()
 	})
-	h("POST", "/restart", "playlists", "Start the round again", func(c *Ctx, p *model.Playlist) error { c.App.ResetPlaylist(p); return c.OK() })
-	h("POST", "/folders", "playlists", "Link a folder", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/restart", "playlists", "start_the_round_again", func(c *Ctx, p *model.Playlist) error { c.App.ResetPlaylist(p); return c.OK() })
+	h("POST", "/folders", "playlists", "link_a_folder", func(c *Ctx, p *model.Playlist) error {
 		var in struct{ Path string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if p.Source != model.SourceSongs {
-			return bad("This playlist has no tracks of its own")
+			return bad("this_playlist_has_no_tracks")
 		}
 		dir := storage.Clean(in.Path)
 		for _, f := range p.Folders {
 			if f.Path == dir {
-				return bad("This folder is already linked")
+				return bad("this_folder_is_already_linked")
 			}
 		}
 		c.DB.Create(&model.PlaylistFolder{PlaylistID: p.ID, Path: dir})
@@ -245,7 +245,7 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"added": n})
 	})
-	h("DELETE", "/folders/{folder}", "playlists", "Unlink a folder", func(c *Ctx, p *model.Playlist) error {
+	h("DELETE", "/folders/{folder}", "playlists", "unlink_a_folder", func(c *Ctx, p *model.Playlist) error {
 		var f model.PlaylistFolder
 		if err := c.DB.Where("playlist_id = ?", p.ID).First(&f, c.ID("folder")).Error; err != nil {
 			return err
@@ -275,9 +275,9 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int{"removed": len(del)})
 	})
-	h("POST", "/clone", "playlists", "Duplicate the playlist", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/clone", "playlists", "duplicate_the_playlist", func(c *Ctx, p *model.Playlist) error {
 		n := *p
-		n.ID, n.Name, n.CreatedAt, n.Folders = 0, i18n.T(c.Lang(), "{name} (copy)", p.Name), time.Now(), nil
+		n.ID, n.Name, n.CreatedAt, n.Folders = 0, i18n.T(c.Lang(), "name_copy", "name", p.Name), time.Now(), nil
 		n.IsEnabled = false // it gets turned on when it is ready
 		sch := p.Schedule
 		if c.Q("schedule") == "0" {
@@ -299,10 +299,10 @@ func (s *Server) playlistRoutes() {
 		if err != nil {
 			return err
 		}
-		c.Audit("create", "Playlist", n.ID, n.Name, nil)
+		c.Audit("create", "playlist", n.ID, n.Name, nil)
 		return c.JSON(n)
 	})
-	h("GET", "/export", "view", "Export as M3U or PLS", func(c *Ctx, p *model.Playlist) error {
+	h("GET", "/export", "view", "export_as_m3u_or_pls", func(c *Ctx, p *model.Playlist) error {
 		var ms []model.Media
 		c.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position, pm.id`, p.ID).Scan(&ms)
 		var b strings.Builder
@@ -325,7 +325,7 @@ func (s *Server) playlistRoutes() {
 		_, err := io.WriteString(c.W, b.String())
 		return err
 	})
-	h("POST", "/import", "playlists", "Import from M3U or PLS", importPlaylist)
+	h("POST", "/import", "playlists", "import_from_m3u_or_pls", importPlaylist)
 }
 
 func songLine(m *model.Media) string {
@@ -345,7 +345,7 @@ func importPlaylist(c *Ctx, p *model.Playlist) error {
 		return err
 	}
 	if p.Source != model.SourceSongs {
-		return bad("This playlist has no tracks of its own")
+		return bad("this_playlist_has_no_tracks")
 	}
 	var ms []model.Media
 	c.DB.Select("id", "path", "song_id").Where("storage_id = ?", c.Station.MediaStorageID).Find(&ms)

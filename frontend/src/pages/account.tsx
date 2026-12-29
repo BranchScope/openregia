@@ -19,35 +19,35 @@ export function AccountPage() {
   const [pw, setPw] = useState('')
   const save = (b: object, ok?: string) => run('save', () => api.put('/me', b).then(() => qc.invalidateQueries({ queryKey: ['me'] })), ok)
   return (
-    <Page title={t('My profile')}>
-      <Section title={t('About you')}>
+    <Page title={t('my_profile')}>
+      <Section title={t('about_you')}>
         <form
           className="grid gap-5"
           onSubmit={(e) => {
             e.preventDefault()
-            void save({ name, email, current_password: pw }, t('Profile updated')).then((ok) => ok && setPw(''))
+            void save({ name, email, current_password: pw }, t('profile_updated')).then((ok) => ok && setPw(''))
           }}
         >
-          <Field label={t('Name')}>
+          <Field label={t('name')}>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label={t('Email')} help={t('You use it to sign in.')}>
+          <Field label={t('email')} help={t('you_use_it_to_sign_in')}>
             <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           {email !== me.email && (
-            <Field label={t('Current password')} help={t("To change your email we check that it's really you.")}>
+            <Field label={t('current_password')} help={t('to_change_your_email_we_check')}>
               <Input type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
             </Field>
           )}
           <Button type="submit" variant="primary" className="justify-self-start" busy={busy === 'save'} disabled={name === me.name && email === me.email}>
-            {t('Save')}
+            {t('save')}
           </Button>
         </form>
       </Section>
-      <Section title={t('Language and appearance')}>
-        <Field label={t('Language')}>
+      <Section title={t('language_and_appearance')}>
+        <Field label={t('language')}>
           <Select value={me.locale} onChange={(e) => void save({ locale: e.target.value }).then((ok) => ok && setLanguage(e.target.value))}>
-            <option value="">{t('Same as the browser')}</option>
+            <option value="">{t('same_as_the_browser')}</option>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} lang={l.code}>
                 {l.name}
@@ -56,18 +56,18 @@ export function AccountPage() {
           </Select>
         </Field>
         <div className="grid justify-items-start gap-1.5">
-          <span className="text-sm font-semibold">{t('Theme')}</span>
+          <span className="text-sm font-semibold">{t('theme')}</span>
           <Segmented
-            label={t('Theme')}
+            label={t('theme')}
             value={me.theme}
             onChange={(theme) => {
               applyTheme(theme as Theme)
               void save({ theme: theme })
             }}
             options={[
-              { value: 'system', label: t('Same as the device') },
-              { value: 'light', label: t('Light|theme') },
-              { value: 'dark', label: t('Dark') },
+              { value: 'system', label: t('same_as_the_device') },
+              { value: 'light', label: t('light_theme') },
+              { value: 'dark', label: t('dark') },
             ]}
           />
         </div>
@@ -91,9 +91,9 @@ interface SessionRow {
   current: boolean
 }
 const browser = (ua: string) => {
-  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ua.split('/')[0] || t('Unknown program')
+  const b = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : ua.split('/')[0] || t('unknown_program')
   const o = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : ''
-  return o ? t('{browser} on {system}', { browser: b, system: o }) : b
+  return o ? t('browser_on_system', { browser: b, system: o }) : b
 }
 
 export function SecurityPage() {
@@ -106,13 +106,13 @@ export function SecurityPage() {
   const keys = useQuery({ queryKey: ['passkeys'], queryFn: () => api.get<PasskeyRow[] | null>('/me/passkeys') })
   const sess = useQuery({ queryKey: ['sessions'], queryFn: () => api.get<SessionRow[] | null>('/me/sessions') })
   return (
-    <Page title={t('Sign-in and security')}>
-      <Section title={t('Password')} intro={t('When you change it, your other devices are signed out.')}>
+    <Page title={t('sign_in_and_security')}>
+      <Section title={t('password')} intro={t('when_you_change_it_your_other')}>
         <form
           className="grid gap-5"
           onSubmit={(e) => {
             e.preventDefault()
-            void run('pw', () => api.post('/me/password', { current: cur, password: pw }), t('Password changed')).then((ok) => {
+            void run('pw', () => api.post('/me/password', { current: cur, password: pw }), t('password_changed')).then((ok) => {
               if (!ok) return
               setCur('')
               setPw('')
@@ -120,30 +120,30 @@ export function SecurityPage() {
             })
           }}
         >
-          <Field label={t('Current password')}>
+          <Field label={t('current_password')}>
             <Input type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
           </Field>
-          <Field label={t('New password')} help={t('At least 8 characters.')}>
+          <Field label={t('new_password')} help={t('at_least_8_characters_sentence')}>
             <Input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} />
           </Field>
           <Button type="submit" className="justify-self-start" busy={busy === 'pw'}>
-            {t('Change password')}
+            {t('change_password')}
           </Button>
         </form>
       </Section>
-      <Section title={t('Two-step verification')} intro={t('Besides the password you need a code generated by your phone.')}>
+      <Section title={t('two_step_verification')} intro={t('besides_the_password_you_need')}>
         <div className="flex flex-wrap items-center gap-3">
-          {me.two_factor ? <Tag tone="ok">{t('On')}</Tag> : <Tag>{t('Off')}</Tag>}
+          {me.two_factor ? <Tag tone="ok">{t('on')}</Tag> : <Tag>{t('off')}</Tag>}
           {me.two_factor ? (
             <Button variant="danger" onClick={() => setModal('off')}>
-              {t('Turn off')}
+              {t('turn_off')}
             </Button>
           ) : (
-            <Button onClick={() => setModal('2fa')}>{t('Turn on')}</Button>
+            <Button onClick={() => setModal('2fa')}>{t('turn_on')}</Button>
           )}
         </div>
       </Section>
-      <Section title={t('Passkeys')} intro={t('Sign in with your fingerprint, face or device PIN, without a password.')}>
+      <Section title={t('passkeys')} intro={t('sign_in_with_your_fingerprint_face')}>
         {!!keys.data?.length && (
           <ul className="grid gap-2">
             {keys.data.map((k) => (
@@ -151,12 +151,12 @@ export function SecurityPage() {
                 <Fingerprint className="size-5 text-muted" />
                 <span className="min-w-0 flex-1">
                   <span className="font-semibold">{k.name}</span>
-                  <span className="block text-[13px] text-muted">{k.last_used ? t('Used {when}', { when: ago(k.last_used) }) : t('Created on {date}', { date: day(k.created_at) })}</span>
+                  <span className="block text-[13px] text-muted">{k.last_used ? t('used_when', { when: ago(k.last_used) }) : t('created_on_date', { date: day(k.created_at) })}</span>
                 </span>
                 <IconButton
-                  label={t('Delete {name}', { name: k.name })}
+                  label={t('delete_name', { name: k.name })}
                   onClick={async () => {
-                    if (await confirm({ title: t('Delete the passkey {name}?', { name: k.name }), action: t('Delete'), danger: true })) await run('k', () => api.del(`/me/passkeys/${k.id}`).then(() => keys.refetch()))
+                    if (await confirm({ title: t('delete_the_passkey_name', { name: k.name }), action: t('delete'), danger: true })) await run('k', () => api.del(`/me/passkeys/${k.id}`).then(() => keys.refetch()))
                   }}
                 >
                   <Trash2 className="size-4" />
@@ -167,13 +167,13 @@ export function SecurityPage() {
         )}
         {passkeySupported() ? (
           <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setModal('passkey')}>
-            {t('Add a passkey')}
+            {t('add_a_passkey')}
           </Button>
         ) : (
-          <p className="text-sm text-muted">{t('Passkeys only work when OpenRegia is opened over HTTPS or from localhost.')}</p>
+          <p className="text-sm text-muted">{t('passkeys_only_work_when_openregia')}</p>
         )}
       </Section>
-      <Section title={t('Signed-in devices')}>
+      <Section title={t('signed_in_devices')}>
         {!sess.data ? (
           <Loading rows={2} />
         ) : (
@@ -184,14 +184,14 @@ export function SecurityPage() {
                   <span className="font-semibold">{browser(s.user_agent)}</span>
                   <span className="block text-[13px] text-muted">
                     {s.ip}
-                    {!s.current && ', ' + t('used {when}', { when: ago(s.last_seen) })}
+                    {!s.current && ', ' + t('used_when_lowercase', { when: ago(s.last_seen) })}
                   </span>
                 </span>
                 {s.current ? (
-                  <Tag tone="brand">{t('This device')}</Tag>
+                  <Tag tone="brand">{t('this_device')}</Tag>
                 ) : (
-                  <Button small onClick={() => run('s', () => api.del(`/me/sessions/${s.id}`).then(() => sess.refetch()), t('Device signed out'))}>
-                    {t('Sign out')}
+                  <Button small onClick={() => run('s', () => api.del(`/me/sessions/${s.id}`).then(() => sess.refetch()), t('device_signed_out'))}>
+                    {t('sign_out')}
                   </Button>
                 )}
               </li>
@@ -215,15 +215,15 @@ function TwoFactor({ onClose }: { onClose: () => void }) {
       <Dialog
         open
         onClose={onClose}
-        title={t('Keep your recovery codes safe')}
+        title={t('keep_your_recovery_codes_safe')}
         footer={
           <Button variant="primary" onClick={onClose}>
-            {t("I've put them somewhere safe")}
+            {t('ive_put_them_somewhere_safe')}
           </Button>
         }
       >
         <div className="grid gap-4">
-          <p className="text-sm">{t("If you lose your phone, each of these codes lets you in once. We won't show them again.")}</p>
+          <p className="text-sm">{t('if_you_lose_your_phone_each')}</p>
           <ul className="num grid grid-cols-2 gap-2 rounded-ctl bg-sunken p-4 text-center font-semibold tracking-wide">
             {codes.map((c) => (
               <li key={c}>{c}</li>
@@ -231,26 +231,26 @@ function TwoFactor({ onClose }: { onClose: () => void }) {
           </ul>
           <a className={btn('soft') + ' justify-self-start'} download="openregia-recovery-codes.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(codes.join('\r\n'))}`}>
             <Download className="size-4" />
-          {t('Download')}
+          {t('download')}
         </a>
         </div>
       </Dialog>
     )
   return (
-    <FormDialog open title={t('Turn on two-step verification')} action={t('Turn on')} onClose={onClose} onSubmit={async () => setCodes((await api.post<{ recovery_codes: string[] }>('/me/2fa/enable', { secret: q.data?.secret, code })).recovery_codes)}>
-      <p className="text-sm">{t('Scan the code with an app such as Google Authenticator, Aegis or 1Password, then type the six digits it shows.')}</p>
+    <FormDialog open title={t('turn_on_two_step_verification')} action={t('turn_on')} onClose={onClose} onSubmit={async () => setCodes((await api.post<{ recovery_codes: string[] }>('/me/2fa/enable', { secret: q.data?.secret, code })).recovery_codes)}>
+      <p className="text-sm">{t('scan_the_code_with_an_app')}</p>
       {q.data ? (
         <div className="flex flex-wrap items-center gap-5">
-          <img src={q.data.qr} alt={t('QR code for the authenticator app')} className="size-44 rounded-ctl bg-white p-2" />
+          <img src={q.data.qr} alt={t('qr_code_for_the_authenticator_app')} className="size-44 rounded-ctl bg-white p-2" />
           <div className="grid min-w-0 flex-1 gap-1 text-sm">
-            <span className="text-muted">{t('Or copy the key')}</span>
+            <span className="text-muted">{t('or_copy_the_key')}</span>
             <CopyText text={q.data.secret} />
           </div>
         </div>
       ) : (
         <Loading rows={3} />
       )}
-      <Field label={t('Six-digit code')}>
+      <Field label={t('six_digit_code')}>
         <Input autoFocus required inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="num w-40! text-lg tracking-[0.25em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
       </Field>
     </FormDialog>
@@ -259,8 +259,8 @@ function TwoFactor({ onClose }: { onClose: () => void }) {
 function TwoFactorOff({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState('')
   return (
-    <FormDialog open danger size="sm" title={t('Turn off two-step verification?')} action={t('Turn off')} onClose={onClose} onSubmit={() => api.post('/me/2fa/disable', { password }).then(onClose)}>
-      <Field label={t('Password')}>
+    <FormDialog open danger size="sm" title={t('turn_off_two_step_verification_question')} action={t('turn_off')} onClose={onClose} onSubmit={() => api.post('/me/2fa/disable', { password }).then(onClose)}>
+      <Field label={t('password')}>
         <Input autoFocus type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
     </FormDialog>
@@ -272,8 +272,8 @@ function NewPasskey({ onClose }: { onClose: () => void }) {
     <FormDialog
       open
       size="sm"
-      title={t('New passkey')}
-      action={t('Continue')}
+      title={t('new_passkey')}
+      action={t('continue')}
       onClose={onClose}
       onSubmit={async () => {
         try {
@@ -281,11 +281,11 @@ function NewPasskey({ onClose }: { onClose: () => void }) {
         } catch (e) {
           throw new Error(passkeyError(e))
         }
-        toast(t('Passkey added'))
+        toast(t('passkey_added'))
         onClose()
       }}
     >
-      <Field label={t('Name')} help={t('To tell it apart if you have more than one.')}>
+      <Field label={t('name')} help={t('to_tell_it_apart_if_you')}>
         <Input autoFocus required value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
     </FormDialog>
@@ -309,11 +309,11 @@ export function KeysPage() {
   const [made, setMade] = useState('')
   return (
     <Page
-      title={t('API keys')}
-      intro={t("They let a program use OpenRegia in your place, with your own permissions. Don't share them.")}
+      title={t('api_keys')}
+      intro={t('they_let_a_program_use_openregia')}
       actions={
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-          {t('New key')}
+          {t('new_key')}
         </Button>
       }
     >
@@ -321,21 +321,21 @@ export function KeysPage() {
         {!q.data && q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title={t('No keys')} icon={<KeyRound />}>
-            {t('You need one to connect scripts, apps or other services. There are examples in the API docs.')}
+          <Empty title={t('no_keys')} icon={<KeyRound />}>
+            {t('you_need_one_to_connect_scripts')}
           </Empty>
         ) : (
-          <Table head={[t("What it's for"), t('Created|key'), t('Last used'), '']}>
+          <Table head={[t('what_its_for'), t('created_key'), t('last_used'), '']}>
             {q.data.map((k) => (
               <tr key={k.id} className="row-hover">
-                <td className="font-semibold">{k.comment || t('No name')}</td>
+                <td className="font-semibold">{k.comment || t('no_name')}</td>
                 <td>{day(k.created_at)}</td>
                 <td>{k.last_used ? ago(k.last_used) : t('never')}</td>
                 <td className="text-right">
                   <IconButton
-                    label={t('Delete {comment}', { comment: k.comment })}
+                    label={t('delete_comment', { comment: k.comment })}
                     onClick={async () => {
-                      if (await confirm({ title: t('Delete the key {comment}?', { comment: k.comment }), body: t('Programs using it stop working right away.'), action: t('Delete'), danger: true })) await run('d', () => api.del(`/me/keys/${k.id}`).then(() => q.refetch()), t('Key deleted'))
+                      if (await confirm({ title: t('delete_the_key_comment', { comment: k.comment }), body: t('programs_using_it_stop_working_right'), action: t('delete'), danger: true })) await run('d', () => api.del(`/me/keys/${k.id}`).then(() => q.refetch()), t('key_deleted'))
                     }}
                   >
                     <Trash2 className="size-4" />
@@ -350,8 +350,8 @@ export function KeysPage() {
         <FormDialog
           open
           size="sm"
-          title={t('New key')}
-          action={t('Create')}
+          title={t('new_key')}
+          action={t('create')}
           onClose={() => setAdd(false)}
           onSubmit={async () => {
             const k = await api.post<Key>('/me/keys', { comment })
@@ -361,24 +361,24 @@ export function KeysPage() {
             void q.refetch()
           }}
         >
-          <Field label={t("What it's for")}>
-            <Input autoFocus required placeholder={t('Station website')} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <Field label={t('what_its_for')}>
+            <Input autoFocus required placeholder={t('station_website')} value={comment} onChange={(e) => setComment(e.target.value)} />
           </Field>
         </FormDialog>
       )}
       <Dialog
         open={!!made}
         onClose={() => setMade('')}
-        title={t('Copy the key now')}
+        title={t('copy_the_key_now')}
         footer={
           <Button variant="primary" onClick={() => setMade('')}>
-            {t('Done')}
+            {t('done')}
           </Button>
         }
       >
         <div className="grid gap-3">
-          <p className="text-sm">{t("We won't be able to show it again.")}</p>
-          <CopyText text={made} label={t('Copy the key')} />
+          <p className="text-sm">{t('we_wont_be_able_to_show')}</p>
+          <CopyText text={made} label={t('copy_the_key')} />
         </div>
       </Dialog>
     </Page>
@@ -398,11 +398,11 @@ export function ApiPage() {
   const needle = text.toLowerCase()
   const rows = (q.data ?? []).filter((r) => !needle || `${r.method} ${r.path} ${r.summary}`.toLowerCase().includes(needle))
   const groups = [...new Set(rows.map((r) => r.group))]
-  const access = (a: string) => (a === 'public' ? t('Open to everyone') : a === 'user' ? t('Signed in') : a === 'super' ? t('Administrators') : a.replace('global:', t('Permission ')).replace('station:', t('Permission ')))
+  const access = (a: string) => (a === 'public' ? t('open_to_everyone') : a === 'user' ? t('signed_in') : a === 'super' ? t('administrators') : a.replace('global:', t('permission')).replace('station:', t('permission')))
   return (
     <Page
-      title={t('API docs')}
-      intro={t('Everything you see in OpenRegia goes through these calls, so you can automate it.')}
+      title={t('api_docs')}
+      intro={t('everything_you_see_in_openregia_goes')}
       actions={
         <a className={btn('soft')} href="/api/openapi.json" download="openregia-openapi.json">
           <Download className="size-4" />
@@ -410,15 +410,15 @@ export function ApiPage() {
         </a>
       }
     >
-      <Section title={t('Getting started')}>
-        <p className="text-sm">{t('Calls marked “open to everyone” need nothing. For the others, create a key and send it in the Authorization header:')}</p>
-        <CopyText text={t('curl -H "Authorization: Bearer YOUR_KEY" {origin}/api/me', { origin: location.origin })} />
-        <p className="text-sm">{t("What's on air, also in real time (Server-Sent Events):")}</p>
-        <CopyText text={t('curl {origin}/api/public/STATION-NAME/nowplaying', { origin: location.origin })} />
-        <CopyText text={t('curl -N {origin}/api/public/STATION-NAME/events', { origin: location.origin })} />
-        <Notice tone="neutral">{t("The data format is OpenRegia's own: scripts written for other software need adapting.")}</Notice>
+      <Section title={t('getting_started')}>
+        <p className="text-sm">{t('calls_marked_open_to_everyone_need')}</p>
+        <CopyText text={t('curl_h_authorization_bearer_your_key', { origin: location.origin })} />
+        <p className="text-sm">{t('whats_on_air_also_in_real')}</p>
+        <CopyText text={t('curl_origin_api_public_station_name', { origin: location.origin })} />
+        <CopyText text={t('curl_n_origin_api_public_station', { origin: location.origin })} />
+        <Notice tone="neutral">{t('the_data_format_is_openregias_own')}</Notice>
       </Section>
-      <SearchInput className="max-w-sm" value={text} onChange={setText} placeholder={t('Search for a call')} />
+      <SearchInput className="max-w-sm" value={text} onChange={setText} placeholder={t('search_for_a_call')} />
       {!q.data ? (
         <Loading />
       ) : (

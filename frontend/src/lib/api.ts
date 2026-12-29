@@ -21,7 +21,7 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
       body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
     })
   } catch {
-    throw new ApiError(t("OpenRegia isn't responding. Check your connection."), 0)
+    throw new ApiError(t('openregia_isnt_responding_check_your_connection'), 0)
   }
   const text = await res.text()
   let data: any = text
@@ -30,7 +30,7 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
   } catch {
     /* text response */
   }
-  if (!res.ok) throw new ApiError(data?.error || t('Something went wrong'), res.status, data?.code)
+  if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code)
   return data as T
 }
 

@@ -20,7 +20,7 @@ export interface Role {
 export interface Me {
   user: User
   global: string[]
-  stations: { id: number; name: string; short_name: string; is_enabled: boolean; accent: string; permissions: string[] }[]
+  stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; permissions: string[] }[]
 }
 export interface Status {
   setup_done: boolean
@@ -28,6 +28,9 @@ export interface Status {
   name: string
   version: string
   public_home: boolean
+  standby: boolean // this is a server that waits for the main one to stop
+  main_station: number // 0 = none
+  home_station: string // short address of the main station, if it is the home page
   mail: boolean
   custom_css: string
   needs_2fa: boolean
@@ -77,8 +80,24 @@ export interface Branding {
   whatsapp: string
   offline_message: string
 }
+export interface Recommended {
+  station_id: number
+  text: string
+  when: 'always' | 'on_air' | 'live'
+  slots: Slot[]
+}
+export interface Recommend {
+  enabled: boolean
+  title: string
+  place: 'bottom' | 'top' | ''
+  style: 'cards' | 'list' | 'banner' | ''
+  show_song: boolean
+  main_link: boolean
+  stations: Recommended[] | null
+}
 export interface Station {
   id: number
+  uuid: string
   name: string
   short_name: string
   description: string
@@ -101,6 +120,7 @@ export interface Station {
   max_listeners: number
   broadcast: Broadcast
   branding: Branding
+  recommend: Recommend
   access: { banned_ips: string[] | null; allowed_ips: string[] | null; banned_countries: string[] | null; banned_agents: string[] | null }
   media_storage_id: number
   recordings_storage_id: number
@@ -478,6 +498,11 @@ export interface StorageLocation {
   sftp_user: string
   sftp_host_key: string
   stations: number
+  move_to: number
+  mirror_id: number
+  mirror_at: string | null
+  mirror_error: string
+  transfer?: { files: number; total: number; bytes: number; size: number; error: string }
 }
 export interface CustomField {
   id: number

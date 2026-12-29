@@ -90,28 +90,28 @@ func (a *App) AuthStreamer(stationID uint, user, pass string) (*model.Streamer, 
 	e := a.Engine(stationID)
 	st := e.Station()
 	if !st.EnableStreamers {
-		return nil, i18n.Err("Live shows are turned off for this station")
+		return nil, i18n.Err("live_shows_are_turned_off")
 	}
 	var s model.Streamer
 	if err := a.DB.Preload("Schedule").Where("station_id = ? AND lower(username) = lower(?)", stationID, user).First(&s).Error; err != nil {
 		HashPassword(pass) // same response time even if the user does not exist
-		return nil, i18n.Err("Wrong username or password")
+		return nil, i18n.Err("wrong_username_or_password")
 	}
 	if !CheckPassword(s.PasswordHash, pass) {
-		return nil, i18n.Err("Wrong username or password")
+		return nil, i18n.Err("wrong_username_or_password")
 	}
 	return &s, a.streamerAllowed(e, &s)
 }
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
 	if !s.IsActive {
-		return i18n.Err("This DJ account is turned off")
+		return i18n.Err("this_dj_account_is_turned_off")
 	}
 	if s.BlockedUntil != nil && s.BlockedUntil.After(time.Now()) {
-		return i18n.Err("This DJ account is blocked until {time}", i18n.Clock(s.BlockedUntil.In(e.loc())))
+		return i18n.Err("this_dj_account_is_blocked_until", "time", i18n.Clock(s.BlockedUntil.In(e.loc())))
 	}
 	if s.EnforceSchedule && !schedule.Active(s.Schedule, time.Now().In(e.loc())) {
-		return i18n.Err("You're outside your scheduled times")
+		return i18n.Err("youre_outside_your_scheduled_times")
 	}
 	return nil
 }
@@ -139,7 +139,7 @@ func liveExt(ct string) string {
 // ready is called when the live show has been accepted.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, closeFn func(), ready func() error) error {
 	if !e.Running() {
-		return i18n.Err("The station is off")
+		return i18n.Err("the_station_is_off")
 	}
 	if ctype == "" {
 		ctype = "audio/mpeg"
@@ -162,7 +162,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 		other := e.live.Name
 		e.lmu.Unlock()
 		if time.Now().After(deadline) {
-			return i18n.Err("{name} is already live", other)
+			return i18n.Err("name_is_already_live", "name", other)
 		}
 		time.Sleep(150 * time.Millisecond)
 	}
@@ -293,7 +293,7 @@ func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
 	for range 25 { // the previous slot may take a moment to free the input
 		c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", e.harborPort()), 2*time.Second)
 		if err != nil {
-			last = i18n.Err("The audio engine isn't accepting live shows right now")
+			last = i18n.Err("the_audio_engine_isnt_accepting_live")
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
@@ -306,9 +306,9 @@ func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
 			return c, nil
 		}
 		c.Close()
-		last = i18n.Err("The audio engine refused the live show ({status})", strings.TrimSpace(line))
+		last = i18n.Err("the_audio_engine_refused_the_live", "status", strings.TrimSpace(line))
 		if strings.Contains(line, "415") || strings.Contains(strings.ToLower(line), "mime") {
-			return nil, i18n.Err("Unsupported audio format: {format}", ctype)
+			return nil, i18n.Err("unsupported_audio_format_format", "format", ctype)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -326,7 +326,7 @@ func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) (net.Conn,
 			return c, nil
 		}
 	}
-	return nil, i18n.Err("The audio engine didn't come back")
+	return nil, i18n.Err("the_audio_engine_didnt_come_back")
 }
 
 // SetLiveTitle records the track announced by the DJ. If the program sends no titles, the
@@ -385,5 +385,5 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Read
 		return err
 	}
 	defer cmd.Wait()
-	return e.GoLive(s, "audio/mpeg", i18n.Note("Browser studio"), out, func() { closeFn(); cancel() }, ready)
+	return e.GoLive(s, "audio/mpeg", i18n.Note("browser_studio"), out, func() { closeFn(); cancel() }, ready)
 }

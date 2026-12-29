@@ -56,13 +56,13 @@ func first(a, b string) string {
 // Backup creates an archive and puts it in the chosen storage (0: the first one of type backup).
 func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 	if !backupMu.TryLock() {
-		return "", i18n.Err("A backup is already running")
+		return "", i18n.Err("a_backup_is_already_running")
 	}
 	defer backupMu.Unlock()
 	if storageID == 0 {
 		var l model.StorageLocation
 		if a.DB.Where("type = ?", model.StoreBackup).Order("id").First(&l).Error != nil {
-			return "", i18n.Err("No storage for backups")
+			return "", i18n.Err("no_storage_for_backups")
 		}
 		storageID = l.ID
 	}
@@ -104,7 +104,7 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	cmd := exec.CommandContext(ctx, "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", "", i18n.Err("Copying the database failed: {error}", strings.TrimSpace(string(out)))
+		return "", "", i18n.Err("copying_the_database_failed_error", "error", strings.TrimSpace(string(out)))
 	}
 	tmp = a.Path("tmp", Token(8)+".tar.gz")
 	f, err := os.Create(tmp)
@@ -236,7 +236,7 @@ func Restore(cfg Config, file string) error {
 	defer f.Close()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
-		return i18n.Err("The file isn't an OpenRegia backup")
+		return i18n.Err("the_file_isnt_an_openregia_backup")
 	}
 	root, err := os.OpenRoot(cfg.DataDir) // no file in the archive may leave the data folder
 	if err != nil {
@@ -276,7 +276,7 @@ func Restore(cfg Config, file string) error {
 			cmd := exec.Command("psql", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f", tmp)
 			cmd.Env = env
 			if b, err := cmd.CombinedOutput(); err != nil {
-				return i18n.Err("Restoring the database failed: {error}", strings.TrimSpace(string(b)))
+				return i18n.Err("restoring_the_database_failed_error", "error", strings.TrimSpace(string(b)))
 			}
 			done = true
 			continue
@@ -296,7 +296,7 @@ func Restore(cfg Config, file string) error {
 		_ = os.Chtimes(filepath.Join(cfg.DataDir, name), h.ModTime, h.ModTime)
 	}
 	if !done {
-		return i18n.Err("The database is missing from the file: it isn't an OpenRegia backup")
+		return i18n.Err("the_database_is_missing")
 	}
 	return nil
 }

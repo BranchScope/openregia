@@ -134,7 +134,7 @@ func (e *Engine) fill() {
 			q := e.itemFor(r.Media, nil)
 			q.RequestID = &r.ID
 			q.Manual = true
-			q.Log = []string{i18n.Note("A listener's request")}
+			q.Log = []string{i18n.Note("a_listeners_request")}
 			add(q)
 			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist}, q.PlayAt)
 			continue
@@ -346,7 +346,7 @@ func (e *Engine) warm() {
 	}
 	defer e.warming.Unlock()
 	var ms []model.Media
-	e.app.DB.Raw("SELECT m.* FROM queue_items q JOIN media m ON m.id = q.media_id WHERE q.station_id = ? AND NOT q.sent ORDER BY q.position, q.id LIMIT 3", e.id).Scan(&ms)
+	e.app.DB.Raw("SELECT m.* FROM queue_items q JOIN media m ON m.id = q.media_id WHERE q.station_id = ? AND NOT q.sent ORDER BY q.position, q.id LIMIT 10", e.id).Scan(&ms)
 	for _, m := range ms {
 		if d, err := e.app.Driver(m.StorageID); err == nil && !d.IsLocal() {
 			_, _ = d.Local(m.Path)

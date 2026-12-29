@@ -40,7 +40,7 @@ async function send(task: Task) {
         offset = Number(r.headers.get('X-Upload-Offset') ?? 0)
         continue
       }
-      if (!r.ok) throw new ApiError(j.error ?? t('Upload failed'), r.status)
+      if (!r.ok) throw new ApiError(j.error ?? t('upload_failed'), r.status)
       fails = 0
       offset = Math.min(task.size, offset + CHUNK)
       task.sent = offset
@@ -48,7 +48,7 @@ async function send(task: Task) {
       if (j.done) task.onDone?.(j)
     } catch (e: any) {
       const retry = !(e instanceof ApiError) || e.status >= 500 || e.status === 409
-      if (!retry || ++fails > 6) throw e instanceof ApiError ? e : new Error(t('Connection lost'))
+      if (!retry || ++fails > 6) throw e instanceof ApiError ? e : new Error(t('connection_lost'))
       await wait(1000 * 2 ** Math.min(fails, 4))
     }
   }

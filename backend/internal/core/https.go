@@ -140,7 +140,7 @@ func (a *App) obtain(t *certTry) *Cert {
 	if _, err := a.https.acme.Cache.Get(ctx, t.domain); err != nil { // never had one: first see where the domain leads
 		if _, err := net.DefaultResolver.LookupHost(ctx, t.domain); err != nil {
 			t.here = false
-			return fail(i18n.Note("The domain doesn't exist yet, or doesn't point to any server: add a DNS A record with this server's address"))
+			return fail(i18n.Note("the_domain_doesnt_exist_yet"))
 		}
 		here := a.pointsHere(ctx, t.domain)
 		if here && !t.here { // it has just arrived here: request it right away
@@ -165,12 +165,12 @@ func (a *App) obtain(t *certTry) *Cert {
 	var ae *acme.Error
 	if errors.As(err, &ae) && ae.StatusCode == http.StatusTooManyRequests {
 		t.ask = time.Now().Add(2 * time.Hour)
-		return fail(i18n.Note("Let's Encrypt has received too many requests for this domain and asks you to wait"))
+		return fail(i18n.Note("lets_encrypt_has_received_too_many"))
 	}
 	if !t.here {
-		return fail(i18n.Note("The domain doesn't lead to this server yet: check that its DNS A record has this server's address and that port 80 is open"))
+		return fail(i18n.Note("the_domain_doesnt_lead"))
 	}
-	return fail(i18n.Note("The domain leads here, but Let's Encrypt can't reach it at http://{domain}: check that port 80 is open to everyone", t.domain))
+	return fail(i18n.Note("the_domain_leads_here_but_lets", "domain", t.domain))
 }
 
 // temporaryURL recognizes provisional addresses, used before having a domain.

@@ -243,7 +243,7 @@ func account(cmd string, args []string) error {
 	}
 	var role model.Role
 	if db.Where("is_super").First(&role).Error != nil {
-		role = model.Role{Name: i18n.Note("Administrator"), IsSuper: true, Global: []string{}}
+		role = model.Role{Name: i18n.Note("administrator"), IsSuper: true, Global: []string{}}
 		db.Create(&role)
 	}
 	u := model.User{Email: email, Name: strings.Join(args[1:], " "), PasswordHash: core.HashPassword(pw), Theme: "system", Roles: []model.Role{role}}

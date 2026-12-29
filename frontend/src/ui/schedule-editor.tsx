@@ -9,9 +9,9 @@ export const newSlot = (o: Partial<Slot> = {}): Slot => ({ start_time: 900, end_
 /** Summary of a time slot: "Monday, Wednesday from 09:00 to 12:00". */
 export function slotText(s: Slot): string {
   const d = [...(s.days ?? [])].sort()
-  const days = !d.length || d.length === 7 ? t('Every day') : d.join() === '1,2,3,4,5' ? t('Monday to Friday') : d.join() === '6,7' ? t('Saturday and Sunday') : d.map((x) => DAYS[x - 1]).join(', ')
-  const time = s.start_time === s.end_time ? t('at {time}', { time: showHhmm(s.start_time) }) : t('from {start} to {end}{note}', { start: showHhmm(s.start_time), end: showHhmm(s.end_time), note: s.end_time < s.start_time ? t(' the next day') : '' })
-  const date = s.start_date && s.end_date ? t(', from {start_date} to {end_date}', { start_date: s.start_date, end_date: s.end_date }) : s.start_date ? t(', from {start_date}', { start_date: s.start_date }) : s.end_date ? t(', until {end_date}', { end_date: s.end_date }) : ''
+  const days = !d.length || d.length === 7 ? t('every_day') : d.join() === '1,2,3,4,5' ? t('monday_to_friday') : d.join() === '6,7' ? t('saturday_and_sunday') : d.map((x) => DAYS[x - 1]).join(', ')
+  const time = s.start_time === s.end_time ? t('at_time', { time: showHhmm(s.start_time) }) : t('from_start_to_end_note', { start: showHhmm(s.start_time), end: showHhmm(s.end_time), note: s.end_time < s.start_time ? t('the_next_day') : '' })
+  const date = s.start_date && s.end_date ? t('from_start_date_to_end_date', { start_date: s.start_date, end_date: s.end_date }) : s.start_date ? t('from_start_date', { start_date: s.start_date }) : s.end_date ? t('until_end_date', { end_date: s.end_date }) : ''
   return `${days} ${time}${date}`
 }
 
@@ -24,14 +24,14 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
         const point = s.start_time === s.end_time
         return (
           <fieldset key={i} className="grid gap-4 rounded-ctl border border-line p-4">
-            <legend className="sr-only">{t('Time slot {n}', { n: i + 1 })}</legend>
+            <legend className="sr-only">{t('time_slot_n', { n: i + 1 })}</legend>
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm font-semibold">{slotText(s)}</p>
-              <IconButton label={t('Remove this time slot')} className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              <IconButton label={t('remove_this_time_slot')} className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
                 <Trash2 className="size-4" />
               </IconButton>
             </div>
-            <div role="group" aria-label={t('Days')} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t('days')} className="flex flex-wrap gap-1.5">
               {DAYS.map((d, k) => {
                 const on = !days.length || days.includes(k + 1)
                 return (
@@ -53,26 +53,26 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
               })}
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Field label={t('From|time')}>
+              <Field label={t('from_time')}>
                 <Input type="time" required value={hhmm(s.start_time)} onChange={(e) => set(i, { start_time: fromHhmm(e.target.value) })} />
               </Field>
-              <Field label={t('To|time')}>
+              <Field label={t('to_time')}>
                 <Input type="time" required value={hhmm(s.end_time)} onChange={(e) => set(i, { end_time: fromHhmm(e.target.value) })} />
               </Field>
-              <Field label={t('From the day')}>
+              <Field label={t('from_the_day')}>
                 <Input type="date" value={s.start_date} onChange={(e) => set(i, { start_date: e.target.value })} />
               </Field>
-              <Field label={t('To the day')}>
+              <Field label={t('to_the_day')}>
                 <Input type="date" value={s.end_date} onChange={(e) => set(i, { end_date: e.target.value })} />
               </Field>
             </div>
-            {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label={t('Play each track only once, then go back to the rotation')} />}
-            {!dj && point && <p className="text-[13px] text-muted">{t('Start and end are the same: the playlist starts at that time and is played once.')}</p>}
+            {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label={t('play_each_track_only_once_then')} />}
+            {!dj && point && <p className="text-[13px] text-muted">{t('start_and_end_are_the_same')}</p>}
           </fieldset>
         )
       })}
       <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => onChange([...value, newSlot()])}>
-        {t('Add a time slot')}
+        {t('add_a_time_slot')}
       </Button>
     </div>
   )

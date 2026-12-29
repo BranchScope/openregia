@@ -60,6 +60,9 @@ if not [p for p in c.get(S+"/playlists") if p["name"]=="Tones"]:
     p=[p for p in c.get(S+"/playlists") if p["name"]=="Tones"][0]; c.post(S+f"/playlists/{p['id']}/folders",{"path":"Tones"},want=200); time.sleep(3); c.post(S+"/skip")
     time.sleep(12)
 freq=lambda: TONES.get(onair(),0)
+for _ in range(12): # on a busy computer the analysis of the new tracks takes longer
+    if freq(): break
+    c.post(S+"/skip"); time.sleep(5)
 time.sleep(1); check("the tones are playing",freq()>0,onair())
 R={"skip":[],"now":[],"voice":[],"end":[]}
 def dj(sec,cut,hole=None):

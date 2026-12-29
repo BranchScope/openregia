@@ -53,7 +53,7 @@ export function Tape({ tall }: { tall?: boolean }) {
     if (cur) {
       const f = new Date(cur.started_at).getTime()
       end = cur.is_live ? Infinity : f + cur.duration * 1000
-      out.push({ key: 'n' + f, from: f, to: end, title: cur.title, artist: cur.artist, color: cur.is_live ? '#e0352b' : color(cur.playlist_id), kind: cur.is_live ? 'live' : 'now', hint: t('On air: {song}', { song: songLabel(cur) }) })
+      out.push({ key: 'n' + f, from: f, to: end, title: cur.title, artist: cur.artist, color: cur.is_live ? '#e0352b' : color(cur.playlist_id), kind: cur.is_live ? 'live' : 'now', hint: t('on_air_song', { song: songLabel(cur) }) })
     }
     // Each block ends where the next one begins: crossfades do not overlap in the drawing.
     out.sort((a, b) => a.from - b.from).forEach((b, i) => b.kind === 'past' && out[i + 1] && (b.to = Math.min(b.to, out[i + 1].from)))
@@ -70,7 +70,7 @@ export function Tape({ tall }: { tall?: boolean }) {
           artist: q.artist,
           color: color(q.playlist_id),
           kind: q.is_jingle ? 'jingle' : 'next',
-          hint: `${hour(from, tz)} ${songLabel(q)} (${clock(q.duration)})${q.source ? t(', from {source}', { source: q.source }) : ''}`,
+          hint: `${hour(from, tz)} ${songLabel(q)} (${clock(q.duration)})${q.source ? t('from_source_suffix', { source: q.source }) : ''}`,
         })
       }
     return out
@@ -85,7 +85,7 @@ export function Tape({ tall }: { tall?: boolean }) {
   for (let time = Math.ceil(t0 / 60_000) * 60_000; time < now + FWD; time += 60_000) if (new Date(time).getMinutes() % (tall ? 1 : 5) === 0) ticks.push(time)
 
   return (
-    <div className={cx('relative w-full overflow-hidden rounded-[4px] bg-black/25 select-none', tall ? 'h-24' : 'h-12')} role="img" aria-label={o?.on_air ? t('On air {song}', { song: songLabel(o.on_air) }) : t('Nothing on air')}>
+    <div className={cx('relative w-full overflow-hidden rounded-[4px] bg-black/25 select-none', tall ? 'h-24' : 'h-12')} role="img" aria-label={o?.on_air ? t('on_air_song_2', { song: songLabel(o.on_air) }) : t('nothing_on_air')}>
       {ticks.map((time) => {
         const five = new Date(time).getMinutes() % 5 === 0
         return (
@@ -115,7 +115,7 @@ export function Tape({ tall }: { tall?: boolean }) {
         )
       })}
       <span className="absolute top-0 bottom-0 w-0.5 bg-white" style={{ left: `${pct(now)}%` }} />
-      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-[13px] text-rail-muted">{t("The tape isn't moving: the station is off")}</span>}
+      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-[13px] text-rail-muted">{t('the_tape_isnt_moving_the_station')}</span>}
     </div>
   )
 }

@@ -96,7 +96,7 @@ export class Mixer {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (e: any) {
-      throw new Error(e.name === 'NotAllowedError' ? t("The browser isn't allowed to use the microphone. Allow it from the icon next to the address.") : e.name === 'NotFoundError' ? t("I can't find a microphone.") : t("The microphone isn't available: another program may be using it."))
+      throw new Error(e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use') : e.name === 'NotFoundError' ? t('i_cant_find_a_microphone') : t('the_microphone_isnt_available_another_program'))
     }
     this.mic?.node.disconnect()
     this.mic?.stream.getTracks().forEach((track) => track.stop())
@@ -148,15 +148,15 @@ export class Mixer {
       this.rec = undefined
       this.ws = undefined
       if (ended) this.set('error', ended)
-      else if (was === 'connecting') this.set('error', t("The server didn't answer. Try again."))
-      else if (was === 'live') this.set('error', t('The live show was closed by the server, or the connection dropped.'))
+      else if (was === 'connecting') this.set('error', t('the_server_didnt_answer_try_again'))
+      else if (was === 'live') this.set('error', t('the_live_show_was_closed'))
     }
   }
   private record(ws: WebSocket) {
     const type = mime()
     if (!type) {
       ws.close()
-      return this.set('error', t("This browser can't record audio in a suitable format. Try Chrome, Edge or Firefox."))
+      return this.set('error', t('this_browser_cant_record_audio'))
     }
     const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: 192_000 })
     rec.ondataavailable = (e) => e.data.size && ws.readyState === 1 && ws.send(e.data)

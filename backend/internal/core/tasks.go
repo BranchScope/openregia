@@ -23,6 +23,9 @@ func (a *App) runScheduler() {
 	guard := func(name string, fn func()) func() {
 		busy := make(chan struct{}, 1)
 		return func() {
+			if a.Passive() { // the main server takes care of it
+				return
+			}
 			select {
 			case busy <- struct{}{}:
 				go func() {
@@ -43,6 +46,7 @@ func (a *App) runScheduler() {
 	relays := guard("relay", a.pollRelays)
 	backup := guard("backup", a.scheduledBackup)
 	clean := guard("cleanup", a.cleanup)
+	mirrors := guard("second copies", a.MirrorAll)
 	pods := guard("podcast", a.SyncPodcasts)
 	periodic := guard("integrations", func() {
 		for _, id := range a.stationIDs() {
@@ -54,6 +58,9 @@ func (a *App) runScheduler() {
 	a.autostart()
 	relays()
 	syncAll()
+	if !a.Passive() {
+		a.resumeMoves()
+	}
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()
 	for n := 1; ; n++ {
@@ -76,6 +83,9 @@ func (a *App) runScheduler() {
 		if n%60 == 5 {
 			clean()
 		}
+		if n%60 == 35 {
+			mirrors()
+		}
 	}
 }
 
@@ -86,7 +96,7 @@ func (a *App) stationIDs() []uint {
 }
 
 func (a *App) autostart() {
-	if a.Cfg.DisableEngines {
+	if a.Cfg.DisableEngines || a.Passive() {
 		return
 	}
 	for _, id := range a.stationIDs() {
@@ -203,7 +213,7 @@ func (a *App) DownloadGeo() error {
 			}
 			defer res.Body.Close()
 			if res.StatusCode != 200 {
-				return i18n.Err("DB-IP answered with status {code}", res.StatusCode)
+				return i18n.Err("db_ip_answered_with_status_code", "code", res.StatusCode)
 			}
 			z, err := gzip.NewReader(res.Body)
 			if err != nil {
@@ -232,7 +242,7 @@ func (a *App) InstallGeo(r io.Reader) error {
 	}
 	test := &Geo{path: dst + ".tmp"}
 	if err := test.Load(); err != nil {
-		return i18n.Err("The file isn't a valid MMDB database")
+		return i18n.Err("the_file_isnt_a_valid_mmdb")
 	}
 	if err := os.Rename(dst+".tmp", dst); err != nil {
 		return err
@@ -263,20 +273,20 @@ func (a *App) CreateStation(st *model.Station) error {
 	}
 	if st.Broadcast.CrossfadeType == "" {
 		st.Broadcast = model.DefaultBroadcast()
-		st.Broadcast.LiveMessage = a.T(i18n.Key("Live"))
+		st.Broadcast.LiveMessage = a.T(i18n.Key("live"))
 	}
-	st.ID, st.ApiSecret, st.HarborPass, st.CreatedAt = 0, Token(24), Token(18), time.Now()
+	st.ID, st.UUID, st.ApiSecret, st.HarborPass, st.CreatedAt = 0, "", Token(24), Token(18), time.Now()
 	tx := a.DB.Begin()
 	defer tx.Rollback()
 	for _, x := range []struct {
 		typ  string
 		dst  *uint
 		name string
-	}{{model.StoreMedia, &st.MediaStorageID, i18n.Key("{station}: music")}, {model.StoreRecordings, &st.RecordingsStorageID, i18n.Key("{station}: recordings")}, {model.StorePodcasts, &st.PodcastsStorageID, i18n.Key("{station}: podcasts")}} {
+	}{{model.StoreMedia, &st.MediaStorageID, i18n.Key("station_music")}, {model.StoreRecordings, &st.RecordingsStorageID, i18n.Key("station_recordings")}, {model.StorePodcasts, &st.PodcastsStorageID, i18n.Key("station_podcasts")}} {
 		if *x.dst != 0 {
 			continue
 		}
-		l := &model.StorageLocation{Type: x.typ, Name: a.T(x.name, st.Name), Adapter: "local", Path: a.Path(x.typ, st.ShortName)}
+		l := &model.StorageLocation{Type: x.typ, Name: a.T(x.name, "station", st.Name), Adapter: "local", Path: a.Path(x.typ, st.ShortName)}
 		if err := tx.Create(l).Error; err != nil {
 			return err
 		}
@@ -284,15 +294,14 @@ func (a *App) CreateStation(st *model.Station) error {
 	}
 	if err := tx.Create(st).Error; err != nil {
 		if strings.Contains(err.Error(), "duplicat") {
-			return i18n.Err("A station with this address already exists")
+			return i18n.Err("a_station_with_this_address_already")
 		}
 		return err
 	}
-	tx.Create(&model.Mount{StationID: st.ID, Name: "radio.mp3", DisplayName: "MP3 320 kbps", IsDefault: true, IsVisible: true, Format: "mp3", Bitrate: 320})
-	tx.Create(&model.HlsStream{StationID: st.ID, Name: "aac_low", Format: "aac", Bitrate: 64})
-	tx.Create(&model.HlsStream{StationID: st.ID, Name: "aac_medium", Format: "aac", Bitrate: 128})
-	tx.Create(&model.HlsStream{StationID: st.ID, Name: "aac_high", Format: "aac", Bitrate: 320})
-	tx.Create(&model.Playlist{StationID: st.ID, Name: a.T(i18n.Key("General rotation")), Description: a.T(i18n.Key("All the uploaded music, when nothing else is scheduled")), IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3, AvoidDuplicates: true, InRequests: true, InOnDemand: true, Color: "#2f6f73", CreatedAt: time.Now(),
+	if err := ApplyQuality(tx, st.ID, QualitySets["best"]); err != nil {
+		return err
+	}
+	tx.Create(&model.Playlist{StationID: st.ID, Name: a.T(i18n.Key("general_rotation")), Description: a.T(i18n.Key("all_the_uploaded_music_when_nothing")), IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3, AvoidDuplicates: true, InRequests: true, InOnDemand: true, Color: "#2f6f73", CreatedAt: time.Now(),
 		Folders: []model.PlaylistFolder{{Path: ""}}}) // the root: whatever gets uploaded goes on air by itself
 	if err := tx.Commit().Error; err != nil {
 		return err
@@ -305,10 +314,10 @@ var reserved = map[string]bool{"api": true, "listen": true, "hls": true, "assets
 
 func ValidShortName(s string) error {
 	if s == "" || Slug(s) != s {
-		return i18n.Err("The short address can only contain lowercase letters, numbers and dashes")
+		return i18n.Err("the_short_address_can_only_contain")
 	}
 	if reserved[s] {
-		return i18n.Err("The address “{name}” is reserved: choose another one", s)
+		return i18n.Err("the_address_name_is_reserved_choose", "name", s)
 	}
 	return nil
 }
@@ -335,6 +344,9 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	if err := a.DB.Delete(&st).Error; err != nil {
 		return err
+	}
+	if a.Settings().MainStationID == id {
+		_ = a.UpdateSettings(func(s *Settings) { s.MainStationID, s.MainHome = 0, false })
 	}
 	os.RemoveAll(a.Path("stations", fmt.Sprint(id)))
 	for _, sid := range []uint{st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID} {

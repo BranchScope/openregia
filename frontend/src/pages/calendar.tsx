@@ -95,24 +95,24 @@ export function CalendarPage() {
   return (
     <Page
       wide
-      title={t('Schedule')}
-      intro={t("Time slots for playlists and DJs. Where there's nothing, the playlists in rotation play.")}
+      title={t('schedule')}
+      intro={t('time_slots_for_playlists_and_djs')}
       actions={
         can && (
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(newSlot())}>
-            {t('Schedule a playlist')}
+            {t('schedule_a_playlist')}
           </Button>
         )
       }
     >
       <div className="flex flex-wrap items-center gap-2">
-        <IconButton label={t('Previous week')} onClick={() => setWeek(addDays(week, -7))}>
+        <IconButton label={t('previous_week')} onClick={() => setWeek(addDays(week, -7))}>
           <ChevronLeft className="size-5" />
         </IconButton>
         <h2 className="text-center text-base font-bold sm:min-w-52">
           {date(week, { day: 'numeric', month: week.getMonth() === days[6].getMonth() ? undefined : 'long' })} – {date(days[6], { day: 'numeric', month: 'long', year: 'numeric' })}
         </h2>
-        <IconButton label={t('Next week')} onClick={() => setWeek(addDays(week, 7))}>
+        <IconButton label={t('next_week')} onClick={() => setWeek(addDays(week, 7))}>
           <ChevronRight className="size-5" />
         </IconButton>
         <Button
@@ -122,14 +122,14 @@ export function CalendarPage() {
             setDay((new Date().getDay() + 6) % 7)
           }}
         >
-          {t('Today')}
+          {t('today')}
         </Button>
-        <span className="ml-auto text-[13px] text-muted">{t('Time zone {zone}', { zone: tz })}</span>
+        <span className="ml-auto text-[13px] text-muted">{t('time_zone_zone', { zone: tz })}</span>
       </div>
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       <div className="overflow-hidden rounded-panel bg-surface">
         {narrow && (
-          <div role="group" aria-label={t('Day')} className="grid grid-cols-7 gap-1 border-b border-line p-2">
+          <div role="group" aria-label={t('day')} className="grid grid-cols-7 gap-1 border-b border-line p-2">
             {days.map((d, i) => (
               <button key={+d} type="button" aria-pressed={i === day} onClick={() => setDay(i)} className={cx('grid justify-items-center gap-0.5 rounded-ctl py-1.5 text-xs font-medium', i === day ? 'bg-brand text-on-brand' : isoDay(d) === today.day ? 'text-brand-ink' : 'text-muted')}>
                 {date(d, { weekday: 'short' })}
@@ -162,7 +162,7 @@ export function CalendarPage() {
                       key={h}
                       type="button"
                       tabIndex={-1}
-                      aria-label={t('Schedule {day} at {time}', { day: date(days[i], { weekday: 'long' }), time: h })}
+                      aria-label={t('schedule_day_at_time', { day: date(days[i], { weekday: 'long' }), time: h })}
                       onClick={() => setAdd(newSlot({ start_time: h * 100, end_time: ((h + 1) % 24) * 100, days: [i + 1] }))}
                       className="group absolute inset-x-0 grid place-items-center text-muted hover:bg-brand-soft/50"
                       style={{ top: h * H, height: H - 1 }}
@@ -176,7 +176,7 @@ export function CalendarPage() {
                     <button
                       key={b.it.kind + b.it.item_id + b.top}
                       type="button"
-                      title={`${b.it.title}, ${b.it.point ? t('at {time}', { time: hour(b.it.start, tz) }) : hourRange(b.it.start, b.it.end, tz)}${b.it.enabled ? '' : t(' (off)')}`}
+                      title={`${b.it.title}, ${b.it.point ? t('at_time', { time: hour(b.it.start, tz) }) : hourRange(b.it.start, b.it.end, tz)}${b.it.enabled ? '' : t('off_in_brackets')}`}
                       onClick={() => open(b.it)}
                       className={cx('absolute overflow-hidden rounded-[4px] border-t-[3px] px-1.5 py-0.5 text-left text-xs leading-tight transition hover:brightness-95 dark:hover:brightness-125', !b.it.enabled && 'opacity-45')}
                       style={{ top: (b.top / 60) * H + 1, height: ((b.bottom - b.top) / 60) * H - 2, left: `calc(${(b.lane / b.lanes) * 100}% + 2px)`, width: `calc(${100 / b.lanes}% - 4px)`, borderColor: c, background: `color-mix(in srgb, ${c} 24%, var(--c-surface))` }}
@@ -214,20 +214,20 @@ function AddSlot({ slot, pls, onClose }: { slot: Slot; pls: Playlist[]; onClose:
   return (
     <FormDialog
       open
-      title={t('Schedule a playlist')}
-      action={t('Add to the schedule')}
+      title={t('schedule_a_playlist')}
+      action={t('add_to_the_schedule')}
       onClose={onClose}
-      extra={<Button onClick={() => setCreate(true)}>{t('Create a new one')}</Button>}
+      extra={<Button onClick={() => setCreate(true)}>{t('create_a_new_one')}</Button>}
       onSubmit={async () => {
-        if (!cur) throw new Error(t('Choose the playlist'))
+        if (!cur) throw new Error(t('choose_the_playlist'))
         await api.put(`${s.base}/playlists/${id}`, { ...cur, schedule: [...cur.schedule, ...v] })
         for (const k of ['playlists', 'calendar', 'health', 'queue']) void qc.invalidateQueries({ queryKey: [s.id, k] })
         onClose()
       }}
     >
-      <Field label={t('Playlist')} help={cur?.schedule.length ? t('It already has {count}: this one is added.', { count: plural(cur.schedule.length, '{n} time slot', '{n} time slots') }) : cur ? t("It's now in rotation all day: with a time slot it will only play at that time.") : undefined}>
+      <Field label={t('playlist')} help={cur?.schedule.length ? t('it_already_has_count_this_one', { count: plural(cur.schedule.length, 'n_time_slots') }) : cur ? t('its_now_in_rotation_all_day') : undefined}>
         <Select value={id} onChange={(e) => setId(Number(e.target.value))} autoFocus>
-          <option value={0}>{t('Choose…')}</option>
+          <option value={0}>{t('choose')}</option>
           {pls.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}

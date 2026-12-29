@@ -17,7 +17,7 @@ import { PlaylistForm, whenText } from '@/ui/playlist-form'
 import { slotText } from '@/ui/schedule-editor'
 import { SongPicker } from '@/ui/song-picker'
 
-const sourceText = (p: Playlist) => (p.source === 'group' ? t('Running order of {count}', { count: plural(p.members.length, '{n} block', '{n} blocks') }) : p.source === 'remote' ? t('From the internet') : `${plural(p.num_songs, '{n} track', '{n} tracks')}, ${span(p.total_length)}`)
+const sourceText = (p: Playlist) => (p.source === 'group' ? t('running_order_of_count', { count: plural(p.members.length, 'n_blocks') }) : p.source === 'remote' ? t('from_the_internet') : `${plural(p.num_songs, 'n_tracks')}, ${span(p.total_length)}`)
 
 function usePlaylistActions() {
   const s = useStation()
@@ -30,16 +30,16 @@ function usePlaylistActions() {
   return {
     again,
     run,
-    toggle: (p: Playlist, v: boolean) => run('t', () => api.put(`${s.base}/playlists/${p.id}`, { ...p, is_enabled: v }).then(again), v ? t('{name} turned on', { name: p.name }) : t('{name} turned off', { name: p.name })),
-    clone: (p: Playlist) => run('c', () => api.post(`${s.base}/playlists/${p.id}/clone`).then(again), t('Copy created, still turned off')),
-    restart: (p: Playlist) => run('r', () => api.post(`${s.base}/playlists/${p.id}/restart`).then(again), t('The round starts again from the beginning')),
+    toggle: (p: Playlist, v: boolean) => run('t', () => api.put(`${s.base}/playlists/${p.id}`, { ...p, is_enabled: v }).then(again), v ? t('name_turned_on', { name: p.name }) : t('name_turned_off', { name: p.name })),
+    clone: (p: Playlist) => run('c', () => api.post(`${s.base}/playlists/${p.id}/clone`).then(again), t('copy_created_still_turned_off')),
+    restart: (p: Playlist) => run('r', () => api.post(`${s.base}/playlists/${p.id}/restart`).then(again), t('the_round_starts_again')),
     remove: async (p: Playlist) => {
-      if (await confirm({ title: t('Delete {name}?', { name: p.name }), body: t('The tracks stay in your music. The playlist and its time slots in the schedule go away.'), action: t('Delete'), danger: true }))
+      if (await confirm({ title: t('delete_name_question', { name: p.name }), body: t('the_tracks_stay_in_your_music'), action: t('delete'), danger: true }))
         await run('d', async () => {
           await api.del(`${s.base}/playlists/${p.id}`)
           again()
           nav(s.link('playlists'))
-        }, t('Playlist deleted'))
+        }, t('playlist_deleted'))
     },
   }
 }
@@ -54,12 +54,12 @@ export function PlaylistsPage() {
   const rows = [...(q.data ?? [])].sort((x, y) => Number(y.is_enabled) - Number(x.is_enabled) || x.name.localeCompare(y.name))
   return (
     <Page
-      title={t('Playlists')}
-      intro={t('Each playlist decides what plays and when. Those in rotation take turns according to their weight; those with a time slot come first.')}
+      title={t('playlists')}
+      intro={t('each_playlist_decides_what_plays')}
       actions={
         can && (
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-            {t('New playlist')}
+            {t('new_playlist')}
           </Button>
         )
       }
@@ -69,11 +69,11 @@ export function PlaylistsPage() {
         {q.isLoading ? (
           <Loading />
         ) : !rows.length ? (
-          <Empty title={t('No playlists')} icon={<ListMusic />}>
-            {t("Without an active playlist the station doesn't know what to play. Create one and add your tracks.")}
+          <Empty title={t('no_playlists')} icon={<ListMusic />}>
+            {t('without_an_active_playlist_the_station')}
           </Empty>
         ) : (
-          <Table head={[t('Playlist'), t('When'), { label: t('Contents'), className: 'max-md:hidden' }, t('On'), '']}>
+          <Table head={[t('playlist'), t('when'), { label: t('contents'), className: 'max-md:hidden' }, t('on'), '']}>
             {rows.map((p) => (
               <tr key={p.id} className={cx('row-hover', !p.is_enabled && 'text-muted')}>
                 <td>
@@ -84,9 +84,9 @@ export function PlaylistsPage() {
                         {p.name}
                       </Link>
                       <div className="flex flex-wrap gap-1.5">
-                        {p.is_jingle && <Tag>{t('Jingle')}</Tag>}
-                        {p.interrupt && <Tag>{t('Interrupts')}</Tag>}
-                        {p.type === 'default' && p.source !== 'remote' && !p.schedule.length && <span className="num text-[13px] text-muted">{t('Weight {n}', { n: p.weight })}</span>}
+                        {p.is_jingle && <Tag>{t('jingle')}</Tag>}
+                        {p.interrupt && <Tag>{t('interrupts')}</Tag>}
+                        {p.type === 'default' && p.source !== 'remote' && !p.schedule.length && <span className="num text-[13px] text-muted">{t('weight_n', { n: p.weight })}</span>}
                       </div>
                     </div>
                   </div>
@@ -94,17 +94,17 @@ export function PlaylistsPage() {
                 <td className="max-w-72">{whenText(p)}</td>
                 <td className="num whitespace-nowrap max-md:hidden">{sourceText(p)}</td>
                 <td>
-                  <Switch label={<span className="sr-only">{t('{name} active', { name: p.name })}</span>} checked={p.is_enabled} disabled={!can} onChange={(v) => void a.toggle(p, v)} />
+                  <Switch label={<span className="sr-only">{t('name_active', { name: p.name })}</span>} checked={p.is_enabled} disabled={!can} onChange={(v) => void a.toggle(p, v)} />
                 </td>
                 <td className="text-right">
                   {can && (
                     <Menu
-                      label={t('Actions for {name}', { name: p.name })}
+                      label={t('actions_for_name', { name: p.name })}
                       icon={<MoreVertical className="size-4" />}
                       items={[
-                        { label: t('Settings'), icon: <Pencil />, onClick: () => setEdit(p) },
-                        { label: t('Duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
-                        { label: t('Delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
+                        { label: t('settings'), icon: <Pencil />, onClick: () => setEdit(p) },
+                        { label: t('duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
+                        { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
                       ]}
                     />
                   )}
@@ -136,10 +136,10 @@ export function PlaylistPage() {
   const can = s.can('playlists')
   if (all.data && !p)
     return (
-      <Page title={t('Playlist not found')}>
+      <Page title={t('playlist_not_found')}>
         <span>
           <LinkButton to={s.link('playlists')} variant="primary">
-            {t('Back to playlists')}
+            {t('back_to_playlists')}
           </LinkButton>
         </span>
       </Page>
@@ -154,36 +154,36 @@ export function PlaylistPage() {
       await api.post(`${s.base}/playlists/${id}/songs/remove`, { ids })
       setSel(new Set())
       a.again()
-    }, plural(ids.length, '{n} track removed', '{n} tracks removed'))
+    }, plural(ids.length, 'n_tracks_removed'))
   return (
     <Page
       title={p.name}
       intro={
         <>
-          {whenText(p)}. {!p.is_enabled && <strong className="text-ink">{t("It's off right now.")}</strong>}
+          {whenText(p)}. {!p.is_enabled && <strong className="text-ink">{t('its_off_right_now')}</strong>}
         </>
       }
       actions={
         can && (
           <>
             <Button icon={<CalendarClock className="size-4" />} onClick={() => setModal('when')}>
-              {t('When it plays')}
+              {t('when_it_plays')}
             </Button>
             {p.source === 'songs' && (
               <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setModal('add')}>
-                {t('Add tracks')}
+                {t('add_tracks')}
               </Button>
             )}
             <Menu
-              label={t('More playlist actions')}
+              label={t('more_playlist_actions')}
               icon={<MoreVertical className="size-5" />}
               items={[
-                { label: t('Settings'), icon: <Pencil />, onClick: () => setModal('edit') },
-                p.source === 'songs' && { label: t('Link a folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
-                p.source === 'songs' && { label: t('Start the round again'), icon: <RotateCcw />, onClick: () => void a.restart(p) },
-                p.source === 'songs' && { label: t('Export M3U'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/playlists/${id}/export?format=m3u`) },
+                { label: t('settings'), icon: <Pencil />, onClick: () => setModal('edit') },
+                p.source === 'songs' && { label: t('link_a_folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
+                p.source === 'songs' && { label: t('start_the_round_again'), icon: <RotateCcw />, onClick: () => void a.restart(p) },
+                p.source === 'songs' && { label: t('export_m3u'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/playlists/${id}/export?format=m3u`) },
                 p.source === 'songs' && {
-                  label: t('Import M3U or PLS'),
+                  label: t('import_m3u_or_pls'),
                   icon: <FileUp />,
                   onClick: () => {
                     const i = document.createElement('input')
@@ -195,13 +195,13 @@ export function PlaylistPage() {
                         const r = await api.upload(`${s.base}/playlists/${id}/import`, await i.files![0].text())
                         a.again()
                         if (r.missing?.length) setModal({ missing: r.missing, added: r.added })
-                        else toast(plural(r.added, '{n} track added', '{n} tracks added'))
+                        else toast(plural(r.added, 'n_tracks_added'))
                       })
                     i.click()
                   },
                 },
-                { label: t('Duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
-                { label: t('Delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
+                { label: t('duplicate'), icon: <Copy />, onClick: () => void a.clone(p) },
+                { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void a.remove(p) },
               ]}
             />
           </>
@@ -216,7 +216,7 @@ export function PlaylistPage() {
         </ul>
       )}
       {p.source === 'group' && (
-        <Panel title={t('Lineup')}>
+        <Panel title={t('lineup')}>
           <ol className="grid gap-2">
             {p.members.map((m, i) => {
               const x = all.data!.find((y) => y.id === m.playlist_id)
@@ -225,7 +225,7 @@ export function PlaylistPage() {
                   <span className="num w-6 text-muted">{i + 1}</span>
                   <span className="h-7 w-1.5 rounded-full" style={{ background: x?.color }} />
                   <span>
-                    {plural(m.count, '{n} track', '{n} tracks')}:{' '}
+                    {plural(m.count, 'n_tracks')}:{' '}
                     <Link className="font-semibold hover:underline" to={s.link(`playlists/${m.playlist_id}`)}>
                       {x?.name}
                     </Link>
@@ -237,7 +237,7 @@ export function PlaylistPage() {
         </Panel>
       )}
       {p.source === 'remote' && (
-        <Panel title={t('Address')}>
+        <Panel title={t('address')}>
           <code className="font-sans text-sm break-all">{p.remote_url}</code>
         </Panel>
       )}
@@ -245,17 +245,17 @@ export function PlaylistPage() {
         <>
           {p.folders.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted">{t('Filled automatically with:')}</span>
+              <span className="text-muted">{t('filled_automatically_with')}</span>
               {p.folders.map((f) => (
                 <span key={f.id} className="flex items-center gap-1.5 rounded-ctl bg-sunken py-0.5 pr-0.5 pl-2.5">
                   <Folder className="size-4 text-brand-ink" />
-                  {f.path || t('All music, except jingles and voice clips')}
+                  {f.path || t('all_music_except_jingles_and_voice')}
                   {can && (
                     <IconButton
-                      label={t('Unlink {folder}', { folder: f.path || t('all music') })}
+                      label={t('unlink_folder', { folder: f.path || t('all_music_lowercase') })}
                       className="size-7"
                       onClick={async () => {
-                        if (await confirm({ title: f.path ? t('Disconnect {path}?', { path: f.path }) : t('Stop adding all music?'), body: t('Tracks that arrived this way leave the playlist. The files stay where they are.'), action: t('Sign out') })) await a.run('uf', () => api.del(`${s.base}/playlists/${id}/folders/${f.id}`).then(a.again))
+                        if (await confirm({ title: f.path ? t('disconnect_path', { path: f.path }) : t('stop_adding_all_music'), body: t('tracks_that_arrived_this_way_leave'), action: t('sign_out') })) await a.run('uf', () => api.del(`${s.base}/playlists/${id}/folders/${f.id}`).then(a.again))
                       }}
                     >
                       <X className="size-3.5" />
@@ -267,32 +267,32 @@ export function PlaylistPage() {
           )}
           <Panel flush>
             <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-2">
-              <SearchInput className="min-w-52 flex-1 sm:max-w-xs" value={text} onChange={setText} placeholder={t('Search in the playlist')} />
+              <SearchInput className="min-w-52 flex-1 sm:max-w-xs" value={text} onChange={setText} placeholder={t('search_in_the_playlist')} />
               {p.order === 'shuffle' && (
                 <Segmented
-                  label={t('View')}
+                  label={t('view')}
                   value={view}
                   onChange={setView}
                   options={[
-                    { value: 'order', label: t('List') },
-                    { value: 'round', label: t('Current round') },
+                    { value: 'order', label: t('list') },
+                    { value: 'round', label: t('current_round') },
                   ]}
                 />
               )}
               {sel.size > 0 ? (
                 <Button small variant="danger" onClick={() => void remove([...sel])}>
-                  {plural(sel.size, 'Remove {n} track', 'Remove {n} tracks')}
+                  {plural(sel.size, 'remove_n_tracks')}
                 </Button>
               ) : (
                 <span className="num ml-auto text-sm text-muted">{sourceText(p)}</span>
               )}
             </div>
-            {view === 'round' && <p className="px-5 pb-2 text-[13px] text-muted">{t('The order tracks come out in this round. Those already played are at the bottom and come back when the round starts again.')}</p>}
+            {view === 'round' && <p className="px-5 pb-2 text-[13px] text-muted">{t('the_order_tracks_come_out')}</p>}
             {q.isLoading ? (
               <Loading />
             ) : !songs.length ? (
-              <Empty title={t('Empty playlist')} icon={<ListMusic />}>
-                {t('Add tracks one by one, or link a folder: whatever you put in it is added automatically.')}
+              <Empty title={t('empty_playlist')} icon={<ListMusic />}>
+                {t('add_tracks_one_by_one')}
               </Empty>
             ) : (
               <DndContext
@@ -333,15 +333,15 @@ export function PlaylistPage() {
               </DndContext>
             )}
           </Panel>
-          {p.order !== 'sequential' && songs.length > 1 && can && <Notice tone="neutral">{t("To decide the sequence yourself, choose “In the order I decide” in the settings: you'll be able to drag the tracks.")}</Notice>}
+          {p.order !== 'sequential' && songs.length > 1 && can && <Notice tone="neutral">{t('to_decide_the_sequence_yourself_choose')}</Notice>}
         </>
       )}
       {(modal === 'edit' || modal === 'when') && <PlaylistForm p={p} tab={modal === 'when' ? 'when' : 'what'} onClose={() => setModal(null)} />}
-      {modal === 'add' && <SongPicker title={t('Add to {name}', { name: p.name })} onClose={() => setModal(null)} actions={[{ label: t('Add'), run: (m) => api.post(`${s.base}/playlists/${id}/songs`, { ids: [m.id] }).then(a.again) }]} />}
+      {modal === 'add' && <SongPicker title={t('add_to_name', { name: p.name })} onClose={() => setModal(null)} actions={[{ label: t('add'), run: (m) => api.post(`${s.base}/playlists/${id}/songs`, { ids: [m.id] }).then(a.again) }]} />}
       {modal === 'folder' && <LinkFolder id={id} onClose={() => setModal(null)} again={a.again} />}
       {modal && typeof modal === 'object' && (
-        <Dialog open size="sm" title={t('Import finished')} onClose={() => setModal(null)}>
-          <p className="text-sm">{plural(modal.added, '{n} track added', '{n} tracks added')}. {t("These weren't found in your music, or the name matches several files:")}</p>
+        <Dialog open size="sm" title={t('import_finished')} onClose={() => setModal(null)}>
+          <p className="text-sm">{plural(modal.added, 'n_tracks_added')}. {t('these_werent_found_in_your_music')}</p>
           <ul className="mt-3 max-h-64 overflow-y-auto text-sm text-muted">
             {modal.missing.map((m, i) => (
               <li key={i}>{m}</li>
@@ -357,9 +357,9 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSo
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: x.id, disabled: !drag })
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
-      {onSel && <input type="checkbox" aria-label={t('Select {title}', { title: x.title })} className="size-[17px] accent-(--c-brand)" checked={sel} onChange={onSel} />}
+      {onSel && <input type="checkbox" aria-label={t('select_title', { title: x.title })} className="size-[17px] accent-(--c-brand)" checked={sel} onChange={onSel} />}
       {drag ? (
-        <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('Move {title}', { title: x.title })} {...attributes} {...listeners}>
+        <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: x.title })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />
         </button>
       ) : null}
@@ -367,16 +367,16 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSo
       <Art src={mediaArt(short, x)} className="size-9 rounded-[4px]" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title || x.path.split('/').pop()}</p>
-        <p className="truncate text-[13px] text-muted">{x.artist || t('Unknown artist')}</p>
+        <p className="truncate text-[13px] text-muted">{x.artist || t('unknown_artist')}</p>
       </div>
       {x.from_folder && (
-        <span title={t('Comes from a linked folder')}>
+        <span title={t('comes_from_a_linked_folder')}>
           <Folder className="size-4 text-muted" />
         </span>
       )}
       <span className="num text-sm text-muted">{clock(x.length)}</span>
       {remove && (
-        <IconButton label={t('Remove {title}', { title: x.title })} onClick={remove}>
+        <IconButton label={t('remove_title', { title: x.title })} onClick={remove}>
           <X className="size-4" />
         </IconButton>
       )}
@@ -387,24 +387,24 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSo
 function LinkFolder({ id, onClose, again }: { id: number; onClose: () => void; again: () => void }) {
   const s = useStation()
   const q = useQuery({ queryKey: [s.id, 'media', 'folders'], queryFn: () => api.get<string[]>(s.base + '/media/folders') })
-  const all = t('All music')
+  const all = t('all_music')
   const [path, setPath] = useState('')
   return (
     <FormDialog
       open
       size="sm"
-      title={t('Link a folder')}
-      action={t('Link')}
+      title={t('link_a_folder')}
+      action={t('link')}
       onClose={onClose}
       onSubmit={async () => {
-        if (path !== all && !q.data?.includes(path)) throw new Error(t('Choose a folder from the list'))
+        if (path !== all && !q.data?.includes(path)) throw new Error(t('choose_a_folder_from_the_list'))
         const r = await api.post(`${s.base}/playlists/${id}/folders`, { path: path === all ? '' : path })
-        toast(t('Folder linked, {count}', { count: plural(r.added, '{n} track added', '{n} tracks added') }))
+        toast(t('folder_linked_count', { count: plural(r.added, 'n_tracks_added') }))
         again()
         onClose()
       }}
     >
-      <Field label={t('Folder')} help={t('The tracks in it, and those you add later, join the playlist automatically. With “All music” only jingles and recorded voice clips stay out.')}>
+      <Field label={t('folder')} help={t('the_tracks_in_it_and_those')}>
         <Input list="folders-to-link" value={path} onChange={(e) => setPath(e.target.value)} autoFocus />
       </Field>
       <datalist id="folders-to-link">

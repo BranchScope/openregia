@@ -17,13 +17,13 @@ import { mediaTitle } from '@/ui/song-picker'
 export const AUDIO = '.mp3,.flac,.wav,.ogg,.oga,.opus,.m4a,.m4b,.aac,.wma,.aif,.aiff,.mka,.webm,.mp4,audio/*'
 const LIMIT = 100
 const filters = [
-  ['', t('All music')],
-  ['no-playlist', t('Not in any playlist')],
-  ['never-played', t('Never played')],
-  ['duplicates', t('Duplicates')],
-  ['no-artist', t('Without an artist')],
-  ['no-cover', t('Without a cover')],
-  ['errors', t('Unreadable files')],
+  ['', t('all_music')],
+  ['no-playlist', t('not_in_any_playlist')],
+  ['never-played', t('never_played')],
+  ['duplicates', t('duplicates')],
+  ['no-artist', t('without_an_artist')],
+  ['no-cover', t('without_a_cover')],
+  ['errors', t('unreadable_files')],
 ] as const
 
 interface Sel {
@@ -80,47 +80,47 @@ export function MusicPage() {
   const flat = !!(p.q || p.filter || p.playlist)
   const count = sel.ids.size + sel.dirs.size
   const remove = async (x: Sel, what: string) => {
-    if (await confirm({ title: t('Delete {what}?', { what }), body: t("The files are deleted from the library and removed from every playlist. This can't be undone."), action: t('Delete'), danger: true }))
+    if (await confirm({ title: t('delete_what', { what }), body: t('the_files_are_deleted'), action: t('delete'), danger: true }))
       await run('delete', async () => {
         const r = await api.post(s.base + '/media/batch', { do: 'delete', ids: [...x.ids], dirs: [...x.dirs] })
         if (r.failed?.length) throw new Error(r.failed[0])
         setSel(none())
         again()
-      }, t('Deleted'))
+      }, t('deleted'))
   }
 
   return (
     <Drop enabled={can && !bad} onDrop={upload} into={p.dir}>
       <Page
         wide
-        title={t('Music')}
+        title={t('music')}
         actions={
           can && (
             <>
               <Button icon={<FolderPlus className="size-4" />} onClick={() => setModal('folder')}>
-                {t('New folder')}
+                {t('new_folder')}
               </Button>
               <FilePick className={btn('primary')} accept={AUDIO} multiple onFiles={(f) => upload(f.map((file) => ({ file, dir: '' })))}>
                 <Upload className="size-4" />
-              {t('Upload tracks')}
+              {t('upload_tracks')}
             </FilePick>
               <Menu
-                label={t('More music actions')}
+                label={t('more_music_actions')}
                 icon={<MoreVertical className="size-5" />}
                 items={[
                   {
-                    label: t('Rescan the library'),
+                    label: t('rescan_the_library'),
                     icon: <RefreshCw />,
                     onClick: () =>
                       void run('scan', async () => {
                         const r = await api.post(s.base + '/media/rescan')
                         again()
-                        toast(t('Found {found} files: {added} new, {removed} gone, {updated} updated', { found: r.found, added: r.added, removed: r.removed, updated: r.updated }))
+                        toast(t('found_found_files_added_new_removed', { found: r.found, added: r.added, removed: r.removed, updated: r.updated }))
                       }),
                   },
-                  { label: t('Upload over SFTP'), icon: <HardDrive />, onClick: () => setModal('sftp') },
-                  { label: t('Export track details (CSV)'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/media/export`) },
-                  { label: t('Import track details (CSV)'), icon: <FileUp />, onClick: () => setModal('csv') },
+                  { label: t('upload_over_sftp'), icon: <HardDrive />, onClick: () => setModal('sftp') },
+                  { label: t('export_track_details_csv'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/media/export`) },
+                  { label: t('import_track_details_csv'), icon: <FileUp />, onClick: () => setModal('csv') },
                 ]}
               />
             </>
@@ -128,16 +128,16 @@ export function MusicPage() {
         }
       >
         <div className="flex flex-wrap items-center gap-3">
-          <SearchInput className="min-w-56 flex-1 sm:max-w-sm" value={p.q} onChange={(v) => go({ q: v })} placeholder={t('Search by title, artist, album')} />
-          <Select aria-label={t('Show')} className="w-auto! min-w-44" value={p.filter} onChange={(e) => go({ filter: e.target.value })}>
+          <SearchInput className="min-w-56 flex-1 sm:max-w-sm" value={p.q} onChange={(v) => go({ q: v })} placeholder={t('search_by_title_artist_album')} />
+          <Select aria-label={t('show')} className="w-auto! min-w-44" value={p.filter} onChange={(e) => go({ filter: e.target.value })}>
             {filters.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
           </Select>
-          <Select aria-label={t('Playlist')} className="w-auto! min-w-40" value={p.playlist} disabled={bad} onChange={(e) => go({ playlist: e.target.value })}>
-            <option value="">{t('All playlists')}</option>
+          <Select aria-label={t('playlist')} className="w-auto! min-w-40" value={p.playlist} disabled={bad} onChange={(e) => go({ playlist: e.target.value })}>
+            <option value="">{t('all_playlists')}</option>
             {pls
               .filter((x) => x.source === 'songs')
               .map((x) => (
@@ -148,12 +148,12 @@ export function MusicPage() {
           </Select>
           {b && !bad && (
             <span className="num ml-auto text-sm text-muted">
-              {plural(b.total + b.dirs.reduce((a, d) => a + d.songs, 0), '{n} track', '{n} tracks')}, {span(b.length + b.dirs.reduce((a, d) => a + d.length, 0))}
+              {plural(b.total + b.dirs.reduce((a, d) => a + d.songs, 0), 'n_tracks')}, {span(b.length + b.dirs.reduce((a, d) => a + d.length, 0))}
             </span>
           )}
         </div>
         {!bad && (p.dir || !flat) && <Crumbs dir={p.dir} go={(d) => go({ dir: d })} />}
-        {!!b?.pending && !bad && <Notice>{plural(b.pending, 'Measuring volume and silence of {n} track. You can keep working: it can already go on air.', 'Measuring volume and silence of {n} tracks. You can keep working: they can already go on air.')}</Notice>}
+        {!!b?.pending && !bad && <Notice>{plural(b.pending, 'measuring_volume_and_silence_of_n')}</Notice>}
         {list.error && <ErrorBox error={list.error} retry={list.refetch} />}
         {bad ? (
           <Unreadable again={again} />
@@ -163,12 +163,12 @@ export function MusicPage() {
               <Loading rows={10} />
             ) : !b.files.length && !b.dirs.length ? (
               flat ? (
-                <Empty title={t('No tracks found')} icon={<Music />}>
-                  {p.filter && !p.q ? t('No track matches this filter.') : t('Try other words or remove the filters.')}
+                <Empty title={t('no_tracks_found')} icon={<Music />}>
+                  {p.filter && !p.q ? t('no_track_matches_this_filter') : t('try_other_words_or_remove')}
                 </Empty>
               ) : (
-                <Empty title={p.dir ? t('Empty folder') : t('No tracks yet')} icon={<Music />}>
-                  {t('Drag files or whole folders here from your computer: the structure is kept, and title, artist and cover are read from the files.')}
+                <Empty title={p.dir ? t('empty_folder') : t('no_tracks_yet')} icon={<Music />}>
+                  {t('drag_files_or_whole_folders_here')}
                 </Empty>
               )
             ) : (
@@ -179,56 +179,56 @@ export function MusicPage() {
         )}
         {b && b.quota > 0 && (
           <p className="num text-sm text-muted">
-            {t('Space used: {used} of {total}', { used: bytes(b.used), total: bytes(b.quota) })}
+            {t('space_used_used_of_total', { used: bytes(b.used), total: bytes(b.quota) })}
           </p>
         )}
       </Page>
 
       {count > 0 && (
         <div className="sticky bottom-3 z-10 mx-4 flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-1.5 rounded-panel bg-rail p-2 text-rail-ink shadow-2xl sm:mx-8">
-          <span className="num px-3 text-sm font-bold">{plural(count, '{n} selected', '{n} selected')}</span>
+          <span className="num px-3 text-sm font-bold">{plural(count, 'n_selected')}</span>
           {s.can('playlists') && (
             <SelButton icon={<ListMusic />} onClick={() => setModal('playlists')}>
-              {t('Playlists')}
+              {t('playlists')}
             </SelButton>
           )}
           {s.can('broadcast') && sel.ids.size > 0 && (
-            <SelButton icon={<ListPlus />} onClick={() => void run('q', () => batch({ do: 'queue', when: 'next' }, t('Queue right after this track')).then(() => setSel(none())))}>
-              {t('Add to queue')}
+            <SelButton icon={<ListPlus />} onClick={() => void run('q', () => batch({ do: 'queue', when: 'next' }, t('queue_right_after_this_track')).then(() => setSel(none())))}>
+              {t('add_to_queue')}
             </SelButton>
           )}
           {can && (
             <>
               <SelButton icon={<FolderInput />} onClick={() => setModal('move')}>
-                {t('Move')}
+                {t('move')}
               </SelButton>
               {sel.ids.size > 0 && (
                 <SelButton icon={<Tags />} onClick={() => setModal('edit')}>
-                  {t('Edit details')}
+                  {t('edit_details')}
                 </SelButton>
               )}
-              <SelButton icon={<Wand2 />} onClick={() => void run('an', () => batch({ do: 'analyze' }, t('Analysis started')))}>
-                {t('Analyze again')}
+              <SelButton icon={<Wand2 />} onClick={() => void run('an', () => batch({ do: 'analyze' }, t('analysis_started')))}>
+                {t('analyze_again')}
               </SelButton>
-              <SelButton icon={<Trash2 />} onClick={() => void remove(sel, plural(count, '{n} item', '{n} items'))}>
-                {t('Delete')}
+              <SelButton icon={<Trash2 />} onClick={() => void remove(sel, plural(count, 'n_items'))}>
+                {t('delete')}
               </SelButton>
             </>
           )}
-          <button type="button" aria-label={t('Clear the selection')} title={t('Clear the selection')} className="grid size-9 place-items-center rounded-ctl hover:bg-white/10" onClick={() => setSel(none())}>
+          <button type="button" aria-label={t('clear_the_selection')} title={t('clear_the_selection')} className="grid size-9 place-items-center rounded-ctl hover:bg-white/10" onClick={() => setSel(none())}>
             <X className="size-4" />
           </button>
         </div>
       )}
 
-      {modal === 'folder' && <NameDialog title={t('New folder')} label={t('Name')} action={t('Create')} onClose={() => setModal(null)} onSave={(n) => api.post(s.base + '/media/folders', { path: p.dir ? `${p.dir}/${n}` : n }).then(again)} />}
+      {modal === 'folder' && <NameDialog title={t('new_folder')} label={t('name')} action={t('create')} onClose={() => setModal(null)} onSave={(n) => api.post(s.base + '/media/folders', { path: p.dir ? `${p.dir}/${n}` : n }).then(again)} />}
       {modal && typeof modal === 'object' && 'rename' in modal && (
-        <NameDialog title={t('Rename')} label={t('New name')} action={t('Rename')} value={modal.rename.split('/').pop()} onClose={() => setModal(null)} onSave={(n) => api.post(s.base + '/media/rename', { from: modal.rename, name: n }).then(again)} />
+        <NameDialog title={t('rename')} label={t('new_name')} action={t('rename')} value={modal.rename.split('/').pop()} onClose={() => setModal(null)} onSave={(n) => api.post(s.base + '/media/rename', { from: modal.rename, name: n }).then(again)} />
       )}
       {modal && typeof modal === 'object' && 'media' in modal && <MediaEditor id={modal.media} onClose={() => setModal(null)} />}
       {modal === 'playlists' && b && <PlaylistsDialog sel={sel} files={b.files} dirs={b.dirs} pls={pls} onClose={() => setModal(null)} batch={batch} done={() => setSel(none())} />}
-      {modal === 'move' && <MoveDialog onClose={() => setModal(null)} onMove={(to) => batch({ do: 'move', to }, t('Moved')).then(() => setSel(none()))} />}
-      {modal === 'edit' && <GroupEdit n={sel.ids.size} onClose={() => setModal(null)} onSave={(fields) => batch({ do: 'edit', fields }, t('Details updated'))} />}
+      {modal === 'move' && <MoveDialog onClose={() => setModal(null)} onMove={(to) => batch({ do: 'move', to }, t('moved')).then(() => setSel(none()))} />}
+      {modal === 'edit' && <GroupEdit n={sel.ids.size} onClose={() => setModal(null)} onSave={(fields) => batch({ do: 'edit', fields }, t('details_updated'))} />}
       {modal === 'sftp' && <SftpDialog onClose={() => setModal(null)} />}
       {modal === 'csv' && <CsvDialog onClose={() => setModal(null)} again={again} />}
     </Drop>
@@ -244,9 +244,9 @@ const SelButton = ({ icon, children, onClick }: { icon: React.ReactNode; childre
 function Crumbs({ dir, go }: { dir: string; go: (d: string) => void }) {
   const parts = dir ? dir.split('/') : []
   return (
-    <nav aria-label={t('Folder')} className="-my-2 flex flex-wrap items-center gap-1 text-sm">
+    <nav aria-label={t('folder')} className="-my-2 flex flex-wrap items-center gap-1 text-sm">
       <button className={cx('rounded-ctl px-1.5 py-1 font-semibold', parts.length ? 'text-brand-ink hover:underline' : 'text-ink')} onClick={() => go('')}>
-        {t('Library')}
+        {t('library')}
       </button>
       {parts.map((x, i) => (
         <span key={i} className="flex items-center gap-1">
@@ -281,7 +281,7 @@ function Drop({ enabled, onDrop, into, children }: { enabled: boolean; into: str
       {children}
       {over && (
         <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-panel border-2 border-dashed border-brand bg-brand-soft/90">
-          <p className="wide text-xl font-bold">{into ? t('Drop to upload to {folder}', { folder: into }) : t('Drop to upload to the library')}</p>
+          <p className="wide text-xl font-bold">{into ? t('drop_to_upload_to_folder', { folder: into }) : t('drop_to_upload_to_the_library')}</p>
         </div>
       )}
     </div>
@@ -289,11 +289,11 @@ function Drop({ enabled, onDrop, into, children }: { enabled: boolean; into: str
 }
 
 const heads = [
-  ['title', t('Track'), ''],
-  ['album', t('Album'), 'max-xl:hidden'],
-  ['', t('Playlists'), 'max-lg:hidden'],
-  ['uploaded_at', t('Uploaded'), 'max-xl:hidden'],
-  ['length', t('Length'), 'text-right'],
+  ['title', t('track'), ''],
+  ['album', t('album'), 'max-xl:hidden'],
+  ['', t('playlists'), 'max-lg:hidden'],
+  ['uploaded_at', t('uploaded'), 'max-xl:hidden'],
+  ['length', t('length'), 'text-right'],
 ] as const
 function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p: { sort: string; desc: string }; go: (o: Record<string, string>) => void; sel: Sel; setSel: (s: Sel) => void; can: boolean; flat: boolean; open: (m: Modal) => void; remove: (s: Sel, w: string) => void }) {
   const s = useStation()
@@ -321,7 +321,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
         <thead>
           <tr className="border-b border-line text-[13px] text-muted">
             <th className="w-10 pl-5!">
-              <Checkbox label={<span className="sr-only">{t('Select all')}</span>} checked={n > 0 && n === all} mixed={n > 0 && n < all} onChange={(v) => setSel(v ? { ids: new Set(b.files.map((f) => f.id)), dirs: new Set(b.dirs.map((d) => d.path)) } : none())} />
+              <Checkbox label={<span className="sr-only">{t('select_all')}</span>} checked={n > 0 && n === all} mixed={n > 0 && n < all} onChange={(v) => setSel(v ? { ids: new Set(b.files.map((f) => f.id)), dirs: new Set(b.dirs.map((d) => d.path)) } : none())} />
             </th>
             <th className="w-10" />
             {heads.map(([k, l, c]) => (
@@ -344,7 +344,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
             <tr key={d.path} className="row-hover border-b border-line/60">
               <td className="pl-5!">
                 <Checkbox
-                  label={<span className="sr-only">{t('Select the folder {name}', { name: d.name })}</span>}
+                  label={<span className="sr-only">{t('select_the_folder_name', { name: d.name })}</span>}
                   checked={sel.dirs.has(d.path)}
                   onChange={(v) => {
                     const x = new Set(sel.dirs)
@@ -360,23 +360,23 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                 <button className="font-semibold hover:underline" onClick={() => go({ dir: d.path })}>
                   {d.name}
                 </button>
-                <span className="num ml-2 text-[13px] text-muted">{plural(d.songs, '{n} track', '{n} tracks')}</span>
+                <span className="num ml-2 text-[13px] text-muted">{plural(d.songs, 'n_tracks')}</span>
               </td>
               <td className="max-xl:hidden" />
               <td className="max-lg:hidden">
-                <Chips folder refs={d.playlists} title={t('Linked: new tracks are added automatically')} />
+                <Chips folder refs={d.playlists} title={t('linked_new_tracks_are_added_automatically')} />
               </td>
               <td className="max-xl:hidden" />
               <td className="num text-right text-muted">{clock(d.length)}</td>
               <td>
                 {can && (
                   <Menu
-                    label={t('Actions for {name}', { name: d.name })}
+                    label={t('actions_for_name', { name: d.name })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('Add to a playlist'), icon: <ListMusic />, onClick: () => (setSel({ ids: new Set(), dirs: new Set([d.path]) }), open('playlists')) },
-                      { label: t('Rename'), icon: <Pencil />, onClick: () => open({ rename: d.path }) },
-                      { label: t('Delete'), icon: <Trash2 />, danger: true, onClick: () => remove({ ids: new Set(), dirs: new Set([d.path]) }, t('the folder {name} with {count}', { name: d.name, count: plural(d.songs, '{n} track', '{n} tracks') })) },
+                      { label: t('add_to_a_playlist'), icon: <ListMusic />, onClick: () => (setSel({ ids: new Set(), dirs: new Set([d.path]) }), open('playlists')) },
+                      { label: t('rename'), icon: <Pencil />, onClick: () => open({ rename: d.path }) },
+                      { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => remove({ ids: new Set(), dirs: new Set([d.path]) }, t('the_folder_name_with_count', { name: d.name, count: plural(d.songs, 'n_tracks') })) },
                     ]}
                   />
                 )}
@@ -389,10 +389,10 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
             return (
               <tr key={m.id} className={cx('border-b border-line/60 last:border-0', sel.ids.has(m.id) ? 'bg-brand-soft/60' : 'row-hover')}>
                 <td className="pl-5!" onClickCapture={(e) => e.shiftKey && (e.preventDefault(), e.stopPropagation(), pick(i, true))}>
-                  <Checkbox label={<span className="sr-only">{t('Select {name}', { name: mediaTitle(m) })}</span>} checked={sel.ids.has(m.id)} onChange={() => pick(i, false)} />
+                  <Checkbox label={<span className="sr-only">{t('select_name', { name: mediaTitle(m) })}</span>} checked={sel.ids.has(m.id)} onChange={() => pick(i, false)} />
                 </td>
                 <td className="px-0!">
-                  <button type="button" aria-label={on ? t('Pause') : t('Listen to {title}', { title: mediaTitle(m) })} className="group relative block size-10 overflow-hidden rounded-[4px]" onClick={() => preview.toggle({ src, title: songLabel({ title: mediaTitle(m), artist: m.artist }) })}>
+                  <button type="button" aria-label={on ? t('pause') : t('listen_to_title', { title: mediaTitle(m) })} className="group relative block size-10 overflow-hidden rounded-[4px]" onClick={() => preview.toggle({ src, title: songLabel({ title: mediaTitle(m), artist: m.artist }) })}>
                     <Art src={mediaArt(short, m)} className="size-10" />
                     <span className={cx('absolute inset-0 grid place-items-center bg-black/55 text-white transition', on ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100')}>{on ? <Pause className="size-4" /> : <Play className="size-4" />}</span>
                   </button>
@@ -402,7 +402,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     {mediaTitle(m)}
                   </button>
                   <span className="block truncate text-[13px] text-muted">
-                    {m.artist || t('Unknown artist')}
+                    {m.artist || t('unknown_artist')}
                     {flat && m.path.includes('/') && <span className="narrow"> in {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
                 </td>
@@ -414,15 +414,15 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                 <td className="num text-right text-muted">{clock(m.length)}</td>
                 <td>
                   <Menu
-                    label={t('Actions for {title}', { title: mediaTitle(m) })}
+                    label={t('actions_for_title', { title: mediaTitle(m) })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('Open details'), icon: <Pencil />, onClick: () => open({ media: m.id }) },
-                      s.can('broadcast') && { label: t('Play it now'), icon: <Play />, onClick: () => void queue(m, 'now', t('On air in a moment')) },
-                      s.can('broadcast') && { label: t('After this track'), icon: <ListPlus />, onClick: () => void queue(m, 'next', t("It'll be next")) },
-                      can && { label: t('Rename the file'), icon: <Tags />, onClick: () => open({ rename: m.path }) },
-                      can && { label: t('Download'), icon: <Download />, onClick: () => (location.href = src + '?download=1') },
-                      can && { label: t('Delete'), icon: <Trash2 />, danger: true, onClick: () => remove({ ids: new Set([m.id]), dirs: new Set() }, mediaTitle(m)) },
+                      { label: t('open_details'), icon: <Pencil />, onClick: () => open({ media: m.id }) },
+                      s.can('broadcast') && { label: t('play_it_now'), icon: <Play />, onClick: () => void queue(m, 'now', t('on_air_in_a_moment')) },
+                      s.can('broadcast') && { label: t('after_this_track'), icon: <ListPlus />, onClick: () => void queue(m, 'next', t('itll_be_next')) },
+                      can && { label: t('rename_the_file'), icon: <Tags />, onClick: () => open({ rename: m.path }) },
+                      can && { label: t('download'), icon: <Download />, onClick: () => (location.href = src + '?download=1') },
+                      can && { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => remove({ ids: new Set([m.id]), dirs: new Set() }, mediaTitle(m)) },
                     ]}
                   />
                 </td>
@@ -443,7 +443,7 @@ const Chips = ({ refs, title, folder }: { refs: { id: number; name: string }[]; 
       {refs.length > 3 && <Tag title={refs.map((r) => r.name).join(', ')}>+{refs.length - 3}</Tag>}
     </span>
   ) : folder ? null : (
-    <span className="text-[13px] text-muted">{t('none')}</span>
+    <span className="text-[13px] text-muted">{t('none_lowercase')}</span>
   )
 
 function Unreadable({ again }: { again: () => void }) {
@@ -455,8 +455,8 @@ function Unreadable({ again }: { again: () => void }) {
       {!q.data ? (
         <Loading />
       ) : !q.data.length ? (
-        <Empty title={t('Every file is readable')} icon={<Music />}>
-          {t("If an uploaded file weren't valid audio you'd find it here, with the reason.")}
+        <Empty title={t('every_file_is_readable')} icon={<Music />}>
+          {t('if_an_uploaded_file_werent_valid')}
         </Empty>
       ) : (
         <ul className="px-5">
@@ -467,8 +467,8 @@ function Unreadable({ again }: { again: () => void }) {
                 <p className="text-[13px] text-muted">{e.error}</p>
               </div>
               {s.can('media') && (
-                <Button small variant="danger" onClick={() => void run('d', () => api.post(s.base + '/media/batch', { do: 'delete', dirs: [e.path] }).then(again), t('File deleted'))}>
-                  {t('Delete')}
+                <Button small variant="danger" onClick={() => void run('d', () => api.post(s.base + '/media/batch', { do: 'delete', dirs: [e.path] }).then(again), t('file_deleted'))}>
+                  {t('delete')}
                 </Button>
               )}
             </li>
@@ -504,7 +504,7 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
   return (
     <FormDialog
       open
-      title={t('Playlists for {count}', { count: plural(sel.ids.size + folders.length, '{n} item', '{n} items') })}
+      title={t('playlists_for_count', { count: plural(sel.ids.size + folders.length, 'n_items') })}
       onClose={onClose}
       onSubmit={async () => {
         const add = Object.entries(want).flatMap(([k, v]) => (v ? [Number(k)] : []))
@@ -512,10 +512,10 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
         if (link && mode === 'link') {
           if (name) add.push((await api.post(s.base + '/playlists', { name })).id)
           for (const id of add) for (const path of folders) await api.post(`${s.base}/playlists/${id}/folders`, { path }).catch((e) => toast(`${e.message}`, 'error'))
-          await batch({ do: 'playlists', ids: [], dirs: [] }, t('Folder linked'))
+          await batch({ do: 'playlists', ids: [], dirs: [] }, t('folder_linked'))
         } else {
           const n = await batch({ do: 'playlists', add, remove: rm, new: name })
-          if (add.length + rm.length || name) toast(t('Playlists updated ({count})', { count: plural(n.done, '{n} change', '{n} changes') }))
+          if (add.length + rm.length || name) toast(t('playlists_updated_count', { count: plural(n.done, 'n_changes') }))
         }
         done()
         onClose()
@@ -526,8 +526,8 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'link', label: dirs.length && folders.length === 1 ? t('Link the folder') : t('Link the folders'), help: t('Tracks you add later join the playlist automatically too.') },
-            { value: 'now', label: t('Only add the tracks that are there now') },
+            { value: 'link', label: dirs.length && folders.length === 1 ? t('link_the_folder') : t('link_the_folders'), help: t('tracks_you_add_later_join') },
+            { value: 'now', label: t('only_add_the_tracks') },
           ]}
         />
       )}
@@ -547,7 +547,7 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
                     {p.name}
                     {v === undefined && n > 0 && n < songs.length && (
                       <span className="text-[13px] text-muted">
-                        ({t('{n} of {total}', { n, total: songs.length })})
+                        ({t('n_of_total', { n, total: songs.length })})
                       </span>
                     )}
                   </span>
@@ -557,8 +557,8 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
           )
         })}
       </ul>
-      <Field label={t('Or in a new playlist')}>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Name of the new playlist')} />
+      <Field label={t('or_in_a_new_playlist')}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('name_of_the_new_playlist')} />
       </Field>
     </FormDialog>
   )
@@ -569,9 +569,9 @@ function MoveDialog({ onClose, onMove }: { onClose: () => void; onMove: (to: str
   const q = useQuery({ queryKey: [s.id, 'media', 'folders'], queryFn: () => api.get<string[]>(s.base + '/media/folders') })
   const [to, setTo] = useState('')
   return (
-    <FormDialog open size="sm" title={t('Move')} action={t('Move here')} onClose={onClose} onSubmit={() => onMove(to).then(onClose)}>
-      <Field label={t('Destination folder')} help={t('Choose one, or type a new name and it will be created. Empty means the top of the library.')}>
-        <Input list="folders" value={to} onChange={(e) => setTo(e.target.value)} autoFocus placeholder={t('Library')} />
+    <FormDialog open size="sm" title={t('move')} action={t('move_here')} onClose={onClose} onSubmit={() => onMove(to).then(onClose)}>
+      <Field label={t('destination_folder')} help={t('choose_one_or_type_a_new')}>
+        <Input list="folders" value={to} onChange={(e) => setTo(e.target.value)} autoFocus placeholder={t('library')} />
       </Field>
       <datalist id="folders">
         {q.data?.map((d) => (
@@ -584,10 +584,10 @@ function MoveDialog({ onClose, onMove }: { onClose: () => void; onMove: (to: str
 
 function GroupEdit({ n, onClose, onSave }: { n: number; onClose: () => void; onSave: (f: Record<string, string>) => Promise<unknown> }) {
   const f = useForm<Record<string, string>>({})
-  const names = { artist: t('Artist'), album: t('Album'), genre: t('Genre'), year: t('Year'), label: t('Label'), composer: t('Composer') }
+  const names = { artist: t('artist'), album: t('album'), genre: t('genre'), year: t('year'), label: t('label'), composer: t('composer') }
   return (
-    <FormDialog open title={t('Edit {count}', { count: plural(n, '{n} track', '{n} tracks') })} onClose={onClose} onSubmit={() => onSave(Object.fromEntries(Object.entries(f.v).filter(([, v]) => v.trim()))).then(onClose)}>
-      <p className="text-sm text-muted">{t('Only fill in what should be the same for all: empty fields stay as they are.')}</p>
+    <FormDialog open title={t('edit_count', { count: plural(n, 'n_tracks') })} onClose={onClose} onSubmit={() => onSave(Object.fromEntries(Object.entries(f.v).filter(([, v]) => v.trim()))).then(onClose)}>
+      <p className="text-sm text-muted">{t('only_fill_in_what_should')}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {Object.entries(names).map(([k, l]) => (
           <Field key={k} label={l}>
@@ -606,13 +606,13 @@ function CsvDialog({ onClose, again }: { onClose: () => void; again: () => void 
   const [res, setRes] = useState<{ updated: number; same: number; missing: string[] } | null>(null)
   if (res)
     return (
-      <Dialog open size="sm" title={t('Import finished')} onClose={onClose}>
+      <Dialog open size="sm" title={t('import_finished')} onClose={onClose}>
         <p className="text-sm">
-          {plural(res.updated, '{n} track updated', '{n} tracks updated')}, {t('{n} already the same.', { n: res.same })}
+          {plural(res.updated, 'n_tracks_updated')}, {t('n_already_the_same', { n: res.same })}
         </p>
         {!!res.missing?.length && (
           <div className="mt-3 text-sm">
-            <p className="font-semibold">{t('Not found in the library:')}</p>
+            <p className="font-semibold">{t('not_found_in_the_library')}</p>
             <ul className="mt-1 max-h-48 overflow-y-auto text-muted">
               {res.missing.map((m) => (
                 <li key={m}>{m}</li>
@@ -626,21 +626,21 @@ function CsvDialog({ onClose, again }: { onClose: () => void; again: () => void 
     <FormDialog
       open
       size="sm"
-      title={t('Import track details from CSV')}
-      action={t('Import')}
+      title={t('import_track_details_from_csv')}
+      action={t('import')}
       onClose={onClose}
       onSubmit={async () => {
-        if (!file) throw new Error(t('Choose the CSV file'))
+        if (!file) throw new Error(t('choose_the_csv_file'))
         setRes(await api.upload(`${s.base}/media/import${empty ? '?empty=1' : ''}`, file))
         again()
       }}
     >
-      <p className="text-sm leading-relaxed text-muted">{t('The easiest way to fix many titles: export the details, edit them in a spreadsheet and upload them here. Tracks are matched by the “id” or “path” column.')}</p>
+      <p className="text-sm leading-relaxed text-muted">{t('the_easiest_way_to_fix_many')}</p>
       <FilePick accept=".csv,text/csv" onFiles={(f) => setFile(f[0])}>
         <FileUp className="size-4" />
-        {file ? file.name : t('Choose the CSV file')}
+        {file ? file.name : t('choose_the_csv_file')}
       </FilePick>
-      <Checkbox checked={empty} onChange={setEmpty} label={t('Empty cells clear the value')} />
+      <Checkbox checked={empty} onChange={setEmpty} label={t('empty_cells_clear_the_value')} />
     </FormDialog>
   )
 }
@@ -660,12 +660,12 @@ function SftpDialog({ onClose }: { onClose: () => void }) {
   const [edit, setEdit] = useState<Partial<SftpUser> | null>(null)
   return (
     <>
-      <Dialog open onClose={onClose} title={t('Upload over SFTP')}>
+      <Dialog open onClose={onClose} title={t('upload_over_sftp')}>
         <div className="grid gap-5">
-          <p className="text-sm leading-relaxed text-muted">{t('For large libraries, a program such as FileZilla or WinSCP is handy. Uploaded tracks show up here automatically.')}</p>
+          <p className="text-sm leading-relaxed text-muted">{t('for_large_libraries_a_program_such')}</p>
           <dl className="grid gap-2 text-sm [&>div]:flex [&>div]:items-center [&>div]:gap-3 [&_dt]:w-20 [&_dt]:text-muted">
             <div>
-              <dt>{t('Address')}</dt>
+              <dt>{t('address')}</dt>
               <dd>
                 <CopyText text={`sftp://${location.hostname}:${cn.data?.sftp_port ?? ''}`} />
               </dd>
@@ -675,17 +675,17 @@ function SftpDialog({ onClose }: { onClose: () => void }) {
             {q.data?.map((u) => (
               <li key={u.id} className="flex items-center gap-3 border-b border-line/60 py-2">
                 <span className="flex-1 text-sm font-semibold">{u.username}</span>
-                <IconButton label={t('Edit {username}', { username: u.username })} onClick={() => setEdit(u)}>
+                <IconButton label={t('edit_username', { username: u.username })} onClick={() => setEdit(u)}>
                   <Pencil className="size-4" />
                 </IconButton>
-                <IconButton label={t('Delete {username}', { username: u.username })} onClick={() => void run('d', () => api.del(`${s.base}/sftp-users/${u.id}`).then(again), t('Access deleted'))}>
+                <IconButton label={t('delete_username', { username: u.username })} onClick={() => void run('d', () => api.del(`${s.base}/sftp-users/${u.id}`).then(again), t('access_deleted'))}>
                   <Trash2 className="size-4" />
                 </IconButton>
               </li>
             ))}
           </ul>
           <Button className="justify-self-start" onClick={() => setEdit({})}>
-            {t('New access')}
+            {t('new_access')}
           </Button>
         </div>
       </Dialog>
@@ -697,14 +697,14 @@ function SftpEdit({ u, onClose, again }: { u: Partial<SftpUser>; onClose: () => 
   const s = useStation()
   const f = useForm({ username: u.username ?? '', password: '', public_keys: u.public_keys ?? '' })
   return (
-    <FormDialog open size="sm" title={u.id ? t('Access {username}', { username: u.username }) : t('New SFTP access')} onClose={onClose} onSubmit={() => (u.id ? api.put(`${s.base}/sftp-users/${u.id}`, f.v) : api.post(`${s.base}/sftp-users`, f.v)).then(again).then(onClose)}>
-      <Field label={t('Username')}>
+    <FormDialog open size="sm" title={u.id ? t('access_username', { username: u.username }) : t('new_sftp_access')} onClose={onClose} onSubmit={() => (u.id ? api.put(`${s.base}/sftp-users/${u.id}`, f.v) : api.post(`${s.base}/sftp-users`, f.v)).then(again).then(onClose)}>
+      <Field label={t('username')}>
         <Input required autoFocus autoComplete="off" {...f.text('username')} />
       </Field>
-      <Field label={t('Password')} help={u.id ? t('Leave it empty to keep the current one.') : t('At least 8 characters, or use an SSH key below.')}>
+      <Field label={t('password')} help={u.id ? t('leave_it_empty_to_keep') : t('at_least_8_characters_or_use')}>
         <Input type="password" autoComplete="new-password" {...f.text('password')} />
       </Field>
-      <Field label={t('Public SSH keys')} help={t('One per line, optional.')}>
+      <Field label={t('public_ssh_keys')} help={t('one_per_line_optional')}>
         <Textarea {...f.text('public_keys')} />
       </Field>
     </FormDialog>

@@ -53,7 +53,7 @@ export function Console({ url, creds, library }: { url: string; creds?: () => { 
   if (!mixerSupported())
     return (
       <Notice tone="amber">
-        {window.isSecureContext ? t("This browser can't broadcast audio. Try an up-to-date Chrome, Edge or Firefox.") : t('Browsers only allow the microphone on secure pages. Open OpenRegia with https://, or from this same computer with http://localhost.')}
+        {window.isSecureContext ? t('this_browser_cant_broadcast_audio_try') : t('browsers_only_allow_the_microphone_on_secure')}
       </Notice>
     )
   return (
@@ -61,18 +61,18 @@ export function Console({ url, creds, library }: { url: string; creds?: () => { 
       {m?.state === 'error' && <Notice tone="lamp">{m.error}</Notice>}
       <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', live ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
         <div className="grid gap-3">
-          <p className="wide text-2xl font-extrabold">{live ? t("You've been live for {time}", { time: clock((now - m!.since) / 1000) }) : m?.state === 'connecting' ? t('Connecting…') : t('Ready to go live')}</p>
-          <Meter get={ready ? () => mx.current?.level('out') ?? 0 : undefined} label={t('Output')} />
+          <p className="wide text-2xl font-extrabold">{live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}</p>
+          <Meter get={ready ? () => mx.current?.level('out') ?? 0 : undefined} label={t('output')} />
           <form
             className="flex max-w-lg gap-2"
             onSubmit={(e) => {
               e.preventDefault()
               mixer().title('', title)
-              toast(live ? t('Title updated') : t("The title updates once you're live"), live ? 'ok' : 'error')
+              toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'), live ? 'ok' : 'error')
             }}
           >
-            <input aria-label={t('Title on air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('Title shown to listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
-            <button className="rounded-ctl border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">{t('Update')}</button>
+            <input aria-label={t('title_on_air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('title_shown_to_listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <button className="rounded-ctl border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">{t('update')}</button>
           </form>
         </div>
         <button
@@ -88,22 +88,22 @@ export function Console({ url, creds, library }: { url: string; creds?: () => { 
           }}
           className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', live ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
         >
-          {live ? t('End the show') : m?.state === 'connecting' ? t('One moment…') : t('Go live')}
+          {live ? t('end_the_show') : m?.state === 'connecting' ? t('one_moment') : t('go_live')}
         </button>
       </section>
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
-        <Deck k="a" name={t('Deck A')} mixer={mixer} m={m} library={library} now={now} />
-        <Deck k="b" name={t('Deck B')} mixer={mixer} m={m} library={library} now={now} />
-        <Panel title={t('Microphone')}>
+        <Deck k="a" name={t('deck_a')} mixer={mixer} m={m} library={library} now={now} />
+        <Deck k="b" name={t('deck_b')} mixer={mixer} m={m} library={library} now={now} />
+        <Panel title={t('microphone')}>
           <div className="grid gap-4">
             <button type="button" aria-pressed={!!m?.micOn} onClick={() => void mic(!m?.micOn)} className={cx('flex min-h-16 items-center justify-center gap-3 rounded-panel text-base font-bold transition', m?.micOn ? 'bg-[#c9281e] text-white' : 'bg-sunken hover:bg-line')}>
               {m?.micOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
-              {m?.micOn ? t('Microphone open') : t('Open the microphone')}
+              {m?.micOn ? t('microphone_open') : t('open_the_microphone')}
             </button>
-            <Meter get={ready ? () => mx.current?.level('mic') ?? 0 : undefined} label={t('Microphone level')} />
-            <Fader value={m?.vol.mic ?? 1} max={2} label={t('Microphone volume')} onChange={(v) => mixer().setVol('mic', v)} />
+            <Meter get={ready ? () => mx.current?.level('mic') ?? 0 : undefined} label={t('microphone_level')} />
+            <Fader value={m?.vol.mic ?? 1} max={2} label={t('microphone_volume')} onChange={(v) => mixer().setVol('mic', v)} />
             {devs.length > 1 && (
-              <Field label={t('Input')}>
+              <Field label={t('input')}>
                 <Select
                   value={dev}
                   onChange={(e) => {
@@ -115,14 +115,14 @@ export function Console({ url, creds, library }: { url: string; creds?: () => { 
                 >
                   {devs.map((d) => (
                     <option key={d.deviceId} value={d.deviceId}>
-                      {d.label || t('Microphone')}
+                      {d.label || t('microphone')}
                     </option>
                   ))}
                 </Select>
               </Field>
             )}
-            <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('Lower the music when I talk')} />
-            <p className="text-[13px] leading-snug text-muted">{t('Use headphones: from speakers the music would get back into the microphone.')}</p>
+            <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
+            <p className="text-[13px] leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
           </div>
         </Panel>
       </div>
@@ -202,10 +202,10 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
     <Panel title={name} actions={<span className="num text-sm text-muted">{cur ? `-${clock(Math.max(0, len - at))}` : ''}</span>}>
       <div className="grid gap-4">
         <div className="min-h-12">
-          <p className="truncate font-bold">{cur?.title ?? t('No track')}</p>
-          <p className="truncate text-sm text-muted">{cur ? cur.artist || t('Unknown artist') : t('Add tracks from your music or from your computer')}</p>
+          <p className="truncate font-bold">{cur?.title ?? t('no_track')}</p>
+          <p className="truncate text-sm text-muted">{cur ? cur.artist || t('unknown_artist') : t('add_tracks_from_your_music')}</p>
         </div>
-        <input type="range" aria-label={t('Position in {name}', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => el && (el.currentTime = Number(e.target.value))} className="w-full accent-(--c-brand)" />
+        <input type="range" aria-label={t('position_in_name', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => el && (el.currentTime = Number(e.target.value))} className="w-full accent-(--c-brand)" />
         <div className="flex items-center gap-2">
           <Button
             variant={playing ? 'soft' : 'primary'}
@@ -219,23 +219,23 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
               }
             }}
           >
-            {playing ? t('Pause') : t('Play|deck')}
+            {playing ? t('pause') : t('play_deck')}
           </Button>
-          <IconButton label={t('Go to the next one')} disabled={!cur} onClick={() => next(playing)}>
+          <IconButton label={t('go_to_the_next_one')} disabled={!cur} onClick={() => next(playing)}>
             <SkipForward className="size-4" />
           </IconButton>
           <div className="flex-1">
-            <Fader value={m?.vol[k] ?? 1} label={t('Volume of {name}', { name })} onChange={(v) => mixer().setVol(k, v)} />
+            <Fader value={m?.vol[k] ?? 1} label={t('volume_of_name', { name })} onChange={(v) => mixer().setVol(k, v)} />
           </div>
         </div>
-        <Checkbox checked={auto} onChange={setAuto} label={t('Play the next track automatically')} />
+        <Checkbox checked={auto} onChange={setAuto} label={t('play_the_next_track_automatically')} />
         {list.length > 0 && (
           <ol className="max-h-52 overflow-y-auto border-t border-line">
             {list.map((track, i) => (
               <li key={track.id + i} className="flex items-center gap-2 border-b border-line/60 py-1.5 text-sm">
                 <span className="num w-5 text-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{songLabel(track)}</span>
-                <IconButton label={t('Remove {title}', { title: track.title })} className="size-8" onClick={() => setList(list.filter((_, j) => j !== i))}>
+                <IconButton label={t('remove_title', { title: track.title })} className="size-8" onClick={() => setList(list.filter((_, j) => j !== i))}>
                   <Trash2 className="size-4" />
                 </IconButton>
               </li>
@@ -245,7 +245,7 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
         <div className="flex flex-wrap gap-2">
           {library && (
             <Button small icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
-              {t('From your music')}
+              {t('from_your_music')}
             </Button>
           )}
           <FilePick
@@ -261,7 +261,7 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
             }
           >
             <FolderOpen className="size-4" />
-            {t('From your computer')}
+            {t('from_your_computer')}
           </FilePick>
         </div>
       </div>

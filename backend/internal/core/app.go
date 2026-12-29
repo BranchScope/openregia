@@ -3,6 +3,7 @@ package core
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,7 +27,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.1.1"
+var Version = "1.2.0"
 
 type Config struct {
 	DatabaseURL    string
@@ -49,6 +50,7 @@ type Config struct {
 	SetupCode      string // needed to create the first administrator
 	HarborBase     int
 	DisableEngines bool
+	CloudflareAPI  string // only for the tests
 }
 
 func env(k, def string) string {
@@ -67,7 +69,7 @@ func LoadConfig() Config {
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
 		InternalAddr: "127.0.0.1:6010",
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
-		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
+		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		HarborBase: 10000,
 	}
@@ -77,11 +79,13 @@ type App struct {
 	Cfg   Config
 	DB    *gorm.DB
 	Store *storage.Manager
-	Hub   *stream.Hub
-	Bus   *Bus
-	Geo   *Geo
-	Jobs  *Jobs
-	HTTP  *http.Client
+
+	standby atomic.Pointer[Standby] // nil on a main server
+	Hub     *stream.Hub
+	Bus     *Bus
+	Geo     *Geo
+	Jobs    *Jobs
+	HTTP    *http.Client
 
 	settings atomic.Pointer[Settings]
 	emu      sync.RWMutex
@@ -182,6 +186,7 @@ func New(cfg Config) (*App, error) {
 		}
 	}
 	a.initHTTPS()
+	a.loadStandby()
 	if err := a.seed(); err != nil {
 		return nil, err
 	}
@@ -194,21 +199,26 @@ func (a *App) seed() error {
 	var n int64
 	a.DB.Model(&model.Role{}).Where("is_super").Count(&n)
 	if n == 0 {
-		if err := a.DB.Create(&model.Role{Name: i18n.Note("Administrator"), IsSuper: true, Global: []string{}}).Error; err != nil {
+		if err := a.DB.Create(&model.Role{Name: i18n.Note("administrator"), IsSuper: true, Global: []string{}}).Error; err != nil {
 			return err
 		}
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("type = ?", model.StoreBackup).Count(&n)
 	if n == 0 {
-		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("Local backups"), Adapter: "local", Path: a.Path("backups")})
+		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("local_backups"), Adapter: "local", Path: a.Path("backups")})
 	}
+	a.closeOpen()
+	os.RemoveAll(a.Path("tmp"))
+	return os.MkdirAll(a.Path("tmp"), 0o755)
+}
+
+// closeOpen ends what a sudden stop, or a copy of the main server, left open.
+func (a *App) closeOpen() {
 	now := time.Now()
 	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
 	a.DB.Model(&model.LiveSession{}).Where("ended_at IS NULL").Update("ended_at", now)
 	a.DB.Model(&model.SongHistory{}).Where("ended_at IS NULL").Update("ended_at", now)
 	a.DB.Model(&model.QueueItem{}).Where("sent").Updates(map[string]any{"sent": false})
-	os.RemoveAll(a.Path("tmp"))
-	return os.MkdirAll(a.Path("tmp"), 0o755)
 }
 
 func (a *App) Start() {
@@ -220,6 +230,9 @@ func (a *App) Start() {
 	a.Jobs.Start()
 	go a.runScheduler()
 	go a.keepCertificate()
+	if s := a.standby.Load(); s != nil {
+		go a.runStandby(s)
+	}
 }
 
 func (a *App) Stop() {
@@ -272,7 +285,9 @@ type Settings struct {
 	InstanceName   string `json:"instance_name"`
 	BaseURL        string `json:"base_url"`
 	Locale         string `json:"locale"`
-	PublicHome     bool   `json:"public_home"` // the home page shows the list of stations
+	PublicHome     bool   `json:"public_home"`     // the home page shows the list of stations
+	MainStationID  uint   `json:"main_station_id"` // 0 = none
+	MainHome       bool   `json:"main_home"`       // the home page is the page of the main station
 	TrustProxy     bool   `json:"trust_proxy"`
 	HTTPSDomain    string `json:"https_domain"`
 	ForceHTTPS     bool   `json:"force_https"`
@@ -280,6 +295,7 @@ type Settings struct {
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
+	CacheGB        int    `json:"cache_gb"` // local copies of each remote storage
 	GeoAuto        bool   `json:"geo_auto"`
 	CustomCSS      string `json:"custom_css"`
 
@@ -303,9 +319,18 @@ type Settings struct {
 }
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5,
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
 		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, Secret: Token(24)}
 }
+
+// SetupCodeOK checks the code needed to use a server that has no administrator yet.
+func (a *App) SetupCodeOK(code string) bool {
+	k := a.Cfg.SetupCode
+	return k == "" || subtle.ConstantTimeCompare([]byte(k), []byte(strings.TrimSpace(code))) == 1
+}
+
+// Context ends when the server shuts down.
+func (a *App) Context() context.Context { return a.ctx }
 
 func (a *App) Settings() *Settings { return a.settings.Load() }
 
@@ -317,7 +342,7 @@ func (a *App) loadSettings() error {
 		if err := json.Unmarshal(row.Value, s); err != nil {
 			return err
 		}
-		a.settings.Store(s)
+		a.useSettings(s)
 		return nil
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -334,8 +359,13 @@ func (a *App) SaveSettings(s *Settings) error {
 	if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "settings", Value: b}).Error; err != nil {
 		return err
 	}
-	a.settings.Store(s)
+	a.useSettings(s)
 	return nil
+}
+
+func (a *App) useSettings(s *Settings) {
+	storage.SetCacheLimit(int64(s.CacheGB) << 30)
+	a.settings.Store(s)
 }
 
 func (a *App) UpdateSettings(fn func(*Settings)) error {

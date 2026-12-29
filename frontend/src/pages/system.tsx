@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, Download, MapPin, MoreVertical, Pencil, Plus, Send, Trash2, Upload } from 'lucide-react'
+import { Archive, ArrowRightLeft, CircleOff, Copy, Download, MapPin, MoreVertical, Pencil, Plus, RefreshCw, Send, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LANGUAGES, plural, rich, t } from '@/lib/i18n'
@@ -7,13 +7,15 @@ import { ApiError, api, qs } from '@/lib/api'
 import { ago, bytes, dateTime, day, dec, fromHhmm, hhmm, int, span } from '@/lib/format'
 import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
-import { Button, Checkbox, Choice, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm } from '@/ui'
+import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { LogText, SaveBar } from './settings'
 
 export interface Settings {
   instance_name: string
   base_url: string
   public_home: boolean
+  main_station_id: number
+  main_home: boolean
   locale: string
   trust_proxy: boolean
   https_domain: string
@@ -22,6 +24,7 @@ export interface Settings {
   history_days: number
   listener_days: number
   sync_minutes: number
+  cache_gb: number
   geo_auto: boolean
   custom_css: string
   smtp_host: string
@@ -59,7 +62,7 @@ function useSettings() {
   const save = async () => {
     const { geo, ports, cert, ...b } = f.v
     await api.put('/settings', b)
-    toast(t('Settings saved'))
+    toast(t('settings_saved'))
     await qc.invalidateQueries({ queryKey: ['settings'] })
     void qc.invalidateQueries({ queryKey: ['status'] })
   }
@@ -70,11 +73,11 @@ function useSettings() {
 function Certificate({ domain }: { domain: string }) {
   const c = useQuery({ queryKey: ['cert'], queryFn: () => api.get<Settings>('/settings').then((x) => ({ domain: x.https_domain, cert: x.cert })), refetchInterval: 5000 }).data
   if (!domain || !c || c.domain !== domain) return null // not saved yet
-  if (!c.cert) return <Notice tone="neutral">{t("Asking Let's Encrypt for the certificate: it usually takes half a minute.")}</Notice>
-  if (c.cert.error) return <Notice tone="amber">{c.cert.error}. {t("It will be retried automatically: there's nothing else to do here.")}</Notice>
+  if (!c.cert) return <Notice tone="neutral">{t('asking_lets_encrypt_for_the_certificate')}</Notice>
+  if (c.cert.error) return <Notice tone="amber">{c.cert.error}. {t('it_will_be_retried_automatically_theres')}</Notice>
   return (
     <Notice tone="ok">
-      {rich('Certificate active: the station is at {address}. It renews automatically before {date}.', {
+      {rich('certificate_active_the_station', {
         address: (
           <a className="font-semibold underline" href={`https://${domain}`}>
             https://{domain}
@@ -94,15 +97,15 @@ export function SystemPage() {
   if (f.error) return <ErrorBox error={f.error} />
   if (!f.ready) return <Loading rows={10} />
   return (
-    <Page title={t('System settings')} intro={t('They apply to every station.')}>
-      <Section title={t('General')}>
-        <Field label={t('Name of this installation')}>
+    <Page title={t('system_settings')} intro={t('they_apply_to_every_station')}>
+      <Section title={t('general')}>
+        <Field label={t('name_of_this_installation')}>
           <Input {...f.text('instance_name')} />
         </Field>
-        <Field label={t('Public address')} help={t("The one listeners use to reach the station. It's used in podcast feeds, emails and shared links.")}>
+        <Field label={t('public_address')} help={t('the_one_listeners_use_to_reach')}>
           <Input type="url" placeholder="https://radio.example.com" {...f.text('base_url')} />
         </Field>
-        <Field label={t('Language')} help={t("Used for emails and for the names OpenRegia creates automatically. Everyone chooses their own language for the pages.")}>
+        <Field label={t('language')} help={t('used_for_emails')}>
           <Select {...f.text('locale')}>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code} lang={l.code}>
@@ -111,94 +114,119 @@ export function SystemPage() {
             ))}
           </Select>
         </Field>
-        <Switch {...f.flag('public_home')} label={t('Show the list of stations to people who open the main address')} help={t('Otherwise the sign-in page opens directly.')} />
+        <Field label={t('main_station')} help={t('the_flagship_of_your_radio')}>
+          <Select value={f.v.main_station_id} onChange={(e) => f.set('main_station_id', Number(e.target.value))}>
+            <option value={0}>{t('none')}</option>
+            {me.stations.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('what_people_see_at_the_main')}>
+          <Select
+            value={f.v.main_station_id && f.v.main_home ? 'main' : f.v.public_home ? 'list' : 'login'}
+            onChange={(e) => {
+              f.set('main_home', e.target.value === 'main')
+              if (e.target.value !== 'main') f.set('public_home', e.target.value === 'list')
+            }}
+          >
+            {!!f.v.main_station_id && <option value="main">{t('the_main_stations_page')}</option>}
+            <option value="list">{t('the_list_of_stations')}</option>
+            <option value="login">{t('the_sign_in_page')}</option>
+          </Select>
+        </Field>
       </Section>
-      <Section title="HTTPS" intro={t('Needed to use the microphone from the browser, passkeys and players on secure websites.')}>
-        <Field label={t('Domain')} help={t("Buy the domain wherever you like and add an A record with this server's address: the certificate arrives and renews automatically. Leave it empty if another service, such as Cloudflare, already takes care of HTTPS.")}>
+      <Section title="HTTPS" intro={t('needed_to_use_the_microphone')}>
+        <Field label={t('domain')} help={t('buy_the_domain_wherever_you_like')}>
           <Input placeholder="radio.example.com" {...f.text('https_domain')} />
         </Field>
         <Certificate domain={f.v.https_domain} />
-        <Switch {...f.flag('force_https')} label={t('Always send visitors to HTTPS')} help={t('It only starts when the certificate is ready: until then OpenRegia stays reachable as it is now.')} />
-        <Switch {...f.flag('trust_proxy')} label={t("There's another proxy in front of this server")} help={t("Takes listeners' addresses from what the proxy declares. Cloudflare and the nginx installed with OpenRegia don't count: they're recognized automatically. Only turn it on if the proxy is really there, otherwise anyone could fake their address.")} />
+        <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
+        <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />
       </Section>
-      <Section title={t('Statistics and privacy')}>
+      <Section title={t('statistics_and_privacy')}>
         <Choice
           value={f.v.analytics_level}
           onChange={(x) => f.set('analytics_level', x)}
           options={[
-            { value: 'full', label: t('Full'), help: t("Listeners' IP addresses are kept too.") },
-            { value: 'anonymous', label: t('Anonymous|statistics'), help: t('No IP addresses: only country, program used and length are kept.') },
-            { value: 'none', label: t('Count only'), help: t("How many people listen, and that's it.") },
+            { value: 'full', label: t('full'), help: t('listeners_ip_addresses_are_kept_too') },
+            { value: 'anonymous', label: t('anonymous_statistics'), help: t('no_ip_addresses_only_country_program') },
+            { value: 'none', label: t('count_only'), help: t('how_many_people_listen_and_thats') },
           ]}
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Keep listens for')} help={t('0 = forever.')}>
-            <NumberInput unit={t('days')} {...f.num('listener_days')} />
+          <Field label={t('keep_listens_for')} help={t('n0_forever')}>
+            <NumberInput unit={t('days_lowercase')} {...f.num('listener_days')} />
           </Field>
-          <Field label={t('Keep played tracks for')} help={t('0 = forever. Check how long your license requires them.')}>
-            <NumberInput unit={t('days')} {...f.num('history_days')} />
+          <Field label={t('keep_played_tracks_for')} help={t('n0_forever_check_how_long')}>
+            <NumberInput unit={t('days_lowercase')} {...f.num('history_days')} />
           </Field>
         </div>
       </Section>
-      <Section title={t("Listeners' countries and cities")} intro={t("It's worked out on this server: IP addresses aren't sent to anyone.")}>
+      <Section title={t('listeners_countries_and_cities')} intro={t('its_worked_out_on_this_server')}>
         <div className="flex flex-wrap items-center gap-3">
           <MapPin className="size-5 text-muted" />
-          <span className="text-sm">{f.v.geo.installed ? t('Database installed, updated on {date}', { date: day(f.v.geo.built_at!) }) : t('No database: countries and cities stay unknown.')}</span>
+          <span className="text-sm">{f.v.geo.installed ? t('database_installed_updated_on_date', { date: day(f.v.geo.built_at!) }) : t('no_database_countries_and_cities_stay')}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button busy={busy === 'geo'} icon={<Download className="size-4" />} onClick={() => run('geo', () => api.post('/settings/geo').then(() => f.refresh()), t('Database installed'))}>
-            {f.v.geo.installed ? t('Update') : t('Download from DB-IP (free)')}
+          <Button busy={busy === 'geo'} icon={<Download className="size-4" />} onClick={() => run('geo', () => api.post('/settings/geo').then(() => f.refresh()), t('database_installed'))}>
+            {f.v.geo.installed ? t('update') : t('download_from_db_ip_free')}
           </Button>
-          <FilePick accept=".mmdb,.gz" onFiles={(x) => void run('geo', () => api.upload('/settings/geo', x[0]).then(() => f.refresh()), t('Database installed'))}>
+          <FilePick accept=".mmdb,.gz" onFiles={(x) => void run('geo', () => api.upload('/settings/geo', x[0]).then(() => f.refresh()), t('database_installed'))}>
             <Upload className="size-4" />
-                {t('Upload an .mmdb file')}
+                {t('upload_an_mmdb_file')}
           </FilePick>
           {f.v.geo.installed && (
             <Button variant="danger" onClick={() => run('geo', () => api.del('/settings/geo').then(() => f.refresh()))}>
-              {t('Remove')}
+              {t('remove')}
             </Button>
           )}
         </div>
-        <Switch {...f.flag('geo_auto')} label={t('Update it every month')} />
+        <Switch {...f.flag('geo_auto')} label={t('update_it_every_month')} />
       </Section>
-      <Section title={t('Email')} intro={t('For password recovery and alerts.')}>
+      <Section title={t('email')} intro={t('for_password_recovery_and_alerts')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('SMTP server')}>
+          <Field label={t('smtp_server')}>
             <Input placeholder="smtp.example.com" {...f.text('smtp_host')} />
           </Field>
-          <Field label={t('Port')} help={t('Usually 587, or 465 with TLS.')}>
+          <Field label={t('port')} help={t('usually_587_or_465_with_tls')}>
             <NumberInput {...f.num('smtp_port')} />
           </Field>
-          <Field label={t('User')}>
+          <Field label={t('user')}>
             <Input autoComplete="off" {...f.text('smtp_user')} />
           </Field>
-          <Field label={t('Password')}>
-            <Input type="password" autoComplete="new-password" placeholder={f.v.has_smtp_password ? t('Already set') : ''} {...f.text('smtp_password')} />
+          <Field label={t('password')}>
+            <Input type="password" autoComplete="new-password" placeholder={f.v.has_smtp_password ? t('already_set') : ''} {...f.text('smtp_password')} />
           </Field>
-          <Field label={t('Sender address')}>
+          <Field label={t('sender_address')}>
             <Input type="email" {...f.text('smtp_from')} />
           </Field>
-          <Field label={t('Sender name')}>
+          <Field label={t('sender_name')}>
             <Input {...f.text('smtp_from_name')} />
           </Field>
         </div>
-        <Switch {...f.flag('smtp_secure')} label={t('TLS connection from the start (port 465)')} />
+        <Switch {...f.flag('smtp_secure')} label={t('tls_connection_from_the_start_port')} />
         {f.v.smtp_host && (
           <div className="flex flex-wrap items-end gap-2">
-            <Field label={t('Send a test to')} className="flex-1 basis-56">
+            <Field label={t('send_a_test_to')} className="flex-1 basis-56">
               <Input type="email" value={to} onChange={(e) => setTo(e.target.value)} />
             </Field>
-            <Button icon={<Send className="size-4" />} busy={busy === 'mail'} onClick={() => run('mail', () => api.post('/settings/test-email', { to }), t('Email sent'))}>
-              {t('Send')}
+            <Button icon={<Send className="size-4" />} busy={busy === 'mail'} onClick={() => run('mail', () => api.post('/settings/test-email', { to }), t('email_sent'))}>
+              {t('send')}
             </Button>
           </div>
         )}
       </Section>
-      <Section title={t('Advanced')}>
-        <Field label={t('Look for new files in the storage every')} help={t('Uploads from OpenRegia and over SFTP show up right away.')} className="max-w-64">
+      <Section title={t('advanced')}>
+        <Field label={t('look_for_new_files')} help={t('uploads_from_openregia_and_over_sftp')} className="max-w-64">
           <NumberInput unit="min" {...f.num('sync_minutes')} />
         </Field>
-        <Field label={t('Extra CSS for the management pages')}>
+        <Field label={t('space_for_the_music_kept_ready')} help={t('for_every_external_storage_the_tracks')} className="max-w-96">
+          <NumberInput unit="GB" {...f.num('cache_gb')} />
+        </Field>
+        <Field label={t('extra_css_for_the_management_pages')}>
           <Textarea rows={4} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...f.text('custom_css')} />
         </Field>
       </Section>
@@ -209,22 +237,31 @@ export function SystemPage() {
 
 // ---------------------------------------------------------------- storage
 
-const kinds = { media: t('Music'), recordings: t('Recordings'), podcasts: t('Podcasts'), backup: t('Backup') }
-const where = (l: StorageLocation) => (l.adapter === 'local' ? t('On this server') : l.adapter === 's3' ? `S3, ${l.s3_bucket}` : `SFTP, ${l.sftp_host}`)
+const kinds = { media: t('music'), recordings: t('recordings'), podcasts: t('podcasts'), backup: t('backup') }
+const where = (l: StorageLocation) => (l.adapter === 'local' ? t('on_this_server') : l.adapter === 's3' ? `S3, ${l.s3_bucket}` : `SFTP, ${l.sftp_host}`)
 
 export function StoragePage() {
   const qc = useQueryClient()
   const { run } = useAction()
-  const q = useQuery({ queryKey: ['storage'], queryFn: () => api.get<StorageLocation[]>('/storage') })
+  const q = useQuery({ queryKey: ['storage'], queryFn: () => api.get<StorageLocation[]>('/storage'), refetchInterval: (x) => (x.state.data?.some((l) => l.transfer && !l.transfer.error) ? 2000 : false) })
   const [edit, setEdit] = useState<Partial<StorageLocation> | null>(null)
+  const [copy, setCopy] = useState<{ l: StorageLocation; kind: 'move' | 'mirror' } | null>(null)
+  const name = (id: number) => q.data?.find((x) => x.id === id)?.name ?? ''
+  const mirrorOf = (id: number) => q.data?.find((x) => x.mirror_id === id)
+  const remove = async (l: StorageLocation) => {
+    if (await confirm({ title: t('delete_the_storage_name', { name: l.name }), body: t('openregia_forgets_about'), action: t('delete'), danger: true })) await run('d', () => api.del(`/storage/${l.id}`).then(again), t('storage_deleted'))
+  }
+  const erase = async (l: StorageLocation) => {
+    if (await confirm({ title: t('delete_name_and_its_files', { name: l.name }), body: t('size_are_freed_on_this_server', { size: bytes(l.used_bytes) }), action: t('delete_the_files_too'), danger: true })) await run('d', () => api.del(`/storage/${l.id}?files=true`).then(again), t('storage_and_files_deleted'))
+  }
   const again = () => qc.invalidateQueries({ queryKey: ['storage'] })
   return (
     <Page
-      title={t('Storage')}
-      intro={t('Where files live: on this server, on S3-compatible storage or on another computer over SFTP.')}
+      title={t('storage')}
+      intro={t('where_files_live_on_this_server')}
       actions={
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-          {t('New storage')}
+          {t('new_storage')}
         </Button>
       }
     >
@@ -233,13 +270,14 @@ export function StoragePage() {
         {!q.data ? (
           <Loading />
         ) : (
-          <Table head={[t('Name'), { label: t('Contains'), className: 'max-sm:hidden' }, { label: t('Where'), className: 'max-md:hidden' }, t('Space'), '']}>
+          <Table head={[t('name'), { label: t('contains'), className: 'max-sm:hidden' }, { label: t('where'), className: 'max-md:hidden' }, t('space'), '']}>
             {q.data.map((l) => (
               <tr key={l.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{l.name}</p>
                   <p className="text-[13px] sm:hidden">{kinds[l.type]}</p>
-                  <p className="text-[13px] text-muted">{l.type === 'backup' ? '' : l.stations ? plural(l.stations, '{n} station', '{n} stations') : t('Not used')}</p>
+                  <p className="text-[13px] text-muted">{l.type === 'backup' ? '' : l.stations ? plural(l.stations, 'n_stations') : mirrorOf(l.id) ? t('second_copy_of_name', { name: mirrorOf(l.id)!.name }) : t('not_used')}</p>
+                  <StorageState l={l} name={name} again={again} />
                 </td>
                 <td className="max-sm:hidden">{kinds[l.type]}</td>
                 <td className="max-md:hidden">
@@ -249,25 +287,22 @@ export function StoragePage() {
                 <td className="sm:min-w-32">
                   <span className="num text-sm">
                     {bytes(l.used_bytes)}
-                    {l.quota_bytes > 0 && t(' of {size}', { size: bytes(l.quota_bytes) })}
+                    {l.quota_bytes > 0 && t('of_size', { size: bytes(l.quota_bytes) })}
                   </span>
-                  {l.quota_bytes > 0 && <Meter value={l.used_bytes} max={l.quota_bytes} label={t('Space used in {name}', { name: l.name })} />}
+                  {l.quota_bytes > 0 && <Meter value={l.used_bytes} max={l.quota_bytes} label={t('space_used_in_name', { name: l.name })} />}
                 </td>
                 <td className="text-right">
                   <Menu
-                    label={t('Actions for {name}', { name: l.name })}
+                    label={t('actions_for_name', { name: l.name })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('Edit'), icon: <Pencil />, onClick: () => setEdit(l) },
-                      {
-                        label: t('Delete'),
-                        icon: <Trash2 />,
-                        danger: true,
-                        disabled: l.stations > 0,
-                        onClick: async () => {
-                          if (await confirm({ title: t('Delete the storage {name}?', { name: l.name }), body: t('OpenRegia forgets about it, but the files stay where they are.'), action: t('Delete'), danger: true })) await run('d', () => api.del(`/storage/${l.id}`).then(again), t('Storage deleted'))
-                        },
-                      },
+                      { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(l) },
+                      l.type !== 'backup' && l.stations > 0 && { label: t('move_to_another_storage'), icon: <ArrowRightLeft />, disabled: !!l.move_to, onClick: () => setCopy({ l, kind: 'move' }) },
+                      l.type !== 'backup' && l.stations > 0 && !l.mirror_id && { label: t('keep_a_second_copy'), icon: <Copy />, disabled: !!l.move_to, onClick: () => setCopy({ l, kind: 'mirror' }) },
+                      l.mirror_id > 0 && { label: t('update_the_second_copy_now'), icon: <RefreshCw />, disabled: !!l.transfer && !l.transfer.error, onClick: () => void run('c', () => api.post(`/storage/${l.id}/mirror`, { to: l.mirror_id }).then(again), t('copy_started')) },
+                      l.mirror_id > 0 && { label: t('stop_keeping_a_second_copy'), icon: <CircleOff />, onClick: () => void run('c', () => api.post(`/storage/${l.id}/mirror`, { to: 0 }).then(again), t('the_files_already_copied_stay_where')) },
+                      { label: t('delete'), icon: <Trash2 />, danger: true, disabled: l.stations > 0 || !!mirrorOf(l.id), onClick: () => void remove(l) },
+                      l.adapter === 'local' && !l.stations && !mirrorOf(l.id) && { label: t('delete_the_files_too'), icon: <Trash2 />, danger: true, onClick: () => void erase(l) },
                     ]}
                   />
                 </td>
@@ -277,7 +312,80 @@ export function StoragePage() {
         )}
       </Panel>
       {edit && <StorageForm l={edit} onClose={() => setEdit(null)} again={again} />}
+      {copy && (
+        <CopyForm
+          {...copy}
+          choices={(q.data ?? []).filter((x) => x.type === copy.l.type && x.id !== copy.l.id && !x.stations && !x.mirror_id && !x.move_to && (!mirrorOf(x.id) || (copy.kind === 'move' && copy.l.mirror_id === x.id)))}
+          onClose={() => setCopy(null)}
+          create={() => {
+            setEdit({ type: copy.l.type, adapter: 'sftp' })
+            setCopy(null)
+          }}
+          again={again}
+        />
+      )}
     </Page>
+  )
+}
+
+/** Progress of a move and state of the second copy, under the name of the storage. */
+function StorageState({ l, name, again }: { l: StorageLocation; name: (id: number) => string; again: () => void }) {
+  const { run, busy } = useAction()
+  const p = l.transfer
+  if (p?.error) return <p className="mt-1 max-w-[44ch] text-[13px] text-lamp">{t('the_move_stopped_error', { error: p.error })}</p>
+  if (l.move_to)
+    return (
+      <div className="mt-2 grid max-w-80 gap-1.5">
+        <p className="text-[13px]">
+          {t('moving_to_name', { name: name(l.move_to) })}
+          {!!p?.total && <span className="num block text-muted">{t('done_of_total_files_size', { done: int(p.files), total: int(p.total), size: bytes(p.bytes) })}</span>}
+        </p>
+        <Meter progress value={p?.bytes ?? 0} max={p?.size ?? 0} label={t('moving_to_name', { name: name(l.move_to) })} />
+        <Button small className="justify-self-start" busy={busy === 's'} onClick={() => void run('s', () => api.del(`/storage/${l.id}/move`).then(again), t('move_stopped_what_was_copied_stays'))}>
+          {t('stop')}
+        </Button>
+      </div>
+    )
+  if (!l.mirror_id) return null
+  return (
+    <p className={cx('mt-1 max-w-[44ch] text-[13px]', l.mirror_error && !p ? 'text-lamp' : 'text-muted')}>
+      {p ? t('copying_to_name_done_of_total', { name: name(l.mirror_id), done: int(p.files), total: int(p.total) }) : l.mirror_error ? t('the_second_copy_on_name_failed', { name: name(l.mirror_id), error: l.mirror_error }) : l.mirror_at ? t('second_copy_on_name_updated_when', { name: name(l.mirror_id), when: ago(l.mirror_at) }) : t('second_copy_on_name', { name: name(l.mirror_id) })}
+    </p>
+  )
+}
+
+function CopyForm({ l, kind, choices, onClose, create, again }: { l: StorageLocation; kind: 'move' | 'mirror'; choices: StorageLocation[]; onClose: () => void; create: () => void; again: () => void }) {
+  const [to, setTo] = useState(choices.find((x) => x.adapter !== 'local')?.id ?? choices[0]?.id ?? 0)
+  const move = kind === 'move'
+  const title = move ? t('move_name', { name: l.name }) : t('second_copy_of_name', { name: l.name })
+  const text = move
+    ? t('everything_is_copied_while_the_station')
+    : t('openregia_copies_every_file')
+  if (!choices.length)
+    return (
+      <Dialog open size="sm" title={title} onClose={onClose}>
+        <div className="grid gap-4">
+          <p className="text-sm">{text}</p>
+          <p className="text-sm">{t('first_add_the_storage_to_copy')}</p>
+          <Button variant="primary" className="justify-self-start" onClick={create}>
+            {t('new_storage')}
+          </Button>
+        </div>
+      </Dialog>
+    )
+  return (
+    <FormDialog open size="sm" title={title} action={move ? t('start_the_move') : t('start_the_copy')} onClose={onClose} onSubmit={() => api.post(`/storage/${l.id}/${kind}`, { to }).then(again).then(onClose)}>
+      <p className="text-sm">{text}</p>
+      <Field label={t('copy_to')}>
+        <Select value={to} onChange={(e) => setTo(Number(e.target.value))}>
+          {choices.map((x) => (
+            <option key={x.id} value={x.id}>
+              {`${x.name} (${where(x)})`}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    </FormDialog>
   )
 }
 
@@ -294,9 +402,9 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
       const changed = !!l.sftp_host_key && l.sftp_host === f.v.sftp_host
       if (
         await confirm({
-          title: changed ? t("The server's identity has changed") : t('Is this the right server?'),
-          body: t('{intro}The server shows this fingerprint: {fingerprint}. Compare it with the one given to you by whoever runs it.', { intro: changed ? t('The fingerprint differs from the one on record: it happens if the server was reinstalled, but also if someone got in between. ') : t('This is the first time OpenRegia connects to it. '), fingerprint: fp }),
-          action: t('Trust and save'),
+          title: changed ? t('the_servers_identity_has_changed') : t('is_this_the_right_server'),
+          body: t('intro_the_server_shows_this_fingerprint', { intro: changed ? t('the_fingerprint_differs_from_the_one') : t('this_is_the_first_time_openregia'), fingerprint: fp }),
+          action: t('trust_and_save'),
           danger: changed,
         })
       )
@@ -305,12 +413,12 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
     }
   }
   return (
-    <FormDialog open size="lg" title={l.id ? t('Edit {name}', { name: l.name }) : t('New storage')} action={l.id ? t('Test and save') : t('Test and create')} onClose={onClose} onSubmit={() => save().then(again).then(onClose)}>
+    <FormDialog open size="lg" title={l.id ? t('edit_name', { name: l.name }) : t('new_storage')} action={l.id ? t('test_and_save') : t('test_and_create')} onClose={onClose} onSubmit={() => save().then(again).then(onClose)}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('Name')}>
+        <Field label={t('name')}>
           <Input autoFocus required {...f.text('name')} />
         </Field>
-        <Field label={t('Contains')}>
+        <Field label={t('contains')}>
           <Select disabled={!!l.id} {...f.text('type')}>
             {Object.entries(kinds).map(([k, v]) => (
               <option key={k} value={k}>
@@ -319,60 +427,60 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
             ))}
           </Select>
         </Field>
-        <Field label={t('Where')}>
+        <Field label={t('where')}>
           <Select {...f.text('adapter')}>
-            <option value="local">{t('On this server')}</option>
-            <option value="s3">{t('S3-compatible storage (AWS, Wasabi, Backblaze, MinIO…)')}</option>
-            <option value="sftp">{t('Another computer over SFTP')}</option>
+            <option value="local">{t('on_this_server')}</option>
+            <option value="s3">{t('s3_compatible_storage_aws_wasabi_backblaze')}</option>
+            <option value="sftp">{t('another_computer_over_sftp')}</option>
           </Select>
         </Field>
-        <Field label={t('Maximum space')} help={t('0 = no limit.')}>
+        <Field label={t('maximum_space')} help={t('n0_no_limit')}>
           <NumberInput unit="GB" value={Math.round((f.v.quota_bytes ?? 0) / 1e9)} onValue={(v) => f.set('quota_bytes', (v ?? 0) * 1e9)} />
         </Field>
-        <Field label={a === 'local' ? t('Folder') : t('Folder in the storage')} help={a === 'local' ? t("Inside /var/openregia. Empty: it's chosen for you.") : t('Optional.')} className="sm:col-span-2">
+        <Field label={a === 'local' ? t('folder') : t('folder_in_the_storage')} help={a === 'local' ? t('inside_var_openregia_empty_its_chosen') : t('optional')} className="sm:col-span-2">
           <Input {...f.text('path')} />
         </Field>
         {a === 's3' && (
           <>
-            <Field label={t('Bucket')}>
+            <Field label={t('bucket')}>
               <Input required {...f.text('s3_bucket')} />
             </Field>
-            <Field label={t('Region')}>
+            <Field label={t('region')}>
               <Input placeholder="eu-south-1" {...f.text('s3_region')} />
             </Field>
-            <Field label={t('Service address')} help={t('Empty for AWS.')} className="sm:col-span-2">
+            <Field label={t('service_address')} help={t('empty_for_aws')} className="sm:col-span-2">
               <Input type="url" placeholder="https://" {...f.text('s3_endpoint')} />
             </Field>
-            <Field label={t('Access key')}>
+            <Field label={t('access_key')}>
               <Input required autoComplete="off" {...f.text('s3_access_key')} />
             </Field>
-            <Field label={t('Secret key')} help={l.id ? t('Empty: the previous one is kept.') : undefined}>
+            <Field label={t('secret_key')} help={l.id ? t('empty_the_previous_one_is_kept') : undefined}>
               <Input type="password" autoComplete="new-password" required={!l.id} {...f.text('secret_key')} />
             </Field>
             <div className="sm:col-span-2">
-              <Switch {...f.flag('s3_path_style')} label={t('Bucket in the path')} help={t('Needed by MinIO and some compatible services.')} />
+              <Switch {...f.flag('s3_path_style')} label={t('bucket_in_the_path')} help={t('needed_by_minio_and_some_compatible')} />
             </div>
           </>
         )}
         {a === 'sftp' && (
           <>
-            <Field label={t('Server')}>
-              <Input required {...f.text('sftp_host')} />
+            <Field label={t('server')}>
+              <Input required placeholder="u123456.your-storagebox.de" {...f.text('sftp_host')} />
             </Field>
-            <Field label={t('Port')}>
+            <Field label={t('port')}>
               <NumberInput {...f.num('sftp_port')} />
             </Field>
-            <Field label={t('User')}>
+            <Field label={t('user')}>
               <Input required autoComplete="off" {...f.text('sftp_user')} />
             </Field>
-            <Field label={t('Password or private key')} help={l.id ? t('Empty: the previous one is kept.') : t('You can paste an SSH key.')} className="sm:col-span-2">
+            <Field label={t('password_or_private_key')} help={l.id ? t('empty_the_previous_one_is_kept') : t('you_can_paste_an_ssh_key')} className="sm:col-span-2">
               <Textarea rows={2} autoComplete="off" spellCheck={false} {...f.text('password')} />
             </Field>
-            {l.sftp_host_key && <p className="text-[13px] break-all text-muted sm:col-span-2">{t('Server fingerprint on record: {fingerprint}', { fingerprint: l.sftp_host_key })}</p>}
+            {l.sftp_host_key && <p className="text-[13px] break-all text-muted sm:col-span-2">{t('server_fingerprint_on_record_fingerprint', { fingerprint: l.sftp_host_key })}</p>}
           </>
         )}
       </div>
-      <p className="text-[13px] text-muted">{t('Before saving, a small test file is written and deleted.')}</p>
+      <p className="text-[13px] text-muted">{t('before_saving_a_small_test_file')}</p>
     </FormDialog>
   )
 }
@@ -397,22 +505,22 @@ export function BackupPage() {
   const again = () => qc.invalidateQueries({ queryKey: ['backups'] })
   return (
     <Page
-      title={t('Backups')}
-      intro={t('A copy of settings, playlists, schedule, statistics and covers. Of the music too, if you like.')}
+      title={t('backups')}
+      intro={t('a_copy_of_settings_playlists_schedule')}
       actions={
         <Button variant="primary" icon={<Archive className="size-4" />} onClick={() => setMake(true)}>
-          {t('Back up now')}
+          {t('back_up_now')}
         </Button>
       }
     >
       {canSet && <BackupSettings stores={stores.data ?? []} />}
-      <Panel flush title={t('Available copies')}>
+      <Panel flush title={t('available_copies')}>
         {!q.data && q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title={t('No backups yet')} icon={<Archive />} />
+          <Empty title={t('no_backups_yet')} icon={<Archive />} />
         ) : (
-          <Table head={[t('When'), { label: t('File'), className: 'max-md:hidden' }, { label: t('Where'), className: 'max-sm:hidden' }, t('Size'), '']}>
+          <Table head={[t('when'), { label: t('file'), className: 'max-md:hidden' }, { label: t('where'), className: 'max-sm:hidden' }, t('size'), '']}>
             {q.data.map((b) => (
               <tr key={b.storage_id + b.path} className="row-hover">
                 <td className="num whitespace-nowrap">
@@ -424,16 +532,16 @@ export function BackupPage() {
                 <td className="num">{bytes(b.size)}</td>
                 <td className="text-right">
                   <Menu
-                    label={t('Actions for {path}', { path: b.path })}
+                    label={t('actions_for_path', { path: b.path })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      me.user.is_admin && { label: t('Download'), icon: <Download />, onClick: () => window.open(`/api/backups/download${qs({ storage: b.storage_id, path: b.path })}`) },
+                      me.user.is_admin && { label: t('download'), icon: <Download />, onClick: () => window.open(`/api/backups/download${qs({ storage: b.storage_id, path: b.path })}`) },
                       {
-                        label: t('Delete'),
+                        label: t('delete'),
                         icon: <Trash2 />,
                         danger: true,
                         onClick: async () => {
-                          if (await confirm({ title: t('Delete this backup?'), body: b.path, action: t('Delete'), danger: true })) await run('d', () => api.del(`/backups${qs({ storage: b.storage_id, path: b.path })}`).then(again), t('Backup deleted'))
+                          if (await confirm({ title: t('delete_this_backup'), body: b.path, action: t('delete'), danger: true })) await run('d', () => api.del(`/backups${qs({ storage: b.storage_id, path: b.path })}`).then(again), t('backup_deleted'))
                         },
                       },
                     ]}
@@ -444,10 +552,10 @@ export function BackupPage() {
           </Table>
         )}
       </Panel>
-      <Section title={t('Restore')} intro={t("Restoring replaces everything that's there now, so it's done from the terminal and not with a click.")}>
-        <p className="text-sm">{t('Open a terminal in the OpenRegia folder, on the computer where it runs, and run these commands one at a time:')}</p>
+      <Section title={t('restore')} intro={t('restoring_replaces_everything_thats_there_now')}>
+        <p className="text-sm">{t('open_a_terminal_in_the_openregia')}</p>
         <CopyText text="docker compose stop openregia" />
-        <CopyText text={`docker compose run --rm openregia restore /var/openregia/backups/${q.data?.[0]?.path ?? t('FILE-NAME.tar.gz')}`} />
+        <CopyText text={`docker compose run --rm openregia restore /var/openregia/backups/${q.data?.[0]?.path ?? t('file_name_tar_gz')}`} />
         <CopyText text="docker compose up -d" />
       </Section>
       {make && (
@@ -457,7 +565,7 @@ export function BackupPage() {
           onClose={() => setMake(false)}
           go={async (b) => {
             await api.post('/backups', b)
-            toast(t('Backup created'))
+            toast(t('backup_created'))
             again()
             setMake(false)
           }}
@@ -470,10 +578,10 @@ function FormBackup({ stores, onClose, go }: { stores: StorageLocation[]; busy: 
   const [media, setMedia] = useState(false)
   const [id, setId] = useState(0)
   return (
-    <FormDialog open size="sm" title={t('Make a backup')} action={t('Create the backup')} onClose={onClose} onSubmit={() => go({ storage_id: id, media })}>
-      <Checkbox checked={media} onChange={setMedia} label={t('Include the music too (much larger)')} />
+    <FormDialog open size="sm" title={t('make_a_backup')} action={t('create_the_backup')} onClose={onClose} onSubmit={() => go({ storage_id: id, media })}>
+      <Checkbox checked={media} onChange={setMedia} label={t('include_the_music_too_much_larger')} />
       {stores.length > 1 && (
-        <Field label={t('Save it in')}>
+        <Field label={t('save_it_in')}>
           <Select value={id} onChange={(e) => setId(Number(e.target.value))}>
             {stores.map((s) => (
               <option key={s.id} value={s.id}>
@@ -491,22 +599,22 @@ function BackupSettings({ stores }: { stores: StorageLocation[] }) {
   if (!f.ready) return <Loading rows={3} />
   return (
     <>
-      {f.v.backup_last_error && <Notice tone="lamp">{t('The last automatic backup failed: {error}', { error: f.v.backup_last_error })}</Notice>}
-      <Section title={t('Automatic backup')} intro={f.v.backup_last ? t('Last backup: {when}.', { when: ago(f.v.backup_last) }) : t('None has been made yet.')}>
-        <Switch {...f.flag('backup_enabled')} label={t('Back up every day')} />
+      {f.v.backup_last_error && <Notice tone="lamp">{t('the_last_automatic_backup_failed_error', { error: f.v.backup_last_error })}</Notice>}
+      <Section title={t('automatic_backup')} intro={f.v.backup_last ? t('last_backup_when', { when: ago(f.v.backup_last) }) : t('none_has_been_made_yet')}>
+        <Switch {...f.flag('backup_enabled')} label={t('back_up_every_day')} />
         {f.v.backup_enabled && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t('At what time')}>
+              <Field label={t('at_what_time')}>
                 <Input type="time" value={hhmm(f.v.backup_time)} onChange={(e) => e.target.value && f.set('backup_time', fromHhmm(e.target.value))} />
               </Field>
-              <Field label={t('How many to keep')} help={t('The oldest ones are deleted automatically.')}>
+              <Field label={t('how_many_to_keep')} help={t('the_oldest_ones_are_deleted_automatically')}>
                 <NumberInput {...f.num('backup_keep')} />
               </Field>
               {stores.some((s) => s.type === 'backup') && (
-                <Field label={t('Where')} help={t("Better if it's not on this computer.")} className="sm:col-span-2">
+                <Field label={t('where')} help={t('better_if_its_not')} className="sm:col-span-2">
                   <Select value={f.v.backup_storage_id} onChange={(e) => f.set('backup_storage_id', Number(e.target.value))}>
-                    <option value={0}>{t('Default storage')}</option>
+                    <option value={0}>{t('default_storage')}</option>
                     {stores
                       .filter((s) => s.type === 'backup')
                       .map((s) => (
@@ -518,7 +626,7 @@ function BackupSettings({ stores }: { stores: StorageLocation[] }) {
                 </Field>
               )}
             </div>
-            <Switch {...f.flag('backup_media')} label={t('Include the music too')} />
+            <Switch {...f.flag('backup_media')} label={t('include_the_music_too')} />
           </>
         )}
       </Section>
@@ -537,11 +645,11 @@ export function FieldsPage() {
   const again = () => qc.invalidateQueries({ queryKey: ['custom-fields'] })
   return (
     <Page
-      title={t('Custom fields')}
-      intro={t('Extra information to write on every track, for example the mood or who suggested it. It appears in the track details and in the API.')}
+      title={t('custom_fields')}
+      intro={t('extra_information_to_write_on_every')}
       actions={
         <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-          {t('New field')}
+          {t('new_field')}
         </Button>
       }
     >
@@ -549,26 +657,26 @@ export function FieldsPage() {
         {!q.data ? (
           <Loading />
         ) : !q.data.length ? (
-          <Empty title={t('No custom fields')} />
+          <Empty title={t('no_custom_fields')} />
         ) : (
-          <Table head={[t('Name'), t('Name in the API'), t('Filled in from'), '']}>
+          <Table head={[t('name'), t('name_in_the_api'), t('filled_in_from'), '']}>
             {q.data.map((f) => (
               <tr key={f.id} className="row-hover">
                 <td className="font-semibold">{f.name}</td>
                 <td className="text-muted">{f.short_name}</td>
-                <td>{f.auto_tag || t('By hand')}</td>
+                <td>{f.auto_tag || t('by_hand')}</td>
                 <td className="text-right">
                   <Menu
-                    label={t('Actions for {name}', { name: f.name })}
+                    label={t('actions_for_name', { name: f.name })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('Edit'), icon: <Pencil />, onClick: () => setEdit(f) },
+                      { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(f) },
                       {
-                        label: t('Delete'),
+                        label: t('delete'),
                         icon: <Trash2 />,
                         danger: true,
                         onClick: async () => {
-                          if (await confirm({ title: t('Delete the field {name}?', { name: f.name }), body: t('What you wrote in this field is lost on every track.'), action: t('Delete'), danger: true })) await run('d', () => api.del(`/custom-fields/${f.id}`).then(again), t('Field deleted'))
+                          if (await confirm({ title: t('delete_the_field_name', { name: f.name }), body: t('what_you_wrote_in_this_field'), action: t('delete'), danger: true })) await run('d', () => api.del(`/custom-fields/${f.id}`).then(again), t('field_deleted'))
                         },
                       },
                     ]}
@@ -586,11 +694,11 @@ export function FieldsPage() {
 function FieldForm({ f: x, onClose, again }: { f: Partial<CustomField>; onClose: () => void; again: () => void }) {
   const f = useForm<Partial<CustomField>>({ name: '', auto_tag: '', ...x })
   return (
-    <FormDialog open size="sm" title={x.id ? t('Edit {name}', { name: x.name }) : t('New field')} onClose={onClose} onSubmit={() => (x.id ? api.put(`/custom-fields/${x.id}`, f.v) : api.post('/custom-fields', f.v)).then(again).then(onClose)}>
-      <Field label={t('Name')}>
+    <FormDialog open size="sm" title={x.id ? t('edit_name', { name: x.name }) : t('new_field')} onClose={onClose} onSubmit={() => (x.id ? api.put(`/custom-fields/${x.id}`, f.v) : api.post('/custom-fields', f.v)).then(again).then(onClose)}>
+      <Field label={t('name')}>
         <Input autoFocus required {...f.text('name')} />
       </Field>
-      <Field label={t('Fill it in from a file tag')} help={t('Optional. The tag name, for example mood, bpm or language.')}>
+      <Field label={t('fill_it_in_from_a_file')} help={t('optional_the_tag_name_for_example')}>
         <Input {...f.text('auto_tag')} />
       </Field>
     </FormDialog>
@@ -613,7 +721,7 @@ interface Sys {
   net_out: number
   analysis_pending: number
   started_at: string
-  stations: { id: number; name: string; listeners: number; status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string } }[]
+  stations: { id: number; uuid: string; name: string; listeners: number; status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string } }[]
 }
 export function StatusPage() {
   const me = useMe().data!
@@ -623,13 +731,13 @@ export function StatusPage() {
   if (q.error) return <ErrorBox error={q.error} />
   if (!s) return <Loading rows={8} />
   return (
-    <Page title={t('Server status')} intro={rich('OpenRegia {version}, running for {duration}. Free software under the AGPL license: <a>code and news</a>.', { version: s.version, duration: span((Date.now() - +new Date(s.started_at)) / 1000), a: (x) => <a className="font-semibold text-brand-ink hover:underline" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">{x}</a> })}>
+    <Page title={t('server_status')} intro={rich('openregia_version_running_for_duration_free', { version: s.version, duration: span((Date.now() - +new Date(s.started_at)) / 1000), a: (x) => <a className="font-semibold text-brand-ink hover:underline" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">{x}</a> })}>
       <div className="grid gap-x-8 gap-y-5 border-y border-line py-5 sm:grid-cols-3">
         {(
           [
-            [t('Processor'), s.cpu, 100, t('{percent}% of {cores}', { percent: dec(s.cpu), cores: plural(s.cpus, '{n} core', '{n} cores') })],
-            [t('Memory'), s.mem_used, s.mem_total, t('{used} of {total}', { used: bytes(s.mem_used), total: bytes(s.mem_total) })],
-            [t('Disk'), s.disk_used, s.disk_total, t('{size} free', { size: bytes(s.disk_free) })],
+            [t('processor'), s.cpu, 100, t('percent_percent_of_cores', { percent: dec(s.cpu), cores: plural(s.cpus, 'n_cores') })],
+            [t('memory'), s.mem_used, s.mem_total, t('used_of_total', { used: bytes(s.mem_used), total: bytes(s.mem_total) })],
+            [t('disk'), s.disk_used, s.disk_total, t('size_free', { size: bytes(s.disk_free) })],
           ] as const
         ).map(([l, v, m, text]) => (
           <div key={l} className="grid gap-2">
@@ -641,32 +749,32 @@ export function StatusPage() {
           </div>
         ))}
         <p className="text-sm text-muted sm:col-span-3">
-          {t('Network: {out}/s out, {in}/s in.', { out: bytes(s.net_out), in: bytes(s.net_in) })}
-          {s.analysis_pending > 0 && ' ' + plural(s.analysis_pending, 'Measuring the volume of {n} track.', 'Measuring the volume of {n} tracks.')}
+          {t('network_out_s_out_in_s', { out: bytes(s.net_out), in: bytes(s.net_in) })}
+          {s.analysis_pending > 0 && ' ' + plural(s.analysis_pending, 'measuring_the_volume_of_n_tracks')}
         </p>
       </div>
-      <Panel flush title={t('Stations')}>
-        <Table head={[t('Station'), t('Status'), { label: t('Listeners'), className: 'text-right' }, t('On air for')]}>
+      <Panel flush title={t('stations')}>
+        <Table head={[t('station'), t('status'), { label: t('listeners'), className: 'text-right' }, t('on_air_for')]}>
           {s.stations.map((x) => (
             <tr key={x.id} className="row-hover">
               <td>
-                <Link className="font-semibold hover:underline" to={`/station/${x.id}`}>
+                <Link className="font-semibold hover:underline" to={`/station/${x.uuid}`}>
                   {x.name}
                 </Link>
                 {x.status.last_error && <p className="text-[13px] text-lamp">{x.status.last_error}</p>}
               </td>
-              <td>{x.status.running ? <Tag tone="ok">{t('On air')}</Tag> : x.status.wanted ? <Tag tone="amber">{t('Restarting')}</Tag> : <Tag>{t('Off|station state')}</Tag>}</td>
+              <td>{x.status.running ? <Tag tone="ok">{t('on_air')}</Tag> : x.status.wanted ? <Tag tone="amber">{t('restarting')}</Tag> : <Tag>{t('off_station_state')}</Tag>}</td>
               <td className="num text-right">{int(x.listeners)}</td>
               <td className="num">
                 {x.status.running && x.status.started_at ? span((Date.now() - +new Date(x.status.started_at)) / 1000) : '–'}
-                {x.status.restarts > 0 && <span className="block text-[13px] text-muted">{plural(x.status.restarts, '{n} restart', '{n} restarts')}</span>}
+                {x.status.restarts > 0 && <span className="block text-[13px] text-muted">{plural(x.status.restarts, 'n_restarts')}</span>}
               </td>
             </tr>
           ))}
         </Table>
       </Panel>
       {log.data && (
-        <Panel flush title={t("OpenRegia's log")}>
+        <Panel flush title={t('openregias_log')}>
           <LogText text={log.data.text} follow />
         </Panel>
       )}
@@ -683,20 +791,20 @@ interface Audit {
   target: string
   changes: Record<string, any> | null
 }
-const ops: Record<string, string> = { create: t('created'), update: t('edited'), delete: t('deleted'), action: t('ran') }
-const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
+const ops: Record<string, string> = { create: t('created_lowercase'), update: t('edited'), delete: t('deleted_lowercase'), action: t('ran') }
+const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes_lowercase') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
 export function AuditPage() {
   const [text, setText] = useState('')
   const [offset, setOffset] = useState(0)
   const q = useQuery({ queryKey: ['audit', text, offset], placeholderData: keepPreviousData, queryFn: () => api.get<{ total: number; rows: Audit[] }>(`/audit${qs({ q: text, offset, limit: 50 })}`) })
   return (
-    <Page title={t('Activity log')} intro={t('Who changed what, and when.')}>
-      <SearchInput className="max-w-sm" value={text} onChange={(v) => (setText(v), setOffset(0))} placeholder={t('Person, object or type')} />
+    <Page title={t('activity_log')} intro={t('who_changed_what_and_when')}>
+      <SearchInput className="max-w-sm" value={text} onChange={(v) => (setText(v), setOffset(0))} placeholder={t('person_object_or_type')} />
       <Panel flush>
         {!q.data ? (
           <Loading />
         ) : !q.data.rows.length ? (
-          <Empty title={t('No activity')} />
+          <Empty title={t('no_activity')} />
         ) : (
           <ul>
             {q.data.rows.map((a) => {
@@ -705,7 +813,7 @@ export function AuditPage() {
                 <>
                   <span className="num w-44 shrink-0 whitespace-nowrap text-muted">{dateTime(a.created_at)}</span>
                   <span className="min-w-0 flex-1">
-                    <strong>{a.user_name || t('System')}</strong> {ops[a.operation] ?? a.operation} {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
+                    <strong>{a.user_name || t('system')}</strong> {ops[a.operation] ?? a.operation} {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
                   </span>
                 </>
               )
@@ -718,7 +826,7 @@ export function AuditPage() {
                         {ch.map(([k, v]) => (
                           <div key={k} className="flex flex-wrap gap-x-2">
                             <dt className="text-muted">{k}:</dt>
-                            <dd className="break-all">{Array.isArray(v) && v.length === 2 ? t('from {show} to {show2}', { show: show(v[0]), show2: show(v[1]) }) : show(v)}</dd>
+                            <dd className="break-all">{Array.isArray(v) && v.length === 2 ? t('from_show_to_show2', { show: show(v[0]), show2: show(v[1]) }) : show(v)}</dd>
                           </div>
                         ))}
                       </dl>

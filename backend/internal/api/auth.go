@@ -2,7 +2,6 @@ package api
 
 import (
 	"bytes"
-	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"image/png"
@@ -43,7 +42,7 @@ func (c *Ctx) login(u *model.User, full bool) error {
 func normEmail(s string) (string, error) {
 	a, err := mail.ParseAddress(strings.TrimSpace(s))
 	if err != nil || a.Name != "" {
-		return "", bad("Invalid email address")
+		return "", bad("invalid_email_address")
 	}
 	return strings.ToLower(a.Address), nil
 }
@@ -145,7 +144,7 @@ func meView(c *Ctx) map[string]any {
 				perms = append(perms, a[0])
 			}
 		}
-		stations = append(stations, map[string]any{"id": st.ID, "name": st.Name, "short_name": st.ShortName, "is_enabled": st.IsEnabled, "accent": st.Branding.Accent, "permissions": perms})
+		stations = append(stations, map[string]any{"id": st.ID, "uuid": st.UUID, "name": st.Name, "short_name": st.ShortName, "is_enabled": st.IsEnabled, "accent": st.Branding.Accent, "permissions": perms})
 	}
 	global := []string{}
 	for _, a := range core.GlobalActions {
@@ -156,20 +155,24 @@ func meView(c *Ctx) map[string]any {
 	return map[string]any{"user": c.User, "global": global, "stations": stations}
 }
 
+var setupMu sync.Mutex
+
 func (s *Server) authRoutes() {
-	s.handle("GET", "/api/status", "public", "Installation status", func(c *Ctx) error {
-		st := c.App.Settings()
-		return c.JSON(map[string]any{"setup_done": st.SetupDone, "name": st.InstanceName, "version": core.Version, "locale": st.Locale, "public_home": st.PublicHome, "mail": c.App.MailReady(), "custom_css": st.CustomCSS,
+	s.handle("GET", "/api/status", "public", "installation_status", func(c *Ctx) error {
+		st, home := c.App.Settings(), ""
+		if m := c.App.MainStation(); st.MainHome && m != nil {
+			home = m.ShortName
+		}
+		return c.JSON(map[string]any{"setup_done": st.SetupDone, "home_station": home, "main_station": st.MainStationID, "name": st.InstanceName, "version": core.Version, "instance": c.App.InstanceID(), "standby": c.App.StandbyState() != nil, "locale": st.Locale, "public_home": st.PublicHome, "mail": c.App.MailReady(), "custom_css": st.CustomCSS,
 			"setup_code": !st.SetupDone && c.App.Cfg.SetupCode != "", "needs_2fa": c.Session != nil && !c.Session.TwoFAOk})
 	})
-	var setupMu sync.Mutex
-	s.handle("POST", "/api/setup", "public", "First setup", func(c *Ctx) error {
+	s.handle("POST", "/api/setup", "public", "first_setup", func(c *Ctx) error {
 		setupMu.Lock()
 		defer setupMu.Unlock()
 		var n int64
 		c.DB.Model(&model.User{}).Count(&n)
 		if n > 0 {
-			return bad("The first setup has already been completed")
+			return bad("the_first_setup_has_already_been")
 		}
 		var in struct {
 			Name, Email, Password string
@@ -182,8 +185,8 @@ func (s *Server) authRoutes() {
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if k := c.App.Cfg.SetupCode; k != "" && subtle.ConstantTimeCompare([]byte(k), []byte(strings.TrimSpace(in.Code))) != 1 {
-			return &Error{403, i18n.Err("The setup code isn't right: it's the one printed at the end of the installation"), "setup_code"}
+		if !c.App.SetupCodeOK(in.Code) {
+			return &Error{403, i18n.Err("the_setup_code_isnt_right"), "setup_code"}
 		}
 		email, err := normEmail(in.Email)
 		if err != nil {
@@ -218,7 +221,7 @@ func (s *Server) authRoutes() {
 		if in.Demo {
 			st, err := c.App.CreateDemo(in.Timezone)
 			if err != nil {
-				res["warning"] = i18n.Note("The demo station wasn't completed: {error}", err)
+				res["warning"] = i18n.Note("the_demo_station_wasnt_completed_error", "error", err)
 			}
 			if st != nil {
 				res["station"] = st.ShortName
@@ -226,7 +229,7 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(res)
 	})
-	s.handle("POST", "/api/auth/login", "public", "Sign in with email and password", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/login", "public", "sign_in_with_email_and_password", func(c *Ctx) error {
 		var in struct{ Email, Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -241,7 +244,7 @@ func (s *Server) authRoutes() {
 			core.HashPassword(in.Password) // same response time: it does not reveal which emails exist
 		}
 		if err != nil || !core.CheckPassword(u.PasswordHash, in.Password) {
-			return &Error{401, i18n.Err("Wrong email or password"), ""}
+			return &Error{401, i18n.Err("wrong_email_or_password"), ""}
 		}
 		s.limit.Reset("login|" + email)
 		if err := c.login(&u, u.TotpSecret == ""); err != nil {
@@ -249,7 +252,7 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(map[string]any{"two_factor": u.TotpSecret != ""})
 	})
-	s.handle("POST", "/api/auth/2fa", "public", "Second factor", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/2fa", "public", "second_factor", func(c *Ctx) error {
 		if c.Session == nil || c.Session.TwoFAOk {
 			return errAuth
 		}
@@ -265,7 +268,7 @@ func (s *Server) authRoutes() {
 			return err
 		}
 		if !c.checkCode(&u, in.Code) {
-			return &Error{401, i18n.Err("Wrong code"), ""}
+			return &Error{401, i18n.Err("wrong_code"), ""}
 		}
 		c.DB.Delete(c.Session)
 		if err := c.login(&u, true); err != nil {
@@ -273,14 +276,14 @@ func (s *Server) authRoutes() {
 		}
 		return c.OK()
 	})
-	s.handle("POST", "/api/auth/logout", "public", "Sign out", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/logout", "public", "sign_out", func(c *Ctx) error {
 		if c.Session != nil {
 			c.DB.Delete(c.Session)
 		}
 		c.setSession("", -time.Second)
 		return c.OK()
 	})
-	s.handle("POST", "/api/auth/forgot", "public", "Request a new password", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/forgot", "public", "request_a_new_password", func(c *Ctx) error {
 		var in struct{ Email string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -289,7 +292,7 @@ func (s *Server) authRoutes() {
 			return errSlow
 		}
 		if !c.App.MailReady() {
-			return bad("Sending email isn't set up. On the server you can use: docker compose exec openregia openregia reset-password you@example.com")
+			return bad("sending_email_isnt_set_up")
 		}
 		var u model.User
 		if c.DB.Where("email = ?", strings.ToLower(strings.TrimSpace(in.Email))).First(&u).Error == nil {
@@ -298,13 +301,13 @@ func (s *Server) authRoutes() {
 			base := first(c.App.Settings().BaseURL, "http://"+c.R.Host)
 			lang := first(i18n.Match(u.Locale), c.App.Settings().Locale)
 			go func() {
-				_ = c.App.SendMail([]string{u.Email}, i18n.T(lang, "New password for {name}", c.App.Settings().InstanceName),
-					i18n.T(lang, "Hi {name},\n\nto choose a new password, open this address within an hour:\n\n{address}\n\nIf it wasn't you who asked, ignore this message.", u.Name, base+"/recover?token="+t))
+				_ = c.App.SendMail([]string{u.Email}, i18n.T(lang, "new_password_for_name", "name", c.App.Settings().InstanceName),
+					i18n.T(lang, "hi_name_to_choose_a_new", "name", u.Name, "address", base+"/recover?token="+t))
 			}()
 		}
 		return c.OK() // same answer even if the email does not exist
 	})
-	s.handle("POST", "/api/auth/reset", "public", "Set the new password", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/reset", "public", "set_the_new_password", func(c *Ctx) error {
 		var in struct{ Token, Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -314,7 +317,7 @@ func (s *Server) authRoutes() {
 		}
 		var t model.LoginToken
 		if c.DB.Where("hash = ? AND expires_at > ?", core.HashToken(in.Token), time.Now()).First(&t).Error != nil {
-			return bad("The link has expired or was already used: request a new one")
+			return bad("the_link_has_expired_or_was")
 		}
 		c.DB.Where("user_id = ?", t.UserID).Delete(&model.LoginToken{})
 		c.DB.Where("user_id = ?", t.UserID).Delete(&model.Session{})
@@ -325,7 +328,7 @@ func (s *Server) authRoutes() {
 	})
 
 	// passkeys: sign-in
-	s.handle("POST", "/api/auth/passkey/begin", "public", "Start signing in with a passkey", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/passkey/begin", "public", "start_signing_in_with_a_passkey", func(c *Ctx) error {
 		if !s.limit.Allow("pk|"+c.IP(), 30, 10*time.Minute) {
 			return errSlow
 		}
@@ -339,10 +342,10 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(map[string]any{"id": pending.put(ses), "options": o})
 	})
-	s.handle("POST", "/api/auth/passkey/finish", "public", "Finish signing in with a passkey", func(c *Ctx) error {
+	s.handle("POST", "/api/auth/passkey/finish", "public", "finish_signing_in_with_a_passkey", func(c *Ctx) error {
 		ses := pending.take(c.Q("id"))
 		if ses == nil {
-			return bad("Time's up: try again")
+			return bad("times_up_try_again")
 		}
 		wa, err := c.webauthn()
 		if err != nil {
@@ -360,7 +363,7 @@ func (s *Server) authRoutes() {
 			return c.waUser(&u), nil
 		}, *ses, c.R)
 		if err != nil {
-			return &Error{401, i18n.Err("Passkey not recognized"), ""}
+			return &Error{401, i18n.Err("passkey_not_recognized"), ""}
 		}
 		b, _ := json.Marshal(cr)
 		c.DB.Model(&pk).Updates(map[string]any{"data": b, "last_used": time.Now()})
@@ -371,8 +374,8 @@ func (s *Server) authRoutes() {
 	})
 
 	// my account
-	s.handle("GET", "/api/me", "user", "User, permissions and stations", func(c *Ctx) error { return c.JSON(meView(c)) })
-	s.handle("PUT", "/api/me", "user", "Edit the profile", func(c *Ctx) error {
+	s.handle("GET", "/api/me", "user", "user_permissions_and_stations", func(c *Ctx) error { return c.JSON(meView(c)) })
+	s.handle("PUT", "/api/me", "user", "edit_the_profile", func(c *Ctx) error {
 		var in struct {
 			Name, Email, Locale, Theme *string
 			CurrentPassword            string `json:"current_password"`
@@ -396,7 +399,7 @@ func (s *Server) authRoutes() {
 				return err
 			}
 			if !core.CheckPassword(c.User.PasswordHash, in.CurrentPassword) {
-				return bad("To change your email, type your current password")
+				return bad("to_change_your_email_type")
 			}
 			up["email"] = e
 		}
@@ -407,7 +410,7 @@ func (s *Server) authRoutes() {
 		}
 		return c.OK()
 	})
-	s.handle("POST", "/api/me/password", "user", "Change the password", func(c *Ctx) error {
+	s.handle("POST", "/api/me/password", "user", "change_the_password", func(c *Ctx) error {
 		var in struct{ Current, Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -416,7 +419,7 @@ func (s *Server) authRoutes() {
 			return errSlow
 		}
 		if !core.CheckPassword(c.User.PasswordHash, in.Current) {
-			return bad("The current password isn't right")
+			return bad("the_current_password_isnt_right")
 		}
 		if err := core.ValidPassword(in.Password); err != nil {
 			return err
@@ -429,7 +432,7 @@ func (s *Server) authRoutes() {
 		q.Delete(&model.Session{})
 		return c.OK()
 	})
-	s.handle("POST", "/api/me/2fa/begin", "user", "Prepare two-step verification", func(c *Ctx) error {
+	s.handle("POST", "/api/me/2fa/begin", "user", "prepare_two_step_verification", func(c *Ctx) error {
 		k, err := totp.Generate(totp.GenerateOpts{Issuer: c.App.Settings().InstanceName, AccountName: c.User.Email})
 		if err != nil {
 			return err
@@ -442,13 +445,13 @@ func (s *Server) authRoutes() {
 		_ = png.Encode(&b, img)
 		return c.JSON(map[string]string{"secret": k.Secret(), "qr": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())})
 	})
-	s.handle("POST", "/api/me/2fa/enable", "user", "Turn on two-step verification", func(c *Ctx) error {
+	s.handle("POST", "/api/me/2fa/enable", "user", "turn_on_two_step_verification", func(c *Ctx) error {
 		var in struct{ Secret, Code string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if !totp.Validate(strings.TrimSpace(in.Code), in.Secret) {
-			return bad("The code doesn't match: check that your phone's clock is right")
+			return bad("the_code_doesnt_match_check")
 		}
 		codes, hashes := []string{}, []string{}
 		for range 8 {
@@ -460,28 +463,28 @@ func (s *Server) authRoutes() {
 		if err := c.DB.Model(c.User).Select("TotpSecret", "RecoveryCodes").Updates(c.User).Error; err != nil {
 			return err
 		}
-		c.Audit("update", "User", c.User.ID, c.User.Email, map[string]any{"2fa": true})
+		c.Audit("update", "user", c.User.ID, c.User.Email, map[string]any{"2fa": true})
 		return c.JSON(map[string]any{"recovery_codes": codes})
 	})
-	s.handle("POST", "/api/me/2fa/disable", "user", "Turn off two-step verification", func(c *Ctx) error {
+	s.handle("POST", "/api/me/2fa/disable", "user", "turn_off_two_step_verification", func(c *Ctx) error {
 		var in struct{ Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if !core.CheckPassword(c.User.PasswordHash, in.Password) {
-			return bad("The password isn't right")
+			return bad("the_password_isnt_right")
 		}
 		c.User.TotpSecret, c.User.RecoveryCodes = "", nil
 		c.DB.Model(c.User).Select("TotpSecret", "RecoveryCodes").Updates(c.User)
-		c.Audit("update", "User", c.User.ID, c.User.Email, map[string]any{"2fa": false})
+		c.Audit("update", "user", c.User.ID, c.User.Email, map[string]any{"2fa": false})
 		return c.OK()
 	})
-	s.handle("GET", "/api/me/passkeys", "user", "My passkeys", func(c *Ctx) error {
+	s.handle("GET", "/api/me/passkeys", "user", "my_passkeys", func(c *Ctx) error {
 		out := []model.Passkey{}
 		c.DB.Where("user_id = ?", c.User.ID).Order("id").Find(&out)
 		return c.JSON(out)
 	})
-	s.handle("POST", "/api/me/passkeys/begin", "user", "Start registering a passkey", func(c *Ctx) error {
+	s.handle("POST", "/api/me/passkeys/begin", "user", "start_registering_a_passkey", func(c *Ctx) error {
 		wa, err := c.webauthn()
 		if err != nil {
 			return err
@@ -497,10 +500,10 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(map[string]any{"id": pending.put(ses), "options": o})
 	})
-	s.handle("POST", "/api/me/passkeys/finish", "user", "Finish registering a passkey", func(c *Ctx) error {
+	s.handle("POST", "/api/me/passkeys/finish", "user", "finish_registering_a_passkey", func(c *Ctx) error {
 		ses := pending.take(c.Q("id"))
 		if ses == nil {
-			return bad("Time's up: try again")
+			return bad("times_up_try_again")
 		}
 		wa, err := c.webauthn()
 		if err != nil {
@@ -508,7 +511,7 @@ func (s *Server) authRoutes() {
 		}
 		cr, err := wa.FinishRegistration(c.waUser(c.User), *ses, c.R)
 		if err != nil {
-			return bad("The passkey couldn't be registered")
+			return bad("the_passkey_couldnt_be_registered")
 		}
 		b, _ := json.Marshal(cr)
 		p := &model.Passkey{UserID: c.User.ID, Name: first(c.Q("name"), "Passkey"), CredID: cr.ID, Data: b, CreatedAt: time.Now()}
@@ -517,22 +520,22 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(p)
 	})
-	s.handle("DELETE", "/api/me/passkeys/{id}", "user", "Delete a passkey", func(c *Ctx) error {
+	s.handle("DELETE", "/api/me/passkeys/{id}", "user", "delete_a_passkey", func(c *Ctx) error {
 		c.DB.Where("user_id = ?", c.User.ID).Delete(&model.Passkey{}, c.ID("id"))
 		return c.OK()
 	})
-	s.handle("GET", "/api/me/keys", "user", "My API keys", func(c *Ctx) error {
+	s.handle("GET", "/api/me/keys", "user", "my_api_keys", func(c *Ctx) error {
 		out := []model.ApiKey{}
 		c.DB.Where("user_id = ?", c.User.ID).Order("created_at").Find(&out)
 		return c.JSON(out)
 	})
-	s.handle("POST", "/api/me/keys", "user", "Create an API key", func(c *Ctx) error {
+	s.handle("POST", "/api/me/keys", "user", "create_an_api_key", func(c *Ctx) error {
 		var in struct{ Comment string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if strings.TrimSpace(in.Comment) == "" {
-			return bad("Write what the key is for")
+			return bad("write_what_the_key_is_for")
 		}
 		sec := core.Token(24)
 		k := &model.ApiKey{ID: strings.ToLower(core.HashToken(core.Token(8))[:12]), UserID: c.User.ID, Hash: core.HashToken(sec), Comment: in.Comment, CreatedAt: time.Now()}
@@ -540,14 +543,14 @@ func (s *Server) authRoutes() {
 			return err
 		}
 		k.Secret = k.ID + ":" + sec
-		c.Audit("create", "API key", k.ID, k.Comment, nil)
+		c.Audit("create", "api_key", k.ID, k.Comment, nil)
 		return c.JSON(k)
 	})
-	s.handle("DELETE", "/api/me/keys/{id}", "user", "Delete an API key", func(c *Ctx) error {
+	s.handle("DELETE", "/api/me/keys/{id}", "user", "delete_an_api_key", func(c *Ctx) error {
 		c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).Delete(&model.ApiKey{})
 		return c.OK()
 	})
-	s.handle("GET", "/api/me/sessions", "user", "Signed-in devices", func(c *Ctx) error {
+	s.handle("GET", "/api/me/sessions", "user", "signed_in_devices", func(c *Ctx) error {
 		out := []model.Session{}
 		c.DB.Where("user_id = ? AND two_fa_ok AND expires_at > ?", c.User.ID, time.Now()).Order("last_seen DESC").Find(&out)
 		for i := range out {
@@ -555,7 +558,7 @@ func (s *Server) authRoutes() {
 		}
 		return c.JSON(out)
 	})
-	s.handle("DELETE", "/api/me/sessions/{id}", "user", "Sign out a device", func(c *Ctx) error {
+	s.handle("DELETE", "/api/me/sessions/{id}", "user", "sign_out_a_device", func(c *Ctx) error {
 		c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).Delete(&model.Session{})
 		return c.OK()
 	})

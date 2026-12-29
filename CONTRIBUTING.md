@@ -34,34 +34,35 @@ nginx                    front door: ports 80 and 443
 
 ## Translations
 
-OpenRegia is written in English. Every other language is **one file** in [`locales`](locales), where the English text is on the left and the translation on the right:
+Every text of the interface and of the server is in [`locales`](locales), **one file per language**: the id of the text on the left, the text on the right. [`en.json`](locales/en.json) is the original, the others have the same ids in the same order:
 
 ```json
-"Queue": {
-  "Skip track": "Salta il brano",
-  "No DJ is live": "Nessun DJ è in diretta"
+"queue": {
+  "skip_track": "Salta il brano",
+  "no_dj_is_live": "Nessun DJ è in diretta"
 }
 ```
 
 You do not need to know how to code, or to install anything: you can edit the file on GitHub and open a pull request.
 
-**To improve a language**, find the text and change the right side. **To add one**, create `locales/es.json` (use the [two-letter code](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) of your language) with this command, which prepares the file with every text and an empty translation:
+**To improve a language**, find the text and change the right side. **To add one**, use this command with the [code](https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes) of your language and its name as its speakers write it. It prepares the file with every id and an empty translation:
 
 ```sh
-./fe.sh npm run locales -- new es
+./fe.sh npm run locales -- new sv Svenska
 ```
 
-No command line? Copy `locales/it.json`, rename it and replace the Italian. The language then shows up by itself in every language menu, and browsers set to it get it right away.
+No command line? Copy `locales/en.json`, rename it, change `_name` and translate the right side. The language then shows up by itself in every language menu, and browsers set to it get it right away.
 
 A few rules:
 
+- Never change what is on the left.
 - Leave what is inside braces as it is: `{name}` becomes a name, a number or a date. You can move it within the sentence.
 - Keep tags such as `<b>` and `<a>` around the words they belong to.
-- `"Light|theme"`: what follows `|` is a note for you, to tell apart two uses of the same word. Do not translate it and do not copy it to the right.
-- A number that changes the sentence has one line per form: `"{n} listener"`. Use the forms your language needs, such as `one`, `few`, `many`, `other`.
-- An empty translation is fine: people see the English text until someone fills it in. You can translate a little at a time.
+- A number that changes the sentence has one line per form: `one`, `few`, `many`, `other`, as your language needs.
+- An empty translation is fine: people see the text of the `_fallback` language, or the English one, until someone fills it in. You can translate a little at a time.
+- Neapolitan, Barese and Venetian fall back to Italian. They were not written by native speakers: corrections are very welcome.
 
-**If you write code**, put the English text straight in it: `t('Skip the track')` in the interface, `bad("The file is empty")` or `i18n.Note(…)` on the server. Then run `./fe.sh npm run locales -- fix`: it adds the new texts to every language file and removes the ones no longer used. The comments at the top of [`i18n.ts`](frontend/src/lib/i18n.ts) and [`i18n.go`](backend/internal/i18n/i18n.go) show all the cases.
+**If you write code**, never write a text in it. Choose an id, `like_this`, add it with the English text to `locales/en.json`, and use it: `t('skip_track')` in the interface, `bad("the_file_is_empty")` or `i18n.Note(…)` on the server, with values given by name. Then run `./fe.sh npm run locales -- fix`: it adds the id to every language file and tells you what is missing or no longer used. The comments at the top of [`i18n.ts`](frontend/src/lib/i18n.ts) and [`i18n.go`](backend/internal/i18n/i18n.go) show all the cases.
 
 ## Before you open a pull request
 

@@ -38,7 +38,7 @@ func newS3(l *model.StorageLocation, c *cache) (Driver, error) {
 		ep = "s3.amazonaws.com"
 	}
 	if l.S3Bucket == "" {
-		return nil, i18n.Err("The S3 bucket name is missing")
+		return nil, i18n.Err("the_s3_bucket_name_is_missing")
 	}
 	look := minio.BucketLookupAuto
 	if l.S3PathStyle {
@@ -158,7 +158,7 @@ func (s *s3driver) Rename(a, b string) error {
 		return err
 	}
 	if _, err := s.Stat(b); err == nil {
-		return i18n.Err("An item called {name} already exists", path.Base(b))
+		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
 	if !info.Dir {
 		return s.move(s.k(a), s.k(b))
@@ -196,9 +196,9 @@ func (e *HostKeyError) Error() string { return e.In("en") }
 
 func (e *HostKeyError) In(lang string) string {
 	if e.Changed {
-		return i18n.T(lang, "The SFTP server's fingerprint has changed ({fingerprint}): connection refused", e.Fingerprint)
+		return i18n.T(lang, "the_sftp_servers_fingerprint_has_changed", "fingerprint", e.Fingerprint)
 	}
-	return i18n.T(lang, "Confirm the SFTP server's fingerprint: {fingerprint}", e.Fingerprint)
+	return i18n.T(lang, "confirm_the_sftp_servers_fingerprint_fingerprint", "fingerprint", e.Fingerprint)
 }
 
 type sftpDriver struct {
@@ -228,7 +228,7 @@ func (d *sftpDriver) client() (*sftp.Client, error) {
 	if d.l.SftpKey != "" {
 		k, err := ssh.ParsePrivateKey([]byte(d.l.SftpKey))
 		if err != nil {
-			return nil, i18n.Err("Invalid SSH key: {error}", err)
+			return nil, i18n.Err("invalid_ssh_key_error", "error", err)
 		}
 		auth = append(auth, ssh.PublicKeys(k))
 	}
@@ -407,7 +407,7 @@ func (d *sftpDriver) Rename(a, b string) error {
 		return err
 	}
 	if _, err := c.Stat(d.abs(b)); err == nil {
-		return i18n.Err("An item called {name} already exists", path.Base(b))
+		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
 	_ = c.MkdirAll(path.Dir(d.abs(b)))
 	return c.Rename(d.abs(a), d.abs(b))

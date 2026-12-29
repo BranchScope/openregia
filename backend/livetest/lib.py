@@ -1,9 +1,9 @@
 import http.client, json, sys, time, subprocess, urllib.parse, os
 HOST=os.environ.get("H","openregia-ci-app")
 class C:
-    def __init__(s): s.ck=None
+    def __init__(s,host=HOST): s.ck=None; s.host=host
     def req(s, m, p, body=None, raw=None, headers=None, want=None):
-        c=http.client.HTTPConnection(HOST,8080,timeout=120)
+        c=http.client.HTTPConnection(s.host,8080,timeout=120)
         h={"X-OpenRegia":"1"}
         if s.ck: h["Cookie"]=s.ck
         if headers: h.update(headers)
@@ -23,8 +23,8 @@ class C:
     def put(s,p,b=None,**k): return s.req("PUT",p,b,**k)
     def delete(s,p,**k): return s.req("DELETE",p,**k)
 PW=os.environ["ADMIN_PASS"] # random: ci.sh writes it to the .pass file
-def admin():
-    c=C(); st=c.get("/api/status")
+def admin(host=HOST):
+    c=C(host); st=c.get("/api/status")
     r=c.post("/api/auth/login",{"email":"admin@example.test","password":PW})
     if c.status!=200: print("login",c.status,r)
     return c

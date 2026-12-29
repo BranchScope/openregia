@@ -48,7 +48,7 @@ export default function WorldMap({ places }: { places: Place[] }) {
   const max = Math.max(1, ...places.map((p) => p.n))
   return (
     <div className="grid gap-2">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-ctl bg-sunken" role="img" aria-label={t('Map of listeners')}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-ctl bg-sunken" role="img" aria-label={t('map_of_listeners')}>
         <path d={shape} fill="var(--c-line)" />
         {[...places]
           .sort((a, b) => b.n - a.n)
@@ -56,7 +56,7 @@ export default function WorldMap({ places }: { places: Place[] }) {
             <circle key={i} cx={x(p.lon)} cy={y(p.lat)} r={5 + 13 * Math.sqrt(p.n / max)} fill="var(--c-brand)" fillOpacity={0.75} stroke="var(--c-surface)" strokeWidth={2} onMouseEnter={() => setAt(p)} onMouseLeave={() => setAt(null)} />
           ))}
       </svg>
-      <p className="min-h-5 text-[13px] text-muted">{at ? `${[at.city, country(at.country)].filter(Boolean).join(', ')}: ${plural(at.n, '{n} listener', '{n} listeners')}` : t('Hover over a dot for details. The position is approximate.')}</p>
+      <p className="min-h-5 text-[13px] text-muted">{at ? `${[at.city, country(at.country)].filter(Boolean).join(', ')}: ${plural(at.n, 'n_listeners')}` : t('hover_over_a_dot_for_details')}</p>
     </div>
   )
 }

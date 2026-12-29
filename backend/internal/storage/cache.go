@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/minio/minio-go/v7"
@@ -21,13 +22,17 @@ import (
 	"openregia/internal/i18n"
 )
 
-const (
-	cacheMax = 5 << 30
-	downFor  = 20 * time.Second
-)
+const downFor = 20 * time.Second
+
+var cacheMax atomic.Int64
+
+func init() { cacheMax.Store(5 << 30) }
+
+// SetCacheLimit sets how much space the local copies of each remote storage can take.
+func SetCacheLimit(bytes int64) { cacheMax.Store(max(bytes, 100<<20)) }
 
 // ErrDown reports a remote storage that does not respond.
-var ErrDown = i18n.Err("The remote storage isn't responding")
+var ErrDown = i18n.Err("the_remote_storage_isnt_responding")
 
 // cache keeps a local copy of remote files. Each file is downloaded only once, even when
 // requested from several places, and downloading one does not make the others wait.
@@ -179,7 +184,7 @@ func (c *cache) trim(keep string) {
 	}
 	sort.Slice(fs, func(i, j int) bool { return fs[i].t.Before(fs[j].t) })
 	for _, x := range fs {
-		if total <= cacheMax {
+		if total <= cacheMax.Load() {
 			return
 		}
 		if x.p != keep && os.Remove(x.p) == nil {
@@ -188,15 +193,32 @@ func (c *cache) trim(keep string) {
 	}
 }
 
+func cacheOf(d Driver) *cache {
+	switch x := d.(type) {
+	case *mirrored:
+		return cacheOf(x.Driver)
+	case *s3driver:
+		return x.cache
+	case *sftpDriver:
+		return x.cache
+	}
+	return nil
+}
+
+// Ready returns the file only if it is already on this server, without downloading anything.
+func Ready(d Driver, p string) (string, bool) {
+	c := cacheOf(d)
+	if c == nil {
+		f, err := d.Local(p)
+		return f, err == nil
+	}
+	f, err := c.last(Clean(p), ErrDown)
+	return f, err == nil
+}
+
 // Down tells whether a remote storage is not responding.
 func Down(d Driver) bool {
-	var c *cache
-	switch x := d.(type) {
-	case *s3driver:
-		c = x.cache
-	case *sftpDriver:
-		c = x.cache
-	}
+	c := cacheOf(d)
 	if c == nil {
 		return false
 	}

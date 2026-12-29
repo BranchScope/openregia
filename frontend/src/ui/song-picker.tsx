@@ -17,13 +17,13 @@ export function SongPicker({ title, onClose, actions, closeAfter }: { title: str
   const q = useQuery({ queryKey: [s.id, 'media', 'pick', text], queryFn: () => api.get<Browse>(`${s.base}/media${qs({ flat: 1, q: text, limit: 40, sort: 'title' })}`), placeholderData: keepPreviousData })
   return (
     <Dialog open onClose={onClose} title={title} size="lg">
-      <SearchInput value={text} onChange={setT} placeholder={t('Search by title, artist or album')} />
+      <SearchInput value={text} onChange={setT} placeholder={t('search_by_title_artist_or_album')} />
       <ul className="mt-3 min-h-64">
         {q.data?.files.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 border-b border-line/60 py-2 last:border-0">
             <div className="min-w-0 flex-1 basis-48">
               <p className="truncate text-sm font-semibold">{mediaTitle(m)}</p>
-              <p className="truncate text-[13px] text-muted">{m.artist || t('Unknown artist')}</p>
+              <p className="truncate text-[13px] text-muted">{m.artist || t('unknown_artist')}</p>
             </div>
             <span className="num text-[13px] text-muted">{clock(m.length)}</span>
             <span className="flex gap-1.5">
@@ -42,13 +42,13 @@ export function SongPicker({ title, onClose, actions, closeAfter }: { title: str
                     }
                   }}
                 >
-                  {done[m.id] === a.label ? t('Done') : a.label}
+                  {done[m.id] === a.label ? t('done') : a.label}
                 </Button>
               ))}
             </span>
           </li>
         ))}
-        {q.data && !q.data.files.length && <li className="py-10 text-center text-sm text-muted">{t('No tracks found.')}</li>}
+        {q.data && !q.data.files.length && <li className="py-10 text-center text-sm text-muted">{t('no_tracks_found_sentence')}</li>}
       </ul>
     </Dialog>
   )

@@ -100,11 +100,11 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		}
 		res, err := a.HTTP.Do(req)
 		if err != nil {
-			return nil, i18n.Err("The server isn't responding")
+			return nil, i18n.Err("the_server_isnt_responding")
 		}
 		defer res.Body.Close()
 		if res.StatusCode != 200 {
-			return nil, i18n.Err("The server answered with status {code}", res.StatusCode)
+			return nil, i18n.Err("the_server_answered_with_status_code", "code", res.StatusCode)
 		}
 		return io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	}
@@ -123,7 +123,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			U int `json:"uniquelisteners"`
 		}
 		if err := json.Unmarshal(b, &s); err != nil {
-			return relayStat{}, i18n.Err("Unrecognized answer")
+			return relayStat{}, i18n.Err("unrecognized_answer")
 		}
 		return relayStat{Total: s.C, Unique: s.U}, nil
 	case "shoutcast1":
@@ -137,7 +137,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		}
 		var cur, stat, peak, maxL, uniq int
 		if _, err := fmt.Sscanf(s, "%d,%d,%d,%d,%d", &cur, &stat, &peak, &maxL, &uniq); err != nil {
-			return relayStat{}, i18n.Err("Unrecognized answer")
+			return relayStat{}, i18n.Err("unrecognized_answer")
 		}
 		return relayStat{Total: cur, Unique: uniq}, nil
 	}
@@ -151,7 +151,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		} `json:"icestats"`
 	}
 	if err := json.Unmarshal(b, &s); err != nil {
-		return relayStat{}, i18n.Err("Unrecognized answer")
+		return relayStat{}, i18n.Err("unrecognized_answer")
 	}
 	type src struct {
 		URL string `json:"listenurl"`
@@ -183,7 +183,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			return st, nil
 		}
 	}
-	return relayStat{}, i18n.Err("Mount {name} not found on the server", want)
+	return relayStat{}, i18n.Err("mount_name_not_found", "name", want)
 }
 
 // ---------------------------------------------------------------- mounts fed by an external stream

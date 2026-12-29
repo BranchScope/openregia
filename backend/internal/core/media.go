@@ -27,15 +27,27 @@ import (
 func (a *App) Driver(storageID uint) (storage.Driver, error) {
 	var l model.StorageLocation
 	if err := a.DB.First(&l, storageID).Error; err != nil {
-		return nil, i18n.Err("Storage not found")
+		return nil, i18n.Err("storage_not_found")
 	}
-	return a.Store.For(&l)
+	d, err := a.Store.For(&l)
+	if l.MirrorID == 0 || err != nil {
+		return d, err
+	}
+	var m model.StorageLocation
+	if a.DB.First(&m, l.MirrorID).Error != nil {
+		return d, nil
+	}
+	c, err := a.Store.For(&m)
+	if err != nil {
+		return d, nil
+	}
+	return a.Store.Mirrored(l.ID, d, c), nil
 }
 
 func (a *App) MediaArt(m *model.Media) string     { return a.Path("art", "media", m.UniqueID+".jpg") }
 func (a *App) waveformPath(m *model.Media) string { return a.Path("waveforms", m.UniqueID+".json") }
 
-var errBusy = i18n.Err("A scan is already running")
+var errBusy = i18n.Err("a_scan_is_already_running")
 
 type syncState struct {
 	mu   sync.Mutex
@@ -88,7 +100,7 @@ func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, i18n.Err("The storage can't be read, nothing was changed: {error}", err)
+		return nil, i18n.Err("the_storage_cant_be_read_nothing", "error", err)
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("id = ?", id).Update("used_bytes", used)
 	res := &SyncResult{Found: len(files)}
@@ -435,7 +447,7 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 		return nil, err
 	}
 	if l.QuotaBytes > 0 && l.UsedBytes+fi.Size() > l.QuotaBytes {
-		return nil, i18n.Err("No space left: the storage has reached its limit")
+		return nil, i18n.Err("no_space_left_the_storage_has")
 	}
 	d, err := a.Store.For(&l)
 	if err != nil {
@@ -443,7 +455,7 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 	}
 	// Checked before saving: an invalid file is not left orphaned in the storage.
 	if _, err := audio.Probe(tmp); err != nil {
-		return nil, i18n.Err("The file isn't valid audio, or it's damaged")
+		return nil, i18n.Err("the_file_isnt_valid_audio_or_its_damaged")
 	}
 	if err := d.Put(dst, tmp); err != nil {
 		return nil, err
@@ -539,7 +551,7 @@ func (a *App) SaveImage(r io.Reader, dst string, max int, png bool) error {
 		err = audio.NormalizeImage(tmp.Name(), out, max)
 	}
 	if err != nil {
-		return i18n.Err("The image can't be read: use a JPG, PNG or WebP file")
+		return i18n.Err("the_image_cant_be_read_use")
 	}
 	return os.Rename(out, dst)
 }

@@ -8,5 +8,3 @@ Proposals not built yet, sorted by how useful we think they would be.
 4. **Rotation driven by votes**: tracks people like play a bit more often, disliked ones less, within limits you choose.
 5. **A studio for several voices**: guests live from their own browser through a link, with nothing to install.
 6. **Time and weather announcements** made with a synthetic voice, placed at a fixed minute.
-7. **Standby server**: a second installation that copies the first and takes over if it stops.
-8. **More languages**: the interface speaks English and Italian today. [Adding one](../CONTRIBUTING.md#translations) takes a single file.

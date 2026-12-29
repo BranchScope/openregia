@@ -36,7 +36,7 @@ func saveTemp(c *Ctx, limit int64) (string, error) {
 	f.Close()
 	if err != nil || n == 0 {
 		os.Remove(f.Name())
-		return "", bad("Upload interrupted, or file too large")
+		return "", bad("upload_interrupted_or_file_too_large")
 	}
 	return f.Name(), nil
 }

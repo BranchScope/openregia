@@ -26,33 +26,33 @@ export function DjsPage() {
   const short = s.overview?.station.short_name
   return (
     <Page
-      title={t('DJs and recordings')}
-      intro={t('Each DJ has their own credentials. When they connect, the regular programming gives way to the live show, then resumes automatically.')}
+      title={t('djs_and_recordings')}
+      intro={t('each_dj_has_their_own_credentials')}
       actions={
         <>
-          {s.can('studio') && <LinkButton to={s.link('studio')}>{t('Go live from the browser')}</LinkButton>}
+          {s.can('studio') && <LinkButton to={s.link('studio')}>{t('go_live_from_the_browser')}</LinkButton>}
           {can && (
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-              {t('New DJ')}
+              {t('new_dj')}
             </Button>
           )}
         </>
       }
     >
       {s.overview && !s.overview.station.enable_streamers && (
-        <Notice tone="amber" action={s.can('profile') && <LinkButton small to={s.link('settings')}>{t('Open the settings')}</LinkButton>}>
-          {t("Live shows are turned off for this station: DJs can't connect.")}
+        <Notice tone="amber" action={s.can('profile') && <LinkButton small to={s.link('settings')}>{t('open_the_settings')}</LinkButton>}>
+          {t('live_shows_are_turned_off_for_this_station')}
         </Notice>
       )}
       {live && (
         <Notice tone="lamp">
-          {rich(live.client ? '<b>{name} is live</b> for {duration}, with {client}.' : '<b>{name} is live</b> for {duration}.', {
+          {rich(live.client ? 'name_is_live_for_duration_with_client' : 'name_is_live_for_duration', {
             name: live.name,
             b: (x) => <strong>{x}</strong>,
             duration: span((now - new Date(live.started_at).getTime()) / 1000),
             client: live.client,
           })}{' '}
-          {live.recording && t('The show is being recorded.')}
+          {live.recording && t('the_show_is_being_recorded')}
         </Notice>
       )}
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
@@ -60,11 +60,11 @@ export function DjsPage() {
         {q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title={t('No DJs yet')} icon={<UserRound />}>
-            {t('Create credentials for people broadcasting with BUTT, Mixxx, SAM Broadcaster or another program. From the browser you can go live without installing anything.')}
+          <Empty title={t('no_djs_yet')} icon={<UserRound />}>
+            {t('create_credentials_for_people_broadcasting')}
           </Empty>
         ) : (
-          <Table head={['DJ', { label: t('When they can connect'), className: 'max-md:hidden' }, t('Status'), '']}>
+          <Table head={['DJ', { label: t('when_they_can_connect'), className: 'max-md:hidden' }, t('status'), '']}>
             {q.data.map((d) => {
               const blocked = d.blocked_until && new Date(d.blocked_until).getTime() > now
               return (
@@ -78,21 +78,21 @@ export function DjsPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : t('Never: a time slot is missing') : t('Whenever they like')}</td>
-                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('Live')}</Tag> : !d.is_active ? <Tag>{t('Turned off')}</Tag> : blocked ? <Tag tone="amber">{t('Blocked until {time}', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('Active')}</Tag>}</td>
+                  <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : t('never_a_time_slot_is_missing') : t('whenever_they_like')}</td>
+                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('live')}</Tag> : !d.is_active ? <Tag>{t('turned_off')}</Tag> : blocked ? <Tag tone="amber">{t('blocked_until_time', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('active')}</Tag>}</td>
                   <td className="text-right">
                     {can && (
                       <Menu
-                        label={t('Actions for {username}', { username: d.display_name || d.username })}
+                        label={t('actions_for_username', { username: d.display_name || d.username })}
                         icon={<MoreVertical className="size-4" />}
                         items={[
-                          { label: t('Edit'), icon: <Pencil />, onClick: () => setEdit(d) },
+                          { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(d) },
                           {
-                            label: t('Delete'),
+                            label: t('delete'),
                             icon: <Trash2 />,
                             danger: true,
                             onClick: async () => {
-                              if (await confirm({ title: t('Delete {username}?', { username: d.display_name || d.username }), body: t("They won't be able to connect any more. Recordings of their shows are kept."), action: t('Delete'), danger: true })) await run('d', () => api.del(`${s.base}/streamers/${d.id}`).then(again), t('DJ deleted'))
+                              if (await confirm({ title: t('delete_username_question', { username: d.display_name || d.username }), body: t('they_wont_be_able_to_connect'), action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/streamers/${d.id}`).then(again), t('dj_deleted'))
                             },
                           },
                         ]}
@@ -120,7 +120,7 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
     <FormDialog
       open
       size="lg"
-      title={d.id ? t('Edit {username}', { username: d.display_name || d.username }) : t('New DJ')}
+      title={d.id ? t('edit_username', { username: d.display_name || d.username }) : t('new_dj')}
       onClose={onClose}
       onSubmit={async () => {
         const r = d.id ? await api.put(`${s.base}/streamers/${d.id}`, f.v) : await api.post(s.base + '/streamers', f.v)
@@ -130,33 +130,33 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('On-air name')} help={t('What listeners read.')}>
+        <Field label={t('on_air_name')} help={t('what_listeners_read')}>
           <Input autoFocus {...f.text('display_name')} />
         </Field>
-        <Field label={t('Username')}>
+        <Field label={t('username')}>
           <Input required autoComplete="off" {...f.text('username')} />
         </Field>
-        <Field label={t('Password')} help={d.id ? t('Leave it empty to keep the current one.') : t('At least 6 characters, with no commas or colons.')}>
+        <Field label={t('password')} help={d.id ? t('leave_it_empty_to_keep') : t('at_least_6_characters_with_no')}>
           <Input type="password" autoComplete="new-password" required={!d.id} {...f.text('password')} />
         </Field>
         <div className="grid content-start gap-1.5">
-          <span className="text-sm font-semibold">{t('Photo')}</span>
+          <span className="text-sm font-semibold">{t('photo')}</span>
           <span className="justify-self-start">
             <FilePick accept="image/*" onFiles={(x) => setPic(x[0])}>
               <Upload className="size-4" />
-              {pic ? pic.name.slice(0, 24) : d.art_updated_at ? t('Change photo') : t('Choose a photo')}
+              {pic ? pic.name.slice(0, 24) : d.art_updated_at ? t('change_photo') : t('choose_a_photo')}
             </FilePick>
           </span>
         </div>
       </div>
-      <Switch {...f.flag('is_active')} label={t('Can connect')} />
-      <Switch {...f.flag('enforce_schedule')} label={t('Only at set times')} help={t('Outside these times the connection is refused, and the show closes when the slot ends.')} />
+      <Switch {...f.flag('is_active')} label={t('can_connect')} />
+      <Switch {...f.flag('enforce_schedule')} label={t('only_at_set_times')} help={t('outside_these_times_the_connection')} />
       <div className="grid gap-2">
-        <p className="text-sm font-semibold">{t('Times')}</p>
-        <p className="text-[13px] text-muted">{t('They appear in the schedule, even if the DJ can connect at any time.')}</p>
+        <p className="text-sm font-semibold">{t('times')}</p>
+        <p className="text-[13px] text-muted">{t('they_appear_in_the_schedule_even')}</p>
         <ScheduleEditor dj value={f.v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
       </div>
-      <Field label={t('Notes')}>
+      <Field label={t('notes')}>
         <Textarea {...f.text('comments')} />
       </Field>
     </FormDialog>
@@ -170,27 +170,27 @@ function Connect() {
   const [prog, setProg] = useState(0)
   const c = q.data
   if (!c) return null
-  const copy = (label: string, text: string) => <CopyText text={text} label={t('Copy {what}', { what: label })} />
-  const not = <span className="text-muted">{t('not needed')}</span>
+  const copy = (label: string, text: string) => <CopyText text={text} label={t('copy_what', { what: label })} />
+  const not = <span className="text-muted">{t('not_needed')}</span>
   const rows: [string, ReactNode, ReactNode][] = [
-    [t('Server'), copy(t('Server'), location.hostname), copy(t('Server'), location.hostname)],
-    [t('Port'), copy(t('Port'), c.stream_port), copy(t('Port'), c.shoutcast_port)],
-    [t('Mount point'), copy(t('Mount point'), c.mount), not],
-    [t('Username'), t("the DJ's own|username"), not],
-    [t('Password'), t("the DJ's own|password"), <code className="font-sans text-[13px]">{t('username:password')}</code>],
+    [t('server'), copy(t('server'), location.hostname), copy(t('server'), location.hostname)],
+    [t('port'), copy(t('port'), c.stream_port), copy(t('port'), c.shoutcast_port)],
+    [t('mount_point'), copy(t('mount_point'), c.mount), not],
+    [t('username'), t('the_djs_own_username'), not],
+    [t('password'), t('the_djs_own_password'), <code className="font-sans text-[13px]">{t('username_password')}</code>],
   ]
   // One program at a time on phones: two columns of addresses do not fit.
-  const names = [t('Icecast (recommended)'), 'Shoutcast v1']
+  const names = [t('icecast_recommended'), 'Shoutcast v1']
   const shown = narrow ? [prog] : [0, 1]
   return (
-    <Panel title={t('Connect a program')} flush>
-      <p className="px-5 pb-2 text-sm text-muted">{t('Choose “Icecast” if the program allows it. “Shoutcast v1” is only for older ones. MP3, AAC, Ogg Vorbis, Opus and FLAC all work.')}</p>
+    <Panel title={t('connect_a_program')} flush>
+      <p className="px-5 pb-2 text-sm text-muted">{t('choose_icecast_if_the_program_allows')}</p>
       {narrow && (
         <div className="px-5 pb-2">
-          <Segmented label={t('Program')} value={String(prog)} onChange={(v) => setProg(Number(v))} options={names.map((label, i) => ({ value: String(i), label }))} />
+          <Segmented label={t('program')} value={String(prog)} onChange={(v) => setProg(Number(v))} options={names.map((label, i) => ({ value: String(i), label }))} />
         </div>
       )}
-      <Table head={[t('Field'), ...shown.map((i) => names[i])]}>
+      <Table head={[t('field'), ...shown.map((i) => names[i])]}>
         {rows.map((r) => (
           <tr key={r[0]}>
             <td className="text-muted">{r[0]}</td>
@@ -215,33 +215,33 @@ function Recordings() {
   const tz = s.overview?.station.timezone
   const rec = s.overview?.station.broadcast.record_streams
   return (
-    <Panel title={t('Past shows')} flush>
-      {!rec && <p className="px-5 pb-2 text-sm text-muted">{t('Automatic recording is off: you can turn it on in the audio settings.')}</p>}
+    <Panel title={t('past_shows')} flush>
+      {!rec && <p className="px-5 pb-2 text-sm text-muted">{t('automatic_recording_is_off_you_can')}</p>}
       {!q.data ? (
         <Loading />
       ) : !q.data.rows.length ? (
-        <Empty title={t('No live shows yet')} icon={<AudioLines />}>
-          {t("Here you'll find who broadcast, when and for how long, with the recording to listen to again.")}
+        <Empty title={t('no_live_shows_yet')} icon={<AudioLines />}>
+          {t('here_youll_find_who_broadcast')}
         </Empty>
       ) : (
-        <Table head={[t('When'), 'DJ', t('Length'), { label: t('Program'), className: 'max-md:hidden' }, t('Recording'), '']}>
+        <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), '']}>
           {q.data.rows.map((l) => {
             const src = `/api${s.base}/broadcasts/${l.id}/audio`
-            const name = l.streamer?.display_name || l.streamer?.username || t('DJ deleted')
+            const name = l.streamer?.display_name || l.streamer?.username || t('dj_deleted')
             return (
               <tr key={l.id}>
                 <td className="num whitespace-nowrap">{dateTime(l.started_at, tz)}</td>
                 <td className="font-medium">{name}</td>
-                <td className="num whitespace-nowrap">{l.ended_at ? span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000) : <Tag tone="lamp">{t('In progress')}</Tag>}</td>
+                <td className="num whitespace-nowrap">{l.ended_at ? span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000) : <Tag tone="lamp">{t('in_progress')}</Tag>}</td>
                 <td className="max-w-48 truncate text-muted max-md:hidden">{l.client}</td>
                 <td>
                   {l.recording_path && l.ended_at ? (
                     can ? (
                       <span className="flex items-center gap-1">
-                        <IconButton label={pv.is(src) ? t('Pause') : t('Listen')} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
+                        <IconButton label={pv.is(src) ? t('pause') : t('listen')} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
                           {pv.is(src) ? <Pause className="size-4" /> : <Play className="size-4" />}
                         </IconButton>
-                        <IconButton label={t('Download')} onClick={() => (location.href = src + '?download=1')}>
+                        <IconButton label={t('download')} onClick={() => (location.href = src + '?download=1')}>
                           <Download className="size-4" />
                         </IconButton>
                         <span className="num text-[13px] text-muted">{bytes(l.recording_size)}</span>
@@ -256,9 +256,9 @@ function Recordings() {
                 <td className="text-right">
                   {can && l.ended_at && (
                     <IconButton
-                      label={t('Delete')}
+                      label={t('delete')}
                       onClick={async () => {
-                        if (await confirm({ title: t('Delete this show?'), body: l.recording_path ? t("The recording is deleted too. This can't be undone.") : undefined, action: t('Delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
+                        if (await confirm({ title: t('delete_this_show'), body: l.recording_path ? t('the_recording_is_deleted_too') : undefined, action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
                       }}
                     >
                       <Trash2 className="size-4" />

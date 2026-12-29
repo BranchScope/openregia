@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Activity, AudioLines, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, MessageSquare, Mic, Music, Palette, Pause, Play, Podcast, Power,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Sliders, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, Moon, Sun,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Moon, Sun,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -68,7 +68,7 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
           <Link to="/stations" className="min-w-0">
             <Wordmark name={status?.name} />
           </Link>
-          <button className="lg:hidden" aria-label={t('Close the menu')} onClick={close}>
+          <button className="lg:hidden" aria-label={t('close_the_menu')} onClick={close}>
             <X className="size-5" />
           </button>
         </div>
@@ -81,8 +81,8 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
             <span className="truncate">{me?.user.name || me?.user.email}</span>
           </Link>
           <button
-            aria-label={t('Sign out|leave')}
-            title={t('Sign out|leave')}
+            aria-label={t('sign_out_leave')}
+            title={t('sign_out_leave')}
             className="grid size-9 place-items-center rounded-ctl hover:bg-white/7"
             onClick={async () => {
               await api.post('/auth/logout').catch(() => {})
@@ -120,14 +120,14 @@ function StationSwitch() {
       {open && (
         <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-ctl border border-rail-line bg-rail p-1 shadow-xl">
           {me?.stations.map((x) => (
-            <Link key={x.id} to={`/station/${x.id}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-sm font-medium hover:bg-white/10">
+            <Link key={x.id} to={`/station/${x.uuid}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-sm font-medium hover:bg-white/10">
               <span className="size-3 shrink-0 rounded-full" style={{ background: x.accent || '#e4572e' }} />
               <span className="truncate">{x.name}</span>
             </Link>
           ))}
           <Link to="/stations" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 border-t border-rail-line px-2.5 pt-2.5 pb-1.5 text-sm font-medium text-rail-muted hover:text-white">
             <LayoutGrid className="size-4" />
-            {t('All stations')}
+            {t('all_stations')}
           </Link>
         </div>
       )}
@@ -151,13 +151,13 @@ function OnAirBar({ menu }: { menu: () => void }) {
   return (
     <div className="sticky top-0 z-20 bg-rail text-rail-ink">
       <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
-        <button className="lg:hidden" aria-label={t('Open the menu')} onClick={menu}>
+        <button className="lg:hidden" aria-label={t('open_the_menu')} onClick={menu}>
           <MenuIcon className="size-6" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-3 md:w-60 md:flex-none">
           <span className="lamp h-4 w-6 shrink-0 rounded-[3px]" data-on={on} data-live={live} />
           <div className="min-w-0">
-            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('Live: {name}', { name: o.live!.name }) : on ? t('On air') : t('Off|station state')}</div>
+            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('live_name', { name: o.live!.name }) : on ? t('on_air') : t('off_station_state')}</div>
             <div className="narrow truncate text-[13px] leading-tight text-rail-muted" title={cur ? songLabel(cur) : undefined}>
               {on && cur ? (
                 <>
@@ -165,9 +165,9 @@ function OnAirBar({ menu }: { menu: () => void }) {
                   {!cur.is_live && <span className="num"> ({clock(Math.max(0, left))})</span>}
                 </>
               ) : on ? (
-                t('Waiting for the next track')
+                t('waiting_for_the_next_track')
               ) : (
-                t('No audio going out')
+                t('no_audio_going_out')
               )}
             </div>
           </div>
@@ -175,20 +175,20 @@ function OnAirBar({ menu }: { menu: () => void }) {
         {home ? (
           <div className="hidden flex-1 md:block" />
         ) : (
-          <Link to={s.link('queue')} className="hidden min-w-0 flex-1 md:block" aria-label={t('Open the queue')}>
+          <Link to={s.link('queue')} className="hidden min-w-0 flex-1 md:block" aria-label={t('open_the_queue')}>
             <Tape />
           </Link>
         )}
         <div className="flex shrink-0 items-center gap-1">
-          <Link to={s.link('listeners')} title={t('{listeners}, {unique} unique', { listeners: plural(o?.listeners ?? 0, '{n} listener', '{n} listeners'), unique: o?.unique ?? 0 })} className="num flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold hover:bg-white/10">
+          <Link to={s.link('listeners')} title={t('listeners_unique_unique', { listeners: plural(o?.listeners ?? 0, 'n_listeners'), unique: o?.unique ?? 0 })} className="num flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold hover:bg-white/10">
             <Headphones className="size-4" />
             {o?.listeners ?? 0}
           </Link>
-          <BarButton label={pv.is(src) ? t('Stop listening') : t('Listen to the station')} disabled={!on} onClick={() => preview.toggle({ src, title: t('{name} live', { name: o!.station.name }), live: true })}>
+          <BarButton label={pv.is(src) ? t('stop_listening') : t('listen_to_the_station')} disabled={!on} onClick={() => preview.toggle({ src, title: t('name_live', { name: o!.station.name }), live: true })}>
             {pv.is(src) ? <Pause className="size-[18px]" /> : <Play className="size-[18px]" />}
           </BarButton>
           {s.can('broadcast') && (
-            <BarButton label={t('Skip track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
+            <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
               <SkipForward className="size-[18px]" />
             </BarButton>
           )}
@@ -207,7 +207,7 @@ function ThemeButton({ className }: { className?: string }) {
   const dark = useDark()
   const qc = useQueryClient()
   const { run } = useAction()
-  const label = dark ? t('Switch to the light theme') : t('Switch to the dark theme')
+  const label = t(dark ? 'switch_to_the_light_theme' : 'switch_to_the_dark_theme')
   return (
     <button
       type="button"
@@ -225,6 +225,21 @@ function ThemeButton({ className }: { className?: string }) {
   )
 }
 
+/** On every page of a standby server: changes made here would be lost. */
+function StandbyNotice() {
+  if (!useStatus().data?.standby) return null
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+      <span>
+        <strong>{t('this_is_the_standby_server')}</strong> {t('make_changes_on_the_main_one')}
+      </span>
+      <Link className="font-semibold text-brand-ink hover:underline" to="/system/standby">
+        {t('see_how_it_is_doing')}
+      </Link>
+    </div>
+  )
+}
+
 function RestartNotice() {
   const s = useStation()
   const { run, busy } = useAction()
@@ -233,10 +248,10 @@ function RestartNotice() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{t("Some changes aren't on air yet.")}</strong> {t('Applying them causes a pause of a few seconds; listeners stay connected.')}
+        <strong>{t('some_changes_arent_on_air_yet')}</strong> {t('applying_them_causes_a_pause')}
       </span>
-      <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), t('Changes on air'))}>
-        {t('Apply the changes')}
+      <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), t('changes_on_air'))}>
+        {t('apply_the_changes')}
       </Button>
     </div>
   )
@@ -251,55 +266,55 @@ export function StationShell() {
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
-        <Nav items={[{ to: s.link(), label: t('Overview'), icon: <Gauge />, end: true }]} />
+        <Nav items={[{ to: s.link(), label: t('overview'), icon: <Gauge />, end: true }]} />
         <Nav
-          title={t('Programming')}
+          title={t('programming')}
           items={[
-            { to: s.link('music'), label: t('Music'), icon: <Music /> },
-            { to: s.link('playlists'), label: t('Playlists'), icon: <ListMusic /> },
-            { to: s.link('schedule'), label: t('Schedule'), icon: <CalendarDays /> },
-            { to: s.link('queue'), label: t('Queue'), icon: <ListOrdered /> },
+            { to: s.link('music'), label: t('music'), icon: <Music /> },
+            { to: s.link('playlists'), label: t('playlists'), icon: <ListMusic /> },
+            { to: s.link('schedule'), label: t('schedule'), icon: <CalendarDays /> },
+            { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
           ]}
         />
         <Nav
-          title={t('Live shows')}
+          title={t('live_shows')}
           items={[
-            { to: s.link('studio'), label: t('Studio'), icon: <Mic />, show: s.can('studio') },
-            { to: s.link('djs'), label: t('DJs and recordings'), icon: <AudioLines /> },
-            { to: s.link('inbox'), label: t('Messages and requests'), icon: <MessageSquare />, badge: unread },
+            { to: s.link('studio'), label: t('studio'), icon: <Mic />, show: s.can('studio') },
+            { to: s.link('djs'), label: t('djs_and_recordings'), icon: <AudioLines /> },
+            { to: s.link('inbox'), label: t('messages_and_requests'), icon: <MessageSquare />, badge: unread },
           ]}
         />
         <Nav
-          title={t('Audience')}
+          title={t('audience')}
           items={[
-            { to: s.link('listeners'), label: t('Listeners'), icon: <Headphones />, show: s.can('reports') },
-            { to: s.link('stats'), label: t('Statistics'), icon: <Activity />, show: s.can('reports') },
-            { to: s.link('history'), label: t('Played tracks'), icon: <History />, show: s.can('reports') },
-            { to: s.link('podcasts'), label: t('Podcasts'), icon: <Podcast /> },
+            { to: s.link('listeners'), label: t('listeners'), icon: <Headphones />, show: s.can('reports') },
+            { to: s.link('stats'), label: t('statistics'), icon: <Activity />, show: s.can('reports') },
+            { to: s.link('history'), label: t('played_tracks'), icon: <History />, show: s.can('reports') },
+            { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },
           ]}
         />
         <Nav
-          title={t('Station')}
+          title={t('station')}
           items={[
-            { to: s.link('streams'), label: t('Streams'), icon: <Radio /> },
-            { to: s.link('integrations'), label: t('Integrations'), icon: <Webhook /> },
-            { to: s.link('public-page'), label: t('Public page'), icon: <Palette />, show: s.can('profile') },
-            { to: s.link('audio'), label: t('Audio'), icon: <Sliders />, show: s.can('profile') },
-            { to: s.link('settings'), label: t('Settings'), icon: <Settings />, show: s.can('profile') },
-            { to: s.link('logs'), label: t('Log'), icon: <FileText />, show: s.can('logs') },
+            { to: s.link('audio'), label: t('audio'), icon: <Radio /> },
+            { to: s.link('integrations'), label: t('integrations'), icon: <Webhook /> },
+            { to: s.link('public-page'), label: t('public_page'), icon: <Palette />, show: s.can('profile') },
+            { to: s.link('settings'), label: t('settings'), icon: <Settings />, show: s.can('profile') },
+            { to: s.link('logs'), label: t('log'), icon: <FileText />, show: s.can('logs') },
           ]}
         />
         {st?.enable_public_page && (
           <div className="px-1 pt-4">
             <a href={`/${st.short_name}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-ctl px-2 py-2 text-sm font-medium text-rail-muted hover:text-white">
               <Share2 className="size-[17px]" />
-          {t('Open the public page')}
+              {t('open_the_public_page')}
             </a>
           </div>
         )}
       </Rail>
       <div className="min-w-0">
         <OnAirBar menu={() => setOpen(true)} />
+        <StandbyNotice />
         <RestartNotice />
         <main className="pb-24">
           <Outlet />
@@ -317,37 +332,39 @@ export function SystemShell() {
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
       <Rail open={open} close={() => setOpen(false)}>
-        <Nav items={[{ to: '/stations', label: t('My stations'), icon: <LayoutGrid />, end: true }]} />
+        <Nav items={[{ to: '/stations', label: t('my_stations'), icon: <LayoutGrid />, end: true }]} />
         <Nav
-          title={t('System')}
+          title={t('system')}
           items={[
-            { to: '/system', label: t('Settings'), icon: <Settings />, show: has('settings'), end: true },
-            { to: '/system/users', label: t('Users and roles'), icon: <Users />, show: has('users') },
-            { to: '/system/storage', label: t('Storage'), icon: <Database />, show: has('storage') },
-            { to: '/system/backups', label: t('Backups'), icon: <Archive />, show: has('backups') },
-            { to: '/system/fields', label: t('Custom fields'), icon: <Tags />, show: has('custom_fields') },
-            { to: '/system/status', label: t('Server status'), icon: <Server />, show: has('logs') || has('settings') },
-            { to: '/system/activity', label: t('Activity log'), icon: <ScrollText />, show: has('logs') },
+            { to: '/system', label: t('settings'), icon: <Settings />, show: has('settings'), end: true },
+            { to: '/system/users', label: t('users_and_roles'), icon: <Users />, show: has('users') },
+            { to: '/system/storage', label: t('storage'), icon: <Database />, show: has('storage') },
+            { to: '/system/backups', label: t('backups'), icon: <Archive />, show: has('backups') },
+            { to: '/system/standby', label: t('standby_server'), icon: <LifeBuoy />, show: me.user.is_admin },
+            { to: '/system/fields', label: t('custom_fields'), icon: <Tags />, show: has('custom_fields') },
+            { to: '/system/status', label: t('server_status'), icon: <Server />, show: has('logs') || has('settings') },
+            { to: '/system/activity', label: t('activity_log'), icon: <ScrollText />, show: has('logs') },
           ]}
         />
         <Nav
-          title={t('My account')}
+          title={t('my_account')}
           items={[
-            { to: '/account', label: t('Profile'), icon: <UserRound />, end: true },
-            { to: '/account/security', label: t('Sign-in and security'), icon: <ShieldCheck /> },
-            { to: '/account/keys', label: t('API keys'), icon: <KeyRound /> },
-            { to: '/account/api', label: t('API docs'), icon: <BookOpen /> },
+            { to: '/account', label: t('profile'), icon: <UserRound />, end: true },
+            { to: '/account/security', label: t('sign_in_and_security'), icon: <ShieldCheck /> },
+            { to: '/account/keys', label: t('api_keys'), icon: <KeyRound /> },
+            { to: '/account/api', label: t('api_docs'), icon: <BookOpen /> },
           ]}
         />
       </Rail>
       <div className="min-w-0">
         <div className="flex items-center gap-3 bg-rail px-4 py-3 text-rail-ink lg:hidden">
-          <button aria-label={t('Open the menu')} onClick={() => setOpen(true)}>
+          <button aria-label={t('open_the_menu')} onClick={() => setOpen(true)}>
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
           <ThemeButton className="ml-auto hover:bg-white/10" />
         </div>
+        <StandbyNotice />
         <main className="relative pb-24" data-corner>
           <ThemeButton className="absolute top-8 right-8 z-10 text-muted hover:bg-sunken hover:text-ink max-lg:hidden" />
           <Outlet />
@@ -380,20 +397,20 @@ function Dock() {
                     <span className="block truncate font-medium">{j.name}</span>
                     {j.error && <span className="text-lamp">{j.error}</span>}
                   </span>
-                  <span className="num shrink-0 text-muted">{j.state === 'done' ? t('Done') : j.state === 'error' ? t('Error') : j.state === 'wait' ? t('Waiting') : `${Math.round((j.sent / j.size) * 100)}%`}</span>
+                  <span className="num shrink-0 text-muted">{j.state === 'done' ? t('done') : j.state === 'error' ? t('error') : j.state === 'wait' ? t('waiting') : `${Math.round((j.sent / j.size) * 100)}%`}</span>
                 </li>
               ))}
             </ul>
           )}
           <div className="flex items-center gap-3 p-3">
             <button className="min-w-0 flex-1 text-left text-sm" onClick={() => setList(!list)}>
-              <span className="font-semibold">{busy.length ? t('Uploading {count}', { count: plural(busy.length, '{n} file', '{n} files') }) : bad.length ? `${plural(bad.length, '{n} file not uploaded', '{n} files not uploaded')}` : t('Upload finished')}</span>
+              <span className="font-semibold">{busy.length ? t('uploading_count', { count: plural(busy.length, 'n_files') }) : bad.length ? `${plural(bad.length, 'n_files_not_uploaded')}` : t('upload_finished')}</span>
               <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-brand-soft">
                 <span className={cx('block h-full transition-all', bad.length && !busy.length ? 'bg-lamp' : 'bg-brand')} style={{ width: `${total ? (sent / total) * 100 : 0}%` }} />
               </span>
             </button>
             {!busy.length && (
-              <IconButton label={t('Close')} onClick={clearUploads}>
+              <IconButton label={t('close')} onClick={clearUploads}>
                 <X className="size-4" />
               </IconButton>
             )}
@@ -408,19 +425,19 @@ function PreviewBar({ title, live, src, playing }: { title: string; live: boolea
   const time = usePreviewTime()
   return (
     <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
-      <IconButton label={playing ? t('Pause') : t('Play')} onClick={() => preview.toggle({ src, title, live })}>
+      <IconButton label={playing ? t('pause') : t('play')} onClick={() => preview.toggle({ src, title, live })}>
         {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
       </IconButton>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{title}</div>
-        {!live && <input type="range" aria-label={t('Position')} className="h-4 w-full accent-(--c-brand)" min={0} max={time.length || 1} step={0.1} value={time.at} onChange={(e) => time.seek(Number(e.target.value))} />}
+        {!live && <input type="range" aria-label={t('position')} className="h-4 w-full accent-(--c-brand)" min={0} max={time.length || 1} step={0.1} value={time.at} onChange={(e) => time.seek(Number(e.target.value))} />}
       </div>
       {!live && (
         <span className="num text-[13px] text-muted">
           {clock(time.at)} / {clock(time.length)}
         </span>
       )}
-      <IconButton label={t('Close')} onClick={preview.stop}>
+      <IconButton label={t('close')} onClick={preview.stop}>
         <X className="size-4" />
       </IconButton>
     </div>
@@ -432,9 +449,9 @@ export function usePower() {
   const { run, busy } = useAction()
   return {
     busy,
-    start: () => run('power', () => api.post(s.base + '/start'), t('The station is on air')),
+    start: () => run('power', () => api.post(s.base + '/start'), t('the_station_is_on_air')),
     stop: async () => {
-      if (await confirm({ title: t('Stop broadcasting?'), body: t('The station stops playing for every listener until you turn it back on.'), action: t('Stop broadcasting'), danger: true })) await run('power', () => api.post(s.base + '/stop'), t('Broadcast stopped'))
+      if (await confirm({ title: t('stop_broadcasting_question'), body: t('the_station_stops_playing_for_every'), action: t('stop_broadcasting'), danger: true })) await run('power', () => api.post(s.base + '/stop'), t('broadcast_stopped'))
     },
   }
 }

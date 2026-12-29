@@ -39,7 +39,7 @@ type Driver interface {
 	IsLocal() bool
 }
 
-var ErrPath = i18n.Err("Invalid path")
+var ErrPath = i18n.Err("invalid_path")
 
 // Clean normalizes a path received from outside: it can never leave the root.
 func Clean(p string) string {
@@ -58,6 +58,7 @@ type Manager struct {
 	CacheDir string
 	mu       sync.Mutex
 	drivers  map[uint]entry
+	mirrors  map[uint]*mirrored
 }
 
 type entry struct {
@@ -66,7 +67,7 @@ type entry struct {
 }
 
 func NewManager(cacheDir string) *Manager {
-	return &Manager{CacheDir: cacheDir, drivers: map[uint]entry{}}
+	return &Manager{CacheDir: cacheDir, drivers: map[uint]entry{}, mirrors: map[uint]*mirrored{}}
 }
 
 func key(l *model.StorageLocation) string {
@@ -90,12 +91,24 @@ func (m *Manager) For(l *model.StorageLocation) (Driver, error) {
 	return d, nil
 }
 
+// Mirrored returns d with its second copy, always the same object as long as neither changes.
+func (m *Manager) Mirrored(id uint, d, second Driver) Driver {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if x := m.mirrors[id]; x != nil && x.Driver == d && x.copy == second {
+		return x
+	}
+	x := &mirrored{Driver: d, copy: second}
+	m.mirrors[id] = x
+	return x
+}
+
 func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
 	c := &cache{dir: filepath.Join(m.CacheDir, fmt.Sprint(l.ID))}
 	switch l.Adapter {
 	case "", "local":
 		if l.Path == "" {
-			return nil, i18n.Err("The storage path is missing")
+			return nil, i18n.Err("the_storage_path_is_missing")
 		}
 		if err := os.MkdirAll(l.Path, 0o755); err != nil {
 			return nil, err
@@ -106,7 +119,7 @@ func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
 	case "sftp":
 		return newSFTP(l, c)
 	}
-	return nil, i18n.Err("Unknown storage type: {type}", l.Adapter)
+	return nil, i18n.Err("unknown_storage_type_type", "type", l.Adapter)
 }
 
 // ---------------------------------------------------------------- local disk
@@ -197,7 +210,7 @@ func (l *Local) Rename(a, b string) error {
 		return ErrPath
 	}
 	if _, err := os.Stat(l.abs(b)); err == nil {
-		return i18n.Err("An item called {name} already exists", path.Base(b))
+		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
 	if err := os.MkdirAll(filepath.Dir(l.abs(b)), 0o755); err != nil {
 		return err

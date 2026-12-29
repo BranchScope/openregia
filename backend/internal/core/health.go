@@ -25,15 +25,15 @@ func (e *Engine) Health() []Check {
 	add := func(l, t, d, link, txt string) { out = append(out, Check{l, t, d, link, txt}) }
 	ps := e.Status()
 	if !st.IsEnabled {
-		add("error", i18n.Note("The station is disabled"), i18n.Note("As long as it stays like this it doesn't broadcast."), "settings", i18n.Note("Open the settings"))
+		add("error", i18n.Note("the_station_is_disabled"), i18n.Note("as_long_as_it_stays_like"), "settings", i18n.Note("open_the_settings"))
 	} else if !ps.Running {
-		d := i18n.Note("Press “Go on air” to start broadcasting.")
+		d := i18n.Note("press_go_on_air_to_start")
 		if ps.LastError != "" {
 			d = ps.LastError
 		}
-		add("error", i18n.Note("The station is off"), d, "", "")
+		add("error", i18n.Note("the_station_is_off"), d, "", "")
 	} else if ps.Restarts > 2 {
-		add("warning", i18n.Note("The audio engine restarted several times"), ps.LastError, "logs", i18n.Note("See the logs"))
+		add("warning", i18n.Note("the_audio_engine_restarted_several_times"), ps.LastError, "logs", i18n.Note("see_the_logs"))
 	}
 	var songs, media int64
 	db.Raw(`SELECT count(DISTINCT pm.media_id) FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND p.type = 'default' AND NOT p.is_jingle`, st.ID).Scan(&songs)
@@ -56,15 +56,15 @@ func (e *Engine) Health() []Check {
 	}
 	switch {
 	case media == 0 && !remote:
-		add("error", i18n.Note("There's no music"), i18n.Note("Upload some tracks to get the AutoDJ going."), "music", i18n.Note("Upload music"))
+		add("error", i18n.Note("theres_no_music"), i18n.Note("upload_some_tracks_to_get"), "music", i18n.Note("upload_music"))
 	case songs == 0 && !remote:
-		add("error", i18n.Note("The playlists are empty"), i18n.Note("The tracks are there, but the AutoDJ only plays those in an active playlist."), "music", i18n.Note("Assign the tracks"))
+		add("error", i18n.Note("the_playlists_are_empty"), i18n.Note("the_tracks_are_there"), "music", i18n.Note("assign_the_tracks"))
 	case songs > 0 && songs < 15:
-		add("info", i18n.Note("Only {n} tracks in rotation", songs), i18n.Note("With few tracks, repeats are unavoidable."), "music", i18n.Note("Add music"))
+		add("info", i18n.Note("only_n_tracks_in_rotation", "n", songs), i18n.Note("with_few_tracks_repeats_are_unavoidable"), "music", i18n.Note("add_music"))
 	}
 	if (songs > 0 || remote) && !always {
 		if gap, ok := e.scheduleGap(pls); ok {
-			add("warning", i18n.Note("There's a gap in the schedule"), i18n.Note("Nothing is planned from {time} on {day}, and no playlist without a time slot covers it.", i18n.Clock(gap), i18n.Note(weekdays[gap.Weekday()])), "schedule", i18n.Note("Open the schedule"))
+			add("warning", i18n.Note("theres_a_gap_in_the_schedule"), i18n.Note("nothing_is_planned_from_time", "time", i18n.Clock(gap), "day", i18n.Note(weekdays[gap.Weekday()])), "schedule", i18n.Note("open_the_schedule"))
 		}
 	}
 	for _, p := range pls {
@@ -72,7 +72,7 @@ func (e *Engine) Health() []Check {
 			var n int64
 			db.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Count(&n)
 			if n == 0 && len(p.Schedule) > 0 {
-				add("warning", i18n.Note("The playlist “{name}” is scheduled but empty", p.Name), i18n.Note("The playlists in rotation will play instead."), "playlists", i18n.Note("Open the playlists"))
+				add("warning", i18n.Note("the_playlist_name_is_scheduled", "name", p.Name), i18n.Note("the_playlists_in_rotation_will_play"), "playlists", i18n.Note("open_the_playlists"))
 			}
 		}
 	}
@@ -80,47 +80,49 @@ func (e *Engine) Health() []Check {
 	db.Model(&model.Mount{}).Where("station_id = ?", st.ID).Count(&mounts)
 	db.Model(&model.Mount{}).Where("station_id = ? AND is_visible", st.ID).Count(&visible)
 	if mounts == 0 {
-		add("error", i18n.Note("No streams"), i18n.Note("At least one stream is needed to listen to the station."), "streams", i18n.Note("Add a stream"))
+		add("error", i18n.Note("no_address_to_listen_on"), i18n.Note("at_least_one_quality"), "audio", i18n.Note("add_a_quality"))
 	} else if visible == 0 {
-		add("warning", i18n.Note("No stream is visible to the public"), i18n.Note("The public page has nothing to play."), "streams", i18n.Note("Open the streams"))
+		add("warning", i18n.Note("no_quality_is_visible"), i18n.Note("the_public_page_has_nothing"), "audio", i18n.Note("open_the_qualities"))
 	}
 	var badN, unassigned int64
 	db.Model(&model.UnprocessableMedia{}).Where("storage_id = ?", st.MediaStorageID).Count(&badN)
 	if badN > 0 {
-		add("warning", i18n.Note("Unreadable files: {n}", badN), i18n.Note("They're damaged or in an unsupported format."), "music?filter=errors", i18n.Note("See the files"))
+		add("warning", i18n.Note("unreadable_files_n", "n", badN), i18n.Note("theyre_damaged_or_in_an_unsupported"), "music?filter=errors", i18n.Note("see_the_files"))
 	}
 	db.Raw(`SELECT count(*) FROM media m WHERE m.storage_id = ? AND NOT EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.station_id = ?)`, st.MediaStorageID, st.ID).Scan(&unassigned)
 	if unassigned > 0 && songs > 0 {
-		add("info", i18n.Note("Tracks outside any playlist: {n}", unassigned), i18n.Note("They will never go on air on their own."), "music?filter=no-playlist", i18n.Note("See the tracks"))
+		add("info", i18n.Note("tracks_outside_any_playlist_n", "n", unassigned), i18n.Note("they_will_never_go_on_air"), "music?filter=no-playlist", i18n.Note("see_the_tracks"))
 	}
 	var hooks int64
 	db.Model(&model.Webhook{}).Where("station_id = ? AND is_enabled AND last_error <> ''", st.ID).Count(&hooks)
 	if hooks > 0 {
-		add("warning", i18n.Note("Integrations that aren't working: {n}", hooks), i18n.Note("The last delivery failed."), "integrations", i18n.Note("See the integrations"))
+		add("warning", i18n.Note("integrations_that_arent_working_n", "n", hooks), i18n.Note("the_last_delivery_failed"), "integrations", i18n.Note("see_the_integrations"))
 	}
 	var l model.StorageLocation
 	hasStore := db.First(&l, st.MediaStorageID).Error == nil
 	if hasStore && l.Adapter != "local" {
-		if d, err := e.app.Driver(l.ID); err != nil || storage.Down(d) {
-			add("error", i18n.Note("The music storage isn't responding"), i18n.Note("Meanwhile, the tracks already downloaded keep playing. Check “{name}”.", l.Name), "/system/storage", i18n.Note("See the storage"))
+		if d, err := e.app.Driver(l.ID); err == nil && storage.OnMirror(d) {
+			add("warning", i18n.Note("music_comes_from_the_second_copy"), i18n.Note("name_isnt_responding_the_station_goes", "name", l.Name), "/system/storage", i18n.Note("see_the_storage"))
+		} else if err != nil || storage.Down(d) {
+			add("error", i18n.Note("the_music_storage_isnt_responding"), i18n.Note("meanwhile_the_tracks_already_downloaded_keep", "name", l.Name), "/system/storage", i18n.Note("see_the_storage"))
 		}
 	}
 	if hasStore && l.QuotaBytes > 0 && l.UsedBytes > l.QuotaBytes*9/10 {
-		add("warning", i18n.Note("Space for music is almost full"), i18n.Note("{percent}% used.", l.UsedBytes*100/l.QuotaBytes), "music", i18n.Note("Free up space"))
+		add("warning", i18n.Note("space_for_music_is_almost_full"), i18n.Note("percent_percent_used", "percent", l.UsedBytes*100/l.QuotaBytes), "music", i18n.Note("free_up_space"))
 	}
 	e.mu.Lock()
 	silent := e.silent
 	e.mu.Unlock()
 	if silent && ps.Running {
-		add("error", i18n.Note("Silence on air"), i18n.Note("No audio has come out for several seconds."), "queue", i18n.Note("Check the queue"))
+		add("error", i18n.Note("silence_on_air"), i18n.Note("no_audio_has_come_out"), "queue", i18n.Note("check_the_queue"))
 	}
 	if e.app.Settings().BaseURL == "" {
-		add("info", i18n.Note("The public address is missing"), i18n.Note("It's needed for shared links, podcasts and emails."), "/system", i18n.Note("Set it"))
+		add("info", i18n.Note("the_public_address_is_missing"), i18n.Note("its_needed_for_shared_links_podcasts"), "/system", i18n.Note("set_it"))
 	}
 	return out
 }
 
-var weekdays = i18n.Keys("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+var weekdays = i18n.Keys("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
 
 // scheduleGap looks for a moment with nothing planned in the coming week.
 func (e *Engine) scheduleGap(pls []model.Playlist) (time.Time, bool) {

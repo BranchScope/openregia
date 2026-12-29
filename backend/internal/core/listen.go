@@ -49,27 +49,27 @@ func (a *App) allowListener(stationID uint, ip, ua string) error {
 	st := a.Engine(stationID).Station()
 	r := st.Access
 	if len(r.AllowedIPs) > 0 && !matchIP(r.AllowedIPs, ip) {
-		return i18n.Err("Listening isn't allowed from this address")
+		return i18n.Err("listening_isnt_allowed_from_this_address")
 	}
 	if matchIP(r.BannedIPs, ip) {
-		return i18n.Err("Listening isn't allowed from this address")
+		return i18n.Err("listening_isnt_allowed_from_this_address")
 	}
 	for _, b := range r.BannedAgents {
 		if b = strings.TrimSpace(b); b != "" {
 			re := "(?i)^" + strings.ReplaceAll(regexp.QuoteMeta(b), `\*`, ".*") + "$"
 			if ok, _ := regexp.MatchString(re, ua); ok {
-				return i18n.Err("This player isn't allowed")
+				return i18n.Err("this_player_isnt_allowed")
 			}
 		}
 	}
 	if len(r.BannedCountries) > 0 {
 		if g := a.Geo.Lookup(ip); g.Country != "" && slices.Contains(r.BannedCountries, g.Country) {
-			return i18n.Err("Listening isn't available in your country")
+			return i18n.Err("listening_isnt_available_in_your_country")
 		}
 	}
 	if st.MaxListeners > 0 {
 		if c, _ := a.Hub.Count(stationID); c.Total >= st.MaxListeners {
-			return i18n.Err("The station has reached its maximum number of listeners")
+			return i18n.Err("the_station_has_reached_its_maximum")
 		}
 	}
 	return nil
@@ -166,6 +166,23 @@ func (a *App) StationByName(name string) *model.Station {
 	return nil
 }
 
+// PublicStation returns a station whose page is open to everyone, or nil.
+func (a *App) PublicStation(id uint) *model.Station {
+	a.emu.RLock()
+	e := a.engines[id]
+	a.emu.RUnlock()
+	if e == nil {
+		return nil
+	}
+	if st := e.Station(); st.IsEnabled && st.EnablePublicPage {
+		return &st
+	}
+	return nil
+}
+
+// MainStation returns the main station if one was chosen and its page is open.
+func (a *App) MainStation() *model.Station { return a.PublicStation(a.Settings().MainStationID) }
+
 // ServeListen handles /listen/{station}/{mount}, both from the site and from the streaming port.
 func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount string) {
 	if r.Method == http.MethodOptions {
@@ -176,7 +193,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	}
 	st := a.StationByName(station)
 	if st == nil || !st.IsEnabled {
-		http.Error(w, i18n.T(i18n.Lang(r), "Station not found"), http.StatusNotFound)
+		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), http.StatusNotFound)
 		return
 	}
 	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")
@@ -188,7 +205,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		q = q.Where("name = ?", base)
 	}
 	if q.First(&m).Error != nil {
-		http.Error(w, i18n.T(i18n.Lang(r), "Stream not found"), http.StatusNotFound)
+		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_found"), http.StatusNotFound)
 		return
 	}
 	if base != mount {
@@ -197,7 +214,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	}
 	hub := a.Hub.Mount(st.ShortName + "/" + m.Name)
 	if hub == nil {
-		http.Error(w, i18n.T(i18n.Lang(r), "Stream not active"), http.StatusServiceUnavailable)
+		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_active"), http.StatusServiceUnavailable)
 		return
 	}
 	meta := stream.Meta{Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
@@ -217,14 +234,25 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 		base = "http://" + r.Host
 	}
 	u := strings.TrimRight(base, "/") + "/listen/" + st.ShortName + "/" + url.PathEscape(m.Name)
+	all := []string{u}
+	if b := a.StandbyAddress(); b != "" { // players go to the second address when the first doesn't answer
+		all = append(all, b+"/listen/"+st.ShortName+"/"+url.PathEscape(m.Name))
+	}
 	w.Header().Set("Content-Disposition", `attachment; filename="`+st.ShortName+filepath.Ext(name)+`"`)
 	if strings.HasSuffix(name, ".pls") {
 		w.Header().Set("Content-Type", "audio/x-scpls")
-		fmt.Fprintf(w, "[playlist]\nNumberOfEntries=1\nFile1=%s\nTitle1=%s\nLength1=-1\nVersion=2\n", u, st.Name)
+		fmt.Fprintf(w, "[playlist]\nNumberOfEntries=%d\n", len(all))
+		for i, x := range all {
+			fmt.Fprintf(w, "File%d=%s\nTitle%d=%s\nLength%d=-1\n", i+1, x, i+1, st.Name, i+1)
+		}
+		fmt.Fprint(w, "Version=2\n")
 		return
 	}
 	w.Header().Set("Content-Type", "audio/x-mpegurl")
-	fmt.Fprintf(w, "#EXTM3U\n#EXTINF:-1,%s\n%s\n", st.Name, u)
+	fmt.Fprint(w, "#EXTM3U\n")
+	for _, x := range all {
+		fmt.Fprintf(w, "#EXTINF:-1,%s\n%s\n", st.Name, x)
+	}
 }
 
 var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
@@ -282,7 +310,7 @@ func (a *App) streamHandler(w http.ResponseWriter, r *http.Request) {
 		st, m, _ := strings.Cut(p, "/")
 		a.ServeListen(w, r, st, m)
 	default:
-		http.Error(w, i18n.T(i18n.Lang(r), "Method not supported"), http.StatusMethodNotAllowed)
+		http.Error(w, i18n.T(i18n.Lang(r), "method_not_supported"), http.StatusMethodNotAllowed)
 	}
 }
 
@@ -381,7 +409,7 @@ var djLimiter Limiter
 
 func clientName(ua string) string {
 	if ua == "" {
-		return i18n.Note("Unknown program")
+		return i18n.Note("unknown_program")
 	}
 	if len(ua) > 80 {
 		ua = ua[:80]
@@ -407,7 +435,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 	name, sub, _ := strings.Cut(mount, "/")
 	st := a.StationByName(name)
 	if st == nil {
-		http.Error(w, i18n.T(i18n.Lang(r), "Station not found"), 404)
+		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), 404)
 		return
 	}
 	song := q.Get("song")
@@ -441,7 +469,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>`)
 		return
 	}
-	http.Error(w, i18n.T(i18n.Lang(r), "You aren't live"), 400)
+	http.Error(w, i18n.T(i18n.Lang(r), "you_arent_live"), 400)
 }
 
 func (a *App) icecastStatus(w http.ResponseWriter) {

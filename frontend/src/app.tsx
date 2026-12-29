@@ -54,12 +54,11 @@ const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
-const distribution = () => import('./pages/distribution')
-const OutputsPage = page(distribution, 'OutputsPage')
-const IntegrationsPage = page(distribution, 'IntegrationsPage')
+const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
+const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
+const AudioPage = page(() => import('./pages/audio'), 'AudioPage')
 const settings = () => import('./pages/settings')
 const SettingsPage = page(settings, 'SettingsPage')
-const AudioPage = page(settings, 'AudioPage')
 const BrandingPage = page(settings, 'BrandingPage')
 const LogPage = page(settings, 'LogPage')
 const system = () => import('./pages/system')
@@ -77,7 +76,7 @@ const KeysPage = page(account, 'KeysPage')
 const ApiPage = page(account, 'ApiPage')
 const pub = () => import('./pages/public')
 const PublicHome = page(pub, 'PublicHome')
-const PublicStation = page(pub, 'PublicStation')
+const PublicStation = page<{ short?: string }>(pub, 'PublicStation')
 const PublicPodcast = page(pub, 'PublicPodcast')
 const PublicDj = page(pub, 'PublicDj')
 const EmbedPage = page(pub, 'EmbedPage')
@@ -93,11 +92,11 @@ class Guard extends Component<{ children: ReactNode; k: string }, { e: Error | n
   render() {
     if (!this.state.e) return this.props.children
     return (
-      <Page title={t("This page didn't open")}>
+      <Page title={t('this_page_didnt_open')}>
         <Panel>
           <p className="mb-4 text-sm text-muted">{this.state.e.message}</p>
           <Button variant="primary" onClick={() => location.reload()}>
-            {t('Reload the page')}
+            {t('reload_the_page')}
           </Button>
         </Panel>
       </Page>
@@ -124,10 +123,10 @@ function Private({ children }: { children: ReactNode }) {
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (me.error)
     return (
-      <Page title={t("OpenRegia isn't responding")}>
+      <Page title={t('openregia_isnt_responding')}>
         <p className="text-muted">{me.error.message}</p>
         <Button className="justify-self-start" onClick={() => me.refetch()}>
-          {t('Try again')}
+          {t('try_again')}
         </Button>
       </Page>
     )
@@ -149,34 +148,36 @@ function Body() {
 }
 
 function StationRoot() {
-  const id = Number(useParams().station)
-  const me = useMe().data!
-  if (!me.stations.some((s) => s.id === id))
+  const ref = useParams().station!
+  const { pathname, search } = useLocation()
+  const station = useMe().data!.stations.find((s) => s.uuid === ref || String(s.id) === ref)
+  if (!station)
     return (
       <div className="grid min-h-dvh content-center">
         <Empty
-          title={t('Station not found')}
+          title={t('station_not_found')}
           action={
             <Link to="/stations" className={btn('primary')}>
-              {t('Go to my stations')}
+              {t('go_to_my_stations')}
             </Link>
           }
         >
-          {t("It has been deleted, or your account can't see it.")}
+          {t('it_has_been_deleted')}
         </Empty>
       </div>
     )
+  if (station.uuid !== ref) return <Navigate to={pathname.replace(ref, station.uuid) + search} replace /> // links saved when stations had a number
   return (
-    <StationProvider key={id} id={id} me={me}>
+    <StationProvider key={station.id} station={station}>
       <StationShell />
     </StationProvider>
   )
 }
 
 const NotFound = () => (
-  <Page title={t('Page not found')}>
+  <Page title={t('page_not_found')}>
     <Link to="/stations" className={btn('primary') + ' justify-self-start'}>
-      {t('Go to my stations')}
+      {t('go_to_my_stations')}
     </Link>
   </Page>
 )
@@ -186,6 +187,7 @@ function Home() {
   const st = useStatus().data
   if (!st) return null
   if (!st.setup_done) return <Navigate to="/setup" replace />
+  if (st.home_station) return <PublicStation short={st.home_station} />
   return st.public_home ? <PublicHome /> : <Navigate to="/stations" replace />
 }
 
@@ -228,10 +230,10 @@ export function App() {
             <Route path="history" element={<HistoryPage />} />
             <Route path="podcasts" element={<PodcastsPage />} />
             <Route path="podcasts/:id" element={<PodcastPage />} />
-            <Route path="streams" element={<OutputsPage />} />
+            <Route path="streams" element={<Navigate to="../audio" replace />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="public-page" element={<BrandingPage />} />
-            <Route path="audio" element={<AudioPage />} />
+            <Route path="audio/:view?" element={<AudioPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="logs" element={<LogPage />} />
             <Route path="*" element={<NotFound />} />
@@ -250,6 +252,7 @@ export function App() {
             <Route path="/system/users" element={<UsersPage />} />
             <Route path="/system/storage" element={<StoragePage />} />
             <Route path="/system/backups" element={<BackupPage />} />
+            <Route path="/system/standby" element={<StandbyPage />} />
             <Route path="/system/fields" element={<FieldsPage />} />
             <Route path="/system/status" element={<StatusPage />} />
             <Route path="/system/activity" element={<AuditPage />} />

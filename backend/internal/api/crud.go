@@ -48,7 +48,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return &v, nil
 	}
-	s.handle("GET", base, "station:view", i18n.Note("List: {item}", i18n.Note(r.class)), func(c *Ctx) error {
+	s.handle("GET", base, "station:view", i18n.Note("list_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
 		out := []*T{}
 		if err := q(c).Order("id").Find(&out).Error; err != nil {
 			return err
@@ -58,7 +58,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return c.JSON(out)
 	})
-	s.handle("GET", base+"/{id}", "station:view", i18n.Note("Details: {item}", i18n.Note(r.class)), func(c *Ctx) error {
+	s.handle("GET", base+"/{id}", "station:view", i18n.Note("details_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -84,7 +84,7 @@ func register[T any](s *Server, r resource[T]) {
 			return nil
 		})
 	}
-	s.handle("POST", base, "station:"+r.perm, i18n.Note("Create: {item}", i18n.Note(r.class)), func(c *Ctx) error {
+	s.handle("POST", base, "station:"+r.perm, i18n.Note("create_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
 		b, err := io.ReadAll(io.LimitReader(c.R.Body, 8<<20))
 		if err != nil {
 			return err
@@ -110,7 +110,7 @@ func register[T any](s *Server, r resource[T]) {
 		c.W.WriteHeader(201)
 		return c.JSON(v)
 	})
-	s.handle("PUT", base+"/{id}", "station:"+r.perm, i18n.Note("Edit: {item}", i18n.Note(r.class)), func(c *Ctx) error {
+	s.handle("PUT", base+"/{id}", "station:"+r.perm, i18n.Note("edit_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -136,7 +136,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return c.JSON(v)
 	})
-	s.handle("DELETE", base+"/{id}", "station:"+r.perm, i18n.Note("Delete: {item}", i18n.Note(r.class)), func(c *Ctx) error {
+	s.handle("DELETE", base+"/{id}", "station:"+r.perm, i18n.Note("delete_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -179,16 +179,16 @@ func checkSchedule(items []model.ScheduleItem) error {
 	for i, s := range items {
 		for _, t := range []int{s.StartTime, s.EndTime} {
 			if t < 0 || t/100 > 23 || t%100 > 59 {
-				return bad("Invalid time in time slot {n}", i+1)
+				return bad("invalid_time_in_time_slot_n", "n", i+1)
 			}
 		}
 		for _, d := range s.Days {
 			if d < 1 || d > 7 {
-				return bad("Invalid day in time slot {n}", i+1)
+				return bad("invalid_day_in_time_slot_n", "n", i+1)
 			}
 		}
 		if s.StartDate != "" && s.EndDate != "" && s.EndDate < s.StartDate {
-			return bad("In time slot {n} the end date comes before the start date", i+1)
+			return bad("in_time_slot_n_the_end", "n", i+1)
 		}
 	}
 	return nil

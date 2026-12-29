@@ -9,8 +9,8 @@ bash ci.sh || exit 1
 export SFTP_PASS; SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
 docker run -d --name openregia-ci-sftp --network openregia-test atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null
 bad=0
-tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15)
-[ $# -gt 0 ] && tests=("$@")
+only="  "; tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15 t16)
+if [ $# -gt 0 ]; then only=" $* "; tests=(); for t in "$@"; do case $t in t17|t18) ;; *) tests+=("$t") ;; esac; done; fi # t17 and t18 have several phases, below
 for t in "${tests[@]}"; do
   [ "$t" = t1 ] || fresh
   docker rm -f openregia-ci-tool >/dev/null 2>&1
@@ -27,5 +27,21 @@ docker run --rm --network openregia-test -e DATABASE_URL='postgres://openregia:o
 fresh; b=$(bash tool.sh t11.py after); echo "$b" | grep -v '^  ok'
 [ "$(echo "$a$b" | grep -c '^--- .* 0 failed')" = 2 ] || bad=1
 r=$(docker logs openregia-ci-app 2>&1 | grep -c 'DATA RACE\|unexpected error\|internal error\|^panic'); echo "data races or internal errors: $r"; [ "$r" = 0 ] || bad=1
+if [ "$only" = "  " ] || [[ $only == *" t17 "* ]]; then # music on another server, which goes down and comes back
+  fresh; echo "######## t17"
+  for p in move down up; do
+    [ $p = down ] && docker stop -t 2 openregia-ci-sftp >/dev/null
+    [ $p = up ] && docker start openregia-ci-sftp >/dev/null && sleep 25
+    out=$(timeout 600 bash tool.sh t17.py $p 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1
+  done
+fi
+if [ "$only" = "  " ] || [[ $only == *" t18 "* ]]; then # a second server that takes over
+  fresh; echo "######## t18"; bash spare.sh
+  for p in join down up promote; do
+    case $p in down|promote) docker stop -t 2 openregia-ci-app >/dev/null ;; up) docker start openregia-ci-app >/dev/null ;; esac
+    out=$(timeout 600 bash tool.sh t18.py $p 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1
+  done
+  bash spare.sh rm; docker start openregia-ci-app >/dev/null
+fi
 docker rm -f openregia-ci-sftp >/dev/null 2>&1
 [ $bad = 0 ] && echo ALL GOOD || { echo THERE ARE FAILURES; exit 1; }

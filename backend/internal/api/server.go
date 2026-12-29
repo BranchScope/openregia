@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"uuid"
 
 	"gorm.io/gorm"
 
@@ -59,10 +60,10 @@ func (e *Error) Unwrap() error         { return e.Err }
 func bad(text string, args ...any) error { return &Error{400, i18n.Err(text, args...), ""} }
 
 var (
-	errAuth     = &Error{401, i18n.Err("Sign in to continue"), "login"}
-	errDenied   = &Error{403, i18n.Err("You don't have permission to do this"), ""}
-	errNotFound = &Error{404, i18n.Err("Item not found"), ""}
-	errSlow     = &Error{429, i18n.Err("Too many attempts: try again in a few minutes"), ""}
+	errAuth     = &Error{401, i18n.Err("sign_in_to_continue"), "login"}
+	errDenied   = &Error{403, i18n.Err("you_dont_have_permission_to_do"), ""}
+	errNotFound = &Error{404, i18n.Err("item_not_found"), ""}
+	errSlow     = &Error{429, i18n.Err("too_many_attempts_try_again"), ""}
 )
 
 type Ctx struct {
@@ -104,7 +105,7 @@ func (c *Ctx) OK() error { return c.JSON(map[string]bool{"ok": true}) }
 
 func (c *Ctx) Bind(v any) error {
 	if err := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 8<<20)).Decode(v); err != nil {
-		return bad("Invalid data")
+		return bad("invalid_data")
 	}
 	return nil
 }
@@ -173,7 +174,8 @@ func (c *Ctx) CSV(name string, head []string, rows func(add func(...any))) error
 	c.W.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	io.WriteString(c.W, "\uFEFF")
 	w := csv.NewWriter(c.W)
-	if c.Lang() != "en" {
+	comma := i18n.DecimalComma(c.Lang())
+	if comma {
 		w.Comma = ';'
 	}
 	for i := range head {
@@ -185,7 +187,7 @@ func (c *Ctx) CSV(name string, head []string, rows func(add func(...any))) error
 		for i, x := range v {
 			s := i18n.Show(c.Lang(), fmt.Sprint(x))
 			if d, ok := x.(decimal); ok {
-				if s = strconv.FormatFloat(float64(d), 'f', 2, 64); c.Lang() != "en" {
+				if s = strconv.FormatFloat(float64(d), 'f', 2, 64); comma {
 					s = strings.Replace(s, ".", ",", 1)
 				}
 			}
@@ -202,14 +204,14 @@ func (c *Ctx) CSV(name string, head []string, rows func(add func(...any))) error
 
 // Access levels: "public", "user", "global:action", "station:action".
 func (s *Server) handle(method, p, access, summary string, h Handler) {
-	group := i18n.Note("System")
+	group := i18n.Note("system")
 	switch {
 	case strings.HasPrefix(p, "/api/public"):
-		group = i18n.Note("Public")
+		group = i18n.Note("public")
 	case strings.HasPrefix(p, "/api/stations/{station}"):
-		group = i18n.Note("Station")
+		group = i18n.Note("station")
 	case strings.HasPrefix(p, "/api/me"), strings.HasPrefix(p, "/api/auth"):
-		group = i18n.Note("My account")
+		group = i18n.Note("my_account")
 	}
 	s.routes = append(s.routes, Route{method, p, access, i18n.Note(summary), group})
 	s.mux.HandleFunc(method+" "+p, func(w http.ResponseWriter, r *http.Request) {
@@ -240,7 +242,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, gorm.ErrRecordNotFound), errors.Is(err, os.ErrNotExist):
 		e = errNotFound
 	case errors.Is(err, gorm.ErrDuplicatedKey):
-		e = &Error{409, i18n.Err("An item with the same name already exists"), ""}
+		e = &Error{409, i18n.Err("an_item_with_the_same_name"), ""}
 	case r.Context().Err() != nil:
 		return
 	default:
@@ -249,7 +251,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 			e = &Error{400, m, ""}
 		} else {
 			slog.Error("request failed", "path", r.URL.Path, "err", err)
-			e = &Error{500, i18n.Err("Something went wrong. The details are in the system log."), ""}
+			e = &Error{500, i18n.Err("something_went_wrong_the_details"), ""}
 		}
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -268,7 +270,7 @@ func (s *Server) identify(c *Ctx) error {
 	if key != "" {
 		u, err := c.App.UserByAPIKey(key)
 		if err != nil {
-			return &Error{401, i18n.Err("Invalid API key"), ""}
+			return &Error{401, i18n.Err("invalid_api_key"), ""}
 		}
 		c.User = u
 		return nil
@@ -287,7 +289,7 @@ func (s *Server) identify(c *Ctx) error {
 	}
 	// With the cookie, changes need a header that another site cannot add.
 	if m := c.R.Method; m != http.MethodGet && m != http.MethodHead && c.R.Header.Get("X-OpenRegia") == "" {
-		return &Error{403, i18n.Err("Request refused: the X-OpenRegia header is missing"), ""}
+		return &Error{403, i18n.Err("request_refused_the_x_openregia_header"), ""}
 	}
 	if u, err := c.App.UserByID(ses.UserID); err == nil {
 		c.User = u
@@ -298,6 +300,11 @@ func (s *Server) identify(c *Ctx) error {
 func (s *Server) authorize(c *Ctx, access string) error {
 	if err := s.identify(c); err != nil {
 		return err
+	}
+	if m := c.R.Method; m != http.MethodGet && m != http.MethodHead && c.App.Passive() {
+		if p := c.R.URL.Path; !strings.HasPrefix(p, "/api/auth") && !strings.HasPrefix(p, "/api/standby") {
+			return &Error{409, i18n.Err("this_is_the_standby_server_make"), "standby"}
+		}
 	}
 	kind, action, _ := strings.Cut(access, ":")
 	if kind == "public" {
@@ -328,30 +335,33 @@ func (s *Server) authorize(c *Ctx, access string) error {
 	return nil
 }
 
+// station finds a station by UUID, by number or by short address.
 func (s *Server) station(ref string) (*model.Station, error) {
 	var st model.Station
 	q := s.app.DB
-	if n, err := strconv.Atoi(ref); err == nil {
+	if id, err := uuid.Parse(ref); err == nil {
+		q = q.Where("uuid = ?", id)
+	} else if n, err := strconv.Atoi(ref); err == nil {
 		q = q.Where("id = ?", n)
 	} else {
 		q = q.Where("short_name = ?", ref)
 	}
 	if err := q.First(&st).Error; err != nil {
-		return nil, &Error{404, i18n.Err("Station not found"), ""}
+		return nil, &Error{404, i18n.Err("station_not_found"), ""}
 	}
 	return &st, nil
 }
 
 // ---------------------------------------------------------------- partial updates
 
-var protected = map[string]bool{"id": true, "station_id": true, "created_at": true, "storage_id": true, "unique_id": true, "guid": true}
+var protected = map[string]bool{"id": true, "uuid": true, "station_id": true, "created_at": true, "storage_id": true, "unique_id": true, "guid": true}
 
 // patch applies only the fields present in the JSON. Lists are replaced, nested
 // structures are updated field by field.
 func patch(dst any, body []byte) error {
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal(body, &m); err != nil {
-		return bad("Invalid data")
+		return bad("invalid_data")
 	}
 	v := reflect.ValueOf(dst).Elem()
 	t := v.Type()
@@ -370,7 +380,7 @@ func patch(dst any, body []byte) error {
 		}
 		f.SetZero()
 		if err := json.Unmarshal(raw, f.Addr().Interface()); err != nil {
-			return bad("The field “{name}” isn't valid", tag)
+			return bad("the_field_name_isnt_valid", "name", tag)
 		}
 	}
 	return nil
@@ -422,10 +432,11 @@ func New(app *core.App) *Server {
 	s.studioRoutes()
 	s.podcastRoutes()
 	s.publicRoutes()
-	s.handle("GET", "/api/routes", "user", "List of all endpoints", func(c *Ctx) error { return c.JSON(s.routes) })
-	s.handle("GET", "/api/openapi.json", "public", "OpenAPI description", s.openapi)
+	s.standbyRoutes()
+	s.handle("GET", "/api/routes", "user", "list_of_all_endpoints", func(c *Ctx) error { return c.JSON(s.routes) })
+	s.handle("GET", "/api/openapi.json", "public", "openapi_description", s.openapi)
 	s.mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		s.fail(w, r, &Error{404, i18n.Err("There is no such API endpoint"), ""})
+		s.fail(w, r, &Error{404, i18n.Err("there_is_no_such_api_endpoint"), ""})
 	})
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if db, err := app.DB.DB(); err != nil || db.PingContext(r.Context()) != nil {
@@ -496,10 +507,14 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	seg := strings.Split(strings.Trim(p, "/"), "/")
-	if st := s.app.StationByName(seg[0]); st != nil && st.EnablePublicPage { // preview shown when the link is shared
+	st := s.app.StationByName(seg[0])
+	if seg[0] == "" && s.app.Settings().MainHome {
+		st = s.app.MainStation()
+	}
+	if st != nil && st.EnablePublicPage { // preview shown when the link is shared
 		desc := st.Description
 		if desc == "" {
-			desc = s.app.T("Listen to {station} online", st.Name)
+			desc = s.app.T("listen_to_station_online", "station", st.Name)
 		}
 		img := s.app.URL("/api/public/" + st.ShortName + "/art/default")
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="/api/public/%s/manifest.webmanifest">`,
@@ -555,7 +570,7 @@ func first(v ...string) string {
 func validURL(s string) error {
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return bad("Invalid address: it must start with http:// or https://")
+		return bad("invalid_address_it_must_start")
 	}
 	return nil
 }

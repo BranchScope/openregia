@@ -1,12 +1,13 @@
 // Package i18n translates the texts the server shows to people.
 //
-// The code is written in English and the translations live in locales/<language>.json at the
-// root of the repository, shared with the interface. Placeholders are filled in the order
-// they appear in the English text, and a translation can move them around:
+// The code names each text with an id, and the texts live in locales/<language>.json at the
+// root of the repository, shared with the interface. Values are given by name, so every
+// language can put them where it needs them:
 //
-//	i18n.Err("The playlist “{name}” has {n} tracks", p.Name, n)
+//	"the_playlist_name_has_n_tracks": "The playlist “{name}” has {n} tracks"
+//	i18n.Err("the_playlist_name_has_n_tracks", "name", p.Name, "n", n)
 //
-// Anything without a translation stays in English.
+// A text without a translation is shown in the fallback language of the file, then in English.
 package i18n
 
 import (
@@ -27,17 +28,19 @@ import (
 // server-rendered pages follow it too.
 const CookieName = "openregia-lang"
 
-type forms map[string]string
+type language struct {
+	texts    map[string]string // id → text
+	fallback string
+}
 
 var (
-	single = map[string]map[string]string{} // language → English → translation
-	plural = map[string]map[string]forms{}
+	langs  = map[string]*language{}
 	codes  = []string{"en"}
+	legacy = map[string]string{} // English text → id: until version 1.1 the database kept the text
 	hole   = regexp.MustCompile(`\{(\w+)\}`)
-	note   = regexp.MustCompile(`\|[^|]*$`)
 )
 
-// Load reads the language files. A broken file is skipped: English always works.
+// Load reads the language files. A broken file is skipped.
 func Load(dir string) {
 	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	for _, f := range files {
@@ -51,29 +54,54 @@ func Load(dir string) {
 			slog.Warn("language file not readable", "file", f, "err", err)
 			continue
 		}
-		one, many := map[string]string{}, map[string]forms{}
+		l := &language{texts: map[string]string{}, fallback: "en"}
 		for name, sec := range sections {
+			if name == "_fallback" {
+				_ = json.Unmarshal(sec, &l.fallback)
+			}
 			var texts map[string]json.RawMessage
 			if strings.HasPrefix(name, "_") || json.Unmarshal(sec, &texts) != nil {
 				continue
 			}
-			for en, v := range texts {
+			for id, v := range texts {
 				var s string
-				var p forms
-				if json.Unmarshal(v, &s) == nil {
-					if s != "" {
-						one[en] = s
-					}
-				} else if json.Unmarshal(v, &p) == nil {
-					many[en] = p
+				if json.Unmarshal(v, &s) == nil && s != "" { // plural forms are only used by the interface
+					l.texts[id] = s
 				}
 			}
 		}
-		single[code], plural[code] = one, many
+		langs[code] = l
 		if !slices.Contains(codes, code) {
 			codes = append(codes, code)
 		}
 	}
+	if en := langs["en"]; en != nil {
+		for id, s := range en.texts {
+			legacy[s] = id
+		}
+	}
+}
+
+// find looks for a text in a language and then in its fallbacks.
+func find(lang, id string) (string, bool) {
+	for range 4 {
+		l := langs[lang]
+		if l == nil {
+			break
+		}
+		if s, ok := l.texts[id]; ok {
+			return s, true
+		}
+		if lang == "en" {
+			break
+		}
+		lang = l.fallback
+	}
+	if en := langs["en"]; en != nil {
+		s, ok := en.texts[id]
+		return s, ok
+	}
+	return "", false
 }
 
 // Match returns the available language closest to the requested one, or "".
@@ -109,55 +137,30 @@ func Lang(r *http.Request) string {
 	return "en"
 }
 
-// T translates a text and fills its placeholders.
-func T(lang, text string, args ...any) string {
-	s, ok := single[lang][text]
+// T returns a text in a language. Values follow as name, value, name, value…
+func T(lang, id string, args ...any) string {
+	s, ok := find(lang, id)
 	if !ok {
-		s = note.ReplaceAllString(text, "")
+		s = id
 	}
-	return fill(lang, text, s, args)
-}
-
-// Plural is T for texts that change with a number; n fills {n}, args the other placeholders.
-func Plural(lang string, n int, one, many string, args ...any) string {
-	s := many
-	if n == 1 {
-		s = one
-	}
-	if f := plural[lang][one]; f != nil {
-		if x := f[category(lang, n)]; x != "" {
-			s = x
-		} else if x = f["other"]; x != "" {
-			s = x
-		}
-	}
-	s = strings.ReplaceAll(s, "{n}", fmt.Sprint(n))
-	return fill(lang, strings.ReplaceAll(one, "{n}", ""), s, args)
-}
-
-// Key marks a text translated later, when its language is known.
-func Key(text string) string { return text }
-
-// Keys marks a list of texts translated later, such as the column names of a CSV file.
-func Keys(texts ...string) []string { return texts }
-
-func fill(lang, en, s string, args []any) string {
-	if len(args) == 0 {
+	if len(args) < 2 {
 		return s
 	}
-	vals := map[string]string{}
-	for _, m := range hole.FindAllStringSubmatch(en, -1) {
-		if _, seen := vals[m[1]]; !seen && len(vals) < len(args) {
-			vals[m[1]] = show(lang, args[len(vals)])
-		}
-	}
 	return hole.ReplaceAllStringFunc(s, func(h string) string {
-		if v, ok := vals[h[1:len(h)-1]]; ok {
-			return v
+		for i := 0; i+1 < len(args); i += 2 {
+			if args[i] == h[1:len(h)-1] {
+				return show(lang, args[i+1])
+			}
 		}
 		return h
 	})
 }
+
+// Key marks the id of a text translated later, when its language is known.
+func Key(id string) string { return id }
+
+// Keys marks a list of texts translated later, such as the column names of a CSV file.
+func Keys(ids ...string) []string { return ids }
 
 func show(lang string, v any) string {
 	switch x := v.(type) {
@@ -173,15 +176,15 @@ func show(lang string, v any) string {
 
 // Message is an error written for people.
 type Message struct {
-	Text string
+	ID   string
 	Args []any
 }
 
-func Err(text string, args ...any) error { return &Message{text, args} }
+func Err(id string, args ...any) error { return &Message{id, args} }
 
 func (m *Message) Error() string { return m.In("en") }
 
-func (m *Message) In(lang string) string { return T(lang, m.Text, m.Args...) }
+func (m *Message) In(lang string) string { return T(lang, m.ID, m.Args...) }
 
 // Unwrap returns the error the message talks about, if any.
 func (m *Message) Unwrap() error {
@@ -205,12 +208,12 @@ func Error(lang string, err error) string {
 
 const mark = "i18n:"
 
-// Note packs a text and its values into a string that can be stored and translated when read.
-func Note(text string, args ...any) string {
-	if len(args) == 0 && strings.HasPrefix(text, mark) {
-		return text
+// Note packs the id of a text and its values into a string that can be stored and translated when read.
+func Note(id string, args ...any) string {
+	if len(args) == 0 && strings.HasPrefix(id, mark) {
+		return id
 	}
-	list := []string{text}
+	list := []string{id}
 	for _, a := range args {
 		if err, ok := a.(error); ok {
 			a = Pack(err)
@@ -242,17 +245,27 @@ func Show(lang, s string) string {
 		}
 		return t.Format("15:04")
 	}
-	args := make([]any, len(list)-1)
-	for i, a := range list[1:] {
-		args[i] = a
+	id, args := list[0], []any{}
+	if _, known := find("en", id); !known && legacy[id] != "" { // written by version 1.1: values in the order of the English text
+		names := hole.FindAllStringSubmatch(id, -1)
+		id = legacy[id]
+		for i, a := range list[1:] {
+			if i < len(names) {
+				args = append(args, names[i][1], a)
+			}
+		}
+		return T(lang, id, args...)
 	}
-	return T(lang, list[0], args...)
+	for _, a := range list[1:] {
+		args = append(args, a)
+	}
+	return T(lang, id, args...)
 }
 
 // Pack turns an error into a string that can be stored, like Note.
 func Pack(err error) string {
 	if m, ok := err.(*Message); ok {
-		return Note(m.Text, m.Args...)
+		return Note(m.ID, m.Args...)
 	}
 	return err.Error()
 }
@@ -285,58 +298,8 @@ func JSON(lang string, doc []byte) []byte {
 	}
 }
 
-// category follows the CLDR plural rules for whole numbers of the languages that differ
-// from the common "one / other".
-func category(lang string, n int) string {
+// DecimalComma tells whether a language writes 1,5 instead of 1.5.
+func DecimalComma(lang string) bool {
 	base, _, _ := strings.Cut(lang, "-")
-	d, h := n%10, n%100
-	switch base {
-	case "ja", "ko", "zh", "vi", "th", "id", "ms":
-		return "other"
-	case "fr", "pt", "hi", "fa":
-		if n < 2 {
-			return "one"
-		}
-	case "ru", "uk", "be", "sr", "hr", "bs":
-		switch {
-		case d == 1 && h != 11:
-			return "one"
-		case d >= 2 && d <= 4 && (h < 12 || h > 14):
-			return "few"
-		case base == "sr" || base == "hr" || base == "bs":
-			return "other"
-		}
-		return "many"
-	case "pl":
-		switch {
-		case n == 1:
-			return "one"
-		case d >= 2 && d <= 4 && (h < 12 || h > 14):
-			return "few"
-		}
-		return "many"
-	case "cs", "sk":
-		if n >= 2 && n <= 4 {
-			return "few"
-		}
-	case "ro":
-		if n != 1 && (n == 0 || h > 0 && h < 20) {
-			return "few"
-		}
-	case "ar":
-		switch {
-		case n == 0:
-			return "zero"
-		case n == 2:
-			return "two"
-		case h >= 3 && h <= 10:
-			return "few"
-		case h >= 11:
-			return "many"
-		}
-	}
-	if n == 1 {
-		return "one"
-	}
-	return "other"
+	return !slices.Contains([]string{"en", "zh", "ja", "ko", "hi", "th", "he"}, base)
 }

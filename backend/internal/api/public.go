@@ -17,6 +17,7 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/core"
 	"openregia/internal/model"
+	"openregia/internal/schedule"
 )
 
 func newUUID() string { return uuid.NewString() }
@@ -55,10 +56,10 @@ func (s *Server) publicRoutes() {
 		w.WriteHeader(204)
 	})
 
-	s.handle("GET", "/api/public/stations", "public", "All stations with what's on air", func(c *Ctx) error {
+	s.handle("GET", "/api/public/stations", "public", "all_stations_with_whats_on_air", func(c *Ctx) error {
 		c.W.Header().Set("Access-Control-Allow-Origin", "*")
 		var sts []model.Station
-		c.DB.Where("is_enabled AND enable_public_page").Order("name").Find(&sts)
+		c.DB.Where("is_enabled AND enable_public_page").Order(clause.OrderBy{Expression: clause.Expr{SQL: "id = ? DESC, name", Vars: []any{c.App.Settings().MainStationID}}}).Find(&sts) // the main station comes first
 		out := []any{}
 		for _, st := range sts {
 			out = append(out, map[string]any{"nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(&st)})
@@ -66,20 +67,28 @@ func (s *Server) publicRoutes() {
 		return c.JSON(out)
 	})
 
-	pub("GET", "", "Station page", false, func(c *Ctx) error {
+	pub("GET", "", "station_page", false, func(c *Ctx) error {
 		st := c.Station
 		var pods, od int64
 		c.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
 		if st.EnableOnDemand {
 			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 		}
-		return c.JSON(map[string]any{"nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
-			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "djs": st.EnableStreamers})
+		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
+			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
 	})
-	pub("GET", "/nowplaying", "What's on air", true, func(c *Ctx) error {
+	pub("GET", "/recommended", "other_stations_suggested_on_the_page", false, func(c *Ctx) error {
+		r := c.Station.Recommend
+		out := map[string]any{"title": r.Title, "place": first(r.Place, "bottom"), "style": first(r.Style, "cards"), "show_song": r.ShowSong, "stations": recommended(c), "main": nil}
+		if m := c.App.MainStation(); r.MainLink && m != nil && m.ID != c.Station.ID {
+			out["main"] = map[string]string{"name": m.Name, "short_name": m.ShortName}
+		}
+		return c.JSON(out)
+	})
+	pub("GET", "/nowplaying", "whats_on_air", true, func(c *Ctx) error {
 		return c.JSON(c.App.Engine(c.Station.ID).NowPlaying())
 	})
-	pub("GET", "/nowplaying.txt", "Title on air as plain text", true, func(c *Ctx) error {
+	pub("GET", "/nowplaying.txt", "title_on_air_as_plain_text", true, func(c *Ctx) error {
 		np := c.App.Engine(c.Station.ID).NowPlaying()
 		c.W.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		c.W.Header().Set("Cache-Control", "no-store")
@@ -88,12 +97,12 @@ func (s *Server) publicRoutes() {
 		}
 		return nil
 	})
-	pub("GET", "/events", "What's on air, in real time (SSE)", true, func(c *Ctx) error {
+	pub("GET", "/events", "whats_on_air_in_real_time", true, func(c *Ctx) error {
 		return s.sse(c, c.Station.ID, true, func(send func(string, any)) { send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying()) })
 	})
 
 	// ------------------------------------------------ images
-	pub("GET", "/art/{id}", "Cover of a track", true, func(c *Ctx) error {
+	pub("GET", "/art/{id}", "cover_of_a_track", true, func(c *Ctx) error {
 		if id := strings.TrimSuffix(c.R.PathValue("id"), ".jpg"); id != "default" {
 			var m model.Media
 			if c.DB.Where("storage_id = ? AND unique_id = ?", c.Station.MediaStorageID, id).First(&m).Error == nil && m.ArtAt > 0 {
@@ -104,7 +113,7 @@ func (s *Server) publicRoutes() {
 		}
 		return defaultArt(c)
 	})
-	pub("GET", "/branding/{kind}", "Logo, background or default cover", true, func(c *Ctx) error {
+	pub("GET", "/branding/{kind}", "logo_background_or_default_cover", true, func(c *Ctx) error {
 		k := c.R.PathValue("kind")
 		if _, ok := brandFiles[k]; ok && serveImage(c, c.brandPath(k)) {
 			return nil
@@ -114,14 +123,14 @@ func (s *Server) publicRoutes() {
 		}
 		return errNotFound
 	})
-	pub("GET", "/streamer-art/{id}", "DJ photo", true, func(c *Ctx) error {
+	pub("GET", "/streamer-art/{id}", "dj_photo", true, func(c *Ctx) error {
 		var d model.Streamer
 		if c.DB.Where("station_id = ?", c.Station.ID).First(&d, c.ID("id")).Error == nil && serveImage(c, c.App.Path("art", "streamer", itoa(d.ID)+".jpg")) {
 			return nil
 		}
 		return defaultArt(c)
 	})
-	pub("GET", "/manifest.webmanifest", "Manifest to install the page as an app", true, func(c *Ctx) error {
+	pub("GET", "/manifest.webmanifest", "manifest_to_install_the_page", true, func(c *Ctx) error {
 		st := c.Station
 		c.W.Header().Set("Content-Type", "application/manifest+json")
 		icon := "/api/public/" + st.ShortName + "/branding/logo?v=" + st.Branding.Logo
@@ -134,7 +143,7 @@ func (s *Server) publicRoutes() {
 	})
 
 	// ------------------------------------------------ schedule, requests, votes, messages
-	pub("GET", "/schedule", "Schedule for the week", false, func(c *Ctx) error {
+	pub("GET", "/schedule", "schedule_for_the_week", false, func(c *Ctx) error {
 		now := time.Now().In(c.Loc())
 		from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, c.Loc())
 		return c.JSON(calendar(c, from, from.AddDate(0, 0, 7), false))
@@ -159,36 +168,36 @@ func (s *Server) publicRoutes() {
 		}
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	}
-	pub("GET", "/requests", "Tracks that can be requested", false, func(c *Ctx) error {
+	pub("GET", "/requests", "tracks_that_can_be_requested", false, func(c *Ctx) error {
 		if !c.Station.EnableRequests {
-			return bad("Requests are closed")
+			return bad("requests_are_closed")
 		}
 		return songs(c, "in_requests")
 	})
-	pub("POST", "/requests", "Request a track", false, func(c *Ctx) error {
+	pub("POST", "/requests", "request_a_track", false, func(c *Ctx) error {
 		var in struct{ ID, Name, Message string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		st := c.Station
 		if !st.EnableRequests {
-			return bad("Requests are closed")
+			return bad("requests_are_closed")
 		}
 		var m model.Media
 		if c.DB.Where("storage_id = ? AND unique_id = ? AND "+fmt.Sprintf(requestable, "in_requests"), st.MediaStorageID, in.ID, st.ID).First(&m).Error != nil {
-			return bad("This track can't be requested")
+			return bad("this_track_cant_be_requested")
 		}
 		var n int64
 		if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND played_at IS NULL AND media_id = ?", st.ID, m.ID).Count(&n); n > 0 {
-			return bad("This track has already been requested: it will play soon")
+			return bad("this_track_has_already_been_requested")
 		}
 		if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND ip_hash = ? AND (played_at IS NULL OR created_at > ?)", st.ID, c.IPHash(), time.Now().Add(-5*time.Minute)).Count(&n); n > 0 {
-			return bad("You already have a pending request: you can make another once it has aired")
+			return bad("you_already_have_a_pending_request")
 		}
 		if st.RequestThreshold > 0 {
 			c.DB.Model(&model.SongHistory{}).Where("station_id = ? AND song_id = ? AND started_at > ?", st.ID, m.SongID, time.Now().Add(-time.Duration(st.RequestThreshold)*time.Minute)).Count(&n)
 			if n > 0 {
-				return bad("This track aired recently: try again later")
+				return bad("this_track_aired_recently_try_again")
 			}
 		}
 		if !s.limit.Allow("req:"+c.IP(), 6, time.Hour) {
@@ -203,7 +212,7 @@ func (s *Server) publicRoutes() {
 		c.App.Bus.Publish(st.ID, "request", nil, false)
 		return c.OK()
 	})
-	pub("POST", "/vote", "Vote for the track on air (value: 1, -1, 0)", false, func(c *Ctx) error {
+	pub("POST", "/vote", "vote_for_the_track_on_air_value", false, func(c *Ctx) error {
 		var in struct {
 			SongID string `json:"song_id"`
 			Value  int
@@ -212,14 +221,14 @@ func (s *Server) publicRoutes() {
 			return err
 		}
 		if !c.Station.EnableVotes {
-			return bad("Voting is off")
+			return bad("voting_is_off")
 		}
 		if !s.limit.Allow("vote:"+c.IP(), 60, time.Hour) {
 			return errSlow
 		}
 		var h model.SongHistory // only what aired recently can be voted
 		if in.SongID == "" || c.DB.Where("station_id = ? AND song_id = ? AND started_at > ?", c.Station.ID, in.SongID, time.Now().Add(-3*time.Hour)).Order("id DESC").First(&h).Error != nil {
-			return bad("This track is no longer on air")
+			return bad("this_track_is_no_longer")
 		}
 		if in.Value == 0 {
 			c.DB.Where("station_id = ? AND song_id = ? AND ip_hash = ?", c.Station.ID, in.SongID, c.IPHash()).Delete(&model.SongVote{})
@@ -234,16 +243,16 @@ func (s *Server) publicRoutes() {
 		c.DB.Model(&model.SongVote{}).Where("station_id = ? AND song_id = ?", c.Station.ID, in.SongID).Select("coalesce(sum(value),0)").Scan(&sum)
 		return c.JSON(map[string]int{"votes": sum})
 	})
-	pub("POST", "/messages", "Write to the studio", false, func(c *Ctx) error {
+	pub("POST", "/messages", "write_to_the_studio", false, func(c *Ctx) error {
 		var in struct{ Name, Text string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if !c.Station.EnableMessages {
-			return bad("Messages are off")
+			return bad("messages_are_off")
 		}
 		if in.Text = clip(in.Text, 500); in.Text == "" {
-			return bad("Write a message")
+			return bad("write_a_message")
 		}
 		if !s.limit.Allow("msg:"+c.IP(), 5, 10*time.Minute) {
 			return errSlow
@@ -257,13 +266,13 @@ func (s *Server) publicRoutes() {
 	})
 
 	// ------------------------------------------------ on demand
-	pub("GET", "/ondemand", "Tracks to listen to on demand", false, func(c *Ctx) error {
+	pub("GET", "/ondemand", "tracks_to_listen_to_on_demand", false, func(c *Ctx) error {
 		if !c.Station.EnableOnDemand {
 			return errNotFound
 		}
 		return songs(c, "in_on_demand")
 	})
-	pub("GET", "/ondemand/{id}/audio", "Audio of an on-demand track", false, func(c *Ctx) error {
+	pub("GET", "/ondemand/{id}/audio", "audio_of_an_on_demand_track", false, func(c *Ctx) error {
 		st := c.Station
 		dl := c.Q("download") == "1"
 		if !st.EnableOnDemand || dl && !st.EnableOnDemandDownload {
@@ -317,7 +326,7 @@ func (s *Server) publicRoutes() {
 		}
 		return p, &e, nil
 	}
-	pub("GET", "/podcasts", "Podcast", true, func(c *Ctx) error {
+	pub("GET", "/podcasts", "podcast", true, func(c *Ctx) error {
 		var ps []model.Podcast
 		c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).Order("title").Find(&ps)
 		out := []podView{}
@@ -326,7 +335,7 @@ func (s *Server) publicRoutes() {
 		}
 		return c.JSON(out)
 	})
-	pub("GET", "/podcasts/{id}", "Podcast with its episodes", true, func(c *Ctx) error {
+	pub("GET", "/podcasts/{id}", "podcast_with_its_episodes", true, func(c *Ctx) error {
 		p, err := pod(c)
 		if err != nil {
 			return err
@@ -345,13 +354,13 @@ func (s *Server) publicRoutes() {
 		}
 		return c.JSON(map[string]any{"podcast": view(c, p), "episodes": eps})
 	})
-	pub("GET", "/podcasts/{id}/art.jpg", "Podcast cover", true, func(c *Ctx) error {
+	pub("GET", "/podcasts/{id}/art.jpg", "podcast_cover", true, func(c *Ctx) error {
 		if p, err := pod(c); err == nil && p.ArtAt > 0 && serveImage(c, podcastArt(c, p)) {
 			return nil
 		}
 		return defaultArt(c)
 	})
-	pub("GET", "/podcasts/{id}/episodes/{episode}/{file}", "Audio or cover of an episode", true, func(c *Ctx) error {
+	pub("GET", "/podcasts/{id}/episodes/{episode}/{file}", "audio_or_cover_of_an_episode", true, func(c *Ctx) error {
 		p, e, err := epi(c)
 		if err != nil {
 			return err
@@ -374,6 +383,31 @@ func (s *Server) publicRoutes() {
 		c.W.Header().Set("Cache-Control", "public, max-age=3600")
 		return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
 	})
+}
+
+// recommended lists the stations to suggest right now: only those with an open page, and only
+// at the chosen times, in the time zone of the station that suggests them.
+func recommended(c *Ctx) []any {
+	out, r := []any{}, c.Station.Recommend
+	if !r.Enabled {
+		return out
+	}
+	loc, err := time.LoadLocation(c.Station.Timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	for _, x := range r.Stations {
+		st := c.App.PublicStation(x.StationID)
+		if st == nil || st.ID == c.Station.ID || (len(x.Slots) > 0 && !schedule.Active(x.Slots, time.Now().In(loc))) {
+			continue
+		}
+		np := c.App.Engine(st.ID).NowPlaying()
+		if (x.When == "on_air" && !np.Online) || (x.When == "live" && !np.Live.Active) {
+			continue
+		}
+		out = append(out, map[string]any{"nowplaying": np, "branding": publicBranding(st), "text": x.Text})
+	}
+	return out
 }
 
 func publicBranding(st *model.Station) map[string]any {

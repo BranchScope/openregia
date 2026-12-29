@@ -46,6 +46,8 @@ class RadioPlayer {
   private el = new Audio()
   private hls: any = null
   private src: Source | null = null
+  /** Address of the standby server: used when this one stops answering. */
+  standby = ''
   private want = false
   private tries = 0
   private timer = 0
@@ -122,6 +124,11 @@ class RadioPlayer {
     this.el.removeAttribute('src') // really closes the connection, otherwise the live stream would resume from minutes ago
     this.el.load()
   }
+  /** After three failed attempts it tries the two servers in turn. */
+  private where(url: string) {
+    const u = new URL(url, location.href)
+    return this.standby && this.tries >= 3 && this.tries % 2 && /^\/(listen|hls)\//.test(u.pathname) ? this.standby + u.pathname + u.search : url
+  }
   private async connect() {
     clearTimeout(this.timer)
     const s = this.src
@@ -134,11 +141,12 @@ class RadioPlayer {
       if (this.src !== s || !this.want) return
       const h = new Hls({ liveSyncDurationCount: 2, maxLiveSyncPlaybackRate: 1.08 })
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
-      h.loadSource(s.url)
+      h.loadSource(this.where(s.url))
       h.attachMedia(this.el)
       this.hls = h
     } else {
-      const url = `${s.url}${s.url.includes('?') ? '&' : '?'}${s.tight ? 'burst=0.5&' : ''}t=${Date.now()}`
+      const at = this.where(s.url)
+      const url = `${at}${at.includes('?') ? '&' : '?'}${s.tight ? 'burst=0.5&' : ''}t=${Date.now()}`
       if (s.tight && !this.native)
         this.feed = new Feed(this.el, url, (native) => {
           this.native ||= native

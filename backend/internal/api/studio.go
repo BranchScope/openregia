@@ -62,14 +62,14 @@ func (s *Server) sse(c *Ctx, station uint, onlyPublic bool, hello func(send func
 }
 
 func (s *Server) studioRoutes() {
-	s.handle("GET", "/api/stations/{station}/events", "station:view", "Real-time updates (SSE)", func(c *Ctx) error {
+	s.handle("GET", "/api/stations/{station}/events", "station:view", "real_time_updates_sse", func(c *Ctx) error {
 		return s.sse(c, c.Station.ID, false, func(send func(string, any)) {
 			send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 		})
 	})
 
 	// ------------------------------------------------ live from the browser
-	s.handle("GET", "/api/stations/{station}/studio/live", "station:studio", "Live from the browser (WebSocket)", func(c *Ctx) error {
+	s.handle("GET", "/api/stations/{station}/studio/live", "station:studio", "live_from_the_browser_websocket", func(c *Ctx) error {
 		u := c.User
 		return s.webDJ(c, func(helloMsg) (*model.Streamer, error) {
 			// People with an account broadcast with a DJ profile created just for them.
@@ -83,7 +83,7 @@ func (s *Server) studioRoutes() {
 			return &d, err
 		})
 	})
-	s.handle("GET", "/api/public/{station}/studio/live", "public", "Live from the browser with DJ credentials (WebSocket)", func(c *Ctx) error {
+	s.handle("GET", "/api/public/{station}/studio/live", "public", "live_from_the_browser_with_dj", func(c *Ctx) error {
 		st, err := s.station(c.R.PathValue("station"))
 		if err != nil {
 			return err
@@ -102,34 +102,34 @@ func (s *Server) studioRoutes() {
 	})
 
 	// ------------------------------------------------ messages
-	s.handle("GET", "/api/stations/{station}/messages", "station:studio", "Messages from listeners", func(c *Ctx) error {
+	s.handle("GET", "/api/stations/{station}/messages", "station:studio", "messages_from_listeners", func(c *Ctx) error {
 		out := []model.StudioMessage{}
 		c.DB.Where("station_id = ?", c.Station.ID).Order("id DESC").Limit(200).Find(&out)
 		var unread int64
 		c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Count(&unread)
 		return c.JSON(map[string]any{"rows": out, "unread": unread})
 	})
-	s.handle("POST", "/api/stations/{station}/messages/read", "station:studio", "Mark as read", func(c *Ctx) error {
+	s.handle("POST", "/api/stations/{station}/messages/read", "station:studio", "mark_as_read", func(c *Ctx) error {
 		c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Update("is_read", true)
 		return c.OK()
 	})
-	s.handle("DELETE", "/api/stations/{station}/messages/{id}", "station:studio", "Delete a message", func(c *Ctx) error {
+	s.handle("DELETE", "/api/stations/{station}/messages/{id}", "station:studio", "delete_a_message", func(c *Ctx) error {
 		c.DB.Where("station_id = ? AND id = ?", c.Station.ID, c.ID("id")).Delete(&model.StudioMessage{})
 		return c.OK()
 	})
 
 	// ------------------------------------------------ voice clips
-	s.handle("POST", "/api/stations/{station}/voice", "station:media", "Save a voice clip recorded in the browser (?title&when)", func(c *Ctx) error {
+	s.handle("POST", "/api/stations/{station}/voice", "station:media", "save_a_voice_clip_recorded", func(c *Ctx) error {
 		tmp, err := saveTemp(c, 500<<20)
 		if err != nil {
 			return err
 		}
 		defer os.Remove(tmp)
-		title := first(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "Voice clip {date}", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
+		title := first(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "voice_clip_date", "date", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
 		out := c.App.Path("tmp", core.Token(8)+".mp3")
 		defer os.Remove(out)
 		if err := audio.Convert(tmp, out, "mp3", 192); err != nil {
-			return bad("The recording can't be read")
+			return bad("the_recording_cant_be_read")
 		}
 		d, err := c.store()
 		if err != nil {

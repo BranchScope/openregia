@@ -145,12 +145,19 @@ type StorageLocation struct {
 	SecretKey string `gorm:"-" json:"secret_key,omitempty"` // write only
 	Password  string `gorm:"-" json:"password,omitempty"`   // write only
 	Stations  int64  `gorm:"-" json:"stations"`
+
+	MoveTo      uint       `json:"move_to"`   // everything is being moved to this storage
+	MirrorID    uint       `json:"mirror_id"` // second copy, used when this storage does not respond
+	MirrorAt    *time.Time `json:"mirror_at"`
+	MirrorError string     `json:"mirror_error"`
+	Transfer    any        `gorm:"-" json:"transfer,omitempty"` // progress of a copy under way
 }
 
 // ---------------------------------------------------------------- stations
 
 type Station struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
+	UUID        string    `gorm:"type:uuid;default:gen_random_uuid();uniqueIndex" json:"uuid"` // in the addresses of the control panel
 	Name        string    `gorm:"not null" json:"name"`
 	ShortName   string    `gorm:"uniqueIndex;not null" json:"short_name"`
 	Description string    `json:"description"`
@@ -177,6 +184,7 @@ type Station struct {
 	Broadcast BroadcastConfig `gorm:"serializer:json;type:jsonb" json:"broadcast"`
 	Branding  Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
 	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
+	Recommend Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
 	RecordingsStorageID uint `json:"recordings_storage_id"`
@@ -244,6 +252,24 @@ type Branding struct {
 	Facebook   string `json:"facebook"`
 	Whatsapp   string `json:"whatsapp"`
 	OfflineMsg string `json:"offline_message"`
+}
+
+// Recommend is the block of the public page that suggests other stations.
+type Recommend struct {
+	Enabled  bool          `json:"enabled"`
+	Title    string        `json:"title"`     // empty: a standard title in the listener's language
+	Place    string        `json:"place"`     // bottom or top
+	Style    string        `json:"style"`     // cards, list or banner
+	ShowSong bool          `json:"show_song"` // also say what is on air there
+	MainLink bool          `json:"main_link"` // a link to the main station at the top of the page
+	Stations []Recommended `json:"stations"`
+}
+
+type Recommended struct {
+	StationID uint           `json:"station_id"`
+	Text      string         `json:"text"`
+	When      string         `json:"when"`  // always, on_air or live
+	Slots     []ScheduleItem `json:"slots"` // empty: at any time
 }
 
 type AccessRules struct {

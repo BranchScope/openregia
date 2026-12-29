@@ -31,7 +31,7 @@ function LanguagePicker() {
   return (
     <Pick
       icon={<Languages className="size-4 shrink-0" />}
-      label={t('Language')}
+      label={t('language')}
       value={lang}
       onChange={(v) => {
         keepForAccount({ locale: v })
@@ -53,7 +53,7 @@ function ThemePicker() {
   return (
     <Pick
       icon={<Icon className="size-4 shrink-0" />}
-      label={t('Theme')}
+      label={t('theme')}
       value={theme}
       onChange={(v) => {
         setTheme(v as Theme)
@@ -61,9 +61,9 @@ function ThemePicker() {
         keepForAccount({ theme: v })
       }}
     >
-      <option value="system">{t('Automatic theme')}</option>
-      <option value="light">{t('Light|theme')}</option>
-      <option value="dark">{t('Dark')}</option>
+      <option value="system">{t('automatic_theme')}</option>
+      <option value="light">{t('light_theme')}</option>
+      <option value="dark">{t('dark')}</option>
     </Pick>
   )
 }

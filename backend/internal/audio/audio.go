@@ -109,7 +109,7 @@ func Probe(p string) (*Info, error) {
 		inf.Tags[strings.ToLower(k)] = v
 	}
 	if inf.Codec == "" {
-		return nil, i18n.Err("The file has no audio in it")
+		return nil, i18n.Err("the_file_has_no_audio")
 	}
 	if inf.Duration <= 0 { // FLAC without a length in its header: it is measured by decoding
 		if d, err := decodeLength(p); err == nil {
@@ -117,7 +117,7 @@ func Probe(p string) (*Info, error) {
 		}
 	}
 	if inf.Duration <= 0 {
-		return nil, i18n.Err("No length: the file is empty or damaged")
+		return nil, i18n.Err("no_length_the_file_is_empty")
 	}
 	return inf, nil
 }
@@ -292,7 +292,7 @@ func WriteTags(src, dst string, tags map[string]string, art string) error {
 	after, err2 := Probe(dst)
 	if err1 != nil || err2 != nil || math.Abs(before.Duration-after.Duration) > 1 {
 		os.Remove(dst)
-		return i18n.Err("The rewritten file is damaged: the original stays as it was")
+		return i18n.Err("the_rewritten_file_is_damaged")
 	}
 	return nil
 }

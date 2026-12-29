@@ -1,0 +1,46 @@
+# Music on external storage
+
+The server that runs your radio does not have to hold your files. Music, recordings, podcasts and backups can live on a rented storage box, on a NAS, or in a cloud bucket, while the server only takes care of playing and streaming.
+
+Everything here is under **System > Storage**.
+
+## Where you can keep the files
+
+| Kind | Examples | Good to know |
+|---|---|---|
+| This server | the default | The simplest, and all you need for a small library |
+| Another computer over SFTP | Hetzner Storage Box, a NAS, any Linux machine | Usually the cheapest per terabyte, at a fixed price |
+| S3-compatible storage | Backblaze B2, Wasabi, Cloudflare R2, AWS, MinIO | Pay for what you use; check what the provider charges for downloads |
+
+OpenRegia writes and deletes a small test file before it saves a new storage, so you find out right away if something is wrong. The first time it connects over SFTP it shows the fingerprint of the server and asks you to confirm it.
+
+## Moving a library that is already on air
+
+1. Add the new storage.
+2. Next to the current one, open the menu and choose **Move to another storage**.
+
+The files are copied while the station keeps playing. When all of them have arrived and have been checked, the station switches to the new place by itself. Playlists, statistics and cue points stay as they are. The originals are not touched: you delete them, with one button, when you are happy with the result.
+
+## If the storage stops answering
+
+- **Tracks at hand.** The most recently played tracks also stay on the server, so they start at once and the station keeps going through a short outage. You choose how much space they can take under **System > Settings**.
+- **Second copy.** Choose **Keep a second copy** and OpenRegia copies every file to another storage, and brings the copy up to date every hour. If the first storage stops answering, the station plays from the second one and tells you, without anyone doing anything.
+
+A different provider for the second copy also protects you from a problem with an account, not only with a disk. For the case where the whole server goes down, see the [standby server](standby-server.md).
+
+## How much space you need
+
+| What | Space |
+|---|---|
+| 1,000 songs in MP3 at 320 kbps | about 9 GB |
+| 1,000 songs in FLAC | about 30 GB |
+| One hour of live recording at 192 kbps | about 85 MB |
+
+Going from FLAC to a good MP3 or AAC is the easiest way to spend less: the broadcast is compressed anyway.
+
+## Before you choose a provider
+
+- **Uploading files you do not own the rights to is on you.** Keep the music you bought or received legitimately, and keep the proof of it. A private storage used only by your station is not a public download site, but your broadcast still needs the licenses of your country.
+- **Keep the storage private.** OpenRegia never needs a public bucket: listeners get the audio from your station, not from the storage.
+- **Pick a place near your server**, best in the same data center or country. Tracks start faster.
+- **Read the terms on streaming.** Some cheap providers do not allow their storage to be used to serve content to others.

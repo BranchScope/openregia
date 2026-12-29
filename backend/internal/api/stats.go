@@ -34,10 +34,10 @@ type window struct {
 func (c *Ctx) window(days int) (w window, err error) {
 	w.from, w.to = c.Range(days)
 	if !w.to.After(w.from) {
-		return w, bad("The end of the period comes before its start")
+		return w, bad("the_end_of_the_period_comes")
 	}
 	if w.to.Sub(w.from) > 400*24*time.Hour {
-		return w, bad("Choose a period of at most 400 days")
+		return w, bad("choose_a_period_of_at_most_400")
 	}
 	n := max(int(w.to.Sub(w.from).Hours()/24+.5), 1)
 	w.prevFrom, w.prevEnd = w.from.AddDate(0, 0, -n), w.to.AddDate(0, 0, -n)
@@ -213,7 +213,7 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 	c.DB.Raw(`SELECT `+sourceKey+` AS key, count(DISTINCT l.hash) AS n FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id
 		JOIN listeners l ON l.station_id = h.station_id AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(h.started_at, coalesce(h.ended_at, now()))
 		WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? GROUP BY 1`, id, w.from, w.to).Scan(&ps)
-	names := map[string]string{"live": i18n.Note("Live shows"), "requests": i18n.Note("Requests"), "other": i18n.Note("Outside any playlist")}
+	names := map[string]string{"live": i18n.Note("live_shows"), "requests": i18n.Note("requests"), "other": i18n.Note("outside_any_playlist")}
 	for i := range out {
 		if n := names[out[i].Key]; n != "" {
 			out[i].Name = n
@@ -228,7 +228,7 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 }
 
 func (s *Server) statsRoutes(base string) {
-	s.handle("GET", base+"/overview", "station:reports", "Listening in the period, compared with the previous one (?from&to)", func(c *Ctx) error {
+	s.handle("GET", base+"/overview", "station:reports", "listening_in_the_period_compared", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -245,7 +245,7 @@ func (s *Server) statsRoutes(base string) {
 			"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat})
 	})
 
-	s.handle("GET", base+"/audience", "station:reports", "Where and how people listen (?from&to)", func(c *Ctx) error {
+	s.handle("GET", base+"/audience", "station:reports", "where_and_how_people_listen", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -278,7 +278,7 @@ func (s *Server) statsRoutes(base string) {
 		return c.JSON(out)
 	})
 
-	s.handle("GET", base+"/songs", "station:reports", "Track chart (?sort=seconds, people, plays, gain, loss or votes; playlist, limit, format=csv)", func(c *Ctx) error {
+	s.handle("GET", base+"/songs", "station:reports", "track_chart_sort_seconds_people_plays", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -290,7 +290,7 @@ func (s *Server) statsRoutes(base string) {
 		}
 		rows := c.songStats(w, c.Q("sort"), c.Q("playlist"), limit)
 		if c.Q("format") == "csv" {
-			return c.CSV("track-chart-"+c.Station.ShortName+".csv", i18n.Keys("Position", "Title", "Artist", "Hours listened", "People", "Plays", "Average listeners", "Average change", "Likes", "Dislikes"), func(add func(...any)) {
+			return c.CSV("track-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "title", "artist", "hours_listened", "people", "plays", "average_listeners", "average_change", "likes", "dislikes"), func(add func(...any)) {
 				for _, r := range rows {
 					add(r.Pos, r.Title, r.Artist, decimal(r.Seconds/3600), r.People, r.Plays, decimal(r.Seconds/max(r.Air, 1)), decimal(r.Delta), r.Up, r.Down)
 				}
@@ -307,7 +307,7 @@ func (s *Server) statsRoutes(base string) {
 		return c.JSON(map[string]any{"total": tot, "rows": rows})
 	})
 
-	s.handle("GET", base+"/songs/{song}", "station:reports", "A track over time (?playlist)", func(c *Ctx) error {
+	s.handle("GET", base+"/songs/{song}", "station:reports", "a_track_over_time_playlist", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -340,7 +340,7 @@ func (s *Server) statsRoutes(base string) {
 		return c.JSON(map[string]any{"step": w.step, "series": pts, "plays": plays})
 	})
 
-	s.handle("GET", base+"/playlists", "station:reports", "Playlist chart (?format=csv)", func(c *Ctx) error {
+	s.handle("GET", base+"/playlists", "station:reports", "playlist_chart_format_csv", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -348,7 +348,7 @@ func (s *Server) statsRoutes(base string) {
 		c.App.FillListened()
 		rows := c.playlistStats(w)
 		if c.Q("format") == "csv" {
-			return c.CSV("playlist-chart-"+c.Station.ShortName+".csv", i18n.Keys("Playlist", "Hours listened", "Hours on air", "Average listeners", "People", "Plays", "Different tracks", "Average change"), func(add func(...any)) {
+			return c.CSV("playlist-chart-"+c.Station.ShortName+".csv", i18n.Keys("playlist", "hours_listened", "hours_on_air", "average_listeners", "people", "plays", "different_tracks", "average_change"), func(add func(...any)) {
 				for _, r := range rows {
 					add(r.Name, decimal(r.Seconds/3600), decimal(r.Air/3600), decimal(r.Seconds/max(r.Air, 1)), r.People, r.Plays, r.Songs, decimal(r.Delta))
 				}

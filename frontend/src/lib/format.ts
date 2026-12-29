@@ -56,7 +56,7 @@ export const dateTime = (x: T, tz?: string) => `${day(x, tz)}, ${hour(x, tz)}`
 const relative = new Intl.RelativeTimeFormat(locale, { style: 'short' })
 export function ago(x: T): string {
   const s = (Date.now() - new Date(x).getTime()) / 1000
-  if (s < 45) return t('just now')
+  if (s < 45) return t('just_now')
   if (s < 3600) return relative.format(-Math.max(1, Math.round(s / 60)), 'minute')
   if (s < 86400) return relative.format(-Math.round(s / 3600), 'hour')
   if (s < 86400 * 7) return relative.format(-Math.round(s / 86400), 'day')
@@ -81,7 +81,7 @@ export function addDays(d: Date, n: number): Date {
 
 const region = new Intl.DisplayNames([lang], { type: 'region' })
 export function country(code: string): string {
-  if (!code) return t('Unknown')
+  if (!code) return t('unknown')
   try {
     return region.of(code) ?? code
   } catch {

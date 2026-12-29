@@ -28,27 +28,27 @@ export function Overview() {
           </div>
           <div className="grid gap-5">
             <Upcoming />
-            <Panel title={t('Where to listen')}>
+            <Panel title={t('where_to_listen')}>
               <ul className="grid gap-4">
                 {st.enable_public_page && (
                   <li className="grid gap-1">
                     <span className="flex items-center justify-between gap-3 text-sm font-semibold">
-                      {t('Public page')}
+                      {t('public_page')}
                       <a className="inline-flex items-center gap-1.5 text-brand-ink hover:underline" href={`/${st.short_name}`} target="_blank" rel="noreferrer">
-                        {t('Open')}
+                        {t('open')}
                         <ExternalLink className="size-3.5" />
                       </a>
                     </span>
-                    <CopyText text={o.nowplaying.public_url} label={t('Copy the page address')} />
+                    <CopyText text={o.nowplaying.public_url} label={t('copy_the_page_address')} />
                   </li>
                 )}
                 {o.nowplaying.mounts.map((m) => (
                   <li key={m.kind + m.id} className="grid gap-1">
                     <span className="flex justify-between gap-3 text-sm font-semibold">
                       {m.name}
-                      <span className="num font-normal text-muted">{plural(m.listeners, '{n} listening', '{n} listening')}</span>
+                      <span className="num font-normal text-muted">{plural(m.listeners, 'n_listening')}</span>
                     </span>
-                    <CopyText text={m.url} label={t('Copy the address of {name}', { name: m.name })} />
+                    <CopyText text={m.url} label={t('copy_the_address_of_name', { name: m.name })} />
                   </li>
                 ))}
               </ul>
@@ -77,16 +77,16 @@ function OnAirBand() {
         <div className="flex flex-wrap items-center gap-5">
           <Art src={np?.art ?? `/api/public/${o.station.short_name}/art/default`} className={cx('size-24 rounded-ctl sm:size-28', !on && 'opacity-40')} />
           <div className="grid min-w-0 flex-1 basis-64 gap-1">
-            <h1 className="wide line-clamp-2 text-2xl leading-tight font-extrabold sm:text-[32px]">{!on ? t('{name} is off', { name: o.station.name }) : cur ? cur.title || t('Untitled') : t('Waiting for the first track')}</h1>
+            <h1 className="wide line-clamp-2 text-2xl leading-tight font-extrabold sm:text-[32px]">{!on ? t('name_is_off', { name: o.station.name }) : cur ? cur.title || t('untitled') : t('waiting_for_the_first_track')}</h1>
             {on && cur && (
               <p className="text-base text-rail-ink/85">
-                {cur.artist || t('Unknown artist')}
-                {cur.playlist && <span className="text-rail-muted">{t(', from {playlist}', { playlist: cur.playlist })}</span>}
+                {cur.artist || t('unknown_artist')}
+                {cur.playlist && <span className="text-rail-muted">{t('from_playlist', { playlist: cur.playlist })}</span>}
               </p>
             )}
-            {!on && <p className="text-rail-muted">{o.status.last_error || t('Listeners who connect hear silence.')}</p>}
+            {!on && <p className="text-rail-muted">{o.status.last_error || t('listeners_who_connect_hear_silence')}</p>}
             {on && cur && (
-              <p className="num mt-1 text-sm text-rail-muted">{cur.is_live ? t('Live for {duration}', { duration: span(el) }) : t('{elapsed} of {length}', { elapsed: clock(Math.min(el, cur.duration)), length: clock(cur.duration) })}</p>
+              <p className="num mt-1 text-sm text-rail-muted">{cur.is_live ? t('live_for_duration', { duration: span(el) }) : t('elapsed_of_length', { elapsed: clock(Math.min(el, cur.duration)), length: clock(cur.duration) })}</p>
             )}
           </div>
           {ctl && (
@@ -97,26 +97,26 @@ function OnAirBand() {
                     <BandButton
                       icon={<PhoneOff className="size-4" />}
                       onClick={async () => {
-                        if (await confirm({ title: t('Disconnect {name}?', { name: o.live!.name }), body: t('The show ends right away and the programming starts again.'), action: t('Sign out'), danger: true })) await run('kick', () => api.post(s.base + '/kick-dj'), t('DJ disconnected'))
+                        if (await confirm({ title: t('disconnect_name', { name: o.live!.name }), body: t('the_show_ends_right_away'), action: t('sign_out'), danger: true })) await run('kick', () => api.post(s.base + '/kick-dj'), t('dj_disconnected'))
                       }}
                     >
-                      {t('End the show')}
+                      {t('end_the_show')}
                     </BandButton>
                   ) : (
                     <BandButton icon={<SkipForward className="size-4" />} disabled={busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
-                      {t('Skip track')}
+                      {t('skip_track')}
                     </BandButton>
                   )}
-                  <BandButton icon={<RefreshCw className="size-4" />} disabled={!!busy} onClick={() => run('restart', () => api.post(s.base + '/restart'), t('Station restarted'))}>
-                    {t('Restart')}
+                  <BandButton icon={<RefreshCw className="size-4" />} disabled={!!busy} onClick={() => run('restart', () => api.post(s.base + '/restart'), t('station_restarted'))}>
+                    {t('restart')}
                   </BandButton>
                   <BandButton icon={<Power className="size-4" />} disabled={!!power.busy} onClick={power.stop}>
-                    {t('Stop')}
+                    {t('stop')}
                   </BandButton>
                 </>
               ) : (
                 <Button variant="primary" className="bg-white! text-[#10343a]!" busy={!!power.busy} icon={<Play className="size-4" />} onClick={power.start}>
-                  {t('Go on air')}
+                  {t('go_on_air')}
                 </Button>
               )}
             </div>
@@ -135,10 +135,10 @@ const BandButton = ({ icon, children, ...p }: { icon: React.ReactNode; children:
 )
 
 const levels = {
-  error: { icon: <XCircle className="size-5 text-lamp" />, label: t('Problem') },
-  warning: { icon: <AlertTriangle className="size-5 text-amber" />, label: t('Warning') },
-  info: { icon: <Info className="size-5 text-brand-ink" />, label: t('Tip') },
-  ok: { icon: <CheckCircle2 className="size-5 text-ok" />, label: t('All good') },
+  error: { icon: <XCircle className="size-5 text-lamp" />, label: t('problem') },
+  warning: { icon: <AlertTriangle className="size-5 text-amber" />, label: t('warning') },
+  info: { icon: <Info className="size-5 text-brand-ink" />, label: t('tip') },
+  ok: { icon: <CheckCircle2 className="size-5 text-ok" />, label: t('all_good') },
 }
 function Health() {
   const s = useStation()
@@ -150,12 +150,12 @@ function Health() {
       <p className="flex items-center gap-2.5 text-sm">
         {levels.ok.icon}
         <span>
-          <strong>{t('Everything is fine.')}</strong> <span className="text-muted">{t('Music, programming and broadcasting have no problems.')}</span>
+          <strong>{t('everything_is_fine')}</strong> <span className="text-muted">{t('music_programming_and_broadcasting_have_no')}</span>
         </span>
       </p>
     )
   return (
-    <Panel title={t('Needs attention')} flush>
+    <Panel title={t('needs_attention')} flush>
       <ul className="divide-y divide-line/60 px-5">
         {todo.map((c) => (
           <li key={c.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
@@ -168,7 +168,7 @@ function Health() {
             </div>
             {c.link && (
               <Link to={c.link.startsWith('/') ? c.link : s.link(c.link)} className={btn('soft', true)}>
-                {c.link_text || t('Open')}
+                {c.link_text || t('open')}
               </Link>
             )}
           </li>
@@ -192,10 +192,10 @@ function LastDay() {
       return api.get<Series>(`${s.base}/reports/overview${qs({ from: new Date(to.getTime() - 86400_000).toISOString(), to: to.toISOString() })}`)
     },
   })
-  const pts = (q.data?.series ?? []).map((p) => ({ label: hour(p.t, tz), title: t('From {start} to {end}|times', { start: hour(p.t, tz), end: hour(new Date(p.t).getTime() + 3600_000, tz) }), value: Math.round(p.avg * 10) / 10, extra: t('Peak {max}', { max: p.max }) }))
+  const pts = (q.data?.series ?? []).map((p) => ({ label: hour(p.t, tz), title: t('from_start_to_end_times', { start: hour(p.t, tz), end: hour(new Date(p.t).getTime() + 3600_000, tz) }), value: Math.round(p.avg * 10) / 10, extra: t('peak_max', { max: p.max }) }))
   return (
-    <ChartPanel title={t('Listeners in the last 24 hours')} head={[t('Time'), t('Average'), t('Peak')]} rows={(q.data?.series ?? []).map((p) => [hour(p.t, tz), p.avg, p.max])}>
-      {q.isLoading ? <Loading /> : <AreaChart points={pts} unit={t('listeners')} />}
+    <ChartPanel title={t('listeners_in_the_last_24_hours')} head={[t('time'), t('average'), t('peak')]} rows={(q.data?.series ?? []).map((p) => [hour(p.t, tz), p.avg, p.max])}>
+      {q.isLoading ? <Loading /> : <AreaChart points={pts} unit={t('listeners_lowercase')} />}
     </ChartPanel>
   )
 }
@@ -206,28 +206,28 @@ function Recent() {
   const tz = s.overview!.station.timezone
   return (
     <Panel
-      title={t('Just played')}
+      title={t('just_played')}
       flush
       actions={
         s.can('reports') && (
           <Link to={s.link('history')} className="text-sm font-semibold text-brand-ink hover:underline">
-            {t('Full history')}
+            {t('full_history')}
           </Link>
         )
       }
     >
       {h.length ? (
-        <Table head={[t('Time'), t('Track'), t('Playlist')]}>
+        <Table head={[t('time'), t('track'), t('playlist')]}>
           {h.map((x) => (
             <tr key={x.started_at}>
               <td className="num text-muted">{hour(x.started_at!, tz)}</td>
               <td className="font-medium">{songLabel(x)}</td>
-              <td className="text-muted">{x.is_request ? t('Request') : x.playlist}</td>
+              <td className="text-muted">{x.is_request ? t('request') : x.playlist}</td>
             </tr>
           ))}
         </Table>
       ) : (
-        <p className="px-5 pb-4 text-sm text-muted">{t('Tracks show up here as they go on air.')}</p>
+        <p className="px-5 pb-4 text-sm text-muted">{t('tracks_show_up_here_as_they')}</p>
       )}
     </Panel>
   )
@@ -239,11 +239,11 @@ function Upcoming() {
   const tz = s.overview!.station.timezone
   return (
     <Panel
-      title={t('Coming up')}
+      title={t('coming_up')}
       flush
       actions={
         <Link to={s.link('queue')} className="text-sm font-semibold text-brand-ink hover:underline">
-          {t('Manage the queue')}
+          {t('manage_the_queue')}
         </Link>
       }
     >
@@ -258,7 +258,7 @@ function Upcoming() {
           ))}
         </ul>
       ) : (
-        <Empty title={t('Nothing in the queue')}>{t("The queue fills up automatically when the station is on air and there's music in a playlist.")}</Empty>
+        <Empty title={t('nothing_in_the_queue')}>{t('the_queue_fills_up_automatically')}</Empty>
       )}
     </Panel>
   )

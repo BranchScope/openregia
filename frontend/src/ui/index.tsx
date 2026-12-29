@@ -182,7 +182,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   )
 }
 
-export function SearchInput({ value, onChange, placeholder = t('Search'), className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+export function SearchInput({ value, onChange, placeholder = t('search'), className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
   const [text, setT] = useState(value)
   useEffect(() => setT(value), [value])
   useEffect(() => {
@@ -219,7 +219,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
     >
       <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
         <h2 className="wide text-lg leading-tight font-bold">{title}</h2>
-        <IconButton label={t('Close')} onClick={onClose} className="-mr-2">
+        <IconButton label={t('close')} onClick={onClose} className="-mr-2">
           <X className="size-5" />
         </IconButton>
       </header>
@@ -231,7 +231,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
 }
 
 /** Dialog with a form: Enter saves, errors stay close to the buttons. */
-export function FormDialog({ onSubmit, action = t('Save'), extra, danger, ...p }: { onSubmit: () => Promise<unknown>; action?: string; extra?: ReactNode; danger?: boolean; open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+export function FormDialog({ onSubmit, action = t('save'), extra, danger, ...p }: { onSubmit: () => Promise<unknown>; action?: string; extra?: ReactNode; danger?: boolean; open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const id = useId()
@@ -247,7 +247,7 @@ export function FormDialog({ onSubmit, action = t('Save'), extra, danger, ...p }
             </p>
           )}
           {!err && extra && <div className="mr-auto">{extra}</div>}
-          <Button onClick={p.onClose}>{t('Cancel')}</Button>
+          <Button onClick={p.onClose}>{t('cancel')}</Button>
           <Button type="submit" form={id} variant={danger ? 'lamp' : 'primary'} busy={busy}>
             {action}
           </Button>
@@ -359,13 +359,13 @@ export function Overlays() {
           action={q.action}
           danger={q.danger}
           onSubmit={async () => {
-            if (q.match && typed.trim() !== q.match) throw new Error(t('Type “{match}” to confirm', { match: q.match }))
+            if (q.match && typed.trim() !== q.match) throw new Error(t('type_match_to_confirm', { match: q.match }))
             end(true)
           }}
         >
           {q.body && <div className="text-sm leading-relaxed text-muted">{q.body}</div>}
           {q.match && (
-            <Field label={t('To confirm, type {match}', { match: q.match })}>
+            <Field label={t('to_confirm_type_match', { match: q.match })}>
               <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
             </Field>
           )}
@@ -559,7 +559,7 @@ export const Empty = ({ title, children, action, icon }: { title: string; childr
 )
 
 export const Loading = ({ rows = 4 }: { rows?: number }) => (
-  <div aria-busy="true" aria-label={t('Loading')} className="grid gap-3 p-5">
+  <div aria-busy="true" aria-label={t('loading')} className="grid gap-3 p-5">
     {Array.from({ length: rows }, (_, i) => (
       <div key={i} className="h-5 animate-pulse rounded-[4px] bg-sunken" style={{ width: `${92 - ((i * 23) % 45)}%` }} />
     ))}
@@ -568,10 +568,10 @@ export const Loading = ({ rows = 4 }: { rows?: number }) => (
 
 export const ErrorBox = ({ error, retry }: { error: unknown; retry?: () => void }) => (
   <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-lamp-soft px-4 py-3 text-sm font-medium">
-    <span>{(error as Error)?.message || t('Something went wrong')}</span>
+    <span>{(error as Error)?.message || t('something_went_wrong')}</span>
     {retry && (
       <Button small onClick={retry}>
-        {t('Try again')}
+        {t('try_again')}
       </Button>
     )}
   </div>
@@ -600,7 +600,7 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         {text}
       </code>
       <IconButton
-        label={label ?? t('Copy')}
+        label={label ?? t('copy')}
         className="size-8"
         onClick={async () => {
           try {
@@ -649,25 +649,26 @@ export function Pager({ total, limit, offset, onChange }: { total: number; limit
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
       <span className="num">
-        {t('{from} to {to} of {total}', { from: offset + 1, to: Math.min(offset + limit, total), total: total.toLocaleString(locale) })}
+        {t('from_to_to_of_total', { from: offset + 1, to: Math.min(offset + limit, total), total: total.toLocaleString(locale) })}
       </span>
       <div className="flex gap-2">
         <Button small disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
-          {t('Previous')}
+          {t('previous')}
         </Button>
         <Button small disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
-          {t('Next|page')}
+          {t('next_page')}
         </Button>
       </div>
     </div>
   )
 }
 
-export function Meter({ value, max, label }: { value: number; max: number; label: string }) {
+/** How full something is. With progress it never turns to a warning color. */
+export function Meter({ value, max, label, progress }: { value: number; max: number; label: string; progress?: boolean }) {
   const p = max > 0 ? Math.min(1, value / max) : 0
   return (
     <div className="h-2 overflow-hidden rounded-full bg-brand-soft" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p * 100)}>
-      <div className={cx('h-full rounded-full', p > 0.95 ? 'bg-lamp' : p > 0.85 ? 'bg-amber' : 'bg-brand')} style={{ width: `${p * 100}%` }} />
+      <div className={cx('h-full rounded-full', !progress && p > 0.95 ? 'bg-lamp' : !progress && p > 0.85 ? 'bg-amber' : 'bg-brand')} style={{ width: `${p * 100}%` }} />
     </div>
   )
 }

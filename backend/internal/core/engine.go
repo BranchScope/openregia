@@ -26,6 +26,7 @@ import (
 	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
+	"openregia/internal/storage"
 )
 
 // Engine puts a station on air: it starts Liquidsoap, keeps the queue, follows the schedule.
@@ -202,7 +203,7 @@ func (e *Engine) CheckScript() error {
 		} else if i := strings.Index(s, "Error"); i >= 0 {
 			s = s[i:]
 		}
-		return i18n.Err("Invalid audio configuration: {error}", strings.TrimSpace(s))
+		return i18n.Err("invalid_audio_configuration_error", "error", strings.TrimSpace(s))
 	}
 	return nil
 }
@@ -213,7 +214,7 @@ func (e *Engine) Start() error {
 	}
 	e.Reload()
 	if !e.Station().IsEnabled {
-		return i18n.Err("The station is disabled")
+		return i18n.Err("the_station_is_disabled")
 	}
 	e.pmu.Lock()
 	defer e.pmu.Unlock()
@@ -268,7 +269,7 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	again := e.want
 	if again {
 		e.restarts++
-		e.lastErr = i18n.Note("Liquidsoap stopped on its own after {duration} ({error})", up.Round(time.Second), err)
+		e.lastErr = i18n.Note("liquidsoap_stopped_on_its_own_after", "duration", up.Round(time.Second), "error", err)
 		slog.Error("liquidsoap ended", "station", e.id, "err", err)
 	}
 	n := e.restarts
@@ -359,8 +360,8 @@ func (e *Engine) writeEmergency() {
 	b := &strings.Builder{}
 	b.WriteString("#EXTM3U\n")
 	for _, m := range ms {
-		if d, err := e.app.Driver(m.StorageID); err == nil && d.IsLocal() {
-			if p, err := d.Local(m.Path); err == nil {
+		if d, err := e.app.Driver(m.StorageID); err == nil {
+			if p, ok := storage.Ready(d, m.Path); ok {
 				b.WriteString(p + "\n")
 			}
 		}
@@ -545,7 +546,7 @@ func (e *Engine) waitPrepared() bool {
 // It is the only way for "play now", "play next" and interruptions.
 func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 	if !e.Running() {
-		return i18n.Err("The station isn't on air")
+		return i18n.Err("the_station_isnt_on_air")
 	}
 	e.mu.Lock()
 	e.clearAuto(true)
@@ -569,7 +570,7 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 	}
 	if skip {
 		if !e.waitPrepared() {
-			return i18n.Err("The track wasn't prepared in time")
+			return i18n.Err("the_track_wasnt_prepared_in_time")
 		}
 		if _, err := e.command("openregia.skip"); err != nil {
 			return err
@@ -581,13 +582,13 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 
 func (e *Engine) Skip() error {
 	if !e.Running() {
-		return i18n.Err("The station isn't on air")
+		return i18n.Err("the_station_isnt_on_air")
 	}
 	if e.isLive() {
-		return i18n.Err("A live show is on: disconnect the DJ to go back to the AutoDJ")
+		return i18n.Err("a_live_show_is_on_disconnect")
 	}
 	if !e.waitPrepared() {
-		return i18n.Err("There's no next track ready: check that the playlists have music")
+		return i18n.Err("theres_no_next_track_ready_check")
 	}
 	_, err := e.command("openregia.skip")
 	return err
@@ -652,10 +653,10 @@ func (e *Engine) QueueMedia(m *model.Media, how string) error {
 	q := e.itemFor(m, nil)
 	switch how {
 	case "now":
-		q.Log = []string{i18n.Note("Chosen by hand: right away")}
+		q.Log = []string{i18n.Note("chosen_by_hand_right_away")}
 		return e.PlayFirst([]*model.QueueItem{q}, !e.isLive())
 	case "next":
-		q.Log = []string{i18n.Note("Chosen by hand: next track")}
+		q.Log = []string{i18n.Note("chosen_by_hand_next_track")}
 		return e.PlayFirst([]*model.QueueItem{q}, false)
 	}
 	e.mu.Lock()
@@ -668,7 +669,7 @@ func (e *Engine) QueueMedia(m *model.Media, how string) error {
 		}
 	}
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND position > ?", e.id, pos).Update("position", modelExpr("position + 1"))
-	q.StationID, q.Position, q.Manual, q.PlayAt, q.Log = e.id, pos+1, true, time.Now(), []string{i18n.Note("Added to the queue by hand")}
+	q.StationID, q.Position, q.Manual, q.PlayAt, q.Log = e.id, pos+1, true, time.Now(), []string{i18n.Note("added_to_the_queue_by_hand")}
 	err := e.app.DB.Create(q).Error
 	e.fill()
 	return err

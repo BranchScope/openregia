@@ -18,23 +18,23 @@ import (
 func (a *App) MovePath(storageID uint, from, to string) error {
 	from, to = storage.Clean(from), storage.Clean(to)
 	if from == "" || to == "" {
-		return i18n.Err("Invalid path")
+		return i18n.Err("invalid_path")
 	}
 	if from == to {
 		return nil
 	}
 	if storage.Under(to, from) {
-		return i18n.Err("You can't move a folder into itself")
+		return i18n.Err("you_cant_move_a_folder_into")
 	}
 	d, err := a.Driver(storageID)
 	if err != nil {
 		return err
 	}
 	if _, err := d.Stat(from); err != nil {
-		return i18n.Err("The file or folder no longer exists")
+		return i18n.Err("the_file_or_folder_no_longer")
 	}
 	if _, err := d.Stat(to); err == nil && !strings.EqualFold(from, to) {
-		return i18n.Err("An item called {name} already exists", path.Base(to))
+		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(to))
 	}
 	if err := d.Rename(from, to); err != nil {
 		return err
@@ -67,7 +67,7 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 func (a *App) DeletePath(storageID uint, p string) error {
 	p = storage.Clean(p)
 	if p == "" {
-		return i18n.Err("Invalid path")
+		return i18n.Err("invalid_path")
 	}
 	d, err := a.Driver(storageID)
 	if err != nil {

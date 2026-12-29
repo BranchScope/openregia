@@ -31,8 +31,8 @@ export function QueuePage() {
   const row = (x: QueueItem) => ({ x, color: color(x), tz, why: () => setWhy(x), remove: can ? () => void run('rm' + x.id, () => api.del(`${s.base}/queue/${x.id}`).then(again)) : undefined })
   return (
     <Page
-      title={t('Queue')}
-      intro={t('The next tracks chosen by the AutoDJ. Drag them to change the order, remove them or add one.')}
+      title={t('queue')}
+      intro={t('the_next_tracks_chosen')}
       actions={
         can && (
           <>
@@ -40,13 +40,13 @@ export function QueuePage() {
               icon={<RefreshCw className="size-4" />}
               busy={busy === 'clear'}
               onClick={async () => {
-                if (await confirm({ title: t('Rebuild the queue?'), body: t('Waiting tracks are chosen again by the AutoDJ. The ones you added by hand are lost.'), action: t('Rebuild the queue') })) await run('clear', () => api.del(s.base + '/queue').then(again), t('Queue rebuilt'))
+                if (await confirm({ title: t('rebuild_the_queue_question'), body: t('waiting_tracks_are_chosen_again'), action: t('rebuild_the_queue') })) await run('clear', () => api.del(s.base + '/queue').then(again), t('queue_rebuilt'))
               }}
             >
-              {t('Rebuild the queue')}
+              {t('rebuild_the_queue')}
             </Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-              {t('Add a track')}
+              {t('add_a_track')}
             </Button>
           </>
         )
@@ -57,7 +57,7 @@ export function QueuePage() {
         {q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title={t('Nothing in the queue')}>{s.overview?.status.running ? t('No active playlist has tracks to play right now. Check the playlists and the schedule.') : t('The queue fills up when the station goes on air.')}</Empty>
+          <Empty title={t('nothing_in_the_queue')}>{s.overview?.status.running ? t('no_active_playlist_has_tracks') : t('the_queue_fills_up')}</Empty>
         ) : (
           <ul className="pt-2">
             {sent.map((x) => (
@@ -86,7 +86,7 @@ export function QueuePage() {
           </ul>
         )}
       </Panel>
-      <Dialog open={!!why} onClose={() => setWhy(null)} title={t('Why this track')} size="sm">
+      <Dialog open={!!why} onClose={() => setWhy(null)} title={t('why_this_track')} size="sm">
         {why && (
           <div className="grid gap-3 text-sm">
             <p className="font-semibold">{songLabel(why)}</p>
@@ -95,17 +95,17 @@ export function QueuePage() {
                 <li key={i}>{l}</li>
               ))}
             </ol>
-            {!why.log?.length && <p className="text-muted">{why.manual ? t('It was added by hand.') : t('No details were recorded for this choice.')}</p>}
+            {!why.log?.length && <p className="text-muted">{why.manual ? t('it_was_added_by_hand') : t('no_details_were_recorded')}</p>}
           </div>
         )}
       </Dialog>
       {add && (
         <SongPicker
-          title={t('Add to the queue')}
+          title={t('add_to_the_queue')}
           onClose={() => setAdd(false)}
           actions={[
-            { label: t('After this track'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=next`).then(again) },
-            { label: t('At the end'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=later`).then(again) },
+            { label: t('after_this_track'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=next`).then(again) },
+            { label: t('at_the_end'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=later`).then(again) },
           ]}
         />
       )}
@@ -133,22 +133,22 @@ function Row({ x, color, tz, why, remove, grip }: RowProps) {
           <span className="num mr-2 sm:hidden">{hourSec(x.play_at, tz)}</span>
           {x.artist}
           {x.artist && x.source ? ', ' : ''}
-          {x.source && t('from {source}', { source: x.source })}
+          {x.source && t('from_source', { source: x.source })}
         </p>
       </div>
       <span className="flex gap-1.5 max-sm:hidden">
-        {x.sent && <Tag tone="ok" title={t("Already loaded by the audio engine: it's next")}>{t('Ready')}</Tag>}
-        {x.request_id && <Tag tone="brand">{t('Request')}</Tag>}
-        {x.manual && !x.request_id && <Tag>{t('Added by hand')}</Tag>}
-        {x.is_jingle && <Tag>{t('Jingle')}</Tag>}
+        {x.sent && <Tag tone="ok" title={t('already_loaded_by_the_audio_engine')}>{t('ready')}</Tag>}
+        {x.request_id && <Tag tone="brand">{t('request')}</Tag>}
+        {x.manual && !x.request_id && <Tag>{t('added_by_hand')}</Tag>}
+        {x.is_jingle && <Tag>{t('jingle')}</Tag>}
       </span>
       <span className="num w-12 shrink-0 text-right text-sm text-muted max-sm:hidden">{clock(x.duration)}</span>
       <span className="flex">
-        <IconButton label={t('Why this track')} onClick={why}>
+        <IconButton label={t('why_this_track')} onClick={why}>
           <HelpCircle className="size-4" />
         </IconButton>
         {remove && (
-          <IconButton label={t('Remove from the queue')} onClick={remove} disabled={x.sent}>
+          <IconButton label={t('remove_from_the_queue')} onClick={remove} disabled={x.sent}>
             <Trash2 className="size-4" />
           </IconButton>
         )}
@@ -164,7 +164,7 @@ function Sortable({ can, ...p }: RowProps & { can: boolean }) {
         {...p}
         grip={
           can && (
-            <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('Move {title}', { title: p.x.title })} {...attributes} {...listeners}>
+            <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: p.x.title })} {...attributes} {...listeners}>
               <GripVertical className="size-4" />
             </button>
           )

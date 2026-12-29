@@ -97,9 +97,9 @@ interface View {
 
 const HOUR = 3600
 /** Hours listened: everyone's time added up. Below one hour we say minutes. */
-const hours = (sec: number) => (sec < HOUR ? t('{number} min', { number: dec(sec / 60, 0) }) : t('{number} hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
-const devices: Record<string, string> = { mobile: t('Phone'), desktop: t('Computer'), tablet: t('Tablet'), speaker: t('Smart speaker'), tv: 'TV', car: t('Car'), app: t('App'), bot: t('Automatic program') }
-const unknown = (x: string) => x || t('Unknown')
+const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
+const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), bot: t('automatic_program') }
+const unknown = (x: string) => x || t('unknown')
 
 function useReport<T>(what: string, p: Period, extra: Record<string, unknown> = {}) {
   const s = useStation()
@@ -124,11 +124,11 @@ export function StatsPage() {
   const to = (x: string) => s.link('stats' + (x && '/' + x)) + search
   return (
     <Page
-      title={t('Statistics')}
+      title={t('statistics')}
       actions={
         <button className={btn('soft')} onClick={() => setRoyal(true)}>
           <FileText className="size-4" />
-              {t('Royalty report')}
+              {t('royalty_report')}
         </button>
       }
     >
@@ -136,10 +136,10 @@ export function StatsPage() {
         {picker}
         <Tabs
           items={[
-            { to: to(''), label: t('Trends'), end: true },
-            { to: to('tracks'), label: t('Tracks') },
-            { to: to('playlists'), label: t('Playlists') },
-            { to: to('audience'), label: t('Audience') },
+            { to: to(''), label: t('trends'), end: true },
+            { to: to('tracks'), label: t('tracks') },
+            { to: to('playlists'), label: t('playlists') },
+            { to: to('audience'), label: t('audience') },
           ]}
         />
       </div>
@@ -184,10 +184,10 @@ function TrendView({ p, words }: View) {
         const none = r.level === 'none'
         const now = Date.now()
         const all: { id: Measure; label: string; help: string; total: string; now: number; before: number; pick: (x: Slot) => number; unit: string; show?: boolean }[] = [
-          { id: 'seconds', label: t('Hours listened'), help: t("Everyone's listening time, added up"), total: hours(r.summary.seconds), now: r.summary.seconds, before: r.previous.seconds, pick: (x) => x.seconds / HOUR, unit: t('hours listened'), show: !none },
-          { id: 'unique', label: t('Different people'), help: t('Each counted only once'), total: int(r.summary.unique), now: r.summary.unique, before: r.previous.unique, pick: (x) => x.unique, unit: t('people'), show: !none },
-          { id: 'avg', label: t('Average listeners'), help: t('How many people are connected at any given moment'), total: dec(r.summary.avg), now: r.summary.avg, before: r.previous.avg, pick: (x) => x.avg, unit: t('listeners') },
-          { id: 'max', label: t('Peak listeners'), help: t('The most crowded moment'), total: int(r.summary.peak), now: r.summary.peak, before: r.previous.peak, pick: (x) => x.max, unit: t('listeners') },
+          { id: 'seconds', label: t('hours_listened'), help: t('everyones_listening_time_added_up'), total: hours(r.summary.seconds), now: r.summary.seconds, before: r.previous.seconds, pick: (x) => x.seconds / HOUR, unit: t('hours_listened_lowercase'), show: !none },
+          { id: 'unique', label: t('different_people'), help: t('each_counted_only_once'), total: int(r.summary.unique), now: r.summary.unique, before: r.previous.unique, pick: (x) => x.unique, unit: t('people_lowercase'), show: !none },
+          { id: 'avg', label: t('average_listeners'), help: t('how_many_people_are_connected'), total: dec(r.summary.avg), now: r.summary.avg, before: r.previous.avg, pick: (x) => x.avg, unit: t('listeners_lowercase') },
+          { id: 'max', label: t('peak_listeners'), help: t('the_most_crowded_moment'), total: int(r.summary.peak), now: r.summary.peak, before: r.previous.peak, pick: (x) => x.max, unit: t('listeners_lowercase') },
         ]
         const list = all.filter((x) => x.show !== false)
         const cur = list.find((x) => x.id === m) ?? list[0]
@@ -198,23 +198,23 @@ function TrendView({ p, words }: View) {
         return (
           <>
             {none ? (
-              <Notice tone="neutral">{t('Statistics are set to “Count only”: you see how many people listen, not how many are different or where they are. You can change it in System, Settings.')}</Notice>
+              <Notice tone="neutral">{t('statistics_are_set_to_count_only')}</Notice>
             ) : r.summary.sessions ? (
               <Lead>
-                {plural(r.summary.unique, '{period} {n} person listened to you, for {hours} in total', '{period} {n} people listened to you, for {hours} in total', { period: words.name, hours: hours(r.summary.seconds) })}
+                {plural(r.summary.unique, 'period_n_people_listened_to_you', { period: words.name, hours: hours(r.summary.seconds) })}
                 {change == null
                   ? '.'
                   : Math.abs(change) < 1
-                    ? t(': about the same as {before}.', { before: words.before })
+                    ? t('about_the_same_as_before', { before: words.before })
                     : change > 0
-                      ? t(': {percent}% more than {before}.', { percent: dec(change, 0), before: words.before })
-                      : t(': {percent}% less than {before}.', { percent: dec(-change, 0), before: words.before })}
+                      ? t('percent_percent_more_than_before', { percent: dec(change, 0), before: words.before })
+                      : t('percent_percent_less_than_before', { percent: dec(-change, 0), before: words.before })}
               </Lead>
             ) : (
-              <Empty title={t('No listening in this period')}>{t("Choose a longer period, or share the station's public page: the numbers will show up here.")}</Empty>
+              <Empty title={t('no_listening_in_this_period')}>{t('choose_a_longer_period_or_share')}</Empty>
             )}
             <section className="min-w-0 overflow-hidden rounded-panel bg-surface">
-              <div role="group" aria-label={t('What to show in the chart')} className={cx('grid grid-cols-2 border-b border-line', list.length > 2 && 'lg:grid-cols-4')}>
+              <div role="group" aria-label={t('what_to_show_in_the_chart')} className={cx('grid grid-cols-2 border-b border-line', list.length > 2 && 'lg:grid-cols-4')}>
                 {list.map((x) => {
                   const on = x.id === cur.id
                   return (
@@ -233,12 +233,12 @@ function TrendView({ p, words }: View) {
                 <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
                   <span className="flex items-center gap-2">
                     <span className="h-0.5 w-5 rounded-full bg-brand" />
-                    {cur.label}, {r.step === 'day' ? t('day by day') : t('hour by hour')}
+                    {cur.label}, {r.step === 'day' ? t('day_by_day') : t('hour_by_hour')}
                   </span>
                   {!!cur.before && (
                     <span className="flex items-center gap-2">
                       <span className="w-5 border-t-2 border-dotted border-muted" />
-                      {t('Previous period')}
+                      {t('previous_period')}
                     </span>
                   )}
                 </p>
@@ -256,7 +256,7 @@ function TrendView({ p, words }: View) {
               </div>
             </section>
             <Highlights p={p} best={best} />
-            {new Set(r.heatmap.map((x) => x.dow)).size > 1 && <ChartPanel title={t('When people listen most')} note={best && best.avg > 0 ? t('{day} from {start} to {end} is the most popular time', { day: DAYS[best.dow - 1], start: best.hour, end: best.hour + 1 }) : t('Average by day of the week and hour')} head={[t('Day'), t('Time'), t('Average')]} rows={r.heatmap.map((x) => [DAYS[x.dow - 1], x.hour, x.avg])}>
+            {new Set(r.heatmap.map((x) => x.dow)).size > 1 && <ChartPanel title={t('when_people_listen_most')} note={best && best.avg > 0 ? t('day_from_start_to_end', { day: DAYS[best.dow - 1], start: best.hour, end: best.hour + 1 }) : t('average_by_day_of_the_week')} head={[t('day'), t('time'), t('average')]} rows={r.heatmap.map((x) => [DAYS[x.dow - 1], x.hour, x.avg])}>
               <Heatmap cells={r.heatmap} />
             </ChartPanel>}
           </>
@@ -283,10 +283,10 @@ function Highlights({ p, best }: { p: Period; best?: { dow: number; hour: number
         <Link to={s.link('stats/tracks') + search} className={box}>
           <Art src={song.art} className="size-20 rounded-ctl" />
           <span className="grid gap-0.5">
-            <span className="text-[13px] text-muted">{t('The most listened track')}</span>
+            <span className="text-[13px] text-muted">{t('the_most_listened_track')}</span>
             <strong className="line-clamp-2 leading-snug">{songLabel(song)}</strong>
             <span className="num text-sm text-muted">
-              {hours(song.seconds)}, {plural(song.plays, '{n} play', '{n} plays')}
+              {hours(song.seconds)}, {plural(song.plays, 'n_plays')}
             </span>
           </span>
         </Link>
@@ -295,11 +295,11 @@ function Highlights({ p, best }: { p: Period; best?: { dow: number; hour: number
         <Link to={s.link('stats/playlists') + search} className={box}>
           <Ring share={pl.seconds / total} />
           <span className="grid gap-0.5">
-            <span className="text-[13px] text-muted">{t('The most listened playlist')}</span>
+            <span className="text-[13px] text-muted">{t('the_most_listened_playlist')}</span>
             <strong className="line-clamp-2 leading-snug">{pl.name}</strong>
             <span className="num text-sm text-muted">
               {hours(pl.seconds)}
-              {best && best.avg > 0 && t(', {n} listeners on average', { n: dec(pl.seconds / Math.max(pl.air, 1)) })}
+              {best && best.avg > 0 && t('n_listeners_on_average', { n: dec(pl.seconds / Math.max(pl.air, 1)) })}
             </span>
           </span>
         </Link>
@@ -308,7 +308,7 @@ function Highlights({ p, best }: { p: Period; best?: { dow: number; hour: number
   )
 }
 const Ring = ({ share }: { share: number }) => (
-  <svg viewBox="0 0 80 80" className="size-20" role="img" aria-label={t('{percent}% of all listening', { percent: dec(share * 100, 0) })}>
+  <svg viewBox="0 0 80 80" className="size-20" role="img" aria-label={t('percent_percent_of_all_listening', { percent: dec(share * 100, 0) })}>
     <circle cx="40" cy="40" r="33" fill="none" stroke="var(--c-sunken)" strokeWidth="9" />
     <circle cx="40" cy="40" r="33" fill="none" stroke="var(--c-brand)" strokeWidth="9" pathLength="100" strokeDasharray={`${share * 100} 100`} transform="rotate(-90 40 40)" />
     <text x="40" y="46" textAnchor="middle" fontSize="18" fontWeight="800" fill="var(--c-ink)">
@@ -321,12 +321,12 @@ const Ring = ({ share }: { share: number }) => (
 
 type Sort = 'seconds' | 'people' | 'plays' | 'gain' | 'loss' | 'votes'
 const SORTS: { value: Sort; label: string; note: string; empty: string }[] = [
-  { value: 'seconds', label: t('Most listened'), note: t('By listening time: each person counts for the minutes they were connected while the track was on air.'), empty: t("Nobody was connected while this period's tracks were on air.") },
-  { value: 'people', label: t('Most people'), note: t('By number of different people who heard the track, even just part of it.'), empty: t("Nobody was connected while this period's tracks were on air.") },
-  { value: 'plays', label: t('Most played'), note: t('By number of plays, regardless of how many people were there.'), empty: t("The station didn't play any tracks in this period.") },
-  { value: 'gain', label: t('Gain listeners'), note: t('While these tracks are on air, the audience usually grows.'), empty: t('No track made the audience grow in this period.') },
-  { value: 'loss', label: t('Lose listeners'), note: t('While these tracks are on air, someone usually leaves.'), empty: t('No track made the audience shrink in this period.') },
-  { value: 'votes', label: t('Top rated'), note: t('By rating: likes minus dislikes.'), empty: t('No votes in this period.') },
+  { value: 'seconds', label: t('most_listened'), note: t('by_listening_time_each_person_counts'), empty: t('nobody_was_connected_while_this_periods') },
+  { value: 'people', label: t('most_people'), note: t('by_number_of_different_people'), empty: t('nobody_was_connected_while_this_periods') },
+  { value: 'plays', label: t('most_played'), note: t('by_number_of_plays_regardless'), empty: t('the_station_didnt_play_any_tracks') },
+  { value: 'gain', label: t('gain_listeners'), note: t('while_these_tracks_are_on_air_the_audience'), empty: t('no_track_made_the_audience_grow') },
+  { value: 'loss', label: t('lose_listeners'), note: t('while_these_tracks_are_on_air'), empty: t('no_track_made_the_audience_shrink') },
+  { value: 'votes', label: t('top_rated'), note: t('by_rating_likes_minus_dislikes'), empty: t('no_votes_in_this_period') },
 ]
 
 function SongsView({ p }: View) {
@@ -348,17 +348,17 @@ function SongsView({ p }: View) {
   const text = (x: SongStat): ReactNode =>
     ({
       seconds: hours(x.seconds),
-      people: plural(x.people, '{n} person', '{n} people'),
-      plays: plural(x.plays, '{n} time', '{n} times'),
+      people: plural(x.people, 'n_people'),
+      plays: plural(x.plays, 'n_times'),
       gain: `+${dec(x.delta)}`,
       loss: dec(x.delta),
       votes: (
         <span className="flex items-center justify-end gap-3">
-          <span className="flex items-center gap-1" title={t('Like')}>
+          <span className="flex items-center gap-1" title={t('like')}>
             <ThumbsUp className="size-3.5 text-muted" />
             {x.up}
           </span>
-          <span className="flex items-center gap-1" title={t('Dislike')}>
+          <span className="flex items-center gap-1" title={t('dislike')}>
             <ThumbsDown className="size-3.5 text-muted" />
             {x.down}
           </span>
@@ -368,9 +368,9 @@ function SongsView({ p }: View) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <Segmented label={t('Chart')} value={sort.value} onChange={(v) => put('sort', v === 'seconds' ? '' : v)} options={SORTS.map(({ value, label }) => ({ value, label }))} />
-        <Select aria-label={t('Playlist')} className="w-auto! max-w-60" value={pl} onChange={(e) => put('playlist', e.target.value)}>
-          <option value="">{t('All playlists')}</option>
+        <Segmented label={t('chart')} value={sort.value} onChange={(v) => put('sort', v === 'seconds' ? '' : v)} options={SORTS.map(({ value, label }) => ({ value, label }))} />
+        <Select aria-label={t('playlist')} className="w-auto! max-w-60" value={pl} onChange={(e) => put('playlist', e.target.value)}>
+          <option value="">{t('all_playlists')}</option>
           {(lists.data?.rows ?? []).map((x) => (
             <option key={x.key} value={x.key}>
               {x.name}
@@ -379,7 +379,7 @@ function SongsView({ p }: View) {
         </Select>
         <a className={btn('soft') + ' ml-auto'} href={`/api${s.base}/reports/songs${qs({ ...p, ...f, format: 'csv' })}`}>
           <Download className="size-4" />
-              {t('Download CSV')}
+              {t('download_csv')}
             </a>
       </div>
       <Body q={q}>
@@ -389,7 +389,7 @@ function SongsView({ p }: View) {
             <Panel flush title={sort.label}>
               <p className="-mt-1 max-w-[80ch] px-5 pb-3 text-[13px] text-muted">{sort.note}</p>
               {!r.rows.length ? (
-                <Empty title={t('The chart is empty')}>{sort.value === 'votes' && !s.overview?.station.enable_votes ? t('Voting is off: turn it on in the station settings.') : sort.empty}</Empty>
+                <Empty title={t('the_chart_is_empty')}>{sort.value === 'votes' && !s.overview?.station.enable_votes ? t('voting_is_off_turn') : sort.empty}</Empty>
               ) : (
                 <ol>
                   {r.rows.map((x) => (
@@ -401,15 +401,15 @@ function SongsView({ p }: View) {
                         </span>
                         <Art src={x.art} className={cx('justify-self-center rounded-ctl', x.pos <= 3 ? 'size-14' : 'size-10')} />
                         <span className="grid min-w-0 gap-1">
-                          <span className="truncate leading-snug font-semibold">{x.title || t('Untitled')}</span>
-                          <span className="truncate text-[13px] leading-snug text-muted">{x.artist || t('Unknown artist')}</span>
+                          <span className="truncate leading-snug font-semibold">{x.title || t('untitled')}</span>
+                          <span className="truncate text-[13px] leading-snug text-muted">{x.artist || t('unknown_artist')}</span>
                           <span className="mt-0.5 h-1.5 rounded-r-[4px] bg-sunken">
                             <span className={cx('block h-full rounded-r-[4px]', sort.value === 'loss' ? 'bg-lamp' : 'bg-brand')} style={{ width: `${Math.max(1, (Math.max(value(x), 0) / max) * 100)}%` }} />
                           </span>
                         </span>
                         <span className="num text-right font-bold">{text(x)}</span>
-                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'people' ? hours(x.seconds) : plural(x.people, '{n} person', '{n} people')}</span>
-                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'plays' ? hours(x.seconds) : plural(x.plays, '{n} play', '{n} plays')}</span>
+                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'people' ? hours(x.seconds) : plural(x.people, 'n_people')}</span>
+                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'plays' ? hours(x.seconds) : plural(x.plays, 'n_plays')}</span>
                       </button>
                     </li>
                   ))}
@@ -417,7 +417,7 @@ function SongsView({ p }: View) {
               )}
               {r.rows.length === limit && limit < 200 && (
                 <button type="button" className={btn('plain') + ' mx-3 mt-2'} onClick={() => setLimit(limit === 25 ? 100 : 200)}>
-                  {t('Show more tracks')}
+                  {t('show_more_tracks')}
                 </button>
               )}
             </Panel>
@@ -435,18 +435,18 @@ function Move({ now, before }: { now: number; before: number | null }) {
   const c = 'num mt-1 flex items-center text-[11px] leading-none font-bold'
   if (!before)
     return (
-      <span className={cx(c, 'text-brand-ink')} title={t("It wasn't in the previous period's chart")}>
-        {t('New')}
+      <span className={cx(c, 'text-brand-ink')} title={t('it_wasnt_in_the_previous_periods')}>
+        {t('new')}
       </span>
     )
   if (!d)
     return (
-      <span className={cx(c, 'text-muted')} title={t('Same position as in the previous period')}>
+      <span className={cx(c, 'text-muted')} title={t('same_position_as_in_the_previous')}>
         <Minus className="size-3" />
       </span>
     )
   return (
-    <span className={cx(c, d > 0 ? 'text-ok' : 'text-lamp')} title={t('It was number {before}', { before })}>
+    <span className={cx(c, d > 0 ? 'text-ok' : 'text-lamp')} title={t('it_was_number_before', { before })}>
       {d > 0 ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />}
       {Math.abs(d)}
     </span>
@@ -458,18 +458,18 @@ function SongDialog({ p, song, playlist, source, onClose }: { p: Period; song: S
   const q = useReport<{ step: 'hour' | 'day'; series: { t: string; seconds: number; plays: number }[]; plays: { started_at: string; source: string; listeners_start: number; delta: number; seconds: number }[] }>(`songs/${song.song_id}`, p, { playlist })
   const times = useTimes(q.data?.step)
   return (
-    <Dialog open onClose={onClose} size="lg" title={song.title || t('Untitled')}>
+    <Dialog open onClose={onClose} size="lg" title={song.title || t('untitled')}>
       <div className="grid gap-5">
         <div className="flex items-center gap-4">
           <Art src={song.art} className="size-20 rounded-ctl" />
           <div className="grid gap-1">
-            <p className="font-semibold">{song.artist || t('Unknown artist')}</p>
+            <p className="font-semibold">{song.artist || t('unknown_artist')}</p>
             <p className="text-sm text-muted">
-              {source && t('From “{source}”: ', { source })}
-              {t('{hours} of listening, {people}, {plays}. {average} listeners on average while it plays.', {
+              {source && t('from_source_prefix', { source })}
+              {t('hours_of_listening_people_plays_average', {
                 hours: hours(song.seconds),
-                people: plural(song.people, '{n} person', '{n} people'),
-                plays: plural(song.plays, '{n} play', '{n} plays'),
+                people: plural(song.people, 'n_people'),
+                plays: plural(song.plays, 'n_plays'),
                 average: dec(song.seconds / Math.max(song.air, 1)),
               })}
             </p>
@@ -480,12 +480,12 @@ function SongDialog({ p, song, playlist, source, onClose }: { p: Period; song: S
         ) : (
           <>
             <div>
-              <h3 className="mb-1 text-sm font-bold">{t('Minutes listened')}</h3>
-              <AreaChart height={180} whole={false} unit={t('minutes')} points={q.data.series.map((x) => ({ label: times.label(x.t), title: times.title(x.t), value: x.seconds / 60, extra: plural(x.plays, '{n} play', '{n} plays') }))} />
+              <h3 className="mb-1 text-sm font-bold">{t('minutes_listened')}</h3>
+              <AreaChart height={180} whole={false} unit={t('minutes')} points={q.data.series.map((x) => ({ label: times.label(x.t), title: times.title(x.t), value: x.seconds / 60, extra: plural(x.plays, 'n_plays') }))} />
             </div>
             <div>
-              <h3 className="mb-1 text-sm font-bold">{t('When it was on air')}</h3>
-              <Table className="-mx-2" head={[t('Time'), t('From'), { label: t('Listeners'), className: 'text-right' }, { label: t('Change'), className: 'text-right' }]}>
+              <h3 className="mb-1 text-sm font-bold">{t('when_it_was_on_air')}</h3>
+              <Table className="-mx-2" head={[t('time'), t('from'), { label: t('listeners'), className: 'text-right' }, { label: t('change'), className: 'text-right' }]}>
                 {q.data.plays.map((x) => (
                   <tr key={x.started_at}>
                     <td className="num whitespace-nowrap">{dateTime(x.started_at, tz)}</td>
@@ -518,7 +518,7 @@ function PlaylistsView({ p, words }: View) {
         const heard = r.rows.filter((x) => x.seconds > 0)
         const seconds = heard.reduce((n, x) => n + x.seconds, 0)
         const air = r.rows.reduce((n, x) => n + x.air, 0)
-        if (!r.rows.length) return <Empty title={t('Nothing on air in this period')}>{t('Choose another period.')}</Empty>
+        if (!r.rows.length) return <Empty title={t('nothing_on_air_in_this_period')}>{t('choose_another_period')}</Empty>
         const avg = seconds / Math.max(air, 1)
         // The color follows the playlist, not its position: it stays the same when the chart changes.
         const top = heard.slice(0, SHOWN)
@@ -531,32 +531,32 @@ function PlaylistsView({ p, words }: View) {
           return v
         }
         const layers: Layer[] = top.map((x) => ({ key: x.key, name: x.name, color: color(x.key), values: fill((k) => k === x.key) })).sort((a, b) => a.color.localeCompare(b.color))
-        if (heard.length > SHOWN) layers.push({ key: 'rest', name: heard.length === SHOWN + 1 ? heard[SHOWN].name : t('{n} others', { n: heard.length - SHOWN }), color: 'var(--c-other)', values: fill((k) => !slot.has(k)) })
+        if (heard.length > SHOWN) layers.push({ key: 'rest', name: heard.length === SHOWN + 1 ? heard[SHOWN].name : t('n_others', { n: heard.length - SHOWN }), color: 'var(--c-other)', values: fill((k) => !slot.has(k)) })
         const max = Math.max(...heard.map((x) => x.seconds), 0) || 1
         const pay = r.rows.filter((x) => x.air / Math.max(air, 1) > 0.005).slice(0, 12)
         return (
           <>
             {heard[0] ? (
               <Lead>
-                {t('{period} the most listened playlist is {name}, with {percent}% of all listening.', { period: words.name, name: heard[0].name, percent: dec((heard[0].seconds / seconds) * 100, 0) })}
+                {t('period_the_most_listened_playlist', { period: words.name, name: heard[0].name, percent: dec((heard[0].seconds / seconds) * 100, 0) })}
               </Lead>
             ) : (
-              <Notice tone="neutral">{t('The station was on air in this period, but nobody was connected.')}</Notice>
+              <Notice tone="neutral">{t('the_station_was_on_air')}</Notice>
             )}
             <Panel
               flush
-              title={t('Playlist chart')}
+              title={t('playlist_chart')}
               actions={
                 <a className={btn('plain', true)} href={`/api${s.base}/reports/playlists${qs({ ...p, format: 'csv' })}`}>
                   <Download className="size-4" />
-              {t('Download CSV')}
+              {t('download_csv')}
             </a>
               }
             >
               <ol>
                 {r.rows.map((x, i) => (
                   <li key={x.key} className="border-t border-line/60 first:border-0">
-                    <button type="button" title={t("See this playlist's tracks")} onClick={() => nav(`${s.link('stats/tracks')}${search ? search + '&' : '?'}playlist=${x.key}`)} className="row-hover grid w-full grid-cols-[1.75rem_minmax(0,1fr)_4.5rem] items-center gap-x-4 px-5 py-3 text-left lg:grid-cols-[1.75rem_minmax(0,1fr)_7.5rem_9rem_8rem]">
+                    <button type="button" title={t('see_this_playlists_tracks')} onClick={() => nav(`${s.link('stats/tracks')}${search ? search + '&' : '?'}playlist=${x.key}`)} className="row-hover grid w-full grid-cols-[1.75rem_minmax(0,1fr)_4.5rem] items-center gap-x-4 px-5 py-3 text-left lg:grid-cols-[1.75rem_minmax(0,1fr)_7.5rem_9rem_8rem]">
                       <span className={cx('wide num text-center leading-none font-extrabold', i < 3 && x.seconds > 0 ? 'text-2xl' : 'text-lg text-muted')}>{i + 1}</span>
                       <span className="grid min-w-0 gap-1.5">
                         <span className="flex min-w-0 items-center gap-2">
@@ -568,28 +568,28 @@ function PlaylistsView({ p, words }: View) {
                         </span>
                       </span>
                       <span className="num text-right font-bold">{hours(x.seconds)}</span>
-                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.people, '{n} person', '{n} people')}</span>
-                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.plays, '{n} play', '{n} plays')}</span>
+                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.people, 'n_people')}</span>
+                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.plays, 'n_plays')}</span>
                     </button>
                   </li>
                 ))}
               </ol>
             </Panel>
             {!!heard.length && (
-              <ChartPanel title={t('What brings listening, over time')} note={t('Hours listened by playlist, {period}', { period: r.step === 'day' ? t('day by day') : t('hour by hour') })} head={[r.step === 'day' ? t('Day') : t('Time'), ...layers.map((l) => l.name)]} rows={r.times.map((x, i) => [times.title(x), ...layers.map((l) => l.values[i])])}>
+              <ChartPanel title={t('what_brings_listening_over_time')} note={t('hours_listened_by_playlist_period', { period: r.step === 'day' ? t('day_by_day') : t('hour_by_hour') })} head={[r.step === 'day' ? t('day') : t('time'), ...layers.map((l) => l.name)]} rows={r.times.map((x, i) => [times.title(x), ...layers.map((l) => l.values[i])])}>
                 <StackChart axis="h" format={(v) => hours(v * HOUR)} layers={layers} labels={r.times.map(times.label)} titles={r.times.map(times.title)} />
               </ChartPanel>
             )}
             {!!heard.length && pay.length > 1 && (
               <ChartPanel
-                title={t('How well each playlist performs')}
-                note={t("Solid dot to the right of the hollow one: it brings more listening than the airtime it takes. The time of day matters too: at night it's normal to perform less")}
-                head={[t('Playlist'), t('Airtime %'), t('Listening %'), t('Average listeners')]}
+                title={t('how_well_each_playlist_performs')}
+                note={t('solid_dot_to_the_right')}
+                head={[t('playlist'), t('airtime_percent'), t('listening_percent'), t('average_listeners')]}
                 rows={pay.map((x) => [x.name, (x.air / air) * 100, (x.seconds / seconds) * 100, x.seconds / Math.max(x.air, 1)])}
               >
                 <Dumbbell
-                  a={t('Share of airtime')}
-                  b={t('Share of listening')}
+                  a={t('share_of_airtime')}
+                  b={t('share_of_listening')}
                   rows={pay.map((x) => {
                     const d = avg ? (x.seconds / Math.max(x.air, 1) / avg - 1) * 100 : 0
                     return {
@@ -597,17 +597,17 @@ function PlaylistsView({ p, words }: View) {
                       name: x.name,
                       a: (x.air / air) * 100,
                       b: (x.seconds / seconds) * 100,
-                      note: <span className={cx('font-semibold', Math.abs(d) < 5 ? 'text-muted' : d > 0 ? 'text-ok' : 'text-lamp')}>{Math.abs(d) < 5 ? t('average') : t('{sign}{percent}% vs average', { sign: d > 0 ? '+' : '−', percent: dec(Math.abs(d), 0) })}</span>,
+                      note: <span className={cx('font-semibold', Math.abs(d) < 5 ? 'text-muted' : d > 0 ? 'text-ok' : 'text-lamp')}>{Math.abs(d) < 5 ? t('average_lowercase') : t('sign_percent_percent_vs_average', { sign: d > 0 ? '+' : '−', percent: dec(Math.abs(d), 0) })}</span>,
                     }
                   })}
                 />
               </ChartPanel>
             )}
             {!!r.silent.length && (
-              <Notice tone="neutral" action={<Link to={s.link('playlists')} className={btn('soft', true)}>{t('Open the playlists')}</Link>}>
-                {r.silent.length === 1 ? t('On but never aired in this period: |one playlist') : t('On but never aired in this period: |several playlists')}
+              <Notice tone="neutral" action={<Link to={s.link('playlists')} className={btn('soft', true)}>{t('open_the_playlists')}</Link>}>
+                {r.silent.length === 1 ? t('on_but_never_aired') : t('on_but_never_aired_in_this_period')}
                 <strong>{r.silent.slice(0, 8).join(', ')}</strong>
-                {r.silent.length > 8 && t(' and {n} more', { n: r.silent.length - 8 })}.
+                {r.silent.length > 8 && t('and_n_more', { n: r.silent.length - 8 })}.
               </Notice>
             )}
           </>
@@ -619,57 +619,57 @@ function PlaylistsView({ p, words }: View) {
 
 // ---------------------------------------------------------------- audience
 
-const stay: Record<number, string> = { 1: t('under 1 min'), 5: '1–5 min', 15: '5–15 min', 30: '15–30 min', 60: '30–60 min', 180: t('1–3 hours'), 0: t('over 3 hours') }
+const stay: Record<number, string> = { 1: t('under_1_min'), 5: '1–5 min', 15: '5–15 min', 30: '15–30 min', 60: '30–60 min', 180: t('n1_3_hours'), 0: t('over_3_hours') }
 
 function AudienceView({ p, words }: View) {
   const s = useStation()
   const { search } = useLocation()
   const q = useReport<Audience>('audience', p)
   const people = useReport<Trend>('overview', p)
-  const time = (l: Count[], f = unknown) => l.map((c) => ({ name: f(c.name), value: c.seconds, note: `${plural(c.n, '{n} listen', '{n} listens')}, ${plural(c.unique, '{n} person', '{n} people')}` }))
+  const time = (l: Count[], f = unknown) => l.map((c) => ({ name: f(c.name), value: c.seconds, note: `${plural(c.n, 'n_listens')}, ${plural(c.unique, 'n_people')}` }))
   const rows = (l: Count[], f = unknown) => l.map((c) => [f(c.name), hours(c.seconds), c.n, c.unique])
-  const head = (a: string) => [a, t('Listening time'), t('Listens'), t('People')]
+  const head = (a: string) => [a, t('listening_time'), t('listens'), t('people')]
   const device = (x: string) => devices[x] ?? unknown(x)
   return (
     <Body q={q}>
       {(r) => {
         const total = r.stays.reduce((n, x) => n + x.n, 0)
         const unique = people.data?.summary.unique ?? 0
-        if (!total) return <Empty title={t('No listening in this period')}>{t('Here you see where and how people listen, and how long they stay.')}</Empty>
+        if (!total) return <Empty title={t('no_listening_in_this_period')}>{t('here_you_see_where_and_how')}</Empty>
         const long = r.stays.filter((x) => x.upto === 0 || x.upto >= 60).reduce((n, x) => n + x.n, 0)
         return (
           <>
             <Lead>
-              {t('{period} half of all listens lasted longer than {duration}.', { period: words.name, duration: span(r.typical_seconds) })}
-              {!!r.returning && !!unique && ' ' + plural(r.returning, 'Out of {people}, {n} had already listened to you before.', 'Out of {people}, {n} had already listened to you before.', { people: plural(unique, '{n} person', '{n} people') })}
+              {t('period_half_of_all_listens_lasted', { period: words.name, duration: span(r.typical_seconds) })}
+              {!!r.returning && !!unique && ' ' + plural(r.returning, 'out_of_people_n_had_already', { people: plural(unique, 'n_people') })}
             </Lead>
             <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
-              <ChartPanel title={t('How long they stay')} note={t('{percent}% stay for at least half an hour', { percent: dec((long / total) * 100, 0) })} head={[t('Length'), t('Listens')]} rows={r.stays.map((x) => [stay[x.upto], x.n])}>
-                <Columns height={220} rows={r.stays.map((x) => ({ label: stay[x.upto], value: x.n }))} format={int} note={(v) => t('{percent}% of listens', { percent: dec((v / total) * 100) })} />
+              <ChartPanel title={t('how_long_they_stay')} note={t('percent_percent_stay_for_at_least', { percent: dec((long / total) * 100, 0) })} head={[t('length'), t('listens')]} rows={r.stays.map((x) => [stay[x.upto], x.n])}>
+                <Columns height={220} rows={r.stays.map((x) => ({ label: stay[x.upto], value: x.n }))} format={int} note={(v) => t('percent_percent_of_listens', { percent: dec((v / total) * 100) })} />
               </ChartPanel>
-              <ChartPanel title={t('What they listen with')} note={t('Share of listening time')} head={head(t('Device'))} rows={rows(r.devices, device)}>
+              <ChartPanel title={t('what_they_listen_with')} note={t('share_of_listening_time')} head={head(t('device'))} rows={rows(r.devices, device)}>
                 <SplitBar parts={r.devices.map((c, i) => ({ name: device(c.name), value: c.seconds, color: i < 5 && c.name && c.name !== 'other' ? `var(--c-s${i + 1})` : 'var(--c-other)' }))} />
               </ChartPanel>
             </div>
             <div className="gap-5 lg:columns-2 [&>*]:mb-5 [&>*]:break-inside-avoid">
-              <ChartPanel title={t('Countries')} head={head(t('Country'))} rows={rows(r.countries, country)} actions={<Link to={`${s.link('listeners')}${search}`} className="text-sm font-semibold text-brand-ink hover:underline">{t('See the map')}</Link>}>
+              <ChartPanel title={t('countries')} head={head(t('country'))} rows={rows(r.countries, country)} actions={<Link to={`${s.link('listeners')}${search}`} className="text-sm font-semibold text-brand-ink hover:underline">{t('see_the_map')}</Link>}>
                 <BarList rows={time(r.countries, country)} format={hours} />
               </ChartPanel>
-              <ChartPanel title={t('Cities')} head={head(t('City'))} rows={rows(r.cities)}>
+              <ChartPanel title={t('cities')} head={head(t('city'))} rows={rows(r.cities)}>
                 <BarList rows={time(r.cities)} format={hours} />
               </ChartPanel>
-              <ChartPanel title={t('Programs and browsers')} head={head(t('Program'))} rows={rows(r.clients)}>
+              <ChartPanel title={t('programs_and_browsers')} head={head(t('program'))} rows={rows(r.clients)}>
                 <BarList rows={time(r.clients)} format={hours} />
               </ChartPanel>
-              <ChartPanel title={t('Systems')} head={head(t('System'))} rows={rows(r.systems)}>
+              <ChartPanel title={t('systems')} head={head(t('system'))} rows={rows(r.systems)}>
                 <BarList rows={time(r.systems)} format={hours} />
               </ChartPanel>
-              <ChartPanel title={t('Streams')} head={head(t('Stream'))} rows={rows(r.mounts)}>
+              <ChartPanel title={t('streams')} head={head(t('stream'))} rows={rows(r.mounts)}>
                 <BarList rows={time(r.mounts)} format={hours} />
               </ChartPanel>
             </div>
             <p className="text-[13px] text-muted">
-              {rich('Approximate locations from <a>DB-IP</a>. Automatic programs (monitors, search engines) are left out.', {
+              {rich('approximate_locations_from_db_ip_automatic', {
                 a: (x) => (
                   <a className="underline" href="https://db-ip.com" target="_blank" rel="noreferrer">
                     {x}
@@ -694,28 +694,28 @@ function Royalties({ p, onClose }: { p: Period; onClose: () => void }) {
     <Dialog
       open
       onClose={onClose}
-      title={t('Royalty report')}
+      title={t('royalty_report')}
       footer={
         <a className={btn('primary')} href={url}>
           <Download className="size-4" />
-          {t('Download')}
+          {t('download')}
         </a>
       }
     >
       <div className="grid gap-4">
         <p className="text-sm text-muted">
-          {t('Period from {from} to {to}. Change it on the statistics page.', { from: day(p.from), to: day(p.to) })}
+          {t('period_from_from_to_to_change', { from: day(p.from), to: day(p.to) })}
         </p>
         <Choice
           value={f}
           onChange={setF}
           options={[
-            { value: 'tracks', label: t('List of tracks'), help: t('One row per track, with plays, total length and listens.') },
-            { value: 'plays', label: t('List of plays'), help: t('One row for every time a track aired, with date and time.') },
-            { value: 'soundexchange', label: 'SoundExchange', help: t('The text format required in the United States.') },
+            { value: 'tracks', label: t('list_of_tracks'), help: t('one_row_per_track_with_plays') },
+            { value: 'plays', label: t('list_of_plays'), help: t('one_row_for_every_time') },
+            { value: 'soundexchange', label: 'SoundExchange', help: t('the_text_format_required') },
           ]}
         />
-        <Notice tone="neutral">{t('Composer, label and ISRC come from the track details: fill them in on the Music page. Check with your rights organization which format your license requires.')}</Notice>
+        <Notice tone="neutral">{t('composer_label_and_isrc_come')}</Notice>
       </div>
     </Dialog>
   )

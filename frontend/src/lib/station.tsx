@@ -18,10 +18,10 @@ interface Ctx {
 const StationCtx = createContext<Ctx | null>(null)
 export const useStation = () => useContext(StationCtx)!
 
-export function StationProvider({ id, me, children }: { id: number; me: Me; children: ReactNode }) {
+export function StationProvider({ station, children }: { station: Me['stations'][number]; children: ReactNode }) {
   const qc = useQueryClient()
-  const base = `/stations/${id}`
-  const perms = me.stations.find((s) => s.id === id)?.permissions ?? []
+  const { id, uuid } = station
+  const base = `/stations/${uuid}`
   const overview = useQuery({ queryKey: [id, 'overview'], queryFn: () => api.get<Overview>(base + '/overview'), refetchInterval: 30_000 })
 
   // A single real-time channel: each event refreshes the screens that need it.
@@ -47,7 +47,7 @@ export function StationProvider({ id, me, children }: { id: number; me: Me; chil
     )
   }, [id]) // eslint-disable-line
 
-  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${id}${p ? '/' + p : ''}`, can: (a) => perms.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>
+  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${uuid}${p ? '/' + p : ''}`, can: (a) => station.permissions.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>
 }
 
 /** Shared clock for progress bars and countdowns. */

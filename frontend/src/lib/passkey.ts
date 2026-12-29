@@ -9,13 +9,13 @@ const send = (path: string, id: string, c: any, extra = '') => api.upload(`${pat
 export async function passkeyLogin() {
   const { id, options } = await api.post('/auth/passkey/begin')
   const cred = await navigator.credentials.get({ publicKey: PK().parseRequestOptionsFromJSON(options.publicKey) })
-  if (!cred) throw new Error(t('Sign-in canceled'))
+  if (!cred) throw new Error(t('sign_in_canceled'))
   await send('/auth/passkey/finish', id, cred)
 }
 export async function passkeyCreate(name: string) {
   const { id, options } = await api.post('/me/passkeys/begin')
   const cred = await navigator.credentials.create({ publicKey: PK().parseCreationOptionsFromJSON(options.publicKey) })
-  if (!cred) throw new Error(t('Registration canceled'))
+  if (!cred) throw new Error(t('registration_canceled'))
   await send('/me/passkeys/finish', id, cred, `&name=${encodeURIComponent(name)}`)
 }
-export const passkeyError = (e: any) => (e?.name === 'NotAllowedError' ? t('Canceled or timed out') : (e?.message ?? t('Passkey not available')))
+export const passkeyError = (e: any) => (e?.name === 'NotAllowedError' ? t('canceled_or_timed_out') : (e?.message ?? t('passkey_not_available')))

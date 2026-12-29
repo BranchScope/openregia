@@ -11,10 +11,10 @@ import { Button, Checkbox, ErrorBox, Field, FormDialog, Input, Loading, Menu, No
 type Perms = { global: [string, string][]; station: [string, string][] }
 // Typical roles: they fill in the boxes, which can then be adjusted.
 const TEMPLATES: Record<string, string[]> = {
-  [t('Live shows only')]: ['view', 'studio'],
-  [t('Music editor')]: ['view', 'reports', 'media', 'playlists', 'studio'],
-  [t('Station manager')]: ['view', 'reports', 'logs', 'profile', 'broadcast', 'streamers', 'mounts', 'relays', 'media', 'playlists', 'webhooks', 'podcasts', 'studio'],
-  [t('View only')]: ['view', 'reports'],
+  [t('live_shows_only')]: ['view', 'studio'],
+  [t('music_editor')]: ['view', 'reports', 'media', 'playlists', 'studio'],
+  [t('station_manager')]: ['view', 'reports', 'logs', 'profile', 'broadcast', 'streamers', 'mounts', 'relays', 'media', 'playlists', 'webhooks', 'podcasts', 'studio'],
+  [t('view_only')]: ['view', 'reports'],
 }
 
 export function UsersPage() {
@@ -32,27 +32,27 @@ export function UsersPage() {
     void qc.invalidateQueries({ queryKey: ['me'] })
   }
   const what = (x: Role) => {
-    if (x.is_super) return t('Can do everything')
-    const st = (x.stations ?? []).map((p) => `${me.stations.find((s) => s.id === p.station_id)?.name ?? t('Station {station_id}', { station_id: p.station_id })}: ${plural(p.actions.length, '{n} permission', '{n} permissions')}`)
-    const gl = x.global?.length ? [t('System: {count}', { count: plural(x.global.length, '{n} permission', '{n} permissions') })] : []
-    return [...gl, ...st].join(', ') || t('No permissions')
+    if (x.is_super) return t('can_do_everything')
+    const st = (x.stations ?? []).map((p) => `${me.stations.find((s) => s.id === p.station_id)?.name ?? t('station_station_id', { station_id: p.station_id })}: ${plural(p.actions.length, 'n_permissions')}`)
+    const gl = x.global?.length ? [t('system_count', { count: plural(x.global.length, 'n_permissions') })] : []
+    return [...gl, ...st].join(', ') || t('no_permissions')
   }
   return (
-    <Page title={t('Users and roles')} intro={t("A role is a set of permissions; you give each person one or more roles. DJs who broadcast with a program don't need a user: create them in the station.")}>
+    <Page title={t('users_and_roles')} intro={t('a_role_is_a_set')}>
       {users.error && <ErrorBox error={users.error} />}
       <Panel
         flush
-        title={t('Users')}
+        title={t('users')}
         actions={
           <Button small icon={<Plus className="size-4" />} onClick={() => setU({})}>
-            {t('New user')}
+            {t('new_user')}
           </Button>
         }
       >
         {!users.data ? (
           <Loading />
         ) : (
-          <Table head={[t('Person'), t('Roles'), { label: t('Sign-in'), className: 'max-md:hidden' }, { label: t('Created'), className: 'max-md:hidden' }, '']}>
+          <Table head={[t('person'), t('roles'), { label: t('sign_in_noun'), className: 'max-md:hidden' }, { label: t('created'), className: 'max-md:hidden' }, '']}>
             {users.data.map((x) => (
               <tr key={x.id} className="row-hover">
                 <td>
@@ -66,23 +66,23 @@ export function UsersPage() {
                         {y.name}
                       </Tag>
                     ))}
-                    {!x.roles?.length && <span className="text-muted">{t('None: sees nothing')}</span>}
+                    {!x.roles?.length && <span className="text-muted">{t('none_sees_nothing')}</span>}
                   </span>
                 </td>
-                <td className="max-md:hidden">{x.two_factor ? t('Password and code') : t('Password')}</td>
+                <td className="max-md:hidden">{x.two_factor ? t('password_and_code') : t('password')}</td>
                 <td className="text-muted max-md:hidden">{day(x.created_at)}</td>
                 <td className="text-right">
                   <Menu
-                    label={t('Actions for {email}', { email: x.name || x.email })}
+                    label={t('actions_for_email', { email: x.name || x.email })}
                     icon={<MoreVertical className="size-4" />}
                     items={[
-                      { label: t('Edit'), icon: <Pencil />, onClick: () => setU(x) },
+                      { label: t('edit'), icon: <Pencil />, onClick: () => setU(x) },
                       x.id !== me.user.id && {
-                        label: t('Delete'),
+                        label: t('delete'),
                         icon: <Trash2 />,
                         danger: true,
                         onClick: async () => {
-                          if (await confirm({ title: t('Delete {email}?', { email: x.name || x.email }), body: t("They won't be able to sign in any more. What they did stays in the log."), action: t('Delete'), danger: true })) await run('d', () => api.del(`/users/${x.id}`).then(again), t('User deleted'))
+                          if (await confirm({ title: t('delete_email', { email: x.name || x.email }), body: t('they_wont_be_able_to_sign'), action: t('delete'), danger: true })) await run('d', () => api.del(`/users/${x.id}`).then(again), t('user_deleted'))
                         },
                       },
                     ]}
@@ -95,35 +95,35 @@ export function UsersPage() {
       </Panel>
       <Panel
         flush
-        title={t('Roles')}
+        title={t('roles')}
         actions={
           <Button small icon={<Plus className="size-4" />} onClick={() => setR({})}>
-            {t('New role')}
+            {t('new_role')}
           </Button>
         }
       >
         {!roles.data ? (
           <Loading />
         ) : (
-          <Table head={[t('Role'), t('What it can do'), t('Given to'), '']}>
+          <Table head={[t('role'), t('what_it_can_do'), t('given_to'), '']}>
             {roles.data.map((x) => (
               <tr key={x.id} className="row-hover">
                 <td className="font-semibold">{x.name}</td>
                 <td className="text-muted">{what(x)}</td>
-                <td>{plural(x.user_count, '{n} person', '{n} people')}</td>
+                <td>{plural(x.user_count, 'n_people')}</td>
                 <td className="text-right">
                   {!x.is_super && (
                     <Menu
-                      label={t('Actions for {name}', { name: x.name })}
+                      label={t('actions_for_name', { name: x.name })}
                       icon={<MoreVertical className="size-4" />}
                       items={[
-                        { label: t('Edit'), icon: <Pencil />, onClick: () => setR(x) },
+                        { label: t('edit'), icon: <Pencil />, onClick: () => setR(x) },
                         {
-                          label: t('Delete'),
+                          label: t('delete'),
                           icon: <Trash2 />,
                           danger: true,
                           onClick: async () => {
-                            if (await confirm({ title: t('Delete the role {name}?', { name: x.name }), body: x.user_count ? t('{count} these permissions.', { count: plural(x.user_count, '{n} person loses', '{n} people lose') }) : undefined, action: t('Delete'), danger: true })) await run('d', () => api.del(`/roles/${x.id}`).then(again), t('Role deleted'))
+                            if (await confirm({ title: t('delete_the_role_name', { name: x.name }), body: x.user_count ? t('count_these_permissions', { count: plural(x.user_count, 'n_people_lose') }) : undefined, action: t('delete'), danger: true })) await run('d', () => api.del(`/roles/${x.id}`).then(again), t('role_deleted'))
                           },
                         },
                       ]}
@@ -151,34 +151,34 @@ function UserForm({ u, roles, onClose, again }: { u: Partial<User>; roles: Role[
   return (
     <FormDialog
       open
-      title={u.id ? t('Edit {email}', { email: u.name || u.email }) : t('New user')}
-      action={u.id ? t('Save') : t('Create the user')}
+      title={u.id ? t('edit_email', { email: u.name || u.email }) : t('new_user')}
+      action={u.id ? t('save') : t('create_the_user')}
       onClose={onClose}
       onSubmit={async () => {
         const b = { name, email, password, role_ids: ids, disable_2fa: no2fa }
         await (u.id ? api.put(`/users/${u.id}`, b) : api.post('/users', b))
-        toast(u.id ? t('User updated') : t('User created'))
+        toast(u.id ? t('user_updated') : t('user_created'))
         again()
         onClose()
       }}
     >
-      <Field label={t('Name')}>
+      <Field label={t('name')}>
         <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t('Email')}>
+      <Field label={t('email')}>
         <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <Field label={u.id ? t('New password') : t('Password')} help={u.id ? t("Empty: the previous one is kept. If you change it, they're signed out everywhere.") : t('At least 8 characters. They can change it from their profile.')}>
+      <Field label={u.id ? t('new_password') : t('password')} help={u.id ? t('empty_the_previous_one_is_kept_if_you') : t('at_least_8_characters_they_can')}>
         <Input type="password" autoComplete="new-password" minLength={8} required={!u.id} value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-semibold">{t('Roles')}</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('roles')}</legend>
         {roles.map((r) => (
           <Checkbox key={r.id} label={r.name} disabled={r.is_super && !me.user.is_admin} checked={ids.includes(r.id)} onChange={(v) => setIds(v ? [...ids, r.id] : ids.filter((x) => x !== r.id))} />
         ))}
       </fieldset>
-      {!ids.length && <Notice tone="neutral">{t("Without roles they can sign in but don't see any station.")}</Notice>}
-      {u.two_factor && <Switch checked={no2fa} onChange={setNo2fa} label={t('Turn off two-step verification')} help={t('If they lost their phone.')} />}
+      {!ids.length && <Notice tone="neutral">{t('without_roles_they_can_sign')}</Notice>}
+      {u.two_factor && <Switch checked={no2fa} onChange={setNo2fa} label={t('turn_off_two_step_verification')} help={t('if_they_lost_their_phone')} />}
     </FormDialog>
   )
 }
@@ -199,31 +199,31 @@ function RoleForm({ r, perms, onClose, again }: { r: Partial<Role>; perms: Perms
     <FormDialog
       open
       size="lg"
-      title={r.id ? t('Edit {name}', { name: r.name }) : t('New role')}
-      action={r.id ? t('Save') : t('Create the role')}
+      title={r.id ? t('edit_name', { name: r.name }) : t('new_role')}
+      action={r.id ? t('save') : t('create_the_role')}
       onClose={onClose}
       onSubmit={async () => {
         const b = { name, global, stations: Object.entries(st).filter(([, a]) => a.length).map(([id, actions]) => ({ station_id: Number(id), actions })) }
         await (r.id ? api.put(`/roles/${r.id}`, b) : api.post('/roles', b))
-        toast(t('Role saved'))
+        toast(t('role_saved'))
         again()
         onClose()
       }}
     >
-      <Field label={t('Role name')}>
-        <Input autoFocus required placeholder={t('Editorial team')} value={name} onChange={(e) => setName(e.target.value)} />
+      <Field label={t('role_name')}>
+        <Input autoFocus required placeholder={t('editorial_team')} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <div className="grid gap-2">
-        <p className="text-sm font-semibold">{t('In the stations')}</p>
+        <p className="text-sm font-semibold">{t('in_the_stations')}</p>
         {me.stations.map((s) => (
           <details key={s.id} open={open === s.id} onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && setOpen(s.id)} className="rounded-ctl border border-line">
             <summary className="flex cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-sm">
               <span className="font-semibold">{s.name}</span>
-              <span className="text-muted">{st[s.id]?.length ? plural(st[s.id].length, '{n} permission', '{n} permissions') : t('No access')}</span>
+              <span className="text-muted">{st[s.id]?.length ? plural(st[s.id].length, 'n_permissions') : t('no_access')}</span>
             </summary>
             <div className="grid gap-3 border-t border-line p-4">
-              <Select aria-label={t('Start from a template for {name}', { name: s.name })} value="" onChange={(e) => e.target.value && setSt({ ...st, [s.id]: TEMPLATES[e.target.value] })}>
-                <option value="">{t('Start from a template…')}</option>
+              <Select aria-label={t('start_from_a_template_for_name', { name: s.name })} value="" onChange={(e) => e.target.value && setSt({ ...st, [s.id]: TEMPLATES[e.target.value] })}>
+                <option value="">{t('start_from_a_template')}</option>
                 {Object.keys(TEMPLATES).map((name) => (
                   <option key={name}>{name}</option>
                 ))}
@@ -238,7 +238,7 @@ function RoleForm({ r, perms, onClose, again }: { r: Partial<Role>; perms: Perms
         ))}
       </div>
       <fieldset className="grid gap-2 sm:grid-cols-2">
-        <legend className="mb-2 text-sm font-semibold">{t('Across the whole system')}</legend>
+        <legend className="mb-2 text-sm font-semibold">{t('across_the_whole_system')}</legend>
         {perms.global.map(([k, l]) => (
           <Checkbox key={k} label={l} disabled={!me.global.includes(k)} checked={global.includes(k)} onChange={(v) => setGlobal(v ? [...global, k] : global.filter((x) => x !== k))} />
         ))}

@@ -20,7 +20,7 @@ func (a *App) MailReady() bool { s := a.Settings(); return s.SMTPHost != "" && s
 func (a *App) SendMail(to []string, subject, body string) error {
 	s := a.Settings()
 	if !a.MailReady() {
-		return i18n.Err("First set up the email server in the system settings")
+		return i18n.Err("first_set_up_the_email_server")
 	}
 	var rcpt []string
 	for _, t := range to {
@@ -29,12 +29,12 @@ func (a *App) SendMail(to []string, subject, body string) error {
 		}
 		ad, err := mail.ParseAddress(t)
 		if err != nil {
-			return i18n.Err("Invalid email address: {address}", t)
+			return i18n.Err("invalid_email_address_address", "address", t)
 		}
 		rcpt = append(rcpt, ad.Address)
 	}
 	if len(rcpt) == 0 {
-		return i18n.Err("No recipient")
+		return i18n.Err("no_recipient")
 	}
 	addr := net.JoinHostPort(s.SMTPHost, strconv.Itoa(s.SMTPPort))
 	d := net.Dialer{Timeout: 15 * time.Second}
@@ -47,7 +47,7 @@ func (a *App) SendMail(to []string, subject, body string) error {
 		c, err = d.Dial("tcp", addr)
 	}
 	if err != nil {
-		return i18n.Err("The email server can't be reached. {error}", Explain(err))
+		return i18n.Err("the_email_server_cant_be_reached", "error", Explain(err))
 	}
 	_ = c.SetDeadline(time.Now().Add(45 * time.Second))
 	cl, err := smtp.NewClient(c, s.SMTPHost)
@@ -57,7 +57,7 @@ func (a *App) SendMail(to []string, subject, body string) error {
 	defer cl.Close()
 	if s.SMTPSecure && s.SMTPPort != 465 {
 		if ok, _ := cl.Extension("STARTTLS"); !ok {
-			return i18n.Err("The email server doesn't support encrypted connections")
+			return i18n.Err("the_email_server_doesnt_support_encrypted")
 		}
 		if err := cl.StartTLS(tc); err != nil {
 			return err
@@ -65,7 +65,7 @@ func (a *App) SendMail(to []string, subject, body string) error {
 	}
 	if s.SMTPUser != "" {
 		if err := cl.Auth(smtp.PlainAuth("", s.SMTPUser, s.SMTPPassword, s.SMTPHost)); err != nil {
-			return i18n.Err("The email server refused the sign-in: {error}", err)
+			return i18n.Err("the_email_server_refused_the_sign", "error", err)
 		}
 	}
 	if err := cl.Mail(s.SMTPFrom); err != nil {

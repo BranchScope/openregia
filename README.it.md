@@ -12,15 +12,15 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
 <p align="center"><a href="README.md">English</a> | <b>Italiano</b></p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/overview-dark.webp">
-  <img src="docs/img/overview.webp" alt="La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/it/overview-dark.webp">
+  <img src="docs/img/it/overview.webp" alt="La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano">
 </picture>
 
 OpenRegia è un gestionale per web radio, libero e gratuito, che gira sul tuo server. Un comando installa tutto quello che serve a una stazione: l'AutoDJ, il server di ascolto, lo studio per le dirette, le pagine pubbliche e le statistiche. Un solo server può tenere più stazioni.
 
 Copre le funzioni di [AzuraCast](https://www.azuracast.com) ed è scritto da zero in Go e React. Non contiene codice, testi o grafica di AzuraCast.
 
-L'interfaccia è in **italiano e inglese** e segue la lingua del browser di ciascuno. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere la tua lingua è semplice.
+L'interfaccia parla **14 lingue** e segue il browser di ciascuno: francese, inglese, italiano, olandese, polacco, portoghese, romeno, russo, spagnolo, tedesco, ucraino, e perfino barese, napoletano e veneto. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere o correggere la tua è semplice.
 
 ## Installazione
 
@@ -78,7 +78,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 ## Cosa fa
 
-![La pagina delle statistiche: la classifica delle playlist più ascoltate](docs/img/playlists.webp)
+![La pagina delle statistiche: la classifica delle playlist più ascoltate](docs/img/it/playlists.webp)
 
 **Per la stazione**
 
@@ -87,24 +87,27 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
 - **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
+- **Le tue stazioni insieme**: scegli la principale per la prima pagina e lascia che ogni stazione consigli le altre, agli orari e nella forma che vuoi.
 - **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
 - **Chiaro e scuro**: ogni pagina, anche quelle pubbliche, segue il sistema o il tema che scegli.
 
 **Per il server**
 
+- **[Musica su un archivio esterno](docs/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
+- **[Server di riserva](docs/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività.
 - Webhook, Discord, Telegram, Mastodon, email.
-- Archivi S3 e SFTP, backup a orario.
+- Backup a orario, sul server o altrove.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.
 
 | | |
 |---|---|
-| ![Palinsesto settimanale](docs/img/schedule.webp) | ![Studio per le dirette nel browser](docs/img/studio.webp) |
-| ![Andamento degli ascolti](docs/img/statistics.webp) | ![Pagina pubblica di una stazione](docs/img/station.webp) |
+| ![Palinsesto settimanale](docs/img/it/schedule.webp) | ![Studio per le dirette nel browser](docs/img/it/studio.webp) |
+| ![Andamento degli ascolti](docs/img/it/statistics.webp) | ![Pagina pubblica di una stazione](docs/img/it/station.webp) |
 
-*Brani, artisti e numeri nelle immagini sono inventati. Le schermate mostrano la versione inglese.*
+*Brani, artisti e numeri nelle immagini sono inventati.*
 
 ## Collegare un DJ
 

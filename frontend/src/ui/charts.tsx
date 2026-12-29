@@ -67,7 +67,7 @@ export interface Point {
 }
 
 /** A single measure over time, with the previous period dotted underneath. "running": the last point is still in progress, so it only looks low because the rest is missing. */
-export function AreaChart({ points, unit, height = 220, before, beforeLabel = t('Before'), axis, whole = true, format = dec, peak, running }: { points: Point[]; unit: string; height?: number; before?: number[]; beforeLabel?: string; axis?: string; whole?: boolean; format?: (v: number) => string; peak?: boolean; running?: boolean }) {
+export function AreaChart({ points, unit, height = 220, before, beforeLabel = t('before'), axis, whole = true, format = dec, peak, running }: { points: Point[]; unit: string; height?: number; before?: number[]; beforeLabel?: string; axis?: string; whole?: boolean; format?: (v: number) => string; peak?: boolean; running?: boolean }) {
   const [ref, w] = useWidth()
   const c = useCursor(points.length)
   const L = axis ? 46 : 34
@@ -95,7 +95,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
       style={{ height }}
       tabIndex={0}
       role="img"
-      aria-label={t('Trends, {unit}. Use the arrow keys to read the values.', { unit })}
+      aria-label={t('trends_unit_use_the_arrow_keys', { unit })}
       onPointerMove={(e) => move(e.clientX)}
       onPointerDown={(e) => move(e.clientX)}
       onPointerLeave={c.clear}
@@ -137,11 +137,11 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
       {c.at != null && cur && (cur.value != null || old[c.at] != null) && (
         <Tip x={x(c.at)} w={w}>
           <strong className="text-sm">
-            {cur.value == null ? t('Still to come') : `${format(cur.value)} ${unit}`}
+            {cur.value == null ? t('still_to_come') : `${format(cur.value)} ${unit}`}
           </strong>
           <span className="text-muted">
             {cur.title}
-            {running && c.at === last && t(', still in progress')}
+            {running && c.at === last && t('still_in_progress')}
           </span>
           {old[c.at] != null && (
             <span className="text-muted">
@@ -190,7 +190,7 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
           </li>
         ))}
       </ul>
-      <div ref={ref} className="relative w-full touch-pan-y" style={{ height }} tabIndex={0} role="img" aria-label={t('Listening by playlist over time. Use the arrow keys to read the values.')} onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
+      <div ref={ref} className="relative w-full touch-pan-y" style={{ height }} tabIndex={0} role="img" aria-label={t('listening_by_playlist_over_time_use')} onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
         {w > 0 && (
           <svg width={w} height={height} className="block overflow-visible">
             <Grid ys={ys} y={y} x1={L} x2={w} unit={axis} />
@@ -257,7 +257,7 @@ export function Columns({ rows, height = 170, format = dec, note }: { rows: { la
 /** Parts of a whole on a single bar, with names and percentages below. */
 export function SplitBar({ parts }: { parts: { name: string; value: number; color: string; note?: string }[] }) {
   const sum = parts.reduce((n, p) => n + p.value, 0)
-  if (!sum) return <p className="py-4 text-sm text-muted">{t('No data in this period')}</p>
+  if (!sum) return <p className="py-4 text-sm text-muted">{t('no_data_in_this_period')}</p>
   return (
     <div className="grid gap-4">
       <div className="flex h-7 gap-[2px] overflow-hidden rounded-[4px]">
@@ -348,7 +348,7 @@ const Tip = ({ x, w, children }: { x: number; w: number; children: ReactNode }) 
 )
 
 /** Ranking: one bar per item, with its value next to it. */
-export function BarList({ rows, format, empty = t('No data in this period') }: { rows: { name: string; value: number; note?: string }[]; format: (v: number) => string; empty?: string }) {
+export function BarList({ rows, format, empty = t('no_data_in_this_period') }: { rows: { name: string; value: number; note?: string }[]; format: (v: number) => string; empty?: string }) {
   const [all, setAll] = useState(false)
   const max = Math.max(...rows.map((r) => r.value), 0)
   if (!rows.length) return <p className="py-4 text-sm text-muted">{empty}</p>
@@ -370,7 +370,7 @@ export function BarList({ rows, format, empty = t('No data in this period') }: {
       </ul>
       {rows.length > 6 && (
         <Button small variant="plain" className="justify-self-start" onClick={() => setAll(!all)}>
-          {all ? t('Show less') : t('Show all ({n})', { n: rows.length })}
+          {all ? t('show_less') : t('show_all_n', { n: rows.length })}
         </Button>
       )}
     </div>
@@ -395,7 +395,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
         <div className="grid grid-cols-[2rem_repeat(24,minmax(0,1fr))_1.8rem] gap-px sm:grid-cols-[2.6rem_repeat(24,minmax(0,1fr))_4.5rem] sm:gap-[2px]" onMouseLeave={() => setHover(null)}>
           <span />
           {hours.map((v, h) => (
-            <span key={h} title={t('From {start} to {end}: {n} on average', { start: hourMark(h), end: hourMark((h + 1) % 24), n: dec(v) })} className="flex h-10 items-end pb-0.5">
+            <span key={h} title={t('from_start_to_end_n', { start: hourMark(h), end: hourMark((h + 1) % 24), n: dec(v) })} className="flex h-10 items-end pb-0.5">
               <span className={cx('w-full rounded-t-[3px]', hover?.hour === h ? 'bg-ink' : 'bg-brand/45')} style={{ height: `${(v / maxH) * 100}%`, minHeight: 1 }} />
             </span>
           ))}
@@ -406,7 +406,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
               {Array.from({ length: 24 }, (_, h) => (
                 <span key={h} onMouseEnter={() => setHover({ dow: i + 1, hour: h })} onClick={() => setHover({ dow: i + 1, hour: h })} className={cx('h-6 rounded-[2px] sm:rounded-[3px]', hover?.dow === i + 1 && hover.hour === h && 'outline-2 outline-ink')} style={{ background: tone(map.get((i + 1) * 100 + h)) }} />
               ))}
-              <span title={t('{day}: {n} on average', { day: d, n: dec(days[i]) })} className="flex items-center pl-1">
+              <span title={t('day_n_on_average', { day: d, n: dec(days[i]) })} className="flex items-center pl-1">
                 <span className={cx('h-4 rounded-r-[3px]', hover?.dow === i + 1 ? 'bg-ink' : 'bg-brand/45')} style={{ width: `${(days[i] / maxD) * 100}%`, minWidth: 1 }} />
               </span>
             </div>
@@ -423,10 +423,10 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
         <span>
           {hover ? (
             <>
-              {t('{day}, from {from} to {to}', { day: DAYS[hover.dow - 1], from: hourMark(hover.hour), to: hourMark((hover.hour + 1) % 24) })}: <strong className="text-ink">{cur == null ? t('no data') : t('{n} listeners on average', { n: dec(cur) })}</strong>
+              {t('day_from_from_to_to', { day: DAYS[hover.dow - 1], from: hourMark(hover.hour), to: hourMark((hover.hour + 1) % 24) })}: <strong className="text-ink">{cur == null ? t('no_data') : t('n_listeners_on_average_2', { n: dec(cur) })}</strong>
             </>
           ) : (
-            t('Hover over a cell to read its value.')
+            t('hover_over_a_cell_to_read')
           )}
         </span>
         <span className="flex items-center gap-1.5">
@@ -458,7 +458,7 @@ export function ChartPanel({ title, note, head, rows, actions, children }: { tit
           {actions}
           {rows.length > 0 && (
             <Button small variant="plain" onClick={() => setTable(!table)}>
-              {table ? t('See the chart') : t('See the numbers')}
+              {table ? t('see_the_chart') : t('see_the_numbers')}
             </Button>
           )}
         </div>

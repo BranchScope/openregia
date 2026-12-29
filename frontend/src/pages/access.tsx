@@ -10,6 +10,7 @@ import { useMe, useStatus } from '@/lib/station'
 import { Button, Choice, Field, Input, useForm } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { Wordmark } from '@/ui/shell'
+import { JoinForm } from './standby'
 
 function Gate({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   const st = useStatus().data
@@ -22,9 +23,9 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
         <Wordmark name={st?.name} />
         <Bars />
         <p className="text-sm text-rail-muted">
-          {t('Web radio manager, version {version}.', { version: st?.version ?? '' })}{' '}
+          {t('web_radio_manager_version_version', { version: st?.version ?? '' })}{' '}
           <a className="underline underline-offset-4 hover:text-rail-ink" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">
-            {t('Free software')}
+            {t('free_software')}
           </a>
         </p>
       </div>
@@ -117,41 +118,41 @@ export function Login() {
   if (me.data && !me.error && !me.isFetching && !s.busy) return <Navigate to={target} replace />
   if (second || st.data?.needs_2fa)
     return (
-      <Gate title={t('Verification code')} intro={t("Open your authenticator app and type the 6-digit code. If you don't have your phone, use a recovery code.")}>
+      <Gate title={t('verification_code')} intro={t('open_your_authenticator_app_and_type')}>
         <form className="grid gap-5" onSubmit={(e) => (setSecond(true), s.onSubmit(e))}>
-          <Field label={t('Code')}>
+          <Field label={t('code')}>
             <Input {...f.text('code')} autoFocus autoComplete="one-time-code" required className="num text-lg" />
           </Field>
           <Err>{s.err}</Err>
           <Button type="submit" variant="primary" busy={s.busy}>
-            {t('Confirm')}
+            {t('confirm')}
           </Button>
           <button type="button" className="text-sm font-semibold text-brand-ink hover:underline" onClick={() => api.post('/auth/logout').then(() => location.reload())}>
-            {t('Back to sign in')}
+            {t('back_to_sign_in')}
           </button>
         </form>
       </Gate>
     )
   return (
-    <Gate title={t('Sign in')}>
+    <Gate title={t('sign_in')}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
-        <Field label={t('Email')}>
+        <Field label={t('email')}>
           <Input type="email" autoComplete="username webauthn" autoFocus required {...f.text('email')} />
         </Field>
-        <Field label={t('Password')}>
+        <Field label={t('password')}>
           <Input type="password" autoComplete="current-password" required {...f.text('password')} />
         </Field>
         <Err>{s.err}</Err>
         <Button type="submit" variant="primary" busy={s.busy}>
-          {t('Sign in')}
+          {t('sign_in')}
         </Button>
         {passkeySupported() && (
           <Button icon={<KeyRound className="size-4" />} onClick={() => passkeyLogin().then(enter, (e) => s.setErr(passkeyError(e)))}>
-            {t('Sign in with a passkey')}
+            {t('sign_in_with_a_passkey')}
           </Button>
         )}
         <Link to="/recover" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline">
-          {t('Forgot password')}
+          {t('forgot_password')}
         </Link>
       </form>
     </Gate>
@@ -175,30 +176,30 @@ export function Recover() {
   })
   if (sent)
     return (
-      <Gate title={t('Check your email')} intro={t("If {email} belongs to an account, you'll soon get an email with a link to choose a new password. The link works for one hour.", { email: f.v.email })}>
+      <Gate title={t('check_your_email')} intro={t('if_email_belongs_to_an_account', { email: f.v.email })}>
         <Link to="/login" className="font-semibold text-brand-ink hover:underline">
-          {t('Back to sign in')}
+          {t('back_to_sign_in')}
         </Link>
       </Gate>
     )
   return (
-    <Gate title={token ? t('Choose a new password') : t('Forgot password')} intro={token ? t("After the change you'll need to sign in again on all your devices.") : t("Type your email: we'll send you a link to choose a new one.")}>
+    <Gate title={token ? t('choose_a_new_password') : t('forgot_password')} intro={token ? t('after_the_change_youll_need') : t('type_your_email_well_send_you')}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
         {token ? (
-          <Field label={t('New password')} help={t('At least 8 characters')}>
+          <Field label={t('new_password')} help={t('at_least_8_characters')}>
             <Input type="password" autoComplete="new-password" autoFocus required {...f.text('password')} />
           </Field>
         ) : (
-          <Field label={t('Email')}>
+          <Field label={t('email')}>
             <Input type="email" autoComplete="username" autoFocus required {...f.text('email')} />
           </Field>
         )}
         <Err>{s.err}</Err>
         <Button type="submit" variant="primary" busy={s.busy}>
-          {token ? t('Save password') : t('Send the link')}
+          {token ? t('save_password') : t('send_the_link')}
         </Button>
         <Link to="/login" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline">
-          {t('Back to sign in')}
+          {t('back_to_sign_in')}
         </Link>
       </form>
     </Gate>
@@ -217,7 +218,7 @@ export function Setup() {
   const f = useForm({ code: q.get('code') ?? '', name: '', email: '', password: '', kind: 'demo' as 'demo' | 'own', radio: '' })
   const s = useSubmit(async () => {
     if (step === 1) {
-      if (f.v.password.length < 8) throw new Error(t('The password needs at least 8 characters'))
+      if (f.v.password.length < 8) throw new Error(t('the_password_needs_at_least_8'))
       setStep(2)
       return
     }
@@ -228,29 +229,30 @@ export function Setup() {
     let to = '/stations'
     if (f.v.kind === 'own') {
       const r = await api.post('/stations', { name: f.v.radio, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
-      to = `/station/${r.id}`
+      to = `/station/${r.uuid}`
     }
     await qc.invalidateQueries()
     nav(to, { replace: true })
   })
+  const [standby, setStandby] = useState(false)
   if (st.data?.setup_done && !created.current) return <Navigate to="/login" replace />
   return (
-    <Gate title={step === 1 ? t('Create your account') : t('Your station')} intro={step === 1 ? t('This is the first sign-in: this account will be an administrator and can do everything. You can add the others later.') : t('How do you want to start?')}>
+    <Gate title={step === 1 ? t('create_your_account') : t('your_station')} intro={step === 1 ? t('this_is_the_first_sign') : t('how_do_you_want_to_start')}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
         {step === 1 ? (
           <>
             {st.data?.setup_code && !q.get('code') && (
-              <Field label={t('Setup code')} help={t("It's printed at the end of the installation, and in the .env file as SETUP_CODE. This way nobody else can create the account in your place.")}>
+              <Field label={t('setup_code')} help={t('its_printed_at_the_end')}>
                 <Input autoFocus required autoComplete="off" {...f.text('code')} />
               </Field>
             )}
-            <Field label={t('Name')}>
+            <Field label={t('name')}>
               <Input autoComplete="name" autoFocus={!st.data?.setup_code || !!q.get('code')} required {...f.text('name')} />
             </Field>
-            <Field label={t('Email')}>
+            <Field label={t('email')}>
               <Input type="email" autoComplete="username" required {...f.text('email')} />
             </Field>
-            <Field label={t('Password')} help={t('At least 8 characters. No need to change it often: longer is better.')}>
+            <Field label={t('password')} help={t('at_least_8_characters_no_need')}>
               <Input type="password" autoComplete="new-password" required {...f.text('password')} />
             </Field>
           </>
@@ -260,12 +262,12 @@ export function Setup() {
               value={f.v.kind}
               onChange={(v) => f.set('kind', v)}
               options={[
-                { value: 'demo', label: t('With a demo station'), help: t("I'll create a station with a few tracks made for the purpose and put it on air: the best way to see how things work. You can delete it whenever you like.") },
-                { value: 'own', label: t('With my own station, empty'), help: t('Choose its name, then upload your music.') },
+                { value: 'demo', label: t('with_a_demo_station'), help: t('ill_create_a_station') },
+                { value: 'own', label: t('with_my_own_station_empty'), help: t('choose_its_name_then_upload') },
               ]}
             />
             {f.v.kind === 'own' && (
-              <Field label={t('Station name')}>
+              <Field label={t('station_name')}>
                 <Input autoFocus required {...f.text('radio')} />
               </Field>
             )}
@@ -275,14 +277,20 @@ export function Setup() {
         <div className="flex gap-2">
           {step === 2 && (
             <Button onClick={() => setStep(1)} disabled={s.busy}>
-              {t('Back')}
+              {t('back')}
             </Button>
           )}
           <Button type="submit" variant="primary" busy={s.busy} className="flex-1" icon={step === 2 ? f.v.kind === 'demo' ? <Music className="size-4" /> : <Radio className="size-4" /> : undefined}>
-            {step === 1 ? t('Continue') : s.busy ? t('Setting everything up, a few seconds') : f.v.kind === 'demo' ? t('Create and go on air') : t('Create the station')}
+            {step === 1 ? t('continue') : s.busy ? t('setting_everything_up_a_few_seconds') : f.v.kind === 'demo' ? t('create_and_go_on_air') : t('create_the_station')}
           </Button>
         </div>
+        {step === 1 && (
+          <button type="button" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
+            {t('this_is_a_standby_server')}
+          </button>
+        )}
       </form>
+      {standby && <JoinForm setup={f.v.code} onClose={() => setStandby(false)} />}
     </Gate>
   )
 }

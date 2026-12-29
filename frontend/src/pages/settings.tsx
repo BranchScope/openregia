@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { LANGUAGES, locale, rich, t } from '@/lib/i18n'
+import { LANGUAGES, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { useMe, useStation } from '@/lib/station'
-import type { Broadcast, Branding, Station, StorageLocation } from '@/lib/types'
-import { Art, Button, Checkbox, Choice, CopyText, Field, FilePick, Input, Loading, Notice, NumberInput, Page, Panel, Section, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
+import { useMe, useStation, useStatus } from '@/lib/station'
+import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
+import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
+import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
 
 /** Bar that only appears when there are changes to save. */
@@ -21,18 +22,18 @@ export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSa
   if (!dirty) return null
   return (
     <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-panel bg-rail px-5 py-3 text-rail-ink shadow-2xl">
-      <span className="mr-auto text-sm font-semibold">{t('You have unsaved changes')}{note && <span className="font-normal text-rail-muted">. {note}</span>}</span>
+      <span className="mr-auto text-sm font-semibold">{t('you_have_unsaved_changes')}{note && <span className="font-normal text-rail-muted">. {note}</span>}</span>
       <button type="button" className="min-h-10 rounded-ctl px-4 text-sm font-semibold hover:bg-white/10" onClick={onReset}>
-        {t('Cancel')}
+        {t('cancel')}
       </button>
       <Button variant="primary" busy={!!busy} onClick={() => run('save', onSave)}>
-        {t('Save')}
+        {t('save')}
       </Button>
     </div>
   )
 }
 
-function useStationForm() {
+export function useStationForm() {
   const s = useStation()
   const qc = useQueryClient()
   const q = useQuery({ queryKey: [s.id, 'station'], queryFn: () => api.get<Station>(s.base), staleTime: 0, refetchOnWindowFocus: false })
@@ -48,11 +49,11 @@ function useStationForm() {
   const save = async () => {
     const r = await api.put<Station>(s.base, f.v)
     qc.setQueryData([s.id, 'station'], r)
-    toast(t('Settings saved'))
+    toast(t('settings_saved'))
     for (const k of ['overview', 'health', 'mounts']) void qc.invalidateQueries({ queryKey: [s.id, k] })
     void qc.invalidateQueries({ queryKey: ['me'] })
   }
-  const sub = <K extends 'broadcast' | 'branding' | 'access'>(k: K) => {
+  const sub = <K extends 'broadcast' | 'branding' | 'access' | 'recommend'>(k: K) => {
     const o = (f.v[k] ?? {}) as Station[K]
     const set = <F extends keyof Station[K]>(n: F, x: Station[K][F]) => f.set(k, { ...o, [n]: x })
     return {
@@ -80,99 +81,110 @@ export function SettingsPage() {
   const f = useStationForm()
   const admin = useMe().data?.global.includes('stations')
   const a = f.sub('access')
+  const b = f.sub('broadcast')
   const store = useQuery({ queryKey: ['storage'], enabled: !!admin, queryFn: () => api.get<StorageLocation[]>('/storage').catch(() => [] as StorageLocation[]) })
   if (!f.ready) return <Loading rows={10} />
   const list = (k: 'banned_ips' | 'allowed_ips' | 'banned_countries' | 'banned_agents') => ({ value: lines(a.v[k]), onChange: (e: { target: { value: string } }) => a.set(k, unlines(e.target.value)) })
   return (
-    <Page title={t('Settings')} intro={f.v.name}>
-      <Section title={t('The station')} intro={t('The name and description appear on the public page, in apps and in link previews.')}>
-        <Field label={t('Name')}>
+    <Page title={t('settings')} intro={f.v.name}>
+      <Section title={t('the_station')} intro={t('the_name_and_description_appear')}>
+        <Field label={t('name')}>
           <Input required {...f.text('name')} />
         </Field>
-        <Field label={t('Description')}>
+        <Field label={t('description')}>
           <Textarea {...f.text('description')} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Genre')}>
+          <Field label={t('genre')}>
             <Input {...f.text('genre')} />
           </Field>
-          <Field label={t('Website')}>
+          <Field label={t('website')}>
             <Input type="url" placeholder="https://" {...f.text('url')} />
           </Field>
-          <Field label={t('Time zone')} help={t('Used for the schedule, reports and history.')}>
+          <Field label={t('time_zone')} help={t('used_for_the_schedule_reports')}>
             <Select {...f.text('timezone')}>
               {[...new Set([f.v.timezone, ...zones])].map((z) => (
                 <option key={z}>{z}</option>
               ))}
             </Select>
           </Field>
-          <Field label={t('Recent tracks to show')} help={t('On the public page and in the API.')}>
+          <Field label={t('recent_tracks_to_show')} help={t('on_the_public_page')}>
             <NumberInput {...f.num('history_items')} />
           </Field>
         </div>
       </Section>
-      <Section title={t('What listeners can do')}>
-        <Switch {...f.flag('enable_public_page')} label={t('Public page')} help={t('The player, the schedule and everything else below.')} />
-        <Switch {...f.flag('enable_requests')} label={t('Request a track')} />
+      <Section title={t('what_listeners_can_do')}>
+        <Switch {...f.flag('enable_public_page')} label={t('public_page')} help={t('the_player_the_schedule_and_everything')} />
+        <Switch {...f.flag('enable_requests')} label={t('request_a_track')} />
         {f.v.enable_requests && (
           <div className="grid gap-4 border-l-2 border-line pl-5 sm:grid-cols-2">
-            <Field label={t('Minimum wait')} help={t('Time between the request and the track going on air.')}>
+            <Field label={t('minimum_wait')} help={t('time_between_the_request')}>
               <NumberInput unit="min" {...f.num('request_delay')} />
             </Field>
-            <Field label={t("Don't repeat within")} help={t('Rejects a track that played recently.')}>
+            <Field label={t('dont_repeat_within')} help={t('rejects_a_track_that_played_recently')}>
               <NumberInput unit="min" {...f.num('request_threshold')} />
             </Field>
           </div>
         )}
-        <Switch {...f.flag('enable_votes')} label={t('Vote for the track on air')} help={t('Like or dislike, once per track. The results are in the reports.')} />
-        <Switch {...f.flag('enable_messages')} label={t('Write to the studio')} help={t('Messages appear in the studio and in Messages and requests.')} />
+        <Switch {...f.flag('enable_votes')} label={t('vote_for_the_track_on_air')} help={t('like_or_dislike_once_per_track')} />
+        <Switch {...f.flag('enable_messages')} label={t('write_to_the_studio')} help={t('messages_appear_in_the_studio')} />
       </Section>
-      <Section title={t('Listening again and downloads')} intro={t('Off to begin with: playing a chosen track, or downloading it, usually needs a different license from streaming the radio. Turn these on only if yours covers them.')}>
-        <Switch {...f.flag('enable_on_demand')} label={t('Play button next to the tracks')} help={t("On the recent tracks and in a searchable list, for the playlists that allow it. When it's off the recent tracks are still listed, just without the button.")} />
+      <Section title={t('listening_again_and_downloads')} intro={t('off_to_begin_with_playing_a')}>
+        <Switch {...f.flag('enable_on_demand')} label={t('play_button_next_to_the_tracks')} help={t('on_the_recent_tracks_and_in')} />
         {f.v.enable_on_demand && (
           <div className="border-l-2 border-line pl-5">
-            <Switch {...f.flag('enable_on_demand_download')} label={t('Download button too')} />
+            <Switch {...f.flag('enable_on_demand_download')} label={t('download_button_too')} />
           </div>
         )}
       </Section>
-      <Section title={t('Station features')}>
-        <Switch {...f.flag('enable_streamers')} label={t('DJ live shows')} />
-        <Switch {...f.flag('enable_hls')} label="HLS" help={t('Adaptive streaming, recommended for phones.')} />
-        <Field label={t('After disconnecting a DJ, block them for')} className="max-w-64">
+      <Section title={t('station_features')}>
+        <Switch {...f.flag('enable_streamers')} label={t('dj_live_shows')} />
+        <Field label={t('after_disconnecting_a_dj_block_them')} className="max-w-64">
           <NumberInput unit="s" {...f.num('disconnect_ban')} />
         </Field>
       </Section>
-      <Section title={t('Who can listen')} intro={t('Leave empty for no limits. One entry per line.')}>
+      <Section title={t('programming')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Blocked IP addresses')} help={t('Ranges work too: 203.0.113.0/24')}>
+          <Field label={t('tracks_prepared_in_advance')} help={t('how_many_you_see')}>
+            <NumberInput {...b.num('queue_length')} />
+          </Field>
+          <Field label={t('avoid_repeats_within')} help={t('same_title_or_artist')}>
+            <NumberInput unit="min" {...b.num('duplicate_window')} />
+          </Field>
+        </div>
+        <Switch {...b.flag('write_tags')} label={t('also_write_changes_into_the_files')} help={t('titles_artists_and_covers_you_fix')} />
+      </Section>
+      <Section title={t('who_can_listen')} intro={t('leave_empty_for_no_limits_one')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('blocked_ip_addresses')} help={t('ranges_work_too_203_0_113')}>
             <Textarea {...list('banned_ips')} />
           </Field>
-          <Field label={t('Only these IP addresses')} help={t('If filled in, everyone else is kept out.')}>
+          <Field label={t('only_these_ip_addresses')} help={t('if_filled_in_everyone_else')}>
             <Textarea {...list('allowed_ips')} />
           </Field>
-          <Field label={t('Blocked countries')} help={t('Two-letter codes, for example US.')}>
+          <Field label={t('blocked_countries')} help={t('two_letter_codes_for_example_us')}>
             <Textarea {...list('banned_countries')} />
           </Field>
-          <Field label={t('Blocked programs')} help={t('Part of the name (user agent).')}>
+          <Field label={t('blocked_programs')} help={t('part_of_the_name_user_agent')}>
             <Textarea {...list('banned_agents')} />
           </Field>
         </div>
       </Section>
       {admin && (
-        <Section title={t('Administration')} intro={t('Only visible to people who manage every station.')}>
-          <Switch {...f.flag('is_enabled')} label={t('Station enabled')} help={t("When disabled it doesn't broadcast and doesn't turn itself back on.")} />
+        <Section title={t('administration')} intro={t('only_visible_to_people_who_manage')}>
+          <Switch {...f.flag('is_enabled')} label={t('station_enabled')} help={t('when_disabled_it_doesnt_broadcast')} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('Short address')} help={t('If you change it, links already shared stop working.')}>
+            <Field label={t('short_address')} help={t('if_you_change_it_links_already')}>
               <Input value={f.v.short_name} onChange={(e) => f.set('short_name', slug(e.target.value) + (e.target.value.endsWith('-') ? '-' : ''))} />
             </Field>
-            <Field label={t('Maximum listeners')} help={t('0 = no limit.')}>
+            <Field label={t('maximum_listeners')} help={t('n0_no_limit')}>
               <NumberInput {...f.num('max_listeners')} />
             </Field>
             {(['media', 'recordings', 'podcasts'] as const).map((kind) => (
-              <Field key={kind} label={{ media: t('Music storage'), recordings: t('Recordings storage'), podcasts: t('Podcast storage') }[kind]}>
+              <Field key={kind} label={{ media: t('music_storage'), recordings: t('recordings_storage'), podcasts: t('podcast_storage') }[kind]}>
                 <Select value={f.v[`${kind}_storage_id`]} onChange={(e) => f.set(`${kind}_storage_id`, Number(e.target.value))}>
                   {store.data
-                    ?.filter((x) => x.type === kind)
+                    ?.filter((x) => x.type === kind && !store.data!.some((o) => o.mirror_id === x.id || o.move_to === x.id))
                     .map((x) => (
                       <option key={x.id} value={x.id}>
                         {x.name}
@@ -189,181 +201,6 @@ export function SettingsPage() {
   )
 }
 
-// ---------------------------------------------------------------- audio
-
-export function AudioPage() {
-  const s = useStation()
-  const f = useStationForm()
-  const { run, busy } = useAction()
-  const admin = useMe().data?.global.includes('stations')
-  const b = f.sub('broadcast')
-  if (!f.ready) return <Loading rows={10} />
-  const v = b.v as Broadcast
-  return (
-    <Page title={t('Audio')} intro={t('How transitions, volume and live shows sound. The initial values suit almost every station.')}>
-      <Section title={t('Between tracks')}>
-        <Choice
-          value={v.crossfade_type}
-          onChange={(x) => b.set('crossfade_type', x)}
-          options={[
-            { value: 'normal', label: t('Crossfade'), help: t('The end of a track overlaps the beginning of the next.') },
-            { value: 'smart', label: t('Smart crossfade'), help: t('Looks at the volume of the two tracks and decides whether and how much to overlap them.') },
-            { value: 'none', label: t('One after the other'), help: t('Good for classical music, opera and live albums.') },
-          ]}
-        />
-        {v.crossfade_type !== 'none' && (
-          <Field label={t('Length: {seconds} seconds', { seconds: v.crossfade_seconds.toLocaleString(locale) })}>
-            <input type="range" min={0.5} max={12} step={0.5} value={v.crossfade_seconds} onChange={(e) => b.set('crossfade_seconds', Number(e.target.value))} className="w-full max-w-sm accent-(--c-brand)" />
-          </Field>
-        )}
-        <Switch {...b.flag('auto_cue')} label={t('Trim silence at the beginning and end')} help={t('Tracks join at the right point even if the file has empty seconds.')} />
-      </Section>
-      <Section title={t('Volume')} intro={t('Tracks come from different sources: without correction some shout and others whisper.')}>
-        <Switch {...b.flag('loudness_enabled')} label={t('Bring all tracks to the same volume')} help={t("Measures perceived loudness (EBU R128) and corrects it on air. Your files aren't touched.")} />
-        {v.loudness_enabled && (
-          <Field label={t('Target')} help={t('From -16 to -14 for streaming. A number closer to zero sounds louder but less dynamic.')} className="max-w-64">
-            <NumberInput unit="LUFS" {...b.num('loudness_target')} />
-          </Field>
-        )}
-        <Choice
-          value={v.processing}
-          onChange={(x) => b.set('processing', x)}
-          options={[
-            { value: 'none', label: t('No processing'), help: t('The sound stays as it is in the files.') },
-            { value: 'soft', label: t('Light|sound processing'), help: t('A gentle compressor that lifts the quieter passages.') },
-            { value: 'radio', label: t('FM radio'), help: t('A dense, upfront sound, like commercial stations.') },
-            { value: 'voice', label: t('Speech'), help: t('Puts the voice in front: news, interviews, talk.') },
-            { value: 'stereotool', label: 'Stereo Tool', help: t("Thimeo's professional processor: you need its library and a license."), disabled: !admin },
-          ]}
-        />
-        {v.processing === 'stereotool' && admin && (
-          <div className="grid gap-4 border-l-2 border-line pl-5">
-            <Field label={t('Library path')} help={t('The Stereo Tool .so file inside the data volume.')}>
-              <Input {...b.text('stereo_tool_library')} placeholder="/var/openregia/stereotool/libStereoTool.so" />
-            </Field>
-            <Field label={t('Preset path (.sts)')}>
-              <Input {...b.text('stereo_tool_preset')} />
-            </Field>
-            <Field label={t('License key')}>
-              <Input type="password" autoComplete="off" {...b.text('stereo_tool_key')} />
-            </Field>
-          </div>
-        )}
-      </Section>
-      <Section title={t('Silence and emergencies')}>
-        <Field label={t('Alert me after a silence of')} help={t('0 = never. The alert appears in the overview and in integrations.')} className="max-w-64">
-          <NumberInput unit="s" {...b.num('silence_seconds')} />
-        </Field>
-        <Switch {...b.flag('silence_skip')} label={t('Also skip to the next track')} />
-        <Fallback path={f.v.fallback_path} done={() => void f.refresh()} />
-      </Section>
-      <Section title={t('Programming')}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Tracks prepared in advance')} help={t('How many you see in the queue.')}>
-            <NumberInput {...b.num('queue_length')} />
-          </Field>
-          <Field label={t('Avoid repeats within')} help={t('Same title or artist, when the playlist allows it.')}>
-            <NumberInput unit="min" {...b.num('duplicate_window')} />
-          </Field>
-        </div>
-        <Switch {...b.flag('write_tags')} label={t('Also write changes into the files')} help={t('Titles, artists and covers you fix here stay in the file.')} />
-      </Section>
-      <Section title={t('Live shows')}>
-        <Switch {...b.flag('record_streams')} label={t('Record all live shows')} />
-        {v.record_streams && (
-          <Field label={t('Keep recordings for')} help={t('0 = forever.')} className="max-w-64">
-            <NumberInput unit={t('days')} {...b.num('recordings_keep_days')} />
-          </Field>
-        )}
-        <Field label={t('If the DJ disappears, wait')} help={t('Then the programming starts again.')} className="max-w-64">
-          <NumberInput unit="s" {...b.num('dj_timeout')} />
-        </Field>
-        <Field label={t("Title when the DJ doesn't send one")}>
-          <Input {...b.text('live_message')} />
-        </Field>
-      </Section>
-      <Section title={t('Delay')} intro={t("A little audio in reserve covers network gaps, but it's also the time between what you do and what people hear. If the voice or the music breaks up, raise these values.")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('Reserve for listeners')} help={t('Applies to anyone who connects from now on. Inside OpenRegia you always listen with the shortest delay.')}>
-            <NumberInput unit="s" min={0.5} max={10} step={0.5} {...b.num('listen_buffer')} />
-          </Field>
-          <Field label={t('Reserve for DJs')} help={t('Only matters during live shows.')}>
-            <NumberInput unit="s" min={0.5} max={30} step={0.5} {...b.num('dj_buffer')} />
-          </Field>
-        </div>
-      </Section>
-      {f.v.enable_hls && (
-        <Section title="HLS" intro={t('Short segments reduce the delay, long ones cope better with slow networks.')}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t('Segment length')}>
-              <NumberInput unit="s" {...b.num('hls_segment')} />
-            </Field>
-            <Field label={t('Segments in the list')}>
-              <NumberInput {...b.num('hls_segments')} />
-            </Field>
-          </div>
-        </Section>
-      )}
-      {admin && (
-        <Section
-          title={t('Liquidsoap code')}
-          intro={
-            <>
-              {rich('For those who know <a>Liquidsoap</a>: blocks added to the generated configuration. If a block has an error, the station carries on with the previous version and tells you.', {
-                a: (x) => (
-                  <a className="underline" href="https://www.liquidsoap.info/doc-2.4.0/" target="_blank" rel="noreferrer">
-                    {x}
-                  </a>
-                ),
-              })}
-            </>
-          }
-        >
-          {(
-            [
-              ['custom_top', t('At the beginning')],
-              ['custom_before_fade', t('Before the crossfades')],
-              ['custom_before_live', t('Before live shows')],
-              ['custom_before_output', t('Before the output')],
-              ['custom_bottom', t('At the end|code position')],
-            ] as const
-          ).map(([k, l]) => (
-            <Field key={k} label={l}>
-              <Textarea rows={v[k] ? 5 : 2} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...b.text(k)} />
-            </Field>
-          ))}
-          <Button className="justify-self-start" busy={busy === 'check'} onClick={() => run('check', () => api.post(s.base + '/check'), t('The saved configuration is valid'))}>
-            {t('Check the saved configuration')}
-          </Button>
-        </Section>
-      )}
-      {f.bar}
-    </Page>
-  )
-}
-
-function Fallback({ path, done }: { path: string; done: () => void }) {
-  const s = useStation()
-  const { run, busy } = useAction()
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm font-semibold">{t('Emergency track')}</p>
-      <p className="text-[13px] leading-snug text-muted">{t("It plays when there's nothing else to broadcast.")} {path ? t('You uploaded your own.') : t('A short signal generated by OpenRegia is used now.')}</p>
-      <div className="flex flex-wrap gap-2">
-        <FilePick accept="audio/*" onFiles={(x) => void run('up', () => api.upload(s.base + '/fallback', x[0]).then(done), t('Emergency track uploaded'))}>
-          <Upload className="size-4" />
-          {busy === 'up' ? t('Uploading…') : path ? t('Replace') : t('Upload a file')}
-        </FilePick>
-        {path && (
-          <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => void run('delete', () => api.del(s.base + '/fallback').then(done))}>
-            {t('Remove')}
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------- branding
 
 export function BrandingPage() {
@@ -375,41 +212,41 @@ export function BrandingPage() {
   const short = f.v.short_name
   return (
     <Page
-      title={t('Public page')}
-      intro={t('The look of what listeners see, and the code to put the station on your own site.')}
+      title={t('public_page')}
+      intro={t('the_look_of_what_listeners_see')}
       actions={
         f.v.enable_public_page && (
           <a className={btn('soft')} href={`/${short}`} target="_blank" rel="noreferrer">
             <ExternalLink className="size-4" />
-          {t('Open the page')}
+          {t('open_the_page')}
         </a>
         )
       }
     >
-      {!f.v.enable_public_page && <Notice tone="amber">{t('The public page is off: turn it on in the station settings.')}</Notice>}
-      <Section title={t('Images')} intro={t('They are applied as soon as you upload them.')}>
-        <BrandImage kind="logo" title={t('Logo')} help={t('Square, ideally with a transparent background.')} short={short} v={v} done={() => void f.refresh()} />
-        <BrandImage kind="default_art" title={t('Default cover')} help={t("For tracks without a cover. If missing, one is drawn with the station's initials and color.")} short={short} v={v} done={() => void f.refresh()} />
-        <BrandImage kind="background" title={t('Background')} help={t('A landscape photo, of the studio or of your world.')} short={short} v={v} done={() => void f.refresh()} />
+      {!f.v.enable_public_page && <Notice tone="amber">{t('the_public_page_is_off_turn')}</Notice>}
+      <Section title={t('images')} intro={t('they_are_applied_as_soon')}>
+        <BrandImage kind="logo" title={t('logo')} help={t('square_ideally_with_a_transparent_background')} short={short} v={v} done={() => void f.refresh()} />
+        <BrandImage kind="default_art" title={t('default_cover')} help={t('for_tracks_without_a_cover')} short={short} v={v} done={() => void f.refresh()} />
+        <BrandImage kind="background" title={t('background')} help={t('a_landscape_photo_of_the_studio')} short={short} v={v} done={() => void f.refresh()} />
       </Section>
-      <Section title={t('Color and text')}>
-        <Field label={t('Main color')}>
+      <Section title={t('color_and_text')}>
+        <Field label={t('main_color')}>
           <input type="color" className="h-11 w-28 rounded-ctl border border-line bg-surface p-1" value={v.accent || '#e4572e'} onChange={(e) => b.set('accent', e.target.value)} />
         </Field>
-        <Field label={t('Tagline')}>
+        <Field label={t('tagline')}>
           <Input {...b.text('tagline')} />
         </Field>
-        <Field label={t('Message when the station is off')}>
-          <Input placeholder={t('Back on air at 8')} {...b.text('offline_message')} />
+        <Field label={t('message_when_the_station_is_off')}>
+          <Input placeholder={t('back_on_air_at_8')} {...b.text('offline_message')} />
         </Field>
-        <Field label={t('Contacts')} help={t('Email, phone, address: shown at the bottom of the page.')}>
+        <Field label={t('contacts')} help={t('email_phone_address_shown')}>
           <Textarea {...b.text('contacts')} />
         </Field>
-        <Field label={t('Privacy notice')} help={t('Some text, or an https:// address')}>
+        <Field label={t('privacy_notice')} help={t('some_text_or_an_https_address')}>
           <Textarea {...b.text('privacy')} />
         </Field>
       </Section>
-      <Section title={t('Social media')}>
+      <Section title={t('social_media')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Instagram">
             <Input type="url" placeholder="https://instagram.com/…" {...b.text('instagram')} />
@@ -417,24 +254,128 @@ export function BrandingPage() {
           <Field label="Facebook">
             <Input type="url" placeholder="https://facebook.com/…" {...b.text('facebook')} />
           </Field>
-          <Field label="WhatsApp" help={t('The number with its country code, for example +39 333 1234567.')}>
+          <Field label="WhatsApp" help={t('the_number_with_its_country_code')}>
             <Input {...b.text('whatsapp')} />
           </Field>
         </div>
       </Section>
+      <Recommendations id={f.v.id} {...f.sub('recommend')} />
       <Embed short={short} />
-      <Section title={t('Advanced customization')}>
-        <Field label={t('Extra CSS')}>
+      <Section title={t('advanced_customization')}>
+        <Field label={t('extra_css')}>
           <Textarea rows={5} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...b.text('public_css')} />
         </Field>
         {admin && (
-          <Field label={t('Extra JavaScript')} help={t("It runs in every listener's browser: only paste code you trust.")}>
+          <Field label={t('extra_javascript')} help={t('it_runs_in_every_listeners_browser')}>
             <Textarea rows={4} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...b.text('public_js')} />
           </Field>
         )}
       </Section>
       {f.bar}
     </Page>
+  )
+}
+
+/** Which other stations to suggest on the page, when, how and with which words. */
+function Recommendations({ id, v, set, text, flag }: { id: number } & ReturnType<ReturnType<typeof useStationForm>['sub']>) {
+  const r = v as Recommend
+  const put = set as (k: keyof Recommend, x: unknown) => void
+  const pub = useQuery({ queryKey: ['pub-stations'], queryFn: () => api.get<{ nowplaying: NowPlaying }[]>('/public/stations'), staleTime: 30_000 })
+  const main = useStatus().data?.main_station
+  const all = (pub.data ?? []).map((x) => x.nowplaying.station)
+  const list = r.stations ?? []
+  const free = all.filter((x) => x.id !== id && !list.some((y) => y.station_id === x.id))
+  const change = (i: number, o: Partial<Recommended>) => put('stations', list.map((x, j) => (j === i ? { ...x, ...o } : x)))
+  const add = (ids: number[]) => put('stations', [...list, ...ids.map((station_id) => ({ station_id, text: '', when: 'always', slots: [] }))])
+  const move = (i: number, by: number) => {
+    const l = [...list]
+    l.splice(i + by, 0, ...l.splice(i, 1))
+    put('stations', l)
+  }
+  return (
+    <Section title={t('other_stations')} intro={t('suggest_your_other_stations_to_people')}>
+      {main && main !== id ? <Switch {...flag('main_link' as never)} label={t('link_to_the_main_station')} /> : null}
+      <Switch {...flag('enabled' as never)} label={t('recommend_other_stations')} />
+      {r.enabled && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('title')} className="sm:col-span-2">
+              <Input placeholder={t('you_might_also_like')} {...text('title' as never)} />
+            </Field>
+            <Field label={t('where')}>
+              <Select value={r.place || 'bottom'} onChange={(e) => put('place', e.target.value)}>
+                <option value="top">{t('right_below_the_player')}</option>
+                <option value="bottom">{t('at_the_bottom_of_the_page')}</option>
+              </Select>
+            </Field>
+            <Field label={t('appearance')}>
+              <Select value={r.style || 'cards'} onChange={(e) => put('style', e.target.value)}>
+                <option value="cards">{t('cards_with_the_cover')}</option>
+                <option value="list">{t('compact_list')}</option>
+                <option value="banner">{t('one_large_banner_that_rotates')}</option>
+              </Select>
+            </Field>
+          </div>
+          <Checkbox {...flag('show_song' as never)} label={t('also_show_whats_on_air_there')} />
+          {list.map((x, i) => {
+            const name = all.find((y) => y.id === x.station_id)?.name
+            return (
+              <fieldset key={x.station_id} className="grid gap-4 rounded-ctl border border-line p-4">
+                <legend className="sr-only">{name}</legend>
+                <div className="flex items-center gap-1">
+                  <p className="min-w-0 flex-1 truncate font-semibold">{name ?? t('station_not_visible')}</p>
+                  <IconButton label={t('move_up')} disabled={!i} onClick={() => move(i, -1)}>
+                    <ArrowUp className="size-4" />
+                  </IconButton>
+                  <IconButton label={t('move_down')} disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+                    <ArrowDown className="size-4" />
+                  </IconButton>
+                  <IconButton label={t('remove')} onClick={() => put('stations', list.filter((_, j) => j !== i))}>
+                    <Trash2 className="size-4" />
+                  </IconButton>
+                </div>
+                {!name && pub.data && <p className="text-[13px] text-muted">{t('its_public_page_is_off')}</p>}
+                <Field label={t('text')} help={t('why_to_listen')}>
+                  <Input maxLength={200} value={x.text} onChange={(e) => change(i, { text: e.target.value })} />
+                </Field>
+                <Field label={t('when')}>
+                  <Select value={x.when || 'always'} onChange={(e) => change(i, { when: e.target.value as Recommended['when'] })}>
+                    <option value="always">{t('always')}</option>
+                    <option value="on_air">{t('only_when_its_on_air')}</option>
+                    <option value="live">{t('only_during_its_live_shows')}</option>
+                  </Select>
+                </Field>
+                <div className="grid gap-2">
+                  <p className="text-sm font-semibold">{t('days_and_times')}</p>
+                  {!x.slots?.length && <p className="text-[13px] text-muted">{t('without_time_slots_it_can_appear')}</p>}
+                  <ScheduleEditor value={x.slots ?? []} onChange={(slots) => change(i, { slots })} />
+                </div>
+              </fieldset>
+            )
+          })}
+          {free.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Select className="w-auto" value="" aria-label={t('add_a_station')} onChange={(e) => add([Number(e.target.value)])}>
+                <option value="">{t('add_a_station_ellipsis')}</option>
+                {free.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.name}
+                  </option>
+                ))}
+              </Select>
+              {free.length > 1 && (
+                <Button small onClick={() => add(free.map((x) => x.id))}>
+                  <Plus className="size-4" />
+                  {t('add_them_all')}
+                </Button>
+              )}
+            </div>
+          ) : (
+            pub.data && !list.length && <Notice tone="neutral">{t('there_are_no_other_stations')}</Notice>
+          )}
+        </>
+      )}
+    </Section>
   )
 }
 
@@ -450,13 +391,13 @@ function BrandImage({ kind, title, help, short, v, done }: { kind: 'logo' | 'def
         <p className="text-sm font-semibold">{title}</p>
         <p className="text-[13px] leading-snug text-muted">{help}</p>
         <div className="flex flex-wrap gap-2">
-          <FilePick className={btn('soft', true)} accept="image/*" onFiles={(x) => void run('up', () => api.upload(`${s.base}/branding/${kind}`, x[0]).then(done), t('Image updated'))}>
+          <FilePick className={btn('soft', true)} accept="image/*" onFiles={(x) => void run('up', () => api.upload(`${s.base}/branding/${kind}`, x[0]).then(done), t('image_updated'))}>
             <Upload className="size-4" />
-            {busy === 'up' ? t('Uploading…') : has ? t('Change|replace the image') : t('Upload')}
+            {busy === 'up' ? t('uploading') : has ? t('change_replace_the_image') : t('upload')}
           </FilePick>
           {has && (
             <Button small variant="danger" onClick={() => void run('delete', () => api.del(`${s.base}/branding/${kind}`).then(done))}>
-              {t('Remove')}
+              {t('remove')}
             </Button>
           )}
         </div>
@@ -474,37 +415,37 @@ function Embed({ short }: { short: string }) {
   const url = `${location.origin}/${short}/embed?type=${kind}${theme ? `&theme=${theme}` : ''}${lang ? `&lang=${lang}` : ''}${auto ? '&autoplay=1' : ''}`
   const code = `<iframe src="${url}" title="Radio" width="100%" height="${h}" style="border:0" allow="autoplay"></iframe>`
   return (
-    <Section title={t('On your site')} intro={t('Copy the code into the page where you want the player.')}>
+    <Section title={t('on_your_site')} intro={t('copy_the_code_into_the_page')}>
       <Segmented
-        label={t('What to embed')}
+        label={t('what_to_embed')}
         value={kind}
         onChange={setKind}
         options={[
-          { value: 'player', label: t('Player') },
-          { value: 'bar', label: t('Bar') },
-          { value: 'requests', label: t('Requests') },
-          { value: 'schedule', label: t('Schedule') },
-          { value: 'history', label: t('Latest tracks') },
+          { value: 'player', label: t('player') },
+          { value: 'bar', label: t('bar') },
+          { value: 'requests', label: t('requests') },
+          { value: 'schedule', label: t('schedule') },
+          { value: 'history', label: t('latest_tracks') },
         ]}
       />
       <div className="flex flex-wrap items-center gap-5">
-        <Select aria-label={t('Theme')} className="w-auto!" value={theme} onChange={(e) => setTheme(e.target.value)}>
-          <option value="">{t('Automatic theme')}</option>
-          <option value="light">{t('Light|theme')}</option>
-          <option value="dark">{t('Dark')}</option>
+        <Select aria-label={t('theme')} className="w-auto!" value={theme} onChange={(e) => setTheme(e.target.value)}>
+          <option value="">{t('automatic_theme')}</option>
+          <option value="light">{t('light_theme')}</option>
+          <option value="dark">{t('dark')}</option>
         </Select>
-        <Select aria-label={t('Language')} className="w-auto!" value={lang} onChange={(e) => setLang(e.target.value)}>
-          <option value="">{t("Listener's language")}</option>
+        <Select aria-label={t('language')} className="w-auto!" value={lang} onChange={(e) => setLang(e.target.value)}>
+          <option value="">{t('listeners_language')}</option>
           {LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>
               {l.name}
             </option>
           ))}
         </Select>
-        {(kind === 'player' || kind === 'bar') && <Checkbox checked={auto} onChange={setAuto} label={t('Try to start automatically (many browsers prevent it)')} />}
+        {(kind === 'player' || kind === 'bar') && <Checkbox checked={auto} onChange={setAuto} label={t('try_to_start_automatically_many_browsers')} />}
       </div>
-      <CopyText text={code} label={t('Copy the code')} />
-      <iframe key={url} src={url} title={t('Preview')} className="w-full rounded-ctl border border-line" style={{ height: h }} />
+      <CopyText text={code} label={t('copy_the_code')} />
+      <iframe key={url} src={url} title={t('preview')} className="w-full rounded-ctl border border-line" style={{ height: h }} />
     </Section>
   )
 }
@@ -519,22 +460,22 @@ export function LogPage() {
   return (
     <Page
       wide
-      title={t('Log')}
-      intro={t('What the audio engine has done. Useful when something is wrong and to ask for help: passwords are already hidden.')}
+      title={t('log')}
+      intro={t('what_the_audio_engine_has_done')}
       actions={
         <Button icon={<RefreshCw className="size-4" />} onClick={() => q.refetch()}>
-          {t('Refresh')}
+          {t('refresh')}
         </Button>
       }
     >
       {admin && (
         <Segmented
-          label={t('What to show')}
+          label={t('what_to_show')}
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'log', label: t('Log') },
-            { value: 'config', label: t('Generated configuration') },
+            { value: 'log', label: t('log') },
+            { value: 'config', label: t('generated_configuration') },
           ]}
         />
       )}
@@ -553,7 +494,7 @@ export function LogText({ text, follow }: { text: string; follow?: boolean }) {
   }, [follow])
   return (
     <pre ref={ref} className="max-h-[70dvh] overflow-auto px-5 py-4 font-[ui-monospace,Consolas,monospace] text-[12.5px] leading-relaxed whitespace-pre-wrap">
-      {text || t('Nothing yet.')}
+      {text || t('nothing_yet')}
     </pre>
   )
 }

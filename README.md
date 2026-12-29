@@ -20,7 +20,7 @@ OpenRegia is a free, self-hosted web radio management suite. One command install
 
 It covers what [AzuraCast](https://www.azuracast.com) does, and it is written from scratch in Go and React. It contains none of AzuraCast's code, text or artwork.
 
-The interface is in **English and Italian** and follows the language of each person's browser. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding yours is easy.
+The interface speaks **14 languages** and follows the browser of each person: Dutch, English, French, German, Italian, Polish, Portuguese, Romanian, Russian, Spanish, Ukrainian, and even Barese, Neapolitan and Venetian. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding or correcting yours is easy.
 
 ## Install
 
@@ -87,15 +87,18 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
 - **Listeners**: a public page with player, song requests, votes and messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device. Every chart has its table of numbers, and the rankings download as CSV.
+- **Your stations together**: pick a main one for the front page, and let each station recommend the others, at the times and in the form you choose.
 - **Airplay reports** for music licensing.
 - **Light and dark**: every page, public ones included, follows your system or the theme you pick.
 
 **For the server**
 
+- **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
+- **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - Users and roles, two-factor authentication, passkeys, API keys, audit log.
 - Webhooks, Discord, Telegram, Mastodon, email.
-- S3 and SFTP storage, scheduled backups.
+- Scheduled backups, on the server or elsewhere.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.
 

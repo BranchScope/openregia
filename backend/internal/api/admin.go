@@ -38,14 +38,14 @@ func settingsView(s *core.Settings) map[string]any {
 }
 
 func (s *Server) adminRoutes() {
-	s.handle("GET", "/api/settings", "global:settings", "System settings", func(c *Ctx) error {
+	s.handle("GET", "/api/settings", "global:settings", "system_settings", func(c *Ctx) error {
 		m := settingsView(c.App.Settings())
 		m["geo"] = c.App.Geo.Info()
 		m["cert"] = c.App.Cert()
 		m["ports"] = map[string]string{"stream": c.App.Cfg.PublicStream, "shoutcast": c.App.Cfg.PublicShout, "sftp": c.App.Cfg.PublicSFTP}
 		return c.JSON(m)
 	})
-	s.handle("PUT", "/api/settings", "global:settings", "Change the settings", func(c *Ctx) error {
+	s.handle("PUT", "/api/settings", "global:settings", "change_the_settings", func(c *Ctx) error {
 		b, err := io.ReadAll(io.LimitReader(c.R.Body, 1<<20))
 		if err != nil {
 			return err
@@ -66,51 +66,54 @@ func (s *Server) adminRoutes() {
 			}
 		}
 		if n.HTTPSDomain = strings.ToLower(strings.TrimSpace(n.HTTPSDomain)); n.HTTPSDomain != "" && !domainName.MatchString(n.HTTPSDomain) {
-			return bad("Only write the domain, for example radio.example.com")
+			return bad("only_write_the_domain_for_example")
 		}
 		if n.Locale = i18n.Match(n.Locale); n.Locale == "" {
-			return bad("Unknown language")
+			return bad("unknown_language")
 		}
 		if !oneOf(n.AnalyticsLevel, "full", "anonymous", "none") {
-			return bad("Invalid statistics level")
+			return bad("invalid_statistics_level")
 		}
 		if n.BackupTime/100 > 23 || n.BackupTime%100 > 59 || n.BackupTime < 0 {
-			return bad("Invalid backup time")
+			return bad("invalid_backup_time")
 		}
-		n.SyncMinutes = min(max(n.SyncMinutes, 1), 1440)
+		if n.MainStationID != 0 && c.DB.First(&model.Station{}, n.MainStationID).Error != nil {
+			return bad("station_not_found")
+		}
+		n.SyncMinutes, n.CacheGB = min(max(n.SyncMinutes, 1), 1440), min(max(n.CacheGB, 1), 100000)
 		if err := c.App.SaveSettings(&n); err != nil {
 			return err
 		}
-		c.Audit("update", "Settings", "", "", diff(settingsView(&old), settingsView(&n)))
+		c.Audit("update", "settings", "", "", diff(settingsView(&old), settingsView(&n)))
 		return c.JSON(settingsView(&n))
 	})
-	s.handle("POST", "/api/settings/test-email", "global:settings", "Send a test email", func(c *Ctx) error {
+	s.handle("POST", "/api/settings/test-email", "global:settings", "send_a_test_email", func(c *Ctx) error {
 		var in struct{ To string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if err := c.App.SendMail([]string{in.To}, i18n.T(c.Lang(), "Test from {name}", c.App.Settings().InstanceName), i18n.T(c.Lang(), "If you can read this message, sending email works.")); err != nil {
+		if err := c.App.SendMail([]string{in.To}, i18n.T(c.Lang(), "test_from_name", "name", c.App.Settings().InstanceName), i18n.T(c.Lang(), "if_you_can_read_this_message")); err != nil {
 			return &Error{400, err, ""}
 		}
 		return c.OK()
 	})
-	s.handle("POST", "/api/settings/geo", "global:settings", "Download or upload the geolocation database", func(c *Ctx) error {
+	s.handle("POST", "/api/settings/geo", "global:settings", "download_or_upload_the_geolocation_database", func(c *Ctx) error {
 		if strings.HasPrefix(c.R.Header.Get("Content-Type"), "application/octet-stream") {
 			if err := c.App.InstallGeo(c.R.Body); err != nil {
 				return err
 			}
 		} else if err := c.App.DownloadGeo(); err != nil {
-			return bad("Download failed. {error}", core.Explain(err))
+			return bad("download_failed_error", "error", core.Explain(err))
 		}
 		return c.JSON(c.App.Geo.Info())
 	})
-	s.handle("DELETE", "/api/settings/geo", "global:settings", "Remove the geolocation database", func(c *Ctx) error { c.App.RemoveGeo(); return c.OK() })
+	s.handle("DELETE", "/api/settings/geo", "global:settings", "remove_the_geolocation_database", func(c *Ctx) error { c.App.RemoveGeo(); return c.OK() })
 
 	// ------------------------------------------------ users and roles
-	s.handle("GET", "/api/permissions", "user", "Available permissions", func(c *Ctx) error {
+	s.handle("GET", "/api/permissions", "user", "available_permissions", func(c *Ctx) error {
 		return c.JSON(map[string]any{"global": core.GlobalActions, "station": core.StationActions})
 	})
-	s.handle("GET", "/api/users", "global:users", "List of users", func(c *Ctx) error {
+	s.handle("GET", "/api/users", "global:users", "list_of_users", func(c *Ctx) error {
 		out := []model.User{}
 		c.DB.Preload("Roles").Order("name, email").Find(&out)
 		for i := range out {
@@ -143,7 +146,7 @@ func (s *Server) adminRoutes() {
 			u.Email = e
 			var n int64
 			if c.DB.Model(&model.User{}).Where("email = ? AND id <> ?", e, u.ID).Count(&n); n > 0 {
-				return bad("A user with this email address already exists")
+				return bad("a_user_with_this_email_address")
 			}
 		}
 		if in.Password != "" || create {
@@ -160,11 +163,11 @@ func (s *Server) adminRoutes() {
 			c.DB.Preload("Permissions").Where("id IN ?", append(*in.RoleIDs, 0)).Find(&roles)
 			for _, r := range roles {
 				if !core.Covers(c.User, []model.Role{r}) {
-					return bad("The role “{role}” has permissions you don't have: only an administrator can assign it", r.Name)
+					return bad("the_role_role_has_permissions_you", "role", r.Name)
 				}
 			}
 			if !create && core.IsSuper(u) && !slices.ContainsFunc(roles, func(r model.Role) bool { return r.IsSuper }) && superCount(c.DB) <= 1 {
-				return bad("At least one administrator must remain")
+				return bad("at_least_one_administrator_must_remain")
 			}
 		}
 		return c.DB.Transaction(func(tx *gorm.DB) error {
@@ -185,15 +188,15 @@ func (s *Server) adminRoutes() {
 			return nil
 		})
 	}
-	s.handle("POST", "/api/users", "global:users", "Create a user", func(c *Ctx) error {
+	s.handle("POST", "/api/users", "global:users", "create_a_user", func(c *Ctx) error {
 		u := &model.User{}
 		if err := saveUser(c, u); err != nil {
 			return err
 		}
-		c.Audit("create", "User", u.ID, u.Email, nil)
+		c.Audit("create", "user", u.ID, u.Email, nil)
 		return c.JSON(u)
 	})
-	s.handle("PUT", "/api/users/{id}", "global:users", "Edit a user", func(c *Ctx) error {
+	s.handle("PUT", "/api/users/{id}", "global:users", "edit_a_user", func(c *Ctx) error {
 		u, err := c.App.UserByID(c.ID("id"))
 		if err != nil {
 			return err
@@ -201,16 +204,16 @@ func (s *Server) adminRoutes() {
 		if err := saveUser(c, u); err != nil {
 			return err
 		}
-		c.Audit("update", "User", u.ID, u.Email, nil)
+		c.Audit("update", "user", u.ID, u.Email, nil)
 		return c.JSON(u)
 	})
-	s.handle("DELETE", "/api/users/{id}", "global:users", "Delete a user", func(c *Ctx) error {
+	s.handle("DELETE", "/api/users/{id}", "global:users", "delete_a_user", func(c *Ctx) error {
 		u, err := c.App.UserByID(c.ID("id"))
 		if err != nil {
 			return err
 		}
 		if u.ID == c.User.ID {
-			return bad("You can't delete your own account")
+			return bad("you_cant_delete_your_own_account")
 		}
 		if !core.Covers(c.User, u.Roles) {
 			return errDenied
@@ -221,10 +224,10 @@ func (s *Server) adminRoutes() {
 		if err := c.DB.Select("Roles").Delete(u).Error; err != nil {
 			return err
 		}
-		c.Audit("delete", "User", u.ID, u.Email, nil)
+		c.Audit("delete", "user", u.ID, u.Email, nil)
 		return c.OK()
 	})
-	s.handle("GET", "/api/roles", "global:users", "List of roles", func(c *Ctx) error {
+	s.handle("GET", "/api/roles", "global:users", "list_of_roles", func(c *Ctx) error {
 		out := []model.Role{}
 		c.DB.Preload("Permissions").Order("id").Find(&out)
 		for i := range out {
@@ -234,24 +237,24 @@ func (s *Server) adminRoutes() {
 	})
 	saveRole := func(c *Ctx, r *model.Role) error {
 		if r.IsSuper {
-			return bad("The administrator role can't be changed")
+			return bad("the_administrator_role_cant_be_changed")
 		}
 		var in model.Role
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if strings.TrimSpace(in.Name) == "" {
-			return bad("Give the role a name")
+			return bad("give_the_role_a_name")
 		}
 		for _, g := range in.Global { // nobody can grant more than they have
 			if !core.CanGlobal(c.User, g) {
-				return bad("You can't grant a permission you don't have")
+				return bad("you_cant_grant_a_permission_you")
 			}
 		}
 		for _, p := range in.Permissions {
 			for _, a := range p.Actions {
 				if !core.CanStation(c.User, p.StationID, a) {
-					return bad("You can't grant a permission you don't have")
+					return bad("you_cant_grant_a_permission_you")
 				}
 			}
 		}
@@ -275,15 +278,15 @@ func (s *Server) adminRoutes() {
 			return nil
 		})
 	}
-	s.handle("POST", "/api/roles", "global:users", "Create a role", func(c *Ctx) error {
+	s.handle("POST", "/api/roles", "global:users", "create_a_role", func(c *Ctx) error {
 		r := &model.Role{}
 		if err := saveRole(c, r); err != nil {
 			return err
 		}
-		c.Audit("create", "Role", r.ID, r.Name, nil)
+		c.Audit("create", "role", r.ID, r.Name, nil)
 		return c.JSON(r)
 	})
-	s.handle("PUT", "/api/roles/{id}", "global:users", "Edit a role", func(c *Ctx) error {
+	s.handle("PUT", "/api/roles/{id}", "global:users", "edit_a_role", func(c *Ctx) error {
 		var r model.Role
 		if err := c.DB.Preload("Permissions").First(&r, c.ID("id")).Error; err != nil {
 			return err
@@ -294,10 +297,10 @@ func (s *Server) adminRoutes() {
 		if err := saveRole(c, &r); err != nil {
 			return err
 		}
-		c.Audit("update", "Role", r.ID, r.Name, nil)
+		c.Audit("update", "role", r.ID, r.Name, nil)
 		return c.JSON(r)
 	})
-	s.handle("DELETE", "/api/roles/{id}", "global:users", "Delete a role", func(c *Ctx) error {
+	s.handle("DELETE", "/api/roles/{id}", "global:users", "delete_a_role", func(c *Ctx) error {
 		var r model.Role
 		if err := c.DB.Preload("Permissions").First(&r, c.ID("id")).Error; err != nil {
 			return err
@@ -306,22 +309,25 @@ func (s *Server) adminRoutes() {
 			return errDenied
 		}
 		if r.IsSuper {
-			return bad("The administrator role can't be deleted")
+			return bad("the_administrator_role_cant_be_deleted")
 		}
 		c.DB.Exec("DELETE FROM user_roles WHERE role_id = ?", r.ID)
 		if err := c.DB.Delete(&r).Error; err != nil {
 			return err
 		}
-		c.Audit("delete", "Role", r.ID, r.Name, nil)
+		c.Audit("delete", "role", r.ID, r.Name, nil)
 		return c.OK()
 	})
 
 	// ------------------------------------------------ storage
-	s.handle("GET", "/api/storage", "global:storage", "List of storage locations", func(c *Ctx) error {
+	s.handle("GET", "/api/storage", "global:storage", "list_of_storage_locations", func(c *Ctx) error {
 		out := []model.StorageLocation{}
 		c.DB.Order("type, id").Find(&out)
 		for i := range out {
 			c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", out[i].ID, out[i].ID, out[i].ID).Count(&out[i].Stations)
+			if t := c.App.Transfer(out[i].ID); t != nil {
+				out[i].Transfer = t
+			}
 		}
 		return c.JSON(out)
 	})
@@ -330,15 +336,16 @@ func (s *Server) adminRoutes() {
 		if err != nil {
 			return err
 		}
-		oldType := l.Type
+		old := *l
 		if err := patch(l, b); err != nil {
 			return err
 		}
+		l.MoveTo, l.MirrorID, l.MirrorAt, l.MirrorError, l.UsedBytes = old.MoveTo, old.MirrorID, old.MirrorAt, old.MirrorError, old.UsedBytes
 		if l.ID != 0 {
-			l.Type = oldType
+			l.Type = old.Type
 		}
 		if !oneOf(l.Type, model.StoreMedia, model.StoreRecordings, model.StorePodcasts, model.StoreBackup) || !oneOf(l.Adapter, "local", "s3", "sftp") {
-			return bad("Invalid storage type")
+			return bad("invalid_storage_type")
 		}
 		if l.SecretKey != "" {
 			l.S3SecretKey = l.SecretKey
@@ -357,11 +364,11 @@ func (s *Server) adminRoutes() {
 			}
 			l.Path = path.Clean(l.Path)
 			if !storage.Under(l.Path, root) || l.Path == root {
-				return bad("The path must be inside {folder}", root)
+				return bad("the_path_must_be_inside_folder", "folder", root)
 			}
 			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding"} {
 				if storage.Under(l.Path, path.Join(root, d)) {
-					return bad("This folder is reserved for OpenRegia: choose another one")
+					return bad("this_folder_is_reserved_for_openregia")
 				}
 			}
 		}
@@ -370,7 +377,7 @@ func (s *Server) adminRoutes() {
 		}
 		d, err := c.App.Store.Build(l)
 		if err != nil {
-			return bad("The storage can't be reached. {error}", core.Explain(err))
+			return bad("the_storage_cant_be_reached_error", "error", core.Explain(err))
 		}
 		tmp := c.App.Path("tmp", core.Token(8)) // a real test: writes, reads back and deletes a file
 		_ = os.WriteFile(tmp, []byte("openregia"), 0o600)
@@ -380,23 +387,23 @@ func (s *Server) adminRoutes() {
 			if errors.As(err, &hk) {
 				return &Error{409, hk, "host_key:" + hk.Fingerprint}
 			}
-			return bad("Can't write to the storage. {error}", core.Explain(err))
+			return bad("cant_write_to_the_storage_error", "error", core.Explain(err))
 		}
 		if _, err := d.Stat("openregia-test.txt"); err != nil {
-			return bad("Can't read back from the storage: {error}", err)
+			return bad("cant_read_back_from_the_storage", "error", err)
 		}
 		_ = d.Delete("openregia-test.txt")
 		return c.DB.Save(l).Error
 	}
-	s.handle("POST", "/api/storage", "global:storage", "Create a storage location", func(c *Ctx) error {
+	s.handle("POST", "/api/storage", "global:storage", "create_a_storage_location", func(c *Ctx) error {
 		l := &model.StorageLocation{Adapter: "local"}
 		if err := saveStorage(c, l); err != nil {
 			return err
 		}
-		c.Audit("create", "Storage", l.ID, l.Name, nil)
+		c.Audit("create", "storage", l.ID, l.Name, nil)
 		return c.JSON(l)
 	})
-	s.handle("PUT", "/api/storage/{id}", "global:storage", "Edit a storage location", func(c *Ctx) error {
+	s.handle("PUT", "/api/storage/{id}", "global:storage", "edit_a_storage_location", func(c *Ctx) error {
 		var l model.StorageLocation
 		if err := c.DB.First(&l, c.ID("id")).Error; err != nil {
 			return err
@@ -404,24 +411,140 @@ func (s *Server) adminRoutes() {
 		if err := saveStorage(c, &l); err != nil {
 			return err
 		}
-		c.Audit("update", "Storage", l.ID, l.Name, nil)
+		c.Audit("update", "storage", l.ID, l.Name, nil)
 		return c.JSON(l)
 	})
-	s.handle("DELETE", "/api/storage/{id}", "global:storage", "Delete a storage location (the files stay)", func(c *Ctx) error {
-		id := c.ID("id")
+	storageUsed := func(c *Ctx, id uint) error {
 		var n int64
-		c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", id, id, id).Count(&n)
+		c.DB.Raw(`SELECT (SELECT count(*) FROM stations WHERE media_storage_id = @id OR recordings_storage_id = @id OR podcasts_storage_id = @id)
+			+ (SELECT count(*) FROM podcasts WHERE storage_id = @id)`, map[string]any{"id": id}).Scan(&n)
 		if n > 0 {
-			return bad("The storage is used by a station: assign another one first")
+			return bad("the_storage_is_used")
+		}
+		c.DB.Model(&model.StorageLocation{}).Where("mirror_id = ? OR move_to = ? OR id = ? AND move_to > 0", id, id, id).Count(&n)
+		if n > 0 {
+			return bad("another_storage_is_using")
+		}
+		return nil
+	}
+	// target checks the storage that receives a copy: it must be empty of other uses.
+	target := func(c *Ctx) (*model.StorageLocation, *model.StorageLocation, error) {
+		var in struct {
+			To uint `json:"to"`
+		}
+		var l, to model.StorageLocation
+		if err := c.Bind(&in); err != nil {
+			return nil, nil, err
+		}
+		if err := c.DB.First(&l, c.ID("id")).Error; err != nil {
+			return nil, nil, err
+		}
+		if in.To == 0 {
+			return &l, nil, nil
+		}
+		if in.To == l.ID || l.Type == model.StoreBackup || c.DB.Where("type = ?", l.Type).First(&to, in.To).Error != nil {
+			return nil, nil, bad("choose_another_storage_with_the_same")
+		}
+		if to.QuotaBytes > 0 && l.UsedBytes > to.QuotaBytes {
+			return nil, nil, bad("there_isnt_enough_space_in_name", "name", to.Name)
+		}
+		if l.Adapter == to.Adapter && l.Path == to.Path && l.S3Bucket == to.S3Bucket && l.S3Endpoint == to.S3Endpoint && l.SftpHost == to.SftpHost {
+			return nil, nil, bad("the_two_storages_are_the_same")
+		}
+		return &l, &to, nil
+	}
+	s.handle("POST", "/api/storage/{id}/move", "global:storage", "copy_everything_to_another_storage", func(c *Ctx) error {
+		l, to, err := target(c)
+		if err != nil {
+			return err
+		}
+		if to == nil {
+			return bad("choose_another_storage_with_the_same")
+		}
+		if to.ID == l.MirrorID { // the second copy becomes the main one
+			c.DB.Model(l).Updates(map[string]any{"mirror_id": 0, "mirror_at": nil, "mirror_error": ""})
+		} else if to.MirrorID != 0 {
+			return bad("another_storage_is_using")
+		}
+		if err := storageUsed(c, to.ID); err != nil {
+			return err
+		}
+		if err := c.App.MoveStorage(l.ID, to.ID); err != nil {
+			return err
+		}
+		c.Audit("update", "storage", l.ID, l.Name, map[string]any{"move_to": []any{"", to.Name}})
+		return c.OK()
+	})
+	s.handle("DELETE", "/api/storage/{id}/move", "global:storage", "stop_moving_a_storage", func(c *Ctx) error {
+		c.App.CancelMove(c.ID("id"))
+		return c.OK()
+	})
+	s.handle("POST", "/api/storage/{id}/mirror", "global:storage", "keep_a_second_copy_on_another", func(c *Ctx) error {
+		l, to, err := target(c)
+		if err != nil {
+			return err
+		}
+		if to == nil {
+			c.App.CancelMove(l.ID)
+			c.DB.Model(l).Updates(map[string]any{"mirror_id": 0, "mirror_at": nil, "mirror_error": ""})
+			c.Audit("update", "storage", l.ID, l.Name, map[string]any{"mirror": []any{"", ""}})
+			return c.OK()
+		}
+		if to.ID != l.MirrorID {
+			if err := storageUsed(c, to.ID); err != nil {
+				return err
+			}
+			if to.MirrorID != 0 {
+				return bad("another_storage_is_using")
+			}
+			c.DB.Model(l).Updates(map[string]any{"mirror_id": to.ID, "mirror_at": nil, "mirror_error": ""})
+			c.Audit("update", "storage", l.ID, l.Name, map[string]any{"mirror": []any{"", to.Name}})
+		}
+		go c.App.Mirror(l.ID)
+		return c.OK()
+	})
+	s.handle("DELETE", "/api/storage/{id}", "global:storage", "delete_a_storage_location_the_files", func(c *Ctx) error {
+		id := c.ID("id")
+		if err := storageUsed(c, id); err != nil {
+			return err
+		}
+		if c.Q("files") == "true" {
+			var l model.StorageLocation
+			if err := c.DB.First(&l, id).Error; err != nil {
+				return err
+			}
+			if l.Adapter != "local" {
+				return bad("only_files_on_this_server_can")
+			}
+			var ls []model.StorageLocation
+			c.DB.Where("id <> ? AND adapter = 'local'", id).Find(&ls)
+			for _, o := range ls {
+				if storage.Under(o.Path, l.Path) || storage.Under(l.Path, o.Path) {
+					return bad("the_folder_is_shared_with_name", "name", o.Name)
+				}
+			}
+			d, err := c.App.Store.Build(&l)
+			if err != nil {
+				return err
+			}
+			files, err := d.List("")
+			if err != nil {
+				return err
+			}
+			for _, f := range files {
+				if err := d.Delete(f.Path); err != nil {
+					return err
+				}
+			}
 		}
 		c.DB.Where("storage_id = ?", id).Delete(&model.Media{})
 		c.DB.Delete(&model.StorageLocation{}, id)
-		c.Audit("delete", "Storage", id, "", nil)
+		c.Audit("delete", "storage", id, "", nil)
 		return c.OK()
 	})
 
 	// ------------------------------------------------ custom fields
-	s.handle("GET", "/api/custom-fields", "user", "Custom fields", func(c *Ctx) error {
+	s.handle("GET", "/api/custom-fields", "user", "custom_fields", func(c *Ctx) error {
 		out := []model.CustomField{}
 		c.DB.Order("id").Find(&out)
 		return c.JSON(out)
@@ -432,7 +555,7 @@ func (s *Server) adminRoutes() {
 			return err
 		}
 		if strings.TrimSpace(in.Name) == "" {
-			return bad("Give the field a name")
+			return bad("give_the_field_a_name")
 		}
 		f.Name, f.AutoTag = strings.TrimSpace(in.Name), strings.TrimSpace(in.AutoTag)
 		if f.ShortName == "" {
@@ -440,14 +563,14 @@ func (s *Server) adminRoutes() {
 		}
 		return c.DB.Save(f).Error
 	}
-	s.handle("POST", "/api/custom-fields", "global:custom_fields", "Create a field", func(c *Ctx) error {
+	s.handle("POST", "/api/custom-fields", "global:custom_fields", "create_a_field", func(c *Ctx) error {
 		f := &model.CustomField{}
 		if err := saveField(c, f); err != nil {
 			return err
 		}
 		return c.JSON(f)
 	})
-	s.handle("PUT", "/api/custom-fields/{id}", "global:custom_fields", "Edit a field", func(c *Ctx) error {
+	s.handle("PUT", "/api/custom-fields/{id}", "global:custom_fields", "edit_a_field", func(c *Ctx) error {
 		var f model.CustomField
 		if err := c.DB.First(&f, c.ID("id")).Error; err != nil {
 			return err
@@ -457,14 +580,14 @@ func (s *Server) adminRoutes() {
 		}
 		return c.JSON(f)
 	})
-	s.handle("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "Delete a field", func(c *Ctx) error {
+	s.handle("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "delete_a_field", func(c *Ctx) error {
 		c.DB.Delete(&model.CustomField{}, c.ID("id"))
 		return c.OK()
 	})
 
 	// ------------------------------------------------ backups
-	s.handle("GET", "/api/backups", "global:backups", "List of backups", func(c *Ctx) error { return c.JSON(c.App.Backups()) })
-	s.handle("POST", "/api/backups", "global:backups", "Create a backup", func(c *Ctx) error {
+	s.handle("GET", "/api/backups", "global:backups", "list_of_backups", func(c *Ctx) error { return c.JSON(c.App.Backups()) })
+	s.handle("POST", "/api/backups", "global:backups", "create_a_backup", func(c *Ctx) error {
 		var in struct {
 			StorageID uint `json:"storage_id"`
 			Media     bool `json:"media"`
@@ -476,7 +599,7 @@ func (s *Server) adminRoutes() {
 		if err != nil {
 			return &Error{400, err, ""}
 		}
-		c.Audit("create", "Backup", "", name, nil)
+		c.Audit("create", "backup", "", name, nil)
 		return c.JSON(map[string]string{"path": name})
 	})
 	backup := func(c *Ctx) (storage.Driver, string, error) {
@@ -491,14 +614,14 @@ func (s *Server) adminRoutes() {
 		d, err := c.App.Store.For(&l)
 		return d, p, err
 	}
-	s.handle("GET", "/api/backups/download", "super", "Download a backup", func(c *Ctx) error { // it contains the password hashes: administrators only
+	s.handle("GET", "/api/backups/download", "super", "download_a_backup", func(c *Ctx) error { // it contains the password hashes: administrators only
 		d, p, err := backup(c)
 		if err != nil {
 			return err
 		}
 		return serveFile(c, d, p, path.Base(p), true)
 	})
-	s.handle("DELETE", "/api/backups", "global:backups", "Delete a backup", func(c *Ctx) error {
+	s.handle("DELETE", "/api/backups", "global:backups", "delete_a_backup", func(c *Ctx) error {
 		d, p, err := backup(c)
 		if err != nil {
 			return err
@@ -506,12 +629,12 @@ func (s *Server) adminRoutes() {
 		if err := d.Delete(p); err != nil {
 			return err
 		}
-		c.Audit("delete", "Backup", "", p, nil)
+		c.Audit("delete", "backup", "", p, nil)
 		return c.OK()
 	})
 
 	// ------------------------------------------------ activity log and status
-	s.handle("GET", "/api/audit", "global:logs", "Activity log", func(c *Ctx) error {
+	s.handle("GET", "/api/audit", "global:logs", "activity_log", func(c *Ctx) error {
 		q := c.DB.Model(&model.AuditLog{})
 		if v := c.Q("q"); v != "" {
 			l := "%" + strings.ToLower(v) + "%"
@@ -523,7 +646,7 @@ func (s *Server) adminRoutes() {
 		q.Order("id DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	})
-	s.handle("GET", "/api/system/logs", "global:logs", "OpenRegia's log", func(c *Ctx) error {
+	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", func(c *Ctx) error {
 		return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
 	})
 	var net struct {
@@ -532,7 +655,7 @@ func (s *Server) adminRoutes() {
 		rx, tx   uint64
 		rxs, txs float64
 	}
-	s.handle("GET", "/api/system", "user", "Server status", func(c *Ctx) error {
+	s.handle("GET", "/api/system", "user", "server_status", func(c *Ctx) error {
 		if len(core.GlobalActions) > 0 && !core.CanGlobal(c.User, "logs") && !core.CanGlobal(c.User, "settings") {
 			return errDenied
 		}
@@ -569,7 +692,7 @@ func (s *Server) adminRoutes() {
 		svc := []any{}
 		for _, st := range sts {
 			n, _ := c.App.Hub.Count(st.ID)
-			svc = append(svc, map[string]any{"id": st.ID, "name": st.Name, "short_name": st.ShortName, "status": c.App.Engine(st.ID).Status(), "listeners": n.Total})
+			svc = append(svc, map[string]any{"id": st.ID, "uuid": st.UUID, "name": st.Name, "short_name": st.ShortName, "status": c.App.Engine(st.ID).Status(), "listeners": n.Total})
 		}
 		res["stations"] = svc
 		return c.JSON(res)

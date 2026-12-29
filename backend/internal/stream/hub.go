@@ -437,7 +437,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	m.mu.Unlock()
 	if ct == "" || (!online && time.Since(m.last()) > SourceGrace) {
 		w.Header().Set("Retry-After", "5")
-		http.Error(w, i18n.T(i18n.Lang(r), "The station isn't broadcasting"), http.StatusServiceUnavailable)
+		http.Error(w, i18n.T(i18n.Lang(r), "the_station_isnt_broadcasting"), http.StatusServiceUnavailable)
 		return
 	}
 	icy := r.Header.Get("Icy-MetaData") == "1" && !isOgg(ct)

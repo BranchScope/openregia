@@ -31,7 +31,7 @@ func (a *App) ServeSFTP(l net.Listener) error {
 	var lim Limiter
 	auth := func(c ssh.ConnMetadata, check func(*model.SftpUser) bool) (*ssh.Permissions, error) {
 		var u model.SftpUser
-		if a.DB.Where("username = ?", c.User()).First(&u).Error == nil && check(&u) {
+		if !a.Passive() && a.DB.Where("username = ?", c.User()).First(&u).Error == nil && check(&u) {
 			return &ssh.Permissions{Extensions: map[string]string{"station": strconv.Itoa(int(u.StationID))}}, nil
 		}
 		return nil, errors.New("access denied")
