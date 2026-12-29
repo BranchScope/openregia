@@ -86,10 +86,13 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is leveled to EBU R128 and silence is trimmed without touching your files.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
 - **Listeners**: a public page with player, song requests, votes and messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
+- **[Themes](docs/themes.md)**: six ready-made looks for the public page, and an editor to make your own by dragging blocks around, with your texts, pictures and buttons.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device. Every chart has its table of numbers, and the rankings download as CSV.
 - **Your stations together**: pick a main one for the front page, and let each station recommend the others, at the times and in the form you choose.
 - **Airplay reports** for music licensing.
 - **Light and dark**: every page, public ones included, follows your system or the theme you pick.
+
+![Six themes for the public page: Classic, Tuning dial, Poster, Cassette, Sky and Album cover](docs/img/themes.webp)
 
 **For the server**
 
