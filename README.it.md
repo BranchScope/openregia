@@ -1,0 +1,134 @@
+<p align="center"><img src="docs/img/logo.svg" width="96" alt=""></p>
+<h1 align="center">OpenRegia</h1>
+<p align="center"><b>La tua web radio, sul tuo server.</b><br>
+Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che cosa la gente ascolta davvero.</p>
+
+<p align="center">
+<a href="https://github.com/BranchScope/openregia/actions/workflows/ci.yml"><img src="https://github.com/BranchScope/openregia/actions/workflows/ci.yml/badge.svg" alt="Controlli"></a>
+<a href="https://github.com/BranchScope/openregia/releases/latest"><img src="https://img.shields.io/github/v/release/BranchScope/openregia" alt="Ultima versione"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="Licenza: AGPL-3.0"></a>
+</p>
+
+<p align="center"><a href="README.md">English</a> | <b>Italiano</b></p>
+
+![La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano](docs/img/panoramica.webp)
+
+OpenRegia è un gestionale per web radio, libero e gratuito, che gira sul tuo server. Un comando installa tutto quello che serve a una stazione: l'AutoDJ, il server di ascolto, lo studio per le dirette, le pagine pubbliche e le statistiche. Un solo server può tenere più stazioni.
+
+Copre le funzioni di [AzuraCast](https://www.azuracast.com) ed è scritto da zero in Go e React. Non contiene codice, testi o grafica di AzuraCast.
+
+## Installazione
+
+Serve un computer o un server che faccia girare [Docker](https://docs.docker.com/get-docker/): Linux, macOS o Windows, Intel/AMD o ARM. Con 2 GB di RAM si parte comodi.
+
+**Linux e macOS**
+
+```sh
+mkdir openregia && cd openregia
+curl -fsSL https://raw.githubusercontent.com/BranchScope/openregia/main/openregia.sh -o openregia.sh
+bash openregia.sh install
+```
+
+Se su Linux manca Docker, lo script si offre di installarlo.
+
+**Windows**, da PowerShell, con Docker Desktop acceso:
+
+```powershell
+mkdir openregia; cd openregia
+irm https://raw.githubusercontent.com/BranchScope/openregia/main/openregia.ps1 -OutFile openregia.ps1
+powershell -ExecutionPolicy Bypass -File openregia.ps1 install
+```
+
+Alla fine compare un link per creare il tuo account amministratore. Contiene un codice che vale una volta sola, così nessun altro può impossessarsi di un server appena installato. Puoi partire da una stazione di prova già in onda oppure da una vuota.
+
+### Dominio e HTTPS
+
+Fai puntare il dominio al server con un record DNS di tipo A, poi installa con `--domain radio.esempio.it` oppure scrivilo più tardi in **Sistema > Impostazioni**. Il certificato Let's Encrypt arriva e si rinnova da solo. Fino a quel momento la radio funziona sull'indirizzo IP del server.
+
+I browser concedono il microfono solo alle pagine sicure: per andare in diretta dal browser serve HTTPS (oppure `localhost`).
+
+### Porte
+
+| Porta | A cosa serve |
+|---|---|
+| 80, 443 | Gestionale, pagine pubbliche e ascolto |
+| 8000 | Ascolto diretto e DJ con BUTT, Mixxx e altri programmi Icecast |
+| 8001 | DJ con programmi Shoutcast v1 |
+| 2022 | SFTP, per caricare molta musica insieme |
+
+A chi ascolta bastano la 80 e la 443. Per cambiare una porta modifica `.env` e lancia `./openregia.sh start`.
+
+## Ogni giorno
+
+| | |
+|---|---|
+| `./openregia.sh update` | Salva un backup e passa all'ultima versione |
+| `./openregia.sh backup --media` | Salva tutto in `./backups`; senza `--media`, tutto tranne la musica |
+| `./openregia.sh restore FILE` | Riporta tutto a com'era in quel backup |
+| `./openregia.sh reset-password tu@esempio.it` | Ti fa rientrare se dimentichi la password |
+| `./openregia.sh logs` | Mostra cosa succede |
+| `./openregia.sh uninstall` | Ferma tutto, e chiede prima di cancellare i dati |
+
+Su Windows i comandi sono gli stessi, con `openregia.ps1`.
+
+## Cosa fa
+
+![La pagina delle statistiche: la classifica delle playlist più ascoltate](docs/img/playlist.webp)
+
+**Per la stazione**
+
+- **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
+- **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
+- **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
+- **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, brani a richiesta, podcast con RSS e player da incorporare nel tuo sito. In italiano e inglese.
+- **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
+- **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
+
+**Per il server**
+
+- MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
+- Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività.
+- Webhook, Discord, Telegram, Mastodon, email.
+- Archivi S3 e SFTP, backup a orario.
+- Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
+- API REST documentata, in **Il mio account > Documentazione API**.
+
+| | |
+|---|---|
+| ![Palinsesto settimanale](docs/img/palinsesto.webp) | ![Studio per le dirette nel browser](docs/img/studio.webp) |
+| ![Andamento degli ascolti](docs/img/statistiche.webp) | ![Pagina pubblica di una stazione](docs/img/pagina.webp) |
+
+*Brani, artisti e numeri nelle immagini sono inventati.*
+
+## Collegare un DJ
+
+Crea l'account in **DJ e registrazioni**: la pagina mostra i dati da copiare nel programma. In breve:
+
+| | Icecast (BUTT, Mixxx…) | Shoutcast v1 |
+|---|---|---|
+| Indirizzo | il tuo server | il tuo server |
+| Porta | 8000 | 8001 |
+| Mount | `/nome-stazione` | non serve |
+| Utente | quello del DJ | non serve |
+| Password | quella del DJ | `nome-stazione:utente:password` |
+
+## Com'è fatto
+
+Un solo processo Go tiene la coda, gli ascoltatori e i DJ, ed è lui stesso il server di ascolto. [Liquidsoap](https://www.liquidsoap.info) si occupa dell'audio, un processo per stazione, e chiede a Go il prossimo brano. [PostgreSQL](https://www.postgresql.org) conserva i dati, [nginx](https://nginx.org) sta davanti e l'interfaccia è in React con Tailwind CSS. Il tutto gira in tre contenitori Docker.
+
+I difetti noti di AzuraCast e come sono stati evitati: [docs/difetti-evitati.md](docs/difetti-evitati.md). Le idee per il futuro: [docs/idee.md](docs/idee.md).
+
+## Limiti da conoscere
+
+- Il gestionale è solo in italiano; pagine per il pubblico e installatore sono in italiano e inglese.
+- Su Docker Desktop (Windows e macOS) tutti gli ascoltatori sembrano arrivare dallo stesso indirizzo interno: mappa e Paesi sono affidabili solo su un server Linux.
+- Trasmettere musica di altri richiede le licenze del tuo Paese (in Italia SIAE e SCF): OpenRegia prepara gli elenchi, non le licenze.
+- La posizione degli ascoltatori usa [DB-IP Lite](https://db-ip.com), licenza CC BY 4.0.
+
+## Aiuto e contributi
+
+Hai trovato un difetto o ti manca qualcosa? [Apri una segnalazione](https://github.com/BranchScope/openregia/issues). Per lavorare sul codice parti da [CONTRIBUTING.md](CONTRIBUTING.md). Per i problemi di sicurezza segui [SECURITY.md](SECURITY.md) invece di aprire una segnalazione pubblica.
+
+## Licenza
+
+OpenRegia è software libero con licenza [GNU AGPL v3](LICENSE) o successiva. Puoi usarlo, modificarlo e guadagnare con la tua radio. Se offri ad altri, in rete, una versione modificata, devi condividere le modifiche con la stessa licenza.

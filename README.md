@@ -1,0 +1,122 @@
+<p align="center"><img src="docs/img/logo.svg" width="96" alt=""></p>
+<h1 align="center">OpenRegia</h1>
+<p align="center"><b>Your own web radio, on your own server.</b><br>
+Upload music, build the schedule, go live from the browser and see what people actually listen to.</p>
+
+<p align="center">
+<a href="https://github.com/BranchScope/openregia/actions/workflows/ci.yml"><img src="https://github.com/BranchScope/openregia/actions/workflows/ci.yml/badge.svg" alt="Checks"></a>
+<a href="https://github.com/BranchScope/openregia/releases/latest"><img src="https://img.shields.io/github/v/release/BranchScope/openregia" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="Licence: AGPL-3.0"></a>
+</p>
+
+<p align="center"><b>English</b> | <a href="README.it.md">Italiano</a></p>
+
+![The overview of a station: what is on air, what comes next, and how many people are listening](docs/img/panoramica.webp)
+
+OpenRegia is a free, self-hosted web radio management suite. One command installs everything a station needs: the AutoDJ, the streaming server, the live studio, public pages and statistics. One server can run several stations.
+
+It covers what [AzuraCast](https://www.azuracast.com) does, and it is written from scratch in Go and React. It contains none of AzuraCast's code, text or artwork.
+
+> [!NOTE]
+> The management interface is currently **in Italian only**. Public pages for listeners are in Italian and English, and so is the installer. Translations are [very welcome](CONTRIBUTING.md#translations).
+
+## Install
+
+You need a computer or server that can run [Docker](https://docs.docker.com/get-docker/): Linux, macOS or Windows, on Intel/AMD or ARM. 2 GB of RAM is a comfortable start.
+
+**Linux and macOS**
+
+```sh
+mkdir openregia && cd openregia
+curl -fsSL https://raw.githubusercontent.com/BranchScope/openregia/main/openregia.sh -o openregia.sh
+bash openregia.sh install
+```
+
+If Docker is missing on Linux, the script offers to install it.
+
+**Windows**, from PowerShell, with Docker Desktop running:
+
+```powershell
+mkdir openregia; cd openregia
+irm https://raw.githubusercontent.com/BranchScope/openregia/main/openregia.ps1 -OutFile openregia.ps1
+powershell -ExecutionPolicy Bypass -File openregia.ps1 install
+```
+
+At the end you get a link to create your administrator account. It contains a one-time code, so nobody else can take over a fresh server. You can start with a demo station that is already on air, or with an empty one.
+
+### Your domain and HTTPS
+
+Point your domain to the server with a DNS record of type A, then either install with `--domain radio.example.com` or type it later under **Sistema > Impostazioni**. The Let's Encrypt certificate arrives and renews by itself. Until then the radio works on the server's IP address.
+
+Browsers only allow the microphone on secure pages, so going live from the browser needs HTTPS (or `localhost`).
+
+### Ports
+
+| Port | Used for |
+|---|---|
+| 80, 443 | Management, public pages and listening |
+| 8000 | Direct listening, and DJs with BUTT, Mixxx and other Icecast software |
+| 8001 | DJs with Shoutcast v1 software |
+| 2022 | SFTP, to upload a lot of music at once |
+
+Listeners only need 80 and 443. To change a port, edit `.env` and run `./openregia.sh start`.
+
+## Day to day
+
+| | |
+|---|---|
+| `./openregia.sh update` | Backs up your data and moves to the latest version |
+| `./openregia.sh backup --media` | Saves everything in `./backups`; without `--media`, everything except the music |
+| `./openregia.sh restore FILE` | Puts everything back as it was in that backup |
+| `./openregia.sh reset-password you@example.com` | Lets you back in when you forget the password |
+| `./openregia.sh logs` | Shows what is happening |
+| `./openregia.sh uninstall` | Stops everything, and asks before deleting any data |
+
+On Windows the commands are the same, with `openregia.ps1`.
+
+## What it does
+
+![The statistics page: a ranking of the most listened playlists](docs/img/playlist.webp)
+
+**For the station**
+
+- **AutoDJ**: playlists that shuffle, play in order, or run every few songs, every few minutes or at an exact minute; blocks, jingles, remote streams, and a weekly calendar. Every song in the queue tells you why it was picked.
+- **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is levelled to EBU R128 and silence is trimmed without touching your files.
+- **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
+- **Listeners**: a public page with player, song requests, votes and messages to the studio, on-demand music, podcasts with RSS, and players to embed in your site.
+- **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device. Every chart has its table of numbers, and the rankings download as CSV.
+- **Airplay reports** for music licensing.
+
+**For the server**
+
+- MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
+- Users and roles, two-factor authentication, passkeys, API keys, audit log.
+- Webhooks, Discord, Telegram, Mastodon, email.
+- S3 and SFTP storage, scheduled backups.
+- Restarting a station or changing its settings does not disconnect listeners.
+- A documented REST API, under **Il mio account > Documentazione API**.
+
+| | |
+|---|---|
+| ![Weekly calendar](docs/img/palinsesto.webp) | ![Live studio in the browser](docs/img/studio.webp) |
+| ![Listening trend](docs/img/statistiche.webp) | ![Public page of a station](docs/img/pagina.webp) |
+
+*The songs, artists and numbers in these pictures are made up.*
+
+## What is inside
+
+One Go process keeps the queue, the listeners and the DJs, and is itself the streaming server. [Liquidsoap](https://www.liquidsoap.info) handles the audio, one process per station, and asks Go for the next song. [PostgreSQL](https://www.postgresql.org) stores the data, [nginx](https://nginx.org) sits in front, and the interface is React with Tailwind CSS. It all runs in three Docker containers.
+
+## Good to know
+
+- On Docker Desktop (Windows and macOS) all listeners seem to come from the same internal address, so maps and countries are only reliable on a Linux server.
+- Broadcasting other people's music requires the licences of your country. OpenRegia prepares the reports, not the licences.
+- Listener locations use [DB-IP Lite](https://db-ip.com), CC BY 4.0.
+
+## Help and contributing
+
+Found a bug or missing something? [Open an issue](https://github.com/BranchScope/openregia/issues). To work on the code, start from [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## Licence
+
+OpenRegia is free software under the [GNU AGPL v3](LICENSE) or later. You can use it, change it and make money with your radio. If you offer a modified version to others over a network, you must share your changes under the same licence.
