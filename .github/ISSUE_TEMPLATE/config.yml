@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Problema di sicurezza
+    url: https://github.com/BranchScope/openregia/security/advisories/new
+    about: Private report, read only by the maintainers. / Segnalazione privata.

@@ -1,0 +1,8 @@
+name: Idea
+description: Suggest a feature. English or Italian. / Proponi una funzione.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like to do that you cannot do today? / Cosa vorresti fare che oggi non si può?
+    validations: { required: true }

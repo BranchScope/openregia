@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Istanza usa e getta per le prove automatiche, separata da quella che si guarda nel browser.
+#   ./ci.sh            compila e riparte da zero (si guarda su http://localhost:18090)
+#   ./ci.sh keep       compila e tiene i dati
+export MSYS_NO_PATHCONV=1
+W=$(cd "$(dirname "$0")/../.." && (pwd -W 2>/dev/null || pwd))
+docker run --rm -v "$W/backend:/src" -v openregia-gomod:/go/pkg/mod -v openregia-gocache:/root/.cache/go-build -v openregia-ci-bin:/out -w /src golang:trixie go build ${RACE:+-race} -o /out/openregia ./cmd/openregia || exit 1
+docker build -q --target base -t openregia-base "$W" >/dev/null || exit 1
+docker network inspect openregia-test >/dev/null 2>&1 || docker network create openregia-test >/dev/null
+docker rm -f openregia-ci-app >/dev/null 2>&1
+if [ "$1" != keep ]; then
+  (umask 077; head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$(dirname "$0")/.pass") # password dell'amministratore di prova: admin@example.test
+  docker rm -f openregia-ci-db >/dev/null 2>&1; docker volume rm openregia-ci-data >/dev/null 2>&1
+  docker volume create openregia-ci-data >/dev/null
+  docker run --rm --user 0 -v openregia-ci-data:/d --entrypoint chown openregia-base 100:101 /d
+  docker run -d --name openregia-ci-db --network openregia-test -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
+fi
+docker run -d --init --user 100:101 --name openregia-ci-app --network openregia-test -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
+  -v openregia-ci-bin:/app -v openregia-ci-data:/var/openregia -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -p 127.0.0.1:18090:8080 --entrypoint /app/openregia openregia-base serve >/dev/null
+for i in $(seq 1 30); do docker exec openregia-ci-app /app/openregia healthcheck >/dev/null 2>&1 && break; sleep 1; done
+docker logs openregia-ci-app 2>&1 | tail -2

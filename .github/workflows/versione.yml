@@ -1,0 +1,43 @@
+# Una versione nuova si pubblica così: git tag v1.2.3 && git push origin v1.2.3
+name: Versione
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  numero:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  immagine:
+    needs: numero
+    uses: ./.github/workflows/immagine.yml
+    permissions: { contents: read, packages: write }
+    with:
+      version: ${{ needs.numero.outputs.version }}
+      tags: |
+        ghcr.io/branchscope/openregia:${{ needs.numero.outputs.version }}
+        ghcr.io/branchscope/openregia:latest
+
+  pubblica: # solo quando l'immagine c'è già: chi aggiorna in quel momento la deve trovare
+    needs: immagine
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - name: File per l'installazione
+        run: |
+          mkdir openregia
+          cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/
+          tar -czf openregia-install.tar.gz openregia
+          zip -qr openregia-install.zip openregia
+      - run: gh release create "$GITHUB_REF_NAME" openregia-install.tar.gz openregia-install.zip --verify-tag --generate-notes --title "OpenRegia ${GITHUB_REF_NAME#v}"
+        env:
+          GH_TOKEN: ${{ github.token }}
