@@ -1,0 +1,434 @@
+package core
+
+import (
+	"errors"
+	"log/slog"
+	"math/rand"
+	"strconv"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+
+	"openregia/internal/liq"
+	"openregia/internal/model"
+	"openregia/internal/storage"
+)
+
+// dbItems collega il planner al database.
+type dbItems struct{ db *gorm.DB }
+
+func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
+	order := "pm.shuffle_pos, pm.id"
+	where := "pm.playlist_id = ? AND pm.pending"
+	switch pl.Order {
+	case model.OrderSequential:
+		order = "pm.position, pm.id"
+	case model.OrderRandom:
+		order, where = "random()", "pm.playlist_id = ?"
+	}
+	var out []plItem
+	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist FROM playlist_media pm JOIN media m ON m.id = pm.media_id
+		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, pl.ID, limit).Scan(&out)
+	return out
+}
+
+func (d dbItems) Reset(pl *model.Playlist, at time.Time) {
+	d.db.Exec(`UPDATE playlist_media SET pending = true, shuffle_pos = floor(random()*2000000000)::int WHERE playlist_id = ?`, pl.ID)
+	d.db.Model(&model.Playlist{}).Where("id = ?", pl.ID).Update("queue_reset_at", at)
+}
+
+func (e *Engine) playlists() []*model.Playlist {
+	var pls []*model.Playlist
+	e.app.DB.Preload("Schedule").Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&pls)
+	return pls
+}
+
+func (e *Engine) rows() []model.QueueItem {
+	var q []model.QueueItem
+	e.app.DB.Preload("Playlist").Where("station_id = ?", e.id).Order("sent DESC, position, id").Find(&q)
+	return q
+}
+
+func (e *Engine) recent(queue []model.QueueItem) []played {
+	var hist []model.SongHistory
+	e.app.DB.Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-26*time.Hour)).Order("started_at DESC").Limit(600).Find(&hist)
+	jingles := map[uint]bool{}
+	var out []played
+	for i := len(queue) - 1; i >= 0; i-- {
+		q := queue[i]
+		p := played{SongID: q.SongID, Artist: q.Artist, At: q.PlayAt, Jingle: q.IsJingle}
+		if q.PlaylistID != nil {
+			p.PlaylistID = *q.PlaylistID
+		}
+		out = append(out, p)
+	}
+	_ = jingles
+	for _, h := range hist {
+		p := played{SongID: h.SongID, Artist: h.Artist, At: h.StartedAt, Jingle: !h.Visible}
+		if h.PlaylistID != nil {
+			p.PlaylistID = *h.PlaylistID
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// currentEnd stima quando finirà il brano in onda.
+func (e *Engine) currentEnd() time.Time {
+	now := time.Now()
+	if c := e.now; c != nil && c.Duration > 0 {
+		if end := c.StartedAt.Add(time.Duration(c.Duration * float64(time.Second))); end.After(now) {
+			return end
+		}
+	}
+	return now
+}
+
+func (e *Engine) overlap(jingle bool) time.Duration {
+	b := e.st.Broadcast
+	if b.CrossfadeType == "none" {
+		return 0
+	}
+	return time.Duration(b.CrossfadeSeconds * float64(time.Second))
+}
+
+// fill porta la coda alla lunghezza voluta e ricalcola gli orari previsti. Va chiamata con e.mu preso.
+func (e *Engine) fill() {
+	rows := e.rows()
+	at := e.currentEnd()
+	unsent := 0
+	for i := range rows {
+		if !rows[i].PlayAt.Equal(at) {
+			rows[i].PlayAt = at
+			e.app.DB.Model(&rows[i]).UpdateColumn("play_at", at)
+		}
+		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap(rows[i].IsJingle))
+		if !rows[i].Sent {
+			unsent++
+		}
+	}
+	want := max(e.st.Broadcast.QueueLength, 1)
+	if unsent >= want {
+		return
+	}
+	pl := &planner{pls: e.playlists(), items: dbItems{e.app.DB}, recent: e.recent(rows), rnd: rand.New(rand.NewSource(time.Now().UnixNano())),
+		dup: time.Duration(e.st.Broadcast.DuplicateWindow) * time.Minute, loc: e.loc()}
+	pos := 0
+	if len(rows) > 0 {
+		pos = rows[len(rows)-1].Position
+	}
+	add := func(q *model.QueueItem) {
+		pos++
+		q.StationID, q.Position, q.PlayAt = e.id, pos, at
+		if q.PlayAt.Before(time.Now()) {
+			q.PlayAt = time.Now()
+		}
+		e.app.DB.Create(q)
+		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.overlap(q.IsJingle))
+		unsent++
+	}
+	for guard := 0; unsent < want && guard < 40; guard++ {
+		if r := e.nextRequest(at); r != nil {
+			q := e.itemFor(r.Media, nil)
+			q.RequestID = &r.ID
+			q.Manual = true
+			q.Log = []string{"Richiesta di un ascoltatore"}
+			add(q)
+			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist}, q.PlayAt)
+			continue
+		}
+		pl.starved = nil
+		picks := pl.next(at)
+		if len(picks) == 0 {
+			return
+		}
+		block := ""
+		if len(picks) > 1 {
+			block = Token(6)
+		}
+		for _, k := range picks {
+			var q *model.QueueItem
+			if k.Playlist.Source == model.SourceRemote {
+				u, err := e.app.pickRemote(k.Playlist)
+				if err != nil {
+					slog.Warn("elenco remoto non leggibile", "playlist", k.Playlist.Name, "err", err)
+					pl.pls = without(pl.pls, k.Playlist.ID)
+					continue
+				}
+				q = &model.QueueItem{PlaylistID: &k.Playlist.ID, URI: u, Title: k.Playlist.Name, Duration: 0}
+			} else {
+				var m model.Media
+				if e.app.DB.First(&m, k.Item.MediaID).Error != nil {
+					continue
+				}
+				q = e.itemFor(&m, k.Playlist)
+				if k.Playlist.Order != model.OrderRandom {
+					e.app.DB.Model(&model.PlaylistMedia{}).Where("id = ?", k.Item.RowID).Update("pending", false)
+				}
+			}
+			q.Log, q.Block = k.Log, block
+			add(q)
+			pl.remember(k.Playlist, k.Item, q.PlayAt)
+		}
+	}
+}
+
+func without(pls []*model.Playlist, id uint) []*model.Playlist {
+	var out []*model.Playlist
+	for _, p := range pls {
+		if p.ID != id {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
+	in, out := cues(m, e.st.Broadcast)
+	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in}
+	if pl != nil {
+		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle
+	}
+	return q
+}
+
+// cues restituisce inizio e fine effettivi: prima le scelte dell'utente, poi i tagli automatici.
+func cues(m *model.Media, b model.BroadcastConfig) (in, out float64) {
+	out = m.Length
+	if b.AutoCue && m.AutoCueIn != nil && m.AutoCueOut != nil && *m.AutoCueOut > *m.AutoCueIn {
+		in, out = *m.AutoCueIn, *m.AutoCueOut
+	}
+	if m.CueIn != nil && *m.CueIn >= 0 && *m.CueIn < m.Length {
+		in = *m.CueIn
+	}
+	if m.CueOut != nil && *m.CueOut > in && *m.CueOut <= m.Length {
+		out = *m.CueOut
+	}
+	if out <= in {
+		in, out = 0, m.Length
+	}
+	return
+}
+
+func (e *Engine) nextRequest(at time.Time) *model.SongRequest {
+	if !e.st.EnableRequests {
+		return nil
+	}
+	var r model.SongRequest
+	err := e.app.DB.Preload("Media").Where("station_id = ? AND played_at IS NULL AND created_at <= ? AND id NOT IN (SELECT request_id FROM queue_items WHERE request_id IS NOT NULL)",
+		e.id, at.Add(-time.Duration(e.st.RequestDelay)*time.Minute)).Order("id").First(&r).Error
+	if err != nil || r.Media == nil {
+		return nil
+	}
+	return &r
+}
+
+// restore rimette un brano tolto dalla coda tra quelli ancora da suonare.
+func (e *Engine) restore(q model.QueueItem) {
+	if q.PlaylistID != nil && q.MediaID != nil {
+		e.app.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND media_id = ?", *q.PlaylistID, *q.MediaID).Update("pending", true)
+	}
+	e.app.DB.Delete(&model.QueueItem{}, q.ID)
+}
+
+// clearAuto toglie dalla coda le scelte automatiche. Restano le scelte manuali e i
+// blocchi di scaletta già cominciati.
+func (e *Engine) clearAuto(includeSent bool) (recalled bool) {
+	for _, q := range e.rows() {
+		keep := q.Manual || (q.Block != "" && q.Block == e.block)
+		switch {
+		case q.Sent && !includeSent:
+		case q.Sent && keep:
+			e.app.DB.Model(&q).UpdateColumn("sent", false)
+			recalled = true
+		case keep:
+		default:
+			recalled = recalled || q.Sent
+			e.restore(q)
+		}
+	}
+	return
+}
+
+// next consegna a Liquidsoap l'indirizzo del prossimo brano. I file che stanno su un
+// archivio remoto si scaricano senza tenere bloccata la stazione, e con un tempo massimo.
+func (e *Engine) next() string {
+	skip := []uint{0}
+	warned := false
+	for limit := time.Now().Add(35 * time.Second); len(skip) <= 10 && time.Now().Before(limit); {
+		var q model.QueueItem
+		var m *model.Media
+		var d storage.Driver
+		var err error
+		found := false
+		e.locked(func() {
+			e.fill()
+			if found = e.app.DB.Where("station_id = ? AND NOT sent AND id NOT IN ?", e.id, skip).Order("position, id").First(&q).Error == nil; found {
+				m, d, err = e.source(&q)
+			}
+		})
+		if !found {
+			break
+		}
+		var file string
+		if err == nil && d != nil {
+			if file, err = fetch(d, m.Path, min(25*time.Second, time.Until(limit))); errors.Is(err, errSlowFetch) {
+				skip = append(skip, q.ID) // arriverà: intanto suona il successivo
+				continue
+			}
+		}
+		if err != nil && !warned {
+			slog.Warn("brano saltato", "stazione", e.id, "titolo", q.Title, "err", err)
+			warned = true
+		}
+		var uri string
+		e.locked(func() {
+			if e.app.DB.Where("NOT sent").First(&model.QueueItem{}, q.ID).Error != nil {
+				return // nel frattempo la coda è cambiata
+			}
+			if err != nil {
+				e.logf("Brano saltato: %s – %s (%v)", q.Artist, q.Title, err)
+				e.app.DB.Delete(&q)
+				if q.RequestID != nil {
+					e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
+				}
+				skip = append(skip, q.ID)
+				return
+			}
+			uri = e.annotate(&q, m, file)
+			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now()})
+			q.Sent = true
+			e.sent[q.ID] = q
+			for id := range e.sent { // basta ricordare gli ultimi
+				if id+40 < q.ID {
+					delete(e.sent, id)
+				}
+			}
+		})
+		if uri != "" {
+			go e.safely(e.warm)
+			return uri
+		}
+	}
+	if warned {
+		time.Sleep(4 * time.Second) // niente da suonare: Liquidsoap richiama subito, meglio non insistere
+	}
+	return ""
+}
+
+var errSlowFetch = errors.New("scaricamento lento")
+
+// fetch aspetta la copia locale al massimo per t; lo scaricamento prosegue comunque.
+func fetch(d storage.Driver, p string, t time.Duration) (string, error) {
+	if d.IsLocal() {
+		return d.Local(p)
+	}
+	type res struct {
+		p   string
+		err error
+	}
+	c := make(chan res, 1)
+	go func() { p, err := d.Local(p); c <- res{p, err} }()
+	select {
+	case r := <-c:
+		return r.p, r.err
+	case <-time.After(t):
+		return "", errSlowFetch
+	}
+}
+
+// warm scarica in anticipo i prossimi brani che stanno su archivi remoti.
+func (e *Engine) warm() {
+	if !e.warming.TryLock() {
+		return
+	}
+	defer e.warming.Unlock()
+	var ms []model.Media
+	e.app.DB.Raw("SELECT m.* FROM queue_items q JOIN media m ON m.id = q.media_id WHERE q.station_id = ? AND NOT q.sent ORDER BY q.position, q.id LIMIT 3", e.id).Scan(&ms)
+	for _, m := range ms {
+		if d, err := e.app.Driver(m.StorageID); err == nil && !d.IsLocal() {
+			_, _ = d.Local(m.Path)
+		}
+	}
+}
+
+// source trova il brano e l'archivio di un elemento della coda (nessuno dei due per gli indirizzi esterni).
+func (e *Engine) source(q *model.QueueItem) (*model.Media, storage.Driver, error) {
+	if q.MediaID == nil {
+		if q.URI == "" {
+			return nil, nil, errors.New("elemento senza audio")
+		}
+		return nil, nil, nil
+	}
+	var m model.Media
+	if err := e.app.DB.First(&m, *q.MediaID).Error; err != nil {
+		return nil, nil, err
+	}
+	d, err := e.app.Driver(m.StorageID)
+	return &m, d, err
+}
+
+// annotate prepara l'indirizzo per Liquidsoap con titolo, tagli, dissolvenze e volume.
+func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) string {
+	meta := [][2]string{{"openregia_qid", strconv.FormatUint(uint64(q.ID), 10)}, {"title", q.Title}, {"artist", q.Artist}, {"album", q.Album}}
+	if q.IsJingle {
+		meta = append(meta, [2]string{"openregia_jingle", "1"})
+	}
+	if m == nil {
+		return liq.Annotate(meta, q.URI)
+	}
+	b := e.st.Broadcast
+	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
+	in, out := cues(m, b)
+	if in > 0 {
+		meta = append(meta, [2]string{"liq_cue_in", f(in)})
+	}
+	if out < m.Length {
+		meta = append(meta, [2]string{"liq_cue_out", f(out)})
+	}
+	if m.FadeIn != nil {
+		meta = append(meta, [2]string{"liq_fade_in", f(*m.FadeIn)})
+	}
+	if m.FadeOut != nil {
+		meta = append(meta, [2]string{"liq_fade_out", f(*m.FadeOut)})
+	}
+	if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
+		meta = append(meta, [2]string{"liq_cross_duration", f(min(out-*m.StartNext, 30))})
+	} else if q.IsJingle || q.Duration < 15 { // una sigla non deve essere mangiata dalla dissolvenza
+		meta = append(meta, [2]string{"liq_cross_duration", f(min(0.6, b.CrossfadeSeconds))})
+	}
+	if g, ok := gain(m, b); ok {
+		meta = append(meta, [2]string{"liq_amplify", strconv.FormatFloat(g, 'f', 2, 64) + " dB"})
+	}
+	return liq.Annotate(meta, file)
+}
+
+// gain calcola la correzione di volume verso l'obiettivo, senza superare il picco massimo.
+func gain(m *model.Media, b model.BroadcastConfig) (float64, bool) {
+	if m.Amplify != nil {
+		return *m.Amplify, true
+	}
+	if !b.LoudnessEnabled || m.Loudness == nil {
+		return 0, false
+	}
+	g := b.LoudnessTarget - *m.Loudness
+	if m.TruePeak != nil && g > 0 {
+		g = min(g, max(0, -1-*m.TruePeak))
+	}
+	return max(-20, min(g, 12)), true
+}
+
+func parseRemoteList(body string) []string {
+	var out []string
+	for _, l := range strings.Split(body, "\n") {
+		l = strings.TrimSpace(l)
+		if k, v, ok := strings.Cut(l, "="); ok && strings.HasPrefix(strings.ToLower(k), "file") {
+			l = strings.TrimSpace(v)
+		}
+		if strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://") {
+			out = append(out, l)
+		}
+	}
+	return out
+}

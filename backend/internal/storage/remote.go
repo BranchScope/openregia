@@ -1,0 +1,460 @@
+package storage
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"path"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/minio/minio-go/v7"
+	"github.com/minio/minio-go/v7/pkg/credentials"
+	"github.com/pkg/sftp"
+	"golang.org/x/crypto/ssh"
+
+	"openregia/internal/model"
+)
+
+// ---------------------------------------------------------------- S3 e compatibili
+
+type s3driver struct {
+	c      *minio.Client
+	bucket string
+	prefix string
+	cache  *cache
+}
+
+func newS3(l *model.StorageLocation, c *cache) (Driver, error) {
+	ep := strings.TrimRight(l.S3Endpoint, "/")
+	secure := !strings.HasPrefix(ep, "http://")
+	ep = strings.TrimPrefix(strings.TrimPrefix(ep, "https://"), "http://")
+	if ep == "" {
+		ep = "s3.amazonaws.com"
+	}
+	if l.S3Bucket == "" {
+		return nil, errors.New("manca il nome del bucket S3")
+	}
+	look := minio.BucketLookupAuto
+	if l.S3PathStyle {
+		look = minio.BucketLookupPath
+	}
+	tr, err := minio.DefaultTransport(secure)
+	if err != nil {
+		return nil, err
+	}
+	tr.DialContext = (&net.Dialer{Timeout: 8 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+	tr.ResponseHeaderTimeout = 30 * time.Second
+	cl, err := minio.New(ep, &minio.Options{Creds: credentials.NewStaticV4(l.S3AccessKey, l.S3SecretKey, ""), Secure: secure, Region: l.S3Region, BucketLookup: look, Transport: tr, MaxRetries: 3})
+	if err != nil {
+		return nil, err
+	}
+	return &s3driver{cl, l.S3Bucket, Clean(l.Path), c}, nil
+}
+
+func (s *s3driver) IsLocal() bool { return false }
+func (s *s3driver) k(p string) string {
+	return strings.TrimPrefix(path.Join(s.prefix, Clean(p)), "/")
+}
+func (s *s3driver) rel(k string) string {
+	return strings.TrimPrefix(strings.TrimPrefix(k, s.prefix), "/")
+}
+
+func (s *s3driver) list(ctx context.Context, prefix string) <-chan minio.ObjectInfo {
+	if prefix != "" {
+		prefix += "/"
+	}
+	return s.c.ListObjects(ctx, s.bucket, minio.ListObjectsOptions{Prefix: prefix, Recursive: true})
+}
+
+func (s *s3driver) Walk(ctx context.Context, fn func(Info) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	dirs := map[string]bool{}
+	for o := range s.list(ctx, s.prefix) {
+		if o.Err != nil {
+			return o.Err
+		}
+		rel := s.rel(strings.TrimSuffix(o.Key, "/"))
+		if rel == "" {
+			continue
+		}
+		isDir := strings.HasSuffix(o.Key, "/")
+		d := path.Dir(rel)
+		if isDir {
+			d = rel
+		}
+		for ; d != "." && d != "/" && !dirs[d]; d = path.Dir(d) {
+			dirs[d] = true
+			if err := fn(Info{Path: d, Dir: true, Mtime: o.LastModified.Unix()}); err != nil {
+				return err
+			}
+		}
+		if !isDir {
+			if err := fn(Info{rel, o.Size, o.LastModified.Unix(), false}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (s *s3driver) Stat(p string) (Info, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	o, err := s.c.StatObject(ctx, s.bucket, s.k(p), minio.StatObjectOptions{})
+	if err == nil {
+		return Info{Clean(p), o.Size, o.LastModified.Unix(), false}, nil
+	}
+	for x := range s.c.ListObjects(ctx, s.bucket, minio.ListObjectsOptions{Prefix: s.k(p) + "/", MaxKeys: 1}) {
+		if x.Err == nil {
+			return Info{Path: Clean(p), Dir: true}, nil
+		}
+	}
+	return Info{}, err
+}
+
+func (s *s3driver) Open(p string) (io.ReadSeekCloser, error) {
+	return s.c.GetObject(context.Background(), s.bucket, s.k(p), minio.GetObjectOptions{})
+}
+
+func (s *s3driver) Put(p, f string) error {
+	_, err := s.c.FPutObject(context.Background(), s.bucket, s.k(p), f, minio.PutObjectOptions{})
+	return err
+}
+
+func (s *s3driver) Delete(p string) error {
+	if Clean(p) == "" {
+		return ErrPath
+	}
+	ctx := context.Background()
+	for o := range s.list(ctx, s.k(p)) {
+		if o.Err != nil {
+			return o.Err
+		}
+		if err := s.c.RemoveObject(ctx, s.bucket, o.Key, minio.RemoveObjectOptions{}); err != nil {
+			return err
+		}
+	}
+	return s.c.RemoveObject(ctx, s.bucket, s.k(p), minio.RemoveObjectOptions{})
+}
+
+func (s *s3driver) move(from, to string) error {
+	ctx := context.Background()
+	if _, err := s.c.ComposeObject(ctx, minio.CopyDestOptions{Bucket: s.bucket, Object: to}, minio.CopySrcOptions{Bucket: s.bucket, Object: from}); err != nil {
+		return err
+	}
+	return s.c.RemoveObject(ctx, s.bucket, from, minio.RemoveObjectOptions{})
+}
+
+func (s *s3driver) Rename(a, b string) error {
+	info, err := s.Stat(a)
+	if err != nil {
+		return err
+	}
+	if _, err := s.Stat(b); err == nil {
+		return fmt.Errorf("esiste già un elemento chiamato %q", path.Base(b))
+	}
+	if !info.Dir {
+		return s.move(s.k(a), s.k(b))
+	}
+	var keys []string
+	for o := range s.list(context.Background(), s.k(a)) {
+		if o.Err != nil {
+			return o.Err
+		}
+		keys = append(keys, o.Key)
+	}
+	for _, k := range keys {
+		if err := s.move(k, s.k(b)+strings.TrimPrefix(k, s.k(a))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *s3driver) Mkdir(p string) error {
+	_, err := s.c.PutObject(context.Background(), s.bucket, s.k(p)+"/", bytes.NewReader(nil), 0, minio.PutObjectOptions{})
+	return err
+}
+func (s *s3driver) Local(p string) (string, error) { return s.cache.get(s, p) }
+
+// ---------------------------------------------------------------- SFTP
+
+// HostKeyError chiede di confermare l'identità del server SFTP: senza, chi sta in mezzo potrebbe rubare la password.
+type HostKeyError struct {
+	Fingerprint string
+	Changed     bool
+}
+
+func (e *HostKeyError) Error() string {
+	if e.Changed {
+		return "l'impronta del server SFTP è cambiata (" + e.Fingerprint + "): connessione rifiutata"
+	}
+	return "impronta del server SFTP da confermare: " + e.Fingerprint
+}
+
+type sftpDriver struct {
+	l     model.StorageLocation
+	cache *cache
+	mu    sync.Mutex
+	c     *sftp.Client
+	sc    *ssh.Client
+}
+
+func newSFTP(l *model.StorageLocation, c *cache) (Driver, error) {
+	return &sftpDriver{l: *l, cache: c}, nil // si collega al primo uso: un server spento non deve bloccare chi elenca gli archivi
+}
+
+func (d *sftpDriver) client() (*sftp.Client, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.c != nil {
+		if _, err := d.c.Getwd(); err == nil {
+			return d.c, nil
+		}
+		d.c.Close()
+		d.sc.Close()
+		d.c = nil
+	}
+	var auth []ssh.AuthMethod
+	if d.l.SftpKey != "" {
+		k, err := ssh.ParsePrivateKey([]byte(d.l.SftpKey))
+		if err != nil {
+			return nil, fmt.Errorf("chiave SSH non valida: %w", err)
+		}
+		auth = append(auth, ssh.PublicKeys(k))
+	}
+	if d.l.SftpPassword != "" {
+		auth = append(auth, ssh.Password(d.l.SftpPassword))
+	}
+	port := d.l.SftpPort
+	if port == 0 {
+		port = 22
+	}
+	hostKey := func(_ string, _ net.Addr, k ssh.PublicKey) error {
+		fp := ssh.FingerprintSHA256(k)
+		if d.l.SftpHostKey == "" {
+			return &HostKeyError{Fingerprint: fp}
+		}
+		if d.l.SftpHostKey != fp {
+			return &HostKeyError{Fingerprint: fp, Changed: true}
+		}
+		return nil
+	}
+	sc, err := ssh.Dial("tcp", net.JoinHostPort(d.l.SftpHost, strconv.Itoa(port)), &ssh.ClientConfig{User: d.l.SftpUser, Auth: auth, HostKeyCallback: hostKey, Timeout: 15 * time.Second})
+	if err != nil {
+		return nil, err
+	}
+	c, err := sftp.NewClient(sc)
+	if err != nil {
+		sc.Close()
+		return nil, err
+	}
+	d.sc, d.c = sc, c
+	go keepalive(sc)
+	return c, nil
+}
+
+// keepalive chiude una connessione muta: altrimenti ogni operazione resterebbe in attesa per sempre.
+func keepalive(sc *ssh.Client) {
+	for {
+		time.Sleep(20 * time.Second)
+		ok := make(chan error, 1)
+		go func() { _, _, err := sc.SendRequest("keepalive@openssh.com", true, nil); ok <- err }()
+		select {
+		case err := <-ok:
+			if err != nil {
+				return
+			}
+		case <-time.After(15 * time.Second):
+			sc.Close()
+			return
+		}
+	}
+}
+
+func (d *sftpDriver) IsLocal() bool { return false }
+func (d *sftpDriver) abs(p string) string {
+	root := d.l.Path
+	if root == "" {
+		root = "."
+	}
+	return path.Join(root, Clean(p))
+}
+
+func (d *sftpDriver) Walk(ctx context.Context, fn func(Info) error) error {
+	c, err := d.client()
+	if err != nil {
+		return err
+	}
+	root := d.abs("")
+	w := c.Walk(root)
+	for w.Step() {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if w.Err() != nil {
+			if w.Path() == root {
+				return w.Err()
+			}
+			continue
+		}
+		rel := strings.TrimPrefix(strings.TrimPrefix(w.Path(), root), "/")
+		if rel == "" {
+			continue
+		}
+		fi := w.Stat()
+		if strings.HasPrefix(fi.Name(), ".") {
+			if fi.IsDir() {
+				w.SkipDir()
+			}
+			continue
+		}
+		if err := fn(Info{rel, fi.Size(), fi.ModTime().Unix(), fi.IsDir()}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *sftpDriver) Stat(p string) (Info, error) {
+	c, err := d.client()
+	if err != nil {
+		return Info{}, err
+	}
+	fi, err := c.Stat(d.abs(p))
+	if err != nil {
+		return Info{}, err
+	}
+	return Info{Clean(p), fi.Size(), fi.ModTime().Unix(), fi.IsDir()}, nil
+}
+
+func (d *sftpDriver) Open(p string) (io.ReadSeekCloser, error) {
+	c, err := d.client()
+	if err != nil {
+		return nil, err
+	}
+	return c.Open(d.abs(p))
+}
+
+func (d *sftpDriver) Put(p, f string) error {
+	c, err := d.client()
+	if err != nil {
+		return err
+	}
+	in, err := os.Open(f)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	dst := d.abs(p)
+	if err := c.MkdirAll(path.Dir(dst)); err != nil {
+		return err
+	}
+	tmp := path.Join(path.Dir(dst), ".openregia-"+strconv.FormatInt(time.Now().UnixNano(), 36))
+	out, err := c.Create(tmp)
+	if err != nil {
+		return err
+	}
+	_, err = out.ReadFrom(in)
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		if err = c.PosixRename(tmp, dst); err != nil {
+			_ = c.Remove(dst)
+			err = c.Rename(tmp, dst)
+		}
+	}
+	if err != nil {
+		_ = c.Remove(tmp)
+	}
+	return err
+}
+
+func (d *sftpDriver) Delete(p string) error {
+	if Clean(p) == "" {
+		return ErrPath
+	}
+	c, err := d.client()
+	if err != nil {
+		return err
+	}
+	fi, err := c.Stat(d.abs(p))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	if fi.IsDir() {
+		return c.RemoveAll(d.abs(p))
+	}
+	return c.Remove(d.abs(p))
+}
+
+func (d *sftpDriver) Rename(a, b string) error {
+	c, err := d.client()
+	if err != nil {
+		return err
+	}
+	if _, err := c.Stat(d.abs(b)); err == nil {
+		return fmt.Errorf("esiste già un elemento chiamato %q", path.Base(b))
+	}
+	_ = c.MkdirAll(path.Dir(d.abs(b)))
+	return c.Rename(d.abs(a), d.abs(b))
+}
+
+func (d *sftpDriver) Mkdir(p string) error {
+	c, err := d.client()
+	if err != nil {
+		return err
+	}
+	return c.MkdirAll(d.abs(p))
+}
+func (d *sftpDriver) Local(p string) (string, error) { return d.cache.get(d, p) }
+
+func (s *s3driver) List(p string) ([]Info, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	prefix := s.k(p)
+	if prefix != "" {
+		prefix += "/"
+	}
+	var out []Info
+	for o := range s.c.ListObjects(ctx, s.bucket, minio.ListObjectsOptions{Prefix: prefix}) {
+		if o.Err != nil {
+			return nil, o.Err
+		}
+		if o.Key == prefix {
+			continue
+		}
+		out = append(out, Info{s.rel(strings.TrimSuffix(o.Key, "/")), o.Size, o.LastModified.Unix(), strings.HasSuffix(o.Key, "/")})
+	}
+	return out, nil
+}
+
+func (d *sftpDriver) List(p string) ([]Info, error) {
+	c, err := d.client()
+	if err != nil {
+		return nil, err
+	}
+	fs, err := c.ReadDir(d.abs(p))
+	if err != nil {
+		return nil, err
+	}
+	var out []Info
+	for _, f := range fs {
+		if !strings.HasPrefix(f.Name(), ".") {
+			out = append(out, Info{Clean(p + "/" + f.Name()), f.Size(), f.ModTime().Unix(), f.IsDir()})
+		}
+	}
+	return out, nil
+}

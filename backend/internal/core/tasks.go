@@ -1,0 +1,442 @@
+package core
+
+import (
+	"compress/gzip"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"gorm.io/gorm/clause"
+
+	"openregia/internal/model"
+)
+
+// runScheduler esegue le attività periodiche. Ognuna gira per conto suo: una lenta non blocca le altre.
+func (a *App) runScheduler() {
+	guard := func(name string, fn func()) func() {
+		busy := make(chan struct{}, 1)
+		return func() {
+			select {
+			case busy <- struct{}{}:
+				go func() {
+					defer func() {
+						<-busy
+						if r := recover(); r != nil {
+							slog.Error("attività interrotta", "nome", name, "errore", r)
+						}
+					}()
+					fn()
+				}()
+			default:
+			}
+		}
+	}
+	syncAll := guard("scansione", a.SyncAll)
+	stats := guard("statistiche", func() { a.sampleListeners(); a.FillListened() })
+	relays := guard("relay", a.pollRelays)
+	backup := guard("backup", a.scheduledBackup)
+	clean := guard("pulizia", a.cleanup)
+	pods := guard("podcast", a.SyncPodcasts)
+	periodic := guard("integrazioni", func() {
+		for _, id := range a.stationIDs() {
+			if a.Engine(id).Running() {
+				a.Fire(id, "periodic", nil)
+			}
+		}
+	})
+	a.autostart()
+	relays()
+	syncAll()
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for n := 1; ; n++ {
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-t.C:
+		}
+		stats()
+		relays()
+		backup()
+		periodic()
+		if n%max(a.Settings().SyncMinutes, 1) == 0 {
+			syncAll()
+		}
+		if n%10 == 0 {
+			a.Jobs.requeue()
+			pods()
+		}
+		if n%60 == 5 {
+			clean()
+		}
+	}
+}
+
+func (a *App) stationIDs() []uint {
+	var ids []uint
+	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
+	return ids
+}
+
+func (a *App) autostart() {
+	if a.Cfg.DisableEngines {
+		return
+	}
+	for _, id := range a.stationIDs() {
+		if err := a.Engine(id).Start(); err != nil {
+			slog.Error("stazione non avviata", "id", id, "err", err)
+		}
+	}
+}
+
+func (a *App) SyncAll() {
+	var ls []model.StorageLocation
+	a.DB.Where("type = ? AND id IN (SELECT media_storage_id FROM stations)", model.StoreMedia).Find(&ls)
+	for _, l := range ls {
+		if r, err := a.SyncStorage(l.ID); err != nil && !errors.Is(err, errBusy) {
+			slog.Warn("scansione non riuscita", "archivio", l.ID, "err", err)
+		} else if err == nil && r.Added+r.Updated+r.Moved+r.Removed > 0 {
+			slog.Info("scansione completata", "archivio", l.ID, "nuovi", r.Added, "aggiornati", r.Updated, "spostati", r.Moved, "rimossi", r.Removed, "errori", r.Failed)
+		}
+	}
+}
+
+// sampleListeners salva ogni minuto quanti ascoltano, per i grafici.
+func (a *App) sampleListeners() {
+	now := time.Now().UTC()
+	hour := now.Truncate(time.Hour)
+	total := 0
+	add := func(st uint, n int) {
+		a.DB.Exec(`INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES (?, 'hour', ?, ?, ?, ?, 1, 0)
+			ON CONFLICT (station_id, period, moment) DO UPDATE SET min = LEAST(analytics.min, excluded.min), max = GREATEST(analytics.max, excluded.max),
+			avg = (analytics.avg * analytics.samples + excluded.avg) / (analytics.samples + 1), samples = analytics.samples + 1`, st, hour, n, n, float64(n))
+	}
+	for _, id := range a.stationIDs() {
+		c, _ := a.Hub.Count(id)
+		add(id, c.Total)
+		total += c.Total
+	}
+	add(0, total)
+	if now.Minute()%10 == 0 {
+		a.uniques(hour)
+		if now.Minute() == 0 {
+			a.uniques(hour.Add(-time.Hour))
+		}
+	}
+}
+
+func (a *App) uniques(hour time.Time) {
+	a.DB.Exec(`UPDATE analytics x SET unique_listeners = coalesce((SELECT count(DISTINCT l.hash) FROM listeners l
+		WHERE (x.station_id = 0 OR l.station_id = x.station_id) AND l.started_at < x.moment + interval '1 hour' AND coalesce(l.ended_at, now()) >= x.moment), 0)
+		WHERE x.period = 'hour' AND x.moment = ?`, hour)
+}
+
+func (a *App) cleanup() {
+	s := a.Settings()
+	now := time.Now()
+	a.DB.Where("expires_at < ?", now).Delete(&model.Session{})
+	a.DB.Where("expires_at < ?", now).Delete(&model.LoginToken{})
+	if s.HistoryDays > 0 {
+		a.DB.Where("started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
+	}
+	if s.ListenerDays > 0 {
+		a.DB.Where("started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
+	}
+	a.DB.Where("created_at < ?", now.AddDate(0, 0, -30)).Delete(&model.StudioMessage{})
+	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
+	for _, id := range a.stationIDs() {
+		st := a.Engine(id).Station()
+		if d := st.Broadcast.RecordingsKeepDays; d > 0 {
+			var old []model.LiveSession
+			a.DB.Where("station_id = ? AND recording_path <> '' AND started_at < ?", id, now.AddDate(0, 0, -d)).Find(&old)
+			for _, o := range old {
+				_ = a.DeleteRecording(&st, &o)
+			}
+		}
+	}
+	// caricamenti abbandonati a metà
+	es, _ := os.ReadDir(a.Path("uploads"))
+	for _, e := range es {
+		if fi, err := e.Info(); err == nil && now.Sub(fi.ModTime()) > 24*time.Hour {
+			os.RemoveAll(a.Path("uploads", e.Name()))
+		}
+	}
+	if s.GeoAuto {
+		if fi, err := os.Stat(a.Path("geo", "city.mmdb")); err != nil || now.Sub(fi.ModTime()) > 32*24*time.Hour {
+			if err := a.DownloadGeo(); err != nil {
+				slog.Warn("aggiornamento geolocalizzazione", "err", err)
+			}
+		}
+	}
+}
+
+func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
+	if s.RecordingPath == "" {
+		return nil
+	}
+	d, err := a.Driver(st.RecordingsStorageID)
+	if err != nil {
+		return err
+	}
+	if err := d.Delete(s.RecordingPath); err != nil {
+		return err
+	}
+	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
+}
+
+// DownloadGeo scarica il database gratuito DB-IP City Lite (licenza CC BY 4.0).
+func (a *App) DownloadGeo() error {
+	var last error
+	cl := &http.Client{Timeout: 10 * time.Minute}
+	for _, d := range []time.Time{time.Now(), time.Now().AddDate(0, 0, -20)} { // nei primi giorni del mese può esserci solo il precedente
+		last = func() error {
+			res, err := cl.Get("https://download.db-ip.com/free/dbip-city-lite-" + d.Format("2006-01") + ".mmdb.gz")
+			if err != nil {
+				return err
+			}
+			defer res.Body.Close()
+			if res.StatusCode != 200 {
+				return fmt.Errorf("DB-IP ha risposto %d", res.StatusCode)
+			}
+			z, err := gzip.NewReader(res.Body)
+			if err != nil {
+				return err
+			}
+			return a.InstallGeo(z)
+		}()
+		if last == nil {
+			return nil
+		}
+	}
+	return last
+}
+
+func (a *App) InstallGeo(r io.Reader) error {
+	dst := a.Path("geo", "city.mmdb")
+	f, err := os.Create(dst + ".tmp")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(dst + ".tmp")
+	_, err = io.Copy(f, io.LimitReader(r, 2<<30))
+	f.Close()
+	if err != nil {
+		return err
+	}
+	test := &Geo{path: dst + ".tmp"}
+	if err := test.Load(); err != nil {
+		return errors.New("Il file non è un database MMDB valido")
+	}
+	if err := os.Rename(dst+".tmp", dst); err != nil {
+		return err
+	}
+	return a.Geo.Load()
+}
+
+func (a *App) geoRemove() {
+	os.Remove(a.Path("geo", "city.mmdb"))
+	a.Geo.mu.Lock()
+	a.Geo.db = nil
+	a.Geo.mu.Unlock()
+}
+func (a *App) RemoveGeo() { a.geoRemove() }
+
+// ---------------------------------------------------------------- creazione ed eliminazione stazioni
+
+func (a *App) CreateStation(st *model.Station) error {
+	st.ShortName = Slug(st.ShortName)
+	if st.ShortName == "" {
+		st.ShortName = Slug(st.Name)
+	}
+	if err := ValidShortName(st.ShortName); err != nil {
+		return err
+	}
+	if _, err := time.LoadLocation(st.Timezone); err != nil || st.Timezone == "" {
+		st.Timezone = "Europe/Rome"
+	}
+	if st.Broadcast.CrossfadeType == "" {
+		st.Broadcast = model.DefaultBroadcast()
+	}
+	st.ID, st.ApiSecret, st.HarborPass, st.CreatedAt = 0, Token(24), Token(18), time.Now()
+	tx := a.DB.Begin()
+	defer tx.Rollback()
+	for _, x := range []struct {
+		typ  string
+		dst  *uint
+		name string
+	}{{model.StoreMedia, &st.MediaStorageID, "Musica"}, {model.StoreRecordings, &st.RecordingsStorageID, "Registrazioni"}, {model.StorePodcasts, &st.PodcastsStorageID, "Podcast"}} {
+		if *x.dst != 0 {
+			continue
+		}
+		l := &model.StorageLocation{Type: x.typ, Name: x.name + " di " + st.Name, Adapter: "local", Path: a.Path(x.typ, st.ShortName)}
+		if err := tx.Create(l).Error; err != nil {
+			return err
+		}
+		*x.dst = l.ID
+	}
+	if err := tx.Create(st).Error; err != nil {
+		if strings.Contains(err.Error(), "duplicat") {
+			return errors.New("Esiste già una stazione con questo indirizzo")
+		}
+		return err
+	}
+	tx.Create(&model.Mount{StationID: st.ID, Name: "radio.mp3", DisplayName: "MP3 128 kbps", IsDefault: true, IsVisible: true, Format: "mp3", Bitrate: 128})
+	tx.Create(&model.HlsStream{StationID: st.ID, Name: "aac_bassa", Format: "aac", Bitrate: 64})
+	tx.Create(&model.HlsStream{StationID: st.ID, Name: "aac_alta", Format: "aac", Bitrate: 160})
+	tx.Create(&model.Playlist{StationID: st.ID, Name: "Rotazione generale", Description: "Tutta la musica caricata, quando non c'è altro in palinsesto", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3, AvoidDuplicates: true, InRequests: true, InOnDemand: true, Color: "#2f6f73", CreatedAt: time.Now(),
+		Folders: []model.PlaylistFolder{{Path: ""}}}) // la radice: quello che si carica va in onda da solo
+	if err := tx.Commit().Error; err != nil {
+		return err
+	}
+	a.Engine(st.ID).Reload()
+	return nil
+}
+
+var reserved = map[string]bool{"api": true, "listen": true, "hls": true, "assets": true, "accedi": true, "configurazione": true, "stazione": true, "stazioni": true, "sistema": true, "account": true, "admin": true, "internal": true, "recupera": true, "utenti": true, "live": true, "docs": true}
+
+func ValidShortName(s string) error {
+	if s == "" || Slug(s) != s {
+		return errors.New("L'indirizzo breve può contenere solo lettere minuscole, numeri e trattini")
+	}
+	if reserved[s] {
+		return fmt.Errorf("L'indirizzo «%s» è riservato: scegline un altro", s)
+	}
+	return nil
+}
+
+// DeleteStation ferma i processi prima di toccare il database, così non restano orfani.
+func (a *App) DeleteStation(id uint, files bool) error {
+	var st model.Station
+	if err := a.DB.First(&st, id).Error; err != nil {
+		return err
+	}
+	a.dropEngine(id)
+	a.syncRelayMounts(&model.Station{ID: id}, nil)
+	var pods []uint
+	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
+	if len(pods) > 0 {
+		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})
+	}
+	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
+	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{},
+		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
+			return err
+		}
+	}
+	if err := a.DB.Delete(&st).Error; err != nil {
+		return err
+	}
+	os.RemoveAll(a.Path("stations", fmt.Sprint(id)))
+	for _, sid := range []uint{st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID} {
+		var used int64
+		a.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", sid, sid, sid).Count(&used)
+		var l model.StorageLocation
+		if used > 0 || !files || a.DB.First(&l, sid).Error != nil {
+			continue
+		}
+		a.DB.Where("storage_id = ?", sid).Delete(&model.Media{})
+		a.DB.Where("storage_id = ?", sid).Delete(&model.UnprocessableMedia{})
+		a.DB.Delete(&l)
+		if l.Adapter == "local" && strings.HasPrefix(filepath.Clean(l.Path), filepath.Clean(a.Cfg.DataDir)+string(filepath.Separator)) {
+			os.RemoveAll(l.Path)
+		}
+	}
+	return nil
+}
+
+// CloneStation copia una stazione: solo le parti scelte, mai i file.
+func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) (*model.Station, error) {
+	var o model.Station
+	if err := a.DB.First(&o, src).Error; err != nil {
+		return nil, err
+	}
+	n := o
+	n.Name, n.ShortName = name, short
+	if n.ShortName == "" {
+		n.ShortName = Slug(name)
+	}
+	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
+	if !parts["media"] {
+		n.MediaStorageID = 0
+	}
+	if err := a.CreateStation(&n); err != nil {
+		return nil, err
+	}
+	id := n.ID
+	if parts["mounts"] {
+		a.DB.Where("station_id = ?", id).Delete(&model.Mount{})
+		a.DB.Where("station_id = ?", id).Delete(&model.HlsStream{})
+		var ms []model.Mount
+		a.DB.Where("station_id = ?", src).Find(&ms)
+		for _, m := range ms {
+			m.ID, m.StationID, m.IntroPath = 0, id, ""
+			a.DB.Create(&m)
+		}
+		var hs []model.HlsStream
+		a.DB.Where("station_id = ?", src).Find(&hs)
+		for _, h := range hs {
+			h.ID, h.StationID = 0, id
+			a.DB.Create(&h)
+		}
+	}
+	if parts["playlists"] {
+		a.DB.Where("station_id = ?", id).Delete(&model.Playlist{})
+		var ps []model.Playlist
+		a.DB.Preload("Schedule").Preload("Folders").Where("station_id = ?", src).Order("id").Find(&ps)
+		ids := map[uint]uint{}
+		for _, p := range ps {
+			old := p.ID
+			p.ID, p.StationID, p.QueueResetAt = 0, id, time.Time{}
+			for i := range p.Schedule {
+				p.Schedule[i].ID, p.Schedule[i].PlaylistID = 0, nil
+			}
+			for i := range p.Folders {
+				p.Folders[i].ID, p.Folders[i].PlaylistID = 0, 0
+			}
+			a.DB.Create(&p)
+			ids[old] = p.ID
+			if parts["media"] {
+				a.DB.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder) SELECT ?, media_id, position, shuffle_pos, true, from_folder FROM playlist_media WHERE playlist_id = ?`, p.ID, old)
+			}
+		}
+		var gs []model.Playlist
+		a.DB.Where("station_id = ? AND source = ?", id, model.SourceGroup).Find(&gs)
+		for _, g := range gs { // le scalette devono puntare alle copie, non agli originali
+			for i := range g.Members {
+				g.Members[i].PlaylistID = ids[g.Members[i].PlaylistID]
+			}
+			a.DB.Model(&g).Select("Members").Updates(&g)
+		}
+	}
+	if parts["streamers"] {
+		var ss []model.Streamer
+		a.DB.Preload("Schedule").Where("station_id = ?", src).Find(&ss)
+		for _, s := range ss {
+			s.ID, s.StationID, s.ArtAt = 0, id, 0
+			for i := range s.Schedule {
+				s.Schedule[i].ID, s.Schedule[i].StreamerID = 0, nil
+			}
+			a.DB.Create(&s)
+		}
+	}
+	if parts["webhooks"] {
+		var ws []model.Webhook
+		a.DB.Where("station_id = ?", src).Find(&ws)
+		for _, w := range ws {
+			w.ID, w.StationID, w.LastSent, w.LastError = 0, id, nil, ""
+			w.IsEnabled = false // copie spente: evita annunci doppi
+			a.DB.Create(&w)
+		}
+	}
+	a.Engine(id).Reload()
+	return &n, nil
+}
+
+var _ = clause.OnConflict{}

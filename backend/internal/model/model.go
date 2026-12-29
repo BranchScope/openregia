@@ -1,0 +1,682 @@
+// Package model contiene tutte le entità salvate nel database.
+package model
+
+import (
+	"time"
+
+	"gorm.io/gorm"
+)
+
+// ---------------------------------------------------------------- utenti
+
+type User struct {
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	Email         string    `gorm:"uniqueIndex;not null" json:"email"`
+	Name          string    `json:"name"`
+	PasswordHash  string    `json:"-"`
+	Locale        string    `gorm:"default:it" json:"locale"`
+	Theme         string    `gorm:"default:system" json:"theme"`
+	TotpSecret    string    `json:"-"`
+	RecoveryCodes []string  `gorm:"serializer:json;type:jsonb" json:"-"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	Roles         []Role    `gorm:"many2many:user_roles;constraint:OnDelete:CASCADE" json:"roles"`
+
+	Password    string `gorm:"-" json:"password,omitempty"`
+	RoleIDs     []uint `gorm:"-" json:"role_ids,omitempty"`
+	TwoFA       bool   `gorm:"-" json:"two_factor"`
+	IsSuperRole bool   `gorm:"-" json:"is_admin"`
+}
+
+// AfterFind espone al frontend solo il fatto che la 2FA sia attiva, mai il segreto.
+func (u *User) AfterFind(*gorm.DB) error {
+	u.TwoFA = u.TotpSecret != ""
+	return nil
+}
+
+type Role struct {
+	ID          uint             `gorm:"primaryKey" json:"id"`
+	Name        string           `gorm:"not null" json:"name"`
+	IsSuper     bool             `json:"is_super"`
+	Global      []string         `gorm:"serializer:json;type:jsonb" json:"global"`
+	Permissions []RolePermission `gorm:"constraint:OnDelete:CASCADE" json:"stations"`
+	UserCount   int64            `gorm:"-" json:"user_count"`
+}
+
+// RolePermission elenca le azioni concesse a un ruolo su una singola stazione.
+type RolePermission struct {
+	ID        uint     `gorm:"primaryKey" json:"-"`
+	RoleID    uint     `gorm:"index" json:"-"`
+	StationID uint     `gorm:"index" json:"station_id"`
+	Actions   []string `gorm:"serializer:json;type:jsonb" json:"actions"`
+}
+
+type Session struct {
+	ID        string    `gorm:"primaryKey" json:"id"` // sha256 del token
+	UserID    uint      `gorm:"index" json:"-"`
+	TwoFAOk   bool      `json:"-"`
+	IP        string    `json:"ip"`
+	UserAgent string    `json:"user_agent"`
+	CreatedAt time.Time `json:"created_at"`
+	LastSeen  time.Time `json:"last_seen"`
+	ExpiresAt time.Time `gorm:"index" json:"expires_at"`
+	Current   bool      `gorm:"-" json:"current"`
+}
+
+type ApiKey struct {
+	ID        string     `gorm:"primaryKey" json:"id"`
+	UserID    uint       `gorm:"index" json:"user_id"`
+	Hash      string     `json:"-"`
+	Comment   string     `json:"comment"`
+	CreatedAt time.Time  `json:"created_at"`
+	LastUsed  *time.Time `json:"last_used"`
+	User      *User      `gorm:"constraint:OnDelete:CASCADE" json:"user,omitempty"`
+	Secret    string     `gorm:"-" json:"secret,omitempty"`
+}
+
+type Passkey struct {
+	ID        uint       `gorm:"primaryKey" json:"id"`
+	UserID    uint       `gorm:"index" json:"-"`
+	Name      string     `json:"name"`
+	CredID    []byte     `gorm:"uniqueIndex" json:"-"`
+	Data      []byte     `json:"-"`
+	CreatedAt time.Time  `json:"created_at"`
+	LastUsed  *time.Time `json:"last_used"`
+}
+
+// LoginToken serve per recupero password e link di accesso monouso.
+type LoginToken struct {
+	ID        uint   `gorm:"primaryKey"`
+	UserID    uint   `gorm:"index"`
+	Hash      string `gorm:"uniqueIndex"`
+	ExpiresAt time.Time
+}
+
+type SettingRow struct {
+	Key   string `gorm:"primaryKey"`
+	Value []byte `gorm:"type:jsonb"`
+}
+
+type AuditLog struct {
+	ID        uint           `gorm:"primaryKey" json:"id"`
+	CreatedAt time.Time      `gorm:"index" json:"created_at"`
+	UserID    uint           `json:"user_id"`
+	UserName  string         `json:"user_name"`
+	Operation string         `json:"operation"` // create, update, delete, action
+	Class     string         `json:"class"`
+	TargetID  string         `json:"target_id"`
+	Target    string         `json:"target"`
+	StationID uint           `gorm:"index" json:"station_id"`
+	Changes   map[string]any `gorm:"serializer:json;type:jsonb" json:"changes"`
+}
+
+// ---------------------------------------------------------------- archivi
+
+const (
+	StoreMedia      = "media"
+	StoreRecordings = "recordings"
+	StorePodcasts   = "podcasts"
+	StoreBackup     = "backup"
+)
+
+type StorageLocation struct {
+	ID         uint   `gorm:"primaryKey" json:"id"`
+	Type       string `gorm:"index" json:"type"`
+	Name       string `json:"name"`
+	Adapter    string `gorm:"default:local" json:"adapter"` // local, s3, sftp
+	Path       string `json:"path"`
+	QuotaBytes int64  `json:"quota_bytes"`
+	UsedBytes  int64  `json:"used_bytes"`
+
+	S3Endpoint  string `json:"s3_endpoint"`
+	S3Region    string `json:"s3_region"`
+	S3Bucket    string `json:"s3_bucket"`
+	S3AccessKey string `json:"s3_access_key"`
+	S3SecretKey string `json:"-"`
+	S3PathStyle bool   `json:"s3_path_style"`
+
+	SftpHost     string `json:"sftp_host"`
+	SftpPort     int    `json:"sftp_port"`
+	SftpUser     string `json:"sftp_user"`
+	SftpPassword string `json:"-"`
+	SftpKey      string `json:"-"`
+	SftpHostKey  string `json:"sftp_host_key"`
+
+	SecretKey string `gorm:"-" json:"secret_key,omitempty"` // solo in scrittura
+	Password  string `gorm:"-" json:"password,omitempty"`   // solo in scrittura
+	Stations  int64  `gorm:"-" json:"stations"`
+}
+
+// ---------------------------------------------------------------- stazioni
+
+type Station struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	Name        string    `gorm:"not null" json:"name"`
+	ShortName   string    `gorm:"uniqueIndex;not null" json:"short_name"`
+	Description string    `json:"description"`
+	Genre       string    `json:"genre"`
+	URL         string    `json:"url"`
+	Timezone    string    `gorm:"default:Europe/Rome" json:"timezone"`
+	IsEnabled   bool      `json:"is_enabled"`
+	CreatedAt   time.Time `json:"created_at"`
+
+	EnablePublicPage       bool `json:"enable_public_page"`
+	EnableRequests         bool `json:"enable_requests"`
+	RequestDelay           int  `json:"request_delay"`     // minuti prima della messa in onda
+	RequestThreshold       int  `json:"request_threshold"` // minuti minimi dall'ultimo passaggio
+	EnableStreamers        bool `json:"enable_streamers"`
+	DisconnectBan          int  `json:"disconnect_ban"` // secondi di blocco dopo l'espulsione
+	EnableOnDemand         bool `json:"enable_on_demand"`
+	EnableOnDemandDownload bool `json:"enable_on_demand_download"`
+	EnableHLS              bool `json:"enable_hls"`
+	EnableVotes            bool `json:"enable_votes"`
+	EnableMessages         bool `json:"enable_messages"`
+	HistoryItems           int  `json:"history_items"`
+	MaxListeners           int  `json:"max_listeners"`
+
+	Broadcast BroadcastConfig `gorm:"serializer:json;type:jsonb" json:"broadcast"`
+	Branding  Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
+	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
+
+	MediaStorageID      uint `json:"media_storage_id"`
+	RecordingsStorageID uint `json:"recordings_storage_id"`
+	PodcastsStorageID   uint `json:"podcasts_storage_id"`
+
+	FallbackPath string `json:"fallback_path"`
+	ApiSecret    string `json:"-"` // chiave usata da Liquidsoap per parlare con OpenRegia
+	HarborPass   string `json:"-"`
+
+	NeedsRestart bool `gorm:"-" json:"needs_restart"`
+	IsRunning    bool `gorm:"-" json:"is_running"`
+}
+
+type BroadcastConfig struct {
+	CrossfadeType       string  `json:"crossfade_type"` // none, normal, smart
+	CrossfadeSeconds    float64 `json:"crossfade_seconds"`
+	QueueLength         int     `json:"queue_length"`
+	DuplicateWindow     int     `json:"duplicate_window"` // minuti
+	DJBuffer            float64 `json:"dj_buffer"`
+	DJTimeout           int     `json:"dj_timeout"` // secondi senza dati prima di chiudere la diretta
+	RecordStreams       bool    `json:"record_streams"`
+	LiveMessage         string  `json:"live_message"`
+	Processing          string  `json:"processing"` // none, soft, radio, voice, stereotool
+	StereoToolLibrary   string  `json:"stereo_tool_library"`
+	StereoToolPreset    string  `json:"stereo_tool_preset"`
+	StereoToolKey       string  `json:"stereo_tool_key"`
+	LoudnessEnabled     bool    `json:"loudness_enabled"`
+	LoudnessTarget      float64 `json:"loudness_target"`
+	AutoCue             bool    `json:"auto_cue"`
+	SilenceSeconds      float64 `json:"silence_seconds"` // 0 = allarme spento
+	SilenceSkip         bool    `json:"silence_skip"`
+	WriteTags           bool    `json:"write_tags"`
+	HLSSegment          float64 `json:"hls_segment"`
+	HLSSegments         int     `json:"hls_segments"`
+	CustomTop           string  `json:"custom_top"`
+	CustomBeforeFade    string  `json:"custom_before_fade"`
+	CustomBeforeLive    string  `json:"custom_before_live"`
+	CustomBeforeOutput  string  `json:"custom_before_output"`
+	CustomBottom        string  `json:"custom_bottom"`
+	RecordingsKeepDays  int     `json:"recordings_keep_days"`
+	SilenceDetectSource string  `json:"-"`
+}
+
+func DefaultBroadcast() BroadcastConfig {
+	return BroadcastConfig{
+		CrossfadeType: "normal", CrossfadeSeconds: 3, QueueLength: 4, DuplicateWindow: 120,
+		DJBuffer: 4, DJTimeout: 15, RecordStreams: true, LiveMessage: "In diretta", Processing: "none",
+		LoudnessEnabled: true, LoudnessTarget: -16, AutoCue: true, SilenceSeconds: 20, WriteTags: true,
+		HLSSegment: 4, HLSSegments: 6,
+	}
+}
+
+type Branding struct {
+	Accent     string `json:"accent"`
+	DefaultArt string `json:"default_art"`
+	Background string `json:"background"`
+	Logo       string `json:"logo"`
+	PublicCSS  string `json:"public_css"`
+	PublicJS   string `json:"public_js"`
+	Tagline    string `json:"tagline"`
+	Contacts   string `json:"contacts"`
+	Privacy    string `json:"privacy"`
+	Instagram  string `json:"instagram"`
+	Facebook   string `json:"facebook"`
+	Whatsapp   string `json:"whatsapp"`
+	OfflineMsg string `json:"offline_message"`
+}
+
+type AccessRules struct {
+	BannedIPs       []string `json:"banned_ips"`
+	AllowedIPs      []string `json:"allowed_ips"`
+	BannedCountries []string `json:"banned_countries"`
+	BannedAgents    []string `json:"banned_agents"`
+}
+
+type Mount struct {
+	ID               uint   `gorm:"primaryKey" json:"id"`
+	StationID        uint   `gorm:"index" json:"station_id"`
+	Name             string `json:"name"` // es. radio.mp3
+	DisplayName      string `json:"display_name"`
+	IsDefault        bool   `json:"is_default"`
+	IsVisible        bool   `json:"is_visible"`
+	Format           string `json:"format"` // mp3, aac, aacplus, ogg, opus, flac
+	Bitrate          int    `json:"bitrate"`
+	RelayURL         string `json:"relay_url"`
+	CustomURL        string `json:"custom_url"`
+	IntroPath        string `json:"intro_path"`
+	MaxListenerHours int    `json:"max_listener_hours"`
+}
+
+type HlsStream struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	Name      string `json:"name"`
+	Format    string `json:"format"` // aac, aacplus
+	Bitrate   int    `json:"bitrate"`
+}
+
+type Relay struct {
+	ID              uint   `gorm:"primaryKey" json:"id"`
+	StationID       uint   `gorm:"index" json:"station_id"`
+	DisplayName     string `json:"display_name"`
+	Type            string `json:"type"` // icecast, shoutcast1, shoutcast2
+	URL             string `json:"url"`
+	Mount           string `json:"mount"`
+	AdminUser       string `json:"admin_user"`
+	AdminPassword   string `json:"admin_password"`
+	IsVisible       bool   `json:"is_visible"`
+	EnableAutodj    bool   `json:"enable_autodj"`
+	SourceHost      string `json:"source_host"`
+	SourcePort      int    `json:"source_port"`
+	SourceMount     string `json:"source_mount"`
+	SourceUser      string `json:"source_user"`
+	SourcePassword  string `json:"source_password"`
+	Format          string `json:"format"`
+	Bitrate         int    `json:"bitrate"`
+	IsPublic        bool   `json:"is_public"`
+	ListenersTotal  int    `gorm:"-" json:"listeners_total"`
+	ListenersUnique int    `gorm:"-" json:"listeners_unique"`
+	LastError       string `gorm:"-" json:"last_error"`
+}
+
+// ---------------------------------------------------------------- media
+
+type Media struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	StorageID  uint      `gorm:"uniqueIndex:idx_media_path,priority:1" json:"storage_id"`
+	UniqueID   string    `gorm:"uniqueIndex" json:"unique_id"`
+	SongID     string    `gorm:"index" json:"song_id"`
+	Path       string    `gorm:"uniqueIndex:idx_media_path,priority:2" json:"path"`
+	Title      string    `json:"title"`
+	Artist     string    `json:"artist"`
+	Album      string    `json:"album"`
+	Genre      string    `json:"genre"`
+	Lyrics     string    `json:"lyrics"`
+	ISRC       string    `json:"isrc"`
+	Year       string    `json:"year"`
+	Label      string    `json:"label"`
+	Composer   string    `json:"composer"`
+	Length     float64   `json:"length"`
+	Size       int64     `json:"size"`
+	Mtime      int64     `json:"mtime"`
+	UploadedAt time.Time `json:"uploaded_at"`
+	ArtAt      int64     `json:"art_updated_at"`
+
+	Amplify   *float64 `json:"amplify"`
+	CueIn     *float64 `json:"cue_in"`
+	CueOut    *float64 `json:"cue_out"`
+	FadeIn    *float64 `json:"fade_in"`
+	FadeOut   *float64 `json:"fade_out"`
+	StartNext *float64 `json:"start_next"` // punto (s) in cui parte il brano successivo
+
+	Loudness   *float64 `json:"loudness"`
+	TruePeak   *float64 `json:"true_peak"`
+	AutoCueIn  *float64 `json:"auto_cue_in"`
+	AutoCueOut *float64 `json:"auto_cue_out"`
+	Analyzed   bool     `json:"analyzed"`
+
+	Custom map[string]string `gorm:"serializer:json;type:jsonb" json:"custom_fields"`
+
+	Playlists []PlaylistRef `gorm:"-" json:"playlists"`
+}
+
+type PlaylistRef struct {
+	ID   uint   `json:"id"`
+	Name string `json:"name"`
+}
+
+type UnprocessableMedia struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StorageID uint      `gorm:"uniqueIndex:idx_unproc,priority:1" json:"storage_id"`
+	Path      string    `gorm:"uniqueIndex:idx_unproc,priority:2" json:"path"`
+	Mtime     int64     `json:"mtime"`
+	Error     string    `json:"error"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type CustomField struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	Name      string `json:"name"`
+	ShortName string `gorm:"uniqueIndex" json:"short_name"`
+	AutoTag   string `json:"auto_tag"` // tag del file da cui prendere il valore
+}
+
+// ---------------------------------------------------------------- playlist
+
+const (
+	PlaylistDefault    = "default"
+	PlaylistPerSongs   = "per_songs"
+	PlaylistPerMinutes = "per_minutes"
+	PlaylistPerHour    = "per_hour"
+	PlaylistAdvanced   = "advanced"
+
+	SourceSongs  = "songs"
+	SourceRemote = "remote"
+	SourceGroup  = "group"
+
+	OrderShuffle    = "shuffle"
+	OrderRandom     = "random"
+	OrderSequential = "sequential"
+)
+
+type Playlist struct {
+	ID              uint   `gorm:"primaryKey" json:"id"`
+	StationID       uint   `gorm:"index" json:"station_id"`
+	Name            string `json:"name"`
+	Description     string `json:"description"`
+	Color           string `json:"color"`
+	IsEnabled       bool   `json:"is_enabled"`
+	Type            string `json:"type"`
+	Source          string `json:"source"`
+	Order           string `gorm:"column:play_order" json:"order"`
+	Weight          int    `json:"weight"`
+	PerSongs        int    `json:"per_songs"`
+	PerMinutes      int    `json:"per_minutes"`
+	PerHourMinute   int    `json:"per_hour_minute"`
+	IsJingle        bool   `json:"is_jingle"`
+	AvoidDuplicates bool   `json:"avoid_duplicates"`
+	Interrupt       bool   `json:"interrupt"`
+	InRequests      bool   `json:"include_in_requests"`
+	InOnDemand      bool   `json:"include_in_on_demand"`
+
+	RemoteURL    string  `json:"remote_url"`
+	RemoteType   string  `json:"remote_type"` // stream, playlist
+	RemoteBuffer float64 `json:"remote_buffer"`
+
+	Members []GroupMember `gorm:"serializer:json;type:jsonb" json:"members"`
+
+	QueueResetAt time.Time `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+
+	Schedule []ScheduleItem   `gorm:"foreignKey:PlaylistID;constraint:OnDelete:CASCADE" json:"schedule"`
+	Folders  []PlaylistFolder `gorm:"constraint:OnDelete:CASCADE" json:"folders"`
+
+	NumSongs    int64   `gorm:"-" json:"num_songs"`
+	TotalLength float64 `gorm:"-" json:"total_length"`
+}
+
+// GroupMember è uno slot della scaletta: "prendi Count brani dalla playlist X".
+type GroupMember struct {
+	PlaylistID uint `json:"playlist_id"`
+	Count      int  `json:"count"`
+}
+
+type PlaylistMedia struct {
+	ID         uint `gorm:"primaryKey" json:"id"`
+	PlaylistID uint `gorm:"uniqueIndex:idx_pl_media,priority:1" json:"playlist_id"`
+	MediaID    uint `gorm:"uniqueIndex:idx_pl_media,priority:2;index" json:"media_id"`
+	Position   int  `json:"position"`    // ordine scelto dall'utente
+	ShufflePos int  `json:"-"`           // ordine del giro mescolato corrente
+	Pending    bool `json:"pending"`     // ancora da suonare in questo giro
+	FromFolder bool `json:"from_folder"` // aggiunto da una cartella collegata
+
+	Playlist *Playlist `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	Media    *Media    `gorm:"constraint:OnDelete:CASCADE" json:"media,omitempty"`
+}
+
+type PlaylistFolder struct {
+	ID         uint   `gorm:"primaryKey" json:"id"`
+	PlaylistID uint   `gorm:"index" json:"playlist_id"`
+	Path       string `json:"path"`
+}
+
+type ScheduleItem struct {
+	ID         uint   `gorm:"primaryKey" json:"id"`
+	PlaylistID *uint  `gorm:"index" json:"playlist_id,omitempty"`
+	StreamerID *uint  `gorm:"index" json:"streamer_id,omitempty"`
+	StartTime  int    `json:"start_time"` // HHMM
+	EndTime    int    `json:"end_time"`   // HHMM
+	StartDate  string `json:"start_date"` // AAAA-MM-GG oppure vuoto
+	EndDate    string `json:"end_date"`
+	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days"` // 1=lunedì … 7=domenica
+	LoopOnce   bool   `json:"loop_once"`
+}
+
+// ---------------------------------------------------------------- messa in onda
+
+type QueueItem struct {
+	ID         uint       `gorm:"primaryKey" json:"id"`
+	StationID  uint       `gorm:"index" json:"station_id"`
+	Position   int        `json:"position"`
+	MediaID    *uint      `gorm:"index" json:"media_id"`
+	PlaylistID *uint      `gorm:"index" json:"playlist_id"`
+	RequestID  *uint      `json:"request_id"`
+	URI        string     `json:"-"`
+	SongID     string     `json:"song_id"`
+	Title      string     `json:"title"`
+	Artist     string     `json:"artist"`
+	Album      string     `json:"album"`
+	Duration   float64    `json:"duration"`
+	Manual     bool       `json:"manual"` // scelto da una persona: non va mai rigenerato
+	IsJingle   bool       `json:"is_jingle"`
+	Sent       bool       `json:"sent"` // già consegnato a Liquidsoap
+	PlayAt     time.Time  `json:"play_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	Playlist   *Playlist  `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	Media      *Media     `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	Source     string     `gorm:"-" json:"source"`
+	Log        []string   `gorm:"serializer:json;type:jsonb" json:"log"`
+	Block      string     `json:"block"` // brani dello stesso blocco di scaletta: restano sempre insieme
+	SentAt     *time.Time `json:"-"`
+}
+
+type SongHistory struct {
+	ID             uint       `gorm:"primaryKey" json:"id"`
+	StationID      uint       `gorm:"index:idx_hist,priority:1" json:"station_id"`
+	StartedAt      time.Time  `gorm:"index:idx_hist,priority:2" json:"started_at"`
+	EndedAt        *time.Time `json:"ended_at"`
+	SongID         string     `gorm:"index" json:"song_id"`
+	MediaID        *uint      `gorm:"index" json:"media_id"`
+	PlaylistID     *uint      `gorm:"index" json:"playlist_id"`
+	StreamerID     *uint      `json:"streamer_id"`
+	RequestID      *uint      `json:"request_id"`
+	Title          string     `json:"title"`
+	Artist         string     `json:"artist"`
+	Album          string     `json:"album"`
+	Duration       float64    `json:"duration"`
+	ListenersStart int        `json:"listeners_start"`
+	ListenersEnd   int        `json:"listeners_end"`
+	Unique         int        `gorm:"column:unique_listeners" json:"unique_listeners"`
+	Delta          int        `json:"delta"`
+	Visible        bool       `json:"visible"`
+	Listened       *float64   `gorm:"column:listen_seconds" json:"listen_seconds"` // secondi ascoltati, sommati fra tutti; nil finché il brano non è finito
+}
+
+type SongRequest struct {
+	ID        uint       `gorm:"primaryKey" json:"id"`
+	StationID uint       `gorm:"index" json:"station_id"`
+	MediaID   uint       `json:"media_id"`
+	IPHash    string     `gorm:"index" json:"-"`
+	Name      string     `json:"name"`
+	Message   string     `json:"message"`
+	CreatedAt time.Time  `json:"created_at"`
+	PlayedAt  *time.Time `json:"played_at"`
+	Media     *Media     `gorm:"constraint:OnDelete:CASCADE" json:"media"`
+}
+
+type SongVote struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StationID uint      `gorm:"uniqueIndex:idx_vote,priority:1" json:"station_id"`
+	SongID    string    `gorm:"uniqueIndex:idx_vote,priority:2" json:"song_id"`
+	IPHash    string    `gorm:"uniqueIndex:idx_vote,priority:3" json:"-"`
+	Value     int       `json:"value"`
+	Title     string    `json:"title"`
+	Artist    string    `json:"artist"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type StudioMessage struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StationID uint      `gorm:"index" json:"station_id"`
+	Name      string    `json:"name"`
+	Text      string    `json:"text"`
+	IsRead    bool      `json:"is_read"`
+	IPHash    string    `json:"-"`
+	CreatedAt time.Time `gorm:"index" json:"created_at"`
+}
+
+// ---------------------------------------------------------------- DJ
+
+type Streamer struct {
+	ID              uint           `gorm:"primaryKey" json:"id"`
+	StationID       uint           `gorm:"uniqueIndex:idx_streamer,priority:1" json:"station_id"`
+	Username        string         `gorm:"uniqueIndex:idx_streamer,priority:2" json:"username"`
+	PasswordHash    string         `json:"-"`
+	DisplayName     string         `json:"display_name"`
+	Comments        string         `json:"comments"`
+	IsActive        bool           `json:"is_active"`
+	EnforceSchedule bool           `json:"enforce_schedule"`
+	BlockedUntil    *time.Time     `json:"blocked_until"`
+	ArtAt           int64          `json:"art_updated_at"`
+	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule"`
+	Password        string         `gorm:"-" json:"password,omitempty"`
+}
+
+type LiveSession struct {
+	ID            uint       `gorm:"primaryKey" json:"id"`
+	StationID     uint       `gorm:"index" json:"station_id"`
+	StreamerID    uint       `gorm:"index" json:"streamer_id"`
+	StartedAt     time.Time  `json:"started_at"`
+	EndedAt       *time.Time `json:"ended_at"`
+	RecordingPath string     `json:"recording_path"`
+	RecordingSize int64      `json:"recording_size"`
+	Client        string     `json:"client"`
+	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+}
+
+// ---------------------------------------------------------------- ascoltatori
+
+type Listener struct {
+	ID        uint       `gorm:"primaryKey" json:"id"`
+	StationID uint       `gorm:"index:idx_lst,priority:1" json:"station_id"`
+	Mount     string     `json:"mount"`
+	Kind      string     `json:"kind"` // stream, hls
+	IP        string     `json:"ip"`
+	Hash      string     `gorm:"index" json:"hash"`
+	UserAgent string     `json:"user_agent"`
+	Client    string     `json:"client"`
+	OS        string     `json:"os"`
+	Device    string     `json:"device"` // desktop, mobile, bot, other
+	Country   string     `json:"country"`
+	Region    string     `json:"region"`
+	City      string     `json:"city"`
+	Lat       float64    `json:"lat"`
+	Lon       float64    `json:"lon"`
+	StartedAt time.Time  `gorm:"index:idx_lst,priority:2" json:"started_at"`
+	EndedAt   *time.Time `gorm:"index" json:"ended_at"`
+	Bytes     int64      `json:"bytes"`
+	Seconds   float64    `gorm:"-" json:"seconds"`
+}
+
+type Analytics struct {
+	ID        uint      `gorm:"primaryKey" json:"-"`
+	StationID uint      `gorm:"uniqueIndex:idx_an,priority:1" json:"station_id"` // 0 = tutte
+	Period    string    `gorm:"uniqueIndex:idx_an,priority:2" json:"period"`     // hour, day
+	Moment    time.Time `gorm:"uniqueIndex:idx_an,priority:3" json:"moment"`
+	Min       int       `json:"min"`
+	Max       int       `json:"max"`
+	Avg       float64   `json:"avg"`
+	Unique    int       `gorm:"column:unique_listeners" json:"unique"`
+	Samples   int       `json:"-"`
+}
+
+// ---------------------------------------------------------------- integrazioni
+
+type Webhook struct {
+	ID        uint              `gorm:"primaryKey" json:"id"`
+	StationID uint              `gorm:"index" json:"station_id"`
+	Name      string            `json:"name"`
+	Type      string            `json:"type"`
+	IsEnabled bool              `json:"is_enabled"`
+	Triggers  []string          `gorm:"serializer:json;type:jsonb" json:"triggers"`
+	Config    map[string]string `gorm:"serializer:json;type:jsonb" json:"config"`
+	LastSent  *time.Time        `json:"last_sent"`
+	LastError string            `json:"last_error"`
+}
+
+type SftpUser struct {
+	ID           uint   `gorm:"primaryKey" json:"id"`
+	StationID    uint   `gorm:"index" json:"station_id"`
+	Username     string `gorm:"uniqueIndex" json:"username"`
+	PasswordHash string `json:"-"`
+	PublicKeys   string `json:"public_keys"`
+	Password     string `gorm:"-" json:"password,omitempty"`
+}
+
+// ---------------------------------------------------------------- podcast
+
+type Podcast struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	StationID   uint      `gorm:"index" json:"station_id"`
+	StorageID   uint      `json:"storage_id"`
+	GUID        string    `json:"guid"`
+	Title       string    `json:"title"`
+	Link        string    `json:"link"`
+	Description string    `json:"description"`
+	Language    string    `json:"language"`
+	Author      string    `json:"author"`
+	Email       string    `json:"email"`
+	Categories  []string  `gorm:"serializer:json;type:jsonb" json:"categories"`
+	Explicit    bool      `json:"explicit"`
+	IsEnabled   bool      `json:"is_enabled"`
+	Source      string    `json:"source"` // manual, playlist
+	PlaylistID  *uint     `json:"playlist_id"`
+	AutoPublish bool      `json:"auto_publish"`
+	ArtAt       int64     `json:"art_updated_at"`
+	CreatedAt   time.Time `json:"created_at"`
+	Episodes    int64     `gorm:"-" json:"episodes"`
+}
+
+type Episode struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	PodcastID   uint       `gorm:"index" json:"podcast_id"`
+	GUID        string     `json:"guid"`
+	Title       string     `json:"title"`
+	Link        string     `json:"link"`
+	Description string     `json:"description"`
+	Season      int        `json:"season"`
+	Number      int        `json:"number"`
+	Explicit    bool       `json:"explicit"`
+	PublishAt   *time.Time `json:"publish_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+	MediaPath   string     `json:"media_path"`
+	MediaName   string     `json:"media_name"`
+	Mime        string     `json:"mime"`
+	Size        int64      `json:"size"`
+	Length      float64    `json:"length"`
+	MediaID     *uint      `gorm:"index" json:"media_id"` // episodio preso dalla libreria
+	ArtAt       int64      `json:"art_updated_at"`
+	Podcast     *Podcast   `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	IsPublished bool       `gorm:"-" json:"is_published"`
+}
+
+// All elenca le tabelle nell'ordine in cui vanno create.
+func All() []any {
+	return []any{
+		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},
+		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
+		&Media{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
+		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &StudioMessage{},
+		&Listener{}, &Analytics{}, &Webhook{}, &SftpUser{}, &Podcast{}, &Episode{},
+	}
+}

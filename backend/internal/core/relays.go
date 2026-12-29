@@ -1,0 +1,310 @@
+package core
+
+import (
+	"context"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync"
+	"time"
+
+	"openregia/internal/model"
+	"openregia/internal/stream"
+)
+
+type relayStat struct {
+	Total, Unique int
+	Err           string
+}
+
+type relayStats struct {
+	mu   sync.Mutex
+	m    map[uint]relayStat
+	pull map[string]pulling // mount alimentati da un flusso esterno
+}
+
+type pulling struct {
+	url  string
+	stop context.CancelFunc
+}
+
+func (r *relayStats) get(id uint) relayStat { r.mu.Lock(); defer r.mu.Unlock(); return r.m[id] }
+
+func relayName(r model.Relay) string {
+	if r.DisplayName != "" {
+		return r.DisplayName
+	}
+	return r.URL
+}
+
+func relayListenURL(r model.Relay) string {
+	u := strings.TrimRight(r.URL, "/")
+	switch r.Type {
+	case "shoutcast1":
+		return u + "/;stream.nsv"
+	case "shoutcast2":
+		sid := strings.TrimPrefix(r.Mount, "/")
+		if sid == "" {
+			sid = "1"
+		}
+		return u + "/;stream/" + sid
+	}
+	return u + "/" + strings.TrimPrefix(r.Mount, "/")
+}
+
+// RelayStats fa leggere all'API gli ascoltatori dei server esterni.
+func (a *App) RelayStats(id uint) (total, unique int, err string) {
+	s := a.relays.get(id)
+	return s.Total, s.Unique, s.Err
+}
+
+func (a *App) pollRelays() {
+	var rs []model.Relay
+	a.DB.Find(&rs)
+	for _, r := range rs {
+		go func() {
+			s, err := a.fetchRelay(&r)
+			if err != nil {
+				s = relayStat{Err: Explain(err)}
+			}
+			a.relays.mu.Lock()
+			a.relays.m[r.ID] = s
+			a.relays.mu.Unlock()
+		}()
+	}
+}
+
+func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
+	base := strings.TrimRight(r.URL, "/")
+	get := func(u string, auth bool) ([]byte, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+		if err != nil {
+			return nil, errors.New("indirizzo non valido")
+		}
+		req.Header.Set("User-Agent", "Mozilla/5.0 (OpenRegia)")
+		if auth {
+			user := r.AdminUser // non tutti i server usano "admin"
+			if user == "" {
+				user = "admin"
+			}
+			req.SetBasicAuth(user, r.AdminPassword)
+		}
+		res, err := a.HTTP.Do(req)
+		if err != nil {
+			return nil, errors.New("il server non risponde")
+		}
+		defer res.Body.Close()
+		if res.StatusCode != 200 {
+			return nil, fmt.Errorf("il server ha risposto %d", res.StatusCode)
+		}
+		return io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	}
+	switch r.Type {
+	case "shoutcast2":
+		sid := strings.TrimPrefix(r.Mount, "/")
+		if sid == "" {
+			sid = "1"
+		}
+		b, err := get(base+"/stats?json=1&sid="+url.QueryEscape(sid), false)
+		if err != nil {
+			return relayStat{}, err
+		}
+		var s struct {
+			C int `json:"currentlisteners"`
+			U int `json:"uniquelisteners"`
+		}
+		if err := json.Unmarshal(b, &s); err != nil {
+			return relayStat{}, errors.New("risposta non riconosciuta")
+		}
+		return relayStat{Total: s.C, Unique: s.U}, nil
+	case "shoutcast1":
+		b, err := get(base+"/7.html", false)
+		if err != nil {
+			return relayStat{}, err
+		}
+		s := string(b)
+		if i := strings.Index(strings.ToLower(s), "<body>"); i >= 0 {
+			s = s[i+6:]
+		}
+		var cur, stat, peak, maxL, uniq int
+		if _, err := fmt.Sscanf(s, "%d,%d,%d,%d,%d", &cur, &stat, &peak, &maxL, &uniq); err != nil {
+			return relayStat{}, errors.New("risposta non riconosciuta")
+		}
+		return relayStat{Total: cur, Unique: uniq}, nil
+	}
+	b, err := get(base+"/status-json.xsl", false)
+	if err != nil {
+		return relayStat{}, err
+	}
+	var s struct {
+		I struct {
+			Source json.RawMessage `json:"source"`
+		} `json:"icestats"`
+	}
+	if err := json.Unmarshal(b, &s); err != nil {
+		return relayStat{}, errors.New("risposta non riconosciuta")
+	}
+	type src struct {
+		URL string `json:"listenurl"`
+		N   int    `json:"listeners"`
+	}
+	var list []src
+	if json.Unmarshal(s.I.Source, &list) != nil { // con una sola sorgente Icecast manda un oggetto
+		var one src
+		if json.Unmarshal(s.I.Source, &one) == nil {
+			list = []src{one}
+		}
+	}
+	want := "/" + strings.TrimPrefix(r.Mount, "/")
+	for _, x := range list {
+		if u, err := url.Parse(x.URL); err == nil && u.Path == want {
+			st := relayStat{Total: x.N, Unique: x.N}
+			if r.AdminPassword != "" {
+				if b, err := get(base+"/admin/listclients?mount="+url.QueryEscape(want), true); err == nil {
+					ips := map[string]bool{}
+					for _, p := range strings.Split(string(b), "<IP>")[1:] {
+						ip, _, _ := strings.Cut(p, "<")
+						ips[ip] = true
+					}
+					if len(ips) > 0 {
+						st.Unique = len(ips)
+					}
+				}
+			}
+			return st, nil
+		}
+	}
+	return relayStat{}, fmt.Errorf("mount %s non trovato sul server", want)
+}
+
+// ---------------------------------------------------------------- mount alimentati da un flusso esterno
+
+func (a *App) syncRelayMounts(st *model.Station, mounts []model.Mount) {
+	a.relays.mu.Lock()
+	defer a.relays.mu.Unlock()
+	if a.relays.pull == nil {
+		a.relays.pull = map[string]pulling{}
+	}
+	want := map[string]string{}
+	if st.IsEnabled {
+		for _, m := range mounts {
+			if m.RelayURL != "" {
+				want[fmt.Sprintf("%d|%s/%s", st.ID, st.ShortName, m.Name)] = m.RelayURL
+			}
+		}
+	}
+	for k, p := range a.relays.pull {
+		if strings.HasPrefix(k, fmt.Sprintf("%d|", st.ID)) && want[k] != p.url {
+			p.stop()
+			delete(a.relays.pull, k)
+		}
+	}
+	for k, u := range want {
+		if _, ok := a.relays.pull[k]; !ok {
+			ctx, cancel := context.WithCancel(a.ctx)
+			a.relays.pull[k] = pulling{u, cancel}
+			_, key, _ := strings.Cut(k, "|")
+			go a.pullMount(ctx, key, u)
+		}
+	}
+}
+
+func (a *App) pullMount(ctx context.Context, key, u string) {
+	for ctx.Err() == nil {
+		if err := a.pullOnce(ctx, key, u); err != nil && ctx.Err() == nil {
+			slog.Warn("relay interrotto", "mount", key, "err", err)
+		}
+		select {
+		case <-time.After(5 * time.Second):
+		case <-ctx.Done():
+		}
+	}
+}
+
+func (a *App) pullOnce(ctx context.Context, key, u string) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Icy-MetaData", "1")
+	req.Header.Set("User-Agent", "OpenRegia/"+Version)
+	res, err := (&http.Client{}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return fmt.Errorf("risposta %d", res.StatusCode)
+	}
+	m := a.Hub.Mount(key)
+	if m == nil {
+		return errors.New("mount non attivo")
+	}
+	var r io.Reader = res.Body
+	var n int
+	if fmt.Sscan(res.Header.Get("icy-metaint"), &n); n > 0 {
+		r = &deICY{r: res.Body, every: n, left: n, m: m}
+	}
+	return a.Hub.Publish(m, res.Header.Get("Content-Type"), r, cancel)
+}
+
+// deICY separa l'audio dai titoli inseriti nel flusso.
+type deICY struct {
+	r           io.Reader
+	every, left int
+	m           *stream.Mount
+}
+
+func (d *deICY) Read(p []byte) (int, error) {
+	if d.left == 0 {
+		var l uint8
+		if err := binary.Read(d.r, binary.BigEndian, &l); err != nil {
+			return 0, err
+		}
+		if l > 0 {
+			b := make([]byte, int(l)*16)
+			if _, err := io.ReadFull(d.r, b); err != nil {
+				return 0, err
+			}
+			if _, t, ok := strings.Cut(string(b), "StreamTitle='"); ok {
+				t, _, _ = strings.Cut(t, "';")
+				d.m.SetTitle(strings.ToValidUTF8(strings.TrimRight(t, "\x00"), ""))
+			}
+		}
+		d.left = d.every
+	}
+	if len(p) > d.left {
+		p = p[:d.left]
+	}
+	n, err := d.r.Read(p)
+	d.left -= n
+	return n, err
+}
+
+// pickRemote sceglie a caso una voce da un elenco M3U o PLS remoto.
+func (a *App) pickRemote(pl *model.Playlist) (string, error) {
+	res, err := a.HTTP.Get(pl.RemoteURL)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(res.Body, 2<<20))
+	if err != nil {
+		return "", err
+	}
+	l := parseRemoteList(string(b))
+	if len(l) == 0 {
+		return "", errors.New("l'elenco non contiene indirizzi validi")
+	}
+	return l[newRand().Intn(len(l))], nil
+}

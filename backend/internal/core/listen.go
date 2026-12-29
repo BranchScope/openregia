@@ -1,0 +1,566 @@
+package core
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httputil"
+	"net/netip"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"golang.org/x/text/encoding/charmap"
+
+	"openregia/internal/model"
+	"openregia/internal/stream"
+)
+
+func matchIP(rules []string, ip string) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	for _, r := range rules {
+		r = strings.TrimSpace(r)
+		if p, err := netip.ParsePrefix(r); err == nil && p.Contains(addr) {
+			return true
+		}
+		if x, err := netip.ParseAddr(r); err == nil && x.Unmap() == addr {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) allowListener(stationID uint, ip, ua string) error {
+	st := a.Engine(stationID).Station()
+	r := st.Access
+	if len(r.AllowedIPs) > 0 && !matchIP(r.AllowedIPs, ip) {
+		return errors.New("Ascolto non consentito da questo indirizzo")
+	}
+	if matchIP(r.BannedIPs, ip) {
+		return errors.New("Ascolto non consentito da questo indirizzo")
+	}
+	for _, b := range r.BannedAgents {
+		if b = strings.TrimSpace(b); b != "" {
+			re := "(?i)^" + strings.ReplaceAll(regexp.QuoteMeta(b), `\*`, ".*") + "$"
+			if ok, _ := regexp.MatchString(re, ua); ok {
+				return errors.New("Lettore non consentito")
+			}
+		}
+	}
+	if len(r.BannedCountries) > 0 {
+		if g := a.Geo.Lookup(ip); g.Country != "" && slices.Contains(r.BannedCountries, g.Country) {
+			return errors.New("Ascolto non disponibile nel tuo paese")
+		}
+	}
+	if st.MaxListeners > 0 {
+		if c, _ := a.Hub.Count(stationID); c.Total >= st.MaxListeners {
+			return errors.New("La stazione ha raggiunto il numero massimo di ascoltatori")
+		}
+	}
+	return nil
+}
+
+func (a *App) hookListeners() {
+	a.Hub.Allow = a.allowListener
+	a.Hub.OnConnect = func(c *stream.Client) {
+		level := a.Settings().AnalyticsLevel
+		if level == "none" {
+			c.SetRecord(0)
+		} else {
+			go func() {
+				l := a.describe(c)
+				if level == "anonymous" { // hash che cambia ogni giorno, nessun indirizzo salvato
+					l.IP, l.City, l.Lat, l.Lon = "", "", 0, 0
+					l.Hash = HashToken(c.Hash + a.Settings().Secret + time.Now().Format("2006-01-02"))[:40]
+				}
+				a.DB.Create(l)
+				c.SetRecord(l.ID)
+			}()
+		}
+		go a.listenersChanged(c.StationID, "listener_gained")
+	}
+	a.Hub.OnDisconnect = func(c *stream.Client) {
+		go func() {
+			if id := c.Record(); id != 0 {
+				a.DB.Model(&model.Listener{}).Where("id = ?", id).Updates(map[string]any{"ended_at": time.Now(), "bytes": c.Bytes.Load()})
+			}
+		}()
+		go a.listenersChanged(c.StationID, "listener_lost")
+	}
+}
+
+func (a *App) listenersChanged(station uint, trigger string) {
+	time.Sleep(200 * time.Millisecond)
+	c, _ := a.Hub.Count(station)
+	a.Bus.Publish(station, "listeners", map[string]int{"total": c.Total, "unique": c.Unique}, true)
+	a.Fire(station, trigger, nil)
+}
+
+func (a *App) describe(c *stream.Client) *model.Listener {
+	g := a.Geo.Lookup(c.IP)
+	d := ParseUA(c.UserAgent)
+	ua := c.UserAgent
+	if len(ua) > 400 {
+		ua = ua[:400]
+	}
+	mount := c.Mount
+	if _, m, ok := strings.Cut(mount, "/"); ok && c.Kind == "stream" {
+		mount = m
+	}
+	return &model.Listener{StationID: c.StationID, Mount: mount, Kind: c.Kind, IP: c.IP, Hash: c.Hash, UserAgent: strings.ToValidUTF8(ua, ""), Client: d.Client, OS: d.OS, Device: d.Device,
+		Country: g.Country, Region: g.Region, City: g.City, Lat: g.Lat, Lon: g.Lon, StartedAt: c.Started}
+}
+
+// LiveListeners elenca chi è collegato adesso.
+func (a *App) LiveListeners(station uint) []*model.Listener {
+	out := []*model.Listener{}
+	anon := a.Settings().AnalyticsLevel != "full"
+	for _, c := range a.Hub.Clients(station) {
+		l := a.describe(c)
+		l.ID, l.Bytes, l.Seconds = uint(c.ID), c.Bytes.Load(), time.Since(c.Started).Seconds()
+		if anon {
+			l.IP = ""
+		}
+		out = append(out, l)
+	}
+	slices.SortFunc(out, func(x, y *model.Listener) int { return x.StartedAt.Compare(y.StartedAt) })
+	return out
+}
+
+func (a *App) KickListener(station uint, id uint64) bool {
+	for _, c := range a.Hub.Clients(station) {
+		if c.ID == id {
+			c.Kick()
+			return true
+		}
+	}
+	return false
+}
+
+// ---------------------------------------------------------------- ascolto
+
+func (a *App) StationByName(name string) *model.Station {
+	a.emu.RLock()
+	for _, e := range a.engines {
+		if st := e.Station(); st.ShortName == name {
+			a.emu.RUnlock()
+			return &st
+		}
+	}
+	a.emu.RUnlock()
+	return nil
+}
+
+// ServeListen gestisce /listen/{stazione}/{mount}, sia dal sito sia dalla porta di streaming.
+func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount string) {
+	if r.Method == http.MethodOptions {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Icy-MetaData, Range")
+		w.WriteHeader(204)
+		return
+	}
+	st := a.StationByName(station)
+	if st == nil || !st.IsEnabled {
+		http.Error(w, "Stazione non trovata", http.StatusNotFound)
+		return
+	}
+	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")
+	var m model.Mount
+	q := a.DB.Where("station_id = ?", st.ID)
+	if base == "" {
+		q = q.Order("is_default DESC, id")
+	} else {
+		q = q.Where("name = ?", base)
+	}
+	if q.First(&m).Error != nil {
+		http.Error(w, "Punto di ascolto non trovato", http.StatusNotFound)
+		return
+	}
+	if base != mount {
+		servePlaylistFile(w, r, a, st, &m, mount)
+		return
+	}
+	hub := a.Hub.Mount(st.ShortName + "/" + m.Name)
+	if hub == nil {
+		http.Error(w, "Punto di ascolto non attivo", http.StatusServiceUnavailable)
+		return
+	}
+	meta := stream.Meta{Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour}
+	if m.IntroPath != "" {
+		meta.Intro, _ = os.ReadFile(m.IntroPath)
+	}
+	a.Hub.Serve(w, r, hub, a.ClientIP(r), meta)
+}
+
+func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model.Station, m *model.Mount, name string) {
+	base := a.Settings().BaseURL
+	if base == "" {
+		base = "http://" + r.Host
+	}
+	u := strings.TrimRight(base, "/") + "/listen/" + st.ShortName + "/" + url.PathEscape(m.Name)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+st.ShortName+filepath.Ext(name)+`"`)
+	if strings.HasSuffix(name, ".pls") {
+		w.Header().Set("Content-Type", "audio/x-scpls")
+		fmt.Fprintf(w, "[playlist]\nNumberOfEntries=1\nFile1=%s\nTitle1=%s\nLength1=-1\nVersion=2\n", u, st.Name)
+		return
+	}
+	w.Header().Set("Content-Type", "audio/x-mpegurl")
+	fmt.Fprintf(w, "#EXTM3U\n#EXTINF:-1,%s\n%s\n", st.Name, u)
+}
+
+var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
+
+func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
+	st := a.StationByName(station)
+	if st == nil || !st.EnableHLS || !hlsName.MatchString(file) {
+		http.NotFound(w, r)
+		return
+	}
+	p := filepath.Join(a.Engine(st.ID).HLSDir(), file)
+	fi, err := os.Stat(p)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	if strings.HasSuffix(file, ".m3u8") {
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		w.Header().Set("Cache-Control", "no-cache")
+	} else {
+		w.Header().Set("Content-Type", "video/mp2t")
+		w.Header().Set("Cache-Control", "public, max-age=60")
+		name, _, _ := strings.Cut(file, "_")
+		if i := strings.LastIndex(file, "_"); i > 0 {
+			name = file[:i]
+		}
+		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), fi.Size()); err != nil {
+			http.Error(w, err.Error(), http.StatusForbidden)
+			return
+		}
+	}
+	http.ServeFile(w, r, p)
+}
+
+// ---------------------------------------------------------------- porta di streaming
+
+// StreamServer parla il protocollo Icecast: riceve Liquidsoap e i DJ, serve gli ascoltatori.
+func (a *App) StreamServer() *http.Server {
+	return &http.Server{Handler: http.HandlerFunc(a.streamHandler), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 64 << 10}
+}
+
+func (a *App) streamHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Server", "OpenRegia")
+	p := strings.Trim(r.URL.Path, "/")
+	switch {
+	case r.Method == "SOURCE" || r.Method == http.MethodPut || (r.Method == http.MethodPost && p != ""):
+		a.ingest(w, r, p)
+	case p == "admin/metadata" || p == "admin.cgi":
+		a.updateMetadata(w, r)
+	case p == "status-json.xsl":
+		a.icecastStatus(w)
+	case r.Method == http.MethodGet || r.Method == http.MethodHead || r.Method == http.MethodOptions:
+		p = strings.TrimPrefix(p, "listen/")
+		st, m, _ := strings.Cut(p, "/")
+		a.ServeListen(w, r, st, m)
+	default:
+		http.Error(w, "Metodo non supportato", http.StatusMethodNotAllowed)
+	}
+}
+
+type sourceConn struct {
+	r     io.Reader
+	close func()
+	ok    func() error
+	deny  func(code int, msg string)
+}
+
+// takeover prende il controllo della connessione: una sorgente Icecast manda audio
+// senza lunghezza, cosa che HTTP normale non prevede.
+func takeover(w http.ResponseWriter, r *http.Request) (*sourceConn, error) {
+	if slices.Contains(r.TransferEncoding, "chunked") {
+		rc := http.NewResponseController(w)
+		_ = rc.EnableFullDuplex()
+		return &sourceConn{r: r.Body, close: func() { _ = rc.SetReadDeadline(time.Now()) },
+			ok: func() error { w.WriteHeader(200); return rc.Flush() }, deny: func(c int, m string) { http.Error(w, m, c) }}, nil
+	}
+	h, ok := w.(http.Hijacker)
+	if !ok {
+		return nil, errors.New("connessione non utilizzabile")
+	}
+	expect := strings.EqualFold(r.Header.Get("Expect"), "100-continue")
+	c, buf, err := h.Hijack()
+	if err != nil {
+		return nil, err
+	}
+	_ = c.SetDeadline(time.Time{})
+	return &sourceConn{r: buf.Reader, close: func() { c.Close() },
+		ok: func() error {
+			s := "HTTP/1.0 200 OK\r\nServer: OpenRegia\r\n\r\n"
+			if expect {
+				s = "HTTP/1.1 100 Continue\r\n\r\n"
+			}
+			_, err := io.WriteString(c, s)
+			return err
+		},
+		deny: func(code int, m string) {
+			hd := ""
+			if code == 401 {
+				hd = "WWW-Authenticate: Basic realm=\"OpenRegia\"\r\n"
+			}
+			fmt.Fprintf(c, "HTTP/1.0 %d %s\r\nServer: OpenRegia\r\n%sContent-Type: text/plain; charset=utf-8\r\nContent-Length: %d\r\n\r\n%s", code, http.StatusText(code), hd, len(m), m)
+			c.Close()
+		}}, nil
+}
+
+func (a *App) ingest(w http.ResponseWriter, r *http.Request, p string) {
+	name, mount, _ := strings.Cut(p, "/")
+	st := a.StationByName(name)
+	user, pass, _ := r.BasicAuth()
+	ct := r.Header.Get("Content-Type")
+	conn, err := takeover(w, r)
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	if st == nil {
+		conn.deny(404, "Stazione non trovata: usa come mount /nome-stazione")
+		return
+	}
+	defer conn.close()
+	if user == "source" && eq(pass, st.ApiSecret) { // è il nostro Liquidsoap
+		m := a.Hub.Mount(st.ShortName + "/" + mount)
+		if m == nil {
+			conn.deny(404, "mount inesistente")
+			return
+		}
+		if conn.ok() == nil {
+			_ = a.Hub.Publish(m, ct, conn.r, conn.close)
+		}
+		return
+	}
+	ip := a.ClientIP(r)
+	if !djLimiter.Allow(ip, 12, time.Minute) {
+		conn.deny(429, "Troppi tentativi, riprova tra un minuto")
+		return
+	}
+	s, err := a.AuthStreamer(st.ID, user, pass)
+	if err != nil {
+		slog.Info("DJ rifiutato", "stazione", st.ShortName, "utente", user, "motivo", err)
+		a.Engine(st.ID).logf("Diretta rifiutata per %q: %v", user, err)
+		conn.deny(401, err.Error())
+		return
+	}
+	djLimiter.Reset(ip)
+	accepted := false
+	err = a.Engine(st.ID).GoLive(s, ct, clientName(r.UserAgent()), conn.r, conn.close, func() error { accepted = true; return conn.ok() })
+	if err != nil && !accepted {
+		conn.deny(403, err.Error())
+	}
+}
+
+var djLimiter Limiter
+
+func clientName(ua string) string {
+	if ua == "" {
+		return "Programma sconosciuto"
+	}
+	if len(ua) > 80 {
+		ua = ua[:80]
+	}
+	return ua
+}
+
+func eq(a, b string) bool { return a != "" && HashToken(a) == HashToken(b) }
+
+// updateMetadata riceve i titoli, sia da Liquidsoap sia dai programmi dei DJ.
+func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	mount := strings.Trim(q.Get("mount"), "/")
+	user, pass, ok := r.BasicAuth()
+	if !ok { // Shoutcast passa la password nell'indirizzo
+		pass = q.Get("pass")
+	}
+	if mount == "" {
+		if s, rest, ok := splitShoutPass(pass); ok {
+			mount, pass = s, rest
+		}
+	}
+	name, sub, _ := strings.Cut(mount, "/")
+	st := a.StationByName(name)
+	if st == nil {
+		http.Error(w, "Stazione non trovata", 404)
+		return
+	}
+	song := q.Get("song")
+	if song == "" {
+		song = songText(q.Get("artist"), q.Get("title"))
+	}
+	if !utf8.ValidString(song) { // vecchi programmi che mandano Latin-1
+		if s, err := charmap.Windows1252.NewDecoder().String(song); err == nil {
+			song = s
+		}
+	}
+	if user == "source" && eq(pass, st.ApiSecret) {
+		if m := a.Hub.Mount(st.ShortName + "/" + sub); m != nil {
+			m.SetTitle(song)
+		}
+		io.WriteString(w, `<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>`)
+		return
+	}
+	s, err := a.AuthStreamer(st.ID, user, pass)
+	if err != nil {
+		w.Header().Set("WWW-Authenticate", `Basic realm="OpenRegia"`)
+		http.Error(w, err.Error(), 401)
+		return
+	}
+	e := a.Engine(st.ID)
+	if l := e.Live(); l != nil && l.StreamerID == s.ID {
+		if song != "" {
+			e.SetLiveTitle(l, song)
+		}
+		w.Header().Set("Content-Type", "text/xml")
+		io.WriteString(w, `<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>`)
+		return
+	}
+	http.Error(w, "Non sei in diretta", 400)
+}
+
+func (a *App) icecastStatus(w http.ResponseWriter) {
+	type src struct {
+		Listeners int    `json:"listeners"`
+		URL       string `json:"listenurl"`
+		Name      string `json:"server_name"`
+		Title     string `json:"title"`
+		Bitrate   int    `json:"bitrate"`
+	}
+	out := []src{}
+	a.emu.RLock()
+	var es []*Engine
+	for _, e := range a.engines {
+		es = append(es, e)
+	}
+	a.emu.RUnlock()
+	for _, e := range es {
+		st := e.Station()
+		if !st.EnablePublicPage {
+			continue
+		}
+		_, per := a.Hub.Count(st.ID)
+		var ms []model.Mount
+		a.DB.Where("station_id = ? AND is_visible", st.ID).Find(&ms)
+		for _, m := range ms {
+			k := st.ShortName + "/" + m.Name
+			t := ""
+			if h := a.Hub.Mount(k); h != nil {
+				t = h.Title()
+			}
+			out = append(out, src{per[k].Total, a.URL("/listen/" + k), st.Name, t, m.Bitrate})
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	_ = json.NewEncoder(w).Encode(map[string]any{"icestats": map[string]any{"server_id": "OpenRegia", "source": out}})
+}
+
+// ---------------------------------------------------------------- Shoutcast v1
+
+// splitShoutPass: il protocollo v1 ha solo la password, quindi contiene anche la
+// stazione: "stazione:utente:password".
+func splitShoutPass(s string) (station, rest string, ok bool) {
+	station, rest, ok = strings.Cut(strings.TrimSpace(s), ":")
+	return station, rest, ok && strings.Contains(rest, ":")
+}
+
+func (a *App) ServeShoutcast(l net.Listener) {
+	for {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		go a.shoutcast(c)
+	}
+}
+
+func (a *App) shoutcast(c net.Conn) {
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(20 * time.Second))
+	br := bufio.NewReader(c)
+	line, err := br.ReadString('\n')
+	if err != nil {
+		return
+	}
+	if strings.HasPrefix(line, "GET ") { // aggiornamento titolo sulla stessa porta
+		req, err := http.ReadRequest(bufio.NewReader(io.MultiReader(strings.NewReader(line), br)))
+		if err != nil {
+			return
+		}
+		req.RemoteAddr = c.RemoteAddr().String()
+		rw := &miniResponse{h: http.Header{}, code: 200}
+		a.updateMetadata(rw, req)
+		b, _ := httputil.DumpResponse(&http.Response{ProtoMajor: 1, StatusCode: rw.code, Header: rw.h, ContentLength: int64(len(rw.b)), Body: io.NopCloser(strings.NewReader(rw.b))}, true)
+		c.Write(b)
+		return
+	}
+	ip, _, _ := net.SplitHostPort(c.RemoteAddr().String())
+	name, rest, ok := splitShoutPass(line)
+	st := a.StationByName(name)
+	if !ok || st == nil || !djLimiter.Allow(ip, 12, time.Minute) {
+		io.WriteString(c, "invalid password\r\n")
+		return
+	}
+	s, err := a.AuthStreamer(st.ID, "", rest)
+	if err != nil {
+		io.WriteString(c, "invalid password\r\n")
+		return
+	}
+	djLimiter.Reset(ip)
+	io.WriteString(c, "OK2\r\nicy-caps:11\r\n\r\n")
+	ct := "audio/mpeg"
+	for {
+		h, err := br.ReadString('\n')
+		if err != nil {
+			return
+		}
+		h = strings.TrimSpace(h)
+		if h == "" {
+			break
+		}
+		if k, v, ok := strings.Cut(h, ":"); ok && strings.EqualFold(k, "content-type") {
+			ct = strings.TrimSpace(v)
+		}
+	}
+	_ = c.SetDeadline(time.Time{})
+	if err := a.Engine(st.ID).GoLive(s, ct, "Shoutcast v1", br, func() { c.Close() }, nil); err != nil {
+		slog.Info("DJ rifiutato", "stazione", st.ShortName, "motivo", err)
+	}
+}
+
+type miniResponse struct {
+	h    http.Header
+	code int
+	b    string
+}
+
+func (m *miniResponse) Header() http.Header         { return m.h }
+func (m *miniResponse) WriteHeader(c int)           { m.code = c }
+func (m *miniResponse) Write(b []byte) (int, error) { m.b += string(b); return len(b), nil }
+
+func portOf(addr string) int {
+	_, p, _ := net.SplitHostPort(addr)
+	n, _ := strconv.Atoi(p)
+	return n
+}

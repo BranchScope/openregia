@@ -1,0 +1,303 @@
+package core
+
+import (
+	"archive/tar"
+	"compress/gzip"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"openregia/internal/model"
+	"openregia/internal/storage"
+)
+
+type BackupFile struct {
+	StorageID uint      `json:"storage_id"`
+	Storage   string    `json:"storage"`
+	Path      string    `json:"path"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+var backupMu sync.Mutex
+
+const backupPrefix = "openregia-"
+
+// pgEnv passa la password a pg_dump tramite l'ambiente: negli argomenti sarebbe visibile a tutti i processi.
+func (a *App) pgEnv() ([]string, error) {
+	u, err := url.Parse(a.Cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	pw, _ := u.User.Password()
+	port := u.Port()
+	if port == "" {
+		port = "5432"
+	}
+	return append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+port, "PGUSER="+u.User.Username(), "PGPASSWORD="+pw, "PGDATABASE="+strings.Trim(u.Path, "/"), "PGSSLMODE="+first(u.Query().Get("sslmode"), "prefer")), nil
+}
+
+func first(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// Backup crea un archivio e lo mette nello spazio scelto (0: il primo di tipo backup).
+func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
+	if !backupMu.TryLock() {
+		return "", errors.New("C'è già un backup in corso")
+	}
+	defer backupMu.Unlock()
+	if storageID == 0 {
+		var l model.StorageLocation
+		if a.DB.Where("type = ?", model.StoreBackup).Order("id").First(&l).Error != nil {
+			return "", errors.New("Nessun archivio per i backup")
+		}
+		storageID = l.ID
+	}
+	dst, err := a.Driver(storageID)
+	if err != nil {
+		return "", err
+	}
+	name, tmp, err := a.archive(withMedia)
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(tmp)
+	return name, dst.Put(name, tmp)
+}
+
+// BackupLocal lascia l'archivio nella cartella dei backup di questo server, qualunque sia lo spazio
+// scelto nelle impostazioni: serve allo script di installazione, che poi lo copia fuori dal contenitore.
+func (a *App) BackupLocal(withMedia bool) (string, error) {
+	name, tmp, err := a.archive(withMedia)
+	if err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(a.Path("backups"), 0o755); err != nil {
+		return "", err
+	}
+	return name, os.Rename(tmp, a.Path("backups", name))
+}
+
+// archive prepara un .tar.gz temporaneo con database, immagini e, se richiesto, tutti i file audio.
+func (a *App) archive(withMedia bool) (name, tmp string, err error) {
+	env, err := a.pgEnv()
+	if err != nil {
+		return "", "", err
+	}
+	sql := a.Path("tmp", Token(8)+".sql")
+	defer os.Remove(sql)
+	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
+	cmd.Env = env
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return "", "", fmt.Errorf("Copia del database non riuscita: %s", strings.TrimSpace(string(out)))
+	}
+	tmp = a.Path("tmp", Token(8)+".tar.gz")
+	f, err := os.Create(tmp)
+	if err != nil {
+		return "", "", err
+	}
+	gz := gzip.NewWriter(f)
+	tw := tar.NewWriter(gz)
+	add := func(src, name string) error {
+		in, err := os.Open(src)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		fi, err := in.Stat()
+		if err != nil {
+			return err
+		}
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: fi.Size(), ModTime: fi.ModTime()}); err != nil {
+			return err
+		}
+		_, err = io.CopyN(tw, in, fi.Size())
+		return err
+	}
+	dir := func(root, prefix string) error {
+		return filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !d.Type().IsRegular() || strings.HasPrefix(d.Name(), ".") {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, p)
+			return add(p, prefix+"/"+filepath.ToSlash(rel))
+		})
+	}
+	err = add(sql, "database.sql")
+	for _, d := range []string{"art", "branding", "keys"} {
+		if err == nil {
+			err = dir(a.Path(d), d)
+		}
+	}
+	if err == nil && withMedia {
+		var ls []model.StorageLocation
+		a.DB.Where("adapter = 'local' AND type <> ?", model.StoreBackup).Find(&ls)
+		for _, l := range ls {
+			if rel, e := filepath.Rel(a.Cfg.DataDir, l.Path); e == nil && !strings.HasPrefix(rel, "..") && err == nil {
+				err = dir(l.Path, filepath.ToSlash(rel))
+			}
+		}
+	}
+	for _, c := range []io.Closer{tw, gz, f} {
+		if e := c.Close(); err == nil {
+			err = e
+		}
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return "", "", err
+	}
+	kind := "dati"
+	if withMedia {
+		kind = "completo"
+	}
+	return backupPrefix + kind + "-" + time.Now().Format("2006-01-02_15-04-05") + ".tar.gz", tmp, nil
+}
+
+func (a *App) Backups() []BackupFile {
+	out := []BackupFile{}
+	var ls []model.StorageLocation
+	a.DB.Where("type = ?", model.StoreBackup).Find(&ls)
+	for _, l := range ls {
+		d, err := a.Store.For(&l)
+		if err != nil {
+			continue
+		}
+		_ = d.Walk(a.ctx, func(i storage.Info) error {
+			if !i.Dir && strings.HasSuffix(i.Path, ".tar.gz") {
+				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0)})
+			}
+			return nil
+		})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out
+}
+
+func (a *App) scheduledBackup() {
+	s := a.Settings()
+	if !s.BackupEnabled {
+		return
+	}
+	now := time.Now()
+	due := time.Date(now.Year(), now.Month(), now.Day(), s.BackupTime/100, s.BackupTime%100, 0, 0, now.Location())
+	// Se all'ora prevista il server era spento, il backup si fa appena possibile.
+	if now.Before(due) || (s.BackupLast != nil && !s.BackupLast.Before(due)) || now.Sub(a.Started) < 2*time.Minute {
+		return
+	}
+	_, err := a.Backup(s.BackupStorageID, s.BackupMedia)
+	_ = a.UpdateSettings(func(s *Settings) {
+		s.BackupLast, s.BackupLastError = &now, ""
+		if err != nil {
+			s.BackupLastError = err.Error()
+		}
+	})
+	if err != nil {
+		slog.Error("backup non riuscito", "err", err)
+		return
+	}
+	if s.BackupKeep > 0 {
+		n := map[uint]int{}
+		for _, b := range a.Backups() {
+			if !strings.HasPrefix(b.Path, backupPrefix) {
+				continue
+			}
+			if n[b.StorageID]++; n[b.StorageID] > s.BackupKeep {
+				if d, err := a.Driver(b.StorageID); err == nil {
+					_ = d.Delete(b.Path)
+				}
+			}
+		}
+	}
+}
+
+// Restore riporta database e file allo stato del backup. Il server va riavviato subito dopo.
+func Restore(cfg Config, file string) error {
+	a := &App{Cfg: cfg}
+	f, err := os.Open(file)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return errors.New("Il file non è un backup di OpenRegia")
+	}
+	root, err := os.OpenRoot(cfg.DataDir) // nessun file dell'archivio può uscire dalla cartella dati
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	tr := tar.NewReader(gz)
+	done := false
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if h.Typeflag != tar.TypeReg {
+			continue
+		}
+		name := filepath.ToSlash(filepath.Clean(h.Name))
+		if name == "database.sql" {
+			tmp := filepath.Join(cfg.DataDir, "restore.sql")
+			out, err := os.Create(tmp)
+			if err != nil {
+				return err
+			}
+			_, err = io.Copy(out, tr)
+			out.Close()
+			defer os.Remove(tmp)
+			if err != nil {
+				return err
+			}
+			env, err := a.pgEnv()
+			if err != nil {
+				return err
+			}
+			cmd := exec.Command("psql", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f", tmp)
+			cmd.Env = env
+			if b, err := cmd.CombinedOutput(); err != nil {
+				return fmt.Errorf("Ripristino del database non riuscito: %s", strings.TrimSpace(string(b)))
+			}
+			done = true
+			continue
+		}
+		if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+			return err
+		}
+		out, err := root.Create(name)
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(out, tr)
+		out.Close()
+		if err != nil {
+			return err
+		}
+		_ = os.Chtimes(filepath.Join(cfg.DataDir, name), h.ModTime, h.ModTime)
+	}
+	if !done {
+		return errors.New("Nel file manca il database: non è un backup di OpenRegia")
+	}
+	return nil
+}

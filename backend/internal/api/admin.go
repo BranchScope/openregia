@@ -1,0 +1,603 @@
+package api
+
+import (
+	"errors"
+	"io"
+	"net/http"
+	"os"
+	"path"
+	"regexp"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/disk"
+	"github.com/shirou/gopsutil/v4/load"
+	"github.com/shirou/gopsutil/v4/mem"
+	psnet "github.com/shirou/gopsutil/v4/net"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"openregia/internal/core"
+	"openregia/internal/model"
+	"openregia/internal/storage"
+)
+
+var domainName = regexp.MustCompile(`^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$`)
+
+func settingsView(s *core.Settings) map[string]any {
+	m := toMap(s)
+	delete(m, "secret")
+	delete(m, "smtp_password")
+	m["has_smtp_password"] = s.SMTPPassword != ""
+	return m
+}
+
+func (s *Server) adminRoutes() {
+	s.handle("GET", "/api/settings", "global:settings", "Impostazioni di sistema", func(c *Ctx) error {
+		m := settingsView(c.App.Settings())
+		m["geo"] = c.App.Geo.Info()
+		m["cert"] = c.App.Cert()
+		m["ports"] = map[string]string{"stream": c.App.Cfg.PublicStream, "shoutcast": c.App.Cfg.PublicShout, "sftp": c.App.Cfg.PublicSFTP}
+		return c.JSON(m)
+	})
+	s.handle("PUT", "/api/settings", "global:settings", "Modifica impostazioni", func(c *Ctx) error {
+		b, err := io.ReadAll(io.LimitReader(c.R.Body, 1<<20))
+		if err != nil {
+			return err
+		}
+		n := *c.App.Settings()
+		old := n
+		if err := patch(&n, b); err != nil {
+			return err
+		}
+		n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
+		if n.SMTPPassword == "" {
+			n.SMTPPassword = old.SMTPPassword
+		}
+		n.BaseURL = strings.TrimRight(strings.TrimSpace(n.BaseURL), "/")
+		if n.BaseURL != "" {
+			if err := validURL(n.BaseURL); err != nil {
+				return err
+			}
+		}
+		if n.HTTPSDomain = strings.ToLower(strings.TrimSpace(n.HTTPSDomain)); n.HTTPSDomain != "" && !domainName.MatchString(n.HTTPSDomain) {
+			return bad("Scrivi solo il dominio, per esempio radio.esempio.it")
+		}
+		if !oneOf(n.AnalyticsLevel, "full", "anonymous", "none") {
+			return bad("Livello di statistiche non valido")
+		}
+		if n.BackupTime/100 > 23 || n.BackupTime%100 > 59 || n.BackupTime < 0 {
+			return bad("Orario del backup non valido")
+		}
+		n.SyncMinutes = min(max(n.SyncMinutes, 1), 1440)
+		if err := c.App.SaveSettings(&n); err != nil {
+			return err
+		}
+		c.Audit("update", "Impostazioni", "", "Impostazioni di sistema", diff(settingsView(&old), settingsView(&n)))
+		return c.JSON(settingsView(&n))
+	})
+	s.handle("POST", "/api/settings/test-email", "global:settings", "Invia un'email di prova", func(c *Ctx) error {
+		var in struct{ To string }
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if err := c.App.SendMail([]string{in.To}, "Prova da "+c.App.Settings().InstanceName, "Se leggi questo messaggio, l'invio delle email funziona."); err != nil {
+			return bad("%s", err.Error())
+		}
+		return c.OK()
+	})
+	s.handle("POST", "/api/settings/geo", "global:settings", "Scarica o carica il database di geolocalizzazione", func(c *Ctx) error {
+		if strings.HasPrefix(c.R.Header.Get("Content-Type"), "application/octet-stream") {
+			if err := c.App.InstallGeo(c.R.Body); err != nil {
+				return err
+			}
+		} else if err := c.App.DownloadGeo(); err != nil {
+			return bad("Scaricamento non riuscito. %s", core.Explain(err))
+		}
+		return c.JSON(c.App.Geo.Info())
+	})
+	s.handle("DELETE", "/api/settings/geo", "global:settings", "Rimuovi il database di geolocalizzazione", func(c *Ctx) error { c.App.RemoveGeo(); return c.OK() })
+
+	// ------------------------------------------------ utenti e ruoli
+	s.handle("GET", "/api/permissions", "user", "Permessi disponibili", func(c *Ctx) error {
+		return c.JSON(map[string]any{"global": core.GlobalActions, "station": core.StationActions})
+	})
+	s.handle("GET", "/api/users", "global:users", "Elenco utenti", func(c *Ctx) error {
+		out := []model.User{}
+		c.DB.Preload("Roles").Order("name, email").Find(&out)
+		for i := range out {
+			out[i].IsSuperRole = core.IsSuper(&out[i])
+		}
+		return c.JSON(out)
+	})
+	saveUser := func(c *Ctx, u *model.User) error {
+		create := u.ID == 0
+		var in struct {
+			Name, Email *string
+			Password    string
+			RoleIDs     *[]uint `json:"role_ids"`
+			Disable2FA  bool    `json:"disable_2fa"`
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if !create && !core.Covers(c.User, u.Roles) {
+			return errDenied // chi gestisce gli utenti non può impossessarsi di chi può più di lui
+		}
+		if in.Name != nil {
+			u.Name = strings.TrimSpace(*in.Name)
+		}
+		if in.Email != nil || create {
+			e, err := normEmail(first(ptr(in.Email)))
+			if err != nil {
+				return err
+			}
+			u.Email = e
+			var n int64
+			if c.DB.Model(&model.User{}).Where("email = ? AND id <> ?", e, u.ID).Count(&n); n > 0 {
+				return bad("Esiste già un utente con questa email")
+			}
+		}
+		if in.Password != "" || create {
+			if err := core.ValidPassword(in.Password); err != nil {
+				return err
+			}
+			u.PasswordHash = core.HashPassword(in.Password)
+		}
+		if in.Disable2FA {
+			u.TotpSecret, u.RecoveryCodes = "", nil
+		}
+		var roles []model.Role
+		if in.RoleIDs != nil {
+			c.DB.Preload("Permissions").Where("id IN ?", append(*in.RoleIDs, 0)).Find(&roles)
+			for _, r := range roles {
+				if !core.Covers(c.User, []model.Role{r}) {
+					return bad("Il ruolo «%s» ha permessi che tu non hai: può assegnarlo solo un amministratore", r.Name)
+				}
+			}
+			if !create && core.IsSuper(u) && !slices.ContainsFunc(roles, func(r model.Role) bool { return r.IsSuper }) && superCount(c.DB) <= 1 {
+				return bad("Deve restare almeno un amministratore")
+			}
+		}
+		return c.DB.Transaction(func(tx *gorm.DB) error {
+			if create {
+				u.CreatedAt, u.Locale, u.Theme = time.Now(), "it", "system"
+			}
+			if err := tx.Omit(clause.Associations).Save(u).Error; err != nil {
+				return err
+			}
+			if in.RoleIDs != nil {
+				if err := tx.Model(u).Omit("Roles.*").Association("Roles").Replace(roles); err != nil {
+					return err
+				}
+			}
+			if in.Password != "" && !create {
+				return tx.Where("user_id = ?", u.ID).Delete(&model.Session{}).Error
+			}
+			return nil
+		})
+	}
+	s.handle("POST", "/api/users", "global:users", "Crea utente", func(c *Ctx) error {
+		u := &model.User{}
+		if err := saveUser(c, u); err != nil {
+			return err
+		}
+		c.Audit("create", "Utente", u.ID, u.Email, nil)
+		return c.JSON(u)
+	})
+	s.handle("PUT", "/api/users/{id}", "global:users", "Modifica utente", func(c *Ctx) error {
+		u, err := c.App.UserByID(c.ID("id"))
+		if err != nil {
+			return err
+		}
+		if err := saveUser(c, u); err != nil {
+			return err
+		}
+		c.Audit("update", "Utente", u.ID, u.Email, nil)
+		return c.JSON(u)
+	})
+	s.handle("DELETE", "/api/users/{id}", "global:users", "Elimina utente", func(c *Ctx) error {
+		u, err := c.App.UserByID(c.ID("id"))
+		if err != nil {
+			return err
+		}
+		if u.ID == c.User.ID {
+			return bad("Non puoi eliminare il tuo stesso account")
+		}
+		if !core.Covers(c.User, u.Roles) {
+			return errDenied
+		}
+		for _, m := range []any{&model.Session{}, &model.ApiKey{}, &model.Passkey{}, &model.LoginToken{}} {
+			c.DB.Where("user_id = ?", u.ID).Delete(m)
+		}
+		if err := c.DB.Select("Roles").Delete(u).Error; err != nil {
+			return err
+		}
+		c.Audit("delete", "Utente", u.ID, u.Email, nil)
+		return c.OK()
+	})
+	s.handle("GET", "/api/roles", "global:users", "Elenco ruoli", func(c *Ctx) error {
+		out := []model.Role{}
+		c.DB.Preload("Permissions").Order("id").Find(&out)
+		for i := range out {
+			c.DB.Table("user_roles").Where("role_id = ?", out[i].ID).Count(&out[i].UserCount)
+		}
+		return c.JSON(out)
+	})
+	saveRole := func(c *Ctx, r *model.Role) error {
+		if r.IsSuper {
+			return bad("Il ruolo di amministratore non si può modificare")
+		}
+		var in model.Role
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if strings.TrimSpace(in.Name) == "" {
+			return bad("Dai un nome al ruolo")
+		}
+		for _, g := range in.Global { // nessuno può concedere più di quanto abbia
+			if !core.CanGlobal(c.User, g) {
+				return bad("Non puoi assegnare un permesso che non hai")
+			}
+		}
+		for _, p := range in.Permissions {
+			for _, a := range p.Actions {
+				if !core.CanStation(c.User, p.StationID, a) {
+					return bad("Non puoi assegnare un permesso che non hai")
+				}
+			}
+		}
+		r.Name, r.Global = strings.TrimSpace(in.Name), in.Global
+		return c.DB.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Omit(clause.Associations).Save(r).Error; err != nil {
+				return err
+			}
+			tx.Where("role_id = ?", r.ID).Delete(&model.RolePermission{})
+			r.Permissions = nil
+			for _, p := range in.Permissions {
+				if len(p.Actions) == 0 {
+					continue
+				}
+				p.ID, p.RoleID = 0, r.ID
+				if err := tx.Create(&p).Error; err != nil {
+					return err
+				}
+				r.Permissions = append(r.Permissions, p)
+			}
+			return nil
+		})
+	}
+	s.handle("POST", "/api/roles", "global:users", "Crea ruolo", func(c *Ctx) error {
+		r := &model.Role{}
+		if err := saveRole(c, r); err != nil {
+			return err
+		}
+		c.Audit("create", "Ruolo", r.ID, r.Name, nil)
+		return c.JSON(r)
+	})
+	s.handle("PUT", "/api/roles/{id}", "global:users", "Modifica ruolo", func(c *Ctx) error {
+		var r model.Role
+		if err := c.DB.Preload("Permissions").First(&r, c.ID("id")).Error; err != nil {
+			return err
+		}
+		if !core.Covers(c.User, []model.Role{r}) {
+			return errDenied
+		}
+		if err := saveRole(c, &r); err != nil {
+			return err
+		}
+		c.Audit("update", "Ruolo", r.ID, r.Name, nil)
+		return c.JSON(r)
+	})
+	s.handle("DELETE", "/api/roles/{id}", "global:users", "Elimina ruolo", func(c *Ctx) error {
+		var r model.Role
+		if err := c.DB.Preload("Permissions").First(&r, c.ID("id")).Error; err != nil {
+			return err
+		}
+		if !core.Covers(c.User, []model.Role{r}) {
+			return errDenied
+		}
+		if r.IsSuper {
+			return bad("Il ruolo di amministratore non si può eliminare")
+		}
+		c.DB.Exec("DELETE FROM user_roles WHERE role_id = ?", r.ID)
+		if err := c.DB.Delete(&r).Error; err != nil {
+			return err
+		}
+		c.Audit("delete", "Ruolo", r.ID, r.Name, nil)
+		return c.OK()
+	})
+
+	// ------------------------------------------------ archivi
+	s.handle("GET", "/api/storage", "global:storage", "Elenco archivi", func(c *Ctx) error {
+		out := []model.StorageLocation{}
+		c.DB.Order("type, id").Find(&out)
+		for i := range out {
+			c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", out[i].ID, out[i].ID, out[i].ID).Count(&out[i].Stations)
+		}
+		return c.JSON(out)
+	})
+	saveStorage := func(c *Ctx, l *model.StorageLocation) error {
+		b, err := io.ReadAll(io.LimitReader(c.R.Body, 1<<20))
+		if err != nil {
+			return err
+		}
+		oldType := l.Type
+		if err := patch(l, b); err != nil {
+			return err
+		}
+		if l.ID != 0 {
+			l.Type = oldType
+		}
+		if !oneOf(l.Type, model.StoreMedia, model.StoreRecordings, model.StorePodcasts, model.StoreBackup) || !oneOf(l.Adapter, "local", "s3", "sftp") {
+			return bad("Tipo di archivio non valido")
+		}
+		if l.SecretKey != "" {
+			l.S3SecretKey = l.SecretKey
+		}
+		if l.Password != "" {
+			if strings.Contains(l.Password, "PRIVATE KEY") {
+				l.SftpKey, l.SftpPassword = l.Password, ""
+			} else {
+				l.SftpPassword, l.SftpKey = l.Password, ""
+			}
+		}
+		if l.Adapter == "local" {
+			root := path.Clean(c.App.Cfg.DataDir)
+			if l.Path == "" {
+				l.Path = path.Join(root, l.Type, core.Slug(first(l.Name, core.Token(5))))
+			}
+			l.Path = path.Clean(l.Path)
+			if !storage.Under(l.Path, root) || l.Path == root {
+				return bad("Il percorso deve trovarsi dentro %s", root)
+			}
+			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding"} {
+				if storage.Under(l.Path, path.Join(root, d)) {
+					return bad("Questa cartella è riservata a OpenRegia: scegline un'altra")
+				}
+			}
+		}
+		if strings.TrimSpace(l.Name) == "" {
+			l.Name = l.Adapter + " " + l.Path
+		}
+		d, err := c.App.Store.Build(l)
+		if err != nil {
+			return bad("Archivio non raggiungibile. %s", core.Explain(err))
+		}
+		tmp := c.App.Path("tmp", core.Token(8)) // prova vera: scrive, rilegge e cancella un file
+		_ = os.WriteFile(tmp, []byte("openregia"), 0o600)
+		defer os.Remove(tmp)
+		if err := d.Put("openregia-prova.txt", tmp); err != nil {
+			var hk *storage.HostKeyError
+			if errors.As(err, &hk) {
+				return &Error{409, upper(hk.Error()), "host_key:" + hk.Fingerprint}
+			}
+			return bad("Non riesco a scrivere nell'archivio. %s", core.Explain(err))
+		}
+		if _, err := d.Stat("openregia-prova.txt"); err != nil {
+			return bad("Non riesco a rileggere dall'archivio: %v", err)
+		}
+		_ = d.Delete("openregia-prova.txt")
+		return c.DB.Save(l).Error
+	}
+	s.handle("POST", "/api/storage", "global:storage", "Crea archivio", func(c *Ctx) error {
+		l := &model.StorageLocation{Adapter: "local"}
+		if err := saveStorage(c, l); err != nil {
+			return err
+		}
+		c.Audit("create", "Archivio", l.ID, l.Name, nil)
+		return c.JSON(l)
+	})
+	s.handle("PUT", "/api/storage/{id}", "global:storage", "Modifica archivio", func(c *Ctx) error {
+		var l model.StorageLocation
+		if err := c.DB.First(&l, c.ID("id")).Error; err != nil {
+			return err
+		}
+		if err := saveStorage(c, &l); err != nil {
+			return err
+		}
+		c.Audit("update", "Archivio", l.ID, l.Name, nil)
+		return c.JSON(l)
+	})
+	s.handle("DELETE", "/api/storage/{id}", "global:storage", "Elimina archivio (i file restano)", func(c *Ctx) error {
+		id := c.ID("id")
+		var n int64
+		c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", id, id, id).Count(&n)
+		if n > 0 {
+			return bad("L'archivio è usato da una stazione: assegnane prima un altro")
+		}
+		c.DB.Where("storage_id = ?", id).Delete(&model.Media{})
+		c.DB.Delete(&model.StorageLocation{}, id)
+		c.Audit("delete", "Archivio", id, "", nil)
+		return c.OK()
+	})
+
+	// ------------------------------------------------ campi personalizzati
+	s.handle("GET", "/api/custom-fields", "user", "Campi personalizzati", func(c *Ctx) error {
+		out := []model.CustomField{}
+		c.DB.Order("id").Find(&out)
+		return c.JSON(out)
+	})
+	saveField := func(c *Ctx, f *model.CustomField) error {
+		var in model.CustomField
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if strings.TrimSpace(in.Name) == "" {
+			return bad("Dai un nome al campo")
+		}
+		f.Name, f.AutoTag = strings.TrimSpace(in.Name), strings.TrimSpace(in.AutoTag)
+		if f.ShortName == "" {
+			f.ShortName = strings.ReplaceAll(core.Slug(first(in.ShortName, in.Name)), "-", "_")
+		}
+		return c.DB.Save(f).Error
+	}
+	s.handle("POST", "/api/custom-fields", "global:custom_fields", "Crea campo", func(c *Ctx) error {
+		f := &model.CustomField{}
+		if err := saveField(c, f); err != nil {
+			return err
+		}
+		return c.JSON(f)
+	})
+	s.handle("PUT", "/api/custom-fields/{id}", "global:custom_fields", "Modifica campo", func(c *Ctx) error {
+		var f model.CustomField
+		if err := c.DB.First(&f, c.ID("id")).Error; err != nil {
+			return err
+		}
+		if err := saveField(c, &f); err != nil {
+			return err
+		}
+		return c.JSON(f)
+	})
+	s.handle("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "Elimina campo", func(c *Ctx) error {
+		c.DB.Delete(&model.CustomField{}, c.ID("id"))
+		return c.OK()
+	})
+
+	// ------------------------------------------------ backup
+	s.handle("GET", "/api/backups", "global:backups", "Elenco backup", func(c *Ctx) error { return c.JSON(c.App.Backups()) })
+	s.handle("POST", "/api/backups", "global:backups", "Crea backup", func(c *Ctx) error {
+		var in struct {
+			StorageID uint `json:"storage_id"`
+			Media     bool `json:"media"`
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		name, err := c.App.Backup(in.StorageID, in.Media)
+		if err != nil {
+			return bad("%s", err.Error())
+		}
+		c.Audit("create", "Backup", "", name, nil)
+		return c.JSON(map[string]string{"path": name})
+	})
+	backup := func(c *Ctx) (storage.Driver, string, error) {
+		var l model.StorageLocation
+		if err := c.DB.Where("type = ?", model.StoreBackup).First(&l, c.QInt("storage", 0, 1<<30)).Error; err != nil {
+			return nil, "", err
+		}
+		p := storage.Clean(c.Q("path"))
+		if !strings.HasSuffix(p, ".tar.gz") {
+			return nil, "", errNotFound
+		}
+		d, err := c.App.Store.For(&l)
+		return d, p, err
+	}
+	s.handle("GET", "/api/backups/download", "super", "Scarica backup", func(c *Ctx) error { // contiene gli hash delle password: solo amministratori
+		d, p, err := backup(c)
+		if err != nil {
+			return err
+		}
+		return serveFile(c, d, p, path.Base(p), true)
+	})
+	s.handle("DELETE", "/api/backups", "global:backups", "Elimina backup", func(c *Ctx) error {
+		d, p, err := backup(c)
+		if err != nil {
+			return err
+		}
+		if err := d.Delete(p); err != nil {
+			return err
+		}
+		c.Audit("delete", "Backup", "", p, nil)
+		return c.OK()
+	})
+
+	// ------------------------------------------------ registro e stato
+	s.handle("GET", "/api/audit", "global:logs", "Registro attività", func(c *Ctx) error {
+		q := c.DB.Model(&model.AuditLog{})
+		if v := c.Q("q"); v != "" {
+			l := "%" + strings.ToLower(v) + "%"
+			q = q.Where("lower(user_name) LIKE ? OR lower(target) LIKE ? OR lower(class) LIKE ?", l, l, l)
+		}
+		var total int64
+		q.Count(&total)
+		out := []model.AuditLog{}
+		q.Order("id DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
+		return c.JSON(map[string]any{"total": total, "rows": out})
+	})
+	s.handle("GET", "/api/system/logs", "global:logs", "Log del gestionale", func(c *Ctx) error {
+		return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
+	})
+	var net struct {
+		sync.Mutex
+		at       time.Time
+		rx, tx   uint64
+		rxs, txs float64
+	}
+	s.handle("GET", "/api/system", "user", "Stato del server", func(c *Ctx) error {
+		if len(core.GlobalActions) > 0 && !core.CanGlobal(c.User, "logs") && !core.CanGlobal(c.User, "settings") {
+			return errDenied
+		}
+		pc, _ := cpu.Percent(200*time.Millisecond, false)
+		vm, _ := mem.VirtualMemory()
+		du, _ := disk.Usage(c.App.Cfg.DataDir)
+		la, _ := load.Avg()
+		net.Lock()
+		if io, err := psnet.IOCounters(false); err == nil && len(io) > 0 {
+			if dt := time.Since(net.at).Seconds(); dt > 1 {
+				if !net.at.IsZero() {
+					net.rxs, net.txs = float64(io[0].BytesRecv-net.rx)/dt, float64(io[0].BytesSent-net.tx)/dt
+				}
+				net.at, net.rx, net.tx = time.Now(), io[0].BytesRecv, io[0].BytesSent
+			}
+		}
+		rx, tx := net.rxs, net.txs
+		net.Unlock()
+		res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": rx, "net_out": tx, "analysis_pending": c.App.Jobs.Pending()}
+		if len(pc) > 0 {
+			res["cpu"] = pc[0]
+		}
+		if vm != nil {
+			res["mem_used"], res["mem_total"] = vm.Used, vm.Total
+		}
+		if du != nil {
+			res["disk_used"], res["disk_total"], res["disk_free"] = du.Used, du.Total, du.Free
+		}
+		if la != nil {
+			res["load"] = la.Load1
+		}
+		var sts []model.Station
+		c.DB.Order("name").Find(&sts)
+		svc := []any{}
+		for _, st := range sts {
+			n, _ := c.App.Hub.Count(st.ID)
+			svc = append(svc, map[string]any{"id": st.ID, "name": st.Name, "short_name": st.ShortName, "status": c.App.Engine(st.ID).Status(), "listeners": n.Total})
+		}
+		res["stations"] = svc
+		return c.JSON(res)
+	})
+}
+
+func superCount(db *gorm.DB) (n int64) {
+	db.Table("user_roles").Joins("JOIN roles ON roles.id = user_roles.role_id").Where("roles.is_super").Distinct("user_id").Count(&n)
+	return
+}
+
+func ptr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+// serveFile invia un file di un archivio, con supporto agli intervalli (serve per spostarsi nell'audio).
+func serveFile(c *Ctx, d storage.Driver, p, name string, download bool) error {
+	i, err := d.Stat(p)
+	if err != nil || i.Dir {
+		return errNotFound
+	}
+	f, err := d.Open(p)
+	if err != nil {
+		return errNotFound
+	}
+	defer f.Close()
+	if download {
+		c.W.Header().Set("Content-Disposition", contentDisposition(name))
+	}
+	http.ServeContent(c.W, c.R, name, time.Unix(i.Mtime, 0), f)
+	return nil
+}

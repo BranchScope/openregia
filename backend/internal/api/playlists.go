@@ -1,0 +1,414 @@
+package api
+
+import (
+	"fmt"
+	"io"
+	"net/url"
+	"path"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"openregia/internal/core"
+	"openregia/internal/model"
+	"openregia/internal/storage"
+)
+
+func (c *Ctx) playlist(id uint) (*model.Playlist, error) {
+	var p model.Playlist
+	return &p, c.DB.Preload("Schedule").Preload("Folders").Where("station_id = ?", c.Station.ID).First(&p, id).Error
+}
+
+// jingleSongs prende nota dei brani di una playlist di sigle: quando ne escono tornano
+// brani normali e rientrano da soli nelle playlist collegate alla loro cartella.
+func jingleSongs(c *Ctx, p *model.Playlist) func() {
+	if !p.IsJingle {
+		return func() {}
+	}
+	var ids []uint
+	c.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Pluck("media_id", &ids)
+	return func() { c.App.Relink(ids) }
+}
+
+func (s *Server) playlistRoutes() {
+	register(s, resource[model.Playlist]{path: "playlists", perm: "playlists", class: "Playlist", name: func(p *model.Playlist) string { return p.Name },
+		query: func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule").Preload("Folders") },
+		defaults: func(c *Ctx, p *model.Playlist) {
+			p.IsEnabled, p.Type, p.Source, p.Order, p.Weight, p.AvoidDuplicates, p.InRequests, p.InOnDemand = true, model.PlaylistDefault, model.SourceSongs, model.OrderShuffle, 3, true, true, true
+			p.PerSongs, p.PerMinutes, p.RemoteType, p.RemoteBuffer, p.CreatedAt = 5, 30, "stream", 10, time.Now()
+			p.Color = palette[c.countPlaylists()%len(palette)]
+		},
+		check: func(c *Ctx, old, p *model.Playlist) error {
+			p.Name = strings.TrimSpace(p.Name)
+			if p.Name == "" {
+				return bad("Dai un nome alla playlist")
+			}
+			if !oneOf(p.Type, model.PlaylistDefault, model.PlaylistPerSongs, model.PlaylistPerMinutes, model.PlaylistPerHour, model.PlaylistAdvanced) || !oneOf(p.Source, model.SourceSongs, model.SourceRemote, model.SourceGroup) || !oneOf(p.Order, model.OrderShuffle, model.OrderRandom, model.OrderSequential) {
+				return bad("Tipo di playlist non valido")
+			}
+			p.Weight, p.PerSongs = int(clamp(float64(p.Weight), 1, 25)), int(clamp(float64(p.PerSongs), 1, 1000))
+			p.PerMinutes, p.PerHourMinute = int(clamp(float64(p.PerMinutes), 1, 1440)), int(clamp(float64(p.PerHourMinute), 0, 59))
+			if p.Color != "" && !hexColor.MatchString(p.Color) {
+				return bad("Il colore deve essere nel formato #rrggbb")
+			}
+			if p.Source == model.SourceRemote {
+				u, err := url.Parse(p.RemoteURL)
+				if err != nil || u.Host == "" || !oneOf(u.Scheme, "http", "https") {
+					return bad("Scrivi l'indirizzo del flusso remoto, con http:// o https://")
+				}
+				if !oneOf(p.RemoteType, "stream", "playlist") {
+					return bad("Tipo di flusso remoto non valido")
+				}
+				p.RemoteBuffer = clamp(p.RemoteBuffer, 1, 60)
+			}
+			if p.Source == model.SourceGroup {
+				if len(p.Members) == 0 {
+					return bad("Aggiungi almeno un blocco alla scaletta")
+				}
+				for i, m := range p.Members {
+					q, err := c.playlist(m.PlaylistID)
+					if err != nil || q.Source != model.SourceSongs {
+						return bad("Il blocco %d della scaletta non indica una playlist di brani", i+1)
+					}
+					p.Members[i].Count = int(clamp(float64(m.Count), 1, 50))
+				}
+			}
+			return checkSchedule(p.Schedule)
+		},
+		saved:   func(_ *Ctx, tx *gorm.DB, _, p *model.Playlist) error { return saveSchedule(tx, &p.ID, nil, p.Schedule) },
+		leaving: jingleSongs,
+		after: func(c *Ctx, old, p *model.Playlist) {
+			e := c.App.Engine(c.Station.ID)
+			if old != nil && p != nil && old.IsJingle && !p.IsJingle {
+				jingleSongs(c, old)()
+			}
+			c.App.DropJingles(c.Station.ID)
+			if old != nil && p != nil && old.Order != p.Order {
+				c.App.ResetPlaylist(p)
+			}
+			if p == nil { // le scalette che la usavano non devono restare con un blocco vuoto
+				var groups []model.Playlist
+				c.DB.Where("station_id = ? AND source = 'group'", c.Station.ID).Find(&groups)
+				for _, g := range groups {
+					keep := []model.GroupMember{}
+					for _, m := range g.Members {
+						if m.PlaylistID != old.ID {
+							keep = append(keep, m)
+						}
+					}
+					if len(keep) != len(g.Members) {
+						g.Members = keep
+						c.DB.Model(&g).Select("Members").Updates(&g)
+					}
+				}
+			}
+			e.Reload()
+			e.MarkDirty()
+		},
+		show: func(c *Ctx, l []*model.Playlist) {
+			var rows []struct {
+				PlaylistID uint
+				N          int64
+				L          float64
+			}
+			c.DB.Raw(`SELECT pm.playlist_id, count(*) AS n, coalesce(sum(m.length),0) AS l FROM playlist_media pm JOIN media m ON m.id = pm.media_id JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? GROUP BY 1`, c.Station.ID).Scan(&rows)
+			for _, p := range l {
+				if p.Schedule == nil {
+					p.Schedule = []model.ScheduleItem{}
+				}
+				if p.Folders == nil {
+					p.Folders = []model.PlaylistFolder{}
+				}
+				if p.Members == nil {
+					p.Members = []model.GroupMember{}
+				}
+				for _, r := range rows {
+					if r.PlaylistID == p.ID {
+						p.NumSongs, p.TotalLength = r.N, r.L
+					}
+				}
+			}
+		}})
+
+	const base = "/api/stations/{station}/playlists/{id}"
+	h := func(method, sub, perm, summary string, fn func(*Ctx, *model.Playlist) error) {
+		s.handle(method, base+sub, "station:"+perm, summary, func(c *Ctx) error {
+			p, err := c.playlist(c.ID("id"))
+			if err != nil {
+				return err
+			}
+			return fn(c, p)
+		})
+	}
+	dirty := func(c *Ctx) {
+		c.App.DropJingles(c.Station.ID)
+		c.App.Engine(c.Station.ID).MarkDirty()
+	}
+
+	h("GET", "/songs", "view", "Brani della playlist", func(c *Ctx, p *model.Playlist) error {
+		type row struct {
+			ID         uint    `json:"id"`
+			MediaID    uint    `json:"media_id"`
+			UniqueID   string  `json:"unique_id"`
+			Title      string  `json:"title"`
+			Artist     string  `json:"artist"`
+			Album      string  `json:"album"`
+			Path       string  `json:"path"`
+			Length     float64 `json:"length"`
+			ArtAt      int64   `json:"art_updated_at"`
+			Pending    bool    `json:"pending"`
+			FromFolder bool    `json:"from_folder"`
+			Position   int     `json:"position"`
+		}
+		rows := []row{}
+		order := "pm.position, pm.id"
+		if c.Q("view") == "giro" && p.Order == model.OrderShuffle { // ordine reale del mescolamento in corso
+			order = "NOT pm.pending, pm.shuffle_pos, pm.id"
+		}
+		c.DB.Raw(`SELECT pm.id, pm.media_id, m.unique_id, m.title, m.artist, m.album, m.path, m.length, m.art_at, pm.pending, pm.from_folder, pm.position
+			FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ? ORDER BY `+order, p.ID).Scan(&rows)
+		return c.JSON(rows)
+	})
+	h("POST", "/songs", "playlists", "Aggiungi brani", func(c *Ctx, p *model.Playlist) error {
+		var in struct{ IDs []uint }
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if p.Source != model.SourceSongs {
+			return bad("Questa playlist non contiene brani propri")
+		}
+		var ids []uint
+		c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, in.IDs).Pluck("id", &ids)
+		n := c.App.AddToPlaylist(p.ID, ids, false)
+		dirty(c)
+		return c.JSON(map[string]int64{"added": n})
+	})
+	h("POST", "/songs/remove", "playlists", "Togli brani", func(c *Ctx, p *model.Playlist) error {
+		var in struct {
+			IDs []uint
+			All bool
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		then := jingleSongs(c, p)
+		q := c.DB.Where("playlist_id = ?", p.ID)
+		if !in.All {
+			q = q.Where("id IN ?", in.IDs)
+		}
+		n := q.Delete(&model.PlaylistMedia{}).RowsAffected
+		then()
+		dirty(c)
+		return c.JSON(map[string]int64{"removed": n})
+	})
+	h("PUT", "/order", "playlists", "Riordina i brani", func(c *Ctx, p *model.Playlist) error {
+		var ids []uint
+		if err := c.Bind(&ids); err != nil {
+			return err
+		}
+		err := c.DB.Transaction(func(tx *gorm.DB) error {
+			for i, id := range ids {
+				if err := tx.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND id = ?", p.ID, id).Update("position", i+1).Error; err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+		dirty(c)
+		return c.OK()
+	})
+	h("POST", "/restart", "playlists", "Ricomincia il giro", func(c *Ctx, p *model.Playlist) error { c.App.ResetPlaylist(p); return c.OK() })
+	h("POST", "/folders", "playlists", "Collega una cartella", func(c *Ctx, p *model.Playlist) error {
+		var in struct{ Path string }
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if p.Source != model.SourceSongs {
+			return bad("Questa playlist non contiene brani propri")
+		}
+		dir := storage.Clean(in.Path)
+		for _, f := range p.Folders {
+			if f.Path == dir {
+				return bad("Questa cartella è già collegata")
+			}
+		}
+		c.DB.Create(&model.PlaylistFolder{PlaylistID: p.ID, Path: dir})
+		n := c.App.SyncFolder(c.Station.MediaStorageID, p.ID, dir)
+		dirty(c)
+		return c.JSON(map[string]int64{"added": n})
+	})
+	h("DELETE", "/folders/{folder}", "playlists", "Scollega una cartella", func(c *Ctx, p *model.Playlist) error {
+		var f model.PlaylistFolder
+		if err := c.DB.Where("playlist_id = ?", p.ID).First(&f, c.ID("folder")).Error; err != nil {
+			return err
+		}
+		c.DB.Delete(&f)
+		// Restano i brani aggiunti a mano o coperti da un'altra cartella collegata.
+		var rows []struct {
+			ID   uint
+			Path string
+		}
+		c.DB.Raw(`SELECT pm.id, m.path FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ? AND pm.from_folder`, p.ID).Scan(&rows)
+		var del []uint
+		for _, r := range rows {
+			keep := false
+			for _, o := range p.Folders {
+				keep = keep || o.ID != f.ID && storage.Under(r.Path, o.Path)
+			}
+			if !keep {
+				del = append(del, r.ID)
+			}
+		}
+		if len(del) > 0 {
+			then := jingleSongs(c, p)
+			c.DB.Where("id IN ?", del).Delete(&model.PlaylistMedia{})
+			then()
+		}
+		dirty(c)
+		return c.JSON(map[string]int{"removed": len(del)})
+	})
+	h("POST", "/clone", "playlists", "Duplica la playlist", func(c *Ctx, p *model.Playlist) error {
+		n := *p
+		n.ID, n.Name, n.CreatedAt, n.Folders = 0, p.Name+" (copia)", time.Now(), nil
+		n.IsEnabled = false // si attiva quando è pronta
+		sch := p.Schedule
+		if c.Q("schedule") == "0" {
+			sch = nil
+		}
+		n.Schedule = nil
+		err := c.DB.Transaction(func(tx *gorm.DB) error {
+			if err := tx.Omit(clause.Associations).Create(&n).Error; err != nil {
+				return err
+			}
+			if err := saveSchedule(tx, &n.ID, nil, sch); err != nil {
+				return err
+			}
+			for _, f := range p.Folders {
+				tx.Create(&model.PlaylistFolder{PlaylistID: n.ID, Path: f.Path})
+			}
+			return tx.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder) SELECT ?, media_id, position, floor(random()*2000000000)::int, true, from_folder FROM playlist_media WHERE playlist_id = ?`, n.ID, p.ID).Error
+		})
+		if err != nil {
+			return err
+		}
+		c.Audit("create", "Playlist", n.ID, n.Name, nil)
+		return c.JSON(n)
+	})
+	h("GET", "/export", "view", "Esporta in M3U o PLS", func(c *Ctx, p *model.Playlist) error {
+		var ms []model.Media
+		c.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position, pm.id`, p.ID).Scan(&ms)
+		var b strings.Builder
+		ext := "m3u8"
+		if c.Q("format") == "pls" {
+			ext = "pls"
+			b.WriteString("[playlist]\r\n")
+			for i, m := range ms {
+				fmt.Fprintf(&b, "File%d=%s\r\nTitle%d=%s\r\nLength%d=%d\r\n", i+1, m.Path, i+1, songLine(&m), i+1, int(m.Length+.5))
+			}
+			fmt.Fprintf(&b, "NumberOfEntries=%d\r\nVersion=2\r\n", len(ms))
+		} else {
+			b.WriteString("#EXTM3U\r\n")
+			for _, m := range ms {
+				fmt.Fprintf(&b, "#EXTINF:%d,%s\r\n%s\r\n", int(m.Length+.5), songLine(&m), m.Path)
+			}
+		}
+		c.W.Header().Set("Content-Type", "audio/x-mpegurl; charset=utf-8")
+		c.W.Header().Set("Content-Disposition", contentDisposition(core.SafeName(p.Name)+"."+ext))
+		_, err := io.WriteString(c.W, b.String())
+		return err
+	})
+	h("POST", "/import", "playlists", "Importa da M3U o PLS", importPlaylist)
+}
+
+func songLine(m *model.Media) string {
+	if m.Artist == "" {
+		return m.Title
+	}
+	return m.Artist + " - " + m.Title
+}
+
+var plsFile = regexp.MustCompile(`(?i)^File\d+=(.+)$`)
+
+// importPlaylist abbina le righe ai brani già presenti: prima il percorso, poi il nome
+// del file, infine "artista - titolo". Se un nome è ambiguo lo segnala invece di tirare a indovinare.
+func importPlaylist(c *Ctx, p *model.Playlist) error {
+	b, err := readBody(c)
+	if err != nil {
+		return err
+	}
+	if p.Source != model.SourceSongs {
+		return bad("Questa playlist non contiene brani propri")
+	}
+	var ms []model.Media
+	c.DB.Select("id", "path", "song_id").Where("storage_id = ?", c.Station.MediaStorageID).Find(&ms)
+	byName, bySong := map[string][]model.Media{}, map[string]uint{}
+	for _, m := range ms {
+		k := strings.ToLower(path.Base(m.Path))
+		byName[k] = append(byName[k], m)
+		bySong[m.SongID] = m.ID
+	}
+	var ids []uint
+	missing := []string{}
+	title := ""
+	for _, l := range strings.Split(strings.TrimPrefix(string(b), "\uFEFF"), "\n") {
+		l = strings.TrimSpace(l)
+		if m := plsFile.FindStringSubmatch(l); m != nil {
+			l = m[1]
+		} else if strings.HasPrefix(l, "#EXTINF:") {
+			_, title, _ = strings.Cut(l, ",")
+			continue
+		} else if l == "" || l[0] == '#' || l[0] == '[' || strings.Contains(l, "=") && len(l) > 6 && regexp.MustCompile(`(?i)^(Title|Length|NumberOfEntries|Version)\d*=`).MatchString(l) {
+			continue
+		}
+		raw := strings.ReplaceAll(strings.TrimPrefix(l, "file://"), "\\", "/")
+		best, score, tie := uint(0), 0, false
+		cands := []string{raw} // il percorso può contenere un "%" vero oppure essere codificato
+		if u, err := url.PathUnescape(raw); err == nil && u != raw {
+			cands = append(cands, u)
+		}
+		for _, cand := range cands {
+			for _, m := range byName[strings.ToLower(path.Base(cand))] {
+				n := commonTail(cand, m.Path)
+				if n > score {
+					best, score, tie = m.ID, n, false
+				} else if n == score && m.ID != best {
+					tie = true
+				}
+			}
+		}
+		if best == 0 && title != "" {
+			ar, ti, ok := strings.Cut(title, " - ")
+			if !ok {
+				ar, ti = "", title
+			}
+			best = bySong[core.SongID(strings.TrimSpace(ar), strings.TrimSpace(ti))]
+		}
+		if best == 0 || tie {
+			missing = append(missing, l)
+		} else {
+			ids = append(ids, best)
+		}
+		title = ""
+	}
+	n := c.App.AddToPlaylist(p.ID, ids, false)
+	c.App.Engine(c.Station.ID).MarkDirty()
+	return c.JSON(map[string]any{"found": len(ids), "added": n, "missing": missing})
+}
+
+func commonTail(a, b string) int {
+	x, y := strings.Split(strings.ToLower(a), "/"), strings.Split(strings.ToLower(b), "/")
+	n := 0
+	for i, j := len(x)-1, len(y)-1; i >= 0 && j >= 0 && x[i] == y[j]; i, j = i-1, j-1 {
+		n++
+	}
+	return n
+}
+
+var _ = strconv.Itoa
