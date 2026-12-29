@@ -20,7 +20,7 @@ OpenRegia is a free, self-hosted web radio management suite. One command install
 
 It covers what [AzuraCast](https://www.azuracast.com) does, and it is written from scratch in Go and React. It contains none of AzuraCast's code, text or artwork.
 
-The interface speaks **14 languages** and follows the browser of each person: Dutch, English, French, German, Italian, Polish, Portuguese, Romanian, Russian, Spanish, Ukrainian, and even Barese, Neapolitan and Venetian. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding or correcting yours is easy.
+The interface speaks **17 languages** and follows the browser of each person: Chinese, Dutch, English, French, German, Italian, Japanese, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, and even Barese, Neapolitan and Venetian. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding or correcting yours is easy.
 
 ## Install
 

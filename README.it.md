@@ -20,7 +20,7 @@ OpenRegia è un gestionale per web radio, libero e gratuito, che gira sul tuo se
 
 Copre le funzioni di [AzuraCast](https://www.azuracast.com) ed è scritto da zero in Go e React. Non contiene codice, testi o grafica di AzuraCast.
 
-L'interfaccia parla **14 lingue** e segue il browser di ciascuno: francese, inglese, italiano, olandese, polacco, portoghese, romeno, russo, spagnolo, tedesco, ucraino, e perfino barese, napoletano e veneto. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere o correggere la tua è semplice.
+L'interfaccia parla **17 lingue** e segue il browser di ciascuno: cinese, francese, giapponese, inglese, italiano, olandese, polacco, portoghese, romeno, russo, spagnolo, tedesco, turco, ucraino, e perfino barese, napoletano e veneto. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere o correggere la tua è semplice.
 
 ## Installazione
 
