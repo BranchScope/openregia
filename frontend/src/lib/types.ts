@@ -24,7 +24,7 @@ export interface Me {
 }
 export interface Status {
   setup_done: boolean
-  setup_code: boolean // il primo account si crea solo con il codice stampato dall'installazione
+  setup_code: boolean // the first account can only be created with the code printed by the installer
   name: string
   version: string
   public_home: boolean
@@ -39,6 +39,7 @@ export interface Broadcast {
   queue_length: number
   duplicate_window: number
   dj_buffer: number
+  listen_buffer: number
   dj_timeout: number
   record_streams: boolean
   live_message: string

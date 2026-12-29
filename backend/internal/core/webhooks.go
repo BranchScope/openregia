@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -17,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -34,29 +34,29 @@ type WebhookType struct {
 	Name        string         `json:"name"`
 	Description string         `json:"description"`
 	Fields      []WebhookField `json:"fields"`
-	Triggers    []string       `json:"triggers"` // vuoto = tutti
+	Triggers    []string       `json:"triggers"` // empty = all
 	send        func(a *App, c map[string]string, trigger string, np *NowPlaying, t func(string) string) error
 }
 
 var Triggers = [][2]string{
-	{"song_changed", "Cambia il brano in onda"},
-	{"song_changed_live", "Cambia il brano durante una diretta"},
-	{"listener_gained", "Si collega un ascoltatore"},
-	{"listener_lost", "Un ascoltatore se ne va"},
-	{"live_connect", "Un DJ va in diretta"},
-	{"live_disconnect", "Un DJ termina la diretta"},
-	{"station_online", "La stazione va in onda"},
-	{"station_offline", "La stazione si ferma"},
-	{"silence", "Silenzio prolungato in onda"},
-	{"silence_end", "L'audio torna dopo un silenzio"},
-	{"request", "Arriva una richiesta musicale"},
-	{"message", "Arriva un messaggio per lo studio"},
+	{"song_changed", i18n.Note("The track on air changes")},
+	{"song_changed_live", i18n.Note("The track changes during a live show")},
+	{"listener_gained", i18n.Note("A listener connects")},
+	{"listener_lost", i18n.Note("A listener leaves")},
+	{"live_connect", i18n.Note("A DJ goes live")},
+	{"live_disconnect", i18n.Note("A DJ ends the live show")},
+	{"station_online", i18n.Note("The station goes on air")},
+	{"station_offline", i18n.Note("The station stops")},
+	{"silence", i18n.Note("Long silence on air")},
+	{"silence_end", i18n.Note("Audio is back after a silence")},
+	{"request", i18n.Note("A track request arrives")},
+	{"message", i18n.Note("A message for the studio arrives")},
 }
 
-const defaultMsg = "Ora in onda su {{station.name}}: {{now.text}}"
+var defaultMsg = i18n.Note("Now playing on {{station.name}}: {{now.text}}")
 
 func msgField(def string) WebhookField {
-	return WebhookField{Key: "message", Label: "Messaggio", Type: "textarea", Required: true, Default: def, Help: "Puoi usare {{now.title}}, {{now.artist}}, {{station.name}}, {{live.streamer}}, {{listeners.total}}, {{event}}"}
+	return WebhookField{Key: "message", Label: i18n.Note("Message|text to send"), Type: "textarea", Required: true, Default: def, Help: i18n.Note("You can use {{now.title}}, {{now.artist}}, {{station.name}}, {{live.streamer}}, {{listeners.total}}, {{event}}")}
 }
 
 func postJSON(a *App, u string, body any, hdr map[string]string) error {
@@ -72,7 +72,7 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, method, u, body)
 	if err != nil {
-		return errors.New("indirizzo non valido")
+		return i18n.Err("Invalid address")
 	}
 	if ct != "" {
 		req.Header.Set("Content-Type", ct)
@@ -84,7 +84,7 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 	res, err := a.HTTP.Do(req)
 	if err != nil {
 		var ue *url.Error
-		if errors.As(err, &ue) { // l'indirizzo può contenere chiavi segrete: non va nei log
+		if errors.As(err, &ue) { // the address may contain secret keys: keep it out of the logs
 			err = ue.Err
 		}
 		return err
@@ -96,7 +96,7 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 		if len(msg) > 200 {
 			msg = msg[:200]
 		}
-		return fmt.Errorf("il servizio ha risposto %d: %s", res.StatusCode, msg)
+		return i18n.Err("The service answered with status {code}: {text}", res.StatusCode, msg)
 	}
 	if out != nil {
 		return json.Unmarshal(b, out)
@@ -112,8 +112,8 @@ func artist(np *NowPlaying) (artist, title string) {
 }
 
 var WebhookTypes = []WebhookType{
-	{Type: "generic", Name: "Webhook generico", Description: "Invia i dati in onda in formato JSON a un indirizzo a scelta.",
-		Fields: []WebhookField{{Key: "url", Label: "Indirizzo", Type: "url", Required: true}, {Key: "username", Label: "Utente (facoltativo)", Type: "text"}, {Key: "password", Label: "Password (facoltativa)", Type: "password"}},
+	{Type: "generic", Name: i18n.Note("Generic webhook"), Description: i18n.Note("Sends what's on air, in JSON format, to an address of your choice."),
+		Fields: []WebhookField{{Key: "url", Label: i18n.Note("Address"), Type: "url", Required: true}, {Key: "username", Label: i18n.Note("User (optional)"), Type: "text"}, {Key: "password", Label: i18n.Note("Password (optional)"), Type: "password"}},
 		send: func(a *App, c map[string]string, tr string, np *NowPlaying, _ func(string) string) error {
 			h := map[string]string{}
 			if c["username"] != "" {
@@ -121,18 +121,18 @@ var WebhookTypes = []WebhookType{
 			}
 			return postJSON(a, c["url"], map[string]any{"event": tr, "data": np}, h)
 		}},
-	{Type: "email", Name: "Email", Description: "Avvisa una o più persone via email.",
-		Fields: []WebhookField{{Key: "to", Label: "Destinatari (separati da virgola)", Type: "text", Required: true}, {Key: "subject", Label: "Oggetto", Type: "text", Required: true, Default: "{{station.name}}: {{event}}"}, msgField(defaultMsg)},
+	{Type: "email", Name: "Email", Description: i18n.Note("Notifies one or more people by email."),
+		Fields: []WebhookField{{Key: "to", Label: i18n.Note("Recipients (separated by commas)"), Type: "text", Required: true}, {Key: "subject", Label: i18n.Note("Subject"), Type: "text", Required: true, Default: "{{station.name}}: {{event}}"}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			return a.SendMail(strings.Split(c["to"], ","), t(c["subject"]), t(c["message"]))
 		}},
-	{Type: "telegram", Name: "Telegram", Description: "Pubblica in una chat, un gruppo o un canale Telegram.",
-		Fields: []WebhookField{{Key: "token", Label: "Token del bot", Type: "password", Required: true, Help: "Lo crea @BotFather"}, {Key: "chat_id", Label: "ID della chat o @canale", Type: "text", Required: true}, msgField(defaultMsg)},
+	{Type: "telegram", Name: "Telegram", Description: i18n.Note("Posts in a Telegram chat, group or channel."),
+		Fields: []WebhookField{{Key: "token", Label: i18n.Note("Bot token"), Type: "password", Required: true, Help: i18n.Note("@BotFather creates it")}, {Key: "chat_id", Label: i18n.Note("Chat ID or @channel"), Type: "text", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			return postJSON(a, "https://api.telegram.org/bot"+c["token"]+"/sendMessage", map[string]any{"chat_id": c["chat_id"], "text": t(c["message"])}, nil)
 		}},
-	{Type: "discord", Name: "Discord", Description: "Pubblica in un canale Discord.",
-		Fields: []WebhookField{{Key: "url", Label: "Indirizzo del webhook", Type: "url", Required: true}, msgField(defaultMsg)},
+	{Type: "discord", Name: "Discord", Description: i18n.Note("Posts in a Discord channel."),
+		Fields: []WebhookField{{Key: "url", Label: i18n.Note("Webhook address"), Type: "url", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
 			body := map[string]any{"content": t(c["message"]), "allowed_mentions": map[string]any{"parse": []string{}}}
 			if np.Now != nil && strings.HasPrefix(np.Now.Art, "https://") {
@@ -140,13 +140,13 @@ var WebhookTypes = []WebhookType{
 			}
 			return postJSON(a, c["url"], body, nil)
 		}},
-	{Type: "slack", Name: "Slack", Description: "Pubblica in un canale Slack.",
-		Fields: []WebhookField{{Key: "url", Label: "Indirizzo del webhook", Type: "url", Required: true}, msgField(defaultMsg)},
+	{Type: "slack", Name: "Slack", Description: i18n.Note("Posts in a Slack channel."),
+		Fields: []WebhookField{{Key: "url", Label: i18n.Note("Webhook address"), Type: "url", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			return postJSON(a, c["url"], map[string]string{"text": t(c["message"])}, nil)
 		}},
-	{Type: "ntfy", Name: "ntfy", Description: "Notifica sul telefono, utile per gli allarmi di silenzio.",
-		Fields: []WebhookField{{Key: "url", Label: "Indirizzo dell'argomento", Type: "url", Required: true, Default: "https://ntfy.sh/"}, {Key: "token", Label: "Token (facoltativo)", Type: "password"}, msgField("{{station.name}}: {{event}}")},
+	{Type: "ntfy", Name: "ntfy", Description: i18n.Note("A notification on your phone, useful for silence alerts."),
+		Fields: []WebhookField{{Key: "url", Label: i18n.Note("Topic address"), Type: "url", Required: true, Default: "https://ntfy.sh/"}, {Key: "token", Label: i18n.Note("Token (optional)"), Type: "password"}, msgField("{{station.name}}: {{event}}")},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			h := map[string]string{}
 			if c["token"] != "" {
@@ -154,18 +154,18 @@ var WebhookTypes = []WebhookType{
 			}
 			return a.do("POST", c["url"], "text/plain; charset=utf-8", strings.NewReader(t(c["message"])), h, nil)
 		}},
-	{Type: "groupme", Name: "GroupMe", Description: "Pubblica in un gruppo GroupMe.",
-		Fields: []WebhookField{{Key: "bot_id", Label: "ID del bot", Type: "text", Required: true}, msgField(defaultMsg)},
+	{Type: "groupme", Name: "GroupMe", Description: i18n.Note("Posts in a GroupMe group."),
+		Fields: []WebhookField{{Key: "bot_id", Label: i18n.Note("Bot ID"), Type: "text", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			return postJSON(a, "https://api.groupme.com/v3/bots/post", map[string]string{"bot_id": c["bot_id"], "text": t(c["message"])}, nil)
 		}},
-	{Type: "mastodon", Name: "Mastodon", Description: "Pubblica un post dal tuo account.",
-		Fields: []WebhookField{{Key: "instance", Label: "Indirizzo dell'istanza", Type: "url", Required: true, Default: "https://mastodon.uno"}, {Key: "token", Label: "Token di accesso", Type: "password", Required: true}, {Key: "visibility", Label: "Visibilità (public, unlisted, private)", Type: "text", Default: "unlisted"}, msgField(defaultMsg)},
+	{Type: "mastodon", Name: "Mastodon", Description: i18n.Note("Publishes a post from your account."),
+		Fields: []WebhookField{{Key: "instance", Label: i18n.Note("Instance address"), Type: "url", Required: true, Default: "https://mastodon.social"}, {Key: "token", Label: i18n.Note("Access token"), Type: "password", Required: true}, {Key: "visibility", Label: i18n.Note("Visibility (public, unlisted, private)"), Type: "text", Default: "unlisted"}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			return postJSON(a, strings.TrimRight(c["instance"], "/")+"/api/v1/statuses", map[string]string{"status": t(c["message"]), "visibility": c["visibility"]}, map[string]string{"Authorization": "Bearer " + c["token"]})
 		}},
-	{Type: "bluesky", Name: "Bluesky", Description: "Pubblica un post dal tuo account.",
-		Fields: []WebhookField{{Key: "handle", Label: "Nome utente", Type: "text", Required: true}, {Key: "app_password", Label: "Password per le app", Type: "password", Required: true}, msgField(defaultMsg)},
+	{Type: "bluesky", Name: "Bluesky", Description: i18n.Note("Publishes a post from your account."),
+		Fields: []WebhookField{{Key: "handle", Label: i18n.Note("Username"), Type: "text", Required: true}, {Key: "app_password", Label: i18n.Note("App password"), Type: "password", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
 			var s struct {
 				Token string `json:"accessJwt"`
@@ -182,25 +182,25 @@ var WebhookTypes = []WebhookType{
 			return postJSON(a, "https://bsky.social/xrpc/com.atproto.repo.createRecord", map[string]any{"repo": s.DID, "collection": "app.bsky.feed.post",
 				"record": map[string]any{"$type": "app.bsky.feed.post", "text": string(msg), "createdAt": time.Now().UTC().Format(time.RFC3339)}}, map[string]string{"Authorization": "Bearer " + s.Token})
 		}},
-	{Type: "tunein", Name: "TuneIn", Description: "Comunica a TuneIn il brano in onda.", Triggers: []string{"song_changed"},
-		Fields: []WebhookField{{Key: "station_id", Label: "ID stazione", Type: "text", Required: true}, {Key: "partner_id", Label: "Partner ID", Type: "text", Required: true}, {Key: "partner_key", Label: "Partner Key", Type: "password", Required: true}},
+	{Type: "tunein", Name: "TuneIn", Description: i18n.Note("Tells TuneIn what's on air."), Triggers: []string{"song_changed"},
+		Fields: []WebhookField{{Key: "station_id", Label: i18n.Note("Station ID"), Type: "text", Required: true}, {Key: "partner_id", Label: "Partner ID", Type: "text", Required: true}, {Key: "partner_key", Label: "Partner Key", Type: "password", Required: true}},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, _ func(string) string) error {
 			ar, ti := artist(np)
 			q := url.Values{"partnerId": {c["partner_id"]}, "partnerKey": {c["partner_key"]}, "id": {c["station_id"]}, "title": {ti}, "artist": {ar}}
 			return a.do("GET", "https://air.radiotime.com/Playing.ashx?"+q.Encode(), "", nil, nil, nil)
 		}},
-	{Type: "radiode", Name: "radio.de", Description: "Comunica a radio.de (e radio.it) il brano in onda.", Triggers: []string{"song_changed"},
-		Fields: []WebhookField{{Key: "broadcast", Label: "Nome della stazione su radio.de", Type: "text", Required: true}, {Key: "api_key", Label: "Chiave API", Type: "password", Required: true}},
+	{Type: "radiode", Name: "radio.de", Description: i18n.Note("Tells radio.de (and radio.it) what's on air."), Triggers: []string{"song_changed"},
+		Fields: []WebhookField{{Key: "broadcast", Label: i18n.Note("Station name on radio.de"), Type: "text", Required: true}, {Key: "api_key", Label: i18n.Note("API key"), Type: "password", Required: true}},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, _ func(string) string) error {
 			ar, ti := artist(np)
 			q := url.Values{"broadcast": {c["broadcast"]}, "apikey": {c["api_key"]}, "title": {ti}, "artist": {ar}}
 			return a.do("GET", "https://api.radio.de/info/v2/pushmetadata/playingsong?"+q.Encode(), "", nil, nil, nil)
 		}},
-	{Type: "ga4", Name: "Google Analytics 4", Description: "Invia ogni minuto gli ascoltatori collegati a una proprietà GA4.", Triggers: []string{"periodic"},
-		Fields: []WebhookField{{Key: "measurement_id", Label: "ID misurazione (G-…)", Type: "text", Required: true}, {Key: "api_secret", Label: "API secret", Type: "password", Required: true}},
+	{Type: "ga4", Name: "Google Analytics 4", Description: i18n.Note("Every minute, sends the number of connected listeners to a GA4 property."), Triggers: []string{"periodic"},
+		Fields: []WebhookField{{Key: "measurement_id", Label: i18n.Note("Measurement ID (G-…)"), Type: "text", Required: true}, {Key: "api_secret", Label: "API secret", Type: "password", Required: true}},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, _ func(string) string) error {
 			u := "https://www.google-analytics.com/mp/collect?" + url.Values{"measurement_id": {c["measurement_id"]}, "api_secret": {c["api_secret"]}}.Encode()
-			for _, l := range a.Hub.Clients(np.Station.ID) { // nessun indirizzo IP viene trasmesso
+			for _, l := range a.Hub.Clients(np.Station.ID) { // no IP address is transmitted
 				id := HashToken(l.Hash + a.Settings().Secret)[:20]
 				if err := postJSON(a, u, map[string]any{"client_id": id, "events": []any{map[string]any{"name": "listening", "params": map[string]any{"station": np.Station.ShortName, "engagement_time_msec": 60000, "session_id": id}}}}, nil); err != nil {
 					return err
@@ -208,12 +208,12 @@ var WebhookTypes = []WebhookType{
 			}
 			return nil
 		}},
-	{Type: "matomo", Name: "Matomo", Description: "Invia ogni minuto gli ascoltatori collegati al tuo Matomo.", Triggers: []string{"periodic"},
-		Fields: []WebhookField{{Key: "url", Label: "Indirizzo di Matomo", Type: "url", Required: true}, {Key: "site_id", Label: "ID del sito", Type: "text", Required: true}, {Key: "token", Label: "Token (facoltativo)", Type: "password"}},
+	{Type: "matomo", Name: "Matomo", Description: i18n.Note("Every minute, sends the number of connected listeners to your Matomo."), Triggers: []string{"periodic"},
+		Fields: []WebhookField{{Key: "url", Label: i18n.Note("Matomo address"), Type: "url", Required: true}, {Key: "site_id", Label: i18n.Note("Site ID"), Type: "text", Required: true}, {Key: "token", Label: i18n.Note("Token (optional)"), Type: "password"}},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, _ func(string) string) error {
 			reqs := []string{}
 			for _, l := range a.Hub.Clients(np.Station.ID) {
-				reqs = append(reqs, "?"+url.Values{"idsite": {c["site_id"]}, "rec": {"1"}, "_id": {HashToken(l.Hash + a.Settings().Secret)[:16]}, "action_name": {"Ascolto / " + np.Station.Name}, "url": {a.URL("/listen/" + l.Mount)}, "ua": {l.UserAgent}, "ping": {"1"}}.Encode())
+				reqs = append(reqs, "?"+url.Values{"idsite": {c["site_id"]}, "rec": {"1"}, "_id": {HashToken(l.Hash + a.Settings().Secret)[:16]}, "action_name": {"Listening / " + np.Station.Name}, "url": {a.URL("/listen/" + l.Mount)}, "ua": {l.UserAgent}, "ping": {"1"}}.Encode())
 			}
 			if len(reqs) == 0 {
 				return nil
@@ -235,16 +235,16 @@ func webhookType(t string) *WebhookType {
 	return nil
 }
 
-// placeholder accetta anche gli spazi: {{ now.title }} vale {{now.title}}.
+// placeholder accepts spaces too: {{ now.title }} is the same as {{now.title}}.
 var placeholder = regexp.MustCompile(`\{\{\s*([\w.]+)\s*\}\}`)
 
-// Render sostituisce i segnaposto {{…}} con i dati in onda.
-func Render(tpl, trigger string, np *NowPlaying) string {
+// Render replaces the placeholders {{…}} with the data on air.
+func Render(lang, tpl, trigger string, np *NowPlaying) string {
 	ar, ti := artist(np)
 	ev := trigger
 	for _, t := range Triggers {
 		if t[0] == trigger {
-			ev = t[1]
+			ev = i18n.Show(lang, t[1])
 		}
 	}
 	album, text, playlist, next := "", "", "", ""
@@ -259,7 +259,7 @@ func Render(tpl, trigger string, np *NowPlaying) string {
 		"{{listeners.total}}", strconv.Itoa(np.Listeners.Total), "{{listeners.unique}}", strconv.Itoa(np.Listeners.Unique), "{{event}}", ev).Replace(placeholder.ReplaceAllString(tpl, "{{$1}}"))
 }
 
-// Fire avvisa tutte le integrazioni interessate a un evento.
+// Fire notifies every integration interested in an event.
 func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 	var hooks []model.Webhook
 	a.DB.Where("station_id = ? AND is_enabled", station).Find(&hooks)
@@ -280,7 +280,7 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 		}
 		go func() {
 			if err := a.sendHook(&h, t, trigger, np); err != nil {
-				slog.Warn("integrazione non riuscita", "nome", h.Name, "tipo", h.Type, "err", err)
+				slog.Warn("integration failed", "name", h.Name, "type", h.Type, "err", err)
 			}
 		}()
 	}
@@ -289,12 +289,12 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *NowPlaying) error {
 	for _, f := range t.Fields {
 		if f.Required && h.Config[f.Key] == "" {
-			return fmt.Errorf("manca il campo «%s»", f.Label)
+			return i18n.Err("The field “{name}” is missing", f.Label)
 		}
 	}
 	var err error
-	for i := range 2 { // un secondo tentativo copre i disservizi momentanei
-		if err = t.send(a, h.Config, trigger, np, func(s string) string { return Render(s, trigger, np) }); err == nil {
+	for i := range 2 { // a second attempt covers momentary outages
+		if err = t.send(a, h.Config, trigger, np, func(s string) string { return Render(a.Settings().Locale, s, trigger, np) }); err == nil {
 			break
 		}
 		if i == 0 {
@@ -314,7 +314,7 @@ func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *Now
 func (a *App) TestWebhook(h *model.Webhook) error {
 	t := webhookType(h.Type)
 	if t == nil {
-		return errors.New("tipo sconosciuto")
+		return i18n.Err("Unknown type of integration")
 	}
 	tr := "song_changed"
 	if len(h.Triggers) > 0 {

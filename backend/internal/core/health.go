@@ -1,9 +1,9 @@
 package core
 
 import (
-	"fmt"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
 	"openregia/internal/storage"
@@ -13,11 +13,11 @@ type Check struct {
 	Level   string `json:"level"` // error, warning, info, ok
 	Title   string `json:"title"`
 	Detail  string `json:"detail"`
-	Link    string `json:"link"` // sezione del gestionale dove si risolve
+	Link    string `json:"link"` // section of the management area where it gets fixed
 	LinkTxt string `json:"link_text"`
 }
 
-// Health controlla la stazione e spiega in parole semplici cosa non va e dove si sistema.
+// Health checks the station and explains in plain words what is wrong and where to fix it.
 func (e *Engine) Health() []Check {
 	st := e.Station()
 	db := e.app.DB
@@ -25,15 +25,15 @@ func (e *Engine) Health() []Check {
 	add := func(l, t, d, link, txt string) { out = append(out, Check{l, t, d, link, txt}) }
 	ps := e.Status()
 	if !st.IsEnabled {
-		add("error", "La stazione è disattivata", "Finché resta così non trasmette.", "impostazioni", "Apri le impostazioni")
+		add("error", i18n.Note("The station is disabled"), i18n.Note("As long as it stays like this it doesn't broadcast."), "settings", i18n.Note("Open the settings"))
 	} else if !ps.Running {
-		d := "Premi «Vai in onda» per iniziare a trasmettere."
+		d := i18n.Note("Press “Go on air” to start broadcasting.")
 		if ps.LastError != "" {
 			d = ps.LastError
 		}
-		add("error", "La stazione è spenta", d, "", "")
+		add("error", i18n.Note("The station is off"), d, "", "")
 	} else if ps.Restarts > 2 {
-		add("warning", "La regia si è riavviata più volte", ps.LastError, "log", "Vedi i log")
+		add("warning", i18n.Note("The audio engine restarted several times"), ps.LastError, "logs", i18n.Note("See the logs"))
 	}
 	var songs, media int64
 	db.Raw(`SELECT count(DISTINCT pm.media_id) FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND p.type = 'default' AND NOT p.is_jingle`, st.ID).Scan(&songs)
@@ -56,15 +56,15 @@ func (e *Engine) Health() []Check {
 	}
 	switch {
 	case media == 0 && !remote:
-		add("error", "Non c'è musica", "Carica qualche brano per far partire l'AutoDJ.", "musica", "Carica musica")
+		add("error", i18n.Note("There's no music"), i18n.Note("Upload some tracks to get the AutoDJ going."), "music", i18n.Note("Upload music"))
 	case songs == 0 && !remote:
-		add("error", "Le playlist sono vuote", "I brani ci sono, ma l'AutoDJ suona solo quelli inseriti in una playlist attiva.", "musica", "Assegna i brani")
+		add("error", i18n.Note("The playlists are empty"), i18n.Note("The tracks are there, but the AutoDJ only plays those in an active playlist."), "music", i18n.Note("Assign the tracks"))
 	case songs > 0 && songs < 15:
-		add("info", fmt.Sprintf("Solo %d brani in rotazione", songs), "Con pochi brani le ripetizioni sono inevitabili.", "musica", "Aggiungi musica")
+		add("info", i18n.Note("Only {n} tracks in rotation", songs), i18n.Note("With few tracks, repeats are unavoidable."), "music", i18n.Note("Add music"))
 	}
 	if (songs > 0 || remote) && !always {
 		if gap, ok := e.scheduleGap(pls); ok {
-			add("warning", "C'è un buco nel palinsesto", "Dalle "+gap.Format("15:04 del 02/01")+" non è previsto niente e non c'è una playlist senza orario a coprire.", "palinsesto", "Apri il palinsesto")
+			add("warning", i18n.Note("There's a gap in the schedule"), i18n.Note("Nothing is planned from {time} on {day}, and no playlist without a time slot covers it.", i18n.Clock(gap), i18n.Note(weekdays[gap.Weekday()])), "schedule", i18n.Note("Open the schedule"))
 		}
 	}
 	for _, p := range pls {
@@ -72,7 +72,7 @@ func (e *Engine) Health() []Check {
 			var n int64
 			db.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Count(&n)
 			if n == 0 && len(p.Schedule) > 0 {
-				add("warning", "La playlist «"+p.Name+"» è in palinsesto ma è vuota", "Al suo posto suonerà la rotazione generale.", "playlist", "Apri le playlist")
+				add("warning", i18n.Note("The playlist “{name}” is scheduled but empty", p.Name), i18n.Note("The playlists in rotation will play instead."), "playlists", i18n.Note("Open the playlists"))
 			}
 		}
 	}
@@ -80,47 +80,49 @@ func (e *Engine) Health() []Check {
 	db.Model(&model.Mount{}).Where("station_id = ?", st.ID).Count(&mounts)
 	db.Model(&model.Mount{}).Where("station_id = ? AND is_visible", st.ID).Count(&visible)
 	if mounts == 0 {
-		add("error", "Nessun punto di ascolto", "Serve almeno un flusso a cui collegarsi.", "ascolto", "Aggiungi un flusso")
+		add("error", i18n.Note("No streams"), i18n.Note("At least one stream is needed to listen to the station."), "streams", i18n.Note("Add a stream"))
 	} else if visible == 0 {
-		add("warning", "Nessun flusso è visibile al pubblico", "La pagina pubblica non ha nulla da riprodurre.", "ascolto", "Apri i flussi")
+		add("warning", i18n.Note("No stream is visible to the public"), i18n.Note("The public page has nothing to play."), "streams", i18n.Note("Open the streams"))
 	}
 	var badN, unassigned int64
 	db.Model(&model.UnprocessableMedia{}).Where("storage_id = ?", st.MediaStorageID).Count(&badN)
 	if badN > 0 {
-		add("warning", fmt.Sprintf("%d file non leggibili", badN), "Sono danneggiati o in un formato non supportato.", "musica?filtro=errori", "Vedi i file")
+		add("warning", i18n.Note("Unreadable files: {n}", badN), i18n.Note("They're damaged or in an unsupported format."), "music?filter=errors", i18n.Note("See the files"))
 	}
 	db.Raw(`SELECT count(*) FROM media m WHERE m.storage_id = ? AND NOT EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.station_id = ?)`, st.MediaStorageID, st.ID).Scan(&unassigned)
 	if unassigned > 0 && songs > 0 {
-		add("info", fmt.Sprintf("%d brani fuori da ogni playlist", unassigned), "Non andranno mai in onda da soli.", "musica?filtro=senza-playlist", "Vedi i brani")
+		add("info", i18n.Note("Tracks outside any playlist: {n}", unassigned), i18n.Note("They will never go on air on their own."), "music?filter=no-playlist", i18n.Note("See the tracks"))
 	}
 	var hooks int64
 	db.Model(&model.Webhook{}).Where("station_id = ? AND is_enabled AND last_error <> ''", st.ID).Count(&hooks)
 	if hooks > 0 {
-		add("warning", fmt.Sprintf("%d integrazioni non funzionano", hooks), "L'ultimo invio ha dato errore.", "integrazioni", "Vedi le integrazioni")
+		add("warning", i18n.Note("Integrations that aren't working: {n}", hooks), i18n.Note("The last delivery failed."), "integrations", i18n.Note("See the integrations"))
 	}
 	var l model.StorageLocation
 	hasStore := db.First(&l, st.MediaStorageID).Error == nil
 	if hasStore && l.Adapter != "local" {
 		if d, err := e.app.Driver(l.ID); err != nil || storage.Down(d) {
-			add("error", "L'archivio della musica non risponde", "Intanto suonano i brani già scaricati. Controlla «"+l.Name+"».", "/sistema/archivi", "Vedi gli archivi")
+			add("error", i18n.Note("The music storage isn't responding"), i18n.Note("Meanwhile, the tracks already downloaded keep playing. Check “{name}”.", l.Name), "/system/storage", i18n.Note("See the storage"))
 		}
 	}
 	if hasStore && l.QuotaBytes > 0 && l.UsedBytes > l.QuotaBytes*9/10 {
-		add("warning", "Lo spazio per la musica è quasi finito", fmt.Sprintf("Usato il %d%%.", l.UsedBytes*100/l.QuotaBytes), "musica", "Libera spazio")
+		add("warning", i18n.Note("Space for music is almost full"), i18n.Note("{percent}% used.", l.UsedBytes*100/l.QuotaBytes), "music", i18n.Note("Free up space"))
 	}
 	e.mu.Lock()
 	silent := e.silent
 	e.mu.Unlock()
 	if silent && ps.Running {
-		add("error", "Silenzio in onda", "Da diversi secondi non esce audio.", "coda", "Controlla la coda")
+		add("error", i18n.Note("Silence on air"), i18n.Note("No audio has come out for several seconds."), "queue", i18n.Note("Check the queue"))
 	}
 	if e.app.Settings().BaseURL == "" {
-		add("info", "Manca l'indirizzo pubblico", "Serve per i link condivisi, i podcast e le email.", "/sistema", "Impostalo")
+		add("info", i18n.Note("The public address is missing"), i18n.Note("It's needed for shared links, podcasts and emails."), "/system", i18n.Note("Set it"))
 	}
 	return out
 }
 
-// scheduleGap cerca nella prossima settimana un momento senza nulla in programma.
+var weekdays = i18n.Keys("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+
+// scheduleGap looks for a moment with nothing planned in the coming week.
 func (e *Engine) scheduleGap(pls []model.Playlist) (time.Time, bool) {
 	now := time.Now().In(e.loc()).Truncate(time.Minute)
 	end := now.AddDate(0, 0, 7)

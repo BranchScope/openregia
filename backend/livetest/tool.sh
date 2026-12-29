@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Esegue una prova: ./tool.sh t2.py   (H=openregia-test-app per usare un'altra istanza)
+# Runs one test: ./tool.sh t2.py   (H=openregia-test-app to use another instance)
 export MSYS_NO_PATHCONV=1
 D=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))
 docker ps -q -f name=openregia-ci-tool | grep -q . || docker run -d --init --name openregia-ci-tool --network openregia-test -v "$D:/t:ro" -w /tmp openregia-ci-tool sleep infinity >/dev/null

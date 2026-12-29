@@ -10,12 +10,13 @@ import (
 
 	"gorm.io/gorm"
 
+	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
 
-// dbItems collega il planner al database.
+// dbItems connects the planner to the database.
 type dbItems struct{ db *gorm.DB }
 
 func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
@@ -74,7 +75,7 @@ func (e *Engine) recent(queue []model.QueueItem) []played {
 	return out
 }
 
-// currentEnd stima quando finirà il brano in onda.
+// currentEnd estimates when the track on air will end.
 func (e *Engine) currentEnd() time.Time {
 	now := time.Now()
 	if c := e.now; c != nil && c.Duration > 0 {
@@ -93,7 +94,7 @@ func (e *Engine) overlap(jingle bool) time.Duration {
 	return time.Duration(b.CrossfadeSeconds * float64(time.Second))
 }
 
-// fill porta la coda alla lunghezza voluta e ricalcola gli orari previsti. Va chiamata con e.mu preso.
+// fill brings the queue to the wanted length and recalculates the expected times. Call it with e.mu held.
 func (e *Engine) fill() {
 	rows := e.rows()
 	at := e.currentEnd()
@@ -133,7 +134,7 @@ func (e *Engine) fill() {
 			q := e.itemFor(r.Media, nil)
 			q.RequestID = &r.ID
 			q.Manual = true
-			q.Log = []string{"Richiesta di un ascoltatore"}
+			q.Log = []string{i18n.Note("A listener's request")}
 			add(q)
 			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist}, q.PlayAt)
 			continue
@@ -152,7 +153,7 @@ func (e *Engine) fill() {
 			if k.Playlist.Source == model.SourceRemote {
 				u, err := e.app.pickRemote(k.Playlist)
 				if err != nil {
-					slog.Warn("elenco remoto non leggibile", "playlist", k.Playlist.Name, "err", err)
+					slog.Warn("remote list can't be read", "playlist", k.Playlist.Name, "err", err)
 					pl.pls = without(pl.pls, k.Playlist.ID)
 					continue
 				}
@@ -193,7 +194,7 @@ func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
 	return q
 }
 
-// cues restituisce inizio e fine effettivi: prima le scelte dell'utente, poi i tagli automatici.
+// cues returns the actual start and end: the user's choices first, then the automatic cue points.
 func cues(m *model.Media, b model.BroadcastConfig) (in, out float64) {
 	out = m.Length
 	if b.AutoCue && m.AutoCueIn != nil && m.AutoCueOut != nil && *m.AutoCueOut > *m.AutoCueIn {
@@ -224,7 +225,7 @@ func (e *Engine) nextRequest(at time.Time) *model.SongRequest {
 	return &r
 }
 
-// restore rimette un brano tolto dalla coda tra quelli ancora da suonare.
+// restore puts a track taken out of the queue back among those still to be played.
 func (e *Engine) restore(q model.QueueItem) {
 	if q.PlaylistID != nil && q.MediaID != nil {
 		e.app.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND media_id = ?", *q.PlaylistID, *q.MediaID).Update("pending", true)
@@ -232,8 +233,8 @@ func (e *Engine) restore(q model.QueueItem) {
 	e.app.DB.Delete(&model.QueueItem{}, q.ID)
 }
 
-// clearAuto toglie dalla coda le scelte automatiche. Restano le scelte manuali e i
-// blocchi di scaletta già cominciati.
+// clearAuto takes the automatic choices out of the queue. Manual choices and lineup
+// blocks already started stay.
 func (e *Engine) clearAuto(includeSent bool) (recalled bool) {
 	for _, q := range e.rows() {
 		keep := q.Manual || (q.Block != "" && q.Block == e.block)
@@ -251,8 +252,8 @@ func (e *Engine) clearAuto(includeSent bool) (recalled bool) {
 	return
 }
 
-// next consegna a Liquidsoap l'indirizzo del prossimo brano. I file che stanno su un
-// archivio remoto si scaricano senza tenere bloccata la stazione, e con un tempo massimo.
+// next hands Liquidsoap the address of the next track. Files on a remote storage are
+// downloaded without keeping the station locked, and with a time limit.
 func (e *Engine) next() string {
 	skip := []uint{0}
 	warned := false
@@ -274,21 +275,21 @@ func (e *Engine) next() string {
 		var file string
 		if err == nil && d != nil {
 			if file, err = fetch(d, m.Path, min(25*time.Second, time.Until(limit))); errors.Is(err, errSlowFetch) {
-				skip = append(skip, q.ID) // arriverà: intanto suona il successivo
+				skip = append(skip, q.ID) // it will arrive: meanwhile the next one plays
 				continue
 			}
 		}
 		if err != nil && !warned {
-			slog.Warn("brano saltato", "stazione", e.id, "titolo", q.Title, "err", err)
+			slog.Warn("track skipped", "station", e.id, "title", q.Title, "err", err)
 			warned = true
 		}
 		var uri string
 		e.locked(func() {
 			if e.app.DB.Where("NOT sent").First(&model.QueueItem{}, q.ID).Error != nil {
-				return // nel frattempo la coda è cambiata
+				return // the queue changed in the meantime
 			}
 			if err != nil {
-				e.logf("Brano saltato: %s – %s (%v)", q.Artist, q.Title, err)
+				e.logf("Track skipped: %s – %s (%v)", q.Artist, q.Title, err)
 				e.app.DB.Delete(&q)
 				if q.RequestID != nil {
 					e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
@@ -300,7 +301,7 @@ func (e *Engine) next() string {
 			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now()})
 			q.Sent = true
 			e.sent[q.ID] = q
-			for id := range e.sent { // basta ricordare gli ultimi
+			for id := range e.sent { // remembering the latest ones is enough
 				if id+40 < q.ID {
 					delete(e.sent, id)
 				}
@@ -312,14 +313,14 @@ func (e *Engine) next() string {
 		}
 	}
 	if warned {
-		time.Sleep(4 * time.Second) // niente da suonare: Liquidsoap richiama subito, meglio non insistere
+		time.Sleep(4 * time.Second) // nothing to play: Liquidsoap asks again right away, better not to insist
 	}
 	return ""
 }
 
-var errSlowFetch = errors.New("scaricamento lento")
+var errSlowFetch = errors.New("slow download")
 
-// fetch aspetta la copia locale al massimo per t; lo scaricamento prosegue comunque.
+// fetch waits for the local copy for at most t; the download goes on anyway.
 func fetch(d storage.Driver, p string, t time.Duration) (string, error) {
 	if d.IsLocal() {
 		return d.Local(p)
@@ -338,7 +339,7 @@ func fetch(d storage.Driver, p string, t time.Duration) (string, error) {
 	}
 }
 
-// warm scarica in anticipo i prossimi brani che stanno su archivi remoti.
+// warm downloads in advance the next tracks that live on remote storage.
 func (e *Engine) warm() {
 	if !e.warming.TryLock() {
 		return
@@ -353,11 +354,11 @@ func (e *Engine) warm() {
 	}
 }
 
-// source trova il brano e l'archivio di un elemento della coda (nessuno dei due per gli indirizzi esterni).
+// source finds the track and the storage of a queue item (neither, for external addresses).
 func (e *Engine) source(q *model.QueueItem) (*model.Media, storage.Driver, error) {
 	if q.MediaID == nil {
 		if q.URI == "" {
-			return nil, nil, errors.New("elemento senza audio")
+			return nil, nil, errors.New("item without audio")
 		}
 		return nil, nil, nil
 	}
@@ -369,7 +370,7 @@ func (e *Engine) source(q *model.QueueItem) (*model.Media, storage.Driver, error
 	return &m, d, err
 }
 
-// annotate prepara l'indirizzo per Liquidsoap con titolo, tagli, dissolvenze e volume.
+// annotate prepares the address for Liquidsoap with title, cue points, fades and volume.
 func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) string {
 	meta := [][2]string{{"openregia_qid", strconv.FormatUint(uint64(q.ID), 10)}, {"title", q.Title}, {"artist", q.Artist}, {"album", q.Album}}
 	if q.IsJingle {
@@ -395,7 +396,7 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	}
 	if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
 		meta = append(meta, [2]string{"liq_cross_duration", f(min(out-*m.StartNext, 30))})
-	} else if q.IsJingle || q.Duration < 15 { // una sigla non deve essere mangiata dalla dissolvenza
+	} else if q.IsJingle || q.Duration < 15 { // a jingle must not be eaten by the crossfade
 		meta = append(meta, [2]string{"liq_cross_duration", f(min(0.6, b.CrossfadeSeconds))})
 	}
 	if g, ok := gain(m, b); ok {
@@ -404,7 +405,7 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	return liq.Annotate(meta, file)
 }
 
-// gain calcola la correzione di volume verso l'obiettivo, senza superare il picco massimo.
+// gain works out the volume correction toward the target, without exceeding the maximum peak.
 func gain(m *model.Media, b model.BroadcastConfig) (float64, bool) {
 	if m.Amplify != nil {
 		return *m.Amplify, true

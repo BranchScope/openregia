@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { radio } from './radio'
 
-// Preascolto: un solo lettore per tutto il gestionale, così due anteprime non si sovrappongono.
+// Previews: one player for the whole management area, so two previews never overlap.
 interface Track {
   src: string
   title: string
@@ -18,42 +19,62 @@ let audio: HTMLAudioElement | null = null
 function el() {
   if (!audio) {
     audio = new Audio()
-    audio.addEventListener('play', () => ((playing = true), emit()))
-    audio.addEventListener('pause', () => ((playing = false), emit()))
-    audio.addEventListener('ended', () => ((playing = false), emit()))
+    const now = (v: boolean) => () => {
+      if (track?.live) return
+      playing = v
+      emit()
+    }
+    audio.addEventListener('play', now(true))
+    audio.addEventListener('pause', now(false))
+    audio.addEventListener('ended', now(false))
   }
   return audio
 }
+// The live stream uses the same player as the public pages: it reconnects by itself and does not build up delay.
+let tuned = false
+function live() {
+  const r = radio()
+  if (!tuned) {
+    tuned = true
+    r.subscribe(() => {
+      if (!track?.live || playing === (r.get().state !== 'off')) return
+      playing = !playing
+      emit()
+    })
+  }
+  return r
+}
 export const preview = {
-  toggle(t: Track) {
+  toggle(next: Track) {
     const a = el()
-    if (track?.src === t.src) {
-      if (!a.paused) {
-        a.pause()
-        if (t.live) a.removeAttribute('src') // una diretta in pausa non deve restare collegata
-        return
-      }
-      if (!t.live) {
-        void a.play()
-        return
-      }
+    const same = track?.src === next.src
+    if (next.live) {
+      if (same && playing) return live().stop()
+      a.pause()
+      track = next
+      live().play({ id: 'control-room', url: next.src, tight: true })
+      return emit()
     }
-    track = t
-    a.src = t.live ? `${t.src}${t.src.includes('?') ? '&' : '?'}t=${Date.now()}` : t.src
+    if (track?.live) live().stop()
+    if (same) return a.paused ? void a.play() : a.pause()
+    track = next
+    a.src = next.src
     void a.play().catch(() => {})
     emit()
   },
   stop() {
+    if (track?.live) live().stop()
     audio?.pause()
-    if (audio) audio.removeAttribute('src')
+    audio?.removeAttribute('src')
     track = null
+    playing = false
     emit()
   },
 }
 export function usePreview() {
-  const t = useSyncExternalStore(sub, () => track)
+  const current = useSyncExternalStore(sub, () => track)
   const p = useSyncExternalStore(sub, () => playing)
-  return { track: t, playing: p, is: (src: string) => p && t?.src === src }
+  return { track: current, playing: p, is: (src: string) => p && current?.src === src }
 }
 export function usePreviewTime() {
   const [v, setV] = useState({ at: 0, length: 0 })

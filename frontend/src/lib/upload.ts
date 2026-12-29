@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import { t } from '@/lib/i18n'
 import { ApiError } from './api'
 
-// Coda di caricamento a pezzi: se cade la rete riprende da dove era arrivata.
+// Upload queue in chunks: if the network drops, it resumes where it left off.
 export interface Job {
   id: string
   name: string
@@ -27,43 +28,43 @@ const emit = () => {
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join(''))
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function send(t: Task) {
+async function send(task: Task) {
   let offset = 0
   let fails = 0
-  while (offset < t.size) {
-    const q = new URLSearchParams({ ...t.params, id: t.id, name: t.name, offset: String(offset), total: String(t.size) })
+  while (offset < task.size) {
+    const q = new URLSearchParams({ ...task.params, id: task.id, name: task.name, offset: String(offset), total: String(task.size) })
     try {
-      const r = await fetch(`/api${t.url}?${q}`, { method: 'POST', headers: { 'X-OpenRegia': '1' }, body: t.file.slice(offset, offset + CHUNK) })
+      const r = await fetch(`/api${task.url}?${q}`, { method: 'POST', headers: { 'X-OpenRegia': '1' }, body: task.file.slice(offset, offset + CHUNK) })
       const j = await r.json().catch(() => ({}))
       if (r.status === 409 && j.code === 'resume') {
         offset = Number(r.headers.get('X-Upload-Offset') ?? 0)
         continue
       }
-      if (!r.ok) throw new ApiError(j.error ?? 'Caricamento non riuscito', r.status)
+      if (!r.ok) throw new ApiError(j.error ?? t('Upload failed'), r.status)
       fails = 0
-      offset = Math.min(t.size, offset + CHUNK)
-      t.sent = offset
+      offset = Math.min(task.size, offset + CHUNK)
+      task.sent = offset
       emit()
-      if (j.done) t.onDone?.(j)
+      if (j.done) task.onDone?.(j)
     } catch (e: any) {
       const retry = !(e instanceof ApiError) || e.status >= 500 || e.status === 409
-      if (!retry || ++fails > 6) throw e instanceof ApiError ? e : new Error('Connessione interrotta')
+      if (!retry || ++fails > 6) throw e instanceof ApiError ? e : new Error(t('Connection lost'))
       await wait(1000 * 2 ** Math.min(fails, 4))
     }
   }
 }
 async function pump() {
   while (active < 3) {
-    const t = tasks.find((x) => x.state === 'wait')
-    if (!t) return
+    const task = tasks.find((x) => x.state === 'wait')
+    if (!task) return
     active++
-    t.state = 'send'
+    task.state = 'send'
     emit()
-    void send(t)
-      .then(() => (t.state = 'done'))
+    void send(task)
+      .then(() => (task.state = 'done'))
       .catch((e) => {
-        t.state = 'error'
-        t.error = e.message
+        task.state = 'error'
+        task.error = e.message
       })
       .finally(() => {
         active--
@@ -78,7 +79,7 @@ export function uploadFiles(files: { file: File; params?: Record<string, string>
   void pump()
 }
 export function clearUploads() {
-  tasks = tasks.filter((t) => t.state === 'send' || t.state === 'wait')
+  tasks = tasks.filter((task) => task.state === 'send' || task.state === 'wait')
   emit()
 }
 export const useUploads = () =>
@@ -90,10 +91,10 @@ export const useUploads = () =>
     () => tasks as Job[],
   )
 addEventListener('beforeunload', (e) => {
-  if (tasks.some((t) => t.state === 'send' || t.state === 'wait')) e.preventDefault()
+  if (tasks.some((task) => task.state === 'send' || task.state === 'wait')) e.preventDefault()
 })
 
-/** Legge anche le cartelle trascinate, conservandone la struttura. */
+/** Also reads dropped folders, keeping their structure. */
 export async function filesFromDrop(dt: DataTransfer): Promise<{ file: File; dir: string }[]> {
   const out: { file: File; dir: string }[] = []
   const walk = async (e: any, dir: string): Promise<void> => {

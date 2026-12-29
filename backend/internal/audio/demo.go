@@ -8,8 +8,8 @@ import (
 	"os"
 )
 
-// DemoTrack descrive un brano generato al volo: musica originale e senza diritti,
-// utile per provare la stazione prima di caricare la propria libreria.
+// DemoTrack describes a track generated on the fly: original music, free of rights, handy
+// for trying the station before uploading a real library.
 type DemoTrack struct {
 	Title, Artist, Album, Genre string
 	BPM                         float64
@@ -23,16 +23,16 @@ func DemoTracks() []DemoTrack {
 	maj, min := []int{0, 4, 7}, []int{0, 3, 7}
 	shift := func(c []int, n int) []int { return []int{c[0] + n, c[1] + n, c[2] + n} }
 	return []DemoTrack{
-		{"Alba sul porto", "Orchestra Sintetica", "Prove di trasmissione", "Ambient", 84, 220, [][]int{min, shift(maj, -4), shift(maj, 3), shift(maj, -2)}, 1, 18},
-		{"Tangenziale di notte", "Orchestra Sintetica", "Prove di trasmissione", "Elettronica", 112, 196, [][]int{min, shift(min, 5), shift(maj, -4), shift(maj, -2)}, 2, 24},
-		{"Caffè alle sette", "I Generatori", "Prove di trasmissione", "Lounge", 96, 261.6, [][]int{maj, shift(min, 9), shift(maj, 5), shift(maj, 7)}, 3, 20},
-		{"Domenica pomeriggio", "I Generatori", "Prove di trasmissione", "Lounge", 90, 233.1, [][]int{maj, shift(maj, 5), shift(min, 2), shift(maj, 7)}, 4, 19},
-		{"Segnale orario", "Orchestra Sintetica", "Prove di trasmissione", "Elettronica", 120, 174.6, [][]int{min, shift(maj, 3), shift(maj, 8), shift(maj, 10)}, 5, 26},
-		{"Pioggia in galleria", "Quartetto Binario", "Prove di trasmissione", "Ambient", 76, 207.7, [][]int{min, shift(maj, 8), shift(min, 5), shift(maj, 7)}, 6, 16},
+		{"Dawn over the Harbor", "Synthetic Orchestra", "Broadcast Tests", "Ambient", 84, 220, [][]int{min, shift(maj, -4), shift(maj, 3), shift(maj, -2)}, 1, 18},
+		{"Ring Road at Night", "Synthetic Orchestra", "Broadcast Tests", "Electronic", 112, 196, [][]int{min, shift(min, 5), shift(maj, -4), shift(maj, -2)}, 2, 24},
+		{"Coffee at Seven", "The Generators", "Broadcast Tests", "Lounge", 96, 261.6, [][]int{maj, shift(min, 9), shift(maj, 5), shift(maj, 7)}, 3, 20},
+		{"Sunday Afternoon", "The Generators", "Broadcast Tests", "Lounge", 90, 233.1, [][]int{maj, shift(maj, 5), shift(min, 2), shift(maj, 7)}, 4, 19},
+		{"Time Signal", "Synthetic Orchestra", "Broadcast Tests", "Electronic", 120, 174.6, [][]int{min, shift(maj, 3), shift(maj, 8), shift(maj, 10)}, 5, 26},
+		{"Rain in the Tunnel", "Binary Quartet", "Broadcast Tests", "Ambient", 76, 207.7, [][]int{min, shift(maj, 8), shift(min, 5), shift(maj, 7)}, 6, 16},
 	}
 }
 
-// RenderDemo scrive un WAV stereo a 44,1 kHz.
+// RenderDemo writes a 44.1 kHz stereo WAV.
 func RenderDemo(t DemoTrack, dst string) error {
 	const sr = 44100
 	r := rand.New(rand.NewSource(t.Seed))
@@ -72,7 +72,7 @@ func RenderDemo(t DemoTrack, dst string) error {
 			}
 		}
 		if b >= 4 && b < t.Bars-2 {
-			for i := 0; i < 4; i++ { // cassa e charleston sintetici
+			for i := 0; i < 4; i++ { // synthetic kick and hi-hat
 				s := int((at + float64(i)*beat) * sr)
 				for j := 0; j < sr/6 && s+j < total; j++ {
 					x := float64(j) / sr
@@ -92,7 +92,7 @@ func RenderDemo(t DemoTrack, dst string) error {
 	return writeWAV(dst, L, R, sr)
 }
 
-// RenderJingle crea una breve sigla.
+// RenderJingle creates a short jingle.
 func RenderJingle(dst string) error {
 	const sr = 44100
 	n := int(3.2 * sr)

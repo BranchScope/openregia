@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite --host",
     "check": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build"
+    "build": "tsc --noEmit && vite build",
+    "locales": "node ../scripts/locales.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

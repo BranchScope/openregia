@@ -1,4 +1,4 @@
-// Package api espone la logica di OpenRegia via HTTP e serve il frontend.
+// Package api exposes OpenRegia over HTTP and serves the frontend.
 package api
 
 import (
@@ -26,6 +26,7 @@ import (
 	"gorm.io/gorm"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -36,7 +37,7 @@ type Server struct {
 	limit  core.Limiter
 }
 
-// Route descrive un endpoint: l'elenco alimenta anche la documentazione.
+// Route describes an endpoint: the list also feeds the documentation.
 type Route struct {
 	Method  string `json:"method"`
 	Path    string `json:"path"`
@@ -47,19 +48,21 @@ type Route struct {
 
 type Error struct {
 	Code int
-	Msg  string
+	Err  error
 	Tag  string
 }
 
-func (e *Error) Error() string { return e.Msg }
+func (e *Error) Error() string         { return e.Err.Error() }
+func (e *Error) In(lang string) string { return i18n.Error(lang, e.Err) }
+func (e *Error) Unwrap() error         { return e.Err }
 
-func bad(f string, a ...any) error { return &Error{400, fmt.Sprintf(f, a...), ""} }
+func bad(text string, args ...any) error { return &Error{400, i18n.Err(text, args...), ""} }
 
 var (
-	errAuth     = &Error{401, "Accedi per continuare", "login"}
-	errDenied   = &Error{403, "Non hai il permesso per questa operazione", ""}
-	errNotFound = &Error{404, "Elemento non trovato", ""}
-	errSlow     = &Error{429, "Troppi tentativi: riprova tra qualche minuto", ""}
+	errAuth     = &Error{401, i18n.Err("Sign in to continue"), "login"}
+	errDenied   = &Error{403, i18n.Err("You don't have permission to do this"), ""}
+	errNotFound = &Error{404, i18n.Err("Item not found"), ""}
+	errSlow     = &Error{429, i18n.Err("Too many attempts: try again in a few minutes"), ""}
 )
 
 type Ctx struct {
@@ -71,6 +74,7 @@ type Ctx struct {
 	User    *model.User
 	Session *model.Session
 	Station *model.Station
+	lang    string
 }
 
 type Handler func(c *Ctx) error
@@ -80,14 +84,27 @@ func (c *Ctx) JSON(v any) error {
 	if c.W.Header().Get("Cache-Control") == "" {
 		c.W.Header().Set("Cache-Control", "no-store")
 	}
-	return json.NewEncoder(c.W).Encode(v)
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	_, err = c.W.Write(append(i18n.JSON(c.Lang(), b), '\n'))
+	return err
+}
+
+// Lang returns the language of the person making the request.
+func (c *Ctx) Lang() string {
+	if c.lang == "" {
+		c.lang = i18n.Lang(c.R)
+	}
+	return c.lang
 }
 
 func (c *Ctx) OK() error { return c.JSON(map[string]bool{"ok": true}) }
 
 func (c *Ctx) Bind(v any) error {
 	if err := json.NewDecoder(http.MaxBytesReader(c.W, c.R.Body, 8<<20)).Decode(v); err != nil {
-		return bad("Dati non validi")
+		return bad("Invalid data")
 	}
 	return nil
 }
@@ -107,7 +124,7 @@ func (c *Ctx) QInt(name string, def, maxV int) int {
 }
 func (c *Ctx) IP() string { return c.App.ClientIP(c.R) }
 
-// IPHash riconosce lo stesso visitatore senza conservare il suo indirizzo.
+// IPHash recognizes the same visitor without keeping their address.
 func (c *Ctx) IPHash() string { return core.HashToken(c.IP() + c.App.Settings().Secret)[:32] }
 
 func (c *Ctx) Loc() *time.Location {
@@ -117,15 +134,15 @@ func (c *Ctx) Loc() *time.Location {
 	return time.UTC
 }
 
-// Range legge ?from=AAAA-MM-GG&to=AAAA-MM-GG nel fuso della stazione. "to" è compreso:
-// "oggi" significa esattamente 24 ore, dalla mezzanotte alla mezzanotte successiva.
+// Range reads ?from=YYYY-MM-DD&to=YYYY-MM-DD in the station's time zone. "to" is included:
+// "today" means the whole day, from midnight to the next midnight.
 func (c *Ctx) Range(days int) (time.Time, time.Time) {
 	loc := c.Loc()
 	now := time.Now().In(loc)
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	from, e1 := time.ParseInLocation("2006-01-02", c.Q("from"), loc)
 	to, e2 := time.ParseInLocation("2006-01-02", c.Q("to"), loc)
-	if t, err := time.Parse(time.RFC3339, c.Q("from")); err == nil { // istante preciso
+	if t, err := time.Parse(time.RFC3339, c.Q("from")); err == nil { // exact instant
 		from, e1 = t.In(loc), nil
 	}
 	if e1 != nil {
@@ -148,19 +165,30 @@ func (c *Ctx) Audit(op, class string, id any, target string, changes map[string]
 	c.App.Audit(c.User, op, class, fmt.Sprint(id), target, st, changes)
 }
 
-// CSV scrive un file leggibile da Excel: separatore ";" e BOM UTF-8. Le celle che
-// comincerebbero come una formula vengono neutralizzate.
+// CSV writes a file that Excel opens correctly in the reader's language: UTF-8 with BOM, and
+// semicolons where the comma is the decimal separator. Cells that would start like a
+// formula are neutralized. Column names are translated.
 func (c *Ctx) CSV(name string, head []string, rows func(add func(...any))) error {
 	c.W.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	c.W.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	io.WriteString(c.W, "\uFEFF")
 	w := csv.NewWriter(c.W)
-	w.Comma = ';'
+	if c.Lang() != "en" {
+		w.Comma = ';'
+	}
+	for i := range head {
+		head[i] = i18n.T(c.Lang(), head[i])
+	}
 	w.Write(head)
 	rows(func(v ...any) {
 		out := make([]string, len(v))
 		for i, x := range v {
-			s := fmt.Sprint(x)
+			s := i18n.Show(c.Lang(), fmt.Sprint(x))
+			if d, ok := x.(decimal); ok {
+				if s = strconv.FormatFloat(float64(d), 'f', 2, 64); c.Lang() != "en" {
+					s = strings.Replace(s, ".", ",", 1)
+				}
+			}
 			if _, isStr := x.(string); isStr && s != "" && strings.ContainsRune("=+-@\t\r", rune(s[0])) {
 				s = "'" + s
 			}
@@ -172,18 +200,18 @@ func (c *Ctx) CSV(name string, head []string, rows func(add func(...any))) error
 	return w.Error()
 }
 
-// Livelli di accesso: "public", "user", "global:azione", "station:azione".
+// Access levels: "public", "user", "global:action", "station:action".
 func (s *Server) handle(method, p, access, summary string, h Handler) {
-	group := "Sistema"
+	group := i18n.Note("System")
 	switch {
 	case strings.HasPrefix(p, "/api/public"):
-		group = "Pubblico"
+		group = i18n.Note("Public")
 	case strings.HasPrefix(p, "/api/stations/{station}"):
-		group = "Stazione"
+		group = i18n.Note("Station")
 	case strings.HasPrefix(p, "/api/me"), strings.HasPrefix(p, "/api/auth"):
-		group = "Account"
+		group = i18n.Note("My account")
 	}
-	s.routes = append(s.routes, Route{method, p, access, summary, group})
+	s.routes = append(s.routes, Route{method, p, access, i18n.Note(summary), group})
 	s.mux.HandleFunc(method+" "+p, func(w http.ResponseWriter, r *http.Request) {
 		c := &Ctx{W: w, R: r, S: s, App: s.app, DB: s.app.DB.WithContext(r.Context())}
 		defer func() {
@@ -191,7 +219,7 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 				if v == http.ErrAbortHandler {
 					panic(v)
 				}
-				slog.Error("errore imprevisto", "percorso", r.URL.Path, "errore", v, "stack", string(debug.Stack()))
+				slog.Error("unexpected error", "path", r.URL.Path, "err", v, "stack", string(debug.Stack()))
 				s.fail(w, r, errors.New("panic"))
 			}
 		}()
@@ -212,22 +240,22 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, gorm.ErrRecordNotFound), errors.Is(err, os.ErrNotExist):
 		e = errNotFound
 	case errors.Is(err, gorm.ErrDuplicatedKey):
-		e = &Error{409, "Esiste già un elemento con lo stesso nome", ""}
+		e = &Error{409, i18n.Err("An item with the same name already exists"), ""}
 	case r.Context().Err() != nil:
 		return
 	default:
-		// I messaggi scritti da noi cominciano con la maiuscola e sono adatti alle persone.
-		if m := err.Error(); m != "" && m[0] >= 'A' && m[0] <= 'Z' && !strings.HasPrefix(m, "ERROR") {
+		var m *i18n.Message
+		if errors.As(err, &m) { // written for people
 			e = &Error{400, m, ""}
 		} else {
-			slog.Error("richiesta non riuscita", "percorso", r.URL.Path, "err", err)
-			e = &Error{500, "Qualcosa è andato storto. I dettagli sono nel log di sistema.", ""}
+			slog.Error("request failed", "path", r.URL.Path, "err", err)
+			e = &Error{500, i18n.Err("Something went wrong. The details are in the system log."), ""}
 		}
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Del("Content-Disposition")
 	w.WriteHeader(e.Code)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": e.Msg, "code": e.Tag})
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": i18n.Error(i18n.Lang(r), e.Err), "code": e.Tag})
 }
 
 const cookieName = "openregia_session"
@@ -240,7 +268,7 @@ func (s *Server) identify(c *Ctx) error {
 	if key != "" {
 		u, err := c.App.UserByAPIKey(key)
 		if err != nil {
-			return &Error{401, "Chiave API non valida", ""}
+			return &Error{401, i18n.Err("Invalid API key"), ""}
 		}
 		c.User = u
 		return nil
@@ -257,9 +285,9 @@ func (s *Server) identify(c *Ctx) error {
 	if !ses.TwoFAOk {
 		return nil
 	}
-	// Con il cookie, le modifiche richiedono un'intestazione che un altro sito non può aggiungere.
+	// With the cookie, changes need a header that another site cannot add.
 	if m := c.R.Method; m != http.MethodGet && m != http.MethodHead && c.R.Header.Get("X-OpenRegia") == "" {
-		return &Error{403, "Richiesta rifiutata: manca l'intestazione X-OpenRegia", ""}
+		return &Error{403, i18n.Err("Request refused: the X-OpenRegia header is missing"), ""}
 	}
 	if u, err := c.App.UserByID(ses.UserID); err == nil {
 		c.User = u
@@ -309,21 +337,21 @@ func (s *Server) station(ref string) (*model.Station, error) {
 		q = q.Where("short_name = ?", ref)
 	}
 	if err := q.First(&st).Error; err != nil {
-		return nil, &Error{404, "Stazione non trovata", ""}
+		return nil, &Error{404, i18n.Err("Station not found"), ""}
 	}
 	return &st, nil
 }
 
-// ---------------------------------------------------------------- modifica parziale
+// ---------------------------------------------------------------- partial updates
 
 var protected = map[string]bool{"id": true, "station_id": true, "created_at": true, "storage_id": true, "unique_id": true, "guid": true}
 
-// patch applica solo i campi presenti nel JSON. Le liste vengono sostituite, le
-// strutture annidate si aggiornano campo per campo.
+// patch applies only the fields present in the JSON. Lists are replaced, nested
+// structures are updated field by field.
 func patch(dst any, body []byte) error {
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal(body, &m); err != nil {
-		return bad("Dati non validi")
+		return bad("Invalid data")
 	}
 	v := reflect.ValueOf(dst).Elem()
 	t := v.Type()
@@ -342,7 +370,7 @@ func patch(dst any, body []byte) error {
 		}
 		f.SetZero()
 		if err := json.Unmarshal(raw, f.Addr().Interface()); err != nil {
-			return bad("Il campo «%s» non è valido", tag)
+			return bad("The field “{name}” isn't valid", tag)
 		}
 	}
 	return nil
@@ -365,7 +393,7 @@ func diff(before, after map[string]any) map[string]any {
 			continue
 		}
 		if secretKey.MatchString(k) || k == "config" {
-			out[k] = "modificato"
+			out[k] = "changed"
 			continue
 		}
 		if a, ok := o.(map[string]any); ok {
@@ -381,7 +409,7 @@ func diff(before, after map[string]any) map[string]any {
 	return out
 }
 
-// ---------------------------------------------------------------- avvio
+// ---------------------------------------------------------------- startup
 
 func New(app *core.App) *Server {
 	s := &Server{app: app, mux: http.NewServeMux()}
@@ -394,14 +422,14 @@ func New(app *core.App) *Server {
 	s.studioRoutes()
 	s.podcastRoutes()
 	s.publicRoutes()
-	s.handle("GET", "/api/routes", "user", "Elenco di tutti gli endpoint", func(c *Ctx) error { return c.JSON(s.routes) })
-	s.handle("GET", "/api/openapi.json", "public", "Descrizione OpenAPI", s.openapi)
+	s.handle("GET", "/api/routes", "user", "List of all endpoints", func(c *Ctx) error { return c.JSON(s.routes) })
+	s.handle("GET", "/api/openapi.json", "public", "OpenAPI description", s.openapi)
 	s.mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
-		s.fail(w, r, &Error{404, "Indirizzo API inesistente", ""})
+		s.fail(w, r, &Error{404, i18n.Err("There is no such API endpoint"), ""})
 	})
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if db, err := app.DB.DB(); err != nil || db.PingContext(r.Context()) != nil {
-			http.Error(w, "database non raggiungibile", 503)
+			http.Error(w, "database not reachable", 503)
 			return
 		}
 		io.WriteString(w, "ok")
@@ -423,7 +451,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 	p := r.URL.Path
 	embeddable := strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || strings.HasPrefix(p, "/assets/") || strings.Contains(p, "/embed")
-	if !embeddable { // il gestionale non può essere incluso in altri siti; i lettori sì
+	if !embeddable { // the management area cannot be embedded in other sites; the players can
 		h.Set("Content-Security-Policy", "frame-ancestors 'self'")
 	}
 	if st := s.app.Settings(); st.ForceHTTPS && r.Host == st.HTTPSDomain && s.app.CertReady() && !s.app.Secure(r) {
@@ -435,7 +463,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		http.Error(w, "metodo non ammesso", http.StatusMethodNotAllowed)
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	if seg := strings.Split(strings.Trim(p, "/"), "/"); len(seg) == 4 && seg[1] == "podcast" && seg[3] == "feed" {
@@ -445,7 +473,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.web(w, r)
 }
 
-// web serve i file del frontend; ogni altro indirizzo apre l'applicazione.
+// web serves the frontend files; any other address opens the application.
 func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	p := path.Clean(r.URL.Path)
 	if p != "/" {
@@ -464,14 +492,14 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	}
 	b, _ := os.ReadFile(filepath.Join(s.app.Cfg.WebDir, "index.html"))
 	if len(b) == 0 {
-		http.Error(w, "Il frontend non è installato", 500)
+		http.Error(w, "The interface is not installed", 500)
 		return
 	}
 	seg := strings.Split(strings.Trim(p, "/"), "/")
-	if st := s.app.StationByName(seg[0]); st != nil && st.EnablePublicPage { // anteprima quando si condivide il link
+	if st := s.app.StationByName(seg[0]); st != nil && st.EnablePublicPage { // preview shown when the link is shared
 		desc := st.Description
 		if desc == "" {
-			desc = "Ascolta " + st.Name + " in streaming"
+			desc = s.app.T("Listen to {station} online", st.Name)
 		}
 		img := s.app.URL("/api/public/" + st.ShortName + "/art/default")
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="/api/public/%s/manifest.webmanifest">`,
@@ -499,8 +527,8 @@ func (s *Server) openapi(c *Ctx) error {
 		for _, m := range param.FindAllStringSubmatch(r.Path, -1) {
 			params = append(params, map[string]any{"name": m[1], "in": "path", "required": true, "schema": map[string]string{"type": "string"}})
 		}
-		op := map[string]any{"summary": r.Summary, "tags": []string{r.Group}, "parameters": params, "description": "Accesso: " + r.Access,
-			"responses": map[string]any{"200": map[string]any{"description": "OK"}, "default": map[string]any{"description": "Errore", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Error"}}}}}}
+		op := map[string]any{"summary": r.Summary, "tags": []string{r.Group}, "parameters": params, "description": "Access: " + r.Access,
+			"responses": map[string]any{"200": map[string]any{"description": "OK"}, "default": map[string]any{"description": "Error", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"$ref": "#/components/schemas/Error"}}}}}}
 		if r.Access != "public" {
 			op["security"] = []any{map[string]any{"apiKey": []string{}}}
 		}
@@ -527,7 +555,7 @@ func first(v ...string) string {
 func validURL(s string) error {
 	u, err := url.Parse(s)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return bad("Indirizzo non valido: deve iniziare con http:// o https://")
+		return bad("Invalid address: it must start with http:// or https://")
 	}
 	return nil
 }

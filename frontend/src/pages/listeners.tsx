@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Headphones, Unplug } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
+import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { country, dateTime, plural, span } from '@/lib/format'
+import { country, dateTime, span } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { Listener } from '@/lib/types'
 import { Empty, IconButton, Loading, Page, Pager, Panel, Segmented, Select, Table, btn, useAction } from '@/ui'
@@ -10,21 +11,21 @@ import { usePeriod } from '@/ui/period'
 import type { Place } from '@/ui/world-map'
 
 const WorldMap = lazy(() => import('@/ui/world-map'))
-const place = (l: Listener) => (l.country ? [l.city, country(l.country)].filter(Boolean).join(', ') : 'Rete locale o sconosciuto')
+const place = (l: Listener) => (l.country ? [l.city, country(l.country)].filter(Boolean).join(', ') : t('Local network or unknown'))
 
 export function ListenersPage() {
   const [tab, setTab] = useState<'now' | 'past'>('now')
   return (
     <Page
-      title="Ascoltatori"
+      title={t('Listeners')}
       actions={
         <Segmented
-          label="Quando"
+          label={t('When')}
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'now', label: 'Adesso' },
-            { value: 'past', label: 'Nel tempo' },
+            { value: 'now', label: t('Now') },
+            { value: 'past', label: t('Over time') },
           ]}
         />
       }
@@ -43,28 +44,28 @@ function Now() {
   const q = useQuery({ queryKey: [s.id, 'live-listeners', n], queryFn: () => api.get<Listener[]>(s.base + '/reports/listeners/live'), refetchInterval: 15_000, placeholderData: keepPreviousData })
   const rows = q.data ?? []
   return (
-    <Panel title={q.data ? `${plural(rows.length, 'persona collegata', 'persone collegate')}` : 'Adesso'} flush>
+    <Panel title={q.data ? `${plural(rows.length, '{n} person connected', '{n} people connected')}` : t('Now')} flush>
       {!q.data ? (
         <Loading />
       ) : !rows.length ? (
-        <Empty title="Nessuno in ascolto" icon={<Headphones />}>
-          Condividi la pagina pubblica o il link di ascolto: chi si collega compare qui subito.
+        <Empty title={t('Nobody is listening')} icon={<Headphones />}>
+          {t('Share the public page or the listening link: anyone who connects shows up here right away.')}
         </Empty>
       ) : (
-        <Table head={['Da quanto', 'Con cosa', 'Dove', { label: 'Flusso', className: 'max-md:hidden' }, { label: 'Indirizzo IP', className: 'max-lg:hidden' }, '']}>
+        <Table head={[t('For how long'), t('With what'), t('Where'), { label: t('Stream'), className: 'max-md:hidden' }, { label: t('IP address'), className: 'max-lg:hidden' }, '']}>
           {rows.map((l) => (
             <tr key={l.id}>
               <td className="num font-semibold whitespace-nowrap">{span((now - +new Date(l.started_at)) / 1000)}</td>
               <td title={l.user_agent}>
-                {l.client || 'Lettore sconosciuto'}
+                {l.client || t('Unknown player')}
                 <span className="block text-[13px] text-muted">{l.os}</span>
               </td>
               <td>{place(l)}</td>
               <td className="max-md:hidden">{l.mount}</td>
-              <td className="num text-muted max-lg:hidden">{l.ip || 'nascosto'}</td>
+              <td className="num text-muted max-lg:hidden">{l.ip || t('hidden')}</td>
               <td className="text-right">
                 {s.can('broadcast') && (
-                  <IconButton label="Scollega" onClick={() => void run('k', () => api.del(`${s.base}/reports/listeners/live/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'live-listeners'] })), 'Ascoltatore scollegato')}>
+                  <IconButton label={t('Sign out')} onClick={() => void run('k', () => api.del(`${s.base}/reports/listeners/live/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'live-listeners'] })), t('Listener disconnected'))}>
                     <Unplug className="size-4" />
                   </IconButton>
                 )}
@@ -89,36 +90,36 @@ function Past() {
     <>
       <div className="flex flex-wrap items-center gap-3">
         {picker}
-        <Select aria-label="Durata minima" className="w-auto!" value={min} onChange={(e) => (setMin(e.target.value), setOffset(0))}>
-          <option value="">Qualsiasi durata</option>
-          <option value="60">Almeno un minuto</option>
-          <option value="600">Almeno 10 minuti</option>
-          <option value="3600">Almeno un'ora</option>
+        <Select aria-label={t('Minimum length')} className="w-auto!" value={min} onChange={(e) => (setMin(e.target.value), setOffset(0))}>
+          <option value="">{t('Any length')}</option>
+          <option value="60">{t('At least a minute')}</option>
+          <option value="600">{t('At least 10 minutes')}</option>
+          <option value="3600">{t('At least an hour')}</option>
         </Select>
         <a className={btn('soft') + ' ml-auto'} href={`/api${s.base}/reports/listeners${qs({ ...p, min, format: 'csv' })}`}>
           <Download className="size-4" />
-          Scarica CSV
+          {t('Download CSV')}
         </a>
       </div>
       {!!map.data?.length && (
-        <Panel title="Da dove ascoltano">
+        <Panel title={t('Where people listen from')}>
           <Suspense fallback={<Loading />}>
             <WorldMap places={map.data} />
           </Suspense>
         </Panel>
       )}
-      <Panel title={q.data ? plural(q.data.total, 'ascolto', 'ascolti') : 'Ascolti'} flush>
+      <Panel title={q.data ? plural(q.data.total, '{n} listen', '{n} listens') : t('Listens')} flush>
         {!q.data ? (
           <Loading />
         ) : !q.data.rows.length ? (
-          <Empty title="Nessun ascolto nel periodo" icon={<Headphones />} />
+          <Empty title={t('No listens in this period')} icon={<Headphones />} />
         ) : (
-          <Table head={['Inizio', 'Durata', 'Con cosa', 'Dove', { label: 'Flusso', className: 'max-md:hidden' }]}>
+          <Table head={[t('Start'), t('Length'), t('With what'), t('Where'), { label: t('Stream'), className: 'max-md:hidden' }]}>
             {q.data.rows.map((l) => (
               <tr key={l.id}>
                 <td className="num whitespace-nowrap">{dateTime(l.started_at, tz)}</td>
                 <td className="num font-semibold whitespace-nowrap">{span(l.seconds)}</td>
-                <td title={l.user_agent}>{[l.client, l.os].filter(Boolean).join(', ') || 'Sconosciuto'}</td>
+                <td title={l.user_agent}>{[l.client, l.os].filter(Boolean).join(', ') || t('Unknown')}</td>
                 <td>{place(l)}</td>
                 <td className="max-md:hidden">{l.mount}</td>
               </tr>

@@ -1,32 +1,33 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { hhmm, plural } from '@/lib/format'
+import { showHhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Playlist } from '@/lib/types'
 import { Button, Choice, Field, FormDialog, IconButton, Input, NumberInput, Segmented, Select, Switch, Textarea, useForm } from '.'
-import { usePlaylists } from './nastro'
+import { usePlaylists } from './tape'
 import { ScheduleEditor, slotText } from './schedule-editor'
 
 export const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
 
-/** Quando suona, in una frase. */
+/** When it plays, in one sentence. */
 export function whenText(p: Playlist): string {
-  const t =
+  const when =
     p.type === 'per_songs'
-      ? `Una ogni ${plural(p.per_songs, 'brano', 'brani')}`
+      ? t('One every {count}', { count: plural(p.per_songs, '{n} track', '{n} tracks') })
       : p.type === 'per_minutes'
-        ? `Una ogni ${plural(p.per_minutes, 'minuto', 'minuti')}`
+        ? t('One every {count}', { count: plural(p.per_minutes, '{n} minute', '{n} minutes') })
         : p.type === 'per_hour'
-          ? `Ogni ora, al minuto ${p.per_hour_minute}`
+          ? t('Every hour, at minute {minute}', { minute: p.per_hour_minute })
           : p.type === 'advanced'
-            ? 'Gestita dal codice audio'
-            : 'In rotazione'
-  if (!p.schedule.length) return p.type === 'default' ? `${t} tutto il giorno` : t
-  if (p.schedule.length > 1) return `${t}, in ${p.schedule.length} fasce orarie`
+            ? t('Managed by the audio code')
+            : t('In rotation')
+  if (!p.schedule.length) return p.type === 'default' ? t('{when} all day', { when: when }) : when
+  if (p.schedule.length > 1) return t('{when}, in {n} time slots', { when: when, n: p.schedule.length })
   const s = slotText(p.schedule[0])
-  return p.type === 'default' ? s : `${t}, ${s.toLowerCase()}`
+  return p.type === 'default' ? s : `${when}, ${s.toLowerCase()}`
 }
 
 const blank: Partial<Playlist> = {
@@ -34,7 +35,7 @@ const blank: Partial<Playlist> = {
   include_in_requests: true, include_in_on_demand: true, remote_url: '', remote_type: 'stream', remote_buffer: 10, members: [], schedule: [],
 }
 
-export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?: Partial<Playlist>; onClose: () => void; onSaved?: (id: number) => void; tab?: 'cosa' | 'quando' | 'opzioni' }) {
+export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?: Partial<Playlist>; onClose: () => void; onSaved?: (id: number) => void; tab?: 'what' | 'when' | 'options' }) {
   const s = useStation()
   const qc = useQueryClient()
   const all = usePlaylists().data ?? []
@@ -46,13 +47,13 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?:
     <FormDialog
       open
       size="lg"
-      title={v.id ? `Impostazioni di ${p?.name}` : 'Nuova playlist'}
-      action={v.id ? 'Salva' : 'Crea la playlist'}
+      title={v.id ? t('Settings of {name}', { name: p?.name }) : t('New playlist')}
+      action={v.id ? t('Save') : t('Create the playlist')}
       onClose={onClose}
       onSubmit={async () => {
         if (!v.name.trim()) {
-          setTab('cosa')
-          throw new Error('Dai un nome alla playlist')
+          setTab('what')
+          throw new Error(t('Give the playlist a name'))
         }
         const r = v.id ? await api.put(`${s.base}/playlists/${v.id}`, v) : await api.post(s.base + '/playlists', v)
         for (const k of ['playlists', 'playlist', 'calendar', 'health', 'queue']) void qc.invalidateQueries({ queryKey: [s.id, k] })
@@ -61,22 +62,22 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?:
       }}
     >
       <Segmented
-        label="Sezione"
+        label={t('Section')}
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'cosa', label: 'Cosa suona' },
-          { value: 'quando', label: 'Quando suona' },
-          { value: 'opzioni', label: 'Opzioni' },
+          { value: 'what', label: t('What it plays') },
+          { value: 'when', label: t('When it plays') },
+          { value: 'options', label: t('Options') },
         ]}
       />
-      {tab === 'cosa' && (
+      {tab === 'what' && (
         <>
           <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-            <Field label="Nome">
+            <Field label={t('Name')}>
               <Input autoFocus {...f.text('name')} />
             </Field>
-            <Field label="Colore" help="Nel nastro e nel palinsesto">
+            <Field label={t('Color')} help={t('On the tape and in the schedule')}>
               <input type="color" className="h-10 w-24 rounded-ctl border border-line bg-surface p-1" value={v.color || '#2f6f73'} onChange={(e) => f.set('color', e.target.value)} />
             </Field>
           </div>
@@ -84,23 +85,23 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?:
             value={v.source}
             onChange={(x) => f.set('source', x)}
             options={[
-              { value: 'songs', label: 'Brani della mia musica', help: 'Li aggiungi a mano oppure colleghi una cartella.' },
-              { value: 'group', label: 'Scaletta di altre playlist', help: 'Una sequenza che si ripete: per esempio 1 sigla, 3 novità, 1 classico.' },
-              { value: 'remote', label: 'Un flusso o una playlist su internet', help: 'Ritrasmette un indirizzo esterno nelle fasce che scegli.' },
+              { value: 'songs', label: t('Tracks from your music'), help: t('Add them by hand or link a folder.') },
+              { value: 'group', label: t('A lineup of other playlists'), help: t('A repeating sequence: for example 1 jingle, 3 new releases, 1 classic.') },
+              { value: 'remote', label: t('A stream or playlist on the internet'), help: t('Rebroadcasts an external address in the time slots you choose.') },
             ]}
           />
           {v.source === 'songs' && (
-            <Field label="Ordine dei brani">
+            <Field label={t('Track order')}>
               <Select value={v.order} onChange={(e) => f.set('order', e.target.value as any)}>
-                <option value="shuffle">Mescolati: tutti una volta prima di ripetere</option>
-                <option value="random">Estratti a caso ogni volta</option>
-                <option value="sequential">Nell'ordine che decido io</option>
+                <option value="shuffle">{t('Shuffled: each one once before repeating')}</option>
+                <option value="random">{t('Picked at random every time')}</option>
+                <option value="sequential">{t('In the order I decide')}</option>
               </Select>
             </Field>
           )}
           {v.source === 'group' && (
             <div className="grid gap-2">
-              <p className="text-sm font-semibold">Scaletta</p>
+              <p className="text-sm font-semibold">{t('Lineup')}</p>
               {(v.members ?? []).map((m, i) => {
                 const move = (d: number) => {
                   const l = [...v.members]
@@ -111,22 +112,22 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?:
                 return (
                   <div key={i} className="flex flex-wrap items-center gap-2">
                     <span className="num w-6 text-center text-sm text-muted">{i + 1}</span>
-                    <input aria-label="Quanti brani" type="number" min={1} max={50} className="ctl num w-20!" value={m.count} onChange={(e) => set({ count: Number(e.target.value) })} />
-                    <span className="text-sm">da</span>
-                    <Select aria-label="Playlist" className="min-w-40 flex-1" value={m.playlist_id} onChange={(e) => set({ playlist_id: Number(e.target.value) })}>
+                    <input aria-label={t('How many tracks')} type="number" min={1} max={50} className="ctl num w-20!" value={m.count} onChange={(e) => set({ count: Number(e.target.value) })} />
+                    <span className="text-sm">{t('from')}</span>
+                    <Select aria-label={t('Playlist')} className="min-w-40 flex-1" value={m.playlist_id} onChange={(e) => set({ playlist_id: Number(e.target.value) })}>
                       {songs.map((x) => (
                         <option key={x.id} value={x.id}>
                           {x.name}
                         </option>
                       ))}
                     </Select>
-                    <IconButton label="Sposta su" disabled={i === 0} onClick={() => move(-1)}>
+                    <IconButton label={t('Move up')} disabled={i === 0} onClick={() => move(-1)}>
                       <ArrowUp className="size-4" />
                     </IconButton>
-                    <IconButton label="Sposta giù" disabled={i === v.members.length - 1} onClick={() => move(1)}>
+                    <IconButton label={t('Move down')} disabled={i === v.members.length - 1} onClick={() => move(1)}>
                       <ArrowDown className="size-4" />
                     </IconButton>
-                    <IconButton label="Togli il blocco" onClick={() => f.set('members', v.members.filter((_, j) => j !== i))}>
+                    <IconButton label={t('Remove the block')} onClick={() => f.set('members', v.members.filter((_, j) => j !== i))}>
                       <Trash2 className="size-4" />
                     </IconButton>
                   </div>
@@ -134,80 +135,80 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'cosa' }: { p?:
               })}
               {songs.length ? (
                 <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => f.set('members', [...(v.members ?? []), { playlist_id: songs[0].id, count: 1 }])}>
-                  Aggiungi un blocco
+                  {t('Add a block')}
                 </Button>
               ) : (
-                <p className="text-sm text-muted">Prima crea almeno una playlist di brani.</p>
+                <p className="text-sm text-muted">{t('First create at least one playlist of tracks.')}</p>
               )}
             </div>
           )}
           {v.source === 'remote' && (
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Indirizzo" className="sm:col-span-2">
+              <Field label={t('Address')} className="sm:col-span-2">
                 <Input type="url" placeholder="https://…" {...f.text('remote_url')} />
               </Field>
-              <Field label="Che cos'è">
+              <Field label={t('What it is')}>
                 <Select {...f.text('remote_type')}>
-                  <option value="stream">Un flusso in diretta</option>
-                  <option value="playlist">Un elenco di file (M3U o PLS)</option>
+                  <option value="stream">{t('A live stream')}</option>
+                  <option value="playlist">{t('A list of files (M3U or PLS)')}</option>
                 </Select>
               </Field>
-              <Field label="Margine di sicurezza" help="Quanti secondi accumulare prima di partire.">
+              <Field label={t('Safety margin')} help={t('How many seconds to store up before starting.')}>
                 <NumberInput unit="s" {...f.num('remote_buffer')} />
               </Field>
             </div>
           )}
         </>
       )}
-      {tab === 'quando' && (
+      {tab === 'when' && (
         <>
           <Choice
             value={v.type}
             onChange={(x) => f.set('type', x)}
             options={[
-              { value: 'default', label: 'In rotazione', help: 'È la programmazione normale. Più è alto il peso, più spesso viene scelta.' },
-              { value: 'per_songs', label: 'Una ogni tot brani', help: 'Adatta alle sigle.' },
-              { value: 'per_minutes', label: 'Una ogni tot minuti' },
-              { value: 'per_hour', label: 'Una volta ogni ora', help: 'A un minuto preciso: notiziario, segnale orario.' },
-              { value: 'advanced', label: 'La gestisco nel codice audio', help: 'Disponibile come sorgente nella configurazione avanzata; da sola non suona.' },
+              { value: 'default', label: t('In rotation'), help: t("It's the normal programming. The higher the weight, the more often it's chosen.") },
+              { value: 'per_songs', label: t('One every so many tracks'), help: t('Good for jingles.') },
+              { value: 'per_minutes', label: t('One every so many minutes') },
+              { value: 'per_hour', label: t('Once an hour'), help: t('At an exact minute: news, time signal.') },
+              { value: 'advanced', label: t('I manage it in the audio code'), help: t("Available as a source in the advanced configuration; it doesn't play on its own.") },
             ]}
           />
           {v.type === 'default' && (
-            <Field label={`Peso: ${v.weight}`} help="Conta solo rispetto alle altre playlist in rotazione nello stesso momento.">
+            <Field label={t('Weight: {weight}', { weight: v.weight })} help={t('It only matters compared with the other playlists in rotation at the same time.')}>
               <input type="range" min={1} max={25} value={v.weight} onChange={(e) => f.set('weight', Number(e.target.value))} className="w-full max-w-sm accent-(--c-brand)" />
             </Field>
           )}
           {v.type === 'per_songs' && (
-            <Field label="Ogni quanti brani" className="max-w-48">
-              <NumberInput unit="brani" {...f.num('per_songs')} />
+            <Field label={t('Every how many tracks')} className="max-w-48">
+              <NumberInput unit={t('tracks')} {...f.num('per_songs')} />
             </Field>
           )}
           {v.type === 'per_minutes' && (
-            <Field label="Ogni quanti minuti" className="max-w-48">
+            <Field label={t('Every how many minutes')} className="max-w-48">
               <NumberInput unit="min" {...f.num('per_minutes')} />
             </Field>
           )}
           {v.type === 'per_hour' && (
-            <Field label="Al minuto" help={`Per esempio alle ${hhmm(900 + v.per_hour_minute)}, alle ${hhmm(1000 + v.per_hour_minute)}…`} className="max-w-56">
+            <Field label={t('At minute')} help={t('For example at {first}, at {second}…', { first: showHhmm(900 + v.per_hour_minute), second: showHhmm(1000 + v.per_hour_minute) })} className="max-w-56">
               <NumberInput {...f.num('per_hour_minute')} />
             </Field>
           )}
           <div className="grid gap-2">
-            <p className="text-sm font-semibold">Fasce orarie</p>
-            <p className="text-[13px] leading-snug text-muted">Senza fasce la playlist è sempre disponibile. Con una fascia suona solo in quell'orario e ha la precedenza sulla rotazione senza fasce.</p>
+            <p className="text-sm font-semibold">{t('Time slots')}</p>
+            <p className="text-[13px] leading-snug text-muted">{t('Without time slots the playlist is always available. With a time slot it only plays at that time, and comes before the playlists in rotation.')}</p>
             <ScheduleEditor value={v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
           </div>
         </>
       )}
-      {tab === 'opzioni' && (
+      {tab === 'options' && (
         <div className="grid gap-3">
-          <Switch {...f.flag('is_enabled')} label="Attiva" help="Da spenta conserva i brani ma non va in onda." />
-          <Switch {...f.flag('interrupt')} label="Interrompe il brano in corso" help="All'orario previsto entra subito, invece di aspettare la fine del brano." />
-          <Switch {...f.flag('avoid_duplicates')} label="Evita ripetizioni ravvicinate" help="Non ripropone lo stesso titolo o artista se è passato da poco." />
-          <Switch {...f.flag('is_jingle')} label="Sono jingle o annunci" help="Non compaiono nello storico, nella pagina pubblica e nelle app: resta visibile il brano precedente." />
-          <Switch {...f.flag('include_in_requests')} label="Si possono richiedere" help="Se le richieste degli ascoltatori sono attive." />
-          <Switch {...f.flag('include_in_on_demand')} label="Ascoltabili su richiesta" help="Se l'ascolto dei singoli brani è attivo nella pagina pubblica." />
-          <Field label="Note">
+          <Switch {...f.flag('is_enabled')} label={t('On')} help={t("When it's off it keeps its tracks but doesn't go on air.")} />
+          <Switch {...f.flag('interrupt')} label={t('Interrupts the current track')} help={t('At the set time it starts right away, instead of waiting for the track to end.')} />
+          <Switch {...f.flag('avoid_duplicates')} label={t('Avoid close repeats')} help={t("Doesn't play the same title or artist again if they were on recently.")} />
+          <Switch {...f.flag('is_jingle')} label={t("They're jingles or announcements")} help={t("They don't appear in the history, on the public page or in apps: the previous track stays visible.")} />
+          <Switch {...f.flag('include_in_requests')} label={t('Can be requested')} help={t('If listener requests are turned on.')} />
+          <Switch {...f.flag('include_in_on_demand')} label={t('Can be listened to on demand')} help={t('If listening to single tracks is turned on for the public page.')} />
+          <Field label={t('Notes')}>
             <Textarea {...f.text('description')} />
           </Field>
         </div>

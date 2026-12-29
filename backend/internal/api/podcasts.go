@@ -27,7 +27,7 @@ func podcastArt(c *Ctx, p *model.Podcast) string {
 }
 
 func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
-	if e.MediaPath != "" { // il file della libreria musicale invece resta dov'è
+	if e.MediaPath != "" { // the file in the music library stays where it is
 		if d, err := c.App.Driver(p.StorageID); err == nil {
 			_ = d.Delete(e.MediaPath)
 		}
@@ -39,15 +39,15 @@ func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
 func (s *Server) podcastRoutes() {
 	register(s, resource[model.Podcast]{path: "podcasts", perm: "podcasts", class: "Podcast", name: func(p *model.Podcast) string { return p.Title },
 		defaults: func(c *Ctx, p *model.Podcast) {
-			p.IsEnabled, p.Source, p.Language, p.GUID, p.CreatedAt, p.StorageID = true, "manual", "it", newUUID(), time.Now(), c.Station.PodcastsStorageID
+			p.IsEnabled, p.Source, p.Language, p.GUID, p.CreatedAt, p.StorageID = true, "manual", c.Lang(), newUUID(), time.Now(), c.Station.PodcastsStorageID
 			p.Author = c.Station.Name
 		},
 		check: func(c *Ctx, _, p *model.Podcast) error {
 			if strings.TrimSpace(p.Title) == "" {
-				return bad("Dai un titolo al podcast")
+				return bad("Give the podcast a title")
 			}
 			if p.Email != "" && !strings.Contains(p.Email, "@") {
-				return bad("L'email non è valida")
+				return bad("Invalid email address")
 			}
 			if p.Link != "" {
 				if err := validURL(p.Link); err != nil {
@@ -55,14 +55,14 @@ func (s *Server) podcastRoutes() {
 				}
 			}
 			if !oneOf(p.Source, "manual", "playlist") {
-				return bad("Origine degli episodi non valida")
+				return bad("Invalid source for the episodes")
 			}
 			if p.Source == "playlist" {
 				if p.PlaylistID == nil {
-					return bad("Scegli la playlist da cui prendere gli episodi")
+					return bad("Choose the playlist the episodes come from")
 				}
 				if _, err := c.playlist(*p.PlaylistID); err != nil {
-					return bad("Scegli la playlist da cui prendere gli episodi")
+					return bad("Choose the playlist the episodes come from")
 				}
 			} else {
 				p.PlaylistID = nil
@@ -86,7 +86,7 @@ func (s *Server) podcastRoutes() {
 		}})
 
 	const base = "/api/stations/{station}/podcasts/{id}"
-	h := func(method, sub, summary string, fn func(*Ctx, *model.Podcast) error) {
+	on := func(method, sub, summary string, fn func(*Ctx, *model.Podcast) error) {
 		perm := "podcasts"
 		if method == "GET" {
 			perm = "view"
@@ -103,14 +103,14 @@ func (s *Server) podcastRoutes() {
 		var e model.Episode
 		return &e, c.DB.Where("podcast_id = ?", p.ID).First(&e, c.ID("episode")).Error
 	}
-	h("POST", "/art", "Carica la copertina", func(c *Ctx, p *model.Podcast) error {
+	on("POST", "/art", "Upload the cover", func(c *Ctx, p *model.Podcast) error {
 		if err := c.App.SaveImage(c.R.Body, podcastArt(c, p), 3000, false); err != nil {
 			return err
 		}
 		c.DB.Model(p).Update("art_at", time.Now().Unix())
 		return c.OK()
 	})
-	h("GET", "/episodes", "Episodi", func(c *Ctx, p *model.Podcast) error {
+	on("GET", "/episodes", "Episodes", func(c *Ctx, p *model.Podcast) error {
 		out := []model.Episode{}
 		c.DB.Where("podcast_id = ?", p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Find(&out)
 		for i := range out {
@@ -129,7 +129,7 @@ func (s *Server) podcastRoutes() {
 		}
 		e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID, e.PodcastID, e.ArtAt = old.MediaPath, old.MediaName, old.Mime, old.Size, old.Length, old.MediaID, old.PodcastID, old.ArtAt
 		if strings.TrimSpace(e.Title) == "" {
-			return bad("Dai un titolo all'episodio")
+			return bad("Give the episode a title")
 		}
 		if err := c.DB.Save(e).Error; err != nil {
 			return err
@@ -137,10 +137,10 @@ func (s *Server) podcastRoutes() {
 		e.IsPublished = core.Published(e)
 		return c.JSON(e)
 	}
-	h("POST", "/episodes", "Crea episodio", func(c *Ctx, p *model.Podcast) error {
+	on("POST", "/episodes", "Create an episode", func(c *Ctx, p *model.Podcast) error {
 		return save(c, &model.Episode{PodcastID: p.ID, GUID: newUUID(), CreatedAt: time.Now()})
 	})
-	h("POST", "/episodes/from-media", "Crea episodi dai brani della libreria", func(c *Ctx, p *model.Podcast) error {
+	on("POST", "/episodes/from-media", "Create episodes from tracks in the library", func(c *Ctx, p *model.Podcast) error {
 		var in struct{ IDs []uint }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -152,14 +152,14 @@ func (s *Server) podcastRoutes() {
 		}
 		return c.JSON(map[string]int{"added": len(ms)})
 	})
-	h("PUT", "/episodes/{episode}", "Modifica episodio", func(c *Ctx, p *model.Podcast) error {
+	on("PUT", "/episodes/{episode}", "Edit an episode", func(c *Ctx, p *model.Podcast) error {
 		e, err := ep(c, p)
 		if err != nil {
 			return err
 		}
 		return save(c, e)
 	})
-	h("DELETE", "/episodes/{episode}", "Elimina episodio", func(c *Ctx, p *model.Podcast) error {
+	on("DELETE", "/episodes/{episode}", "Delete an episode", func(c *Ctx, p *model.Podcast) error {
 		e, err := ep(c, p)
 		if err != nil {
 			return err
@@ -167,7 +167,7 @@ func (s *Server) podcastRoutes() {
 		c.dropEpisode(p, e)
 		return c.OK()
 	})
-	h("POST", "/episodes/{episode}/art", "Copertina dell'episodio", func(c *Ctx, p *model.Podcast) error {
+	on("POST", "/episodes/{episode}/art", "Episode cover", func(c *Ctx, p *model.Podcast) error {
 		e, err := ep(c, p)
 		if err != nil {
 			return err
@@ -178,14 +178,14 @@ func (s *Server) podcastRoutes() {
 		c.DB.Model(e).Update("art_at", time.Now().Unix())
 		return c.OK()
 	})
-	h("POST", "/episodes/{episode}/audio", "Carica l'audio a pezzi", func(c *Ctx, p *model.Podcast) error {
+	on("POST", "/episodes/{episode}/audio", "Upload the audio in parts", func(c *Ctx, p *model.Podcast) error {
 		e, err := ep(c, p)
 		if err != nil {
 			return err
 		}
 		name := core.SafeName(path.Base(strings.ReplaceAll(c.Q("name"), "\\", "/")))
 		if !audio.IsAudio(name) {
-			return bad("«%s» non è un file audio supportato", name)
+			return bad("“{name}” isn't a supported audio file", name)
 		}
 		tmp, err := receiveChunk(c)
 		if err != nil {
@@ -197,7 +197,7 @@ func (s *Server) podcastRoutes() {
 		defer os.Remove(tmp)
 		info, err := audio.Probe(tmp)
 		if err != nil {
-			return bad("Il file non è un audio valido")
+			return bad("The file isn't valid audio")
 		}
 		var l model.StorageLocation
 		fi, err := os.Stat(tmp)
@@ -205,7 +205,7 @@ func (s *Server) podcastRoutes() {
 			return err
 		}
 		if c.DB.First(&l, p.StorageID).Error == nil && l.QuotaBytes > 0 && l.UsedBytes+fi.Size() > l.QuotaBytes {
-			return bad("Spazio esaurito: l'archivio dei podcast ha raggiunto la quota")
+			return bad("No space left: the podcast storage has reached its limit")
 		}
 		d, err := c.App.Driver(p.StorageID)
 		if err != nil {
@@ -230,7 +230,7 @@ func (s *Server) podcastRoutes() {
 	})
 }
 
-// feed serve l'RSS a /{stazione}/podcast/{id}/feed.
+// feed serves the RSS at /{station}/podcast/{id}/feed.
 func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string) {
 	st := s.app.StationByName(station)
 	n, _ := strconv.ParseUint(id, 10, 32)
@@ -245,7 +245,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 	}
 	b, err := s.app.PodcastFeed(st, &p, strings.TrimRight(base, "/"))
 	if err != nil {
-		http.Error(w, "feed non disponibile", 500)
+		http.Error(w, "feed not available", 500)
 		return
 	}
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")

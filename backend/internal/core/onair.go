@@ -8,7 +8,7 @@ import (
 	"openregia/internal/model"
 )
 
-// feedback riceve da Liquidsoap i metadati di ciò che sta suonando davvero.
+// feedback receives from Liquidsoap the metadata of what is really playing.
 func (e *Engine) feedback(body []byte) {
 	m := map[string]string{}
 	var pairs [][2]string
@@ -19,7 +19,7 @@ func (e *Engine) feedback(body []byte) {
 	} else {
 		_ = json.Unmarshal(body, &m)
 	}
-	if e.isLive() { // durante la diretta comanda il DJ
+	if e.isLive() { // during a live show the DJ is in charge
 		return
 	}
 	e.mu.Lock()
@@ -31,7 +31,7 @@ func (e *Engine) feedback(body []byte) {
 			e.mu.Unlock()
 			return
 		}
-		if qid != 0 && qid == e.held { // coda del brano interrotto: arriva subito dopo il successivo
+		if qid != 0 && qid == e.held { // tail of the interrupted track: it arrives right after the next one
 			e.held = 0
 			e.mu.Unlock()
 			time.AfterFunc(2*time.Second, func() {
@@ -52,7 +52,7 @@ func (e *Engine) feedback(body []byte) {
 		o = &OnAir{QID: qid, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
 			RequestID: q.RequestID, Duration: q.Duration, Jingle: q.IsJingle}
 		e.block = q.Block
-		// Un elemento consegnato prima di questo ma mai suonato torna disponibile.
+		// An item handed over before this one but never played becomes available again.
 		for _, r := range e.rows() {
 			if r.Sent && r.ID != qid && r.SentAt != nil && q.SentAt != nil && r.SentAt.Before(*q.SentAt) {
 				if r.Manual {
@@ -103,7 +103,7 @@ func (e *Engine) announceSong() {
 	}
 }
 
-// startSong chiude il brano precedente e apre quello nuovo. Con e.mu preso.
+// startSong closes the previous track and opens the new one. With e.mu held.
 func (e *Engine) startSong(o *OnAir) {
 	e.endSong()
 	o.StartedAt = time.Now()
@@ -134,7 +134,7 @@ func (e *Engine) endSong() {
 	var h model.SongHistory
 	if e.app.DB.First(&h, e.now.HistoryID).Error == nil {
 		now := time.Now()
-		if d := now.Sub(h.StartedAt); d < 2*time.Second && d.Seconds() < h.Duration/2 && !e.now.Live { // saltato prima ancora di cominciare
+		if d := now.Sub(h.StartedAt); d < 2*time.Second && d.Seconds() < h.Duration/2 && !e.now.Live { // skipped before it even started
 			e.app.DB.Delete(&h)
 			e.now = nil
 			return
@@ -146,7 +146,7 @@ func (e *Engine) endSong() {
 
 func (e *Engine) closeSong() { e.mu.Lock(); e.endSong(); e.visible = nil; e.mu.Unlock() }
 
-// ---------------------------------------------------------------- dati "adesso in onda"
+// ---------------------------------------------------------------- "now playing" data
 
 type SongView struct {
 	SongID    string     `json:"song_id"`
@@ -309,7 +309,7 @@ func (e *Engine) publish() *NowPlaying {
 	return np
 }
 
-// OnAirNow restituisce ciò che suona davvero, sigle comprese (solo per il gestionale).
+// OnAirNow returns what is really playing, jingles included (management area only).
 func (e *Engine) OnAirNow() *OnAir {
 	e.mu.Lock()
 	defer e.mu.Unlock()

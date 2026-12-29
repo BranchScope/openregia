@@ -14,7 +14,7 @@ func Published(e *model.Episode) bool {
 	return (e.MediaPath != "" || e.MediaID != nil) && (e.PublishAt == nil || !e.PublishAt.After(time.Now()))
 }
 
-// EpisodeFile restituisce archivio, percorso e nome del file audio di un episodio.
+// EpisodeFile returns storage, path and name of the audio file of an episode.
 func (a *App) EpisodeFile(p *model.Podcast, ep *model.Episode) (storage uint, path, name string, ok bool) {
 	if ep.MediaID != nil {
 		var m model.Media
@@ -84,7 +84,7 @@ type guid struct {
 }
 type enclosure struct {
 	URL    string `xml:"url,attr"`
-	Length int64  `xml:"length,attr"` // in byte, come vuole lo standard: non i secondi
+	Length int64  `xml:"length,attr"` // in bytes, as the standard requires: not in seconds
 	Type   string `xml:"type,attr"`
 }
 
@@ -137,7 +137,7 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 		}
 		l := e.Link
 		if l == "" {
-			l = fmt.Sprintf("%s?episodio=%d", page, e.ID)
+			l = fmt.Sprintf("%s?episode=%d", page, e.ID)
 		}
 		f.Channel.Items = append(f.Channel.Items, item{Title: e.Title, Link: l, Description: e.Description, GUID: guid{"false", e.GUID}, PubDate: d.UTC().Format(time.RFC1123Z),
 			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), e.Size, e.Mime}, Duration: int(e.Length + .5), Explicit: boolStr(e.Explicit || p.Explicit),
@@ -147,7 +147,7 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 	return append([]byte(xml.Header), b...), err
 }
 
-// SyncPodcasts crea gli episodi dei podcast collegati a una playlist.
+// SyncPodcasts creates the episodes of podcasts linked to a playlist.
 func (a *App) SyncPodcasts() {
 	var ps []model.Podcast
 	a.DB.Where("source = 'playlist' AND playlist_id IS NOT NULL").Find(&ps)
@@ -185,7 +185,7 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 		if p.AutoPublish {
 			e.PublishAt = Ptr(time.Now())
 		} else {
-			e.PublishAt = Ptr(time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)) // bozza finché non viene pubblicato
+			e.PublishAt = Ptr(time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)) // a draft until it gets published
 		}
 		if a.DB.Create(e).Error == nil {
 			added++

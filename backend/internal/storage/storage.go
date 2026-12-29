@@ -1,9 +1,8 @@
-// Package storage nasconde le differenze tra disco locale, S3 e SFTP.
+// Package storage hides the differences between local disk, S3 and SFTP.
 package storage
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -23,33 +23,33 @@ type Info struct {
 	Dir   bool
 }
 
-// Driver lavora sempre con percorsi relativi, separati da "/".
+// Driver always works with relative paths, separated by "/".
 type Driver interface {
 	Walk(ctx context.Context, fn func(Info) error) error
-	List(p string) ([]Info, error) // contenuto diretto di una cartella
+	List(p string) ([]Info, error) // direct content of a folder
 	Stat(p string) (Info, error)
 	Open(p string) (io.ReadSeekCloser, error)
 	Put(p, localFile string) error
-	Delete(p string) error // file oppure cartella con tutto il contenuto
+	Delete(p string) error // file, or folder with everything in it
 	Rename(from, to string) error
 	Mkdir(p string) error
-	// Local restituisce un percorso leggibile da ffmpeg e Liquidsoap,
-	// scaricando una copia in cache se l'archivio è remoto.
+	// Local returns a path that ffmpeg and Liquidsoap can read, downloading a copy to the
+	// cache if the storage is remote.
 	Local(p string) (string, error)
 	IsLocal() bool
 }
 
-var ErrPath = errors.New("percorso non valido")
+var ErrPath = i18n.Err("Invalid path")
 
-// Clean normalizza un percorso ricevuto dall'esterno: non può mai uscire dalla radice.
+// Clean normalizes a path received from outside: it can never leave the root.
 func Clean(p string) string {
 	p = strings.ReplaceAll(p, "\\", "/")
 	p = strings.ReplaceAll(p, "\x00", "")
 	return strings.TrimPrefix(path.Clean("/"+p), "/")
 }
 
-// Under dice se p si trova dentro la cartella dir (confronto per segmenti:
-// "Rock" non contiene "Rock Italiano/x.mp3").
+// Under tells whether p is inside the folder dir (compared segment by segment:
+// "Rock" does not contain "Rock Classics/x.mp3").
 func Under(p, dir string) bool {
 	return dir == "" || p == dir || strings.HasPrefix(p, dir+"/")
 }
@@ -74,7 +74,7 @@ func key(l *model.StorageLocation) string {
 		l.SftpHost, fmt.Sprint(l.SftpPort), l.SftpUser, l.SftpPassword, l.SftpKey, l.SftpHostKey}, "\x1f")
 }
 
-// For restituisce il driver dell'archivio, ricreandolo se la configurazione è cambiata.
+// For returns the driver of the storage, creating it again if the configuration changed.
 func (m *Manager) For(l *model.StorageLocation) (Driver, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -95,7 +95,7 @@ func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
 	switch l.Adapter {
 	case "", "local":
 		if l.Path == "" {
-			return nil, errors.New("manca il percorso dell'archivio")
+			return nil, i18n.Err("The storage path is missing")
 		}
 		if err := os.MkdirAll(l.Path, 0o755); err != nil {
 			return nil, err
@@ -106,10 +106,10 @@ func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
 	case "sftp":
 		return newSFTP(l, c)
 	}
-	return nil, fmt.Errorf("tipo di archivio sconosciuto: %s", l.Adapter)
+	return nil, i18n.Err("Unknown storage type: {type}", l.Adapter)
 }
 
-// ---------------------------------------------------------------- disco locale
+// ---------------------------------------------------------------- local disk
 
 type Local struct{ Root string }
 
@@ -122,7 +122,7 @@ func (l *Local) Walk(ctx context.Context, fn func(Info) error) error {
 			if p == l.Root {
 				return err
 			}
-			return nil // un file sparito a metà scansione non deve fermare tutto
+			return nil // a file that vanishes halfway through the scan must not stop everything
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -155,8 +155,8 @@ func (l *Local) Stat(p string) (Info, error) {
 
 func (l *Local) Open(p string) (io.ReadSeekCloser, error) { return os.Open(l.abs(p)) }
 
-// Put scrive in un file temporaneo nascosto nella stessa cartella e poi rinomina:
-// chi legge vede o il vecchio file o quello nuovo completo, mai uno a metà.
+// Put writes to a hidden temporary file in the same folder and then renames it: readers see
+// either the old file or the complete new one, never half of it.
 func (l *Local) Put(p, localFile string) error {
 	dst := l.abs(p)
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
@@ -197,7 +197,7 @@ func (l *Local) Rename(a, b string) error {
 		return ErrPath
 	}
 	if _, err := os.Stat(l.abs(b)); err == nil {
-		return fmt.Errorf("esiste già un elemento chiamato %q", path.Base(b))
+		return i18n.Err("An item called {name} already exists", path.Base(b))
 	}
 	if err := os.MkdirAll(filepath.Dir(l.abs(b)), 0o755); err != nil {
 		return err
@@ -208,7 +208,7 @@ func (l *Local) Rename(a, b string) error {
 func (l *Local) Mkdir(p string) error           { return os.MkdirAll(l.abs(p), 0o755) }
 func (l *Local) Local(p string) (string, error) { _, err := os.Stat(l.abs(p)); return l.abs(p), err }
 
-// List elenca il contenuto diretto di una cartella, senza scendere nelle sottocartelle.
+// List lists the direct content of a folder, without going into subfolders.
 func (l *Local) List(p string) ([]Info, error) {
 	es, err := os.ReadDir(l.abs(p))
 	if err != nil {

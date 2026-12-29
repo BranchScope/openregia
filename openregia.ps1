@@ -1,4 +1,3 @@
-﻿# OpenRegia: installa, aggiorna e gestisce la web radio su Windows.
 # OpenRegia: install, update and manage your web radio on Windows.
 # https://github.com/BranchScope/openregia
 param(
@@ -14,30 +13,15 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 if ($PSScriptRoot) { Set-Location $PSScriptRoot }
 $Repo = 'BranchScope/openregia'
-$It = (Get-UICulture).TwoLetterISOLanguageName -eq 'it'
 $Utf8 = New-Object Text.UTF8Encoding $false
 
-function Write-Say($a, $b) { if ($It) { Write-Host $a } else { Write-Host $b } }
-function Stop-Say($a, $b) { Write-Say $a $b; exit 1 }
-function Confirm-Say($a, $b, [switch]$Always) {
+function Stop-Script($Message) { Write-Host $Message; exit 1 }
+function Confirm-Choice($Question, [switch]$Always) {
   if ($env:OPENREGIA_YES -eq '1' -and -not $Always) { return $true }
-  if ($It) { (Read-Host "$a [s/N]") -match '^[sSyY]' } else { (Read-Host "$b [y/N]") -match '^[sSyY]' }
+  (Read-Host "$Question [y/N]") -match '^[yY]'
 }
 function Show-Usage {
-  Write-Say @'
-Uso: .\openregia.ps1 COMANDO
-
-  install [-Domain radio.esempio.it]    installa OpenRegia in questa cartella
-  update                                salva un backup e passa all'ultima versione
-  start | stop | restart | status       accende, spegne, riavvia, mostra lo stato
-  logs                                  mostra cosa succede (Ctrl+C per uscire)
-  backup [-Media]                       salva un backup in .\backups (-Media: anche la musica)
-  restore FILE                          riporta tutto a com'era in quel backup
-  reset-password EMAIL                  sceglie una nuova password per un utente
-  uninstall                             ferma tutto; chiede prima di cancellare i dati
-
-Opzioni di install: -Version 1.0.0|latest|edge, -HttpPort N, -HttpsPort N
-'@ @'
+  Write-Host @'
 Usage: .\openregia.ps1 COMMAND
 
   install [-Domain radio.example.com]   install OpenRegia in this folder
@@ -75,16 +59,16 @@ function New-Secret([int]$n) {
 
 function Assert-Docker {
   if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Stop-Say 'Serve Docker Desktop: installalo da https://www.docker.com/products/docker-desktop e rilancia.' 'Docker Desktop is required: get it from https://www.docker.com/products/docker-desktop and run this again.'
+    Stop-Script 'Docker Desktop is required: get it from https://www.docker.com/products/docker-desktop and run this again.'
   }
   $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
   docker info *> $null
   $ok = $LASTEXITCODE -eq 0
   $ErrorActionPreference = $old
-  if (-not $ok) { Stop-Say 'Docker è installato ma non risponde: apri Docker Desktop, aspetta che sia pronto e rilancia.' 'Docker is installed but not responding: open Docker Desktop, wait until it is ready and run this again.' }
+  if (-not $ok) { Stop-Script 'Docker is installed but not responding: open Docker Desktop, wait until it is ready and run this again.' }
 }
 
-# Scarica i file che accompagnano una versione: Compose, nginx e questo stesso script.
+# Downloads the files that come with a version: Compose, nginx and this very script.
 function Get-Release($v) {
   $url = switch ($v) {
     'latest' { "https://github.com/$Repo/releases/latest/download/openregia-install.zip" }
@@ -95,12 +79,13 @@ function Get-Release($v) {
   New-Item -ItemType Directory $t | Out-Null
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    try { Invoke-WebRequest -UseBasicParsing $url -OutFile "$t\o.zip" } catch { Stop-Say "Non riesco a scaricare la versione $v." "Could not download version $v." }
+    try { Invoke-WebRequest -UseBasicParsing $url -OutFile "$t\o.zip" } catch { Stop-Script "Could not download version $v." }
     Expand-Archive "$t\o.zip" "$t\o"
     $src = (Get-ChildItem "$t\o" -Directory | Select-Object -First 1).FullName
     New-Item -ItemType Directory -Force nginx | Out-Null
     Copy-Item "$src\docker-compose.yml", "$src\.env.example", "$src\openregia.ps1" . -Force
     Copy-Item "$src\nginx\*" nginx -Force
+    Remove-Item nginx\attesa.html -ErrorAction SilentlyContinue # its name up to 1.0
   } finally { Remove-Item -Recurse -Force $t }
 }
 
@@ -111,7 +96,7 @@ function Start-Radio {
     if ($LASTEXITCODE -eq 0) { docker compose up -d --wait --remove-orphans }
   }
   if ($LASTEXITCODE -ne 0) {
-    Stop-Say "`nNon è partito. Se qui sopra leggi `"address already in use`" o `"port is already allocated`", quella porta è di un altro programma: cambiala nel file .env e rilancia. Altrimenti guarda .\openregia.ps1 logs" "`nIt did not start. If you see `"address already in use`" or `"port is already allocated`" above, another program owns that port: change it in the .env file and try again. Otherwise look at .\openregia.ps1 logs"
+    Stop-Script "`nIt did not start. If you see `"address already in use`" or `"port is already allocated`" above, another program owns that port: change it in the .env file and try again. Otherwise look at .\openregia.ps1 logs"
   }
 }
 
@@ -122,16 +107,16 @@ function Show-Address {
   try { $new = -not (Invoke-RestMethod -UseBasicParsing "$url/api/status").setup_done } catch { }
   Write-Host ''
   if ($new) {
-    Write-Say 'OpenRegia è pronta. Crea il tuo account da qui:' 'OpenRegia is ready. Create your account here:'
-    Write-Host "`n    $url/configurazione?codice=$(Get-Setting 'SETUP_CODE')`n"
-    Write-Say "Il codice nel link serve una volta sola: senza, nessuno può creare l'account al posto tuo." 'The code in the link works once: without it nobody else can create the account.'
-  } else { Write-Say "OpenRegia è in funzione: $url" "OpenRegia is running: $url" }
+    Write-Host 'OpenRegia is ready. Create your account here:'
+    Write-Host "`n    $url/setup?code=$(Get-Setting 'SETUP_CODE')`n"
+    Write-Host 'The code in the link works once: without it nobody else can create the account.'
+  } else { Write-Host "OpenRegia is running: $url" }
   $d = Get-Setting 'DOMAIN'
-  if ($d) { Write-Say "Appena il DNS di $d punta a questo computer, il certificato arriva da solo e la radio passa a https://$d" "As soon as the DNS of $d points to this computer, the certificate arrives by itself and your radio moves to https://$d" }
+  if ($d) { Write-Host "As soon as the DNS of $d points to this computer, the certificate arrives by itself and your radio moves to https://$d" }
 }
 
 function Install-Radio {
-  if ($Domain -and $Domain -notmatch '^([a-z0-9-]+\.)+[a-z0-9-]+$') { Stop-Say 'Scrivi solo il dominio, per esempio radio.esempio.it' 'Write only the domain, for example radio.example.com' }
+  if ($Domain -and $Domain -notmatch '^([a-z0-9-]+\.)+[a-z0-9-]+$') { Stop-Script 'Write only the domain, for example radio.example.com' }
   Assert-Docker
   $v = $Version -replace '^v', ''
   if (-not $v) { $v = Get-Setting 'OPENREGIA_VERSION' }
@@ -152,12 +137,12 @@ function Install-Radio {
 
 function Update-Radio {
   Assert-Docker
-  if (-not (Test-Path $EnvFile)) { Stop-Say 'Qui OpenRegia non è installata: usa .\openregia.ps1 install' 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
   if (docker compose ps -q --status running openregia) {
-    Write-Say 'Salvo un backup dei dati, senza la musica...' 'Saving a backup of the data, without the music...'
+    Write-Host 'Saving a backup of the data, without the music...'
     Backup-Radio
   }
-  if ($FromSource) { Write-Say "Installazione dal codice: aggiorna con git pull, poi ricostruisco quello che c'è." 'Source install: update with git pull; rebuilding what is here.' }
+  if ($FromSource) { Write-Host 'Source install: update with git pull; rebuilding what is here.' }
   else { Get-Release (Get-Setting 'OPENREGIA_VERSION') }
   Start-Radio
   docker compose up -d --force-recreate --wait nginx
@@ -167,34 +152,34 @@ function Update-Radio {
 function Backup-Radio {
   $extra = @(); if ($Media) { $extra = @('--media') }
   $out = docker compose exec -T openregia openregia backup @extra | Out-String
-  if ($LASTEXITCODE -ne 0 -or $out -notmatch 'openregia-[a-z0-9_-]*\.tar\.gz') { Stop-Say 'Il backup non è riuscito: guarda .\openregia.ps1 logs' 'The backup failed: look at .\openregia.ps1 logs' }
+  if ($LASTEXITCODE -ne 0 -or $out -notmatch 'openregia-[a-z0-9_-]*\.tar\.gz') { Stop-Script 'The backup failed: look at .\openregia.ps1 logs' }
   $f = $Matches[0]
   New-Item -ItemType Directory -Force backups | Out-Null
   docker compose cp "openregia:/var/openregia/backups/$f" "backups/$f"
   if ($LASTEXITCODE -ne 0) { exit 1 }
-  docker compose exec -T openregia rm -f "/var/openregia/backups/$f" # ora sta fuori dal contenitore
-  Write-Say "Backup salvato in backups\$f" "Backup saved to backups\$f"
+  docker compose exec -T openregia rm -f "/var/openregia/backups/$f" # it now lives outside the container
+  Write-Host "Backup saved to backups\$f"
 }
 
 function Restore-Radio {
   if (-not $Argument) { Show-Usage; exit 1 }
-  if (-not (Test-Path $Argument)) { Stop-Say "Non trovo il file $Argument" "File $Argument not found" }
+  if (-not (Test-Path $Argument)) { Stop-Script "File $Argument not found" }
   Assert-Docker
   $f = Get-Item $Argument
-  if (-not (Confirm-Say "Tutto quello che c'è adesso verrà sostituito dal contenuto di $($f.Name). Continuo?" "Everything here will be replaced by the contents of $($f.Name). Continue?")) { exit 1 }
+  if (-not (Confirm-Choice "Everything here will be replaced by the contents of $($f.Name). Continue?")) { exit 1 }
   docker compose stop openregia
   docker compose run --rm -T -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
   $ok = $LASTEXITCODE -eq 0
   docker compose up -d --wait
-  if (-not $ok) { Stop-Say 'Il ripristino non è riuscito.' 'The restore failed.' }
+  if (-not $ok) { Stop-Script 'The restore failed.' }
   Show-Address
 }
 
 function Uninstall-Radio {
   Assert-Docker
   docker compose down --remove-orphans
-  Write-Say 'OpenRegia è ferma. I dati (musica, impostazioni, statistiche) ci sono ancora.' 'OpenRegia is stopped. Your data (music, settings, statistics) is still here.'
-  if (Confirm-Say 'Vuoi cancellare anche i dati? Non si possono recuperare.' 'Delete the data too? It cannot be recovered.' -Always) { docker compose down -v; Write-Say 'Dati cancellati.' 'Data deleted.' }
+  Write-Host 'OpenRegia is stopped. Your data (music, settings, statistics) is still here.'
+  if (Confirm-Choice 'Delete the data too? It cannot be recovered.' -Always) { docker compose down -v; Write-Host 'Data deleted.' }
 }
 
 switch ($Command) {

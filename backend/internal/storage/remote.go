@@ -3,8 +3,6 @@ package storage
 import (
 	"bytes"
 	"context"
-	"errors"
-	"fmt"
 	"io"
 	"net"
 	"os"
@@ -19,10 +17,11 @@ import (
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
-// ---------------------------------------------------------------- S3 e compatibili
+// ---------------------------------------------------------------- S3 and compatible
 
 type s3driver struct {
 	c      *minio.Client
@@ -39,7 +38,7 @@ func newS3(l *model.StorageLocation, c *cache) (Driver, error) {
 		ep = "s3.amazonaws.com"
 	}
 	if l.S3Bucket == "" {
-		return nil, errors.New("manca il nome del bucket S3")
+		return nil, i18n.Err("The S3 bucket name is missing")
 	}
 	look := minio.BucketLookupAuto
 	if l.S3PathStyle {
@@ -159,7 +158,7 @@ func (s *s3driver) Rename(a, b string) error {
 		return err
 	}
 	if _, err := s.Stat(b); err == nil {
-		return fmt.Errorf("esiste già un elemento chiamato %q", path.Base(b))
+		return i18n.Err("An item called {name} already exists", path.Base(b))
 	}
 	if !info.Dir {
 		return s.move(s.k(a), s.k(b))
@@ -187,17 +186,19 @@ func (s *s3driver) Local(p string) (string, error) { return s.cache.get(s, p) }
 
 // ---------------------------------------------------------------- SFTP
 
-// HostKeyError chiede di confermare l'identità del server SFTP: senza, chi sta in mezzo potrebbe rubare la password.
+// HostKeyError asks to confirm the identity of the SFTP server: without it, someone in the middle could steal the password.
 type HostKeyError struct {
 	Fingerprint string
 	Changed     bool
 }
 
-func (e *HostKeyError) Error() string {
+func (e *HostKeyError) Error() string { return e.In("en") }
+
+func (e *HostKeyError) In(lang string) string {
 	if e.Changed {
-		return "l'impronta del server SFTP è cambiata (" + e.Fingerprint + "): connessione rifiutata"
+		return i18n.T(lang, "The SFTP server's fingerprint has changed ({fingerprint}): connection refused", e.Fingerprint)
 	}
-	return "impronta del server SFTP da confermare: " + e.Fingerprint
+	return i18n.T(lang, "Confirm the SFTP server's fingerprint: {fingerprint}", e.Fingerprint)
 }
 
 type sftpDriver struct {
@@ -209,7 +210,7 @@ type sftpDriver struct {
 }
 
 func newSFTP(l *model.StorageLocation, c *cache) (Driver, error) {
-	return &sftpDriver{l: *l, cache: c}, nil // si collega al primo uso: un server spento non deve bloccare chi elenca gli archivi
+	return &sftpDriver{l: *l, cache: c}, nil // connects on first use: a server that is off must not block whoever lists the storage locations
 }
 
 func (d *sftpDriver) client() (*sftp.Client, error) {
@@ -227,7 +228,7 @@ func (d *sftpDriver) client() (*sftp.Client, error) {
 	if d.l.SftpKey != "" {
 		k, err := ssh.ParsePrivateKey([]byte(d.l.SftpKey))
 		if err != nil {
-			return nil, fmt.Errorf("chiave SSH non valida: %w", err)
+			return nil, i18n.Err("Invalid SSH key: {error}", err)
 		}
 		auth = append(auth, ssh.PublicKeys(k))
 	}
@@ -262,7 +263,7 @@ func (d *sftpDriver) client() (*sftp.Client, error) {
 	return c, nil
 }
 
-// keepalive chiude una connessione muta: altrimenti ogni operazione resterebbe in attesa per sempre.
+// keepalive closes a silent connection: otherwise every operation would wait forever.
 func keepalive(sc *ssh.Client) {
 	for {
 		time.Sleep(20 * time.Second)
@@ -406,7 +407,7 @@ func (d *sftpDriver) Rename(a, b string) error {
 		return err
 	}
 	if _, err := c.Stat(d.abs(b)); err == nil {
-		return fmt.Errorf("esiste già un elemento chiamato %q", path.Base(b))
+		return i18n.Err("An item called {name} already exists", path.Base(b))
 	}
 	_ = c.MkdirAll(path.Dir(d.abs(b)))
 	return c.Rename(d.abs(a), d.abs(b))

@@ -17,12 +17,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
 )
 
-// Live è una diretta in corso. Lo stato appartiene a OpenRegia, non a Liquidsoap: quando
-// la connessione finisce il DJ risulta scollegato all'istante.
+// Live is a live show in progress. The state belongs to OpenRegia, not to Liquidsoap: when
+// the connection ends, the DJ counts as disconnected instantly.
 type Live struct {
 	SessionID  uint
 	StreamerID uint
@@ -66,7 +67,7 @@ func (l *Live) View() *LiveView {
 func (e *Engine) Live() *Live  { e.lmu.Lock(); defer e.lmu.Unlock(); return e.live }
 func (e *Engine) isLive() bool { return e.Live() != nil }
 
-// KickLive scollega il DJ e, se richiesto, gli impedisce di rientrare per un po'.
+// KickLive disconnects the DJ and, on request, keeps them out for a while.
 func (e *Engine) KickLive(ban time.Duration) bool {
 	l := e.Live()
 	if l == nil {
@@ -79,38 +80,38 @@ func (e *Engine) KickLive(ban time.Duration) bool {
 	return true
 }
 
-// AuthStreamer verifica le credenziali di un DJ e spiega perché non può collegarsi.
+// AuthStreamer checks the credentials of a DJ and explains why they cannot connect.
 func (a *App) AuthStreamer(stationID uint, user, pass string) (*model.Streamer, error) {
 	user, pass = strings.TrimSpace(user), strings.TrimSpace(pass)
-	// Molti programmi mandano sempre "source" come utente: allora la password è "utente:password".
+	// Many programs always send "source" as the user: then the password is "user:password".
 	if u, p, ok := strings.Cut(pass, ":"); ok && (user == "" || user == "source") {
 		user, pass = u, p
 	}
 	e := a.Engine(stationID)
 	st := e.Station()
 	if !st.EnableStreamers {
-		return nil, errors.New("le dirette sono disattivate per questa stazione")
+		return nil, i18n.Err("Live shows are turned off for this station")
 	}
 	var s model.Streamer
 	if err := a.DB.Preload("Schedule").Where("station_id = ? AND lower(username) = lower(?)", stationID, user).First(&s).Error; err != nil {
-		HashPassword(pass) // stesso tempo di risposta anche se l'utente non esiste
-		return nil, errors.New("nome utente o password errati")
+		HashPassword(pass) // same response time even if the user does not exist
+		return nil, i18n.Err("Wrong username or password")
 	}
 	if !CheckPassword(s.PasswordHash, pass) {
-		return nil, errors.New("nome utente o password errati")
+		return nil, i18n.Err("Wrong username or password")
 	}
 	return &s, a.streamerAllowed(e, &s)
 }
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
 	if !s.IsActive {
-		return errors.New("account DJ disattivato")
+		return i18n.Err("This DJ account is turned off")
 	}
 	if s.BlockedUntil != nil && s.BlockedUntil.After(time.Now()) {
-		return fmt.Errorf("account DJ bloccato fino alle %s", s.BlockedUntil.In(e.loc()).Format("15:04"))
+		return i18n.Err("This DJ account is blocked until {time}", i18n.Clock(s.BlockedUntil.In(e.loc())))
 	}
 	if s.EnforceSchedule && !schedule.Active(s.Schedule, time.Now().In(e.loc())) {
-		return errors.New("fuori dall'orario previsto in palinsesto")
+		return i18n.Err("You're outside your scheduled times")
 	}
 	return nil
 }
@@ -134,11 +135,11 @@ func liveExt(ct string) string {
 	return "mp3"
 }
 
-// GoLive inoltra l'audio del DJ a Liquidsoap e lo registra. Blocca fino alla fine.
-// ready viene chiamata quando la diretta è stata accettata.
+// GoLive forwards the DJ's audio to Liquidsoap and records it. It blocks until the end.
+// ready is called when the live show has been accepted.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, closeFn func(), ready func() error) error {
 	if !e.Running() {
-		return errors.New("la stazione è spenta")
+		return i18n.Err("The station is off")
 	}
 	if ctype == "" {
 		ctype = "audio/mpeg"
@@ -149,7 +150,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	stop := make(chan struct{})
 	l.close = func() { once.Do(func() { close(stop); closeFn() }) }
 
-	// Se il turno precedente sta finendo proprio adesso si attende qualche secondo.
+	// If the previous slot is ending right now, wait a few seconds.
 	deadline := time.Now().Add(6 * time.Second)
 	for {
 		e.lmu.Lock()
@@ -161,7 +162,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 		other := e.live.Name
 		e.lmu.Unlock()
 		if time.Now().After(deadline) {
-			return fmt.Errorf("è già in diretta %s", other)
+			return i18n.Err("{name} is already live", other)
 		}
 		time.Sleep(150 * time.Millisecond)
 	}
@@ -180,11 +181,11 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	var rec *os.File
 	if l.Recording {
 		if rec, err = os.CreateTemp(e.app.Path("tmp"), "rec-*."+liveExt(ctype)); err != nil {
-			slog.Error("registrazione non avviata", "err", err)
+			slog.Error("recording not started", "err", err)
 			l.Recording = false
 		}
 	}
-	e.logf("Diretta: %s si è collegato (%s)", l.Name, client)
+	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.SetLiveTitle(l, "")
 	go e.app.Fire(e.id, "live_connect", nil)
 	if ready != nil {
@@ -212,7 +213,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 			}
 		}
 	}()
-	reason := "si è scollegato"
+	reason := "disconnected"
 	idle := time.NewTimer(timeout)
 loop:
 	for {
@@ -225,7 +226,7 @@ loop:
 			l.Bytes.Add(int64(len(b)))
 			if rec != nil {
 				if _, err := rec.Write(b); err != nil {
-					slog.Error("registrazione interrotta", "err", err)
+					slog.Error("recording interrupted", "err", err)
 					rec.Close()
 					os.Remove(rec.Name())
 					rec = nil
@@ -233,18 +234,18 @@ loop:
 			}
 			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if _, err := hb.Write(b); err != nil {
-				// Liquidsoap riavviato durante la diretta: si riaggancia senza buttare fuori il DJ.
+				// Liquidsoap restarted during the live show: hook up again without kicking the DJ out.
 				hb.Close()
 				if hb, err = e.redialHarbor(ctype, st.HarborPass, stop); err != nil {
-					reason = "è stato scollegato: la regia non risponde"
+					reason = "was disconnected: the audio engine isn't responding"
 					break loop
 				}
 			}
 		case <-idle.C:
-			reason = fmt.Sprintf("non inviava audio da %s", timeout)
+			reason = fmt.Sprintf("sent no audio for %s", timeout)
 			break loop
 		case <-stop:
-			reason = "è stato scollegato"
+			reason = "was disconnected"
 			break loop
 		}
 	}
@@ -255,7 +256,7 @@ loop:
 	e.closeSong()
 	now := time.Now()
 	e.app.DB.Model(sess).Update("ended_at", now)
-	e.logf("Diretta: %s %s", l.Name, reason)
+	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.publish()
 	go e.app.Fire(e.id, "live_disconnect", nil)
@@ -269,7 +270,7 @@ loop:
 func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st model.Station, tmp, ext string) {
 	defer os.Remove(tmp)
 	fi, err := os.Stat(tmp)
-	if err != nil || fi.Size() < 16*1024 { // connessione di prova: non vale una registrazione
+	if err != nil || fi.Size() < 16*1024 { // test connection: not worth a recording
 		return
 	}
 	d, err := e.app.Driver(st.RecordingsStorageID)
@@ -280,8 +281,8 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 		}
 	}
 	if err != nil {
-		slog.Error("registrazione non salvata", "stazione", e.id, "err", err)
-		e.logf("Registrazione non salvata: %v", err)
+		slog.Error("recording not saved", "station", e.id, "err", err)
+		e.logf("Recording not saved: %v", err)
 		return
 	}
 	e.app.Bus.Publish(e.id, "live", nil, false)
@@ -289,10 +290,10 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 
 func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
 	var last error
-	for range 25 { // il turno precedente può impiegare un attimo a liberare l'ingresso
+	for range 25 { // the previous slot may take a moment to free the input
 		c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", e.harborPort()), 2*time.Second)
 		if err != nil {
-			last = errors.New("la regia non accetta dirette in questo momento")
+			last = i18n.Err("The audio engine isn't accepting live shows right now")
 			time.Sleep(200 * time.Millisecond)
 			continue
 		}
@@ -305,9 +306,9 @@ func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
 			return c, nil
 		}
 		c.Close()
-		last = fmt.Errorf("la regia ha rifiutato la diretta (%s)", strings.TrimSpace(line))
+		last = i18n.Err("The audio engine refused the live show ({status})", strings.TrimSpace(line))
 		if strings.Contains(line, "415") || strings.Contains(strings.ToLower(line), "mime") {
-			return nil, fmt.Errorf("formato audio non supportato: %s", ctype)
+			return nil, i18n.Err("Unsupported audio format: {format}", ctype)
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
@@ -318,18 +319,18 @@ func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) (net.Conn,
 	for range 8 {
 		select {
 		case <-stop:
-			return nil, errors.New("fermata")
+			return nil, errors.New("stopped")
 		default:
 		}
 		if c, err := e.dialHarbor(ctype, pass); err == nil {
 			return c, nil
 		}
 	}
-	return nil, errors.New("la regia non è tornata disponibile")
+	return nil, i18n.Err("The audio engine didn't come back")
 }
 
-// SetLiveTitle registra il brano annunciato dal DJ. Se il programma non manda titoli si
-// mostra comunque chi è in onda, invece di lasciare il campo vuoto.
+// SetLiveTitle records the track announced by the DJ. If the program sends no titles, the
+// name of whoever is on air is shown instead of an empty field.
 func (e *Engine) SetLiveTitle(l *Live, title string) {
 	title = strings.TrimSpace(title)
 	l.mu.Lock()
@@ -356,7 +357,7 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 	e.startSong(o)
 	e.mu.Unlock()
 	go func() {
-		// L'ingresso di Liquidsoap diventa attivo dopo il buffer iniziale: il titolo si manda appena c'è.
+		// Liquidsoap's input becomes active after the initial buffer: the title is sent as soon as it is there.
 		for range 40 {
 			if s, err := e.command("openregia.status"); err == nil && strings.Contains(s, `"live": true`) || strings.Contains(s, `"live":true`) {
 				break
@@ -369,7 +370,7 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 	e.announceSong()
 }
 
-// GoLiveBrowser riceve l'audio del microfono dal browser (WebM/Opus, Ogg o MP4) e lo converte.
+// GoLiveBrowser receives the microphone audio from the browser (WebM/Opus, Ogg or MP4) and converts it.
 func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Reader, closeFn func(), ready func() error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -384,5 +385,5 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Read
 		return err
 	}
 	defer cmd.Wait()
-	return e.GoLive(s, "audio/mpeg", "Studio nel browser", out, func() { closeFn(); cancel() }, ready)
+	return e.GoLive(s, "audio/mpeg", i18n.Note("Browser studio"), out, func() { closeFn(); cancel() }, ready)
 }

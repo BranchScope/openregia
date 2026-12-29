@@ -1,13 +1,16 @@
 import { Component, Suspense, lazy, useEffect } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router'
-import { ApiError } from './lib/api'
+import { t } from '@/lib/i18n'
+import { ApiError, api } from './lib/api'
 import { StationProvider, useMe, useStatus } from './lib/station'
+import { LANGUAGES, savedLanguage, setLanguage } from './lib/i18n'
+import { takePending } from './lib/prefs'
 import { applyTheme } from './lib/theme'
 import { Button, Empty, Loading, Page, Panel, btn } from './ui'
 import { StationShell, SystemShell } from './ui/shell'
 
-// Ogni pagina si scarica quando serve: la prima apertura resta leggera.
+// Each page is downloaded when needed, so the first load stays light.
 const page = <M extends Record<string, any>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType })))
 const access = () => import('./pages/access')
 const Login = page(access, 'Login')
@@ -69,11 +72,11 @@ class Guard extends Component<{ children: ReactNode; k: string }, { e: Error | n
   render() {
     if (!this.state.e) return this.props.children
     return (
-      <Page title="Questa pagina non si è aperta">
+      <Page title={t("This page didn't open")}>
         <Panel>
           <p className="mb-4 text-sm text-muted">{this.state.e.message}</p>
           <Button variant="primary" onClick={() => location.reload()}>
-            Ricarica la pagina
+            {t('Reload the page')}
           </Button>
         </Panel>
       </Page>
@@ -85,17 +88,25 @@ function Private({ children }: { children: ReactNode }) {
   const me = useMe()
   const loc = useLocation()
   const st = useStatus()
+  const user = me.data?.user
   useEffect(() => {
-    if (me.data) applyTheme(me.data.user.theme)
-  }, [me.data?.user.theme]) // eslint-disable-line
-  if (st.data && !st.data.setup_done) return <Navigate to="/configurazione" replace />
-  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/accedi?poi=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
+    if (!user) return
+    const pending = takePending()
+    if (pending) {
+      void api.put('/me', pending).then(() => me.refetch())
+      return
+    }
+    applyTheme(user.theme)
+    if (user.locale !== savedLanguage() && (!user.locale || LANGUAGES.some((l) => l.code === user.locale))) setLanguage(user.locale)
+  }, [user?.theme, user?.locale]) // eslint-disable-line
+  if (st.data && !st.data.setup_done) return <Navigate to="/setup" replace />
+  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (me.error)
     return (
-      <Page title="Il gestionale non risponde">
+      <Page title={t("OpenRegia isn't responding")}>
         <p className="text-muted">{me.error.message}</p>
         <Button className="justify-self-start" onClick={() => me.refetch()}>
-          Riprova
+          {t('Try again')}
         </Button>
       </Page>
     )
@@ -118,14 +129,14 @@ function StationRoot() {
     return (
       <div className="grid min-h-dvh content-center">
         <Empty
-          title="Stazione non trovata"
+          title={t('Station not found')}
           action={
-            <Link to="/stazioni" className={btn('primary')}>
-              Vai alle mie stazioni
+            <Link to="/stations" className={btn('primary')}>
+              {t('Go to my stations')}
             </Link>
           }
         >
-          È stata eliminata, oppure il tuo account non può vederla.
+          {t("It has been deleted, or your account can't see it.")}
         </Empty>
       </div>
     )
@@ -137,19 +148,19 @@ function StationRoot() {
 }
 
 const NotFound = () => (
-  <Page title="Pagina non trovata">
-    <Link to="/stazioni" className={btn('primary') + ' justify-self-start'}>
-      Vai alle mie stazioni
+  <Page title={t('Page not found')}>
+    <Link to="/stations" className={btn('primary') + ' justify-self-start'}>
+      {t('Go to my stations')}
     </Link>
   </Page>
 )
 
-/** La radice porta alla vetrina pubblica, se attiva, altrimenti al gestionale. */
+/** The root shows the public home page if enabled, otherwise the management area. */
 function Home() {
   const st = useStatus().data
   if (!st) return null
-  if (!st.setup_done) return <Navigate to="/configurazione" replace />
-  return st.public_home ? <PublicHome /> : <Navigate to="/stazioni" replace />
+  if (!st.setup_done) return <Navigate to="/setup" replace />
+  return st.public_home ? <PublicHome /> : <Navigate to="/stations" replace />
 }
 
 export function App() {
@@ -165,11 +176,11 @@ export function App() {
     <Suspense fallback={null}>
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/accedi" element={<Login />} />
-        <Route path="/recupera" element={<Recover />} />
-        <Route path="/configurazione" element={<Setup />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/recover" element={<Recover />} />
+        <Route path="/setup" element={<Setup />} />
         <Route
-          path="/stazione/:station"
+          path="/station/:station"
           element={
             <Private>
               <StationRoot />
@@ -178,25 +189,25 @@ export function App() {
         >
           <Route element={<Body />}>
             <Route index element={<Overview />} />
-            <Route path="coda" element={<QueuePage />} />
-            <Route path="musica" element={<MusicPage />} />
-            <Route path="playlist" element={<PlaylistsPage />} />
-            <Route path="playlist/:id" element={<PlaylistPage />} />
-            <Route path="palinsesto" element={<CalendarPage />} />
+            <Route path="queue" element={<QueuePage />} />
+            <Route path="music" element={<MusicPage />} />
+            <Route path="playlists" element={<PlaylistsPage />} />
+            <Route path="playlists/:id" element={<PlaylistPage />} />
+            <Route path="schedule" element={<CalendarPage />} />
             <Route path="studio" element={<StudioPage />} />
-            <Route path="dj" element={<DjsPage />} />
-            <Route path="messaggi" element={<InboxPage />} />
-            <Route path="ascoltatori" element={<ListenersPage />} />
-            <Route path="statistiche/:view?" element={<StatsPage />} />
-            <Route path="storico" element={<HistoryPage />} />
-            <Route path="podcast" element={<PodcastsPage />} />
-            <Route path="podcast/:id" element={<PodcastPage />} />
-            <Route path="ascolto" element={<OutputsPage />} />
-            <Route path="integrazioni" element={<IntegrationsPage />} />
-            <Route path="aspetto" element={<BrandingPage />} />
+            <Route path="djs" element={<DjsPage />} />
+            <Route path="inbox" element={<InboxPage />} />
+            <Route path="listeners" element={<ListenersPage />} />
+            <Route path="stats/:view?" element={<StatsPage />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="podcasts" element={<PodcastsPage />} />
+            <Route path="podcasts/:id" element={<PodcastPage />} />
+            <Route path="streams" element={<OutputsPage />} />
+            <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="public-page" element={<BrandingPage />} />
             <Route path="audio" element={<AudioPage />} />
-            <Route path="impostazioni" element={<SettingsPage />} />
-            <Route path="log" element={<LogPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="logs" element={<LogPage />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>
@@ -208,17 +219,17 @@ export function App() {
           }
         >
           <Route element={<Body />}>
-            <Route path="/stazioni" element={<Stations />} />
-            <Route path="/sistema" element={<SystemPage />} />
-            <Route path="/sistema/utenti" element={<UsersPage />} />
-            <Route path="/sistema/archivi" element={<StoragePage />} />
-            <Route path="/sistema/backup" element={<BackupPage />} />
-            <Route path="/sistema/campi" element={<FieldsPage />} />
-            <Route path="/sistema/stato" element={<StatusPage />} />
-            <Route path="/sistema/registro" element={<AuditPage />} />
+            <Route path="/stations" element={<Stations />} />
+            <Route path="/system" element={<SystemPage />} />
+            <Route path="/system/users" element={<UsersPage />} />
+            <Route path="/system/storage" element={<StoragePage />} />
+            <Route path="/system/backups" element={<BackupPage />} />
+            <Route path="/system/fields" element={<FieldsPage />} />
+            <Route path="/system/status" element={<StatusPage />} />
+            <Route path="/system/activity" element={<AuditPage />} />
             <Route path="/account" element={<AccountPage />} />
-            <Route path="/account/sicurezza" element={<SecurityPage />} />
-            <Route path="/account/chiavi" element={<KeysPage />} />
+            <Route path="/account/security" element={<SecurityPage />} />
+            <Route path="/account/keys" element={<KeysPage />} />
             <Route path="/account/api" element={<ApiPage />} />
           </Route>
         </Route>

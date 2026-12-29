@@ -8,5 +8,6 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   build: { chunkSizeWarningLimit: 900 },
-  server: { proxy: { '/api': { target: api, ws: true }, '/listen': api, '/hls': api } },
+  // locales/ lives outside this folder
+  server: { fs: { allow: ['..'] }, proxy: { '/api': { target: api, ws: true }, '/listen': api, '/hls': api } },
 })

@@ -27,15 +27,15 @@ func newRand() *rand.Rand            { return rand.New(rand.NewSource(time.Now()
 func modelExpr(s string) clause.Expr { return gorm.Expr(s) }
 func Ptr[T any](v T) *T              { return &v }
 
-// SongID identifica un brano da artista e titolo. Conserva lettere e cifre di ogni
-// alfabeto: scartare i caratteri non latini farebbe sembrare uguali brani diversi.
+// SongID identifies a track by artist and title. It keeps letters and digits of every
+// alphabet: dropping non-Latin characters would make different tracks look the same.
 func SongID(artist, title string) string {
 	n := func(s string) string {
 		s = strings.ToLower(norm.NFKC.String(s))
 		return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.IsMark(r) }), " ")
 	}
 	a, t := n(artist), n(title)
-	if a == "" && t == "" { // titoli fatti solo di simboli: si usa il testo così com'è
+	if a == "" && t == "" { // titles made only of symbols: the text is used as it is
 		a, t = strings.TrimSpace(artist), strings.TrimSpace(title)
 	}
 	h := md5.Sum([]byte(a + "\x00" + t))
@@ -44,7 +44,7 @@ func SongID(artist, title string) string {
 
 var unsafe = regexp.MustCompile(`[^a-z0-9]+`)
 
-// Slug crea un nome breve adatto agli indirizzi: "Radio Però!" diventa "radio-pero".
+// Slug creates a short name suitable for addresses: "Radio Però!" becomes "radio-pero".
 func Slug(s string) string {
 	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
 	out, _, err := transform.String(t, s)
@@ -63,7 +63,7 @@ func SafeName(s string) string {
 	}, strings.TrimSpace(s))
 	s = strings.Trim(s, ". ")
 	if s == "" {
-		return "senza-nome"
+		return "untitled"
 	}
 	if len(s) > 200 {
 		ext := path.Ext(s)
@@ -78,7 +78,7 @@ var radioApps = []string{"VLC", "Winamp", "foobar2000", "iTunes", "AppleCoreMedi
 	"BASS", "GStreamer", "NSPlayer", "Alexa", "Google-Cast", "CrKey", "Roku", "Squeezebox", "stagefright", "VSaudio", "curl", "Wget"}
 
 func ParseUA(s string) UA {
-	u := UA{Client: "Sconosciuto", OS: "Sconosciuto", Device: "other"}
+	u := UA{Device: "other"}
 	if s == "" {
 		return u
 	}
@@ -109,15 +109,15 @@ func ParseUA(s string) UA {
 	return u
 }
 
-// ---------------------------------------------------------------- geolocalizzazione
+// ---------------------------------------------------------------- geolocation
 
 type GeoInfo struct {
 	Country, Region, City string
 	Lat, Lon              float64
 }
 
-// Geo legge un database MMDB (DB-IP Lite o GeoLite2) salvato in locale: gli indirizzi
-// degli ascoltatori non vengono mai mandati a servizi esterni.
+// Geo reads an MMDB database (DB-IP Lite or GeoLite2) saved locally: listeners' addresses
+// are never sent to external services.
 type Geo struct {
 	mu   sync.RWMutex
 	path string
@@ -186,7 +186,7 @@ func (g *Geo) Lookup(ip string) (out GeoInfo) {
 	return
 }
 
-// Tail legge le ultime righe di un file di log.
+// Tail reads the last lines of a log file.
 func Tail(p string, max int64) string {
 	f, err := os.Open(p)
 	if err != nil {

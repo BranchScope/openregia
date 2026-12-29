@@ -3,11 +3,12 @@ import { cloneElement, useCallback, useEffect, useId, useRef, useState, useSyncE
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink } from 'react-router'
+import { locale, t } from '@/lib/i18n'
 import { here } from '@/lib/api'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
-// ---------------------------------------------------------------- pulsanti
+// ---------------------------------------------------------------- buttons
 
 type Variant = 'primary' | 'soft' | 'plain' | 'danger' | 'lamp'
 const variants: Record<Variant, string> = {
@@ -56,7 +57,7 @@ export const LinkButton = ({ to, variant = 'soft', small, children, icon }: { to
   </Link>
 )
 
-// ---------------------------------------------------------------- campi
+// ---------------------------------------------------------------- fields
 
 export function Field({ label, help, error, children, className }: { label: ReactNode; help?: ReactNode; error?: string; children: ReactElement<any>; className?: string }) {
   const id = useId()
@@ -78,7 +79,7 @@ export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
 export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={cx('ctl', className)} />
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('ctl', className)} />
 
-/** Numero facoltativo: vuoto significa "automatico". */
+/** Optional number: empty means "automatic". */
 export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> & { value: number | null | undefined; onValue: (v: number | null) => void; unit?: string }) {
   const [text, setText] = useState(value == null ? '' : String(value))
   const last = useRef(value)
@@ -136,7 +137,7 @@ export const Checkbox = ({ checked, onChange, label, mixed, disabled }: { checke
   )
 }
 
-/** Scelta tra poche opzioni, ognuna spiegata. */
+/** Choice among a few options, each one explained. */
 export function Choice<T extends string>({ value, onChange, options, columns = 1, name }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; help?: string; disabled?: boolean }[]; columns?: 1 | 2 | 3; name?: string }) {
   const id = useId()
   return (
@@ -169,23 +170,23 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   )
 }
 
-export function SearchInput({ value, onChange, placeholder = 'Cerca', className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
-  const [t, setT] = useState(value)
+export function SearchInput({ value, onChange, placeholder = t('Search'), className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+  const [text, setT] = useState(value)
   useEffect(() => setT(value), [value])
   useEffect(() => {
-    if (t === value) return
-    const h = setTimeout(() => onChange(t), 250)
+    if (text === value) return
+    const h = setTimeout(() => onChange(text), 250)
     return () => clearTimeout(h)
-  }, [t]) // eslint-disable-line
+  }, [text]) // eslint-disable-line
   return (
     <div className={cx('relative', className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-      <input type="search" aria-label={placeholder} className="ctl pl-9" placeholder={placeholder} value={t} onChange={(e) => setT(e.target.value)} />
+      <input type="search" aria-label={placeholder} className="ctl pl-9" placeholder={placeholder} value={text} onChange={(e) => setT(e.target.value)} />
     </div>
   )
 }
 
-// ---------------------------------------------------------------- finestre
+// ---------------------------------------------------------------- dialogs
 
 export function Dialog({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -206,7 +207,7 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
     >
       <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
         <h2 className="wide text-lg leading-tight font-bold">{title}</h2>
-        <IconButton label="Chiudi" onClick={onClose} className="-mr-2">
+        <IconButton label={t('Close')} onClick={onClose} className="-mr-2">
           <X className="size-5" />
         </IconButton>
       </header>
@@ -217,8 +218,8 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
   )
 }
 
-/** Finestra con un modulo: Invio salva, gli errori restano vicino ai pulsanti. */
-export function FormDialog({ onSubmit, action = 'Salva', extra, danger, ...p }: { onSubmit: () => Promise<unknown>; action?: string; extra?: ReactNode; danger?: boolean; open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+/** Dialog with a form: Enter saves, errors stay close to the buttons. */
+export function FormDialog({ onSubmit, action = t('Save'), extra, danger, ...p }: { onSubmit: () => Promise<unknown>; action?: string; extra?: ReactNode; danger?: boolean; open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const id = useId()
@@ -234,7 +235,7 @@ export function FormDialog({ onSubmit, action = 'Salva', extra, danger, ...p }: 
             </p>
           )}
           {!err && extra && <div className="mr-auto">{extra}</div>}
-          <Button onClick={p.onClose}>Annulla</Button>
+          <Button onClick={p.onClose}>{t('Cancel')}</Button>
           <Button type="submit" form={id} variant={danger ? 'lamp' : 'primary'} busy={busy}>
             {action}
           </Button>
@@ -264,7 +265,7 @@ export function FormDialog({ onSubmit, action = 'Salva', extra, danger, ...p }: 
   )
 }
 
-// ---------------------------------------------------------------- avvisi e conferme
+// ---------------------------------------------------------------- toasts and confirmations
 
 interface Toast {
   id: number
@@ -285,7 +286,7 @@ export function toast(text: string, kind: Toast['kind'] = 'ok') {
   emit()
   setTimeout(
     () => {
-      toasts = toasts.filter((t) => t.id !== id)
+      toasts = toasts.filter((toast) => toast.id !== id)
       emit()
     },
     kind === 'error' ? 8000 : 3500,
@@ -313,13 +314,13 @@ export function Overlays() {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => setTyped(''), [q])
   useEffect(() => {
-    // Il livello popover tiene gli avvisi sopra le finestre aperte.
+    // The popover layer keeps toasts above open dialogs.
     const h = host.current as any
     if (!h?.showPopover) return
     try {
       h.hidePopover()
     } catch {
-      /* già chiuso */
+      /* already closed */
     }
     if (list.length) h.showPopover()
   }, [list])
@@ -331,9 +332,9 @@ export function Overlays() {
   return (
     <>
       <div ref={host} popover="manual" role="status" aria-live="polite" className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] gap-2 bg-transparent p-1 open:grid [&:popover-open]:grid">
-        {list.map((t) => (
-          <div key={t.id} className={cx('rounded-ctl px-4 py-3 text-sm font-medium shadow-lg', t.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
-            {t.text}
+        {list.map((toast) => (
+          <div key={toast.id} className={cx('rounded-ctl px-4 py-3 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
+            {toast.text}
           </div>
         ))}
       </div>
@@ -346,13 +347,13 @@ export function Overlays() {
           action={q.action}
           danger={q.danger}
           onSubmit={async () => {
-            if (q.match && typed.trim() !== q.match) throw new Error(`Scrivi «${q.match}» per confermare`)
+            if (q.match && typed.trim() !== q.match) throw new Error(t('Type “{match}” to confirm', { match: q.match }))
             end(true)
           }}
         >
           {q.body && <div className="text-sm leading-relaxed text-muted">{q.body}</div>}
           {q.match && (
-            <Field label={`Per confermare scrivi ${q.match}`}>
+            <Field label={t('To confirm, type {match}', { match: q.match })}>
               <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
             </Field>
           )}
@@ -362,7 +363,7 @@ export function Overlays() {
   )
 }
 
-/** Esegue un'azione mostrando attesa, errore e conferma. */
+/** Runs an action showing progress, error and confirmation. */
 export function useAction() {
   const [busy, setBusy] = useState<string | null>(null)
   const run = useCallback(async (key: string, fn: () => Promise<unknown>, ok?: string) => {
@@ -390,7 +391,7 @@ export function useForm<T extends object>(initial: T) {
   return { v, set, setV, text, num, flag }
 }
 
-// ---------------------------------------------------------------- menu a comparsa
+// ---------------------------------------------------------------- pop-up menus
 
 export function Menu({ label, icon, items, button }: { label: string; icon?: ReactNode; button?: ReactNode; items: (false | null | undefined | { label: string; icon?: ReactNode; onClick: () => void; danger?: boolean; disabled?: boolean })[] }) {
   const [open, setOpen] = useState(false)
@@ -404,14 +405,14 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
       if (e instanceof MouseEvent && pop.current?.contains(e.target as Node)) return
       setOpen(false)
     }
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       addEventListener('click', close)
       addEventListener('keydown', close)
       addEventListener('scroll', close, true)
     })
     pop.current?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true })
     return () => {
-      clearTimeout(t)
+      clearTimeout(timer)
       removeEventListener('click', close)
       removeEventListener('keydown', close)
       removeEventListener('scroll', close, true)
@@ -477,13 +478,13 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
   )
 }
 
-// ---------------------------------------------------------------- struttura delle pagine
+// ---------------------------------------------------------------- page structure
 
 export function Page({ title, intro, actions, children, wide }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
-  const t = typeof title === 'string' ? title : ''
+  const heading = typeof title === 'string' ? title : ''
   useEffect(() => {
-    if (t) document.title = `${t} – OpenRegia`
-  }, [t])
+    if (heading) document.title = `${heading} – OpenRegia`
+  }, [heading])
   return (
     <div className={cx('grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8', !wide && 'max-w-6xl')}>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -498,7 +499,7 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
   )
 }
 
-/** Blocco di impostazioni: spiegazione a sinistra, campi a destra. */
+/** Block of settings: explanation on the left, fields on the right. */
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <section className="grid gap-x-10 gap-y-4 border-t border-line pt-6 lg:grid-cols-[17rem_1fr]">
@@ -545,7 +546,7 @@ export const Empty = ({ title, children, action, icon }: { title: string; childr
 )
 
 export const Loading = ({ rows = 4 }: { rows?: number }) => (
-  <div aria-busy="true" aria-label="Caricamento" className="grid gap-3 p-5">
+  <div aria-busy="true" aria-label={t('Loading')} className="grid gap-3 p-5">
     {Array.from({ length: rows }, (_, i) => (
       <div key={i} className="h-5 animate-pulse rounded-[4px] bg-sunken" style={{ width: `${92 - ((i * 23) % 45)}%` }} />
     ))}
@@ -554,10 +555,10 @@ export const Loading = ({ rows = 4 }: { rows?: number }) => (
 
 export const ErrorBox = ({ error, retry }: { error: unknown; retry?: () => void }) => (
   <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-ctl bg-lamp-soft px-4 py-3 text-sm font-medium">
-    <span>{(error as Error)?.message || 'Qualcosa è andato storto'}</span>
+    <span>{(error as Error)?.message || t('Something went wrong')}</span>
     {retry && (
       <Button small onClick={retry}>
-        Riprova
+        {t('Try again')}
       </Button>
     )}
   </div>
@@ -586,19 +587,19 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         {text}
       </code>
       <IconButton
-        label={label ?? 'Copia'}
+        label={label ?? t('Copy')}
         className="size-8"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text)
           } catch {
-            // Senza HTTPS gli appunti non sono disponibili: si usa il metodo classico.
-            const t = document.createElement('textarea')
-            t.value = text
-            ;(document.querySelector('dialog[open]') ?? document.body).append(t)
-            t.select()
+            // Without HTTPS the clipboard is not available: fall back to the classic method.
+            const area = document.createElement('textarea')
+            area.value = text
+            ;(document.querySelector('dialog[open]') ?? document.body).append(area)
+            area.select()
             document.execCommand('copy')
-            t.remove()
+            area.remove()
           }
           setDone(true)
           setTimeout(() => setDone(false), 1500)
@@ -635,14 +636,14 @@ export function Pager({ total, limit, offset, onChange }: { total: number; limit
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
       <span className="num">
-        Da {offset + 1} a {Math.min(offset + limit, total)} di {total.toLocaleString('it-IT')}
+        {t('{from} to {to} of {total}', { from: offset + 1, to: Math.min(offset + limit, total), total: total.toLocaleString(locale) })}
       </span>
       <div className="flex gap-2">
         <Button small disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
-          Precedenti
+          {t('Previous')}
         </Button>
         <Button small disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
-          Successivi
+          {t('Next|page')}
         </Button>
       </div>
     </div>
@@ -658,7 +659,7 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   )
 }
 
-/** Riceve file trascinati o scelti dal computer. */
+/** Receives files dropped or chosen from the computer. */
 export function FilePick({ accept, multiple, onFiles, children, className }: { accept?: string; multiple?: boolean; onFiles: (f: File[]) => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLInputElement>(null)
   return (

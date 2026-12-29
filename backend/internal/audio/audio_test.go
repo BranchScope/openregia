@@ -17,11 +17,11 @@ func TestParseAnalysis(t *testing.T) {
 		t.Fatalf("volume: %+v", a)
 	}
 	if a.CueIn < 1.4 || a.CueIn > 1.5 || a.CueOut < 175 || a.CueOut > 175.3 {
-		t.Fatalf("tagli: %+v", a)
+		t.Fatalf("cue points: %+v", a)
 	}
-	// un silenzio a metà brano non deve accorciarlo
+	// silence in the middle of a track must not shorten it
 	b := parseAnalysis("silence_start: 60\nsilence_end: 62 | silence_duration: 2\n", 180)
 	if b.CueIn != 0 || b.CueOut != 180 {
-		t.Fatalf("silenzio interno: %+v", b)
+		t.Fatalf("silence inside the track: %+v", b)
 	}
 }

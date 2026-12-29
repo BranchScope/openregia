@@ -4,8 +4,6 @@ import (
 	"archive/tar"
 	"compress/gzip"
 	"context"
-	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/url"
@@ -17,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -33,7 +32,7 @@ var backupMu sync.Mutex
 
 const backupPrefix = "openregia-"
 
-// pgEnv passa la password a pg_dump tramite l'ambiente: negli argomenti sarebbe visibile a tutti i processi.
+// pgEnv passes the password to pg_dump through the environment: as an argument every process could see it.
 func (a *App) pgEnv() ([]string, error) {
 	u, err := url.Parse(a.Cfg.DatabaseURL)
 	if err != nil {
@@ -54,16 +53,16 @@ func first(a, b string) string {
 	return b
 }
 
-// Backup crea un archivio e lo mette nello spazio scelto (0: il primo di tipo backup).
+// Backup creates an archive and puts it in the chosen storage (0: the first one of type backup).
 func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 	if !backupMu.TryLock() {
-		return "", errors.New("C'è già un backup in corso")
+		return "", i18n.Err("A backup is already running")
 	}
 	defer backupMu.Unlock()
 	if storageID == 0 {
 		var l model.StorageLocation
 		if a.DB.Where("type = ?", model.StoreBackup).Order("id").First(&l).Error != nil {
-			return "", errors.New("Nessun archivio per i backup")
+			return "", i18n.Err("No storage for backups")
 		}
 		storageID = l.ID
 	}
@@ -79,8 +78,8 @@ func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 	return name, dst.Put(name, tmp)
 }
 
-// BackupLocal lascia l'archivio nella cartella dei backup di questo server, qualunque sia lo spazio
-// scelto nelle impostazioni: serve allo script di installazione, che poi lo copia fuori dal contenitore.
+// BackupLocal leaves the archive in the backup folder of this server, whatever storage is
+// chosen in the settings: the installation script needs it, and then copies it out of the container.
 func (a *App) BackupLocal(withMedia bool) (string, error) {
 	name, tmp, err := a.archive(withMedia)
 	if err != nil {
@@ -92,7 +91,7 @@ func (a *App) BackupLocal(withMedia bool) (string, error) {
 	return name, os.Rename(tmp, a.Path("backups", name))
 }
 
-// archive prepara un .tar.gz temporaneo con database, immagini e, se richiesto, tutti i file audio.
+// archive prepares a temporary .tar.gz with database, images and, on request, every audio file.
 func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	env, err := a.pgEnv()
 	if err != nil {
@@ -105,7 +104,7 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	cmd := exec.CommandContext(ctx, "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", "", fmt.Errorf("Copia del database non riuscita: %s", strings.TrimSpace(string(out)))
+		return "", "", i18n.Err("Copying the database failed: {error}", strings.TrimSpace(string(out)))
 	}
 	tmp = a.Path("tmp", Token(8)+".tar.gz")
 	f, err := os.Create(tmp)
@@ -163,9 +162,9 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 		os.Remove(tmp)
 		return "", "", err
 	}
-	kind := "dati"
+	kind := "data"
 	if withMedia {
-		kind = "completo"
+		kind = "full"
 	}
 	return backupPrefix + kind + "-" + time.Now().Format("2006-01-02_15-04-05") + ".tar.gz", tmp, nil
 }
@@ -197,7 +196,7 @@ func (a *App) scheduledBackup() {
 	}
 	now := time.Now()
 	due := time.Date(now.Year(), now.Month(), now.Day(), s.BackupTime/100, s.BackupTime%100, 0, 0, now.Location())
-	// Se all'ora prevista il server era spento, il backup si fa appena possibile.
+	// If the server was off at the planned time, the backup runs as soon as possible.
 	if now.Before(due) || (s.BackupLast != nil && !s.BackupLast.Before(due)) || now.Sub(a.Started) < 2*time.Minute {
 		return
 	}
@@ -205,11 +204,11 @@ func (a *App) scheduledBackup() {
 	_ = a.UpdateSettings(func(s *Settings) {
 		s.BackupLast, s.BackupLastError = &now, ""
 		if err != nil {
-			s.BackupLastError = err.Error()
+			s.BackupLastError = i18n.Pack(err)
 		}
 	})
 	if err != nil {
-		slog.Error("backup non riuscito", "err", err)
+		slog.Error("backup failed", "err", err)
 		return
 	}
 	if s.BackupKeep > 0 {
@@ -227,7 +226,7 @@ func (a *App) scheduledBackup() {
 	}
 }
 
-// Restore riporta database e file allo stato del backup. Il server va riavviato subito dopo.
+// Restore brings database and files back to the state of the backup. The server must be restarted right after.
 func Restore(cfg Config, file string) error {
 	a := &App{Cfg: cfg}
 	f, err := os.Open(file)
@@ -237,9 +236,9 @@ func Restore(cfg Config, file string) error {
 	defer f.Close()
 	gz, err := gzip.NewReader(f)
 	if err != nil {
-		return errors.New("Il file non è un backup di OpenRegia")
+		return i18n.Err("The file isn't an OpenRegia backup")
 	}
-	root, err := os.OpenRoot(cfg.DataDir) // nessun file dell'archivio può uscire dalla cartella dati
+	root, err := os.OpenRoot(cfg.DataDir) // no file in the archive may leave the data folder
 	if err != nil {
 		return err
 	}
@@ -277,7 +276,7 @@ func Restore(cfg Config, file string) error {
 			cmd := exec.Command("psql", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f", tmp)
 			cmd.Env = env
 			if b, err := cmd.CombinedOutput(); err != nil {
-				return fmt.Errorf("Ripristino del database non riuscito: %s", strings.TrimSpace(string(b)))
+				return i18n.Err("Restoring the database failed: {error}", strings.TrimSpace(string(b)))
 			}
 			done = true
 			continue
@@ -297,7 +296,7 @@ func Restore(cfg Config, file string) error {
 		_ = os.Chtimes(filepath.Join(cfg.DataDir, name), h.ModTime, h.ModTime)
 	}
 	if !done {
-		return errors.New("Nel file manca il database: non è un backup di OpenRegia")
+		return i18n.Err("The database is missing from the file: it isn't an OpenRegia backup")
 	}
 	return nil
 }

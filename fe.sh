@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Comandi Node dentro Docker: sul PC non serve installare nulla.  Uso: ./fe.sh npm run build
-# Sviluppo dal vivo su http://localhost:5173 (usa il gestionale già acceso):  FE_ARGS="-p 5173:5173" ./fe.sh npm run dev
+# Node commands inside Docker: nothing to install on your computer.  Usage: ./fe.sh npm run build
+# Live development on http://localhost:5173 (uses the OpenRegia already running):  FE_ARGS="-p 5173:5173" ./fe.sh npm run dev
 export MSYS_NO_PATHCONV=1
 root="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"
-exec docker run --rm -e OPENREGIA_API="${OPENREGIA_API:-http://host.docker.internal}" -v "$root/frontend:/src" -v openregia-node-modules:/src/node_modules ${FE_ARGS} -w /src node:lts-alpine "$@"
+exec docker run --rm -e OPENREGIA_API="${OPENREGIA_API:-http://host.docker.internal}" -v "$root/frontend:/src/frontend" -v "$root/locales:/src/locales" -v "$root/scripts:/src/scripts" -v "$root/backend:/src/backend" -v openregia-node-modules:/src/frontend/node_modules ${FE_ARGS} -w /src/frontend node:lts-alpine "$@"

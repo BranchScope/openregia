@@ -1,61 +1,23 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Download, Moon, Pause, Play, Rss, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { plural, t } from '@/lib/i18n'
 import { api, here, qs } from '@/lib/api'
-import { clock, hour } from '@/lib/format'
+import { clock, date, hour, hourTick, timeRange } from '@/lib/format'
+import { listen } from '@/lib/events'
 import { remember, useRadio } from '@/lib/radio'
 import type { Source } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import type { CalItem, NowPlaying, Song } from '@/lib/types'
 import { Art, Field, Input, cx } from '@/ui'
 import { Console } from '@/ui/console'
+import { Preferences } from '@/ui/preferences'
 
-// ---------------------------------------------------------------- lingua
+const say = (e: any): string => (e.status === 429 ? t('Too many attempts: try again in a few minutes') : e.message)
 
-type Lang = 'it' | 'en'
-type T = (it: string, en: string) => string
-const LangCtx = createContext<{ lang: Lang; t: T; flip: () => void }>(null!)
-const useT = () => useContext(LangCtx)
-/** Gli ascoltatori possono essere ovunque: italiano per chi ha il browser in italiano, inglese per gli altri. */
-function Language({ children }: { children: ReactNode }) {
-  const [sp] = useSearchParams()
-  const [lang, setLang] = useState<Lang>(() => {
-    const v = sp.get('lang') ?? remember.read('openregia-lang', '')
-    return v === 'it' || v === 'en' ? v : navigator.language.toLowerCase().startsWith('it') ? 'it' : 'en'
-  })
-  useEffect(() => void (document.documentElement.lang = lang), [lang])
-  const v = useMemo(
-    () => ({
-      lang,
-      t: (it: string, en: string) => (lang === 'it' ? it : en),
-      flip: () => {
-        const n = lang === 'it' ? 'en' : 'it'
-        remember.write('openregia-lang', n)
-        setLang(n)
-      },
-    }),
-    [lang],
-  )
-  return <LangCtx.Provider value={v}>{children}</LangCtx.Provider>
-}
-// Le risposte del server sono in italiano: qui la traduzione di quelle che può vedere un ascoltatore.
-const EN: Record<string, string> = {
-  'Le richieste sono chiuse': 'Requests are closed',
-  'Questo brano non si può richiedere': "This song can't be requested",
-  'Questo brano è già stato richiesto: arriva tra poco': 'This song has already been requested: it will play soon',
-  "Hai già una richiesta in attesa: dopo che è andata in onda potrai farne un'altra": 'You already have a pending request: you can make another once it has aired',
-  'Questo brano è andato in onda da poco: riprova più tardi': 'This song aired recently: try again later',
-  'Il voto non è attivo': 'Voting is off',
-  'Questo brano non è più in onda': 'This song is no longer on air',
-  'I messaggi non sono attivi': 'Messages are off',
-  'Scrivi un messaggio': 'Write a message',
-  'Il gestionale non risponde. Controlla la connessione.': "The station isn't responding. Check your connection.",
-}
-const say = (e: any, lang: Lang): string => (lang === 'it' ? e.message : (EN[e.message] ?? (e.status === 429 ? 'Too many attempts: try again in a few minutes' : 'Something went wrong: try again')))
-
-// ---------------------------------------------------------------- dati
+// ---------------------------------------------------------------- data
 
 interface Brand {
   accent: string
@@ -93,46 +55,46 @@ interface Row {
 
 const usePub = (short: string) => useQuery({ queryKey: ['pub', short], queryFn: () => api.get<Pub>(`/public/${short}`), staleTime: 60_000 })
 
-/** Ciò che è in onda, in tempo reale. `skew` corregge gli orologi sbagliati di chi ascolta. */
+/** What is on air, in real time. `skew` corrects listeners' wrong clocks. */
 function useLive(short: string, first?: NowPlaying) {
   const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
-  useEffect(() => {
-    let es: EventSource
-    let timer = 0
-    const open = () => {
-      es = new EventSource(`/api/public/${short}/events`)
-      es.addEventListener('nowplaying', (e) => {
-        const np = JSON.parse((e as MessageEvent).data) as NowPlaying
-        setV({ np, skew: Date.parse(np.time) - Date.now() })
-      })
-      es.onerror = () => {
-        if (es.readyState !== EventSource.CLOSED) return // il browser riprova da solo
-        clearTimeout(timer)
-        timer = window.setTimeout(open, 8000)
-      }
-    }
-    open()
-    return () => {
-      clearTimeout(timer)
-      es.close()
-    }
-  }, [short])
+  useEffect(() => listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }) }), [short])
   return v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
 }
 
-/** Nero o bianco, quello che si legge meglio sul colore scelto dalla radio. */
-function onColor(hex: string) {
-  const n = /^#[0-9a-f]{6}$/i.test(hex) ? parseInt(hex.slice(1), 16) : 0xe4572e
-  const f = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
-  const l = 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255)
-  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0555 ? '#ffffff' : '#10181a'
+const rgb = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16)
+  return [n >> 16, (n >> 8) & 255, n & 255]
 }
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map((c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)]
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
+}
+/** Moves a color toward black or white until it can be read on the given background. */
+function readable(hex: string, toward: string, background: string) {
+  const [from, to] = [rgb(hex), rgb(toward)]
+  for (let i = 0; i <= 10; i++) {
+    const c = '#' + from.map((v, j) => Math.round(v + ((to[j] - v) * i) / 10).toString(16).padStart(2, '0')).join('')
+    if (contrast(c, background) >= 4.5) return c
+  }
+  return toward
+}
+/** The station picks one color: everything else follows from it, in both themes. */
 const colors = (b?: Brand) => {
-  const a = b?.accent || '#e4572e'
-  return { '--c-brand': a, '--c-on-brand': onColor(a), '--c-brand-soft': `color-mix(in srgb, ${a} 16%, var(--c-surface))` } as CSSProperties
+  const a = /^#[0-9a-f]{6}$/i.test(b?.accent ?? '') ? b!.accent : '#e4572e'
+  return {
+    '--c-brand': a,
+    '--c-on-brand': contrast(a, '#ffffff') >= contrast(a, '#10181a') ? '#ffffff' : '#10181a',
+    '--c-brand-soft': `color-mix(in srgb, ${a} 16%, var(--c-surface))`,
+    '--c-brand-ink': `light-dark(${readable(a, '#000000', '#e1e8e7')}, ${readable(a, '#ffffff', '#1b3d42')})`,
+  } as CSSProperties
 }
 
-/** CSS e codice aggiunti dalla stazione. */
+/** CSS and code added by the station. */
 function useExtras(b?: Brand, js = true) {
   useEffect(() => {
     if (!b) return
@@ -169,17 +131,16 @@ function useSources(np?: NowPlaying): [Source[], Source | undefined, (id: string
   ]
 }
 
-// ---------------------------------------------------------------- pezzi del lettore
+// ---------------------------------------------------------------- player parts
 
 function PlayButton({ src, big, className }: { src?: Source; big?: boolean; className?: string }) {
-  const { t } = useT()
   const [r, p] = useRadio()
   const on = !r.file && r.state !== 'off'
   return (
     <button
       className={cx('grid shrink-0 place-items-center rounded-full transition hover:scale-105 disabled:opacity-40 motion-reduce:transition-none', big ? 'size-20' : 'size-12', className)}
       disabled={!src}
-      aria-label={on ? t('Ferma', 'Stop') : t('Ascolta la diretta', 'Listen live')}
+      aria-label={on ? t('Stop') : t('Listen live')}
       onClick={() => (on ? p.stop() : src && p.play(src))}
     >
       {on ? <Square className={cx('fill-current', big ? 'size-7' : 'size-4')} /> : <Play className={cx('translate-x-[6%] fill-current', big ? 'size-9' : 'size-5')} />}
@@ -187,9 +148,8 @@ function PlayButton({ src, big, className }: { src?: Source; big?: boolean; clas
   )
 }
 function PlayerState() {
-  const { t } = useT()
   const [r] = useRadio()
-  const s = r.blocked ? t('Il browser aspetta un tuo clic: premi play.', 'Your browser is waiting for a tap: press play.') : r.file ? '' : r.state === 'wait' ? t('Mi collego…', 'Connecting…') : r.state === 'retry' ? t('Linea caduta, mi ricollego…', 'Connection lost, reconnecting…') : ''
+  const s = r.blocked ? t('Your browser is waiting for a tap: press play.') : r.file ? '' : r.state === 'wait' ? t('Connecting…') : r.state === 'retry' ? t('Connection lost, reconnecting…') : ''
   return (
     <span role="status" className="text-sm font-medium empty:hidden">
       {s}
@@ -197,32 +157,30 @@ function PlayerState() {
   )
 }
 function Volume({ className }: { className?: string }) {
-  const { t } = useT()
   const [r, p] = useRadio()
   return (
     <label className={cx('flex items-center gap-2', className)}>
       <Volume2 className="size-5 shrink-0" aria-hidden />
-      <input type="range" min={0} max={1} step={0.01} value={r.volume} aria-label="Volume" title={t('Volume', 'Volume')} onChange={(e) => p.volume(Number(e.target.value))} className="w-28 accent-current" />
+      <input type="range" min={0} max={1} step={0.01} value={r.volume} aria-label={t('Volume')} title={t('Volume')} onChange={(e) => p.volume(Number(e.target.value))} className="w-28 accent-current" />
     </label>
   )
 }
 function Progress({ song, skew }: { song: Song; skew: number }) {
   const now = useNow()
   if (!song.started_at || !song.duration) return null
-  const t = Math.max(0, Math.min(song.duration, (now + skew - Date.parse(song.started_at)) / 1000))
+  const elapsed = Math.max(0, Math.min(song.duration, (now + skew - Date.parse(song.started_at)) / 1000))
   return (
     <div className="num flex items-center gap-3 text-sm font-medium">
-      {clock(t)}
+      {clock(elapsed)}
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-current/25">
-        <div className="h-full rounded-full bg-current" style={{ width: `${(t / song.duration) * 100}%` }} />
+        <div className="h-full rounded-full bg-current" style={{ width: `${(elapsed / song.duration) * 100}%` }} />
       </div>
       {clock(song.duration)}
     </div>
   )
 }
 function Vote({ short, song }: { short: string; song: Song }) {
-  const { t, lang } = useT()
-  const key = `openregia-voto-${short}`
+  const key = `openregia-vote-${short}`
   const read = () => {
     const [id, v] = remember.read(key, '').split('|')
     return id === song.song_id ? Number(v) : 0
@@ -238,16 +196,16 @@ function Vote({ short, song }: { short: string; song: Song }) {
       remember.write(key, `${song.song_id}|${n}`)
       setMsg('')
     } catch (e) {
-      setMsg(say(e, lang))
+      setMsg(say(e))
     }
   }
   const cls = (on: boolean) => cx('grid size-11 place-items-center rounded-full border-2 border-current transition', on && 'bg-(--c-on-brand) text-brand')
   return (
     <div className="flex items-center gap-2">
-      <button aria-pressed={mine === 1} aria-label={t('Mi piace', 'I like it')} className={cls(mine === 1)} onClick={() => vote(1)}>
+      <button aria-pressed={mine === 1} aria-label={t('I like it')} className={cls(mine === 1)} onClick={() => vote(1)}>
         <ThumbsUp className="size-5" />
       </button>
-      <button aria-pressed={mine === -1} aria-label={t('Non mi piace', "I don't like it")} className={cls(mine === -1)} onClick={() => vote(-1)}>
+      <button aria-pressed={mine === -1} aria-label={t("I don't like it")} className={cls(mine === -1)} onClick={() => vote(-1)}>
         <ThumbsDown className="size-5" />
       </button>
       <span role="status" className="text-sm">
@@ -256,34 +214,30 @@ function Vote({ short, song }: { short: string; song: Song }) {
     </div>
   )
 }
-const onAir = (np: NowPlaying, t: T) => (np.live.active ? t(`In diretta con ${np.live.streamer}`, `Live with ${np.live.streamer}`) : np.online ? t('In onda adesso', 'On air now') : t('Fuori onda', 'Off air'))
+const onAir = (np: NowPlaying) => (np.live.active ? t('Live with {name}', { name: np.live.streamer }) : np.online ? t('On air now') : t('Off air'))
 
-// ---------------------------------------------------------------- pagina della stazione
+// ---------------------------------------------------------------- station page
 
 export function PublicStation() {
   const short = useParams().station!
   return (
-    <Language>
-      <Station short={short} />
-    </Language>
+    <Station short={short} />
   )
 }
 
 function Missing() {
-  const { t } = useT()
   return (
     <main className="grid min-h-dvh place-content-center gap-3 p-6 text-center">
-      <h1 className="wide text-2xl font-extrabold">{t('Questa radio non c’è', "This station doesn't exist")}</h1>
-      <p className="text-muted">{t('L’indirizzo è sbagliato oppure la pagina è stata chiusa.', 'The address is wrong, or the page has been closed.')}</p>
+      <h1 className="wide text-2xl font-extrabold">{t("This station doesn't exist")}</h1>
+      <p className="text-muted">{t('The address is wrong, or the page has been closed.')}</p>
       <Link to="/" className="font-semibold underline">
-        {t('Torna all’inizio', 'Go to the home page')}
+        {t('Go to the home page')}
       </Link>
     </main>
   )
 }
 
 function Station({ short }: { short: string }) {
-  const { t, flip, lang } = useT()
   const q = usePub(short)
   const live = useLive(short, q.data?.nowplaying)
   const [r, p] = useRadio()
@@ -297,7 +251,7 @@ function Station({ short }: { short: string }) {
   const name = np?.station.name ?? ''
   const on = !r.file && r.state !== 'off'
   useEffect(() => {
-    document.title = on && np?.now ? `${np.now.text} – ${name}` : name || 'Radio'
+    document.title = on && np?.now ? `${np.now.text} – ${name}` : name || t('Radio')
     if (on && np?.now) p.info({ title: np.now.title || name, artist: np.now.artist || name, art: np.now.art })
   }, [on, np?.now?.text, name]) // eslint-disable-line
   useEffect(() => {
@@ -324,9 +278,6 @@ function Station({ short }: { short: string }) {
               <h1 className="wide text-xl leading-tight font-extrabold">{name}</h1>
               {b.tagline && <p className="text-sm">{b.tagline}</p>}
             </div>
-            <button className="min-h-10 rounded-ctl px-3 text-sm font-semibold underline underline-offset-4" onClick={flip}>
-              {lang === 'it' ? 'English' : 'Italiano'}
-            </button>
           </div>
           <div className="grid items-end gap-x-10 gap-y-6 md:grid-cols-[minmax(0,20rem)_1fr]">
             <Art src={now?.art ?? `/api/public/${short}/art/default`} className="aspect-square w-52 rounded-panel shadow-2xl ring-1 ring-on-brand/25 md:w-full" />
@@ -334,9 +285,9 @@ function Station({ short }: { short: string }) {
               <div className="grid gap-2" aria-live="polite">
                 <p className="flex items-center gap-2 font-semibold">
                   {np.online && <span className="size-2.5 animate-pulse rounded-full bg-current motion-reduce:animate-none" aria-hidden />}
-                  {onAir(np, t)}
+                  {onAir(np)}
                 </p>
-                <p className="wide text-[clamp(1.9rem,5.2vw,3.6rem)] leading-[1.02] font-extrabold text-balance break-words">{now?.title || (np.online ? name : b.offline_message || t('Torniamo presto', "We'll be back soon"))}</p>
+                <p className="wide text-[clamp(1.9rem,5.2vw,3.6rem)] leading-[1.02] font-extrabold text-balance break-words">{now?.title || (np.online ? name : b.offline_message || t("We'll be back soon"))}</p>
                 {now?.artist && <p className="text-xl font-medium sm:text-2xl">{now.artist}</p>}
               </div>
               {now && live && <Progress song={now} skew={live.skew} />}
@@ -349,21 +300,21 @@ function Station({ short }: { short: string }) {
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 {list.length > 1 && (
                   <label className="flex items-center gap-2">
-                    {t('Qualità', 'Quality')}
+                    {t('Quality')}
                     <select className="min-h-9 rounded-ctl border border-current bg-brand px-2 font-semibold" value={src?.id} onChange={(e) => setSrc(e.target.value)}>
                       {np.mounts.map((m) => (
                         <option key={m.kind + m.id} value={`${m.kind}-${m.id}`}>
                           {/kbps|flac/i.test(m.name) ? m.name : `${m.name}, ${m.format === 'flac' ? 'FLAC' : `${m.bitrate} kbps`}`}
                         </option>
                       ))}
-                      {np.hls_url && <option value="hls">{t('Automatica (per reti instabili)', 'Automatic (for unstable networks)')}</option>}
+                      {np.hls_url && <option value="hls">{t('Automatic (for unstable networks)')}</option>}
                     </select>
                   </label>
                 )}
                 <Sleep />
                 {np.next && (
                   <span className="min-w-0 truncate">
-                    {t('Poi', 'Next')}: <strong className="font-semibold">{np.next.text}</strong>
+                    {t('Next|coming up')}: <strong className="font-semibold">{np.next.text}</strong>
                   </span>
                 )}
               </div>
@@ -376,17 +327,17 @@ function Station({ short }: { short: string }) {
         {np.station.description && <p className="max-w-[65ch] text-lg leading-relaxed whitespace-pre-line">{np.station.description}</p>}
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-12 lg:grid-cols-2">
           {!!np.history.length && (
-            <Block title={t('Appena passati', 'Recently played')}>
+            <Block title={t('Recently played')}>
               <History np={np} />
             </Block>
           )}
           {q.data.requests && (
-            <Block title={t('Richiedi un brano', 'Request a song')}>
+            <Block title={t('Request a song')}>
               <Requests short={short} />
             </Block>
           )}
           {q.data.messages && (
-            <Block title={t('Scrivi allo studio', 'Message the studio')}>
+            <Block title={t('Message the studio')}>
               <Message short={short} />
             </Block>
           )}
@@ -408,7 +359,6 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
 )
 
 function Sleep() {
-  const { t } = useT()
   const [r, p] = useRadio()
   const now = useNow()
   if (r.state === 'off') return null
@@ -416,17 +366,17 @@ function Sleep() {
   return (
     <label className="flex items-center gap-2">
       <Moon className="size-4" aria-hidden />
-      <span className="sr-only">{t('Spegnimento automatico', 'Sleep timer')}</span>
+      <span className="sr-only">{t('Sleep timer')}</span>
       <select className="min-h-9 rounded-ctl border border-current bg-brand px-2 font-semibold" value={left ? 'on' : ''} onChange={(e) => p.sleep(Number(e.target.value) || 0)}>
         {!!left && (
           <option value="on">
-            {t('Si spegne tra', 'Turns off in')} {left} min
+            {t('Turns off in {n} min', { n: left })}
           </option>
         )}
-        <option value="">{left ? t('Annulla lo spegnimento', 'Cancel') : t('Non spegnere', 'No sleep timer')}</option>
+        <option value="">{left ? t('Cancel|sleep timer') : t('No sleep timer')}</option>
         {[15, 30, 60, 90].map((m) => (
           <option key={m} value={m}>
-            {t(`Spegni tra ${m} min`, `Turn off in ${m} min`)}
+            {t('Turn off in {n} min', { n: m })}
           </option>
         ))}
       </select>
@@ -434,16 +384,15 @@ function Sleep() {
   )
 }
 
-/** La barra in basso: segue la diretta quando si scorre, o il file che si sta riascoltando. */
+/** The bottom bar: follows the live stream while scrolling, or the file being played again. */
 function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
-  const { t } = useT()
   const [r, p] = useRadio()
   const f = r.file
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 bg-brand text-on-brand shadow-[0_-8px_30px_rgb(0_0_0/.18)]">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-8">
         {f ? (
-          <button className="grid size-12 shrink-0 place-items-center rounded-full bg-(--c-on-brand) text-brand" aria-label={r.state === 'on' ? t('Pausa', 'Pause') : t('Riprendi', 'Resume')} onClick={() => p.toggleFile()}>
+          <button className="grid size-12 shrink-0 place-items-center rounded-full bg-(--c-on-brand) text-brand" aria-label={r.state === 'on' ? t('Pause') : t('Resume')} onClick={() => p.toggleFile()}>
             {r.state === 'on' ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
           </button>
         ) : (
@@ -451,15 +400,15 @@ function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{f ? f.title : np?.now?.title || np?.station.name}</p>
-          <p className="truncate text-sm">{f ? f.artist : np?.now?.artist || (np && onAir(np, t))}</p>
+          <p className="truncate text-sm">{f ? f.artist : np?.now?.artist || (np && onAir(np))}</p>
         </div>
         {f ? (
           <>
             <span className="num text-sm max-sm:hidden">
               {clock(r.time)} / {clock(r.length)}
             </span>
-            <input type="range" min={0} max={r.length || 1} step={1} value={r.time} aria-label={t('Posizione', 'Position')} onChange={(e) => p.seek(Number(e.target.value))} className="w-[30%] max-w-80 accent-current" />
-            <button aria-label={t('Chiudi', 'Close')} className="grid size-10 shrink-0 place-items-center" onClick={() => p.stop()}>
+            <input type="range" min={0} max={r.length || 1} step={1} value={r.time} aria-label={t('Position')} onChange={(e) => p.seek(Number(e.target.value))} className="w-[30%] max-w-80 accent-current" />
+            <button aria-label={t('Close')} className="grid size-10 shrink-0 place-items-center" onClick={() => p.stop()}>
               <X className="size-5" />
             </button>
           </>
@@ -474,7 +423,7 @@ function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
   )
 }
 
-// ---------------------------------------------------------------- palinsesto: la manopola della sintonia
+// ---------------------------------------------------------------- schedule: the tuning dial
 
 const parts = (d: Date, tz: string) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]))
@@ -486,7 +435,7 @@ interface Show {
   b: number
   lane: number
 }
-/** Divide la settimana in giorni e mette su righe diverse i programmi che si accavallano. */
+/** Splits the week into days and puts overlapping shows on different rows. */
 function useWeek(short: string, tz: string) {
   const q = useQuery({ queryKey: ['pub', short, 'schedule'], staleTime: 300_000, queryFn: () => api.get<CalItem[] | null>(`/public/${short}/schedule`) })
   return useMemo(() => {
@@ -516,10 +465,8 @@ function useWeek(short: string, tz: string) {
     return out
   }, [q.data, tz])
 }
-const hm = (h: number) => `${String(Math.floor(h + 1e-6) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`
 
 function Dial({ short, tz }: { short: string; tz: string }) {
-  const { t, lang } = useT()
   const week = useWeek(short, tz)
   const [pick, setPick] = useState('')
   const now = useNow()
@@ -533,13 +480,13 @@ function Dial({ short, tz }: { short: string; tz: string }) {
   }, [cur?.[0], today]) // eslint-disable-line
   if (!cur) return null
   const lanes = Math.max(...cur[1].map((s) => s.lane)) + 1
-  const dayName = (d: string) => (d === here.day ? t('Oggi', 'Today') : new Date(d + 'T12:00').toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long' }))
+  const dayName = (d: string) => (d === here.day ? t('Today') : date(d + 'T12:00', { weekday: 'long' }))
   const x = (h: number) => `${(h / 24) * 100}%`
   return (
     <section className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 className="wide text-2xl font-extrabold">{t('Programmi', 'Schedule')}</h2>
-        <div className="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label={t('Giorno', 'Day')}>
+        <h2 className="wide text-2xl font-extrabold">{t('Schedule|public page')}</h2>
+        <div className="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label={t('Day')}>
           {week.map(([d]) => (
             <button key={d} aria-pressed={d === cur[0]} onClick={() => setPick(d)} className={cx('min-h-9 rounded-ctl px-3 text-sm font-semibold whitespace-nowrap capitalize', d === cur[0] ? 'bg-ink text-bg' : 'text-muted hover:text-ink')}>
               {dayName(d)}
@@ -547,17 +494,17 @@ function Dial({ short, tz }: { short: string; tz: string }) {
           ))}
         </div>
       </div>
-      <div ref={box} tabIndex={0} role="region" aria-label={t('Programmi del giorno', "The day's shows")} className="overflow-x-auto rounded-panel bg-surface">
+      <div ref={box} tabIndex={0} role="region" aria-label={t("The day's shows")} className="overflow-x-auto rounded-panel bg-surface">
         <div className="relative min-w-[92rem] px-5 pt-4 pb-3">
           <div className="relative" style={{ height: lanes * 72 + 44 }}>
             <ol>
               {cur[1].map((s, i) => {
                 const live = today && here.h >= s.a && here.h < s.b
                 return (
-                  <li key={i} className={cx('absolute overflow-hidden rounded-ctl px-2.5 py-1.5', live ? 'bg-brand text-on-brand' : 'bg-sunken')} style={{ left: x(s.a), width: `calc(${x(s.b - s.a)} - 3px)`, top: s.lane * 72, height: 66 }} title={`${s.it.title}, ${hm(s.a)}–${hm(s.b)}`}>
+                  <li key={i} className={cx('absolute overflow-hidden rounded-ctl px-2.5 py-1.5', live ? 'bg-brand text-on-brand' : 'bg-sunken')} style={{ left: x(s.a), width: `calc(${x(s.b - s.a)} - 3px)`, top: s.lane * 72, height: 66 }} title={`${s.it.title}, ${timeRange(s.a, s.b)}`}>
                     <p className="line-clamp-2 text-sm leading-tight font-bold">{s.it.title}</p>
                     <p className="num truncate text-[13px]">
-                      {hm(s.a)}–{hm(s.b)}
+                      {timeRange(s.a, s.b)}
                     </p>
                   </li>
                 )
@@ -568,8 +515,8 @@ function Dial({ short, tz }: { short: string; tz: string }) {
                 <span key={i} className={cx('absolute top-0 w-px bg-ink', i % 4 ? 'h-1.5 opacity-35' : 'h-3 opacity-80')} style={{ left: x(i / 4) }} />
               ))}
               {Array.from({ length: 24 }, (_, i) => (
-                <span key={i} className={cx('num absolute top-4 text-[13px]', i ? '-translate-x-1/2' : '', i % 6 ? 'text-muted' : 'font-bold')} style={{ left: x(i) }}>
-                  {i}
+                <span key={i} className={cx('num absolute top-4 text-[13px] whitespace-nowrap', i ? '-translate-x-1/2' : '', i % 6 ? 'text-muted' : 'font-bold')} style={{ left: x(i) }}>
+                  {hourTick(i)}
                 </span>
               ))}
             </div>
@@ -581,7 +528,7 @@ function Dial({ short, tz }: { short: string; tz: string }) {
   )
 }
 
-// ---------------------------------------------------------------- blocchi
+// ---------------------------------------------------------------- blocks
 
 function History({ np }: { np: NowPlaying }) {
   return (
@@ -614,10 +561,9 @@ function useSearch(path: string) {
 const bigBtn = 'min-h-10 rounded-ctl bg-brand px-4 text-sm font-semibold text-on-brand hover:brightness-95 disabled:opacity-50'
 
 function Requests({ short }: { short: string }) {
-  const { t, lang } = useT()
   const s = useSearch(`/public/${short}/requests`)
   const [pick, setPick] = useState<Row | null>(null)
-  const [name, setName] = useState(() => remember.read('openregia-nome', ''))
+  const [name, setName] = useState(() => remember.read('openregia-name', ''))
   const [message, setMessage] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -625,12 +571,12 @@ function Requests({ short }: { short: string }) {
     setBusy(true)
     try {
       await api.post(`/public/${short}/requests`, { id: pick!.id, name, message })
-      remember.write('openregia-nome', name)
-      setMsg({ ok: true, text: t(`Richiesta inviata: «${pick!.title}» andrà in onda appena possibile.`, `Request sent: “${pick!.title}” will play as soon as possible.`) })
+      remember.write('openregia-name', name)
+      setMsg({ ok: true, text: t('Request sent: “{title}” will play as soon as possible.', { title: pick!.title }) })
       setPick(null)
       setMessage('')
     } catch (e) {
-      setMsg({ ok: false, text: say(e, lang) })
+      setMsg({ ok: false, text: say(e) })
     }
     setBusy(false)
   }
@@ -657,31 +603,31 @@ function Requests({ short }: { short: string }) {
               <span className="block truncate text-sm text-muted">{pick.artist}</span>
             </p>
           </div>
-          <Field label={t('Il tuo nome (facoltativo)', 'Your name (optional)')}>
+          <Field label={t('Your name (optional)')}>
             <Input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label={t('Una dedica (facoltativa)', 'A dedication (optional)')}>
+          <Field label={t('A dedication (optional)')}>
             <Input maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} />
           </Field>
           <div className="flex gap-2">
             <button className={bigBtn} disabled={busy}>
-              {t('Invia la richiesta', 'Send request')}
+              {t('Send request')}
             </button>
             <button type="button" className="min-h-10 px-3 text-sm font-semibold underline" onClick={() => (setMsg(null), setPick(null))}>
-              {t('Scegli un altro brano', 'Pick another song')}
+              {t('Pick another song')}
             </button>
           </div>
           {note}
         </form>
       ) : (
         <>
-          <Input type="search" aria-label={t('Cerca un titolo o un artista', 'Search a title or artist')} placeholder={t('Cerca un titolo o un artista', 'Search a title or artist')} value={s.text} onChange={(e) => s.setText(e.target.value)} />
+          <Input type="search" aria-label={t('Search a title or artist')} placeholder={t('Search a title or artist')} value={s.text} onChange={(e) => s.setText(e.target.value)} />
           <SongRows
             rows={s.res.data?.rows}
             more={s.more}
             action={(r) => (
               <button className="min-h-9 shrink-0 rounded-ctl border border-line px-3 text-sm font-semibold hover:border-ink" onClick={() => (setMsg(null), setPick(r))}>
-                {t('Richiedi', 'Request')}
+                {t('Request|button')}
               </button>
             )}
           />
@@ -692,9 +638,8 @@ function Requests({ short }: { short: string }) {
 }
 
 function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => void) | null; action: (r: Row) => ReactNode }) {
-  const { t } = useT()
   if (!rows) return null
-  if (!rows.length) return <p className="text-muted">{t('Nessun brano trovato.', 'No songs found.')}</p>
+  if (!rows.length) return <p className="text-muted">{t('No songs found.')}</p>
   return (
     <>
       <ul className="grid grid-cols-1 gap-3">
@@ -711,7 +656,7 @@ function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => void) | n
       </ul>
       {more && (
         <button className="min-h-10 justify-self-start text-sm font-semibold underline" onClick={more}>
-          {t('Mostra altri brani', 'Show more songs')}
+          {t('Show more songs')}
         </button>
       )}
     </>
@@ -719,8 +664,7 @@ function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => void) | n
 }
 
 function Message({ short }: { short: string }) {
-  const { t, lang } = useT()
-  const [name, setName] = useState(() => remember.read('openregia-nome', ''))
+  const [name, setName] = useState(() => remember.read('openregia-name', ''))
   const [text, setText] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   return (
@@ -730,22 +674,22 @@ function Message({ short }: { short: string }) {
         e.preventDefault()
         try {
           await api.post(`/public/${short}/messages`, { name, text })
-          remember.write('openregia-nome', name)
+          remember.write('openregia-name', name)
           setText('')
-          setMsg({ ok: true, text: t('Messaggio arrivato in studio.', 'Your message reached the studio.') })
+          setMsg({ ok: true, text: t('Your message reached the studio.') })
         } catch (x) {
-          setMsg({ ok: false, text: say(x, lang) })
+          setMsg({ ok: false, text: say(x) })
         }
       }}
     >
-      <Field label={t('Il tuo nome (facoltativo)', 'Your name (optional)')}>
+      <Field label={t('Your name (optional)')}>
         <Input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t('Messaggio', 'Message')}>
+      <Field label={t('Message')}>
         <textarea required maxLength={500} rows={3} className="ctl" value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       <div className="flex flex-wrap items-center gap-3">
-        <button className={bigBtn}>{t('Invia', 'Send')}</button>
+        <button className={bigBtn}>{t('Send')}</button>
         <span role="status" className={cx('text-sm font-medium', msg?.ok ? 'text-ok' : 'text-lamp')}>
           {msg?.text}
         </span>
@@ -755,13 +699,12 @@ function Message({ short }: { short: string }) {
 }
 
 function OnDemand({ short, download }: { short: string; download: boolean }) {
-  const { t } = useT()
   const s = useSearch(`/public/${short}/ondemand`)
   const [r, p] = useRadio()
   const url = (x: Row) => `/api/public/${short}/ondemand/${x.id}/audio`
   return (
-    <Block title={t('Ascolta quando vuoi', 'Listen on demand')}>
-      <Input type="search" className="max-w-md" aria-label={t('Cerca un titolo o un artista', 'Search a title or artist')} placeholder={t('Cerca un titolo o un artista', 'Search a title or artist')} value={s.text} onChange={(e) => s.setText(e.target.value)} />
+    <Block title={t('Listen on demand')}>
+      <Input type="search" className="max-w-md" aria-label={t('Search a title or artist')} placeholder={t('Search a title or artist')} value={s.text} onChange={(e) => s.setText(e.target.value)} />
       <SongRows
         rows={s.res.data?.rows}
         more={s.more}
@@ -770,7 +713,7 @@ function OnDemand({ short, download }: { short: string; download: boolean }) {
             <span className="num text-sm text-muted max-sm:hidden">{clock(x.length)}</span>
             <FileButton playing={r.file?.url === url(x) && r.state === 'on'} label={x.title} onClick={() => p.playFile({ url: url(x), title: x.title, artist: x.artist, art: x.art })} />
             {download && (
-              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" aria-label={t(`Scarica ${x.title}`, `Download ${x.title}`)} href={`${url(x)}?download=1`}>
+              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" aria-label={t('Download {title}', { title: x.title })} href={`${url(x)}?download=1`}>
                 <Download className="size-5" />
               </a>
             )}
@@ -781,9 +724,8 @@ function OnDemand({ short, download }: { short: string; download: boolean }) {
   )
 }
 const FileButton = ({ playing, label, onClick }: { playing: boolean; label: string; onClick: () => void }) => {
-  const { t } = useT()
   return (
-    <button className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand" aria-label={playing ? t(`Pausa ${label}`, `Pause ${label}`) : t(`Ascolta ${label}`, `Play ${label}`)} onClick={onClick}>
+    <button className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand" aria-label={playing ? t('Pause {title}', { title: label }) : t('Play {title}', { title: label })} onClick={onClick}>
       {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
     </button>
   )
@@ -799,11 +741,10 @@ interface Pod {
   episodes: number
 }
 function Podcasts({ short }: { short: string }) {
-  const { t } = useT()
   const q = useQuery({ queryKey: ['pub', short, 'podcasts'], queryFn: () => api.get<Pod[]>(`/public/${short}/podcasts`) })
   if (!q.data?.length) return null
   return (
-    <Block title="Podcast">
+    <Block title={t('Podcasts')}>
       <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
         {q.data.map((p) => (
           <li key={p.id}>
@@ -811,7 +752,7 @@ function Podcasts({ short }: { short: string }) {
               <Art src={p.art} className="aspect-square w-full rounded-panel" />
               <span>
                 <strong className="line-clamp-2 leading-tight group-hover:underline">{p.title}</strong>
-                <span className="text-sm text-muted">{p.episodes === 1 ? t('1 episodio', '1 episode') : t(`${p.episodes} episodi`, `${p.episodes} episodes`)}</span>
+                <span className="text-sm text-muted">{p.episodes === 1 ? t('1 episode') : plural(p.episodes, '{n} episode', '{n} episodes')}</span>
               </span>
             </Link>
           </li>
@@ -822,7 +763,6 @@ function Podcasts({ short }: { short: string }) {
 }
 
 function Foot({ b, np, short, djs }: { b: Brand; np: NowPlaying; short: string; djs: boolean }) {
-  const { t } = useT()
   const link = 'font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = /^https?:\/\//.test(b.privacy.trim())
@@ -832,7 +772,7 @@ function Foot({ b, np, short, djs }: { b: Brand; np: NowPlaying; short: string; 
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         {np.station.url && (
           <a className={link} href={safe(np.station.url)}>
-            {t('Sito', 'Website')}
+            {t('Website')}
           </a>
         )}
         {b.instagram && (
@@ -852,12 +792,12 @@ function Foot({ b, np, short, djs }: { b: Brand; np: NowPlaying; short: string; 
         )}
         {np.listen_url && (
           <a className={link} href={np.listen_url}>
-            {t('Link per altri lettori', 'Link for other players')}
+            {t('Link for other players')}
           </a>
         )}
         {djs && (
           <Link className={link} to={`/${short}/dj`}>
-            {t('Accesso DJ', 'DJ access')}
+            {t('DJ access')}
           </Link>
         )}
         {url && (
@@ -873,11 +813,12 @@ function Foot({ b, np, short, djs }: { b: Brand; np: NowPlaying; short: string; 
           <p className="mt-2 max-w-[70ch] whitespace-pre-line text-muted">{b.privacy}</p>
         </details>
       )}
+      <Preferences className="text-muted" />
     </footer>
   )
 }
 
-// ---------------------------------------------------------------- podcast
+// ---------------------------------------------------------------- podcasts
 
 interface Ep {
   id: number
@@ -891,15 +832,7 @@ interface Ep {
   art: string
 }
 export function PublicPodcast() {
-  return (
-    <Language>
-      <PodcastBody />
-    </Language>
-  )
-}
-function PodcastBody() {
   const { station, id } = useParams()
-  const { t, lang } = useT()
   const [r, p] = useRadio()
   const pub = usePub(station!)
   const q = useQuery({ queryKey: ['pub', station, 'podcast', id], queryFn: () => api.get<{ podcast: Pod; episodes: Ep[] }>(`/public/${station}/podcasts/${id}`) })
@@ -914,7 +847,7 @@ function PodcastBody() {
         <div className="mx-auto grid max-w-4xl gap-6 px-5 py-8 sm:px-8">
           <Link to={`/${station}`} className="flex items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
             <ChevronLeft className="size-4" />
-            {pub.data?.nowplaying.station.name ?? t('Alla radio', 'Back to the station')}
+            {pub.data?.nowplaying.station.name ?? t('Back to the station')}
           </Link>
           <div className="flex flex-wrap items-end gap-6">
             <Art src={pod.art} className="size-44 rounded-panel shadow-xl" />
@@ -925,7 +858,7 @@ function PodcastBody() {
           </div>
           <a className="flex items-center gap-2 justify-self-start text-sm font-semibold underline underline-offset-4" href={pod.feed}>
             <Rss className="size-4" />
-            {t('Feed RSS per la tua app di podcast', 'RSS feed for your podcast app')}
+            {t('RSS feed for your podcast app')}
           </a>
         </div>
       </header>
@@ -938,38 +871,30 @@ function PodcastBody() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-lg leading-snug font-bold">{e.title}</h2>
                 <p className="text-sm text-muted">
-                  {new Date(e.date).toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
+                  {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
                 </p>
                 {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
               </div>
-              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t(`Scarica ${e.title}`, `Download ${e.title}`)}>
+              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('Download {title}', { title: e.title })}>
                 <Download className="size-5" />
               </a>
             </li>
           ))}
-          {!q.data.episodes.length && <li className="text-muted">{t('Il primo episodio arriva presto.', 'The first episode is coming soon.')}</li>}
+          {!q.data.episodes.length && <li className="text-muted">{t('The first episode is coming soon.')}</li>}
         </ol>
+        <Preferences className="border-t border-line pt-3 text-muted" />
       </main>
       {r.file && <Bar />}
     </div>
   )
 }
 
-// ---------------------------------------------------------------- lettori da incorporare
+// ---------------------------------------------------------------- embeddable players
 
 export function EmbedPage() {
-  return (
-    <Language>
-      <Embed />
-    </Language>
-  )
-}
-function Embed() {
   const short = useParams().station!
   const [sp] = useSearchParams()
-  const { t, lang } = useT()
-  const kind = sp.get('tipo') ?? 'player'
-  const theme = sp.get('tema')
+  const kind = sp.get('type') ?? 'player'
   const q = usePub(short)
   const live = useLive(short, q.data?.nowplaying)
   const [, p] = useRadio()
@@ -979,9 +904,6 @@ function Embed() {
   const started = useRef(false)
   useExtras(b, false)
   useEffect(() => {
-    if (theme) document.documentElement.classList.toggle('dark', theme === 'scuro' || theme === 'dark')
-  }, [theme])
-  useEffect(() => {
     if (!src) return
     p.source(src)
     if (sp.get('autoplay') === '1' && !started.current && np?.online) {
@@ -989,14 +911,14 @@ function Embed() {
       p.play(src)
     }
   }, [src?.id, src?.url, np?.online]) // eslint-disable-line
-  if (q.error) return <p className="p-4 text-sm">{t('Questa radio non è disponibile.', 'This station is not available.')}</p>
+  if (q.error) return <p className="p-4 text-sm">{t('This station is not available.')}</p>
   if (!np || !b) return null
   const now = np.now
   const text = (
     <div className="min-w-0 flex-1">
       <a href={`/${short}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-semibold hover:underline">
         {np.station.name}
-        <span className="font-normal">, {onAir(np, t).toLowerCase()}</span>
+        <span className="font-normal">, {onAir(np).toLowerCase()}</span>
       </a>
       <p className="truncate text-lg leading-tight font-bold">{now?.title || b.offline_message || '–'}</p>
       <p className="truncate text-sm">{now?.artist}</p>
@@ -1014,13 +936,13 @@ function Embed() {
           <Volume className="max-sm:hidden" />
         </div>
       ) : kind === 'requests' ? (
-        <div className="p-4">{q.data?.requests ? <Requests short={short} /> : <p>{t('Le richieste sono chiuse.', 'Requests are closed.')}</p>}</div>
+        <div className="p-4">{q.data?.requests ? <Requests short={short} /> : <p>{t('Requests are closed.')}</p>}</div>
       ) : kind === 'history' ? (
         <div className="p-4">
           <History np={np} />
         </div>
       ) : kind === 'schedule' ? (
-        <WeekList short={short} tz={np.station.timezone} lang={lang} />
+        <WeekList short={short} tz={np.station.timezone} />
       ) : (
         <div className="flex min-h-dvh items-center gap-4 bg-brand p-4 text-on-brand">
           <Art src={now?.art ?? `/api/public/${short}/art/default`} className="size-32 rounded-ctl max-[22rem]:hidden" />
@@ -1037,19 +959,18 @@ function Embed() {
     </div>
   )
 }
-function WeekList({ short, tz, lang }: { short: string; tz: string; lang: Lang }) {
-  const { t } = useT()
+function WeekList({ short, tz }: { short: string; tz: string }) {
   const week = useWeek(short, tz)
   return (
     <div className="grid gap-5 p-4">
       {week.map(([d, l]) => (
         <section key={d} className="grid gap-1.5">
-          <h2 className="font-bold first-letter:uppercase">{new Date(d + 'T12:00').toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+          <h2 className="font-bold first-letter:uppercase">{date(d + 'T12:00', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
           <ul>
             {l.map((s, i) => (
               <li key={i} className="flex gap-4 border-t border-line py-2 text-sm">
-                <span className="num w-24 shrink-0 text-muted">
-                  {hm(s.a)}–{hm(s.b)}
+                <span className="num w-36 shrink-0 whitespace-nowrap text-muted">
+                  {timeRange(s.a, s.b)}
                 </span>
                 <span className="font-semibold">{s.it.title}</span>
               </li>
@@ -1057,28 +978,20 @@ function WeekList({ short, tz, lang }: { short: string; tz: string; lang: Lang }
           </ul>
         </section>
       ))}
-      {!week.length && <p className="text-muted">{t('Nessun programma in calendario.', 'No shows scheduled.')}</p>}
+      {!week.length && <p className="text-muted">{t('No shows scheduled.')}</p>}
     </div>
   )
 }
 
-// ---------------------------------------------------------------- elenco delle radio e accesso DJ
+// ---------------------------------------------------------------- station list and DJ access
 
 export function PublicHome() {
-  return (
-    <Language>
-      <HomeBody />
-    </Language>
-  )
-}
-function HomeBody() {
-  const { t } = useT()
   const q = useQuery({ queryKey: ['pub-stations'], refetchInterval: 15_000, queryFn: () => api.get<{ nowplaying: NowPlaying; branding: Brand }[]>('/public/stations') })
-  useEffect(() => void (document.title = 'Radio'), [])
+  useEffect(() => void (document.title = t('Radio')), [])
   if (!q.data) return <div className="min-h-dvh" aria-busy />
   return (
     <main className="mx-auto grid min-h-dvh max-w-5xl content-start gap-8 px-5 py-10 sm:px-8">
-      <h1 className="wide text-3xl font-extrabold">{q.data.length === 1 ? t('La nostra radio', 'Our station') : t('Le nostre radio', 'Our stations')}</h1>
+      <h1 className="wide text-3xl font-extrabold">{q.data.length === 1 ? t('Our station') : t('Our stations')}</h1>
       <ul className="grid gap-3">
         {q.data.map(({ nowplaying: np, branding: b }) => (
           <li key={np.station.id} style={colors(b)}>
@@ -1086,17 +999,20 @@ function HomeBody() {
               <Art src={np.now?.art ?? `/api/public/${np.station.short_name}/art/default`} className="size-24 rounded-ctl" />
               <span className="min-w-0 flex-1">
                 <span className="wide block truncate text-xl font-extrabold">{np.station.name}</span>
-                <span className="block truncate text-sm font-semibold">{onAir(np, t)}</span>
+                <span className="block truncate text-sm font-semibold">{onAir(np)}</span>
                 <span className="block truncate">{np.now?.text || b.tagline}</span>
               </span>
             </Link>
           </li>
         ))}
       </ul>
-      {!q.data.length && <p className="text-muted">{t('Nessuna radio ancora aperta al pubblico.', 'No station is open to the public yet.')}</p>}
-      <Link to="/accedi" className="justify-self-start text-sm font-semibold underline underline-offset-4">
-        {t('Entra nel gestionale', 'Station login')}
-      </Link>
+      {!q.data.length && <p className="text-muted">{t('No station is open to the public yet.')}</p>}
+      <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-4">
+        <Link to="/login" className="text-sm font-semibold underline underline-offset-4">
+          {t('Station login')}
+        </Link>
+        <Preferences className="text-muted" />
+      </footer>
     </main>
   )
 }
@@ -1105,23 +1021,24 @@ export function PublicDj() {
   const short = useParams().station!
   const q = useQuery({ queryKey: ['pub', short, 'np'], queryFn: () => api.get<NowPlaying>(`/public/${short}/nowplaying`), refetchInterval: 10_000 })
   const cred = useRef({ user: '', password: '' })
-  useEffect(() => void (document.title = 'Studio DJ'), [])
+  useEffect(() => void (document.title = t('DJ studio')), [])
   return (
     <main className="mx-auto grid max-w-5xl content-start gap-6 px-4 py-6 sm:px-8 sm:py-8">
       <header className="grid gap-1">
-        <h1 className="wide text-[26px] leading-tight font-extrabold">Studio di {q.data?.station.name ?? short}</h1>
-        <p className="max-w-[68ch] text-muted">Trasmetti dal browser, senza installare programmi. Servono il nome utente e la password che ti ha dato la radio.</p>
-        {q.data?.live.active && <p className="font-semibold text-lamp">In questo momento è in diretta {q.data.live.streamer}.</p>}
+        <h1 className="wide text-[26px] leading-tight font-extrabold">{t('Studio of {name}', { name: q.data?.station.name ?? short })}</h1>
+        <p className="max-w-[68ch] text-muted">{t('Broadcast from your browser, without installing any program. You need the username and password the station gave you.')}</p>
+        {q.data?.live.active && <p className="font-semibold text-lamp">{t('{name} is live right now.', { name: q.data.live.streamer })}</p>}
       </header>
       <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
-        <Field label="Nome utente DJ">
+        <Field label={t('DJ username')}>
           <Input autoComplete="username" onChange={(e) => (cred.current.user = e.target.value.trim())} />
         </Field>
-        <Field label="Password">
+        <Field label={t('Password')}>
           <Input type="password" autoComplete="current-password" onChange={(e) => (cred.current.password = e.target.value)} />
         </Field>
       </div>
       <Console url={`${location.origin}/api/public/${short}/studio/live`} creds={() => cred.current} />
+      <Preferences className="border-t border-line pt-3 text-muted" />
     </main>
   )
 }

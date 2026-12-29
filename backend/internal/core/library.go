@@ -1,7 +1,6 @@
 package core
 
 import (
-	"errors"
 	"path"
 	"strconv"
 	"strings"
@@ -9,32 +8,33 @@ import (
 
 	"gorm.io/gorm"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
 
-// MovePath rinomina o sposta un file o una cartella e aggiorna in un colpo solo le
-// schede dei brani e le cartelle collegate alle playlist.
+// MovePath renames or moves a file or folder and updates in one go the track details and
+// the folders linked to playlists.
 func (a *App) MovePath(storageID uint, from, to string) error {
 	from, to = storage.Clean(from), storage.Clean(to)
 	if from == "" || to == "" {
-		return errors.New("Percorso non valido")
+		return i18n.Err("Invalid path")
 	}
 	if from == to {
 		return nil
 	}
 	if storage.Under(to, from) {
-		return errors.New("Non puoi spostare una cartella dentro sé stessa")
+		return i18n.Err("You can't move a folder into itself")
 	}
 	d, err := a.Driver(storageID)
 	if err != nil {
 		return err
 	}
 	if _, err := d.Stat(from); err != nil {
-		return errors.New("Il file o la cartella non esiste più")
+		return i18n.Err("The file or folder no longer exists")
 	}
 	if _, err := d.Stat(to); err == nil && !strings.EqualFold(from, to) {
-		return errors.New("Esiste già un elemento chiamato «" + path.Base(to) + "»")
+		return i18n.Err("An item called {name} already exists", path.Base(to))
 	}
 	if err := d.Rename(from, to); err != nil {
 		return err
@@ -63,11 +63,11 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 	return nil
 }
 
-// DeletePath elimina un file o una cartella con tutto il contenuto.
+// DeletePath deletes a file, or a folder with everything in it.
 func (a *App) DeletePath(storageID uint, p string) error {
 	p = storage.Clean(p)
 	if p == "" {
-		return errors.New("Percorso non valido")
+		return i18n.Err("Invalid path")
 	}
 	d, err := a.Driver(storageID)
 	if err != nil {
@@ -90,7 +90,7 @@ func (a *App) DeletePath(storageID uint, p string) error {
 	return nil
 }
 
-// FreeName restituisce un nome non ancora usato: "brano.mp3" → "brano (2).mp3".
+// FreeName returns a name not used yet: "track.mp3" → "track (2).mp3".
 func FreeName(d storage.Driver, p string) string {
 	ext := path.Ext(p)
 	base := strings.TrimSuffix(p, ext)
@@ -105,7 +105,7 @@ func FreeName(d storage.Driver, p string) string {
 func (a *App) StorageStations(id uint) []uint { return a.storageStations(id) }
 func (a *App) StorageChanged(id uint)         { a.storageChanged(id) }
 
-// ResetPlaylist fa ripartire il giro di una playlist con un nuovo mescolamento.
+// ResetPlaylist starts the round of a playlist again with a new shuffle.
 func (a *App) ResetPlaylist(p *model.Playlist) {
 	dbItems{a.DB}.Reset(p, time.Now())
 	a.Engine(p.StationID).MarkDirty()

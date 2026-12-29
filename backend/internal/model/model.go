@@ -1,4 +1,4 @@
-// Package model contiene tutte le entità salvate nel database.
+// Package model holds every entity saved in the database.
 package model
 
 import (
@@ -7,14 +7,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// ---------------------------------------------------------------- utenti
+// ---------------------------------------------------------------- users
 
 type User struct {
 	ID            uint      `gorm:"primaryKey" json:"id"`
 	Email         string    `gorm:"uniqueIndex;not null" json:"email"`
 	Name          string    `json:"name"`
 	PasswordHash  string    `json:"-"`
-	Locale        string    `gorm:"default:it" json:"locale"`
+	Locale        string    `json:"locale"` // empty = the browser's language
 	Theme         string    `gorm:"default:system" json:"theme"`
 	TotpSecret    string    `json:"-"`
 	RecoveryCodes []string  `gorm:"serializer:json;type:jsonb" json:"-"`
@@ -28,7 +28,7 @@ type User struct {
 	IsSuperRole bool   `gorm:"-" json:"is_admin"`
 }
 
-// AfterFind espone al frontend solo il fatto che la 2FA sia attiva, mai il segreto.
+// AfterFind only tells the frontend that 2FA is on, never the secret.
 func (u *User) AfterFind(*gorm.DB) error {
 	u.TwoFA = u.TotpSecret != ""
 	return nil
@@ -43,7 +43,7 @@ type Role struct {
 	UserCount   int64            `gorm:"-" json:"user_count"`
 }
 
-// RolePermission elenca le azioni concesse a un ruolo su una singola stazione.
+// RolePermission lists the actions granted to a role on a single station.
 type RolePermission struct {
 	ID        uint     `gorm:"primaryKey" json:"-"`
 	RoleID    uint     `gorm:"index" json:"-"`
@@ -52,7 +52,7 @@ type RolePermission struct {
 }
 
 type Session struct {
-	ID        string    `gorm:"primaryKey" json:"id"` // sha256 del token
+	ID        string    `gorm:"primaryKey" json:"id"` // sha256 of the token
 	UserID    uint      `gorm:"index" json:"-"`
 	TwoFAOk   bool      `json:"-"`
 	IP        string    `json:"ip"`
@@ -84,7 +84,7 @@ type Passkey struct {
 	LastUsed  *time.Time `json:"last_used"`
 }
 
-// LoginToken serve per recupero password e link di accesso monouso.
+// LoginToken is for password recovery and single-use sign-in links.
 type LoginToken struct {
 	ID        uint   `gorm:"primaryKey"`
 	UserID    uint   `gorm:"index"`
@@ -110,7 +110,7 @@ type AuditLog struct {
 	Changes   map[string]any `gorm:"serializer:json;type:jsonb" json:"changes"`
 }
 
-// ---------------------------------------------------------------- archivi
+// ---------------------------------------------------------------- storage
 
 const (
 	StoreMedia      = "media"
@@ -142,12 +142,12 @@ type StorageLocation struct {
 	SftpKey      string `json:"-"`
 	SftpHostKey  string `json:"sftp_host_key"`
 
-	SecretKey string `gorm:"-" json:"secret_key,omitempty"` // solo in scrittura
-	Password  string `gorm:"-" json:"password,omitempty"`   // solo in scrittura
+	SecretKey string `gorm:"-" json:"secret_key,omitempty"` // write only
+	Password  string `gorm:"-" json:"password,omitempty"`   // write only
 	Stations  int64  `gorm:"-" json:"stations"`
 }
 
-// ---------------------------------------------------------------- stazioni
+// ---------------------------------------------------------------- stations
 
 type Station struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
@@ -162,10 +162,10 @@ type Station struct {
 
 	EnablePublicPage       bool `json:"enable_public_page"`
 	EnableRequests         bool `json:"enable_requests"`
-	RequestDelay           int  `json:"request_delay"`     // minuti prima della messa in onda
-	RequestThreshold       int  `json:"request_threshold"` // minuti minimi dall'ultimo passaggio
+	RequestDelay           int  `json:"request_delay"`     // minutes before it airs
+	RequestThreshold       int  `json:"request_threshold"` // minimum minutes since the last play
 	EnableStreamers        bool `json:"enable_streamers"`
-	DisconnectBan          int  `json:"disconnect_ban"` // secondi di blocco dopo l'espulsione
+	DisconnectBan          int  `json:"disconnect_ban"` // seconds of block after being kicked out
 	EnableOnDemand         bool `json:"enable_on_demand"`
 	EnableOnDemandDownload bool `json:"enable_on_demand_download"`
 	EnableHLS              bool `json:"enable_hls"`
@@ -183,7 +183,7 @@ type Station struct {
 	PodcastsStorageID   uint `json:"podcasts_storage_id"`
 
 	FallbackPath string `json:"fallback_path"`
-	ApiSecret    string `json:"-"` // chiave usata da Liquidsoap per parlare con OpenRegia
+	ApiSecret    string `json:"-"` // key Liquidsoap uses to talk to OpenRegia
 	HarborPass   string `json:"-"`
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
@@ -194,9 +194,10 @@ type BroadcastConfig struct {
 	CrossfadeType       string  `json:"crossfade_type"` // none, normal, smart
 	CrossfadeSeconds    float64 `json:"crossfade_seconds"`
 	QueueLength         int     `json:"queue_length"`
-	DuplicateWindow     int     `json:"duplicate_window"` // minuti
-	DJBuffer            float64 `json:"dj_buffer"`
-	DJTimeout           int     `json:"dj_timeout"` // secondi senza dati prima di chiudere la diretta
+	DuplicateWindow     int     `json:"duplicate_window"` // minutes
+	DJBuffer            float64 `json:"dj_buffer"`        // seconds of reserve on the DJ's connection
+	ListenBuffer        float64 `json:"listen_buffer"`    // seconds of reserve sent to whoever connects
+	DJTimeout           int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams       bool    `json:"record_streams"`
 	LiveMessage         string  `json:"live_message"`
 	Processing          string  `json:"processing"` // none, soft, radio, voice, stereotool
@@ -206,7 +207,7 @@ type BroadcastConfig struct {
 	LoudnessEnabled     bool    `json:"loudness_enabled"`
 	LoudnessTarget      float64 `json:"loudness_target"`
 	AutoCue             bool    `json:"auto_cue"`
-	SilenceSeconds      float64 `json:"silence_seconds"` // 0 = allarme spento
+	SilenceSeconds      float64 `json:"silence_seconds"` // 0 = alarm off
 	SilenceSkip         bool    `json:"silence_skip"`
 	WriteTags           bool    `json:"write_tags"`
 	HLSSegment          float64 `json:"hls_segment"`
@@ -223,7 +224,7 @@ type BroadcastConfig struct {
 func DefaultBroadcast() BroadcastConfig {
 	return BroadcastConfig{
 		CrossfadeType: "normal", CrossfadeSeconds: 3, QueueLength: 4, DuplicateWindow: 120,
-		DJBuffer: 4, DJTimeout: 15, RecordStreams: true, LiveMessage: "In diretta", Processing: "none",
+		DJBuffer: 1, ListenBuffer: 2, DJTimeout: 15, RecordStreams: true, LiveMessage: "Live", Processing: "none",
 		LoudnessEnabled: true, LoudnessTarget: -16, AutoCue: true, SilenceSeconds: 20, WriteTags: true,
 		HLSSegment: 4, HLSSegments: 6,
 	}
@@ -255,7 +256,7 @@ type AccessRules struct {
 type Mount struct {
 	ID               uint   `gorm:"primaryKey" json:"id"`
 	StationID        uint   `gorm:"index" json:"station_id"`
-	Name             string `json:"name"` // es. radio.mp3
+	Name             string `json:"name"` // e.g. radio.mp3
 	DisplayName      string `json:"display_name"`
 	IsDefault        bool   `json:"is_default"`
 	IsVisible        bool   `json:"is_visible"`
@@ -327,7 +328,7 @@ type Media struct {
 	CueOut    *float64 `json:"cue_out"`
 	FadeIn    *float64 `json:"fade_in"`
 	FadeOut   *float64 `json:"fade_out"`
-	StartNext *float64 `json:"start_next"` // punto (s) in cui parte il brano successivo
+	StartNext *float64 `json:"start_next"` // point (s) where the next track starts
 
 	Loudness   *float64 `json:"loudness"`
 	TruePeak   *float64 `json:"true_peak"`
@@ -358,7 +359,7 @@ type CustomField struct {
 	ID        uint   `gorm:"primaryKey" json:"id"`
 	Name      string `json:"name"`
 	ShortName string `gorm:"uniqueIndex" json:"short_name"`
-	AutoTag   string `json:"auto_tag"` // tag del file da cui prendere il valore
+	AutoTag   string `json:"auto_tag"` // file tag to take the value from
 }
 
 // ---------------------------------------------------------------- playlist
@@ -415,7 +416,7 @@ type Playlist struct {
 	TotalLength float64 `gorm:"-" json:"total_length"`
 }
 
-// GroupMember è uno slot della scaletta: "prendi Count brani dalla playlist X".
+// GroupMember is a slot of the lineup: "take Count tracks from playlist X".
 type GroupMember struct {
 	PlaylistID uint `json:"playlist_id"`
 	Count      int  `json:"count"`
@@ -425,10 +426,10 @@ type PlaylistMedia struct {
 	ID         uint `gorm:"primaryKey" json:"id"`
 	PlaylistID uint `gorm:"uniqueIndex:idx_pl_media,priority:1" json:"playlist_id"`
 	MediaID    uint `gorm:"uniqueIndex:idx_pl_media,priority:2;index" json:"media_id"`
-	Position   int  `json:"position"`    // ordine scelto dall'utente
-	ShufflePos int  `json:"-"`           // ordine del giro mescolato corrente
-	Pending    bool `json:"pending"`     // ancora da suonare in questo giro
-	FromFolder bool `json:"from_folder"` // aggiunto da una cartella collegata
+	Position   int  `json:"position"`    // order chosen by the user
+	ShufflePos int  `json:"-"`           // order of the current shuffled round
+	Pending    bool `json:"pending"`     // still to be played in this round
+	FromFolder bool `json:"from_folder"` // added by a linked folder
 
 	Playlist *Playlist `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	Media    *Media    `gorm:"constraint:OnDelete:CASCADE" json:"media,omitempty"`
@@ -446,13 +447,13 @@ type ScheduleItem struct {
 	StreamerID *uint  `gorm:"index" json:"streamer_id,omitempty"`
 	StartTime  int    `json:"start_time"` // HHMM
 	EndTime    int    `json:"end_time"`   // HHMM
-	StartDate  string `json:"start_date"` // AAAA-MM-GG oppure vuoto
+	StartDate  string `json:"start_date"` // YYYY-MM-DD or empty
 	EndDate    string `json:"end_date"`
-	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days"` // 1=lunedì … 7=domenica
+	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days"` // 1=Monday … 7=Sunday
 	LoopOnce   bool   `json:"loop_once"`
 }
 
-// ---------------------------------------------------------------- messa in onda
+// ---------------------------------------------------------------- broadcast
 
 type QueueItem struct {
 	ID         uint       `gorm:"primaryKey" json:"id"`
@@ -467,16 +468,16 @@ type QueueItem struct {
 	Artist     string     `json:"artist"`
 	Album      string     `json:"album"`
 	Duration   float64    `json:"duration"`
-	Manual     bool       `json:"manual"` // scelto da una persona: non va mai rigenerato
+	Manual     bool       `json:"manual"` // chosen by a person: never regenerate it
 	IsJingle   bool       `json:"is_jingle"`
-	Sent       bool       `json:"sent"` // già consegnato a Liquidsoap
+	Sent       bool       `json:"sent"` // already handed to Liquidsoap
 	PlayAt     time.Time  `json:"play_at"`
 	CreatedAt  time.Time  `json:"created_at"`
 	Playlist   *Playlist  `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	Media      *Media     `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	Source     string     `gorm:"-" json:"source"`
 	Log        []string   `gorm:"serializer:json;type:jsonb" json:"log"`
-	Block      string     `json:"block"` // brani dello stesso blocco di scaletta: restano sempre insieme
+	Block      string     `json:"block"` // tracks of the same lineup block: they always stay together
 	SentAt     *time.Time `json:"-"`
 }
 
@@ -499,7 +500,7 @@ type SongHistory struct {
 	Unique         int        `gorm:"column:unique_listeners" json:"unique_listeners"`
 	Delta          int        `json:"delta"`
 	Visible        bool       `json:"visible"`
-	Listened       *float64   `gorm:"column:listen_seconds" json:"listen_seconds"` // secondi ascoltati, sommati fra tutti; nil finché il brano non è finito
+	Listened       *float64   `gorm:"column:listen_seconds" json:"listen_seconds"` // seconds listened, added up over everyone; nil until the track is over
 }
 
 type SongRequest struct {
@@ -535,7 +536,7 @@ type StudioMessage struct {
 	CreatedAt time.Time `gorm:"index" json:"created_at"`
 }
 
-// ---------------------------------------------------------------- DJ
+// ---------------------------------------------------------------- DJs
 
 type Streamer struct {
 	ID              uint           `gorm:"primaryKey" json:"id"`
@@ -564,7 +565,7 @@ type LiveSession struct {
 	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
 }
 
-// ---------------------------------------------------------------- ascoltatori
+// ---------------------------------------------------------------- listeners
 
 type Listener struct {
 	ID        uint       `gorm:"primaryKey" json:"id"`
@@ -590,7 +591,7 @@ type Listener struct {
 
 type Analytics struct {
 	ID        uint      `gorm:"primaryKey" json:"-"`
-	StationID uint      `gorm:"uniqueIndex:idx_an,priority:1" json:"station_id"` // 0 = tutte
+	StationID uint      `gorm:"uniqueIndex:idx_an,priority:1" json:"station_id"` // 0 = all
 	Period    string    `gorm:"uniqueIndex:idx_an,priority:2" json:"period"`     // hour, day
 	Moment    time.Time `gorm:"uniqueIndex:idx_an,priority:3" json:"moment"`
 	Min       int       `json:"min"`
@@ -600,7 +601,7 @@ type Analytics struct {
 	Samples   int       `json:"-"`
 }
 
-// ---------------------------------------------------------------- integrazioni
+// ---------------------------------------------------------------- integrations
 
 type Webhook struct {
 	ID        uint              `gorm:"primaryKey" json:"id"`
@@ -623,7 +624,7 @@ type SftpUser struct {
 	Password     string `gorm:"-" json:"password,omitempty"`
 }
 
-// ---------------------------------------------------------------- podcast
+// ---------------------------------------------------------------- podcasts
 
 type Podcast struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
@@ -664,13 +665,13 @@ type Episode struct {
 	Mime        string     `json:"mime"`
 	Size        int64      `json:"size"`
 	Length      float64    `json:"length"`
-	MediaID     *uint      `gorm:"index" json:"media_id"` // episodio preso dalla libreria
+	MediaID     *uint      `gorm:"index" json:"media_id"` // episode taken from the library
 	ArtAt       int64      `json:"art_updated_at"`
 	Podcast     *Podcast   `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	IsPublished bool       `gorm:"-" json:"is_published"`
 }
 
-// All elenca le tabelle nell'ordine in cui vanno create.
+// All lists the tables in the order they must be created.
 func All() []any {
 	return []any{
 		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},

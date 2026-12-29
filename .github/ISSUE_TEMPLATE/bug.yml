@@ -1,21 +1,21 @@
-name: Something is broken / Qualcosa non funziona
-description: Tell us what happened. English or Italian. / Racconta cosa è successo.
+name: Something is broken
+description: Tell us what happened. English or Italian are both fine.
 labels: [bug]
 body:
   - type: textarea
     attributes:
-      label: What happened, and what did you expect? / Cosa è successo e cosa ti aspettavi?
+      label: What happened, and what did you expect?
     validations: { required: true }
   - type: textarea
     attributes:
-      label: Steps to reproduce / Come farlo succedere di nuovo
+      label: Steps to reproduce
   - type: input
     attributes:
-      label: Version and system / Versione e sistema
-      placeholder: 1.0.0, Debian 12
+      label: Version and system
+      placeholder: 1.1.0, Debian 13
     validations: { required: true }
   - type: textarea
     attributes:
-      label: Logs / Log
-      description: "`docker compose logs --tail 100`. Remove passwords and IP addresses first. / Togli prima password e indirizzi IP."
+      label: Logs
+      description: "`docker compose logs --tail 100`. Remove passwords and IP addresses first."
       render: text

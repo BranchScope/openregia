@@ -5,7 +5,7 @@ import (
 	"sync"
 )
 
-// Event viaggia verso i browser collegati. Public indica se può vederlo anche chi non è autenticato.
+// Event travels to the connected browsers. Public tells whether people who are not signed in may see it.
 type Event struct {
 	Station uint
 	Type    string
@@ -42,7 +42,7 @@ func (b *Bus) Publish(station uint, typ string, data any, public bool) {
 	for ch := range b.subs {
 		select {
 		case ch <- Event{station, typ, j, public}:
-		default: // un browser bloccato non deve rallentare la radio
+		default: // a stuck browser must not slow the radio down
 		}
 	}
 }

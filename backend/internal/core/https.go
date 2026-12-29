@@ -4,13 +4,13 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,9 +18,11 @@ import (
 
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
+
+	"openregia/internal/i18n"
 )
 
-// Cert dice a che punto è il certificato HTTPS, per mostrarlo nelle impostazioni.
+// Cert tells how the HTTPS certificate is doing, to show it in the settings.
 type Cert struct {
 	Domain  string     `json:"domain"`
 	Expires *time.Time `json:"expires"`
@@ -29,9 +31,9 @@ type Cert struct {
 
 type httpsState struct {
 	acme  *autocert.Manager
-	http  http.Handler // risponde alle verifiche di Let's Encrypt
+	http  http.Handler // answers the checks from Let's Encrypt
 	cert  atomic.Pointer[Cert]
-	probe string // risposta segreta: chi la dà quando si chiama il dominio è questo server
+	probe string // secret answer: whoever gives it when the domain is called is this server
 }
 
 const probePath = "/.well-known/acme-challenge/openregia"
@@ -40,15 +42,15 @@ func (a *App) initHTTPS() {
 	a.https.probe = Token(16)
 	a.https.acme = &autocert.Manager{Prompt: autocert.AcceptTOS, Cache: autocert.DirCache(a.Cfg.CertDir), Client: &acme.Client{DirectoryURL: a.Cfg.ACMEDirectory},
 		HostPolicy: func(_ context.Context, host string) error {
-			if h, _, err := net.SplitHostPort(host); err == nil { // porta diversa dalla 80, dietro un altro router
+			if h, _, err := net.SplitHostPort(host); err == nil { // port other than 80, behind another router
 				host = h
 			}
 			if d := a.Settings().HTTPSDomain; d == "" || !strings.EqualFold(d, host) {
-				return errors.New("dominio non configurato")
+				return errors.New("no domain set")
 			}
 			return nil
 		}}
-	// Va chiesto subito: senza, autocert proverebbe solo la verifica sulla porta 443, che dietro nginx non arriva fin qui.
+	// It must be requested right away: otherwise autocert would only try the check on port 443, which behind nginx never gets here.
 	a.https.http = a.https.acme.HTTPHandler(nil)
 }
 
@@ -58,7 +60,7 @@ func (a *App) TLSConfig() *tls.Config {
 	return c
 }
 
-// ACMEChallenge risponde a /.well-known/acme-challenge/.
+// ACMEChallenge answers at /.well-known/acme-challenge/.
 func (a *App) ACMEChallenge(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == probePath {
 		_, _ = io.WriteString(w, a.https.probe)
@@ -67,7 +69,7 @@ func (a *App) ACMEChallenge(w http.ResponseWriter, r *http.Request) {
 	a.https.http.ServeHTTP(w, r)
 }
 
-// pointsHere chiama il dominio come farebbe un visitatore e guarda se risponde questo server.
+// pointsHere calls the domain as a visitor would and checks whether this server answers.
 func (a *App) pointsHere(ctx context.Context, d string) bool {
 	req, err := http.NewRequestWithContext(ctx, "GET", "http://"+d+probePath, nil)
 	if err != nil {
@@ -84,14 +86,14 @@ func (a *App) pointsHere(ctx context.Context, d string) bool {
 
 func (a *App) Cert() *Cert { return a.https.cert.Load() }
 
-// CertReady: il dominio ha un certificato valido, quindi ci si può mandare la gente.
+// CertReady: the domain has a valid certificate, so people can be sent there.
 func (a *App) CertReady() bool {
 	c := a.Cert()
 	return c != nil && c.Error == "" && c.Domain == a.Settings().HTTPSDomain
 }
 
-// keepCertificate procura il certificato appena c'è un dominio, senza aspettare la prima visita:
-// nginx sta davanti e legge i file già pronti. Il rinnovo lo fa autocert, un mese prima della scadenza.
+// keepCertificate gets the certificate as soon as there is a domain, without waiting for the first visit:
+// nginx sits in front and reads the finished files. autocert renews it, one month before it expires.
 func (a *App) keepCertificate() {
 	var t certTry
 	for {
@@ -103,13 +105,13 @@ func (a *App) keepCertificate() {
 		if d != "" && time.Now().After(t.next) {
 			c := a.obtain(&t)
 			if old := a.Cert(); c.Error != "" && (old == nil || old.Error != c.Error) {
-				slog.Warn("certificato HTTPS non ottenuto", "dominio", d, "motivo", c.Error)
+				slog.Warn("HTTPS certificate not obtained", "domain", d, "reason", c.Error)
 			} else if c.Error == "" && (old == nil || old.Error != "") {
-				slog.Info("certificato HTTPS pronto", "dominio", d, "scade", c.Expires)
+				slog.Info("HTTPS certificate ready", "domain", d, "expires", c.Expires)
 			}
 			a.https.cert.Store(c)
 		}
-		if a.CertReady() && a.Settings().SetupDone && temporaryURL(a.Settings().BaseURL) { // finora i link usavano l'indirizzo IP
+		if a.CertReady() && a.Settings().SetupDone && temporaryURL(a.Settings().BaseURL) { // links used the IP address until now
 			_ = a.UpdateSettings(func(s *Settings) { s.BaseURL = "https://" + d })
 		}
 		select {
@@ -120,13 +122,13 @@ func (a *App) keepCertificate() {
 	}
 }
 
-// certTry ricorda i tentativi per un dominio.
+// certTry remembers the attempts for a domain.
 type certTry struct {
 	domain string
-	next   time.Time // prossimo controllo
-	ask    time.Time // prima di quest'ora non si disturba Let's Encrypt
+	next   time.Time // next check
+	ask    time.Time // Let's Encrypt is left alone until this time
 	fails  int
-	here   bool // all'ultimo controllo il dominio portava qui
+	here   bool // at the last check the domain led here
 }
 
 func (a *App) obtain(t *certTry) *Cert {
@@ -135,13 +137,13 @@ func (a *App) obtain(t *certTry) *Cert {
 	t.next = time.Now().Add(time.Minute)
 	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
 	defer cancel()
-	if _, err := a.https.acme.Cache.Get(ctx, t.domain); err != nil { // mai avuto: prima si guarda dove porta il dominio
+	if _, err := a.https.acme.Cache.Get(ctx, t.domain); err != nil { // never had one: first see where the domain leads
 		if _, err := net.DefaultResolver.LookupHost(ctx, t.domain); err != nil {
 			t.here = false
-			return fail("Il dominio non esiste ancora, oppure non punta a nessun server: aggiungi un record DNS di tipo A con l'indirizzo di questo server")
+			return fail(i18n.Note("The domain doesn't exist yet, or doesn't point to any server: add a DNS A record with this server's address"))
 		}
 		here := a.pointsHere(ctx, t.domain)
-		if here && !t.here { // è appena arrivato qui: si chiede subito
+		if here && !t.here { // it has just arrived here: request it right away
 			t.ask, t.fails = time.Time{}, 0
 		}
 		t.here = here
@@ -156,22 +158,22 @@ func (a *App) obtain(t *certTry) *Cert {
 		c.Expires = &x.Leaf.NotAfter
 		return c
 	}
-	// Let's Encrypt blocca chi insiste: dopo ogni errore si aspetta di più, fino a due ore.
+	// Let's Encrypt blocks those who insist: after each error the wait gets longer, up to two hours.
 	t.ask = time.Now().Add(min(10*time.Minute<<min(t.fails, 4), 2*time.Hour))
 	t.fails++
 	slog.Debug("acme", "err", err)
 	var ae *acme.Error
 	if errors.As(err, &ae) && ae.StatusCode == http.StatusTooManyRequests {
 		t.ask = time.Now().Add(2 * time.Hour)
-		return fail("Let's Encrypt ha ricevuto troppe richieste per questo dominio e chiede di aspettare")
+		return fail(i18n.Note("Let's Encrypt has received too many requests for this domain and asks you to wait"))
 	}
 	if !t.here {
-		return fail("Il dominio non porta ancora a questo server: controlla che il record DNS di tipo A abbia il suo indirizzo e che la porta 80 sia aperta")
+		return fail(i18n.Note("The domain doesn't lead to this server yet: check that its DNS A record has this server's address and that port 80 is open"))
 	}
-	return fail(fmt.Sprintf("Il dominio porta qui, ma Let's Encrypt non riesce a raggiungerlo su http://%s: controlla che la porta 80 sia aperta a tutti", t.domain))
+	return fail(i18n.Note("The domain leads here, but Let's Encrypt can't reach it at http://{domain}: check that port 80 is open to everyone", t.domain))
 }
 
-// temporaryURL riconosce gli indirizzi provvisori, usati prima di avere un dominio.
+// temporaryURL recognizes provisional addresses, used before having a domain.
 func temporaryURL(s string) bool {
 	if s == "" {
 		return true
@@ -184,10 +186,10 @@ func temporaryURL(s string) bool {
 	return err == nil || u.Hostname() == "localhost"
 }
 
-// ---------------------------------------------------------------- nginx davanti
+// ---------------------------------------------------------------- nginx in front
 
-// frontProxy riconosce l'nginx installato insieme al gestionale. Solo a lui si crede quando dice
-// chi è il visitatore: sulle porte aperte a tutti chiunque potrebbe scrivere un indirizzo falso.
+// frontProxy recognizes the nginx installed together with OpenRegia. Only that one is believed
+// when it says who the visitor is: on ports open to everyone, anyone could write a fake address.
 type frontProxy struct {
 	mu  sync.Mutex
 	ips map[string]bool
@@ -205,7 +207,7 @@ func (a *App) fromProxy(remote string) bool {
 	p := &a.proxy
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	// L'indirizzo cambia quando il contenitore viene ricreato: se arriva qualcuno di nuovo si ricontrolla.
+	// The address changes when the container is created again: when someone new shows up it is checked again.
 	if age := time.Since(p.at); age > 30*time.Second || (!p.ips[host] && age > time.Second) {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
@@ -220,13 +222,31 @@ func (a *App) fromProxy(remote string) bool {
 	return p.ips[host]
 }
 
-// ClientIP ricava l'indirizzo del visitatore. Le intestazioni contano solo se le ha scritte l'nginx
-// installato insieme, o se l'amministratore ha dichiarato di avere un altro proxy davanti.
+// Networks Cloudflare calls the sites it protects from (https://www.cloudflare.com/ips/).
+var cloudflare = func() (l []netip.Prefix) {
+	for _, s := range strings.Fields(`173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20
+		188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22
+		2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32`) {
+		l = append(l, netip.MustParsePrefix(s))
+	}
+	return l
+}()
+
+func fromCloudflare(ip string) bool {
+	a, err := netip.ParseAddr(ip)
+	return err == nil && slices.ContainsFunc(cloudflare, func(p netip.Prefix) bool { return p.Contains(a.Unmap()) })
+}
+
+// ClientIP works out the visitor's address. Headers count only if written by the nginx
+// installed together, or if the administrator declared another proxy in front.
+// Cloudflare is recognized by itself: whoever calls from its networks tells the truth about who is behind.
 func (a *App) ClientIP(r *http.Request) string {
 	var heads []string
 	switch ours, theirs := a.fromProxy(r.RemoteAddr), a.Settings().TrustProxy; {
-	case ours && theirs: // un altro proxy, poi il nostro: il primo indirizzo è quello del visitatore
+	case ours && theirs: // another proxy, then ours: the first address is the visitor's
 		heads = []string{"CF-Connecting-IP", "X-Forwarded-For"}
+	case ours && fromCloudflare(r.Header.Get("X-Real-IP")):
+		heads = []string{"CF-Connecting-IP"}
 	case ours:
 		heads = []string{"X-Real-IP"}
 	case theirs:
@@ -249,7 +269,7 @@ func (a *App) ClientIP(r *http.Request) string {
 	return host
 }
 
-// Secure dice se il visitatore è arrivato in HTTPS.
+// Secure tells whether the visitor arrived over HTTPS.
 func (a *App) Secure(r *http.Request) bool {
 	return r.TLS != nil || ((a.fromProxy(r.RemoteAddr) || a.Settings().TrustProxy) && r.Header.Get("X-Forwarded-Proto") == "https")
 }

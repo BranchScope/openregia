@@ -18,6 +18,7 @@
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-brand: var(--c-brand);
+  --color-brand-ink: var(--c-brand-ink);
   --color-on-brand: var(--c-on-brand);
   --color-brand-soft: var(--c-brand-soft);
   --color-lamp: var(--c-lamp);
@@ -44,6 +45,8 @@
   --c-ink: #14262b;
   --c-muted: #4d6368;
   --c-brand: #0d5b63;
+  /* The brand color used as text. Public pages, where the station picks the brand, set their own. */
+  --c-brand-ink: var(--c-brand);
   --c-on-brand: #ffffff;
   --c-brand-soft: #d5e6e6;
   --c-lamp: #cf2a20;
@@ -56,7 +59,7 @@
   --c-rail-ink: #f0f6f5;
   --c-rail-muted: #a5bfc1;
   --c-rail-line: #24494f;
-  /* Serie dei grafici: cinque tinte distinguibili anche da chi è daltonico, più il grigio di "altro". */
+  /* Chart series: five hues that color-blind people can tell apart, plus the gray used for "other". */
   --c-s1: #0088a3;
   --c-s2: #e8701f;
   --c-s3: #6a4ce2;
@@ -94,7 +97,7 @@
 }
 
 @layer base {
-  /* Una griglia senza colonne dichiarate non si allarga oltre lo schermo per colpa del contenuto. */
+  /* A grid without declared columns must not grow wider than the screen because of its content. */
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -143,7 +146,7 @@
   }
 }
 
-/* Il carattere ha un asse di larghezza: largo per i titoli, stretto dove lo spazio è poco. */
+/* The typeface has a width axis: wide for headings, narrow where space is tight. */
 @utility wide {
   font-variation-settings: 'wdth' 118;
 }
@@ -174,7 +177,7 @@
   }
 }
 
-/* La lampada rossa: accesa solo quando la radio trasmette davvero. */
+/* The red lamp: lit only when the station is really broadcasting. */
 .lamp {
   background: color-mix(in srgb, var(--c-muted) 45%, transparent);
 }

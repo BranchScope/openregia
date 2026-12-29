@@ -1,19 +1,19 @@
-# OpenRegia: gestionale per web radio. https://github.com/BranchScope/openregia
-# Le impostazioni stanno nel file .env, creato da openregia.sh (o openregia.ps1 su Windows).
+# OpenRegia: web radio management. https://github.com/BranchScope/openregia
+# Settings live in the .env file, created by openregia.sh (or openregia.ps1 on Windows).
 name: openregia
 
 services:
-  nginx: # la porta d'ingresso: pagine, ascolto e HTTPS
+  nginx: # the front door: pages, listening and HTTPS
     image: nginx:1.31-alpine
     restart: unless-stopped
-    user: "100:101" # lo stesso utente del gestionale, per leggere i certificati
+    user: "100:101" # the same user as the application, to read the certificates
     depends_on: [openregia]
     ports:
       - "${HTTP_PORT:-80}:8080"
       - "${HTTPS_PORT:-443}:8443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/attesa.html:/etc/nginx/pagine/attesa.html:ro
+      - ./nginx/waiting.html:/etc/nginx/pages/waiting.html:ro
       - certs:/certs:ro
     entrypoint: [nginx, -g, "daemon off;"]
     read_only: true
@@ -39,13 +39,13 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?Manca POSTGRES_PASSWORD nel file .env}@db:5432/openregia?sslmode=disable
-      TZ: ${TZ:-Europe/Rome}
+      DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}@db:5432/openregia?sslmode=disable
+      TZ: ${TZ:-UTC}
       DOMAIN: ${DOMAIN:-}
       SETUP_CODE: ${SETUP_CODE:-}
       ACME_DIRECTORY: ${ACME_DIRECTORY:-}
       TRUSTED_PROXY: nginx
-      # Le porte come le vede chi si collega da fuori: finiscono nelle istruzioni per DJ e lettori.
+      # The ports as seen by people connecting from outside: they end up in the instructions for DJs and players.
       PUBLIC_STREAM_PORT: ${STREAM_PORT:-8000}
       PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
       PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
@@ -69,7 +69,7 @@ services:
     environment:
       POSTGRES_USER: openregia
       POSTGRES_DB: openregia
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Manca POSTGRES_PASSWORD nel file .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:

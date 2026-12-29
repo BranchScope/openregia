@@ -15,34 +15,35 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
-// Permessi globali e di stazione, con la descrizione mostrata nel gestionale.
+// Global and station permissions, with the description shown in the management area.
 var GlobalActions = [][2]string{
-	{"settings", "Modificare le impostazioni di sistema"},
-	{"stations", "Creare, modificare ed eliminare le stazioni"},
-	{"users", "Gestire utenti e ruoli"},
-	{"storage", "Gestire gli archivi"},
-	{"backups", "Gestire i backup"},
-	{"custom_fields", "Gestire i campi personalizzati"},
-	{"logs", "Vedere log e registro attività"},
+	{"settings", i18n.Note("Change the system settings")},
+	{"stations", i18n.Note("Create, edit and delete stations")},
+	{"users", i18n.Note("Manage users and roles")},
+	{"storage", i18n.Note("Manage storage")},
+	{"backups", i18n.Note("Manage backups")},
+	{"custom_fields", i18n.Note("Manage custom fields")},
+	{"logs", i18n.Note("See logs and activity")},
 }
 
 var StationActions = [][2]string{
-	{"view", "Vedere la stazione"},
-	{"reports", "Vedere i report"},
-	{"logs", "Vedere i log"},
-	{"profile", "Modificare profilo e aspetto"},
-	{"broadcast", "Avviare, fermare e saltare brani"},
-	{"streamers", "Gestire i DJ"},
-	{"mounts", "Gestire punti di ascolto e HLS"},
-	{"relays", "Gestire i relay"},
-	{"media", "Gestire la musica"},
-	{"playlists", "Gestire playlist e palinsesto"},
-	{"webhooks", "Gestire le integrazioni"},
-	{"podcasts", "Gestire i podcast"},
-	{"studio", "Usare lo studio (diretta dal browser e messaggi)"},
+	{"view", i18n.Note("See the station")},
+	{"reports", i18n.Note("See reports")},
+	{"logs", i18n.Note("See logs")},
+	{"profile", i18n.Note("Edit profile and branding")},
+	{"broadcast", i18n.Note("Start, stop and skip tracks")},
+	{"streamers", i18n.Note("Manage DJs")},
+	{"mounts", i18n.Note("Manage streams and HLS")},
+	{"relays", i18n.Note("Manage relays")},
+	{"media", i18n.Note("Manage music")},
+	{"playlists", i18n.Note("Manage playlists and schedule")},
+	{"webhooks", i18n.Note("Manage integrations")},
+	{"podcasts", i18n.Note("Manage podcasts")},
+	{"studio", i18n.Note("Use the studio (live from the browser and messages)")},
 }
 
 func Token(n int) string {
@@ -53,7 +54,7 @@ func Token(n int) string {
 
 func HashToken(t string) string { s := sha256.Sum256([]byte(t)); return hex.EncodeToString(s[:]) }
 
-var hashSlots = make(chan struct{}, 4) // limita la memoria usata da molti login contemporanei
+var hashSlots = make(chan struct{}, 4) // limits the memory used by many sign-ins at once
 
 func HashPassword(p string) string {
 	hashSlots <- struct{}{}
@@ -88,12 +89,12 @@ func CheckPassword(hash, p string) bool {
 
 func ValidPassword(p string) error {
 	if len([]rune(p)) < 8 {
-		return errors.New("La password deve avere almeno 8 caratteri")
+		return i18n.Err("The password needs at least 8 characters")
 	}
 	return nil
 }
 
-// ---------------------------------------------------------------- permessi
+// ---------------------------------------------------------------- permissions
 
 func IsSuper(u *model.User) bool {
 	return u != nil && slices.ContainsFunc(u.Roles, func(r model.Role) bool { return r.IsSuper })
@@ -137,11 +138,11 @@ func (a *App) UserByID(id uint) (*model.User, error) {
 	return &u, nil
 }
 
-// ---------------------------------------------------------------- sessioni
+// ---------------------------------------------------------------- sessions
 
 const (
 	SessionTTL     = 14 * 24 * time.Hour
-	sessionPending = 10 * time.Minute // in attesa del secondo fattore
+	sessionPending = 10 * time.Minute // waiting for the second factor
 )
 
 func (a *App) NewSession(u *model.User, ip, ua string, full bool) (string, error) {
@@ -160,7 +161,7 @@ func (a *App) NewSession(u *model.User, ip, ua string, full bool) (string, error
 
 func (a *App) SessionByToken(t string) (*model.Session, error) {
 	if t == "" {
-		return nil, errors.New("sessione mancante")
+		return nil, errors.New("no session")
 	}
 	var s model.Session
 	if err := a.DB.First(&s, "id = ? AND expires_at > ?", HashToken(t), time.Now()).Error; err != nil {
@@ -176,14 +177,14 @@ func (a *App) SessionByToken(t string) (*model.Session, error) {
 func (a *App) UserByAPIKey(key string) (*model.User, error) {
 	id, secret, ok := strings.Cut(key, ":")
 	if !ok {
-		return nil, errors.New("chiave API non valida")
+		return nil, errors.New("invalid API key")
 	}
 	var k model.ApiKey
 	if err := a.DB.First(&k, "id = ?", id).Error; err != nil {
-		return nil, errors.New("chiave API non valida")
+		return nil, errors.New("invalid API key")
 	}
 	if subtle.ConstantTimeCompare([]byte(k.Hash), []byte(HashToken(secret))) != 1 {
-		return nil, errors.New("chiave API non valida")
+		return nil, errors.New("invalid API key")
 	}
 	if k.LastUsed == nil || time.Since(*k.LastUsed) > time.Minute {
 		a.DB.Model(&k).Update("last_used", time.Now())
@@ -191,14 +192,14 @@ func (a *App) UserByAPIKey(key string) (*model.User, error) {
 	return a.UserByID(k.UserID)
 }
 
-// ---------------------------------------------------------------- limite ai tentativi
+// ---------------------------------------------------------------- limit on attempts
 
 type Limiter struct {
 	mu   sync.Mutex
 	hits map[string][]time.Time
 }
 
-// Allow permette al massimo n azioni per finestra per ogni chiave.
+// Allow lets each key through at most n times per window.
 func (l *Limiter) Allow(key string, n int, window time.Duration) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -227,7 +228,7 @@ func (l *Limiter) Allow(key string, n int, window time.Duration) bool {
 
 func (l *Limiter) Reset(key string) { l.mu.Lock(); delete(l.hits, key); l.mu.Unlock() }
 
-// Covers dice se u possiede già tutti i permessi dei ruoli indicati: solo allora può assegnarli o modificare chi li ha.
+// Covers tells whether u already has every permission of the given roles: only then can u assign them or edit someone who has them.
 func Covers(u *model.User, roles []model.Role) bool {
 	if IsSuper(u) {
 		return true

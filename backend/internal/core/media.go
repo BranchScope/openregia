@@ -19,6 +19,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"openregia/internal/audio"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -26,7 +27,7 @@ import (
 func (a *App) Driver(storageID uint) (storage.Driver, error) {
 	var l model.StorageLocation
 	if err := a.DB.First(&l, storageID).Error; err != nil {
-		return nil, errors.New("archivio non trovato")
+		return nil, i18n.Err("Storage not found")
 	}
 	return a.Store.For(&l)
 }
@@ -34,7 +35,7 @@ func (a *App) Driver(storageID uint) (storage.Driver, error) {
 func (a *App) MediaArt(m *model.Media) string     { return a.Path("art", "media", m.UniqueID+".jpg") }
 func (a *App) waveformPath(m *model.Media) string { return a.Path("waveforms", m.UniqueID+".json") }
 
-var errBusy = errors.New("Scansione già in corso")
+var errBusy = i18n.Err("A scan is already running")
 
 type syncState struct {
 	mu   sync.Mutex
@@ -59,13 +60,13 @@ var syncing syncState
 
 type SyncResult struct {
 	Found, Added, Updated, Moved, Removed, Failed int
-	Fresh                                         int // appena scritti: lasciati al giro successivo
+	Fresh                                         int // just written: left to the next round
 }
 
-// SyncStorage allinea il database ai file presenti.
+// SyncStorage brings the database in line with the files.
 //
-// Due cautele: se l'archivio non risponde non si cancella nulla, e un file appena
-// scritto (caricamento ancora in corso) si lascia al giro successivo.
+// Two precautions: if the storage does not respond nothing is deleted, and a file just
+// written (upload still in progress) is left to the next round.
 func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 	if !syncing.lock(id) {
 		return nil, errBusy
@@ -87,7 +88,7 @@ func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("archivio non leggibile, nessuna modifica: %w", err)
+		return nil, i18n.Err("The storage can't be read, nothing was changed: {error}", err)
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("id = ?", id).Update("used_bytes", used)
 	res := &SyncResult{Found: len(files)}
@@ -141,8 +142,8 @@ func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 			res.Fresh++
 			continue
 		}
-		// File spostato fuori dal gestionale: stessa dimensione e stessa data. Si conserva
-		// la scheda con playlist, storico e tagli, invece di ricrearla da zero.
+		// File moved from outside the management area: same size and same date. Its details are kept,
+		// with playlists, history and cue points, instead of being created from scratch.
 		if c := bySig[fmt.Sprint(f.Size, "|", f.Mtime)]; len(c) == 1 && gone[c[0].ID] {
 			a.DB.Model(&model.Media{}).Where("id = ?", c[0].ID).Update("path", p)
 			delete(gone, c[0].ID)
@@ -173,7 +174,7 @@ func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 	}
 	wg.Wait()
 	for mid := range gone {
-		// Nel frattempo il file può essere stato spostato dal gestionale: si ricontrolla.
+		// Meanwhile the file may have been moved from the management area: check again.
 		var cur model.Media
 		if a.DB.Select("id", "path").First(&cur, mid).Error != nil {
 			continue
@@ -222,8 +223,8 @@ func firstTag(t map[string]string, keys ...string) string {
 	return ""
 }
 
-// ImportFile legge un file e crea o aggiorna la sua scheda. Tagli, dissolvenze,
-// playlist e volume scelti dall'utente non vengono mai sovrascritti.
+// ImportFile reads a file and creates or updates its details. Cue points, fades, playlists
+// and volume chosen by the user are never overwritten.
 func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	d, err := a.Driver(storageID)
 	if err != nil {
@@ -235,7 +236,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	}
 	fail := func(err error) (*model.Media, error) {
 		a.DB.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "storage_id"}, {Name: "path"}}, DoUpdates: clause.AssignmentColumns([]string{"mtime", "error"})}).
-			Create(&model.UnprocessableMedia{StorageID: storageID, Path: p, Mtime: info.Mtime, Error: err.Error(), CreatedAt: time.Now()})
+			Create(&model.UnprocessableMedia{StorageID: storageID, Path: p, Mtime: info.Mtime, Error: i18n.Pack(err), CreatedAt: time.Now()})
 		return nil, err
 	}
 	local, err := d.Local(p)
@@ -270,7 +271,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 			m.Lyrics = strings.ToValidUTF8(v, "")
 		}
 	}
-	if m.Title == "" { // senza tag si usa il nome del file, provando "Artista - Titolo"
+	if m.Title == "" { // without tags the file name is used, trying "Artist - Title"
 		name := strings.TrimSuffix(path.Base(p), path.Ext(p))
 		if ar, ti, ok := strings.Cut(name, " - "); ok && m.Artist == "" {
 			m.Artist, m.Title = strings.TrimSpace(ar), strings.TrimSpace(ti)
@@ -296,7 +297,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	if pr.HasArt {
 		if err := audio.ExtractArt(local, a.MediaArt(&m)); err == nil {
 			m.ArtAt = time.Now().Unix()
-		} // una copertina rovinata non deve impedire di suonare il brano
+		} // a broken cover must not prevent the track from playing
 	}
 	if err := a.DB.Save(&m).Error; err != nil {
 		return nil, err
@@ -328,12 +329,12 @@ func (a *App) analyzeMedia(id uint) {
 	if r, err := audio.Analyze(p, m.Length); err == nil {
 		up["loudness"], up["true_peak"], up["auto_cue_in"], up["auto_cue_out"] = r.Loudness, r.TruePeak, r.CueIn, r.CueOut
 	} else {
-		slog.Warn("analisi non riuscita", "file", m.Path, "err", err)
+		slog.Warn("analysis failed", "file", m.Path, "err", err)
 	}
 	a.DB.Model(&m).Updates(up)
 }
 
-// relinkFolders aggiorna le playlist collegate alle cartelle quando un file arriva o si sposta.
+// relinkFolders updates the playlists linked to folders when a file arrives or moves.
 func (a *App) relinkFolders(storageID, mediaID uint, p string) {
 	var fs []model.PlaylistFolder
 	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ?`, storageID).Scan(&fs)
@@ -344,7 +345,7 @@ func (a *App) relinkFolders(storageID, mediaID uint, p string) {
 		}
 	}
 	for _, f := range fs {
-		if f.Path == "" && !strings.HasPrefix(p, VoiceDir+"/") {
+		if f.Path == "" && !IsVoice(p) {
 			in[f.PlaylistID] = true
 		}
 	}
@@ -361,11 +362,16 @@ func (a *App) relinkFolders(storageID, mediaID uint, p string) {
 	a.dropJingles(fs)
 }
 
-// VoiceDir raccoglie le voci registrate dallo studio.
-const VoiceDir = "Voci"
+// VoiceDir collects the clips recorded in the studio. They never enter a playlist by
+// themselves.
+const VoiceDir = "Voice clips"
 
-// dropJingles toglie dalle playlist «tutta la musica» (collegate alla radice dell'archivio)
-// quello che nella stessa stazione fa da sigla: altrimenti suonerebbe anche come un brano.
+func IsVoice(p string) bool {
+	return strings.HasPrefix(p, VoiceDir+"/") || strings.HasPrefix(p, "Voci/") // folder used by version 1.0
+}
+
+// dropJingles takes out of the "all the music" playlists (linked to the root of the storage)
+// whatever is a jingle in the same station: otherwise it would also play as a track.
 func (a *App) dropJingles(fs []model.PlaylistFolder) {
 	for _, f := range fs {
 		if f.Path == "" {
@@ -375,14 +381,14 @@ func (a *App) dropJingles(fs []model.PlaylistFolder) {
 	}
 }
 
-// DropJingles fa lo stesso per tutte le playlist di una stazione.
+// DropJingles does the same for every playlist of a station.
 func (a *App) DropJingles(station uint) {
 	var fs []model.PlaylistFolder
 	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id WHERE p.station_id = ? AND f.path = ''`, station).Scan(&fs)
 	a.dropJingles(fs)
 }
 
-// Relink ricontrolla le cartelle collegate per i brani usciti da una playlist.
+// Relink checks the linked folders again for the tracks that left a playlist.
 func (a *App) Relink(media []uint) {
 	var ms []model.Media
 	a.DB.Select("id", "path", "storage_id").Where("id IN ?", append(media, 0)).Find(&ms)
@@ -405,20 +411,20 @@ func (a *App) AddToPlaylist(pid uint, media []uint, folder bool) int64 {
 	return a.DB.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 500).RowsAffected
 }
 
-// SyncFolder collega a una playlist tutti i brani già presenti in una cartella.
+// SyncFolder links to a playlist every track already in a folder.
 func (a *App) SyncFolder(storageID, playlist uint, dir string) int64 {
 	var ms []model.Media
 	a.DB.Select("id", "path").Where("storage_id = ?", storageID).Order("path").Find(&ms)
 	var ids []uint
 	for _, m := range ms {
-		if storage.Under(m.Path, dir) && !(dir == "" && strings.HasPrefix(m.Path, VoiceDir+"/")) {
+		if storage.Under(m.Path, dir) && !(dir == "" && IsVoice(m.Path)) {
 			ids = append(ids, m.ID)
 		}
 	}
 	return a.AddToPlaylist(playlist, ids, true)
 }
 
-// StoreUpload sposta nell'archivio un file già ricevuto per intero.
+// StoreUpload moves a fully received file to the storage.
 func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error) {
 	var l model.StorageLocation
 	if err := a.DB.First(&l, storageID).Error; err != nil {
@@ -429,15 +435,15 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 		return nil, err
 	}
 	if l.QuotaBytes > 0 && l.UsedBytes+fi.Size() > l.QuotaBytes {
-		return nil, errors.New("Spazio esaurito: l'archivio ha raggiunto la quota impostata")
+		return nil, i18n.Err("No space left: the storage has reached its limit")
 	}
 	d, err := a.Store.For(&l)
 	if err != nil {
 		return nil, err
 	}
-	// Si controlla prima di salvare: un file non valido non resta orfano nell'archivio.
+	// Checked before saving: an invalid file is not left orphaned in the storage.
 	if _, err := audio.Probe(tmp); err != nil {
-		return nil, errors.New("Il file non è un audio valido oppure è danneggiato")
+		return nil, i18n.Err("The file isn't valid audio, or it's damaged")
 	}
 	if err := d.Put(dst, tmp); err != nil {
 		return nil, err
@@ -450,7 +456,7 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 	return m, err
 }
 
-// SaveTags riporta nel file le informazioni modificate nel gestionale.
+// SaveTags writes the details edited in the management area back to the file.
 func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	d, err := a.Driver(m.StorageID)
 	if err != nil {
@@ -512,7 +518,7 @@ func (a *App) Waveform(m *model.Media) ([]byte, error) {
 	return b, nil
 }
 
-// SaveImage converte e salva un'immagine caricata.
+// SaveImage converts and saves an uploaded image.
 func (a *App) SaveImage(r io.Reader, dst string, max int, png bool) error {
 	tmp, err := os.CreateTemp(a.Path("tmp"), "img-*")
 	if err != nil {
@@ -533,12 +539,12 @@ func (a *App) SaveImage(r io.Reader, dst string, max int, png bool) error {
 		err = audio.NormalizeImage(tmp.Name(), out, max)
 	}
 	if err != nil {
-		return errors.New("L'immagine non è leggibile: usa un file JPG, PNG o WebP")
+		return i18n.Err("The image can't be read: use a JPG, PNG or WebP file")
 	}
 	return os.Rename(out, dst)
 }
 
-// ---------------------------------------------------------------- lavori in background
+// ---------------------------------------------------------------- background jobs
 
 type Jobs struct {
 	app     *App
@@ -550,7 +556,7 @@ func newJobs(a *App) *Jobs { return &Jobs{a, make(chan uint, 10000)} }
 func (j *Jobs) Analyze(id uint) {
 	select {
 	case j.analyze <- id:
-	default: // coda piena: ci pensa il controllo periodico
+	default: // full queue: the periodic check takes care of it
 	}
 }
 

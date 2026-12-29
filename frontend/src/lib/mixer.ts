@@ -1,5 +1,6 @@
-// Banco di regia nel browser: microfono e due piatti mescolati in un solo flusso,
-// inviato al server con un WebSocket. Nessun programma da installare.
+import { t } from '@/lib/i18n'
+// Mixing desk in the browser: microphone and two decks mixed into a single stream,
+// sent to the server over a WebSocket. No program to install.
 
 export type MixState = 'idle' | 'connecting' | 'live' | 'error'
 export interface DeckTrack {
@@ -25,8 +26,8 @@ export class Mixer {
   onchange = () => {}
   onended = (_deck: 'a' | 'b') => {}
 
-  private bus = this.ctx.createGain() // tutto ciò che va in onda
-  private music = this.ctx.createGain() // i piatti, abbassati quando si parla
+  private bus = this.ctx.createGain() // everything that goes on air
+  private music = this.ctx.createGain() // the decks, lowered while someone talks
   private gains: Record<Channel, GainNode>
   private meters: Record<Channel | 'out', AnalyserNode>
   private limiter = this.ctx.createDynamicsCompressor()
@@ -60,7 +61,7 @@ export class Mixer {
     this.decks = { a: deck('a'), b: deck('b') }
     this.gains.mic.connect(this.bus)
     this.music.connect(this.bus)
-    this.music.connect(this.ctx.destination) // in cuffia solo la musica: la propria voce darebbe eco
+    this.music.connect(this.ctx.destination) // headphones get the music only: hearing your own voice would echo
     this.bus.connect(this.limiter)
     this.limiter.connect(this.dest)
     this.limiter.connect(this.meters.out)
@@ -95,12 +96,12 @@ export class Mixer {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } })
     } catch (e: any) {
-      throw new Error(e.name === 'NotAllowedError' ? 'Il browser non ha il permesso di usare il microfono. Consentilo dall’icona accanto all’indirizzo.' : e.name === 'NotFoundError' ? 'Non trovo nessun microfono collegato.' : 'Il microfono non è disponibile: forse lo sta usando un altro programma.')
+      throw new Error(e.name === 'NotAllowedError' ? t("The browser isn't allowed to use the microphone. Allow it from the icon next to the address.") : e.name === 'NotFoundError' ? t("I can't find a microphone.") : t("The microphone isn't available: another program may be using it."))
     }
     this.mic?.node.disconnect()
-    this.mic?.stream.getTracks().forEach((t) => t.stop())
+    this.mic?.stream.getTracks().forEach((track) => track.stop())
     const node = this.ctx.createMediaStreamSource(stream)
-    // Un canale solo a sinistra è tipico dei microfoni: si porta al centro.
+    // Microphones often only fill the left channel: bring them to the center.
     node.channelCount = 1
     node.channelCountMode = 'explicit'
     node.connect(this.gains.mic)
@@ -108,7 +109,7 @@ export class Mixer {
     this.mic = { stream, node }
   }
 
-  /** Livello di picco da 0 a 1. */
+  /** Peak level from 0 to 1. */
   level(c: Channel | 'out'): number {
     const m = this.meters[c]
     const b = new Float32Array(m.fftSize)
@@ -118,9 +119,9 @@ export class Mixer {
     return Math.min(1, p)
   }
 
-  load(k: 'a' | 'b', t: DeckTrack | null) {
+  load(k: 'a' | 'b', track: DeckTrack | null) {
     const el = this.decks[k]
-    if (t) el.src = t.src
+    if (track) el.src = track.src
     else {
       el.pause()
       el.removeAttribute('src')
@@ -147,19 +148,19 @@ export class Mixer {
       this.rec = undefined
       this.ws = undefined
       if (ended) this.set('error', ended)
-      else if (was === 'connecting') this.set('error', 'Il server non ha risposto. Riprova.')
-      else if (was === 'live') this.set('error', 'La diretta è stata chiusa dal server o la connessione è caduta.')
+      else if (was === 'connecting') this.set('error', t("The server didn't answer. Try again."))
+      else if (was === 'live') this.set('error', t('The live show was closed by the server, or the connection dropped.'))
     }
   }
   private record(ws: WebSocket) {
     const type = mime()
     if (!type) {
       ws.close()
-      return this.set('error', 'Questo browser non sa registrare audio in un formato adatto. Prova con Chrome, Edge o Firefox.')
+      return this.set('error', t("This browser can't record audio in a suitable format. Try Chrome, Edge or Firefox."))
     }
     const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: 192_000 })
     rec.ondataavailable = (e) => e.data.size && ws.readyState === 1 && ws.send(e.data)
-    rec.start(250)
+    rec.start(100) // small pieces: any waiting here is delay on air
     this.rec = rec
     this.since = Date.now()
     this.set('live')
@@ -185,7 +186,7 @@ export class Mixer {
   }
   close() {
     this.stop()
-    this.mic?.stream.getTracks().forEach((t) => t.stop())
+    this.mic?.stream.getTracks().forEach((track) => track.stop())
     this.load('a', null)
     this.load('b', null)
     void this.ctx.close()

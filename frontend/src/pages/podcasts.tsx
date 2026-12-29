@@ -2,22 +2,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { clock, dateTime, plural } from '@/lib/format'
+import { clock, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Episode, Podcast } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
 import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
-import { usePlaylists } from '@/ui/nastro'
+import { usePlaylists } from '@/ui/tape'
 import { SongPicker } from '@/ui/song-picker'
 import { AUDIO } from './music'
 
-// Categorie dell'elenco di Apple Podcasts: i nomi inglesi sono quelli richiesti nel feed.
+// Apple Podcasts categories: the English names are the ones required in the feed.
 const CATS: [string, string][] = [
-  ['Arts', 'Arte'], ['Arts|Books', 'Arte: libri'], ['Arts|Food', 'Arte: cucina'], ['Business', 'Economia'], ['Comedy', 'Commedia'], ['Education', 'Istruzione'], ['Fiction', 'Narrativa'], ['Government', 'Istituzioni'],
-  ['Health & Fitness', 'Salute e benessere'], ['History', 'Storia'], ['Kids & Family', 'Bambini e famiglia'], ['Leisure', 'Tempo libero'], ['Music', 'Musica'], ['Music|Music Commentary', 'Musica: critica'], ['Music|Music History', 'Musica: storia'], ['Music|Music Interviews', 'Musica: interviste'],
-  ['News', 'Notizie'], ['News|Politics', 'Notizie: politica'], ['News|Sports News', 'Notizie: sport'], ['Religion & Spirituality', 'Religione e spiritualità'], ['Science', 'Scienza'], ['Society & Culture', 'Società e cultura'], ['Society & Culture|Documentary', 'Società: documentari'], ['Sports', 'Sport'],
-  ['Technology', 'Tecnologia'], ['True Crime', 'True crime'], ['TV & Film', 'TV e cinema'],
+  ['Arts', t('Arts')], ['Arts|Books', t('Arts: books')], ['Arts|Food', t('Arts: food')], ['Business', t('Business')], ['Comedy', t('Comedy')], ['Education', t('Education')], ['Fiction', t('Fiction')], ['Government', t('Government')],
+  ['Health & Fitness', t('Health and fitness')], ['History', t('History')], ['Kids & Family', t('Kids and family')], ['Leisure', t('Leisure')], ['Music', t('Music')], ['Music|Music Commentary', t('Music: commentary')], ['Music|Music History', t('Music: history')], ['Music|Music Interviews', t('Music: interviews')],
+  ['News', t('News')], ['News|Politics', t('News: politics')], ['News|Sports News', t('News: sports')], ['Religion & Spirituality', t('Religion and spirituality')], ['Science', t('Science')], ['Society & Culture', t('Society and culture')], ['Society & Culture|Documentary', t('Society: documentary')], ['Sports', t('Sports')],
+  ['Technology', t('Technology')], ['True Crime', t('True crime')], ['TV & Film', t('TV and film')],
 ]
 
 const art = (short: string, p: Podcast) => `/api/public/${short}/podcasts/${p.id}/art.jpg?v=${p.art_updated_at}`
@@ -34,12 +35,12 @@ export function PodcastsPage() {
   const short = s.overview?.station.short_name ?? ''
   return (
     <Page
-      title="Podcast"
-      intro="Pubblica trasmissioni da riascoltare. Ogni podcast ha una pagina e un feed RSS per Apple Podcasts, Spotify e le altre app."
+      title={t('Podcasts')}
+      intro={t('Publish shows people can listen to later. Every podcast has a page and an RSS feed for Apple Podcasts, Spotify and other apps.')}
       actions={
         s.can('podcasts') && (
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-            Nuovo podcast
+            {t('New podcast')}
           </Button>
         )
       }
@@ -49,8 +50,8 @@ export function PodcastsPage() {
         <Loading />
       ) : !q.data.length ? (
         <Panel>
-          <Empty title="Nessun podcast" icon={<PodIcon />}>
-            Puoi caricare gli episodi a mano oppure farli nascere da una playlist: ogni brano aggiunto diventa un episodio.
+          <Empty title={t('No podcasts')} icon={<PodIcon />}>
+            {t('You can upload episodes by hand, or let them come from a playlist: every track you add becomes an episode.')}
           </Empty>
         </Panel>
       ) : (
@@ -59,20 +60,20 @@ export function PodcastsPage() {
             <li key={p.id} className="relative flex gap-4 rounded-panel bg-surface p-4 transition hover:bg-brand-soft/40">
               <Art src={art(short, p)} className="size-24 rounded-ctl" />
               <div className="min-w-0">
-                <Link to={s.link(`podcast/${p.id}`)} className="line-clamp-2 font-bold after:absolute after:inset-0">
+                <Link to={s.link(`podcasts/${p.id}`)} className="line-clamp-2 font-bold after:absolute after:inset-0">
                   {p.title}
                 </Link>
-                <p className="text-sm text-muted">{plural(p.episodes, 'episodio', 'episodi')}</p>
+                <p className="text-sm text-muted">{plural(p.episodes, '{n} episode', '{n} episodes')}</p>
                 <span className="mt-1.5 flex gap-1.5">
-                  {!p.is_enabled && <Tag>Nascosto</Tag>}
-                  {p.source === 'playlist' && <Tag>Da playlist</Tag>}
+                  {!p.is_enabled && <Tag>{t('Hidden')}</Tag>}
+                  {p.source === 'playlist' && <Tag>{t('From a playlist')}</Tag>}
                 </span>
               </div>
             </li>
           ))}
         </ul>
       )}
-      {add && <PodcastForm onClose={() => setAdd(false)} onSaved={(id) => nav(s.link(`podcast/${id}`))} />}
+      {add && <PodcastForm onClose={() => setAdd(false)} onSaved={(id) => nav(s.link(`podcasts/${id}`))} />}
     </Page>
   )
 }
@@ -87,8 +88,8 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
     <FormDialog
       open
       size="lg"
-      title={p ? `Modifica ${p.title}` : 'Nuovo podcast'}
-      action={p ? 'Salva' : 'Crea il podcast'}
+      title={p ? t('Edit {title}', { title: p.title }) : t('New podcast')}
+      action={p ? t('Save') : t('Create the podcast')}
       onClose={onClose}
       onSubmit={async () => {
         const r = p ? await api.put(`${s.base}/podcasts/${p.id}`, f.v) : await api.post(s.base + '/podcasts', f.v)
@@ -100,21 +101,21 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Titolo" className="sm:col-span-2">
+        <Field label={t('Title')} className="sm:col-span-2">
           <Input autoFocus required {...f.text('title')} />
         </Field>
-        <Field label="Descrizione" className="sm:col-span-2">
+        <Field label={t('Description')} className="sm:col-span-2">
           <Textarea rows={4} {...f.text('description')} />
         </Field>
-        <Field label="Autore">
+        <Field label={t('Author')}>
           <Input {...f.text('author')} />
         </Field>
-        <Field label="Email di contatto" help="Apple e Spotify la usano per verificare che il podcast è tuo. È pubblica nel feed.">
+        <Field label={t('Contact email')} help={t("Apple and Spotify use it to check that the podcast is yours. It's public in the feed.")}>
           <Input type="email" {...f.text('email')} />
         </Field>
-        <Field label="Categoria">
+        <Field label={t('Category')}>
           <Select value={f.v.categories?.[0] ?? ''} onChange={(e) => f.set('categories', e.target.value ? [e.target.value, ...(f.v.categories ?? []).slice(1)] : [])}>
-            <option value="">Scegli…</option>
+            <option value="">{t('Choose…')}</option>
             {CATS.map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
@@ -122,38 +123,38 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
             ))}
           </Select>
         </Field>
-        <Field label="Lingua">
+        <Field label={t('Language')}>
           <Select {...f.text('language')}>
-            {[['it', 'Italiano'], ['en', 'Inglese'], ['fr', 'Francese'], ['de', 'Tedesco'], ['es', 'Spagnolo'], ['pt', 'Portoghese']].map(([k, l]) => (
+            {[['it', t('Italian')], ['en', t('English')], ['fr', t('French')], ['de', t('German')], ['es', t('Spanish')], ['pt', t('Portuguese')]].map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>
             ))}
           </Select>
         </Field>
-        <Field label="Sito" help="Facoltativo: se vuoto si usa la pagina del podcast.">
+        <Field label={t('Website')} help={t('Optional: if empty, the podcast page is used.')}>
           <Input type="url" placeholder="https://" {...f.text('link')} />
         </Field>
         <div className="grid content-start gap-1.5">
-          <span className="text-sm font-semibold">Copertina</span>
+          <span className="text-sm font-semibold">{t('Cover')}</span>
           <span className="justify-self-start">
             <FilePick accept="image/*" onFiles={(x) => setPic(x[0])}>
               <Upload className="size-4" />
-              {pic ? pic.name.slice(0, 24) : p?.art_updated_at ? "Cambia l'immagine" : "Scegli un'immagine"}
+              {pic ? pic.name.slice(0, 24) : p?.art_updated_at ? t('Change the image') : t('Choose an image')}
             </FilePick>
           </span>
-          <span className="text-[13px] text-muted">Quadrata, almeno 1400 pixel per lato.</span>
+          <span className="text-[13px] text-muted">{t('Square, at least 1400 pixels per side.')}</span>
         </div>
-        <Field label="Da dove arrivano gli episodi" className="sm:col-span-2">
+        <Field label={t('Where episodes come from')} className="sm:col-span-2">
           <Select {...f.text('source')}>
-            <option value="manual">Li carico io</option>
-            <option value="playlist">Da una playlist: ogni brano è un episodio</option>
+            <option value="manual">{t('I upload them')}</option>
+            <option value="playlist">{t('From a playlist: every track is an episode')}</option>
           </Select>
         </Field>
         {f.v.source === 'playlist' && (
-          <Field label="Playlist" className="sm:col-span-2">
+          <Field label={t('Playlist')} className="sm:col-span-2">
             <Select value={f.v.playlist_id ?? ''} onChange={(e) => f.set('playlist_id', Number(e.target.value) || null)}>
-              <option value="">Scegli…</option>
+              <option value="">{t('Choose…')}</option>
               {pls.map((x) => (
                 <option key={x.id} value={x.id}>
                   {x.name}
@@ -163,9 +164,9 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
           </Field>
         )}
       </div>
-      {f.v.source === 'playlist' && <Switch {...f.flag('auto_publish')} label="Pubblica subito i nuovi episodi" help="Altrimenti restano in bozza finché non li pubblichi." />}
-      <Switch {...f.flag('is_enabled')} label="Visibile al pubblico" />
-      <Switch {...f.flag('explicit')} label="Contenuti espliciti" />
+      {f.v.source === 'playlist' && <Switch {...f.flag('auto_publish')} label={t('Publish new episodes right away')} help={t('Otherwise they stay as drafts until you publish them.')} />}
+      <Switch {...f.flag('is_enabled')} label={t('Visible to the public')} />
+      <Switch {...f.flag('explicit')} label={t('Explicit content')} />
     </FormDialog>
   )
 }
@@ -188,10 +189,10 @@ export function PodcastPage() {
   const can = s.can('podcasts')
   if (all.data && !p)
     return (
-      <Page title="Podcast non trovato">
+      <Page title={t('Podcast not found')}>
         <span>
-          <LinkButton to={s.link('podcast')} variant="primary">
-            Torna ai podcast
+          <LinkButton to={s.link('podcasts')} variant="primary">
+            {t('Back to podcasts')}
           </LinkButton>
         </span>
       </Page>
@@ -206,29 +207,29 @@ export function PodcastPage() {
             {p.source === 'manual' && (
               <>
                 <Button icon={<Music className="size-4" />} onClick={() => setModal('pick')}>
-                  Dalla mia musica
+                  {t('From your music')}
                 </Button>
                 <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setModal({ e: {} })}>
-                  Nuovo episodio
+                  {t('New episode')}
                 </Button>
               </>
             )}
             <Menu
-              label="Altre azioni sul podcast"
+              label={t('More podcast actions')}
               icon={<MoreVertical className="size-5" />}
               items={[
-                { label: 'Modifica', icon: <Pencil />, onClick: () => setModal('edit') },
+                { label: t('Edit'), icon: <Pencil />, onClick: () => setModal('edit') },
                 {
-                  label: 'Elimina',
+                  label: t('Delete'),
                   icon: <Trash2 />,
                   danger: true,
                   onClick: async () => {
-                    if (await confirm({ title: `Eliminare ${p.title}?`, body: 'Si cancellano tutti gli episodi e i loro file, e chi è abbonato non riceve più nulla. Non si può annullare.', action: 'Elimina il podcast', danger: true }))
+                    if (await confirm({ title: t('Delete {title}?', { title: p.title }), body: t("All episodes and their files are deleted, and subscribers stop receiving anything. This can't be undone."), action: t('Delete the podcast'), danger: true }))
                       await run('d', async () => {
                         await api.del(`${s.base}/podcasts/${id}`)
-                        nav(s.link('podcast'))
+                        nav(s.link('podcasts'))
                         again()
-                      }, 'Podcast eliminato')
+                      }, t('Podcast deleted'))
                   },
                 },
               ]}
@@ -240,27 +241,27 @@ export function PodcastPage() {
       <div className="flex flex-wrap items-start gap-6">
         <Art src={art(short, p)} className="size-36 rounded-ctl" />
         <div className="grid min-w-0 flex-1 basis-72 gap-3">
-          <p className="max-w-[68ch] text-sm leading-relaxed whitespace-pre-line text-muted">{p.description || 'Manca una descrizione: aiuta chi non ti conosce a capire di cosa parli.'}</p>
+          <p className="max-w-[68ch] text-sm leading-relaxed whitespace-pre-line text-muted">{p.description || t("There's no description: it helps people who don't know you understand what you talk about.")}</p>
           <div className="grid gap-1 text-sm">
-            <span className="font-semibold">Feed RSS da inviare alle app di podcast</span>
-            <CopyText text={`${location.origin}/${short}/podcast/${id}/feed`} label="Copia l'indirizzo del feed" />
+            <span className="font-semibold">{t('RSS feed to submit to podcast apps')}</span>
+            <CopyText text={`${location.origin}/${short}/podcast/${id}/feed`} label={t('Copy the feed address')} />
           </div>
           <a href={`/${short}/podcast/${id}`} target="_blank" rel="noreferrer" className={btn('soft', true) + ' justify-self-start'}>
             <ExternalLink className="size-4" />
-            Pagina del podcast
+              {t('Podcast page')}
           </a>
         </div>
       </div>
-      {!p.is_enabled && <Notice tone="amber">Il podcast è nascosto: la pagina e il feed non sono raggiungibili.</Notice>}
-      <Panel flush title="Episodi">
+      {!p.is_enabled && <Notice tone="amber">{t("The podcast is hidden: its page and feed can't be reached.")}</Notice>}
+      <Panel flush title={t('Episodes')}>
         {!q.data ? (
           <Loading />
         ) : !q.data.length ? (
-          <Empty title="Nessun episodio" icon={<PodIcon />}>
-            {p.source === 'playlist' ? 'Aggiungi brani alla playlist collegata: diventeranno episodi.' : 'Crea il primo e carica il file audio.'}
+          <Empty title={t('No episodes')} icon={<PodIcon />}>
+            {p.source === 'playlist' ? t("Add tracks to the linked playlist: they'll become episodes.") : t('Create the first one and upload the audio file.')}
           </Empty>
         ) : (
-          <Table head={['Episodio', { label: 'Data', className: 'max-md:hidden' }, 'Durata', 'Stato', '']}>
+          <Table head={[t('Episode'), { label: t('Date'), className: 'max-md:hidden' }, t('Length'), t('Status'), '']}>
             {q.data.map((e) => (
               <tr key={e.id} className="row-hover">
                 <td>
@@ -269,28 +270,28 @@ export function PodcastPage() {
                   </button>
                   {(e.season > 0 || e.number > 0) && (
                     <span className="block text-[13px] text-muted">
-                      {e.season > 0 && `Stagione ${e.season}`}
+                      {e.season > 0 && t('Season {season}', { season: e.season })}
                       {e.season > 0 && e.number > 0 && ', '}
-                      {e.number > 0 && `episodio ${e.number}`}
+                      {e.number > 0 && t('episode {n}', { n: e.number })}
                     </span>
                   )}
                 </td>
                 <td className="num whitespace-nowrap text-muted max-md:hidden">{dateTime(e.publish_at ?? e.created_at)}</td>
                 <td className="num">{e.length ? clock(e.length) : '–'}</td>
-                <td>{e.is_published ? <Tag tone="ok">Pubblicato</Tag> : !e.media_path && !e.media_id ? <Tag tone="amber">Manca l'audio</Tag> : <Tag>Programmato</Tag>}</td>
+                <td>{e.is_published ? <Tag tone="ok">{t('Published')}</Tag> : !e.media_path && !e.media_id ? <Tag tone="amber">{t('Audio is missing')}</Tag> : <Tag>{t('Scheduled')}</Tag>}</td>
                 <td className="text-right">
                   {can && (
                     <Menu
-                      label={`Azioni per ${e.title}`}
+                      label={t('Actions for {title}', { title: e.title })}
                       icon={<MoreVertical className="size-4" />}
                       items={[
-                        { label: 'Modifica', icon: <Pencil />, onClick: () => setModal({ e }) },
+                        { label: t('Edit'), icon: <Pencil />, onClick: () => setModal({ e }) },
                         {
-                          label: 'Elimina',
+                          label: t('Delete'),
                           icon: <Trash2 />,
                           danger: true,
                           onClick: async () => {
-                            if (await confirm({ title: `Eliminare ${e.title}?`, body: e.media_id ? "Il brano resta nella tua musica." : "Si cancella anche il file audio. Non si può annullare.", action: 'Elimina', danger: true })) await run('d', () => api.del(`${s.base}/podcasts/${id}/episodes/${e.id}`).then(again), 'Episodio eliminato')
+                            if (await confirm({ title: t('Delete {title}?', { title: e.title }), body: e.media_id ? t('The track stays in your music.') : t("The audio file is deleted too. This can't be undone."), action: t('Delete'), danger: true })) await run('d', () => api.del(`${s.base}/podcasts/${id}/episodes/${e.id}`).then(again), t('Episode deleted'))
                           },
                         },
                       ]}
@@ -303,15 +304,15 @@ export function PodcastPage() {
         )}
       </Panel>
       {modal === 'edit' && <PodcastForm p={p} onClose={() => setModal(null)} />}
-      {modal === 'pick' && <SongPicker title="Scegli i brani da pubblicare" onClose={() => setModal(null)} actions={[{ label: 'Pubblica', run: (m) => api.post(`${s.base}/podcasts/${id}/episodes/from-media`, { ids: [m.id] }).then(again) }]} />}
+      {modal === 'pick' && <SongPicker title={t('Choose the tracks to publish')} onClose={() => setModal(null)} actions={[{ label: t('Publish'), run: (m) => api.post(`${s.base}/podcasts/${id}/episodes/from-media`, { ids: [m.id] }).then(again) }]} />}
       {modal && typeof modal === 'object' && <EpisodeForm pod={id} e={modal.e} onClose={() => setModal(null)} again={again} />}
     </Page>
   )
 }
 
-const toLocal = (t: string | null | undefined) => {
-  if (!t) return ''
-  const d = new Date(t)
+const toLocal = (time: string | null | undefined) => {
+  if (!time) return ''
+  const d = new Date(time)
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 function EpisodeForm({ pod, e, onClose, again }: { pod: number; e: Partial<Episode>; onClose: () => void; again: () => void }) {
@@ -323,8 +324,8 @@ function EpisodeForm({ pod, e, onClose, again }: { pod: number; e: Partial<Episo
   return (
     <FormDialog
       open
-      title={e.id ? `Modifica ${e.title}` : 'Nuovo episodio'}
-      action={e.id ? 'Salva' : 'Crea l’episodio'}
+      title={e.id ? t('Edit {title}', { title: e.title }) : t('New episode')}
+      action={e.id ? t('Save') : t('Create the episode')}
       onClose={onClose}
       onSubmit={async () => {
         const r = e.id ? await api.put(`${base}/${e.id}`, f.v) : await api.post(base, f.v)
@@ -334,39 +335,39 @@ function EpisodeForm({ pod, e, onClose, again }: { pod: number; e: Partial<Episo
         onClose()
       }}
     >
-      <Field label="Titolo">
+      <Field label={t('Title')}>
         <Input autoFocus required {...f.text('title')} />
       </Field>
-      <Field label="Descrizione">
+      <Field label={t('Description')}>
         <Textarea rows={5} {...f.text('description')} />
       </Field>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Stagione">
+        <Field label={t('Season')}>
           <Input type="number" min={0} value={f.v.season || ''} onChange={(x) => f.set('season', Number(x.target.value))} />
         </Field>
-        <Field label="Numero">
+        <Field label={t('Number')}>
           <Input type="number" min={0} value={f.v.number || ''} onChange={(x) => f.set('number', Number(x.target.value))} />
         </Field>
-        <Field label="Pubblica il" help="Vuoto: subito.">
+        <Field label={t('Publish on')} help={t('Empty: right away.')}>
           <Input type="datetime-local" value={toLocal(f.v.publish_at)} onChange={(x) => f.set('publish_at', x.target.value ? new Date(x.target.value).toISOString() : null)} />
         </Field>
       </div>
       {e.media_id ? (
-        <Notice tone="neutral">L'audio è un brano della tua musica: {e.media_name}</Notice>
+        <Notice tone="neutral">{t('The audio is a track from your music: {name}', { name: e.media_name })}</Notice>
       ) : (
         <div className="flex flex-wrap items-center gap-3">
           <FilePick accept={AUDIO} onFiles={(x) => setFile(x[0])}>
             <Upload className="size-4" />
-            {file ? file.name : e.media_path ? "Sostituisci l'audio" : "Scegli il file audio"}
+            {file ? file.name : e.media_path ? t('Replace the audio') : t('Choose the audio file')}
           </FilePick>
           {!file && e.media_name && <span className="text-sm text-muted">{e.media_name}</span>}
         </div>
       )}
       <FilePick accept="image/*" onFiles={(x) => setPic(x[0])}>
         <Upload className="size-4" />
-        {pic ? pic.name : 'Immagine dell’episodio (facoltativa)'}
+        {pic ? pic.name : t('Episode image (optional)')}
       </FilePick>
-      <Switch {...f.flag('explicit')} label="Contenuti espliciti" />
+      <Switch {...f.flag('explicit')} label={t('Explicit content')} />
     </FormDialog>
   )
 }

@@ -1,4 +1,4 @@
-// Package audio usa ffmpeg e ffprobe per leggere, analizzare e convertire i file.
+// Package audio uses ffmpeg and ffprobe to read, analyze and convert files.
 package audio
 
 import (
@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -17,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"openregia/internal/i18n"
 )
 
 var Extensions = map[string]string{
@@ -61,7 +62,7 @@ func run(ctx context.Context, name string, args ...string) ([]byte, []byte, erro
 	return out.Bytes(), errb.Bytes(), err
 }
 
-// file: obbliga ffmpeg a trattare l'argomento come file anche se contiene ":" o "%".
+// file: forces ffmpeg to treat the argument as a file even if it contains ":" or "%".
 func arg(p string) string { return "file:" + p }
 
 func Probe(p string) (*Info, error) {
@@ -96,7 +97,7 @@ func Probe(p string) (*Info, error) {
 				if d, _ := strconv.ParseFloat(s.Duration, 64); inf.Duration == 0 {
 					inf.Duration = d
 				}
-				for k, v := range s.Tags { // Ogg e Opus mettono i tag nello stream
+				for k, v := range s.Tags { // Ogg and Opus keep the tags in the stream
 					inf.Tags[strings.ToLower(k)] = v
 				}
 			}
@@ -108,15 +109,15 @@ func Probe(p string) (*Info, error) {
 		inf.Tags[strings.ToLower(k)] = v
 	}
 	if inf.Codec == "" {
-		return nil, errors.New("il file non contiene audio")
+		return nil, i18n.Err("The file has no audio in it")
 	}
-	if inf.Duration <= 0 { // FLAC senza durata nell'intestazione: si misura decodificando
+	if inf.Duration <= 0 { // FLAC without a length in its header: it is measured by decoding
 		if d, err := decodeLength(p); err == nil {
 			inf.Duration = d
 		}
 	}
 	if inf.Duration <= 0 {
-		return nil, errors.New("durata nulla: file vuoto o danneggiato")
+		return nil, i18n.Err("No length: the file is empty or damaged")
 	}
 	return inf, nil
 }
@@ -139,7 +140,7 @@ func decodeLength(p string) (float64, error) {
 	return us / 1e6, nil
 }
 
-// ExtractArt salva la copertina incorporata come JPEG (lato massimo 1200px).
+// ExtractArt saves the embedded cover as JPEG (longest side 1200px).
 func ExtractArt(src, dst string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -148,10 +149,10 @@ func ExtractArt(src, dst string) error {
 	return err
 }
 
-// NormalizeImage converte qualsiasi immagine caricata in un JPEG pulito.
+// NormalizeImage converts any uploaded image to a clean JPEG.
 func NormalizeImage(src, dst string, max int) error { return convertImage(src, dst, max, "mjpeg") }
 
-// NormalizePNG fa lo stesso conservando la trasparenza (loghi).
+// NormalizePNG does the same but keeps transparency (logos).
 func NormalizePNG(src, dst string, max int) error { return convertImage(src, dst, max, "png") }
 
 func convertImage(src, dst string, max int, codec string) error {
@@ -179,7 +180,7 @@ var (
 	reEnd   = regexp.MustCompile(`silence_end: (-?[\d.]+)`)
 )
 
-// Analyze misura volume percepito (EBU R128) e silenzi iniziali e finali in un solo passaggio.
+// Analyze measures perceived loudness (EBU R128) and leading and trailing silence in one pass.
 func Analyze(p string, duration float64) (*Analysis, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
@@ -214,13 +215,13 @@ func parseAnalysis(s string, duration float64) *Analysis {
 			a.CueOut = math.Min(duration, last+0.15)
 		}
 	}
-	if a.CueOut-a.CueIn < math.Min(3, duration/2) { // brano quasi tutto silenzioso: non toccare nulla
+	if a.CueOut-a.CueIn < math.Min(3, duration/2) { // track that is almost all silence: leave it alone
 		a.CueIn, a.CueOut = 0, duration
 	}
 	return a
 }
 
-// Waveform calcola i picchi (0-100) per disegnare la forma d'onda.
+// Waveform computes the peaks (0-100) used to draw the waveform.
 func Waveform(p string, points int, duration float64) ([]int, error) {
 	const rate = 8000
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -256,8 +257,8 @@ func Waveform(p string, points int, duration float64) ([]int, error) {
 	return out, cmd.Wait()
 }
 
-// WriteTags riscrive i tag indicati conservando tutti gli altri (ReplayGain,
-// MusicBrainz, date…). Il risultato va in dst; l'originale non viene toccato.
+// WriteTags rewrites the given tags and keeps all the others (ReplayGain, MusicBrainz,
+// dates…). The result goes to dst; the original is left untouched.
 func WriteTags(src, dst string, tags map[string]string, art string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
@@ -291,12 +292,12 @@ func WriteTags(src, dst string, tags map[string]string, art string) error {
 	after, err2 := Probe(dst)
 	if err1 != nil || err2 != nil || math.Abs(before.Duration-after.Duration) > 1 {
 		os.Remove(dst)
-		return errors.New("il file riscritto non è integro: lascio l'originale com'era")
+		return i18n.Err("The rewritten file is damaged: the original stays as it was")
 	}
 	return nil
 }
 
-// Codec restituisce argomenti ffmpeg, estensione e tipo MIME per un formato di diretta.
+// Codec returns ffmpeg arguments, extension and MIME type for a live format.
 func Codec(format string, bitrate int) (args []string, ext, mime string) {
 	b := strconv.Itoa(max(bitrate, 32)) + "k"
 	switch format {

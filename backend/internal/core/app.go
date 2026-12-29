@@ -1,4 +1,4 @@
-// Package core contiene la logica di OpenRegia: stazioni, messa in onda, media, integrazioni.
+// Package core holds the logic of OpenRegia: stations, broadcast, media, integrations.
 package core
 
 import (
@@ -20,31 +20,33 @@ import (
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 	"openregia/internal/stream"
 )
 
-var Version = "1.0.1"
+var Version = "1.1.0"
 
 type Config struct {
 	DatabaseURL    string
 	DataDir        string
 	WebDir         string
+	LocalesDir     string
 	HTTPAddr       string
 	HTTPSAddr      string
 	StreamAddr     string
 	ShoutAddr      string
 	SFTPAddr       string
 	InternalAddr   string
-	PublicStream   string // porta pubblica per DJ e lettori
+	PublicStream   string // public port for DJs and players
 	PublicShout    string
 	PublicSFTP     string
-	CertDir        string // certificati HTTPS: li legge anche nginx
-	ACMEDirectory  string // chi rilascia i certificati; vuoto = Let's Encrypt
-	Domain         string // dominio scelto durante l'installazione
-	Proxy          string // nome dell'nginx installato insieme al gestionale
-	SetupCode      string // serve per creare il primo amministratore
+	CertDir        string // HTTPS certificates: nginx reads them too
+	ACMEDirectory  string // who issues the certificates; empty = Let's Encrypt
+	Domain         string // domain chosen during the installation
+	Proxy          string // name of the nginx installed together with OpenRegia
+	SetupCode      string // needed to create the first administrator
 	HarborBase     int
 	DisableEngines bool
 }
@@ -60,7 +62,7 @@ func LoadConfig() Config {
 	data := env("DATA_DIR", "/var/openregia")
 	return Config{
 		DatabaseURL: env("DATABASE_URL", "postgres://openregia:openregia@db:5432/openregia?sslmode=disable"),
-		DataDir:     data, WebDir: env("WEB_DIR", "/app/web"),
+		DataDir:     data, WebDir: env("WEB_DIR", "/app/web"), LocalesDir: env("LOCALES_DIR", "/app/locales"),
 		HTTPAddr: env("HTTP_ADDR", ":8080"), HTTPSAddr: env("HTTPS_ADDR", ":8443"),
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
 		InternalAddr: "127.0.0.1:6010",
@@ -97,18 +99,18 @@ func (a *App) Path(parts ...string) string {
 }
 
 func OpenDB(url string) (*gorm.DB, error) {
-	// ParameterizedQueries: nei log finisce la query, mai i valori (password, chiavi, indirizzi IP).
+	// ParameterizedQueries: the query ends up in the logs, never the values (passwords, keys, IP addresses).
 	lg := logger.New(slogWriter{}, logger.Config{SlowThreshold: 2 * time.Second, LogLevel: logger.Warn, IgnoreRecordNotFoundError: true, ParameterizedQueries: true})
 	var db *gorm.DB
 	var err error
-	for i := 0; i < 40; i++ { // il database può metterci un po' ad avviarsi
+	for i := 0; i < 40; i++ { // the database may take a while to start
 		if db, err = gorm.Open(postgres.Open(url), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
 			break
 		}
 		time.Sleep(time.Second)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("database non raggiungibile: %w", err)
+		return nil, fmt.Errorf("database not reachable: %w", err)
 	}
 	if s, err := db.DB(); err == nil {
 		s.SetMaxOpenConns(40)
@@ -132,6 +134,12 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_media_search ON media USING gin (to_tsvector('simple', coalesce(title,'')||' '||coalesce(artist,'')||' '||coalesce(album,'')))`,
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
+		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
+		`UPDATE stations SET broadcast = broadcast || jsonb_build_object('listen_buffer', 2, 'dj_buffer', CASE WHEN broadcast->>'dj_buffer' = '4' THEN 1 ELSE coalesce((broadcast->>'dj_buffer')::float, 1) END)
+			WHERE broadcast->'listen_buffer' IS NULL`,
+		// Version 1.0 stored these names already translated.
+		`UPDATE roles SET name = 'i18n:["Administrator"]' WHERE is_super AND name NOT LIKE 'i18n:%'`,
+		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)`,
 	} {
 		if err := db.Exec(q).Error; err != nil {
 			return err
@@ -141,9 +149,10 @@ func Migrate(db *gorm.DB) error {
 }
 
 func New(cfg Config) (*App, error) {
+	i18n.Load(cfg.LocalesDir)
 	for _, d := range []string{"stations", "art/media", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
 		if err := os.MkdirAll(filepath.Join(cfg.DataDir, d), 0o755); err != nil {
-			return nil, fmt.Errorf("cartella dati non scrivibile: %w", err)
+			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}
 	}
 	db, err := OpenDB(cfg.DatabaseURL)
@@ -151,7 +160,7 @@ func New(cfg Config) (*App, error) {
 		return nil, err
 	}
 	if err := Migrate(db); err != nil {
-		return nil, fmt.Errorf("aggiornamento del database: %w", err)
+		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
 	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
 		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
@@ -162,7 +171,7 @@ func New(cfg Config) (*App, error) {
 	if err := a.loadSettings(); err != nil {
 		return nil, err
 	}
-	if d := cfg.Domain; d != "" && a.Settings().HTTPSDomain == "" { // scelto durante l'installazione
+	if d := cfg.Domain; d != "" && a.Settings().HTTPSDomain == "" { // chosen during the installation
 		if err := a.UpdateSettings(func(s *Settings) { s.HTTPSDomain, s.ForceHTTPS = d, true }); err != nil {
 			return nil, err
 		}
@@ -175,18 +184,18 @@ func New(cfg Config) (*App, error) {
 	return a, nil
 }
 
-// seed crea il ruolo di amministratore e chiude quello che un arresto improvviso ha lasciato aperto.
+// seed creates the administrator role and closes whatever a sudden stop left open.
 func (a *App) seed() error {
 	var n int64
 	a.DB.Model(&model.Role{}).Where("is_super").Count(&n)
 	if n == 0 {
-		if err := a.DB.Create(&model.Role{Name: "Amministratore", IsSuper: true, Global: []string{}}).Error; err != nil {
+		if err := a.DB.Create(&model.Role{Name: i18n.Note("Administrator"), IsSuper: true, Global: []string{}}).Error; err != nil {
 			return err
 		}
 	}
 	a.DB.Model(&model.StorageLocation{}).Where("type = ?", model.StoreBackup).Count(&n)
 	if n == 0 {
-		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: "Backup locali", Adapter: "local", Path: a.Path("backups")})
+		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("Local backups"), Adapter: "local", Path: a.Path("backups")})
 	}
 	now := time.Now()
 	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
@@ -222,7 +231,7 @@ func (a *App) Stop() {
 	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
 }
 
-// Engine restituisce il motore della stazione, creandolo se serve.
+// Engine returns the engine of a station, creating it if needed.
 func (a *App) Engine(id uint) *Engine {
 	a.emu.RLock()
 	e := a.engines[id]
@@ -251,19 +260,19 @@ func (a *App) dropEngine(id uint) {
 	a.Hub.Sync(id, nil)
 }
 
-// ---------------------------------------------------------------- impostazioni
+// ---------------------------------------------------------------- settings
 
 type Settings struct {
 	SetupDone      bool   `json:"setup_done"`
 	InstanceName   string `json:"instance_name"`
 	BaseURL        string `json:"base_url"`
 	Locale         string `json:"locale"`
-	PublicHome     bool   `json:"public_home"` // la pagina iniziale mostra l'elenco delle stazioni
+	PublicHome     bool   `json:"public_home"` // the home page shows the list of stations
 	TrustProxy     bool   `json:"trust_proxy"`
 	HTTPSDomain    string `json:"https_domain"`
 	ForceHTTPS     bool   `json:"force_https"`
 	AnalyticsLevel string `json:"analytics_level"` // full, anonymous, none
-	HistoryDays    int    `json:"history_days"`    // 0 = per sempre
+	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
 	GeoAuto        bool   `json:"geo_auto"`
@@ -285,11 +294,11 @@ type Settings struct {
 	BackupLast      *time.Time `json:"backup_last"`
 	BackupLastError string     `json:"backup_last_error"`
 
-	Secret string `json:"secret,omitempty"` // sale per gli hash degli IP
+	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "it", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5,
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5,
 		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, Secret: Token(24)}
 }
 
@@ -330,13 +339,16 @@ func (a *App) UpdateSettings(fn func(*Settings)) error {
 	return a.SaveSettings(&s)
 }
 
-// URL costruisce un indirizzo pubblico assoluto.
+// URL builds an absolute public address.
 func (a *App) URL(p string) string { return strings.TrimRight(a.Settings().BaseURL, "/") + p }
 
-// ---------------------------------------------------------------- registro attività
+// ---------------------------------------------------------------- activity log
+
+// T translates a text into the language chosen for the installation.
+func (a *App) T(text string, args ...any) string { return i18n.T(a.Settings().Locale, text, args...) }
 
 func (a *App) Audit(user *model.User, op, class, id, target string, station uint, changes map[string]any) {
-	l := &model.AuditLog{Operation: op, Class: class, TargetID: id, Target: target, StationID: station, Changes: changes}
+	l := &model.AuditLog{Operation: op, Class: i18n.Note(class), TargetID: id, Target: target, StationID: station, Changes: changes}
 	if user != nil {
 		l.UserID, l.UserName = user.ID, user.Name
 		if l.UserName == "" {
@@ -346,9 +358,10 @@ func (a *App) Audit(user *model.User, op, class, id, target string, station uint
 	a.DB.Create(l)
 }
 
-// Attach apre database e archivi senza avviare la radio: serve ai comandi da terminale,
-// che possono girare mentre il gestionale è acceso.
+// Attach opens database and storage without starting the radio: it is for the command line,
+// which can run while the server is on.
 func Attach(cfg Config) (*App, error) {
+	i18n.Load(cfg.LocalesDir)
 	db, err := OpenDB(cfg.DatabaseURL)
 	if err != nil {
 		return nil, err

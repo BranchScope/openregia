@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"github.com/minio/minio-go/v7"
+
+	"openregia/internal/i18n"
 )
 
 const (
@@ -24,18 +26,18 @@ const (
 	downFor  = 20 * time.Second
 )
 
-// ErrDown segnala un archivio remoto che non risponde.
-var ErrDown = errors.New("l'archivio remoto non risponde")
+// ErrDown reports a remote storage that does not respond.
+var ErrDown = i18n.Err("The remote storage isn't responding")
 
-// cache conserva una copia locale dei file remoti. Ogni file si scarica una volta sola
-// anche se richiesto da più parti, e lo scaricamento di uno non fa aspettare gli altri.
-// Se l'archivio non risponde si usa l'ultima copia, così la radio continua a suonare.
+// cache keeps a local copy of remote files. Each file is downloaded only once, even when
+// requested from several places, and downloading one does not make the others wait.
+// If the storage does not respond the last copy is used, so the radio keeps playing.
 type cache struct {
 	dir  string
 	mu   sync.Mutex
 	busy map[string]*download
-	down time.Time // fino a quando considerare l'archivio irraggiungibile
-	bad  bool      // l'ultimo tentativo è fallito
+	down time.Time // how long to consider the storage unreachable
+	bad  bool      // the last attempt failed
 }
 
 type download struct {
@@ -88,7 +90,7 @@ func (c *cache) get(d Driver, p string) (string, error) {
 	return b.path, b.err
 }
 
-// last trova la copia più recente già scaricata, oppure restituisce err.
+// last finds the most recent copy already downloaded, or returns err.
 func (c *cache) last(p string, err error) (string, error) {
 	var best string
 	var at time.Time
@@ -150,7 +152,7 @@ func (c *cache) fetch(d Driver, p string) (string, error) {
 	return dst, nil
 }
 
-// trim elimina le copie usate meno di recente quando la cache supera il limite.
+// trim deletes the least recently used copies when the cache goes over its limit.
 func (c *cache) trim(keep string) {
 	entries, _ := os.ReadDir(c.dir)
 	type f struct {
@@ -167,7 +169,7 @@ func (c *cache) trim(keep string) {
 		}
 		p := filepath.Join(c.dir, e.Name())
 		if strings.HasPrefix(e.Name(), ".dl-") {
-			if time.Since(fi.ModTime()) > 6*time.Hour { // scaricamento interrotto da uno spegnimento
+			if time.Since(fi.ModTime()) > 6*time.Hour { // download interrupted by a shutdown
 				os.Remove(p)
 			}
 			continue
@@ -186,7 +188,7 @@ func (c *cache) trim(keep string) {
 	}
 }
 
-// Down dice se un archivio remoto non risponde.
+// Down tells whether a remote storage is not responding.
 func Down(d Driver) bool {
 	var c *cache
 	switch x := d.(type) {

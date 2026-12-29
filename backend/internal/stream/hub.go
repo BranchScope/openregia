@@ -1,8 +1,8 @@
-// Package stream distribuisce l'audio agli ascoltatori.
+// Package stream distributes the audio to the listeners.
 //
-// Ogni mount ha una sorgente (Liquidsoap o un relay) e molti ascoltatori.
-// Se la sorgente cade, gli ascoltatori restano collegati in attesa: un riavvio
-// della regia non li disconnette.
+// Each mount has one source (Liquidsoap or a relay) and many listeners. If the source
+// drops, the listeners stay connected and wait: restarting the audio engine does not
+// disconnect them.
 package stream
 
 import (
@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"openregia/internal/i18n"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,7 +23,9 @@ import (
 const (
 	metaInt      = 16000
 	clientBuffer = 768
-	// SourceGrace è quanto un ascoltatore aspetta il ritorno della sorgente.
+	// MaxBurst is how many seconds of recent audio are set aside for whoever connects.
+	MaxBurst = 10
+	// SourceGrace is how long a listener waits for the source to come back.
 	SourceGrace = 90 * time.Second
 	hlsTTL      = 40 * time.Second
 )
@@ -30,12 +33,12 @@ const (
 type chunk struct {
 	data  []byte
 	title string
-	head  []byte // intestazioni Ogg da inviare a chi entra da qui
+	head  []byte // Ogg headers to send to whoever joins here
 }
 
 type Client struct {
 	ID        uint64
-	RecordID  uint // riga nella tabella listeners
+	RecordID  uint // row in the listeners table
 	StationID uint
 	Mount     string
 	Kind      string
@@ -49,12 +52,12 @@ type Client struct {
 	kick     chan struct{}
 	kickOnce sync.Once
 	lastSeen atomic.Int64
-	ready    chan struct{} // chiuso quando RecordID è valorizzato
+	ready    chan struct{} // closed when RecordID is set
 }
 
 func (c *Client) Kick() { c.kickOnce.Do(func() { close(c.kick) }) }
 
-// SetRecord collega l'ascoltatore alla sua riga di statistica.
+// SetRecord links the listener to their statistics row.
 func (c *Client) SetRecord(id uint) { c.RecordID = id; close(c.ready) }
 func (c *Client) Record() uint {
 	select {
@@ -67,7 +70,7 @@ func (c *Client) Record() uint {
 
 type Mount struct {
 	StationID uint
-	Key       string // stazione/mount
+	Key       string // station/mount
 	Bitrate   int
 
 	mu       sync.Mutex
@@ -94,7 +97,7 @@ type Hub struct {
 
 	OnConnect    func(*Client)
 	OnDisconnect func(*Client)
-	// Allow decide se un ascoltatore può entrare (blocchi, limiti).
+	// Allow decides whether a listener may join (blocks, limits).
 	Allow func(stationID uint, ip, ua string) error
 }
 
@@ -109,8 +112,8 @@ func Hash(ip, ua string) string {
 	return hex.EncodeToString(s[:])
 }
 
-// Sync allinea i mount di una stazione alla configurazione. Chi ascolta un mount
-// ancora esistente non viene toccato.
+// Sync brings the mounts of a station in line with the configuration. Whoever listens to a
+// mount that still exists is left alone.
 func (h *Hub) Sync(stationID uint, want map[string]int) {
 	h.mu.Lock()
 	var gone []*Mount
@@ -163,7 +166,7 @@ func (h *Hub) stationMounts(id uint) []*Mount {
 	return out
 }
 
-// Clients elenca gli ascoltatori collegati a una stazione (0 = tutte).
+// Clients lists the listeners connected to a station (0 = all).
 func (h *Hub) Clients(stationID uint) []*Client {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -187,7 +190,7 @@ func (h *Hub) Clients(stationID uint) []*Client {
 
 type Counts struct{ Total, Unique int }
 
-// Count restituisce il totale della stazione e il dettaglio per mount.
+// Count returns the total of the station and the breakdown by mount.
 func (h *Hub) Count(stationID uint) (Counts, map[string]Counts) {
 	all := map[string]bool{}
 	per := map[string]map[string]int{}
@@ -211,7 +214,7 @@ func (h *Hub) Count(stationID uint) (Counts, map[string]Counts) {
 	return Counts{total, len(all)}, out
 }
 
-// ---------------------------------------------------------------- sorgenti
+// ---------------------------------------------------------------- sources
 
 func (m *Mount) Online() bool {
 	m.mu.Lock()
@@ -229,8 +232,8 @@ func (m *Mount) Title() string { m.mu.Lock(); defer m.mu.Unlock(); return m.titl
 
 func isOgg(ct string) bool { return strings.Contains(ct, "ogg") || strings.Contains(ct, "opus") }
 
-// Publish legge l'audio dalla sorgente fino alla sua chiusura. Una nuova sorgente
-// sostituisce la precedente: evita di restare bloccati su una connessione morta.
+// Publish reads the audio from the source until it closes. A new source replaces the
+// previous one: it avoids getting stuck on a dead connection.
 func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error {
 	s := &source{closeFn, time.Now()}
 	m.mu.Lock()
@@ -285,9 +288,9 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 	} else {
 		c.head = m.head
 	}
-	limit := max(m.Bitrate, 64) * 125 * 5 // circa 5 secondi di audio per partire subito
+	limit := m.bytes(MaxBurst)
 	if header {
-		// le intestazioni Ogg non vanno nel buffer iniziale: chi entra le riceve a parte
+		// Ogg headers do not go in the initial buffer: whoever joins gets them separately
 	} else {
 		m.ring = append(m.ring, c)
 		m.ringSize += len(d)
@@ -300,7 +303,7 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 	for cl := range m.clients {
 		select {
 		case cl.ch <- c:
-		default: // troppo lento: meglio farlo ricollegare che consumare memoria
+		default: // too slow: better to have it reconnect than to eat up memory
 			delete(m.clients, cl)
 			cl.Kick()
 		}
@@ -308,8 +311,8 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 	return true
 }
 
-// readOgg spezza il flusso in pagine e tiene da parte le intestazioni, così chi si
-// collega a metà brano può decodificare subito (Vorbis, Opus e FLAC).
+// readOgg splits the stream into pages and sets the headers aside, so whoever connects
+// halfway through a track can decode right away (Vorbis, Opus and FLAC).
 func (m *Mount) readOgg(s *source, r io.Reader) error {
 	var head []byte
 	inHead := false
@@ -335,7 +338,7 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			head = append(head, page...)
 			m.mu.Lock()
 			m.head = append([]byte(nil), head...)
-			m.ring, m.ringSize = nil, 0 // un nuovo brano ha nuove intestazioni
+			m.ring, m.ringSize = nil, 0 // a new track has new headers
 			m.mu.Unlock()
 			if !m.push(s, page, true) {
 				return nil
@@ -354,9 +357,9 @@ func readPage(r io.Reader) ([]byte, error) {
 	if _, err := io.ReadFull(r, h); err != nil {
 		return nil, err
 	}
-	for skipped := 0; string(h[:4]) != "OggS"; skipped++ { // risincronizza dopo dati spuri
+	for skipped := 0; string(h[:4]) != "OggS"; skipped++ { // resynchronizes after stray data
 		if skipped > 1<<17 {
-			return nil, errors.New("flusso Ogg non riconosciuto")
+			return nil, errors.New("unrecognized Ogg stream")
 		}
 		copy(h, h[1:])
 		if _, err := io.ReadFull(r, h[26:27]); err != nil {
@@ -378,7 +381,7 @@ func readPage(r io.Reader) ([]byte, error) {
 	return h, err
 }
 
-// ---------------------------------------------------------------- ascoltatori
+// ---------------------------------------------------------------- listeners
 
 func (h *Hub) newClient(station uint, mount, kind, ip, ua string) *Client {
 	c := &Client{ID: h.nextID.Add(1), StationID: station, Mount: mount, Kind: kind, IP: ip, UserAgent: ua, Hash: Hash(ip, ua),
@@ -390,10 +393,26 @@ type Meta struct {
 	Name, Genre, Description, URL string
 	Intro                         []byte
 	MaxDuration                   time.Duration
+	// Burst is how many seconds of audio are sent right away to whoever connects. They get the player
+	// going and protect it from network gaps, but they are also the delay with which everything else is heard.
+	Burst float64
 }
 
-// syncOffset trova l'inizio del primo frame MP3/AAC, per non far partire il
-// lettore a metà di un frame.
+// bytes converts seconds of audio to bytes, at the quality of the mount.
+func (m *Mount) bytes(sec float64) int { return int(float64(max(m.Bitrate, 64)*125) * sec) }
+
+// tail takes from the end the chunks needed to cover sec seconds.
+func (m *Mount) tail(sec float64) []chunk { // with mu held
+	i, n, want := len(m.ring), 0, m.bytes(sec)
+	for i > 0 && n < want {
+		i--
+		n += len(m.ring[i].data)
+	}
+	return append([]chunk(nil), m.ring[i:]...)
+}
+
+// syncOffset finds the start of the first MP3/AAC frame, so the player does not start in
+// the middle of a frame.
 func syncOffset(b []byte) int {
 	for i := 0; i+1 < len(b); i++ {
 		if b[i] == 0xFF && b[i+1]&0xE0 == 0xE0 {
@@ -403,12 +422,12 @@ func syncOffset(b []byte) int {
 	return 0
 }
 
-// Serve manda l'audio a un ascoltatore finché resta collegato.
+// Serve sends the audio to a listener for as long as they stay connected.
 func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string, meta Meta) {
 	ua := r.UserAgent()
 	if h.Allow != nil {
 		if err := h.Allow(m.StationID, ip, ua); err != nil {
-			http.Error(w, err.Error(), http.StatusForbidden)
+			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
 			return
 		}
 	}
@@ -418,7 +437,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	m.mu.Unlock()
 	if ct == "" || (!online && time.Since(m.last()) > SourceGrace) {
 		w.Header().Set("Retry-After", "5")
-		http.Error(w, "La stazione non sta trasmettendo", http.StatusServiceUnavailable)
+		http.Error(w, i18n.T(i18n.Lang(r), "The station isn't broadcasting"), http.StatusServiceUnavailable)
 		return
 	}
 	icy := r.Header.Get("Icy-MetaData") == "1" && !isOgg(ct)
@@ -463,12 +482,12 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		c.Bytes.Add(int64(n))
 		return err == nil
 	}
-	if len(meta.Intro) > 0 && !isOgg(ct) && !h.playIntro(r, c, send, meta.Intro, m.Bitrate) {
-		// L'introduzione usa il client già registrato: entra nel mount solo dopo.
+	if len(meta.Intro) > 0 && !isOgg(ct) && !h.playIntro(r, c, send, meta.Intro, m.Bitrate, meta.Burst) {
+		// The intro uses the client already registered: it joins the mount only afterwards.
 		return
 	}
 	m.mu.Lock()
-	burst := append([]chunk(nil), m.ring...)
+	burst := m.tail(meta.Burst)
 	head := m.head
 	m.clients[c] = struct{}{}
 	m.mu.Unlock()
@@ -516,12 +535,12 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 
 func (m *Mount) last() time.Time { m.mu.Lock(); defer m.mu.Unlock(); return m.lastData }
 
-func (h *Hub) playIntro(r *http.Request, c *Client, send func([]byte, string) bool, intro []byte, bitrate int) bool {
-	per := max(bitrate, 64) * 125 // byte al secondo
+func (h *Hub) playIntro(r *http.Request, c *Client, send func([]byte, string) bool, intro []byte, bitrate int, burst float64) bool {
+	per := max(bitrate, 64) * 125 // bytes per second
 	for off, first := 0, true; off < len(intro); first = false {
 		n := per
 		if first {
-			n = per * 4
+			n = int(float64(per) * max(burst, 1))
 		}
 		end := min(off+n, len(intro))
 		if !send(intro[off:end], "") {
@@ -608,7 +627,7 @@ func icyBlock(title string) []byte {
 
 // ---------------------------------------------------------------- HLS
 
-// TouchHLS registra l'attività di chi ascolta in HLS, dove non esiste una connessione fissa.
+// TouchHLS records the activity of HLS listeners, where there is no permanent connection.
 func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 	k := fmt.Sprintf("%d|%s", station, Hash(ip, ua))
 	h.mu.RLock()
@@ -636,7 +655,7 @@ func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 	}
 	select {
 	case <-c.kick:
-		return errors.New("accesso revocato")
+		return errors.New("access revoked")
 	default:
 	}
 	c.lastSeen.Store(time.Now().UnixNano())

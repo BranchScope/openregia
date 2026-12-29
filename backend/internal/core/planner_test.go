@@ -43,7 +43,7 @@ func newPlanner(it *memItems, pls ...*model.Playlist) *planner {
 	return &planner{pls: pls, items: it, rnd: rand.New(rand.NewSource(1)), dup: 2 * time.Hour, loc: loc}
 }
 
-// play simula la messa in onda e restituisce i nomi delle playlist usate.
+// play simulates the broadcast and returns the names of the playlists used.
 func play(p *planner, it *memItems, at time.Time, n int, step time.Duration) (ids []uint, media []uint) {
 	for len(ids) < n {
 		p.starved = nil
@@ -73,7 +73,7 @@ func pl(id uint, typ string) *model.Playlist {
 	return &model.Playlist{ID: id, Name: fmt.Sprint("P", id), IsEnabled: true, Type: typ, Source: "songs", Order: "sequential", Weight: 3, AvoidDuplicates: true}
 }
 
-// Ogni brano deve passare una volta prima che uno si ripeta (AzuraCast #8209).
+// Every track must play once before any repeats (AzuraCast #8209).
 func TestShufflePlaysEverySong(t *testing.T) {
 	it := &memItems{all: map[uint][]plItem{1: songs(1, 30)}}
 	p1 := pl(1, "default")
@@ -82,13 +82,13 @@ func TestShufflePlaysEverySong(t *testing.T) {
 	seen := map[uint]bool{}
 	for _, m := range media {
 		if seen[m] {
-			t.Fatalf("brano %d ripetuto: %v", m, media)
+			t.Fatalf("track %d repeated: %v", m, media)
 		}
 		seen[m] = true
 	}
 }
 
-// Una sigla "ogni 3 brani" deve tornare per sempre, non una volta sola (#8778).
+// A jingle "every 3 tracks" must come back forever, not just once (#8778).
 func TestJingleEveryThreeSongs(t *testing.T) {
 	it := &memItems{all: map[uint][]plItem{1: songs(1, 50), 2: songs(100, 2)}}
 	j := pl(2, "per_songs")
@@ -98,7 +98,7 @@ func TestJingleEveryThreeSongs(t *testing.T) {
 	for _, id := range ids[1:] {
 		if id == 2 {
 			if jingles > 0 && gap != 3 {
-				t.Fatalf("intervallo %d: %v", gap, ids)
+				t.Fatalf("interval %d: %v", gap, ids)
 			}
 			jingles++
 			gap = 0
@@ -107,7 +107,7 @@ func TestJingleEveryThreeSongs(t *testing.T) {
 		}
 	}
 	if jingles < 4 {
-		t.Fatalf("troppe poche sigle: %v", ids)
+		t.Fatalf("too few jingles: %v", ids)
 	}
 }
 
@@ -122,7 +122,7 @@ func TestScheduledWinsAndLoopOnce(t *testing.T) {
 	}
 }
 
-// Il blocco di una scaletta è sempre contiguo (#8746, #8771).
+// The block of a lineup is always contiguous (#8746, #8771).
 func TestGroupIsContiguous(t *testing.T) {
 	it := &memItems{all: map[uint][]plItem{1: songs(1, 50), 2: songs(100, 20), 3: songs(200, 20)}}
 	g := pl(9, "per_songs")
@@ -133,13 +133,13 @@ func TestGroupIsContiguous(t *testing.T) {
 	for i, id := range ids {
 		if id == 3 {
 			if i+2 < len(ids) && (ids[i+1] != 2 || ids[i+2] != 2) {
-				t.Fatalf("blocco spezzato: %v", ids)
+				t.Fatalf("block split: %v", ids)
 			}
 			blocks++
 		}
 	}
 	if blocks < 2 {
-		t.Fatalf("scaletta non ripetuta: %v", ids)
+		t.Fatalf("lineup not repeated: %v", ids)
 	}
 }
 
@@ -154,8 +154,8 @@ func TestPerHour(t *testing.T) {
 			n++
 		}
 	}
-	if n != 2 { // 10:30 e 11:30 in due ore
-		t.Fatalf("segnali orari: %d %v", n, ids)
+	if n != 2 { // 10:30 and 11:30 in two hours
+		t.Fatalf("time signals: %d %v", n, ids)
 	}
 }
 
@@ -166,16 +166,16 @@ func TestNeverStuckWithFewSongs(t *testing.T) {
 	ids, _ := play(newPlanner(it, p1), it, at("2026-12-29 10:00"), 10, time.Minute)
 	for _, id := range ids {
 		if id == 0 {
-			t.Fatal("silenzio con brani disponibili")
+			t.Fatal("silence with tracks available")
 		}
 	}
 }
 
-// Una playlist vuota chiesta fuori dal giro normale (stacco a orario) non deve fermare il programma.
+// An empty playlist requested outside the normal round (a timed break) must not stop the program.
 func TestInterruptEmptyPlaylist(t *testing.T) {
-	pl := &model.Playlist{ID: 7, Name: "Stacco", Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, IsEnabled: true, Interrupt: true}
+	pl := &model.Playlist{ID: 7, Name: "Break", Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, IsEnabled: true, Interrupt: true}
 	p := newPlanner(&memItems{}, pl)
 	if got := p.fromPlaylist(pl, time.Now(), 0); len(got) != 0 {
-		t.Fatalf("attesa nessuna scelta, trovate %d", len(got))
+		t.Fatalf("expected no choice, got %d", len(got))
 	}
 }

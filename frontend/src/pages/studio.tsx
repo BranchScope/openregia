@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Mic, Square, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { ago, clock } from '@/lib/format'
 import { mixerSupported } from '@/lib/mixer'
@@ -16,25 +17,25 @@ export function StudioPage() {
   return (
     <Page
       wide
-      title="Studio"
-      intro="Vai in diretta dal browser con microfono e musica. La programmazione si ferma da sola e riprende quando chiudi."
+      title={t('Studio')}
+      intro={t('Go live from your browser with a microphone and music. The regular programming pauses automatically and resumes when you finish.')}
       actions={
         s.can('media') && (
           <Button icon={<Mic className="size-4" />} onClick={() => setVoice(true)}>
-            Registra un intervento
+            {t('Record a voice clip')}
           </Button>
         )
       }
     >
-      {o && !o.status.running && <Notice tone="amber">La stazione è spenta: accendila dalla panoramica prima di andare in diretta.</Notice>}
+      {o && !o.status.running && <Notice tone="amber">{t('The station is off: turn it on from the overview before going live.')}</Notice>}
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
           url={`${location.origin}/api${s.base}/studio/live`}
           library={(add, close) => (
             <SongPicker
-              title="Aggiungi al piatto"
+              title={t('Add to the deck')}
               onClose={close}
-              actions={[{ label: 'Aggiungi', run: (m) => add({ id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length }) }]}
+              actions={[{ label: t('Add'), run: (m) => add({ id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length }) }]}
             />
           )}
         />
@@ -50,7 +51,7 @@ export function Messages({ compact }: { compact?: boolean }) {
   const qc = useQueryClient()
   const q = useMessages()
   const rows = q.data?.rows ?? []
-  // Aperta la pagina, i messaggi contano come letti; restano evidenziati finché non si esce.
+  // Opening the page marks messages as read; they stay highlighted until you leave.
   const fresh = useRef(new Set<number>())
   for (const m of rows) if (!m.is_read) fresh.current.add(m.id)
   useEffect(() => {
@@ -58,20 +59,20 @@ export function Messages({ compact }: { compact?: boolean }) {
   }, [q.data?.unread]) // eslint-disable-line
   const on = s.overview?.station.enable_messages
   return (
-    <Panel title="Messaggi degli ascoltatori" flush>
+    <Panel title={t('Messages from listeners')} flush>
       {!rows.length ? (
-        <Empty title={on ? 'Nessun messaggio' : 'I messaggi sono disattivati'}>{on ? 'Quando qualcuno scrive dalla pagina pubblica, il messaggio compare qui subito.' : 'Attivali nelle impostazioni della stazione: gli ascoltatori potranno scrivere allo studio dalla pagina pubblica.'}</Empty>
+        <Empty title={on ? t('No messages') : t('Messages are turned off')}>{on ? t('When someone writes from the public page, the message appears here right away.') : t('Turn them on in the station settings: listeners will be able to write to the studio from the public page.')}</Empty>
       ) : (
         <ul className={cx('overflow-y-auto', compact && 'max-h-[36rem]')}>
           {rows.map((m) => (
             <li key={m.id} className={cx('flex items-start gap-3 border-b border-line/60 px-5 py-3 last:border-0', fresh.current.has(m.id) && 'bg-brand-soft/60')}>
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <strong>{m.name || 'Anonimo'}</strong> <span className="text-[13px] text-muted">{ago(m.created_at)}</span>
+                  <strong>{m.name || t('Anonymous')}</strong> <span className="text-[13px] text-muted">{ago(m.created_at)}</span>
                 </p>
                 <p className="text-sm leading-relaxed break-words">{m.text}</p>
               </div>
-              <IconButton label="Elimina il messaggio" onClick={() => void api.del(`${s.base}/messages/${m.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
+              <IconButton label={t('Delete the message')} onClick={() => void api.del(`${s.base}/messages/${m.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
                 <Trash2 className="size-4" />
               </IconButton>
             </li>
@@ -82,7 +83,7 @@ export function Messages({ compact }: { compact?: boolean }) {
   )
 }
 
-/** Registra la voce, riascoltala, poi mandala in onda o tienila tra i brani. */
+/** Record your voice, listen back, then send it on air or keep it with the tracks. */
 function VoiceDialog({ onClose }: { onClose: () => void }) {
   const s = useStation()
   const now = useNow(200)
@@ -95,7 +96,7 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
   const live = useRef<MediaRecorder | null>(null)
   useEffect(
     () => () => {
-      live.current?.stream.getTracks().forEach((t) => t.stop())
+      live.current?.stream.getTracks().forEach((track) => track.stop())
     },
     [],
   )
@@ -107,8 +108,8 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
   }, [blob])
   if (!mixerSupported())
     return (
-      <Dialog open onClose={onClose} title="Registra un intervento" size="sm">
-        <Notice tone="amber">Il browser concede il microfono solo su pagine sicure: apri il gestionale con https:// oppure con http://localhost.</Notice>
+      <Dialog open onClose={onClose} title={t('Record a voice clip')} size="sm">
+        <Notice tone="amber">{t('Browsers only allow the microphone on secure pages: open OpenRegia with https:// or with http://localhost.')}</Notice>
       </Dialog>
     )
   const go = async () => {
@@ -118,7 +119,7 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
       const parts: Blob[] = []
       r.ondataavailable = (e) => parts.push(e.data)
       r.onstop = () => {
-        st.getTracks().forEach((t) => t.stop())
+        st.getTracks().forEach((track) => track.stop())
         setBlob(new Blob(parts, { type: r.mimeType }))
         setRec(null)
       }
@@ -128,42 +129,42 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
       setBlob(null)
       setRec(r)
     } catch {
-      toast('Il microfono non è disponibile o il permesso è stato negato.', 'error')
+      toast(t("The microphone isn't available, or permission was denied."), 'error')
     }
   }
   return (
     <FormDialog
       open
       size="sm"
-      title="Registra un intervento"
+      title={t('Record a voice clip')}
       onClose={onClose}
       onSubmit={async () => {
-        if (!blob) throw new Error('Prima registra qualcosa')
+        if (!blob) throw new Error(t('Record something first'))
         await api.upload(`${s.base}/voice${qs({ title, when })}`, blob)
-        toast(when ? 'Intervento in coda' : 'Salvato in Musica, cartella Voci')
+        toast(when ? t('Voice clip added to the queue') : t('Saved in Music, “Voice clips” folder'))
         onClose()
       }}
     >
       <div className="grid justify-items-center gap-3 rounded-panel bg-sunken py-6">
         {rec ? (
           <Button variant="lamp" icon={<Square className="size-4" />} onClick={() => rec.stop()}>
-            Ferma, {clock((now - start) / 1000)}
+            {t('Stop, {time}', { time: clock((now - start) / 1000) })}
           </Button>
         ) : (
           <Button variant={blob ? 'soft' : 'primary'} icon={<Mic className="size-4" />} onClick={() => void go()}>
-            {blob ? 'Registra di nuovo' : 'Inizia a registrare'}
+            {blob ? t('Record again') : t('Start recording')}
           </Button>
         )}
         {blob && !rec && <audio controls src={url} className="w-full max-w-xs" />}
       </div>
-      <Field label="Titolo">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Saluto del mattino" />
+      <Field label={t('Title')}>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('Good morning message')} />
       </Field>
-      <Field label="Che cosa ne faccio">
+      <Field label={t('What to do with it')}>
         <Select value={when} onChange={(e) => setWhen(e.target.value)}>
-          <option value="">Solo salvarlo tra i brani</option>
-          {s.can('broadcast') && <option value="next">In onda dopo questo brano</option>}
-          {s.can('broadcast') && <option value="now">In onda subito</option>}
+          <option value="">{t('Just save it with the tracks')}</option>
+          {s.can('broadcast') && <option value="next">{t('On air after this track')}</option>}
+          {s.can('broadcast') && <option value="now">{t('On air right now')}</option>}
         </Select>
       </Field>
     </FormDialog>

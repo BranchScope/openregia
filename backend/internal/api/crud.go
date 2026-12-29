@@ -7,20 +7,21 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
-// resource genera elenco, dettaglio, creazione, modifica ed eliminazione di un'entità
-// della stazione, con permessi, controllo dei dati e registro attività.
+// resource generates list, detail, create, update and delete endpoints for an entity of
+// the station, with permissions, data checks and activity log.
 type resource[T any] struct {
 	path, perm, class string
 	name              func(*T) string
 	query             func(c *Ctx, q *gorm.DB) *gorm.DB
 	defaults          func(c *Ctx, v *T)
 	check             func(c *Ctx, old, v *T) error
-	saved             func(c *Ctx, tx *gorm.DB, old, v *T) error // dentro la transazione
-	after             func(c *Ctx, old, v *T)                    // old nil = creato, v nil = eliminato
-	leaving           func(c *Ctx, v *T) func()                  // prima di eliminare; restituisce cosa fare dopo
+	saved             func(c *Ctx, tx *gorm.DB, old, v *T) error // inside the transaction
+	after             func(c *Ctx, old, v *T)                    // old nil = created, v nil = deleted
+	leaving           func(c *Ctx, v *T) func()                  // before deleting; returns what to do afterwards
 	show              func(c *Ctx, list []*T)
 }
 
@@ -47,7 +48,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return &v, nil
 	}
-	s.handle("GET", base, "station:view", "Elenco: "+r.class, func(c *Ctx) error {
+	s.handle("GET", base, "station:view", i18n.Note("List: {item}", i18n.Note(r.class)), func(c *Ctx) error {
 		out := []*T{}
 		if err := q(c).Order("id").Find(&out).Error; err != nil {
 			return err
@@ -57,7 +58,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return c.JSON(out)
 	})
-	s.handle("GET", base+"/{id}", "station:view", "Dettaglio: "+r.class, func(c *Ctx) error {
+	s.handle("GET", base+"/{id}", "station:view", i18n.Note("Details: {item}", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -83,7 +84,7 @@ func register[T any](s *Server, r resource[T]) {
 			return nil
 		})
 	}
-	s.handle("POST", base, "station:"+r.perm, "Crea: "+r.class, func(c *Ctx) error {
+	s.handle("POST", base, "station:"+r.perm, i18n.Note("Create: {item}", i18n.Note(r.class)), func(c *Ctx) error {
 		b, err := io.ReadAll(io.LimitReader(c.R.Body, 8<<20))
 		if err != nil {
 			return err
@@ -109,7 +110,7 @@ func register[T any](s *Server, r resource[T]) {
 		c.W.WriteHeader(201)
 		return c.JSON(v)
 	})
-	s.handle("PUT", base+"/{id}", "station:"+r.perm, "Modifica: "+r.class, func(c *Ctx) error {
+	s.handle("PUT", base+"/{id}", "station:"+r.perm, i18n.Note("Edit: {item}", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -135,7 +136,7 @@ func register[T any](s *Server, r resource[T]) {
 		}
 		return c.JSON(v)
 	})
-	s.handle("DELETE", base+"/{id}", "station:"+r.perm, "Elimina: "+r.class, func(c *Ctx) error {
+	s.handle("DELETE", base+"/{id}", "station:"+r.perm, i18n.Note("Delete: {item}", i18n.Note(r.class)), func(c *Ctx) error {
 		v, err := find(c)
 		if err != nil {
 			return err
@@ -156,7 +157,7 @@ func register[T any](s *Server, r resource[T]) {
 	})
 }
 
-// saveSchedule sostituisce le fasce orarie di una playlist o di un DJ.
+// saveSchedule replaces the time slots of a playlist or a DJ.
 func saveSchedule(tx *gorm.DB, playlist, streamer *uint, items []model.ScheduleItem) error {
 	q := tx.Where("playlist_id = ?", playlist)
 	if streamer != nil {
@@ -178,16 +179,16 @@ func checkSchedule(items []model.ScheduleItem) error {
 	for i, s := range items {
 		for _, t := range []int{s.StartTime, s.EndTime} {
 			if t < 0 || t/100 > 23 || t%100 > 59 {
-				return bad("Orario non valido nella fascia %d", i+1)
+				return bad("Invalid time in time slot {n}", i+1)
 			}
 		}
 		for _, d := range s.Days {
 			if d < 1 || d > 7 {
-				return bad("Giorno non valido nella fascia %d", i+1)
+				return bad("Invalid day in time slot {n}", i+1)
 			}
 		}
 		if s.StartDate != "" && s.EndDate != "" && s.EndDate < s.StartDate {
-			return bad("Nella fascia %d la data di fine viene prima di quella di inizio", i+1)
+			return bad("In time slot {n} the end date comes before the start date", i+1)
 		}
 	}
 	return nil

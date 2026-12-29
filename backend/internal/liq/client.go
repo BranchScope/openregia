@@ -2,20 +2,21 @@ package liq
 
 import (
 	"bufio"
-	"errors"
 	"net"
 	"strings"
 	"time"
+
+	"openregia/internal/i18n"
 )
 
-// Command invia un comando a Liquidsoap sul socket della stazione.
+// Command sends a command to Liquidsoap over the station's socket.
 func Command(socket, cmd string) (string, error) {
 	if strings.ContainsAny(cmd, "\r\n") {
 		cmd = strings.NewReplacer("\r", " ", "\n", " ").Replace(cmd)
 	}
 	c, err := net.DialTimeout("unix", socket, 2*time.Second)
 	if err != nil {
-		return "", errors.New("la regia della stazione non è in funzione")
+		return "", i18n.Err("The station's audio engine isn't running")
 	}
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(5 * time.Second))

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from './api'
+import { listen } from './events'
 import type { Me, NowPlaying, Overview, Status, StudioMessage } from './types'
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000 })
@@ -9,7 +10,7 @@ export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api.get<M
 
 interface Ctx {
   id: number
-  base: string // percorso API della stazione
+  base: string // API path of the station
   link: (p?: string) => string
   can: (action: string) => boolean
   overview?: Overview
@@ -23,35 +24,38 @@ export function StationProvider({ id, me, children }: { id: number; me: Me; chil
   const perms = me.stations.find((s) => s.id === id)?.permissions ?? []
   const overview = useQuery({ queryKey: [id, 'overview'], queryFn: () => api.get<Overview>(base + '/overview'), refetchInterval: 30_000 })
 
-  // Un solo canale in tempo reale: ogni evento aggiorna le schermate interessate.
+  // A single real-time channel: each event refreshes the screens that need it.
   useEffect(() => {
-    const es = new EventSource(`/api${base}/events`)
     const again = (...keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [id, k] }))
-    es.addEventListener('nowplaying', (e) => {
-      const np = JSON.parse((e as MessageEvent).data) as NowPlaying
-      qc.setQueryData<Overview>([id, 'overview'], (o) => (o ? { ...o, nowplaying: np } : o))
-      again('overview', 'queue')
-    })
-    es.addEventListener('listeners', () => again('overview'))
-    es.addEventListener('queue', () => again('queue', 'overview'))
-    es.addEventListener('status', () => again('overview', 'health'))
-    es.addEventListener('live', () => again('overview', 'broadcasts'))
-    es.addEventListener('silence', () => again('overview', 'health'))
-    es.addEventListener('media', () => again('media', 'health', 'playlists'))
-    es.addEventListener('request', () => again('requests'))
-    es.addEventListener('message', () => again('messages'))
-    return () => es.close()
+    return listen(
+      base + '/events',
+      {
+        nowplaying: (np: NowPlaying) => {
+          qc.setQueryData<Overview>([id, 'overview'], (o) => (o ? { ...o, nowplaying: np } : o))
+          again('overview', 'queue')
+        },
+        listeners: () => again('overview'),
+        queue: () => again('queue', 'overview'),
+        status: () => again('overview', 'health'),
+        live: () => again('overview', 'broadcasts'),
+        silence: () => again('overview', 'health'),
+        media: () => again('media', 'health', 'playlists'),
+        request: () => again('requests'),
+        message: () => again('messages'),
+      },
+      () => qc.invalidateQueries({ queryKey: [id] }),
+    )
   }, [id]) // eslint-disable-line
 
-  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/stazione/${id}${p ? '/' + p : ''}`, can: (a) => perms.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>
+  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${id}${p ? '/' + p : ''}`, can: (a) => perms.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>
 }
 
-/** Orologio condiviso per barre e conti alla rovescia. */
+/** Shared clock for progress bars and countdowns. */
 export function useNow(ms = 1000) {
   const [n, setN] = useState(Date.now())
   useEffect(() => {
-    const t = setInterval(() => setN(Date.now()), ms)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setN(Date.now()), ms)
+    return () => clearInterval(timer)
   }, [ms])
   return n
 }

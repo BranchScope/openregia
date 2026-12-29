@@ -1,4 +1,4 @@
-name: Controlli
+name: Checks
 on:
   push:
     branches: [main]
@@ -25,7 +25,7 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
 
-  interfaccia:
+  interface:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
@@ -36,34 +36,36 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Translation files match the texts in the code
+        run: npm run locales
       - run: npm run build
 
   audio:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Liquidsoap accetta tutte le configurazioni generate
+      - name: Liquidsoap accepts every configuration we generate
         run: bash check-liq.sh
 
-  installazione:
+  install:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Gli script di installazione sono puliti
+      - name: The install script is clean
         run: shellcheck -S warning openregia.sh
-      - name: Installa come farebbe un utente
-        run: bash openregia.sh install --https-port 8443 # sulle macchine di GitHub la 443 è occupata
-      - name: La stazione di prova va in onda, passando da nginx
+      - name: Install as a user would
+        run: bash openregia.sh install --https-port 8443 # port 443 is taken on GitHub's machines
+      - name: The demo station goes on air, through nginx
         run: |
           pw=$(openssl rand -hex 12); code=$(sed -n 's/^SETUP_CODE=//p' .env)
           curl -fsS -H 'X-OpenRegia: 1' -H 'Content-Type: application/json' -d "{\"name\":\"CI\",\"email\":\"ci@example.test\",\"password\":\"$pw\",\"demo\":true,\"code\":\"$code\"}" http://localhost/api/setup
-          for _ in $(seq 1 40); do curl -fsS http://localhost/api/public/radio-prova/nowplaying | grep -q '"online":true.*"now":{' && ok=1 && break; sleep 1; done
+          for _ in $(seq 1 40); do curl -fsS http://localhost/api/public/demo/nowplaying | grep -q '"online":true.*"now":{' && ok=1 && break; sleep 1; done
           test -n "$ok"
-          for u in http://localhost/listen/radio-prova/radio.mp3 http://localhost:8000/radio-prova/radio.mp3; do
-            curl -sS --max-time 8 -o ascolto.mp3 "$u" || true
-            test "$(stat -c %s ascolto.mp3)" -gt 50000
+          for u in http://localhost/listen/demo/radio.mp3 http://localhost:8000/demo/radio.mp3; do
+            curl -sS --max-time 8 -o heard.mp3 "$u" || true
+            test "$(stat -c %s heard.mp3)" -gt 50000
           done
-      - name: Backup, ripristino e aggiornamento
+      - name: Backup, restore and update
         run: |
           export OPENREGIA_YES=1
           bash openregia.sh backup --media
@@ -73,11 +75,11 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 200
 
-  # Dal ramo principale esce l'immagine "edge", per chi vuole provare le novità in anticipo.
-  immagine:
+  # The main branch produces the "edge" image, for those who want to try what is new early.
+  image:
     if: github.event_name == 'push'
-    needs: [backend, interfaccia, audio, installazione]
-    uses: ./.github/workflows/immagine.yml
+    needs: [backend, interface, audio, install]
+    uses: ./.github/workflows/image.yml
     permissions: { contents: read, packages: write }
     with:
       version: edge

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -16,16 +17,16 @@ func (s *Server) reportRoutes() {
 
 	s.statsRoutes(base)
 
-	// ------------------------------------------------ ascoltatori
-	s.handle("GET", base+"/listeners/live", "station:reports", "Chi sta ascoltando adesso", func(c *Ctx) error { return c.JSON(c.App.LiveListeners(c.Station.ID)) })
-	s.handle("DELETE", base+"/listeners/live/{id}", "station:broadcast", "Scollega un ascoltatore", func(c *Ctx) error {
+	// ------------------------------------------------ listeners
+	s.handle("GET", base+"/listeners/live", "station:reports", "Who is listening right now", func(c *Ctx) error { return c.JSON(c.App.LiveListeners(c.Station.ID)) })
+	s.handle("DELETE", base+"/listeners/live/{id}", "station:broadcast", "Disconnect a listener", func(c *Ctx) error {
 		n, _ := strconv.ParseUint(c.R.PathValue("id"), 10, 64)
 		if !c.App.KickListener(c.Station.ID, n) {
-			return bad("Questo ascoltatore si è già scollegato")
+			return bad("This listener has already left")
 		}
 		return c.OK()
 	})
-	s.handle("GET", base+"/listeners", "station:reports", "Storico degli ascolti (?format=csv)", func(c *Ctx) error {
+	s.handle("GET", base+"/listeners", "station:reports", "Listening history (?format=csv)", func(c *Ctx) error {
 		from, to := c.Range(1)
 		q := c.DB.Model(&model.Listener{}).Where("station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ?", c.Station.ID, to, from)
 		if v := c.Q("country"); v != "" {
@@ -43,7 +44,7 @@ func (s *Server) reportRoutes() {
 		}
 		if c.Q("format") == "csv" {
 			loc := c.Loc()
-			return c.CSV("ascolti-"+c.Station.ShortName+".csv", []string{"inizio", "fine", "secondi", "ip", "flusso", "programma", "sistema", "dispositivo", "paese", "regione", "città", "user agent"}, func(add func(...any)) {
+			return c.CSV("listeners-"+c.Station.ShortName+".csv", i18n.Keys("Start", "End", "Seconds", "IP", "Stream", "Program", "System", "Device", "Country", "Region", "City", "User agent"), func(add func(...any)) {
 				rows, err := q.Order("started_at").Rows()
 				if err != nil {
 					return
@@ -72,7 +73,7 @@ func (s *Server) reportRoutes() {
 		}
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	})
-	s.handle("GET", base+"/map", "station:reports", "Punti sulla mappa", func(c *Ctx) error {
+	s.handle("GET", base+"/map", "station:reports", "Points on the map", func(c *Ctx) error {
 		from, to := c.Range(7)
 		var out []struct {
 			Lat     float64 `json:"lat"`
@@ -86,8 +87,8 @@ func (s *Server) reportRoutes() {
 		return c.JSON(out)
 	})
 
-	// ------------------------------------------------ storico dei brani
-	s.handle("GET", base+"/timeline", "station:reports", "Brani andati in onda (?format=csv)", func(c *Ctx) error {
+	// ------------------------------------------------ track history
+	s.handle("GET", base+"/timeline", "station:reports", "Tracks played on air (?format=csv)", func(c *Ctx) error {
 		from, to := c.Range(1)
 		q := c.DB.Table("song_histories h").Joins("LEFT JOIN playlists p ON p.id = h.playlist_id").Joins("LEFT JOIN streamers d ON d.id = h.streamer_id").
 			Where("h.station_id = ? AND h.started_at >= ? AND h.started_at < ?", c.Station.ID, from, to)
@@ -107,12 +108,12 @@ func (s *Server) reportRoutes() {
 			var rows []row
 			q.Select(sel).Order("h.started_at").Scan(&rows)
 			loc := c.Loc()
-			return c.CSV("in-onda-"+c.Station.ShortName+".csv", []string{"data", "ora", "titolo", "artista", "album", "durata", "ascoltatori", "variazione", "playlist", "dj", "richiesta"}, func(add func(...any)) {
+			return c.CSV("played-"+c.Station.ShortName+".csv", i18n.Keys("Date", "Time", "Title", "Artist", "Album", "Length", "Listeners", "Change", "Playlist", "DJ", "Request"), func(add func(...any)) {
 				for _, r := range rows {
 					t := r.StartedAt.In(loc)
 					req := ""
 					if r.RequestID != nil {
-						req = "sì"
+						req = i18n.T(c.Lang(), "Yes")
 					}
 					add(t.Format("2006-01-02"), t.Format("15:04:05"), r.Title, r.Artist, r.Album, clock(r.Duration), r.ListenersStart, r.Delta, r.Playlist, r.Streamer, req)
 				}
@@ -125,8 +126,8 @@ func (s *Server) reportRoutes() {
 		return c.JSON(map[string]any{"total": total, "rows": rows})
 	})
 
-	// ------------------------------------------------ gradimento e richieste
-	s.handle("GET", base+"/votes", "station:reports", "Gradimento dei brani", func(c *Ctx) error {
+	// ------------------------------------------------ likes and requests
+	s.handle("GET", base+"/votes", "station:reports", "How much tracks are liked", func(c *Ctx) error {
 		from, to := c.Range(30)
 		var out []struct {
 			SongID string `json:"song_id"`
@@ -139,7 +140,7 @@ func (s *Server) reportRoutes() {
 			WHERE station_id = ? AND created_at >= ? AND created_at < ? GROUP BY song_id ORDER BY sum(value) DESC, count(*) DESC LIMIT 200`, c.Station.ID, from, to).Scan(&out)
 		return c.JSON(out)
 	})
-	s.handle("GET", base+"/requests", "station:view", "Richieste degli ascoltatori", func(c *Ctx) error {
+	s.handle("GET", base+"/requests", "station:view", "Listener requests", func(c *Ctx) error {
 		q := c.DB.Model(&model.SongRequest{}).Where("station_id = ?", c.Station.ID)
 		if c.Q("status") == "played" {
 			q = q.Where("played_at IS NOT NULL").Order("played_at DESC")
@@ -150,21 +151,21 @@ func (s *Server) reportRoutes() {
 		q.Preload("Media").Limit(200).Find(&out)
 		return c.JSON(out)
 	})
-	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "Rifiuta una richiesta", func(c *Ctx) error {
+	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "Reject a request", func(c *Ctx) error {
 		id := c.ID("id")
 		r := c.DB.Where("station_id = ? AND id = ? AND played_at IS NULL", c.Station.ID, id).Delete(&model.SongRequest{})
 		if r.RowsAffected == 0 {
 			return errNotFound
 		}
-		var q model.QueueItem // se era già in coda, esce anche da lì
+		var q model.QueueItem // if it was already queued, it leaves the queue too
 		if c.DB.Where("station_id = ? AND request_id = ?", c.Station.ID, id).First(&q).Error == nil {
 			_ = c.App.Engine(c.Station.ID).QueueRemove(q.ID)
 		}
 		return c.OK()
 	})
 
-	// ------------------------------------------------ borderò
-	s.handle("GET", base+"/royalties", "station:reports", "Elenco dei brani per i diritti (?format=brani|passaggi|soundexchange)", royalties)
+	// ------------------------------------------------ royalties
+	s.handle("GET", base+"/royalties", "station:reports", "List of tracks for royalties (?format=tracks, plays or soundexchange)", royalties)
 }
 
 func clock(sec float64) string {
@@ -186,12 +187,12 @@ type royaltyRow struct {
 	Playlist  string
 }
 
-// royalties prepara i dati che servono a SIAE, SCF o SoundExchange. L'audience di un
-// brano è il numero di ascoltatori collegati in qualsiasi momento del passaggio.
+// royalties prepares the data collecting societies such as SIAE, SCF or SoundExchange need.
+// The audience of a track is the number of listeners connected at any time while it played.
 func royalties(c *Ctx) error {
 	from, to := c.Range(30)
 	if to.Sub(from) > 100*24*time.Hour {
-		return bad("Scegli un periodo di al massimo 100 giorni")
+		return bad("Choose a period of at most 100 days")
 	}
 	var rows []royaltyRow
 	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,'') AS label, coalesce(m.composer,'') AS composer, coalesce(m.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
@@ -204,11 +205,11 @@ func royalties(c *Ctx) error {
 	}
 	loc := c.Loc()
 	name := fmt.Sprintf("%s-%s-%s", c.Station.ShortName, from.Format("20060102"), to.AddDate(0, 0, -1).Format("20060102"))
-	if c.Q("format") == "passaggi" {
-		return c.CSV("passaggi-"+name+".csv", []string{"data", "ora", "titolo", "interprete", "compositore", "album", "etichetta", "isrc", "durata", "programma", "ascoltatori"}, func(add func(...any)) {
+	if c.Q("format") == "plays" {
+		return c.CSV("plays-"+name+".csv", i18n.Keys("Date", "Time", "Title", "Performer", "Composer", "Album", "Label|record company", "ISRC", "Length", "Program|on the radio", "Listeners"), func(add func(...any)) {
 			for _, r := range rows {
 				t := r.StartedAt.In(loc)
-				add(t.Format("02/01/2006"), t.Format("15:04:05"), r.Title, r.Artist, r.Composer, r.Album, r.Label, r.ISRC, clock(r.Seconds), r.Playlist, r.Audience)
+				add(t.Format("2006-01-02"), t.Format("15:04:05"), r.Title, r.Artist, r.Composer, r.Album, r.Label, r.ISRC, clock(r.Seconds), r.Playlist, r.Audience)
 			}
 		})
 	}
@@ -225,7 +226,7 @@ func royalties(c *Ctx) error {
 		sum[k] = &x
 		keys = append(keys, k)
 	}
-	if c.Q("format") == "soundexchange" { // testo separato da "^", una riga per brano
+	if c.Q("format") == "soundexchange" { // text separated by "^", one line per track
 		c.W.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		c.W.Header().Set("Content-Disposition", contentDisposition("soundexchange-"+name+".txt"))
 		cl := strings.NewReplacer("^", " ", "\r", " ", "\n", " ")
@@ -238,7 +239,7 @@ func royalties(c *Ctx) error {
 		_, err := io.WriteString(c.W, b.String())
 		return err
 	}
-	return c.CSV("brani-"+name+".csv", []string{"titolo", "interprete", "compositore", "album", "etichetta", "isrc", "passaggi", "durata totale", "ascolti totali"}, func(add func(...any)) {
+	return c.CSV("tracks-"+name+".csv", i18n.Keys("Title", "Performer", "Composer", "Album", "Label|record company", "ISRC", "Plays", "Total length", "Total listens"), func(add func(...any)) {
 		for _, k := range keys {
 			r := sum[k]
 			add(r.Title, r.Artist, r.Composer, r.Album, r.Label, r.ISRC, r.Plays, clock(r.Seconds), r.Audience)

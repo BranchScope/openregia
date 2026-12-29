@@ -7,8 +7,8 @@ import (
 	"sync"
 )
 
-// IceListener accetta anche i vecchi programmi DJ che si presentano con
-// "SOURCE /mount ICE/1.0", una versione che il server HTTP di Go rifiuta.
+// IceListener also accepts old DJ programs that introduce themselves with
+// "SOURCE /mount ICE/1.0", a version that Go's HTTP server refuses.
 type IceListener struct{ net.Listener }
 
 func (l IceListener) Accept() (net.Conn, error) {

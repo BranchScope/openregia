@@ -1,3 +1,5 @@
+import { lang, t } from '@/lib/i18n'
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -15,20 +17,20 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
   try {
     res = await fetch('/api' + path, {
       method,
-      headers: { 'X-OpenRegia': '1', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: { 'X-OpenRegia': '1', 'X-Language': lang, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
     })
   } catch {
-    throw new ApiError('Il gestionale non risponde. Controlla la connessione.', 0)
+    throw new ApiError(t("OpenRegia isn't responding. Check your connection."), 0)
   }
   const text = await res.text()
   let data: any = text
   try {
     data = JSON.parse(text)
   } catch {
-    /* risposta di testo */
+    /* text response */
   }
-  if (!res.ok) throw new ApiError(data?.error || 'Qualcosa è andato storto', res.status, data?.code)
+  if (!res.ok) throw new ApiError(data?.error || t('Something went wrong'), res.status, data?.code)
   return data as T
 }
 
@@ -40,10 +42,10 @@ export const api = {
   upload: <T = any>(p: string, file: BodyInit) => request<T>('POST', p, undefined, file),
 }
 
-/** Copertine e flussi di questa installazione si prendono dall'indirizzo con cui si è entrati: quello pubblico può non essere ancora attivo, o essere in http mentre si è in https. */
+/** Covers and streams of this installation are taken from the address the user came in with: the public one may not be active yet, or may be http while the page is https. */
 export const here = (u: string) => u.replace(/^https?:\/\/[^/]+(?=\/(api\/public|listen|hls)\/)/, '')
 
-/** Costruisce ?a=1&b=2 saltando i valori vuoti. */
+/** Builds ?a=1&b=2, skipping empty values. */
 export function qs(o: Record<string, string | number | boolean | undefined | null>): string {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v !== '' && v !== false) p.set(k, v === true ? '1' : String(v))

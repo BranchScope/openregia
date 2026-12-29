@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { here } from './api'
+import { Chase } from './chase'
+import { Feed, canFeed } from './feed'
 
 export interface Track {
   url: string
@@ -11,9 +13,11 @@ export interface Source {
   id: string
   url: string
   hls?: boolean
+  /** The shortest possible delay, for whoever is in the control room. */
+  tight?: boolean
 }
 type State = {
-  /** off: fermo. wait: si collega. on: suona. retry: linea caduta, ci riprova da solo. */
+  /** off: stopped. wait: connecting. on: playing. retry: the line dropped, trying again by itself. */
   state: 'off' | 'wait' | 'on' | 'retry'
   file: Track | null
   time: number
@@ -33,11 +37,11 @@ const write = (k: string, v: string) => {
   try {
     localStorage.setItem(k, v)
   } catch {
-    /* navigazione privata: si va avanti senza ricordare */
+    /* private browsing: carry on without remembering */
   }
 }
 
-/** Lettore unico per diretta e file. La diretta si ricollega da sola quando cade. */
+/** One player for live streams and files. Live streams reconnect by themselves when they drop. */
 class RadioPlayer {
   private el = new Audio()
   private hls: any = null
@@ -48,6 +52,9 @@ class RadioPlayer {
   private seen = { t: -1, at: 0 }
   private subs = new Set<() => void>()
   private quiet = 0
+  private chase: Chase | null = null
+  private feed: Feed | null = null
+  private native = !canFeed()
   s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false }
 
   constructor() {
@@ -59,17 +66,22 @@ class RadioPlayer {
       this.seen = { t: -1, at: Date.now() }
       this.set({ state: 'on', blocked: false })
     })
-    e.addEventListener('waiting', () => this.want && this.s.state === 'on' && this.set({ state: 'wait' }))
-    e.addEventListener('error', () => this.want && !this.hls && this.dropped())
+    e.addEventListener('waiting', () => {
+      if (!this.want || this.s.state !== 'on') return
+      this.chase?.stalled()
+      this.set({ state: 'wait' })
+    })
+    e.addEventListener('error', () => this.want && !this.hls && !this.feed && this.dropped())
     e.addEventListener('ended', () => (this.s.file ? this.stop() : this.want && this.dropped()))
     e.addEventListener('pause', () => {
-      // Pausa chiesta dal sistema (cuffie scollegate, telefonata): una diretta va fermata, non messa in attesa.
+      // Pause requested by the system (headphones unplugged, phone call): a live stream has to be stopped, not put on hold.
       if (this.want && !this.s.file && Date.now() > this.quiet && !e.ended && !e.error) this.stop()
       else if (this.want && this.s.file && Date.now() > this.quiet && !e.ended) this.set({ state: 'off' })
     })
     e.addEventListener('timeupdate', () => this.s.file && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
     setInterval(() => this.watch(), 2000)
+    setInterval(() => this.s.state === 'on' && this.chase?.tick(), 500)
     const ms = navigator.mediaSession
     if (ms) {
       ms.setActionHandler('play', () => (this.s.file ? this.resume() : this.src && this.play(this.src)))
@@ -89,9 +101,9 @@ class RadioPlayer {
   private watch() {
     if (this.s.sleepAt && Date.now() > this.s.sleepAt) return this.fade()
     if (!this.want || this.s.file || this.s.state === 'retry') return
-    const t = this.el.currentTime
-    if (t !== this.seen.t) this.seen = { t, at: Date.now() }
-    else if (Date.now() - this.seen.at > 12_000) this.dropped() // collegato ma muto: si ricomincia
+    const time = this.el.currentTime
+    if (time !== this.seen.t) this.seen = { t: time, at: Date.now() }
+    else if (Date.now() - this.seen.at > 12_000) this.dropped() // connected but silent: start again
   }
   private dropped() {
     clearTimeout(this.timer)
@@ -102,8 +114,12 @@ class RadioPlayer {
     this.quiet = Date.now() + 400
     this.hls?.destroy()
     this.hls = null
+    this.chase = null
+    this.feed?.close()
+    this.feed = null
+    this.el.playbackRate = 1
     this.el.pause()
-    this.el.removeAttribute('src') // chiude davvero la connessione, altrimenti la diretta riparte da minuti prima
+    this.el.removeAttribute('src') // really closes the connection, otherwise the live stream would resume from minutes ago
     this.el.load()
   }
   private async connect() {
@@ -116,12 +132,21 @@ class RadioPlayer {
     if (s.hls && !this.el.canPlayType('application/vnd.apple.mpegurl')) {
       const { default: Hls } = await import('hls.js/light')
       if (this.src !== s || !this.want) return
-      const h = new Hls({ liveSyncDurationCount: 3 })
+      const h = new Hls({ liveSyncDurationCount: 2, maxLiveSyncPlaybackRate: 1.08 })
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
       h.loadSource(s.url)
       h.attachMedia(this.el)
       this.hls = h
-    } else this.el.src = s.url + (s.url.includes('?') ? '&' : '?') + 't=' + Date.now()
+    } else {
+      const url = `${s.url}${s.url.includes('?') ? '&' : '?'}${s.tight ? 'burst=0.5&' : ''}t=${Date.now()}`
+      if (s.tight && !this.native)
+        this.feed = new Feed(this.el, url, (native) => {
+          this.native ||= native
+          if (this.want) native ? void this.connect() : this.dropped()
+        })
+      else this.el.src = url
+      this.chase = new Chase(this.el, !!s.tight, () => void this.connect())
+    }
     this.start()
   }
   private start() {
@@ -140,7 +165,7 @@ class RadioPlayer {
     this.set({ file: null, time: 0, length: 0 })
     void this.connect()
   }
-  /** Cambia qualità senza fermarsi se sta già suonando. */
+  /** Changes quality without stopping if it is already playing. */
   source(s: Source) {
     if (this.want && !this.s.file && this.src?.id !== s.id) this.play(s)
     else this.src = s
@@ -164,8 +189,8 @@ class RadioPlayer {
     if (this.s.state === 'on') this.el.pause()
     else this.resume()
   }
-  seek(t: number) {
-    if (this.s.file) this.el.currentTime = t
+  seek(time: number) {
+    if (this.s.file) this.el.currentTime = time
   }
   stop() {
     this.want = false
@@ -193,10 +218,10 @@ class RadioPlayer {
       this.el.volume = v
     }, 250)
   }
-  /** Titolo e copertina sulla schermata di blocco e in auto. */
-  info(t: Omit<Track, 'url'>) {
+  /** Title and cover on the lock screen and in the car. */
+  info(info: Omit<Track, 'url'>) {
     if (!navigator.mediaSession || typeof MediaMetadata === 'undefined') return
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, artwork: t.art ? [{ src: new URL(here(t.art), location.href).href }] : [] })
+    navigator.mediaSession.metadata = new MediaMetadata({ title: info.title, artist: info.artist, artwork: info.art ? [{ src: new URL(here(info.art), location.href).href }] : [] })
   }
 }
 

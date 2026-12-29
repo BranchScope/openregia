@@ -21,8 +21,8 @@ import (
 	"openregia/internal/model"
 )
 
-// ServeSFTP permette di caricare musica con un programma SFTP. Ogni utente vede solo la
-// cartella della propria stazione.
+// ServeSFTP lets people upload music with an SFTP program. Each user sees only the folder
+// of their own station.
 func (a *App) ServeSFTP(l net.Listener) error {
 	key, err := a.hostKey()
 	if err != nil {
@@ -34,14 +34,14 @@ func (a *App) ServeSFTP(l net.Listener) error {
 		if a.DB.Where("username = ?", c.User()).First(&u).Error == nil && check(&u) {
 			return &ssh.Permissions{Extensions: map[string]string{"station": strconv.Itoa(int(u.StationID))}}, nil
 		}
-		return nil, errors.New("accesso negato")
+		return nil, errors.New("access denied")
 	}
 	cfg := &ssh.ServerConfig{
 		MaxAuthTries: 6,
 		PasswordCallback: func(c ssh.ConnMetadata, p []byte) (*ssh.Permissions, error) {
 			ip, _, _ := net.SplitHostPort(c.RemoteAddr().String())
 			if !lim.Allow(ip, 15, time.Minute) {
-				return nil, errors.New("troppi tentativi")
+				return nil, errors.New("too many attempts")
 			}
 			return auth(c, func(u *model.SftpUser) bool { return u.PasswordHash != "" && CheckPassword(u.PasswordHash, string(p)) })
 		},
@@ -105,7 +105,7 @@ func (a *App) sftpConn(c net.Conn, cfg *ssh.ServerConfig) {
 	st := a.Engine(uint(id)).Station()
 	var l model.StorageLocation
 	if a.DB.First(&l, st.MediaStorageID).Error != nil || l.Adapter != "local" {
-		slog.Warn("SFTP: l'archivio della stazione non è locale", "stazione", st.ShortName)
+		slog.Warn("SFTP: the station's storage isn't local", "station", st.ShortName)
 		return
 	}
 	if err := os.MkdirAll(l.Path, 0o755); err != nil {
@@ -118,14 +118,14 @@ func (a *App) sftpConn(c net.Conn, cfg *ssh.ServerConfig) {
 	defer root.Close()
 	var changed *debounce
 	changed = newDebounce(4*time.Second, func() {
-		// I file ancora freschi si riprendono al giro dopo, altrimenti resterebbero fuori fino alla scansione periodica.
+		// Files that are still fresh are picked up at the next round, otherwise they would be left out until the periodic scan.
 		if r, err := a.SyncStorage(l.ID); errors.Is(err, errBusy) || err == nil && r.Fresh > 0 {
 			changed.Touch()
 		}
 	})
 	for nc := range chans {
 		if nc.ChannelType() != "session" {
-			_ = nc.Reject(ssh.UnknownChannelType, "solo sftp")
+			_ = nc.Reject(ssh.UnknownChannelType, "sftp only")
 			continue
 		}
 		ch, rq, err := nc.Accept()
@@ -142,14 +142,14 @@ func (a *App) sftpConn(c net.Conn, cfg *ssh.ServerConfig) {
 			h := &jail{root: root, changed: changed.Touch}
 			srv := sftp.NewRequestServer(ch, sftp.Handlers{FileGet: h, FilePut: h, FileCmd: h, FileList: h})
 			if err := srv.Serve(); err != nil && !errors.Is(err, io.EOF) {
-				slog.Info("SFTP chiuso", "err", err)
+				slog.Info("SFTP closed", "err", err)
 			}
 			srv.Close()
 		}()
 	}
 }
 
-// jail limita ogni operazione alla cartella della stazione (os.Root blocca anche i collegamenti simbolici).
+// jail confines every operation to the station's folder (os.Root blocks symbolic links too).
 type jail struct {
 	root    *os.Root
 	changed func()
@@ -232,7 +232,7 @@ func (j *jail) Filelist(r *sftp.Request) (sftp.ListerAt, error) {
 	return lister{fi}, nil
 }
 
-// debounce raggruppa molte modifiche ravvicinate in una sola scansione.
+// debounce groups many close changes into a single scan.
 type debounce struct {
 	mu sync.Mutex
 	d  time.Duration

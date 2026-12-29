@@ -1,28 +1,29 @@
 # syntax=docker/dockerfile:1
 
-# 1. Interfaccia
+# 1. Interface
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web
-WORKDIR /src
+WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+COPY locales /src/locales
 RUN npm run build
 
-# 2. Gestionale
+# 2. Server
 FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS server
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/cmd ./cmd
 COPY backend/internal ./internal
-ARG VERSION=1.0.1
+ARG VERSION=1.1.0
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X openregia/internal/core.Version=${VERSION}" -o /out/openregia ./cmd/openregia
 
-# 3. Motore audio e strumenti (usata da sola per le prove: docker build --target base)
+# 3. Audio engine and tools (also used on its own by the tests: docker build --target base)
 FROM savonet/liquidsoap:v2.4.7 AS base
 USER root
-# La versione di postgresql-client deve essere la stessa del database in docker-compose.yml.
+# The postgresql-client version must match the database in docker-compose.yml.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg postgresql-client-17 tzdata \
  && rm -rf /var/lib/apt/lists/* \
@@ -31,10 +32,11 @@ RUN apt-get update \
 USER liquidsoap
 WORKDIR /var/openregia
 
-# 4. Immagine finale
+# 4. Final image
 FROM base
 COPY --from=server /out/openregia /usr/local/bin/openregia
-COPY --from=web /src/dist /app/web
+COPY --from=web /src/frontend/dist /app/web
+COPY locales /app/locales
 ENV CERT_DIR=/certs
 VOLUME /var/openregia
 LABEL org.opencontainers.image.title="OpenRegia" org.opencontainers.image.description="Self-hosted web radio management" org.opencontainers.image.source="https://github.com/BranchScope/openregia" org.opencontainers.image.licenses="AGPL-3.0-or-later"

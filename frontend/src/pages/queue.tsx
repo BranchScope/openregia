@@ -4,12 +4,13 @@ import { CSS } from '@dnd-kit/utilities'
 import { useQueryClient } from '@tanstack/react-query'
 import { GripVertical, HelpCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, hourSec, songLabel } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { QueueItem } from '@/lib/types'
 import { Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, useAction } from '@/ui'
-import { usePlaylists, useQueue } from '@/ui/nastro'
+import { usePlaylists, useQueue } from '@/ui/tape'
 import { SongPicker } from '@/ui/song-picker'
 
 export function QueuePage() {
@@ -30,8 +31,8 @@ export function QueuePage() {
   const row = (x: QueueItem) => ({ x, color: color(x), tz, why: () => setWhy(x), remove: can ? () => void run('rm' + x.id, () => api.del(`${s.base}/queue/${x.id}`).then(again)) : undefined })
   return (
     <Page
-      title="Coda"
-      intro="I prossimi brani scelti dalla programmazione. Trascinali per cambiare l'ordine, toglili o aggiungine uno."
+      title={t('Queue')}
+      intro={t('The next tracks chosen by the AutoDJ. Drag them to change the order, remove them or add one.')}
       actions={
         can && (
           <>
@@ -39,13 +40,13 @@ export function QueuePage() {
               icon={<RefreshCw className="size-4" />}
               busy={busy === 'clear'}
               onClick={async () => {
-                if (await confirm({ title: 'Rifare la coda?', body: 'I brani in attesa vengono scelti di nuovo dalla programmazione. Quelli aggiunti a mano si perdono.', action: 'Rifai la coda' })) await run('clear', () => api.del(s.base + '/queue').then(again), 'Coda rifatta')
+                if (await confirm({ title: t('Rebuild the queue?'), body: t('Waiting tracks are chosen again by the AutoDJ. The ones you added by hand are lost.'), action: t('Rebuild the queue') })) await run('clear', () => api.del(s.base + '/queue').then(again), t('Queue rebuilt'))
               }}
             >
-              Rifai la coda
+              {t('Rebuild the queue')}
             </Button>
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-              Aggiungi un brano
+              {t('Add a track')}
             </Button>
           </>
         )
@@ -56,7 +57,7 @@ export function QueuePage() {
         {q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title="Niente in coda">{s.overview?.status.running ? 'Nessuna playlist attiva ha brani da trasmettere in questo momento. Controlla le playlist e il palinsesto.' : 'La coda si riempie quando la stazione va in onda.'}</Empty>
+          <Empty title={t('Nothing in the queue')}>{s.overview?.status.running ? t('No active playlist has tracks to play right now. Check the playlists and the schedule.') : t('The queue fills up when the station goes on air.')}</Empty>
         ) : (
           <ul className="pt-2">
             {sent.map((x) => (
@@ -85,7 +86,7 @@ export function QueuePage() {
           </ul>
         )}
       </Panel>
-      <Dialog open={!!why} onClose={() => setWhy(null)} title="Perché questo brano" size="sm">
+      <Dialog open={!!why} onClose={() => setWhy(null)} title={t('Why this track')} size="sm">
         {why && (
           <div className="grid gap-3 text-sm">
             <p className="font-semibold">{songLabel(why)}</p>
@@ -94,17 +95,17 @@ export function QueuePage() {
                 <li key={i}>{l}</li>
               ))}
             </ol>
-            {!why.log?.length && <p className="text-muted">{why.manual ? 'È stato aggiunto a mano.' : 'Nessun dettaglio registrato per questa scelta.'}</p>}
+            {!why.log?.length && <p className="text-muted">{why.manual ? t('It was added by hand.') : t('No details were recorded for this choice.')}</p>}
           </div>
         )}
       </Dialog>
       {add && (
         <SongPicker
-          title="Aggiungi alla coda"
+          title={t('Add to the queue')}
           onClose={() => setAdd(false)}
           actions={[
-            { label: 'Dopo questo brano', run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=next`).then(again) },
-            { label: 'In fondo', run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=later`).then(again) },
+            { label: t('After this track'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=next`).then(again) },
+            { label: t('At the end'), run: (m) => api.post(`${s.base}/media/${m.id}/queue?when=later`).then(again) },
           ]}
         />
       )}
@@ -124,29 +125,29 @@ function Row({ x, color, tz, why, remove, grip }: RowProps) {
   return (
     <li className="flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0">
       <span className="grid w-5 shrink-0 place-items-center">{grip}</span>
-      <span className="num w-16 shrink-0 text-sm text-muted">{hourSec(x.play_at, tz)}</span>
+      <span className="num w-22 shrink-0 text-sm whitespace-nowrap text-muted">{hourSec(x.play_at, tz)}</span>
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title}</p>
         <p className="truncate text-[13px] text-muted">
           {x.artist}
           {x.artist && x.source ? ', ' : ''}
-          {x.source && `da ${x.source}`}
+          {x.source && t('from {source}', { source: x.source })}
         </p>
       </div>
       <span className="flex gap-1.5 max-sm:hidden">
-        {x.sent && <Tag tone="ok" title="Già caricato dalla regia: è il prossimo">Pronto</Tag>}
-        {x.request_id && <Tag tone="brand">Richiesta</Tag>}
-        {x.manual && !x.request_id && <Tag>Aggiunto a mano</Tag>}
-        {x.is_jingle && <Tag>Jingle</Tag>}
+        {x.sent && <Tag tone="ok" title={t("Already loaded by the audio engine: it's next")}>{t('Ready')}</Tag>}
+        {x.request_id && <Tag tone="brand">{t('Request')}</Tag>}
+        {x.manual && !x.request_id && <Tag>{t('Added by hand')}</Tag>}
+        {x.is_jingle && <Tag>{t('Jingle')}</Tag>}
       </span>
       <span className="num w-12 shrink-0 text-right text-sm text-muted">{clock(x.duration)}</span>
       <span className="flex">
-        <IconButton label="Perché questo brano" onClick={why}>
+        <IconButton label={t('Why this track')} onClick={why}>
           <HelpCircle className="size-4" />
         </IconButton>
         {remove && (
-          <IconButton label="Togli dalla coda" onClick={remove} disabled={x.sent}>
+          <IconButton label={t('Remove from the queue')} onClick={remove} disabled={x.sent}>
             <Trash2 className="size-4" />
           </IconButton>
         )}
@@ -162,7 +163,7 @@ function Sortable({ can, ...p }: RowProps & { can: boolean }) {
         {...p}
         grip={
           can && (
-            <button type="button" className="cursor-grab touch-none text-muted" aria-label={`Sposta ${p.x.title}`} {...attributes} {...listeners}>
+            <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('Move {title}', { title: p.x.title })} {...attributes} {...listeners}>
               <GripVertical className="size-4" />
             </button>
           )

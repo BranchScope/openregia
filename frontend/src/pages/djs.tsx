@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import { rich, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { bytes, dateTime, span } from '@/lib/format'
+import { bytes, dateTime, hour, span } from '@/lib/format'
 import { preview, usePreview } from '@/lib/player'
 import { useNow, useStation } from '@/lib/station'
 import type { LiveSession, Streamer } from '@/lib/types'
@@ -24,28 +25,33 @@ export function DjsPage() {
   const short = s.overview?.station.short_name
   return (
     <Page
-      title="DJ e registrazioni"
-      intro="Ogni DJ ha le sue credenziali. Quando si collega, la programmazione lascia il posto alla diretta e poi riprende da sola."
+      title={t('DJs and recordings')}
+      intro={t('Each DJ has their own credentials. When they connect, the regular programming gives way to the live show, then resumes automatically.')}
       actions={
         <>
-          {s.can('studio') && <LinkButton to={s.link('studio')}>Vai in diretta dal browser</LinkButton>}
+          {s.can('studio') && <LinkButton to={s.link('studio')}>{t('Go live from the browser')}</LinkButton>}
           {can && (
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-              Nuovo DJ
+              {t('New DJ')}
             </Button>
           )}
         </>
       }
     >
       {s.overview && !s.overview.station.enable_streamers && (
-        <Notice tone="amber" action={s.can('profile') && <LinkButton small to={s.link('impostazioni')}>Apri le impostazioni</LinkButton>}>
-          Le dirette sono disattivate per questa stazione: i DJ non possono collegarsi.
+        <Notice tone="amber" action={s.can('profile') && <LinkButton small to={s.link('settings')}>{t('Open the settings')}</LinkButton>}>
+          {t("Live shows are turned off for this station: DJs can't connect.")}
         </Notice>
       )}
       {live && (
         <Notice tone="lamp">
-          <strong>{live.name} è in diretta</strong> da {span((now - new Date(live.started_at).getTime()) / 1000)}
-          {live.client && `, con ${live.client}`}. {live.recording && 'La diretta viene registrata.'}
+          {rich(live.client ? '<b>{name} is live</b> for {duration}, with {client}.' : '<b>{name} is live</b> for {duration}.', {
+            name: live.name,
+            b: (x) => <strong>{x}</strong>,
+            duration: span((now - new Date(live.started_at).getTime()) / 1000),
+            client: live.client,
+          })}{' '}
+          {live.recording && t('The show is being recorded.')}
         </Notice>
       )}
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
@@ -53,11 +59,11 @@ export function DjsPage() {
         {q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title="Nessun DJ" icon={<UserRound />}>
-            Crea le credenziali per chi trasmetterà con BUTT, Mixxx, SAM Broadcaster o un altro programma. Dal browser si può andare in diretta senza installare nulla.
+          <Empty title={t('No DJs yet')} icon={<UserRound />}>
+            {t('Create credentials for people broadcasting with BUTT, Mixxx, SAM Broadcaster or another program. From the browser you can go live without installing anything.')}
           </Empty>
         ) : (
-          <Table head={['DJ', { label: 'Quando può collegarsi', className: 'max-md:hidden' }, 'Stato', '']}>
+          <Table head={['DJ', { label: t('When they can connect'), className: 'max-md:hidden' }, t('Status'), '']}>
             {q.data.map((d) => {
               const blocked = d.blocked_until && new Date(d.blocked_until).getTime() > now
               return (
@@ -71,21 +77,21 @@ export function DjsPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : 'Mai: manca una fascia oraria' : 'Quando vuole'}</td>
-                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">In diretta</Tag> : !d.is_active ? <Tag>Disattivato</Tag> : blocked ? <Tag tone="amber">Bloccato fino alle {new Date(d.blocked_until!).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</Tag> : <Tag tone="ok">Attivo</Tag>}</td>
+                  <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : t('Never: a time slot is missing') : t('Whenever they like')}</td>
+                  <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('Live')}</Tag> : !d.is_active ? <Tag>{t('Turned off')}</Tag> : blocked ? <Tag tone="amber">{t('Blocked until {time}', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('Active')}</Tag>}</td>
                   <td className="text-right">
                     {can && (
                       <Menu
-                        label={`Azioni per ${d.display_name || d.username}`}
+                        label={t('Actions for {username}', { username: d.display_name || d.username })}
                         icon={<MoreVertical className="size-4" />}
                         items={[
-                          { label: 'Modifica', icon: <Pencil />, onClick: () => setEdit(d) },
+                          { label: t('Edit'), icon: <Pencil />, onClick: () => setEdit(d) },
                           {
-                            label: 'Elimina',
+                            label: t('Delete'),
                             icon: <Trash2 />,
                             danger: true,
                             onClick: async () => {
-                              if (await confirm({ title: `Eliminare ${d.display_name || d.username}?`, body: 'Non potrà più collegarsi. Le registrazioni delle sue dirette restano.', action: 'Elimina', danger: true })) await run('d', () => api.del(`${s.base}/streamers/${d.id}`).then(again), 'DJ eliminato')
+                              if (await confirm({ title: t('Delete {username}?', { username: d.display_name || d.username }), body: t("They won't be able to connect any more. Recordings of their shows are kept."), action: t('Delete'), danger: true })) await run('d', () => api.del(`${s.base}/streamers/${d.id}`).then(again), t('DJ deleted'))
                             },
                           },
                         ]}
@@ -113,7 +119,7 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
     <FormDialog
       open
       size="lg"
-      title={d.id ? `Modifica ${d.display_name || d.username}` : 'Nuovo DJ'}
+      title={d.id ? t('Edit {username}', { username: d.display_name || d.username }) : t('New DJ')}
       onClose={onClose}
       onSubmit={async () => {
         const r = d.id ? await api.put(`${s.base}/streamers/${d.id}`, f.v) : await api.post(s.base + '/streamers', f.v)
@@ -123,33 +129,33 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nome in onda" help="Quello che leggono gli ascoltatori.">
+        <Field label={t('On-air name')} help={t('What listeners read.')}>
           <Input autoFocus {...f.text('display_name')} />
         </Field>
-        <Field label="Nome utente">
+        <Field label={t('Username')}>
           <Input required autoComplete="off" {...f.text('username')} />
         </Field>
-        <Field label="Password" help={d.id ? 'Lascia vuoto per non cambiarla.' : 'Almeno 6 caratteri, senza virgole né due punti.'}>
+        <Field label={t('Password')} help={d.id ? t('Leave it empty to keep the current one.') : t('At least 6 characters, with no commas or colons.')}>
           <Input type="password" autoComplete="new-password" required={!d.id} {...f.text('password')} />
         </Field>
         <div className="grid content-start gap-1.5">
-          <span className="text-sm font-semibold">Foto</span>
+          <span className="text-sm font-semibold">{t('Photo')}</span>
           <span className="justify-self-start">
             <FilePick accept="image/*" onFiles={(x) => setPic(x[0])}>
               <Upload className="size-4" />
-              {pic ? pic.name.slice(0, 24) : d.art_updated_at ? 'Cambia foto' : 'Scegli una foto'}
+              {pic ? pic.name.slice(0, 24) : d.art_updated_at ? t('Change photo') : t('Choose a photo')}
             </FilePick>
           </span>
         </div>
       </div>
-      <Switch {...f.flag('is_active')} label="Può collegarsi" />
-      <Switch {...f.flag('enforce_schedule')} label="Solo negli orari stabiliti" help="Fuori orario il collegamento viene rifiutato, e a fine fascia la diretta si chiude." />
+      <Switch {...f.flag('is_active')} label={t('Can connect')} />
+      <Switch {...f.flag('enforce_schedule')} label={t('Only at set times')} help={t('Outside these times the connection is refused, and the show closes when the slot ends.')} />
       <div className="grid gap-2">
-        <p className="text-sm font-semibold">Orari</p>
-        <p className="text-[13px] text-muted">Compaiono nel palinsesto, anche se il collegamento è libero.</p>
+        <p className="text-sm font-semibold">{t('Times')}</p>
+        <p className="text-[13px] text-muted">{t('They appear in the schedule, even if the DJ can connect at any time.')}</p>
         <ScheduleEditor dj value={f.v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
       </div>
-      <Field label="Note">
+      <Field label={t('Notes')}>
         <Textarea {...f.text('comments')} />
       </Field>
     </FormDialog>
@@ -162,21 +168,21 @@ function Connect() {
   const c = q.data
   if (!c) return null
   const rows: [string, string, string][] = [
-    ['Server', location.hostname, location.hostname],
-    ['Porta', c.stream_port, c.shoutcast_port],
-    ['Punto di innesto (mount)', c.mount, 'non serve'],
-    ['Nome utente', 'quello del DJ', 'non serve'],
-    ['Password', 'quella del DJ', 'nomeutente:password'],
+    [t('Server'), location.hostname, location.hostname],
+    [t('Port'), c.stream_port, c.shoutcast_port],
+    [t('Mount point'), c.mount, t('not needed')],
+    [t('Username'), t("the DJ's own|username"), t('not needed')],
+    [t('Password'), t("the DJ's own|password"), t('username:password')],
   ]
   return (
-    <Panel title="Collegare un programma" flush>
-      <p className="px-5 pb-2 text-sm text-muted">Scegli «Icecast» se il programma lo permette. «Shoutcast v1» serve solo per quelli più vecchi. MP3, AAC, Ogg Vorbis, Opus e FLAC vanno tutti bene.</p>
-      <Table head={['Campo', 'Icecast (consigliato)', 'Shoutcast v1']}>
+    <Panel title={t('Connect a program')} flush>
+      <p className="px-5 pb-2 text-sm text-muted">{t('Choose “Icecast” if the program allows it. “Shoutcast v1” is only for older ones. MP3, AAC, Ogg Vorbis, Opus and FLAC all work.')}</p>
+      <Table head={[t('Field'), t('Icecast (recommended)'), 'Shoutcast v1']}>
         {rows.map(([k, a, b]) => (
           <tr key={k}>
             <td className="text-muted">{k}</td>
-            <td>{/quell/.test(a) ? a : <CopyText text={a} label={`Copia ${k}`} />}</td>
-            <td>{/non serve/.test(b) ? <span className="text-muted">{b}</span> : b.includes('password') ? <code className="font-sans text-[13px]">{b}</code> : <CopyText text={b} label={`Copia ${k}`} />}</td>
+            <td>{/quell/.test(a) ? a : <CopyText text={a} label={t('Copy {what}', { what: k })} />}</td>
+            <td>{/non serve/.test(b) ? <span className="text-muted">{b}</span> : b.includes('password') ? <code className="font-sans text-[13px]">{b}</code> : <CopyText text={b} label={t('Copy {what}', { what: k })} />}</td>
           </tr>
         ))}
       </Table>
@@ -195,33 +201,33 @@ function Recordings() {
   const tz = s.overview?.station.timezone
   const rec = s.overview?.station.broadcast.record_streams
   return (
-    <Panel title="Dirette passate" flush>
-      {!rec && <p className="px-5 pb-2 text-sm text-muted">La registrazione automatica è spenta: si attiva nelle impostazioni audio.</p>}
+    <Panel title={t('Past shows')} flush>
+      {!rec && <p className="px-5 pb-2 text-sm text-muted">{t('Automatic recording is off: you can turn it on in the audio settings.')}</p>}
       {!q.data ? (
         <Loading />
       ) : !q.data.rows.length ? (
-        <Empty title="Ancora nessuna diretta" icon={<AudioLines />}>
-          Qui trovi chi ha trasmesso, quando e per quanto, con la registrazione da riascoltare.
+        <Empty title={t('No live shows yet')} icon={<AudioLines />}>
+          {t("Here you'll find who broadcast, when and for how long, with the recording to listen to again.")}
         </Empty>
       ) : (
-        <Table head={['Quando', 'DJ', 'Durata', { label: 'Programma', className: 'max-md:hidden' }, 'Registrazione', '']}>
+        <Table head={[t('When'), 'DJ', t('Length'), { label: t('Program'), className: 'max-md:hidden' }, t('Recording'), '']}>
           {q.data.rows.map((l) => {
             const src = `/api${s.base}/broadcasts/${l.id}/audio`
-            const name = l.streamer?.display_name || l.streamer?.username || 'DJ eliminato'
+            const name = l.streamer?.display_name || l.streamer?.username || t('DJ deleted')
             return (
               <tr key={l.id}>
                 <td className="num whitespace-nowrap">{dateTime(l.started_at, tz)}</td>
                 <td className="font-medium">{name}</td>
-                <td className="num whitespace-nowrap">{l.ended_at ? span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000) : <Tag tone="lamp">In corso</Tag>}</td>
+                <td className="num whitespace-nowrap">{l.ended_at ? span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000) : <Tag tone="lamp">{t('In progress')}</Tag>}</td>
                 <td className="max-w-48 truncate text-muted max-md:hidden">{l.client}</td>
                 <td>
                   {l.recording_path && l.ended_at ? (
                     can ? (
                       <span className="flex items-center gap-1">
-                        <IconButton label={pv.is(src) ? 'Pausa' : 'Ascolta'} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
+                        <IconButton label={pv.is(src) ? t('Pause') : t('Listen')} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
                           {pv.is(src) ? <Pause className="size-4" /> : <Play className="size-4" />}
                         </IconButton>
-                        <IconButton label="Scarica" onClick={() => (location.href = src + '?download=1')}>
+                        <IconButton label={t('Download')} onClick={() => (location.href = src + '?download=1')}>
                           <Download className="size-4" />
                         </IconButton>
                         <span className="num text-[13px] text-muted">{bytes(l.recording_size)}</span>
@@ -230,15 +236,15 @@ function Recordings() {
                       bytes(l.recording_size)
                     )
                   ) : (
-                    <span className="text-muted">no</span>
+                    <span className="text-muted">{t('no')}</span>
                   )}
                 </td>
                 <td className="text-right">
                   {can && l.ended_at && (
                     <IconButton
-                      label="Elimina"
+                      label={t('Delete')}
                       onClick={async () => {
-                        if (await confirm({ title: 'Eliminare questa diretta?', body: l.recording_path ? 'Anche la registrazione viene cancellata. Non si può annullare.' : undefined, action: 'Elimina', danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
+                        if (await confirm({ title: t('Delete this show?'), body: l.recording_path ? t("The recording is deleted too. This can't be undone.") : undefined, action: t('Delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
                       }}
                     >
                       <Trash2 className="size-4" />

@@ -26,7 +26,7 @@ func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
 
 func readBody(c *Ctx) ([]byte, error) { return io.ReadAll(io.LimitReader(c.R.Body, 8<<20)) }
 
-// saveTemp salva il corpo della richiesta in un file temporaneo.
+// saveTemp saves the request body to a temporary file.
 func saveTemp(c *Ctx, limit int64) (string, error) {
 	f, err := os.CreateTemp(c.App.Path("tmp"), "up-*")
 	if err != nil {
@@ -36,7 +36,7 @@ func saveTemp(c *Ctx, limit int64) (string, error) {
 	f.Close()
 	if err != nil || n == 0 {
 		os.Remove(f.Name())
-		return "", bad("Caricamento interrotto o file troppo grande")
+		return "", bad("Upload interrupted, or file too large")
 	}
 	return f.Name(), nil
 }

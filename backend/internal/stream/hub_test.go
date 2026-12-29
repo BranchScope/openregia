@@ -41,20 +41,39 @@ func TestIcyMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	if audio[0] != 0xFF {
-		t.Fatalf("il primo byte non è l'inizio di un frame: %x", audio[0])
+		t.Fatalf("the first byte is not the start of a frame: %x", audio[0])
 	}
 	n, _ := br.ReadByte()
 	meta := make([]byte, int(n)*16)
 	io.ReadFull(br, meta)
 	if !strings.HasPrefix(string(meta), "StreamTitle='Però - Città';") {
-		t.Fatalf("metadati: %q", meta)
+		t.Fatalf("metadata: %q", meta)
 	}
 	if c, _ := h.Count(1); c.Total != 1 {
-		t.Fatalf("ascoltatori: %+v", c)
+		t.Fatalf("listeners: %+v", c)
 	}
 }
 
-// Una sorgente che cade e torna non deve scollegare chi ascolta.
+// The initial reserve is the listener's delay: it must last as long as requested, no longer.
+func TestBurst(t *testing.T) {
+	m := &Mount{Bitrate: 128, clients: map[*Client]struct{}{}}
+	s := &source{}
+	m.src = s
+	for range 200 { // 50 seconds of audio at 128 kbps
+		m.push(s, make([]byte, 4000), false)
+	}
+	for _, sec := range []float64{0, 0.5, 2, MaxBurst, 60} {
+		n := 0
+		for _, c := range m.tail(sec) {
+			n += len(c.data)
+		}
+		if got := float64(n) / 16000; got < min(sec, MaxBurst) || got > min(sec, MaxBurst)+0.5 {
+			t.Errorf("asked for %v seconds, got %v", sec, got)
+		}
+	}
+}
+
+// A source that drops and comes back must not disconnect the listeners.
 func TestListenerSurvivesRestart(t *testing.T) {
 	h := NewHub()
 	h.Sync(1, map[string]int{"s/a": 64})
@@ -67,7 +86,7 @@ func TestListenerSurvivesRestart(t *testing.T) {
 	}
 	p1 := feed(1)
 	time.Sleep(20 * time.Millisecond)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.1.1.1", Meta{}) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.1.1.1", Meta{Burst: 5}) }))
 	defer srv.Close()
 	res, err := http.Get(srv.URL)
 	if err != nil {
@@ -80,7 +99,7 @@ func TestListenerSurvivesRestart(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	feed(2)
 	if _, err := io.ReadFull(res.Body, buf); err != nil || buf[2] != 2 {
-		t.Fatalf("dopo il riavvio: %v %v", buf, err)
+		t.Fatalf("after the restart: %v %v", buf, err)
 	}
 }
 
@@ -106,7 +125,7 @@ func TestOggHeadersForLateListeners(t *testing.T) {
 	pw.Write(page(false, 0, "TAGS"))
 	pw.Write(page(false, 9, "AUDIO"))
 	time.Sleep(20 * time.Millisecond)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.1.1.1", Meta{}) }))
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.1.1.1", Meta{Burst: 5}) }))
 	defer srv.Close()
 	res, err := http.Get(srv.URL)
 	if err != nil {
@@ -116,7 +135,7 @@ func TestOggHeadersForLateListeners(t *testing.T) {
 	for _, want := range []string{"HEAD", "TAGS", "AUDIO"} {
 		p, err := readPage(res.Body)
 		if err != nil || !strings.HasSuffix(string(p), want) {
-			t.Fatalf("attesa pagina %s, ricevuta %q (%v)", want, p, err)
+			t.Fatalf("expected page %s, got %q (%v)", want, p, err)
 		}
 	}
 }

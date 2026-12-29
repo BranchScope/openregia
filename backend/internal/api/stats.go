@@ -3,13 +3,12 @@ package api
 import (
 	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 )
 
 type count struct {
@@ -19,30 +18,26 @@ type count struct {
 	Seconds float64 `json:"seconds"`
 }
 
-// comma è un numero scritto all'italiana nei CSV: "12,5".
-type comma float64
+// decimal is a number that the CSV files write with the separator of the reader's language.
+type decimal float64
 
-func (f comma) String() string {
-	return strings.Replace(strconv.FormatFloat(float64(f), 'f', 2, 64), ".", ",", 1)
-}
-
-// window è il periodo scelto più quello che lo precede, lungo uguale, per il confronto.
-// Se il periodo è ancora in corso, il confronto si ferma allo stesso punto: "oggi alle 15"
-// si paragona con "ieri fino alle 15", non con tutto ieri.
+// window is the chosen period plus the one before it, of the same length, for comparison.
+// If the period is still in progress the comparison stops at the same point: "today at 3 pm"
+// is compared with "yesterday until 3 pm", not with the whole of yesterday.
 type window struct {
 	from, to         time.Time
 	prevFrom, prevTo time.Time
-	prevEnd          time.Time // fine intera del periodo precedente, per disegnarne la curva
+	prevEnd          time.Time // full end of the previous period, to draw its curve
 	step             string
 }
 
 func (c *Ctx) window(days int) (w window, err error) {
 	w.from, w.to = c.Range(days)
 	if !w.to.After(w.from) {
-		return w, bad("La fine del periodo viene prima dell'inizio")
+		return w, bad("The end of the period comes before its start")
 	}
 	if w.to.Sub(w.from) > 400*24*time.Hour {
-		return w, bad("Scegli un periodo di al massimo 400 giorni")
+		return w, bad("Choose a period of at most 400 days")
 	}
 	n := max(int(w.to.Sub(w.from).Hours()/24+.5), 1)
 	w.prevFrom, w.prevEnd = w.from.AddDate(0, 0, -n), w.to.AddDate(0, 0, -n)
@@ -81,7 +76,7 @@ type point struct {
 	Seconds float64   `json:"seconds"`
 }
 
-// buckets divide il periodo in ore o in giorni del fuso della stazione (che possono durare 23 o 25 ore).
+// buckets splits the period into hours or days of the station's time zone (which can last 23 or 25 hours).
 func (c *Ctx) buckets(from, to time.Time, step string) *gorm.DB {
 	if step == "day" {
 		return c.DB.Raw(`SELECT g AT TIME ZONE ? AS a, (g + interval '1 day') AT TIME ZONE ? AS b FROM generate_series(?::timestamp, ?::timestamp - interval '1 day', interval '1 day') g`,
@@ -100,13 +95,13 @@ func (c *Ctx) series(from, to time.Time, step string) []point {
 	return out
 }
 
-// Da dove arriva un brano: una playlist, una diretta, una richiesta. Una playlist
-// cancellata lascia i suoi passaggi, che finiscono in "altro".
-const sourceKey = `CASE WHEN p.id IS NOT NULL THEN p.id::text WHEN h.streamer_id IS NOT NULL THEN 'dirette' WHEN h.request_id IS NOT NULL THEN 'richieste' ELSE 'altro' END`
+// Where a track comes from: a playlist, a live show, a request. A deleted playlist
+// leaves its plays behind, and they end up in "other".
+const sourceKey = `CASE WHEN p.id IS NOT NULL THEN p.id::text WHEN h.streamer_id IS NOT NULL THEN 'live' WHEN h.request_id IS NOT NULL THEN 'requests' ELSE 'other' END`
 
 type songStat struct {
 	Pos      int     `json:"pos"`
-	Prev     *int    `json:"prev"` // posizione nel periodo precedente
+	Prev     *int    `json:"prev"` // position in the previous period
 	SongID   string  `json:"song_id"`
 	Title    string  `json:"title"`
 	Artist   string  `json:"artist"`
@@ -143,7 +138,7 @@ func (c *Ctx) songStats(w window, sort, playlist string, limit int) []songStat {
 	}
 	where := map[string]string{"gain": "WHERE cur.delta > 0", "loss": "WHERE cur.delta < 0", "votes": "WHERE v.song_id IS NOT NULL", "seconds": "WHERE cur.seconds > 0", "people": "WHERE cur.seconds > 0"}[sort]
 	fetch := limit
-	if sort == "people" { // le persone si contano solo sui brani più ascoltati, poi si riordina
+	if sort == "people" { // people are counted only for the most played tracks, then the list is sorted again
 		fetch = max(limit, 200)
 	}
 	id := c.Station.ID
@@ -218,7 +213,7 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 	c.DB.Raw(`SELECT `+sourceKey+` AS key, count(DISTINCT l.hash) AS n FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id
 		JOIN listeners l ON l.station_id = h.station_id AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(h.started_at, coalesce(h.ended_at, now()))
 		WHERE h.station_id = ? AND h.started_at >= ? AND h.started_at < ? GROUP BY 1`, id, w.from, w.to).Scan(&ps)
-	names := map[string]string{"dirette": "Dirette", "richieste": "Richieste", "altro": "Fuori playlist"}
+	names := map[string]string{"live": i18n.Note("Live shows"), "requests": i18n.Note("Requests"), "other": i18n.Note("Outside any playlist")}
 	for i := range out {
 		if n := names[out[i].Key]; n != "" {
 			out[i].Name = n
@@ -233,7 +228,7 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 }
 
 func (s *Server) statsRoutes(base string) {
-	s.handle("GET", base+"/overview", "station:reports", "Ascolti nel periodo e confronto con quello precedente (?from&to)", func(c *Ctx) error {
+	s.handle("GET", base+"/overview", "station:reports", "Listening in the period, compared with the previous one (?from&to)", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -250,7 +245,7 @@ func (s *Server) statsRoutes(base string) {
 			"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat})
 	})
 
-	s.handle("GET", base+"/audience", "station:reports", "Da dove e con che cosa si ascolta (?from&to)", func(c *Ctx) error {
+	s.handle("GET", base+"/audience", "station:reports", "Where and how people listen (?from&to)", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -262,7 +257,7 @@ func (s *Server) statsRoutes(base string) {
 				FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+` GROUP BY 1 ORDER BY seconds DESC LIMIT ?`, w.to, w.from, id, w.from, w.to, limit).Scan(&out)
 			return out
 		}
-		type stay struct { // quanto dura un ascolto: il limite superiore della fascia, in minuti
+		type stay struct { // how long a listen lasts: the upper limit of the range, in minutes
 			Upto int   `json:"upto"`
 			N    int64 `json:"n"`
 		}
@@ -274,7 +269,7 @@ func (s *Server) statsRoutes(base string) {
 		c.DB.Raw(`SELECT coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in, id, w.from, w.to).Row().Scan(&typical)
 		out := map[string]any{"countries": by("country", 30), "cities": by("CASE WHEN city = '' THEN '' ELSE city || ', ' || country END", 15), "clients": by("client", 15), "systems": by("os", 10), "devices": by("device", 7), "mounts": by("mount", 20),
 			"stays": stays, "typical_seconds": typical, "returning": nil}
-		if c.App.Settings().AnalyticsLevel == "full" { // nelle statistiche anonime chi torna il giorno dopo non è riconoscibile
+		if c.App.Settings().AnalyticsLevel == "full" { // with anonymous statistics, someone coming back the next day cannot be recognized
 			var back int64
 			c.DB.Raw(`SELECT count(*) FROM (SELECT DISTINCT hash FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
 				WHERE EXISTS (SELECT 1 FROM listeners o WHERE o.hash = x.hash AND o.station_id = ? AND o.started_at < ?)`, id, w.from, w.to, id, w.from).Row().Scan(&back)
@@ -283,7 +278,7 @@ func (s *Server) statsRoutes(base string) {
 		return c.JSON(out)
 	})
 
-	s.handle("GET", base+"/songs", "station:reports", "Classifica dei brani (?sort=seconds|people|plays|gain|loss|votes&playlist&limit&format=csv)", func(c *Ctx) error {
+	s.handle("GET", base+"/songs", "station:reports", "Track chart (?sort=seconds, people, plays, gain, loss or votes; playlist, limit, format=csv)", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -295,9 +290,9 @@ func (s *Server) statsRoutes(base string) {
 		}
 		rows := c.songStats(w, c.Q("sort"), c.Q("playlist"), limit)
 		if c.Q("format") == "csv" {
-			return c.CSV("classifica-"+c.Station.ShortName+".csv", []string{"posizione", "titolo", "artista", "ore ascoltate", "persone", "passaggi", "ascoltatori in media", "variazione media", "mi piace", "non mi piace"}, func(add func(...any)) {
+			return c.CSV("track-chart-"+c.Station.ShortName+".csv", i18n.Keys("Position", "Title", "Artist", "Hours listened", "People", "Plays", "Average listeners", "Average change", "Likes", "Dislikes"), func(add func(...any)) {
 				for _, r := range rows {
-					add(r.Pos, r.Title, r.Artist, comma(r.Seconds/3600), r.People, r.Plays, comma(r.Seconds/max(r.Air, 1)), comma(r.Delta), r.Up, r.Down)
+					add(r.Pos, r.Title, r.Artist, decimal(r.Seconds/3600), r.People, r.Plays, decimal(r.Seconds/max(r.Air, 1)), decimal(r.Delta), r.Up, r.Down)
 				}
 			})
 		}
@@ -312,7 +307,7 @@ func (s *Server) statsRoutes(base string) {
 		return c.JSON(map[string]any{"total": tot, "rows": rows})
 	})
 
-	s.handle("GET", base+"/songs/{song}", "station:reports", "Andamento di un brano (?playlist)", func(c *Ctx) error {
+	s.handle("GET", base+"/songs/{song}", "station:reports", "A track over time (?playlist)", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -320,7 +315,7 @@ func (s *Server) statsRoutes(base string) {
 		c.App.FillListened()
 		id, song, src := c.Station.ID, c.R.PathValue("song"), "TRUE"
 		only := func(a ...any) []any { return a }
-		if pl := c.Q("playlist"); pl != "" { // solo i passaggi che arrivano da quella playlist
+		if pl := c.Q("playlist"); pl != "" { // only the plays that come from that playlist
 			src, only = sourceKey+" = ?", func(a ...any) []any { return append(a, pl) }
 		}
 		type pt struct {
@@ -340,12 +335,12 @@ func (s *Server) statsRoutes(base string) {
 			Seconds        float64   `json:"seconds"`
 		}
 		plays := []play{}
-		c.DB.Raw(`SELECT h.started_at, coalesce(p.name, CASE WHEN h.streamer_id IS NOT NULL THEN 'Dirette' WHEN h.request_id IS NOT NULL THEN 'Richieste' ELSE '' END) AS source, h.listeners_start, h.delta, coalesce(h.listen_seconds,0) AS seconds
+		c.DB.Raw(`SELECT h.started_at, coalesce(p.name, CASE WHEN h.streamer_id IS NOT NULL THEN 'i18n:["Live shows"]' WHEN h.request_id IS NOT NULL THEN 'i18n:["Requests"]' ELSE '' END) AS source, h.listeners_start, h.delta, coalesce(h.listen_seconds,0) AS seconds
 			FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id WHERE h.station_id = ? AND h.song_id = ? AND h.started_at >= ? AND h.started_at < ? AND `+src+` ORDER BY h.started_at DESC LIMIT 50`, only(id, song, w.from, w.to)...).Scan(&plays)
 		return c.JSON(map[string]any{"step": w.step, "series": pts, "plays": plays})
 	})
 
-	s.handle("GET", base+"/playlists", "station:reports", "Classifica delle playlist (?format=csv)", func(c *Ctx) error {
+	s.handle("GET", base+"/playlists", "station:reports", "Playlist chart (?format=csv)", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
 			return err
@@ -353,9 +348,9 @@ func (s *Server) statsRoutes(base string) {
 		c.App.FillListened()
 		rows := c.playlistStats(w)
 		if c.Q("format") == "csv" {
-			return c.CSV("playlist-"+c.Station.ShortName+".csv", []string{"playlist", "ore ascoltate", "ore in onda", "ascoltatori in media", "persone", "passaggi", "brani diversi", "variazione media"}, func(add func(...any)) {
+			return c.CSV("playlist-chart-"+c.Station.ShortName+".csv", i18n.Keys("Playlist", "Hours listened", "Hours on air", "Average listeners", "People", "Plays", "Different tracks", "Average change"), func(add func(...any)) {
 				for _, r := range rows {
-					add(r.Name, comma(r.Seconds/3600), comma(r.Air/3600), comma(r.Seconds/max(r.Air, 1)), r.People, r.Plays, r.Songs, comma(r.Delta))
+					add(r.Name, decimal(r.Seconds/3600), decimal(r.Air/3600), decimal(r.Seconds/max(r.Air, 1)), r.People, r.Plays, r.Songs, decimal(r.Delta))
 				}
 			})
 		}
@@ -369,7 +364,7 @@ func (s *Server) statsRoutes(base string) {
 			LEFT JOIN playlists p ON p.id = h.playlist_id GROUP BY 1, 2 HAVING sum(h.listen_seconds) > 0 ORDER BY 1`, c.buckets(w.from, w.to, w.step), c.Station.ID).Scan(&cells)
 		times := []time.Time{}
 		c.DB.Raw(`WITH d AS (?) SELECT a FROM d ORDER BY a`, c.buckets(w.from, w.to, w.step)).Scan(&times)
-		silent := []string{} // attive, ma nel periodo non hanno trasmesso nulla
+		silent := []string{} // active, but nothing aired from them in the period
 		c.DB.Raw(`SELECT name FROM playlists p WHERE station_id = ? AND is_enabled AND NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.playlist_id = p.id AND h.station_id = p.station_id AND h.started_at >= ? AND h.started_at < ?) ORDER BY name`,
 			c.Station.ID, w.from, w.to).Scan(&silent)
 		return c.JSON(map[string]any{"step": w.step, "times": times, "rows": rows, "cells": cells, "silent": silent})

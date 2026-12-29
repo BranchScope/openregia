@@ -6,13 +6,14 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { clock, plural, songLabel } from '@/lib/format'
+import { clock, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
 import { useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
 import { clearUploads, useUploads } from '@/lib/upload'
 import { Button, IconButton, confirm, cx, useAction } from '.'
-import { Nastro } from './nastro'
+import { Tape } from './tape'
 
 export function Wordmark({ className, name = 'OpenRegia' }: { className?: string; name?: string }) {
   return (
@@ -63,10 +64,10 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
       {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={close} />}
       <aside className={cx('fixed inset-y-0 left-0 z-40 flex w-60 flex-col bg-rail text-rail-ink transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0', open ? 'translate-x-0' : '-translate-x-full max-lg:invisible')}>
         <div className="flex items-center justify-between px-5 pt-5 pb-4">
-          <Link to="/stazioni" className="min-w-0">
+          <Link to="/stations" className="min-w-0">
             <Wordmark name={status?.name} />
           </Link>
-          <button className="lg:hidden" aria-label="Chiudi il menu" onClick={close}>
+          <button className="lg:hidden" aria-label={t('Close the menu')} onClick={close}>
             <X className="size-5" />
           </button>
         </div>
@@ -79,13 +80,13 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
             <span className="truncate">{me?.user.name || me?.user.email}</span>
           </Link>
           <button
-            aria-label="Esci"
-            title="Esci"
+            aria-label={t('Sign out|leave')}
+            title={t('Sign out|leave')}
             className="grid size-9 place-items-center rounded-ctl hover:bg-white/7"
             onClick={async () => {
               await api.post('/auth/logout').catch(() => {})
               qc.clear()
-              nav('/accedi')
+              nav('/login')
             }}
           >
             <LogOut className="size-[17px]" />
@@ -118,14 +119,14 @@ function StationSwitch() {
       {open && (
         <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-ctl border border-rail-line bg-rail p-1 shadow-xl">
           {me?.stations.map((x) => (
-            <Link key={x.id} to={`/stazione/${x.id}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-sm font-medium hover:bg-white/10">
+            <Link key={x.id} to={`/station/${x.id}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-sm font-medium hover:bg-white/10">
               <span className="size-3 shrink-0 rounded-full" style={{ background: x.accent || '#e4572e' }} />
               <span className="truncate">{x.name}</span>
             </Link>
           ))}
-          <Link to="/stazioni" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 border-t border-rail-line px-2.5 pt-2.5 pb-1.5 text-sm font-medium text-rail-muted hover:text-white">
+          <Link to="/stations" onClick={() => setOpen(false)} className="mt-1 flex items-center gap-2.5 border-t border-rail-line px-2.5 pt-2.5 pb-1.5 text-sm font-medium text-rail-muted hover:text-white">
             <LayoutGrid className="size-4" />
-            Tutte le stazioni
+            {t('All stations')}
           </Link>
         </div>
       )}
@@ -133,7 +134,7 @@ function StationSwitch() {
   )
 }
 
-/** Barra sempre in vista: stato della trasmissione, nastro e comandi essenziali. */
+/** Bar that is always visible: broadcast status, tape and essential controls. */
 function OnAirBar({ menu }: { menu: () => void }) {
   const s = useStation()
   const home = useLocation().pathname.replace(/\/$/, '') === s.link()
@@ -149,13 +150,13 @@ function OnAirBar({ menu }: { menu: () => void }) {
   return (
     <div className="sticky top-0 z-20 bg-rail text-rail-ink">
       <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
-        <button className="lg:hidden" aria-label="Apri il menu" onClick={menu}>
+        <button className="lg:hidden" aria-label={t('Open the menu')} onClick={menu}>
           <MenuIcon className="size-6" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-3 md:w-60 md:flex-none">
           <span className="lamp h-4 w-6 shrink-0 rounded-[3px]" data-on={on} data-live={live} />
           <div className="min-w-0">
-            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? `In diretta: ${o.live!.name}` : on ? 'In onda' : 'Spenta'}</div>
+            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('Live: {name}', { name: o.live!.name }) : on ? t('On air') : t('Off|station state')}</div>
             <div className="narrow truncate text-[13px] leading-tight text-rail-muted" title={cur ? songLabel(cur) : undefined}>
               {on && cur ? (
                 <>
@@ -163,9 +164,9 @@ function OnAirBar({ menu }: { menu: () => void }) {
                   {!cur.is_live && <span className="num"> ({clock(Math.max(0, left))})</span>}
                 </>
               ) : on ? (
-                'In attesa del prossimo brano'
+                t('Waiting for the next track')
               ) : (
-                'Nessun audio in uscita'
+                t('No audio going out')
               )}
             </div>
           </div>
@@ -173,20 +174,20 @@ function OnAirBar({ menu }: { menu: () => void }) {
         {home ? (
           <div className="hidden flex-1 md:block" />
         ) : (
-          <Link to={s.link('coda')} className="hidden min-w-0 flex-1 md:block" aria-label="Apri la coda">
-            <Nastro />
+          <Link to={s.link('queue')} className="hidden min-w-0 flex-1 md:block" aria-label={t('Open the queue')}>
+            <Tape />
           </Link>
         )}
         <div className="flex shrink-0 items-center gap-1">
-          <Link to={s.link('ascoltatori')} title={`${plural(o?.listeners ?? 0, 'ascoltatore', 'ascoltatori')}, ${o?.unique ?? 0} unici`} className="num flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold hover:bg-white/10">
+          <Link to={s.link('listeners')} title={t('{listeners}, {unique} unique', { listeners: plural(o?.listeners ?? 0, '{n} listener', '{n} listeners'), unique: o?.unique ?? 0 })} className="num flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold hover:bg-white/10">
             <Headphones className="size-4" />
             {o?.listeners ?? 0}
           </Link>
-          <BarButton label={pv.is(src) ? 'Smetti di ascoltare' : 'Ascolta la radio'} disabled={!on} onClick={() => preview.toggle({ src, title: `${o!.station.name} in diretta`, live: true })}>
+          <BarButton label={pv.is(src) ? t('Stop listening') : t('Listen to the station')} disabled={!on} onClick={() => preview.toggle({ src, title: t('{name} live', { name: o!.station.name }), live: true })}>
             {pv.is(src) ? <Pause className="size-[18px]" /> : <Play className="size-[18px]" />}
           </BarButton>
           {s.can('broadcast') && (
-            <BarButton label="Salta il brano" disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
+            <BarButton label={t('Skip track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
               <SkipForward className="size-[18px]" />
             </BarButton>
           )}
@@ -207,10 +208,10 @@ function RestartNotice() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>Alcune modifiche non sono ancora in onda.</strong> Applicandole si sente una pausa di pochi secondi; gli ascoltatori restano collegati.
+        <strong>{t("Some changes aren't on air yet.")}</strong> {t('Applying them causes a pause of a few seconds; listeners stay connected.')}
       </span>
-      <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), 'Modifiche in onda')}>
-        Applica le modifiche
+      <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), t('Changes on air'))}>
+        {t('Apply the changes')}
       </Button>
     </div>
   )
@@ -225,49 +226,49 @@ export function StationShell() {
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
-        <Nav items={[{ to: s.link(), label: 'Panoramica', icon: <Gauge />, end: true }]} />
+        <Nav items={[{ to: s.link(), label: t('Overview'), icon: <Gauge />, end: true }]} />
         <Nav
-          title="Programmazione"
+          title={t('Programming')}
           items={[
-            { to: s.link('musica'), label: 'Musica', icon: <Music /> },
-            { to: s.link('playlist'), label: 'Playlist', icon: <ListMusic /> },
-            { to: s.link('palinsesto'), label: 'Palinsesto', icon: <CalendarDays /> },
-            { to: s.link('coda'), label: 'Coda', icon: <ListOrdered /> },
+            { to: s.link('music'), label: t('Music'), icon: <Music /> },
+            { to: s.link('playlists'), label: t('Playlists'), icon: <ListMusic /> },
+            { to: s.link('schedule'), label: t('Schedule'), icon: <CalendarDays /> },
+            { to: s.link('queue'), label: t('Queue'), icon: <ListOrdered /> },
           ]}
         />
         <Nav
-          title="Dirette"
+          title={t('Live shows')}
           items={[
-            { to: s.link('studio'), label: 'Studio', icon: <Mic />, show: s.can('studio') },
-            { to: s.link('dj'), label: 'DJ e registrazioni', icon: <AudioLines /> },
-            { to: s.link('messaggi'), label: 'Messaggi e richieste', icon: <MessageSquare />, badge: unread },
+            { to: s.link('studio'), label: t('Studio'), icon: <Mic />, show: s.can('studio') },
+            { to: s.link('djs'), label: t('DJs and recordings'), icon: <AudioLines /> },
+            { to: s.link('inbox'), label: t('Messages and requests'), icon: <MessageSquare />, badge: unread },
           ]}
         />
         <Nav
-          title="Pubblico"
+          title={t('Audience')}
           items={[
-            { to: s.link('ascoltatori'), label: 'Ascoltatori', icon: <Headphones />, show: s.can('reports') },
-            { to: s.link('statistiche'), label: 'Statistiche', icon: <Activity />, show: s.can('reports') },
-            { to: s.link('storico'), label: 'Brani trasmessi', icon: <History />, show: s.can('reports') },
-            { to: s.link('podcast'), label: 'Podcast', icon: <Podcast /> },
+            { to: s.link('listeners'), label: t('Listeners'), icon: <Headphones />, show: s.can('reports') },
+            { to: s.link('stats'), label: t('Statistics'), icon: <Activity />, show: s.can('reports') },
+            { to: s.link('history'), label: t('Played tracks'), icon: <History />, show: s.can('reports') },
+            { to: s.link('podcasts'), label: t('Podcasts'), icon: <Podcast /> },
           ]}
         />
         <Nav
-          title="Stazione"
+          title={t('Station')}
           items={[
-            { to: s.link('ascolto'), label: 'Punti di ascolto', icon: <Radio /> },
-            { to: s.link('integrazioni'), label: 'Integrazioni', icon: <Webhook /> },
-            { to: s.link('aspetto'), label: 'Pagina pubblica', icon: <Palette />, show: s.can('profile') },
-            { to: s.link('audio'), label: 'Audio', icon: <Sliders />, show: s.can('profile') },
-            { to: s.link('impostazioni'), label: 'Impostazioni', icon: <Settings />, show: s.can('profile') },
-            { to: s.link('log'), label: 'Log', icon: <FileText />, show: s.can('logs') },
+            { to: s.link('streams'), label: t('Streams'), icon: <Radio /> },
+            { to: s.link('integrations'), label: t('Integrations'), icon: <Webhook /> },
+            { to: s.link('public-page'), label: t('Public page'), icon: <Palette />, show: s.can('profile') },
+            { to: s.link('audio'), label: t('Audio'), icon: <Sliders />, show: s.can('profile') },
+            { to: s.link('settings'), label: t('Settings'), icon: <Settings />, show: s.can('profile') },
+            { to: s.link('logs'), label: t('Log'), icon: <FileText />, show: s.can('logs') },
           ]}
         />
         {st?.enable_public_page && (
           <div className="px-1 pt-4">
             <a href={`/${st.short_name}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-ctl px-2 py-2 text-sm font-medium text-rail-muted hover:text-white">
               <Share2 className="size-[17px]" />
-              Apri la pagina pubblica
+          {t('Open the public page')}
             </a>
           </div>
         )}
@@ -291,32 +292,32 @@ export function SystemShell() {
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
       <Rail open={open} close={() => setOpen(false)}>
-        <Nav items={[{ to: '/stazioni', label: 'Le mie stazioni', icon: <LayoutGrid />, end: true }]} />
+        <Nav items={[{ to: '/stations', label: t('My stations'), icon: <LayoutGrid />, end: true }]} />
         <Nav
-          title="Sistema"
+          title={t('System')}
           items={[
-            { to: '/sistema', label: 'Impostazioni', icon: <Settings />, show: has('settings'), end: true },
-            { to: '/sistema/utenti', label: 'Utenti e ruoli', icon: <Users />, show: has('users') },
-            { to: '/sistema/archivi', label: 'Archivi', icon: <Database />, show: has('storage') },
-            { to: '/sistema/backup', label: 'Backup', icon: <Archive />, show: has('backups') },
-            { to: '/sistema/campi', label: 'Campi personalizzati', icon: <Tags />, show: has('custom_fields') },
-            { to: '/sistema/stato', label: 'Stato del server', icon: <Server />, show: has('logs') || has('settings') },
-            { to: '/sistema/registro', label: 'Registro attività', icon: <ScrollText />, show: has('logs') },
+            { to: '/system', label: t('Settings'), icon: <Settings />, show: has('settings'), end: true },
+            { to: '/system/users', label: t('Users and roles'), icon: <Users />, show: has('users') },
+            { to: '/system/storage', label: t('Storage'), icon: <Database />, show: has('storage') },
+            { to: '/system/backups', label: t('Backups'), icon: <Archive />, show: has('backups') },
+            { to: '/system/fields', label: t('Custom fields'), icon: <Tags />, show: has('custom_fields') },
+            { to: '/system/status', label: t('Server status'), icon: <Server />, show: has('logs') || has('settings') },
+            { to: '/system/activity', label: t('Activity log'), icon: <ScrollText />, show: has('logs') },
           ]}
         />
         <Nav
-          title="Il mio account"
+          title={t('My account')}
           items={[
-            { to: '/account', label: 'Profilo', icon: <UserRound />, end: true },
-            { to: '/account/sicurezza', label: 'Accesso e sicurezza', icon: <ShieldCheck /> },
-            { to: '/account/chiavi', label: 'Chiavi API', icon: <KeyRound /> },
-            { to: '/account/api', label: 'Documentazione API', icon: <BookOpen /> },
+            { to: '/account', label: t('Profile'), icon: <UserRound />, end: true },
+            { to: '/account/security', label: t('Sign-in and security'), icon: <ShieldCheck /> },
+            { to: '/account/keys', label: t('API keys'), icon: <KeyRound /> },
+            { to: '/account/api', label: t('API docs'), icon: <BookOpen /> },
           ]}
         />
       </Rail>
       <div className="min-w-0">
         <div className="flex items-center gap-3 bg-rail px-4 py-3 text-rail-ink lg:hidden">
-          <button aria-label="Apri il menu" onClick={() => setOpen(true)}>
+          <button aria-label={t('Open the menu')} onClick={() => setOpen(true)}>
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
@@ -330,7 +331,7 @@ export function SystemShell() {
   )
 }
 
-/** In basso: preascolto e caricamenti in corso, visibili anche cambiando pagina. */
+/** At the bottom: previews and running uploads, visible while changing pages. */
 function Dock() {
   const { track, playing } = usePreview()
   const jobs = useUploads()
@@ -352,20 +353,20 @@ function Dock() {
                     <span className="block truncate font-medium">{j.name}</span>
                     {j.error && <span className="text-lamp">{j.error}</span>}
                   </span>
-                  <span className="num shrink-0 text-muted">{j.state === 'done' ? 'Fatto' : j.state === 'error' ? 'Errore' : j.state === 'wait' ? 'In attesa' : `${Math.round((j.sent / j.size) * 100)}%`}</span>
+                  <span className="num shrink-0 text-muted">{j.state === 'done' ? t('Done') : j.state === 'error' ? t('Error') : j.state === 'wait' ? t('Waiting') : `${Math.round((j.sent / j.size) * 100)}%`}</span>
                 </li>
               ))}
             </ul>
           )}
           <div className="flex items-center gap-3 p-3">
             <button className="min-w-0 flex-1 text-left text-sm" onClick={() => setList(!list)}>
-              <span className="font-semibold">{busy.length ? `Carico ${plural(busy.length, 'file', 'file')}` : bad.length ? `${plural(bad.length, 'file non caricato', 'file non caricati')}` : 'Caricamento completato'}</span>
+              <span className="font-semibold">{busy.length ? t('Uploading {count}', { count: plural(busy.length, '{n} file', '{n} files') }) : bad.length ? `${plural(bad.length, '{n} file not uploaded', '{n} files not uploaded')}` : t('Upload finished')}</span>
               <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-brand-soft">
                 <span className={cx('block h-full transition-all', bad.length && !busy.length ? 'bg-lamp' : 'bg-brand')} style={{ width: `${total ? (sent / total) * 100 : 0}%` }} />
               </span>
             </button>
             {!busy.length && (
-              <IconButton label="Chiudi" onClick={clearUploads}>
+              <IconButton label={t('Close')} onClick={clearUploads}>
                 <X className="size-4" />
               </IconButton>
             )}
@@ -377,22 +378,22 @@ function Dock() {
   )
 }
 function PreviewBar({ title, live, src, playing }: { title: string; live: boolean; src: string; playing: boolean }) {
-  const t = usePreviewTime()
+  const time = usePreviewTime()
   return (
     <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
-      <IconButton label={playing ? 'Pausa' : 'Riproduci'} onClick={() => preview.toggle({ src, title, live })}>
+      <IconButton label={playing ? t('Pause') : t('Play')} onClick={() => preview.toggle({ src, title, live })}>
         {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
       </IconButton>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{title}</div>
-        {!live && <input type="range" aria-label="Posizione" className="h-4 w-full accent-(--c-brand)" min={0} max={t.length || 1} step={0.1} value={t.at} onChange={(e) => t.seek(Number(e.target.value))} />}
+        {!live && <input type="range" aria-label={t('Position')} className="h-4 w-full accent-(--c-brand)" min={0} max={time.length || 1} step={0.1} value={time.at} onChange={(e) => time.seek(Number(e.target.value))} />}
       </div>
       {!live && (
         <span className="num text-[13px] text-muted">
-          {clock(t.at)} / {clock(t.length)}
+          {clock(time.at)} / {clock(time.length)}
         </span>
       )}
-      <IconButton label="Chiudi" onClick={preview.stop}>
+      <IconButton label={t('Close')} onClick={preview.stop}>
         <X className="size-4" />
       </IconButton>
     </div>
@@ -404,9 +405,9 @@ export function usePower() {
   const { run, busy } = useAction()
   return {
     busy,
-    start: () => run('power', () => api.post(s.base + '/start'), 'La stazione è in onda'),
+    start: () => run('power', () => api.post(s.base + '/start'), t('The station is on air')),
     stop: async () => {
-      if (await confirm({ title: 'Fermare la trasmissione?', body: 'La radio smette di suonare per tutti gli ascoltatori finché non la riaccendi.', action: 'Ferma la trasmissione', danger: true })) await run('power', () => api.post(s.base + '/stop'), 'Trasmissione ferma')
+      if (await confirm({ title: t('Stop broadcasting?'), body: t('The station stops playing for every listener until you turn it back on.'), action: t('Stop broadcasting'), danger: true })) await run('power', () => api.post(s.base + '/stop'), t('Broadcast stopped'))
     },
   }
 }

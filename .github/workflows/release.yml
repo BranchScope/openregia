@@ -1,5 +1,5 @@
-# Una versione nuova si pubblica così: git tag v1.2.3 && git push origin v1.2.3
-name: Versione
+# To publish a new version: git tag v1.2.3 && git push origin v1.2.3
+name: Release
 on:
   push:
     tags: ["v*"]
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  numero:
+  number:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -16,23 +16,23 @@ jobs:
       - id: v
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-  immagine:
-    needs: numero
-    uses: ./.github/workflows/immagine.yml
+  image:
+    needs: number
+    uses: ./.github/workflows/image.yml
     permissions: { contents: read, packages: write }
     with:
-      version: ${{ needs.numero.outputs.version }}
+      version: ${{ needs.number.outputs.version }}
       tags: |
-        ghcr.io/branchscope/openregia:${{ needs.numero.outputs.version }}
+        ghcr.io/branchscope/openregia:${{ needs.number.outputs.version }}
         ghcr.io/branchscope/openregia:latest
 
-  pubblica: # solo quando l'immagine c'è già: chi aggiorna in quel momento la deve trovare
-    needs: immagine
+  publish: # only once the image is there: anyone updating at that moment must find it
+    needs: image
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
-      - name: File per l'installazione
+      - name: Installation files
         run: |
           mkdir openregia
           cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/

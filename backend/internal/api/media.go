@@ -20,6 +20,7 @@ import (
 
 	"openregia/internal/audio"
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -29,12 +30,12 @@ type dirView struct {
 	Name      string              `json:"name"`
 	Songs     int64               `json:"songs"`
 	Length    float64             `json:"length"`
-	Playlists []model.PlaylistRef `json:"playlists"` // playlist collegate a questa cartella
+	Playlists []model.PlaylistRef `json:"playlists"` // playlists linked to this folder
 }
 
 var mediaSorts = map[string]string{"title": "lower(title)", "artist": "lower(artist)", "album": "lower(album)", "genre": "lower(genre)", "length": "length", "uploaded_at": "uploaded_at", "path": "path", "year": "year", "size": "size"}
 
-// searchMedia cerca ogni parola in titolo, artista, album e percorso.
+// searchMedia looks for every word in title, artist, album and path.
 func searchMedia(q *gorm.DB, text string) *gorm.DB {
 	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	for _, w := range strings.Fields(text) {
@@ -71,29 +72,29 @@ func (c *Ctx) media() (*model.Media, error) {
 
 func (c *Ctx) store() (storage.Driver, error) { return c.App.Driver(c.Station.MediaStorageID) }
 
-// ---------------------------------------------------------------- caricamento a pezzi
+// ---------------------------------------------------------------- upload in parts
 
 var uploading sync.Map
 var uploadID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 
 const maxUpload = 4 << 30
 
-// receiveChunk accoda un pezzo di file. I file arrivano a pezzi così un caricamento
-// grande non si perde se cade la connessione: si riprende da dove era arrivato.
-// Restituisce il percorso solo quando il file è completo.
+// receiveChunk appends a part of a file. Files arrive in parts so that a large upload is
+// not lost when the connection drops: it resumes from where it was.
+// It returns the path only when the file is complete.
 func receiveChunk(c *Ctx) (string, error) {
 	id := c.Q("id")
 	if !uploadID.MatchString(id) {
-		return "", bad("Caricamento non valido")
+		return "", bad("Invalid upload")
 	}
 	offset, _ := strconv.ParseInt(c.Q("offset"), 10, 64)
 	total, err := strconv.ParseInt(c.Q("total"), 10, 64)
 	if err != nil || total <= 0 || total > maxUpload {
-		return "", bad("Il file è vuoto o supera i 4 GB")
+		return "", bad("The file is empty or larger than 4 GB")
 	}
 	p := c.App.Path("uploads", itoa(c.User.ID)+"-"+id)
 	if _, busy := uploading.LoadOrStore(p, true); busy {
-		return "", &Error{409, "Questo pezzo è già in arrivo", ""}
+		return "", &Error{409, i18n.Err("This part is already arriving"), ""}
 	}
 	defer uploading.Delete(p)
 	have := int64(0)
@@ -103,9 +104,9 @@ func receiveChunk(c *Ctx) (string, error) {
 	if offset != have {
 		if offset == 0 {
 			os.Remove(p)
-		} else { // il browser riparte dal punto giusto
+		} else { // the browser restarts from the right point
 			c.W.Header().Set("X-Upload-Offset", strconv.FormatInt(have, 10))
-			return "", &Error{409, "Riprendo il caricamento", "resume"}
+			return "", &Error{409, i18n.Err("Resuming the upload"), "resume"}
 		}
 	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
@@ -115,11 +116,11 @@ func receiveChunk(c *Ctx) (string, error) {
 	n, err := io.Copy(f, io.LimitReader(c.R.Body, total-offset+1))
 	f.Close()
 	if err != nil {
-		return "", bad("Connessione interrotta durante il caricamento")
+		return "", bad("The connection dropped during the upload")
 	}
 	if offset+n > total {
 		os.Remove(p)
-		return "", bad("Il file ricevuto è più grande del previsto")
+		return "", bad("The file received is larger than expected")
 	}
 	if offset+n < total {
 		c.W.Header().Set("X-Upload-Offset", strconv.FormatInt(offset+n, 10))
@@ -131,7 +132,7 @@ func receiveChunk(c *Ctx) (string, error) {
 func (s *Server) mediaRoutes() {
 	const base = "/api/stations/{station}/media"
 
-	s.handle("GET", base, "station:view", "Sfoglia o cerca nella musica", func(c *Ctx) error {
+	s.handle("GET", base, "station:view", "Browse or search the music", func(c *Ctx) error {
 		sid := c.Station.MediaStorageID
 		dir, text, filter := storage.Clean(c.Q("dir")), strings.TrimSpace(c.Q("q")), c.Q("filter")
 		pl := c.QInt("playlist", 0, 1<<30)
@@ -148,15 +149,15 @@ func (s *Server) mediaRoutes() {
 			q = q.Where("id IN (SELECT media_id FROM playlist_media WHERE playlist_id = ?)", pl)
 		}
 		switch filter {
-		case "senza-playlist":
+		case "no-playlist":
 			q = q.Where("id NOT IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ?)", c.Station.ID)
-		case "doppioni":
+		case "duplicates":
 			q = q.Where("song_id IN (SELECT song_id FROM media WHERE storage_id = ? GROUP BY song_id HAVING count(*) > 1)", sid)
-		case "mai-suonati":
+		case "never-played":
 			q = q.Where("id NOT IN (SELECT media_id FROM song_histories WHERE station_id = ? AND media_id IS NOT NULL)", c.Station.ID)
-		case "senza-copertina":
+		case "no-cover":
 			q = q.Where("art_at = 0")
-		case "senza-artista":
+		case "no-artist":
 			q = q.Where("artist = ''")
 		}
 		var total int64
@@ -166,7 +167,7 @@ func (s *Server) mediaRoutes() {
 		sort := mediaSorts[c.Q("sort")]
 		if sort == "" {
 			sort = "path"
-			if filter == "doppioni" {
+			if filter == "duplicates" {
 				sort = "song_id"
 			}
 		}
@@ -186,18 +187,18 @@ func (s *Server) mediaRoutes() {
 		out["used"], out["quota"] = l.UsedBytes, l.QuotaBytes
 		return c.JSON(out)
 	})
-	s.handle("GET", base+"/folders", "station:view", "Tutte le cartelle", func(c *Ctx) error {
+	s.handle("GET", base+"/folders", "station:view", "All folders", func(c *Ctx) error {
 		return c.JSON(c.allDirs())
 	})
-	s.handle("GET", base+"/errors", "station:view", "File non leggibili", func(c *Ctx) error {
+	s.handle("GET", base+"/errors", "station:view", "Unreadable files", func(c *Ctx) error {
 		out := []model.UnprocessableMedia{}
 		c.DB.Where("storage_id = ?", c.Station.MediaStorageID).Order("path").Find(&out)
 		return c.JSON(out)
 	})
-	s.handle("POST", base+"/upload", "station:media", "Carica un brano a pezzi (?id, offset, total, name, dir, playlist)", func(c *Ctx) error {
+	s.handle("POST", base+"/upload", "station:media", "Upload a track in parts (?id, offset, total, name, dir, playlist)", func(c *Ctx) error {
 		name := core.SafeName(path.Base(strings.ReplaceAll(c.Q("name"), "\\", "/")))
 		if !audio.IsAudio(name) {
-			return bad("«%s» non è un file audio supportato", name)
+			return bad("“{name}” isn't a supported audio file", name)
 		}
 		tmp, err := receiveChunk(c)
 		if err != nil {
@@ -212,7 +213,7 @@ func (s *Server) mediaRoutes() {
 			return err
 		}
 		dst := storage.Clean(c.Q("dir") + "/" + name)
-		// Stesso nome ma file diverso: si tengono entrambi, non si sovrascrive in silenzio.
+		// Same name but a different file: both are kept, nothing is silently overwritten.
 		if old, err := d.Stat(dst); err == nil {
 			if fi, e := os.Stat(tmp); e == nil && fi.Size() != old.Size && c.Q("overwrite") != "1" {
 				dst = core.FreeName(d, dst)
@@ -228,31 +229,31 @@ func (s *Server) mediaRoutes() {
 				c.App.Engine(c.Station.ID).MarkDirty()
 			}
 		}
-		c.Audit("create", "Brano", m.ID, m.Path, nil)
+		c.Audit("create", "Track", m.ID, m.Path, nil)
 		return c.JSON(map[string]any{"done": true, "media": m})
 	})
-	s.handle("POST", base+"/folders", "station:media", "Nuova cartella", func(c *Ctx) error {
+	s.handle("POST", base+"/folders", "station:media", "New folder", func(c *Ctx) error {
 		var in struct{ Path string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		p := cleanDir(in.Path)
 		if p == "" {
-			return bad("Scrivi il nome della cartella")
+			return bad("Write the folder name")
 		}
 		d, err := c.store()
 		if err != nil {
 			return err
 		}
 		if _, err := d.Stat(p); err == nil {
-			return bad("Esiste già una cartella con questo nome")
+			return bad("A folder with this name already exists")
 		}
 		if err := d.Mkdir(p); err != nil {
 			return err
 		}
 		return c.JSON(map[string]string{"path": p})
 	})
-	s.handle("POST", base+"/rename", "station:media", "Rinomina file o cartella", func(c *Ctx) error {
+	s.handle("POST", base+"/rename", "station:media", "Rename a file or folder", func(c *Ctx) error {
 		var in struct{ From, Name string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -260,7 +261,7 @@ func (s *Server) mediaRoutes() {
 		from := storage.Clean(in.From)
 		name := core.SafeName(in.Name)
 		if name == "" {
-			return bad("Scrivi il nuovo nome")
+			return bad("Write the new name")
 		}
 		if audio.IsAudio(from) && !strings.EqualFold(path.Ext(name), path.Ext(from)) {
 			name += path.Ext(from)
@@ -269,21 +270,21 @@ func (s *Server) mediaRoutes() {
 		if err := c.App.MovePath(c.Station.MediaStorageID, from, to); err != nil {
 			return err
 		}
-		c.Audit("update", "Brano", "", from+" → "+to, nil)
+		c.Audit("update", "Track", "", from+" → "+to, nil)
 		return c.JSON(map[string]string{"path": to})
 	})
-	s.handle("POST", base+"/batch", "station:media", "Operazioni su più brani o cartelle", s.mediaBatch)
-	s.handle("POST", base+"/rescan", "station:media", "Rileggi l'archivio", func(c *Ctx) error {
+	s.handle("POST", base+"/batch", "station:media", "Work on several tracks or folders", s.mediaBatch)
+	s.handle("POST", base+"/rescan", "station:media", "Rescan the library", func(c *Ctx) error {
 		r, err := c.App.SyncStorage(c.Station.MediaStorageID)
 		if err != nil {
-			return bad("%s", err.Error())
+			return &Error{400, err, ""}
 		}
 		return c.JSON(map[string]int{"found": r.Found, "added": r.Added, "updated": r.Updated, "moved": r.Moved, "removed": r.Removed, "failed": r.Failed})
 	})
-	s.handle("GET", base+"/export", "station:media", "Esporta le schede in CSV", exportMedia)
-	s.handle("POST", base+"/import", "station:media", "Importa le schede da CSV", importMedia)
+	s.handle("GET", base+"/export", "station:media", "Export track details as CSV", exportMedia)
+	s.handle("POST", base+"/import", "station:media", "Import track details from CSV", importMedia)
 
-	s.handle("GET", base+"/{id}", "station:view", "Scheda del brano", func(c *Ctx) error {
+	s.handle("GET", base+"/{id}", "station:view", "Track details", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -299,7 +300,7 @@ func (s *Server) mediaRoutes() {
 		v["loudness_target"], v["loudness_enabled"] = b.LoudnessTarget, b.LoudnessEnabled
 		return c.JSON(v)
 	})
-	s.handle("PUT", base+"/{id}", "station:media", "Modifica la scheda", func(c *Ctx) error {
+	s.handle("PUT", base+"/{id}", "station:media", "Edit the track details", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -324,11 +325,11 @@ func (s *Server) mediaRoutes() {
 		if tagsChanged(&old, m) {
 			warn = c.writeTags(m, false)
 		}
-		c.Audit("update", "Brano", m.ID, first(m.Title, m.Path), diff(before, toMap(m)))
+		c.Audit("update", "Track", m.ID, first(m.Title, m.Path), diff(before, toMap(m)))
 		c.App.StorageChanged(m.StorageID)
 		return c.JSON(map[string]any{"media": m, "warning": warn})
 	})
-	s.handle("POST", base+"/{id}/art", "station:media", "Carica la copertina", func(c *Ctx) error {
+	s.handle("POST", base+"/{id}/art", "station:media", "Upload the cover", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -340,7 +341,7 @@ func (s *Server) mediaRoutes() {
 		c.DB.Model(m).Update("art_at", m.ArtAt)
 		return c.JSON(map[string]any{"art_updated_at": m.ArtAt, "warning": c.writeTags(m, true)})
 	})
-	s.handle("DELETE", base+"/{id}/art", "station:media", "Rimuovi la copertina", func(c *Ctx) error {
+	s.handle("DELETE", base+"/{id}/art", "station:media", "Remove the cover", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -349,21 +350,21 @@ func (s *Server) mediaRoutes() {
 		c.DB.Model(m).Update("art_at", 0)
 		return c.OK()
 	})
-	s.handle("GET", base+"/{id}/waveform", "station:view", "Forma d'onda", func(c *Ctx) error {
+	s.handle("GET", base+"/{id}/waveform", "station:view", "Waveform", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
 		}
 		b, err := c.App.Waveform(m)
 		if err != nil {
-			return bad("Non riesco a disegnare la forma d'onda di questo file")
+			return bad("Can't draw the waveform of this file")
 		}
 		c.W.Header().Set("Content-Type", "application/json")
 		c.W.Header().Set("Cache-Control", "private, max-age=3600")
 		_, err = c.W.Write(b)
 		return err
 	})
-	s.handle("GET", base+"/{id}/audio", "station:view", "Ascolta o scarica il file", func(c *Ctx) error {
+	s.handle("GET", base+"/{id}/audio", "station:view", "Listen to or download the file", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -379,7 +380,7 @@ func (s *Server) mediaRoutes() {
 		c.W.Header().Set("Cache-Control", "private, max-age=600")
 		return serveFile(c, d, m.Path, path.Base(m.Path), c.Q("download") == "1")
 	})
-	s.handle("POST", base+"/{id}/queue", "station:broadcast", "Metti in coda (?when=now|next|later)", func(c *Ctx) error {
+	s.handle("POST", base+"/{id}/queue", "station:broadcast", "Add to the queue (?when=now, next or later)", func(c *Ctx) error {
 		m, err := c.media()
 		if err != nil {
 			return err
@@ -387,7 +388,7 @@ func (s *Server) mediaRoutes() {
 		if err := c.App.Engine(c.Station.ID).QueueMedia(m, c.Q("when")); err != nil {
 			return err
 		}
-		c.Audit("action", "Coda", m.ID, m.Artist+" - "+m.Title, nil)
+		c.Audit("action", "Queue", m.ID, m.Artist+" - "+m.Title, nil)
 		return c.OK()
 	})
 }
@@ -409,7 +410,7 @@ func cleanDir(p string) string {
 	return strings.Join(out, "/")
 }
 
-func keepFileInfo(old, m *model.Media) { // dati ricavati dal file: non si modificano a mano
+func keepFileInfo(old, m *model.Media) { // derived from the file: not editable by hand
 	m.Path, m.SongID, m.Length, m.Size, m.Mtime, m.ArtAt = old.Path, old.SongID, old.Length, old.Size, old.Mtime, old.ArtAt
 	m.Loudness, m.TruePeak, m.AutoCueIn, m.AutoCueOut, m.Analyzed, m.UploadedAt = old.Loudness, old.TruePeak, old.AutoCueIn, old.AutoCueOut, old.Analyzed, old.UploadedAt
 	if m.Custom == nil {
@@ -420,19 +421,19 @@ func keepFileInfo(old, m *model.Media) { // dati ricavati dal file: non si modif
 func checkCues(m *model.Media) error {
 	for _, v := range []*float64{m.CueIn, m.CueOut, m.StartNext} {
 		if v != nil && (*v < 0 || *v > m.Length+0.5 || math.IsNaN(*v)) {
-			return bad("I punti di taglio devono stare dentro la durata del brano")
+			return bad("Cue points must be within the length of the track")
 		}
 	}
 	if m.CueIn != nil && m.CueOut != nil && *m.CueOut-*m.CueIn < 1 {
-		return bad("Tra inizio e fine deve restare almeno un secondo")
+		return bad("At least one second must remain between start and end")
 	}
 	for _, v := range []*float64{m.FadeIn, m.FadeOut} {
 		if v != nil && (*v < 0 || *v > 30) {
-			return bad("Le dissolvenze vanno da 0 a 30 secondi")
+			return bad("Fades go from 0 to 30 seconds")
 		}
 	}
 	if m.Amplify != nil && math.Abs(*m.Amplify) > 40 {
-		return bad("Il volume va da -40 a +40 dB")
+		return bad("Volume goes from -40 to +40 dB")
 	}
 	return nil
 }
@@ -441,13 +442,13 @@ func tagsChanged(a, b *model.Media) bool {
 	return a.Title != b.Title || a.Artist != b.Artist || a.Album != b.Album || a.Genre != b.Genre || a.Year != b.Year || a.ISRC != b.ISRC || a.Lyrics != b.Lyrics || a.Label != b.Label || a.Composer != b.Composer
 }
 
-// writeTags aggiorna il file; se non ci riesce la scheda resta valida e lo si dice.
+// writeTags updates the file; if it fails the details stay valid and the person is told.
 func (c *Ctx) writeTags(m *model.Media, art bool) string {
 	if !c.Station.Broadcast.WriteTags {
 		return ""
 	}
 	if err := c.App.SaveTags(m, art); err != nil {
-		return "La scheda è salvata, ma non sono riuscito a scrivere i tag nel file."
+		return i18n.Note("The details are saved, but the tags couldn't be written to the file.")
 	}
 	return ""
 }
@@ -483,7 +484,7 @@ func (c *Ctx) dirs(dir string) []dirView {
 	for _, r := range rows {
 		seen[r.Name] = r
 	}
-	if d, err := c.store(); err == nil { // anche le cartelle vuote
+	if d, err := c.store(); err == nil { // empty folders too
 		if l, err := d.List(dir); err == nil {
 			for _, i := range l {
 				if n := path.Base(i.Path); i.Dir {
@@ -563,9 +564,9 @@ func (s *Server) mediaBatch(c *Ctx) error {
 	}
 	e := c.App.Engine(c.Station.ID)
 	var failed []string
-	fail := func(what string, err error) { failed = append(failed, what+": "+err.Error()) }
+	fail := func(what string, err error) { failed = append(failed, i18n.Note("{file}: {error}", what, err)) }
 	done := 0
-	all := func() []uint { // brani scelti più quelli nelle cartelle scelte
+	all := func() []uint { // the chosen tracks plus those in the chosen folders
 		ids := []uint{}
 		for _, m := range ms {
 			ids = append(ids, m.ID)
@@ -626,24 +627,24 @@ func (s *Server) mediaBatch(c *Ctx) error {
 				continue
 			}
 			done++
-			c.Audit("delete", "Brano", m.ID, m.Path, nil)
+			c.Audit("delete", "Track", m.ID, m.Path, nil)
 		}
-		for _, d := range in.Dirs { // cartelle, oppure file non leggibili
+		for _, d := range in.Dirs { // folders, or unreadable files
 			if err := c.App.DeletePath(sid, d); err != nil {
 				fail(path.Base(d), err)
 				continue
 			}
 			done++
-			c.Audit("delete", "Cartella", "", d, nil)
+			c.Audit("delete", "Folder", "", d, nil)
 		}
 	case "queue":
 		if !core.CanStation(c.User, c.Station.ID, "broadcast") {
 			return errDenied
 		}
 		if len(ms) > 50 {
-			return bad("Puoi mettere in coda al massimo 50 brani per volta")
+			return bad("You can queue at most 50 tracks at a time")
 		}
-		if in.When == "next" { // l'ultimo inserito finisce in cima: si parte dal fondo
+		if in.When == "next" { // the last one inserted ends up on top: start from the bottom
 			slices.Reverse(ms)
 		}
 		for i := range ms {
@@ -659,10 +660,10 @@ func (s *Server) mediaBatch(c *Ctx) error {
 			c.App.Jobs.Analyze(id)
 		}
 		done = len(ids)
-	case "reset": // torna ai valori automatici
+	case "reset": // back to the automatic values
 		done = int(c.DB.Model(&model.Media{}).Where("id IN ?", all()).Updates(map[string]any{"amplify": nil, "cue_in": nil, "cue_out": nil, "fade_in": nil, "fade_out": nil, "start_next": nil}).RowsAffected)
 		e.MarkDirty()
-	case "edit": // stesso album, genere, etichetta… per molti brani insieme
+	case "edit": // same album, genre, label… for many tracks at once
 		for i := range ms {
 			m := &ms[i]
 			old := *m
@@ -680,13 +681,13 @@ func (s *Server) mediaBatch(c *Ctx) error {
 				continue
 			}
 			if w := c.writeTags(m, false); w != "" {
-				failed = append(failed, m.Title+": tag non scritti nel file")
+				failed = append(failed, i18n.Note("{title}: the tags were not written to the file", m.Title))
 			}
 			done++
 		}
 		c.App.StorageChanged(sid)
 	default:
-		return bad("Operazione sconosciuta")
+		return bad("Unknown operation")
 	}
 	return c.JSON(map[string]any{"done": done, "failed": failed})
 }
@@ -720,7 +721,7 @@ func exportMedia(c *Ctx) error {
 		head = append(head, "campo:"+f.ShortName)
 	}
 	head = append(head, "length", "playlists")
-	return c.CSV("musica-"+c.Station.ShortName+".csv", head, func(add func(...any)) {
+	return c.CSV("music-"+c.Station.ShortName+".csv", head, func(add func(...any)) {
 		var ms []model.Media
 		c.DB.Where("storage_id = ?", c.Station.MediaStorageID).Order("path, id").FindInBatches(&ms, 500, func(*gorm.DB, int) error {
 			for _, m := range c.withPlaylists(ms) {
@@ -750,8 +751,15 @@ func exportMedia(c *Ctx) error {
 	})
 }
 
-// importMedia aggiorna solo le colonne presenti nel file; le celle vuote cancellano il
-// valore soltanto con ?empty=1, così un CSV incompleto non svuota le schede.
+func cutField(column string) (string, bool) {
+	if f, ok := strings.CutPrefix(column, "field:"); ok {
+		return f, true
+	}
+	return strings.CutPrefix(column, "campo:") // files exported by version 1.0
+}
+
+// importMedia updates only the columns present in the file; empty cells clear the value
+// only with ?empty=1, so an incomplete CSV does not wipe the track details.
 func importMedia(c *Ctx) error {
 	b, err := io.ReadAll(io.LimitReader(c.R.Body, 64<<20))
 	if err != nil {
@@ -768,7 +776,7 @@ func importMedia(c *Ctx) error {
 	}
 	head, err := r.Read()
 	if err != nil {
-		return bad("Il file CSV è vuoto")
+		return bad("The CSV file is empty")
 	}
 	col := map[string]int{}
 	for i, h := range head {
@@ -777,7 +785,7 @@ func importMedia(c *Ctx) error {
 	_, hasID := col["id"]
 	_, hasPath := col["path"]
 	if !hasID && !hasPath {
-		return bad("Nel CSV serve la colonna «id» oppure «path» per riconoscere i brani")
+		return bad("The CSV needs an “id” or “path” column to recognize the tracks")
 	}
 	empty := c.Q("empty") == "1"
 	updated, same, missing := 0, 0, []string{}
@@ -787,7 +795,7 @@ func importMedia(c *Ctx) error {
 			break
 		}
 		if err != nil {
-			return bad("Riga non leggibile nel CSV: %v", err)
+			return bad("Unreadable row in the CSV: {error}", err)
 		}
 		get := func(k string) (string, bool) {
 			i, ok := col[k]
@@ -795,7 +803,7 @@ func importMedia(c *Ctx) error {
 				return "", false
 			}
 			v := strings.TrimSpace(row[i])
-			if len(v) > 1 && v[0] == '\'' && strings.ContainsRune("=+-@", rune(v[1])) { // aggiunto da noi in esportazione
+			if len(v) > 1 && v[0] == '\'' && strings.ContainsRune("=+-@", rune(v[1])) { // added by our own export
 				v = v[1:]
 			}
 			return v, v != "" || empty
@@ -836,7 +844,7 @@ func importMedia(c *Ctx) error {
 			m.Custom = map[string]string{}
 		}
 		for h := range col {
-			if f, ok := strings.CutPrefix(h, "campo:"); ok {
+			if f, ok := cutField(h); ok {
 				if v, ok := get(h); ok {
 					m.Custom[f] = v
 				}
@@ -847,7 +855,7 @@ func importMedia(c *Ctx) error {
 			continue
 		}
 		if err := checkCues(&m); err != nil {
-			return bad("%s: %s", m.Path, err.Error())
+			return bad("{file}: {error}", m.Path, err)
 		}
 		m.SongID = core.SongID(m.Artist, m.Title)
 		if err := c.DB.Save(&m).Error; err != nil {
@@ -859,7 +867,7 @@ func importMedia(c *Ctx) error {
 		updated++
 	}
 	c.App.StorageChanged(c.Station.MediaStorageID)
-	c.Audit("update", "Brano", "", fmt.Sprintf("Importazione CSV: %d brani", updated), nil)
+	c.Audit("update", "Track", "", i18n.Note("CSV import: {n} tracks", updated), nil)
 	return c.JSON(map[string]any{"updated": updated, "unchanged": same, "missing": missing})
 }
 

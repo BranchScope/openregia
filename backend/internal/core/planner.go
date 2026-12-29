@@ -1,17 +1,17 @@
 package core
 
 import (
-	"fmt"
 	"math/rand"
 	"sort"
 	"strings"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
 )
 
-// plItem è un brano candidato di una playlist.
+// plItem is a candidate track of a playlist.
 type plItem struct {
 	RowID   uint
 	MediaID uint
@@ -21,13 +21,13 @@ type plItem struct {
 }
 
 type itemSource interface {
-	// Pending restituisce i brani ancora da suonare in questo giro, già ordinati.
+	// Pending returns the tracks still to be played in this round, already sorted.
 	Pending(pl *model.Playlist, limit int) []plItem
-	// Reset ricomincia il giro della playlist.
+	// Reset starts the round of the playlist again.
 	Reset(pl *model.Playlist, at time.Time)
 }
 
-// played è un passaggio già avvenuto oppure già in coda, dal più recente.
+// played is a play that already happened or is already queued, most recent first.
 type played struct {
 	PlaylistID uint
 	SongID     string
@@ -42,9 +42,9 @@ type pick struct {
 	Log      []string
 }
 
-// planner sceglie cosa mandare in onda a un certo istante. Non tocca il database:
-// lo stato "ultima volta suonata" si ricava sempre da storico più coda, così
-// cancellare la coda non lascia contatori sbagliati.
+// planner chooses what to put on air at a given instant. It does not touch the database:
+// the "last played" state is always worked out from history plus queue, so deleting the
+// queue leaves no wrong counters behind.
 type planner struct {
 	pls     []*model.Playlist
 	items   itemSource
@@ -52,7 +52,7 @@ type planner struct {
 	dup     time.Duration
 	rnd     *rand.Rand
 	loc     *time.Location
-	starved map[uint]bool // playlist senza brani disponibili in questo giro
+	starved map[uint]bool // playlists with no tracks available in this round
 }
 
 func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
@@ -68,13 +68,13 @@ func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
 	return time.Time{}, songs, false
 }
 
-// scheduled dice se la playlist ha un orario e se adesso è il suo momento.
+// scheduled tells whether the playlist has a time slot and whether now is its moment.
 func (p *planner) scheduled(pl *model.Playlist, at time.Time) (has, active bool, occ schedule.Occurrence, item model.ScheduleItem) {
 	if len(pl.Schedule) == 0 {
 		return false, true, schedule.Occurrence{}, model.ScheduleItem{}
 	}
 	it, o, ok := schedule.Current(pl.Schedule, at.In(p.loc))
-	if !ok { // una partenza "a orario singolo" già cominciata continua fino a esaurire i brani
+	if !ok { // a "single time" start already in progress goes on until its tracks run out
 		local := at.In(p.loc)
 		for _, s := range schedule.Between(pl.Schedule, local.Add(-12*time.Hour), local) {
 			if s.Point && !pl.QueueResetAt.Before(s.Start) && !local.Before(s.Start) {
@@ -90,22 +90,22 @@ func (p *planner) due(pl *model.Playlist, at time.Time) (bool, string) {
 	switch pl.Type {
 	case model.PlaylistPerSongs:
 		n := max(pl.PerSongs, 1)
-		return songs >= n, fmt.Sprintf("sono passati %d brani su %d", songs, n)
+		return songs >= n, i18n.Note("{n} tracks have played out of {total}", songs, n)
 	case model.PlaylistPerMinutes:
 		m := time.Duration(max(pl.PerMinutes, 1)) * time.Minute
-		return !ever || at.Sub(last) >= m, fmt.Sprintf("ogni %d minuti", pl.PerMinutes)
+		return !ever || at.Sub(last) >= m, i18n.Note("every {n} minutes", pl.PerMinutes)
 	case model.PlaylistPerHour:
 		l := at.In(p.loc)
 		target := time.Date(l.Year(), l.Month(), l.Day(), l.Hour(), pl.PerHourMinute, 0, 0, p.loc)
 		if target.After(l) {
 			target = target.Add(-time.Hour)
 		}
-		return l.Sub(target) < schedule.PointWindow && (!ever || last.Before(target)), fmt.Sprintf("al minuto %02d di ogni ora", pl.PerHourMinute)
+		return l.Sub(target) < schedule.PointWindow && (!ever || last.Before(target)), i18n.Note("at minute {minute} of every hour", pl.PerHourMinute)
 	}
 	return false, ""
 }
 
-// next restituisce il prossimo brano, o l'intero blocco se tocca a una scaletta.
+// next returns the next track, or the whole block when it is a lineup's turn.
 func (p *planner) next(at time.Time) []pick {
 	if p.starved == nil {
 		p.starved = map[uint]bool{}
@@ -134,7 +134,7 @@ func (p *planner) next(at time.Time) []pick {
 		if pl.Type != model.PlaylistDefault {
 			if ok, why := p.due(pl, at); ok {
 				if has {
-					specialSched = append(specialSched, cand{pl, "in palinsesto, " + why})
+					specialSched = append(specialSched, cand{pl, i18n.Note("scheduled, {why}", why)})
 				} else {
 					special = append(special, cand{pl, why})
 				}
@@ -142,9 +142,9 @@ func (p *planner) next(at time.Time) []pick {
 			continue
 		}
 		if has {
-			sched = append(sched, cand{pl, "in palinsesto a quest'ora"})
-		} else if !inGroup[pl.ID] { // chi fa parte di una scaletta suona solo da lì
-			general = append(general, cand{pl, "rotazione generale"})
+			sched = append(sched, cand{pl, i18n.Note("scheduled at this time")})
+		} else if !inGroup[pl.ID] { // members of a lineup play only from there
+			general = append(general, cand{pl, i18n.Note("in rotation")})
 		}
 	}
 	for _, tier := range [][]cand{specialSched, special, sched, general} {
@@ -162,7 +162,7 @@ func (p *planner) next(at time.Time) []pick {
 			c := tier[i]
 			if out := p.fromPlaylist(c.pl, at, 0); len(out) > 0 {
 				for j := range out {
-					out[j].Log = append([]string{fmt.Sprintf("Playlist «%s»: %s", c.pl.Name, c.why)}, out[j].Log...)
+					out[j].Log = append([]string{i18n.Note("Playlist “{name}”: {why}", c.pl.Name, c.why)}, out[j].Log...)
 				}
 				return out
 			}
@@ -175,7 +175,7 @@ func (p *planner) next(at time.Time) []pick {
 func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pick {
 	if pl.Source == model.SourceGroup {
 		if depth > 0 {
-			return nil // niente scalette dentro le scalette
+			return nil // no lineups inside lineups
 		}
 		byID := map[uint]*model.Playlist{}
 		for _, x := range p.pls {
@@ -192,10 +192,10 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 				if len(got) == 0 {
 					break
 				}
-				got[0].Log = append(got[0].Log, fmt.Sprintf("slot della scaletta «%s»", pl.Name))
+				got[0].Log = append(got[0].Log, i18n.Note("block of the lineup “{name}”", pl.Name))
 				out = append(out, got...)
 				p.remember(sub, got[0].Item, at)
-				// la scaletta stessa conta come suonata, per le regole "ogni N"
+				// the lineup itself counts as played, for the "every N" rules
 			}
 		}
 		if len(out) > 0 {
@@ -204,7 +204,7 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 		return out
 	}
 	if pl.Source == model.SourceRemote {
-		return []pick{{Playlist: pl, Log: []string{"elenco remoto"}}}
+		return []pick{{Playlist: pl, Log: []string{i18n.Note("remote list")}}}
 	}
 	return p.pickSong(pl, at)
 }
@@ -219,7 +219,7 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 	}
 	has, active, occ, item := p.scheduled(pl, at)
 	once := has && active && (item.LoopOnce || occ.Point)
-	if once && pl.QueueResetAt.Before(occ.Start) { // nuova fascia: si riparte dall'inizio
+	if once && pl.QueueResetAt.Before(occ.Start) { // new time slot: start from the beginning
 		p.items.Reset(pl, at)
 		pl.QueueResetAt = at
 	}
@@ -240,14 +240,14 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 	return []pick{{Playlist: pl, Item: it, Log: []string{why}}}
 }
 
-// choose evita di ripetere brano e artista entro la finestra configurata. Quando
-// non è possibile allenta le regole, invece di restare senza musica.
+// choose avoids repeating track and artist within the configured window. When that is not
+// possible it loosens the rules, rather than running out of music.
 func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plItem, string) {
 	if pl.Order == model.OrderSequential {
-		return list[0], "ordine sequenziale"
+		return list[0], i18n.Note("sequential order")
 	}
 	if pl.IsJingle || len(list) == 1 {
-		return list[0], "primo disponibile"
+		return list[0], i18n.Note("first available")
 	}
 	songAt, artistAt := map[string]time.Time{}, map[string]time.Time{}
 	var lastSong string
@@ -266,10 +266,10 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 	if !pl.AvoidDuplicates || p.dup <= 0 {
 		for _, it := range list {
 			if it.SongID != lastSong {
-				return it, "controllo ripetizioni spento"
+				return it, i18n.Note("repeat check is off")
 			}
 		}
-		return list[0], "unico brano rimasto"
+		return list[0], i18n.Note("only track left")
 	}
 	fresh := func(m map[string]time.Time, k string) bool {
 		t, ok := m[k]
@@ -277,17 +277,17 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 	}
 	for _, it := range list {
 		if fresh(songAt, it.SongID) && fresh(artistAt, artistKey(it.Artist)) {
-			return it, "brano e artista non ancora sentiti di recente"
+			return it, i18n.Note("track and artist not heard recently")
 		}
 	}
 	for _, it := range list {
 		if fresh(songAt, it.SongID) {
-			return it, "artista già sentito di recente, brano nuovo"
+			return it, i18n.Note("artist heard recently, new track")
 		}
 	}
 	best := append([]plItem(nil), list...)
 	sort.SliceStable(best, func(i, j int) bool { return songAt[best[i].SongID].Before(songAt[best[j].SongID]) })
-	return best[0], "tutti i brani sono recenti: scelto quello sentito meno di recente"
+	return best[0], i18n.Note("every track is recent: chose the one heard longest ago")
 }
 
 func artistKey(a string) string { return strings.ToLower(strings.TrimSpace(a)) }

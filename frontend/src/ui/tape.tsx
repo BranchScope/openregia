@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, hour, songLabel } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
@@ -30,8 +31,8 @@ interface Block {
   hint: string
 }
 
-/** Il nastro: quello che è appena passato, che suona ora e che arriva dopo, in scala di tempo. */
-export function Nastro({ tall }: { tall?: boolean }) {
+/** The tape: what just played, what is playing now and what comes next, to scale in time. */
+export function Tape({ tall }: { tall?: boolean }) {
   const s = useStation()
   const now = useNow()
   const o = s.overview
@@ -52,9 +53,9 @@ export function Nastro({ tall }: { tall?: boolean }) {
     if (cur) {
       const f = new Date(cur.started_at).getTime()
       end = cur.is_live ? Infinity : f + cur.duration * 1000
-      out.push({ key: 'n' + f, from: f, to: end, title: cur.title, artist: cur.artist, color: cur.is_live ? '#e0352b' : color(cur.playlist_id), kind: cur.is_live ? 'live' : 'now', hint: `In onda: ${songLabel(cur)}` })
+      out.push({ key: 'n' + f, from: f, to: end, title: cur.title, artist: cur.artist, color: cur.is_live ? '#e0352b' : color(cur.playlist_id), kind: cur.is_live ? 'live' : 'now', hint: t('On air: {song}', { song: songLabel(cur) }) })
     }
-    // Ogni blocco finisce dove comincia il successivo: le dissolvenze non si sovrappongono nel disegno.
+    // Each block ends where the next one begins: crossfades do not overlap in the drawing.
     out.sort((a, b) => a.from - b.from).forEach((b, i) => b.kind === 'past' && out[i + 1] && (b.to = Math.min(b.to, out[i + 1].from)))
     if (end !== Infinity)
       for (const q of queue.data ?? []) {
@@ -69,27 +70,27 @@ export function Nastro({ tall }: { tall?: boolean }) {
           artist: q.artist,
           color: color(q.playlist_id),
           kind: q.is_jingle ? 'jingle' : 'next',
-          hint: `${hour(from, tz)} ${songLabel(q)} (${clock(q.duration)})${q.source ? `, da ${q.source}` : ''}`,
+          hint: `${hour(from, tz)} ${songLabel(q)} (${clock(q.duration)})${q.source ? t(', from {source}', { source: q.source }) : ''}`,
         })
       }
     return out
   }, [o, queue.data, pls.data, tz])
 
-  // La scala segue la coda: brani corti o lunghi, il nastro resta pieno.
+  // The scale follows the queue: with short or long tracks the tape stays full.
   const last = blocks.reduce((m, b) => (b.kind !== 'past' && b.to !== Infinity ? Math.max(m, b.to) : m), 0)
   const FWD = Math.max(FWD_MIN, Math.min(FWD_MAX, Math.ceil((last - now) / 60_000 + 0.5) * 60_000))
   const t0 = now - BACK
-  const pct = (t: number) => ((t - t0) / (BACK + FWD)) * 100
+  const pct = (time: number) => ((time - t0) / (BACK + FWD)) * 100
   const ticks: number[] = []
-  for (let t = Math.ceil(t0 / 60_000) * 60_000; t < now + FWD; t += 60_000) if (new Date(t).getMinutes() % (tall ? 1 : 5) === 0) ticks.push(t)
+  for (let time = Math.ceil(t0 / 60_000) * 60_000; time < now + FWD; time += 60_000) if (new Date(time).getMinutes() % (tall ? 1 : 5) === 0) ticks.push(time)
 
   return (
-    <div className={cx('relative w-full overflow-hidden rounded-[4px] bg-black/25 select-none', tall ? 'h-24' : 'h-12')} role="img" aria-label={o?.on_air ? `In onda ${songLabel(o.on_air)}` : 'Niente in onda'}>
-      {ticks.map((t) => {
-        const five = new Date(t).getMinutes() % 5 === 0
+    <div className={cx('relative w-full overflow-hidden rounded-[4px] bg-black/25 select-none', tall ? 'h-24' : 'h-12')} role="img" aria-label={o?.on_air ? t('On air {song}', { song: songLabel(o.on_air) }) : t('Nothing on air')}>
+      {ticks.map((time) => {
+        const five = new Date(time).getMinutes() % 5 === 0
         return (
-          <span key={t} className={cx('absolute top-0 bottom-0 border-l', five ? 'border-white/20' : 'border-white/8')} style={{ left: `${pct(t)}%` }}>
-            {five && <span className={cx('narrow num absolute left-1 text-[11px] leading-none text-rail-muted', tall ? 'bottom-1.5' : 'bottom-1')}>{hour(t, tz)}</span>}
+          <span key={time} className={cx('absolute top-0 bottom-0 border-l', five ? 'border-white/20' : 'border-white/8')} style={{ left: `${pct(time)}%` }}>
+            {five && <span className={cx('narrow num absolute left-1 text-[11px] leading-none whitespace-nowrap text-rail-muted', tall ? 'bottom-1.5' : 'bottom-1')}>{hour(time, tz)}</span>}
           </span>
         )
       })}
@@ -114,7 +115,7 @@ export function Nastro({ tall }: { tall?: boolean }) {
         )
       })}
       <span className="absolute top-0 bottom-0 w-0.5 bg-white" style={{ left: `${pct(now)}%` }} />
-      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-[13px] text-rail-muted">Il nastro è fermo: la stazione è spenta</span>}
+      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-[13px] text-rail-muted">{t("The tape isn't moving: the station is off")}</span>}
     </div>
   )
 }

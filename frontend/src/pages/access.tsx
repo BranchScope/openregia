@@ -3,10 +3,12 @@ import { KeyRound, Music, Radio } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { passkeyError, passkeyLogin, passkeySupported } from '@/lib/passkey'
 import { useMe, useStatus } from '@/lib/station'
 import { Button, Choice, Field, Input, useForm } from '@/ui'
+import { Preferences } from '@/ui/preferences'
 import { Wordmark } from '@/ui/shell'
 
 function Gate({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
@@ -20,9 +22,9 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
         <Wordmark name={st?.name} />
         <Bars />
         <p className="text-sm text-rail-muted">
-          Gestionale per web radio, versione {st?.version}.{' '}
+          {t('Web radio manager, version {version}.', { version: st?.version ?? '' })}{' '}
           <a className="underline underline-offset-4 hover:text-rail-ink" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">
-            Software libero
+            {t('Free software')}
           </a>
         </p>
       </div>
@@ -36,12 +38,13 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
             {intro && <p className="leading-relaxed text-muted">{intro}</p>}
           </div>
           {children}
+          <Preferences className="border-t border-line pt-3 text-muted" />
         </div>
       </main>
     </div>
   )
 }
-/** Un nastro fermo di programmazione: lo stesso segno che poi si ritrova in ogni pagina. */
+/** A still strip of programming: the same mark that is found again on every page. */
 const Bars = () => (
   <div aria-hidden className="grid gap-1.5 opacity-90">
     {[
@@ -94,8 +97,8 @@ export function Login() {
   const [q] = useSearchParams()
   const f = useForm({ email: '', password: '', code: '' })
   const [second, setSecond] = useState(false)
-  const poi = q.get('poi') ?? ''
-  const target = /^\/(?!\/)/.test(poi) ? poi : '/stazioni'
+  const next = q.get('next') ?? ''
+  const target = /^\/(?!\/)/.test(next) ? next : '/stations'
   const enter = async () => {
     await qc.invalidateQueries()
     nav(target, { replace: true })
@@ -110,45 +113,45 @@ export function Login() {
     else await enter()
   })
   const me = useMe()
-  if (st.data && !st.data.setup_done) return <Navigate to="/configurazione" replace />
+  if (st.data && !st.data.setup_done) return <Navigate to="/setup" replace />
   if (me.data && !me.error && !me.isFetching && !s.busy) return <Navigate to={target} replace />
   if (second || st.data?.needs_2fa)
     return (
-      <Gate title="Codice di verifica" intro="Apri l'app di autenticazione e scrivi il codice di 6 cifre. Se non hai il telefono puoi usare un codice di recupero.">
+      <Gate title={t('Verification code')} intro={t("Open your authenticator app and type the 6-digit code. If you don't have your phone, use a recovery code.")}>
         <form className="grid gap-5" onSubmit={(e) => (setSecond(true), s.onSubmit(e))}>
-          <Field label="Codice">
+          <Field label={t('Code')}>
             <Input {...f.text('code')} autoFocus autoComplete="one-time-code" required className="num text-lg" />
           </Field>
           <Err>{s.err}</Err>
           <Button type="submit" variant="primary" busy={s.busy}>
-            Conferma
+            {t('Confirm')}
           </Button>
-          <button type="button" className="text-sm font-semibold text-brand hover:underline" onClick={() => api.post('/auth/logout').then(() => location.reload())}>
-            Torna all'accesso
+          <button type="button" className="text-sm font-semibold text-brand-ink hover:underline" onClick={() => api.post('/auth/logout').then(() => location.reload())}>
+            {t('Back to sign in')}
           </button>
         </form>
       </Gate>
     )
   return (
-    <Gate title="Accedi">
+    <Gate title={t('Sign in')}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
-        <Field label="Email">
+        <Field label={t('Email')}>
           <Input type="email" autoComplete="username webauthn" autoFocus required {...f.text('email')} />
         </Field>
-        <Field label="Password">
+        <Field label={t('Password')}>
           <Input type="password" autoComplete="current-password" required {...f.text('password')} />
         </Field>
         <Err>{s.err}</Err>
         <Button type="submit" variant="primary" busy={s.busy}>
-          Accedi
+          {t('Sign in')}
         </Button>
         {passkeySupported() && (
           <Button icon={<KeyRound className="size-4" />} onClick={() => passkeyLogin().then(enter, (e) => s.setErr(passkeyError(e)))}>
-            Accedi con una passkey
+            {t('Sign in with a passkey')}
           </Button>
         )}
-        <Link to="/recupera" className="justify-self-center text-sm font-semibold text-brand hover:underline">
-          Password dimenticata
+        <Link to="/recover" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline">
+          {t('Forgot password')}
         </Link>
       </form>
     </Gate>
@@ -164,7 +167,7 @@ export function Recover() {
   const s = useSubmit(async () => {
     if (token) {
       await api.post('/auth/reset', { token, password: f.v.password })
-      nav('/accedi')
+      nav('/login')
     } else {
       await api.post('/auth/forgot', { email: f.v.email })
       setSent(true)
@@ -172,30 +175,30 @@ export function Recover() {
   })
   if (sent)
     return (
-      <Gate title="Controlla la posta" intro={`Se ${f.v.email} appartiene a un account, tra poco arriva un'email con il link per scegliere una nuova password. Il link vale un'ora.`}>
-        <Link to="/accedi" className="font-semibold text-brand hover:underline">
-          Torna all'accesso
+      <Gate title={t('Check your email')} intro={t("If {email} belongs to an account, you'll soon get an email with a link to choose a new password. The link works for one hour.", { email: f.v.email })}>
+        <Link to="/login" className="font-semibold text-brand-ink hover:underline">
+          {t('Back to sign in')}
         </Link>
       </Gate>
     )
   return (
-    <Gate title={token ? 'Scegli una nuova password' : 'Password dimenticata'} intro={token ? 'Dopo il cambio dovrai accedere di nuovo su tutti i dispositivi.' : 'Scrivi la tua email: ti mandiamo un link per sceglierne una nuova.'}>
+    <Gate title={token ? t('Choose a new password') : t('Forgot password')} intro={token ? t("After the change you'll need to sign in again on all your devices.") : t("Type your email: we'll send you a link to choose a new one.")}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
         {token ? (
-          <Field label="Nuova password" help="Almeno 8 caratteri">
+          <Field label={t('New password')} help={t('At least 8 characters')}>
             <Input type="password" autoComplete="new-password" autoFocus required {...f.text('password')} />
           </Field>
         ) : (
-          <Field label="Email">
+          <Field label={t('Email')}>
             <Input type="email" autoComplete="username" autoFocus required {...f.text('email')} />
           </Field>
         )}
         <Err>{s.err}</Err>
         <Button type="submit" variant="primary" busy={s.busy}>
-          {token ? 'Salva la password' : 'Invia il link'}
+          {token ? t('Save password') : t('Send the link')}
         </Button>
-        <Link to="/accedi" className="justify-self-center text-sm font-semibold text-brand hover:underline">
-          Torna all'accesso
+        <Link to="/login" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline">
+          {t('Back to sign in')}
         </Link>
       </form>
     </Gate>
@@ -209,45 +212,45 @@ export function Setup() {
   const qc = useQueryClient()
   const nav = useNavigate()
   const [step, setStep] = useState(1)
-  const created = useRef(false) // account creato qui: non è una visita a configurazione già fatta
+  const created = useRef(false) // account created here: this is not a visit to a setup already done
   const [q] = useSearchParams()
-  const f = useForm({ code: q.get('codice') ?? '', name: '', email: '', password: '', kind: 'demo' as 'demo' | 'own', radio: '' })
+  const f = useForm({ code: q.get('code') ?? '', name: '', email: '', password: '', kind: 'demo' as 'demo' | 'own', radio: '' })
   const s = useSubmit(async () => {
     if (step === 1) {
-      if (f.v.password.length < 8) throw new Error('La password deve avere almeno 8 caratteri')
+      if (f.v.password.length < 8) throw new Error(t('The password needs at least 8 characters'))
       setStep(2)
       return
     }
-    // Su un indirizzo pubblico lo si salva subito; in casa resta vuoto e i link funzionano da ogni dispositivo.
+    // On a public address we save it right away; at home it stays empty and links work from any device.
     const base = isLocal(location.hostname) ? '' : location.origin
-    if (!created.current) await api.post('/setup', { name: f.v.name, email: f.v.email, password: f.v.password, base_url: base, code: f.v.code, demo: f.v.kind === 'demo' })
+    if (!created.current) await api.post('/setup', { name: f.v.name, email: f.v.email, password: f.v.password, base_url: base, code: f.v.code, demo: f.v.kind === 'demo', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     created.current = true
-    let to = '/stazioni'
+    let to = '/stations'
     if (f.v.kind === 'own') {
       const r = await api.post('/stations', { name: f.v.radio, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
-      to = `/stazione/${r.id}`
+      to = `/station/${r.id}`
     }
     await qc.invalidateQueries()
     nav(to, { replace: true })
   })
-  if (st.data?.setup_done && !created.current) return <Navigate to="/accedi" replace />
+  if (st.data?.setup_done && !created.current) return <Navigate to="/login" replace />
   return (
-    <Gate title={step === 1 ? 'Crea il tuo account' : 'La tua radio'} intro={step === 1 ? 'È il primo accesso: questo account sarà amministratore e potrà fare tutto. Gli altri potrai aggiungerli dopo.' : 'Come vuoi cominciare?'}>
+    <Gate title={step === 1 ? t('Create your account') : t('Your station')} intro={step === 1 ? t('This is the first sign-in: this account will be an administrator and can do everything. You can add the others later.') : t('How do you want to start?')}>
       <form className="grid gap-5" onSubmit={s.onSubmit}>
         {step === 1 ? (
           <>
-            {st.data?.setup_code && !q.get('codice') && (
-              <Field label="Codice di installazione" help="È scritto alla fine dell'installazione, e nel file .env alla voce SETUP_CODE. Così nessun altro può creare l'account al posto tuo.">
+            {st.data?.setup_code && !q.get('code') && (
+              <Field label={t('Setup code')} help={t("It's printed at the end of the installation, and in the .env file as SETUP_CODE. This way nobody else can create the account in your place.")}>
                 <Input autoFocus required autoComplete="off" {...f.text('code')} />
               </Field>
             )}
-            <Field label="Nome">
-              <Input autoComplete="name" autoFocus={!st.data?.setup_code || !!q.get('codice')} required {...f.text('name')} />
+            <Field label={t('Name')}>
+              <Input autoComplete="name" autoFocus={!st.data?.setup_code || !!q.get('code')} required {...f.text('name')} />
             </Field>
-            <Field label="Email">
+            <Field label={t('Email')}>
               <Input type="email" autoComplete="username" required {...f.text('email')} />
             </Field>
-            <Field label="Password" help="Almeno 8 caratteri. Non serve cambiarla spesso: meglio lunga.">
+            <Field label={t('Password')} help={t('At least 8 characters. No need to change it often: longer is better.')}>
               <Input type="password" autoComplete="new-password" required {...f.text('password')} />
             </Field>
           </>
@@ -257,12 +260,12 @@ export function Setup() {
               value={f.v.kind}
               onChange={(v) => f.set('kind', v)}
               options={[
-                { value: 'demo', label: 'Con una stazione di prova', help: "Creo «Radio Prova» con qualche brano generato apposta e la mando in onda: ideale per capire come funziona. Potrai eliminarla quando vuoi." },
-                { value: 'own', label: 'Con la mia stazione, vuota', help: 'Scegli il nome, poi carichi la tua musica.' },
+                { value: 'demo', label: t('With a demo station'), help: t("I'll create a station with a few tracks made for the purpose and put it on air: the best way to see how things work. You can delete it whenever you like.") },
+                { value: 'own', label: t('With my own station, empty'), help: t('Choose its name, then upload your music.') },
               ]}
             />
             {f.v.kind === 'own' && (
-              <Field label="Nome della stazione">
+              <Field label={t('Station name')}>
                 <Input autoFocus required {...f.text('radio')} />
               </Field>
             )}
@@ -272,11 +275,11 @@ export function Setup() {
         <div className="flex gap-2">
           {step === 2 && (
             <Button onClick={() => setStep(1)} disabled={s.busy}>
-              Indietro
+              {t('Back')}
             </Button>
           )}
           <Button type="submit" variant="primary" busy={s.busy} className="flex-1" icon={step === 2 ? f.v.kind === 'demo' ? <Music className="size-4" /> : <Radio className="size-4" /> : undefined}>
-            {step === 1 ? 'Continua' : s.busy ? 'Preparo tutto, qualche secondo' : f.v.kind === 'demo' ? 'Crea e vai in onda' : 'Crea la stazione'}
+            {step === 1 ? t('Continue') : s.busy ? t('Setting everything up, a few seconds') : f.v.kind === 'demo' ? t('Create and go on air') : t('Create the station')}
           </Button>
         </div>
       </form>

@@ -7,9 +7,11 @@ import (
 	"net"
 	"strings"
 	"syscall"
+
+	"openregia/internal/i18n"
 )
 
-// Explain traduce gli errori di rete più comuni in una frase che aiuta a risolverli.
+// Explain turns the most common network errors into a sentence that helps solve them.
 func Explain(err error) string {
 	var (
 		dns  *net.DNSError
@@ -22,17 +24,17 @@ func Explain(err error) string {
 	case err == nil:
 		return ""
 	case errors.As(err, &dns):
-		return "Non trovo il server «" + dns.Name + "»: controlla l'indirizzo"
+		return i18n.Note("Can't find the server “{name}”: check the address", dns.Name)
 	case errors.Is(err, syscall.ECONNREFUSED):
-		return "Il server c'è ma non accetta connessioni su quella porta"
+		return i18n.Note("The server is there but doesn't accept connections on that port")
 	case errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH):
-		return "Il server non è raggiungibile"
+		return i18n.Note("The server can't be reached")
 	case errors.As(err, &cert), errors.As(err, &auth), errors.As(err, &host):
-		return "Il certificato di sicurezza del server non è valido"
+		return i18n.Note("The server's security certificate isn't valid")
 	case strings.Contains(err.Error(), "unable to authenticate"):
-		return "Il server non accetta questo nome utente o questa password"
+		return i18n.Note("The server doesn't accept this username or password")
 	case errors.As(err, &to) && to.Timeout():
-		return "Il server non ha risposto in tempo"
+		return i18n.Note("The server didn't answer in time")
 	}
-	return err.Error()
+	return i18n.Pack(err)
 }

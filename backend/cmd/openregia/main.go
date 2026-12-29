@@ -1,4 +1,4 @@
-// OpenRegia: gestionale per web radio.
+// OpenRegia: web radio manager.
 package main
 
 import (
@@ -20,18 +20,19 @@ import (
 
 	"openregia/internal/api"
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
 )
 
 const usage = `OpenRegia %s
 
-  openregia serve                         avvia il gestionale
-  openregia create-admin <email> [nome]   crea un amministratore (chiede la password)
-  openregia reset-password <email>        cambia la password e spegne la verifica in due passaggi
-  openregia backup [--media]              crea un backup in /var/openregia/backups
-  openregia restore <file>                ripristina un backup (a gestionale spento)
-  openregia healthcheck                   controlla che il gestionale risponda
+  openregia serve                         start the server
+  openregia create-admin <email> [name]   create an administrator (asks for the password)
+  openregia reset-password <email>        change the password and turn off two-step verification
+  openregia backup [--media]              create a backup in /var/openregia/backups
+  openregia restore <file>                restore a backup (with the server stopped)
+  openregia healthcheck                   check that the server responds
 `
 
 func main() {
@@ -51,7 +52,7 @@ func main() {
 		err = backup(len(os.Args) > 2 && os.Args[2] == "--media")
 	case "restore":
 		if len(os.Args) != 3 {
-			err = errors.New("indica il file di backup")
+			err = errors.New("specify the backup file")
 			break
 		}
 		cfg := core.LoadConfig()
@@ -60,18 +61,18 @@ func main() {
 			f = filepath.Join(cfg.DataDir, "backups", filepath.Base(f))
 		}
 		if err = core.Restore(cfg, f); err == nil {
-			fmt.Println("Ripristino completato: ora avvia il gestionale.")
+			fmt.Println("Restore complete: now start OpenRegia.")
 		}
 	default:
 		fmt.Printf(usage, core.Version)
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "Errore:", err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }
 
-// logFile scrive anche su file, così i log si leggono dal gestionale.
+// logFile writes to a file too, so the logs can be read from the management area.
 type logFile struct {
 	path string
 	f    *os.File
@@ -86,7 +87,7 @@ func (l *logFile) Write(b []byte) (int, error) {
 		}
 		f, err := os.OpenFile(l.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
-			return len(b), nil // un disco pieno non deve fermare la radio
+			return len(b), nil // a full disk must not stop the radio
 		}
 		l.f, l.size = f, 0
 		if fi, err := f.Stat(); err == nil {
@@ -117,7 +118,7 @@ func serve() error {
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", what, err)
 		}
-		slog.Info("in ascolto", "servizio", what, "indirizzo", addr)
+		slog.Info("listening", "service", what, "address", addr)
 		return l, nil
 	}
 	run := func(what string, srv *http.Server, l net.Listener) {
@@ -130,14 +131,14 @@ func serve() error {
 	}
 	quiet := slog.NewLogLogger(slog.NewTextHandler(io.Discard, nil), slog.LevelDebug)
 
-	// Interno: solo Liquidsoap, solo da questa macchina.
-	l, err := listen("interno", cfg.InternalAddr)
+	// Internal: Liquidsoap only, from this machine only.
+	l, err := listen("internal", cfg.InternalAddr)
 	if err != nil {
 		return err
 	}
-	run("interno", &http.Server{Handler: app.InternalHandler(), ErrorLog: quiet}, l)
+	run("internal", &http.Server{Handler: app.InternalHandler(), ErrorLog: quiet}, l)
 
-	// Gestionale e pagine pubbliche.
+	// Management area and public pages.
 	if l, err = listen("web", cfg.HTTPAddr); err != nil {
 		return err
 	}
@@ -149,13 +150,13 @@ func serve() error {
 		handler.ServeHTTP(w, r)
 	}), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, ErrorLog: quiet}
 	run("web", web, l)
-	if l, err := listen("web sicuro", cfg.HTTPSAddr); err == nil { // risponde solo se è stato configurato un dominio
-		run("web sicuro", &http.Server{Handler: handler, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, ErrorLog: quiet}, tls.NewListener(l, app.TLSConfig()))
+	if l, err := listen("https", cfg.HTTPSAddr); err == nil { // answers only if a domain has been configured
+		run("https", &http.Server{Handler: handler, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, ErrorLog: quiet}, tls.NewListener(l, app.TLSConfig()))
 	} else {
-		slog.Warn("HTTPS non disponibile", "err", err)
+		slog.Warn("HTTPS not available", "err", err)
 	}
 
-	// Ascoltatori e DJ.
+	// Listeners and DJs.
 	if l, err = listen("streaming", cfg.StreamAddr); err != nil {
 		return err
 	}
@@ -165,26 +166,26 @@ func serve() error {
 	if l, err := listen("shoutcast", cfg.ShoutAddr); err == nil {
 		go app.ServeShoutcast(l)
 	} else {
-		slog.Warn("ingresso Shoutcast non disponibile", "err", err)
+		slog.Warn("Shoutcast input not available", "err", err)
 	}
 	if l, err := listen("sftp", cfg.SFTPAddr); err == nil {
 		go func() {
 			if err := app.ServeSFTP(l); err != nil {
-				slog.Warn("SFTP non disponibile", "err", err)
+				slog.Warn("SFTP not available", "err", err)
 			}
 		}()
 	} else {
-		slog.Warn("SFTP non disponibile", "err", err)
+		slog.Warn("SFTP not available", "err", err)
 	}
 
 	app.Start()
-	slog.Info("OpenRegia è pronta", "versione", core.Version)
+	slog.Info("OpenRegia is ready", "version", core.Version)
 
 	select {
 	case <-ctx.Done():
 	case err = <-fatal:
 	}
-	slog.Info("arresto in corso")
+	slog.Info("shutting down")
 	app.Stop()
 	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
@@ -205,20 +206,20 @@ func healthcheck() error {
 	}
 	defer r.Body.Close()
 	if r.StatusCode != 200 {
-		return fmt.Errorf("risposta %d", r.StatusCode)
+		return fmt.Errorf("status %d", r.StatusCode)
 	}
 	return nil
 }
 
 func account(cmd string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("indica l'email")
+		return errors.New("specify the email address")
 	}
 	db, err := core.OpenDB(core.LoadConfig().DatabaseURL)
 	if err != nil {
 		return err
 	}
-	fmt.Print("Nuova password: ") // da tastiera: non resta nella cronologia dei comandi
+	fmt.Print("New password: ") // from the keyboard: it stays out of the command history
 	pw, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 	pw = strings.TrimRight(pw, "\r\n")
 	if err := core.ValidPassword(pw); err != nil {
@@ -228,13 +229,13 @@ func account(cmd string, args []string) error {
 	if cmd == "reset-password" {
 		var u model.User
 		if err := db.Where("email = ?", email).First(&u).Error; err != nil {
-			return errors.New("nessun utente con questa email")
+			return errors.New("no user with this email address")
 		}
 		if err := db.Model(&u).Updates(map[string]any{"password_hash": core.HashPassword(pw), "totp_secret": ""}).Error; err != nil {
 			return err
 		}
 		db.Where("user_id = ?", u.ID).Delete(&model.Session{})
-		fmt.Println("\nPassword cambiata.")
+		fmt.Println("\nPassword changed.")
 		return nil
 	}
 	if err := core.Migrate(db); err != nil {
@@ -242,14 +243,14 @@ func account(cmd string, args []string) error {
 	}
 	var role model.Role
 	if db.Where("is_super").First(&role).Error != nil {
-		role = model.Role{Name: "Amministratore", IsSuper: true, Global: []string{}}
+		role = model.Role{Name: i18n.Note("Administrator"), IsSuper: true, Global: []string{}}
 		db.Create(&role)
 	}
-	u := model.User{Email: email, Name: strings.Join(args[1:], " "), PasswordHash: core.HashPassword(pw), Locale: "it", Theme: "system", Roles: []model.Role{role}}
+	u := model.User{Email: email, Name: strings.Join(args[1:], " "), PasswordHash: core.HashPassword(pw), Theme: "system", Roles: []model.Role{role}}
 	if err := db.Create(&u).Error; err != nil {
-		return errors.New("esiste già un utente con questa email")
+		return errors.New("a user with this email address already exists")
 	}
-	fmt.Println("\nAmministratore creato.")
+	fmt.Println("\nAdministrator created.")
 	return nil
 }
 
@@ -260,7 +261,7 @@ func backup(media bool) error {
 	}
 	f, err := app.BackupLocal(media)
 	if err == nil {
-		fmt.Println("Backup creato:", f)
+		fmt.Println("Backup created:", f)
 	}
 	return err
 }

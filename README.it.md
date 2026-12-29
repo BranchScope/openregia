@@ -11,11 +11,16 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
 
 <p align="center"><a href="README.md">English</a> | <b>Italiano</b></p>
 
-![La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano](docs/img/panoramica.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/overview-dark.webp">
+  <img src="docs/img/overview.webp" alt="La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano">
+</picture>
 
 OpenRegia è un gestionale per web radio, libero e gratuito, che gira sul tuo server. Un comando installa tutto quello che serve a una stazione: l'AutoDJ, il server di ascolto, lo studio per le dirette, le pagine pubbliche e le statistiche. Un solo server può tenere più stazioni.
 
 Copre le funzioni di [AzuraCast](https://www.azuracast.com) ed è scritto da zero in Go e React. Non contiene codice, testi o grafica di AzuraCast.
+
+L'interfaccia è in **italiano e inglese** e segue la lingua del browser di ciascuno. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere la tua lingua è semplice.
 
 ## Installazione
 
@@ -73,16 +78,17 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 ## Cosa fa
 
-![La pagina delle statistiche: la classifica delle playlist più ascoltate](docs/img/playlist.webp)
+![La pagina delle statistiche: la classifica delle playlist più ascoltate](docs/img/playlists.webp)
 
 **Per la stazione**
 
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
-- **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, brani a richiesta, podcast con RSS e player da incorporare nel tuo sito. In italiano e inglese.
+- **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, brani a richiesta, podcast con RSS e player da incorporare nel tuo sito.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
 - **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
+- **Chiaro e scuro**: ogni pagina, anche quelle pubbliche, segue il sistema o il tema che scegli.
 
 **Per il server**
 
@@ -95,10 +101,10 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 | | |
 |---|---|
-| ![Palinsesto settimanale](docs/img/palinsesto.webp) | ![Studio per le dirette nel browser](docs/img/studio.webp) |
-| ![Andamento degli ascolti](docs/img/statistiche.webp) | ![Pagina pubblica di una stazione](docs/img/pagina.webp) |
+| ![Palinsesto settimanale](docs/img/schedule.webp) | ![Studio per le dirette nel browser](docs/img/studio.webp) |
+| ![Andamento degli ascolti](docs/img/statistics.webp) | ![Pagina pubblica di una stazione](docs/img/station.webp) |
 
-*Brani, artisti e numeri nelle immagini sono inventati.*
+*Brani, artisti e numeri nelle immagini sono inventati. Le schermate mostrano la versione inglese.*
 
 ## Collegare un DJ
 
@@ -116,11 +122,11 @@ Crea l'account in **DJ e registrazioni**: la pagina mostra i dati da copiare nel
 
 Un solo processo Go tiene la coda, gli ascoltatori e i DJ, ed è lui stesso il server di ascolto. [Liquidsoap](https://www.liquidsoap.info) si occupa dell'audio, un processo per stazione, e chiede a Go il prossimo brano. [PostgreSQL](https://www.postgresql.org) conserva i dati, [nginx](https://nginx.org) sta davanti e l'interfaccia è in React con Tailwind CSS. Il tutto gira in tre contenitori Docker.
 
-I difetti noti di AzuraCast e come sono stati evitati: [docs/difetti-evitati.md](docs/difetti-evitati.md). Le idee per il futuro: [docs/idee.md](docs/idee.md).
+I difetti noti di AzuraCast e come sono stati evitati: [docs/avoided-bugs.md](docs/avoided-bugs.md). Le idee per il futuro: [docs/ideas.md](docs/ideas.md).
 
 ## Limiti da conoscere
 
-- Il gestionale è solo in italiano; pagine per il pubblico e installatore sono in italiano e inglese.
+- Se usi Cloudflare con la nuvola arancione («Proxied»), passano solo le porte 80 e 443: per i programmi dei DJ e per SFTP serve un secondo record DNS impostato su «DNS only».
 - Su Docker Desktop (Windows e macOS) tutti gli ascoltatori sembrano arrivare dallo stesso indirizzo interno: mappa e Paesi sono affidabili solo su un server Linux.
 - Trasmettere musica di altri richiede le licenze del tuo Paese (in Italia SIAE e SCF): OpenRegia prepara gli elenchi, non le licenze.
 - La posizione degli ascoltatori usa [DB-IP Lite](https://db-ip.com), licenza CC BY 4.0.

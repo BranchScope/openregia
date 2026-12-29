@@ -1,4 +1,4 @@
-name: Immagine
+name: Image
 on:
   workflow_call:
     inputs:
@@ -6,7 +6,7 @@ on:
       tags: { type: string, required: true }
 
 jobs:
-  immagine:
+  image:
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     steps:

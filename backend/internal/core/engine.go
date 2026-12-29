@@ -22,32 +22,33 @@ import (
 	"syscall"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
 )
 
-// Engine manda in onda una stazione: avvia Liquidsoap, tiene la coda, segue il palinsesto.
+// Engine puts a station on air: it starts Liquidsoap, keeps the queue, follows the schedule.
 type Engine struct {
 	app *App
 	id  uint
 
-	mu       sync.Mutex // coda, brano in onda e palinsesto
+	mu       sync.Mutex // queue, track on air and schedule
 	st       *model.Station
 	now      *OnAir
-	visible  *OnAir // ultimo brano mostrato al pubblico (le sigle non lo cambiano)
+	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
 	block    string
 	dirtyAt  time.Time
 	schedKey string
 	fired    map[uint]time.Time
 	remoteOn uint
-	held     uint // brano interrotto dalla diretta: non va considerato di nuovo in onda
+	held     uint // track interrupted by the live show: it must not count as on air again
 	silent   bool
 
-	pmu       sync.Mutex  // processo
-	on        atomic.Bool // il processo è vivo; si scrive con pmu preso
-	warming   sync.Mutex  // una sola preparazione alla volta
+	pmu       sync.Mutex  // process
+	on        atomic.Bool // the process is alive; written with pmu held
+	warming   sync.Mutex  // one preparation at a time
 	cmd       *exec.Cmd
 	want      bool
 	runHash   string
@@ -57,7 +58,7 @@ type Engine struct {
 	exited    chan struct{}
 	logw      *rotating
 
-	lmu  sync.Mutex // diretta
+	lmu  sync.Mutex // live show
 	live *Live
 
 	quit chan struct{}
@@ -104,7 +105,7 @@ func (e *Engine) loc() *time.Location {
 	return time.UTC
 }
 
-// Reload rilegge la stazione dal database e aggiorna i punti di ascolto.
+// Reload reads the station again from the database and updates the streams.
 func (e *Engine) Reload() {
 	var st model.Station
 	if err := e.app.DB.First(&st, e.id).Error; err != nil {
@@ -145,8 +146,8 @@ func (e *Engine) script() string {
 
 func hashOf(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
 
-// NeedsRestart confronta la configurazione in esecuzione con quella che verrebbe
-// generata adesso: niente falsi avvisi e niente modifiche dimenticate.
+// NeedsRestart compares the running configuration with the one that would be generated
+// now: no false alarms and no forgotten changes.
 func (e *Engine) NeedsRestart() bool {
 	e.pmu.Lock()
 	run, h := e.cmd != nil, e.runHash
@@ -154,8 +155,8 @@ func (e *Engine) NeedsRestart() bool {
 	return run && h != hashOf(e.script())
 }
 
-// Running non prende lucchetti: si può chiamare anche tenendo e.mu.
-// Regola: chi ha pmu può chiedere mu, mai il contrario, altrimenti si blocca tutto.
+// Running takes no locks: it can be called while holding e.mu too.
+// Rule: whoever holds pmu may take mu, never the other way around, or everything locks up.
 func (e *Engine) Running() bool { return e.on.Load() }
 
 type ProcStatus struct {
@@ -177,8 +178,8 @@ func (e *Engine) Status() ProcStatus {
 	return s
 }
 
-// CheckScript fa validare la configurazione a Liquidsoap prima di usarla: un errore
-// nel codice personalizzato non deve spegnere la radio.
+// CheckScript has Liquidsoap validate the configuration before using it: a mistake in the
+// custom code must not turn the radio off.
 func (e *Engine) CheckScript() error {
 	if err := os.MkdirAll(e.dir(), 0o755); err != nil {
 		return err
@@ -201,18 +202,18 @@ func (e *Engine) CheckScript() error {
 		} else if i := strings.Index(s, "Error"); i >= 0 {
 			s = s[i:]
 		}
-		return fmt.Errorf("configurazione audio non valida: %s", strings.TrimSpace(s))
+		return i18n.Err("Invalid audio configuration: {error}", strings.TrimSpace(s))
 	}
 	return nil
 }
 
 func (e *Engine) Start() error {
 	if e.app.Cfg.DisableEngines {
-		return errors.New("i motori sono disattivati")
+		return errors.New("engines are disabled")
 	}
 	e.Reload()
 	if !e.Station().IsEnabled {
-		return errors.New("La stazione è disattivata")
+		return i18n.Err("The station is disabled")
 	}
 	e.pmu.Lock()
 	defer e.pmu.Unlock()
@@ -223,11 +224,11 @@ func (e *Engine) Start() error {
 	return e.spawn()
 }
 
-func (e *Engine) spawn() error { // con pmu preso
+func (e *Engine) spawn() error { // with pmu held
 	if err := os.MkdirAll(e.dir(), 0o755); err != nil {
 		return err
 	}
-	os.RemoveAll(e.HLSDir()) // i segmenti di flussi rinominati o cancellati non restano sul disco
+	os.RemoveAll(e.HLSDir()) // segments of renamed or deleted streams do not stay on disk
 	_ = os.MkdirAll(e.HLSDir(), 0o755)
 	os.Remove(e.socket())
 	e.writeEmergency()
@@ -243,7 +244,7 @@ func (e *Engine) spawn() error { // con pmu preso
 	cmd.Stdout, cmd.Stderr = e.logw, e.logw
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 	if err := cmd.Start(); err != nil {
-		e.lastErr = err.Error()
+		e.lastErr = i18n.Pack(err)
 		return err
 	}
 	e.cmd, e.runHash, e.startedAt, e.exited = cmd, hashOf(s), time.Now(), make(chan struct{})
@@ -267,8 +268,8 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	again := e.want
 	if again {
 		e.restarts++
-		e.lastErr = fmt.Sprintf("Liquidsoap si è fermato da solo dopo %s (%v)", up.Round(time.Second), err)
-		slog.Error("liquidsoap terminato", "stazione", e.id, "err", err)
+		e.lastErr = i18n.Note("Liquidsoap stopped on its own after {duration} ({error})", up.Round(time.Second), err)
+		slog.Error("liquidsoap ended", "station", e.id, "err", err)
 	}
 	n := e.restarts
 	e.pmu.Unlock()
@@ -290,7 +291,7 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	defer e.pmu.Unlock()
 	if e.want && e.cmd == nil {
 		if err := e.spawn(); err != nil {
-			slog.Error("riavvio fallito", "stazione", e.id, "err", err)
+			slog.Error("restart failed", "station", e.id, "err", err)
 		}
 	}
 }
@@ -314,13 +315,13 @@ func (e *Engine) StopProc() {
 	}
 }
 
-// Restart applica la nuova configurazione. Gli ascoltatori restano collegati a OpenRegia.
+// Restart applies the new configuration. Listeners stay connected to OpenRegia.
 func (e *Engine) Restart() error {
 	if err := e.CheckScript(); err != nil {
 		return err
 	}
 	e.StopProc()
-	for range 50 { // attende che wait() abbia finito di registrare l'arresto
+	for range 50 { // waits until wait() has finished recording the stop
 		if !e.Running() {
 			break
 		}
@@ -344,13 +345,13 @@ func (e *Engine) announce(trigger string) {
 
 func (e *Engine) logf(f string, a ...any) {
 	if e.logw != nil {
-		fmt.Fprintf(e.logw, time.Now().Format("2006/01/02 15:04:05")+" [gestionale:3] "+f+"\n", a...)
+		fmt.Fprintf(e.logw, time.Now().Format("2006/01/02 15:04:05")+" [openregia:3] "+f+"\n", a...)
 	}
 }
 
 func (e *Engine) command(c string) (string, error) { return liq.Command(e.socket(), c) }
 
-// writeEmergency salva un elenco di brani che Liquidsoap può suonare da solo.
+// writeEmergency saves a list of tracks that Liquidsoap can play on its own.
 func (e *Engine) writeEmergency() {
 	var ms []model.Media
 	e.app.DB.Raw(`SELECT DISTINCT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
@@ -370,19 +371,19 @@ func (e *Engine) writeEmergency() {
 	}
 }
 
-// ---------------------------------------------------------------- ciclo principale
+// ---------------------------------------------------------------- main loop
 
-// safely contiene un errore imprevisto dentro la stazione che lo ha causato: le altre continuano.
+// safely keeps an unexpected error inside the station that caused it: the others go on.
 func (e *Engine) safely(f func()) {
 	defer func() {
 		if r := recover(); r != nil {
-			slog.Error("errore interno nella stazione", "stazione", e.id, "err", r, "dove", string(debug.Stack()))
+			slog.Error("internal error in the station", "station", e.id, "err", r, "stack", string(debug.Stack()))
 		}
 	}()
 	f()
 }
 
-// locked esegue f con la stazione bloccata e la libera sempre, anche dopo un errore.
+// locked runs f with the station locked and always unlocks it, even after an error.
 func (e *Engine) locked(f func()) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -407,7 +408,7 @@ func (e *Engine) loop() {
 	}
 }
 
-// MarkDirty segnala che playlist o orari sono cambiati: la coda verrà ricalcolata.
+// MarkDirty signals that playlists or times have changed: the queue will be recalculated.
 func (e *Engine) MarkDirty() { e.mu.Lock(); e.dirtyAt = time.Now(); e.mu.Unlock() }
 
 func (e *Engine) tick() {
@@ -465,7 +466,7 @@ func (e *Engine) tick() {
 		oldRemote = e.remoteOn
 		e.remoteOn = rid
 		if interrupt != nil {
-			// La coda preparata in anticipo può aver già preso i brani di questa fascia: prima si restituiscono.
+			// The queue prepared in advance may already hold the tracks of this time slot: give them back first.
 			refresh = e.clearAuto(true)
 			p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(e.rows()), rnd: newRand(), dup: time.Duration(e.st.Broadcast.DuplicateWindow) * time.Minute, loc: e.loc()}
 			for _, k := range p.fromPlaylist(interrupt, now, 0) {
@@ -474,7 +475,7 @@ func (e *Engine) tick() {
 					continue
 				}
 				q := e.itemFor(&m, k.Playlist)
-				q.Manual, q.Log = true, []string{fmt.Sprintf("Playlist «%s»: interrompe all'orario previsto", interrupt.Name)}
+				q.Manual, q.Log = true, []string{fmt.Sprintf("Playlist “%s”: interrupts at its scheduled time", interrupt.Name)}
 				e.app.DB.Model(&model.PlaylistMedia{}).Where("id = ?", k.Item.RowID).Update("pending", false)
 				first = append(first, q)
 			}
@@ -493,7 +494,7 @@ func (e *Engine) tick() {
 	switch {
 	case len(first) > 0:
 		if err := e.PlayFirst(first, !live && rid == 0); err != nil {
-			slog.Warn("interruzione non riuscita", "stazione", e.id, "err", err)
+			slog.Warn("interruption failed", "station", e.id, "err", err)
 		}
 	case refresh:
 		_, _ = e.command("openregia.refresh")
@@ -504,8 +505,8 @@ func (e *Engine) tick() {
 	}
 }
 
-// recalc rigenera le scelte automatiche. Il brano già consegnato a Liquidsoap viene
-// ritirato solo se c'è il tempo di prepararne un altro. Con e.mu preso.
+// recalc generates the automatic choices again. The track already handed to Liquidsoap is
+// withdrawn only if there is time to prepare another one. With e.mu held.
 func (e *Engine) recalc(force bool) (refresh bool) {
 	left := time.Until(e.currentEnd()) - e.overlap(false)
 	recalled := e.clearAuto(force || left > 10*time.Second)
@@ -518,7 +519,7 @@ func (e *Engine) switchRemote(from, to uint) {
 		_, _ = e.command(fmt.Sprintf("openregia.remote_%d_on", to))
 	}
 	if from != 0 {
-		// L'AutoDJ era fermo a metà di un brano vecchio: riparte da uno scelto adesso.
+		// The AutoDJ was stopped halfway through an old track: it starts again from one chosen now.
 		e.mu.Lock()
 		e.recalc(true)
 		e.mu.Unlock()
@@ -540,11 +541,11 @@ func (e *Engine) waitPrepared() bool {
 	return false
 }
 
-// PlayFirst mette gli elementi in cima alla coda e, se richiesto, salta il brano in onda.
-// È l'unico percorso per "suona ora", "suona dopo" e per le interruzioni.
+// PlayFirst puts the items at the top of the queue and, on request, skips the track on air.
+// It is the only way for "play now", "play next" and interruptions.
 func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 	if !e.Running() {
-		return errors.New("La stazione non è in onda")
+		return i18n.Err("The station isn't on air")
 	}
 	e.mu.Lock()
 	e.clearAuto(true)
@@ -568,7 +569,7 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 	}
 	if skip {
 		if !e.waitPrepared() {
-			return errors.New("Il brano non è stato preparato in tempo")
+			return i18n.Err("The track wasn't prepared in time")
 		}
 		if _, err := e.command("openregia.skip"); err != nil {
 			return err
@@ -580,19 +581,19 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 
 func (e *Engine) Skip() error {
 	if !e.Running() {
-		return errors.New("La stazione non è in onda")
+		return i18n.Err("The station isn't on air")
 	}
 	if e.isLive() {
-		return errors.New("C'è una diretta in corso: scollega il DJ per tornare all'AutoDJ")
+		return i18n.Err("A live show is on: disconnect the DJ to go back to the AutoDJ")
 	}
 	if !e.waitPrepared() {
-		return errors.New("Non c'è un brano successivo pronto: controlla che le playlist contengano musica")
+		return i18n.Err("There's no next track ready: check that the playlists have music")
 	}
 	_, err := e.command("openregia.skip")
 	return err
 }
 
-// QueueRemove toglie un elemento dalla coda, anche se già consegnato a Liquidsoap.
+// QueueRemove takes an item out of the queue, even if Liquidsoap already has it.
 func (e *Engine) QueueRemove(id uint) error {
 	e.mu.Lock()
 	var q model.QueueItem
@@ -600,7 +601,7 @@ func (e *Engine) QueueRemove(id uint) error {
 		e.mu.Unlock()
 		return err
 	}
-	// Chi toglie un brano non vuole ritrovarselo subito: resta "suonato" per questo giro.
+	// Whoever removes a track does not want it right back: it stays "played" for this round.
 	e.app.DB.Delete(&q)
 	if q.RequestID != nil {
 		e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
@@ -651,29 +652,29 @@ func (e *Engine) QueueMedia(m *model.Media, how string) error {
 	q := e.itemFor(m, nil)
 	switch how {
 	case "now":
-		q.Log = []string{"Scelto a mano: subito"}
+		q.Log = []string{i18n.Note("Chosen by hand: right away")}
 		return e.PlayFirst([]*model.QueueItem{q}, !e.isLive())
 	case "next":
-		q.Log = []string{"Scelto a mano: brano successivo"}
+		q.Log = []string{i18n.Note("Chosen by hand: next track")}
 		return e.PlayFirst([]*model.QueueItem{q}, false)
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	pos := 0
 	rows := e.rows()
-	for _, r := range rows { // dopo le altre scelte manuali, prima di quelle automatiche
+	for _, r := range rows { // after the other manual choices, before the automatic ones
 		if (r.Manual || r.Sent) && r.Position > pos {
 			pos = r.Position
 		}
 	}
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND position > ?", e.id, pos).Update("position", modelExpr("position + 1"))
-	q.StationID, q.Position, q.Manual, q.PlayAt, q.Log = e.id, pos+1, true, time.Now(), []string{"Aggiunto a mano alla coda"}
+	q.StationID, q.Position, q.Manual, q.PlayAt, q.Log = e.id, pos+1, true, time.Now(), []string{i18n.Note("Added to the queue by hand")}
 	err := e.app.DB.Create(q).Error
 	e.fill()
 	return err
 }
 
-// ---------------------------------------------------------------- API interna per Liquidsoap
+// ---------------------------------------------------------------- internal API for Liquidsoap
 
 func (a *App) InternalHandler() http.Handler {
 	mux := http.NewServeMux()
@@ -710,7 +711,7 @@ func (e *Engine) silence(on bool) {
 	}
 	e.app.Bus.Publish(e.id, "silence", map[string]any{"on": on}, false)
 	if on {
-		e.logf("Silenzio in onda da più di %.0f secondi", secs)
+		e.logf("Silence on air for more than %.0f seconds", secs)
 		e.app.Fire(e.id, "silence", nil)
 		if skip && !e.isLive() {
 			_ = e.Skip()
@@ -720,7 +721,7 @@ func (e *Engine) silence(on bool) {
 	}
 }
 
-// ---------------------------------------------------------------- file di log con rotazione
+// ---------------------------------------------------------------- log files with rotation
 
 type rotating struct {
 	mu   sync.Mutex
@@ -731,7 +732,7 @@ type rotating struct {
 	part []byte
 }
 
-// Righe che Liquidsoap ripete di continuo e che nasconderebbero quelle utili.
+// Lines that Liquidsoap keeps repeating and that would hide the useful ones.
 var logNoise = [][]byte{[]byte("[server:3]"), []byte("Content type is "), []byte("content-type for ")}
 
 func (r *rotating) filter(b []byte) []byte {

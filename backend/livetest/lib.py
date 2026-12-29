@@ -22,15 +22,15 @@ class C:
     def post(s,p,b=None,**k): return s.req("POST",p,b if b is not None or 'raw' in k else {},**k)
     def put(s,p,b=None,**k): return s.req("PUT",p,b,**k)
     def delete(s,p,**k): return s.req("DELETE",p,**k)
-PW=os.environ["ADMIN_PASS"] # casuale: la crea ci.sh nel file .pass
+PW=os.environ["ADMIN_PASS"] # random: ci.sh writes it to the .pass file
 def admin():
     c=C(); st=c.get("/api/status")
     r=c.post("/api/auth/login",{"email":"admin@example.test","password":PW})
     if c.status!=200: print("login",c.status,r)
     return c
-ok=0; ko=0
+ok=0; failed=0
 def check(name, cond, info=""):
-    global ok,ko
+    global ok,failed
     if cond: ok+=1; print("  ok ",name)
-    else: ko+=1; print("  KO ",name, str(info)[:400])
-def done(): print(f"--- {ok} ok, {ko} ko")
+    else: failed+=1; print("  FAIL ",name, str(info)[:400])
+def done(): print(f"--- {ok} ok, {failed} failed")

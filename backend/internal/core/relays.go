@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
 )
@@ -26,7 +27,7 @@ type relayStat struct {
 type relayStats struct {
 	mu   sync.Mutex
 	m    map[uint]relayStat
-	pull map[string]pulling // mount alimentati da un flusso esterno
+	pull map[string]pulling // mounts fed by an external stream
 }
 
 type pulling struct {
@@ -58,7 +59,7 @@ func relayListenURL(r model.Relay) string {
 	return u + "/" + strings.TrimPrefix(r.Mount, "/")
 }
 
-// RelayStats fa leggere all'API gli ascoltatori dei server esterni.
+// RelayStats lets the API read the listeners of the external servers.
 func (a *App) RelayStats(id uint) (total, unique int, err string) {
 	s := a.relays.get(id)
 	return s.Total, s.Unique, s.Err
@@ -87,11 +88,11 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		defer cancel()
 		req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
 		if err != nil {
-			return nil, errors.New("indirizzo non valido")
+			return nil, errors.New("invalid address")
 		}
 		req.Header.Set("User-Agent", "Mozilla/5.0 (OpenRegia)")
 		if auth {
-			user := r.AdminUser // non tutti i server usano "admin"
+			user := r.AdminUser // not every server uses "admin"
 			if user == "" {
 				user = "admin"
 			}
@@ -99,11 +100,11 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		}
 		res, err := a.HTTP.Do(req)
 		if err != nil {
-			return nil, errors.New("il server non risponde")
+			return nil, i18n.Err("The server isn't responding")
 		}
 		defer res.Body.Close()
 		if res.StatusCode != 200 {
-			return nil, fmt.Errorf("il server ha risposto %d", res.StatusCode)
+			return nil, i18n.Err("The server answered with status {code}", res.StatusCode)
 		}
 		return io.ReadAll(io.LimitReader(res.Body, 4<<20))
 	}
@@ -122,7 +123,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			U int `json:"uniquelisteners"`
 		}
 		if err := json.Unmarshal(b, &s); err != nil {
-			return relayStat{}, errors.New("risposta non riconosciuta")
+			return relayStat{}, i18n.Err("Unrecognized answer")
 		}
 		return relayStat{Total: s.C, Unique: s.U}, nil
 	case "shoutcast1":
@@ -136,7 +137,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		}
 		var cur, stat, peak, maxL, uniq int
 		if _, err := fmt.Sscanf(s, "%d,%d,%d,%d,%d", &cur, &stat, &peak, &maxL, &uniq); err != nil {
-			return relayStat{}, errors.New("risposta non riconosciuta")
+			return relayStat{}, i18n.Err("Unrecognized answer")
 		}
 		return relayStat{Total: cur, Unique: uniq}, nil
 	}
@@ -150,14 +151,14 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 		} `json:"icestats"`
 	}
 	if err := json.Unmarshal(b, &s); err != nil {
-		return relayStat{}, errors.New("risposta non riconosciuta")
+		return relayStat{}, i18n.Err("Unrecognized answer")
 	}
 	type src struct {
 		URL string `json:"listenurl"`
 		N   int    `json:"listeners"`
 	}
 	var list []src
-	if json.Unmarshal(s.I.Source, &list) != nil { // con una sola sorgente Icecast manda un oggetto
+	if json.Unmarshal(s.I.Source, &list) != nil { // with a single source Icecast sends an object
 		var one src
 		if json.Unmarshal(s.I.Source, &one) == nil {
 			list = []src{one}
@@ -182,10 +183,10 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			return st, nil
 		}
 	}
-	return relayStat{}, fmt.Errorf("mount %s non trovato sul server", want)
+	return relayStat{}, i18n.Err("Mount {name} not found on the server", want)
 }
 
-// ---------------------------------------------------------------- mount alimentati da un flusso esterno
+// ---------------------------------------------------------------- mounts fed by an external stream
 
 func (a *App) syncRelayMounts(st *model.Station, mounts []model.Mount) {
 	a.relays.mu.Lock()
@@ -220,7 +221,7 @@ func (a *App) syncRelayMounts(st *model.Station, mounts []model.Mount) {
 func (a *App) pullMount(ctx context.Context, key, u string) {
 	for ctx.Err() == nil {
 		if err := a.pullOnce(ctx, key, u); err != nil && ctx.Err() == nil {
-			slog.Warn("relay interrotto", "mount", key, "err", err)
+			slog.Warn("relay interrupted", "mount", key, "err", err)
 		}
 		select {
 		case <-time.After(5 * time.Second):
@@ -244,11 +245,11 @@ func (a *App) pullOnce(ctx context.Context, key, u string) error {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		return fmt.Errorf("risposta %d", res.StatusCode)
+		return fmt.Errorf("status %d", res.StatusCode)
 	}
 	m := a.Hub.Mount(key)
 	if m == nil {
-		return errors.New("mount non attivo")
+		return errors.New("mount not active")
 	}
 	var r io.Reader = res.Body
 	var n int
@@ -258,7 +259,7 @@ func (a *App) pullOnce(ctx context.Context, key, u string) error {
 	return a.Hub.Publish(m, res.Header.Get("Content-Type"), r, cancel)
 }
 
-// deICY separa l'audio dai titoli inseriti nel flusso.
+// deICY separates the audio from the titles inserted in the stream.
 type deICY struct {
 	r           io.Reader
 	every, left int
@@ -291,7 +292,7 @@ func (d *deICY) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// pickRemote sceglie a caso una voce da un elenco M3U o PLS remoto.
+// pickRemote picks a random entry from a remote M3U or PLS list.
 func (a *App) pickRemote(pl *model.Playlist) (string, error) {
 	res, err := a.HTTP.Get(pl.RemoteURL)
 	if err != nil {
@@ -304,7 +305,7 @@ func (a *App) pickRemote(pl *model.Playlist) (string, error) {
 	}
 	l := parseRemoteList(string(b))
 	if len(l) == 0 {
-		return "", errors.New("l'elenco non contiene indirizzi validi")
+		return "", errors.New("the list has no valid addresses")
 	}
 	return l[newRand().Intn(len(l))], nil
 }

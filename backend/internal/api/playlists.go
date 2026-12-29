@@ -14,6 +14,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -23,8 +24,8 @@ func (c *Ctx) playlist(id uint) (*model.Playlist, error) {
 	return &p, c.DB.Preload("Schedule").Preload("Folders").Where("station_id = ?", c.Station.ID).First(&p, id).Error
 }
 
-// jingleSongs prende nota dei brani di una playlist di sigle: quando ne escono tornano
-// brani normali e rientrano da soli nelle playlist collegate alla loro cartella.
+// jingleSongs takes note of the tracks of a jingle playlist: when they leave it they become
+// normal tracks again and return by themselves to the playlists linked to their folder.
 func jingleSongs(c *Ctx, p *model.Playlist) func() {
 	if !p.IsJingle {
 		return func() {}
@@ -45,34 +46,34 @@ func (s *Server) playlistRoutes() {
 		check: func(c *Ctx, old, p *model.Playlist) error {
 			p.Name = strings.TrimSpace(p.Name)
 			if p.Name == "" {
-				return bad("Dai un nome alla playlist")
+				return bad("Give the playlist a name")
 			}
 			if !oneOf(p.Type, model.PlaylistDefault, model.PlaylistPerSongs, model.PlaylistPerMinutes, model.PlaylistPerHour, model.PlaylistAdvanced) || !oneOf(p.Source, model.SourceSongs, model.SourceRemote, model.SourceGroup) || !oneOf(p.Order, model.OrderShuffle, model.OrderRandom, model.OrderSequential) {
-				return bad("Tipo di playlist non valido")
+				return bad("Invalid playlist type")
 			}
 			p.Weight, p.PerSongs = int(clamp(float64(p.Weight), 1, 25)), int(clamp(float64(p.PerSongs), 1, 1000))
 			p.PerMinutes, p.PerHourMinute = int(clamp(float64(p.PerMinutes), 1, 1440)), int(clamp(float64(p.PerHourMinute), 0, 59))
 			if p.Color != "" && !hexColor.MatchString(p.Color) {
-				return bad("Il colore deve essere nel formato #rrggbb")
+				return bad("The color must be in the form #rrggbb")
 			}
 			if p.Source == model.SourceRemote {
 				u, err := url.Parse(p.RemoteURL)
 				if err != nil || u.Host == "" || !oneOf(u.Scheme, "http", "https") {
-					return bad("Scrivi l'indirizzo del flusso remoto, con http:// o https://")
+					return bad("Write the address of the remote stream, with http:// or https://")
 				}
 				if !oneOf(p.RemoteType, "stream", "playlist") {
-					return bad("Tipo di flusso remoto non valido")
+					return bad("Invalid remote stream type")
 				}
 				p.RemoteBuffer = clamp(p.RemoteBuffer, 1, 60)
 			}
 			if p.Source == model.SourceGroup {
 				if len(p.Members) == 0 {
-					return bad("Aggiungi almeno un blocco alla scaletta")
+					return bad("Add at least one block to the lineup")
 				}
 				for i, m := range p.Members {
 					q, err := c.playlist(m.PlaylistID)
 					if err != nil || q.Source != model.SourceSongs {
-						return bad("Il blocco %d della scaletta non indica una playlist di brani", i+1)
+						return bad("Block {n} of the lineup doesn't point to a playlist of tracks", i+1)
 					}
 					p.Members[i].Count = int(clamp(float64(m.Count), 1, 50))
 				}
@@ -90,7 +91,7 @@ func (s *Server) playlistRoutes() {
 			if old != nil && p != nil && old.Order != p.Order {
 				c.App.ResetPlaylist(p)
 			}
-			if p == nil { // le scalette che la usavano non devono restare con un blocco vuoto
+			if p == nil { // lineups that used it must not be left with an empty block
 				var groups []model.Playlist
 				c.DB.Where("station_id = ? AND source = 'group'", c.Station.ID).Find(&groups)
 				for _, g := range groups {
@@ -149,7 +150,7 @@ func (s *Server) playlistRoutes() {
 		c.App.Engine(c.Station.ID).MarkDirty()
 	}
 
-	h("GET", "/songs", "view", "Brani della playlist", func(c *Ctx, p *model.Playlist) error {
+	h("GET", "/songs", "view", "Tracks in the playlist", func(c *Ctx, p *model.Playlist) error {
 		type row struct {
 			ID         uint    `json:"id"`
 			MediaID    uint    `json:"media_id"`
@@ -166,20 +167,20 @@ func (s *Server) playlistRoutes() {
 		}
 		rows := []row{}
 		order := "pm.position, pm.id"
-		if c.Q("view") == "giro" && p.Order == model.OrderShuffle { // ordine reale del mescolamento in corso
+		if c.Q("view") == "round" && p.Order == model.OrderShuffle { // real order of the shuffle in progress
 			order = "NOT pm.pending, pm.shuffle_pos, pm.id"
 		}
 		c.DB.Raw(`SELECT pm.id, pm.media_id, m.unique_id, m.title, m.artist, m.album, m.path, m.length, m.art_at, pm.pending, pm.from_folder, pm.position
 			FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ? ORDER BY `+order, p.ID).Scan(&rows)
 		return c.JSON(rows)
 	})
-	h("POST", "/songs", "playlists", "Aggiungi brani", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/songs", "playlists", "Add tracks", func(c *Ctx, p *model.Playlist) error {
 		var in struct{ IDs []uint }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if p.Source != model.SourceSongs {
-			return bad("Questa playlist non contiene brani propri")
+			return bad("This playlist has no tracks of its own")
 		}
 		var ids []uint
 		c.DB.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, in.IDs).Pluck("id", &ids)
@@ -187,7 +188,7 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"added": n})
 	})
-	h("POST", "/songs/remove", "playlists", "Togli brani", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/songs/remove", "playlists", "Remove tracks", func(c *Ctx, p *model.Playlist) error {
 		var in struct {
 			IDs []uint
 			All bool
@@ -205,7 +206,7 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"removed": n})
 	})
-	h("PUT", "/order", "playlists", "Riordina i brani", func(c *Ctx, p *model.Playlist) error {
+	h("PUT", "/order", "playlists", "Reorder the tracks", func(c *Ctx, p *model.Playlist) error {
 		var ids []uint
 		if err := c.Bind(&ids); err != nil {
 			return err
@@ -224,19 +225,19 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.OK()
 	})
-	h("POST", "/restart", "playlists", "Ricomincia il giro", func(c *Ctx, p *model.Playlist) error { c.App.ResetPlaylist(p); return c.OK() })
-	h("POST", "/folders", "playlists", "Collega una cartella", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/restart", "playlists", "Start the round again", func(c *Ctx, p *model.Playlist) error { c.App.ResetPlaylist(p); return c.OK() })
+	h("POST", "/folders", "playlists", "Link a folder", func(c *Ctx, p *model.Playlist) error {
 		var in struct{ Path string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
 		if p.Source != model.SourceSongs {
-			return bad("Questa playlist non contiene brani propri")
+			return bad("This playlist has no tracks of its own")
 		}
 		dir := storage.Clean(in.Path)
 		for _, f := range p.Folders {
 			if f.Path == dir {
-				return bad("Questa cartella è già collegata")
+				return bad("This folder is already linked")
 			}
 		}
 		c.DB.Create(&model.PlaylistFolder{PlaylistID: p.ID, Path: dir})
@@ -244,13 +245,13 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int64{"added": n})
 	})
-	h("DELETE", "/folders/{folder}", "playlists", "Scollega una cartella", func(c *Ctx, p *model.Playlist) error {
+	h("DELETE", "/folders/{folder}", "playlists", "Unlink a folder", func(c *Ctx, p *model.Playlist) error {
 		var f model.PlaylistFolder
 		if err := c.DB.Where("playlist_id = ?", p.ID).First(&f, c.ID("folder")).Error; err != nil {
 			return err
 		}
 		c.DB.Delete(&f)
-		// Restano i brani aggiunti a mano o coperti da un'altra cartella collegata.
+		// Tracks added by hand or covered by another linked folder stay.
 		var rows []struct {
 			ID   uint
 			Path string
@@ -274,10 +275,10 @@ func (s *Server) playlistRoutes() {
 		dirty(c)
 		return c.JSON(map[string]int{"removed": len(del)})
 	})
-	h("POST", "/clone", "playlists", "Duplica la playlist", func(c *Ctx, p *model.Playlist) error {
+	h("POST", "/clone", "playlists", "Duplicate the playlist", func(c *Ctx, p *model.Playlist) error {
 		n := *p
-		n.ID, n.Name, n.CreatedAt, n.Folders = 0, p.Name+" (copia)", time.Now(), nil
-		n.IsEnabled = false // si attiva quando è pronta
+		n.ID, n.Name, n.CreatedAt, n.Folders = 0, i18n.T(c.Lang(), "{name} (copy)", p.Name), time.Now(), nil
+		n.IsEnabled = false // it gets turned on when it is ready
 		sch := p.Schedule
 		if c.Q("schedule") == "0" {
 			sch = nil
@@ -301,7 +302,7 @@ func (s *Server) playlistRoutes() {
 		c.Audit("create", "Playlist", n.ID, n.Name, nil)
 		return c.JSON(n)
 	})
-	h("GET", "/export", "view", "Esporta in M3U o PLS", func(c *Ctx, p *model.Playlist) error {
+	h("GET", "/export", "view", "Export as M3U or PLS", func(c *Ctx, p *model.Playlist) error {
 		var ms []model.Media
 		c.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position, pm.id`, p.ID).Scan(&ms)
 		var b strings.Builder
@@ -324,7 +325,7 @@ func (s *Server) playlistRoutes() {
 		_, err := io.WriteString(c.W, b.String())
 		return err
 	})
-	h("POST", "/import", "playlists", "Importa da M3U o PLS", importPlaylist)
+	h("POST", "/import", "playlists", "Import from M3U or PLS", importPlaylist)
 }
 
 func songLine(m *model.Media) string {
@@ -336,15 +337,15 @@ func songLine(m *model.Media) string {
 
 var plsFile = regexp.MustCompile(`(?i)^File\d+=(.+)$`)
 
-// importPlaylist abbina le righe ai brani già presenti: prima il percorso, poi il nome
-// del file, infine "artista - titolo". Se un nome è ambiguo lo segnala invece di tirare a indovinare.
+// importPlaylist matches the lines with the tracks already there: first the path, then the
+// file name, finally "artist - title". An ambiguous name is reported instead of guessed.
 func importPlaylist(c *Ctx, p *model.Playlist) error {
 	b, err := readBody(c)
 	if err != nil {
 		return err
 	}
 	if p.Source != model.SourceSongs {
-		return bad("Questa playlist non contiene brani propri")
+		return bad("This playlist has no tracks of its own")
 	}
 	var ms []model.Media
 	c.DB.Select("id", "path", "song_id").Where("storage_id = ?", c.Station.MediaStorageID).Find(&ms)
@@ -369,7 +370,7 @@ func importPlaylist(c *Ctx, p *model.Playlist) error {
 		}
 		raw := strings.ReplaceAll(strings.TrimPrefix(l, "file://"), "\\", "/")
 		best, score, tie := uint(0), 0, false
-		cands := []string{raw} // il percorso può contenere un "%" vero oppure essere codificato
+		cands := []string{raw} // the path may contain a real "%" or be encoded
 		if u, err := url.PathUnescape(raw); err == nil && u != raw {
 			cands = append(cands, u)
 		}

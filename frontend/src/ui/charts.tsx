@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
-import { DAYS, dec } from '@/lib/format'
+import { locale, t } from '@/lib/i18n'
+import { DAYS, dec, hourMark, hourTick } from '@/lib/format'
 import { Button, Table, cx } from '.'
 
 function useWidth() {
@@ -16,7 +17,7 @@ function useWidth() {
   return [ref, w] as const
 }
 
-/** Tacche "tonde" per l'asse dei valori. Le persone si contano a numeri interi, le ore no. */
+/** Round ticks for the value axis. People are counted in whole numbers, hours are not. */
 function ticks(max: number, whole = true): number[] {
   if (max <= 0) return [0, 1]
   const raw = max / 4
@@ -27,7 +28,7 @@ function ticks(max: number, whole = true): number[] {
   return out
 }
 
-/** Cursore condiviso: lo stesso punto si raggiunge con il mouse, il dito o le frecce. */
+/** Shared cursor: the same point can be reached with the mouse, a finger or the arrow keys. */
 function useCursor(n: number) {
   const [at, setAt] = useState<number | null>(null)
   const put = (i: number) => setAt(Math.max(0, Math.min(n - 1, i)))
@@ -50,7 +51,7 @@ const Grid = ({ ys, y, x1, x2, unit }: { ys: number[]; y: (v: number) => number;
       <g key={v}>
         <line x1={x1} x2={x2} y1={y(v)} y2={y(v)} stroke="var(--c-line)" strokeWidth={1} opacity={v === 0 ? 1 : 0.6} />
         <text x={x1 - 8} y={y(v) + 4} textAnchor="end" fontSize={12} fill="var(--c-muted)" className="num">
-          {v.toLocaleString('it-IT')}
+          {v.toLocaleString(locale)}
           {unit && v > 0 ? ` ${unit}` : ''}
         </text>
       </g>
@@ -59,14 +60,14 @@ const Grid = ({ ys, y, x1, x2, unit }: { ys: number[]; y: (v: number) => number;
 )
 
 export interface Point {
-  label: string // etichetta sull'asse
-  title: string // etichetta nel riquadro
-  value: number | null // null: non è ancora successo
+  label: string // label on the axis
+  title: string // label in the tooltip
+  value: number | null // null: it has not happened yet
   extra?: string
 }
 
-/** Andamento nel tempo di una sola grandezza, con sotto (tratteggiato) il periodo precedente. "running": l'ultimo punto è ancora in corso, quindi sembra basso solo perché manca il resto. */
-export function AreaChart({ points, unit, height = 220, before, beforeLabel = 'Prima', axis, whole = true, format = dec, peak, running }: { points: Point[]; unit: string; height?: number; before?: number[]; beforeLabel?: string; axis?: string; whole?: boolean; format?: (v: number) => string; peak?: boolean; running?: boolean }) {
+/** A single measure over time, with the previous period dotted underneath. "running": the last point is still in progress, so it only looks low because the rest is missing. */
+export function AreaChart({ points, unit, height = 220, before, beforeLabel = t('Before'), axis, whole = true, format = dec, peak, running }: { points: Point[]; unit: string; height?: number; before?: number[]; beforeLabel?: string; axis?: string; whole?: boolean; format?: (v: number) => string; peak?: boolean; running?: boolean }) {
   const [ref, w] = useWidth()
   const c = useCursor(points.length)
   const L = axis ? 46 : 34
@@ -94,7 +95,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = 'P
       style={{ height }}
       tabIndex={0}
       role="img"
-      aria-label={`Andamento, ${unit}. Usa le frecce per leggere i valori.`}
+      aria-label={t('Trends, {unit}. Use the arrow keys to read the values.', { unit })}
       onPointerMove={(e) => move(e.clientX)}
       onPointerDown={(e) => move(e.clientX)}
       onPointerLeave={c.clear}
@@ -136,11 +137,11 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = 'P
       {c.at != null && cur && (cur.value != null || old[c.at] != null) && (
         <Tip x={x(c.at)} w={w}>
           <strong className="text-sm">
-            {cur.value == null ? 'Deve ancora arrivare' : `${format(cur.value)} ${unit}`}
+            {cur.value == null ? t('Still to come') : `${format(cur.value)} ${unit}`}
           </strong>
           <span className="text-muted">
             {cur.title}
-            {running && c.at === last && ', ancora in corso'}
+            {running && c.at === last && t(', still in progress')}
           </span>
           {old[c.at] != null && (
             <span className="text-muted">
@@ -154,7 +155,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = 'P
   )
 }
 
-/** Colonna con gli angoli arrotondati solo in cima: la base resta piatta sull'asse. */
+/** Column rounded only at the top: the base stays flat on the axis. */
 const column = (x: number, y: number, w: number, h: number, r = Math.min(4, w / 2, h)) => `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
 
 export interface Layer {
@@ -164,7 +165,7 @@ export interface Layer {
   values: number[]
 }
 
-/** Colonne impilate nel tempo: quanto pesa ogni voce, periodo per periodo. */
+/** Stacked columns over time: how much each item weighs, period by period. */
 export function StackChart({ layers, labels, titles, height = 260, axis, format = dec }: { layers: Layer[]; labels: string[]; titles: string[]; height?: number; axis?: string; format?: (v: number) => string }) {
   const [ref, w] = useWidth()
   const c = useCursor(labels.length)
@@ -189,11 +190,11 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
           </li>
         ))}
       </ul>
-      <div ref={ref} className="relative w-full touch-pan-y" style={{ height }} tabIndex={0} role="img" aria-label="Ascolto per playlist nel tempo. Usa le frecce per leggere i valori." onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
+      <div ref={ref} className="relative w-full touch-pan-y" style={{ height }} tabIndex={0} role="img" aria-label={t('Listening by playlist over time. Use the arrow keys to read the values.')} onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
         {w > 0 && (
           <svg width={w} height={height} className="block overflow-visible">
             <Grid ys={ys} y={y} x1={L} x2={w} unit={axis} />
-            {labels.map((t, i) => {
+            {labels.map((label, i) => {
               let sum = 0
               const shown = layers.filter((l) => l.values[i] > 0)
               const x = L + slot * i + (slot - bar) / 2
@@ -203,12 +204,12 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
                     const y1 = y(sum)
                     sum += l.values[i]
                     const y2 = y(sum)
-                    const h = Math.max(0.5, y1 - y2 - (k ? 2 : 0)) // due pixel di stacco fra un pezzo e l'altro
+                    const h = Math.max(0.5, y1 - y2 - (k ? 2 : 0)) // two pixels of space between one piece and the next
                     return <path key={l.key} d={column(x, y2, bar, h, k === shown.length - 1 ? undefined : 0)} fill={l.color} />
                   })}
                   {i % every === 0 && (
                     <text x={x + bar / 2} y={height - 6} textAnchor="middle" fontSize={12} fill="var(--c-muted)">
-                      {t}
+                      {label}
                     </text>
                   )}
                 </g>
@@ -237,7 +238,7 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
   )
 }
 
-/** Poche colonne con il valore scritto sopra: fasce di durata, giorni della settimana. */
+/** A few columns with their value on top: length ranges, days of the week. */
 export function Columns({ rows, height = 170, format = dec, note }: { rows: { label: string; value: number }[]; height?: number; format?: (v: number) => string; note?: (v: number) => string }) {
   const max = Math.max(...rows.map((r) => r.value), 0)
   return (
@@ -253,10 +254,10 @@ export function Columns({ rows, height = 170, format = dec, note }: { rows: { la
   )
 }
 
-/** Parti di un intero su una sola barra, con nomi e percentuali sotto. */
+/** Parts of a whole on a single bar, with names and percentages below. */
 export function SplitBar({ parts }: { parts: { name: string; value: number; color: string; note?: string }[] }) {
   const sum = parts.reduce((n, p) => n + p.value, 0)
-  if (!sum) return <p className="py-4 text-sm text-muted">Nessun dato nel periodo</p>
+  if (!sum) return <p className="py-4 text-sm text-muted">{t('No data in this period')}</p>
   return (
     <div className="grid gap-4">
       <div className="flex h-7 gap-[2px] overflow-hidden rounded-[4px]">
@@ -280,7 +281,7 @@ export function SplitBar({ parts }: { parts: { name: string; value: number; colo
   )
 }
 
-/** Due quote a confronto sulla stessa riga: quanto spazio occupa e quanto ascolto porta. */
+/** Two shares compared on the same row: how much airtime it takes and how much listening it brings. */
 export function Dumbbell({ rows, a, b }: { rows: { key: string; name: string; a: number; b: number; note: ReactNode }[]; a: string; b: string }) {
   const max = Math.max(...rows.flatMap((r) => [r.a, r.b]), 1)
   const step = max > 60 ? 25 : max > 30 ? 10 : max > 12 ? 5 : 2
@@ -328,7 +329,7 @@ export function Dumbbell({ rows, a, b }: { rows: { key: string; name: string; a:
   )
 }
 
-/** Linea minuscola accanto a un numero. */
+/** Tiny line next to a number. */
 export function Spark({ values, className }: { values: number[]; className?: string }) {
   const max = Math.max(...values, 0) || 1
   if (values.length < 2) return null
@@ -346,8 +347,8 @@ const Tip = ({ x, w, children }: { x: number; w: number; children: ReactNode }) 
   </div>
 )
 
-/** Classifica: una barra per voce, con il valore scritto accanto. */
-export function BarList({ rows, format, empty = 'Nessun dato nel periodo' }: { rows: { name: string; value: number; note?: string }[]; format: (v: number) => string; empty?: string }) {
+/** Ranking: one bar per item, with its value next to it. */
+export function BarList({ rows, format, empty = t('No data in this period') }: { rows: { name: string; value: number; note?: string }[]; format: (v: number) => string; empty?: string }) {
   const [all, setAll] = useState(false)
   const max = Math.max(...rows.map((r) => r.value), 0)
   if (!rows.length) return <p className="py-4 text-sm text-muted">{empty}</p>
@@ -369,14 +370,14 @@ export function BarList({ rows, format, empty = 'Nessun dato nel periodo' }: { r
       </ul>
       {rows.length > 6 && (
         <Button small variant="plain" className="justify-self-start" onClick={() => setAll(!all)}>
-          {all ? 'Mostra meno' : `Mostra tutti (${rows.length})`}
+          {all ? t('Show less') : t('Show all ({n})', { n: rows.length })}
         </Button>
       )}
     </div>
   )
 }
 
-/** Giorno × ora: più è scuro, più gente ascolta. Ai bordi le medie per ora e per giorno. */
+/** Day × hour: the darker the cell, the more people listen. Averages by hour and by day along the edges. */
 export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: number }[] }) {
   const [hover, setHover] = useState<{ dow: number; hour: number } | null>(null)
   const map = new Map(cells.map((c) => [c.dow * 100 + c.hour, c.avg]))
@@ -394,7 +395,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
         <div className="grid min-w-[38rem] grid-cols-[2.6rem_repeat(24,1fr)_4.5rem] gap-[2px]" onMouseLeave={() => setHover(null)}>
           <span />
           {hours.map((v, h) => (
-            <span key={h} title={`Dalle ${h} alle ${h + 1}: ${dec(v)} in media`} className="flex h-10 items-end pb-0.5">
+            <span key={h} title={t('From {start} to {end}: {n} on average', { start: hourMark(h), end: hourMark((h + 1) % 24), n: dec(v) })} className="flex h-10 items-end pb-0.5">
               <span className={cx('w-full rounded-t-[3px]', hover?.hour === h ? 'bg-ink' : 'bg-brand/45')} style={{ height: `${(v / maxH) * 100}%`, minHeight: 1 }} />
             </span>
           ))}
@@ -405,15 +406,15 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
               {Array.from({ length: 24 }, (_, h) => (
                 <span key={h} onMouseEnter={() => setHover({ dow: i + 1, hour: h })} onClick={() => setHover({ dow: i + 1, hour: h })} className={cx('h-6 rounded-[3px]', hover?.dow === i + 1 && hover.hour === h && 'outline-2 outline-ink')} style={{ background: tone(map.get((i + 1) * 100 + h)) }} />
               ))}
-              <span title={`${d}: ${dec(days[i])} in media`} className="flex items-center pl-1">
+              <span title={t('{day}: {n} on average', { day: d, n: dec(days[i]) })} className="flex items-center pl-1">
                 <span className={cx('h-4 rounded-r-[3px]', hover?.dow === i + 1 ? 'bg-ink' : 'bg-brand/45')} style={{ width: `${(days[i] / maxD) * 100}%`, minWidth: 1 }} />
               </span>
             </div>
           ))}
           <span />
           {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} className="num text-xs text-muted">
-              {h % 3 === 0 ? h : ''}
+            <span key={h} className="num w-0 text-xs whitespace-nowrap text-muted">
+              {h % 3 === 0 ? hourTick(h) : ''}
             </span>
           ))}
         </div>
@@ -422,10 +423,10 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
         <span>
           {hover ? (
             <>
-              {DAYS[hover.dow - 1]}, dalle {hover.hour} alle {hover.hour + 1}: <strong className="text-ink">{cur == null ? 'nessun dato' : `${dec(cur)} ascoltatori in media`}</strong>
+              {t('{day}, from {from} to {to}', { day: DAYS[hover.dow - 1], from: hourMark(hover.hour), to: hourMark((hover.hour + 1) % 24) })}: <strong className="text-ink">{cur == null ? t('no data') : t('{n} listeners on average', { n: dec(cur) })}</strong>
             </>
           ) : (
-            'Passa sopra una casella per leggere il valore.'
+            t('Hover over a cell to read its value.')
           )}
         </span>
         <span className="flex items-center gap-1.5">
@@ -442,7 +443,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
   )
 }
 
-/** Titolo del grafico con passaggio alla tabella dei valori. */
+/** Chart title with a switch to the table of values. */
 export function ChartPanel({ title, note, head, rows, actions, children }: { title: string; note?: ReactNode; head: string[]; rows: (string | number)[][]; actions?: ReactNode; children: ReactNode }) {
   const [table, setTable] = useState(false)
   useEffect(() => setTable(false), [title])
@@ -457,7 +458,7 @@ export function ChartPanel({ title, note, head, rows, actions, children }: { tit
           {actions}
           {rows.length > 0 && (
             <Button small variant="plain" onClick={() => setTable(!table)}>
-              {table ? 'Vedi il grafico' : 'Vedi i numeri'}
+              {table ? t('See the chart') : t('See the numbers')}
             </Button>
           )}
         </div>

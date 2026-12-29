@@ -6,19 +6,21 @@ Upload music, build the schedule, go live from the browser and see what people a
 <p align="center">
 <a href="https://github.com/BranchScope/openregia/actions/workflows/ci.yml"><img src="https://github.com/BranchScope/openregia/actions/workflows/ci.yml/badge.svg" alt="Checks"></a>
 <a href="https://github.com/BranchScope/openregia/releases/latest"><img src="https://img.shields.io/github/v/release/BranchScope/openregia" alt="Latest release"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="Licence: AGPL-3.0"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="License: AGPL-3.0"></a>
 </p>
 
 <p align="center"><b>English</b> | <a href="README.it.md">Italiano</a></p>
 
-![The overview of a station: what is on air, what comes next, and how many people are listening](docs/img/panoramica.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/overview-dark.webp">
+  <img src="docs/img/overview.webp" alt="The overview of a station: what is on air, what comes next, and how many people are listening">
+</picture>
 
 OpenRegia is a free, self-hosted web radio management suite. One command installs everything a station needs: the AutoDJ, the streaming server, the live studio, public pages and statistics. One server can run several stations.
 
 It covers what [AzuraCast](https://www.azuracast.com) does, and it is written from scratch in Go and React. It contains none of AzuraCast's code, text or artwork.
 
-> [!NOTE]
-> The management interface is currently **in Italian only**. Public pages for listeners are in Italian and English, and so is the installer. Translations are [very welcome](CONTRIBUTING.md#translations).
+The interface is in **English and Italian** and follows the language of each person's browser. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding yours is easy.
 
 ## Install
 
@@ -46,7 +48,7 @@ At the end you get a link to create your administrator account. It contains a on
 
 ### Your domain and HTTPS
 
-Point your domain to the server with a DNS record of type A, then either install with `--domain radio.example.com` or type it later under **Sistema > Impostazioni**. The Let's Encrypt certificate arrives and renews by itself. Until then the radio works on the server's IP address.
+Point your domain to the server with a DNS record of type A, then either install with `--domain radio.example.com` or type it later under **System > Settings**. The Let's Encrypt certificate arrives and renews by itself. Until then the radio works on the server's IP address.
 
 Browsers only allow the microphone on secure pages, so going live from the browser needs HTTPS (or `localhost`).
 
@@ -76,16 +78,17 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 ## What it does
 
-![The statistics page: a ranking of the most listened playlists](docs/img/playlist.webp)
+![The statistics page: a ranking of the most listened playlists](docs/img/playlists.webp)
 
 **For the station**
 
 - **AutoDJ**: playlists that shuffle, play in order, or run every few songs, every few minutes or at an exact minute; blocks, jingles, remote streams, and a weekly calendar. Every song in the queue tells you why it was picked.
-- **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is levelled to EBU R128 and silence is trimmed without touching your files.
+- **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is leveled to EBU R128 and silence is trimmed without touching your files.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
 - **Listeners**: a public page with player, song requests, votes and messages to the studio, on-demand music, podcasts with RSS, and players to embed in your site.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device. Every chart has its table of numbers, and the rankings download as CSV.
 - **Airplay reports** for music licensing.
+- **Light and dark**: every page, public ones included, follows your system or the theme you pick.
 
 **For the server**
 
@@ -94,29 +97,44 @@ On Windows the commands are the same, with `openregia.ps1`.
 - Webhooks, Discord, Telegram, Mastodon, email.
 - S3 and SFTP storage, scheduled backups.
 - Restarting a station or changing its settings does not disconnect listeners.
-- A documented REST API, under **Il mio account > Documentazione API**.
+- A documented REST API, under **My account > API docs**.
 
 | | |
 |---|---|
-| ![Weekly calendar](docs/img/palinsesto.webp) | ![Live studio in the browser](docs/img/studio.webp) |
-| ![Listening trend](docs/img/statistiche.webp) | ![Public page of a station](docs/img/pagina.webp) |
+| ![Weekly calendar](docs/img/schedule.webp) | ![Live studio in the browser](docs/img/studio.webp) |
+| ![Listening trend](docs/img/statistics.webp) | ![Public page of a station](docs/img/station.webp) |
 
 *The songs, artists and numbers in these pictures are made up.*
+
+## Connect a DJ
+
+Create the account under **DJs and recordings**: the page shows the details to copy into the program. In short:
+
+| | Icecast (BUTT, Mixxx…) | Shoutcast v1 |
+|---|---|---|
+| Address | your server | your server |
+| Port | 8000 | 8001 |
+| Mount | `/station-name` | not needed |
+| Username | the DJ's | not needed |
+| Password | the DJ's | `station-name:username:password` |
 
 ## What is inside
 
 One Go process keeps the queue, the listeners and the DJs, and is itself the streaming server. [Liquidsoap](https://www.liquidsoap.info) handles the audio, one process per station, and asks Go for the next song. [PostgreSQL](https://www.postgresql.org) stores the data, [nginx](https://nginx.org) sits in front, and the interface is React with Tailwind CSS. It all runs in three Docker containers.
 
+Known AzuraCast bugs and how they were avoided: [docs/avoided-bugs.md](docs/avoided-bugs.md). Ideas for the future: [docs/ideas.md](docs/ideas.md).
+
 ## Good to know
 
+- If you use Cloudflare with the orange cloud ("Proxied"), only ports 80 and 443 go through it: DJ software and SFTP need a second DNS record set to "DNS only".
 - On Docker Desktop (Windows and macOS) all listeners seem to come from the same internal address, so maps and countries are only reliable on a Linux server.
-- Broadcasting other people's music requires the licences of your country. OpenRegia prepares the reports, not the licences.
+- Broadcasting other people's music requires the licenses of your country. OpenRegia prepares the reports, not the licenses.
 - Listener locations use [DB-IP Lite](https://db-ip.com), CC BY 4.0.
 
 ## Help and contributing
 
 Found a bug or missing something? [Open an issue](https://github.com/BranchScope/openregia/issues). To work on the code, start from [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, please follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
-## Licence
+## License
 
-OpenRegia is free software under the [GNU AGPL v3](LICENSE) or later. You can use it, change it and make money with your radio. If you offer a modified version to others over a network, you must share your changes under the same licence.
+OpenRegia is free software under the [GNU AGPL v3](LICENSE) or later. You can use it, change it and make money with your radio. If you offer a modified version to others over a network, you must share your changes under the same license.

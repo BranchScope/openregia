@@ -1,16 +1,17 @@
 import { Plus, Trash2 } from 'lucide-react'
-import { DAYS, fromHhmm, hhmm } from '@/lib/format'
+import { t } from '@/lib/i18n'
+import { DAYS, fromHhmm, hhmm, showHhmm } from '@/lib/format'
 import type { Slot } from '@/lib/types'
 import { Button, Checkbox, Field, IconButton, Input, cx } from '.'
 
 export const newSlot = (o: Partial<Slot> = {}): Slot => ({ start_time: 900, end_time: 1200, start_date: '', end_date: '', days: [], loop_once: false, ...o })
 
-/** Riassunto in italiano di una fascia: "lun, mer, ven dalle 09:00 alle 12:00". */
+/** Summary of a time slot: "Monday, Wednesday from 09:00 to 12:00". */
 export function slotText(s: Slot): string {
   const d = [...(s.days ?? [])].sort()
-  const days = !d.length || d.length === 7 ? 'Ogni giorno' : d.join() === '1,2,3,4,5' ? 'Dal lunedì al venerdì' : d.join() === '6,7' ? 'Sabato e domenica' : d.map((x) => DAYS[x - 1]).join(', ')
-  const time = s.start_time === s.end_time ? `alle ${hhmm(s.start_time)}` : `dalle ${hhmm(s.start_time)} alle ${hhmm(s.end_time)}${s.end_time < s.start_time ? ' del giorno dopo' : ''}`
-  const date = s.start_date && s.end_date ? `, dal ${s.start_date} al ${s.end_date}` : s.start_date ? `, da ${s.start_date}` : s.end_date ? `, fino al ${s.end_date}` : ''
+  const days = !d.length || d.length === 7 ? t('Every day') : d.join() === '1,2,3,4,5' ? t('Monday to Friday') : d.join() === '6,7' ? t('Saturday and Sunday') : d.map((x) => DAYS[x - 1]).join(', ')
+  const time = s.start_time === s.end_time ? t('at {time}', { time: showHhmm(s.start_time) }) : t('from {start} to {end}{note}', { start: showHhmm(s.start_time), end: showHhmm(s.end_time), note: s.end_time < s.start_time ? t(' the next day') : '' })
+  const date = s.start_date && s.end_date ? t(', from {start_date} to {end_date}', { start_date: s.start_date, end_date: s.end_date }) : s.start_date ? t(', from {start_date}', { start_date: s.start_date }) : s.end_date ? t(', until {end_date}', { end_date: s.end_date }) : ''
   return `${days} ${time}${date}`
 }
 
@@ -23,14 +24,14 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
         const point = s.start_time === s.end_time
         return (
           <fieldset key={i} className="grid gap-4 rounded-ctl border border-line p-4">
-            <legend className="sr-only">Fascia {i + 1}</legend>
+            <legend className="sr-only">{t('Time slot {n}', { n: i + 1 })}</legend>
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm font-semibold">{slotText(s)}</p>
-              <IconButton label="Togli questa fascia" className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
+              <IconButton label={t('Remove this time slot')} className="-mt-2 -mr-2" onClick={() => onChange(value.filter((_, j) => j !== i))}>
                 <Trash2 className="size-4" />
               </IconButton>
             </div>
-            <div role="group" aria-label="Giorni" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t('Days')} className="flex flex-wrap gap-1.5">
               {DAYS.map((d, k) => {
                 const on = !days.length || days.includes(k + 1)
                 return (
@@ -52,26 +53,26 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
               })}
             </div>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Field label="Dalle">
+              <Field label={t('From|time')}>
                 <Input type="time" required value={hhmm(s.start_time)} onChange={(e) => set(i, { start_time: fromHhmm(e.target.value) })} />
               </Field>
-              <Field label="Alle">
+              <Field label={t('To|time')}>
                 <Input type="time" required value={hhmm(s.end_time)} onChange={(e) => set(i, { end_time: fromHhmm(e.target.value) })} />
               </Field>
-              <Field label="Dal giorno">
+              <Field label={t('From the day')}>
                 <Input type="date" value={s.start_date} onChange={(e) => set(i, { start_date: e.target.value })} />
               </Field>
-              <Field label="Al giorno">
+              <Field label={t('To the day')}>
                 <Input type="date" value={s.end_date} onChange={(e) => set(i, { end_date: e.target.value })} />
               </Field>
             </div>
-            {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label="Suona ogni brano una volta sola, poi torna alla rotazione" />}
-            {!dj && point && <p className="text-[13px] text-muted">Inizio e fine coincidono: la playlist parte a quell'ora e viene suonata una volta sola.</p>}
+            {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label={t('Play each track only once, then go back to the rotation')} />}
+            {!dj && point && <p className="text-[13px] text-muted">{t('Start and end are the same: the playlist starts at that time and is played once.')}</p>}
           </fieldset>
         )
       })}
       <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => onChange([...value, newSlot()])}>
-        Aggiungi una fascia
+        {t('Add a time slot')}
       </Button>
     </div>
   )
