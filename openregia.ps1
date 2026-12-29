@@ -106,13 +106,15 @@ function Show-Address {
   $url = if ($port -and $port -ne '80') { "http://localhost:$port" } else { 'http://localhost' }
   $new = $false
   try { $new = -not (Invoke-RestMethod -UseBasicParsing "$url/api/status").setup_done } catch { }
+  $d = Get-Setting 'DOMAIN'
+  # The domain already leads here: there is nothing left to say about it.
+  if ($d) { try { if ($null -ne (Invoke-RestMethod -UseBasicParsing -TimeoutSec 8 "https://$d/api/status").setup_done) { $url = "https://$d"; $d = '' } } catch { } }
   Write-Host ''
   if ($new) {
     Write-Host 'OpenRegia is ready. Create your account here:'
     Write-Host "`n    $url/setup?code=$(Get-Setting 'SETUP_CODE')`n"
     Write-Host 'The code in the link works once: without it nobody else can create the account.'
   } else { Write-Host "OpenRegia is running: $url" }
-  $d = Get-Setting 'DOMAIN'
   if ($d) { Write-Host "As soon as the DNS of $d points to this computer, the certificate arrives by itself and your radio moves to https://$d" }
 }
 

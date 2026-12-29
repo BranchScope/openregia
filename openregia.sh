@@ -89,6 +89,8 @@ address() { # how to reach this server
 finish() {
   local url dom port st; url=$(address); dom=$(get DOMAIN)
   echo
+  # The domain already leads here: there is nothing left to say about it.
+  if [ -n "$dom" ] && [[ $(curl -fsS --max-time 8 "https://$dom/api/status" 2>/dev/null || true) == *'"setup_done":'* ]]; then url="https://$dom"; dom=''; fi
   port=$(get HTTP_PORT); st=$(curl -fsS "http://127.0.0.1:${port:-80}/api/status" 2>/dev/null || true)
   if [[ $st == *'"setup_done":false'* ]]; then
     say "OpenRegia is ready. Create your account here:"
