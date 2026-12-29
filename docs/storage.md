@@ -1,6 +1,6 @@
 # Music on external storage
 
-The server that runs your radio does not have to hold your files. Music, recordings, podcasts and backups can live on a rented storage box, on a NAS, or in a cloud bucket, while the server only takes care of playing and streaming.
+The server that runs your radio does not have to hold your files. Music, videos, recordings, podcasts and backups can live on a rented storage box, on a NAS, or in a cloud bucket, while the server only takes care of playing and streaming.
 
 Everything here is under **System > Storage**.
 
@@ -34,6 +34,7 @@ A different provider for the second copy also protects you from a problem with a
 |---|---|
 | 1,000 songs in MP3 at 320 kbps | about 9 GB |
 | 1,000 songs in FLAC | about 30 GB |
+| 100 music videos in 1080p, 4 minutes each | about 15 to 20 GB |
 | One hour of live recording at 192 kbps | about 85 MB |
 
 Going from FLAC to a good MP3 or AAC is the easiest way to spend less: the broadcast is compressed anyway.

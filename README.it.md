@@ -93,11 +93,15 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 **Per il server**
 
-- **[Musica su un archivio esterno](docs/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
-- **[Server di riserva](docs/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
+![La diretta video: copertina, titolo, testi a scorrimento e barre che si muovono con la musica](docs/img/it/live-video.webp)
+
+- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un decimo di un core del processore. I brani possono avere un loro video, o il testo che scorre a tempo con la musica.
+- **[Chiamate su Telegram e Discord](docs/it/calls.md)**: un bot suona la stazione nella videochat del tuo gruppo o in un canale vocale, con un comando. Su Telegram anche con il video.
+- **[Musica su un archivio esterno](docs/it/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
+- **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività.
-- Webhook, Discord, Telegram, Mastodon, email.
+- **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo.
 - Backup a orario, sul server o altrove.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.
@@ -125,7 +129,7 @@ Crea l'account in **DJ e registrazioni**: la pagina mostra i dati da copiare nel
 
 Un solo processo Go tiene la coda, gli ascoltatori e i DJ, ed è lui stesso il server di ascolto. [Liquidsoap](https://www.liquidsoap.info) si occupa dell'audio, un processo per stazione, e chiede a Go il prossimo brano. [PostgreSQL](https://www.postgresql.org) conserva i dati, [nginx](https://nginx.org) sta davanti e l'interfaccia è in React con Tailwind CSS. Il tutto gira in tre contenitori Docker.
 
-I difetti noti di AzuraCast e come sono stati evitati: [docs/avoided-bugs.md](docs/avoided-bugs.md). Le idee per il futuro: [docs/ideas.md](docs/ideas.md).
+I difetti noti di AzuraCast e come sono stati evitati: [docs/it/avoided-bugs.md](docs/it/avoided-bugs.md). Le idee per il futuro: [docs/it/ideas.md](docs/it/ideas.md).
 
 ## Limiti da conoscere
 

@@ -93,11 +93,15 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 **For the server**
 
+![The live video: cover, title, scrolling lyrics and bars that move with the music](docs/img/live-video.webp)
+
+- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about a tenth of a processor core. Tracks can have their own video, or lyrics that scroll in time with the music.
+- **[Telegram and Discord calls](docs/calls.md)**: a bot plays the station in the voice chat of your group or in a voice channel, with a command. On Telegram with the video too.
 - **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
 - **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - Users and roles, two-factor authentication, passkeys, API keys, audit log.
-- Webhooks, Discord, Telegram, Mastodon, email.
+- **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long.
 - Scheduled backups, on the server or elsewhere.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.
