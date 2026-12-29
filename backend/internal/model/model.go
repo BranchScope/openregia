@@ -627,25 +627,26 @@ type SftpUser struct {
 // ---------------------------------------------------------------- podcasts
 
 type Podcast struct {
-	ID          uint      `gorm:"primaryKey" json:"id"`
-	StationID   uint      `gorm:"index" json:"station_id"`
-	StorageID   uint      `json:"storage_id"`
-	GUID        string    `json:"guid"`
-	Title       string    `json:"title"`
-	Link        string    `json:"link"`
-	Description string    `json:"description"`
-	Language    string    `json:"language"`
-	Author      string    `json:"author"`
-	Email       string    `json:"email"`
-	Categories  []string  `gorm:"serializer:json;type:jsonb" json:"categories"`
-	Explicit    bool      `json:"explicit"`
-	IsEnabled   bool      `json:"is_enabled"`
-	Source      string    `json:"source"` // manual, playlist
-	PlaylistID  *uint     `json:"playlist_id"`
-	AutoPublish bool      `json:"auto_publish"`
-	ArtAt       int64     `json:"art_updated_at"`
-	CreatedAt   time.Time `json:"created_at"`
-	Episodes    int64     `gorm:"-" json:"episodes"`
+	ID            uint      `gorm:"primaryKey" json:"id"`
+	StationID     uint      `gorm:"index" json:"station_id"`
+	StorageID     uint      `json:"storage_id"`
+	GUID          string    `json:"guid"`
+	Title         string    `json:"title"`
+	Link          string    `json:"link"`
+	Description   string    `json:"description"`
+	Language      string    `json:"language"`
+	Author        string    `json:"author"`
+	Email         string    `json:"email"`
+	Categories    []string  `gorm:"serializer:json;type:jsonb" json:"categories"`
+	Explicit      bool      `json:"explicit"`
+	IsEnabled     bool      `json:"is_enabled"`
+	Source        string    `json:"source"` // manual, playlist
+	PlaylistID    *uint     `json:"playlist_id"`
+	AutoPublish   bool      `json:"auto_publish"`
+	AllowDownload bool      `json:"allow_download"` // the button on the page; podcast apps download anyway
+	ArtAt         int64     `json:"art_updated_at"`
+	CreatedAt     time.Time `json:"created_at"`
+	Episodes      int64     `gorm:"-" json:"episodes"`
 }
 
 type Episode struct {

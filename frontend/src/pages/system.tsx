@@ -233,19 +233,20 @@ export function StoragePage() {
         {!q.data ? (
           <Loading />
         ) : (
-          <Table head={[t('Name'), t('Contains'), { label: t('Where'), className: 'max-md:hidden' }, t('Space'), '']}>
+          <Table head={[t('Name'), { label: t('Contains'), className: 'max-sm:hidden' }, { label: t('Where'), className: 'max-md:hidden' }, t('Space'), '']}>
             {q.data.map((l) => (
               <tr key={l.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{l.name}</p>
+                  <p className="text-[13px] sm:hidden">{kinds[l.type]}</p>
                   <p className="text-[13px] text-muted">{l.type === 'backup' ? '' : l.stations ? plural(l.stations, '{n} station', '{n} stations') : t('Not used')}</p>
                 </td>
-                <td>{kinds[l.type]}</td>
+                <td className="max-sm:hidden">{kinds[l.type]}</td>
                 <td className="max-md:hidden">
                   {where(l)}
                   <span className="block text-[13px] text-muted">{l.path}</span>
                 </td>
-                <td className="min-w-32">
+                <td className="sm:min-w-32">
                   <span className="num text-sm">
                     {bytes(l.used_bytes)}
                     {l.quota_bytes > 0 && t(' of {size}', { size: bytes(l.quota_bytes) })}
@@ -411,12 +412,15 @@ export function BackupPage() {
         ) : !q.data?.length ? (
           <Empty title={t('No backups yet')} icon={<Archive />} />
         ) : (
-          <Table head={[t('When'), { label: t('File'), className: 'max-md:hidden' }, t('Where'), t('Size'), '']}>
+          <Table head={[t('When'), { label: t('File'), className: 'max-md:hidden' }, { label: t('Where'), className: 'max-sm:hidden' }, t('Size'), '']}>
             {q.data.map((b) => (
               <tr key={b.storage_id + b.path} className="row-hover">
-                <td className="num whitespace-nowrap">{dateTime(b.created_at)}</td>
+                <td className="num whitespace-nowrap">
+                  {dateTime(b.created_at)}
+                  <span className="block text-[13px] whitespace-normal text-muted sm:hidden">{b.storage}</span>
+                </td>
                 <td className="text-muted max-md:hidden">{b.path}</td>
-                <td>{b.storage}</td>
+                <td className="max-sm:hidden">{b.storage}</td>
                 <td className="num">{bytes(b.size)}</td>
                 <td className="text-right">
                   <Menu

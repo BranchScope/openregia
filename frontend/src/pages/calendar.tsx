@@ -7,7 +7,7 @@ import { api, qs } from '@/lib/api'
 import { addDays, date, hour, hourMark, hourRange, isoDay } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { CalItem, Playlist, Slot } from '@/lib/types'
-import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, cx } from '@/ui'
+import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, cx, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm } from '@/ui/playlist-form'
 import { ScheduleEditor, newSlot } from '@/ui/schedule-editor'
@@ -56,6 +56,8 @@ export function CalendarPage() {
   const tz = s.overview?.station.timezone
   const [week, setWeek] = useState(() => monday(new Date()))
   const now = useNow(30_000)
+  const narrow = useNarrow() // seven columns do not fit on a phone: one day at a time, picked from the row above
+  const [day, setDay] = useState((new Date().getDay() + 6) % 7)
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i))
   const q = useQuery({ queryKey: [s.id, 'calendar', isoDay(week)], queryFn: () => api.get<CalItem[]>(`${s.base}/calendar${qs({ from: isoDay(week), to: isoDay(days[6]) })}`), placeholderData: keepPreviousData })
   const pls = usePlaylists().data ?? []
@@ -107,23 +109,40 @@ export function CalendarPage() {
         <IconButton label={t('Previous week')} onClick={() => setWeek(addDays(week, -7))}>
           <ChevronLeft className="size-5" />
         </IconButton>
-        <h2 className="min-w-52 text-center text-base font-bold">
+        <h2 className="text-center text-base font-bold sm:min-w-52">
           {date(week, { day: 'numeric', month: week.getMonth() === days[6].getMonth() ? undefined : 'long' })} – {date(days[6], { day: 'numeric', month: 'long', year: 'numeric' })}
         </h2>
         <IconButton label={t('Next week')} onClick={() => setWeek(addDays(week, 7))}>
           <ChevronRight className="size-5" />
         </IconButton>
-        <Button small onClick={() => setWeek(monday(new Date()))}>
+        <Button
+          small
+          onClick={() => {
+            setWeek(monday(new Date()))
+            setDay((new Date().getDay() + 6) % 7)
+          }}
+        >
           {t('Today')}
         </Button>
         <span className="ml-auto text-[13px] text-muted">{t('Time zone {zone}', { zone: tz })}</span>
       </div>
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       <div className="overflow-hidden rounded-panel bg-surface">
+        {narrow && (
+          <div role="group" aria-label={t('Day')} className="grid grid-cols-7 gap-1 border-b border-line p-2">
+            {days.map((d, i) => (
+              <button key={+d} type="button" aria-pressed={i === day} onClick={() => setDay(i)} className={cx('grid justify-items-center gap-0.5 rounded-ctl py-1.5 text-xs font-medium', i === day ? 'bg-brand text-on-brand' : isoDay(d) === today.day ? 'text-brand-ink' : 'text-muted')}>
+                {date(d, { weekday: 'short' })}
+                <span className="num text-base leading-none font-bold">{d.getDate()}</span>
+                <span className={cx('h-1 w-3 rounded-full', cols[i].length ? 'bg-current opacity-60' : 'bg-transparent')} />
+              </button>
+            ))}
+          </div>
+        )}
         <div ref={scroll} className="max-h-[70dvh] overflow-auto">
-          <div className="grid min-w-[46rem] grid-cols-[3.2rem_repeat(7,1fr)]">
-            <div className="sticky top-0 left-0 z-20 border-b border-line bg-surface" />
-            {days.map((d) => (
+          <div className={cx('grid', narrow ? 'grid-cols-[3.2rem_minmax(0,1fr)]' : 'min-w-[46rem] grid-cols-[3.2rem_repeat(7,1fr)]')}>
+            {!narrow && <div className="sticky top-0 left-0 z-20 border-b border-line bg-surface" />}
+            {(narrow ? [] : days).map((d) => (
               <div key={+d} className={cx('sticky top-0 z-10 border-b border-l border-line bg-surface px-2 py-2.5 text-[13px]', isoDay(d) === today.day ? 'font-bold' : 'text-muted')}>
                 {date(d, { weekday: 'short' })} <span className={cx('num ml-0.5', isoDay(d) === today.day && 'rounded-full bg-brand px-1.5 py-0.5 text-on-brand')}>{d.getDate()}</span>
               </div>
@@ -135,7 +154,7 @@ export function CalendarPage() {
                 </span>
               ))}
             </div>
-            {cols.map((boxes, i) => (
+            {cols.map((boxes, i) => narrow && i !== day ? null : (
               <div key={i} className="relative border-l border-line" style={{ height: 24 * H, backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${H - 1}px, color-mix(in srgb, var(--c-line) 60%, transparent) ${H - 1}px ${H}px)` }}>
                 {can &&
                   Array.from({ length: 24 }, (_, h) => (

@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { rich, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { bytes, dateTime, hour, span } from '@/lib/format'
 import { preview, usePreview } from '@/lib/player'
 import { useNow, useStation } from '@/lib/station'
 import type { LiveSession, Streamer } from '@/lib/types'
-import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm } from '@/ui'
+import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Segmented, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
 
 export function DjsPage() {
@@ -165,24 +166,37 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
 function Connect() {
   const s = useStation()
   const q = useQuery({ queryKey: [s.id, 'connection'], queryFn: () => api.get<{ stream_port: string; shoutcast_port: string; mount: string }>(s.base + '/connection') })
+  const narrow = useNarrow()
+  const [prog, setProg] = useState(0)
   const c = q.data
   if (!c) return null
-  const rows: [string, string, string][] = [
-    [t('Server'), location.hostname, location.hostname],
-    [t('Port'), c.stream_port, c.shoutcast_port],
-    [t('Mount point'), c.mount, t('not needed')],
-    [t('Username'), t("the DJ's own|username"), t('not needed')],
-    [t('Password'), t("the DJ's own|password"), t('username:password')],
+  const copy = (label: string, text: string) => <CopyText text={text} label={t('Copy {what}', { what: label })} />
+  const not = <span className="text-muted">{t('not needed')}</span>
+  const rows: [string, ReactNode, ReactNode][] = [
+    [t('Server'), copy(t('Server'), location.hostname), copy(t('Server'), location.hostname)],
+    [t('Port'), copy(t('Port'), c.stream_port), copy(t('Port'), c.shoutcast_port)],
+    [t('Mount point'), copy(t('Mount point'), c.mount), not],
+    [t('Username'), t("the DJ's own|username"), not],
+    [t('Password'), t("the DJ's own|password"), <code className="font-sans text-[13px]">{t('username:password')}</code>],
   ]
+  // One program at a time on phones: two columns of addresses do not fit.
+  const names = [t('Icecast (recommended)'), 'Shoutcast v1']
+  const shown = narrow ? [prog] : [0, 1]
   return (
     <Panel title={t('Connect a program')} flush>
       <p className="px-5 pb-2 text-sm text-muted">{t('Choose “Icecast” if the program allows it. “Shoutcast v1” is only for older ones. MP3, AAC, Ogg Vorbis, Opus and FLAC all work.')}</p>
-      <Table head={[t('Field'), t('Icecast (recommended)'), 'Shoutcast v1']}>
-        {rows.map(([k, a, b]) => (
-          <tr key={k}>
-            <td className="text-muted">{k}</td>
-            <td>{/quell/.test(a) ? a : <CopyText text={a} label={t('Copy {what}', { what: k })} />}</td>
-            <td>{/non serve/.test(b) ? <span className="text-muted">{b}</span> : b.includes('password') ? <code className="font-sans text-[13px]">{b}</code> : <CopyText text={b} label={t('Copy {what}', { what: k })} />}</td>
+      {narrow && (
+        <div className="px-5 pb-2">
+          <Segmented label={t('Program')} value={String(prog)} onChange={(v) => setProg(Number(v))} options={names.map((label, i) => ({ value: String(i), label }))} />
+        </div>
+      )}
+      <Table head={[t('Field'), ...shown.map((i) => names[i])]}>
+        {rows.map((r) => (
+          <tr key={r[0]}>
+            <td className="text-muted">{r[0]}</td>
+            {shown.map((i) => (
+              <td key={i}>{r[i + 1]}</td>
+            ))}
           </tr>
         ))}
       </Table>

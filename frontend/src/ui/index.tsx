@@ -6,6 +6,17 @@ import { Link, NavLink } from 'react-router'
 import { locale, t } from '@/lib/i18n'
 import { here } from '@/lib/api'
 
+const narrow = matchMedia('(width < 40rem)')
+/** True on phones, for what cannot be arranged with styles alone. */
+export const useNarrow = () =>
+  useSyncExternalStore(
+    (f) => {
+      narrow.addEventListener('change', f)
+      return () => narrow.removeEventListener('change', f)
+    },
+    () => narrow.matches,
+  )
+
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
 // ---------------------------------------------------------------- buttons
@@ -62,7 +73,8 @@ export const LinkButton = ({ to, variant = 'soft', small, children, icon }: { to
 export function Field({ label, help, error, children, className }: { label: ReactNode; help?: ReactNode; error?: string; children: ReactElement<any>; className?: string }) {
   const id = useId()
   return (
-    <div className={cx('grid content-start gap-1.5', className)}>
+    // Flex, not grid: Safari lays out a grid inside a grid inside a grid many times over, and long forms took half a second.
+    <div className={cx('flex flex-col gap-1.5', className)}>
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
@@ -160,7 +172,7 @@ export function Choice<T extends string>({ value, onChange, options, columns = 1
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; label: string }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-ctl bg-sunken p-1">
+    <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-ctl bg-sunken p-1">
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] px-3 text-[13px] font-semibold whitespace-nowrap transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
           {o.label}
@@ -487,7 +499,8 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
   }, [heading])
   return (
     <div className={cx('grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8', !wide && 'max-w-6xl')}>
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      {/* data-corner: the shell keeps a button in the top right corner */}
+      <header className={cx('flex flex-wrap items-end justify-between gap-x-6 gap-y-3', wide ? 'lg:in-data-[corner]:pr-12' : 'lg:max-[90rem]:in-data-[corner]:pr-12')}>
         <div className="grid gap-1">
           <h1 className="wide text-[26px] leading-tight font-extrabold">{title}</h1>
           {intro && <p className="max-w-[68ch] text-muted">{intro}</p>}
@@ -503,11 +516,11 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <section className="grid gap-x-10 gap-y-4 border-t border-line pt-6 lg:grid-cols-[17rem_1fr]">
-      <div className="grid content-start gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <h2 className="text-base font-bold">{title}</h2>
         {intro && <p className="text-[13px] leading-relaxed text-muted">{intro}</p>}
       </div>
-      <div className="grid max-w-2xl content-start gap-5">{children}</div>
+      <div className="flex max-w-2xl flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
     </section>
   )
 }
@@ -526,7 +539,7 @@ export const Panel = ({ title, actions, children, className, flush }: { title?: 
 
 export function Tabs({ items }: { items: { to: string; label: ReactNode; end?: boolean }[] }) {
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto border-b border-line">
+    <nav className="-mb-px flex flex-wrap gap-x-1 border-b border-line">
       {items.map((i) => (
         <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => cx('border-b-[3px] px-3 py-2.5 text-sm font-semibold whitespace-nowrap transition', isActive ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink')}>
           {i.label}
@@ -619,14 +632,14 @@ export const Table = ({ head, children, className }: { head: (ReactNode | { labe
           {head.map((h, i) => {
             const o = h && typeof h === 'object' && 'label' in (h as any) ? (h as { label: ReactNode; className: string }) : { label: h as ReactNode, className: '' }
             return (
-              <th key={i} className={cx('px-3 py-2.5 font-semibold whitespace-nowrap first:pl-5 last:pr-5', o.className)}>
+              <th key={i} className={cx('px-2 py-2.5 font-semibold whitespace-nowrap first:pl-4 last:pr-3 sm:px-3 sm:first:pl-5 sm:last:pr-5', o.className)}>
                 {o.label}
               </th>
             )
           })}
         </tr>
       </thead>
-      <tbody className="[&>tr]:border-b [&>tr]:border-line/60 [&>tr:last-child]:border-0 [&_td]:px-3 [&_td]:py-2.5 [&_td:first-child]:pl-5 [&_td:last-child]:pr-5">{children}</tbody>
+      <tbody className="[&>tr]:border-b [&>tr]:border-line/60 [&>tr:last-child]:border-0 [&_td]:px-2 [&_td]:py-2.5 sm:[&_td]:px-3 [&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-5 [&_td:last-child]:pr-3 sm:[&_td:last-child]:pr-5">{children}</tbody>
     </table>
   </div>
 )

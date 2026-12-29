@@ -126,10 +126,12 @@ export function SettingsPage() {
         )}
         <Switch {...f.flag('enable_votes')} label={t('Vote for the track on air')} help={t('Like or dislike, once per track. The results are in the reports.')} />
         <Switch {...f.flag('enable_messages')} label={t('Write to the studio')} help={t('Messages appear in the studio and in Messages and requests.')} />
-        <Switch {...f.flag('enable_on_demand')} label={t('Listen to single tracks')} help={t('Only those in playlists that allow it. Make sure you have the rights.')} />
+      </Section>
+      <Section title={t('Listening again and downloads')} intro={t('Off to begin with: playing a chosen track, or downloading it, usually needs a different license from streaming the radio. Turn these on only if yours covers them.')}>
+        <Switch {...f.flag('enable_on_demand')} label={t('Play button next to the tracks')} help={t("On the recent tracks and in a searchable list, for the playlists that allow it. When it's off the recent tracks are still listed, just without the button.")} />
         {f.v.enable_on_demand && (
           <div className="border-l-2 border-line pl-5">
-            <Switch {...f.flag('enable_on_demand_download')} label={t('Download them too')} />
+            <Switch {...f.flag('enable_on_demand_download')} label={t('Download button too')} />
           </div>
         )}
       </Section>

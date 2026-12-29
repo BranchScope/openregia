@@ -85,7 +85,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
-- **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, brani a richiesta, podcast con RSS e player da incorporare nel tuo sito.
+- **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
 - **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
 - **Chiaro e scuro**: ogni pagina, anche quelle pubbliche, segue il sistema o il tema che scegli.

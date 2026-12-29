@@ -123,6 +123,7 @@ export interface Song {
   is_request: boolean
   media_id?: number
   votes: number
+  play?: string // past tracks only: the id to play it again, if the station allows it
 }
 export interface NowPlaying {
   station: { id: number; name: string; short_name: string; description: string; genre: string; url: string; timezone: string }
@@ -406,6 +407,7 @@ export interface Podcast {
   source: 'manual' | 'playlist'
   playlist_id: number | null
   auto_publish: boolean
+  allow_download: boolean
   art_updated_at: number
   episodes: number
 }

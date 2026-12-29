@@ -82,7 +82,7 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
   const s = useStation()
   const qc = useQueryClient()
   const pls = (usePlaylists().data ?? []).filter((x) => x.source === 'songs')
-  const f = useForm<Partial<Podcast>>({ title: '', description: '', author: s.overview?.station.name, email: '', link: '', language: 'it', categories: [], explicit: false, is_enabled: true, source: 'manual', playlist_id: null, auto_publish: true, ...p })
+  const f = useForm<Partial<Podcast>>({ title: '', description: '', author: s.overview?.station.name, email: '', link: '', language: 'it', categories: [], explicit: false, is_enabled: true, source: 'manual', playlist_id: null, auto_publish: true, allow_download: false, ...p })
   const [pic, setPic] = useState<File | null>(null)
   return (
     <FormDialog
@@ -164,8 +164,10 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
           </Field>
         )}
       </div>
+      {f.v.source === 'playlist' && <Notice>{t('Every track becomes a file that podcast apps download: check that your license allows it.')}</Notice>}
       {f.v.source === 'playlist' && <Switch {...f.flag('auto_publish')} label={t('Publish new episodes right away')} help={t('Otherwise they stay as drafts until you publish them.')} />}
       <Switch {...f.flag('is_enabled')} label={t('Visible to the public')} />
+      <Switch {...f.flag('allow_download')} label={t('Download button next to the episodes')} help={t("Podcast apps can always download the episodes: that's how they work.")} />
       <Switch {...f.flag('explicit')} label={t('Explicit content')} />
     </FormDialog>
   )

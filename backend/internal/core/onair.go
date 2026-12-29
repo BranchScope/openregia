@@ -161,6 +161,7 @@ type SongView struct {
 	Request   bool       `json:"is_request"`
 	MediaID   *uint      `json:"media_id,omitempty"`
 	Votes     int        `json:"votes"`
+	Play      string     `json:"play,omitempty"` // for the play button on a past track: empty unless the station allows it
 }
 
 type MountView struct {
@@ -295,12 +296,39 @@ func (e *Engine) NowPlaying() *NowPlaying {
 	if n > 0 {
 		var hs []model.SongHistory
 		a.DB.Where("station_id = ? AND visible AND id <> ?", st.ID, curHist).Order("started_at DESC").Limit(n).Find(&hs)
+		play := a.replayable(&st, hs)
 		for _, h := range hs {
-			t := h.StartedAt
-			np.History = append(np.History, SongView{SongID: h.SongID, Title: h.Title, Artist: h.Artist, Album: h.Album, Text: songText(h.Artist, h.Title), Art: a.ArtURL(&st, h.MediaID), StartedAt: &t, Duration: h.Duration, Request: h.RequestID != nil})
+			t, again := h.StartedAt, ""
+			if h.MediaID != nil {
+				again = play[*h.MediaID]
+			}
+			np.History = append(np.History, SongView{Play: again, SongID: h.SongID, Title: h.Title, Artist: h.Artist, Album: h.Album, Text: songText(h.Artist, h.Title), Art: a.ArtURL(&st, h.MediaID), StartedAt: &t, Duration: h.Duration, Request: h.RequestID != nil})
 		}
 	}
 	return np
+}
+
+// Replayable picks the tracks listeners may play whenever they like: those of the playlists that allow it.
+const Replayable = `id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' AND p.in_on_demand)`
+
+// replayable gives the public id of the past tracks that can be played again. None, unless the station turned the option on.
+func (a *App) replayable(st *model.Station, hs []model.SongHistory) map[uint]string {
+	out := map[uint]string{}
+	if !st.EnableOnDemand {
+		return out
+	}
+	var ids []uint
+	for _, h := range hs {
+		if h.MediaID != nil {
+			ids = append(ids, *h.MediaID)
+		}
+	}
+	var ms []model.Media
+	a.DB.Select("id", "unique_id").Where("id IN ? AND storage_id = ? AND "+Replayable, ids, st.MediaStorageID, st.ID).Find(&ms)
+	for _, m := range ms {
+		out[m.ID] = m.UniqueID
+	}
+	return out
 }
 
 func (e *Engine) publish() *NowPlaying {

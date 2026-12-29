@@ -80,7 +80,7 @@ export function Stations() {
             return (
               <li key={s.id} className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-panel bg-surface p-4 transition hover:bg-brand-soft/40 sm:flex-nowrap">
                 <Art src={n.online && n.now ? n.now.art : `/api/public/${s.short_name}/branding/logo?v=${s.branding.logo}`} className="size-16 rounded-ctl" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-6rem)]">
                   <div className="flex items-center gap-2.5">
                     <span className="lamp h-3 w-4.5 shrink-0 rounded-[2px]" data-on={n.online} data-live={n.live.active} />
                     <Link to={`/station/${s.id}`} className="truncate text-lg font-bold after:absolute after:inset-0">
@@ -93,11 +93,11 @@ export function Stations() {
                   <Headphones className="size-4 text-muted" />
                   {n.listeners.total}
                 </span>
-                <div className="relative z-10 flex items-center gap-1">
+                <div className="relative z-10 flex items-center gap-1 max-sm:ml-auto">
                   {s.enable_public_page && (
                     <a href={`/${s.short_name}`} target="_blank" rel="noreferrer" className={btn('plain', true)}>
                       <ExternalLink className="size-4" />
-                    {t('Public page')}
+                      {t('Public page')}
                     </a>
                   )}
                   {admin && (

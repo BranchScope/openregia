@@ -5,7 +5,21 @@ import { defineConfig } from 'vite'
 const api = process.env.OPENREGIA_API ?? 'http://localhost:8080'
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      // main.tsx waits for the language before it starts the application: this way both download together.
+      name: 'preload-start',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (_, { bundle }) =>
+          Object.values(bundle ?? {})
+            .filter((f) => f.type === 'chunk' && f.name === 'start')
+            .map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: '/' + f.fileName }, injectTo: 'head' as const })),
+      },
+    },
+  ],
   resolve: { alias: { '@': new URL('./src', import.meta.url).pathname } },
   build: { chunkSizeWarningLimit: 900 },
   // locales/ lives outside this folder

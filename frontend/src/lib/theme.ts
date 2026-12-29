@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react'
+
 export type Theme = 'system' | 'light' | 'dark'
 
 const KEY = 'openregia-theme'
@@ -14,7 +16,18 @@ export function readTheme(): Theme {
   return v === 'light' || v === 'dark' ? v : 'system'
 }
 
-const paint = (theme: Theme) => document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media.matches))
+const watching = new Set<() => void>()
+function paint(theme: Theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && media.matches))
+  watching.forEach((f) => f())
+}
+
+/** What is on screen now, whoever decided it. */
+export const useDark = () =>
+  useSyncExternalStore(
+    (f) => (watching.add(f), () => void watching.delete(f)),
+    () => document.documentElement.classList.contains('dark'),
+  )
 
 export function applyTheme(theme: Theme) {
   try {

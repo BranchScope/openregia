@@ -123,13 +123,14 @@ interface RowProps {
 }
 function Row({ x, color, tz, why, remove, grip }: RowProps) {
   return (
-    <li className="flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0">
+    <li className="flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0 max-sm:gap-2 max-sm:px-3">
       <span className="grid w-5 shrink-0 place-items-center">{grip}</span>
-      <span className="num w-22 shrink-0 text-sm whitespace-nowrap text-muted">{hourSec(x.play_at, tz)}</span>
+      <span className="num w-22 shrink-0 text-sm whitespace-nowrap text-muted max-sm:hidden">{hourSec(x.play_at, tz)}</span>
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title}</p>
         <p className="truncate text-[13px] text-muted">
+          <span className="num mr-2 sm:hidden">{hourSec(x.play_at, tz)}</span>
           {x.artist}
           {x.artist && x.source ? ', ' : ''}
           {x.source && t('from {source}', { source: x.source })}
@@ -141,7 +142,7 @@ function Row({ x, color, tz, why, remove, grip }: RowProps) {
         {x.manual && !x.request_id && <Tag>{t('Added by hand')}</Tag>}
         {x.is_jingle && <Tag>{t('Jingle')}</Tag>}
       </span>
-      <span className="num w-12 shrink-0 text-right text-sm text-muted">{clock(x.duration)}</span>
+      <span className="num w-12 shrink-0 text-right text-sm text-muted max-sm:hidden">{clock(x.duration)}</span>
       <span className="flex">
         <IconButton label={t('Why this track')} onClick={why}>
           <HelpCircle className="size-4" />

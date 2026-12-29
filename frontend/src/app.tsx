@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, useEffect } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
+import { ahead } from './lib/ahead'
 import { ApiError, api } from './lib/api'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { LANGUAGES, savedLanguage, setLanguage } from './lib/i18n'
@@ -10,8 +11,28 @@ import { applyTheme } from './lib/theme'
 import { Button, Empty, Loading, Page, Panel, btn } from './ui'
 import { StationShell, SystemShell } from './ui/shell'
 
-// Each page is downloaded when needed, so the first load stays light.
-const page = <M extends Record<string, any>>(load: () => Promise<M>, name: keyof M) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType })))
+// Each page is a file of its own, so the first load stays light.
+const pages = new Set<() => Promise<any>>()
+const page = <P = object,>(load: () => Promise<any>, name: string) => {
+  pages.add(load)
+  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType<P> })))
+}
+/** Once the management area is up, the other pages arrive in the background: on a phone every tap would wait for a download. */
+function useAllPages() {
+  useEffect(() => {
+    if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return
+    const timer = setTimeout(async () => {
+      ahead.on = true
+      try {
+        for (const load of pages) if (load !== pub && load !== access) await load()
+      } catch {
+        /* no connection right now: each page will be fetched when it is opened */
+      }
+      ahead.on = false
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [])
+}
 const access = () => import('./pages/access')
 const Login = page(access, 'Login')
 const Recover = page(access, 'Recover')
@@ -114,13 +135,18 @@ function Private({ children }: { children: ReactNode }) {
   return children
 }
 
-const Body = () => (
-  <Guard k={useLocation().pathname}>
-    <Suspense fallback={<Loading rows={8} />}>
-      <Outlet />
-    </Suspense>
-  </Guard>
-)
+function Body() {
+  const { pathname } = useLocation()
+  useAllPages()
+  return (
+    <Guard k={pathname}>
+      {/* A key per section: without it the old page stays on screen, as if the tap had been missed, until the new one is ready. */}
+      <Suspense key={pathname.split('/').slice(0, 4).join('/')} fallback={<Loading rows={8} />}>
+        <Outlet />
+      </Suspense>
+    </Guard>
+  )
+}
 
 function StationRoot() {
   const id = Number(useParams().station)

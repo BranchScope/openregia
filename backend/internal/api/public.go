@@ -71,7 +71,7 @@ func (s *Server) publicRoutes() {
 		var pods, od int64
 		c.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
 		if st.EnableOnDemand {
-			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+fmt.Sprintf(requestable, "in_on_demand"), st.MediaStorageID, st.ID).Count(&od)
+			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 		}
 		return c.JSON(map[string]any{"nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
 			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "djs": st.EnableStreamers})
@@ -270,7 +270,7 @@ func (s *Server) publicRoutes() {
 			return errNotFound
 		}
 		var m model.Media
-		if err := c.DB.Where("storage_id = ? AND unique_id = ? AND "+fmt.Sprintf(requestable, "in_on_demand"), st.MediaStorageID, c.R.PathValue("id"), st.ID).First(&m).Error; err != nil {
+		if err := c.DB.Where("storage_id = ? AND unique_id = ? AND "+core.Replayable, st.MediaStorageID, c.R.PathValue("id"), st.ID).First(&m).Error; err != nil {
 			return err
 		}
 		d, err := c.App.Driver(m.StorageID)
@@ -292,9 +292,10 @@ func (s *Server) publicRoutes() {
 		Feed        string   `json:"feed"`
 		Explicit    bool     `json:"explicit"`
 		Episodes    int64    `json:"episodes"`
+		Download    bool     `json:"download"`
 	}
 	view := func(c *Ctx, p *model.Podcast) podView {
-		v := podView{p.ID, p.Title, p.Description, p.Author, p.Categories, fmt.Sprintf("/api/public/%s/podcasts/%d/art.jpg?v=%d", c.Station.ShortName, p.ID, p.ArtAt), fmt.Sprintf("/%s/podcast/%d/feed", c.Station.ShortName, p.ID), p.Explicit, 0}
+		v := podView{p.ID, p.Title, p.Description, p.Author, p.Categories, fmt.Sprintf("/api/public/%s/podcasts/%d/art.jpg?v=%d", c.Station.ShortName, p.ID, p.ArtAt), fmt.Sprintf("/%s/podcast/%d/feed", c.Station.ShortName, p.ID), p.Explicit, 0, p.AllowDownload}
 		c.DB.Model(&model.Episode{}).Where("podcast_id = ? AND (publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)", p.ID).Count(&v.Episodes)
 		return v
 	}
@@ -371,7 +372,7 @@ func (s *Server) publicRoutes() {
 		}
 		c.W.Header().Set("Content-Type", first(e.Mime, audio.Mime(file)))
 		c.W.Header().Set("Cache-Control", "public, max-age=3600")
-		return serveFile(c, d, file, name, c.Q("download") == "1")
+		return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
 	})
 }
 

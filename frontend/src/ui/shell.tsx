@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Activity, AudioLines, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, MessageSquare, Mic, Music, Palette, Pause, Play, Podcast, Power,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Sliders, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Sliders, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, Moon, Sun,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import { clock, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
 import { useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
+import { applyTheme, useDark } from '@/lib/theme'
 import { clearUploads, useUploads } from '@/lib/upload'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { Tape } from './tape'
@@ -191,6 +192,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
               <SkipForward className="size-[18px]" />
             </BarButton>
           )}
+          <ThemeButton className="hover:bg-white/10" />
         </div>
       </div>
     </div>
@@ -199,6 +201,29 @@ function OnAirBar({ menu }: { menu: () => void }) {
 const BarButton = ({ label, ...p }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
   <button type="button" aria-label={label} title={label} {...p} className="grid size-9 place-items-center rounded-ctl transition hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent" />
 )
+
+/** Shows the theme a click switches to: the moon while the light one is on, the sun while the dark one is on. */
+function ThemeButton({ className }: { className?: string }) {
+  const dark = useDark()
+  const qc = useQueryClient()
+  const { run } = useAction()
+  const label = dark ? t('Switch to the light theme') : t('Switch to the dark theme')
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cx('grid size-9 shrink-0 place-items-center rounded-ctl transition', className)}
+      onClick={() => {
+        const theme = dark ? 'light' : 'dark'
+        applyTheme(theme)
+        void run('theme', () => api.put('/me', { theme }).then(() => qc.invalidateQueries({ queryKey: ['me'] })))
+      }}
+    >
+      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+    </button>
+  )
+}
 
 function RestartNotice() {
   const s = useStation()
@@ -321,8 +346,10 @@ export function SystemShell() {
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
+          <ThemeButton className="ml-auto hover:bg-white/10" />
         </div>
-        <main className="pb-24">
+        <main className="relative pb-24" data-corner>
+          <ThemeButton className="absolute top-8 right-8 z-10 text-muted hover:bg-sunken hover:text-ink max-lg:hidden" />
           <Outlet />
         </main>
       </div>

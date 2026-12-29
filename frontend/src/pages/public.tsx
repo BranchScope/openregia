@@ -328,7 +328,7 @@ function Station({ short }: { short: string }) {
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-12 lg:grid-cols-2">
           {!!np.history.length && (
             <Block title={t('Recently played')}>
-              <History np={np} />
+              <History np={np} again={q.data.on_demand} download={q.data.on_demand_download} />
             </Block>
           )}
           {q.data.requests && (
@@ -530,7 +530,7 @@ function Dial({ short, tz }: { short: string; tz: string }) {
 
 // ---------------------------------------------------------------- blocks
 
-function History({ np }: { np: NowPlaying }) {
+function History({ np, again, download }: { np: NowPlaying; again?: boolean; download?: boolean }) {
   return (
     <ol className="grid grid-cols-1 gap-3">
       {np.history.map((s, i) => (
@@ -541,9 +541,26 @@ function History({ np }: { np: NowPlaying }) {
             <span className="block truncate text-sm text-muted">{s.artist}</span>
           </span>
           <span className="num text-sm text-muted">{hour(s.started_at!, np.station.timezone)}</span>
+          {again && s.play && <Again short={np.station.short_name} id={s.play} song={s} download={download} />}
         </li>
       ))}
     </ol>
+  )
+}
+
+/** Play one track on request, and download it: only where the station turned these on. */
+function Again({ short, id, song, download }: { short: string; id: string; song: { title: string; artist: string; art: string }; download?: boolean }) {
+  const [r, p] = useRadio()
+  const url = `/api/public/${short}/ondemand/${id}/audio`
+  return (
+    <>
+      <FileButton playing={r.file?.url === url && r.state === 'on'} label={song.title} onClick={() => p.playFile({ url, title: song.title, artist: song.artist, art: song.art })} />
+      {download && (
+        <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" aria-label={t('Download {title}', { title: song.title })} href={`${url}?download=1`}>
+          <Download className="size-5" />
+        </a>
+      )}
+    </>
   )
 }
 
@@ -700,8 +717,6 @@ function Message({ short }: { short: string }) {
 
 function OnDemand({ short, download }: { short: string; download: boolean }) {
   const s = useSearch(`/public/${short}/ondemand`)
-  const [r, p] = useRadio()
-  const url = (x: Row) => `/api/public/${short}/ondemand/${x.id}/audio`
   return (
     <Block title={t('Listen on demand')}>
       <Input type="search" className="max-w-md" aria-label={t('Search a title or artist')} placeholder={t('Search a title or artist')} value={s.text} onChange={(e) => s.setText(e.target.value)} />
@@ -711,12 +726,7 @@ function OnDemand({ short, download }: { short: string; download: boolean }) {
         action={(x) => (
           <span className="flex shrink-0 items-center gap-1">
             <span className="num text-sm text-muted max-sm:hidden">{clock(x.length)}</span>
-            <FileButton playing={r.file?.url === url(x) && r.state === 'on'} label={x.title} onClick={() => p.playFile({ url: url(x), title: x.title, artist: x.artist, art: x.art })} />
-            {download && (
-              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" aria-label={t('Download {title}', { title: x.title })} href={`${url(x)}?download=1`}>
-                <Download className="size-5" />
-              </a>
-            )}
+            <Again short={short} id={x.id} song={x} download={download} />
           </span>
         )}
       />
@@ -739,6 +749,7 @@ interface Pod {
   art: string
   feed: string
   episodes: number
+  download: boolean
 }
 function Podcasts({ short }: { short: string }) {
   const q = useQuery({ queryKey: ['pub', short, 'podcasts'], queryFn: () => api.get<Pod[]>(`/public/${short}/podcasts`) })
@@ -875,9 +886,11 @@ export function PublicPodcast() {
                 </p>
                 {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
               </div>
-              <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('Download {title}', { title: e.title })}>
-                <Download className="size-5" />
-              </a>
+              {pod.download && (
+                <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('Download {title}', { title: e.title })}>
+                  <Download className="size-5" />
+                </a>
+              )}
             </li>
           ))}
           {!q.data.episodes.length && <li className="text-muted">{t('The first episode is coming soon.')}</li>}

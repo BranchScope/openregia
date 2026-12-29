@@ -84,6 +84,7 @@ if x:
     it=x.getElementsByTagName("item"); check("only the episode already out",len(it)==1,len(it)); enc=it[0].getElementsByTagName("enclosure")[0]; print("   ",enc.toxml()); check("title with special characters",x.getElementsByTagName("title")[0].firstChild.data=="t7 “Test” & more")
     check("fields for podcast apps",all(x.getElementsByTagName(t) for t in ("itunes:author","itunes:image","itunes:category","itunes:explicit","itunes:owner","itunes:duration","guid","pubDate","atom:link")))
     u=urllib.parse.urlparse(enc.getAttribute("url")).path; a=C(); b=a.req("GET",u); check("audio can be downloaded, declared length is right",a.status==200 and len(b)==int(enc.getAttribute("length")),(a.status,len(b))); a.req("GET",u,headers={"Range":"bytes=100-199"}); check("listening from the middle (Range)",a.status==206,a.status)
+    w=C().get(f"/api/public/demo/podcasts/{P}")["podcast"]["download"]; c.put(S+f"/podcasts/{P}",{"allow_download":True}); check("the download button is off until asked for",w is False and C().get(f"/api/public/demo/podcasts/{P}")["podcast"]["download"] is True,w)
 c.put(S+f"/podcasts/{P}",{"is_enabled":False}); a=C(); a.get(f"/demo/podcast/{P}/feed"); check("podcast turned off: feed 404",a.status==404,a.status); c.put(S+f"/podcasts/{P}",{"is_enabled":True})
 
 print("== integrations")

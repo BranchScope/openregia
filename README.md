@@ -85,7 +85,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **AutoDJ**: playlists that shuffle, play in order, or run every few songs, every few minutes or at an exact minute; blocks, jingles, remote streams, and a weekly calendar. Every song in the queue tells you why it was picked.
 - **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is leveled to EBU R128 and silence is trimmed without touching your files.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
-- **Listeners**: a public page with player, song requests, votes and messages to the studio, on-demand music, podcasts with RSS, and players to embed in your site.
+- **Listeners**: a public page with player, song requests, votes and messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device. Every chart has its table of numbers, and the rankings download as CSV.
 - **Airplay reports** for music licensing.
 - **Light and dark**: every page, public ones included, follows your system or the theme you pick.

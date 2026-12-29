@@ -391,8 +391,8 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
   const cur = hover && map.get(hover.dow * 100 + hover.hour)
   return (
     <div className="grid gap-3">
-      <div className="overflow-x-auto">
-        <div className="grid min-w-[38rem] grid-cols-[2.6rem_repeat(24,1fr)_4.5rem] gap-[2px]" onMouseLeave={() => setHover(null)}>
+      <div>
+        <div className="grid grid-cols-[2rem_repeat(24,minmax(0,1fr))_1.8rem] gap-px sm:grid-cols-[2.6rem_repeat(24,minmax(0,1fr))_4.5rem] sm:gap-[2px]" onMouseLeave={() => setHover(null)}>
           <span />
           {hours.map((v, h) => (
             <span key={h} title={t('From {start} to {end}: {n} on average', { start: hourMark(h), end: hourMark((h + 1) % 24), n: dec(v) })} className="flex h-10 items-end pb-0.5">
@@ -404,7 +404,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
             <div key={d} className="contents">
               <span className="self-center text-[13px] text-muted">{d.slice(0, 3)}</span>
               {Array.from({ length: 24 }, (_, h) => (
-                <span key={h} onMouseEnter={() => setHover({ dow: i + 1, hour: h })} onClick={() => setHover({ dow: i + 1, hour: h })} className={cx('h-6 rounded-[3px]', hover?.dow === i + 1 && hover.hour === h && 'outline-2 outline-ink')} style={{ background: tone(map.get((i + 1) * 100 + h)) }} />
+                <span key={h} onMouseEnter={() => setHover({ dow: i + 1, hour: h })} onClick={() => setHover({ dow: i + 1, hour: h })} className={cx('h-6 rounded-[2px] sm:rounded-[3px]', hover?.dow === i + 1 && hover.hour === h && 'outline-2 outline-ink')} style={{ background: tone(map.get((i + 1) * 100 + h)) }} />
               ))}
               <span title={t('{day}: {n} on average', { day: d, n: dec(days[i]) })} className="flex items-center pl-1">
                 <span className={cx('h-4 rounded-r-[3px]', hover?.dow === i + 1 ? 'bg-ink' : 'bg-brand/45')} style={{ width: `${(days[i] / maxD) * 100}%`, minWidth: 1 }} />
@@ -413,7 +413,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
           ))}
           <span />
           {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} className="num w-0 text-xs whitespace-nowrap text-muted">
+            <span key={h} className={cx('num w-0 text-xs whitespace-nowrap text-muted', h % 6 !== 0 && 'max-sm:invisible')}>
               {h % 3 === 0 ? hourTick(h) : ''}
             </span>
           ))}

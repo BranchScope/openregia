@@ -26,7 +26,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.1.0"
+var Version = "1.1.1"
 
 type Config struct {
 	DatabaseURL    string
@@ -125,8 +125,13 @@ type slogWriter struct{}
 func (slogWriter) Printf(f string, v ...any) { slog.Warn("db", "msg", fmt.Sprintf(f, v...)) }
 
 func Migrate(db *gorm.DB) error {
+	// Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
+	replays := db.Migrator().HasTable("podcasts") && !db.Migrator().HasColumn("podcasts", "allow_download")
 	if err := db.AutoMigrate(model.All()...); err != nil {
 		return err
+	}
+	if replays {
+		db.Exec("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'")
 	}
 	for _, q := range []string{
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
