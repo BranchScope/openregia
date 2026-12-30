@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 
-const { GITHUB_REPOSITORY: repo = 'BranchScope/openregia', GITHUB_API_URL = 'https://api.github.com', GH_TOKEN, BOT_TOKEN, CHANNEL = 'openregia', TELEGRAM_API = 'https://api.telegram.org' } = process.env
+const { GITHUB_REPOSITORY: repo = 'BranchScope/openregia', GITHUB_API_URL = 'https://api.github.com', GH_TOKEN, BOT_TOKEN, CHANNEL = 'openregia', PAGES = 'https://t.me', TELEGRAM_API = 'https://api.telegram.org' } = process.env
 const home = `https://github.com/${repo}`
 
 /** What the changelog says about a version: its text and its pictures. */
@@ -81,7 +81,7 @@ async function telegram(method, fields, files = []) {
 }
 
 /** One post, or the pictures and then the text when it does not fit under them. Gives its address. With the number of
- *  a post that is already there, only its words change. */
+ *  a post that is already there, only its words change. It gives back the address of the post and the message with the words and the buttons. */
 async function publish(version, silent, post) {
   const tag = 'v' + version
   const { text, media: pictures } = news(version)
@@ -97,9 +97,9 @@ async function publish(version, silent, post) {
     const edit = (method, o) => telegram(method, { chat_id: all.chat_id, parse_mode: 'HTML', ...o }).catch((e) => /not modified/.test(e.message) || console.log(`::warning::${version}: ${e.message}`))
     if (pictures.length) await edit('editMessageCaption', { message_id: post, caption: under ? body : title, reply_markup: under ? reply_markup : undefined })
     if (!under) await edit('editMessageText', { message_id: post + pictures.length, text: body, reply_markup, link_preview_options: { is_disabled: true } })
-    return `https://t.me/${CHANNEL}/${post}`
+    return { url: `https://t.me/${CHANNEL}/${post}`, words: under ? post : post + pictures.length }
   }
-  let first
+  let first, words
   if (under) {
     const [x] = pictures
     first = await telegram(kind(x) === 'video' ? 'sendVideo' : 'sendPhoto', { ...all, [kind(x)]: file(x), caption: body, reply_markup }, [x.path])
@@ -109,10 +109,28 @@ async function publish(version, silent, post) {
       const media = pictures.map((x, i) => ({ type: kind(x), media: file(x), ...(i ? {} : { caption: title, parse_mode: 'HTML' }) }))
       ;[first] = await telegram('sendMediaGroup', { chat_id: all.chat_id, disable_notification: silent, media }, pictures.map((x) => x.path))
     }
-    const m = await telegram('sendMessage', { ...all, disable_notification: silent || !!first, text: body, reply_markup, link_preview_options: { is_disabled: true }, ...(first && { reply_parameters: { message_id: first.message_id } }) })
-    first ??= m
+    words = await telegram('sendMessage', { ...all, disable_notification: silent || !!first, text: body, reply_markup, link_preview_options: { is_disabled: true }, ...(first && { reply_parameters: { message_id: first.message_id } }) })
+    first ??= words
   }
-  return `https://t.me/${CHANNEL}/${first.message_id}`
+  return { url: `https://t.me/${CHANNEL}/${first.message_id}`, words: (words ?? first).message_id }
+}
+
+/** Every version stays pinned, the newest on top. Telegram tells only the last pinned post, so what comes after it is still to pin. */
+async function pin(posts) {
+  const chat_id = '@' + CHANNEL
+  const last = (await telegram('getChat', { chat_id })).pinned_message?.message_id ?? 0
+  const due = posts.filter((p) => p > last).sort((a, b) => a - b)
+  for (const message_id of due) {
+    await telegram('pinChatMessage', { chat_id, message_id, disable_notification: true })
+    await new Promise((f) => setTimeout(f, 3500))
+  }
+  if (!due.length) return
+  // Telegram writes a line in the channel for every pin. The public page tells which messages they are, and they go away.
+  const page = await (await fetch(`${PAGES}/s/${CHANNEL}`)).text()
+  for (const m of page.split('tgme_widget_message_wrap')) {
+    const id = m.match(/data-post="[^"/]+\/(\d+)"/)?.[1]
+    if (id && /class="[^"]*\bservice_message\b/.test(m) && / pinned /.test(m.replace(/<[^>]+>/g, ' '))) await telegram('deleteMessage', { chat_id, message_id: id })
+  }
 }
 
 async function github(path, method = 'GET', body) {
@@ -151,12 +169,14 @@ else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of th
 else if (process.argv[2] === 'ideas') await ideas()
 else if (process.argv[2] === 'channel') await channel()
 else {
-  const known = versions()
+  const known = versions(), posts = []
   const postOf = (r) => Number(r.body?.match(new RegExp(`https://t.me/${CHANNEL}/(\\d+)`))?.[1] ?? 0)
   const all = (await github('/releases?per_page=100')).filter((r) => !r.draft && known.includes(r.tag_name.slice(1)))
   for (const r of all.filter(postOf)) {
     const version = r.tag_name.slice(1)
-    const body = notes(version, await publish(version, true, postOf(r)))
+    const { url, words } = await publish(version, true, postOf(r))
+    posts.push(words)
+    const body = notes(version, url)
     if (body !== r.body.replaceAll('\r', '')) await github(`/releases/${r.id}`, 'PATCH', { body })
     await new Promise((f) => setTimeout(f, 1500))
   }
@@ -164,9 +184,11 @@ else {
   due.sort((a, b) => known.indexOf(b.tag_name.slice(1)) - known.indexOf(a.tag_name.slice(1)))
   for (const [i, r] of due.entries()) {
     const version = r.tag_name.slice(1)
-    const post = await publish(version, i < due.length - 1) // only the newest one makes the phones ring
-    await github(`/releases/${r.id}`, 'PATCH', { body: notes(version, post) })
-    console.log(`${version}: ${post}`)
+    const { url, words } = await publish(version, i < due.length - 1) // only the newest one makes the phones ring
+    await github(`/releases/${r.id}`, 'PATCH', { body: notes(version, url) })
+    posts.push(words)
+    console.log(`${version}: ${url}`)
     await new Promise((f) => setTimeout(f, 3500)) // Telegram takes about twenty posts a minute
   }
+  await pin(posts).catch((e) => console.log(`::warning::${e.message}. To pin the versions the bot needs the permission to edit the messages of others.`))
 }
