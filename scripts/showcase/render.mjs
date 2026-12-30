@@ -45,7 +45,8 @@ const shot = async (t, o) => {
 if (mode === 'scenes') await writeFile(a, JSON.stringify(await page.evaluate('({ starts, length: length_ })')))
 else if (mode === 'stills') {
   const starts = await page.evaluate('starts'), all = Object.entries(starts), end = await page.evaluate('length_')
-  for (const [i, [name, at]] of all.entries()) await shot(at + ((all[i + 1]?.[1] ?? end) - at) * Number(b ?? 0.72), { path: join(a, `${String(i).padStart(2, '0')}-${name}.jpg`) })
+  const still = { camera: 6.4, clips: 5.9 } // seconds, where the best moment is not near the end
+  for (const [i, [name, at]] of all.entries()) await shot(at + (still[name] ?? ((all[i + 1]?.[1] ?? end) - at) * Number(b ?? 0.72)), { path: join(a, `${String(i).padStart(2, '0')}-${name}.jpg`) })
 } else {
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-pix_fmt', 'yuv420p', '-r', String(FPS), out], { stdio: ['pipe', 'inherit', 'inherit'] })
   for (let i = Number(a); i < Number(b); i++) if (!ff.stdin.write(await shot(i / FPS))) await new Promise((f) => ff.stdin.once('drain', f))

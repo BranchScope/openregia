@@ -64,7 +64,7 @@ says(voice={"file_id":"f1","file_size":len(Tg.sound)}); b=got(lambda m,b: "voice
 says(press="voice:next"); b=got(lambda m,b: m=="editMessageText",20); check("queued",b and "✅" in texts(b),b); q=c.get(S+"/queue"); check("it is the next one",any(x["title"].startswith(("Registrazione","Voice","Voce")) or "202" in x["title"] for x in q[:2]),[x["title"] for x in q[:3]])
 says(press="voice:next"); check("only once","✅" not in texts(got(lambda m,b: m=="editMessageText")))
 print("== permissions")
-role=c.post("/api/roles",{"name":"Phone","permissions":[{"station_id":1,"actions":["view"]}]}); u=c.post("/api/users",{"name":"Eve","email":"eve@example.test","password":PW,"role_ids":[role["id"]]}); check("a person who can only look",c.status in(200,201),u)
+role=c.post("/api/roles",{"name":"Phone","stations":[{"station_id":1,"actions":["view"]}]}); u=c.post("/api/users",{"name":"Eve","email":"eve@example.test","password":PW,"role_ids":[role["id"]]}); check("a person who can only look",c.status in(200,201),u)
 e=C(); e.post("/api/auth/login",{"email":"eve@example.test","password":PW}); r=e.get("/api/me/telegram"); check("cannot choose the bot",not r["can_choose"] and (e.put("/api/system/telegram",{"token":""}),e.status)[1]==403,r)
 says("/start "+e.post("/api/me/telegram")["url"].split("start=")[1],who=79); b=menu(40); check("their menu has no commands",b and not {"skip","stop?","messages","lives"}&set(keys(b)),keys(b))
 says(press="skip",who=79); b=got(lambda m,b: m=="answerCallbackQuery"); check("a forged button is refused",b and "⚠️" in b["text"],b)
