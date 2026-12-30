@@ -14,6 +14,25 @@ Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni regist
 
 All'inizio l'opzione è spenta: per far riascoltare una registrazione, la musica che c'è dentro di solito richiede una licenza che una web radio non ha. Un programma di solo parlato non ha questo problema.
 
+### Video brevi per i social
+
+Tra le registrazioni di un programma premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.
+
+- **Le parole si riconoscono sul tuo server.** La registrazione non viene mandata a nessuno. La prima volta OpenRegia scarica quello che serve per ascoltare: 60 MB per **Più veloce**, 190 MB per **Più preciso**.
+- Lavora con la priorità più bassa: la radio viene prima. Un'ora di programma richiede qualche minuto su un buon server, molto di più su uno piccolo.
+- Capisce un centinaio di lingue, e scopre da solo di quale si tratta. I nomi propri a volte escono sbagliati: riascolta il pezzo prima di pubblicarlo.
+- I suggerimenti lasciano fuori le parti con la musica, perché le piattaforme spesso bloccano quella che non è tua. **Mostra anche le parti con la musica** le rimette, e a quel punto la scelta è tua.
+- I video restano anche se cancelli la registrazione.
+
+## Locandine
+
+Prima di un programma OpenRegia disegna un'immagine con nome, giorno, ora e conduttori, nei colori della tua pagina pubblica, e la consegna ai servizi che hai collegato: Telegram, Discord, Slack, Mastodon, Bluesky, email e ntfy.
+
+1. In **Integrazioni > Notifiche** apri il servizio e spunta **Un programma sta per iniziare**.
+2. Nel programma scegli quanto prima, in **Annuncialo con una locandina**. Di solito è mezz'ora; **Non annunciarlo** lascia fuori quel programma.
+
+**Locandina**, nel menu del programma, ti dà la stessa immagine quadrata, alta per le storie o larga, da scaricare e pubblicare dove vuoi.
+
 ## Avvisi sul telefono
 
 Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Quando il programma comincia, il telefono o il computer mostra una notifica, anche con il browser chiuso. Non serve un account né un'email: OpenRegia tiene solo l'indirizzo che il browser gli dà per questo.
@@ -34,8 +53,20 @@ Nello **Studio** premi **Invita un ospite** e manda il link. Chi lo apre scrive 
 
 ### Se un ospite non riesce a collegarsi
 
-La voce va direttamente dal browser dell'ospite al tuo, quindi non aspetta il server e non usa la sua banda. Alcune reti non lo permettono, spesso quelle degli uffici e di certi operatori mobili. La pagina dell'ospite lo dice, e di solito basta cambiare rete, per esempio passare dal Wi-Fi ai dati mobili.
+La voce va direttamente dal browser dell'ospite al tuo, quindi non aspetta il server e non usa la sua banda. Alcune reti non lo permettono, spesso quelle degli uffici e di certi operatori mobili. Quando succede, la voce passa da sola per il tuo server, nella stessa connessione della pagina: non c'è niente da installare né da impostare. Arriva un po' più tardi, e la telecamera di quell'ospite resta spenta.
 
-Se capita spesso, installa un ponte come [coturn](https://github.com/coturn/coturn) e scrivi il suo indirizzo in **Sistema > Impostazioni > Ospiti delle dirette**. I browser lo usano solo quando serve.
+Se hai già un ponte come [coturn](https://github.com/coturn/coturn), scrivi il suo indirizzo in **Sistema > Impostazioni > Ospiti delle dirette**. I browser lo usano prima di passare dal server, e funziona anche la telecamera.
 
 Per trovarsi, i browser chiedono a un server esterno il proprio indirizzo su internet. È quello di Cloudflare, se non ne scrivi un altro, o `none` per farne a meno. L'audio non ci passa.
+
+## Telecamere
+
+Se c'è una [diretta video](live-video.md) accesa, chi conduce può comparirci. Comincia il programma nello **Studio**, poi premi **Accendi la telecamera**.
+
+- **Quando qualcuno parla**, la scelta di partenza, ti mostra mentre parli e torna alle copertine quando riprende la musica. Puoi scegliere anche **Sempre** o **Mai**.
+- Gli ospiti accendono la loro telecamera dalla loro pagina. Compaiono accanto a te, con il nome, mentre sono in onda.
+- Il titolo del brano resta in un angolo.
+
+La voce e l'immagine arrivano al server per strade diverse. OpenRegia le fa combaciare ascoltando la tua voce, quindi di' due parole all'inizio: l'immagine compare appena le due vanno insieme.
+
+Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina quando il video lo fa il server. Se il video della pagina lo disegna il dispositivo di chi guarda, le telecamere non ci sono.

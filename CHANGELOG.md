@@ -2,6 +2,27 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.6.0
+
+**Faces, short videos and a radio in your pocket**
+
+- 📹 [Cameras in the live video](docs/shows.md#cameras): the host and the guests side by side while they talk, then the covers again when the music returns
+- 🎬 [Short videos](docs/shows.md#short-videos-for-social-media) from the recordings of the shows, with the words lighting up as they are spoken. The words are recognized on your server, and nothing is sent to anyone
+- 📱 [Remote control on Telegram](docs/remote-control.md): skip a track, turn a live on, read the messages, go on air with a voice message
+- 💬 [The comments of every live](docs/live-video.md#comments-of-the-lives) in one list in the studio, and the ones you like in the video
+- 🎨 [Editor for the live video](docs/live-video.md#the-look): drag cover, title, bars and lyrics where you want them
+- 🎙 [Your voice between two songs](docs/between-the-songs.md#your-voice-between-two-songs), recorded hearing how one ends and the other starts
+- 🗓 [Posters](docs/shows.md#posters) that announce a show by themselves on Telegram, Discord, Mastodon and the others
+- 🧾 [Reports for collecting societies](docs/reports.md), with the missing composers, labels and codes looked up on MusicBrainz
+- 🩺 [Check-up](docs/upkeep.md): one button tries the sound, the domain, the ports, the platforms and the server, and says what to fix
+- ⬆️ [Updates from the control panel](docs/upkeep.md#updates). If a new version does not start, everything goes back by itself, from the command line too
+- 📦 [Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here) with its backup file: stations, music, playlists, schedule and DJs with their passwords
+- 🛰 Guests get in [from any network](docs/shows.md#when-a-guest-cannot-connect), with no relay to install
+
+Fixed:
+
+- 🎞 The video of a track no longer disappears when the text around it changes
+
 ## 1.5.1
 
 **The music comes first**

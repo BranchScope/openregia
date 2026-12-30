@@ -3322,7 +3322,7 @@
     "show_it": "Показать в видео",
     "that_comment_is_no_longer_there": "Этого комментария уже нет",
     "this_platform_keeps_its_comments_to_itself": "не отдаёт комментарии",
-    "write_the_name_of_the_channel": "укажите имя канала в «Звук», «Видео эфира»",
+    "write_the_name_of_the_channel": "укажите имя канала в «Интеграции», «Видео эфира»",
     "the_chat_of_this_live_is_off": "чат этого эфира выключен",
     "kick_sends_its_comments_only_to_https": "Kick присылает комментарии только на адрес с HTTPS",
     "this_request_is_too_old": "Запрос слишком старый"

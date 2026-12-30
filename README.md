@@ -90,14 +90,16 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **AutoDJ**: playlists that shuffle, play in order, or run every few songs, every few minutes or at an exact minute; blocks, jingles, remote streams, and a weekly calendar. Every song in the queue tells you why it was picked.
 - **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is leveled to EBU R128 and silence is trimmed without touching your files.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
-- **Guests**: whoever you invite joins the show from their own browser, with a link and nothing to install.
-- **[Shows](docs/shows.md)**: a page for each one with hosts, times and past episodes, and an alert on the phone when it starts.
+- **Guests**: whoever you invite joins the show from their own browser, with a link and nothing to install, whatever network they are on.
+- **[Shows](docs/shows.md)**: a page for each one with hosts, times and past episodes, an alert on the phone when it starts, and a poster that goes out by itself before.
+- **[Short videos](docs/shows.md#short-videos-for-social-media)**: the best moments of a recorded show, with the words written on them, ready for social media. The words are recognized on your server.
+- **[Your voice between two songs](docs/between-the-songs.md#your-voice-between-two-songs)**, recorded from the computer or the phone, hearing how one ends and the other starts.
 - **[Sponsors and announcements](docs/between-the-songs.md)**: recordings spread over the day with a report to hand over, and a synthetic voice that says the time, the weather or what you write.
 - **Listeners**: a public page with player, song requests, votes and messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
 - **[Themes](docs/themes.md)**: six ready-made looks for the public page, and an editor to make your own by dragging blocks around, with your texts, pictures and buttons.
 - **Statistics**: which songs and playlists people really listen to, when they tune in, what makes them leave, where they are and on which device, and how many follow you on Telegram, YouTube, Twitch and Kick. Every chart has its table of numbers, and the rankings download as CSV.
 - **Your stations together**: pick a main one for the front page, and let each station recommend the others, at the times and in the form you choose.
-- **Airplay reports** for music licensing.
+- **[Reports for collecting societies](docs/reports.md)**, with the missing composers and codes looked up for you.
 - **Light and dark, big or small**: every page follows your system or the theme you pick, and the control panel grows with your screen or to the size you like.
 
 ![Six themes for the public page: Classic, Tuning dial, Poster, Cassette, Sky and Album cover](docs/img/themes.webp)
@@ -106,14 +108,17 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 ![The live video: cover, title, scrolling lyrics and bars that move with the music](docs/img/live-video.webp)
 
-- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about a fifth of a processor core; on your own page the devices of whoever watches draw it, so the server does nothing. Tracks can have their own video, or lyrics that scroll in time with the music.
+- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about a fifth of a processor core; on your own page the devices of whoever watches draw it, so the server does nothing. Tracks can have their own video, or lyrics that scroll in time with the music. During a show it can show the host and the guests, and the comments of every platform. You place each piece where you want it.
 - **[The sound as it is in your files](docs/sound.md)**: nothing is compressed on the way except once, at the end, by each address. A window shows administrators what is going out right now, measured: levels, bitrates, listeners, every video and the server.
+- **[Remote control on Telegram](docs/remote-control.md)**: skip a track, turn a live on, read the messages or go on air with a voice message, from your phone.
 - **[Telegram and Discord calls](docs/calls.md)**: a bot plays the station in the voice chat of your group or in a voice channel, with a command. On Telegram with the video too.
 - **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
 - **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - Users and roles, two-factor authentication, passkeys, API keys, audit log.
 - **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long.
+- **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start.
+- **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs.
 - Scheduled backups, on the server or elsewhere.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.

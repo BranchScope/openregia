@@ -67,6 +67,30 @@ A track without times shows the usual picture, and so do live DJs and tracks wit
 
 Lyrics are protected by copyright. LRCLIB does not ask for money, but it does not give a license to show them in public either, which is why both options are off at first. The big apps buy that license from companies like Musixmatch, with contracts made for businesses. If you have such an agreement, paste the lyrics they give you here.
 
+## The look
+
+**Change the look: move the pieces** opens the editor. Drag cover, title, bars, lyrics and the rest where you want them, and pull the white dot to make a piece larger or smaller. You can take pieces out, and add the logo, a text of yours or the next track.
+
+Horizontal and vertical, with and without lyrics: each one has its own arrangement, so four in all. **Back to the usual places** undoes everything. A live that is on takes the new look as soon as you save.
+
+## Comments of the lives
+
+During a live the **Studio** shows the comments of every platform in one list. Press **Show in the video** on the ones you like: they stay in the picture for twelve seconds, everywhere at once.
+
+| Platform | What it needs |
+|---|---|
+| Twitch | The name of the channel, in the live |
+| YouTube | The API key used to [count who is watching](#who-is-watching) |
+| Kick | The app used to count who is watching. In its settings turn on the webhooks and write `https://your-domain/api/kick` |
+| Telegram | The linked account, as for [counting](#who-is-watching) |
+| Facebook, Instagram, TikTok, others | They keep their comments to themselves |
+
+Comments stay in memory while the live is on, and are not saved. The free key of YouTube allows only so many questions a day, so OpenRegia asks it only while somebody has the Studio open.
+
+## Cameras
+
+During a show the video can show whoever hosts it and the guests, side by side. How it works is in [Shows, alerts and guests](shows.md#cameras).
+
 ## On your own page
 
 **Let people watch the station** adds a Watch button to the public page. You choose who makes the video:

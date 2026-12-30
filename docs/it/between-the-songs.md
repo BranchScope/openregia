@@ -1,6 +1,6 @@
 # Sponsor, annunci e voti
 
-Quello che passa tra un brano e l'altro, e quali brani tornano prima.
+Quello che passa tra un brano e l'altro, chi parla nel mezzo, e quali brani tornano prima.
 
 ## Sponsor
 
@@ -29,6 +29,16 @@ Il testo non esce mai dal tuo server. La prima volta ogni voce scarica circa 60 
 - Le voci sono quelle di [Piper](https://github.com/OHF-Voice/piper1-gpl), con la licenza scritta accanto a ognuna. OpenRegia propone solo voci che una stazione può usare.
 - Il meteo viene da [MET Norway](https://api.met.no), CC BY 4.0, e copre tutto il mondo.
 - Le città vengono da [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia chiede solo quando cerchi una città.
+
+## La tua voce tra due brani
+
+Un DJ che non può esserci può parlare lo stesso tra un brano e l'altro. Nella **Coda**, o in una playlist suonata in ordine, premi il microfono tra due brani: **Registra un lancio**.
+
+- **Senti come finisce** e **Senti come inizia** fanno ascoltare gli ultimi secondi del brano prima e i primi di quello dopo, così sai su che cosa parli.
+- **Parla sopra l'inizio del brano dopo** fa entrare la musica piano sotto le tue ultime parole, e la alza mentre finisci.
+- Funziona anche dal telefono.
+
+Nella coda la tua voce va in onda una volta, in quel punto. Se quando finisci quel brano è già passato, la registrazione non si perde: la trovi in **Musica**. In una playlist resta, e va in onda ogni volta che passano quei due brani. Funziona solo nelle playlist suonate in ordine: nelle altre nessuno sa che cosa c'è prima.
 
 ## Voti che contano
 

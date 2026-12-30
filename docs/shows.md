@@ -14,6 +14,25 @@ If the recording of live shows is on, in the **Audio** page, every recording of 
 
 That option is off to begin with: to let people hear a recording again, the music inside usually needs a license that a web radio does not have. A show where people only talk has no such problem.
 
+### Short videos for social media
+
+In the recordings of a show press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.
+
+- **The words are recognized on your server.** The recording is not sent to anyone. The first time OpenRegia downloads what it needs to listen: 60 MB for **Faster**, 190 MB for **More accurate**.
+- It works with the lowest priority, so the radio comes first. An hour of show takes some minutes on a good server, and much longer on a small one.
+- It understands about a hundred languages, and finds out by itself which one it is. Proper names sometimes come out wrong: listen to the piece before you share it.
+- The suggestions leave out the parts with music, because platforms often block music that is not yours. **Show the parts with music too** puts them back, and then the choice is yours.
+- Videos stay when you delete the recording.
+
+## Posters
+
+Before a show begins OpenRegia draws a picture with its name, day, time and hosts, in the colors of your public page, and hands it to the services you connected: Telegram, Discord, Slack, Mastodon, Bluesky, email and ntfy.
+
+1. Under **Integrations > Notifications** open the service and tick **A show is about to start**.
+2. In the show choose how long before under **Announce it with a poster**. The usual choice is half an hour; **Don't announce it** leaves that show out.
+
+**Poster**, in the menu of the show, gives you the same picture square, tall for stories, or wide, to download and post where you like.
+
 ## Alerts on the phone
 
 Whoever opens the page of a show can press **Tell me when it starts**. When the show begins, the phone or the computer shows a notification, even with the browser closed. There is no account and no email: OpenRegia keeps only the address that the browser gives it for this.
@@ -34,8 +53,20 @@ In the **Studio** press **Invite a guest** and send the link. Whoever opens it w
 
 ### When a guest cannot connect
 
-The voice goes straight from the browser of the guest to yours, so it does not wait for the server and does not use its bandwidth. Some networks do not allow it, often those of offices and of some phone carriers. The page of the guest says so, and changing network, for example from Wi-Fi to mobile data, usually solves it.
+The voice goes straight from the browser of the guest to yours, so it does not wait for the server and does not use its bandwidth. Some networks do not allow it, often those of offices and of some phone carriers. When that happens the voice passes through your server by itself, in the same connection as the page: there is nothing to install and nothing to set. It arrives a little later, and the camera of that guest stays off.
 
-If it happens often, install a relay such as [coturn](https://github.com/coturn/coturn) and write its address under **System > Settings > Guests of the live shows**. The browsers use it only when they need it.
+If you already have a relay such as [coturn](https://github.com/coturn/coturn), write its address under **System > Settings > Guests of the live shows**. The browsers use it before passing through the server, and the camera works too.
 
 To find each other, the browsers ask an outside server for their own address on the internet. It is the one of Cloudflare unless you write another, or `none` to do without. No sound goes through it.
+
+## Cameras
+
+If a [live video](live-video.md) is on, whoever hosts the show can be in it. Start the show in the **Studio**, then press **Turn on the camera**.
+
+- **When somebody talks**, the usual choice, shows you while you speak and goes back to the covers when the music returns. You can also choose **Always** or **Never**.
+- Guests turn on their own camera from their page. They appear next to you, with their name, while they are on air.
+- The title of the track stays in a corner.
+
+The voice and the picture reach the server by different roads. OpenRegia matches them by listening to your voice, so say a few words at the beginning: the picture appears as soon as the two are in step.
+
+The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page when the server makes the video. If the video of the page is drawn by the device of whoever watches, the cameras are not there.

@@ -67,6 +67,30 @@ Un brano senza tempi mostra il video di sempre, e lo stesso fanno le dirette dei
 
 I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rilascia nemmeno una licenza per mostrarli in pubblico: per questo tutte e due le opzioni sono spente all'inizio. Le grandi app comprano la licenza da aziende come Musixmatch, con contratti riservati alle imprese. Se hai un accordo del genere, incolla qui i testi che ti forniscono.
 
+## L'aspetto
+
+**Cambia aspetto: sposta i pezzi** apre l'editor. Trascina copertina, titolo, barre, testo e tutto il resto dove li vuoi, e tira il pallino bianco per ingrandire o rimpicciolire un pezzo. Puoi togliere pezzi, e aggiungere il logo, un testo tuo o il prossimo brano.
+
+Orizzontale e verticale, con e senza il testo della canzone: ognuno ha la sua disposizione, quindi quattro in tutto. **Torna alle posizioni di sempre** annulla tutto. Una diretta accesa prende l'aspetto nuovo appena salvi.
+
+## Commenti delle dirette
+
+Durante una diretta lo **Studio** mostra i commenti di tutte le piattaforme in un solo elenco. Premi **Mostra nel video** su quelli che ti piacciono: restano nell'immagine per dodici secondi, dappertutto insieme.
+
+| Piattaforma | Che cosa serve |
+|---|---|
+| Twitch | Il nome del canale, nella diretta |
+| YouTube | La chiave API usata per [contare chi guarda](#chi-sta-guardando) |
+| Kick | L'app usata per contare chi guarda. Nelle sue impostazioni accendi i webhook e scrivi `https://il-tuo-dominio/api/kick` |
+| Telegram | L'account collegato, come per [contare](#chi-sta-guardando) |
+| Facebook, Instagram, TikTok, altri | Si tengono i commenti per sé |
+
+I commenti restano in memoria finché la diretta è accesa, e non vengono salvati. La chiave gratuita di YouTube permette un numero limitato di domande al giorno, quindi OpenRegia gliele fa solo mentre qualcuno ha lo Studio aperto.
+
+## Telecamere
+
+Durante un programma il video può mostrare chi conduce e gli ospiti, affiancati. Come funziona è scritto in [Programmi, avvisi e ospiti](shows.md#telecamere).
+
 ## Sulla tua pagina
 
 **Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. Scegli tu chi crea il video:

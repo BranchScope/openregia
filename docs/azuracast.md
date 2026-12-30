@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.5.0 with AzuraCast 0.24.4, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.6.0 with AzuraCast 0.24.4, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -16,6 +16,10 @@ This page compares OpenRegia 1.5.0 with AzuraCast 0.24.4, both as they were in D
 | [Shows](shows.md) | A page for each one, past episodes, alerts on the phone | Schedule on the public page |
 | [Sponsors](between-the-songs.md#sponsors) | So many times a day, competitors kept apart, report to hand over | With playlists you set up yourself |
 | [Announcements](between-the-songs.md#announcements) | A voice says the time, the weather or your text | No |
+| [Voice between two songs](between-the-songs.md#your-voice-between-two-songs), recorded in advance | Yes, hearing the end of one and the start of the other | No |
+| [Short videos](shows.md#short-videos-for-social-media) from the recordings, with the words written | Yes, all on your server | No |
+| [Posters](shows.md#posters) before each show | Yes, sent by themselves | No |
+| [Remote control](remote-control.md) on Telegram | Yes | No |
 | Votes of the listeners | They can bring a track back sooner | No |
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
 | Stations that recommend each other | Yes, at the times you choose | List of the stations |
@@ -23,6 +27,20 @@ This page compares OpenRegia 1.5.0 with AzuraCast 0.24.4, both as they were in D
 | [Second copy of the music](storage.md) | Steps in if the first storage stops answering | No |
 | [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
 | Restarting a station | Nobody is disconnected | Listeners are disconnected |
+
+## Moving your stations here
+
+Stations, music, playlists, schedule, sound qualities and DJs come over from a backup. DJs keep their passwords, and listeners the names of the streams.
+
+1. In AzuraCast open **Administration > Backups** and run a manual backup, without excluding the music. Download the file.
+2. In OpenRegia open **Stations** and press **Move from AzuraCast**.
+3. Choose the file and wait. It takes as long as uploading the music: keep the page open.
+
+At the end OpenRegia tells you what it moved and what needs a look. The stations you already have here stay as they are.
+
+What does not come over: the people who sign in to the control panel, integrations, podcasts, recordings and past statistics. Your own Liquidsoap code is not moved either, because the two programs use it in different points: copy into **Audio** the parts you still need. Playlists made of other playlists arrive empty and off.
+
+Before pointing your domain here, let the two servers play together for a day. When you are ready, change the address of the domain: the listeners follow.
 
 ## What AzuraCast has and OpenRegia does not
 

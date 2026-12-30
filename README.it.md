@@ -90,14 +90,16 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
-- **Ospiti**: chi inviti entra nel programma dal suo browser, con un link e senza installare niente.
-- **[Programmi](docs/it/shows.md)**: una pagina per ognuno con conduttori, orari e puntate passate, e un avviso sul telefono quando comincia.
+- **Ospiti**: chi inviti entra nel programma dal suo browser, con un link e senza installare niente, da qualunque rete.
+- **[Programmi](docs/it/shows.md)**: una pagina per ognuno con conduttori, orari e puntate passate, un avviso sul telefono quando comincia, e una locandina che parte da sola poco prima.
+- **[Video brevi](docs/it/shows.md#video-brevi-per-i-social)**: i momenti migliori di un programma registrato, con le parole scritte sopra, pronti per i social. Le parole si riconoscono sul tuo server.
+- **[La tua voce tra due brani](docs/it/between-the-songs.md#la-tua-voce-tra-due-brani)**, registrata dal computer o dal telefono sentendo come finisce uno e come inizia l'altro.
 - **[Sponsor e annunci](docs/it/between-the-songs.md)**: registrazioni distribuite nella giornata con un resoconto da consegnare, e una voce sintetica che dice l'ora, il meteo o quello che scrivi.
 - **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
 - **[Temi](docs/it/themes.md)**: sei aspetti già pronti per la pagina pubblica, e un editor per creare il tuo trascinando i blocchi, con i tuoi testi, immagini e pulsanti.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo, e quanti ti seguono su Telegram, YouTube, Twitch e Kick. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
 - **Le tue stazioni insieme**: scegli la principale per la prima pagina e lascia che ogni stazione consigli le altre, agli orari e nella forma che vuoi.
-- **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
+- **[Borderò per le società dei diritti](docs/it/reports.md)**, con compositori e codici mancanti cercati per te.
 - **Chiaro e scuro, grande o piccolo**: ogni pagina segue il sistema o il tema che scegli, e il gestionale cresce con lo schermo o fino alla dimensione che preferisci.
 
 ![Sei temi per la pagina pubblica: Classico, Sintonia, Locandina, Cassetta, Cielo e Copertina](docs/img/it/themes.webp)
@@ -106,14 +108,17 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 ![La diretta video: copertina, titolo, testi a scorrimento e barre che si muovono con la musica](docs/img/it/live-video.webp)
 
-- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un quinto di un core del processore; sulla tua pagina lo disegnano i dispositivi di chi guarda, quindi il server non fa niente. I brani possono avere un loro video, o il testo che scorre a tempo con la musica.
+- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un quinto di un core del processore; sulla tua pagina lo disegnano i dispositivi di chi guarda, quindi il server non fa niente. I brani possono avere un loro video, o il testo che scorre a tempo con la musica. Durante un programma può mostrare chi conduce e gli ospiti, e i commenti di tutte le piattaforme. Ogni pezzo lo metti dove vuoi tu.
 - **[Il suono com'è nei tuoi file](docs/it/sound.md)**: niente viene compresso lungo la strada, tranne una volta, alla fine, da ogni indirizzo. Una finestra mostra agli amministratori cosa sta uscendo adesso, misurato: livelli, bitrate, ascoltatori, ogni video e il server.
+- **[Telecomando su Telegram](docs/it/remote-control.md)**: salti un brano, accendi una diretta, leggi i messaggi o vai in onda con un vocale, dal telefono.
 - **[Chiamate su Telegram e Discord](docs/it/calls.md)**: un bot suona la stazione nella videochat del tuo gruppo o in un canale vocale, con un comando. Su Telegram anche con il video.
 - **[Musica su un archivio esterno](docs/it/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
 - **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - Utenti e ruoli, verifica in due passaggi, passkey, chiavi API, registro delle attività.
 - **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo.
+- **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte.
+- **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ.
 - Backup a orario, sul server o altrove.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.

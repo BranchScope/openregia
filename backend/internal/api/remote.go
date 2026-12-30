@@ -323,7 +323,9 @@ func (c *chat) menu(edit int64) {
 			Artist string `json:"artist"`
 		} `json:"on_air"`
 		Listeners int `json:"listeners"`
-		Elsewhere int `json:"elsewhere"`
+		Elsewhere []struct {
+			N int `json:"viewers"`
+		} `json:"elsewhere"`
 	}
 	if err := c.do("GET", c.base()+"/overview", nil, &o); err != nil {
 		c.send(c.row.ChatID, edit, "⚠️ "+err.Error(), nil)
@@ -339,8 +341,12 @@ func (c *chat) menu(edit int64) {
 		text = append(text, "🎵 "+strings.Trim(o.OnAir.Artist+" – "+o.OnAir.Title, " –"))
 	}
 	text = append(text, "🎧 "+c.t("listeners")+": "+strconv.Itoa(o.Listeners))
-	if o.Elsewhere > 0 {
-		text = append(text, "📺 "+c.t("live_video")+": "+strconv.Itoa(o.Elsewhere))
+	watching := 0
+	for _, x := range o.Elsewhere {
+		watching += x.N
+	}
+	if watching > 0 {
+		text = append(text, "📺 "+c.t("live_video")+": "+strconv.Itoa(watching))
 	}
 	var keys [][]button
 	add := func(ok bool, b ...button) {

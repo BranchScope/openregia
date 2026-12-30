@@ -1,6 +1,6 @@
 # Sponsors, announcements and votes
 
-What plays between the songs, and which songs come back sooner.
+What plays between the songs, who talks between them, and which songs come back sooner.
 
 ## Sponsors
 
@@ -29,6 +29,16 @@ The text never leaves your server. The first time, each voice downloads about 60
 - The voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.
 - The weather comes from [MET Norway](https://api.met.no), CC BY 4.0, and covers the whole world.
 - The cities come from [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia asks only when you look for a city.
+
+## Your voice between two songs
+
+A DJ who cannot be there can still talk between one track and the next. In the **Queue**, or in a playlist played in order, press the microphone between two tracks: **Record a link**.
+
+- **Hear how it ends** and **Hear how it starts** play the last seconds of the track before and the first of the one after, so you know what you are talking over.
+- **Talk over the start of the next track** makes the music come in softly under your last words and rise while you finish.
+- It works from the phone too.
+
+In the queue your voice goes on air once, at that point. If that track has already played by the time you finish, the recording is not lost: you find it in **Music**. In a playlist it stays, and goes on air every time those two tracks play. It only fits in playlists played in order: in the others nobody knows what comes before.
 
 ## Votes that count
 
