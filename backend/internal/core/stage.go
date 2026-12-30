@@ -21,3 +21,13 @@ func (e *Engine) Watch() (v *video.Engine, done func()) {
 func (e *Engine) watched(st *model.Station) bool {
 	return st.Video.OnDevice() && st.EnablePublicPage && (e.watchers.Load() > 0 || time.Since(time.UnixMilli(e.watchedAt.Load())) < 30*time.Second)
 }
+
+// pageHere tells whether the video of the public page is ready on this server. When it is drawn by the devices, that
+// happens only while a camera is on: they stop drawing and watch it.
+func (e *Engine) pageHere(st *model.Station) bool {
+	if st.Video.FromServer() {
+		return true
+	}
+	v := e.video.Load()
+	return st.Video.OnDevice() && v != nil && v.States()[pageVideo].Status == video.OnAir
+}

@@ -200,9 +200,21 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     }
   }, [bar])
   const sound = r.state !== 'off'
+  const [loud, setLoud] = useState(false) // the video has its own sound: never both
+  const heard = (on: boolean) => {
+    if (on) p.stop()
+    setLoud(on)
+  }
   useEffect(() => {
-    if (sound && !np.video_on_device) setWatch(false) // the video has its own sound: never both
-  }, [sound, np.video_on_device])
+    if (sound && loud) setWatch(false)
+  }, [sound, loud])
+  // While a camera is on, whoever was drawing the video watches the one of the server. Then the radio comes back.
+  const filmed = watch && !!np.video_url && !!np.video_on_device
+  const was = useRef(false)
+  useEffect(() => {
+    if (was.current && !filmed && np.online && d.src && r.state === 'off') p.play(d.src)
+    was.current = filmed
+  }, [filmed]) // eslint-disable-line
   const h: Hero = {
     short,
     name: np.station.name,
@@ -216,7 +228,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     main: rec?.main,
     watching: watch,
     watch: () => {
-      if (!np.video_on_device) p.stop()
+      if (np.video_url) p.stop()
       else if (d.src && (r.state === 'off' || r.file)) p.play(d.src)
       setWatch(true)
     },
@@ -227,7 +239,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     cover,
   }
   const close = () => setWatch(false)
-  const video = !watch ? undefined : np.video_url ? <Screen url={here(np.video_url)} onClose={close} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
+  const video = !watch ? undefined : np.video_url ? <Screen url={here(np.video_url)} onClose={close} onSound={heard} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
   const hero = ready && <Player h={h} video={video} />
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>

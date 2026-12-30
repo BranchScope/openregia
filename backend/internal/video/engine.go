@@ -362,6 +362,7 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 	start := time.Now()
 	pcm := make([]int16, PerTick)
 	heard := make([]float32, 0, past*2) // the last seconds of sound, at 4 kHz
+	var thin slower
 	var show *shown
 	var levels *[Bands]float32
 	found := make(chan *located, 1)
@@ -379,7 +380,7 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 		if len(heard) >= past*2 {
 			heard = append(heard[:0], heard[len(heard)-past:]...)
 		}
-		heard = slower(pcm, heard)
+		heard = thin.add(pcm, heard)
 		if n%2 == 0 { // the bars move 15 times per second: the eye is happy and the encoder works less
 			v := m.measure()
 			levels = &v
@@ -468,7 +469,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 	for i := range pcm {
 		pcm[i] = int16(binary.LittleEndian.Uint16(raw[2*i:]))
 	}
-	at, score := find(piece, slower(pcm, nil))
+	at, score := find(piece, new(slower).add(pcm, nil))
 	if score < 0.5 {
 		return nil
 	}

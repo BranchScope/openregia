@@ -44,12 +44,13 @@ async def show():
                 try: m=json.loads(await asyncio.wait_for(cam.recv(),1))
                 except asyncio.TimeoutError: m={}
                 if m.get("type")=="again": again+=1; await start()
-                if m.get("type")=="state": seen.append((round(now(),1),m["video"],m["found"],round(m["lag"],2)))
+                if m.get("type")=="state": seen.append((round(now(),1),m["video"],m["found"],round(m["lag"],2),m["pictures"]))
                 if now()>27 and l2 is None: l2=await asyncio.to_thread(live,PORTS[1],"480")
                 if now()>44 and not hidden: hidden=True; await cam.send(json.dumps({"type":"show","on":False,"at":now()}))
             stop.set(); await job
         end.set(); await sound; await air.send(json.dumps({"type":"stop"}))
 asyncio.run(show()); print("   ",seen[::4]," asked again:",again)
+early=[x for x in seen if x[4]>0]; check("the camera is seen at once, before the voice is matched",early and early[0][0]<10,seen[:12])
 ok1=[x for x in seen if x[2]]; check("picture and voice are matched, in a few seconds",ok1 and ok1[0][0]<14,seen[:12]); check("and stay so",all(0<x[3]<15 for x in ok1[1:]) and max(x[3] for x in ok1[1:])-min(x[3] for x in ok1[1:])<1.5 and sum(1 for x in seen if x[0]>ok1[0][0] and not x[2])==0,seen); check("a recording from the beginning for the second one",again>=1,again)
 for l in (l1,l2): c.delete(f"{S}/lives/{l['id']}")
 time.sleep(3)
@@ -62,7 +63,8 @@ def flashes(f):
     return y,up(y,190),up(e,max(e)*.5)
 for p,(name,least) in zip(PORTS,(("the first live",10),("the second one",5))):
     y,see,hear=flashes(f"cam{p}.flv"); d=[min((h-s for h in hear),key=abs) for s in see]; print("   ",name,len(see),"flashes,",len(hear),"beeps, beep minus flash:",[round(x,2) for x in d])
-    good=[x for x in d if abs(x)<=.1]; check(f"{name}: the flashes are there",len(see)>=least,(see,hear)); check("  together with their beeps",len(good)>=len(d)-1 and d,d)
+    good=[x for x in d if abs(x)<=.1]; check(f"{name}: the flashes are there",len(see)>=least,(see,hear))
+    first=next((i for i,x in enumerate(d) if abs(x)<=.1),99); check("  together with their beeps, after the first ones at most",first<=4 and len(good)>=len(d)-first-1,d)
     after=[h for h in hear if see and h>see[-1]+1]; check("  hidden at the end, the covers are back",len(after)>=2,(see[-3:],hear[-6:]))
     if see: subprocess.run(["ffmpeg","-v","error","-y","-ss",str(see[len(see)//2]+1),"-i",f"cam{p}.flv","-frames:v","1",f"/tmp/cam{p}.png"])
 done()

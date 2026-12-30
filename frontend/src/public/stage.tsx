@@ -8,11 +8,11 @@ import { t } from '@/lib/i18n'
 import { radio } from '@/lib/radio'
 import type { NowPlaying, Piece } from '@/lib/types'
 import { cx } from '@/ui'
-import { inkOn, luminance, mix } from './color'
+import { inkOn, luminance, mix, redOn } from './color'
 import { onAir } from './data'
 import { PlayButton, PlayerState, Volume, artOf } from './player'
 import type { Hero } from './player'
-import { Scene } from './scene'
+import { Scene, Sign } from './scene'
 
 const BANDS = 64
 const STEP = 1000 / 15 // milliseconds between two measures of the bars
@@ -254,9 +254,8 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const art = <img src={artOf({ ...h, np })} alt="" className="aspect-square shrink-0 object-cover" style={{ width: px(tall ? (sing ? 200 : 440) : sing ? 200 : 392) }} />
   const words = (
     <div className="flex min-w-0 flex-1 flex-col">
-      <p className="flex items-center font-medium" style={{ fontSize: px(24), gap: px(12) }}>
-        <span className="shrink-0 rounded-full bg-current" style={{ width: px(15), height: px(15) }} />
-        <span className="truncate">{np.online ? onAir(np) : t('off_air')}</span>
+      <p className="flex font-medium" style={{ fontSize: px(24) }}>
+        {np.online ? <Sign text={onAir(np)} size={24} /> : <span className="truncate">{t('off_air')}</span>}
       </p>
       <div aria-live="polite" style={{ marginTop: px(8) }}>
         <Title text={song?.title || (np.online ? h.name : h.b.offline_message || t('well_be_back_soon'))} most={sing ? 36 : tall ? 54 : 72} least={sing ? 24 : 30} lines={tall ? 2 : 3} />
@@ -293,8 +292,10 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         ref={box}
         role="group"
         aria-label={t('live_video_of_name', { name: h.name })}
-        className={cx('relative isolate w-full overflow-hidden', photo ? 'bg-black text-white' : 'text-on-brand', big ? 'h-dvh max-h-none' : look.layouts?.tall || look.layouts?.tall_lyrics ? 'aspect-[9/16] rounded-panel @min-[40rem]:aspect-video' : 'aspect-[3/4] rounded-panel @min-[40rem]:aspect-video', big && !document.fullscreenElement && 'fixed! inset-0 z-50')}
-        style={{ '--u': `${u}px`, background: photo ? undefined : paper } as CSSProperties}
+        onContextMenu={(e) => e.preventDefault()}
+        // It behaves like a video: nothing in it can be selected, copied or dragged away.
+        className={cx('relative isolate w-full overflow-hidden select-none [-webkit-touch-callout:none] [&_img]:pointer-events-none', photo ? 'bg-black text-white' : 'text-on-brand', big ? 'h-dvh max-h-none' : look.layouts?.tall || look.layouts?.tall_lyrics ? 'aspect-[9/16] rounded-panel @min-[40rem]:aspect-video' : 'aspect-[3/4] rounded-panel @min-[40rem]:aspect-video', big && !document.fullscreenElement && 'fixed! inset-0 z-50')}
+        style={{ '--u': `${u}px`, '--air': redOn(photo ? '#282828' : paper), background: photo ? undefined : paper } as CSSProperties}
       >
         {photo && <img src={here(photo)} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-33" />}
         {pieces ? (

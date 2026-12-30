@@ -28,9 +28,10 @@ export function TransmissionDialog({ open, onClose }: { open: boolean; onClose: 
       onClose={onClose}
       size="xl"
       title={t('live_transmission')}
-      footer={
+      tools={
         !narrow && (
           <Button
+            small
             icon={<AppWindow className="size-4" />}
             onClick={() => {
               window.open(s.link('transmission'), 'openregia-transmission-' + s.id, 'popup,width=900,height=900')
@@ -42,7 +43,7 @@ export function TransmissionDialog({ open, onClose }: { open: boolean; onClose: 
         )
       }
     >
-      <TransmissionData />
+      <TransmissionData dense />
     </Dialog>
   )
 }
@@ -61,7 +62,8 @@ export function TransmissionPage() {
   )
 }
 
-function TransmissionData() {
+/** Dense: over the page, where everything has to be seen without scrolling. */
+function TransmissionData({ dense }: { dense?: boolean }) {
   const s = useStation()
   const [d, setD] = useState<Transmission>()
   const levels = useRef<((l: Levels) => void) | undefined>(undefined)
@@ -78,11 +80,27 @@ function TransmissionData() {
     })
   }, [s.base])
   if (!d) return <Loading />
-  return (
-    <div className="grid gap-7">
+  const words = (
+    <>
       <Path d={d} levels={levels} />
       {cut && <Notice tone="amber">{t('the_sound_reaches_its_maximum')}</Notice>}
       <Verdict d={d} />
+    </>
+  )
+  if (dense)
+    return (
+      <div data-dense className="grid gap-4 short:gap-2.5">
+        {words}
+        <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+          <AudioOut d={d} />
+          <ServerLoad d={d} />
+        </div>
+        <VideoOut d={d} />
+      </div>
+    )
+  return (
+    <div className="grid gap-7">
+      {words}
       <AudioOut d={d} />
       <VideoOut d={d} />
       <ServerLoad d={d} />
@@ -122,10 +140,10 @@ function Path({ d, levels }: { d: Transmission; levels: { current?: (l: Levels) 
   )
 }
 const Stage = ({ title, head, children }: { title: string; head: ReactNode; children: ReactNode }) => (
-  <div className="grid min-w-0 content-start gap-2 border-rail-line p-5 not-last:border-b sm:not-last:border-r sm:not-last:border-b-0">
+  <div className="grid min-w-0 content-start gap-2 border-rail-line p-5 in-data-dense:gap-1 in-data-dense:px-4 in-data-dense:py-3 short:in-data-dense:py-2 not-last:border-b sm:not-last:border-r sm:not-last:border-b-0">
     <h3 className="text-note text-rail-muted">{title}</h3>
     <div className="wide min-h-8 truncate text-xl leading-8 font-extrabold">{head}</div>
-    <div className="grid gap-1 text-sm">{children}</div>
+    <div className="grid gap-1 text-sm in-data-dense:gap-0.5">{children}</div>
   </div>
 )
 const Row = ({ k, v }: { k: string; v: ReactNode }) => (
@@ -185,9 +203,9 @@ function AudioOut({ d }: { d: Transmission }) {
   const measured = (a: Transmission['audio'][number]) => (a.kind === 'relay' ? '–' : a.online ? kbps(a.kbps) : <Tag tone="lamp">{t('off_station_state')}</Tag>)
   const type = (a: Transmission['audio'][number]) => `${format(a.format)}${a.format === 'flac' ? '' : ` ${a.bitrate}`}, ${khz(a.rate)}`
   return (
-    <section className="grid gap-2">
+    <section className="grid content-start gap-2 in-data-dense:gap-0.5">
       <h3 className="wide font-bold">{t('audio')}</h3>
-      <div className="-mx-4 sm:mx-0">
+      <div className="-mx-4 sm:mx-0 in-data-dense:[&_td]:py-1.5 in-data-dense:[&_th]:py-1.5 short:in-data-dense:[&_td]:py-0.5 short:in-data-dense:[&_th]:py-0.5">
         <Table head={[t('address'), t('format'), { label: t('measured'), className: 'text-right' }, { label: t('listeners'), className: 'text-right' }, { label: t('to_the_listeners'), className: 'text-right max-sm:hidden' }]}>
           {rows.map((a) => (
             <tr key={a.kind + a.name}>
@@ -217,12 +235,12 @@ function AudioOut({ d }: { d: Transmission }) {
 function VideoOut({ d }: { d: Transmission }) {
   const v = d.video
   return (
-    <section className="grid gap-3">
+    <section className="grid gap-3 in-data-dense:gap-1.5">
       <h3 className="wide font-bold">{t('video')}</h3>
       {v.device && <p className="text-sm">{t('on_the_public_page_the_devices_draw_it', { people: plural(v.watchers, 'n_people') })}</p>}
       {!v.outputs.length && !v.device && <p className="text-sm text-muted">{t('no_video_is_going_out')}</p>}
       {v.outputs.map((o, i) => (
-        <div key={i} className="grid gap-3 rounded-ctl border border-line p-4">
+        <div key={i} className="grid gap-3 rounded-ctl border border-line p-4 in-data-dense:gap-x-6 in-data-dense:gap-y-2 in-data-dense:px-4 in-data-dense:py-2.5 short:in-data-dense:py-1.5 lg:in-data-dense:grid-cols-[12rem_minmax(0,1fr)]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">{o.name || [o.page && t('public_page'), o.calls && t('voice_calls')].filter(Boolean).join(', ')}</span>
             {o.status === 'on_air' ? <Tag tone="ok">{t('on_air')}</Tag> : o.status === 'connecting' ? <Tag>{t('connecting')}</Tag> : <Tag tone="lamp">{t('error')}</Tag>}
@@ -234,7 +252,7 @@ function VideoOut({ d }: { d: Transmission }) {
             <Cell k={t('heaviest_second')} v={`${int(o.peak)} KB`} />
           </dl>
           {(o.error || o.times > 1) && (
-            <p className={cx('text-note', o.status === 'on_air' ? 'text-muted' : 'text-lamp')}>
+            <p className={cx('text-note lg:in-data-dense:col-span-2', o.status === 'on_air' ? 'text-muted' : 'text-lamp')}>
               {[o.status !== 'on_air' && o.error, o.times > 1 && t('reconnected_times', { times: plural(o.times - 1, 'n_times') })].filter(Boolean).join(' ')}
             </p>
           )}
@@ -254,9 +272,9 @@ const Cell = ({ k, v, bad }: { k: string; v: ReactNode; bad?: boolean }) => (
 function ServerLoad({ d }: { d: Transmission }) {
   const x = d.server
   return (
-    <section className="grid gap-3">
+    <section className="grid content-start gap-3 in-data-dense:gap-1.5">
       <h3 className="wide font-bold">{t('server')}</h3>
-      <div className="grid gap-x-8 gap-y-4 text-sm sm:grid-cols-3">
+      <div className="grid gap-x-8 gap-y-4 text-sm in-data-dense:gap-y-2 sm:grid-cols-3 lg:in-data-dense:grid-cols-1 in-data-dense:[&>div]:gap-0.5">
         <div className="grid content-start gap-1.5">
           <span className="text-muted">{t('processor')}</span>
           <Meter value={x.cpu} max={100} label={t('processor')} />

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"image"
 	"image/color"
 	_ "image/jpeg" // covers
@@ -224,7 +225,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		}
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: p.quality(l.Quality, l.Shape), URL: u, Secret: l.Key})
 	}
-	if st.Video.FromServer() && st.EnablePublicPage {
+	if st.EnablePublicPage && (st.Video.FromServer() || e.camera != nil && e.watched(&st)) { // no device can draw a camera by itself
 		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
 	}
 	if q, calls := e.botsVideo(); calls {
@@ -254,23 +255,49 @@ func (e *Engine) SyncVideo() {
 	if v := e.video.Load(); v != nil {
 		v.Set(want, watched)
 	}
+	if here := st.Video.OnDevice() && e.pageHere(&st); here != e.pageSent {
+		e.pageSent = here
+		go e.safely(func() { e.publish() })
+	}
+}
+
+// NewCamera is ready to receive what a host films.
+func (e *Engine) NewCamera(again func()) *video.Camera {
+	e.vmu.Lock()
+	defer e.vmu.Unlock()
+	return video.NewCamera(cmp.Or(e.delay, video.UsualDelay), again)
 }
 
 // Film puts the camera of the host in the video. With nil it takes away the one it had, unless another took its place.
 func (e *Engine) Film(c, was *video.Camera) {
 	e.vmu.Lock()
-	defer e.vmu.Unlock()
+	if was != nil {
+		if d := was.Delay(); d > 0 {
+			e.delay = d
+		}
+	}
 	if c == nil && e.camera != was {
+		e.vmu.Unlock()
 		return
 	}
 	e.camera = c
 	if v := e.video.Load(); v != nil {
 		v.Film(c)
 	}
+	e.vmu.Unlock()
+	e.SyncVideo()
 }
 
-// Filming tells whether somebody receives the video, so whether a camera is of any use.
+// Filming tells whether somebody receives the video, or can, so whether a camera is of any use.
 func (e *Engine) Filming() bool {
+	if st := e.Station(); st.Video.Page && st.EnablePublicPage {
+		return true
+	}
+	return e.Encoding()
+}
+
+// Encoding tells whether the pictures are being made on this server right now.
+func (e *Engine) Encoding() bool {
 	v := e.video.Load()
 	return v != nil && len(v.Encoders()) > 0
 }

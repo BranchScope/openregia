@@ -6,12 +6,20 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 
 **The first corrections from people who use it**
 
+- 📹 [Cameras](docs/shows.md#cameras) show up a few seconds after you turn them on, even if nobody is talking yet, and on your own page too. On a phone you choose between front and back, instead of a list of lenses
+- 🎯 Lips and sound match much sooner and better: the comparison ran 0.25% too fast. The video of a track finds its place better too
+- 🎙 [Your voice from a phone](docs/shows.md#your-voice-in-the-studio) comes out in the center and at the right volume. On an iPhone it was only on the left, and very low
+- 🔴 In every video "On air now" is red and blinks, like the light outside a studio
+- 🩺 [Check-up](docs/upkeep.md) is at the top of every page of the station
+- 📱 No page is wider than the phone anymore
 - 🎨 In the [editor for the live video](docs/live-video.md#the-look) every piece can be turned off and on again, and stays where it was. Logo and tagline can be added right there
 - 📣 [Announcements](docs/between-the-songs.md#announcements): **Play it now** puts one on air at once, and the list shows the words it would say at this moment
 - 🌦 The weather can be said for up to five cities, in a list you can edit
 - 💬 [The comments of the lives](docs/live-video.md#comments-of-the-lives): the notices no longer run out of their box, and say in plain words why a platform sends nothing
 - ▶️ Unlisted lives on YouTube: paste the link of the live as its channel, and comments and viewers arrive. Pasting a new link no longer keeps reading the live of before
 - 🎚 [The best each platform takes](docs/live-video.md#the-best-each-platform-takes): the unit is next to every number
+- 🖼 The video that the device of whoever watches draws behaves like a video: its text cannot be selected or copied
+- 🎛 [Live transmission data](docs/sound.md#what-is-going-out-right-now) fit in their window without scrolling, messages have an X to close them, and the title written before a show is no longer lost
 - 📊 [OpenRegia and AzuraCast](docs/azuracast.md#how-much-they-ask-of-the-server): processor and memory measured again with this version
 
 ## 1.6.0

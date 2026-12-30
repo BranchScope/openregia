@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react'
+import { Mic, MicOff, PhoneOff, SwitchCamera, Video, VideoOff } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { type Side, handheld } from '@/lib/camera'
 import { Visit, guestsSupported } from '@/lib/guests'
 import type { NowPlaying } from '@/lib/types'
 import { Art, Button, Checkbox, Field, Input, Notice, cx, toast } from '@/ui'
@@ -48,9 +49,9 @@ export function GuestPage() {
       void lock?.release()
     }
   }, [inside])
-  const film = async () => {
+  const film = async (on: boolean, side?: Side) => {
     try {
-      await v?.film(!v.camera)
+      await v?.film(on, side)
     } catch (e: any) {
       toast(e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use_the_camera') : t('i_cant_find_a_camera'), 'error')
     }
@@ -87,13 +88,19 @@ export function GuestPage() {
             <p className="mt-2 text-white/80">{v.air ? t('all_the_listeners_hear_you') : v.state === 'in' ? t('the_host_hears_you_listeners_dont_yet') : t('it_starts_by_itself_leave_this_page_open')}</p>
           </div>
           <Meter get={() => ref.current?.level() ?? 0} label={t('microphone_level')} />
-          {v.camera && <video ref={(el) => void (el && el.srcObject !== v.camera && (el.srcObject = v.camera ?? null))} autoPlay muted playsInline className="aspect-video w-full -scale-x-100 rounded-panel bg-black object-cover" />}
+          {v.camera && <video ref={(el) => void (el && el.srcObject !== v.camera && (el.srcObject = v.camera ?? null))} autoPlay muted playsInline className="aspect-video w-full rounded-panel bg-black object-cover" style={{ scale: v.side === 'user' ? '-1 1' : undefined }} />}
           {!v.far && (
             <div className="grid gap-2">
-              <button type="button" aria-pressed={!!v.camera} onClick={() => void film()} className="flex min-h-14 items-center justify-center gap-2 rounded-panel bg-white/15 px-3 font-bold hover:bg-white/25">
+              <button type="button" aria-pressed={!!v.camera} onClick={() => void film(!v.camera)} className="flex min-h-14 items-center justify-center gap-2 rounded-panel bg-white/15 px-3 font-bold hover:bg-white/25">
                 {v.camera ? <VideoOff className="size-5" /> : <Video className="size-5" />}
                 {v.camera ? t('turn_off_the_camera') : t('turn_on_the_camera')}
               </button>
+              {v.camera && handheld() && (
+                <button type="button" onClick={() => void film(true, v.side === 'user' ? 'environment' : 'user')} className="flex min-h-14 items-center justify-center gap-2 rounded-panel bg-white/15 px-3 font-bold hover:bg-white/25">
+                  <SwitchCamera className="size-5" />
+                  {v.side === 'user' ? t('use_the_back_camera') : t('use_the_front_camera')}
+                </button>
+              )}
               {v.camera && <p className="text-note text-white/80">{t('the_host_sees_you_listeners_when_on_air')}</p>}
             </div>
           )}

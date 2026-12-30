@@ -112,7 +112,60 @@ type scene struct {
 	words   image.Rectangle
 	letters float64
 	line    color.RGBA // of the progress, when it is not the one of the bars
+	light   []*frame   // the words that say who is on air, with their dot: from bright to dim
+	lightAt image.Rectangle
 }
+
+// reds for the light: the first one that can be told from what is behind it. The devices that draw the video by
+// themselves use the same: frontend/src/public/color.ts.
+var reds = []color.RGBA{{0xe3, 0x17, 0x0a, 255}, {0xff, 0x3b, 0x2f, 255}, {0xc0, 0x10, 0x06, 255}, {0xff, 0x6a, 0x5e, 255}, {0x9c, 0x0a, 0x03, 255}, {0xff, 0x8f, 0x86, 255}, {0x7d, 0x08, 0x03, 255}}
+
+func redOn(back color.RGBA) color.RGBA {
+	best, most := reds[0], 0.0
+	for _, c := range reds {
+		a, b := luminance(c), luminance(back)
+		k := (max(a, b) + 0.05) / (min(a, b) + 0.05)
+		if k >= 2.3 {
+			return c
+		}
+		if k > most {
+			best, most = c, k
+		}
+	}
+	return best
+}
+
+const blink = 1.6 // seconds from bright to bright
+
+// sign writes who is on air on the line y, in red, and gets ready to make it blink. The dot grows with the light.
+func (s *scene) sign(m *image.RGBA, f *face, text string, x, y int) {
+	r, gap := f.size*0.3125, signGap(f)
+	s.lightAt, s.light = s.stage.even(image.Rect(x-int(f.size*0.2), y-int(f.size*1.05), x+gap+f.width(text)+2, y+int(f.size*0.4))), nil
+	if s.lightAt.Empty() {
+		return
+	}
+	at := s.lightAt.Min
+	back := image.NewRGBA(image.Rect(0, 0, s.lightAt.Dx(), s.lightAt.Dy()))
+	draw.Draw(back, back.Rect, m, at, draw.Src)
+	red := redOn(back.RGBAAt(back.Rect.Dx()/2, 0))
+	const steps = 12
+	for i := range steps {
+		k := float64(i) / (steps - 1)
+		p := image.NewRGBA(back.Rect)
+		copy(p.Pix, back.Pix)
+		dot(p, x-at.X+int(r), y-at.Y-int(f.size*0.33), r*(1.35-0.6*k), red)
+		f.draw(p, text, x-at.X+gap, y-at.Y, red)
+		for j := range p.Pix {
+			p.Pix[j] = uint8(float64(p.Pix[j])*(1-0.7*k) + float64(back.Pix[j])*0.7*k)
+		}
+		o := newFrame(p.Rect.Dx(), p.Rect.Dy())
+		o.set(p, p.Rect)
+		s.light = append(s.light, o)
+	}
+}
+
+// signGap is the room of the dot before the words.
+func signGap(f *face) int { return int(f.size * 1.08) }
 
 func luminance(c color.RGBA) float64 {
 	f := func(v uint8) float64 {
@@ -273,8 +326,7 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 	labels := newFace(medium, 24*k)
 	y := text.Min.Y + px(24)
 	if c.Label != "" {
-		dot(m, text.Min.X+px(7), y-px(8), 7.5*k, s.ink)
-		labels.draw(m, labels.cut(c.Label, text.Dx()-px(26)), text.Min.X+px(26), y, s.ink)
+		s.sign(m, labels, labels.cut(c.Label, text.Dx()-px(26)), text.Min.X, y)
 		y += px(16)
 	}
 	f, rows := fit(bold, c.Title, text.Dx(), lines, large*k, 30*k)
@@ -407,6 +459,10 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 			f.fill(image.Rect(x, s.bars.Max.Y-max(h, 4), x+int(step*0.72), s.bars.Max.Y), s.ink)
 		}
 	}
+	if len(s.light) > 0 {
+		dim := (1 - math.Cos(2*math.Pi*elapsed/blink)) / 2
+		f.paste(s.light[int(dim*float64(len(s.light)-1)+0.5)], s.lightAt, image.Point{})
+	}
 	if s.comment != nil {
 		f.paste(s.comment, s.where, image.Point{})
 	}
@@ -424,7 +480,7 @@ func Preview(size Size, l Look, c Card) image.Image {
 		x := float64(i)
 		v[i] = float32(0.5 + 0.22*math.Sin(x*0.9) + 0.2*math.Sin(x*0.37+1) - x/Bands*0.25)
 	}
-	at := time.Since(c.Started).Seconds()
+	at := math.Trunc(time.Since(c.Started).Seconds()/blink) * blink // while the light is bright
 	if !l.Bars {
 		return s.render(at, at, nil, nil).image()
 	}

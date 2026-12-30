@@ -4,7 +4,7 @@ How to know that everything works, and how to move to a new version without surp
 
 ## Check-up
 
-In the **Overview** of a station press **Try everything**. In a few seconds OpenRegia:
+Press **Check-up** at the top of any page of a station; on a phone it is in the **Overview**. In a few seconds OpenRegia:
 
 - listens to every address of the station and measures its volume;
 - comes in from the outside, through your domain, and looks at the HTTPS certificate and at the ports;

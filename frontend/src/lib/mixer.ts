@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n'
+import { handheld } from './camera'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
 // sent to the server over a WebSocket. No program to install.
 
@@ -22,6 +23,8 @@ export class Mixer {
   since = 0
   micOn = false
   duck = true
+  /** Brings a voice that is too quiet to the right volume. Phones need it: with everything else off, they record very low. */
+  even = handheld()
   /** Guests hear the microphone of the host even when it is closed on air. */
   talk = false
   vol: Record<Channel, number> = { mic: 1, a: 1, b: 1 }
@@ -37,11 +40,19 @@ export class Mixer {
   readonly decks: Record<'a' | 'b', HTMLAudioElement>
   private mics = this.ctx.createGain() // the microphone as guests hear it
   private guests = new Map<string, { minus: MediaStreamAudioDestinationNode; gain: GainNode; others: GainNode; meter: AnalyserNode; on: boolean; source?: AudioNode; el?: HTMLAudioElement }>()
-  private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode }
+  private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode; split: ChannelSplitterNode }
+  private sides: { gain: GainNode; meter: AnalyserNode }[] = [] // left and right of the microphone
+  private voice = this.ctx.createGain() // the microphone in the center, at the right volume
+  private lift = 1
+  private heard = 0 // how loud the voice was lately
+  private listen = 0
+  private named = '' // the title written before going live
   private rec?: MediaRecorder
   private ws?: WebSocket
 
   constructor() {
+    // A phone call or another app stops the sound: come back as soon as it is allowed.
+    this.ctx.onstatechange = () => this.state === 'live' && this.ctx.state !== 'running' && void this.ctx.resume().catch(() => undefined)
     const g = () => this.ctx.createGain()
     this.gains = { mic: g(), a: g(), b: g() }
     this.gains.mic.gain.value = 0
@@ -64,6 +75,17 @@ export class Mixer {
       return el
     }
     this.decks = { a: deck('a'), b: deck('b') }
+    this.sides = [1, 0].map((v) => {
+      const gain = g()
+      gain.gain.value = v
+      gain.connect(this.voice)
+      return { gain, meter: m() }
+    })
+    this.voice.channelCount = 1
+    this.voice.channelCountMode = 'explicit'
+    this.voice.connect(this.gains.mic)
+    this.voice.connect(this.mics)
+    this.voice.connect(this.meters.mic)
     this.gains.mic.connect(this.bus)
     this.music.connect(this.bus)
     this.music.connect(this.ctx.destination) // headphones get the music only: hearing your own voice would echo
@@ -112,16 +134,36 @@ export class Mixer {
     } catch (e: any) {
       throw new Error(e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use') : e.name === 'NotFoundError' ? t('i_cant_find_a_microphone') : t('the_microphone_isnt_available_another_program'))
     }
+    this.mic?.split.disconnect()
     this.mic?.node.disconnect()
     this.mic?.stream.getTracks().forEach((track) => track.stop())
     const node = this.ctx.createMediaStreamSource(stream)
-    // Microphones often only fill the left channel: bring them to the center.
-    node.channelCount = 1
-    node.channelCountMode = 'explicit'
-    node.connect(this.gains.mic)
-    node.connect(this.mics)
-    node.connect(this.meters.mic)
-    this.mic = { stream, node }
+    const split = this.ctx.createChannelSplitter(2)
+    node.connect(split)
+    this.sides.forEach((x, i) => {
+      split.connect(x.gain, i)
+      split.connect(x.meter, i)
+    })
+    this.mic = { stream, node, split }
+    clearInterval(this.listen)
+    this.listen = window.setInterval(() => this.center(), 100)
+  }
+  /** Many microphones only fill the left channel (iPhones do): the voice goes to the center, whichever side it comes from. */
+  private center() {
+    const [l, r] = this.sides.map((x) => this.peak(x.meter))
+    const most = Math.max(l, r)
+    if (most < 0.004) return // silence says nothing
+    const both = Math.min(l, r) > most * 0.05
+    this.ramp(this.sides[0].gain.gain, both ? 0.5 : l > r ? 1 : 0)
+    this.ramp(this.sides[1].gain.gain, both ? 0.5 : l > r ? 0 : 1)
+    this.heard = Math.max(both ? (l + r) / 2 : most, this.heard * 0.97)
+    const want = this.even ? Math.min(16, Math.max(1, 0.4 / this.heard)) : 1
+    this.lift += (want - this.lift) * (want < this.lift ? 0.6 : 0.06) // quick to lower, slow to raise
+    this.ramp(this.voice.gain, this.lift)
+  }
+  setEven(v: boolean) {
+    this.even = v
+    this.onchange()
   }
 
   async setTalk(on: boolean, deviceId?: string) {
@@ -243,6 +285,12 @@ export class Mixer {
     this.rec = rec
     this.since = Date.now()
     this.set('live')
+    if (this.named) this.title('', this.named)
+  }
+  /** The title the host writes. Before going live it waits. */
+  name(title: string) {
+    this.named = title.trim()
+    if (this.named) this.title('', this.named)
   }
   title(artist: string, title: string) {
     if (this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'title', artist, title }))
@@ -265,6 +313,7 @@ export class Mixer {
   }
   close() {
     this.stop()
+    clearInterval(this.listen)
     this.mic?.stream.getTracks().forEach((track) => track.stop())
     this.load('a', null)
     this.load('b', null)

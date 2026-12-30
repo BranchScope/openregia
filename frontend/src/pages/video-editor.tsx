@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { useStation } from '@/lib/station'
 import type { Piece, Station, VideoInfo } from '@/lib/types'
-import { inkOn, isColor, mix } from '@/public/color'
+import { inkOn, isColor, mix, redOn } from '@/public/color'
 import { CANVAS, PieceView, overCover, spot } from '@/public/scene'
 import type { SceneData } from '@/public/scene'
 import { Button, ErrorBox, Field, FilePick, IconButton, Input, Loading, Segmented, Switch, Textarea, btn, confirm, cx, toast, useAction, useNarrow } from '@/ui'
@@ -263,7 +263,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
             <Segmented label={t('lyrics')} value={sing ? 'yes' : 'no'} onChange={(v) => (setSing(v === 'yes'), show(null))} options={[{ value: 'no', label: t('without_lyrics') }, { value: 'yes', label: t('with_lyrics') }]} />
           </div>
           <div ref={room} className="relative min-h-0 flex-1" onPointerDown={() => show(null)}>
-            <div className={cx('absolute top-1/2 left-1/2 -translate-1/2 overflow-hidden shadow-lg', photo ? 'bg-black text-white' : '')} style={{ '--u': `${u}px`, width: size.w * u, height: size.h * u, background: photo ? undefined : mix(accent, accent, 0), color: photo ? undefined : inkOn(accent) } as CSSProperties}>
+            <div className={cx('absolute top-1/2 left-1/2 -translate-1/2 overflow-hidden shadow-lg', photo ? 'bg-black text-white' : '')} style={{ '--u': `${u}px`, '--air': redOn(photo ? '#282828' : accent), width: size.w * u, height: size.h * u, background: photo ? undefined : mix(accent, accent, 0), color: photo ? undefined : inkOn(accent) } as CSSProperties}>
               {photo && <img src={brand('background', photo)} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover opacity-33" />}
               {list.map((p) => (
                 <div

@@ -254,13 +254,15 @@ var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
 	st := a.StationByName(station)
 	watch := strings.HasPrefix(file, "video")
-	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !st.Video.FromServer() {
+	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !a.Engine(st.ID).pageHere(st) {
 		http.NotFound(w, r)
 		return
 	}
-	dir := a.Engine(st.ID).HLSDir()
-	if strings.HasPrefix(file, "video") {
-		dir = a.Engine(st.ID).VideoDir()
+	e := a.Engine(st.ID)
+	dir := e.HLSDir()
+	if watch {
+		dir = e.VideoDir()
+		e.watchedAt.Store(time.Now().UnixMilli())
 	}
 	a.serveHLS(w, r, st, dir, file)
 }

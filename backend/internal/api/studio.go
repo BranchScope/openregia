@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"os"
@@ -18,7 +19,6 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
-	"openregia/internal/video"
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
@@ -343,15 +343,26 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return nil
 	}
-	cam := video.NewCamera(func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) })
+	cam := e.NewCamera(func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) })
 	defer cam.Close()
 	e.Film(cam, nil)
 	defer e.Film(nil, cam)
+	came, size, kind := time.Now(), 0, ""
+	defer func() { // the only way to know what a phone really sent
+		sound, pictures, said := cam.Report()
+		_, found := cam.Lag()
+		slog.Info("camera", "station", c.Station.ID, "seconds", int(time.Since(came).Seconds()), "kb", size>>10, "kind", kind, "sound", sound, "pictures", pictures, "matched", found, "delay", math.Round(cam.Delay()*100)/100, "said", said)
+	}()
 	go func() {
 		defer cancel()
 		for tick := time.NewTicker(time.Second); mine(); <-tick.C {
+			e.SyncVideo() // the public page may be waiting for it
 			lag, ok := cam.Lag()
-			if tell(ctx, ws, map[string]any{"type": "state", "video": e.Filming(), "found": ok, "lag": lag}) != nil {
+			sound, pictures, _ := cam.Report()
+			if !e.Encoding() {
+				pictures = -1 // nobody asked for them yet
+			}
+			if tell(ctx, ws, map[string]any{"type": "state", "video": e.Filming(), "found": ok, "lag": lag, "sound": sound, "pictures": pictures}) != nil {
 				return
 			}
 		}
@@ -365,12 +376,14 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		}
 		if typ == websocket.MessageBinary {
 			if begun {
+				size += len(b)
 				cam.Write(b)
 			}
 			continue
 		}
 		var m struct {
 			Type string
+			Kind string
 			At   float64
 			On   bool
 		}
@@ -379,7 +392,7 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		}
 		switch m.Type {
 		case "start":
-			begun = true
+			begun, kind = true, m.Kind[:min(len(m.Kind), 60)]
 			cam.Start(m.At)
 		case "show":
 			cam.Show(m.At, m.On)

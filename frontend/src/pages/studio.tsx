@@ -73,7 +73,9 @@ function LiveChat() {
             .filter((x) => !x.error)
             .map((x) => (
               <li key={x.platform + x.name} className="max-w-full">
-                <Tag tone="ok">{x.name}</Tag>
+                <Tag tone="ok">
+                  <span className="truncate">{x.name}</span>
+                </Tag>
               </li>
             ))}
         </ul>

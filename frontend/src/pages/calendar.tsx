@@ -191,7 +191,7 @@ export function CalendarPage() {
                     </button>
                   )
                 })}
-                {isoDay(days[i]) === today.day && <span className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-lamp" style={{ top: (today.min / 60) * H }} />}
+                {isoDay(days[i]) === today.day && <span className="pointer-events-none absolute inset-x-0 h-0.5 bg-lamp" style={{ top: (today.min / 60) * H }} />}
               </div>
             ))}
           </div>

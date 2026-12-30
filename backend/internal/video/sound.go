@@ -193,14 +193,17 @@ func slide(piece, sound []float32) []float64 {
 	return out
 }
 
-// slower averages stereo sound at 48 kHz down to mono at 4 kHz.
-func slower(pcm []int16, out []float32) []float32 {
-	for i := 0; i+2*slow <= len(pcm); i += 2 * slow {
-		sum := 0
-		for _, v := range pcm[i : i+2*slow] {
-			sum += int(v)
+// slower averages stereo sound at 48 kHz down to mono at 4 kHz. What is not enough for one more sample waits for the
+// next piece: leaving it out would make the sound run faster than it is.
+type slower struct{ sum, n int }
+
+func (s *slower) add(pcm []int16, out []float32) []float32 {
+	for _, v := range pcm {
+		s.sum += int(v)
+		if s.n++; s.n == 2*slow {
+			out = append(out, float32(s.sum)/(2*slow*32768))
+			s.sum, s.n = 0, 0
 		}
-		out = append(out, float32(sum)/(2*slow*32768))
 	}
 	return out
 }

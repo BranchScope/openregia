@@ -163,7 +163,7 @@ export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttrib
 
 export function Switch({ checked, onChange, label, help, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; help?: ReactNode; disabled?: boolean }) {
   return (
-    <label className={cx('flex items-start gap-3 py-1', disabled && 'opacity-60')}>
+    <label className={cx('relative flex items-start gap-3 py-1', disabled && 'opacity-60')}>
       <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="mt-0.5 h-5.5 w-10 shrink-0 rounded-full border border-line bg-sunken p-[3px] transition peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand [&>i]:block [&>i]:size-3.5 [&>i]:rounded-full [&>i]:bg-muted [&>i]:transition peer-checked:[&>i]:translate-x-4.5 peer-checked:[&>i]:bg-on-brand">
         <i />
@@ -240,7 +240,7 @@ export function SearchInput({ value, onChange, placeholder = t('search'), classN
 
 // ---------------------------------------------------------------- dialogs
 
-export function Dialog({ open, onClose, title, children, footer, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
+export function Dialog({ open, onClose, title, children, footer, tools, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; tools?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -255,15 +255,16 @@ export function Dialog({ open, onClose, title, children, footer, size = 'md' }: 
         e.preventDefault()
         onClose()
       }}
-      className={cx('max-h-[92dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
+      className={cx('max-h-[92dvh] short:max-h-[97dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
     >
-      <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
-        <h2 className="wide text-lg leading-tight font-bold">{title}</h2>
-        <IconButton label={t('close')} onClick={onClose} className="-mr-2">
+      <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 short:pt-3 short:pb-2">
+        <h2 className="wide mr-auto text-lg leading-tight font-bold">{title}</h2>
+        <IconButton label={t('close')} onClick={onClose} className="order-last -mr-2">
           <X className="size-5" />
         </IconButton>
+        {tools}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6 short:pb-4">{children}</div>
       {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
     </dialog>,
     document.body,
@@ -336,13 +337,12 @@ export function toast(text: string, kind: Toast['kind'] = 'ok') {
   const id = ++seq
   toasts = [...toasts.slice(-3), { id, text, kind }]
   emit()
-  setTimeout(
-    () => {
-      toasts = toasts.filter((toast) => toast.id !== id)
-      emit()
-    },
-    kind === 'error' ? 8000 : 3500,
-  )
+  setTimeout(() => drop(id), kind === 'error' ? 8000 : 3500)
+}
+const drop = (id: number) => {
+  if (!toasts.some((x) => x.id === id)) return
+  toasts = toasts.filter((x) => x.id !== id)
+  emit()
 }
 interface Ask {
   title: string
@@ -385,8 +385,11 @@ export function Overlays() {
     <>
       <div ref={host} popover="manual" role="status" aria-live="polite" className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] gap-2 bg-transparent p-1 open:grid [&:popover-open]:grid">
         {list.map((toast) => (
-          <div key={toast.id} className={cx('rounded-ctl px-4 py-3 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
-            {toast.text}
+          <div key={toast.id} className={cx('flex items-start gap-2 rounded-ctl py-1.5 pr-1.5 pl-4 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
+            <span className="min-w-0 flex-1 py-1.5">{toast.text}</span>
+            <button type="button" aria-label={t('close')} title={t('close')} className="grid size-8 shrink-0 place-items-center rounded-ctl hover:bg-white/15" onClick={() => drop(toast.id)}>
+              <X className="size-4" />
+            </button>
           </div>
         ))}
       </div>
@@ -648,14 +651,14 @@ export const ErrorBox = ({ error, retry }: { error: unknown; retry?: () => void 
 type Tone = 'neutral' | 'brand' | 'ok' | 'amber' | 'lamp'
 const tones: Record<Tone, string> = { neutral: 'bg-sunken text-ink', brand: 'bg-brand-soft text-ink', ok: 'bg-ok-soft text-ok', amber: 'bg-amber-soft text-amber', lamp: 'bg-lamp-soft text-lamp' }
 export const Tag = ({ tone = 'neutral', children, title }: { tone?: Tone; children: ReactNode; title?: string }) => (
-  <span title={title} className={cx('inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-xs leading-tight font-semibold whitespace-nowrap', tones[tone])}>
+  <span title={title} className={cx('inline-flex max-w-full items-center gap-1 overflow-hidden rounded-[4px] px-1.5 py-0.5 text-xs leading-tight font-semibold whitespace-nowrap', tones[tone])}>
     {children}
   </span>
 )
 
 export const Notice = ({ tone = 'brand', children, action }: { tone?: Tone; children: ReactNode; action?: ReactNode }) => (
   <div className={cx('flex flex-wrap items-center justify-between gap-3 rounded-ctl px-4 py-3 text-sm leading-relaxed', tone === 'neutral' ? 'bg-sunken' : tone === 'brand' ? 'bg-brand-soft' : tone === 'amber' ? 'bg-amber-soft' : tone === 'ok' ? 'bg-ok-soft' : 'bg-lamp-soft')}>
-    <div className="max-w-[80ch]">{children}</div>
+    <div className="max-w-[80ch] in-data-dense:max-w-none">{children}</div>
     {action}
   </div>
 )

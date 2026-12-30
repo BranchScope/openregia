@@ -1,8 +1,8 @@
 import { Video, VideoOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
-import { cameraSupported } from '@/lib/camera'
-import type { Camera } from '@/lib/camera'
+import { cameraSupported, handheld } from '@/lib/camera'
+import type { Camera, Side } from '@/lib/camera'
 import type { Mixer } from '@/lib/mixer'
 import { Button, Field, Panel, Segmented, Select, Tag, useAction } from '.'
 
@@ -28,7 +28,7 @@ export function CameraPanel({ camera, c, m }: { camera: () => Camera; c: Camera 
       setList((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'))
     })
   const s = c?.server
-  const state = m?.state !== 'live' ? t('the_camera_starts_with_the_live_show') : !s ? t('connecting') : !s.video ? t('no_live_video_is_on') : !s.found ? t('say_something_to_match_picture_and_voice') : c?.visible ? t('you_are_in_the_video') : t('the_video_shows_the_covers')
+  const state = m?.state !== 'live' ? t('the_camera_starts_with_the_live_show') : !s ? t('connecting') : !s.video ? t('no_live_video_is_on') : c?.visible ? t('you_are_in_the_video') : t('the_video_shows_the_covers')
   return (
     <Panel
       title={t('camera')}
@@ -52,8 +52,9 @@ export function CameraPanel({ camera, c, m }: { camera: () => Camera; c: Camera 
           <div ref={box} role="img" aria-label={t('camera')} className="overflow-hidden rounded-panel bg-black [&>canvas]:block [&>canvas]:h-auto [&>canvas]:w-full" />
           <div className="grid gap-4">
             <p className="flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-              {c?.visible && s?.found && s.video && <Tag tone="lamp">{t('on_air')}</Tag>}
+              {c?.visible && s?.video && <Tag tone="lamp">{t('on_air')}</Tag>}
               {state}
+              {c?.visible && s?.video && !s.found && <span className="w-full text-muted">{t('say_something_to_match_picture_and_voice')}</span>}
             </p>
             <Segmented
               label={t('when_the_camera_is_seen')}
@@ -65,7 +66,17 @@ export function CameraPanel({ camera, c, m }: { camera: () => Camera; c: Camera 
                 { value: 'never', label: t('camera_never') },
               ]}
             />
-            {list.length > 1 && (
+            {list.length > 1 && handheld() ? (
+              <Segmented
+                label={t('which_camera')}
+                value={c!.side}
+                onChange={(v: Side) => void start(v)}
+                options={[
+                  { value: 'user', label: t('camera_front') },
+                  { value: 'environment', label: t('camera_back') },
+                ]}
+              />
+            ) : list.length > 1 && (
               <Field label={t('which_camera')}>
                 <Select value={c!.device} onChange={(e) => void start(e.target.value)}>
                   {list.map((d, i) => (
@@ -76,6 +87,7 @@ export function CameraPanel({ camera, c, m }: { camera: () => Camera; c: Camera 
                 </Select>
               </Field>
             )}
+            {c?.upright && <p className="text-sm">{t('turn_the_phone_on_its_side')}</p>}
             <p className="text-note text-muted">{t('camera_and_guests')}</p>
           </div>
         </div>

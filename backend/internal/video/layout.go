@@ -213,12 +213,9 @@ func (s *scene) song(m *image.RGBA, r image.Rectangle, c Card, size, k float64, 
 	label, artist := newFace(medium, max(size/3, 20*k)), newFace(medium, max(size*0.45, 20*k))
 	y, room := r.Min.Y, r.Dy()
 	if c.Label != "" {
-		gap := int(label.size * 1.1)
-		text := label.cut(c.Label, r.Dx()-gap)
-		x := at(label.width(text) + gap)
+		text := label.cut(c.Label, r.Dx()-signGap(label))
 		y += int(label.size)
-		dot(m, x+int(label.size*0.32), y-int(label.size*0.33), label.size*0.31, s.ink)
-		label.draw(m, text, x+gap, y, s.ink)
+		s.sign(m, label, text, at(label.width(text)+signGap(label)), y)
 		y += int(label.size * 0.6)
 	}
 	if c.Artist != "" {

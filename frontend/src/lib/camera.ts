@@ -9,10 +9,15 @@ const FPS = 30
 const FULL = 3_000_000
 const LOWEST = 500_000
 
-const kind = () => ['video/webm;codecs=vp8,opus', 'video/webm;codecs=h264,opus', 'video/webm', 'video/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
-export const cameraSupported = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!navigator.mediaDevices?.getUserMedia && !!kind()
+/** What this browser says it can record. A phone may say so and then send something nobody can read: see check. */
+const kinds = () => ['video/webm;codecs=vp8,opus', 'video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/webm;codecs=h264,opus', 'video/webm', 'video/mp4'].filter((m) => MediaRecorder.isTypeSupported(m))
+const PATIENCE = 8 // seconds before trying another one
+export const cameraSupported = () => typeof MediaRecorder !== 'undefined' && !!HTMLCanvasElement.prototype.captureStream && !!navigator.mediaDevices?.getUserMedia && kinds().length > 0
 
 export type CameraMode = 'voice' | 'always' | 'never'
+export type Side = 'user' | 'environment'
+/** A phone or a tablet: it has a camera in front and one behind, each with several lenses that nobody knows by name. */
+export const handheld = () => matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
 interface Face {
   el: HTMLVideoElement
   name: string
@@ -28,10 +33,13 @@ const player = (stream: MediaStream) => {
 export class Camera {
   on = false
   mode: CameraMode = 'voice'
-  /** What the server says: whether a live video is running, whether picture and voice are in step, seconds of delay. */
-  server: { video: boolean; found: boolean; lag: number } | null = null
+  /** What the server says: whether a live video is running, whether picture and voice are in step, seconds of delay,
+   * whether it hears something, how many pictures it showed (-1: nobody asked for them). */
+  server: { video: boolean; found: boolean; lag: number; sound: boolean; pictures: number } | null = null
   visible = false
   device = ''
+  /** On a phone: the camera in front or the one behind. */
+  side: Side = 'user'
   onchange = () => {}
   readonly canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
   private pen = this.canvas.getContext('2d', { alpha: false })!
@@ -41,6 +49,9 @@ export class Camera {
   private ws?: WebSocket
   private rec?: MediaRecorder
   private rate = FULL
+  private kind = 0
+  private since = 0 // with this kind of recording
+  private shown = 0 // since when the camera must be seen
   private hide = 0
   private retry = 0
 
@@ -50,11 +61,24 @@ export class Camera {
     private creds?: () => { user: string; password: string },
   ) {}
 
-  async turnOn(device = this.device) {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: device ? { exact: device } : undefined, width: { ideal: W }, height: { ideal: H }, frameRate: { ideal: FPS } } })
-    this.own?.stream.getTracks().forEach((x) => x.stop())
-    this.own = { stream, el: player(stream) }
-    this.device = stream.getVideoTracks()[0].getSettings().deviceId ?? device
+  /** Which one: the id of a camera or, on a phone, its side. */
+  async turnOn(which?: string) {
+    const hand = handheld()
+    const was = hand ? this.side : this.device
+    const open = async (x: string) => {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { ...(hand ? { facingMode: x } : x && { deviceId: { exact: x } }), width: { ideal: W }, height: { ideal: H }, frameRate: { ideal: FPS } } })
+      this.own = { stream, el: player(stream) }
+      this.own.el.onresize = () => this.onchange() // the phone was turned
+      if (hand) this.side = x as Side
+      else this.device = stream.getVideoTracks()[0].getSettings().deviceId ?? x
+    }
+    this.own?.stream.getTracks().forEach((x) => x.stop()) // first: an iPhone keeps only one camera open
+    try {
+      await open(which ?? was)
+    } catch (e) {
+      if (this.on) await open(was).catch(() => this.turnOff())
+      throw e
+    }
     if (!this.on) {
       this.on = true
       // The timers of a page in the background go once per second, those of a worker do not.
@@ -65,6 +89,10 @@ export class Camera {
     }
     this.sync()
     this.onchange()
+  }
+  /** The phone is held upright, and most of the picture is cut away. */
+  get upright() {
+    return !!this.own && this.own.el.videoHeight > this.own.el.videoWidth
   }
   turnOff() {
     this.on = false
@@ -108,6 +136,7 @@ export class Camera {
   private show(on: boolean) {
     if (this.visible === on) return
     this.visible = on
+    this.shown = on ? now() : 0
     this.send({ type: 'show', on, at: now() })
     this.onchange()
   }
@@ -148,6 +177,7 @@ export class Camera {
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: 'hello', ...this.creds?.() }))
       this.visible = false
+      this.since = now()
       this.record()
       this.sync()
     }
@@ -158,6 +188,7 @@ export class Camera {
       else if (m.type === 'state') {
         this.retry = 0
         this.server = m
+        this.check()
         this.onchange()
       }
     }
@@ -196,11 +227,22 @@ export class Camera {
   private record() {
     const ws = this.ws
     if (ws?.readyState !== 1) return
-    const rec = new MediaRecorder(new MediaStream([...this.canvas.captureStream(FPS).getVideoTracks(), ...this.mixer.air.getAudioTracks()]), { mimeType: kind(), videoBitsPerSecond: this.rate, audioBitsPerSecond: 96_000 })
-    rec.onstart = () => this.rec === rec && this.send({ type: 'start', at: now() })
+    const kind = kinds()[this.kind]
+    const rec = new MediaRecorder(new MediaStream([...this.canvas.captureStream(FPS).getVideoTracks(), ...this.mixer.air.getAudioTracks()]), { mimeType: kind, videoBitsPerSecond: this.rate, audioBitsPerSecond: 96_000 })
+    rec.onstart = () => this.rec === rec && this.send({ type: 'start', at: now(), kind: rec.mimeType || kind })
     rec.ondataavailable = (e) => e.data.size && this.rec === rec && ws.readyState === 1 && ws.send(e.data)
     this.rec = rec
     rec.start(100)
+  }
+  /** The server cannot read what arrives: record it in another way. */
+  private check() {
+    const s = this.server!
+    const deaf = !s.sound
+    const blind = s.pictures === 0 && this.shown > 0 && now() - this.shown > PATIENCE
+    if ((!deaf && !blind) || now() - this.since < PATIENCE || this.kind >= kinds().length - 1) return
+    this.kind++
+    this.since = now()
+    this.again()
   }
   /** A new recording, from its beginning. */
   private again() {

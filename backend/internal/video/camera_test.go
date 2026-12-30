@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/binary"
 	"image"
+	"math"
 	"os/exec"
 	"testing"
 	"time"
@@ -32,9 +33,9 @@ func TestCamera(t *testing.T) {
 	for i := range pcm {
 		pcm[i] = int16(binary.LittleEndian.Uint16(raw[2*i:]))
 	}
-	air := slower(pcm, nil)
+	air := new(slower).add(pcm, nil)
 	asked := make(chan bool, 9)
-	c := NewCamera(func() { asked <- true })
+	c := NewCamera(UsualDelay, func() { asked <- true })
 	defer c.Close()
 	c.Start(0)
 	c.Write(film("0", "9"))
@@ -56,6 +57,9 @@ func TestCamera(t *testing.T) {
 			time.Sleep(150 * time.Millisecond)
 		}
 		at, on := c.moment(n)
+		if _, ok := c.Lag(); !ok {
+			continue // still a guess
+		}
 		if !on {
 			if at > 1 && at < 11.9 {
 				t.Fatalf("not seen at %.2f", at)
@@ -83,6 +87,9 @@ func TestCamera(t *testing.T) {
 	if lag, ok := c.Lag(); !ok || checked < 80 {
 		t.Fatal(lag, ok, checked)
 	}
+	if d := c.Delay(); d == 0 || d > 14 {
+		t.Fatal("no delay was learned", d)
+	}
 	late2 := newLens(c, image.Rect(0, 0, 64, 36)) // too late for the beginning: a new recording is needed
 	defer late2.close()
 	late2.picture(ctx, 60)
@@ -90,5 +97,58 @@ func TestCamera(t *testing.T) {
 	case <-asked:
 	case <-time.After(2 * time.Second):
 		t.Fatal("it did not ask for a new recording")
+	}
+}
+
+// The sound to compare comes in pieces of one frame, which are not a whole number of slow samples.
+func TestSlower(t *testing.T) {
+	var s slower
+	var out []float32
+	for range 10 * FPS {
+		out = s.add(make([]int16, PerTick), out)
+	}
+	if len(out) != 10*cameraRate {
+		t.Fatal(len(out))
+	}
+}
+
+// Nobody talks, or the two sounds do not match yet: the host is seen anyway, with the usual delay and without jumps.
+func TestCameraGuess(t *testing.T) {
+	c := NewCamera(2, nil)
+	defer c.Close()
+	c.Show(0, true)
+	if _, on := c.moment(0); on {
+		t.Fatal("seen before anything arrived")
+	}
+	quiet := func(seconds float64) { c.hear(c.base+int64(len(c.heard)), make([]float32, int(seconds*cameraRate))) }
+	quiet(5)
+	at, on := c.moment(1000 * FPS)
+	if !on || math.Abs(at-3) > 0.001 {
+		t.Fatal(at, on)
+	}
+	for i := int64(1); i <= 10*FPS; i++ { // ten seconds go by
+		if i%FPS == 0 {
+			quiet(1)
+		}
+		if at, _ = c.moment(1000*FPS + i); math.Abs(at-3-float64(i)/FPS) > 0.001 {
+			t.Fatal("it jumped", i, at)
+		}
+	}
+	for i := int64(1); i <= 4*FPS; i++ { // the connection stops: nothing to go back to
+		at, _ = c.moment(1010*FPS + i)
+	}
+	if math.Abs(at-17) > 0.001 {
+		t.Fatal(at)
+	}
+	quiet(4) // what was missing arrives all together
+	if at, on = c.moment(1015 * FPS); !on || math.Abs(at-17) > 1.1 {
+		t.Fatal(at, on)
+	}
+	silent := NewCamera(2, nil) // a browser that sends no sound at all
+	defer silent.Close()
+	silent.Show(7, true)
+	silent.takes = []*take{{at: 7, born: time.Now().Add(-5 * time.Second), more: make(chan struct{})}}
+	if at, on = silent.moment(50); !on || math.Abs(at-10) > 0.1 {
+		t.Fatal(at, on)
 	}
 }

@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { clock } from '@/lib/format'
 import type { Piece } from '@/lib/types'
 import { cx } from '@/ui'
+import { redOn } from './color'
 
 /** The points a picture is laid out on. The server draws with the same ones: backend/internal/video/layout.go. */
 export const CANVAS = { wide: { w: 1280, h: 720 }, tall: { w: 720, h: 1280 } }
@@ -24,6 +25,14 @@ export interface SceneData {
 }
 
 const px = (n: number) => `calc(${n} * var(--u))`
+/** Who is on air, in red and blinking, like the light outside a studio. */
+export const Sign = ({ text, size }: { text: string; size: number }) => (
+  <span className="on-air-sign flex min-w-0 items-center" style={{ fontSize: px(size), gap: '0.45em' }}>
+    <i className="size-[0.62em] shrink-0 rounded-full bg-current" />
+    <span className="truncate">{text}</span>
+  </span>
+)
+
 const SIDE = { center: 'items-center text-center', right: 'items-end text-right' } as Record<string, string>
 
 /** A text, or more than one, in a box: the letters get smaller until everything is inside. */
@@ -71,9 +80,8 @@ export function PieceView({ p, d }: { p: Piece; d: SceneData }) {
       return (
         <div className="flex size-full flex-col">
           {d.label && (
-            <p className={cx('flex shrink-0 items-center font-medium', p.align === 'center' ? 'justify-center' : p.align === 'right' && 'justify-end')} style={{ fontSize: px(Math.max(size / 3, 20)), gap: '0.45em' }}>
-              <span className="size-[0.62em] shrink-0 rounded-full bg-current" />
-              <span className="truncate">{d.label}</span>
+            <p className={cx('flex shrink-0 font-medium', p.align === 'center' ? 'justify-center' : p.align === 'right' && 'justify-end')}>
+              <Sign text={d.label} size={Math.max(size / 3, 20)} />
             </p>
           )}
           <div className="min-h-0 flex-1" style={{ marginTop: px(6) }}>
@@ -113,7 +121,7 @@ export function overCover(p: Piece, all: Piece[]): CSSProperties | undefined {
   if (!c || ['cover', 'logo', 'bars', 'lyrics'].includes(p.id)) return
   const w = Math.min(p.x + p.w, c.x + c.w) - Math.max(p.x, c.x)
   const h = Math.min(p.y + p.h, c.y + c.h) - Math.max(p.y, c.y)
-  if (w > 0 && h > 0 && w * h > p.w * p.h * 0.3) return { color: '#fff', background: 'rgb(0 0 0 / .6)', boxShadow: `0 0 0 ${px(12)} rgb(0 0 0 / .6)` }
+  if (w > 0 && h > 0 && w * h > p.w * p.h * 0.3) return { color: '#fff', '--air': redOn('#000000'), background: 'rgb(0 0 0 / .6)', boxShadow: `0 0 0 ${px(12)} rgb(0 0 0 / .6)` } as CSSProperties
 }
 
 /** The picture as the station arranged it. */

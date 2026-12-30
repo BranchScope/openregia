@@ -270,7 +270,7 @@ func (e *Engine) NowPlaying() *NowPlaying {
 	}
 	if np.Online {
 		np.VideoOnDevice = st.Video.OnDevice()
-		if st.Video.FromServer() {
+		if e.pageHere(&st) {
 			np.VideoURL = a.URL("/hls/" + st.ShortName + "/video.m3u8")
 		}
 	}

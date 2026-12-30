@@ -67,6 +67,14 @@ If a [live video](live-video.md) is on, whoever hosts the show can be in it. Sta
 - Guests turn on their own camera from their page. They appear next to you, with their name, while they are on air.
 - The title of the track stays in a corner.
 
-The voice and the picture reach the server by different roads. OpenRegia matches them by listening to your voice, so say a few words at the beginning: the picture appears as soon as the two are in step.
+You are in the video a few seconds after you turn the camera on. The voice and the picture reach the server by different roads, so at first the delay is estimated. OpenRegia then listens to your voice and puts lips and sound in step: say a few words at the beginning.
 
-The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page when the server makes the video. If the video of the page is drawn by the device of whoever watches, the cameras are not there.
+**From a phone** you choose between the **Front** and the **Back** camera, and the phone should lie on its side, because the video is wide. A browser on a phone opens one camera at a time: for a second angle, open the link of a guest on another phone.
+
+The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is usually drawn by the device of whoever watches, it comes from your server while a camera is on, and goes back to the devices afterwards. In those minutes every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s.
+
+## Your voice in the Studio
+
+- The voice always comes out in the center, even from a microphone that fills only the left side, as those of iPhones do.
+- **Bring my voice to the right volume by itself** raises a voice that arrives too low. It is on to begin with on phones and tablets, which record very quietly, and off on computers.
+- The title you write before going live is shown as soon as the show begins.

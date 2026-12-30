@@ -40,14 +40,27 @@ export const titleOf = (h: Hero) => h.np.now?.title || (h.np.online ? h.name : h
 export const artOf = (h: Hero) => here(h.np.now?.art ?? `/api/public/${h.short}/art/default`)
 
 /** The live video of the station, in place of the cover. */
-export function Screen({ url, onClose }: { url: string; onClose: () => void }) {
+export function Screen({ url, onClose, onSound }: { url: string; onClose: () => void; onSound?: (on: boolean) => void }) {
   const el = useRef<HTMLVideoElement>(null)
+  const [mute, setMute] = useState(false) // the browser wants a tap before letting the sound out
+  const tell = useRef(onSound)
+  tell.current = onSound
+  useEffect(() => () => tell.current?.(false), [])
   useEffect(() => {
     const v = el.current
     if (!v) return
     let gone = false
     let stop = () => {}
-    const start = () => void v.play().catch(() => {}) // some browsers want one more tap: the controls are there
+    const start = () =>
+      void v.play().then(
+        () => gone || v.muted || tell.current?.(true),
+        (e: Error) => {
+          if (gone || e.name !== 'NotAllowedError' || v.muted) return
+          v.muted = true
+          setMute(true)
+          start()
+        },
+      )
     if (v.canPlayType('application/vnd.apple.mpegurl')) {
       let timer = 0
       const open = () => {
@@ -93,7 +106,12 @@ export function Screen({ url, onClose }: { url: string; onClose: () => void }) {
   }, [url])
   return (
     <div className="grid gap-3">
-      <video ref={el} controls playsInline className="aspect-video w-full rounded-panel bg-black shadow-2xl" />
+      <video ref={el} controls playsInline className="aspect-video w-full rounded-panel bg-black shadow-2xl" onVolumeChange={(e) => !e.currentTarget.muted && mute && (setMute(false), onSound?.(true))} />
+      {mute && (
+        <button className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full border-2 border-current px-4 font-semibold transition hover:bg-on-brand/10" onClick={() => el.current && ((el.current.muted = false), void el.current.play().catch(() => {}))}>
+          <Volume2 className="size-5" /> {t('turn_on_the_sound')}
+        </button>
+      )}
       <button className="justify-self-start text-sm font-semibold underline underline-offset-4" onClick={onClose}>
         {t('back_to_audio_only')}
       </button>
@@ -137,9 +155,9 @@ export function PlayerState() {
 export function Volume({ className }: { className?: string }) {
   const [r, p] = useRadio()
   return (
-    <label className={cx('flex items-center gap-2', className)}>
+    <label className={cx('flex min-w-0 items-center gap-2', className)}>
       <Volume2 className="size-5 shrink-0" aria-hidden />
-      <input type="range" min={0} max={1} step={0.01} value={r.volume} aria-label={t('volume')} title={t('volume')} onChange={(e) => p.volume(Number(e.target.value))} className="w-28 accent-current" />
+      <input type="range" min={0} max={1} step={0.01} value={r.volume} aria-label={t('volume')} title={t('volume')} onChange={(e) => p.volume(Number(e.target.value))} className="w-28 min-w-0 accent-current" />
     </label>
   )
 }

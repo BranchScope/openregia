@@ -2,6 +2,7 @@
 @import '@fontsource-variable/archivo/standard.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant short (@media (max-height: 50rem));
 
 @theme inline {
   --text-note: 0.8125rem;
@@ -113,6 +114,7 @@
     color: var(--c-ink);
     font-size: 0.9375rem;
     line-height: 1.5;
+    overflow-wrap: break-word; /* a very long word must not make the page larger than the phone */
     font-variation-settings: 'wdth' 100;
     -webkit-font-smoothing: antialiased;
   }
@@ -231,6 +233,29 @@
   }
 }
 
+/* Who is on air, in the live video: the dot grows with the light. The server draws the same: backend/internal/video/scene.go. */
+.on-air-sign {
+  color: var(--air, #e3170a);
+  animation: on-air 1.6s ease-in-out infinite;
+}
+.on-air-sign > i {
+  animation: on-air-dot 1.6s ease-in-out infinite;
+}
+@keyframes on-air {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes on-air-dot {
+  0%,
+  100% {
+    scale: 1.35;
+  }
+  50% {
+    scale: 0.75;
+  }
+}
+
 dialog::backdrop {
   background: rgb(8 24 28 / 0.55);
 }
@@ -248,6 +273,7 @@ dialog[open] {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }

@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast, Power,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -197,6 +197,12 @@ function OnAirBar({ menu }: { menu: () => void }) {
           </Link>
         )}
         <div className="flex shrink-0 items-center gap-1">
+          {s.can('broadcast') && (
+            <NavLink to={s.link('checkup')} title={t('openregia_listens_to_your_radio')} className={({ isActive }) => cx('flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold whitespace-nowrap hover:bg-white/10 max-md:hidden', isActive && 'bg-white/12')}>
+              <Stethoscope className="size-4.5" />
+              {t('check_up')}
+            </NavLink>
+          )}
           <Link to={s.link('listeners')} title={t('listeners_unique_unique', { listeners: plural(o?.listeners ?? 0, 'n_listeners'), unique: o?.unique ?? 0 })} className="num flex items-center gap-1.5 rounded-ctl px-2.5 py-2 text-sm font-bold hover:bg-white/10">
             <Headphones className="size-4" />
             {o?.listeners ?? 0}

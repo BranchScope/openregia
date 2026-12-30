@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n'
+import type { Side } from './camera'
 import type { Mixer } from './mixer'
 import { type Ends, ends, Tunnel } from './tunnel'
 
@@ -298,6 +299,7 @@ export class Visit {
   air = false
   muted = false
   camera?: MediaStream
+  side: Side = 'user'
   onchange = () => {}
   readonly sound = new Audio()
   private ctx?: AudioContext
@@ -437,17 +439,22 @@ export class Visit {
       else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') this.set('waiting') // the host tries another way
     }
   }
-  /** Turns the camera on or off. The host sees it at once, the listeners when the host puts this guest on air. */
-  async film(on: boolean) {
-    if (on && !this.camera) this.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: 'user' } })
-    else if (!on) {
-      this.camera?.getTracks().forEach((x) => x.stop())
+  /** Turns the camera on or off, or takes the one on the other side of the phone. The host sees it at once, the listeners when the host puts this guest on air. */
+  async film(on: boolean, side = this.side) {
+    const open = (x: Side) => navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: x } })
+    if (!on || side !== this.side) {
+      this.camera?.getTracks().forEach((x) => x.stop()) // first: an iPhone keeps only one camera open
       this.camera = undefined
     }
-    const x = this.line?.pc.getTransceivers().find((o) => o.receiver.track.kind === 'video')
-    if (x) await this.aim(x.sender)
-    this.send({ camera: !!this.camera })
-    this.onchange()
+    this.side = side
+    try {
+      if (on) this.camera ??= await open(side)
+    } finally {
+      const x = this.line?.pc.getTransceivers().find((o) => o.receiver.track.kind === 'video')
+      if (x) await this.aim(x.sender)
+      this.send({ camera: !!this.camera })
+      this.onchange()
+    }
   }
   private async aim(s: RTCRtpSender) {
     await s.replaceTrack(this.camera?.getVideoTracks()[0] ?? null)

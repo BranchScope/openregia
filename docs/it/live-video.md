@@ -99,7 +99,7 @@ Durante un programma il video può mostrare chi conduce e gli ospiti, affiancati
 
 **Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. Scegli tu chi crea il video:
 
-- **Il dispositivo di chi guarda**, la scelta normale. Il server manda solo la copertina, i testi e il movimento delle barre, pochi kilobyte al secondo, e il telefono o il computer disegna il resto. L'immagine è nitida quanto lo schermo, è a tempo con la radio perché il suono è la radio stessa, e mille persone che guardano costano al server poco più di mille ascoltatori. Non serve un CDN.
+- **Il dispositivo di chi guarda**, la scelta normale. Il server manda solo la copertina, i testi e il movimento delle barre, pochi kilobyte al secondo, e il telefono o il computer disegna il resto. L'immagine è nitida quanto lo schermo, è a tempo con la radio perché il suono è la radio stessa, e mille persone che guardano costano al server poco più di mille ascoltatori. Non serve un CDN. Mentre una [telecamera](shows.md#telecamere) è accesa, il video arriva dal tuo server.
 - **Il tuo server**, se vuoi che si veda anche il video dei brani che ne hanno uno. Ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s. Questo video è qualche secondo indietro rispetto alla radio. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
 
 ## Chi sta guardando

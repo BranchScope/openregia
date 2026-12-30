@@ -99,7 +99,7 @@ During a show the video can show whoever hosts it and the guests, side by side. 
 
 **Let people watch the station** adds a Watch button to the public page. You choose who makes the video:
 
-- **The device of whoever watches**, the usual choice. The server sends only the cover, the lyrics and how the bars move, a few kilobytes a second, and the phone or computer draws the rest. The picture is as sharp as the screen, it is in time with the radio because the sound is the radio itself, and a thousand people cost your server almost nothing more than a thousand listeners. You don't need a CDN.
+- **The device of whoever watches**, the usual choice. The server sends only the cover, the lyrics and how the bars move, a few kilobytes a second, and the phone or computer draws the rest. The picture is as sharp as the screen, it is in time with the radio because the sound is the radio itself, and a thousand people cost your server almost nothing more than a thousand listeners. You don't need a CDN. While a [camera](shows.md#cameras) is on, the video comes from your server.
 - **Your server**, if people should also see the video of the tracks that have one. Every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s. This video runs a few seconds behind the radio. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
 
 ## Who is watching

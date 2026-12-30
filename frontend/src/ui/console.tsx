@@ -6,7 +6,7 @@ import { clock, songLabel } from '@/lib/format'
 import { Mixer, mixerSupported } from '@/lib/mixer'
 import type { DeckTrack } from '@/lib/mixer'
 import { useNow } from '@/lib/station'
-import { Camera } from '@/lib/camera'
+import { Camera, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { Guests } from './guests'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
@@ -80,8 +80,8 @@ export function Console({ url, creds, library, room }: { url: string; room?: { u
             className="flex max-w-lg gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              mixer().title('', title)
-              toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'), live ? 'ok' : 'error')
+              mixer().name(title)
+              toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'))
             }}
           >
             <input aria-label={t('title_on_air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('title_shown_to_listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -134,6 +134,7 @@ export function Console({ url, creds, library, room }: { url: string; room?: { u
                 </Select>
               </Field>
             )}
+            <Checkbox checked={m?.even ?? handheld()} onChange={(v) => mixer().setEven(v)} label={t('level_my_voice')} />
             <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
             <p className="text-note leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
           </div>

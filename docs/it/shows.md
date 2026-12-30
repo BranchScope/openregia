@@ -67,6 +67,14 @@ Se c'è una [diretta video](live-video.md) accesa, chi conduce può comparirci. 
 - Gli ospiti accendono la loro telecamera dalla loro pagina. Compaiono accanto a te, con il nome, mentre sono in onda.
 - Il titolo del brano resta in un angolo.
 
-La voce e l'immagine arrivano al server per strade diverse. OpenRegia le fa combaciare ascoltando la tua voce, quindi di' due parole all'inizio: l'immagine compare appena le due vanno insieme.
+Sei nel video pochi secondi dopo aver acceso la telecamera. La voce e l'immagine arrivano al server per strade diverse, quindi all'inizio il ritardo è stimato. Poi OpenRegia ascolta la tua voce e mette a tempo labbra e suono: di' due parole all'inizio.
 
-Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina quando il video lo fa il server. Se il video della pagina lo disegna il dispositivo di chi guarda, le telecamere non ci sono.
+**Dal telefono** scegli tra la telecamera **Davanti** e quella **Dietro**, e conviene tenerlo in orizzontale, perché il video è largo. Un browser sul telefono apre una telecamera alla volta: per una seconda inquadratura apri il link di un ospite su un altro telefono.
+
+Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se di solito il video della pagina lo disegna il dispositivo di chi guarda, mentre una telecamera è accesa arriva dal tuo server, e dopo torna ai dispositivi. In quei minuti ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s.
+
+## La tua voce nello Studio
+
+- La voce esce sempre al centro, anche da un microfono che riempie solo il lato sinistro, come quelli degli iPhone.
+- **Porta da sola la mia voce al volume giusto** alza una voce che arriva troppo bassa. All'inizio è attiva su telefoni e tablet, che registrano molto piano, e spenta sui computer.
+- Il titolo che scrivi prima di andare in diretta compare appena comincia il programma.

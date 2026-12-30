@@ -173,12 +173,13 @@ function Health() {
   )
 }
 
+/** On a phone the bar at the top has no room for it. */
 const TryEverything = () => {
   const s = useStation()
   return (
-    <Link to={s.link('checkup')} className={btn('soft', true)}>
+    <Link to={s.link('checkup')} className={cx(btn('soft', true), 'md:hidden')}>
       <Stethoscope className="size-4" />
-      {t('full_check_up')}
+      {t('check_up')}
     </Link>
   )
 }

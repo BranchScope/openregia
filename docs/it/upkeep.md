@@ -4,7 +4,7 @@ Come sapere che tutto funziona, e come passare a una versione nuova senza sorpre
 
 ## Check-up
 
-Nella **Panoramica** di una stazione premi **Prova tutto**. In pochi secondi OpenRegia:
+Premi **Check-up** in alto, in qualsiasi pagina di una stazione; sul telefono è nella **Panoramica**. In pochi secondi OpenRegia:
 
 - ascolta ogni indirizzo della stazione e ne misura il volume;
 - entra da fuori, dal tuo dominio, e guarda il certificato HTTPS e le porte;

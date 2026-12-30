@@ -15,32 +15,40 @@ import (
 
 // Camera is what the browser of the host films during a live show, with the same sound that it sends to go on air. It
 // arrives some seconds before that moment is broadcast, and nobody knows how many: comparing the two sounds tells it.
+// Until then the picture is there with the delay that a show usually has.
 //
 // Times here are in seconds since the camera was turned on, by the clock of that browser.
 type Camera struct {
 	// Again asks the browser to start its recording again: who begins to watch needs one from its beginning.
 	Again func()
 
-	mu     sync.Mutex
-	takes  []*take   // the recordings, one after the other
-	heard  []float32 // the last seconds of sound, at 4 kHz
-	base   int64     // samples before those
-	shown  []turn
-	lag    float64 // time of the camera minus time of the video
-	found  bool
-	seen   float64 // the moment in the last picture
-	off    int     // times in a row that the two sounds did not match where they should
-	next   time.Time
-	busy   bool
-	asked  time.Time
-	closed bool
-	ctx    context.Context
-	stop   context.CancelFunc
+	mu      sync.Mutex
+	takes   []*take   // the recordings, one after the other
+	heard   []float32 // the last seconds of sound, at 4 kHz
+	base    int64     // samples before those
+	shown   []turn
+	lag     float64 // time of the camera minus time of the video
+	found   bool
+	matched bool    // at least once
+	usual   float64 // seconds between what arrives from the browser and what goes on air, before knowing better
+	last    float64 // what had arrived when the delay was last guessed, -1 when it never was
+	seen    float64 // the moment in the last picture
+	off     int     // times in a row that the two sounds did not match where they should
+	next    time.Time
+	busy    bool
+	asked   time.Time
+	closed  bool
+	sound   bool  // some was found in the recordings
+	count   int64 // pictures shown
+	said    tail  // by the programs that read the recordings
+	ctx     context.Context
+	stop    context.CancelFunc
 }
 
 // take is one recording: a WebM or MP4 stream, as it comes.
 type take struct {
 	at     float64
+	born   time.Time
 	mu     sync.Mutex
 	pieces [][]byte
 	gone   int // pieces no longer kept
@@ -60,8 +68,12 @@ const (
 	cameraRoom = 24 << 20
 )
 
-func NewCamera(again func()) *Camera {
-	c := &Camera{Again: again}
+// UsualDelay is the delay of a show when nothing better is known: what the browser, the mix and the buffers take together.
+const UsualDelay = 3.0
+
+// NewCamera wants the delay to begin with: see Delay and UsualDelay.
+func NewCamera(usual float64, again func()) *Camera {
+	c := &Camera{Again: again, usual: usual, last: -1}
 	c.ctx, c.stop = context.WithCancel(context.Background())
 	return c
 }
@@ -78,7 +90,7 @@ func (c *Camera) Close() {
 
 // Start begins a new recording.
 func (c *Camera) Start(at float64) {
-	t := &take{at: at, more: make(chan struct{})}
+	t := &take{at: at, born: time.Now(), more: make(chan struct{})}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed {
@@ -121,6 +133,25 @@ func (c *Camera) Lag() (seconds float64, ok bool) {
 	defer c.mu.Unlock()
 	last := float64(c.base+int64(len(c.heard))) / cameraRate
 	return max(0, last-c.seen), c.found
+}
+
+// Delay is how many seconds passed between what arrived from the browser and what went on air, the last time that the
+// two sounds matched. Zero when they never did.
+func (c *Camera) Delay() float64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if !c.matched {
+		return 0
+	}
+	return c.usual
+}
+
+// Report tells what could be read of the recordings: whether there was any sound, how many pictures were shown, and what
+// the programs that read them complained about.
+func (c *Camera) Report() (sound bool, pictures int64, said string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.sound, c.count, c.said.String()
 }
 
 func (t *take) add(b []byte) {
@@ -186,6 +217,7 @@ func (t *take) copy(ctx context.Context, w io.WriteCloser) {
 // listen follows the sound of a recording.
 func (c *Camera) listen(t *take) {
 	cmd := exec.CommandContext(c.ctx, "ffmpeg", "-v", "error", "-analyzeduration", "500000", "-i", "pipe:0", "-vn", "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1")
+	cmd.Stderr = &c.said
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return
@@ -205,7 +237,7 @@ func (c *Camera) listen(t *take) {
 		for i := range pcm {
 			pcm[i] = int16(binary.LittleEndian.Uint16(raw[2*i:]))
 		}
-		c.hear(at, slower(pcm, nil))
+		c.hear(at, new(slower).add(pcm, nil)) // a whole number of them in every piece
 		at += int64(len(pcm) / (2 * slow))
 	}
 }
@@ -214,6 +246,7 @@ func (c *Camera) listen(t *take) {
 func (c *Camera) hear(at int64, s []float32) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.sound = true
 	end := c.base + int64(len(c.heard))
 	switch {
 	case at < end:
@@ -240,7 +273,8 @@ func (c *Camera) compare(heard []float32, n int64) {
 	c.busy = true
 	piece := slices.Clone(heard[len(heard)-cameraRate*5/2:])
 	sound, base := slices.Clone(c.heard), c.base
-	if c.found { // only around the place where it was
+	last := float64(base+int64(len(sound))) / cameraRate // the newest sound while frame n goes out
+	if c.found {                                         // only around the place where it was
 		mid := int((float64(n)/FPS+c.lag)*cameraRate) - int(base) - len(piece)
 		from, to := max(0, mid-cameraRate/2), min(len(sound), mid+len(piece)+cameraRate/2)
 		if from+len(piece) > to {
@@ -269,6 +303,9 @@ func (c *Camera) compare(heard []float32, n int64) {
 				c.lag = lag
 			}
 			c.found, c.off, c.next = true, 0, time.Now().Add(10*time.Second)
+			if d := last - float64(n)/FPS - lag; d > 0 && d < cameraPast {
+				c.usual, c.matched = d, true
+			}
 		}
 	}()
 }
@@ -285,7 +322,7 @@ func energy(s []float32) float64 {
 func (c *Camera) moment(n int64) (at float64, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.found || c.closed {
+	if c.closed || !c.found && !c.guess(float64(n)/FPS) {
 		return 0, false
 	}
 	at = float64(n)/FPS + c.lag
@@ -296,6 +333,24 @@ func (c *Camera) moment(n int64) (at float64, on bool) {
 		}
 	}
 	return at, on
+}
+
+// guess chooses a delay while the two sounds are not matched yet, or when nobody is talking. It keeps the one it has as
+// long as it makes sense, so the picture does not jump.
+func (c *Camera) guess(now float64) bool {
+	last := float64(c.base+int64(len(c.heard))) / cameraRate
+	if len(c.heard) == 0 { // no sound at all: the clock is good enough
+		n := len(c.takes)
+		if n == 0 {
+			return false
+		}
+		last = c.takes[n-1].at + time.Since(c.takes[n-1].born).Seconds()
+	}
+	if d := last - now - c.lag; c.last < 0 || (d < 0.5 || d > c.usual+4) && last > c.last { // while nothing arrives there is nothing to go back to
+		c.lag = last - c.usual - now
+	}
+	c.last = last
+	return true
 }
 
 // after returns the recordings that begin after a moment and are still whole. Those that began long before now would take
@@ -354,7 +409,7 @@ func (l *lens) close() {
 func (l *lens) picture(ctx context.Context, at float64) *frame {
 	for _, t := range l.cam.after(l.until, at) {
 		l.until = t.at
-		l.views = append(l.views, &view{newFilmFrom(ctx, l.box, t), t.at})
+		l.views = append(l.views, &view{newFilmFrom(ctx, l.box, t, &l.cam.said), t.at})
 	}
 	for len(l.views) > 1 && l.views[1].at <= at {
 		if _, _ = l.views[1].at0(at); l.views[1].last == nil && !l.views[1].ended {
@@ -367,6 +422,11 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 		l.cam.again()
 	} else if v := l.views[0]; at >= v.at {
 		if pic, end := v.at0(at); pic != nil && !end && v.count > int64((at-v.at)*FPS)-FPS/5 { // not while it catches up
+			if pic != l.last {
+				l.cam.mu.Lock()
+				l.cam.count++
+				l.cam.mu.Unlock()
+			}
 			l.last, l.when = pic, at
 		} else if end && len(l.views) == 1 {
 			v.close()
@@ -383,13 +443,14 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 func (v *view) at0(at float64) (*frame, bool) { return v.film.at(int64((at - v.at) * FPS)) }
 
 // newFilmFrom reads the pictures of a recording that is still coming.
-func newFilmFrom(ctx context.Context, box image.Rectangle, t *take) *film {
+func newFilmFrom(ctx context.Context, box image.Rectangle, t *take, said io.Writer) *film {
 	ctx, cancel := context.WithCancel(ctx)
 	f := &film{pics: make(chan *frame, 6), cancel: cancel}
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
 	cmd := exec.CommandContext(ctx, "nice", "-n", "2", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000", "-i", "pipe:0", "-an",
 		"-vf", "fps="+strconv.Itoa(FPS)+":start_time=0,scale="+w+":"+h+":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop="+w+":"+h+",setsar=1",
 		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1")
+	cmd.Stderr = said
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		close(f.pics)
