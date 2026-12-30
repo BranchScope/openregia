@@ -42,11 +42,12 @@ function literals(src, i, wanted) {
     const c = src[i]
     if (c === "'" || c === '"' || c === '`') {
       let s = ''
+      const before = src.slice(i - 5, i)
       for (i++; src[i] !== c; i++) {
         if (src[i] === '\\') s += { n: '\n', t: '\t' }[src[++i]] ?? src[i]
         else s += src[i]
       }
-      if (depth === 1 && (arg === wanted || wanted < 0)) out.push(s)
+      if (depth === 1 && (arg === wanted || wanted < 0) && !/[=!]==? $/.test(before)) out.push(s) // not what is only compared
     } else if ('([{'.includes(c)) depth++
     else if (')]}'.includes(c)) {
       if (!--depth) return out
@@ -76,6 +77,7 @@ const write = (code, data) => fs.writeFileSync(path.join(dir, code + '.json'), J
 const codes = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5))
 const sections = (file) => Object.entries(file).filter(([k]) => !k.startsWith('_'))
 const flat = (file) => new Map(sections(file).flatMap(([, texts]) => Object.entries(texts)))
+const FREE = /^it_is_(hour|one)_/ // every language tells the time in its own way, with the pieces it needs
 const holes = (s) => [...new Set(s.match(/\{\w+\}|<\/?\w+>/g) ?? [])].sort().join(' ')
 /** The plural forms a language uses to count things; those browsers do not know follow their fallback. */
 function forms(code, file) {
@@ -140,7 +142,7 @@ if (cmd !== 'new') {
         const all = typeof v === 'object' ? forms(c, file).map((f) => v[f]) : [v]
         if (all.every(Boolean)) done++
         const want = holes(typeof x === 'string' ? x : x.other)
-        for (const s of all) if (s && holes(s) !== want && !(typeof x === 'object' && holes(s) === holes(x.other.replace('{n}', '')))) say(`${c}.json`, `different {names} or <tags>, in English they are ${want || 'none'}`, id)
+        for (const s of all) if (s && !FREE.test(id) && holes(s) !== want && !(typeof x === 'object' && holes(s) === holes(x.other.replace('{n}', '')))) say(`${c}.json`, `different {names} or <tags>, in English they are ${want || 'none'}`, id)
       }
     }
     for (const id of known.keys()) if (!english.has(id)) say(`${c}.json`, 'not in en.json', id)

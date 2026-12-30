@@ -60,7 +60,7 @@ func TestEngine(t *testing.T) {
 	e.Show(Look{Station: "Test"}, Card{Title: "Track", Started: started, Length: 60}, &Clip{Path: clip, Started: started, Length: 60})
 	out := filepath.Join(dir, "hls")
 	q := Quality{Size: Size{640, 360}, Video: 700, Audio: 96, Seconds: true}
-	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}})
+	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}}, true)
 	time.Sleep(28 * time.Second)
 	st := e.States()
 	if st["page"].Status != OnAir {
@@ -114,7 +114,7 @@ func TestEngine(t *testing.T) {
 		}
 	}
 	_ = f.Close()
-	e.Set(nil)
+	e.Set(nil, false)
 	told := run("ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,sample_rate", "-of", "csv=p=0", all)
 	t.Log(strings.Fields(told))
 	// Where the picture turns white must be where second 20 of the sound is heard.

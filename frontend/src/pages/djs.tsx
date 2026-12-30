@@ -74,7 +74,7 @@ export function DjsPage() {
                       <Art src={d.art_updated_at ? `/api/public/${short}/streamer-art/${d.id}?v=${d.art_updated_at}` : undefined} name={d.display_name || d.username} className="size-10 rounded-full" />
                       <div>
                         <p className="font-semibold">{d.display_name || d.username}</p>
-                        <p className="text-[13px] text-muted">{d.username}</p>
+                        <p className="text-note text-muted">{d.username}</p>
                       </div>
                     </div>
                   </td>
@@ -153,7 +153,7 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
       <Switch {...f.flag('enforce_schedule')} label={t('only_at_set_times')} help={t('outside_these_times_the_connection')} />
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('times')}</p>
-        <p className="text-[13px] text-muted">{t('they_appear_in_the_schedule_even')}</p>
+        <p className="text-note text-muted">{t('they_appear_in_the_schedule_even')}</p>
         <ScheduleEditor dj value={f.v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
       </div>
       <Field label={t('notes')}>
@@ -177,7 +177,7 @@ function Connect() {
     [t('port'), copy(t('port'), c.stream_port), copy(t('port'), c.shoutcast_port)],
     [t('mount_point'), copy(t('mount_point'), c.mount), not],
     [t('username'), t('the_djs_own_username'), not],
-    [t('password'), t('the_djs_own_password'), <code className="font-sans text-[13px]">{t('username_password')}</code>],
+    [t('password'), t('the_djs_own_password'), <code className="font-sans text-note">{t('username_password')}</code>],
   ]
   // One program at a time on phones: two columns of addresses do not fit.
   const names = [t('icecast_recommended'), 'Shoutcast v1']
@@ -244,7 +244,7 @@ function Recordings() {
                         <IconButton label={t('download')} onClick={() => (location.href = src + '?download=1')}>
                           <Download className="size-4" />
                         </IconButton>
-                        <span className="num text-[13px] text-muted">{bytes(l.recording_size)}</span>
+                        <span className="num text-note text-muted">{bytes(l.recording_size)}</span>
                       </span>
                     ) : (
                       bytes(l.recording_size)

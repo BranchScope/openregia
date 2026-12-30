@@ -7,7 +7,7 @@ import { ApiError, api, qs } from '@/lib/api'
 import { ago, bytes, dateTime, day, dec, fromHhmm, hhmm, int, span } from '@/lib/format'
 import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
-import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { LogText, SaveBar } from './settings'
 
 export interface Settings {
@@ -33,6 +33,11 @@ export interface Settings {
   smtp_user: string
   smtp_password?: string
   has_smtp_password: boolean
+  stun_url: string
+  turn_url: string
+  turn_user: string
+  turn_password?: string
+  has_turn_password: boolean
   smtp_from: string
   smtp_from_name: string
   backup_enabled: boolean
@@ -98,138 +103,158 @@ export function SystemPage() {
   if (!f.ready) return <Loading rows={10} />
   return (
     <Page title={t('system_settings')} intro={t('they_apply_to_every_station')}>
-      <Section title={t('general')}>
-        <Field label={t('name_of_this_installation')}>
-          <Input {...f.text('instance_name')} />
-        </Field>
-        <Field label={t('public_address')} help={t('the_one_listeners_use_to_reach')}>
-          <Input type="url" placeholder="https://radio.example.com" {...f.text('base_url')} />
-        </Field>
-        <Field label={t('language')} help={t('used_for_emails')}>
-          <Select {...f.text('locale')}>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} lang={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('main_station')} help={t('the_flagship_of_your_radio')}>
-          <Select value={f.v.main_station_id} onChange={(e) => f.set('main_station_id', Number(e.target.value))}>
-            <option value={0}>{t('none')}</option>
-            {me.stations.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('what_people_see_at_the_main')}>
-          <Select
-            value={f.v.main_station_id && f.v.main_home ? 'main' : f.v.public_home ? 'list' : 'login'}
-            onChange={(e) => {
-              f.set('main_home', e.target.value === 'main')
-              if (e.target.value !== 'main') f.set('public_home', e.target.value === 'list')
-            }}
-          >
-            {!!f.v.main_station_id && <option value="main">{t('the_main_stations_page')}</option>}
-            <option value="list">{t('the_list_of_stations')}</option>
-            <option value="login">{t('the_sign_in_page')}</option>
-          </Select>
-        </Field>
-      </Section>
-      <Section title="HTTPS" intro={t('needed_to_use_the_microphone')}>
-        <Field label={t('domain')} help={t('buy_the_domain_wherever_you_like')}>
-          <Input placeholder="radio.example.com" {...f.text('https_domain')} />
-        </Field>
-        <Certificate domain={f.v.https_domain} />
-        <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
-        <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />
-      </Section>
-      <Section title={t('statistics_and_privacy')}>
-        <Choice
-          value={f.v.analytics_level}
-          onChange={(x) => f.set('analytics_level', x)}
-          options={[
-            { value: 'full', label: t('full'), help: t('listeners_ip_addresses_are_kept_too') },
-            { value: 'anonymous', label: t('anonymous_statistics'), help: t('no_ip_addresses_only_country_program') },
-            { value: 'none', label: t('count_only'), help: t('how_many_people_listen_and_thats') },
-          ]}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('keep_listens_for')} help={t('n0_forever')}>
-            <NumberInput unit={t('days_lowercase')} {...f.num('listener_days')} />
+      <Sections>
+        <Section title={t('general')}>
+          <Field label={t('name_of_this_installation')}>
+            <Input {...f.text('instance_name')} />
           </Field>
-          <Field label={t('keep_played_tracks_for')} help={t('n0_forever_check_how_long')}>
-            <NumberInput unit={t('days_lowercase')} {...f.num('history_days')} />
+          <Field label={t('public_address')} help={t('the_one_listeners_use_to_reach')}>
+            <Input type="url" placeholder="https://radio.example.com" {...f.text('base_url')} />
           </Field>
-        </div>
-      </Section>
-      <Section title={t('listeners_countries_and_cities')} intro={t('its_worked_out_on_this_server')}>
-        <div className="flex flex-wrap items-center gap-3">
-          <MapPin className="size-5 text-muted" />
-          <span className="text-sm">{f.v.geo.installed ? t('database_installed_updated_on_date', { date: day(f.v.geo.built_at!) }) : t('no_database_countries_and_cities_stay')}</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button busy={busy === 'geo'} icon={<Download className="size-4" />} onClick={() => run('geo', () => api.post('/settings/geo').then(() => f.refresh()), t('database_installed'))}>
-            {f.v.geo.installed ? t('update') : t('download_from_db_ip_free')}
-          </Button>
-          <FilePick accept=".mmdb,.gz" onFiles={(x) => void run('geo', () => api.upload('/settings/geo', x[0]).then(() => f.refresh()), t('database_installed'))}>
-            <Upload className="size-4" />
-                {t('upload_an_mmdb_file')}
-          </FilePick>
-          {f.v.geo.installed && (
-            <Button variant="danger" onClick={() => run('geo', () => api.del('/settings/geo').then(() => f.refresh()))}>
-              {t('remove')}
-            </Button>
-          )}
-        </div>
-        <Switch {...f.flag('geo_auto')} label={t('update_it_every_month')} />
-      </Section>
-      <Section title={t('email')} intro={t('for_password_recovery_and_alerts')}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('smtp_server')}>
-            <Input placeholder="smtp.example.com" {...f.text('smtp_host')} />
+          <Field label={t('language')} help={t('used_for_emails')}>
+            <Select {...f.text('locale')}>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
           </Field>
-          <Field label={t('port')} help={t('usually_587_or_465_with_tls')}>
-            <NumberInput {...f.num('smtp_port')} />
+          <Field label={t('main_station')} help={t('the_flagship_of_your_radio')}>
+            <Select value={f.v.main_station_id} onChange={(e) => f.set('main_station_id', Number(e.target.value))}>
+              <option value={0}>{t('none')}</option>
+              {me.stations.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
           </Field>
-          <Field label={t('user')}>
-            <Input autoComplete="off" {...f.text('smtp_user')} />
+          <Field label={t('what_people_see_at_the_main')}>
+            <Select
+              value={f.v.main_station_id && f.v.main_home ? 'main' : f.v.public_home ? 'list' : 'login'}
+              onChange={(e) => {
+                f.set('main_home', e.target.value === 'main')
+                if (e.target.value !== 'main') f.set('public_home', e.target.value === 'list')
+              }}
+            >
+              {!!f.v.main_station_id && <option value="main">{t('the_main_stations_page')}</option>}
+              <option value="list">{t('the_list_of_stations')}</option>
+              <option value="login">{t('the_sign_in_page')}</option>
+            </Select>
           </Field>
-          <Field label={t('password')}>
-            <Input type="password" autoComplete="new-password" placeholder={f.v.has_smtp_password ? t('already_set') : ''} {...f.text('smtp_password')} />
+        </Section>
+        <Section title="HTTPS" intro={t('needed_to_use_the_microphone')}>
+          <Field label={t('domain')} help={t('buy_the_domain_wherever_you_like')}>
+            <Input placeholder="radio.example.com" {...f.text('https_domain')} />
           </Field>
-          <Field label={t('sender_address')}>
-            <Input type="email" {...f.text('smtp_from')} />
-          </Field>
-          <Field label={t('sender_name')}>
-            <Input {...f.text('smtp_from_name')} />
-          </Field>
-        </div>
-        <Switch {...f.flag('smtp_secure')} label={t('tls_connection_from_the_start_port')} />
-        {f.v.smtp_host && (
-          <div className="flex flex-wrap items-end gap-2">
-            <Field label={t('send_a_test_to')} className="flex-1 basis-56">
-              <Input type="email" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Certificate domain={f.v.https_domain} />
+          <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
+          <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />
+        </Section>
+        <Section title={t('statistics_and_privacy')}>
+          <Choice
+            value={f.v.analytics_level}
+            onChange={(x) => f.set('analytics_level', x)}
+            options={[
+              { value: 'full', label: t('full'), help: t('listeners_ip_addresses_are_kept_too') },
+              { value: 'anonymous', label: t('anonymous_statistics'), help: t('no_ip_addresses_only_country_program') },
+              { value: 'none', label: t('count_only'), help: t('how_many_people_listen_and_thats') },
+            ]}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('keep_listens_for')} help={t('n0_forever')}>
+              <NumberInput unit={t('days_lowercase')} {...f.num('listener_days')} />
             </Field>
-            <Button icon={<Send className="size-4" />} busy={busy === 'mail'} onClick={() => run('mail', () => api.post('/settings/test-email', { to }), t('email_sent'))}>
-              {t('send')}
-            </Button>
+            <Field label={t('keep_played_tracks_for')} help={t('n0_forever_check_how_long')}>
+              <NumberInput unit={t('days_lowercase')} {...f.num('history_days')} />
+            </Field>
           </div>
-        )}
-      </Section>
-      <Section title={t('advanced')}>
-        <Field label={t('look_for_new_files')} help={t('uploads_from_openregia_and_over_sftp')} className="max-w-64">
-          <NumberInput unit="min" {...f.num('sync_minutes')} />
-        </Field>
-        <Field label={t('space_for_the_music_kept_ready')} help={t('for_every_external_storage_the_tracks')} className="max-w-96">
-          <NumberInput unit="GB" {...f.num('cache_gb')} />
-        </Field>
-        <Field label={t('extra_css_for_the_management_pages')}>
-          <Textarea rows={4} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...f.text('custom_css')} />
-        </Field>
-      </Section>
+        </Section>
+        <Section title={t('listeners_countries_and_cities')} intro={t('its_worked_out_on_this_server')}>
+          <div className="flex flex-wrap items-center gap-3">
+            <MapPin className="size-5 text-muted" />
+            <span className="text-sm">{f.v.geo.installed ? t('database_installed_updated_on_date', { date: day(f.v.geo.built_at!) }) : t('no_database_countries_and_cities_stay')}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button busy={busy === 'geo'} icon={<Download className="size-4" />} onClick={() => run('geo', () => api.post('/settings/geo').then(() => f.refresh()), t('database_installed'))}>
+              {f.v.geo.installed ? t('update') : t('download_from_db_ip_free')}
+            </Button>
+            <FilePick accept=".mmdb,.gz" onFiles={(x) => void run('geo', () => api.upload('/settings/geo', x[0]).then(() => f.refresh()), t('database_installed'))}>
+              <Upload className="size-4" />
+                  {t('upload_an_mmdb_file')}
+            </FilePick>
+            {f.v.geo.installed && (
+              <Button variant="danger" onClick={() => run('geo', () => api.del('/settings/geo').then(() => f.refresh()))}>
+                {t('remove')}
+              </Button>
+            )}
+          </div>
+          <Switch {...f.flag('geo_auto')} label={t('update_it_every_month')} />
+        </Section>
+        <Section title={t('email')} intro={t('for_password_recovery_and_alerts')}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('smtp_server')}>
+              <Input placeholder="smtp.example.com" {...f.text('smtp_host')} />
+            </Field>
+            <Field label={t('port')} help={t('usually_587_or_465_with_tls')}>
+              <NumberInput {...f.num('smtp_port')} />
+            </Field>
+            <Field label={t('user')}>
+              <Input autoComplete="off" {...f.text('smtp_user')} />
+            </Field>
+            <Field label={t('password')}>
+              <Input type="password" autoComplete="new-password" placeholder={f.v.has_smtp_password ? t('already_set') : ''} {...f.text('smtp_password')} />
+            </Field>
+            <Field label={t('sender_address')}>
+              <Input type="email" {...f.text('smtp_from')} />
+            </Field>
+            <Field label={t('sender_name')}>
+              <Input {...f.text('smtp_from_name')} />
+            </Field>
+          </div>
+          <Switch {...f.flag('smtp_secure')} label={t('tls_connection_from_the_start_port')} />
+          {f.v.smtp_host && (
+            <div className="flex flex-wrap items-end gap-2">
+              <Field label={t('send_a_test_to')} className="flex-1 basis-56">
+                <Input type="email" value={to} onChange={(e) => setTo(e.target.value)} />
+              </Field>
+              <Button icon={<Send className="size-4" />} busy={busy === 'mail'} onClick={() => run('mail', () => api.post('/settings/test-email', { to }), t('email_sent'))}>
+                {t('send')}
+              </Button>
+            </div>
+          )}
+        </Section>
+        <Section title={t('guests_of_the_live_shows')} intro={t('guests_talk_from_browser_to_browser')}>
+          <Field label={t('relay_server_turn')} help={t('a_relay_carries_the_voice_where')}>
+            <Input spellCheck={false} placeholder="turn:turn.example.com:3478" {...f.text('turn_url')} />
+          </Field>
+          {f.v.turn_url && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('user')} help={t('empty_for_a_shared_secret')}>
+                <Input autoComplete="off" {...f.text('turn_user')} />
+              </Field>
+              <Field label={t('password_or_secret')}>
+                <Input type="password" autoComplete="new-password" placeholder={f.v.has_turn_password ? t('already_set') : ''} {...f.text('turn_password')} />
+              </Field>
+            </div>
+          )}
+          <Field label={t('address_server_stun')} help={t('it_tells_each_browser_its_own_address')}>
+            <Input spellCheck={false} placeholder="stun:stun.cloudflare.com:3478" {...f.text('stun_url')} />
+          </Field>
+        </Section>
+        <Section title={t('advanced')}>
+          <Field label={t('look_for_new_files')} help={t('uploads_from_openregia_and_over_sftp')} className="max-w-64">
+            <NumberInput unit="min" {...f.num('sync_minutes')} />
+          </Field>
+          <Field label={t('space_for_the_music_kept_ready')} help={t('for_every_external_storage_the_tracks')} className="max-w-96">
+            <NumberInput unit="GB" {...f.num('cache_gb')} />
+          </Field>
+          <Field label={t('extra_css_for_the_management_pages')}>
+            <Textarea rows={4} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-note" {...f.text('custom_css')} />
+          </Field>
+        </Section>
+      </Sections>
       {f.bar}
     </Page>
   )
@@ -275,14 +300,14 @@ export function StoragePage() {
               <tr key={l.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{l.name}</p>
-                  <p className="text-[13px] sm:hidden">{kinds[l.type]}</p>
-                  <p className="text-[13px] text-muted">{l.type === 'backup' ? '' : l.stations ? plural(l.stations, 'n_stations') : mirrorOf(l.id) ? t('second_copy_of_name', { name: mirrorOf(l.id)!.name }) : t('not_used')}</p>
+                  <p className="text-note sm:hidden">{kinds[l.type]}</p>
+                  <p className="text-note text-muted">{l.type === 'backup' ? '' : l.stations ? plural(l.stations, 'n_stations') : mirrorOf(l.id) ? t('second_copy_of_name', { name: mirrorOf(l.id)!.name }) : t('not_used')}</p>
                   <StorageState l={l} name={name} again={again} />
                 </td>
                 <td className="max-sm:hidden">{kinds[l.type]}</td>
                 <td className="max-md:hidden">
                   {where(l)}
-                  <span className="block text-[13px] text-muted">{l.path}</span>
+                  <span className="block text-note text-muted">{l.path}</span>
                 </td>
                 <td className="sm:min-w-32">
                   <span className="num text-sm">
@@ -332,11 +357,11 @@ export function StoragePage() {
 function StorageState({ l, name, again }: { l: StorageLocation; name: (id: number) => string; again: () => void }) {
   const { run, busy } = useAction()
   const p = l.transfer
-  if (p?.error) return <p className="mt-1 max-w-[44ch] text-[13px] text-lamp">{t('the_move_stopped_error', { error: p.error })}</p>
+  if (p?.error) return <p className="mt-1 max-w-[44ch] text-note text-lamp">{t('the_move_stopped_error', { error: p.error })}</p>
   if (l.move_to)
     return (
       <div className="mt-2 grid max-w-80 gap-1.5">
-        <p className="text-[13px]">
+        <p className="text-note">
           {t('moving_to_name', { name: name(l.move_to) })}
           {!!p?.total && <span className="num block text-muted">{t('done_of_total_files_size', { done: int(p.files), total: int(p.total), size: bytes(p.bytes) })}</span>}
         </p>
@@ -348,7 +373,7 @@ function StorageState({ l, name, again }: { l: StorageLocation; name: (id: numbe
     )
   if (!l.mirror_id) return null
   return (
-    <p className={cx('mt-1 max-w-[44ch] text-[13px]', l.mirror_error && !p ? 'text-lamp' : 'text-muted')}>
+    <p className={cx('mt-1 max-w-[44ch] text-note', l.mirror_error && !p ? 'text-lamp' : 'text-muted')}>
       {p ? t('copying_to_name_done_of_total', { name: name(l.mirror_id), done: int(p.files), total: int(p.total) }) : l.mirror_error ? t('the_second_copy_on_name_failed', { name: name(l.mirror_id), error: l.mirror_error }) : l.mirror_at ? t('second_copy_on_name_updated_when', { name: name(l.mirror_id), when: ago(l.mirror_at) }) : t('second_copy_on_name', { name: name(l.mirror_id) })}
     </p>
   )
@@ -476,11 +501,11 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
             <Field label={t('password_or_private_key')} help={l.id ? t('empty_the_previous_one_is_kept') : t('you_can_paste_an_ssh_key')} className="sm:col-span-2">
               <Textarea rows={2} autoComplete="off" spellCheck={false} {...f.text('password')} />
             </Field>
-            {l.sftp_host_key && <p className="text-[13px] break-all text-muted sm:col-span-2">{t('server_fingerprint_on_record_fingerprint', { fingerprint: l.sftp_host_key })}</p>}
+            {l.sftp_host_key && <p className="text-note break-all text-muted sm:col-span-2">{t('server_fingerprint_on_record_fingerprint', { fingerprint: l.sftp_host_key })}</p>}
           </>
         )}
       </div>
-      <p className="text-[13px] text-muted">{t('before_saving_a_small_test_file')}</p>
+      <p className="text-note text-muted">{t('before_saving_a_small_test_file')}</p>
     </FormDialog>
   )
 }
@@ -525,7 +550,7 @@ export function BackupPage() {
               <tr key={b.storage_id + b.path} className="row-hover">
                 <td className="num whitespace-nowrap">
                   {dateTime(b.created_at)}
-                  <span className="block text-[13px] whitespace-normal text-muted sm:hidden">{b.storage}</span>
+                  <span className="block text-note whitespace-normal text-muted sm:hidden">{b.storage}</span>
                 </td>
                 <td className="text-muted max-md:hidden">{b.path}</td>
                 <td className="max-sm:hidden">{b.storage}</td>
@@ -761,13 +786,13 @@ export function StatusPage() {
                 <Link className="font-semibold hover:underline" to={`/station/${x.uuid}`}>
                   {x.name}
                 </Link>
-                {x.status.last_error && <p className="text-[13px] text-lamp">{x.status.last_error}</p>}
+                {x.status.last_error && <p className="text-note text-lamp">{x.status.last_error}</p>}
               </td>
               <td>{x.status.running ? <Tag tone="ok">{t('on_air')}</Tag> : x.status.wanted ? <Tag tone="amber">{t('restarting')}</Tag> : <Tag>{t('off_station_state')}</Tag>}</td>
               <td className="num text-right">{int(x.listeners)}</td>
               <td className="num">
                 {x.status.running && x.status.started_at ? span((Date.now() - +new Date(x.status.started_at)) / 1000) : '–'}
-                {x.status.restarts > 0 && <span className="block text-[13px] text-muted">{plural(x.status.restarts, 'n_restarts')}</span>}
+                {x.status.restarts > 0 && <span className="block text-note text-muted">{plural(x.status.restarts, 'n_restarts')}</span>}
               </td>
             </tr>
           ))}
@@ -822,7 +847,7 @@ export function AuditPage() {
                   {ch.length ? (
                     <details>
                       <summary className="flex cursor-pointer flex-wrap gap-x-4 px-5 py-2.5 hover:bg-brand-soft/40">{line}</summary>
-                      <dl className="grid gap-1 px-5 pb-3 text-[13px] sm:pl-46">
+                      <dl className="grid gap-1 px-5 pb-3 text-note sm:pl-46">
                         {ch.map(([k, v]) => (
                           <div key={k} className="flex flex-wrap gap-x-2">
                             <dt className="text-muted">{k}:</dt>

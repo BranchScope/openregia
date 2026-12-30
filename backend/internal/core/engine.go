@@ -63,9 +63,12 @@ type Engine struct {
 	lmu  sync.Mutex // live show
 	live *Live
 
-	vmu      sync.Mutex // video
-	video    atomic.Pointer[video.Engine]
-	videoOff time.Time // last moment the station was running
+	vmu       sync.Mutex // video
+	video     atomic.Pointer[video.Engine]
+	videoOff  time.Time // last moment the station was running
+	probed    probed
+	watchers  atomic.Int64 // people whose device draws the video: see Watch
+	watchedAt atomic.Int64 // when the last one left, in milliseconds
 
 	quit chan struct{}
 	once sync.Once
@@ -83,6 +86,7 @@ type OnAir struct {
 	PlaylistName string    `json:"playlist"`
 	StreamerID   *uint     `json:"streamer_id"`
 	RequestID    *uint     `json:"request_id"`
+	CampaignID   *uint     `json:"campaign_id"`
 	StartedAt    time.Time `json:"started_at"`
 	Duration     float64   `json:"duration"`
 	Jingle       bool      `json:"is_jingle"`
@@ -127,6 +131,7 @@ func (e *Engine) Reload() {
 		for _, m := range mounts {
 			want[st.ShortName+"/"+m.Name] = m.Bitrate
 		}
+		want[st.ShortName+"/"+masterMount] = 1411
 	}
 	e.app.Hub.Sync(e.id, want)
 	e.app.syncRelayMounts(&st, mounts)
@@ -478,7 +483,7 @@ func (e *Engine) tick() {
 		if interrupt != nil {
 			// The queue prepared in advance may already hold the tracks of this time slot: give them back first.
 			refresh = e.clearAuto(true)
-			p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(e.rows()), rnd: newRand(), dup: time.Duration(e.st.Broadcast.DuplicateWindow) * time.Minute, loc: e.loc()}
+			p := e.planner(pls, e.rows())
 			for _, k := range p.fromPlaylist(interrupt, now, 0) {
 				var m model.Media
 				if k.Item.MediaID == 0 || e.app.DB.First(&m, k.Item.MediaID).Error != nil {
@@ -596,11 +601,20 @@ func (e *Engine) Skip() error {
 	if e.isLive() {
 		return i18n.Err("a_live_show_is_on_disconnect")
 	}
+	e.dropEarly()
 	if !e.waitPrepared() {
 		return i18n.Err("theres_no_next_track_ready_check")
 	}
 	_, err := e.command("openregia.skip")
 	return err
+}
+
+// dropEarly leaves out an announcement already prepared for later: skipping a track would make it tell the wrong time.
+func (e *Engine) dropEarly() {
+	var q model.QueueItem
+	if e.app.DB.Where("station_id = ? AND sent AND announce_id IS NOT NULL AND play_at > ?", e.id, time.Now().Add(90*time.Second)).Order("position, id").First(&q).Error == nil {
+		_ = e.QueueRemove(q.ID)
+	}
 }
 
 // QueueRemove takes an item out of the queue, even if Liquidsoap already has it.

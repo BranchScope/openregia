@@ -6,7 +6,7 @@ import { api, qs } from '@/lib/api'
 import { clock, hour, songLabel, span } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { HealthCheck } from '@/lib/types'
-import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction } from '@/ui'
+import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction, useTitle } from '@/ui'
 import { AreaChart, ChartPanel } from '@/ui/charts'
 import { Tape, useQueue } from '@/ui/tape'
 import { usePower } from '@/ui/shell'
@@ -18,8 +18,9 @@ export function Overview() {
   const st = o.station
   return (
     <>
+      <Title />
       <OnAirBand />
-      <div className="grid max-w-6xl gap-5 px-4 py-6 sm:px-8">
+      <div className="grid mx-auto w-full max-w-[120rem] gap-5 px-4 py-6 sm:px-8">
         <Health />
         <div className="grid items-start gap-5 xl:grid-cols-[3fr_2fr]">
           <div className="grid gap-5">
@@ -51,6 +52,12 @@ export function Overview() {
                     <CopyText text={m.url} label={t('copy_the_address_of_name', { name: m.name })} />
                   </li>
                 ))}
+                {o.elsewhere.map((x, i) => (
+                  <li key={'e' + i} className="flex justify-between gap-3 text-sm font-semibold">
+                    {x.name}
+                    <span className="num font-normal text-muted">{x.viewers == null ? t('on_air') : plural(x.viewers, 'n_people_now')}</span>
+                  </li>
+                ))}
               </ul>
             </Panel>
           </div>
@@ -59,6 +66,8 @@ export function Overview() {
     </>
   )
 }
+
+const Title = () => (useTitle(t('overview')), null)
 
 function OnAirBand() {
   const s = useStation()
@@ -73,11 +82,11 @@ function OnAirBand() {
   const ctl = s.can('broadcast')
   return (
     <section className="bg-rail text-rail-ink">
-      <div className="grid max-w-6xl gap-5 px-4 pt-3 pb-7 sm:px-8">
+      <div className="grid mx-auto w-full max-w-[120rem] gap-5 px-4 pt-3 pb-7 sm:px-8">
         <div className="flex flex-wrap items-center gap-5">
           <Art src={np?.art ?? `/api/public/${o.station.short_name}/art/default`} className={cx('size-24 rounded-ctl sm:size-28', !on && 'opacity-40')} />
           <div className="grid min-w-0 flex-1 basis-64 gap-1">
-            <h1 className="wide line-clamp-2 text-2xl leading-tight font-extrabold sm:text-[32px]">{!on ? t('name_is_off', { name: o.station.name }) : cur ? cur.title || t('untitled') : t('waiting_for_the_first_track')}</h1>
+            <h1 className="wide line-clamp-2 text-2xl leading-tight font-extrabold sm:text-[2rem]">{!on ? t('name_is_off', { name: o.station.name }) : cur ? cur.title || t('untitled') : t('waiting_for_the_first_track')}</h1>
             {on && cur && (
               <p className="text-base text-rail-ink/85">
                 {cur.artist || t('unknown_artist')}
@@ -164,7 +173,7 @@ function Health() {
             </span>
             <div className="min-w-0 flex-1 basis-60">
               <p className="text-sm font-semibold">{c.title}</p>
-              {c.detail && <p className="text-[13px] leading-snug text-muted">{c.detail}</p>}
+              {c.detail && <p className="text-note leading-snug text-muted">{c.detail}</p>}
             </div>
             {c.link && (
               <Link to={c.link.startsWith('/') ? c.link : s.link(c.link)} className={btn('soft', true)}>

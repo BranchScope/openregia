@@ -319,7 +319,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2.5">
         <thead>
-          <tr className="border-b border-line text-[13px] text-muted">
+          <tr className="border-b border-line text-note text-muted">
             <th className="w-10 pl-5!">
               <Checkbox label={<span className="sr-only">{t('select_all')}</span>} checked={n > 0 && n === all} mixed={n > 0 && n < all} onChange={(v) => setSel(v ? { ids: new Set(b.files.map((f) => f.id)), dirs: new Set(b.dirs.map((d) => d.path)) } : none())} />
             </th>
@@ -360,7 +360,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                 <button className="font-semibold hover:underline" onClick={() => go({ dir: d.path })}>
                   {d.name}
                 </button>
-                <span className="num ml-2 text-[13px] text-muted">{plural(d.songs, 'n_tracks')}</span>
+                <span className="num ml-2 text-note text-muted">{plural(d.songs, 'n_tracks')}</span>
               </td>
               <td className="max-xl:hidden" />
               <td className="max-lg:hidden">
@@ -401,7 +401,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                   <button className="block max-w-full truncate text-left font-semibold hover:underline" onClick={() => open({ media: m.id })}>
                     {mediaTitle(m)}
                   </button>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className="block truncate text-note text-muted">
                     {m.artist || t('unknown_artist')}
                     {flat && m.path.includes('/') && <span className="narrow"> in {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
@@ -443,7 +443,7 @@ const Chips = ({ refs, title, folder }: { refs: { id: number; name: string }[]; 
       {refs.length > 3 && <Tag title={refs.map((r) => r.name).join(', ')}>+{refs.length - 3}</Tag>}
     </span>
   ) : folder ? null : (
-    <span className="text-[13px] text-muted">{t('none_lowercase')}</span>
+    <span className="text-note text-muted">{t('none_lowercase')}</span>
   )
 
 function Unreadable({ again }: { again: () => void }) {
@@ -464,7 +464,7 @@ function Unreadable({ again }: { again: () => void }) {
             <li key={e.id} className="flex items-center gap-4 border-b border-line/60 py-3 last:border-0">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{e.path}</p>
-                <p className="text-[13px] text-muted">{e.error}</p>
+                <p className="text-note text-muted">{e.error}</p>
               </div>
               {s.can('media') && (
                 <Button small variant="danger" onClick={() => void run('d', () => api.post(s.base + '/media/batch', { do: 'delete', dirs: [e.path] }).then(again), t('file_deleted'))}>
@@ -546,7 +546,7 @@ function PlaylistsDialog({ sel, files, dirs, pls, onClose, batch, done }: { sel:
                     <span className="size-3 rounded-full" style={{ background: p.color }} />
                     {p.name}
                     {v === undefined && n > 0 && n < songs.length && (
-                      <span className="text-[13px] text-muted">
+                      <span className="text-note text-muted">
                         ({t('n_of_total', { n, total: songs.length })})
                       </span>
                     )}

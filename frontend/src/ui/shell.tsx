@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  Activity, AudioLines, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, MessageSquare, Mic, Music, Palette, Pause, Play, Podcast, Power,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Moon, Sun,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast, Power,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -10,11 +10,13 @@ import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
-import { useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
+import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
+import { SIZES, applySize, useScale, useSize } from '@/lib/size'
 import { applyTheme, useDark } from '@/lib/theme'
 import { clearUploads, useUploads } from '@/lib/upload'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { Tape } from './tape'
+import { TransmissionDialog } from './transmission'
 
 export function Wordmark({ className, name = 'OpenRegia' }: { className?: string; name?: string }) {
   return (
@@ -38,13 +40,13 @@ const Nav = ({ title, items }: { title?: string; items: Item[] }) => {
   if (!l.length) return null
   return (
     <div className="grid gap-px">
-      {title && <h2 className="px-3 pt-3 pb-1 text-[13px] font-medium text-rail-muted">{title}</h2>}
+      {title && <h2 className="px-3 pt-3 pb-1 text-note font-medium text-rail-muted">{title}</h2>}
       {l.map((i) => (
         <NavLink
           key={i.to}
           to={i.to}
           end={i.end}
-          className={({ isActive }) => cx('flex items-center gap-2.5 rounded-ctl px-3 py-1.5 text-sm font-medium transition [&>svg]:size-[17px] [&>svg]:shrink-0', isActive ? 'bg-white/14 font-bold text-white' : 'text-rail-ink/90 hover:bg-white/7')}
+          className={({ isActive }) => cx('flex items-center gap-2.5 rounded-ctl px-3 py-1.5 text-sm font-medium transition [&>svg]:size-4.25 [&>svg]:shrink-0', isActive ? 'bg-white/14 font-bold text-white' : 'text-rail-ink/90 hover:bg-white/7')}
         >
           {i.icon}
           {i.label}
@@ -77,7 +79,7 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
         </nav>
         <div className="flex items-center gap-1 border-t border-rail-line p-2">
           <Link to="/account" className="flex min-w-0 flex-1 items-center gap-2.5 rounded-ctl px-3 py-2 text-sm font-medium hover:bg-white/7">
-            <UserRound className="size-[17px] shrink-0" />
+            <UserRound className="size-4.25 shrink-0" />
             <span className="truncate">{me?.user.name || me?.user.email}</span>
           </Link>
           <button
@@ -90,9 +92,14 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
               nav('/login')
             }}
           >
-            <LogOut className="size-[17px]" />
+            <LogOut className="size-4.25" />
           </button>
         </div>
+        {status && (
+          <a href={releaseOf(status.version)} target="_blank" rel="noreferrer" title={t('what_is_new_in_this_version')} className="px-5 pb-3 text-xs text-rail-muted hover:text-white hover:underline">
+            OpenRegia {status.version}
+          </a>
+        )}
       </aside>
     </>
   )
@@ -143,6 +150,8 @@ function OnAirBar({ menu }: { menu: () => void }) {
   const now = useNow()
   const { run, busy } = useAction()
   const pv = usePreview()
+  const admin = !!useMe().data?.user.is_admin
+  const [data, setData] = useState(false)
   const live = !!o?.live
   const on = !!o?.status.running
   const cur = o?.on_air
@@ -158,7 +167,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
           <span className="lamp h-4 w-6 shrink-0 rounded-[3px]" data-on={on} data-live={live} />
           <div className="min-w-0">
             <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('live_name', { name: o.live!.name }) : on ? t('on_air') : t('off_station_state')}</div>
-            <div className="narrow truncate text-[13px] leading-tight text-rail-muted" title={cur ? songLabel(cur) : undefined}>
+            <div className="narrow truncate text-note leading-tight text-rail-muted" title={cur ? songLabel(cur) : undefined}>
               {on && cur ? (
                 <>
                   {songLabel(cur)}
@@ -185,22 +194,74 @@ function OnAirBar({ menu }: { menu: () => void }) {
             {o?.listeners ?? 0}
           </Link>
           <BarButton label={pv.is(src) ? t('stop_listening') : t('listen_to_the_station')} disabled={!on} onClick={() => preview.toggle({ src, title: t('name_live', { name: o!.station.name }), live: true })}>
-            {pv.is(src) ? <Pause className="size-[18px]" /> : <Play className="size-[18px]" />}
+            {pv.is(src) ? <Pause className="size-4.5" /> : <Play className="size-4.5" />}
           </BarButton>
           {s.can('broadcast') && (
             <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
-              <SkipForward className="size-[18px]" />
+              <SkipForward className="size-4.5" />
             </BarButton>
           )}
+          {admin && (
+            <BarButton label={t('live_transmission')} onClick={() => setData(true)}>
+              <AudioWaveform className="size-4.5" />
+            </BarButton>
+          )}
+          <SizeButton className="hover:bg-white/10 max-sm:hidden" />
           <ThemeButton className="hover:bg-white/10" />
         </div>
       </div>
+      {admin && <TransmissionDialog open={data} onClose={() => setData(false)} />}
     </div>
   )
 }
 const BarButton = ({ label, ...p }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
   <button type="button" aria-label={label} title={label} {...p} className="grid size-9 place-items-center rounded-ctl transition hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent" />
 )
+
+/** Makes the whole control panel bigger or smaller, on this device only. */
+function SizeButton({ className }: { className?: string }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const now = Math.round(useScale() * 100)
+  const chosen = useSize()
+  useEffect(() => {
+    if (!open) return
+    const out = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    addEventListener('click', out)
+    addEventListener('keydown', esc)
+    return () => (removeEventListener('click', out), removeEventListener('keydown', esc))
+  }, [open])
+  const less = SIZES.filter((x) => x < now).at(-1)
+  const more = SIZES.find((x) => x > now)
+  const step = 'grid size-10 place-items-center rounded-ctl border border-line hover:bg-sunken disabled:opacity-35'
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-label={t('size_of_the_control_panel')} title={t('size_of_the_control_panel')} aria-expanded={open} className={cx('grid size-9 shrink-0 place-items-center rounded-ctl transition', className)} onClick={() => setOpen(!open)}>
+        <ZoomIn className="size-4.5" />
+      </button>
+      {open && (
+        <div className="absolute top-full right-0 z-30 mt-1.5 grid w-64 gap-3 rounded-panel border border-line bg-surface p-4 text-ink shadow-xl">
+          <p className="text-sm font-bold">{t('size_of_the_control_panel')}</p>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className={step} aria-label={t('smaller')} disabled={!less} onClick={() => applySize(less!)}>
+              <Minus className="size-5" />
+            </button>
+            <span aria-live="polite" className="num text-2xl font-extrabold">
+              {now}%
+            </span>
+            <button type="button" className={step} aria-label={t('bigger')} disabled={!more} onClick={() => applySize(more!)}>
+              <Plus className="size-5" />
+            </button>
+          </div>
+          <Button small disabled={!chosen} onClick={() => applySize(0)}>
+            {t('right_for_this_screen')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 /** Shows the theme a click switches to: the moon while the light one is on, the sun while the dark one is on. */
 function ThemeButton({ className }: { className?: string }) {
@@ -220,7 +281,7 @@ function ThemeButton({ className }: { className?: string }) {
         void run('theme', () => api.put('/me', { theme }).then(() => qc.invalidateQueries({ queryKey: ['me'] })))
       }}
     >
-      {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
+      {dark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
     </button>
   )
 }
@@ -274,6 +335,8 @@ export function StationShell() {
             { to: s.link('playlists'), label: t('playlists'), icon: <ListMusic /> },
             { to: s.link('schedule'), label: t('schedule'), icon: <CalendarDays /> },
             { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
+            { to: s.link('announcements'), label: t('announcements'), icon: <MessageSquareQuote /> },
+            { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro /> },
           ]}
         />
         <Nav
@@ -290,6 +353,7 @@ export function StationShell() {
             { to: s.link('listeners'), label: t('listeners'), icon: <Headphones />, show: s.can('reports') },
             { to: s.link('stats'), label: t('statistics'), icon: <Activity />, show: s.can('reports') },
             { to: s.link('history'), label: t('played_tracks'), icon: <History />, show: s.can('reports') },
+            { to: s.link('shows'), label: t('shows'), icon: <Mic2 /> },
             { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },
           ]}
         />
@@ -306,7 +370,7 @@ export function StationShell() {
         {st?.enable_public_page && (
           <div className="px-1 pt-4">
             <a href={`/${st.short_name}`} target="_blank" rel="noreferrer" className="flex items-center gap-2.5 rounded-ctl px-2 py-2 text-sm font-medium text-rail-muted hover:text-white">
-              <Share2 className="size-[17px]" />
+              <Share2 className="size-4.25" />
               {t('open_the_public_page')}
             </a>
           </div>
@@ -366,7 +430,10 @@ export function SystemShell() {
         </div>
         <StandbyNotice />
         <main className="relative pb-24" data-corner>
-          <ThemeButton className="absolute top-8 right-8 z-10 text-muted hover:bg-sunken hover:text-ink max-lg:hidden" />
+          <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">
+            <SizeButton className="hover:bg-sunken hover:text-ink" />
+            <ThemeButton className="hover:bg-sunken hover:text-ink" />
+          </div>
           <Outlet />
         </main>
       </div>
@@ -390,7 +457,7 @@ function Dock() {
       {jobs.length > 0 && (
         <div className="pointer-events-auto w-full max-w-sm rounded-panel border border-line bg-surface shadow-xl">
           {(list || (!busy.length && bad.length > 0)) && (
-            <ul className="max-h-64 overflow-y-auto border-b border-line p-3 text-[13px]">
+            <ul className="max-h-64 overflow-y-auto border-b border-line p-3 text-note">
               {(list ? jobs : bad).map((j) => (
                 <li key={j.id} className="flex items-start justify-between gap-3 py-1">
                   <span className="min-w-0">
@@ -433,7 +500,7 @@ function PreviewBar({ title, live, src, playing }: { title: string; live: boolea
         {!live && <input type="range" aria-label={t('position')} className="h-4 w-full accent-(--c-brand)" min={0} max={time.length || 1} step={0.1} value={time.at} onChange={(e) => time.seek(Number(e.target.value))} />}
       </div>
       {!live && (
-        <span className="num text-[13px] text-muted">
+        <span className="num text-note text-muted">
           {clock(time.at)} / {clock(time.length)}
         </span>
       )}

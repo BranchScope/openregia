@@ -3,7 +3,6 @@ package core
 import (
 	"errors"
 	"log/slog"
-	"math/rand"
 	"strconv"
 	"strings"
 	"time"
@@ -29,7 +28,7 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 		order, where = "random()", "pm.playlist_id = ?"
 	}
 	var out []plItem
-	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist FROM playlist_media pm JOIN media m ON m.id = pm.media_id
+	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists FROM playlist_media pm JOIN media m ON m.id = pm.media_id
 		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, pl.ID, limit).Scan(&out)
 	return out
 }
@@ -37,6 +36,10 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 func (d dbItems) Reset(pl *model.Playlist, at time.Time) {
 	d.db.Exec(`UPDATE playlist_media SET pending = true, shuffle_pos = floor(random()*2000000000)::int WHERE playlist_id = ?`, pl.ID)
 	d.db.Model(&model.Playlist{}).Where("id = ?", pl.ID).Update("queue_reset_at", at)
+}
+
+func (d dbItems) Pass(_ *model.Playlist, it plItem) {
+	d.db.Model(&model.PlaylistMedia{}).Where("id = ?", it.RowID).Update("pending", false)
 }
 
 func (e *Engine) playlists() []*model.Playlist {
@@ -54,19 +57,35 @@ func (e *Engine) rows() []model.QueueItem {
 func (e *Engine) recent(queue []model.QueueItem) []played {
 	var hist []model.SongHistory
 	e.app.DB.Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-26*time.Hour)).Order("started_at DESC").Limit(600).Find(&hist)
-	jingles := map[uint]bool{}
+	ids := make([]uint, 0, len(hist)+len(queue))
+	for _, h := range hist {
+		if h.MediaID != nil {
+			ids = append(ids, *h.MediaID)
+		}
+	}
+	for _, q := range queue {
+		if q.MediaID != nil {
+			ids = append(ids, *q.MediaID)
+		}
+	}
+	many := e.app.together(ids)
+	who := func(id *uint, line string) []string {
+		if id != nil && many[*id] != nil {
+			return many[*id]
+		}
+		return []string{line}
+	}
 	var out []played
 	for i := len(queue) - 1; i >= 0; i-- {
 		q := queue[i]
-		p := played{SongID: q.SongID, Artist: q.Artist, At: q.PlayAt, Jingle: q.IsJingle}
+		p := played{SongID: q.SongID, Artists: who(q.MediaID, q.Artist), At: q.PlayAt, Jingle: q.IsJingle, Campaign: deref(q.CampaignID), Announce: deref(q.AnnounceID)}
 		if q.PlaylistID != nil {
 			p.PlaylistID = *q.PlaylistID
 		}
 		out = append(out, p)
 	}
-	_ = jingles
 	for _, h := range hist {
-		p := played{SongID: h.SongID, Artist: h.Artist, At: h.StartedAt, Jingle: !h.Visible}
+		p := played{SongID: h.SongID, Artists: who(h.MediaID, h.Artist), At: h.StartedAt, Jingle: !h.Visible, Campaign: deref(h.CampaignID)}
 		if h.PlaylistID != nil {
 			p.PlaylistID = *h.PlaylistID
 		}
@@ -113,8 +132,7 @@ func (e *Engine) fill() {
 	if unsent >= want {
 		return
 	}
-	pl := &planner{pls: e.playlists(), items: dbItems{e.app.DB}, recent: e.recent(rows), rnd: rand.New(rand.NewSource(time.Now().UnixNano())),
-		dup: time.Duration(e.st.Broadcast.DuplicateWindow) * time.Minute, loc: e.loc()}
+	pl := e.planner(e.playlists(), rows)
 	pos := 0
 	if len(rows) > 0 {
 		pos = rows[len(rows)-1].Position
@@ -136,7 +154,7 @@ func (e *Engine) fill() {
 			q.Manual = true
 			q.Log = []string{i18n.Note("a_listeners_request")}
 			add(q)
-			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist}, q.PlayAt)
+			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist, Artists: r.Media.Artists}, q.PlayAt)
 			continue
 		}
 		pl.starved = nil
@@ -150,7 +168,9 @@ func (e *Engine) fill() {
 		}
 		for _, k := range picks {
 			var q *model.QueueItem
-			if k.Playlist.Source == model.SourceRemote {
+			if k.Announce != nil {
+				q = &model.QueueItem{AnnounceID: &k.Announce.ID, Title: k.Announce.Name, Duration: 8, IsJingle: true}
+			} else if k.Playlist.Source == model.SourceRemote {
 				u, err := e.app.pickRemote(k.Playlist)
 				if err != nil {
 					slog.Warn("remote list can't be read", "playlist", k.Playlist.Name, "err", err)
@@ -164,13 +184,18 @@ func (e *Engine) fill() {
 					continue
 				}
 				q = e.itemFor(&m, k.Playlist)
-				if k.Playlist.Order != model.OrderRandom {
+				if k.Campaign != nil {
+					q.PlaylistID, q.CampaignID, q.Artist = nil, &k.Campaign.ID, first(q.Artist, k.Campaign.Name)
+				} else if k.Again {
+					e.app.DB.Exec(`UPDATE playlist_media SET shuffle_pos = floor(random()*2000000000)::int WHERE id = ?`, k.Item.RowID)
+				} else if k.Playlist.Order != model.OrderRandom {
 					e.app.DB.Model(&model.PlaylistMedia{}).Where("id = ?", k.Item.RowID).Update("pending", false)
 				}
 			}
 			q.Log, q.Block = k.Log, block
 			add(q)
 			pl.remember(k.Playlist, k.Item, q.PlayAt)
+			pl.recent[0].Campaign, pl.recent[0].Announce = deref(q.CampaignID), deref(q.AnnounceID)
 		}
 	}
 }
@@ -273,6 +298,11 @@ func (e *Engine) next() string {
 			break
 		}
 		var file string
+		if err == nil && q.AnnounceID != nil {
+			if m, file, err = e.announcement(&q); err == nil {
+				q.Duration = m.Length
+			}
+		}
 		if err == nil && d != nil {
 			if file, err = fetch(d, m.Path, min(25*time.Second, time.Until(limit))); errors.Is(err, errSlowFetch) {
 				skip = append(skip, q.ID) // it will arrive: meanwhile the next one plays
@@ -298,7 +328,7 @@ func (e *Engine) next() string {
 				return
 			}
 			uri = e.annotate(&q, m, file)
-			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now()})
+			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now(), "duration": q.Duration})
 			q.Sent = true
 			e.sent[q.ID] = q
 			for id := range e.sent { // remembering the latest ones is enough
@@ -357,6 +387,9 @@ func (e *Engine) warm() {
 // source finds the track and the storage of a queue item (neither, for external addresses).
 func (e *Engine) source(q *model.QueueItem) (*model.Media, storage.Driver, error) {
 	if q.MediaID == nil {
+		if q.AnnounceID != nil {
+			return nil, nil, nil
+		}
 		if q.URI == "" {
 			return nil, nil, errors.New("item without audio")
 		}

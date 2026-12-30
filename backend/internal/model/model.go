@@ -204,11 +204,17 @@ type VideoConfig struct {
 	Still        bool   `json:"still"`         // without the bars that move with the music
 	NoClips      bool   `json:"no_clips"`      // do not show the video of the tracks that have one
 	HideNext     bool   `json:"hide_next"`     // do not say which track comes next
+	HideAddress  bool   `json:"hide_address"`  // do not write the address of the station at the top
 	Page         bool   `json:"page"`          // on the public page too
 	Lyrics       bool   `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
 	LyricsOnline bool   `json:"lyrics_online"` // look for the missing ones on LRCLIB
 	PageQuality  string `json:"page_quality"`
+	PageServer   bool   `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
 }
+
+// OnDevice and FromServer tell where the video of the public page comes from. Both false: it is off.
+func (v *VideoConfig) OnDevice() bool   { return v.Page && !v.PageServer }
+func (v *VideoConfig) FromServer() bool { return v.Page && v.PageServer }
 
 type BroadcastConfig struct {
 	CrossfadeType       string  `json:"crossfade_type"` // none, normal, smart
@@ -238,6 +244,8 @@ type BroadcastConfig struct {
 	CustomBeforeOutput  string  `json:"custom_before_output"`
 	CustomBottom        string  `json:"custom_bottom"`
 	RecordingsKeepDays  int     `json:"recordings_keep_days"`
+	VotesWeight         int     `json:"votes_weight"` // how much the votes change the rotation, 0 (not at all) to 100
+	AdsGap              int     `json:"ads_gap"`      // minutes between two sponsors that compete
 	SilenceDetectSource string  `json:"-"`
 }
 
@@ -246,7 +254,7 @@ func DefaultBroadcast() BroadcastConfig {
 		CrossfadeType: "normal", CrossfadeSeconds: 3, QueueLength: 4, DuplicateWindow: 120,
 		DJBuffer: 1, ListenBuffer: 2, DJTimeout: 15, RecordStreams: true, LiveMessage: "Live", Processing: "none",
 		LoudnessEnabled: true, LoudnessTarget: -16, AutoCue: true, SilenceSeconds: 20, WriteTags: true,
-		HLSSegment: 4, HLSSegments: 6,
+		HLSSegment: 4, HLSSegments: 6, AdsGap: 30,
 	}
 }
 
@@ -372,7 +380,8 @@ type Media struct {
 	SongID     string    `gorm:"index" json:"song_id"`
 	Path       string    `gorm:"uniqueIndex:idx_media_path,priority:2" json:"path"`
 	Title      string    `json:"title"`
-	Artist     string    `json:"artist"`
+	Artist     string    `json:"artist"`                                    // as people read it
+	Artists    []string  `gorm:"serializer:json;type:jsonb" json:"artists"` // one by one: see core.Credit
 	Album      string    `json:"album"`
 	Genre      string    `json:"genre"`
 	Lyrics     string    `json:"lyrics"`
@@ -526,6 +535,8 @@ type QueueItem struct {
 	MediaID    *uint      `gorm:"index" json:"media_id"`
 	PlaylistID *uint      `gorm:"index" json:"playlist_id"`
 	RequestID  *uint      `json:"request_id"`
+	CampaignID *uint      `gorm:"index" json:"campaign_id"`
+	AnnounceID *uint      `json:"announce_id"`
 	URI        string     `json:"-"`
 	SongID     string     `json:"song_id"`
 	Title      string     `json:"title"`
@@ -555,6 +566,7 @@ type SongHistory struct {
 	PlaylistID     *uint      `gorm:"index" json:"playlist_id"`
 	StreamerID     *uint      `json:"streamer_id"`
 	RequestID      *uint      `json:"request_id"`
+	CampaignID     *uint      `gorm:"index" json:"campaign_id"`
 	Title          string     `json:"title"`
 	Artist         string     `json:"artist"`
 	Album          string     `json:"album"`
@@ -588,6 +600,52 @@ type SongVote struct {
 	Title     string    `json:"title"`
 	Artist    string    `json:"artist"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// Campaign is an advertiser: its recordings play a number of times a day, spread over the hours it chose.
+type Campaign struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StationID uint      `gorm:"index" json:"station_id"`
+	Name      string    `json:"name"`
+	Sector    string    `json:"sector"`     // two campaigns of the same sector keep their distance
+	StartDate string    `json:"start_date"` // YYYY-MM-DD or empty
+	EndDate   string    `json:"end_date"`
+	Days      []int     `gorm:"serializer:json;type:jsonb" json:"days"` // 1=Monday … 7=Sunday, empty: every day
+	StartTime int       `json:"start_time"`                             // HHMM. The same as the end: all day
+	EndTime   int       `json:"end_time"`
+	PerDay    int       `json:"per_day"`
+	Spots     []uint    `gorm:"serializer:json;type:jsonb" json:"spots"` // media, one after the other
+	Notes     string    `json:"notes"`
+	IsEnabled bool      `json:"is_enabled"`
+	CreatedAt time.Time `json:"created_at"`
+
+	Today int            `gorm:"-" json:"today"` // plays
+	Total int            `gorm:"-" json:"total"`
+	Files []CampaignSpot `gorm:"-" json:"files"`
+}
+
+type CampaignSpot struct {
+	ID     uint    `json:"id"`
+	Title  string  `json:"title"`
+	Length float64 `json:"length"`
+}
+
+// Announcement is something a synthetic voice says at a minute of the hour, such as the time and the weather.
+type Announcement struct {
+	ID        uint    `gorm:"primaryKey" json:"id"`
+	StationID uint    `gorm:"index" json:"station_id"`
+	Name      string  `json:"name"`
+	Minute    int     `json:"minute"`
+	Days      []int   `gorm:"serializer:json;type:jsonb" json:"days"`
+	StartTime int     `json:"start_time"` // HHMM. The same as the end: all day
+	EndTime   int     `json:"end_time"`
+	Voice     string  `json:"voice"`
+	Speed     float64 `json:"speed"`
+	Text      string  `json:"text"` // what to say, with {time}, {weather}, {station}
+	City      string  `json:"city"`
+	Lat       float64 `json:"lat"`
+	Lon       float64 `json:"lon"`
+	IsEnabled bool    `json:"is_enabled"`
 }
 
 type StudioMessage struct {
@@ -626,6 +684,7 @@ type LiveSession struct {
 	RecordingPath string     `json:"recording_path"`
 	RecordingSize int64      `json:"recording_size"`
 	Client        string     `json:"client"`
+	EpisodeID     *uint      `json:"episode_id"` // the episode made out of the recording
 	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
 }
 
@@ -688,6 +747,41 @@ type TrackLyrics struct {
 }
 
 // LiveVideo is a platform where the station goes live with a video: YouTube, Twitch, Instagram...
+// Show is what people know as one program, whatever it is made of.
+type Show struct {
+	ID          uint       `gorm:"primaryKey" json:"id"`
+	StationID   uint       `gorm:"index" json:"station_id"`
+	Name        string     `json:"name"`
+	Text        string     `json:"text"`
+	Hosts       []string   `gorm:"serializer:json;type:jsonb" json:"hosts"`
+	Playlists   []uint     `gorm:"serializer:json;type:jsonb" json:"playlists"` // its times are those of these playlists
+	Streamers   []uint     `gorm:"serializer:json;type:jsonb" json:"streamers"` // and of these DJs
+	PodcastID   *uint      `json:"podcast_id"`
+	AutoPublish bool       `json:"auto_publish"` // every new recording becomes an episode by itself
+	Alerts      bool       `json:"alerts"`       // people can ask to know when it starts
+	IsEnabled   bool       `json:"is_enabled"`
+	ArtAt       int64      `json:"art_updated_at"`
+	CreatedAt   time.Time  `json:"created_at"`
+	AlertedAt   *time.Time `json:"-"`
+
+	Art       string     `gorm:"-" json:"art"`
+	Times     int        `gorm:"-" json:"times"` // in the next seven days
+	Next      *time.Time `gorm:"-" json:"next"`
+	Followers int64      `gorm:"-" json:"followers"`
+}
+
+// PushSub is a browser that wants to know when some shows start. Nothing says whose it is.
+type PushSub struct {
+	ID        uint   `gorm:"primaryKey"`
+	StationID uint   `gorm:"uniqueIndex:idx_push,priority:1"`
+	Endpoint  string `gorm:"uniqueIndex:idx_push,priority:2"`
+	Key       string
+	Auth      string
+	Shows     []uint `gorm:"serializer:json;type:jsonb"`
+	Locale    string
+	CreatedAt time.Time
+}
+
 type LiveVideo struct {
 	ID        uint   `gorm:"primaryKey" json:"id"`
 	StationID uint   `gorm:"index" json:"station_id"`
@@ -696,12 +790,33 @@ type LiveVideo struct {
 	Address   string `json:"address"` // only when the platform gives a different one to everybody
 	Key       string `json:"key"`
 	Shape     string `json:"shape"`   // horizontal, vertical
-	Quality   string `json:"quality"` // 1080, 720, 480, 360
+	Quality   string `json:"quality"` // 2160 to 360
 	IsEnabled bool   `json:"is_enabled"`
 
-	Status string     `gorm:"-" json:"status"` // off, connecting, on_air, error
-	Error  string     `gorm:"-" json:"error"`
-	Since  *time.Time `gorm:"-" json:"since"`
+	// What it takes to ask the platform how many people are watching. Optional.
+	Channel   string `json:"channel"`
+	AppID     string `json:"app_id"`
+	AppSecret string `json:"app_secret"`
+
+	Status    string     `gorm:"-" json:"status"` // off, connecting, on_air, error
+	Error     string     `gorm:"-" json:"error"`
+	Since     *time.Time `gorm:"-" json:"since"`
+	Viewers   *int       `gorm:"-" json:"viewers"`
+	Uncounted string     `gorm:"-" json:"uncounted"` // why the viewers are not known
+}
+
+// ViewerSample is how many people followed the station on another platform, during five minutes.
+type ViewerSample struct {
+	ID        uint      `gorm:"primaryKey"`
+	StationID uint      `gorm:"uniqueIndex:idx_viewers,priority:1"`
+	Kind      string    `gorm:"uniqueIndex:idx_viewers,priority:2"` // live, call, all (everybody, listeners of the station included)
+	RefID     uint      `gorm:"uniqueIndex:idx_viewers,priority:3"`
+	Moment    time.Time `gorm:"uniqueIndex:idx_viewers,priority:4"`
+	Platform  string
+	Name      string // it stays readable after the live or the call has been deleted
+	Max       int
+	Avg       float64
+	Samples   int // one a minute
 }
 
 // BotAccount is what the station uses to join the calls of Telegram (a bot and an account) or Discord (a bot).
@@ -731,9 +846,10 @@ type BotCall struct {
 	Volume    int    `json:"volume"` // percent
 	IsEnabled bool   `json:"is_enabled"`
 
-	Status string     `gorm:"-" json:"status"` // off, connecting, on_air, error
-	Error  string     `gorm:"-" json:"error"`
-	Since  *time.Time `gorm:"-" json:"since"`
+	Status  string     `gorm:"-" json:"status"` // off, connecting, on_air, error
+	Error   string     `gorm:"-" json:"error"`
+	Since   *time.Time `gorm:"-" json:"since"`
+	Viewers *int       `gorm:"-" json:"viewers"`
 }
 
 // BotState is what the program of the bots says about an account.
@@ -815,7 +931,7 @@ func All() []any {
 		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
-		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &StudioMessage{},
-		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{},
+		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &PushSub{},
 	}
 }

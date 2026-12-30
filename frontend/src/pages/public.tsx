@@ -4,12 +4,13 @@ import { useEffect, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
-import { clock, date, timeRange } from '@/lib/format'
+import { clock, date, hourRange, timeRange } from '@/lib/format'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { NowPlaying } from '@/lib/types'
-import { FileButton, History, Requests, useWeek } from '@/public/blocks'
-import type { Pod } from '@/public/blocks'
+import { AlertButton } from '@/public/alerts'
+import { FileButton, History, Requests, nextTime, useWeek } from '@/public/blocks'
+import type { Pod, ShowView } from '@/public/blocks'
 import { onAir, useExtras, useLive, usePub, useSources } from '@/public/data'
 import type { Brand } from '@/public/data'
 import { Missing, Station } from '@/public/page'
@@ -40,9 +41,34 @@ interface Ep {
   audio: string
   art: string
 }
+function Episodes({ pod, list }: { pod: Pod; list: Ep[] }) {
+  const [r, p] = useRadio()
+  return (
+    <ol className="grid">
+      {list.map((e) => (
+        <li key={e.id} className="flex items-start gap-4 border-t border-line py-5">
+          <FileButton playing={r.file?.url === here(e.audio) && r.state === 'on'} label={e.title} onClick={() => p.playFile({ url: here(e.audio), title: e.title, artist: pod.title, art: e.art })} />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg leading-snug font-bold">{e.title}</h2>
+            <p className="text-sm text-muted">
+              {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
+            </p>
+            {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
+          </div>
+          {pod.download && (
+            <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('download_title', { title: e.title })}>
+              <Download className="size-5" />
+            </a>
+          )}
+        </li>
+      ))}
+      {!list.length && <li className="text-muted">{t('the_first_episode_is_coming_soon')}</li>}
+    </ol>
+  )
+}
 export function PublicPodcast() {
   const { station, id } = useParams()
-  const [r, p] = useRadio()
+  const [r] = useRadio()
   const pub = usePub(station!)
   const q = useQuery({ queryKey: ['pub', station, 'podcast', id], queryFn: () => api.get<{ podcast: Pod; episodes: Ep[] }>(`/public/${station}/podcasts/${id}`) })
   const b = pub.data?.branding
@@ -75,26 +101,77 @@ export function PublicPodcast() {
       </header>
       <main className="mx-auto grid max-w-4xl gap-8 px-5 py-8 sm:px-8">
         <p className="max-w-[68ch] leading-relaxed whitespace-pre-line">{pod.description}</p>
-        <ol className="grid">
-          {q.data.episodes.map((e) => (
-            <li key={e.id} className="flex items-start gap-4 border-t border-line py-5">
-              <FileButton playing={r.file?.url === here(e.audio) && r.state === 'on'} label={e.title} onClick={() => p.playFile({ url: here(e.audio), title: e.title, artist: pod.title, art: e.art })} />
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg leading-snug font-bold">{e.title}</h2>
-                <p className="text-sm text-muted">
-                  {date(e.date, { day: 'numeric', month: 'long', year: 'numeric' })}, {clock(e.length)}
-                </p>
-                {e.description && <p className="mt-2 max-w-[68ch] text-sm leading-relaxed whitespace-pre-line">{e.description}</p>}
-              </div>
-              {pod.download && (
-                <a className="grid size-10 place-items-center rounded-full hover:bg-sunken" href={`${e.audio}?download=1`} aria-label={t('download_title', { title: e.title })}>
-                  <Download className="size-5" />
-                </a>
+        <Episodes pod={pod} list={q.data.episodes} />
+        <Preferences className="border-t border-line pt-3 text-muted" />
+      </main>
+      {r.file && <Bar />}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- shows
+
+/** The page of a show: who hosts it, when it airs, the alert for the next time and what can be heard again. */
+export function PublicShow() {
+  const { station, id } = useParams()
+  const [r] = useRadio()
+  const pub = usePub(station!)
+  const q = useQuery({ queryKey: ['pub', station, 'show', id], refetchInterval: 60_000, queryFn: () => api.get<ShowView>(`/public/${station}/shows/${id}`) })
+  const x = q.data
+  const pod = useQuery({ queryKey: ['pub', station, 'podcast', String(x?.podcast)], enabled: !!x?.podcast, queryFn: () => api.get<{ podcast: Pod; episodes: Ep[] }>(`/public/${station}/podcasts/${x!.podcast}`) }).data
+  const b = pub.data?.branding
+  useEffect(() => void (x && (document.title = x.name)), [x?.name]) // eslint-disable-line
+  const theme = dress(pub.data?.theme, b?.accent ?? '', useDark())
+  useFont(theme.font)
+  if (q.error) return <Missing />
+  if (!x || !pub.data) return <div className="min-h-dvh" aria-busy />
+  const st = pub.data.nowplaying.station
+  return (
+    <div style={theme.style} className={cx('themed min-h-dvh pb-28', theme.dark ? 'shade-dark' : 'shade-light')}>
+      <header className="bg-brand text-on-brand">
+        <div className="mx-auto grid max-w-4xl gap-6 px-5 py-8 sm:px-8">
+          <Link to={`/${station}`} className="flex items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
+            <ChevronLeft className="size-4" />
+            {st.name}
+          </Link>
+          <div className="flex flex-wrap items-end gap-6">
+            <Art src={x.art} className="size-44 rounded-panel shadow-xl" />
+            <div className="grid min-w-0 flex-1 basis-64 gap-2">
+              <h1 className="wide text-[clamp(1.7rem,4vw,2.8rem)] leading-tight font-extrabold break-words">{x.name}</h1>
+              {!!x.hosts.length && <p className="font-medium">{t('with_names', { names: x.hosts.join(', ') })}</p>}
+              {x.on_air ? (
+                <Link to={`/${station}`} className="justify-self-start text-lg font-bold underline underline-offset-4">
+                  {t('on_air_now_listen')}
+                </Link>
+              ) : (
+                <p className="text-lg font-bold first-letter:uppercase">{nextTime(x, st.timezone)}</p>
               )}
-            </li>
-          ))}
-          {!q.data.episodes.length && <li className="text-muted">{t('the_first_episode_is_coming_soon')}</li>}
-        </ol>
+            </div>
+          </div>
+          {x.alerts && <AlertButton short={station!} show={x.id} />}
+        </div>
+      </header>
+      <main className="mx-auto grid max-w-4xl gap-8 px-5 py-8 sm:px-8">
+        {x.text && <p className="max-w-[68ch] text-lg leading-relaxed whitespace-pre-line">{x.text}</p>}
+        {x.times.length > 1 && (
+          <section className="grid gap-3">
+            <h2 className="wide text-2xl font-extrabold">{t('this_week')}</h2>
+            <ul className="grid gap-1.5">
+              {x.times.map((y) => (
+                <li key={y.start} className="flex flex-wrap gap-x-4">
+                  <span className="min-w-36 font-semibold first-letter:uppercase">{date(y.start, { weekday: 'long', day: 'numeric', month: 'short', timeZone: st.timezone })}</span>
+                  <span className="num">{hourRange(y.start, y.end, st.timezone)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {!!pod?.episodes.length && (
+          <section className="grid gap-3">
+            <h2 className="wide text-2xl font-extrabold">{t('listen_again')}</h2>
+            <Episodes pod={pod.podcast} list={pod.episodes} />
+          </section>
+        )}
         <Preferences className="border-t border-line pt-3 text-muted" />
       </main>
       {r.file && <Bar />}
@@ -240,7 +317,7 @@ export function PublicDj() {
   return (
     <main className="mx-auto grid max-w-5xl content-start gap-6 px-4 py-6 sm:px-8 sm:py-8">
       <header className="grid gap-1">
-        <h1 className="wide text-[26px] leading-tight font-extrabold">{t('studio_of_name', { name: q.data?.station.name ?? short })}</h1>
+        <h1 className="wide text-[1.625rem] leading-tight font-extrabold">{t('studio_of_name', { name: q.data?.station.name ?? short })}</h1>
         <p className="max-w-[68ch] text-muted">{t('broadcast_from_your_browser_without_installing')}</p>
         {q.data?.live.active && <p className="font-semibold text-lamp">{t('name_is_live_right_now', { name: q.data.live.streamer })}</p>}
       </header>
@@ -252,7 +329,7 @@ export function PublicDj() {
           <Input type="password" autoComplete="current-password" onChange={(e) => (cred.current.password = e.target.value)} />
         </Field>
       </div>
-      <Console url={`${location.origin}/api/public/${short}/studio/live`} creds={() => cred.current} />
+      <Console url={`${location.origin}/api/public/${short}/studio/live`} room={{ url: `${location.origin}/api/public/${short}/studio/room`, link: `${location.origin}/${short}/guest` }} creds={() => cred.current} />
       <Preferences className="border-t border-line pt-3 text-muted" />
     </main>
   )

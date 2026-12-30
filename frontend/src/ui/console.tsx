@@ -6,10 +6,11 @@ import { clock, songLabel } from '@/lib/format'
 import { Mixer, mixerSupported } from '@/lib/mixer'
 import type { DeckTrack } from '@/lib/mixer'
 import { useNow } from '@/lib/station'
+import { Guests } from './guests'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. */
-export function Console({ url, creds, library }: { url: string; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room }: { url: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const [ready, setReady] = useState(false)
@@ -122,10 +123,11 @@ export function Console({ url, creds, library }: { url: string; creds?: () => { 
               </Field>
             )}
             <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
-            <p className="text-[13px] leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
+            <p className="text-note leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
           </div>
         </Panel>
       </div>
+      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} />}
     </div>
   )
 }
@@ -138,7 +140,7 @@ const Fader = ({ value, max = 1, label, onChange }: { value: number; max?: numbe
 )
 
 /** Level bar drawn on every frame, without re-rendering the page. */
-function Meter({ get, label }: { get?: () => number; label: string }) {
+export function Meter({ get, label }: { get?: () => number; label: string }) {
   const bar = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!get) return
@@ -249,7 +251,7 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
             </Button>
           )}
           <FilePick
-            className="inline-flex min-h-8 items-center gap-2 rounded-ctl border border-line px-2.5 text-[13px] font-semibold hover:bg-sunken"
+            className="inline-flex min-h-8 items-center gap-2 rounded-ctl border border-line px-2.5 text-note font-semibold hover:bg-sunken"
             accept="audio/*"
             multiple
             onFiles={(fs) =>

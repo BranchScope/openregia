@@ -129,7 +129,7 @@ function Row({ x, color, tz, why, remove, grip }: RowProps) {
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title}</p>
-        <p className="truncate text-[13px] text-muted">
+        <p className="truncate text-note text-muted">
           <span className="num mr-2 sm:hidden">{hourSec(x.play_at, tz)}</span>
           {x.artist}
           {x.artist && x.source ? ', ' : ''}

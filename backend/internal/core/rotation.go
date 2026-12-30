@@ -1,0 +1,224 @@
+package core
+
+import (
+	"math"
+	"slices"
+	"time"
+
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+	"openregia/internal/schedule"
+)
+
+// planner gathers all that is needed to choose the next tracks.
+func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planner {
+	b := e.st.Broadcast
+	p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
+	if b.VotesWeight > 0 && e.st.EnableVotes {
+		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
+	}
+	p.ads = e.campaigns()
+	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&p.announce)
+	return p
+}
+
+// opinions sums up the votes of the last six months, from -1 to 1. A couple of votes count little: one person alone
+// does not decide what everybody hears.
+func (a *App) opinions(station uint) map[string]float64 {
+	var rows []struct {
+		SongID   string
+		Up, Down float64
+	}
+	a.DB.Model(&model.SongVote{}).Select("song_id, count(*) FILTER (WHERE value > 0) AS up, count(*) FILTER (WHERE value < 0) AS down").
+		Where("station_id = ? AND created_at > ?", station, time.Now().AddDate(0, -6, 0)).Group("song_id").Scan(&rows)
+	out := make(map[string]float64, len(rows))
+	for _, r := range rows {
+		out[r.SongID] = (r.Up - r.Down) / (r.Up + r.Down + 2)
+	}
+	return out
+}
+
+// At full weight a favorite comes back within the same round 6 times out of 10, and a disliked track is left out of
+// 8 rounds out of 10: nothing takes over, nothing disappears.
+const (
+	mostAgain = 0.6
+	mostLeft  = 0.8
+)
+
+// opinion of a track, already multiplied by how much votes count here.
+func (p *planner) opinion(pl *model.Playlist, it plItem) float64 {
+	if p.weight == 0 || pl.IsJingle || (pl.Order != model.OrderShuffle && pl.Order != model.OrderRandom) {
+		return 0
+	}
+	return p.weight * p.votes[it.SongID]
+}
+
+// byTaste draws the order of a playlist played at random: the more a track is liked, the closer to the top.
+func (p *planner) byTaste(pl *model.Playlist, list []plItem) []plItem {
+	if p.weight == 0 || pl.Order != model.OrderRandom {
+		return list
+	}
+	keys := make(map[uint]float64, len(list))
+	for _, it := range list {
+		w := p.opinion(pl, it)
+		if w > 0 {
+			w *= 2
+		} else {
+			w *= mostLeft
+		}
+		keys[it.RowID] = math.Pow(p.rnd.Float64(), 1/(1+w))
+	}
+	out := slices.Clone(list)
+	slices.SortStableFunc(out, func(a, b plItem) int {
+		switch d := keys[b.RowID] - keys[a.RowID]; {
+		case d > 0:
+			return 1
+		case d < 0:
+			return -1
+		}
+		return 0
+	})
+	return out
+}
+
+// heard tells whether a track played a short while ago.
+func (p *planner) heard(song string, at time.Time) bool {
+	for _, h := range p.recent {
+		if h.SongID == song && song != "" {
+			return at.Sub(h.At) < max(p.dup, time.Hour)
+		}
+	}
+	return false
+}
+
+// ---------------------------------------------------------------- what plays at its own moment
+
+// campaign is an advertiser with its recordings, played in turn.
+type campaign struct {
+	*model.Campaign
+	spots []plItem
+	plays int // since the beginning
+}
+
+// hours returns the part of a day in which something may play.
+func hours(from, to int, days []int, start, end string, day time.Time) (schedule.Occurrence, bool) {
+	if from == to { // all day
+		o, ok := schedule.OnDay(model.ScheduleItem{Days: days, StartDate: start, EndDate: end}, day)
+		o.End = time.Date(day.Year(), day.Month(), day.Day()+1, 0, 0, 0, 0, day.Location())
+		return o, ok
+	}
+	return schedule.OnDay(model.ScheduleItem{StartTime: from, EndTime: to, Days: days, StartDate: start, EndDate: end}, day)
+}
+
+// hoursAt returns the hours of the day (or of the night begun yesterday) that hold this instant.
+func hoursAt(from, to int, days []int, start, end string, at time.Time) (schedule.Occurrence, bool) {
+	noon := time.Date(at.Year(), at.Month(), at.Day(), 12, 0, 0, 0, at.Location())
+	for _, d := range []int{0, -1} {
+		if o, ok := hours(from, to, days, start, end, noon.AddDate(0, 0, d)); ok && !at.Before(o.Start) && at.Before(o.End) {
+			return o, true
+		}
+	}
+	return schedule.Occurrence{}, false
+}
+
+// special returns an announcement or an ad when its moment has come.
+func (p *planner) special(at time.Time) *pick {
+	local := at.In(p.loc)
+	for _, a := range p.announce {
+		o, ok := hoursAt(a.StartTime, a.EndTime, a.Days, "", "", local)
+		if !ok {
+			continue
+		}
+		due := time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), a.Minute, 0, 0, p.loc)
+		if due.After(local) {
+			due = due.Add(-time.Hour)
+		}
+		if local.Sub(due) >= 10*time.Minute || due.Before(o.Start) {
+			continue
+		}
+		if !slices.ContainsFunc(p.recent, func(h played) bool { return h.Announce == a.ID && !h.At.Before(due) }) {
+			return &pick{Playlist: &model.Playlist{IsJingle: true}, Announce: a, Log: []string{i18n.Note("at_minute_minute_of_every_hour", "minute", a.Minute)}}
+		}
+	}
+	if len(p.recent) > 0 && p.recent[0].Campaign != 0 { // one at a time: music in between
+		return nil
+	}
+	var best *campaign
+	var late float64
+	for _, c := range p.ads {
+		o, ok := hoursAt(c.StartTime, c.EndTime, c.Days, c.StartDate, c.EndDate, local)
+		if !ok || len(c.spots) == 0 {
+			continue
+		}
+		today, last := 0, time.Time{}
+		near := false
+		for _, h := range p.recent {
+			if h.Campaign == 0 {
+				continue
+			}
+			if h.Campaign == c.ID && !h.At.Before(o.Start) {
+				today++
+				if h.At.After(last) {
+					last = h.At
+				}
+			}
+			if other := p.ad(h.Campaign); other != nil && other.ID != c.ID && c.Sector != "" && artistKey(other.Sector) == artistKey(c.Sector) && at.Sub(h.At) < p.adsGap {
+				near = true
+			}
+		}
+		n := max(c.PerDay, 1)
+		if near || today >= n {
+			continue
+		}
+		// The plays are spread over the hours: the first one half a step in, then one at every step.
+		step := o.End.Sub(o.Start) / time.Duration(n)
+		wait := local.Sub(o.Start.Add(step*time.Duration(today) + step/2))
+		if wait < 0 || (today > 0 && at.Sub(last) < step/2) {
+			continue
+		}
+		if l := float64(wait) / float64(step); best == nil || l > late {
+			best, late = c, l
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	best.plays++
+	return &pick{Playlist: &model.Playlist{IsJingle: true}, Campaign: best.Campaign, Item: best.spots[(best.plays-1)%len(best.spots)],
+		Log: []string{i18n.Note("sponsor_name", "name", best.Name)}}
+}
+
+func (p *planner) ad(id uint) *campaign {
+	for _, c := range p.ads {
+		if c.ID == id {
+			return c
+		}
+	}
+	return nil
+}
+
+// campaigns reads the active campaigns with the recordings they play. The next recording follows the last one.
+func (e *Engine) campaigns() []*campaign {
+	var list []*model.Campaign
+	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&list)
+	var out []*campaign
+	for _, c := range list {
+		x := &campaign{Campaign: c}
+		if c.IsEnabled && len(c.Spots) > 0 {
+			var ms []model.Media
+			e.app.DB.Where("id IN ? AND storage_id = ? AND length > 0", c.Spots, e.st.MediaStorageID).Find(&ms)
+			for _, id := range c.Spots {
+				if i := slices.IndexFunc(ms, func(m model.Media) bool { return m.ID == id }); i >= 0 {
+					x.spots = append(x.spots, plItem{MediaID: id, SongID: ms[i].SongID, Title: ms[i].Title, Artist: ms[i].Artist})
+				}
+			}
+			var n int64
+			e.app.DB.Model(&model.SongHistory{}).Where("campaign_id = ?", c.ID).Count(&n)
+			var q int64
+			e.app.DB.Model(&model.QueueItem{}).Where("campaign_id = ?", c.ID).Count(&q)
+			x.plays = int(n + q)
+		}
+		out = append(out, x)
+	}
+	return out
+}

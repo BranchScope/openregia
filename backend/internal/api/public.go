@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -69,13 +70,14 @@ func (s *Server) publicRoutes() {
 
 	pub("GET", "", "station_page", false, func(c *Ctx) error {
 		st := c.Station
-		var pods, od int64
+		var pods, od, shows int64
+		c.DB.Model(&model.Show{}).Where("station_id = ? AND is_enabled", st.ID).Count(&shows)
 		c.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
 		if st.EnableOnDemand {
 			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 		}
 		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
-			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
+			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
 	})
 	pub("GET", "/recommended", "other_stations_suggested_on_the_page", false, func(c *Ctx) error {
 		r := c.Station.Recommend
@@ -99,6 +101,15 @@ func (s *Server) publicRoutes() {
 	})
 	pub("GET", "/events", "whats_on_air_in_real_time", true, func(c *Ctx) error {
 		return s.sse(c, c.Station.ID, true, func(send func(string, any)) { send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying()) })
+	})
+
+	pub("GET", "/stage", "what_devices_need_to_draw_the_video", false, s.stage)
+	pub("GET", "/heard", "the_moment_a_player_started_from", false, func(c *Ctx) error {
+		at, ok := c.App.Hub.Heard(c.Station.ID, c.Q("tag"))
+		if !ok {
+			return errNotFound
+		}
+		return c.JSON(map[string]int64{"at": at.UnixMilli()})
 	})
 
 	// ------------------------------------------------ images
@@ -144,7 +155,11 @@ func (s *Server) publicRoutes() {
 		if st.Branding.Logo != "" {
 			typ = "image/png"
 		}
-		return c.JSON(map[string]any{"name": st.Name, "short_name": st.Name, "start_url": "/" + st.ShortName, "scope": "/" + st.ShortName, "display": "standalone", "background_color": "#ffffff", "theme_color": first(st.Branding.Accent, "#e4572e"),
+		start := "/" + st.ShortName
+		if id, err := strconv.Atoi(c.Q("show")); err == nil && id > 0 { // installed from the page of a show, to get its alerts on iPhone
+			start += "/show/" + strconv.Itoa(id)
+		}
+		return c.JSON(map[string]any{"name": st.Name, "short_name": st.Name, "id": "/" + st.ShortName, "start_url": start, "scope": "/" + st.ShortName, "display": "standalone", "background_color": "#ffffff", "theme_color": first(st.Branding.Accent, "#e4572e"),
 			"icons": []any{map[string]string{"src": icon, "sizes": "any", "type": typ, "purpose": "any"}}})
 	})
 
@@ -152,8 +167,9 @@ func (s *Server) publicRoutes() {
 	pub("GET", "/schedule", "schedule_for_the_week", false, func(c *Ctx) error {
 		now := time.Now().In(c.Loc())
 		from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, c.Loc())
-		return c.JSON(calendar(c, from, from.AddDate(0, 0, 7), false))
+		return c.JSON(named(c, calendar(c, from, from.AddDate(0, 0, 7), false)))
 	})
+	s.publicShows(pub)
 	type songView struct {
 		ID     string  `json:"id"`
 		Title  string  `json:"title"`

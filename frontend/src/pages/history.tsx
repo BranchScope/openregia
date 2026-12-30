@@ -65,7 +65,7 @@ export function HistoryPage() {
                 <td className="num whitespace-nowrap text-muted">{p.from === p.to ? hour(r.started_at, tz) : dateTime(r.started_at, tz)}</td>
                 <td>
                   <p className="font-semibold">{r.title || t('untitled')}</p>
-                  <p className="text-[13px] text-muted">{r.artist}</p>
+                  <p className="text-note text-muted">{r.artist}</p>
                 </td>
                 <td className="max-md:hidden">{r.request_id ? <Tag tone="brand">{t('request')}</Tag> : r.streamer ? <Tag tone="lamp">{r.streamer}</Tag> : r.playlist}</td>
                 <td className="num text-right">{r.listeners_start}</td>

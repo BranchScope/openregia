@@ -59,7 +59,7 @@ function Now() {
               <td className="num font-semibold whitespace-nowrap">{span((now - +new Date(l.started_at)) / 1000)}</td>
               <td title={l.user_agent}>
                 {l.client || t('unknown_player')}
-                <span className="block text-[13px] text-muted">{l.os}</span>
+                <span className="block text-note text-muted">{l.os}</span>
               </td>
               <td>{place(l)}</td>
               <td className="max-md:hidden">{l.mount}</td>

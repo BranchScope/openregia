@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
-import { Button, CopyText, ErrorBox, Field, FormDialog, Input, Loading, Notice, NumberInput, Page, Section, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
+import { Button, CopyText, ErrorBox, Field, FormDialog, Input, Loading, Notice, NumberInput, Page, Section, Sections, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 
 interface State {
   main: string
@@ -65,57 +65,59 @@ function Main({ v }: { v: Extract<View, { role: 'main' }> }) {
   }
   return (
     <>
-      {p.seen && (
-        <Section title={t('paired_server')}>
-          <div className="flex flex-wrap items-center gap-2">
-            {old(p.seen, 20) ? <Tag tone="lamp">{t('hasnt_been_heard_from')}</Tag> : p.copied ? <Tag tone="brand">{t('ready_to_take_over')}</Tag> : <Tag>{t('copying_everything_for_the_first_time')}</Tag>}
-          </div>
-          <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
-            <dt className="text-muted">{t('address')}</dt>
-            <dd>{p.address || t('not_set')}</dd>
-            <dt className="text-muted">{t('last_heard_from')}</dt>
-            <dd>{ago(p.seen)}</dd>
-            <dt className="text-muted">{t('last_copy')}</dt>
-            <dd>{p.copied ? ago(p.copied) : t('not_yet')}</dd>
-          </dl>
-          {p.version !== v.version && <Notice tone="lamp">{t('it_has_version_there_this_server', { there: p.version, here: v.version })}</Notice>}
-        </Section>
-      )}
-      <Section title={t('how_to_add_it')}>
-        <ol className="grid max-w-[68ch] list-decimal gap-2 pl-5 text-sm">
-          <li>{t('install_openregia_on_another_machine_better')}</li>
-          <li>{t('create_the_code_here')}</li>
-          <li>{t('on_the_other_machine')}</li>
-        </ol>
-        {code ? (
-          <div className="grid gap-2">
-            <CopyText text={code} label={t('copy_the_code')} />
-            <p className="max-w-[60ch] text-[13px] text-muted">{t('it_gives_access_to_everything')}</p>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button variant={v.paired ? 'soft' : 'primary'} busy={busy === 'code'} onClick={() => void create()}>
-              {v.paired ? t('create_a_new_code') : t('create_the_code')}
-            </Button>
-            {v.paired && (
-              <Button
-                variant="danger"
-                onClick={async () => {
-                  if (await confirm({ title: t('unpair_the_standby_server_question'), body: t('it_stops_copying_and_can_no'), action: t('unpair'), danger: true })) await run('un', () => api.del('/standby/code').then(again))
-                }}
-              >
-                {t('unpair')}
-              </Button>
-            )}
-          </div>
+      <Sections>
+        {p.seen && (
+          <Section title={t('paired_server')}>
+            <div className="flex flex-wrap items-center gap-2">
+              {old(p.seen, 20) ? <Tag tone="lamp">{t('hasnt_been_heard_from')}</Tag> : p.copied ? <Tag tone="brand">{t('ready_to_take_over')}</Tag> : <Tag>{t('copying_everything_for_the_first_time')}</Tag>}
+            </div>
+            <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
+              <dt className="text-muted">{t('address')}</dt>
+              <dd>{p.address || t('not_set')}</dd>
+              <dt className="text-muted">{t('last_heard_from')}</dt>
+              <dd>{ago(p.seen)}</dd>
+              <dt className="text-muted">{t('last_copy')}</dt>
+              <dd>{p.copied ? ago(p.copied) : t('not_yet')}</dd>
+            </dl>
+            {p.version !== v.version && <Notice tone="lamp">{t('it_has_version_there_this_server', { there: p.version, here: v.version })}</Notice>}
+          </Section>
         )}
-      </Section>
-      <Section title={t('is_this_the_second_server')}>
-        <p className="max-w-[60ch] text-sm">{t('if_this_is_the_machine')}</p>
-        <Button className="justify-self-start" onClick={() => setJoin(true)}>
-          {t('make_this_the_standby_server')}
-        </Button>
-      </Section>
+        <Section title={t('how_to_add_it')}>
+          <ol className="grid max-w-[68ch] list-decimal gap-2 pl-5 text-sm">
+            <li>{t('install_openregia_on_another_machine_better')}</li>
+            <li>{t('create_the_code_here')}</li>
+            <li>{t('on_the_other_machine')}</li>
+          </ol>
+          {code ? (
+            <div className="grid gap-2">
+              <CopyText text={code} label={t('copy_the_code')} />
+              <p className="max-w-[60ch] text-note text-muted">{t('it_gives_access_to_everything')}</p>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Button variant={v.paired ? 'soft' : 'primary'} busy={busy === 'code'} onClick={() => void create()}>
+                {v.paired ? t('create_a_new_code') : t('create_the_code')}
+              </Button>
+              {v.paired && (
+                <Button
+                  variant="danger"
+                  onClick={async () => {
+                    if (await confirm({ title: t('unpair_the_standby_server_question'), body: t('it_stops_copying_and_can_no'), action: t('unpair'), danger: true })) await run('un', () => api.del('/standby/code').then(again))
+                  }}
+                >
+                  {t('unpair')}
+                </Button>
+              )}
+            </div>
+          )}
+        </Section>
+        <Section title={t('is_this_the_second_server')}>
+          <p className="max-w-[60ch] text-sm">{t('if_this_is_the_machine')}</p>
+          <Button className="justify-self-start" onClick={() => setJoin(true)}>
+            {t('make_this_the_standby_server')}
+          </Button>
+        </Section>
+      </Sections>
       {join && <JoinForm onClose={() => setJoin(false)} />}
     </>
   )
@@ -152,74 +154,76 @@ function Standby({ s }: { s: State }) {
   const act = (what: string, done?: string) => run(what, () => api.post(`/standby/${what}`).then(again), done)
   return (
     <>
-      <Section title={t('now')}>
-        <div className="flex flex-wrap items-center gap-2">
-          {s.active ? <Tag tone="lamp">{t('on_air_in_place')}</Tag> : <Tag tone="brand">{t('waiting')}</Tag>}
-          {s.answers ? <Tag>{t('the_main_server_answers')}</Tag> : <Tag tone="lamp">{t('the_main_server_doesnt_answer')}</Tag>}
-        </div>
-        <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
-          <dt className="text-muted">{t('main_server')}</dt>
-          <dd>
-            <a className="font-semibold text-brand-ink hover:underline" href={s.main} target="_blank" rel="noreferrer">
-              {s.main}
-            </a>
-          </dd>
-          <dt className="text-muted">{t('last_copy')}</dt>
-          <dd>{s.copying ? t('in_progress') : s.copied ? ago(s.copied) : t('not_yet')}</dd>
-        </dl>
-        {s.error && <Notice tone="lamp">{t('the_last_copy_failed_error', { error: s.error })}</Notice>}
-        {s.dns_error && <Notice tone="lamp">{t('the_dns_record_wasnt_changed_error', { error: s.dns_error })}</Notice>}
-        <p className="max-w-[60ch] text-sm text-muted">
-          {s.active ? t('what_happens_now_tracks_played_statistics') : t('changes_are_made_on_the_main')}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {!s.active && (
-            <Button icon={<RefreshCw className="size-4" />} busy={busy === 'copy' || s.copying} disabled={!s.answers} onClick={() => void act('copy')}>
-              {t('copy_now')}
-            </Button>
-          )}
-          {s.active ? (
-            <Button onClick={() => void act('off')}>{t('go_off_the_air')}</Button>
-          ) : (
-            <Button
-              disabled={!s.copied}
-              onClick={async () => {
-                if (await confirm({ title: t('go_on_air_from_here_question'), body: t('use_it_for_maintenance'), action: t('go_on_air') })) await act('on')
-              }}
-            >
-              {t('go_on_air_from_here')}
-            </Button>
-          )}
-        </div>
-      </Section>
-      <Section title={t('how_it_takes_over')}>
-        <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
-          <dt className="text-muted">{t('address_of_this_server')}</dt>
-          <dd>{s.address || t('not_set')}</dd>
-          <dt className="text-muted">{t('goes_on_air_after')}</dt>
-          <dd>{t('n_seconds_without_an_answer', { n: s.wait })}</dd>
-          <dt className="text-muted">{t('copies_everything_every')}</dt>
-          <dd>{plural(s.every, 'n_minutes')}</dd>
-          <dt className="text-muted">{t('domain')}</dt>
-          <dd>{s.has_dns ? t('name_is_moved_here_with_cloudflare', { name: s.dns_name }) : t('stays_on_the_main_server')}</dd>
-        </dl>
-        {!s.has_dns && <p className="max-w-[60ch] text-sm text-muted">{t('without_the_domain_only_pages_already')}</p>}
-        <Button className="justify-self-start" onClick={() => setEdit(true)}>
-          {t('edit')}
-        </Button>
-      </Section>
-      <Section title={t('make_it_the_main_server')}>
-        <p className="max-w-[60ch] text-sm">{t('if_the_other_server_is_gone')}</p>
-        <Button
-          variant="danger"
-          className="justify-self-start"
-          onClick={async () => {
-            if (await confirm({ title: t('make_this_the_main_server'), body: t('it_stops_copying_from_the_other'), action: t('make_it_the_main_server'), danger: true })) await act('promote', t('this_is_now_the_main_server'))
-          }}
-        >
-          {t('make_it_the_main_server')}
-        </Button>
-      </Section>
+      <Sections>
+        <Section title={t('now')}>
+          <div className="flex flex-wrap items-center gap-2">
+            {s.active ? <Tag tone="lamp">{t('on_air_in_place')}</Tag> : <Tag tone="brand">{t('waiting')}</Tag>}
+            {s.answers ? <Tag>{t('the_main_server_answers')}</Tag> : <Tag tone="lamp">{t('the_main_server_doesnt_answer')}</Tag>}
+          </div>
+          <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
+            <dt className="text-muted">{t('main_server')}</dt>
+            <dd>
+              <a className="font-semibold text-brand-ink hover:underline" href={s.main} target="_blank" rel="noreferrer">
+                {s.main}
+              </a>
+            </dd>
+            <dt className="text-muted">{t('last_copy')}</dt>
+            <dd>{s.copying ? t('in_progress') : s.copied ? ago(s.copied) : t('not_yet')}</dd>
+          </dl>
+          {s.error && <Notice tone="lamp">{t('the_last_copy_failed_error', { error: s.error })}</Notice>}
+          {s.dns_error && <Notice tone="lamp">{t('the_dns_record_wasnt_changed_error', { error: s.dns_error })}</Notice>}
+          <p className="max-w-[60ch] text-sm text-muted">
+            {s.active ? t('what_happens_now_tracks_played_statistics') : t('changes_are_made_on_the_main')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {!s.active && (
+              <Button icon={<RefreshCw className="size-4" />} busy={busy === 'copy' || s.copying} disabled={!s.answers} onClick={() => void act('copy')}>
+                {t('copy_now')}
+              </Button>
+            )}
+            {s.active ? (
+              <Button onClick={() => void act('off')}>{t('go_off_the_air')}</Button>
+            ) : (
+              <Button
+                disabled={!s.copied}
+                onClick={async () => {
+                  if (await confirm({ title: t('go_on_air_from_here_question'), body: t('use_it_for_maintenance'), action: t('go_on_air') })) await act('on')
+                }}
+              >
+                {t('go_on_air_from_here')}
+              </Button>
+            )}
+          </div>
+        </Section>
+        <Section title={t('how_it_takes_over')}>
+          <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 text-sm">
+            <dt className="text-muted">{t('address_of_this_server')}</dt>
+            <dd>{s.address || t('not_set')}</dd>
+            <dt className="text-muted">{t('goes_on_air_after')}</dt>
+            <dd>{t('n_seconds_without_an_answer', { n: s.wait })}</dd>
+            <dt className="text-muted">{t('copies_everything_every')}</dt>
+            <dd>{plural(s.every, 'n_minutes')}</dd>
+            <dt className="text-muted">{t('domain')}</dt>
+            <dd>{s.has_dns ? t('name_is_moved_here_with_cloudflare', { name: s.dns_name }) : t('stays_on_the_main_server')}</dd>
+          </dl>
+          {!s.has_dns && <p className="max-w-[60ch] text-sm text-muted">{t('without_the_domain_only_pages_already')}</p>}
+          <Button className="justify-self-start" onClick={() => setEdit(true)}>
+            {t('edit')}
+          </Button>
+        </Section>
+        <Section title={t('make_it_the_main_server')}>
+          <p className="max-w-[60ch] text-sm">{t('if_the_other_server_is_gone')}</p>
+          <Button
+            variant="danger"
+            className="justify-self-start"
+            onClick={async () => {
+              if (await confirm({ title: t('make_this_the_main_server'), body: t('it_stops_copying_from_the_other'), action: t('make_it_the_main_server'), danger: true })) await act('promote', t('this_is_now_the_main_server'))
+            }}
+          >
+            {t('make_it_the_main_server')}
+          </Button>
+        </Section>
+      </Sections>
       {edit && <EditForm s={s} onClose={() => setEdit(false)} again={again} />}
     </>
   )

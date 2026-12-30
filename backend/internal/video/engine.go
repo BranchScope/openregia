@@ -17,17 +17,9 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-)
 
-// Quality is what one encoder makes. Every output with the same quality shares the encoder.
-type Quality struct {
-	Size    Size
-	Video   int  // kbps
-	Audio   int  // kbps
-	Seconds bool // every second stands on its own: see gop
-	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
-	Rate    int  // of the sound. 0: the one it already has
-}
+	"openregia/internal/rate"
+)
 
 // threads is as many as the picture needs: every one of them costs a little more work.
 func (s Size) threads() int {
@@ -40,8 +32,18 @@ func (s Size) threads() int {
 	return max(4, min(runtime.NumCPU(), 12))
 }
 
-// gop is the distance between two complete pictures, in frames. Telegram, and the public page, hand the video
-// out in pieces of one second.
+// Quality is what one encoder makes. Every output with the same quality shares the encoder.
+type Quality struct {
+	Size    Size
+	Video   int  // kbps
+	Audio   int  // kbps
+	Seconds bool // every second stands on its own: see gop
+	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
+	Rate    int  // of the sound. 0: the one it already has
+}
+
+// gop is the distance between two complete pictures, in frames. Telegram, the calls and the public page hand the
+// video out in pieces of one second.
 func (q Quality) gop() int {
 	if q.Seconds {
 		return FPS
@@ -49,8 +51,8 @@ func (q Quality) gop() int {
 	return 2 * FPS
 }
 
-// burst is how much the encoder may send at once, in kbits. Telegram's apps take the first 512 KB of every second
-// and lose the rest, sound included, so a second must never weigh much more than the average.
+// burst is how much the encoder may send at once, in kbits. Where every second travels on its own, one that weighs
+// much more than the others arrives late.
 func (q Quality) burst() int {
 	if q.Seconds {
 		return q.Video / 2
@@ -90,7 +92,7 @@ type Clip struct {
 	Sound   bool    // its picture is not wanted: only the position matters, for the lyrics
 }
 
-// Engine makes the video of one station, as long as there is at least one output.
+// Engine makes the video of one station, as long as somebody needs it.
 type Engine struct {
 	// Listen starts following the sound of the station. It returns the pieces as they come, the format, and a way to stop.
 	Listen func() (sound <-chan []byte, format string, stop func(), ok bool)
@@ -104,6 +106,8 @@ type Engine struct {
 	outputs  map[string]*push
 	leaving  map[string]*push // the last one that was closed, by output
 	encoders map[Quality]*encoder
+	song     Song
+	beats    beats
 	cancel   context.CancelFunc
 	done     chan struct{}
 }
@@ -115,8 +119,9 @@ func (e *Engine) Show(l Look, c Card, clip *Clip) {
 	e.version++
 }
 
-// Set starts and stops what is needed to serve exactly these outputs.
-func (e *Engine) Set(want []Output) {
+// Set starts and stops what is needed to serve exactly these outputs. With watched it also follows the sound for the
+// devices that draw the video by themselves: see Beats.
+func (e *Engine) Set(want []Output, watched bool) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.outputs == nil {
@@ -146,19 +151,19 @@ func (e *Engine) Set(want []Output) {
 		}
 	}
 	switch {
-	case len(want) > 0 && e.cancel == nil:
+	case (len(want) > 0 || watched) && e.cancel == nil:
 		ctx, cancel := context.WithCancel(context.Background())
 		e.cancel, e.done = cancel, make(chan struct{})
 		go e.run(ctx, e.done)
-	case len(want) == 0 && e.cancel != nil:
+	case len(want) == 0 && !watched && e.cancel != nil:
 		e.cancel()
-		e.cancel = nil
+		e.cancel, e.song = nil, Song{}
 	}
 }
 
 // Close ends everything, and gives every platform the time to hear it.
 func (e *Engine) Close() {
-	e.Set(nil)
+	e.Set(nil, false)
 	e.mu.Lock()
 	leaving := slices.Collect(maps.Values(e.leaving))
 	e.mu.Unlock()
@@ -188,6 +193,42 @@ func (e *Engine) Late() (n int64) {
 	return n
 }
 
+// Flow is what goes out to one output.
+type Flow struct {
+	State
+	Quality Quality      `json:"-"`
+	Sent    rate.Reading `json:"sent"`
+	Times   int64        `json:"times"` // connections opened so far
+}
+
+// Flows tells what goes to each output, and Encoders how each encoder is doing.
+func (e *Engine) Flows() map[string]Flow {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := map[string]Flow{}
+	for id, p := range e.outputs {
+		out[id] = Flow{State: p.state(), Quality: p.out.Quality, Sent: p.sent.Read(), Times: p.times.Load()}
+	}
+	return out
+}
+
+type EncoderFlow struct {
+	Quality Quality      `json:"-"`
+	Sent    rate.Reading `json:"sent"`
+	Late    int64        `json:"late"` // frames skipped because the processor could not keep up
+}
+
+func (e *Engine) Encoders() []EncoderFlow {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := []EncoderFlow{}
+	for q, x := range e.encoders {
+		out = append(out, EncoderFlow{Quality: q, Sent: x.sent.Read(), Late: x.late.Load()})
+	}
+	slices.SortFunc(out, func(a, b EncoderFlow) int { return b.Quality.Video - a.Quality.Video })
+	return out
+}
+
 // ---------------------------------------------------------------- sound
 
 // follow keeps the jar full: ffmpeg turns whatever the station sends into plain samples.
@@ -207,8 +248,13 @@ func (e *Engine) follow(ctx context.Context, j *jar) {
 func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string, j *jar) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format, "-i", "pipe:0",
-		"-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-flush_packets", "1", "pipe:1")
+	from := []string{"-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format}
+	if format == "pcm" { // see stream.Master
+		from = []string{"-fflags", "nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", "44100", "-ac", "2"}
+	}
+	args := append([]string{"-v", "error"}, from...)
+	cmd := exec.CommandContext(ctx, "ffmpeg", append(args, "-i", "pipe:0", "-af", "aresample=filter_size=64:cutoff=0.98",
+		"-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-flush_packets", "1", "pipe:1")...)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return
@@ -236,6 +282,7 @@ func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string,
 			}
 		}
 	}()
+	e.beats.restart()
 	buf, s := make([]byte, 16384), make([]int16, 8192)
 	r := bufio.NewReaderSize(out, 65536)
 	for {
@@ -255,6 +302,7 @@ func (e *Engine) decode(ctx context.Context, sound <-chan []byte, format string,
 			s[i] = int16(binary.LittleEndian.Uint16(buf[2*i:]))
 		}
 		j.put(s[:n/2])
+		e.beats.put(s[:n/2], time.Now())
 	}
 	_ = cmd.Wait()
 }
@@ -307,11 +355,13 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 	found := make(chan *located, 1)
 	var next time.Time // when to look for the position of the video
 	tries := 0
+	late := float64(reserve) / (Rate * 2) // seconds between the broadcast and this picture
 	for n := int64(0); ctx.Err() == nil; n++ {
 		time.Sleep(time.Until(start.Add(time.Duration(n) * time.Second / FPS)))
 		if time.Since(start.Add(time.Duration(n)*time.Second/FPS)) > 5*time.Second { // the computer was asleep
 			start = time.Now().Add(-time.Duration(n) * time.Second / FPS)
 		}
+		late += (max(j.held(), 0.5) - late) / (3 * FPS)
 		j.take(pcm)
 		m.add(pcm)
 		if len(heard) >= past*2 {
@@ -368,7 +418,12 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 			}
 		default:
 		}
-		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-reserve * time.Second / (Rate * 2)), show: show}
+		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show}
+		if n%(FPS/2) == 0 {
+			e.mu.Lock()
+			e.song = Song{Started: show.card.Started, At: t.at, Position: t.position(), Lyrics: show.card.Lyrics}
+			e.mu.Unlock()
+		}
 		for i, v := range pcm {
 			binary.LittleEndian.PutUint16(t.pcm[2*i:], uint16(v))
 		}
@@ -413,6 +468,7 @@ type encoder struct {
 	log   *slog.Logger
 
 	mu   sync.Mutex
+	sent rate.Meter
 	out  map[chan []byte]bool // true once it received its first complete picture
 	head map[byte][]byte      // what a receiver must know before anything else, by type of tag
 }
@@ -591,6 +647,7 @@ func readTag(r io.Reader) ([]byte, error) {
 
 // share hands out a piece of the stream. Whoever just joined starts from the first complete picture.
 func (x *encoder) share(b []byte) {
+	x.sent.Add(len(b))
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	kind := b[0] & 0x1f
@@ -772,10 +829,12 @@ func (f *film) close() {
 
 // push sends the video to one platform, and tries again when the connection breaks.
 type push struct {
-	out  Output
-	stop context.CancelFunc
-	log  *slog.Logger
-	gone chan struct{} // closed once it left
+	out   Output
+	stop  context.CancelFunc
+	log   *slog.Logger
+	sent  rate.Meter
+	times atomic.Int64
+	gone  chan struct{} // closed once it left
 
 	mu sync.Mutex
 	st State
@@ -871,6 +930,7 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	if err := cmd.Start(); err != nil {
 		return err.Error()
 	}
+	p.times.Add(1)
 	feed, leave := x.join()
 	defer leave()
 	slow := atomic.Bool{}
@@ -886,6 +946,7 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 				if _, err := in.Write(b); err != nil {
 					return
 				}
+				p.sent.Add(len(b))
 			case <-ctx.Done():
 				return
 			}

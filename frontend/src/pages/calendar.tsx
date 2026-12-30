@@ -5,14 +5,13 @@ import { useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { addDays, date, hour, hourMark, hourRange, isoDay } from '@/lib/format'
+import { useScale } from '@/lib/size'
 import { useNow, useStation } from '@/lib/station'
 import type { CalItem, Playlist, Slot } from '@/lib/types'
 import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, cx, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm } from '@/ui/playlist-form'
 import { ScheduleEditor, newSlot } from '@/ui/schedule-editor'
-
-const H = 44 // height of one hour
 
 /** Day (YYYY-MM-DD) and minutes since midnight in the station's time zone. */
 function local(time: string | number, tz?: string) {
@@ -51,6 +50,7 @@ function layout(items: { it: CalItem; top: number; bottom: number }[]): Box[] {
 }
 
 export function CalendarPage() {
+  const H = Math.round(44 * useScale()) // height of one hour
   const s = useStation()
   const nav = useNavigate()
   const tz = s.overview?.station.timezone
@@ -67,7 +67,7 @@ export function CalendarPage() {
   const scroll = useRef<HTMLDivElement>(null)
   useEffect(() => {
     scroll.current?.scrollTo({ top: 6.5 * H })
-  }, [])
+  }, [H])
 
   const cols = useMemo(
     () =>
@@ -124,7 +124,7 @@ export function CalendarPage() {
         >
           {t('today')}
         </Button>
-        <span className="ml-auto text-[13px] text-muted">{t('time_zone_zone', { zone: tz })}</span>
+        <span className="ml-auto text-note text-muted">{t('time_zone_zone', { zone: tz })}</span>
       </div>
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       <div className="overflow-hidden rounded-panel bg-surface">
@@ -143,7 +143,7 @@ export function CalendarPage() {
           <div className={cx('grid', narrow ? 'grid-cols-[3.2rem_minmax(0,1fr)]' : 'min-w-[46rem] grid-cols-[3.2rem_repeat(7,1fr)]')}>
             {!narrow && <div className="sticky top-0 left-0 z-20 border-b border-line bg-surface" />}
             {(narrow ? [] : days).map((d) => (
-              <div key={+d} className={cx('sticky top-0 z-10 border-b border-l border-line bg-surface px-2 py-2.5 text-[13px]', isoDay(d) === today.day ? 'font-bold' : 'text-muted')}>
+              <div key={+d} className={cx('sticky top-0 z-10 border-b border-l border-line bg-surface px-2 py-2.5 text-note', isoDay(d) === today.day ? 'font-bold' : 'text-muted')}>
                 {date(d, { weekday: 'short' })} <span className={cx('num ml-0.5', isoDay(d) === today.day && 'rounded-full bg-brand px-1.5 py-0.5 text-on-brand')}>{d.getDate()}</span>
               </div>
             ))}

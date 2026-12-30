@@ -15,12 +15,38 @@ export function slotText(s: Slot): string {
   return `${days} ${time}${date}`
 }
 
+/** The days of the week, on or off. None in the list means all of them. */
+export function DayButtons({ days, onChange }: { days: number[]; onChange: (d: number[]) => void }) {
+  return (
+    <div role="group" aria-label={t('days')} className="flex flex-wrap gap-1.5">
+      {DAYS.map((d, k) => {
+        const on = !days.length || days.includes(k + 1)
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={on}
+            aria-label={d}
+            onClick={() => {
+              const cur = days.length ? days : [1, 2, 3, 4, 5, 6, 7]
+              const next = cur.includes(k + 1) ? cur.filter((x) => x !== k + 1) : [...cur, k + 1].sort()
+              if (next.length) onChange(next.length === 7 ? [] : next)
+            }}
+            className={cx('min-h-8 rounded-ctl px-2.5 text-note font-semibold transition', on ? 'bg-brand text-on-brand' : 'bg-sunken text-muted hover:text-ink')}
+          >
+            {d.slice(0, 3)}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChange: (v: Slot[]) => void; dj?: boolean }) {
   const set = (i: number, o: Partial<Slot>) => onChange(value.map((x, j) => (j === i ? { ...x, ...o } : x)))
   return (
     <div className="grid gap-3">
       {value.map((s, i) => {
-        const days = s.days ?? []
         const point = s.start_time === s.end_time
         return (
           <fieldset key={i} className="grid gap-4 rounded-ctl border border-line p-4">
@@ -31,27 +57,7 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
                 <Trash2 className="size-4" />
               </IconButton>
             </div>
-            <div role="group" aria-label={t('days')} className="flex flex-wrap gap-1.5">
-              {DAYS.map((d, k) => {
-                const on = !days.length || days.includes(k + 1)
-                return (
-                  <button
-                    key={d}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={d}
-                    onClick={() => {
-                      const cur = days.length ? days : [1, 2, 3, 4, 5, 6, 7]
-                      const next = cur.includes(k + 1) ? cur.filter((x) => x !== k + 1) : [...cur, k + 1].sort()
-                      if (next.length) set(i, { days: next.length === 7 ? [] : next })
-                    }}
-                    className={cx('min-h-8 rounded-ctl px-2.5 text-[13px] font-semibold transition', on ? 'bg-brand text-on-brand' : 'bg-sunken text-muted hover:text-ink')}
-                  >
-                    {d.slice(0, 3)}
-                  </button>
-                )
-              })}
-            </div>
+            <DayButtons days={s.days ?? []} onChange={(d) => set(i, { days: d })} />
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Field label={t('from_time')}>
                 <Input type="time" required value={hhmm(s.start_time)} onChange={(e) => set(i, { start_time: fromHhmm(e.target.value) })} />
@@ -67,7 +73,7 @@ export function ScheduleEditor({ value, onChange, dj }: { value: Slot[]; onChang
               </Field>
             </div>
             {!dj && !point && <Checkbox checked={s.loop_once} onChange={(v) => set(i, { loop_once: v })} label={t('play_each_track_only_once_then')} />}
-            {!dj && point && <p className="text-[13px] text-muted">{t('start_and_end_are_the_same')}</p>}
+            {!dj && point && <p className="text-note text-muted">{t('start_and_end_are_the_same')}</p>}
           </fieldset>
         )
       })}

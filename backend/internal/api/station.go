@@ -256,9 +256,10 @@ func (s *Server) stationRoutes() {
 	s.handle("GET", "/api/stations/{station}/overview", "station:view", "overview_on_air_listeners_live_show", func(c *Ctx) error {
 		e := c.App.Engine(c.Station.ID)
 		n, per := c.App.Hub.Count(c.Station.ID)
-		return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per})
+		return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per, "elsewhere": c.watchingNow()})
 	})
 	s.handle("GET", "/api/stations/{station}/health", "station:view", "station_checks", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Health()) })
+	s.handle("GET", "/api/stations/{station}/transmission", "super", "live_transmission_data", s.transmission)
 	s.handle("GET", "/api/stations/{station}/logs", "station:logs", "audio_engine_log", func(c *Ctx) error {
 		return c.JSON(map[string]string{"text": core.Tail(c.App.Engine(c.Station.ID).LogPath(), 200_000)})
 	})
@@ -506,6 +507,9 @@ func (s *Server) stationRoutes() {
 			if old != nil && l.Key == hidden {
 				l.Key = old.Key
 			}
+			if old != nil && l.AppSecret == hidden {
+				l.AppSecret = old.AppSecret
+			}
 			return core.CheckLiveVideo(l)
 		},
 		after: func(c *Ctx, _, _ *model.LiveVideo) { c.App.Engine(c.Station.ID).SyncVideo() },
@@ -515,12 +519,19 @@ func (s *Server) stationRoutes() {
 				if l.Key != "" {
 					l.Key = hidden
 				}
+				if l.AppSecret != "" {
+					l.AppSecret = hidden
+				}
 				core.UsualQuality(l)
 				l.Status = "off"
 				if s, ok := states[itoa(l.ID)]; ok && l.IsEnabled {
 					l.Status, l.Since = string(s.Status), &s.Since
 					if err := core.ExplainVideo(s.Error); err != nil {
 						l.Error = i18n.Error(c.Lang(), err)
+					}
+					n, err := c.App.Watching("live", l.ID)
+					if l.Viewers = n; err != nil {
+						l.Uncounted = i18n.Error(c.Lang(), err)
 					}
 				}
 			}
@@ -540,7 +551,7 @@ func (s *Server) stationRoutes() {
 		if err := patch(&st.Video, b); err != nil {
 			return err
 		}
-		if !core.LightQuality(st.Video.PageQuality) {
+		if !core.PageQuality(st.Video.PageQuality) {
 			st.Video.PageQuality = "720"
 		}
 		if err := c.DB.Model(st).Select("video").Updates(st).Error; err != nil {
@@ -694,6 +705,7 @@ type calItem struct {
 	Point    bool      `json:"point"`
 	Enabled  bool      `json:"enabled"`
 	LoopOnce bool      `json:"loop_once"`
+	Show     uint      `json:"show,omitempty"` // the show with a page of its own
 }
 
 func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
@@ -706,14 +718,14 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	q.Find(&pls)
 	for _, p := range pls {
 		for _, s := range schedule.Between(p.Schedule, from, to) {
-			out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, p.IsEnabled, s.Item.LoopOnce})
+			out = append(out, calItem{"playlist", p.ID, s.Item.ID, p.Name, p.Color, s.Start, s.End, s.Point, p.IsEnabled, s.Item.LoopOnce, 0})
 		}
 	}
 	var djs []model.Streamer
 	c.DB.Preload("Schedule").Where("station_id = ? AND is_active", c.Station.ID).Find(&djs)
 	for _, d := range djs {
 		for _, s := range schedule.Between(d.Schedule, from, to) {
-			out = append(out, calItem{"streamer", d.ID, s.Item.ID, first(d.DisplayName, d.Username), "", s.Start, s.End, s.Point, true, false})
+			out = append(out, calItem{"streamer", d.ID, s.Item.ID, first(d.DisplayName, d.Username), "", s.Start, s.End, s.Point, true, false, 0})
 		}
 	}
 	return out

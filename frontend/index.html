@@ -11,6 +11,14 @@
       try {
         theme = theme || localStorage.getItem('openregia-theme')
       } catch (e) {}
+      // How big the control panel is: same rules as src/lib/size.ts.
+      if (/^\/(station|stations|system|account|login|recover|setup)(\/|$)/.test(location.pathname)) {
+        var size = 0
+        try {
+          size = Number(localStorage.getItem('openregia-size'))
+        } catch (e) {}
+        document.documentElement.style.fontSize = (size || (screen.width >= 2200 ? 130 : screen.width >= 1700 ? 120 : screen.width >= 1100 ? 110 : 100)) + '%'
+      }
       if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark')
     </script>
   </head>

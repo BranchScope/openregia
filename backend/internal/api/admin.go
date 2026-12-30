@@ -34,6 +34,8 @@ func settingsView(s *core.Settings) map[string]any {
 	delete(m, "secret")
 	delete(m, "smtp_password")
 	m["has_smtp_password"] = s.SMTPPassword != ""
+	delete(m, "turn_password")
+	m["has_turn_password"] = s.TurnPassword != ""
 	return m
 }
 
@@ -58,6 +60,23 @@ func (s *Server) adminRoutes() {
 		n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
 		if n.SMTPPassword == "" {
 			n.SMTPPassword = old.SMTPPassword
+		}
+		if n.TurnURL = strings.TrimSpace(n.TurnURL); n.TurnURL == "" {
+			n.TurnUser, n.TurnPassword = "", ""
+		} else if n.TurnPassword == "" {
+			n.TurnPassword = old.TurnPassword
+		}
+		n.StunURL = strings.TrimSpace(n.StunURL)
+		for _, x := range []struct{ urls, kinds string }{{n.StunURL, "stun stuns"}, {n.TurnURL, "turn turns"}} {
+			for _, u := range strings.Fields(x.urls) {
+				kind, rest, _ := strings.Cut(u, ":")
+				if u == "none" && x.kinds == "stun stuns" {
+					continue
+				}
+				if !oneOf(kind, strings.Fields(x.kinds)...) || rest == "" {
+					return bad("this_address_starts_with_kind", "address", u, "kind", strings.Fields(x.kinds)[0]+":")
+				}
+			}
 		}
 		n.BaseURL = strings.TrimRight(strings.TrimSpace(n.BaseURL), "/")
 		if n.BaseURL != "" {

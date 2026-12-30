@@ -59,11 +59,11 @@ function Requests() {
             <tr key={r.id}>
               <td>
                 <p className="font-semibold">{r.media ? mediaTitle(r.media) : t('deleted_track')}</p>
-                <p className="text-[13px] text-muted">{r.media?.artist}</p>
+                <p className="text-note text-muted">{r.media?.artist}</p>
               </td>
               <td className="max-w-80">
                 <p>{r.name || t('anonymous')}</p>
-                {r.message && <p className="text-[13px] text-muted">«{r.message}»</p>}
+                {r.message && <p className="text-note text-muted">«{r.message}»</p>}
               </td>
               <td className="whitespace-nowrap text-muted">{r.played_at ? dateTime(r.played_at) : ago(r.created_at)}</td>
               <td className="text-right">

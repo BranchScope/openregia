@@ -52,19 +52,24 @@ func (c *Ctx) window(days int) (w window, err error) {
 }
 
 type summary struct {
-	Sessions int64   `json:"sessions"`
-	Unique   int64   `json:"unique"`
-	Seconds  float64 `json:"seconds"`
-	Peak     int     `json:"peak"`
-	Avg      float64 `json:"avg"`
+	Sessions  int64   `json:"sessions"`
+	Unique    int64   `json:"unique"`
+	Seconds   float64 `json:"seconds"`
+	Peak      int     `json:"peak"`
+	Avg       float64 `json:"avg"`
+	Elsewhere float64 `json:"elsewhere"` // the seconds spent on other platforms
 }
 
 func (c *Ctx) summary(from, to time.Time) (s summary) {
 	id := c.Station.ID
 	c.DB.Raw(`SELECT count(*) AS sessions, count(DISTINCT hash) AS "unique", coalesce(sum(extract(epoch FROM LEAST(coalesce(ended_at, now()), ?) - GREATEST(started_at, ?))),0) AS seconds
 		FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(?, ?)`, to, from, id, from, to).Scan(&s)
-	c.DB.Raw(`SELECT coalesce(max(max),0) AS peak, coalesce(sum(avg*samples)/NULLIF(sum(samples),0),0) AS avg FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ?`, id, from, to).
-		Row().Scan(&s.Peak, &s.Avg)
+	// Whoever follows on another platform counts too, except among the people: nobody tells who they are.
+	c.DB.Raw(`SELECT GREATEST(a.peak, v.peak), (a.time + v.time) / GREATEST(a.samples, 1), v.time * 60 FROM
+		(SELECT coalesce(max(max),0) AS peak, coalesce(sum(avg*samples),0) AS time, coalesce(sum(samples),0) AS samples FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ?) a,
+		(SELECT coalesce(max(max) FILTER (WHERE kind = 'all'),0) AS peak, coalesce(sum(avg*samples) FILTER (WHERE kind <> 'all'),0) AS time FROM viewer_samples WHERE station_id = ? AND moment >= ? AND moment < ?) v`,
+		id, from, to, id, from, to).Row().Scan(&s.Peak, &s.Avg, &s.Elsewhere)
+	s.Seconds += s.Elsewhere
 	return s
 }
 
@@ -88,10 +93,11 @@ func (c *Ctx) buckets(from, to time.Time, step string) *gorm.DB {
 func (c *Ctx) series(from, to time.Time, step string) []point {
 	out := []point{}
 	id := c.Station.ID
-	c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, x.avg, x.max, l."unique", l.seconds FROM d,
-		LATERAL (SELECT coalesce(sum(avg*samples)/NULLIF(sum(samples),0),0) AS avg, coalesce(max(max),0) AS max FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= d.a AND moment < d.b) x,
+	c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, (x.time + v.time) / GREATEST(x.samples, 1) AS avg, GREATEST(x.max, v.max) AS max, l."unique", l.seconds + v.time * 60 AS seconds FROM d,
+		LATERAL (SELECT coalesce(sum(avg*samples),0) AS time, coalesce(sum(samples),0) AS samples, coalesce(max(max),0) AS max FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= d.a AND moment < d.b) x,
+		LATERAL (SELECT coalesce(sum(avg*samples) FILTER (WHERE kind <> 'all'),0) AS time, coalesce(max(max) FILTER (WHERE kind = 'all'),0) AS max FROM viewer_samples WHERE station_id = ? AND moment >= d.a AND moment < d.b) v,
 		LATERAL (SELECT count(DISTINCT hash) AS "unique", coalesce(sum(extract(epoch FROM LEAST(coalesce(l.ended_at, now()), d.b) - GREATEST(l.started_at, d.a))),0) AS seconds
-			FROM listeners l WHERE l.station_id = ? AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(d.a, d.b)) l ORDER BY d.a`, c.buckets(from, to, step), id, id).Scan(&out)
+			FROM listeners l WHERE l.station_id = ? AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(d.a, d.b)) l ORDER BY d.a`, c.buckets(from, to, step), id, id, id).Scan(&out)
 	return out
 }
 
@@ -115,6 +121,42 @@ type songStat struct {
 	Down     int     `json:"down"`
 	UniqueID string  `json:"-"`
 	ArtAt    int64   `json:"-"`
+}
+
+// artistStat adds up the tracks of an artist, the ones played together with others too.
+type artistStat struct {
+	Pos      int     `json:"pos"`
+	Name     string  `json:"name"`
+	Songs    int     `json:"songs"`
+	Plays    int     `json:"plays"`
+	Seconds  float64 `json:"seconds"`
+	Air      float64 `json:"air"`
+	Art      string  `json:"art"`
+	UniqueID string  `json:"-"`
+	ArtAt    int64   `json:"-"`
+}
+
+func (c *Ctx) artistStats(w window, sort string, limit int) []artistStat {
+	order := "seconds DESC, plays DESC"
+	if sort == "plays" {
+		order = "plays DESC, seconds DESC"
+	}
+	out := []artistStat{}
+	c.DB.Raw(`WITH plays AS (SELECT h.song_id, h.started_at, coalesce(h.listen_seconds, 0) AS seconds, extract(epoch FROM coalesce(h.ended_at, now()) - h.started_at) AS air, trim(a.name) AS name, m.unique_id, m.art_at
+			FROM song_histories h LEFT JOIN media m ON m.id = h.media_id
+			CROSS JOIN LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(m.artists) = 'array' AND m.artists <> '[]' THEN m.artists ELSE jsonb_build_array(h.artist) END) a(name)
+			WHERE h.station_id = ? AND h.visible AND h.streamer_id IS NULL AND h.started_at >= ? AND h.started_at < ? AND trim(a.name) <> '')
+		SELECT mode() WITHIN GROUP (ORDER BY name) AS name, count(DISTINCT song_id) AS songs, count(*) AS plays, sum(seconds) AS seconds, sum(air) AS air,
+			(array_agg(unique_id ORDER BY started_at DESC) FILTER (WHERE art_at > 0))[1] AS unique_id, (array_agg(art_at ORDER BY started_at DESC) FILTER (WHERE art_at > 0))[1] AS art_at
+		FROM plays GROUP BY lower(name) ORDER BY `+order+`, 1 LIMIT ?`, c.Station.ID, w.from, w.to, limit).Scan(&out)
+	for i := range out {
+		o := &out[i]
+		o.Pos, o.Art = i+1, "/api/public/"+c.Station.ShortName+"/art/default"
+		if o.UniqueID != "" {
+			o.Art = fmt.Sprintf("/api/public/%s/art/%s?v=%d", c.Station.ShortName, o.UniqueID, o.ArtAt)
+		}
+	}
+	return out
 }
 
 type playlistStat struct {
@@ -242,9 +284,11 @@ func (s *Server) statsRoutes(base string) {
 		c.DB.Raw(`SELECT extract(isodow FROM moment AT TIME ZONE ?)::int AS dow, extract(hour FROM moment AT TIME ZONE ?)::int AS hour, sum(avg*samples)/NULLIF(sum(samples),0) AS avg
 			FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ? GROUP BY 1, 2 ORDER BY 1, 2`, tz, tz, c.Station.ID, w.from, w.to).Scan(&heat)
 		return c.JSON(map[string]any{"from": w.from, "to": w.to, "step": w.step, "level": c.App.Settings().AnalyticsLevel, "summary": c.summary(w.from, w.to), "previous": c.summary(w.prevFrom, w.prevTo),
-			"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat})
+			"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat,
+			"platforms": c.platformStats(w, ""), "platform_cells": c.viewerPoints(w.from, w.to, w.step, "")})
 	})
 
+	s.platformRoutes(base)
 	s.handle("GET", base+"/audience", "station:reports", "where_and_how_people_listen", func(c *Ctx) error {
 		w, err := c.window(7)
 		if err != nil {
@@ -305,6 +349,27 @@ func (s *Server) statsRoutes(base string) {
 		c.DB.Raw(`SELECT count(DISTINCT song_id) AS songs, count(*) AS plays, coalesce(sum(listen_seconds),0) AS seconds, coalesce(sum(extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) AS air
 			FROM song_histories WHERE station_id = ? AND visible AND song_id <> '' AND started_at >= ? AND started_at < ?`, c.Station.ID, w.from, w.to).Scan(&tot)
 		return c.JSON(map[string]any{"total": tot, "rows": rows})
+	})
+
+	s.handle("GET", base+"/artists", "station:reports", "artist_chart_sort_seconds_plays", func(c *Ctx) error {
+		w, err := c.window(7)
+		if err != nil {
+			return err
+		}
+		c.App.FillListened()
+		limit := c.QInt("limit", 50, 200)
+		if c.Q("format") == "csv" {
+			limit = 100000
+		}
+		rows := c.artistStats(w, c.Q("sort"), limit)
+		if c.Q("format") == "csv" {
+			return c.CSV("artist-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "artist", "hours_listened", "tracks", "plays", "average_listeners"), func(add func(...any)) {
+				for _, r := range rows {
+					add(r.Pos, r.Name, decimal(r.Seconds/3600), r.Songs, r.Plays, decimal(r.Seconds/max(r.Air, 1)))
+				}
+			})
+		}
+		return c.JSON(map[string]any{"rows": rows})
 	})
 
 	s.handle("GET", base+"/songs/{song}", "station:reports", "a_track_over_time_playlist", func(c *Ctx) error {

@@ -6,9 +6,10 @@ import { api } from '@/lib/api'
 import { ago, day } from '@/lib/format'
 import { passkeyCreate, passkeyError, passkeySupported } from '@/lib/passkey'
 import { useMe } from '@/lib/station'
+import { SIZES, applySize, usualSize, useSize } from '@/lib/size'
 import { applyTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
-import { Button, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Segmented, Select, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
+import { Button, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
 
 export function AccountPage() {
   const me = useMe().data!.user
@@ -17,61 +18,74 @@ export function AccountPage() {
   const [name, setName] = useState(me.name)
   const [email, setEmail] = useState(me.email)
   const [pw, setPw] = useState('')
+  const size = useSize()
   const save = (b: object, ok?: string) => run('save', () => api.put('/me', b).then(() => qc.invalidateQueries({ queryKey: ['me'] })), ok)
   return (
     <Page title={t('my_profile')}>
-      <Section title={t('about_you')}>
-        <form
-          className="grid gap-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void save({ name, email, current_password: pw }, t('profile_updated')).then((ok) => ok && setPw(''))
-          }}
-        >
-          <Field label={t('name')}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label={t('email')} help={t('you_use_it_to_sign_in')}>
-            <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          {email !== me.email && (
-            <Field label={t('current_password')} help={t('to_change_your_email_we_check')}>
-              <Input type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
-            </Field>
-          )}
-          <Button type="submit" variant="primary" className="justify-self-start" busy={busy === 'save'} disabled={name === me.name && email === me.email}>
-            {t('save')}
-          </Button>
-        </form>
-      </Section>
-      <Section title={t('language_and_appearance')}>
-        <Field label={t('language')}>
-          <Select value={me.locale} onChange={(e) => void save({ locale: e.target.value }).then((ok) => ok && setLanguage(e.target.value))}>
-            <option value="">{t('same_as_the_browser')}</option>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code} lang={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="grid justify-items-start gap-1.5">
-          <span className="text-sm font-semibold">{t('theme')}</span>
-          <Segmented
-            label={t('theme')}
-            value={me.theme}
-            onChange={(theme) => {
-              applyTheme(theme as Theme)
-              void save({ theme: theme })
+      <Sections>
+        <Section title={t('about_you')}>
+          <form
+            className="grid gap-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void save({ name, email, current_password: pw }, t('profile_updated')).then((ok) => ok && setPw(''))
             }}
-            options={[
-              { value: 'system', label: t('same_as_the_device') },
-              { value: 'light', label: t('light_theme') },
-              { value: 'dark', label: t('dark') },
-            ]}
-          />
-        </div>
-      </Section>
+          >
+            <Field label={t('name')}>
+              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label={t('email')} help={t('you_use_it_to_sign_in')}>
+              <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+            {email !== me.email && (
+              <Field label={t('current_password')} help={t('to_change_your_email_we_check')}>
+                <Input type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} />
+              </Field>
+            )}
+            <Button type="submit" variant="primary" className="justify-self-start" busy={busy === 'save'} disabled={name === me.name && email === me.email}>
+              {t('save')}
+            </Button>
+          </form>
+        </Section>
+        <Section title={t('language_and_appearance')}>
+          <Field label={t('language')}>
+            <Select value={me.locale} onChange={(e) => void save({ locale: e.target.value }).then((ok) => ok && setLanguage(e.target.value))}>
+              <option value="">{t('same_as_the_browser')}</option>
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="grid justify-items-start gap-1.5">
+            <span className="text-sm font-semibold">{t('theme')}</span>
+            <Segmented
+              label={t('theme')}
+              value={me.theme}
+              onChange={(theme) => {
+                applyTheme(theme as Theme)
+                void save({ theme: theme })
+              }}
+              options={[
+                { value: 'system', label: t('same_as_the_device') },
+                { value: 'light', label: t('light_theme') },
+                { value: 'dark', label: t('dark') },
+              ]}
+            />
+          </div>
+          <Field label={t('size_of_the_control_panel')} help={t('only_on_this_device')} className="max-w-md">
+            <Select value={size} onChange={(e) => applySize(Number(e.target.value))}>
+              <option value={0}>{t('right_for_this_screen_n', { n: usualSize() })}</option>
+              {SIZES.map((n) => (
+                <option key={n} value={n}>
+                  {n}%
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </Section>
+      </Sections>
     </Page>
   )
 }
@@ -107,98 +121,100 @@ export function SecurityPage() {
   const sess = useQuery({ queryKey: ['sessions'], queryFn: () => api.get<SessionRow[] | null>('/me/sessions') })
   return (
     <Page title={t('sign_in_and_security')}>
-      <Section title={t('password')} intro={t('when_you_change_it_your_other')}>
-        <form
-          className="grid gap-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void run('pw', () => api.post('/me/password', { current: cur, password: pw }), t('password_changed')).then((ok) => {
-              if (!ok) return
-              setCur('')
-              setPw('')
-              void sess.refetch()
-            })
-          }}
-        >
-          <Field label={t('current_password')}>
-            <Input type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
-          </Field>
-          <Field label={t('new_password')} help={t('at_least_8_characters_sentence')}>
-            <Input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} />
-          </Field>
-          <Button type="submit" className="justify-self-start" busy={busy === 'pw'}>
-            {t('change_password')}
-          </Button>
-        </form>
-      </Section>
-      <Section title={t('two_step_verification')} intro={t('besides_the_password_you_need')}>
-        <div className="flex flex-wrap items-center gap-3">
-          {me.two_factor ? <Tag tone="ok">{t('on')}</Tag> : <Tag>{t('off')}</Tag>}
-          {me.two_factor ? (
-            <Button variant="danger" onClick={() => setModal('off')}>
-              {t('turn_off')}
+      <Sections>
+        <Section title={t('password')} intro={t('when_you_change_it_your_other')}>
+          <form
+            className="grid gap-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void run('pw', () => api.post('/me/password', { current: cur, password: pw }), t('password_changed')).then((ok) => {
+                if (!ok) return
+                setCur('')
+                setPw('')
+                void sess.refetch()
+              })
+            }}
+          >
+            <Field label={t('current_password')}>
+              <Input type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
+            </Field>
+            <Field label={t('new_password')} help={t('at_least_8_characters_sentence')}>
+              <Input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} />
+            </Field>
+            <Button type="submit" className="justify-self-start" busy={busy === 'pw'}>
+              {t('change_password')}
+            </Button>
+          </form>
+        </Section>
+        <Section title={t('two_step_verification')} intro={t('besides_the_password_you_need')}>
+          <div className="flex flex-wrap items-center gap-3">
+            {me.two_factor ? <Tag tone="ok">{t('on')}</Tag> : <Tag>{t('off')}</Tag>}
+            {me.two_factor ? (
+              <Button variant="danger" onClick={() => setModal('off')}>
+                {t('turn_off')}
+              </Button>
+            ) : (
+              <Button onClick={() => setModal('2fa')}>{t('turn_on')}</Button>
+            )}
+          </div>
+        </Section>
+        <Section title={t('passkeys')} intro={t('sign_in_with_your_fingerprint_face')}>
+          {!!keys.data?.length && (
+            <ul className="grid gap-2">
+              {keys.data.map((k) => (
+                <li key={k.id} className="flex items-center gap-3 rounded-ctl border border-line px-4 py-2.5 text-sm">
+                  <Fingerprint className="size-5 text-muted" />
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{k.name}</span>
+                    <span className="block text-note text-muted">{k.last_used ? t('used_when', { when: ago(k.last_used) }) : t('created_on_date', { date: day(k.created_at) })}</span>
+                  </span>
+                  <IconButton
+                    label={t('delete_name', { name: k.name })}
+                    onClick={async () => {
+                      if (await confirm({ title: t('delete_the_passkey_name', { name: k.name }), action: t('delete'), danger: true })) await run('k', () => api.del(`/me/passkeys/${k.id}`).then(() => keys.refetch()))
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                  </IconButton>
+                </li>
+              ))}
+            </ul>
+          )}
+          {passkeySupported() ? (
+            <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setModal('passkey')}>
+              {t('add_a_passkey')}
             </Button>
           ) : (
-            <Button onClick={() => setModal('2fa')}>{t('turn_on')}</Button>
+            <p className="text-sm text-muted">{t('passkeys_only_work_when_openregia')}</p>
           )}
-        </div>
-      </Section>
-      <Section title={t('passkeys')} intro={t('sign_in_with_your_fingerprint_face')}>
-        {!!keys.data?.length && (
-          <ul className="grid gap-2">
-            {keys.data.map((k) => (
-              <li key={k.id} className="flex items-center gap-3 rounded-ctl border border-line px-4 py-2.5 text-sm">
-                <Fingerprint className="size-5 text-muted" />
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold">{k.name}</span>
-                  <span className="block text-[13px] text-muted">{k.last_used ? t('used_when', { when: ago(k.last_used) }) : t('created_on_date', { date: day(k.created_at) })}</span>
-                </span>
-                <IconButton
-                  label={t('delete_name', { name: k.name })}
-                  onClick={async () => {
-                    if (await confirm({ title: t('delete_the_passkey_name', { name: k.name }), action: t('delete'), danger: true })) await run('k', () => api.del(`/me/passkeys/${k.id}`).then(() => keys.refetch()))
-                  }}
-                >
-                  <Trash2 className="size-4" />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
-        )}
-        {passkeySupported() ? (
-          <Button className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setModal('passkey')}>
-            {t('add_a_passkey')}
-          </Button>
-        ) : (
-          <p className="text-sm text-muted">{t('passkeys_only_work_when_openregia')}</p>
-        )}
-      </Section>
-      <Section title={t('signed_in_devices')}>
-        {!sess.data ? (
-          <Loading rows={2} />
-        ) : (
-          <ul className="grid gap-2">
-            {sess.data.map((s) => (
-              <li key={s.id} className="flex items-center gap-3 rounded-ctl border border-line px-4 py-2.5 text-sm">
-                <span className="min-w-0 flex-1">
-                  <span className="font-semibold">{browser(s.user_agent)}</span>
-                  <span className="block text-[13px] text-muted">
-                    {s.ip}
-                    {!s.current && ', ' + t('used_when_lowercase', { when: ago(s.last_seen) })}
+        </Section>
+        <Section title={t('signed_in_devices')}>
+          {!sess.data ? (
+            <Loading rows={2} />
+          ) : (
+            <ul className="grid gap-2">
+              {sess.data.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 rounded-ctl border border-line px-4 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{browser(s.user_agent)}</span>
+                    <span className="block text-note text-muted">
+                      {s.ip}
+                      {!s.current && ', ' + t('used_when_lowercase', { when: ago(s.last_seen) })}
+                    </span>
                   </span>
-                </span>
-                {s.current ? (
-                  <Tag tone="brand">{t('this_device')}</Tag>
-                ) : (
-                  <Button small onClick={() => run('s', () => api.del(`/me/sessions/${s.id}`).then(() => sess.refetch()), t('device_signed_out'))}>
-                    {t('sign_out')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
+                  {s.current ? (
+                    <Tag tone="brand">{t('this_device')}</Tag>
+                  ) : (
+                    <Button small onClick={() => run('s', () => api.del(`/me/sessions/${s.id}`).then(() => sess.refetch()), t('device_signed_out'))}>
+                      {t('sign_out')}
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      </Sections>
       {modal === '2fa' && <TwoFactor onClose={() => (setModal(null), void qc.invalidateQueries({ queryKey: ['me'] }))} />}
       {modal === 'off' && <TwoFactorOff onClose={() => (setModal(null), void qc.invalidateQueries({ queryKey: ['me'] }))} />}
       {modal === 'passkey' && <NewPasskey onClose={() => (setModal(null), void keys.refetch())} />}
@@ -432,9 +448,9 @@ export function ApiPage() {
                     <span className="narrow font-bold">{r.method}</span>
                     <span className="min-w-0">
                       <code className="font-sans font-medium break-all">{r.path}</code>
-                      <span className="block text-[13px] text-muted">{r.summary}</span>
+                      <span className="block text-note text-muted">{r.summary}</span>
                     </span>
-                    <span className="text-[13px] text-muted">{access(r.access)}</span>
+                    <span className="text-note text-muted">{access(r.access)}</span>
                   </li>
                 ))}
             </ul>

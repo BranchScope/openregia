@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, MoreVertical, Pencil, Plus, Trash2, Video } from 'lucide-react'
 import { useState } from 'react'
-import { rich, t } from '@/lib/i18n'
+import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, int } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
-import { Button, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 
 const shapes = () => [
   { value: 'horizontal' as const, label: t('horizontal') },
@@ -16,7 +16,7 @@ const shapes = () => [
 /** What a platform, or the public page, really gets with this quality: null when it cannot be used there. */
 const weight = (q: VideoQuality, p?: VideoPlatform) => {
   const x = p?.qualities.find((y) => y.id === q.id)
-  return p ? (x ? x.video + x.audio : null) : q.light ? q.light + q.audio : null
+  return p ? (x ? x.video + x.audio : null) : Number(q.id) > 1080 ? null : q.light + q.audio
 }
 const options = (list: VideoQuality[], p?: VideoPlatform) =>
   list.flatMap((q) => {
@@ -64,7 +64,7 @@ export function Lives() {
               <tr key={l.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{l.name}</p>
-                  {platform(l.platform)?.name !== l.name && <p className="text-[13px] text-muted">{platform(l.platform)?.name}</p>}
+                  {platform(l.platform)?.name !== l.name && <p className="text-note text-muted">{platform(l.platform)?.name}</p>}
                 </td>
                 <td className="text-muted max-md:hidden">
                   {l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
@@ -79,7 +79,13 @@ export function Lives() {
                   ) : (
                     <span className="text-muted">{l.is_enabled ? t('starts_with_the_station') : t('off')}</span>
                   )}
-                  {l.status === 'on_air' && l.since && <p className="mt-0.5 text-[13px] text-muted">{ago(l.since)}</p>}
+                  {l.status === 'on_air' && l.since && (
+                    <p className="mt-0.5 text-note text-muted">
+                      {ago(l.since)}
+                      {l.viewers != null && <>, {plural(l.viewers, 'n_people_now')}</>}
+                    </p>
+                  )}
+                  {l.status === 'on_air' && l.uncounted && platform(l.platform)?.counts && <p className="mt-0.5 max-w-[34ch] text-note text-muted max-md:hidden">{l.uncounted}</p>}
                 </td>
                 <td>
                   <Switch label={<span className="sr-only">{t('name_active', { name: l.name })}</span>} checked={l.is_enabled} disabled={!can} onChange={(v) => void run('t', () => api.put(`${s.base}/lives/${l.id}`, { ...l, is_enabled: v }).then(again))} />
@@ -129,13 +135,14 @@ export function Lives() {
             <Switch label={t('bars_that_move_with_the_music')} help={t('without_them_the_video_weighs_less')} checked={!info.settings.still} disabled={!can} onChange={(v) => void set({ still: !v })} />
             <Switch label={t('show_the_video_of_the_tracks')} help={t('upload_a_video_among_your_music')} checked={!info.settings.no_clips} disabled={!can} onChange={(v) => void set({ no_clips: !v })} />
             <Switch label={t('say_which_track_comes_next')} checked={!info.settings.hide_next} disabled={!can} onChange={(v) => void set({ hide_next: !v })} />
+            <Switch label={t('show_the_address_at_the_top')} checked={!info.settings.hide_address} disabled={!can} onChange={(v) => void set({ hide_address: !v })} />
             <Switch label={t('scrolling_lyrics')} help={t('the_lyrics_follow_the_music')} checked={info.settings.lyrics} disabled={!can} onChange={(v) => void set({ lyrics: v })} />
             {info.settings.lyrics && (
               <div className="ml-13">
                 <Switch label={t('look_for_the_missing_ones_online')} help={rich('lrclib_is_a_free_archive', { a: (x) => <a className="underline" href="https://lrclib.net" target="_blank" rel="noreferrer">{x}</a> })} checked={info.settings.lyrics_online} disabled={!can} onChange={(v) => void set({ lyrics_online: v })} />
               </div>
             )}
-            <p className="text-[13px] text-muted">{rich('color_and_background_come_from_the_public_page', { a: (x) => <a className="underline" href={s.link('public-page')}>{x}</a> })}</p>
+            <p className="text-note text-muted">{rich('color_and_background_come_from_the_public_page', { a: (x) => <a className="underline" href={s.link('public-page')}>{x}</a> })}</p>
           </div>
         </div>
       </Panel>
@@ -144,13 +151,27 @@ export function Lives() {
         <div className="grid gap-4">
           <Switch label={t('let_people_watch_the_station')} help={t('a_watch_button_appears_next_to_the_player')} checked={info.settings.page} disabled={!can} onChange={(v) => void set({ page: v })} />
           {info.settings.page && (
+            <div className="grid gap-1.5">
+              <p className="text-sm font-semibold">{t('who_makes_the_video')}</p>
+              <Choice
+                columns={2}
+                value={info.settings.page_server ? 'server' : 'device'}
+                onChange={(v) => void set({ page_server: v === 'server' })}
+                options={[
+                  { value: 'device', label: t('the_device_of_whoever_watches'), help: t('always_sharp_and_in_time_with_the_radio'), disabled: !can },
+                  { value: 'server', label: t('your_server'), help: t('it_shows_the_video_of_the_tracks_too'), disabled: !can },
+                ]}
+              />
+            </div>
+          )}
+          {info.settings.page && info.settings.page_server && (
             <>
               <Field label={t('quality')} className="max-w-72">
                 <Select value={info.settings.page_quality || '720'} disabled={!can} onChange={(e) => void set({ page_quality: e.target.value })}>
                   {options(info.qualities)}
                 </Select>
               </Field>
-              <p className="text-[13px] text-muted">
+              <p className="text-note text-muted">
                 {t('with_100_people_watching_the_server_sends', { n: int(Math.round(((q) => (q ? (weight(q) ?? 0) / 10 : 0))(info.qualities.find((q) => q.id === (info.settings.page_quality || '720'))))) })}
               </p>
             </>
@@ -170,12 +191,12 @@ export function Lives() {
                 }}
               >
                 <span className="text-sm font-semibold">{p.type === 'custom' ? t('another_service') : p.name}</span>
-                <span className="text-[13px] leading-snug text-muted">{p.type === 'custom' ? p.help[0] : p.shape === 'vertical' ? t('vertical_video') : t('horizontal_video')}</span>
+                <span className="text-note leading-snug text-muted">{p.type === 'custom' ? p.help[0] : p.shape === 'vertical' ? t('vertical_video') : t('horizontal_video')}</span>
               </button>
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[13px] text-muted">{t('your_music_licenses_may_not_cover')}</p>
+        <p className="mt-4 text-note text-muted">{t('your_music_licenses_may_not_cover')}</p>
       </Dialog>
       {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} />}
     </>
@@ -184,7 +205,7 @@ export function Lives() {
 
 function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown }) {
   const s = useStation()
-  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality })
+  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
   return (
     <FormDialog
@@ -236,6 +257,33 @@ function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; 
           </div>
         )}
       </div>
+      {p.type === 'telegram' && <p className="text-note text-muted">{t('telegram_shows_every_live_at_720p')}</p>}
+      {Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
+      <fieldset className="grid gap-3 rounded-ctl border border-line p-3">
+        <legend className="px-1 text-sm font-semibold">{t('count_who_is_watching')}</legend>
+        <p className="text-note text-muted">
+          {p.counts === 'account'
+            ? rich('telegram_tells_it_to_an_account', { a: (x) => <a className="underline" href={s.link('integrations/calls')}>{x}</a> })
+            : p.counts
+              ? rich(p.counts === 'key' ? 'youtube_tells_it_with_a_free_key' : 'create_an_app_and_paste_its_keys', { name: p.name, a: (x) => <a className="underline" href={p.keys} target="_blank" rel="noreferrer">{x}</a> })
+              : t('name_does_not_tell_how_many', { name: p.type === 'custom' ? 'RTMP' : p.name })}
+        </p>
+        {(p.counts === 'app' || p.counts === 'key') && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t('channel')} help={p.counts === 'key' ? t('the_name_of_the_channel_or_the_link') : undefined} className="sm:col-span-2">
+              <Input autoComplete="off" placeholder={p.counts === 'key' ? '@radio' : 'radio'} value={f.channel} onChange={(e) => put({ channel: e.target.value })} />
+            </Field>
+            {p.counts === 'app' && (
+              <Field label="Client ID">
+                <Input autoComplete="off" value={f.app_id} onChange={(e) => put({ app_id: e.target.value })} />
+              </Field>
+            )}
+            <Field label={p.counts === 'app' ? 'Client secret' : t('api_key')} className={p.counts === 'key' ? 'sm:col-span-2' : ''}>
+              <Input type="password" autoComplete="off" value={f.app_secret} onChange={(e) => put({ app_secret: e.target.value })} />
+            </Field>
+          </div>
+        )}
+      </fieldset>
       <Field label={t('name')} help={t('only_you_see_it')}>
         <Input value={f.name} onChange={(e) => put({ name: e.target.value })} />
       </Field>

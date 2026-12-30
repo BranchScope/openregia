@@ -122,6 +122,14 @@ func Probe(p string) (*Info, error) {
 	for k, v := range r.Format.Tags {
 		inf.Tags[strings.ToLower(k)] = v
 	}
+	if artist, artists := id3Artists(p); len(artist) > 1 || len(artists) > 1 {
+		if len(artist) > 1 {
+			inf.Tags["artist"] = strings.Join(artist, ";")
+		}
+		if len(artists) > 1 {
+			inf.Tags["artists"] = strings.Join(artists, ";")
+		}
+	}
 	if inf.Codec == "" {
 		return nil, i18n.Err("the_file_has_no_audio")
 	}
@@ -134,6 +142,65 @@ func Probe(p string) (*Info, error) {
 		return nil, i18n.Err("no_length_the_file_is_empty")
 	}
 	return inf, nil
+}
+
+// Format is how the sound of a file is stored.
+type Format struct {
+	Codec    string `json:"codec"`
+	Kbps     int    `json:"kbps"`
+	Rate     int    `json:"rate"`
+	Channels int    `json:"channels"`
+	Bits     int    `json:"bits"` // of each sample, 0 where it makes no sense
+	Lossless bool   `json:"lossless"`
+}
+
+func ProbeFormat(p string) (*Format, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	out, _, err := run(ctx, "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+		"stream=codec_name,sample_rate,channels,bits_per_sample,bits_per_raw_sample,bit_rate:format=bit_rate", "-of", "json", arg(p))
+	if err != nil {
+		return nil, err
+	}
+	var r struct {
+		Format struct {
+			Rate string `json:"bit_rate"`
+		} `json:"format"`
+		Streams []struct {
+			Codec    string `json:"codec_name"`
+			Rate     string `json:"sample_rate"`
+			Channels int    `json:"channels"`
+			Bits     int    `json:"bits_per_sample"`
+			RawBits  string `json:"bits_per_raw_sample"`
+			BitRate  string `json:"bit_rate"`
+		} `json:"streams"`
+	}
+	if err := json.Unmarshal(out, &r); err != nil {
+		return nil, err
+	}
+	if len(r.Streams) == 0 {
+		return nil, i18n.Err("the_file_has_no_audio")
+	}
+	s := r.Streams[0]
+	f := &Format{Codec: s.Codec, Channels: s.Channels, Bits: s.Bits}
+	switch s.Codec {
+	case "flac", "alac", "wavpack", "ape":
+		f.Lossless = true
+	default:
+		if strings.HasPrefix(s.Codec, "pcm_") {
+			f.Codec, f.Lossless = "wav", true
+		}
+	}
+	if n, _ := strconv.Atoi(s.RawBits); n > 0 {
+		f.Bits = n
+	}
+	f.Rate, _ = strconv.Atoi(s.Rate)
+	bps, _ := strconv.Atoi(s.BitRate)
+	if bps == 0 {
+		bps, _ = strconv.Atoi(r.Format.Rate)
+	}
+	f.Kbps = (bps + 500) / 1000
+	return f, nil
 }
 
 func decodeLength(p string) (float64, error) {

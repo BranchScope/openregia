@@ -143,7 +143,7 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
               {pic ? pic.name.slice(0, 24) : p?.art_updated_at ? t('change_the_image') : t('choose_an_image')}
             </FilePick>
           </span>
-          <span className="text-[13px] text-muted">{t('square_at_least_1400_pixels_per')}</span>
+          <span className="text-note text-muted">{t('square_at_least_1400_pixels_per')}</span>
         </div>
         <Field label={t('where_episodes_come_from')} className="sm:col-span-2">
           <Select {...f.text('source')}>
@@ -271,7 +271,7 @@ export function PodcastPage() {
                     {e.title}
                   </button>
                   {(e.season > 0 || e.number > 0) && (
-                    <span className="block text-[13px] text-muted">
+                    <span className="block text-note text-muted">
                       {e.season > 0 && t('season_season', { season: e.season })}
                       {e.season > 0 && e.number > 0 && ', '}
                       {e.number > 0 && t('episode_n', { n: e.number })}

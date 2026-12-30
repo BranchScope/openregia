@@ -54,9 +54,10 @@ func encoder(format string, bitrate int) string {
 	return fmt.Sprintf(`%%mp3(samplerate=44100, stereo=true, bitrate=%d, id3v2=false)`, bitrate)
 }
 
-// Debian's ffmpeg does not include HE-AAC: HLS always uses AAC-LC.
+// Debian's ffmpeg does not include HE-AAC: HLS always uses AAC-LC. The pieces are plain AAC: in an MPEG transport
+// stream every frame would travel alone in a nearly empty packet, and 64 kbps would take 155.
 func hlsEncoder(h model.HlsStream) string {
-	return fmt.Sprintf(`%%ffmpeg(format="mpegts", %%audio(codec="aac", samplerate=44100, channels=2, b="%dk"))`, h.Bitrate)
+	return fmt.Sprintf(`%%ffmpeg(format="adts", %%audio(codec="aac", samplerate=44100, channels=2, b="%dk"))`, h.Bitrate)
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -307,6 +308,9 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
 			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus")
 	}
+	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
+	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, send_icy_metadata=false, public=false, radio)`,
+		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"))
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" {
 			continue

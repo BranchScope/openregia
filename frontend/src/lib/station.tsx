@@ -6,6 +6,8 @@ import { listen } from './events'
 import type { Me, NowPlaying, Overview, Status, StudioMessage } from './types'
 
 export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000 })
+/** The page on GitHub that tells what a version changes. */
+export const releaseOf = (version: string) => `https://github.com/BranchScope/openregia/releases/tag/v${version}`
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/me'), staleTime: 30_000, retry: false })
 
 interface Ctx {

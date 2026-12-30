@@ -4,7 +4,7 @@ import contextlib
 import time
 
 import aiohttp
-from pyrogram import Client, enums, errors, filters
+from pyrogram import Client, enums, errors, filters, raw
 from pyrogram.types import BotCommand
 from pytgcalls import PyTgCalls
 from pytgcalls import exceptions as call_errors
@@ -14,7 +14,7 @@ from pytgcalls.types.raw import AudioParameters, VideoParameters
 
 from common import AGENT, Account, Problem
 
-SIZES = {"1080": (1920, 1080), "720": (1280, 720), "480": (854, 480), "360": (640, 360)}
+SIZES = {"2160": (3840, 2160), "1440": (2560, 1440), "1080": (1920, 1080), "720": (1280, 720), "480": (854, 480), "360": (640, 360)}
 RATE, CHANNELS, BITRATE = 48000, 2, 510_000  # the most that Opus, the format of the calls, can do
 GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Status.CLOSED_VOICE_CHAT
 WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
@@ -28,6 +28,7 @@ class TelegramAccount(Account):
         self.login = self.login_seq = self.step = None
         self.need, self.session, self.login_error = "", "", ""
         self.phone = self.code_hash = ""
+        self.crowd = {}  # people in the voice chats we play in
         super().__init__(api, settings)
 
     def state(self):
@@ -139,13 +140,17 @@ class TelegramAccount(Account):
                     c.ended.set()
 
         await self.tg.start()
-        while True:
-            await self._list_places()
-            self.status, self.error, self.detail = "ready", "", ""
-            for _ in range(20):
-                await asyncio.sleep(3)
-                if not self.me.is_connected:
-                    return
+        counter = asyncio.create_task(self._count())
+        try:
+            while True:
+                await self._list_places()
+                self.status, self.error, self.detail = "ready", "", ""
+                for _ in range(20):
+                    await asyncio.sleep(3)
+                    if not self.me.is_connected:
+                        return
+        finally:
+            counter.cancel()
 
     async def _list_places(self):
         """The groups and channels of the account. It also teaches the library where they are."""
@@ -155,8 +160,48 @@ class TelegramAccount(Account):
                 found.append({"id": str(d.chat.id), "title": d.chat.title or "", "kind": "channel" if d.chat.type == enums.ChatType.CHANNEL else "group"})
         self.places = found[:200]
 
+    # ---------------------------------------------------------------- how many people
+
+    def people(self, call):
+        n = self.crowd.get(call.settings["place"])
+        return None if n is None else max(n - 1, 0)  # we are in there too
+
+    async def _count(self):
+        """Every half minute, how many people are in our calls and in the lives that OpenRegia sends by itself."""
+        while True:
+            await asyncio.sleep(5)
+            known, wait = {p["id"] for p in self.places}, 25
+            lives = {}
+            for chat in self.settings.get("watch", []):  # in a small group the number has no prefix
+                lives[chat] = chat if chat in known else "-" + chat.removeprefix("-100")
+            calls = {c.settings["place"] for c in self.calls.values() if c.status == "on_air"}
+            crowd = {}
+            for chat in calls | (set(lives.values()) & known):
+                try:
+                    crowd[chat] = await self._crowd(chat)
+                except errors.FloodWait as e:
+                    wait = max(wait, int(e.value) + 5)
+                    break
+                except (errors.RPCError, ValueError, KeyError, OSError, asyncio.TimeoutError):
+                    pass
+            self.crowd = {k: v for k, v in crowd.items() if k in calls and v >= 0}
+            self.watching = {k: crowd[v] for k, v in lives.items() if v in crowd}
+            await asyncio.sleep(wait)
+
+    async def _crowd(self, chat):
+        peer = await self.me.resolve_peer(int(chat))
+        if isinstance(peer, raw.types.InputPeerChannel):
+            full = await self.me.invoke(raw.functions.channels.GetFullChannel(channel=raw.types.InputChannel(channel_id=peer.channel_id, access_hash=peer.access_hash)))
+        else:
+            full = await self.me.invoke(raw.functions.messages.GetFullChat(chat_id=peer.chat_id))
+        if not full.full_chat.call:
+            return -1
+        call = (await self.me.invoke(raw.functions.phone.GetGroupCall(call=full.full_chat.call, limit=1))).call
+        return getattr(call, "participants_count", -1)  # a call that ended has no such number
+
     async def disconnect(self):
         self.status = "connecting"
+        self.crowd, self.watching = {}, {}
         for c in (self.me, self.bot):
             if c:
                 with contextlib.suppress(Exception):

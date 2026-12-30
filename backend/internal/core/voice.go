@@ -1,0 +1,478 @@
+package core
+
+import (
+	"context"
+	"crypto/md5"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"openregia/internal/audio"
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// The synthetic voice is the job of the optional container next to this one (bots/voice.py), because it needs Python.
+// The voices come from the Piper project. Only those that may also be used by a commercial station are here. Each one is
+// downloaded the first time somebody chooses it.
+
+//go:embed voices.json
+var voicesFile []byte
+
+type Voice struct {
+	Key       string `json:"key"`
+	Lang      string `json:"lang"`
+	Name      string `json:"name"`
+	Size      int64  `json:"size"`
+	License   string `json:"license"`
+	Ready     bool   `json:"ready"`
+	Path      string `json:"path,omitempty"`
+	MD5       string `json:"md5,omitempty"`
+	ConfigMD5 string `json:"config_md5,omitempty"`
+}
+
+var voiceList = sync.OnceValues(func() (string, []Voice) {
+	var f struct {
+		Source string
+		Voices []Voice
+	}
+	_ = json.Unmarshal(voicesFile, &f)
+	return f.Source, f.Voices
+})
+
+type speech struct {
+	mu     sync.Mutex
+	seq    int
+	jobs   map[int]*speechJob
+	voices sync.Mutex // one download at a time
+}
+
+type speechJob struct {
+	ID    int     `json:"id"`
+	Voice string  `json:"voice"` // addresses of its two files start with this
+	Key   string  `json:"key"`
+	Text  string  `json:"text"`
+	Speed float64 `json:"speed"`
+	done  chan error
+	to    string
+}
+
+// Voices lists what an announcement can be read with.
+func (a *App) Voices() []Voice {
+	_, l := voiceList()
+	out := slices.Clone(l)
+	for i, v := range out {
+		_, err := os.Stat(a.voicePath(v.Key))
+		out[i].Ready, out[i].Path, out[i].MD5, out[i].ConfigMD5 = err == nil, "", "", ""
+	}
+	return out
+}
+
+func FindVoice(key string) (Voice, bool) {
+	_, l := voiceList()
+	if i := slices.IndexFunc(l, func(v Voice) bool { return v.Key == key }); i >= 0 {
+		return l[i], true
+	}
+	return Voice{}, false
+}
+
+func (a *App) voicePath(key string) string { return a.Path("voices", key+".onnx") }
+
+// VoiceFile gives the container of the voice one of the files of a voice.
+func (a *App) VoiceFile(name string) (string, bool) {
+	key, _, _ := strings.Cut(name, ".onnx")
+	if _, ok := FindVoice(key); !ok || (name != key+".onnx" && name != key+".onnx.json") {
+		return "", false
+	}
+	return a.Path("voices", name), true
+}
+
+// PrepareVoice downloads a voice, unless it is already here.
+func (a *App) PrepareVoice(ctx context.Context, key string) error {
+	v, ok := FindVoice(key)
+	if !ok {
+		return i18n.Err("choose_a_voice")
+	}
+	a.speech.voices.Lock()
+	defer a.speech.voices.Unlock()
+	to := a.voicePath(key)
+	if _, err := os.Stat(to); err == nil {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	src, _ := voiceList()
+	for _, f := range []struct{ ext, sum string }{{".json", v.ConfigMD5}, {"", v.MD5}} { // the voice itself last: once it is there, all is there
+		if err := download(ctx, src+(&url.URL{Path: v.Path}).EscapedPath()+f.ext, to+f.ext, f.sum); err != nil {
+			return i18n.Err("the_voice_could_not_be_downloaded", "error", err.Error())
+		}
+	}
+	return nil
+}
+
+// download saves a file only if it is exactly the expected one.
+func download(ctx context.Context, from, to, sum string) error {
+	req, err := http.NewRequestWithContext(ctx, "GET", from, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "OpenRegia/"+Version)
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return errors.New(r.Status)
+	}
+	f, err := os.Create(to + ".part")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(to + ".part")
+	h := md5.New()
+	_, err = io.Copy(io.MultiWriter(f, h), io.LimitReader(r.Body, 300<<20))
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	if hex.EncodeToString(h.Sum(nil)) != sum {
+		return errors.New("wrong checksum")
+	}
+	return os.Rename(to+".part", to)
+}
+
+// Speak reads a text aloud into a WAV file. The same text is read only once.
+func (a *App) Speak(ctx context.Context, key, text string, speed float64) (string, error) {
+	if text = strings.TrimSpace(text); text == "" {
+		return "", i18n.Err("write_what_the_voice_should_say")
+	}
+	if speed < 0.5 || speed > 2 {
+		speed = 1
+	}
+	id := sha256.Sum256([]byte(fmt.Sprintf("%s|%.2f|%s", key, speed, text)))
+	to := a.Path("cache", "speech", hex.EncodeToString(id[:12])+".wav")
+	if _, err := os.Stat(to); err == nil {
+		now := time.Now()
+		_ = os.Chtimes(to, now, now)
+		return to, nil
+	}
+	if !a.BotsOn() {
+		return "", i18n.Err("the_voice_needs_the_extra_container")
+	}
+	if err := a.PrepareVoice(ctx, key); err != nil {
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return "", err
+	}
+	a.cleanSpeech()
+	s := &a.speech
+	s.mu.Lock()
+	s.seq++
+	if s.jobs == nil {
+		s.jobs = map[int]*speechJob{}
+	}
+	j := &speechJob{ID: s.seq, Key: key, Text: text, Speed: speed, done: make(chan error, 1), to: to}
+	s.jobs[j.ID] = j
+	s.mu.Unlock()
+	defer func() { s.mu.Lock(); delete(s.jobs, j.ID); s.mu.Unlock() }()
+	select {
+	case err := <-j.done:
+		return to, err
+	case <-ctx.Done():
+		return "", i18n.Err("the_voice_did_not_answer")
+	}
+}
+
+// cleanSpeech forgets what was said more than a day ago.
+func (a *App) cleanSpeech() {
+	l, _ := filepath.Glob(a.Path("cache", "speech", "*"))
+	for _, p := range l {
+		if st, err := os.Stat(p); err == nil && time.Since(st.ModTime()) > 24*time.Hour {
+			_ = os.Remove(p)
+		}
+	}
+}
+
+// SpeechWork is what the voice has to read now.
+func (a *App) SpeechWork() []*speechJob {
+	a.bots.mu.Lock()
+	token := a.bots.token
+	a.bots.mu.Unlock()
+	a.speech.mu.Lock()
+	defer a.speech.mu.Unlock()
+	out := []*speechJob{}
+	for _, j := range a.speech.jobs {
+		j.Voice = inside + "/api/bots/voice/" + token + "/" + url.PathEscape(j.Key)
+		out = append(out, j)
+	}
+	return out
+}
+
+// Spoken receives the sound of a text, or what went wrong.
+func (a *App) Spoken(id int, sound io.Reader, wrong string) error {
+	a.speech.mu.Lock()
+	j := a.speech.jobs[id]
+	a.speech.mu.Unlock()
+	if j == nil {
+		return nil // too late, or already done
+	}
+	finish := func(err error) error {
+		select {
+		case j.done <- err:
+		default:
+		}
+		return err
+	}
+	if wrong != "" {
+		return finish(errors.New(wrong))
+	}
+	tmp := j.to + "." + strconv.Itoa(id)
+	f, err := os.Create(tmp)
+	if err != nil {
+		return finish(err)
+	}
+	_, err = io.Copy(f, io.LimitReader(sound, 60<<20))
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		err = os.Rename(tmp, j.to)
+	}
+	return finish(err)
+}
+
+// ---------------------------------------------------------------- the time and the weather
+
+// Announce prepares what an announcement says if it goes on air at that moment.
+func (e *Engine) Announce(ctx context.Context, n *model.Announcement, at time.Time) (text, file string, err error) {
+	text = e.words(ctx, n, at)
+	file, err = e.app.Speak(ctx, n.Voice, text, n.Speed)
+	return
+}
+
+var sentence = regexp.MustCompile(`[^.!?]+[.!?]*\s*`)
+
+// words fills in the text of an announcement. Without a forecast, the sentences about the weather are left out.
+func (e *Engine) words(ctx context.Context, n *model.Announcement, at time.Time) string {
+	lang := "en"
+	if v, ok := FindVoice(n.Voice); ok {
+		lang = i18n.Match(v.Lang)
+	}
+	at = at.In(e.loc())
+	known := []string{"{station}", e.st.Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()]), "{city}", n.City}
+	text := n.Text
+	if strings.Contains(text, "{degrees}") || strings.Contains(text, "{sky}") {
+		w, err := e.app.weather(ctx, n.Lat, n.Lon)
+		if err != nil || n.City == "" {
+			text = sentence.ReplaceAllStringFunc(text, func(s string) string {
+				if strings.Contains(s, "{degrees}") || strings.Contains(s, "{sky}") || strings.Contains(s, "{city}") {
+					return ""
+				}
+				return s
+			})
+		} else {
+			known = append(known, "{degrees}", strconv.Itoa(w.Degrees), "{sky}", i18n.T(lang, w.Sky))
+		}
+	}
+	return strings.TrimSpace(strings.NewReplacer(known...).Replace(text))
+}
+
+// spokenTime says the time the way people do: "It's 3:05 PM", "Sono le 15 e 5".
+func spokenTime(lang string, at time.Time) string {
+	id := i18n.Key("it_is_hour_minute")
+	h := at.Hour()
+	switch {
+	case h%12 == 1 && at.Minute() == 0 && h == 1:
+		id = i18n.Key("it_is_one_oclock")
+	case h == 1:
+		id = i18n.Key("it_is_one_minute")
+	case at.Minute() == 0:
+		id = i18n.Key("it_is_hour_oclock")
+	}
+	return i18n.T(lang, id, "hour", h, "minute", at.Minute(), "clock", at.Format("3:04 PM"))
+}
+
+type weather struct {
+	Degrees int
+	Sky     string // id of its description
+	at      time.Time
+}
+
+type weathers struct {
+	mu   sync.Mutex
+	seen map[string]weather
+}
+
+// The forecast comes from the Norwegian Meteorological Institute: the whole world, free for everybody, no key.
+var weatherAddress = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+
+func (a *App) weather(ctx context.Context, lat, lon float64) (weather, error) {
+	key := fmt.Sprintf("?lat=%.2f&lon=%.2f", lat, lon)
+	a.weathers.mu.Lock()
+	defer a.weathers.mu.Unlock()
+	if w, ok := a.weathers.seen[key]; ok && time.Since(w.at) < 20*time.Minute {
+		return w, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	var f struct {
+		Properties struct {
+			Timeseries []struct {
+				Time time.Time
+				Data struct {
+					Instant struct {
+						Details struct {
+							Temperature float64 `json:"air_temperature"`
+						}
+					}
+					Next1 struct {
+						Summary struct {
+							Symbol string `json:"symbol_code"`
+						}
+					} `json:"next_1_hours"`
+				}
+			}
+		}
+	}
+	if err := getJSON(ctx, weatherAddress+key, &f); err != nil {
+		return weather{}, err
+	}
+	for i, t := range f.Properties.Timeseries {
+		if i+1 < len(f.Properties.Timeseries) && f.Properties.Timeseries[i+1].Time.Before(time.Now()) {
+			continue
+		}
+		w := weather{Degrees: int(roundHalf(t.Data.Instant.Details.Temperature)), Sky: skyID(t.Data.Next1.Summary.Symbol), at: time.Now()}
+		if a.weathers.seen == nil {
+			a.weathers.seen = map[string]weather{}
+		}
+		a.weathers.seen[key] = w
+		return w, nil
+	}
+	return weather{}, errors.New("no forecast")
+}
+
+func roundHalf(f float64) float64 {
+	if f < 0 {
+		return float64(int(f - 0.5))
+	}
+	return float64(int(f + 0.5))
+}
+
+// skyID turns the symbol of the forecast, such as "lightrainshowers_day", into the id of a description.
+func skyID(s string) string {
+	has := func(w string) bool { return strings.Contains(s, w) }
+	switch {
+	case has("thunder"):
+		return i18n.Key("sky_thunderstorms")
+	case has("sleet"):
+		return i18n.Key("sky_sleet")
+	case has("snow"):
+		return i18n.Key("sky_snow")
+	case has("lightrain"):
+		return i18n.Key("sky_light_rain")
+	case has("heavyrain"):
+		return i18n.Key("sky_heavy_rain")
+	case has("rain"):
+		return i18n.Key("sky_rain")
+	case has("fog"):
+		return i18n.Key("sky_fog")
+	case has("partlycloudy"):
+		return i18n.Key("sky_partly_cloudy")
+	case has("cloudy"):
+		return i18n.Key("sky_cloudy")
+	case has("fair"):
+		return i18n.Key("sky_mostly_clear")
+	}
+	return i18n.Key("sky_clear")
+}
+
+type Place struct {
+	Name string  `json:"name"`
+	Full string  `json:"full"`
+	Lat  float64 `json:"lat"`
+	Lon  float64 `json:"lon"`
+}
+
+var placesAddress = "https://nominatim.openstreetmap.org/search"
+
+// Places looks for a city by name, on OpenStreetMap.
+func (a *App) Places(ctx context.Context, name, lang string) ([]Place, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	var l []struct {
+		Name    string
+		Display string `json:"display_name"`
+		Lat     string
+		Lon     string
+	}
+	q := url.Values{"q": {name}, "format": {"jsonv2"}, "limit": {"6"}, "featureType": {"settlement"}, "accept-language": {lang}}
+	if err := getJSON(ctx, placesAddress+"?"+q.Encode(), &l); err != nil {
+		return nil, err
+	}
+	out := []Place{}
+	for _, p := range l {
+		x := Place{Name: p.Name, Full: p.Display}
+		x.Lat, _ = strconv.ParseFloat(p.Lat, 64)
+		x.Lon, _ = strconv.ParseFloat(p.Lon, 64)
+		out = append(out, x)
+	}
+	return out, nil
+}
+
+func getJSON(ctx context.Context, from string, to any) error {
+	req, err := http.NewRequestWithContext(ctx, "GET", from, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("User-Agent", "OpenRegia/"+Version+" (+https://github.com/BranchScope/openregia)")
+	r, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != 200 {
+		return errors.New(r.Status)
+	}
+	return json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(to)
+}
+
+// announcement prepares the sound of an item of the queue that somebody has to read.
+func (e *Engine) announcement(q *model.QueueItem) (*model.Media, string, error) {
+	var n model.Announcement
+	if err := e.app.DB.First(&n, *q.AnnounceID).Error; err != nil {
+		return nil, "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	defer cancel()
+	_, file, err := e.Announce(ctx, &n, q.PlayAt)
+	if err != nil {
+		return nil, "", err
+	}
+	m := &model.Media{}
+	if i, err := audio.Probe(file); err == nil {
+		m.Length = i.Duration
+	}
+	if x, err := audio.Analyze(file, m.Length); err == nil {
+		m.Loudness, m.TruePeak = &x.Loudness, &x.TruePeak
+	}
+	return m, file, nil
+}

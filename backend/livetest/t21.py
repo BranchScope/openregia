@@ -42,7 +42,7 @@ play(a)
 
 print("== from the archive")
 c.put(S+"/video",{"lyrics":True}); check("turned on",c.status==200,c.status); words(); time.sleep(2); check("still nothing asked: that is another choice",not asked,asked)
-c.put(S+"/video",{"lyrics_online":True,"page":True,"page_quality":"360"}); check("with the archive",c.status==200,c.status)
+c.put(S+"/video",{"lyrics_online":True,"page":True,"page_server":True,"page_quality":"360"}); check("with the archive",c.status==200,c.status)
 check("found, without what is in brackets",wait(lambda: any(q.get("track_name")==KNOWN for q in asked),20),asked); check("only artist and title leave the server",all(set(q)=={"artist_name","track_name"} for q in asked),asked)
 check("they are in the picture",wait(words,15))
 play(b_); wait(lambda: any(q.get("track_name")=="Unknown song" for q in asked),20); time.sleep(2); check("a track nobody wrote: the usual picture",not words())

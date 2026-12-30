@@ -21,6 +21,12 @@ class Api:
                 raise RuntimeError(f"answer {r.status}")
             return await r.json()
 
+    async def send(self, path: str, data: bytes, wrong: str = "") -> None:
+        with open(self.token_file) as f:
+            token = f.read().strip()
+        async with self.http.post(self.base + path, params={"error": wrong} if wrong else {}, data=data, headers={"X-Bots-Token": token, "X-OpenRegia": "1"}) as r:
+            r.raise_for_status()
+
     async def command(self, account: int, name: str, place="", title: str = "") -> str:
         """Hands a command written in a chat to OpenRegia, which decides and answers with the text to show."""
         r = await self.post("/api/bots/command", {"account": account, "command": name, "place": str(place), "title": title})
@@ -66,6 +72,7 @@ class Account:
         self.status, self.error, self.detail = "connecting", "", ""
         self.name = self.user = self.invite = ""
         self.places: list[dict] = []
+        self.watching: dict[str, int] = {}  # people in the lives of these chats, -1 without a live
         self.calls: dict[str, Call] = {}
         self.task = asyncio.create_task(self._run())
 
@@ -86,8 +93,13 @@ class Account:
         return {
             "status": self.status, "error": self.error, "detail": self.detail,
             "name": self.name, "user": self.user, "invite": self.invite, "places": self.places,
-            "calls": {k: {"status": c.status, "error": c.error, "detail": c.detail, "since": c.since} for k, c in self.calls.items()},
+            "calls": {k: {"status": c.status, "error": c.error, "detail": c.detail, "since": c.since, "people": self.people(c) if c.status == "on_air" else None} for k, c in self.calls.items()},
+            "watching": self.watching,
         }
+
+    def people(self, call: "Call") -> int | None:
+        """How many people are in the call, without us. None when it is not known."""
+        return None
 
     async def _run(self) -> None:
         wait = 5

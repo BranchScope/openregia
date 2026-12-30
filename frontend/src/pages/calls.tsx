@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, LogOut, MoreVertical, Pencil, Phone, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { rich, t } from '@/lib/i18n'
+import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useStation } from '@/lib/station'
@@ -132,18 +132,23 @@ function Service({ kind, b, calls, again, running }: { kind: Kind; b?: BotAccoun
                 <tr key={c.id} className="row-hover">
                   <td>
                     <p className="font-semibold">{c.title || c.place}</p>
-                    {c.video && <p className="text-[13px] text-muted">{t('with_video_quality', { q: c.quality })}</p>}
+                    {c.video && <p className="text-note text-muted">{t('with_video_quality', { q: c.quality })}</p>}
                   </td>
                   <td>
                     {c.status === 'on_air' ? (
                       <>
                         <Tag tone="ok">{t('on_air')}</Tag>
-                        {c.since && <p className="mt-0.5 text-[13px] text-muted">{ago(c.since)}</p>}
+                        {c.since && (
+                          <p className="mt-0.5 text-note text-muted">
+                            {ago(c.since)}
+                            {c.viewers != null && <>, {plural(c.viewers, 'n_people_now')}</>}
+                          </p>
+                        )}
                       </>
                     ) : c.status === 'error' ? (
                       <>
                         <Tag tone="lamp">{t('error')}</Tag>
-                        <p className="mt-0.5 max-w-[40ch] text-[13px] text-muted">{c.error}</p>
+                        <p className="mt-0.5 max-w-[40ch] text-note text-muted">{c.error}</p>
                       </>
                     ) : c.status === 'connecting' ? (
                       <Tag>{t('connecting')}</Tag>
@@ -295,7 +300,7 @@ function CallForm({ c, b, onClose, again }: { c: Partial<BotCall>; b: BotAccount
           {f.video && (
             <Field label={t('quality')}>
               <Select value={f.quality} onChange={(e) => setF({ ...f, quality: e.target.value })}>
-                {['1080', '720', '480', '360'].map((q) => (
+                {['2160', '1440', '1080', '720', '480', '360'].map((q) => (
                   <option key={q} value={q}>
                     {q}p
                   </option>
@@ -303,6 +308,7 @@ function CallForm({ c, b, onClose, again }: { c: Partial<BotCall>; b: BotAccount
               </Select>
             </Field>
           )}
+          {f.video && Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
         </>
       )}
       <Field label={t('volume')} className="max-w-40">

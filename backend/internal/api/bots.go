@@ -1,6 +1,7 @@
 package api
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -112,7 +113,24 @@ func (s *Server) botRoutes() {
 				m[uint(id)] = r
 			}
 		}
-		return c.JSON(map[string]any{"accounts": c.App.SyncBots(m)})
+		return c.JSON(map[string]any{"accounts": c.App.SyncBots(m), "speech": c.App.SpeechWork()})
+	})
+	s.handle("POST", "/api/bots/speech/{id}", "public", "for_the_program_of_the_bots", func(c *Ctx) error {
+		if !allowed(c.R) {
+			return errDenied
+		}
+		if err := c.App.Spoken(int(c.ID("id")), c.R.Body, c.Q("error")); err != nil {
+			slog.Warn("synthetic voice", "error", err)
+		}
+		return c.OK()
+	})
+	s.mux.HandleFunc("GET /api/bots/voice/{token}/{file}", func(w http.ResponseWriter, r *http.Request) {
+		p, ok := s.app.VoiceFile(r.PathValue("file"))
+		if !ok || !s.app.BotsAllowed(r.PathValue("token")) {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, p)
 	})
 	s.handle("POST", "/api/bots/command", "public", "for_the_program_of_the_bots", func(c *Ctx) error {
 		if !allowed(c.R) {
@@ -130,6 +148,14 @@ func (s *Server) botRoutes() {
 			return err
 		}
 		return c.JSON(map[string]string{"text": text})
+	})
+	s.mux.HandleFunc("GET /api/bots/sound/{token}/{station}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
+		if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {
+			http.NotFound(w, r)
+			return
+		}
+		s.app.ServeBotsSound(w, r, uint(id))
 	})
 	s.mux.HandleFunc("GET /api/bots/video/{token}/{station}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)

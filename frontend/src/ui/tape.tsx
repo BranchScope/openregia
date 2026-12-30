@@ -90,7 +90,7 @@ export function Tape({ tall }: { tall?: boolean }) {
         const five = new Date(time).getMinutes() % 5 === 0
         return (
           <span key={time} className={cx('absolute top-0 bottom-0 border-l', five ? 'border-white/20' : 'border-white/8')} style={{ left: `${pct(time)}%` }}>
-            {five && <span className={cx('narrow num absolute left-1 text-[11px] leading-none whitespace-nowrap text-rail-muted', tall ? 'bottom-1.5' : 'bottom-1')}>{hour(time, tz)}</span>}
+            {five && <span className={cx('narrow num absolute left-1 text-[0.6875rem] leading-none whitespace-nowrap text-rail-muted', tall ? 'bottom-1.5' : 'bottom-1')}>{hour(time, tz)}</span>}
           </span>
         )
       })}
@@ -106,7 +106,7 @@ export function Tape({ tall }: { tall?: boolean }) {
             style={{ left: `${l}%`, width: `${r - l}%`, background: `color-mix(in srgb, ${b.color} ${b.kind === 'now' || b.kind === 'live' ? 78 : 42}%, var(--c-rail))`, borderTop: `3px solid ${b.color}` }}
           >
             {r - l > 3 && (
-              <div className="narrow truncate text-[13px] leading-tight font-semibold text-white">
+              <div className="narrow truncate text-note leading-tight font-semibold text-white">
                 {b.title}
                 {tall && <div className="truncate text-xs font-normal text-white/75">{b.artist}</div>}
               </div>
@@ -115,7 +115,7 @@ export function Tape({ tall }: { tall?: boolean }) {
         )
       })}
       <span className="absolute top-0 bottom-0 w-0.5 bg-white" style={{ left: `${pct(now)}%` }} />
-      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-[13px] text-rail-muted">{t('the_tape_isnt_moving_the_station')}</span>}
+      {o && !o.status.running && <span className="absolute inset-0 grid place-items-center text-note text-rail-muted">{t('the_tape_isnt_moving_the_station')}</span>}
     </div>
   )
 }

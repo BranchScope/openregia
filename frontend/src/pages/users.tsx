@@ -57,7 +57,7 @@ export function UsersPage() {
               <tr key={x.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{x.name || x.email}</p>
-                  {x.name && <p className="text-[13px] text-muted">{x.email}</p>}
+                  {x.name && <p className="text-note text-muted">{x.email}</p>}
                 </td>
                 <td>
                   <span className="flex flex-wrap gap-1.5">

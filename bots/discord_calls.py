@@ -123,6 +123,13 @@ class DiscordAccount(Account):
 
     # ---------------------------------------------------------------- calls
 
+    def people(self, call):
+        channel = self.client and self.client.get_channel(int(call.settings["place"]))
+        if not channel:
+            return None
+        members = (channel.guild.get_member(x) for x in channel.voice_states if x != self.client.user.id)
+        return sum(1 for m in members if not (m and m.bot))  # who is not known yet is a person: bots are known from their status
+
     async def play(self, call):
         s, client = call.settings, self.client
         if call.gone:  # OpenRegia is about to turn it off

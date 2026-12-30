@@ -29,6 +29,8 @@ cmd=lambda **k: c2.post("/api/bots/command",{"account":int(T),**k},headers=H)["t
 check("/now",c.get("/api/public/demo/nowplaying")["now"]["title"] in cmd(command="now"),cmd(command="now")); check("/start explains the commands","/play" in cmd(command="start"))
 check("/play",cmd(command="play",place=G,title="Friends")=="Demo Radio is coming to the call."); w=sync()["telegram"]["calls"]; check("the call is there",len(w)==1 and w[0]["place"]==G and not w[0]["video"],w)
 u=urllib.parse.urlparse(w[0]["fallback"]); check("the inside address leads to the station",u.hostname=="openregia" and u.path.startswith("/listen/demo/"),w)
+q=urllib.parse.urlparse(w[0]["url"]).path; x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",f"http://{HOST}:8080{q}"],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("the sound comes as it leaves the station",x["codec_name"]=="pcm_s16le" and x["sample_rate"]=="44100" and x["channels"]==2,x)
+y=C(); y.get(q.replace(TOKEN,"x"*64)); check("only with the secret",y.status==404,y.status)
 K=str(w[0]["id"]); R={"status":"ready","name":"@demo_bot","user":"Radio","places":[{"id":G,"title":"Friends","kind":"group"}]}
 sync(**{T:{**R,"calls":{K:{"status":"on_air","since":int(time.time())}}}}); x=c.get(S+"/calls")[0]; check("on air, seen in the panel",x["status"]=="on_air" and x["title"]=="Friends" and x["since"],x)
 sync(**{T:{**R,"calls":{K:{"status":"error","error":"the_account_is_not_in_the_group"}}}}); x=c.get(S+"/calls")[0]; check("errors are explained","not in the group" in x["error"],x)

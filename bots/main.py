@@ -1,7 +1,7 @@
-"""Plays OpenRegia stations in the calls of Telegram and Discord.
+"""Plays OpenRegia stations in the calls of Telegram and Discord, and reads the announcements aloud.
 
 This program keeps nothing: every two seconds it tells OpenRegia how things are going and receives
-what to do (accounts, calls, texts in the language of the station). OpenRegia keeps the settings.
+what to do (accounts, calls, announcements, texts in the language of the station). OpenRegia keeps the settings.
 """
 import asyncio
 import logging
@@ -13,6 +13,7 @@ import aiohttp
 from common import Api
 from discord_calls import DiscordAccount
 from telegram_calls import TelegramAccount
+from voice import Voices
 
 KINDS = {"telegram": TelegramAccount, "discord": DiscordAccount}
 log = logging.getLogger("bots")
@@ -25,7 +26,7 @@ async def main() -> None:
     accounts: dict[str, object] = {}
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as http:
         api = Api(http, os.environ.get("OPENREGIA_URL", "http://openregia:8080"), os.environ.get("BOTS_DIR", "/bots") + "/token")
-        reachable = None
+        voices, reachable = Voices(api), None
         while True:
             try:
                 work = await api.post("/api/bots/sync", {"accounts": {k: a.state() for k, a in accounts.items()}})
@@ -38,6 +39,7 @@ async def main() -> None:
             if not reachable:
                 log.info("connected to OpenRegia")
             reachable = True
+            voices.take(work.get("speech", []))
             wanted = {str(a["id"]): a for a in work["accounts"]}
             for key in list(accounts):
                 if key not in wanted or accounts[key].outdated(wanted[key]):

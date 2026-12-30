@@ -11,12 +11,12 @@ docker rm -f openregia-ci-app >/dev/null 2>&1
 docker run --rm --user 0 -v openregia-ci-bots:/d --entrypoint chown openregia-base 100:101 /d # the secret of the bots
 if [ "$1" != keep ]; then
   (umask 077; head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$(dirname "$0")/.pass") # password of the test administrator: admin@example.test
-  docker rm -f openregia-ci-db >/dev/null 2>&1; docker volume rm openregia-ci-data >/dev/null 2>&1
+  docker rm -f -v openregia-ci-db >/dev/null 2>&1; docker volume rm openregia-ci-data >/dev/null 2>&1
   docker volume create openregia-ci-data >/dev/null
   docker run --rm --user 0 -v openregia-ci-data:/d --entrypoint chown openregia-base 100:101 /d
   docker run -d --name openregia-ci-db --network openregia-test -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
 fi
-docker run -d --init --user 100:101 --name openregia-ci-app --network openregia-test -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
-  -v openregia-ci-bin:/app -v openregia-ci-data:/var/openregia -v openregia-ci-bots:/bots -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales -e LRCLIB_URL=http://openregia-ci-tool:9099 -p 127.0.0.1:18090:8080 --entrypoint /app/openregia openregia-base serve >/dev/null
+docker run -d --init --user 100:101 --name openregia-ci-app --network openregia-test --network-alias openregia -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
+  -v openregia-ci-bin:/app -v openregia-ci-data:/var/openregia -v openregia-ci-bots:/bots -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales -e LRCLIB_URL=http://openregia-ci-tool:9099 -e PUSH_HOSTS=http://openregia-ci-tool:9101 -p 127.0.0.1:18090:8080 --entrypoint /app/openregia openregia-base serve >/dev/null
 for i in $(seq 1 30); do docker exec openregia-ci-app /app/openregia healthcheck >/dev/null 2>&1 && break; sleep 1; done
 docker logs openregia-ci-app 2>&1 | tail -2

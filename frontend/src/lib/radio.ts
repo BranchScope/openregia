@@ -57,6 +57,8 @@ class RadioPlayer {
   private chase: Chase | null = null
   private feed: Feed | null = null
   private native = !canFeed()
+  /** Tells the server which connection this is: see heard. */
+  private tag = ''
   s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false }
 
   constructor() {
@@ -91,6 +93,13 @@ class RadioPlayer {
       ms.setActionHandler('stop', () => this.stop())
     }
   }
+  /** How far into this connection the live stream is, and roughly how many seconds behind the studio. */
+  heard() {
+    if (this.s.state !== 'on' || this.s.file) return null
+    const { currentTime: time, buffered: b, seekable: k } = this.el
+    const end = this.hls ? (this.hls.liveSyncPosition ?? time) : this.src?.hls && k.length ? k.end(k.length - 1) : b.length ? b.end(b.length - 1) : time
+    return { tag: this.tag, time, behind: Math.max(0, Math.min(30, end - time)) + (this.src?.hls ? 6 : 0.5) }
+  }
   subscribe = (f: () => void) => {
     this.subs.add(f)
     return () => void this.subs.delete(f)
@@ -119,7 +128,6 @@ class RadioPlayer {
     this.chase = null
     this.feed?.close()
     this.feed = null
-    this.el.playbackRate = 1
     this.el.pause()
     this.el.removeAttribute('src') // really closes the connection, otherwise the live stream would resume from minutes ago
     this.el.load()
@@ -135,18 +143,20 @@ class RadioPlayer {
     if (!s || !this.want) return
     this.clear()
     this.seen = { t: -1, at: Date.now() }
+    this.tag = ''
     this.set({ state: 'wait' })
     if (s.hls && !this.el.canPlayType('application/vnd.apple.mpegurl')) {
       const { default: Hls } = await import('hls.js/light')
       if (this.src !== s || !this.want) return
-      const h = new Hls({ liveSyncDurationCount: 2, maxLiveSyncPlaybackRate: 1.08 })
+      const h = new Hls({ liveSyncDurationCount: 2 })
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
       h.loadSource(this.where(s.url))
       h.attachMedia(this.el)
       this.hls = h
     } else {
       const at = this.where(s.url)
-      const url = `${at}${at.includes('?') ? '&' : '?'}${s.tight ? 'burst=0.5&' : ''}t=${Date.now()}`
+      this.tag = Date.now().toString(36) + Math.random().toString(36).slice(2, 10) // always new, so nothing comes from a cache
+      const url = `${at}${at.includes('?') ? '&' : '?'}${s.tight ? 'burst=0.5&' : ''}tag=${this.tag}`
       if (s.tight && !this.native)
         this.feed = new Feed(this.el, url, (native) => {
           this.native ||= native

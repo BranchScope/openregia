@@ -34,6 +34,7 @@ export interface Pub {
   on_demand: boolean
   on_demand_download: boolean
   podcasts: number
+  shows: number
   djs: boolean
   recommends: boolean
 }

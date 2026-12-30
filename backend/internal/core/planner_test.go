@@ -20,6 +20,7 @@ func (m *memItems) Reset(pl *model.Playlist, _ time.Time) {
 	m.resets++
 	m.pending[pl.ID] = append([]plItem(nil), m.all[pl.ID]...)
 }
+func (m *memItems) Pass(pl *model.Playlist, it plItem) { m.take(pl.ID, it.MediaID) }
 func (m *memItems) take(pl uint, media uint) {
 	for i, x := range m.pending[pl] {
 		if x.MediaID == media {
@@ -32,7 +33,7 @@ func (m *memItems) take(pl uint, media uint) {
 func songs(from, n int) []plItem {
 	var out []plItem
 	for i := from; i < from+n; i++ {
-		out = append(out, plItem{MediaID: uint(i), SongID: fmt.Sprint("s", i), Title: fmt.Sprint("T", i), Artist: fmt.Sprint("A", i)})
+		out = append(out, plItem{RowID: uint(i), MediaID: uint(i), SongID: fmt.Sprint("s", i), Title: fmt.Sprint("T", i), Artist: fmt.Sprint("A", i)})
 	}
 	return out
 }

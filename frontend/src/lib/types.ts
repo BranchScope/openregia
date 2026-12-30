@@ -64,6 +64,8 @@ export interface Broadcast {
   custom_before_output: string
   custom_bottom: string
   recordings_keep_days: number
+  votes_weight: number
+  ads_gap: number
 }
 export interface Branding {
   accent: string
@@ -84,7 +86,7 @@ export interface Branding {
 }
 export type Look = 'classic' | 'dial' | 'poster' | 'cassette' | 'sky' | 'sleeve'
 export type FontId = 'archivo' | 'saira' | 'anybody' | 'shantell' | 'forum' | 'hanken'
-export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'messages' | 'podcasts' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
+export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'messages' | 'podcasts' | 'shows' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
 export interface Block {
   id: string
   kind: BlockKind
@@ -170,12 +172,39 @@ export interface Song {
   votes: number
   play?: string // past tracks only: the id to play it again, if the station allows it
 }
+/** What goes out of a station right now: see backend/internal/core/transmission.go. */
+export interface Transmission {
+  running: boolean
+  since: string | null
+  source: {
+    kind: '' | 'track' | 'jingle' | 'live' | 'relay'
+    title: string
+    artist: string
+    file: { codec: string; kbps: number; rate: number; channels: number; bits: number; lossless: boolean } | null
+    loudness: number | null
+    peak: number | null
+    gain: number
+    live: { name: string; client: string; kbps: number } | null
+  }
+  station: { rate: number; processing: string; level: boolean; target: number; crossfade: number; custom: boolean }
+  audio: { kind: 'mount' | 'hls' | 'relay'; name: string; format: string; bitrate: number; rate: number; online: boolean; kbps: number; out: number; listeners: number }[]
+  hls: { listeners: number; out: number }
+  video: {
+    device: boolean
+    watchers: number
+    late: number
+    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; picture: number; sound: number; kbps: number; peak: number; times: number }[]
+  }
+  server: { cpu: number; cores: number; memory: number; total: number; in: number; out: number }
+}
 export interface NowPlaying {
   station: { id: number; name: string; short_name: string; description: string; genre: string; url: string; timezone: string }
   online: boolean
   listen_url: string
   hls_url: string
+  /** When people can watch the station: the address of a video, or it is drawn right here. */
   video_url?: string
+  video_on_device?: boolean
   public_url: string
   mounts: { id: number; name: string; url: string; format: string; bitrate: number; is_default: boolean; listeners: number; kind: string }[]
   listeners: { total: number; unique: number }
@@ -194,9 +223,16 @@ export interface LiveVideo {
   shape: 'horizontal' | 'vertical'
   quality: string
   is_enabled: boolean
+  /** Only to ask the platform how many people are watching. */
+  channel: string
+  app_id: string
+  app_secret: string
   status: 'off' | 'connecting' | 'on_air' | 'error'
   error: string
   since: string | null
+  viewers: number | null
+  /** Why the viewers are not known. */
+  uncounted: string
 }
 export interface BotAccount {
   id: number
@@ -220,6 +256,7 @@ export interface BotCall {
   status: 'off' | 'connecting' | 'on_air' | 'error'
   error: string
   since: string | null
+  viewers: number | null
 }
 export interface VideoPlatform {
   type: string
@@ -234,8 +271,12 @@ export interface VideoPlatform {
   qualities: { id: string; video: number; audio: number }[]
   /** Only horizontal. */
   wide?: boolean
+  /** What it takes to know how many people watch: missing when the platform does not tell. */
+  counts?: 'account' | 'app' | 'key'
+  /** Where to get the keys for it. */
+  keys?: string
 }
-/** kbit/s. light is for the public page and the calls: 0 when it is not there. */
+/** kbit/s. light is for the public page and the calls. */
 export interface VideoQuality {
   id: string
   video: number
@@ -243,7 +284,7 @@ export interface VideoQuality {
   audio: number
 }
 export interface VideoInfo {
-  settings: { still: boolean; no_clips: boolean; hide_next: boolean; page: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; page: boolean; page_server: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
   late: number
@@ -278,6 +319,15 @@ export interface Overview {
   live: LiveView | null
   listeners: number
   unique: number
+  elsewhere: Elsewhere[]
+}
+/** A live or a call in progress on another platform. */
+export interface Elsewhere {
+  kind: 'live' | 'call'
+  platform: string
+  name: string
+  viewers: number | null
+  why?: string
 }
 export interface HealthCheck {
   level: 'error' | 'warning' | 'info' | 'ok'
@@ -314,7 +364,9 @@ export interface Media {
   song_id: string
   path: string
   title: string
+  /** As people read it, and one by one. */
   artist: string
+  artists: string[] | null
   album: string
   genre: string
   lyrics: string
@@ -421,6 +473,85 @@ export interface CalItem {
   point: boolean
   enabled: boolean
   loop_once: boolean
+  /** The show with a page of its own, on the public schedule. */
+  show?: number
+}
+/** A show as the control panel sees it. */
+export interface ShowPage {
+  id: number
+  name: string
+  text: string
+  hosts: string[]
+  playlists: number[]
+  streamers: number[]
+  podcast_id: number | null
+  auto_publish: boolean
+  alerts: boolean
+  is_enabled: boolean
+  art: string
+  next: string | null
+  followers: number
+}
+export interface ShowRecording {
+  id: number
+  start: string
+  end: string | null
+  host: string
+  size: number
+  episode: number | null
+}
+/** A sponsor: its recordings play a number of times a day. */
+export interface Campaign {
+  id: number
+  name: string
+  sector: string
+  start_date: string
+  end_date: string
+  days: number[] | null
+  start_time: number
+  end_time: number
+  per_day: number
+  spots: number[]
+  notes: string
+  is_enabled: boolean
+  today: number
+  total: number
+  files: { id: number; title: string; length: number }[]
+}
+export interface CampaignReport {
+  total: number
+  heard: number
+  days: { day: string; plays: number; listeners: number }[]
+  plays: { at: string; title: string; seconds: number; listeners: number }[]
+}
+export interface Announcement {
+  id: number
+  name: string
+  minute: number
+  days: number[] | null
+  start_time: number
+  end_time: number
+  voice: string
+  speed: number
+  text: string
+  city: string
+  lat: number
+  lon: number
+  is_enabled: boolean
+}
+export interface Voice {
+  key: string
+  lang: string
+  name: string
+  size: number
+  license: string
+  ready: boolean
+}
+export interface Place {
+  name: string
+  full: string
+  lat: number
+  lon: number
 }
 export interface Streamer {
   id: number

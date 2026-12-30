@@ -1,0 +1,189 @@
+package core
+
+import (
+	"io"
+	"log/slog"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"openregia/internal/audio"
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+	"openregia/internal/schedule"
+	"openregia/internal/storage"
+)
+
+// A show gathers what people know as one thing: the playlists and the DJs it is made of, with their times, its hosts,
+// its recordings, the podcast these become, and the alerts for whoever does not want to miss it.
+
+func utoa(n uint) string { return strconv.FormatUint(uint64(n), 10) }
+
+// ShowTimes puts together the times of the playlists and of the DJs of a show.
+func (a *App) ShowTimes(sh *model.Show) []model.ScheduleItem {
+	var out []model.ScheduleItem
+	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
+		sh.StationID, append(sh.Playlists, 0), sh.StationID, append(sh.Streamers, 0)).Order("id").Find(&out)
+	return out
+}
+
+// ShowOnAir tells whether a show is on air: its DJ is live, or it is the time of one of its playlists.
+func (e *Engine) ShowOnAir(sh *model.Show) bool {
+	if !e.Running() {
+		return false
+	}
+	if l := e.Live(); l != nil {
+		return slices.Contains(sh.Streamers, l.StreamerID)
+	}
+	if len(sh.Playlists) == 0 {
+		return false
+	}
+	var items []model.ScheduleItem
+	e.app.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", sh.StationID, sh.Playlists).Find(&items)
+	return schedule.Active(items, time.Now().In(e.loc()))
+}
+
+// alertShows runs every minute: the shows made of playlists start by the clock.
+func (a *App) alertShows() {
+	for _, id := range a.stationIDs() {
+		e := a.Engine(id)
+		if !e.Running() {
+			continue
+		}
+		now := time.Now().In(e.loc())
+		var list []model.Show
+		a.DB.Where("station_id = ? AND is_enabled AND alerts", id).Find(&list)
+		for _, sh := range list {
+			if len(sh.Playlists) == 0 {
+				continue
+			}
+			var items []model.ScheduleItem
+			a.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", id, sh.Playlists).Find(&items)
+			for _, s := range schedule.Between(items, now.Add(-3*time.Minute), now.Add(time.Second)) {
+				if !s.Point && !s.Start.After(now) && now.Sub(s.Start) < 3*time.Minute && (sh.AlertedAt == nil || sh.AlertedAt.Before(s.Start)) {
+					a.showStarts(e, &sh)
+					break
+				}
+			}
+		}
+	}
+}
+
+// alertLive tells who follows the show of a DJ that the DJ is on air. Coming back after a drop is not a new start.
+func (e *Engine) alertLive(streamer uint) {
+	var list []model.Show
+	e.app.DB.Where("station_id = ? AND is_enabled AND alerts AND streamers @> ?::jsonb", e.id, "["+utoa(streamer)+"]").Find(&list)
+	for _, sh := range list {
+		if sh.AlertedAt == nil || time.Since(*sh.AlertedAt) > 3*time.Hour {
+			e.app.showStarts(e, &sh)
+		}
+	}
+}
+
+func (a *App) showStarts(e *Engine, sh *model.Show) {
+	r := a.DB.Model(&model.Show{}).Where("id = ? AND alerted_at IS NOT DISTINCT FROM ?", sh.ID, sh.AlertedAt).Update("alerted_at", time.Now()) // only one of two that arrive together
+	if r.Error != nil || r.RowsAffected == 0 {
+		return
+	}
+	st := e.Station()
+	if st.EnablePublicPage {
+		go a.alert(&st, sh)
+	}
+}
+
+func (a *App) ShowArt(id uint) string { return a.Path("art", "show", utoa(id)+".jpg") }
+
+// ShowEpisode turns the recording of a live show into an episode of the podcast of its show, creating the podcast the first time.
+func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode, error) {
+	st := a.Engine(sh.StationID).Station()
+	if l.RecordingPath == "" {
+		return nil, i18n.Err("this_show_was_not_recorded")
+	}
+	var p model.Podcast
+	if sh.PodcastID == nil || a.DB.Where("station_id = ?", sh.StationID).First(&p, *sh.PodcastID).Error != nil {
+		p = model.Podcast{StationID: sh.StationID, StorageID: st.PodcastsStorageID, GUID: Token(16), Title: sh.Name, Description: sh.Text, Language: a.Settings().Locale, Author: first(strings.Join(sh.Hosts, ", "), st.Name),
+			Categories: []string{}, IsEnabled: true, Source: "manual", CreatedAt: time.Now()}
+		if err := a.DB.Create(&p).Error; err != nil {
+			return nil, err
+		}
+		if f, err := os.Open(a.ShowArt(sh.ID)); err == nil {
+			if a.SaveImage(f, a.Path("art", "podcast", utoa(p.ID)+".jpg"), 3000) == nil {
+				a.DB.Model(&p).Update("art_at", time.Now().Unix())
+			}
+			f.Close()
+		}
+		sh.PodcastID = &p.ID
+		if err := a.DB.Model(sh).Update("podcast_id", p.ID).Error; err != nil {
+			return nil, err
+		}
+	}
+	from, err := a.Driver(st.RecordingsStorageID)
+	if err != nil {
+		return nil, err
+	}
+	to, err := a.Driver(p.StorageID)
+	if err != nil {
+		return nil, err
+	}
+	in, err := from.Open(l.RecordingPath)
+	if err != nil {
+		return nil, i18n.Err("the_recording_is_no_longer_there")
+	}
+	defer in.Close()
+	ext := strings.ToLower(path.Ext(l.RecordingPath))
+	tmp, err := os.CreateTemp(a.Path("tmp"), "episode-*"+ext)
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(tmp.Name())
+	size, err := io.Copy(tmp, in)
+	if e := tmp.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return nil, err
+	}
+	info, err := audio.Probe(tmp.Name())
+	if err != nil {
+		return nil, i18n.Err("the_file_isnt_valid_audio")
+	}
+	day := l.StartedAt.In(a.Engine(sh.StationID).loc())
+	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: sh.Name + ", " + day.Format("2006-01-02"), Description: strings.Join(sh.Hosts, ", "), PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
+	if err := a.DB.Create(e).Error; err != nil {
+		return nil, err
+	}
+	dst := storage.Clean("podcast-" + utoa(p.ID) + "/" + utoa(e.ID) + "-" + strconv.FormatInt(time.Now().Unix(), 36) + ext)
+	if err := to.Put(dst, tmp.Name()); err != nil {
+		a.DB.Delete(e)
+		return nil, err
+	}
+	name := SafeName(sh.Name+" "+day.Format("2006-01-02")) + ext
+	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length = dst, name, audio.Mime(name), size, info.Duration
+	if err := a.DB.Save(e).Error; err != nil {
+		return nil, err
+	}
+	a.DB.Exec("UPDATE storage_locations SET used_bytes = used_bytes + ? WHERE id = ?", size, p.StorageID)
+	return e, a.DB.Model(l).Update("episode_id", e.ID).Error
+}
+
+// publishLive publishes a new recording by itself, for the shows that want so.
+func (a *App) publishLive(l *model.LiveSession) {
+	var list []model.Show
+	a.DB.Where("station_id = ? AND is_enabled AND auto_publish AND streamers @> ?::jsonb", l.StationID, "["+utoa(l.StreamerID)+"]").Order("id").Limit(1).Find(&list)
+	for _, sh := range list {
+		if _, err := a.ShowEpisode(&sh, l); err != nil {
+			slog.Error("recording not published", "station", l.StationID, "show", sh.ID, "err", err)
+		}
+	}
+}
+
+// DeleteShow removes what a show leaves behind. Its podcast stays.
+func (a *App) DeleteShow(sh *model.Show) {
+	os.Remove(filepath.Clean(a.ShowArt(sh.ID)))
+	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE station_id = ?", sh.ID, sh.StationID)
+	a.DB.Where("station_id = ? AND shows = '[]'", sh.StationID).Delete(&model.PushSub{})
+}

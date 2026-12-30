@@ -2,6 +2,7 @@ import { Check, Copy, ExternalLink, MoreVertical, Pencil, Plus, Trash2 } from 'l
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
+import { useScale } from '@/lib/size'
 import { useStation } from '@/lib/station'
 import type { Branding, Look, Theme } from '@/lib/types'
 import { PageView, usePage } from '@/public/page'
@@ -33,7 +34,7 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="grid gap-1.5">
           <h2 className="text-base font-bold">{t('theme_of_the_page')}</h2>
-          <p className="max-w-[65ch] text-[13px] leading-relaxed text-muted">{t('choose_how_the_page_looks')}</p>
+          <p className="max-w-[65ch] text-note leading-relaxed text-muted">{t('choose_how_the_page_looks')}</p>
         </div>
         <LinkButton to={edit('new-' + (own.find((x) => x.id === current)?.look ?? current))} variant="primary" icon={<Plus className="size-4" />}>
           {t('create_your_own_theme')}
@@ -94,11 +95,11 @@ const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; 
     <div className="flex flex-1 flex-col gap-3 p-3.5">
       <div className="grid flex-1 content-start gap-0.5">
         <p className="font-bold">{name}</p>
-        <p className="text-[13px] leading-snug text-muted">{about}</p>
+        <p className="text-note leading-snug text-muted">{about}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {on ? (
-          <span className="inline-flex min-h-8 items-center gap-1.5 pr-2 text-[13px] font-bold text-brand-ink">
+          <span className="inline-flex min-h-8 items-center gap-1.5 pr-2 text-note font-bold text-brand-ink">
             <Check className="size-4" /> {t('in_use')}
           </span>
         ) : (
@@ -113,8 +114,9 @@ const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; 
 )
 
 /** The real page, small: drawn only when it is about to be seen. */
-export function Mini({ d, theme, width = 1200 }: { d?: PageData; theme: Theme | Look; width?: number }) {
+export function Mini({ d, theme, width: asked = 1200 }: { d?: PageData; theme: Theme | Look; width?: number }) {
   const box = useRef<HTMLDivElement>(null)
+  const width = asked * useScale()
   const [size, setSize] = useState(0)
   const [seen, setSeen] = useState(false)
   useEffect(() => {

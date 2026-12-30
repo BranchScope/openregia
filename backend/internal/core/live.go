@@ -188,6 +188,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.SetLiveTitle(l, "")
 	go e.app.Fire(e.id, "live_connect", nil)
+	go e.alertLive(s.ID)
 	if ready != nil {
 		if err = ready(); err != nil {
 			l.close()
@@ -277,6 +278,7 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 	if err == nil {
 		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.loc()).Format("2006-01-02_15-04-05")+"."+ext)
 		if err = d.Put(p, tmp); err == nil {
+			sess.RecordingPath, sess.RecordingSize = p, fi.Size()
 			err = e.app.DB.Model(sess).Updates(map[string]any{"recording_path": p, "recording_size": fi.Size()}).Error
 		}
 	}
@@ -286,6 +288,7 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 		return
 	}
 	e.app.Bus.Publish(e.id, "live", nil, false)
+	e.app.publishLive(sess)
 }
 
 func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
@@ -375,7 +378,7 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Read
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0",
-		"-i", "pipe:0", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+		"-i", "pipe:0", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
 	cmd.Stdin = r
 	out, err := cmd.StdoutPipe()
 	if err != nil {

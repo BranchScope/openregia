@@ -195,7 +195,7 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?:
           )}
           <div className="grid gap-2">
             <p className="text-sm font-semibold">{t('time_slots')}</p>
-            <p className="text-[13px] leading-snug text-muted">{t('without_time_slots_the_playlist')}</p>
+            <p className="text-note leading-snug text-muted">{t('without_time_slots_the_playlist')}</p>
             <ScheduleEditor value={v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
           </div>
         </>

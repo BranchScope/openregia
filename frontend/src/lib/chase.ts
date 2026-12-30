@@ -1,9 +1,10 @@
 /**
- * Keeps a live stream close to the moment it leaves the studio.
+ * Keeps a live stream from falling far behind the moment it leaves the studio.
  *
- * After every network gap a normal player stays behind forever: the delay only ever grows.
- * Here we look at how much audio is buffered and, if it is more than needed, play slightly faster
- * (the pitch does not change) until we have caught up. If the network stutters often, we keep more in reserve.
+ * After every network gap a normal player stays behind forever: the delay only ever grows. Here we look at
+ * how much audio is buffered: the control room jumps ahead, everybody else starts over when it is really too
+ * much. The speed never changes: music played a little faster to catch up can be heard to sound worse.
+ * If the network stutters often, we keep more in reserve.
  */
 export class Chase {
   private base = 0 // the right reserve for this connection, measured during the first seconds
@@ -52,7 +53,6 @@ export class Chase {
       this.el.currentTime += over // in the control room hearing it now matters more than an audible jump
       return
     }
-    if (over > (this.tight ? 6 : 15)) return this.restart()
-    this.el.playbackRate = over > 3 ? 1.12 : over > 0.5 ? 1.06 : 1
+    if (over > (this.tight ? 6 : 15)) this.restart()
   }
 }

@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { int } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
-import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
+import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
 import { useStationForm } from './settings'
 
 /** Everything about how the station sounds and is delivered, in one place. */
@@ -92,7 +92,7 @@ const Address = ({ title, help, children, action }: { title: string; help: strin
     <div className="flex items-start justify-between gap-4">
       <div>
         <p className="font-semibold">{title}</p>
-        <p className="max-w-[60ch] text-[13px] leading-snug text-muted">{help}</p>
+        <p className="max-w-[60ch] text-note leading-snug text-muted">{help}</p>
       </div>
       {action}
     </div>
@@ -154,7 +154,7 @@ function Quality() {
             <tr key={'own' + x.id} className="row-hover">
               <td>
                 <span className="font-semibold whitespace-nowrap">{fmt(x.format, x.bitrate)}</span>
-                {x.display_name && x.display_name !== fmt(x.format, x.bitrate) && <span className="block text-[13px] text-muted">{x.display_name}</span>}
+                {x.display_name && x.display_name !== fmt(x.format, x.bitrate) && <span className="block text-note text-muted">{x.display_name}</span>}
               </td>
               <td>
                 <span className="flex flex-wrap items-center gap-1.5">
@@ -212,8 +212,8 @@ function Quality() {
               <li key={x.id} className={cx('grid content-between gap-4 rounded-ctl border p-4', current === x.id ? 'border-brand bg-brand-soft/50' : 'border-line')}>
                 <div className="grid gap-1">
                   <p className="font-semibold">{x.label}</p>
-                  <p className="text-[13px] leading-snug text-muted">{t('main_address_at_main_kbps_automatic', { main: x.main, low: x.steps[0], high: x.steps[2] })}</p>
-                  <p className="text-[13px] leading-snug text-muted">{t('with_100_listeners_the_server_sends', { n: int(x.main / 10) })}</p>
+                  <p className="text-note leading-snug text-muted">{t('main_address_at_main_kbps_automatic', { main: x.main, low: x.steps[0], high: x.steps[2] })}</p>
+                  <p className="text-note leading-snug text-muted">{t('with_100_listeners_the_server_sends', { n: int(x.main / 10) })}</p>
                 </div>
                 {current === x.id ? (
                   <Tag tone="brand">{t('in_use')}</Tag>
@@ -306,7 +306,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       <Switch {...f.flag('is_default')} label={t('its_the_main_address')} help={t('the_one_that_starts_when_you')} />
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('intro')}</p>
-        <p className="text-[13px] text-muted">{t('a_file_every_listener_hears')}</p>
+        <p className="text-note text-muted">{t('a_file_every_listener_hears')}</p>
         <div className="flex flex-wrap items-center gap-2">
           <FilePick accept="audio/*" onFiles={(x) => setIntro(x[0])}>
             <Upload className="size-4" />
@@ -357,7 +357,7 @@ function Sound({ f, admin }: { f: Form; admin: boolean }) {
   const b = f.sub('broadcast')
   const v = b.v as Broadcast
   return (
-    <>
+    <Sections>
       <Section title={t('between_tracks')}>
         <Choice
           value={v.crossfade_type}
@@ -407,7 +407,7 @@ function Sound({ f, admin }: { f: Form; admin: boolean }) {
           </div>
         )}
       </Section>
-    </>
+    </Sections>
   )
 }
 
@@ -415,7 +415,7 @@ function LiveAndDelay({ f }: { f: Form }) {
   const b = f.sub('broadcast')
   const v = b.v as Broadcast
   return (
-    <>
+    <Sections>
       <Section title={t('live_shows')}>
         <Switch {...b.flag('record_streams')} label={t('record_all_live_shows')} />
         {v.record_streams && (
@@ -459,7 +459,7 @@ function LiveAndDelay({ f }: { f: Form }) {
         <Switch {...b.flag('silence_skip')} label={t('also_skip_to_the_next_track')} />
         <Fallback path={f.v.fallback_path} done={() => void f.refresh()} />
       </Section>
-    </>
+    </Sections>
   )
 }
 
@@ -469,7 +469,7 @@ function Fallback({ path, done }: { path: string; done: () => void }) {
   return (
     <div className="grid gap-2">
       <p className="text-sm font-semibold">{t('emergency_track')}</p>
-      <p className="text-[13px] leading-snug text-muted">{t('it_plays_when_theres_nothing_else')} {path ? t('you_uploaded_your_own') : t('a_short_signal_generated_by_openregia')}</p>
+      <p className="text-note leading-snug text-muted">{t('it_plays_when_theres_nothing_else')} {path ? t('you_uploaded_your_own') : t('a_short_signal_generated_by_openregia')}</p>
       <div className="flex flex-wrap gap-2">
         <FilePick accept="audio/*" onFiles={(x) => void run('up', () => api.upload(s.base + '/fallback', x[0]).then(done), t('emergency_track_uploaded'))}>
           <Upload className="size-4" />
@@ -516,7 +516,7 @@ function Advanced({ f }: { f: Form }) {
         ] as const
       ).map(([k, l]) => (
         <Field key={k} label={l}>
-          <Textarea rows={v[k] ? 5 : 2} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-[13px]" {...b.text(k)} />
+          <Textarea rows={v[k] ? 5 : 2} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-note" {...b.text(k)} />
         </Field>
       ))}
       <Button className="justify-self-start" busy={busy === 'check'} onClick={() => run('check', () => api.post(s.base + '/check'), t('the_saved_configuration_is_valid'))}>
@@ -554,7 +554,7 @@ function Servers() {
               <tr key={x.id} className="row-hover">
                 <td>
                   <p className="font-semibold">{x.display_name || x.url}</p>
-                  <p className="text-[13px] text-muted">{x.url}</p>
+                  <p className="text-note text-muted">{x.url}</p>
                 </td>
                 <td>{{ icecast: 'Icecast', shoutcast1: 'Shoutcast 1', shoutcast2: 'Shoutcast 2' }[x.type]}</td>
                 <td className="num text-right">{x.listeners_total}</td>

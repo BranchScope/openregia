@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ChevronLeft, Copy, Disc3, GripVertical, Headphones, History, Image as Picture, Info, LayoutGrid, Link2, MessageSquare, Monitor, Moon, MoreVertical, Music, Palette, Podcast, Radio, Redo2, Smartphone, Sun, Trash2, Type, Undo2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ChevronLeft, Copy, Disc3, GripVertical, Headphones, History, Image as Picture, Info, LayoutGrid, Link2, MessageSquare, Mic2, Monitor, Moon, MoreVertical, Music, Palette, Podcast, Radio, Redo2, Smartphone, Sun, Trash2, Type, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { fetchAhead } from '@/lib/ahead'
 import { api, here } from '@/lib/api'
+import { useScale } from '@/lib/size'
 import { useStation } from '@/lib/station'
 import { Shade, useDark } from '@/lib/theme'
 import type { Block, BlockKind, Look, Station, Theme } from '@/lib/types'
@@ -22,6 +23,7 @@ const KINDS: Record<BlockKind, { name: () => string; icon: ReactNode; empty: () 
   history: { name: () => t('recently_played'), icon: <History />, empty: () => t('block_history_empty'), half: true },
   requests: { name: () => t('request_a_song'), icon: <Music />, empty: () => t('block_requests_empty'), half: true },
   messages: { name: () => t('message_the_studio'), icon: <MessageSquare />, empty: () => t('block_messages_empty'), half: true },
+  shows: { name: () => t('shows'), icon: <Mic2 />, empty: () => t('block_shows_empty') },
   podcasts: { name: () => t('podcasts'), icon: <Podcast />, empty: () => t('block_podcasts_empty') },
   ondemand: { name: () => t('listen_on_demand'), icon: <Headphones />, empty: () => t('block_ondemand_empty') },
   others: { name: () => t('other_stations'), icon: <Radio />, empty: () => t('block_others_empty') },
@@ -431,8 +433,9 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
 }
 
 /** The page inside the editor, as wide as the chosen screen: when there is less room it is drawn smaller. */
-function Canvas({ ref_, width, bare, children }: { ref_: React.RefObject<HTMLDivElement | null>; width: number; bare: boolean; children: (zoom: number) => ReactNode }) {
+function Canvas({ ref_, width: asked, bare, children }: { ref_: React.RefObject<HTMLDivElement | null>; width: number; bare: boolean; children: (zoom: number) => ReactNode }) {
   const [room, setRoom] = useState(0)
+  const width = asked * useScale()
   useLayoutEffect(() => {
     const o = new ResizeObserver(([e]) => setRoom(e.contentRect.width))
     o.observe(ref_.current!)
@@ -502,15 +505,15 @@ function BlocksPanel({ x, list, grab, drag, drop, pick, add }: { x: Theme; list:
     <div className="grid content-start gap-5">
       <div className="grid gap-2">
         <Title>{t('add_a_block')}</Title>
-        <p className="text-[13px] leading-snug text-muted">{t('drag_it_onto_the_page_or_tap')}</p>
+        <p className="text-note leading-snug text-muted">{t('drag_it_onto_the_page_or_tap')}</p>
         <ul className="grid grid-cols-2 gap-2">
           {free.map((k) => (
             <li key={k} className="contents">
-              <button type="button" onClick={() => add(k)} onPointerDown={(e) => grab(e, k)} className="flex min-h-12 items-center gap-1 rounded-ctl border border-line bg-surface py-1.5 pr-1.5 text-left text-[13px] leading-tight font-semibold hover:border-brand hover:bg-brand-soft/50 sm:cursor-grab">
+              <button type="button" onClick={() => add(k)} onPointerDown={(e) => grab(e, k)} className="flex min-h-12 items-center gap-1 rounded-ctl border border-line bg-surface py-1.5 pr-1.5 text-left text-note leading-tight font-semibold hover:border-brand hover:bg-brand-soft/50 sm:cursor-grab">
                 <span data-grip className="grid h-9 w-6 shrink-0 touch-none place-items-center text-muted">
                   <GripVertical className="size-4" />
                 </span>
-                <span className="shrink-0 text-brand-ink [&>svg]:size-[18px]">{KINDS[k].icon}</span>
+                <span className="shrink-0 text-brand-ink [&>svg]:size-4.5">{KINDS[k].icon}</span>
                 <span className="min-w-0 break-words hyphens-auto">{KINDS[k].name()}</span>
               </button>
             </li>
@@ -520,7 +523,7 @@ function BlocksPanel({ x, list, grab, drag, drop, pick, add }: { x: Theme; list:
       {!!x.blocks.length && (
         <div className="grid gap-2">
           <Title>{t('on_the_page_now')}</Title>
-          <p className="text-[13px] leading-snug text-muted">{t('drag_them_to_change_the_order')}</p>
+          <p className="text-note leading-snug text-muted">{t('drag_them_to_change_the_order')}</p>
           <ul ref={list} className="grid gap-1.5">
             {x.blocks.map((b) => (
               <li key={b.id} data-block={b.id} className={cx('relative', drag?.id === b.id && 'opacity-35')}>
@@ -528,10 +531,10 @@ function BlocksPanel({ x, list, grab, drag, drop, pick, add }: { x: Theme; list:
                   <span data-grip className="grid size-10 shrink-0 touch-none place-items-center text-muted">
                     <GripVertical className="size-4" />
                   </span>
-                  <span className="shrink-0 text-muted [&>svg]:size-[18px]">{KINDS[b.kind].icon}</span>
+                  <span className="shrink-0 text-muted [&>svg]:size-4.5">{KINDS[b.kind].icon}</span>
                   <span className="min-w-0 truncate">{nameOf(b)}</span>
                 </button>
-                {drag && drop?.id === b.id && <span aria-hidden className={cx('absolute inset-x-0 h-1 rounded-full bg-[#2f7cf6]', drop.side === 'top' || drop.side === 'left' ? '-top-[5px]' : '-bottom-[5px]')} />}
+                {drag && drop?.id === b.id && <span aria-hidden className={cx('absolute inset-x-0 h-1 rounded-full bg-[#2f7cf6]', drop.side === 'top' || drop.side === 'left' ? '-top-[0.3125rem]' : '-bottom-[0.3125rem]')} />}
               </li>
             ))}
           </ul>
@@ -591,7 +594,7 @@ function BlockPanel({ b, short, edit, back, remove, twin }: { b: Block; short: s
             ]}
           />
         </div>
-        <p className="text-[13px] leading-snug text-muted">{t('two_halves_sit_side_by_side')}</p>
+        <p className="text-note leading-snug text-muted">{t('two_halves_sit_side_by_side')}</p>
       </div>
       <div className="flex flex-wrap gap-2 border-t border-line pt-4">
         {k.many && (
@@ -621,7 +624,7 @@ function LookPanel({ x, brand, night, set, setLook }: { x: Theme; brand: string;
         {label}
       </label>
       {x[key] && (
-        <button type="button" className="shrink-0 text-[13px] font-semibold text-muted underline underline-offset-2 hover:text-ink" onClick={() => set({ [key]: '' })}>
+        <button type="button" className="shrink-0 text-note font-semibold text-muted underline underline-offset-2 hover:text-ink" onClick={() => set({ [key]: '' })}>
           {reset}
         </button>
       )}
@@ -641,7 +644,7 @@ function LookPanel({ x, brand, night, set, setLook }: { x: Theme; brand: string;
             <li key={l}>
               <button type="button" aria-pressed={x.look === l} onClick={() => setLook(l)} className={cx('block w-full overflow-hidden rounded-ctl border-2 text-center', x.look === l ? 'border-brand' : 'border-line hover:border-muted')}>
                 <img src={lookImage(l)} alt="" className="aspect-[4/3] w-full object-cover object-top" />
-                <span className="block truncate px-1 py-1 text-[12px] font-semibold">{LOOK_TEXT[l].name()}</span>
+                <span className="block truncate px-1 py-1 text-[0.75rem] font-semibold">{LOOK_TEXT[l].name()}</span>
               </button>
             </li>
           ))}
@@ -661,7 +664,7 @@ function LookPanel({ x, brand, night, set, setLook }: { x: Theme; brand: string;
         </div>
         {color('accent', t('main_color'), x.accent || accent, t('like_the_station'))}
         {color('page', t('background_color'), x.page || page, t('automatic'))}
-        {x.page && <p className="text-[13px] leading-snug text-muted">{t('with_a_background_of_your_own')}</p>}
+        {x.page && <p className="text-note leading-snug text-muted">{t('with_a_background_of_your_own')}</p>}
       </div>
       <div className="grid gap-2">
         <Title>{t('letters')}</Title>
@@ -674,7 +677,7 @@ function LookPanel({ x, brand, night, set, setLook }: { x: Theme; brand: string;
                 <span className="block truncate text-lg leading-tight" style={{ fontFamily: o.head, fontVariationSettings: o.axes, fontWeight: o.weight }}>
                   Radio 88.5
                 </span>
-                <span className="block truncate text-[12px] text-muted">{o.name}</span>
+                <span className="block truncate text-[0.75rem] text-muted">{o.name}</span>
               </button>
             )
           })}

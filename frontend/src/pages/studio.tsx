@@ -31,6 +31,7 @@ export function StudioPage() {
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
           url={`${location.origin}/api${s.base}/studio/live`}
+          room={o ? { url: `${location.origin}/api${s.base}/studio/room`, link: `${location.origin}/${o.station.short_name}/guest` } : undefined}
           library={(add, close) => (
             <SongPicker
               title={t('add_to_the_deck')}
@@ -68,7 +69,7 @@ export function Messages({ compact }: { compact?: boolean }) {
             <li key={m.id} className={cx('flex items-start gap-3 border-b border-line/60 px-5 py-3 last:border-0', fresh.current.has(m.id) && 'bg-brand-soft/60')}>
               <div className="min-w-0 flex-1">
                 <p className="text-sm">
-                  <strong>{m.name || t('anonymous')}</strong> <span className="text-[13px] text-muted">{ago(m.created_at)}</span>
+                  <strong>{m.name || t('anonymous')}</strong> <span className="text-note text-muted">{ago(m.created_at)}</span>
                 </p>
                 <p className="text-sm leading-relaxed break-words">{m.text}</p>
               </div>

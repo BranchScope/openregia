@@ -27,6 +27,13 @@ func newRand() *rand.Rand            { return rand.New(rand.NewSource(time.Now()
 func modelExpr(s string) clause.Expr { return gorm.Expr(s) }
 func Ptr[T any](v T) *T              { return &v }
 
+func deref[T any](p *T) (v T) {
+	if p != nil {
+		v = *p
+	}
+	return
+}
+
 // SongID identifies a track by artist and title. It keeps letters and digits of every
 // alphabet: dropping non-Latin characters would make different tracks look the same.
 func SongID(artist, title string) string {

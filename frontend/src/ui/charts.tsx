@@ -2,11 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { locale, t } from '@/lib/i18n'
 import { DAYS, dec, hourMark, hourTick } from '@/lib/format'
+import { useScale } from '@/lib/size'
 import { Button, Table, cx } from '.'
 
+/** Charts are drawn in their own units, k pixels each, so they grow together with the text around them. */
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(0)
+  const k = useScale()
   useLayoutEffect(() => {
     const el = ref.current!
     const ro = new ResizeObserver(() => setW(el.clientWidth))
@@ -14,7 +17,7 @@ function useWidth() {
     setW(el.clientWidth)
     return () => ro.disconnect()
   }, [])
-  return [ref, w] as const
+  return [ref, w / k, k] as const
 }
 
 /** Round ticks for the value axis. People are counted in whole numbers, hours are not. */
@@ -68,7 +71,7 @@ export interface Point {
 
 /** A single measure over time, with the previous period dotted underneath. "running": the last point is still in progress, so it only looks low because the rest is missing. */
 export function AreaChart({ points, unit, height = 220, before, beforeLabel = t('before'), axis, whole = true, format = dec, peak, running }: { points: Point[]; unit: string; height?: number; before?: number[]; beforeLabel?: string; axis?: string; whole?: boolean; format?: (v: number) => string; peak?: boolean; running?: boolean }) {
-  const [ref, w] = useWidth()
+  const [ref, w, k] = useWidth()
   const c = useCursor(points.length)
   const L = axis ? 46 : 34
   const R = 10
@@ -87,12 +90,12 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
   const every = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((w - L) / 76))))
   const cur = c.at != null ? points[c.at] : null
   const best = peak && hi > 0 ? points.findIndex((p) => p.value === hi) : -1
-  const move = (cx0: number) => c.put(Math.round(((cx0 - ref.current!.getBoundingClientRect().left - L) / (w - L - R)) * (points.length - 1)))
+  const move = (cx0: number) => c.put(Math.round((((cx0 - ref.current!.getBoundingClientRect().left) / k - L) / (w - L - R)) * (points.length - 1)))
   return (
     <div
       ref={ref}
       className="relative w-full touch-pan-y"
-      style={{ height }}
+      style={{ height: height * k }}
       tabIndex={0}
       role="img"
       aria-label={t('trends_unit_use_the_arrow_keys', { unit })}
@@ -103,7 +106,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
       onKeyDown={c.keys}
     >
       {w > 0 && points.length > 0 && (
-        <svg width={w} height={height} className="block overflow-visible">
+        <svg width={w * k} height={height * k} viewBox={`0 0 ${w} ${height}`} className="block overflow-visible">
           <Grid ys={ys} y={y} x1={L} x2={w - R} unit={axis} />
           {points.map(
             (p, i) =>
@@ -135,7 +138,7 @@ export function AreaChart({ points, unit, height = 220, before, beforeLabel = t(
         </svg>
       )}
       {c.at != null && cur && (cur.value != null || old[c.at] != null) && (
-        <Tip x={x(c.at)} w={w}>
+        <Tip x={x(c.at) * k} w={w * k}>
           <strong className="text-sm">
             {cur.value == null ? t('still_to_come') : `${format(cur.value)} ${unit}`}
           </strong>
@@ -167,7 +170,7 @@ export interface Layer {
 
 /** Stacked columns over time: how much each item weighs, period by period. */
 export function StackChart({ layers, labels, titles, height = 260, axis, format = dec }: { layers: Layer[]; labels: string[]; titles: string[]; height?: number; axis?: string; format?: (v: number) => string }) {
-  const [ref, w] = useWidth()
+  const [ref, w, k] = useWidth()
   const c = useCursor(labels.length)
   const L = axis ? 46 : 34
   const T = 12
@@ -179,10 +182,10 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
   const bar = Math.max(2, Math.min(44, slot * 0.68))
   const y = (v: number) => T + (1 - v / top) * (height - T - B)
   const every = Math.max(1, Math.ceil(labels.length / Math.max(2, Math.floor((w - L) / 76))))
-  const move = (cx0: number) => c.put(Math.floor((cx0 - ref.current!.getBoundingClientRect().left - L) / slot))
+  const move = (cx0: number) => c.put(Math.floor(((cx0 - ref.current!.getBoundingClientRect().left) / k - L) / slot))
   return (
     <div className="grid gap-3">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-note">
         {layers.map((l) => (
           <li key={l.key} className="flex min-w-0 items-center gap-2">
             <span className="size-3 shrink-0 rounded-[3px]" style={{ background: l.color }} />
@@ -190,9 +193,9 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
           </li>
         ))}
       </ul>
-      <div ref={ref} className="relative w-full touch-pan-y" style={{ height }} tabIndex={0} role="img" aria-label={t('listening_by_playlist_over_time_use')} onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
+      <div ref={ref} className="relative w-full touch-pan-y" style={{ height: height * k }} tabIndex={0} role="img" aria-label={t('listening_by_playlist_over_time_use')} onPointerMove={(e) => move(e.clientX)} onPointerDown={(e) => move(e.clientX)} onPointerLeave={c.clear} onBlur={c.clear} onKeyDown={c.keys}>
         {w > 0 && (
-          <svg width={w} height={height} className="block overflow-visible">
+          <svg width={w * k} height={height * k} viewBox={`0 0 ${w} ${height}`} className="block overflow-visible">
             <Grid ys={ys} y={y} x1={L} x2={w} unit={axis} />
             {labels.map((label, i) => {
               let sum = 0
@@ -218,7 +221,7 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
           </svg>
         )}
         {c.at != null && (
-          <Tip x={L + slot * (c.at + 0.5)} w={w}>
+          <Tip x={(L + slot * (c.at + 0.5)) * k} w={w * k}>
             <strong className="text-sm">{format(sums[c.at])}</strong>
             <span className="mb-1 text-muted">{titles[c.at]}</span>
             {[...layers].reverse().map(
@@ -242,10 +245,10 @@ export function StackChart({ layers, labels, titles, height = 260, axis, format 
 export function Columns({ rows, height = 170, format = dec, note }: { rows: { label: string; value: number }[]; height?: number; format?: (v: number) => string; note?: (v: number) => string }) {
   const max = Math.max(...rows.map((r) => r.value), 0)
   return (
-    <ol className="flex items-end gap-1.5 sm:gap-3" style={{ height }}>
+    <ol className="flex items-end gap-1.5 sm:gap-3" style={{ height: `${height / 16}rem` }}>
       {rows.map((r) => (
         <li key={r.label} title={note?.(r.value)} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 text-center">
-          <span className="num text-[13px] font-semibold">{format(r.value)}</span>
+          <span className="num text-note font-semibold">{format(r.value)}</span>
           <span className="w-full max-w-14 rounded-t-[4px] bg-brand" style={{ height: `${max ? (r.value / max) * 68 : 0}%`, minHeight: 2 }} />
           <span className="h-8 text-xs leading-tight text-muted">{r.label}</span>
         </li>
@@ -290,7 +293,7 @@ export function Dumbbell({ rows, a, b }: { rows: { key: string; name: string; a:
   const scale = Array.from({ length: top / step + 1 }, (_, i) => i * step)
   return (
     <div className="grid gap-3">
-      <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-note">
         <li className="flex items-center gap-2">
           <span className="size-3 rounded-full border-2 border-muted" />
           {a}
@@ -312,7 +315,7 @@ export function Dumbbell({ rows, a, b }: { rows: { key: string; name: string; a:
               <span className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-muted bg-surface" style={{ left: pos(r.a) }} />
               <span className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-surface bg-brand" style={{ left: pos(r.b) }} />
             </span>
-            <span className="text-right text-[13px]">{r.note}</span>
+            <span className="text-right text-note">{r.note}</span>
           </li>
         ))}
         <li aria-hidden className="grid sm:grid-cols-[minmax(0,11rem)_1fr_9.5rem] sm:gap-x-4">
@@ -342,7 +345,7 @@ export function Spark({ values, className }: { values: number[]; className?: str
 }
 
 const Tip = ({ x, w, children }: { x: number; w: number; children: ReactNode }) => (
-  <div className="pointer-events-none absolute top-1 z-10 grid w-max max-w-64 rounded-ctl border border-line bg-surface px-3 py-2 text-[13px] leading-snug shadow-lg" style={x > w / 2 ? { right: w - x + 12 } : { left: x + 12 }}>
+  <div className="pointer-events-none absolute top-1 z-10 grid w-max max-w-64 rounded-ctl border border-line bg-surface px-3 py-2 text-note leading-snug shadow-lg" style={x > w / 2 ? { right: w - x + 12 } : { left: x + 12 }}>
     {children}
   </div>
 )
@@ -402,7 +405,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
           <span />
           {DAYS.map((d, i) => (
             <div key={d} className="contents">
-              <span className="self-center text-[13px] text-muted">{d.slice(0, 3)}</span>
+              <span className="self-center text-note text-muted">{d.slice(0, 3)}</span>
               {Array.from({ length: 24 }, (_, h) => (
                 <span key={h} onMouseEnter={() => setHover({ dow: i + 1, hour: h })} onClick={() => setHover({ dow: i + 1, hour: h })} className={cx('h-6 rounded-[2px] sm:rounded-[3px]', hover?.dow === i + 1 && hover.hour === h && 'outline-2 outline-ink')} style={{ background: tone(map.get((i + 1) * 100 + h)) }} />
               ))}
@@ -419,7 +422,7 @@ export function Heatmap({ cells }: { cells: { dow: number; hour: number; avg: nu
           ))}
         </div>
       </div>
-      <div className="flex min-h-5 flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
+      <div className="flex min-h-5 flex-wrap items-center justify-between gap-3 text-note text-muted">
         <span>
           {hover ? (
             <>
@@ -452,7 +455,7 @@ export function ChartPanel({ title, note, head, rows, actions, children }: { tit
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-1">
         <div>
           <h2 className="text-base font-bold">{title}</h2>
-          {note && <p className="text-[13px] text-muted">{note}</p>}
+          {note && <p className="text-note text-muted">{note}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {actions}

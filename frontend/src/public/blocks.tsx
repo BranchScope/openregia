@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { clock, date, hour, hourTick, timeRange } from '@/lib/format'
+import { clock, date, hour, hourRange, hourTick, timeRange } from '@/lib/format'
 import { remember, useRadio } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import { useDark } from '@/lib/theme'
@@ -158,14 +158,22 @@ export function Schedule({ short, tz, title, empty = null }: { short: string; tz
       </div>
       <div ref={box} tabIndex={0} role="region" aria-label={t('the_days_shows')} className="overflow-x-auto rounded-panel bg-surface">
         <div className="relative min-w-[92rem] px-5 pt-4 pb-3">
-          <div className="relative" style={{ height: lanes * 72 + 44 }}>
+          <div className="relative" style={{ height: `${(lanes * 72 + 44) / 16}rem` }}>
             <ol>
               {shows.map((s, i) => {
                 const live = d.onNow(s)
                 return (
                   <li key={i} className={cx('absolute overflow-hidden rounded-ctl px-2.5 py-1.5', live ? 'bg-brand text-on-brand' : 'bg-sunken')} style={{ left: x(s.a), width: `calc(${x(s.b - s.a)} - 3px)`, top: s.lane * 72, height: 66 }} title={`${s.it.title}, ${timeRange(s.a, s.b)}`}>
-                    <p className="line-clamp-2 text-sm leading-tight font-bold">{s.it.title}</p>
-                    <p className="num truncate text-[13px]">
+                    <p className="line-clamp-2 text-sm leading-tight font-bold">
+                      {s.it.show ? (
+                        <Link to={`/${short}/show/${s.it.show}`} className="after:absolute after:inset-0 hover:underline">
+                          {s.it.title}
+                        </Link>
+                      ) : (
+                        s.it.title
+                      )}
+                    </p>
+                    <p className="num truncate text-note">
                       {timeRange(s.a, s.b)}
                     </p>
                   </li>
@@ -177,7 +185,7 @@ export function Schedule({ short, tz, title, empty = null }: { short: string; tz
                 <span key={i} className={cx('absolute top-0 w-px bg-ink', i % 4 ? 'h-1.5 opacity-35' : 'h-3 opacity-80')} style={{ left: x(i / 4) }} />
               ))}
               {Array.from({ length: 24 }, (_, i) => (
-                <span key={i} className={cx('num absolute top-4 text-[13px] whitespace-nowrap', i ? '-translate-x-1/2' : '', i % 6 ? 'text-muted' : 'font-bold')} style={{ left: x(i) }}>
+                <span key={i} className={cx('num absolute top-4 text-note whitespace-nowrap', i ? '-translate-x-1/2' : '', i % 6 ? 'text-muted' : 'font-bold')} style={{ left: x(i) }}>
                   {hourTick(i)}
                 </span>
               ))}
@@ -426,6 +434,47 @@ export function Podcasts({ short, title, empty = null }: { short: string; title?
               <span>
                 <strong className="line-clamp-2 leading-tight group-hover:underline">{p.title}</strong>
                 <span className="text-sm text-muted">{p.episodes === 1 ? t('n1_episode') : plural(p.episodes, 'n_episodes')}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  )
+}
+
+export interface ShowView {
+  id: number
+  name: string
+  text: string
+  hosts: string[]
+  art: string
+  podcast: number | null
+  alerts: boolean
+  on_air: boolean
+  times: { start: string; end: string }[]
+  episodes: number
+}
+/** "Friday, 9 PM – 11 PM", or that it is on air now. */
+export const nextTime = (x: ShowView, tz: string) => {
+  const n = x.times[0]
+  if (x.on_air) return t('on_air_now')
+  return n ? `${date(n.start, { weekday: 'long', timeZone: tz })}, ${hourRange(n.start, n.end, tz)}` : t('coming_back_soon')
+}
+export function Shows({ short, tz, title, empty = null }: { short: string; tz: string; title?: string; empty?: ReactNode }) {
+  const q = useQuery({ queryKey: ['pub', short, 'shows'], refetchInterval: 60_000, queryFn: () => api.get<ShowView[]>(`/public/${short}/shows`) })
+  if (!q.data?.length) return empty
+  return (
+    <Block title={title || t('shows')}>
+      <ul className="grid grid-cols-1 gap-x-8 gap-y-5 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3">
+        {q.data.map((x) => (
+          <li key={x.id}>
+            <Link to={`/${short}/show/${x.id}`} className="group flex items-center gap-4">
+              <Art src={x.art} className="size-24 rounded-panel" />
+              <span className="grid min-w-0 gap-0.5">
+                <strong className="line-clamp-2 text-lg leading-tight group-hover:underline">{x.name}</strong>
+                {!!x.hosts.length && <span className="truncate text-sm">{x.hosts.join(', ')}</span>}
+                <span className={cx('text-sm first-letter:uppercase', x.on_air ? 'font-bold' : 'text-muted')}>{nextTime(x, tz)}</span>
               </span>
             </Link>
           </li>

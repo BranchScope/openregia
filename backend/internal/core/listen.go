@@ -218,7 +218,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		return
 	}
 	meta := stream.Meta{Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
-		Burst: st.Broadcast.ListenBuffer}
+		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
 	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
 		meta.Burst = min(v, stream.MaxBurst)
 	}
@@ -260,11 +260,48 @@ var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
 	st := a.StationByName(station)
 	watch := strings.HasPrefix(file, "video")
-	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !st.Video.Page {
+	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !st.Video.FromServer() {
 		http.NotFound(w, r)
 		return
 	}
-	a.serveHLS(w, r, st, file)
+	dir := a.Engine(st.ID).HLSDir()
+	if strings.HasPrefix(file, "video") {
+		dir = a.Engine(st.ID).VideoDir()
+	}
+	a.serveHLS(w, r, st, dir, file)
+}
+
+// ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file.
+func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uint) {
+	m := a.Engine(station).master()
+	if m == nil {
+		http.NotFound(w, r)
+		return
+	}
+	ch, stop := m.TapFrom(2)
+	defer stop()
+	w.Header().Set("Content-Type", stream.Master)
+	w.Header().Set("Cache-Control", "no-store")
+	fl := http.NewResponseController(w)
+	if _, err := w.Write(stream.MasterHead()); err != nil {
+		return
+	}
+	for {
+		select {
+		case b, ok := <-ch:
+			if !ok {
+				return
+			}
+			_ = fl.SetWriteDeadline(time.Now().Add(20 * time.Second))
+			if _, err := w.Write(b); err != nil || fl.Flush() != nil {
+				return
+			}
+		case <-time.After(30 * time.Second): // the station stopped
+			return
+		case <-r.Context().Done():
+			return
+		}
+	}
 }
 
 // ServeBotsVideo hands the video to the calls, even when people cannot watch it on the public page.
@@ -276,11 +313,11 @@ func (a *App) ServeBotsVideo(w http.ResponseWriter, r *http.Request, station uin
 	}
 	from, err := strconv.Atoi(r.URL.Query().Get("from"))
 	if err != nil || !strings.HasSuffix(file, ".m3u8") {
-		a.serveHLS(w, r, &st, file)
+		a.serveHLS(w, r, &st, a.Engine(st.ID).CallsVideoDir(), file)
 		return
 	}
 	// A call reads sound and picture on their own: this way both start from the same piece.
-	b, err := os.ReadFile(filepath.Join(a.Engine(st.ID).VideoDir(), file))
+	b, err := os.ReadFile(filepath.Join(a.Engine(st.ID).CallsVideoDir(), file))
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -306,12 +343,8 @@ func playlistFrom(list string, from int) string {
 
 var mediaSequence = regexp.MustCompile(`#EXT-X-MEDIA-SEQUENCE:(\d+)`)
 
-func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file string) {
-	watch := strings.HasPrefix(file, "video")
-	p := filepath.Join(a.Engine(st.ID).HLSDir(), file)
-	if watch {
-		p = filepath.Join(a.Engine(st.ID).VideoDir(), file)
-	}
+func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station, dir, file string) {
+	p := filepath.Join(dir, file)
 	fi, err := os.Stat(p)
 	if err != nil {
 		http.NotFound(w, r)

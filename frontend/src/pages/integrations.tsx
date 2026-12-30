@@ -67,7 +67,7 @@ function Notifications() {
                 <tr key={w.id} className="row-hover">
                   <td>
                     <p className="font-semibold">{w.name}</p>
-                    <p className="text-[13px] text-muted">{kind?.name}</p>
+                    <p className="text-note text-muted">{kind?.name}</p>
                   </td>
                   <td className="max-w-72 text-muted max-md:hidden">
                     {kind?.triggers?.length ? (kind.triggers[0] === 'periodic' ? t('every_minute') : t('on_every_track')) : (w.triggers ?? []).map((x) => types?.triggers.find((y) => y[0] === x)?.[1]).join(', ') || t('never_choose_an_event')}
@@ -125,7 +125,7 @@ function Notifications() {
                 }}
               >
                 <span className="text-sm font-semibold">{kind.name}</span>
-                <span className="text-[13px] leading-snug text-muted">{kind.description}</span>
+                <span className="text-note leading-snug text-muted">{kind.description}</span>
               </button>
             </li>
           ))}

@@ -56,7 +56,7 @@ export default function WorldMap({ places }: { places: Place[] }) {
             <circle key={i} cx={x(p.lon)} cy={y(p.lat)} r={5 + 13 * Math.sqrt(p.n / max)} fill="var(--c-brand)" fillOpacity={0.75} stroke="var(--c-surface)" strokeWidth={2} onMouseEnter={() => setAt(p)} onMouseLeave={() => setAt(null)} />
           ))}
       </svg>
-      <p className="min-h-5 text-[13px] text-muted">{at ? `${[at.city, country(at.country)].filter(Boolean).join(', ')}: ${plural(at.n, 'n_listeners')}` : t('hover_over_a_dot_for_details')}</p>
+      <p className="min-h-5 text-note text-muted">{at ? `${[at.city, country(at.country)].filter(Boolean).join(', ')}: ${plural(at.n, 'n_listeners')}` : t('hover_over_a_dot_for_details')}</p>
     </div>
   )
 }

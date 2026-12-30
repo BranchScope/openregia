@@ -225,7 +225,7 @@ export function Quality({ h, select = plainSelect }: { h: Hero; select?: string 
   )
 }
 export function Watch({ h, className }: { h: Hero; className?: string }) {
-  if (!h.np.video_url || h.watching) return null
+  if (!(h.np.video_url || h.np.video_on_device) || h.watching) return null
   return (
     <button className={className ?? 'inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-current px-4 font-semibold transition hover:bg-on-brand/10'} onClick={h.watch}>
       <MonitorPlay className="size-5" /> {t('watch')}

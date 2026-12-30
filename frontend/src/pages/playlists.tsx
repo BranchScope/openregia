@@ -86,7 +86,7 @@ export function PlaylistsPage() {
                       <div className="flex flex-wrap gap-1.5">
                         {p.is_jingle && <Tag>{t('jingle')}</Tag>}
                         {p.interrupt && <Tag>{t('interrupts')}</Tag>}
-                        {p.type === 'default' && p.source !== 'remote' && !p.schedule.length && <span className="num text-[13px] text-muted">{t('weight_n', { n: p.weight })}</span>}
+                        {p.type === 'default' && p.source !== 'remote' && !p.schedule.length && <span className="num text-note text-muted">{t('weight_n', { n: p.weight })}</span>}
                       </div>
                     </div>
                   </div>
@@ -287,7 +287,7 @@ export function PlaylistPage() {
                 <span className="num ml-auto text-sm text-muted">{sourceText(p)}</span>
               )}
             </div>
-            {view === 'round' && <p className="px-5 pb-2 text-[13px] text-muted">{t('the_order_tracks_come_out')}</p>}
+            {view === 'round' && <p className="px-5 pb-2 text-note text-muted">{t('the_order_tracks_come_out')}</p>}
             {q.isLoading ? (
               <Loading />
             ) : !songs.length ? (
@@ -357,17 +357,17 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSo
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: x.id, disabled: !drag })
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
-      {onSel && <input type="checkbox" aria-label={t('select_title', { title: x.title })} className="size-[17px] accent-(--c-brand)" checked={sel} onChange={onSel} />}
+      {onSel && <input type="checkbox" aria-label={t('select_title', { title: x.title })} className="size-4.25 accent-(--c-brand)" checked={sel} onChange={onSel} />}
       {drag ? (
         <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: x.title })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />
         </button>
       ) : null}
-      <span className="num w-8 text-right text-[13px] text-muted">{n}</span>
+      <span className="num w-8 text-right text-note text-muted">{n}</span>
       <Art src={mediaArt(short, x)} className="size-9 rounded-[4px]" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title || x.path.split('/').pop()}</p>
-        <p className="truncate text-[13px] text-muted">{x.artist || t('unknown_artist')}</p>
+        <p className="truncate text-note text-muted">{x.artist || t('unknown_artist')}</p>
       </div>
       {x.from_folder && (
         <span title={t('comes_from_a_linked_folder')}>

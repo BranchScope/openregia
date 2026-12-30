@@ -270,7 +270,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	}
 	t := pr.Tags
 	m.Title = firstTag(t, "title")
-	m.Artist = firstTag(t, "artist", "album_artist", "albumartist")
+	creditTags(t, &m)
 	m.Album, m.Genre = firstTag(t, "album"), firstTag(t, "genre")
 	m.ISRC = firstTag(t, "isrc", "tsrc")
 	m.Year = firstTag(t, "date", "year", "tyer")
@@ -287,6 +287,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 		name := strings.TrimSuffix(path.Base(p), path.Ext(p))
 		if ar, ti, ok := strings.Cut(name, " - "); ok && m.Artist == "" {
 			m.Artist, m.Title = strings.TrimSpace(ar), strings.TrimSpace(ti)
+			m.Artists = SplitArtists(m.Artist)
 		} else {
 			m.Title = strings.ReplaceAll(name, "_", " ")
 		}
@@ -485,6 +486,9 @@ func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	tmp := a.Path("tmp", Token(8)+strings.ToLower(path.Ext(m.Path)))
 	defer os.Remove(tmp)
 	tags := map[string]string{"title": m.Title, "artist": m.Artist, "album": m.Album, "genre": m.Genre, "date": m.Year, "composer": m.Composer, "publisher": m.Label}
+	if len(m.Artists) > 1 {
+		tags["ARTISTS"] = strings.Join(m.Artists, ";")
+	}
 	if m.ISRC != "" {
 		tags["TSRC"] = m.ISRC
 		if ext := strings.ToLower(path.Ext(m.Path)); ext != ".mp3" {

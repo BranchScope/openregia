@@ -10,7 +10,7 @@ import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
 import type { Block as BlockData, Look, NowPlaying, Theme } from '@/lib/types'
 import { cx } from '@/ui'
-import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule } from './blocks'
+import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
 import { useCover } from './cover'
 import { useExtras, useLive, usePub, useSources } from './data'
@@ -18,6 +18,7 @@ import type { Pub } from './data'
 import Classic from './looks/classic'
 import { Bar, Screen, artOf } from './player'
 import type { Hero } from './player'
+import { Stage } from './stage'
 import { LOOKS, dress, startingBlocks, useFont } from './themes'
 
 export function Missing() {
@@ -110,6 +111,8 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
       ) : (
         empty
       )
+    case 'shows':
+      return pub.shows ? <Shows short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
     case 'podcasts':
       return pub.podcasts ? <Podcasts short={short} title={x.title} empty={empty} /> : empty
     case 'ondemand':
@@ -198,8 +201,8 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   }, [bar])
   const sound = r.state !== 'off'
   useEffect(() => {
-    if (sound) setWatch(false) // the video has its own sound: never both
-  }, [sound])
+    if (sound && !np.video_on_device) setWatch(false) // the video has its own sound: never both
+  }, [sound, np.video_on_device])
   const h: Hero = {
     short,
     name: np.station.name,
@@ -213,7 +216,8 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     main: rec?.main,
     watching: watch,
     watch: () => {
-      p.stop()
+      if (!np.video_on_device) p.stop()
+      else if (d.src && (r.state === 'off' || r.file)) p.play(d.src)
       setWatch(true)
     },
     jumps,
@@ -222,7 +226,8 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     x,
     cover,
   }
-  const video = watch && np.video_url ? <Screen url={here(np.video_url)} onClose={() => setWatch(false)} /> : undefined
+  const close = () => setWatch(false)
+  const video = !watch ? undefined : np.video_url ? <Screen url={here(np.video_url)} onClose={close} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
   const hero = ready && <Player h={h} video={video} />
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>

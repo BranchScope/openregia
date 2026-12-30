@@ -43,6 +43,8 @@ func (a *App) runScheduler() {
 	}
 	syncAll := guard("scan", a.SyncAll)
 	stats := guard("statistics", func() { a.sampleListeners(); a.FillListened() })
+	alerts := guard("alerts", a.alertShows)
+	watching := guard("viewers", a.sampleViewers)
 	relays := guard("relay", a.pollRelays)
 	backup := guard("backup", a.scheduledBackup)
 	clean := guard("cleanup", a.cleanup)
@@ -70,6 +72,8 @@ func (a *App) runScheduler() {
 		case <-t.C:
 		}
 		stats()
+		watching()
+		alerts()
 		relays()
 		backup()
 		periodic()
@@ -160,6 +164,7 @@ func (a *App) cleanup() {
 	if s.ListenerDays > 0 {
 		a.DB.Where("started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
 	}
+	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.DB.Where("created_at < ?", now.AddDate(0, 0, -30)).Delete(&model.StudioMessage{})
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, id := range a.stationIDs() {
@@ -337,8 +342,8 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
-	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{},
-		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.Campaign{}, &model.Announcement{},
+		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}

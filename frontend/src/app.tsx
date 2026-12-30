@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect } from 'react'
+import { Component, Suspense, useEffect, useLayoutEffect } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -8,9 +8,11 @@ import { later } from './lib/later'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { LANGUAGES, savedLanguage, setLanguage } from './lib/i18n'
 import { takePending } from './lib/prefs'
+import { paintSize } from './lib/size'
 import { applyTheme } from './lib/theme'
 import { Button, Empty, Loading, Page, Panel, btn } from './ui'
 import { StationShell, SystemShell } from './ui/shell'
+import { TransmissionPage } from './ui/transmission'
 
 // Each page is a file of its own, so the first load stays light.
 const pages = new Set<() => Promise<any>>()
@@ -47,6 +49,9 @@ const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
+const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
+const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
+const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
 const AudioPage = page(() => import('./pages/audio'), 'AudioPage')
@@ -72,7 +77,9 @@ const pub = () => import('./pages/public')
 const PublicHome = page(pub, 'PublicHome')
 const PublicStation = page<{ short?: string }>(pub, 'PublicStation')
 const PublicPodcast = page(pub, 'PublicPodcast')
+const PublicShow = page(pub, 'PublicShow')
 const PublicDj = page(pub, 'PublicDj')
+const GuestPage = page(() => import('./pages/guest'), 'GuestPage')
 const EmbedPage = page(pub, 'EmbedPage')
 
 class Guard extends Component<{ children: ReactNode; k: string }, { e: Error | null }> {
@@ -187,6 +194,8 @@ function Home() {
 
 export function App() {
   const st = useStatus().data
+  const { pathname } = useLocation()
+  useLayoutEffect(paintSize, [pathname.split('/')[1]]) // eslint-disable-line -- only the control panel changes size
   useEffect(() => {
     if (!st?.custom_css) return
     const el = document.createElement('style')
@@ -222,6 +231,9 @@ export function App() {
             <Route path="listeners" element={<ListenersPage />} />
             <Route path="stats/:view?" element={<StatsPage />} />
             <Route path="history" element={<HistoryPage />} />
+            <Route path="shows" element={<ShowsPage />} />
+            <Route path="sponsors" element={<SponsorsPage />} />
+            <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="podcasts" element={<PodcastsPage />} />
             <Route path="podcasts/:id" element={<PodcastPage />} />
             <Route path="streams" element={<Navigate to="../audio" replace />} />
@@ -266,10 +278,22 @@ export function App() {
         >
           <Route index element={<ThemeEditor />} />
         </Route>
+        <Route
+          path="/station/:station/transmission"
+          element={
+            <Private>
+              <StationRoot bare />
+            </Private>
+          }
+        >
+          <Route index element={<TransmissionPage />} />
+        </Route>
         <Route path="/:station" element={<PublicStation />} />
         <Route path="/:station/embed" element={<EmbedPage />} />
         <Route path="/:station/dj" element={<PublicDj />} />
+        <Route path="/:station/guest" element={<GuestPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
+        <Route path="/:station/show/:id" element={<PublicShow />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

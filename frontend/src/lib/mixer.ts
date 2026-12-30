@@ -22,6 +22,8 @@ export class Mixer {
   since = 0
   micOn = false
   duck = true
+  /** Guests hear the microphone of the host even when it is closed on air. */
+  talk = false
   vol: Record<Channel, number> = { mic: 1, a: 1, b: 1 }
   onchange = () => {}
   onended = (_deck: 'a' | 'b') => {}
@@ -33,6 +35,8 @@ export class Mixer {
   private limiter = this.ctx.createDynamicsCompressor()
   private dest = this.ctx.createMediaStreamDestination()
   readonly decks: Record<'a' | 'b', HTMLAudioElement>
+  private mics = this.ctx.createGain() // the microphone as guests hear it
+  private guests = new Map<string, { minus: MediaStreamAudioDestinationNode; gain: GainNode; others: GainNode; meter: AnalyserNode; on: boolean; source?: AudioNode; el?: HTMLAudioElement }>()
   private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode }
   private rec?: MediaRecorder
   private ws?: WebSocket
@@ -41,6 +45,7 @@ export class Mixer {
     const g = () => this.ctx.createGain()
     this.gains = { mic: g(), a: g(), b: g() }
     this.gains.mic.gain.value = 0
+    this.mics.gain.value = 0
     const m = () => Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
     this.meters = { mic: m(), a: m(), b: m(), out: m() }
     Object.assign(this.limiter.threshold, { value: -3 })
@@ -73,7 +78,9 @@ export class Mixer {
   }
   private apply() {
     this.ramp(this.gains.mic.gain, this.micOn ? this.vol.mic : 0, 0.02)
-    this.ramp(this.music.gain, this.micOn && this.duck ? 0.22 : 1, 0.15)
+    this.ramp(this.mics.gain, this.micOn || this.talk ? this.vol.mic : 0, 0.02)
+    const voices = this.micOn || [...this.guests.values()].some((g) => g.on)
+    this.ramp(this.music.gain, voices && this.duck ? 0.22 : 1, 0.15)
     this.onchange()
   }
   setVol(c: Channel, v: number) {
@@ -105,13 +112,78 @@ export class Mixer {
     node.channelCount = 1
     node.channelCountMode = 'explicit'
     node.connect(this.gains.mic)
+    node.connect(this.mics)
     node.connect(this.meters.mic)
     this.mic = { stream, node }
   }
 
+  async setTalk(on: boolean, deviceId?: string) {
+    if (on && !this.mic) await this.openMic(deviceId)
+    this.talk = on
+    this.apply()
+  }
+
+  // ---- guests. Each one gets everything except their own voice, or it would come back to them as an echo.
+  guest(id: string): MediaStream {
+    this.dropGuest(id)
+    const minus = this.ctx.createMediaStreamDestination()
+    const gain = this.ctx.createGain() // on air
+    const others = this.ctx.createGain() // to the other guests and to the headphones of the host, on air or not
+    gain.gain.value = 0
+    const meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
+    gain.connect(this.bus)
+    others.connect(this.ctx.destination)
+    this.music.connect(minus)
+    this.mics.connect(minus)
+    for (const g of this.guests.values()) {
+      g.others.connect(minus)
+      others.connect(g.minus)
+    }
+    this.guests.set(id, { minus, gain, others, meter, on: false })
+    return minus.stream
+  }
+  /** The voice of a guest has arrived. */
+  plug(id: string, stream: MediaStream) {
+    const g = this.guests.get(id)
+    if (!g) return
+    g.source?.disconnect()
+    // Chrome gives silence to the desk unless something else is playing the same voice, even if muted.
+    g.el = Object.assign(new Audio(), { muted: true, srcObject: stream })
+    void g.el.play().catch(() => undefined)
+    g.source = this.ctx.createMediaStreamSource(stream)
+    for (const n of [g.gain, g.others, g.meter]) g.source.connect(n)
+  }
+  setGuest(id: string, on: boolean, vol: number) {
+    const g = this.guests.get(id)
+    if (!g) return
+    g.on = on
+    this.ramp(g.gain.gain, on ? vol : 0, 0.02)
+    this.ramp(g.others.gain, vol, 0.02)
+    this.apply()
+  }
+  dropGuest(id: string) {
+    const g = this.guests.get(id)
+    if (!g) return
+    this.guests.delete(id)
+    g.source?.disconnect()
+    g.gain.disconnect()
+    g.others.disconnect()
+    this.music.disconnect(g.minus)
+    this.mics.disconnect(g.minus)
+    for (const x of this.guests.values()) x.others.disconnect(g.minus)
+    if (g.el) g.el.srcObject = null
+    this.apply()
+  }
+
   /** Peak level from 0 to 1. */
   level(c: Channel | 'out'): number {
-    const m = this.meters[c]
+    return this.peak(this.meters[c])
+  }
+  guestLevel(id: string): number {
+    const g = this.guests.get(id)
+    return g ? this.peak(g.meter) : 0
+  }
+  private peak(m: AnalyserNode): number {
     const b = new Float32Array(m.fftSize)
     m.getFloatTimeDomainData(b)
     let p = 0
@@ -158,7 +230,7 @@ export class Mixer {
       ws.close()
       return this.set('error', t('this_browser_cant_record_audio'))
     }
-    const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: 192_000 })
+    const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: 256_000 })
     rec.ondataavailable = (e) => e.data.size && ws.readyState === 1 && ws.send(e.data)
     rec.start(100) // small pieces: any waiting here is delay on air
     this.rec = rec

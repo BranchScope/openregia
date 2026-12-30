@@ -141,8 +141,8 @@ func (s *Server) studioRoutes() {
 			return err
 		}
 		m.Title, m.Artist = title, first(c.User.Name, c.Station.Name)
-		m.SongID = core.SongID(m.Artist, m.Title)
-		c.DB.Model(m).Select("title", "artist", "song_id").Updates(m)
+		m.Artists, m.SongID = []string{m.Artist}, core.SongID(m.Artist, m.Title)
+		c.DB.Model(m).Select("title", "artist", "artists", "song_id").Updates(m)
 		_ = c.writeTags(m, false)
 		if w := c.Q("when"); w != "" && core.CanStation(c.User, c.Station.ID, "broadcast") {
 			if err := c.App.Engine(c.Station.ID).QueueMedia(m, w); err != nil {

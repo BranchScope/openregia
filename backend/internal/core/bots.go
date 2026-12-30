@@ -40,7 +40,9 @@ type BotReport struct {
 		Error  string `json:"error"`
 		Detail string `json:"detail"`
 		Since  int64  `json:"since"`
+		People *int   `json:"people"`
 	} `json:"calls"`
+	Watching map[string]int `json:"watching"` // people in the lives of these chats, -1 when there is no live
 }
 
 // BotStep is one step of the sign-in on Telegram.
@@ -63,6 +65,7 @@ type BotWork struct {
 	Now     string         `json:"now"`
 	Texts   map[string]any `json:"texts"`
 	Calls   []BotCallWork  `json:"calls"`
+	Watch   []string       `json:"watch"` // chats with a live of ours, whose viewers have to be counted
 }
 type BotCallWork struct {
 	ID       uint   `json:"id"`
@@ -149,12 +152,15 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 		if np.Now != nil && np.Online {
 			w.Now = np.Now.Text
 		}
+		if b.Kind == "telegram" {
+			w.Watch = a.telegramLives(b.StationID)
+		}
 		a.bots.mu.Lock()
 		w.Login = a.bots.steps[b.ID]
 		token := a.bots.token
 		a.bots.mu.Unlock()
 		if np.Online {
-			listen, best := np.ListenURL, -1
+			listen, best := np.ListenURL, -1 // for when the sound of the station itself cannot be had
 			for _, m := range np.Mounts {
 				if r := soundRank(m.Format, m.Bitrate); m.Kind == "mount" && r > best {
 					listen, best = m.URL, r
@@ -163,7 +169,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 			var calls []model.BotCall
 			a.DB.Where("account_id = ? AND is_enabled", b.ID).Order("id").Find(&calls)
 			for _, c := range calls {
-				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: listen,
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/sound/" + token + "/" + strconv.Itoa(int(st.ID)),
 					Fallback: inside + localPath(listen)}
 				if x.Video {
 					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
@@ -218,7 +224,7 @@ func CheckBotCall(c *model.BotCall) error {
 	if c.Volume < 1 || c.Volume > 200 {
 		c.Volume = 100
 	}
-	if !LightQuality(c.Quality) {
+	if findQuality(c.Quality) == nil {
 		c.Quality = "1080"
 	}
 	return nil
@@ -268,6 +274,7 @@ func (a *App) ShowBot(b *model.BotAccount, lang string) {
 // ShowCall fills in how a call is going.
 func (a *App) ShowCall(c *model.BotCall, lang string) {
 	c.Status = "off"
+	c.Viewers, _ = a.Watching("call", c.ID)
 	a.bots.mu.Lock()
 	defer a.bots.mu.Unlock()
 	r := a.bots.states[c.AccountID]

@@ -33,6 +33,13 @@ func (j *jar) put(s []int16) {
 	j.ready = j.ready || len(j.buf) >= reserve
 }
 
+// held tells how many seconds of sound are waiting.
+func (j *jar) held() float64 {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return float64(len(j.buf)) / (Rate * 2)
+}
+
 // take fills out and says whether it is real sound: otherwise it is silence.
 func (j *jar) take(out []int16) bool {
 	j.mu.Lock()

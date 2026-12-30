@@ -27,7 +27,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.4.4"
+var Version = "1.5.0"
 
 type Config struct {
 	DatabaseURL    string
@@ -91,9 +91,14 @@ type App struct {
 	emu      sync.RWMutex
 	engines  map[uint]*Engine
 	relays   relayStats
+	load     serverLoad
 	https    httpsState
 	proxy    frontProxy
 	bots     bots
+	speech   speech
+	viewers  viewers
+	push     pushKey
+	weathers weathers
 	lyrics   lyricsDesk
 	Started  time.Time
 	ctx      context.Context
@@ -148,6 +153,8 @@ func Migrate(db *gorm.DB) error {
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
 		`UPDATE stations SET broadcast = broadcast || jsonb_build_object('listen_buffer', 2, 'dj_buffer', CASE WHEN broadcast->>'dj_buffer' = '4' THEN 1 ELSE coalesce((broadcast->>'dj_buffer')::float, 1) END)
 			WHERE broadcast->'listen_buffer' IS NULL`,
+		// Up to 1.4 a live on Telegram could be 1080p, or vertical: Telegram shows them all at 1280x720.
+		`UPDATE live_videos SET shape = 'horizontal', quality = CASE WHEN quality IN ('1080', '1440') THEN '720' ELSE quality END WHERE platform = 'telegram'`,
 		// Version 1.0 stored these names already translated.
 		`UPDATE roles SET name = 'i18n:["Administrator"]' WHERE is_super AND name NOT LIKE 'i18n:%'`,
 		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)`,
@@ -176,6 +183,9 @@ func New(cfg Config) (*App, error) {
 	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
 		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
+	if err := a.fillArtists(); err != nil {
+		return nil, fmt.Errorf("database upgrade: %w", err)
+	}
 	a.Geo = NewGeo(a.Path("geo"))
 	a.Jobs = newJobs(a)
 	a.relays.m = map[uint]relayStat{}
@@ -310,6 +320,11 @@ type Settings struct {
 	SMTPFrom     string `json:"smtp_from"`
 	SMTPFromName string `json:"smtp_from_name"`
 
+	StunURL      string `json:"stun_url"` // for the guests of the live shows. Empty: DefaultStun; "none": no server
+	TurnURL      string `json:"turn_url"`
+	TurnUser     string `json:"turn_user"` // empty with a password: a secret shared with the server
+	TurnPassword string `json:"turn_password,omitempty"`
+
 	BackupEnabled   bool       `json:"backup_enabled"`
 	BackupTime      int        `json:"backup_time"` // HHMM
 	BackupMedia     bool       `json:"backup_media"`
@@ -320,6 +335,9 @@ type Settings struct {
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
+
+// DefaultStun tells a browser what address it has on the internet: free, and no sound passes through it.
+const DefaultStun = "stun:stun.cloudflare.com:3478"
 
 func defaultSettings() *Settings {
 	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,

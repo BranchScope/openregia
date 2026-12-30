@@ -1,10 +1,11 @@
 import { X, Search, Check, Copy, Loader2, Inbox } from 'lucide-react'
-import { cloneElement, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
+import { Children, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink } from 'react-router'
 import { locale, t } from '@/lib/i18n'
 import { here } from '@/lib/api'
+import { useScale } from '@/lib/size'
 
 const narrow = matchMedia('(width < 40rem)')
 /** True on phones, for what cannot be arranged with styles alone. */
@@ -32,7 +33,7 @@ const variants: Record<Variant, string> = {
 export const btn = (v: Variant = 'soft', small = false) =>
   cx(
     'inline-flex shrink-0 items-center justify-center gap-2 rounded-ctl font-semibold whitespace-nowrap transition disabled:opacity-50',
-    small ? 'min-h-8 px-2.5 py-1 text-[13px]' : 'min-h-10 px-4 py-2 text-sm',
+    small ? 'min-h-8 px-2.5 py-1 text-note' : 'min-h-10 px-4 py-2 text-sm',
     variants[v],
   )
 
@@ -80,7 +81,7 @@ export function Field({ label, help, error, children, className }: { label: Reac
       </label>
       {cloneElement(children, { id, 'aria-describedby': help || error ? id + 'h' : undefined, 'aria-invalid': !!error || undefined })}
       {(error || help) && (
-        <p id={id + 'h'} className={cx('text-[13px] leading-snug', error ? 'text-lamp' : 'text-muted')}>
+        <p id={id + 'h'} className={cx('text-note leading-snug', error ? 'text-lamp' : 'text-muted')}>
           {error || help}
         </p>
       )}
@@ -88,8 +89,47 @@ export function Field({ label, help, error, children, className }: { label: Reac
   )
 }
 export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx('ctl', className)} />
-export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={3} {...p} className={cx('ctl', className)} />
+export const Textarea = ({ className, ...p }: ComponentProps<'textarea'>) => <textarea rows={3} {...p} className={cx('ctl', className)} />
 export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('ctl', className)} />
+
+/** A list of names: each one is added with Enter, or by leaving the field, so that nothing written is lost. */
+export function Names({ value, onChange, add, id, ...p }: { value: string[]; onChange: (v: string[]) => void; add: string; id?: string; 'aria-describedby'?: string }) {
+  const [text, setText] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  const put = () => {
+    const name = text.trim()
+    if (name && !value.some((x) => x.toLowerCase() === name.toLowerCase())) onChange([...value, name])
+    setText('')
+  }
+  return (
+    <div className="ctl flex h-auto! min-h-10 flex-wrap items-center gap-1.5 py-1.5! focus-within:border-brand" onClick={() => input.current?.focus()}>
+      {value.map((x, i) => (
+        <span key={x} className="flex min-w-0 items-center gap-0.5 rounded-full bg-brand-soft py-0.5 pr-0.5 pl-2.5 text-sm font-semibold text-brand-ink">
+          <span className="truncate">{x}</span>
+          <button type="button" className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-brand/15" aria-label={t('remove_name', { name: x })} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+            <X className="size-3.5" />
+          </button>
+        </span>
+      ))}
+      <input
+        {...p}
+        ref={input}
+        id={id}
+        className="min-w-32 flex-1 bg-transparent py-0.5 outline-none"
+        placeholder={value.length ? add : undefined}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={put}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && text.trim()) {
+            e.preventDefault()
+            put()
+          } else if (e.key === 'Backspace' && !text && value.length) onChange(value.slice(0, -1))
+        }}
+      />
+    </div>
+  )
+}
 
 /** Optional number: empty means "automatic". */
 export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value'> & { value: number | null | undefined; onValue: (v: number | null) => void; unit?: string }) {
@@ -116,7 +156,7 @@ export function NumberInput({ value, onValue, unit, ...p }: Omit<InputHTMLAttrib
           onValue(v)
         }}
       />
-      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-[13px] text-muted">{unit}</span>}
+      {unit && <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-note text-muted">{unit}</span>}
     </div>
   )
 }
@@ -125,12 +165,12 @@ export function Switch({ checked, onChange, label, help, disabled }: { checked: 
   return (
     <label className={cx('flex items-start gap-3 py-1', disabled && 'opacity-60')}>
       <input type="checkbox" role="switch" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span className="mt-0.5 h-[22px] w-10 shrink-0 rounded-full border border-line bg-sunken p-[3px] transition peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand [&>i]:block [&>i]:size-[14px] [&>i]:rounded-full [&>i]:bg-muted [&>i]:transition peer-checked:[&>i]:translate-x-[18px] peer-checked:[&>i]:bg-on-brand">
+      <span className="mt-0.5 h-5.5 w-10 shrink-0 rounded-full border border-line bg-sunken p-[3px] transition peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand [&>i]:block [&>i]:size-3.5 [&>i]:rounded-full [&>i]:bg-muted [&>i]:transition peer-checked:[&>i]:translate-x-4.5 peer-checked:[&>i]:bg-on-brand">
         <i />
       </span>
       <span className="grid gap-0.5">
         <span className="text-sm font-semibold">{label}</span>
-        {help && <span className="text-[13px] leading-snug text-muted">{help}</span>}
+        {help && <span className="text-note leading-snug text-muted">{help}</span>}
       </span>
     </label>
   )
@@ -143,7 +183,7 @@ export const Checkbox = ({ checked, onChange, label, mixed, disabled }: { checke
   }, [mixed])
   return (
     <label className="flex items-center gap-2.5 text-sm">
-      <input ref={ref} type="checkbox" className="size-[17px] shrink-0 accent-(--c-brand)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <input ref={ref} type="checkbox" className="size-4.25 shrink-0 accent-(--c-brand)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {typeof label === 'string' ? <span>{label}</span> : label}
     </label>
   )
@@ -162,7 +202,7 @@ export function Choice<T extends string>({ value, onChange, options, columns = 1
           <input type="radio" className="mt-0.5 size-4 shrink-0 accent-(--c-brand)" name={name ?? id} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
           <span className="grid gap-0.5">
             <span className="text-sm font-semibold">{o.label}</span>
-            {o.help && <span className="text-[13px] leading-snug text-muted">{o.help}</span>}
+            {o.help && <span className="text-note leading-snug text-muted">{o.help}</span>}
           </span>
         </label>
       ))}
@@ -174,7 +214,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full flex-wrap rounded-ctl bg-sunken p-1">
       {options.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] px-3 text-[13px] font-semibold whitespace-nowrap transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={cx('min-h-8 rounded-[4px] px-3 text-note font-semibold whitespace-nowrap transition', value === o.value ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(0_0_0/.14)]' : 'text-muted hover:text-ink')}>
           {o.label}
         </button>
       ))}
@@ -492,17 +532,20 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
 
 // ---------------------------------------------------------------- page structure
 
-export function Page({ title, intro, actions, children, wide }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
-  const heading = typeof title === 'string' ? title : ''
+/** What the tab of the browser says. */
+export const useTitle = (title: string) =>
   useEffect(() => {
-    if (heading) document.title = `${heading} – OpenRegia`
-  }, [heading])
+    if (title) document.title = `${title} – OpenRegia`
+  }, [title])
+
+export function Page({ title, intro, actions, children, wide }: { title: ReactNode; intro?: ReactNode; actions?: ReactNode; children: ReactNode; wide?: boolean }) {
+  useTitle(typeof title === 'string' ? title : '')
   return (
-    <div className={cx('grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8', !wide && 'max-w-6xl')}>
-      {/* data-corner: the shell keeps a button in the top right corner */}
-      <header className={cx('flex flex-wrap items-end justify-between gap-x-6 gap-y-3', wide ? 'lg:in-data-[corner]:pr-12' : 'lg:max-[90rem]:in-data-[corner]:pr-12')}>
+    <div className={cx('grid grid-cols-[minmax(0,1fr)] content-start gap-6 px-4 py-6 sm:px-8 sm:py-8', !wide && 'mx-auto w-full max-w-[120rem]')}>
+      {/* data-corner: the shell keeps two buttons in the top right corner */}
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:in-data-[corner]:pr-24">
         <div className="grid gap-1">
-          <h1 className="wide text-[26px] leading-tight font-extrabold">{title}</h1>
+          <h1 className="wide text-[1.625rem] leading-tight font-extrabold">{title}</h1>
           {intro && <p className="max-w-[68ch] text-muted">{intro}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -515,13 +558,38 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
 /** Block of settings: explanation on the left, fields on the right. */
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-4 border-t border-line pt-6 lg:grid-cols-[17rem_1fr]">
+    <section className="@container border-t border-line pt-6">
+      <div className="grid gap-x-10 gap-y-4 @min-[46rem]:grid-cols-[17rem_1fr]">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-base font-bold">{title}</h2>
-        {intro && <p className="text-[13px] leading-relaxed text-muted">{intro}</p>}
+        {intro && <p className="text-note leading-relaxed text-muted">{intro}</p>}
       </div>
-      <div className="flex max-w-2xl flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
+      <div className="flex max-w-3xl flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
+      </div>
     </section>
+  )
+}
+
+/** Settings one after the other, or in two columns when there is room for both. */
+export function Sections({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const scale = useScale()
+  const [w, setW] = useState(0)
+  useLayoutEffect(() => {
+    const o = new ResizeObserver(([e]) => setW(e.contentRect.width))
+    o.observe(ref.current!)
+    return () => o.disconnect()
+  }, [])
+  const all = Children.toArray(children)
+  const two = w / scale >= 76 * 16 && all.length > 1
+  return (
+    <div ref={ref} className={cx('grid gap-x-14 gap-y-6', two && 'grid-cols-2 items-start')}>
+      {!w ? null : two ? [0, 1].map((c) => (
+        <div key={c} className="grid gap-6">
+          {all.filter((_, i) => i % 2 === c)}
+        </div>
+      )) : all}
+    </div>
   )
 }
 
@@ -596,7 +664,7 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   return (
     <span className="flex min-w-0 items-center gap-1">
-      <code className="min-w-0 truncate rounded-[4px] bg-sunken px-2 py-1 font-sans text-[13px] font-medium" title={text}>
+      <code className="min-w-0 truncate rounded-[4px] bg-sunken px-2 py-1 font-sans text-note font-medium" title={text}>
         {text}
       </code>
       <IconButton
@@ -628,7 +696,7 @@ export const Table = ({ head, children, className }: { head: (ReactNode | { labe
   <div className="overflow-x-auto">
     <table className={cx('w-full border-collapse text-left text-sm', className)}>
       <thead>
-        <tr className="border-b border-line text-[13px] text-muted">
+        <tr className="border-b border-line text-note text-muted">
           {head.map((h, i) => {
             const o = h && typeof h === 'object' && 'label' in (h as any) ? (h as { label: ReactNode; className: string }) : { label: h as ReactNode, className: '' }
             return (
@@ -702,5 +770,5 @@ const initials = (s: string) => s.split(/[\s._-]+/).filter((w) => /^[\p{L}\p{N}]
 export function Art({ src, className, name }: { src?: string; className?: string; name?: string }) {
   const [bad, setBad] = useState(false)
   useEffect(() => setBad(false), [src])
-  return src && !bad ? <img src={here(src)} alt="" loading="lazy" onError={() => setBad(true)} className={cx('shrink-0 bg-sunken object-cover', className)} /> : <div className={cx('grid shrink-0 place-items-center bg-sunken text-[13px] font-bold text-muted', className)}>{name && initials(name)}</div>
+  return src && !bad ? <img src={here(src)} alt="" loading="lazy" onError={() => setBad(true)} className={cx('shrink-0 bg-sunken object-cover', className)} /> : <div className={cx('grid shrink-0 place-items-center bg-sunken text-note font-bold text-muted', className)}>{name && initials(name)}</div>
 }

@@ -1,0 +1,246 @@
+package core
+
+import (
+	"bytes"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/ecdh"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/hkdf"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"gorm.io/gorm/clause"
+
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// Alerts on the phones and computers of the listeners: Web Push, the standard that browsers use. The messages go through
+// the service of each browser (Google, Apple, Mozilla, Microsoft), which carries them without being able to read them.
+
+type pushKey struct {
+	mu   sync.Mutex
+	priv *ecdsa.PrivateKey
+	pub  string
+}
+
+var b64 = base64.RawURLEncoding
+
+// pushHosts are the services of the browsers. Anybody can register an address, so OpenRegia writes only to these.
+var pushHosts = append([]string{"fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"}, strings.Fields(os.Getenv("PUSH_HOSTS"))...)
+
+func PushAllowed(endpoint string) bool {
+	u, err := url.Parse(endpoint)
+	if err != nil || len(endpoint) > 1000 || u.User != nil {
+		return false
+	}
+	return slices.ContainsFunc(pushHosts, func(h string) bool {
+		if name, ok := strings.CutPrefix(h, "http://"); ok { // only for the tests
+			return u.Scheme == "http" && u.Host == name
+		}
+		return u.Scheme == "https" && u.Port() == "" && (u.Host == h || strings.HasSuffix(u.Host, "."+h))
+	})
+}
+
+// PushKey is the key that tells the browsers who is writing: made once, then kept with the settings.
+func (a *App) PushKey() (string, error) {
+	a.push.mu.Lock()
+	defer a.push.mu.Unlock()
+	if a.push.priv != nil {
+		return a.push.pub, nil
+	}
+	var raw struct {
+		Private string `json:"private"`
+	}
+	var row model.SettingRow
+	if a.DB.Where("key = 'push'").Limit(1).Find(&row).RowsAffected > 0 {
+		_ = json.Unmarshal(row.Value, &raw)
+	}
+	b, _ := b64.DecodeString(raw.Private)
+	k, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), b)
+	if err != nil {
+		if k, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader); err != nil {
+			return "", err
+		}
+		if b, err = k.Bytes(); err != nil {
+			return "", err
+		}
+		raw.Private = b64.EncodeToString(b)
+		v, _ := json.Marshal(raw)
+		if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "push", Value: v}).Error; err != nil {
+			return "", err
+		}
+	}
+	p, err := k.PublicKey.Bytes()
+	if err != nil {
+		return "", err
+	}
+	a.push.priv, a.push.pub = k, b64.EncodeToString(p)
+	return a.push.pub, nil
+}
+
+// seal encrypts a message for one browser (RFC 8291, with the format of RFC 8188).
+func seal(msg []byte, key, auth string, mine *ecdh.PrivateKey, salt []byte) ([]byte, error) {
+	kb, err := b64.DecodeString(strings.TrimRight(key, "="))
+	if err != nil {
+		return nil, err
+	}
+	secret, err := b64.DecodeString(strings.TrimRight(auth, "="))
+	if err != nil {
+		return nil, err
+	}
+	theirs, err := ecdh.P256().NewPublicKey(kb)
+	if err != nil {
+		return nil, err
+	}
+	shared, err := mine.ECDH(theirs)
+	if err != nil {
+		return nil, err
+	}
+	pub := mine.PublicKey().Bytes()
+	ikm, err := hkdf.Key(sha256.New, shared, secret, "WebPush: info\x00"+string(kb)+string(pub), 32)
+	if err != nil {
+		return nil, err
+	}
+	cek, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: aes128gcm\x00", 16)
+	if err != nil {
+		return nil, err
+	}
+	nonce, err := hkdf.Key(sha256.New, ikm, salt, "Content-Encoding: nonce\x00", 12)
+	if err != nil {
+		return nil, err
+	}
+	blk, err := aes.NewCipher(cek)
+	if err != nil {
+		return nil, err
+	}
+	gcm, err := cipher.NewGCM(blk)
+	if err != nil {
+		return nil, err
+	}
+	out := append(slices.Clone(salt), 0, 0, 0, 0, byte(len(pub)))
+	binary.BigEndian.PutUint32(out[16:], 4096)
+	out = append(out, pub...)
+	return gcm.Seal(out, nonce, append(slices.Clone(msg), 2), nil), nil
+}
+
+// pushToken signs who is writing, for one service.
+func (a *App) pushToken(endpoint string) (string, error) {
+	pub, err := a.PushKey()
+	if err != nil {
+		return "", err
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil {
+		return "", err
+	}
+	me := a.Settings().BaseURL // some services want to know whom to write to about problems
+	if !strings.HasPrefix(me, "https://") {
+		me = "https://github.com/BranchScope/openregia"
+	}
+	head := b64.EncodeToString([]byte(`{"typ":"JWT","alg":"ES256"}`))
+	body, _ := json.Marshal(map[string]any{"aud": u.Scheme + "://" + u.Host, "exp": time.Now().Add(12 * time.Hour).Unix(), "sub": me})
+	text := head + "." + b64.EncodeToString(body)
+	sum := sha256.Sum256([]byte(text))
+	r, s, err := ecdsa.Sign(rand.Reader, a.push.priv, sum[:])
+	if err != nil {
+		return "", err
+	}
+	sig := make([]byte, 64)
+	r.FillBytes(sig[:32])
+	s.FillBytes(sig[32:])
+	return "vapid t=" + text + "." + b64.EncodeToString(sig) + ", k=" + pub, nil
+}
+
+// PushMessage is what the page's service worker shows.
+type PushMessage struct {
+	Title string `json:"title"`
+	Body  string `json:"body"`
+	Icon  string `json:"icon"`
+	URL   string `json:"url"`
+	Tag   string `json:"tag"` // a new alert takes the place of the old one with the same tag
+}
+
+// sendPush delivers a message to one browser. gone: it does not want alerts anymore.
+func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
+	if !PushAllowed(s.Endpoint) {
+		return true, nil
+	}
+	b, _ := json.Marshal(m)
+	mine, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		return false, err
+	}
+	salt := make([]byte, 16)
+	_, _ = rand.Read(salt)
+	if b, err = seal(b, s.Key, s.Auth, mine, salt); err != nil {
+		return true, err // keys that make no sense
+	}
+	token, err := a.pushToken(s.Endpoint)
+	if err != nil {
+		return false, err
+	}
+	req, err := http.NewRequestWithContext(a.ctx, "POST", s.Endpoint, bytes.NewReader(b))
+	if err != nil {
+		return true, err
+	}
+	for k, v := range map[string]string{"Authorization": token, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "1800", "Urgency": "high"} {
+		req.Header.Set(k, v)
+	}
+	res, err := a.HTTP.Do(req)
+	if err != nil {
+		return false, i18n.Err("the_platform_does_not_answer")
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
+	return res.StatusCode == 404 || res.StatusCode == 410, nil
+}
+
+// alert writes to whoever asked to know when a show starts, each in their own language.
+func (a *App) alert(st *model.Station, sh *model.Show) {
+	var subs []model.PushSub
+	a.DB.Where("station_id = ? AND shows @> ?::jsonb", st.ID, "["+utoa(sh.ID)+"]").Find(&subs)
+	if len(subs) == 0 {
+		return
+	}
+	icon := "/api/public/" + st.ShortName + "/shows/" + utoa(sh.ID) + "/art.jpg"
+	var wg sync.WaitGroup
+	room := make(chan struct{}, 16)
+	var mu sync.Mutex
+	sent, lost := 0, []uint{}
+	for i := range subs {
+		s := &subs[i]
+		room <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-room; wg.Done() }()
+			gone, err := a.sendPush(s, PushMessage{Title: sh.Name, Body: i18n.T(s.Locale, "on_air_now_on_station", "station", st.Name), Icon: icon, URL: "/" + st.ShortName + "/show/" + utoa(sh.ID), Tag: "show-" + utoa(sh.ID)})
+			mu.Lock()
+			defer mu.Unlock()
+			if gone {
+				lost = append(lost, s.ID)
+			} else if err == nil {
+				sent++
+			}
+		}()
+	}
+	wg.Wait()
+	if len(lost) > 0 {
+		a.DB.Delete(&model.PushSub{}, lost)
+	}
+	slog.Info("alerts sent", "station", st.ID, "show", sh.ID, "sent", sent, "gone", len(lost))
+}

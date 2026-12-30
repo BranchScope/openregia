@@ -1,0 +1,194 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"openregia/internal/core"
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// What plays among the tracks at its own moment: sponsors, and announcements read by a synthetic voice.
+
+var isDate = regexp.MustCompile(`^\d{4}-\d\d-\d\d$`)
+
+// checkHours checks the days and the hours in which something may play.
+func checkHours(days []int, start, end int) error {
+	for _, d := range days {
+		if d < 1 || d > 7 {
+			return bad("this_time_is_not_valid")
+		}
+	}
+	for _, t := range []int{start, end} {
+		if t < 0 || t > 2359 || t%100 > 59 {
+			return bad("this_time_is_not_valid")
+		}
+	}
+	return nil
+}
+
+type campaignPlay struct {
+	At        time.Time `json:"at"`
+	Title     string    `json:"title"`
+	Seconds   float64   `json:"seconds"`
+	Listeners int       `json:"listeners"`
+}
+
+func (s *Server) programRoutes() {
+	register(s, resource[model.Campaign]{path: "campaigns", perm: "playlists", class: "sponsor", name: func(m *model.Campaign) string { return m.Name },
+		defaults: func(c *Ctx, m *model.Campaign) {
+			m.IsEnabled, m.PerDay, m.CreatedAt, m.Days, m.Spots = true, 6, time.Now(), []int{}, []uint{}
+		},
+		check: func(c *Ctx, _, m *model.Campaign) error {
+			if m.Name = strings.TrimSpace(m.Name); m.Name == "" {
+				return bad("give_the_sponsor_a_name")
+			}
+			m.Sector = strings.TrimSpace(m.Sector)
+			for _, d := range []string{m.StartDate, m.EndDate} {
+				if d != "" && !isDate.MatchString(d) {
+					return bad("invalid_date")
+				}
+			}
+			if m.StartDate != "" && m.EndDate != "" && m.EndDate < m.StartDate {
+				return bad("the_end_of_the_period_comes")
+			}
+			if m.PerDay < 1 || m.PerDay > 200 {
+				return bad("choose_from_1_to_200_plays_a_day")
+			}
+			var ids []uint
+			c.DB.Model(&model.Media{}).Where("id IN ? AND storage_id = ?", append(m.Spots, 0), c.Station.MediaStorageID).Pluck("id", &ids)
+			m.Spots = slices.DeleteFunc(m.Spots, func(id uint) bool { return !slices.Contains(ids, id) })
+			return checkHours(m.Days, m.StartTime, m.EndTime)
+		},
+		after: func(c *Ctx, _, _ *model.Campaign) { c.App.Engine(c.Station.ID).MarkDirty() },
+		show: func(c *Ctx, l []*model.Campaign) {
+			now := time.Now().In(c.Loc())
+			today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+			for _, m := range l {
+				m.Files = []model.CampaignSpot{}
+				var ms []model.Media
+				c.DB.Where("id IN ?", append(m.Spots, 0)).Find(&ms)
+				for _, id := range m.Spots {
+					if i := slices.IndexFunc(ms, func(x model.Media) bool { return x.ID == id }); i >= 0 {
+						m.Files = append(m.Files, model.CampaignSpot{ID: id, Title: first(ms[i].Title, ms[i].Path), Length: ms[i].Length})
+					}
+				}
+				c.DB.Raw(`SELECT count(*) AS total, count(*) FILTER (WHERE started_at >= ?) AS today FROM song_histories WHERE station_id = ? AND campaign_id = ?`, today, c.Station.ID, m.ID).Row().Scan(&m.Total, &m.Today)
+			}
+		}})
+
+	s.handle("GET", "/api/stations/{station}/campaigns/{id}/report", "station:view", "report_for_the_sponsor_format_csv", func(c *Ctx) error {
+		var m model.Campaign
+		if err := c.DB.Where("station_id = ?", c.Station.ID).First(&m, c.ID("id")).Error; err != nil {
+			return err
+		}
+		w, err := c.window(30)
+		if err != nil {
+			return err
+		}
+		plays := []campaignPlay{}
+		c.DB.Raw(`SELECT started_at AS at, title, coalesce(extract(epoch FROM ended_at - started_at), duration) AS seconds, listeners_start AS listeners
+			FROM song_histories WHERE station_id = ? AND campaign_id = ? AND started_at >= ? AND started_at < ? ORDER BY started_at`, c.Station.ID, m.ID, w.from, w.to).Scan(&plays)
+		if c.Q("format") == "csv" {
+			return c.CSV("sponsor-"+core.Slug(m.Name)+".csv", i18n.Keys("date", "time", "recording", "seconds", "listeners"), func(add func(...any)) {
+				for _, p := range plays {
+					at := p.At.In(c.Loc())
+					add(at.Format("2006-01-02"), at.Format("15:04:05"), p.Title, int(p.Seconds+0.5), p.Listeners)
+				}
+			})
+		}
+		type day struct {
+			Day       string `json:"day"`
+			Plays     int    `json:"plays"`
+			Listeners int    `json:"listeners"` // how many times somebody was listening
+		}
+		days, heard := []day{}, 0
+		for _, p := range plays {
+			d := p.At.In(c.Loc()).Format("2006-01-02")
+			if len(days) == 0 || days[len(days)-1].Day != d {
+				days = append(days, day{Day: d})
+			}
+			x := &days[len(days)-1]
+			x.Plays++
+			x.Listeners += p.Listeners
+			heard += p.Listeners
+		}
+		slices.Reverse(plays)
+		return c.JSON(map[string]any{"name": m.Name, "from": w.from, "to": w.to, "total": len(plays), "heard": heard, "days": days, "plays": plays[:min(len(plays), 300)]})
+	})
+
+	register(s, resource[model.Announcement]{path: "announcements", perm: "playlists", class: "announcement", name: func(m *model.Announcement) string { return m.Name },
+		defaults: func(c *Ctx, m *model.Announcement) { m.IsEnabled, m.Speed, m.Days = true, 1, []int{} },
+		check: func(c *Ctx, _, m *model.Announcement) error {
+			if m.Name = strings.TrimSpace(m.Name); m.Name == "" {
+				return bad("give_the_announcement_a_name")
+			}
+			if m.Minute < 0 || m.Minute > 59 {
+				return bad("this_time_is_not_valid")
+			}
+			if m.Text = strings.TrimSpace(m.Text); m.Text == "" {
+				return bad("write_what_the_voice_should_say")
+			}
+			if len([]rune(m.Text)) > 600 {
+				return bad("the_text_is_too_long")
+			}
+			if _, ok := core.FindVoice(m.Voice); !ok {
+				return bad("choose_a_voice")
+			}
+			if m.City == "" && (strings.Contains(m.Text, "{degrees}") || strings.Contains(m.Text, "{sky}")) {
+				return bad("choose_the_city_for_the_weather")
+			}
+			m.Speed = max(0.5, min(m.Speed, 2))
+			return checkHours(m.Days, m.StartTime, m.EndTime)
+		},
+		after: func(c *Ctx, _, m *model.Announcement) {
+			c.App.Engine(c.Station.ID).MarkDirty()
+			if m != nil { // ready before the first time it is needed
+				go func() { _ = c.App.PrepareVoice(context.WithoutCancel(c.R.Context()), m.Voice) }()
+			}
+		}})
+
+	const base = "/api/stations/{station}"
+	s.handle("GET", base+"/voices", "station:view", "voices_for_the_announcements", func(c *Ctx) error {
+		return c.JSON(map[string]any{"on": c.App.BotsOn(), "voices": c.App.Voices()})
+	})
+	s.handle("GET", base+"/places", "station:playlists", "look_for_a_city", func(c *Ctx) error {
+		q := strings.TrimSpace(c.Q("q"))
+		if len([]rune(q)) < 2 {
+			return c.JSON([]core.Place{})
+		}
+		if !s.limit.Allow("places", 30, time.Minute) {
+			return errSlow
+		}
+		l, err := c.App.Places(c.R.Context(), q, c.Lang())
+		if err != nil {
+			return bad("the_search_for_cities_doesnt_answer")
+		}
+		return c.JSON(l)
+	})
+	// Listening before going on air: the text comes back too, with the time and the weather of now.
+	s.handle("POST", base+"/announcements/listen", "station:playlists", "hear_an_announcement", func(c *Ctx) error {
+		var in model.Announcement
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if len([]rune(in.Text)) > 600 {
+			return bad("the_text_is_too_long")
+		}
+		ctx, cancel := context.WithTimeout(c.R.Context(), 3*time.Minute) // the first time the voice has to be downloaded
+		defer cancel()
+		_, file, err := c.App.Engine(c.Station.ID).Announce(ctx, &in, time.Now())
+		if err != nil {
+			return &Error{400, err, ""}
+		}
+		c.W.Header().Set("Content-Type", "audio/wav")
+		c.W.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(c.W, c.R, file)
+		return nil
+	})
+}

@@ -36,6 +36,7 @@ type Server struct {
 	mux    *http.ServeMux
 	routes []Route
 	limit  core.Limiter
+	rooms  rooms
 }
 
 // Route describes an endpoint: the list also feeds the documentation.
@@ -322,6 +323,13 @@ func (s *Server) authorize(c *Ctx, access string) error {
 		if !core.IsSuper(c.User) {
 			return errDenied
 		}
+		if name := c.R.PathValue("station"); name != "" {
+			st, err := s.station(name)
+			if err != nil {
+				return err
+			}
+			c.Station = st
+		}
 	case "station":
 		st, err := s.station(c.R.PathValue("station"))
 		if err != nil {
@@ -431,6 +439,9 @@ func New(app *core.App) *Server {
 	s.reportRoutes()
 	s.studioRoutes()
 	s.podcastRoutes()
+	s.programRoutes()
+	s.showRoutes()
+	s.guestRoutes()
 	s.publicRoutes()
 	s.standbyRoutes()
 	s.handle("GET", "/api/routes", "user", "list_of_all_endpoints", func(c *Ctx) error { return c.JSON(s.routes) })
@@ -516,9 +527,16 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		if desc == "" {
 			desc = s.app.T("listen_to_station_online", "station", st.Name)
 		}
-		img := s.app.URL("/api/public/" + st.ShortName + "/art/default")
-		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="/api/public/%s/manifest.webmanifest">`,
-			html.EscapeString(st.Name), html.EscapeString(desc), html.EscapeString(st.Name), html.EscapeString(desc), html.EscapeString(img), st.ShortName)
+		name, img, manifest := st.Name, s.app.URL("/api/public/"+st.ShortName+"/art/default"), "/api/public/"+st.ShortName+"/manifest.webmanifest"
+		if len(seg) == 3 && seg[1] == "show" {
+			var sh model.Show
+			if id, err := strconv.Atoi(seg[2]); err == nil && s.app.DB.Where("station_id = ? AND is_enabled", st.ID).First(&sh, id).Error == nil {
+				name, desc, img = sh.Name+", "+st.Name, first(sh.Text, desc), s.app.URL("/api/public/"+st.ShortName+"/shows/"+seg[2]+"/art.jpg")
+				manifest += "?show=" + seg[2]
+			}
+		}
+		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
+			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 	} else {
 		b = titleTag.ReplaceAllLiteral(b, []byte("<title>"+html.EscapeString(s.app.Settings().InstanceName)+"</title>"))

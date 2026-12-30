@@ -15,6 +15,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 	"openregia/internal/video"
 )
 
@@ -33,6 +34,8 @@ type VideoPlatform struct {
 	Steady    bool              `json:"steady,omitempty"`  // it wants the same weight all the time
 	Rate      int               `json:"rate,omitempty"`    // of the sound, 48000 when empty
 	Wide      bool              `json:"wide,omitempty"`    // a vertical video would arrive stretched
+	Counts    string            `json:"counts,omitempty"`  // what it wants to tell how many people watch: account (of Telegram), app (id and secret), key. Empty: it does not tell
+	Keys      string            `json:"keys,omitempty"`    // where to get them
 }
 
 // PlatformQuality is a quality that a platform takes, with the most it accepts for that size at 30 pictures a second.
@@ -46,11 +49,11 @@ type PlatformQuality struct {
 // told OBS; where not even that, they stay on the safe side.
 var VideoPlatforms = []VideoPlatform{
 	// https://support.google.com/youtube/answer/2853702
-	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Link: "https://studio.youtube.com/channel/UC/livestreaming",
+	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Counts: "key", Keys: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", Link: "https://studio.youtube.com/channel/UC/livestreaming",
 		Qualities: []PlatformQuality{{"2160", 42000, 320}, {"1440", 21000, 320}, {"1080", 14000, 320}, {"720", 8000, 320}, {"480", 4000, 320}, {"360", 4000, 320}},
 		Help:      []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
 	// https://github.com/obsproject/obs-studio/blob/master/plugins/rtmp-services/data/services.json
-	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://dashboard.twitch.tv/settings/stream",
+	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Steady: true, Counts: "app", Keys: "https://dev.twitch.tv/console/apps/create", Link: "https://dashboard.twitch.tv/settings/stream",
 		Qualities: []PlatformQuality{{"1080", 6000, 320}, {"720", 4500, 320}, {"480", 2500, 192}, {"360", 1200, 128}},
 		Help:      []any{i18n.Note("open_the_twitch_dashboard_settings_stream"), i18n.Note("copy_the_main_stream_key")}},
 	// https://about.instagram.com/blog/tips-and-tricks/instagram-live-producer/
@@ -63,11 +66,11 @@ var VideoPlatforms = []VideoPlatform{
 		Help:      []any{i18n.Note("open_facebook_live_producer_streaming_software"), i18n.Note("turn_on_the_persistent_key_and_copy_it")}},
 	// Whatever it receives, Telegram shows a live at 1280x720: a bigger picture only gets blurred on its servers. Its
 	// apps read 512 KB of every second, so picture and sound together stay under 4194 kbps.
-	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "720", Seconds: true, Wide: true, Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
+	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "720", Seconds: true, Wide: true, Counts: "account", Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
 		Qualities: []PlatformQuality{{"720", 3700, 320}, {"480", 2000, 320}, {"360", 1000, 192}},
 		Help:      []any{i18n.Note("in_your_channel_or_group_start_a_live_stream"), i18n.Note("choose_stream_with_and_copy_address_and_key")}},
 	// https://help.kick.com/en/articles/7066931-how-to-stream-on-kick-com
-	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://dashboard.kick.com/channel/stream",
+	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Steady: true, Counts: "app", Keys: "https://kick.com/settings/developer", Link: "https://dashboard.kick.com/channel/stream",
 		Qualities: []PlatformQuality{{"1080", 8000, 256}, {"720", 6000, 256}, {"480", 3000, 192}, {"360", 1500, 128}},
 		Help:      []any{i18n.Note("open_the_kick_dashboard_and_copy_both")}},
 	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", NewKey: true, Link: "https://www.tiktok.com/",
@@ -91,13 +94,13 @@ func videoPlatform(t string) *VideoPlatform {
 type VideoQuality struct {
 	ID    string `json:"id"`    // lines of the picture
 	Video int    `json:"video"` // kbps
-	Light int    `json:"light"` // kbps, where every second counts: on Telegram and on the public page. 0: not there
+	Light int    `json:"light"` // kbps, where the video goes straight to whoever watches: in the calls and on the public page
 	Audio int    `json:"audio"`
 	W, H  int    `json:"-"`
 }
 
 var VideoQualities = []VideoQuality{
-	{"2160", 20000, 0, 320, 3840, 2160}, {"1440", 10000, 0, 320, 2560, 1440}, {"1080", 6000, 3200, 256, 1920, 1080}, {"720", 3500, 2600, 256, 1280, 720}, {"480", 1500, 1400, 192, 854, 480}, {"360", 800, 800, 128, 640, 360},
+	{"2160", 20000, 9000, 320, 3840, 2160}, {"1440", 10000, 6000, 320, 2560, 1440}, {"1080", 6000, 4000, 320, 1920, 1080}, {"720", 3500, 3000, 256, 1280, 720}, {"480", 1500, 1400, 192, 854, 480}, {"360", 800, 800, 128, 640, 360},
 }
 
 func findQuality(id string) *VideoQuality {
@@ -109,16 +112,17 @@ func findQuality(id string) *VideoQuality {
 	return nil
 }
 
-// LightQuality tells whether a quality can be used on the public page and in the calls.
-func LightQuality(id string) bool { q := findQuality(id); return q != nil && q.Light > 0 }
+// PageQuality tells whether a quality can be used on the public page. More than 1080p would weigh too much, once
+// for every person who watches.
+func PageQuality(id string) bool { q := findQuality(id); return q != nil && q.H <= 1080 }
 
-// lightQuality is the same for the public page and for the calls, so one encoder serves them all.
-func lightQuality(id, shape string) video.Quality {
-	if !LightQuality(id) {
-		id = "720"
-	}
+// lightQuality is the same for the public page and for the calls, so one encoder can serve them both.
+func lightQuality(id string) video.Quality {
 	q := findQuality(id)
-	return video.Quality{Size: q.size(shape), Video: q.Light, Audio: q.Audio, Seconds: true}
+	if q == nil {
+		q = findQuality("720")
+	}
+	return video.Quality{Size: q.size("horizontal"), Video: q.Light, Audio: q.Audio, Seconds: true}
 }
 
 func (q *VideoQuality) size(shape string) video.Size {
@@ -175,6 +179,17 @@ func CheckLiveVideo(v *model.LiveVideo) error {
 	if strings.ContainsAny(v.Key+v.Address, " \t\r\n\"'<>") {
 		return i18n.Err("the_key_contains_characters_that_cannot_be_there")
 	}
+	v.Channel, v.AppID, v.AppSecret = cleanChannel(p.Type, v.Channel), strings.TrimSpace(v.AppID), strings.TrimSpace(v.AppSecret)
+	switch p.Counts {
+	case "app":
+	case "key":
+		v.AppID = ""
+	default:
+		v.Channel, v.AppID, v.AppSecret = "", "", ""
+	}
+	if strings.ContainsAny(v.Channel+v.AppID+v.AppSecret, " \t\r\n\"'<>/") {
+		return i18n.Err("the_key_contains_characters_that_cannot_be_there")
+	}
 	if v.Shape != "vertical" || p.Wide {
 		v.Shape = "horizontal"
 	}
@@ -185,9 +200,13 @@ func CheckLiveVideo(v *model.LiveVideo) error {
 	return nil
 }
 
-const pageVideo = "page" // the output people watch on the public page
+const (
+	pageVideo  = "page"  // the output people watch on the public page
+	callsVideo = "calls" // the one of the calls
+)
 
-func (e *Engine) VideoDir() string { return e.dir("video") }
+func (e *Engine) VideoDir() string      { return e.dir("video") }
+func (e *Engine) CallsVideoDir() string { return e.dir("calls") }
 
 func (e *Engine) videoOutputs() []video.Output {
 	st := e.Station()
@@ -205,12 +224,11 @@ func (e *Engine) videoOutputs() []video.Output {
 		}
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: p.quality(l.Quality, l.Shape), URL: u, Secret: l.Key})
 	}
-	q, calls := e.botsVideo()
-	if page := st.Video.Page && st.EnablePublicPage; page || calls {
-		if page {
-			q = st.Video.PageQuality
-		}
-		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(q, "horizontal"), Dir: e.VideoDir()})
+	if st.Video.FromServer() && st.EnablePublicPage {
+		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
+	}
+	if q, calls := e.botsVideo(); calls {
+		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q), Dir: e.CallsVideoDir()})
 	}
 	return out
 }
@@ -220,18 +238,20 @@ func (e *Engine) SyncVideo() {
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
 	var want []video.Output
+	st := e.Station()
+	watched := e.Running() && e.watched(&st)
 	if e.Running() || !e.videoOff.IsZero() && time.Since(e.videoOff) < 2*time.Minute { // a restart does not end the live
 		want = e.videoOutputs()
 	}
 	if e.Running() {
 		e.videoOff = time.Now()
 	}
-	if len(want) > 0 && e.video.Load() == nil {
+	if (len(want) > 0 || watched) && e.video.Load() == nil {
 		e.video.Store(&video.Engine{Listen: e.videoSound, Log: slog.With("station", e.id)})
 		e.RefreshVideo()
 	}
 	if v := e.video.Load(); v != nil {
-		v.Set(want)
+		v.Set(want, watched)
 	}
 }
 
@@ -257,8 +277,22 @@ func soundRank(format string, bitrate int) int {
 	return -1
 }
 
-// videoSound takes the audio from the best address of the station.
+const masterMount = ".master" // the sound of the station before any encoder: see stream.Master
+
+func (e *Engine) master() *stream.Mount {
+	st := e.Station()
+	if m := e.app.Hub.Mount(st.ShortName + "/" + masterMount); m != nil && m.Online() {
+		return m
+	}
+	return nil
+}
+
+// videoSound takes the audio as it leaves the station, or else from its best address.
 func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
+	if m := e.master(); m != nil {
+		ch, stop := m.Tap()
+		return ch, "pcm", stop, true
+	}
 	st := e.Station()
 	var ms []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, bitrate DESC, id").Find(&ms)
@@ -306,7 +340,7 @@ func hexToColor(s string) color.RGBA {
 func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	st, a := e.Station(), e.app
 	l := video.Look{Station: st.Name, Tagline: st.Branding.Tagline, Accent: hexToColor(st.Branding.Accent), Bars: !st.Video.Still}
-	if u, err := url.Parse(a.Settings().BaseURL); err == nil && u.Host != "" && !strings.HasPrefix(u.Host, "localhost") {
+	if u, err := url.Parse(a.Settings().BaseURL); err == nil && u.Host != "" && !st.Video.HideAddress && !strings.HasPrefix(u.Host, "localhost") {
 		l.Address = u.Hostname()
 		if a.Settings().MainStationID != st.ID {
 			l.Address += "/" + st.ShortName

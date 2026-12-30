@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/csv"
+	"encoding/json"
 	"fmt"
 	"io"
 	"math"
@@ -39,7 +40,7 @@ var mediaSorts = map[string]string{"title": "lower(title)", "artist": "lower(art
 func searchMedia(q *gorm.DB, text string) *gorm.DB {
 	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 	for _, w := range strings.Fields(text) {
-		q = q.Where("(title || ' ' || artist || ' ' || album || ' ' || genre || ' ' || path) ILIKE ?", "%"+esc.Replace(w)+"%")
+		q = q.Where("(title || ' ' || artist || ' ' || coalesce(artists::text, '') || ' ' || album || ' ' || genre || ' ' || path) ILIKE ?", "%"+esc.Replace(w)+"%")
 	}
 	return q
 }
@@ -314,6 +315,11 @@ func (s *Server) mediaRoutes() {
 			return err
 		}
 		keepFileInfo(&old, m)
+		var sent struct{ Artist, Artists json.RawMessage }
+		_ = json.Unmarshal(b, &sent)
+		if core.CleanCredit(m); sent.Artist == nil || sent.Artists == nil || m.Artist == "" || len(m.Artists) == 0 {
+			core.Credit(&old, m)
+		}
 		if err := checkCues(m); err != nil {
 			return err
 		}
@@ -439,7 +445,7 @@ func checkCues(m *model.Media) error {
 }
 
 func tagsChanged(a, b *model.Media) bool {
-	return a.Title != b.Title || a.Artist != b.Artist || a.Album != b.Album || a.Genre != b.Genre || a.Year != b.Year || a.ISRC != b.ISRC || a.Lyrics != b.Lyrics || a.Label != b.Label || a.Composer != b.Composer
+	return a.Title != b.Title || a.Artist != b.Artist || !slices.Equal(a.Artists, b.Artists) || a.Album != b.Album || a.Genre != b.Genre || a.Year != b.Year || a.ISRC != b.ISRC || a.Lyrics != b.Lyrics || a.Label != b.Label || a.Composer != b.Composer
 }
 
 // writeTags updates the file; if it fails the details stay valid and the person is told.
@@ -674,7 +680,7 @@ func (s *Server) mediaBatch(c *Ctx) error {
 					*dst = strings.TrimSpace(v)
 				}
 			}
-			if !tagsChanged(&old, m) {
+			if core.Credit(&old, m); !tagsChanged(&old, m) {
 				continue
 			}
 			m.SongID = core.SongID(m.Artist, m.Title)
@@ -717,7 +723,7 @@ func mediaNum(m *model.Media) map[string]**float64 {
 func exportMedia(c *Ctx) error {
 	var fields []model.CustomField
 	c.DB.Order("id").Find(&fields)
-	head := append([]string{"id", "path"}, csvText...)
+	head := append(append([]string{"id", "path"}, csvText...), "artists")
 	head = append(head, csvNum...)
 	for _, f := range fields {
 		head = append(head, "campo:"+f.ShortName)
@@ -732,6 +738,7 @@ func exportMedia(c *Ctx) error {
 				for _, k := range csvText {
 					row = append(row, *tx[k])
 				}
+				row = append(row, strings.Join(m.Artists, "; "))
 				for _, k := range csvNum {
 					if v := *nm[k]; v != nil {
 						row = append(row, strconv.FormatFloat(*v, 'f', -1, 64))
@@ -833,6 +840,10 @@ func importMedia(c *Ctx) error {
 				*dst = v
 			}
 		}
+		if v, ok := get("artists"); ok {
+			m.Artists = core.SplitArtists(v)
+		}
+		core.Credit(&old, &m)
 		for k, dst := range mediaNum(&m) {
 			if v, ok := get(k); ok {
 				if v == "" {

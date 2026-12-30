@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { bytes, clock, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { CustomField, Media } from '@/lib/types'
-import { Art, Button, Field, FilePick, FormDialog, Input, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
+import { Art, Button, Field, FilePick, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
 
 type Tab = 'details' | 'audio' | 'cover'
 export const mediaArt = (short: string, m: { unique_id: string; art_updated_at: number }) => `/api/public/${short}/art/${m.unique_id}?v=${m.art_updated_at}`
@@ -22,7 +22,7 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
   const s = useStation()
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>('details')
-  const f = useForm({ ...m, custom_fields: m.custom_fields ?? {} })
+  const f = useForm({ ...m, artists: m.artists ?? (m.artist ? [m.artist] : []), custom_fields: m.custom_fields ?? {} })
   const fields = useQuery({ queryKey: ['fields'], queryFn: () => api.get<CustomField[]>('/custom-fields'), staleTime: 300_000 }).data ?? []
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'media'] })
   const can = s.can('media')
@@ -35,8 +35,8 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
       action={can ? t('save') : t('close')}
       onSubmit={async () => {
         if (can) {
-          const { title, artist, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields } = f.v
-          const r = await api.put(`${s.base}/media/${m.id}`, { title, artist, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields })
+          const { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields } = f.v
+          const r = await api.put(`${s.base}/media/${m.id}`, { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields })
           toast(r.warning || t('details_saved'), r.warning ? 'error' : 'ok')
           void again()
           void qc.invalidateQueries({ queryKey: [s.id, 'playlist'] })
@@ -56,12 +56,19 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
       />
       {tab === 'details' && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('title')}>
+          <Field label={t('title')} className="sm:col-span-2">
             <Input {...f.text('title')} />
           </Field>
-          <Field label={t('artist')}>
-            <Input {...f.text('artist')} />
-          </Field>
+          <div className="grid content-start gap-2 sm:col-span-2">
+            <Field label={t('artists')} help={t('write_a_name_and_press_enter')}>
+              <Names value={f.v.artists} add={t('add_an_artist')} onChange={(artists) => f.setV((o) => ({ ...o, artists, artist: artists.join(', ') }))} />
+            </Field>
+            {f.v.artists.length > 1 && (
+              <Field label={t('how_people_read_them')} help={t('for_example_name_feat_name', { one: f.v.artists[0], other: f.v.artists.slice(1).join(', ') })}>
+                <Input {...f.text('artist')} />
+              </Field>
+            )}
+          </div>
           <Field label={t('album')}>
             <Input {...f.text('album')} />
           </Field>
@@ -88,7 +95,7 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
           <Field label={t('lyrics')} help={t('with_times_they_scroll_in_the_live_video')} className="sm:col-span-2">
             <Textarea rows={4} {...f.text('lyrics')} />
           </Field>
-          <dl className="grid gap-x-6 gap-y-1 border-t border-line pt-4 text-[13px] text-muted sm:col-span-2 sm:grid-cols-2 [&_dd]:text-ink [&>div]:flex [&>div]:gap-2">
+          <dl className="grid gap-x-6 gap-y-1 border-t border-line pt-4 text-note text-muted sm:col-span-2 sm:grid-cols-2 [&_dd]:text-ink [&>div]:flex [&>div]:gap-2">
             <div className="min-w-0 sm:col-span-2">
               <dt>{t('file')}</dt>
               <dd className="truncate">{m.path}</dd>

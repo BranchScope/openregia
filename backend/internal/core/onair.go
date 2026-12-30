@@ -50,7 +50,7 @@ func (e *Engine) feedback(body []byte) {
 			q = model.QueueItem{ID: qid, Title: m["title"], Artist: m["artist"], Album: m["album"]}
 		}
 		o = &OnAir{QID: qid, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
-			RequestID: q.RequestID, Duration: q.Duration, Jingle: q.IsJingle}
+			RequestID: q.RequestID, CampaignID: q.CampaignID, Duration: q.Duration, Jingle: q.IsJingle}
 		e.block = q.Block
 		// An item handed over before this one but never played becomes available again.
 		for _, r := range e.rows() {
@@ -116,7 +116,7 @@ func (e *Engine) startSong(o *OnAir) {
 			o.PlaylistID = nil
 		}
 	}
-	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID,
+	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID,
 		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle}
 	e.app.DB.Create(h)
 	o.HistoryID = h.ID
@@ -152,6 +152,7 @@ type SongView struct {
 	SongID    string     `json:"song_id"`
 	Title     string     `json:"title"`
 	Artist    string     `json:"artist"`
+	Artists   []string   `json:"artists,omitempty"` // one by one, when they are more than one
 	Album     string     `json:"album"`
 	Text      string     `json:"text"`
 	Art       string     `json:"art"`
@@ -185,13 +186,16 @@ type NowPlaying struct {
 		URL         string `json:"url"`
 		Timezone    string `json:"timezone"`
 	} `json:"station"`
-	Online    bool        `json:"online"`
-	ListenURL string      `json:"listen_url"`
-	HLSURL    string      `json:"hls_url"`
-	VideoURL  string      `json:"video_url,omitempty"` // to watch the station, when the public page offers it
-	PublicURL string      `json:"public_url"`
-	Mounts    []MountView `json:"mounts"`
-	Listeners struct {
+	Online    bool   `json:"online"`
+	ListenURL string `json:"listen_url"`
+	HLSURL    string `json:"hls_url"`
+	// To watch the station, when the public page offers it: the address of a video, or whoever plays the sound draws
+	// it with the events of /stage.
+	VideoURL      string      `json:"video_url,omitempty"`
+	VideoOnDevice bool        `json:"video_on_device,omitempty"`
+	PublicURL     string      `json:"public_url"`
+	Mounts        []MountView `json:"mounts"`
+	Listeners     struct {
 		Total  int `json:"total"`
 		Unique int `json:"unique"`
 	} `json:"listeners"`
@@ -263,8 +267,11 @@ func (e *Engine) NowPlaying() *NowPlaying {
 	if st.EnableHLS {
 		np.HLSURL = a.URL("/hls/" + st.ShortName + "/live.m3u8")
 	}
-	if st.Video.Page && np.Online {
-		np.VideoURL = a.URL("/hls/" + st.ShortName + "/video.m3u8")
+	if np.Online {
+		np.VideoOnDevice = st.Video.OnDevice()
+		if st.Video.FromServer() {
+			np.VideoURL = a.URL("/hls/" + st.ShortName + "/video.m3u8")
+		}
 	}
 	if l := e.Live(); l != nil {
 		np.Live.Active, np.Live.Streamer, np.Live.Since = true, l.Name, &l.Started
@@ -283,6 +290,9 @@ func (e *Engine) NowPlaying() *NowPlaying {
 		started := cur.StartedAt
 		np.Now = &SongView{SongID: cur.SongID, Title: cur.Title, Artist: cur.Artist, Album: cur.Album, Text: songText(cur.Artist, cur.Title), Art: a.ArtURL(&st, cur.MediaID),
 			StartedAt: &started, Duration: cur.Duration, Playlist: cur.PlaylistName, Request: cur.RequestID != nil, MediaID: cur.MediaID}
+		if cur.MediaID != nil {
+			np.Now.Artists = a.together([]uint{*cur.MediaID})[*cur.MediaID]
+		}
 		if cur.Live && np.Live.Art != "" {
 			np.Now.Art = np.Live.Art
 		}

@@ -7,6 +7,7 @@ import { plural, rich, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { DAYS, country, date, dateTime, day, dayShort, dec, hour, int, isoDay, songLabel, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
+import type { Elsewhere } from '@/lib/types'
 import { Art, Choice, Dialog, Empty, ErrorBox, Loading, Notice, Page, Panel, Segmented, Select, Table, Tabs, btn, cx } from '@/ui'
 import { AreaChart, BarList, ChartPanel, Columns, Dumbbell, Heatmap, Spark, SplitBar, StackChart } from '@/ui/charts'
 import type { Layer } from '@/ui/charts'
@@ -25,6 +26,32 @@ interface Summary {
   seconds: number
   peak: number
   avg: number
+  /** Seconds spent on other platforms, already counted in "seconds". */
+  elsewhere: number
+}
+interface PlatformStat {
+  platform: string
+  name: string
+  seconds: number
+  prev_seconds: number
+  air: number
+  peak: number
+  avg: number
+}
+interface PlatformCell {
+  t: string
+  platform: string
+  seconds: number
+  avg: number
+  max: number
+}
+interface PlatformChart {
+  step: 'hour' | 'day'
+  times: string[]
+  rows: PlatformStat[]
+  cells: PlatformCell[]
+  now: Elsewhere[]
+  shows?: { kind: 'live' | 'call'; name: string; start: string; end: string; seconds: number; air: number; peak: number; avg: number }[]
 }
 interface Slot {
   t: string
@@ -41,6 +68,8 @@ interface Trend {
   series: Slot[]
   previous_series: Slot[]
   heatmap: { dow: number; hour: number; avg: number }[]
+  platforms: PlatformStat[]
+  platform_cells: PlatformCell[]
 }
 interface SongStat {
   pos: number
@@ -56,6 +85,15 @@ interface SongStat {
   delta: number
   up: number
   down: number
+}
+interface ArtistStat {
+  pos: number
+  name: string
+  songs: number
+  plays: number
+  seconds: number
+  air: number
+  art: string
 }
 interface SongChart {
   total: { songs: number; plays: number; seconds: number; air: number }
@@ -138,12 +176,14 @@ export function StatsPage() {
           items={[
             { to: to(''), label: t('trends'), end: true },
             { to: to('tracks'), label: t('tracks') },
+            { to: to('artists'), label: t('artists') },
             { to: to('playlists'), label: t('playlists') },
             { to: to('audience'), label: t('audience') },
+            { to: to('platforms'), label: t('platforms') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
       {royal && <Royalties p={p} onClose={() => setRoyal(false)} />}
     </Page>
   )
@@ -156,14 +196,14 @@ function Body<T>({ q, children }: { q: { data?: T; error: unknown; refetch: () =
   return <div className={cx('grid gap-5 transition-opacity', q.isPlaceholderData && 'opacity-60')}>{children(q.data)}</div>
 }
 
-const Lead = ({ children }: { children: ReactNode }) => <p className="wide max-w-[46ch] text-xl leading-snug font-semibold text-balance sm:text-[23px]">{children}</p>
+const Lead = ({ children }: { children: ReactNode }) => <p className="wide max-w-[46ch] text-xl leading-snug font-semibold text-balance sm:text-[1.4375rem]">{children}</p>
 
 function Change({ now, before, className }: { now: number; before: number; className?: string }) {
   if (!before) return null
   const d = (now / before - 1) * 100
   const flat = Math.abs(d) < 1
   return (
-    <span className={cx('num inline-flex items-center gap-0.5 text-[13px] font-semibold', flat ? 'text-muted' : d > 0 ? 'text-ok' : 'text-lamp', className)}>
+    <span className={cx('num inline-flex items-center gap-0.5 text-note font-semibold', flat ? 'text-muted' : d > 0 ? 'text-ok' : 'text-lamp', className)}>
       {flat ? <Minus className="size-3.5" /> : d > 0 ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
       {flat ? t('same') : `${dec(Math.abs(d), 0)}%`}
     </span>
@@ -210,6 +250,8 @@ function TrendView({ p, words }: View) {
                       ? t('percent_percent_more_than_before', { percent: dec(change, 0), before: words.before })
                       : t('percent_percent_less_than_before', { percent: dec(-change, 0), before: words.before })}
               </Lead>
+            ) : r.summary.elsewhere ? (
+              <Lead>{t('period_they_followed_you_elsewhere', { period: words.name, hours: hours(r.summary.elsewhere) })}</Lead>
             ) : (
               <Empty title={t('no_listening_in_this_period')}>{t('choose_a_longer_period_or_share')}</Empty>
             )}
@@ -219,9 +261,9 @@ function TrendView({ p, words }: View) {
                   const on = x.id === cur.id
                   return (
                     <button key={x.id} type="button" title={x.help} aria-pressed={on} onClick={() => setM(x.id)} className={cx('grid gap-0.5 border-b-[3px] px-5 pt-3.5 pb-3 text-left transition', on ? 'border-brand' : 'border-transparent hover:bg-sunken/50')}>
-                      <span className={cx('text-[13px]', on ? 'font-semibold' : 'text-muted')}>{x.label}</span>
+                      <span className={cx('text-note', on ? 'font-semibold' : 'text-muted')}>{x.label}</span>
                       <span className="flex flex-wrap items-baseline gap-x-2.5">
-                        <span className="wide text-[22px] leading-tight font-extrabold">{x.total}</span>
+                        <span className="wide text-[1.375rem] leading-tight font-extrabold">{x.total}</span>
                         <Change now={x.now} before={x.before} />
                       </span>
                       <Spark values={series.map(x.pick)} className={cx('mt-1', on ? 'text-brand-ink' : 'text-muted/50')} />
@@ -230,7 +272,7 @@ function TrendView({ p, words }: View) {
                 })}
               </div>
               <div className="px-5 pt-4 pb-5">
-                <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+                <p className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-note text-muted">
                   <span className="flex items-center gap-2">
                     <span className="h-0.5 w-5 rounded-full bg-brand" />
                     {cur.label}, {r.step === 'day' ? t('day_by_day') : t('hour_by_hour')}
@@ -255,6 +297,7 @@ function TrendView({ p, words }: View) {
                 />
               </div>
             </section>
+            {!!r.platforms.length && <Origins r={r} />}
             <Highlights p={p} best={best} />
             {new Set(r.heatmap.map((x) => x.dow)).size > 1 && <ChartPanel title={t('when_people_listen_most')} note={best && best.avg > 0 ? t('day_from_start_to_end', { day: DAYS[best.dow - 1], start: best.hour, end: best.hour + 1 }) : t('average_by_day_of_the_week')} head={[t('day'), t('time'), t('average')]} rows={r.heatmap.map((x) => [DAYS[x.dow - 1], x.hour, x.avg])}>
               <Heatmap cells={r.heatmap} />
@@ -283,7 +326,7 @@ function Highlights({ p, best }: { p: Period; best?: { dow: number; hour: number
         <Link to={s.link('stats/tracks') + search} className={box}>
           <Art src={song.art} className="size-20 rounded-ctl" />
           <span className="grid gap-0.5">
-            <span className="text-[13px] text-muted">{t('the_most_listened_track')}</span>
+            <span className="text-note text-muted">{t('the_most_listened_track')}</span>
             <strong className="line-clamp-2 leading-snug">{songLabel(song)}</strong>
             <span className="num text-sm text-muted">
               {hours(song.seconds)}, {plural(song.plays, 'n_plays')}
@@ -295,7 +338,7 @@ function Highlights({ p, best }: { p: Period; best?: { dow: number; hour: number
         <Link to={s.link('stats/playlists') + search} className={box}>
           <Ring share={pl.seconds / total} />
           <span className="grid gap-0.5">
-            <span className="text-[13px] text-muted">{t('the_most_listened_playlist')}</span>
+            <span className="text-note text-muted">{t('the_most_listened_playlist')}</span>
             <strong className="line-clamp-2 leading-snug">{pl.name}</strong>
             <span className="num text-sm text-muted">
               {hours(pl.seconds)}
@@ -387,7 +430,7 @@ function SongsView({ p }: View) {
           const max = Math.max(...r.rows.map(value), 0) || 1
           return (
             <Panel flush title={sort.label}>
-              <p className="-mt-1 max-w-[80ch] px-5 pb-3 text-[13px] text-muted">{sort.note}</p>
+              <p className="-mt-1 max-w-[80ch] px-5 pb-3 text-note text-muted">{sort.note}</p>
               {!r.rows.length ? (
                 <Empty title={t('the_chart_is_empty')}>{sort.value === 'votes' && !s.overview?.station.enable_votes ? t('voting_is_off_turn') : sort.empty}</Empty>
               ) : (
@@ -396,20 +439,20 @@ function SongsView({ p }: View) {
                     <li key={x.song_id} className="border-t border-line/60">
                       <button type="button" onClick={() => setOpen(x)} className="row-hover grid w-full grid-cols-[2.25rem_3.5rem_minmax(0,1fr)_5rem] items-center gap-x-3 px-4 py-2.5 text-left sm:gap-x-4 sm:px-5 lg:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_7rem_7rem_7rem]">
                         <span className="grid justify-items-center">
-                          <span className={cx('wide num leading-none font-extrabold', x.pos <= 3 ? 'text-[26px]' : 'text-lg text-muted')}>{x.pos}</span>
+                          <span className={cx('wide num leading-none font-extrabold', x.pos <= 3 ? 'text-[1.625rem]' : 'text-lg text-muted')}>{x.pos}</span>
                           {sort.value === 'seconds' && !pl && <Move now={x.pos} before={x.prev} />}
                         </span>
                         <Art src={x.art} className={cx('justify-self-center rounded-ctl', x.pos <= 3 ? 'size-14' : 'size-10')} />
                         <span className="grid min-w-0 gap-1">
                           <span className="truncate leading-snug font-semibold">{x.title || t('untitled')}</span>
-                          <span className="truncate text-[13px] leading-snug text-muted">{x.artist || t('unknown_artist')}</span>
+                          <span className="truncate text-note leading-snug text-muted">{x.artist || t('unknown_artist')}</span>
                           <span className="mt-0.5 h-1.5 rounded-r-[4px] bg-sunken">
                             <span className={cx('block h-full rounded-r-[4px]', sort.value === 'loss' ? 'bg-lamp' : 'bg-brand')} style={{ width: `${Math.max(1, (Math.max(value(x), 0) / max) * 100)}%` }} />
                           </span>
                         </span>
                         <span className="num text-right font-bold">{text(x)}</span>
-                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'people' ? hours(x.seconds) : plural(x.people, 'n_people')}</span>
-                        <span className="num text-right text-[13px] text-muted max-lg:hidden">{sort.value === 'plays' ? hours(x.seconds) : plural(x.plays, 'n_plays')}</span>
+                        <span className="num text-right text-note text-muted max-lg:hidden">{sort.value === 'people' ? hours(x.seconds) : plural(x.people, 'n_people')}</span>
+                        <span className="num text-right text-note text-muted max-lg:hidden">{sort.value === 'plays' ? hours(x.seconds) : plural(x.plays, 'n_plays')}</span>
                       </button>
                     </li>
                   ))}
@@ -429,10 +472,72 @@ function SongsView({ p }: View) {
   )
 }
 
+function ArtistsView({ p }: View) {
+  const s = useStation()
+  const [sort, setSort] = useState<'seconds' | 'plays'>('seconds')
+  const [limit, setLimit] = useState(25)
+  const q = useReport<{ rows: ArtistStat[] }>('artists', p, { sort, limit })
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented
+          label={t('chart')}
+          value={sort}
+          onChange={setSort}
+          options={[
+            { value: 'seconds', label: t('most_listened') },
+            { value: 'plays', label: t('most_played') },
+          ]}
+        />
+        <a className={btn('soft') + ' ml-auto'} href={`/api${s.base}/reports/artists${qs({ ...p, sort, format: 'csv' })}`}>
+          <Download className="size-4" />
+          {t('download_csv')}
+        </a>
+      </div>
+      <Body q={q}>
+        {(r) => {
+          const max = Math.max(...r.rows.map((x) => x[sort]), 0) || 1
+          return (
+            <Panel flush title={t('artists')}>
+              <p className="-mt-1 max-w-[80ch] px-5 pb-3 text-note text-muted">{t('a_track_with_more_artists_counts')}</p>
+              {!r.rows.length ? (
+                <Empty title={t('the_chart_is_empty')}>{t('the_station_didnt_play_any_tracks')}</Empty>
+              ) : (
+                <ol>
+                  {r.rows.map((x) => (
+                    <li key={x.name} className="grid grid-cols-[2.25rem_3.5rem_minmax(0,1fr)_5rem] items-center gap-x-3 border-t border-line/60 px-4 py-2.5 sm:gap-x-4 sm:px-5 lg:grid-cols-[2.5rem_3.5rem_minmax(0,1fr)_6rem_6rem_7rem]">
+                      <span className={cx('wide num text-center leading-none font-extrabold', x.pos <= 3 ? 'text-[1.625rem]' : 'text-lg text-muted')}>{x.pos}</span>
+                      <Art src={x.art} className={cx('justify-self-center rounded-full', x.pos <= 3 ? 'size-14' : 'size-10')} />
+                      <span className="grid min-w-0 gap-1.5">
+                        <span className="truncate leading-snug font-semibold">{x.name}</span>
+                        <span className="h-1.5 rounded-r-[4px] bg-sunken">
+                          <span className="block h-full rounded-r-[4px] bg-brand" style={{ width: `${Math.max(1, (x[sort] / max) * 100)}%` }} />
+                        </span>
+                      </span>
+                      <span className="num text-right font-bold">{sort === 'seconds' ? hours(x.seconds) : plural(x.plays, 'n_times')}</span>
+                      <span className="num text-right text-note text-muted max-lg:hidden">{plural(x.songs, 'n_tracks')}</span>
+                      <span className="num text-right text-note text-muted max-lg:hidden">{sort === 'seconds' ? plural(x.plays, 'n_plays') : hours(x.seconds)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {r.rows.length === limit && limit < 200 && (
+                <button type="button" className={btn('plain') + ' mx-3 mt-2'} onClick={() => setLimit(limit === 25 ? 100 : 200)}>
+                  {t('show_more_artists')}
+                </button>
+              )}
+            </Panel>
+          )
+        }}
+      </Body>
+    </>
+  )
+}
+
 /** How many positions it gained or lost since the previous period, as in radio charts. */
 function Move({ now, before }: { now: number; before: number | null }) {
   const d = before ? before - now : 0
-  const c = 'num mt-1 flex items-center text-[11px] leading-none font-bold'
+  const c = 'num mt-1 flex items-center text-[0.6875rem] leading-none font-bold'
   if (!before)
     return (
       <span className={cx(c, 'text-brand-ink')} title={t('it_wasnt_in_the_previous_periods')}>
@@ -568,8 +673,8 @@ function PlaylistsView({ p, words }: View) {
                         </span>
                       </span>
                       <span className="num text-right font-bold">{hours(x.seconds)}</span>
-                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.people, 'n_people')}</span>
-                      <span className="num text-right text-[13px] text-muted max-lg:hidden">{plural(x.plays, 'n_plays')}</span>
+                      <span className="num text-right text-note text-muted max-lg:hidden">{plural(x.people, 'n_people')}</span>
+                      <span className="num text-right text-note text-muted max-lg:hidden">{plural(x.plays, 'n_plays')}</span>
                     </button>
                   </li>
                 ))}
@@ -668,7 +773,7 @@ function AudienceView({ p, words }: View) {
                 <BarList rows={time(r.mounts)} format={hours} />
               </ChartPanel>
             </div>
-            <p className="text-[13px] text-muted">
+            <p className="text-note text-muted">
               {rich('approximate_locations_from_db_ip_automatic', {
                 a: (x) => (
                   <a className="underline" href="https://db-ip.com" target="_blank" rel="noreferrer">
@@ -683,6 +788,199 @@ function AudienceView({ p, words }: View) {
     </Body>
   )
 }
+
+// ---------------------------------------------------------------- platforms
+
+const PLATFORMS = ['telegram', 'youtube', 'twitch', 'kick', 'discord']
+/** The colors follow the platform. The first one is for the station itself. */
+const platformColors = (rows: { platform: string }[]) => {
+  const here = PLATFORMS.filter((x) => rows.some((r) => r.platform === x))
+  return (x: string) => (here.includes(x) && here.indexOf(x) < 4 ? `var(--c-s${here.indexOf(x) + 2})` : 'var(--c-other)')
+}
+const spread = (times: string[], cells: PlatformCell[], pick: (c: PlatformCell) => number) => {
+  const at = new Map(times.map((x, i) => [+new Date(x), i]))
+  const v = times.map(() => 0)
+  for (const c of cells) v[at.get(+new Date(c.t)) ?? 0] += pick(c)
+  return v
+}
+
+/** Where the listening comes from: the station's own addresses, and each of the other platforms. */
+function Origins({ r }: { r: Trend }) {
+  const s = useStation()
+  const { search } = useLocation()
+  const times = useTimes(r.step)
+  const color = platformColors(r.platforms)
+  const list = r.series.map((x) => x.t)
+  const others = r.platforms.map((x) => ({ key: x.platform, name: x.name, color: color(x.platform), values: spread(list, r.platform_cells.filter((c) => c.platform === x.platform), (c) => c.seconds / HOUR) }))
+  const own: Layer = { key: 'own', name: t('your_page_and_players'), color: 'var(--c-s1)', values: r.series.map((x, i) => Math.max(0, x.seconds / HOUR - others.reduce((n, o) => n + o.values[i], 0))) }
+  const layers = [own, ...others]
+  return (
+    <div className="grid gap-5 lg:grid-cols-[2fr_3fr]">
+      <ChartPanel
+        title={t('where_people_follow_you')}
+        note={t('platforms_tell_how_many_not_who')}
+        head={[t('platform'), t('listening_time')]}
+        rows={[[own.name, hours(r.summary.seconds - r.summary.elsewhere)], ...r.platforms.map((x) => [x.name, hours(x.seconds)])]}
+        actions={
+          <Link to={s.link('stats/platforms') + search} className="text-sm font-semibold text-brand-ink hover:underline">
+            {t('see_the_platforms')}
+          </Link>
+        }
+      >
+        <SplitBar parts={[{ name: own.name, value: r.summary.seconds - r.summary.elsewhere, color: own.color, note: hours(r.summary.seconds - r.summary.elsewhere) }, ...r.platforms.map((x) => ({ name: x.name, value: x.seconds, color: color(x.platform), note: hours(x.seconds) }))]} />
+      </ChartPanel>
+      <ChartPanel title={t('hours_listened')} note={r.step === 'day' ? t('day_by_day') : t('hour_by_hour')} head={[r.step === 'day' ? t('day') : t('time'), ...layers.map((l) => l.name)]} rows={list.map((x, i) => [times.title(x), ...layers.map((l) => l.values[i])])}>
+        <StackChart axis="h" format={(v) => hours(v * HOUR)} layers={layers} labels={list.map(times.label)} titles={list.map(times.title)} />
+      </ChartPanel>
+    </div>
+  )
+}
+
+function PlatformsView({ p, words }: View) {
+  const s = useStation()
+  const [params, setParams] = useSearchParams()
+  const one = PLATFORMS.includes(params.get('platform') ?? '') ? params.get('platform')! : ''
+  const all = useReport<PlatformChart>('platforms', p)
+  const q = useReport<PlatformChart>('platforms', p, { platform: one })
+  const times = useTimes(q.data?.step)
+  const pick = (x: string) =>
+    setParams((o) => {
+      const n = new URLSearchParams(o)
+      if (x) n.set('platform', x)
+      else n.delete('platform')
+      return n
+    })
+  const known = new Map([...(all.data?.now ?? []).map((x) => [x.platform, ''] as const), ...(all.data?.rows ?? []).map((x) => [x.platform, x.name] as const)])
+  const label = (x: string) => known.get(x) || x[0].toUpperCase() + x.slice(1)
+  const tabs = PLATFORMS.filter((x) => known.has(x) || x === one)
+  return (
+    <Body q={q}>
+      {(r) => {
+        const here = r.now.filter((x) => !one || x.platform === one)
+        const color = platformColors(all.data?.rows ?? r.rows)
+        const layers: Layer[] = r.rows.map((x) => ({ key: x.platform, name: x.name, color: color(x.platform), values: spread(r.times, r.cells.filter((c) => c.platform === x.platform), (c) => c.seconds / HOUR) }))
+        const max = Math.max(...r.rows.map((x) => x.seconds), 0) || 1
+        const cur = one ? r.rows[0] : undefined
+        const now = Date.now()
+        const top = r.rows[0]
+        return (
+          <>
+            {tabs.length > 1 && <Segmented label={t('platform')} value={one} onChange={pick} options={[{ value: '', label: t('all_of_them') }, ...tabs.map((x) => ({ value: x, label: label(x) }))]} />}
+            {!!here.length && (
+              <Panel flush title={t('on_air_now_elsewhere')}>
+                <ul>
+                  {here.map((x, i) => (
+                    <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line/60 px-5 py-3 first:border-0">
+                      <span>
+                        <strong>{x.name || label(x.platform)}</strong>
+                        <span className="text-muted">
+                          , {label(x.platform)}, {x.kind === 'call' ? t('call').toLowerCase() : t('live_video').toLowerCase()}
+                        </span>
+                      </span>
+                      {x.viewers == null ? <span className="max-w-[56ch] text-note text-muted">{x.why}</span> : <strong className="num">{plural(x.viewers, 'n_people_now')}</strong>}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+            {!top || !top.air ? (
+              <Empty title={t('no_live_or_call_in_this_period')} action={s.can('webhooks') && <Link to={s.link('integrations/live')} className={btn('soft')}>{t('open_the_integrations')}</Link>}>
+                {t('when_the_station_is_live_elsewhere')}
+              </Empty>
+            ) : cur ? (
+              <>
+                <section className="grid grid-cols-2 gap-px overflow-hidden rounded-panel bg-line lg:grid-cols-4">
+                  {[
+                    { label: t('hours_listened'), value: hours(cur.seconds), change: <Change now={cur.seconds} before={cur.prev_seconds} /> },
+                    { label: t('average_viewers'), value: dec(cur.avg) },
+                    { label: t('peak_viewers'), value: int(cur.peak) },
+                    { label: t('time_on_air'), value: hours(cur.air) },
+                  ].map((x) => (
+                    <div key={x.label} className="grid content-start gap-0.5 bg-surface px-5 pt-3.5 pb-4">
+                      <span className="text-note text-muted">{x.label}</span>
+                      <span className="flex flex-wrap items-baseline gap-x-2.5">
+                        <span className="wide text-[1.375rem] leading-tight font-extrabold">{x.value}</span>
+                        {x.change}
+                      </span>
+                    </div>
+                  ))}
+                </section>
+                <ChartPanel title={t('viewers_over_time')} note={r.step === 'day' ? t('average_day_by_day') : t('average_hour_by_hour')} head={[r.step === 'day' ? t('day') : t('time'), t('average'), t('peak')]} rows={r.cells.map((c) => [times.title(c.t), c.avg, c.max])}>
+                  <AreaChart
+                    peak
+                    whole={false}
+                    unit={t('people_lowercase')}
+                    format={(v) => dec(v)}
+                    points={r.times.map((x) => {
+                      const c = r.cells.find((c) => +new Date(c.t) === +new Date(x))
+                      return { label: times.label(x), title: times.title(x), value: +new Date(x) <= now ? (c?.avg ?? 0) : null, extra: c ? t('peak_n', { n: int(c.max) }) : undefined }
+                    })}
+                  />
+                </ChartPanel>
+                <Panel flush title={t('lives_and_calls')} actions={<PlatformsCsv p={p} platform={one} />}>
+                  <Table head={[t('when'), { label: t('name'), className: 'max-md:hidden' }, t('length'), t('average'), t('peak'), { label: t('hours_listened'), className: 'max-md:hidden' }]}>
+                    {(r.shows ?? []).map((x, i) => (
+                      <tr key={i} className="row-hover">
+                        <td>{dateTime(x.start)}</td>
+                        <td className="max-md:hidden">
+                          {x.name} {x.kind === 'call' && <span className="text-muted">({t('call').toLowerCase()})</span>}
+                        </td>
+                        <td className="num">{span((+new Date(x.end) - +new Date(x.start)) / 1000)}</td>
+                        <td className="num">{dec(x.avg)}</td>
+                        <td className="num">{int(x.peak)}</td>
+                        <td className="num max-md:hidden">{hours(x.seconds)}</td>
+                      </tr>
+                    ))}
+                  </Table>
+                </Panel>
+              </>
+            ) : (
+              <>
+                <Lead>{t('period_name_brought_the_most', { period: words.name, name: top.name, hours: hours(top.seconds), people: dec(top.avg) })}</Lead>
+                <Panel flush title={t('platforms')} actions={<PlatformsCsv p={p} />}>
+                  <ol>
+                    {r.rows
+                      .filter((x) => x.air)
+                      .map((x) => (
+                        <li key={x.platform} className="border-t border-line/60 first:border-0">
+                          <button type="button" onClick={() => pick(x.platform)} className="row-hover grid w-full grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-4 px-5 py-3 text-left lg:grid-cols-[minmax(0,1fr)_5rem_7rem_7rem_8rem]">
+                            <span className="grid min-w-0 gap-1.5">
+                              <span className="flex min-w-0 items-center gap-2">
+                                <span className="truncate font-semibold">{x.name}</span>
+                                <Change now={x.seconds} before={x.prev_seconds} />
+                              </span>
+                              <span className="h-2 rounded-r-[4px] bg-sunken">
+                                <span className="block h-full rounded-r-[4px]" style={{ width: `${(x.seconds / max) * 100}%`, background: color(x.platform) }} />
+                              </span>
+                            </span>
+                            <span className="num text-right font-bold">{hours(x.seconds)}</span>
+                            <span className="num text-right text-note text-muted max-lg:hidden">{t('average_n', { n: dec(x.avg) })}</span>
+                            <span className="num text-right text-note text-muted max-lg:hidden">{t('peak_n', { n: int(x.peak) })}</span>
+                            <span className="num text-right text-note text-muted max-lg:hidden">{t('duration_on_air', { duration: hours(x.air) })}</span>
+                          </button>
+                        </li>
+                      ))}
+                  </ol>
+                </Panel>
+                <ChartPanel title={t('hours_listened')} note={r.step === 'day' ? t('day_by_day') : t('hour_by_hour')} head={[r.step === 'day' ? t('day') : t('time'), ...layers.map((l) => l.name)]} rows={r.times.map((x, i) => [times.title(x), ...layers.map((l) => l.values[i])])}>
+                  <StackChart axis="h" format={(v) => hours(v * HOUR)} layers={layers} labels={r.times.map(times.label)} titles={r.times.map(times.title)} />
+                </ChartPanel>
+              </>
+            )}
+            <p className="text-note text-muted">{t('counted_once_a_minute')}</p>
+          </>
+        )
+      }}
+    </Body>
+  )
+}
+
+const PlatformsCsv = ({ p, platform }: { p: Period; platform?: string }) => (
+  <a className={btn('plain', true)} href={`/api${useStation().base}/reports/platforms${qs({ ...p, platform, format: 'csv' })}`}>
+    <Download className="size-4" />
+    {t('download_csv')}
+  </a>
+)
 
 // ---------------------------------------------------------------- royalties
 
