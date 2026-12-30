@@ -1,0 +1,19 @@
+# The ideas for the next version, sent in private to the owner of t.me/openregia, who chooses among them.
+name: Ideas
+on:
+  push:
+    branches: [main]
+    paths: [docs/it/ideas.md, .github/workflows/ideas.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node .github/announce.mjs ideas
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}

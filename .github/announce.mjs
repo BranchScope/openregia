@@ -1,8 +1,11 @@
 // The news of every version, from CHANGELOG.md to the GitHub releases and to the Telegram channel.
 //   node .github/announce.mjs notes 1.4.4    prints the notes of a version, for its GitHub release
-//   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first
-// Each release remembers its post: the link to it stays at the end of its notes.
-import { readFileSync } from 'node:fs'
+//   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first, and
+//                                            brings the older posts up to date with what the changelog says now
+//   node .github/announce.mjs ideas          sends the ideas for the next version to the owner of the channel, in private
+// Each release remembers its post: the link to it stays at the end of its notes. The videos in docs/releases/<version>
+// go to Telegram without being in the changelog. Once a version is out, its pictures and videos stay as they are.
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 
 const { GITHUB_REPOSITORY: repo = 'BranchScope/openregia', GITHUB_API_URL = 'https://api.github.com', GH_TOKEN, BOT_TOKEN, CHANNEL = 'openregia', TELEGRAM_API = 'https://api.telegram.org' } = process.env
@@ -13,7 +16,10 @@ function news(version) {
   const all = readFileSync('CHANGELOG.md', 'utf8').replaceAll('\r', '').split(/^## /m)
   const text = all.find((x) => x.split('\n')[0].trim() === version)?.replace(/^.*\n/, '').trim() ?? ''
   const pictures = [...text.matchAll(/^!\[(.*?)\]\((.+?)\)$/gm)].map(([, alt, path]) => ({ alt, path }))
-  return { text: text.replace(/^!\[.*?\]\(.+?\)$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), pictures }
+  const dir = 'docs/releases/' + version
+  const videos = (existsSync(dir) ? readdirSync(dir) : []).filter((x) => x.endsWith('.mp4')).map((x) => ({ alt: '', path: dir + '/' + x }))
+  const media = [...videos.filter((x) => !pictures.some((p) => p.path === x.path)), ...pictures].slice(0, 10)
+  return { text: text.replace(/^!\[.*?\]\(.+?\)$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), pictures, media }
 }
 const absolute = (path, tag, kind) => (/^https?:/.test(path) ? path : kind === 'raw' ? `https://raw.githubusercontent.com/${repo}/main/${path}` : `${home}/blob/${tag}/${path}`)
 
@@ -41,11 +47,24 @@ const html = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAl
 /** The same text for Telegram, which knows only a little HTML. */
 const forTelegram = (text, tag) =>
   html(text)
+    .replace(/^- (?=\p{Extended_Pictographic})/gmu, '')
     .replace(/^- /gm, '• ')
     .replace(/^#+ (.+)$/gm, '<b>$1</b>')
     .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
     .replace(/`(.+?)`/g, '<code>$1</code>')
     .replace(/\[(.+?)\]\((.+?)\)/g, (_, a, b) => `<a href="${absolute(b, tag)}">${a}</a>`)
+/** The animated version of each emoji. Telegram lets a bot use them in private and in groups if its owner has Premium;
+ *  elsewhere the plain ones are what people see. */
+let animated
+async function alive(text) {
+  if (!animated) {
+    animated = new Map()
+    for (const name of ['RestrictedEmoji', 'NewsEmoji'])
+      for (const s of (await telegram('getStickerSet', { name }).catch(() => null))?.stickers ?? []) if (!animated.has(plain(s.emoji))) animated.set(plain(s.emoji), s.custom_emoji_id)
+  }
+  return text.replace(/\p{Extended_Pictographic}\uFE0F?/gu, (x) => (animated.has(plain(x)) ? `<tg-emoji emoji-id="${animated.get(plain(x))}">${x}</tg-emoji>` : x))
+}
+const plain = (x) => x.replaceAll('\uFE0F', '')
 const visible = (s) => s.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '_').length
 
 async function telegram(method, fields, files = []) {
@@ -60,26 +79,34 @@ async function telegram(method, fields, files = []) {
   }
 }
 
-/** One post, or the pictures and then the text when it does not fit under them. Gives its address. */
-async function publish(version, silent) {
+/** One post, or the pictures and then the text when it does not fit under them. Gives its address. With the number of
+ *  a post that is already there, only its words change. */
+async function publish(version, silent, post) {
   const tag = 'v' + version
-  const { text, pictures } = news(version)
+  const { text, media: pictures } = news(version)
   const fix = !version.endsWith('.0')
-  const title = `<b>OpenRegia ${version}</b>`
-  const body = [title, forTelegram(text, tag), `To update: <code>./openregia.sh update</code>`, fix ? '#fix' : '#release'].filter(Boolean).join('\n\n')
+  const title = await alive(`${fix ? '🛠' : '🎉'} <b>OpenRegia ${version}</b>`)
+  const body = [title, await alive(forTelegram(text, tag)), await alive(`🚀 To update: <code>./openregia.sh update</code>`), fix ? '#fix' : '#release'].filter(Boolean).join('\n\n')
   const reply_markup = { inline_keyboard: [[{ text: 'Release on GitHub', url: `${home}/releases/tag/${tag}` }], [{ text: 'All the changes', url: compare(version) }, { text: 'Guide', url: `${home}/tree/${tag}#readme` }]] }
   const all = { chat_id: '@' + CHANNEL, parse_mode: 'HTML', disable_notification: silent }
   const kind = (x) => (/\.mp4$/.test(x.path) ? 'video' : 'photo')
   const file = (x) => 'attach://' + basename(x.path)
+  const under = pictures.length === 1 && visible(body) <= 1024
+  if (post) {
+    const edit = (method, o) => telegram(method, { chat_id: all.chat_id, parse_mode: 'HTML', ...o }).catch((e) => /not modified/.test(e.message) || console.log(`::warning::${version}: ${e.message}`))
+    if (pictures.length) await edit('editMessageCaption', { message_id: post, caption: under ? body : title, reply_markup: under ? reply_markup : undefined })
+    if (!under) await edit('editMessageText', { message_id: post + pictures.length, text: body, reply_markup, link_preview_options: { is_disabled: true } })
+    return `https://t.me/${CHANNEL}/${post}`
+  }
   let first
-  if (pictures.length === 1 && visible(body) <= 1024) {
+  if (under) {
     const [x] = pictures
     first = await telegram(kind(x) === 'video' ? 'sendVideo' : 'sendPhoto', { ...all, [kind(x)]: file(x), caption: body, reply_markup }, [x.path])
   } else {
     if (pictures.length === 1) [first] = [await telegram(kind(pictures[0]) === 'video' ? 'sendVideo' : 'sendPhoto', { ...all, [kind(pictures[0])]: file(pictures[0]), caption: title }, [pictures[0].path])]
     else if (pictures.length) {
-      const media = pictures.slice(0, 10).map((x, i) => ({ type: kind(x), media: file(x), ...(i ? {} : { caption: title, parse_mode: 'HTML' }) }))
-      ;[first] = await telegram('sendMediaGroup', { chat_id: all.chat_id, disable_notification: silent, media }, pictures.slice(0, 10).map((x) => x.path))
+      const media = pictures.map((x, i) => ({ type: kind(x), media: file(x), ...(i ? {} : { caption: title, parse_mode: 'HTML' }) }))
+      ;[first] = await telegram('sendMediaGroup', { chat_id: all.chat_id, disable_notification: silent, media }, pictures.map((x) => x.path))
     }
     const m = await telegram('sendMessage', { ...all, disable_notification: silent || !!first, text: body, reply_markup, link_preview_options: { is_disabled: true }, ...(first && { reply_parameters: { message_id: first.message_id } }) })
     first ??= m
@@ -93,11 +120,38 @@ async function github(path, method = 'GET', body) {
   return r.json()
 }
 
+/** The ideas go to whoever owns the channel, who decides. Nothing about them ends up in the log. */
+async function ideas() {
+  const owner = (await telegram('getChatAdministrators', { chat_id: '@' + CHANNEL })).find((x) => x.status === 'creator')?.user
+  if (owner?.username?.toLowerCase() !== repo.split('/')[0].toLowerCase()) return console.log('::warning::The channel and the repository have owners of different names: nothing sent.')
+  const parts = [''] // a message holds 4096 characters
+  for (const x of (await alive(forTelegram(readFileSync('docs/it/ideas.md', 'utf8').replaceAll('\r', ''), 'main'))).split('\n\n')) {
+    if (visible(parts.at(-1) + x) > 3800) parts.push('')
+    parts[parts.length - 1] += (parts.at(-1) && '\n\n') + x
+  }
+  try {
+    for (const text of parts) await telegram('sendMessage', { chat_id: owner.id, parse_mode: 'HTML', text, link_preview_options: { is_disabled: true } })
+    console.log('Sent.')
+  } catch (e) {
+    if (!/initiate|blocked|chat not found/.test(e.message)) throw e
+    console.log('::warning::The owner of the channel has to open the bot and press Start. Then run this again.')
+  }
+}
+
 if (process.argv[2] === 'notes') console.log(notes(process.argv[3]))
 else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of the repository: nothing goes to Telegram.')
+else if (process.argv[2] === 'ideas') await ideas()
 else {
   const known = versions()
-  const due = (await github('/releases?per_page=100')).filter((r) => !r.draft && !r.body?.includes(`https://t.me/${CHANNEL}/`) && known.includes(r.tag_name.slice(1)))
+  const postOf = (r) => Number(r.body?.match(new RegExp(`https://t.me/${CHANNEL}/(\\d+)`))?.[1] ?? 0)
+  const all = (await github('/releases?per_page=100')).filter((r) => !r.draft && known.includes(r.tag_name.slice(1)))
+  for (const r of all.filter(postOf)) {
+    const version = r.tag_name.slice(1)
+    const body = notes(version, await publish(version, true, postOf(r)))
+    if (body !== r.body.replaceAll('\r', '')) await github(`/releases/${r.id}`, 'PATCH', { body })
+    await new Promise((f) => setTimeout(f, 1500))
+  }
+  const due = all.filter((r) => !postOf(r))
   due.sort((a, b) => known.indexOf(b.tag_name.slice(1)) - known.indexOf(a.tag_name.slice(1)))
   for (const [i, r] of due.entries()) {
     const version = r.tag_name.slice(1)
