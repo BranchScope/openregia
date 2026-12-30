@@ -57,6 +57,22 @@ if len(sys.argv)<2 or "web" in sys.argv:
     res=[]; th=threading.Thread(target=lambda:res.extend(asyncio.run(live("/api/public/demo/studio/live",{"user":"t9dj","password":"sample-t9"},22,900)))); rt=threading.Thread(target=rec,args=(26,"web.mp3")); rt.start(); time.sleep(3); th.start()
     check("live as DJ Nine",wait(lambda:np()["live"]["active"] and np()["live"]["streamer"]=="DJ Nine",12),np()["live"]); check("title chosen in the studio",wait(lambda:np()["now"]["title"]=="Lìve Session",14),np()["now"])
     th.join(); rt.join(); f=tone("web.mp3",900); print("   ","".join("#" if x else "." for x in f),res); check("the browser's voice can be heard",sum(f)>=20,sum(f)); check("the program resumes",wait(lambda:not np()["live"]["active"],10),np()["live"]); check("closing confirmed",res[-1]["type"]=="ended",res)
+    print("== the line drops and comes back")
+    async def back(): # the first connection stays open without a word, as when the network goes away
+        me={"user":"t9dj","password":"sample-t9"}; first={}
+        async def lost():
+            async with websockets.connect(f"ws://{HOST}:8080/api/public/demo/studio/live",max_size=None) as w:
+                await w.send(json.dumps({"type":"hello",**me})); first["got"]=[json.loads(await asyncio.wait_for(w.recv(),20))]
+                p=await asyncio.create_subprocess_exec("ffmpeg","-v","error","-re","-f","lavfi","-i","sine=frequency=900:sample_rate=48000:duration=4","-ac","2","-c:a","libopus","-f","webm","-",stdout=asyncio.subprocess.PIPE)
+                while (b:=await p.stdout.read(4096)): await w.send(b)
+                try:
+                    while True: first["got"].append(json.loads(await asyncio.wait_for(w.recv(),25)))
+                except Exception as e: first["end"]=type(e).__name__
+        a=asyncio.create_task(lost()); await asyncio.sleep(6)
+        busy=await live("/api/public/demo/studio/live",me,2,900,titles=False); again=await live("/api/public/demo/studio/live",{**me,"again":True},6,900,titles=False); await a
+        return first,busy,again
+    first,busy,again=asyncio.run(back()); check("without saying it is the same show: refused",busy[0]["type"]=="error",busy); check("the new connection takes the place of the lost one",again[0]["type"]=="ready",again); check("the lost one is closed",first.get("end")=="ConnectionClosedOK" or first["got"][-1]["type"]=="ended",first); check("ended by the DJ: nothing to take up again",again[-1]=={"type":"ended","again":False},again)
+    wait(lambda:not np()["live"]["active"],12)
     r=asyncio.run(live("/api/stations/demo/studio/live",{},4,900,{"Cookie":c.ck},False)); check("from the studio with the account",r[0]["type"]=="ready",r)
     try: r=asyncio.run(live("/api/stations/demo/studio/live",{},4,900,{},False)); check("studio without sign-in: rejected",False,r)
     except Exception as e: check("studio without sign-in: rejected","401" in str(e),e)
