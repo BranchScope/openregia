@@ -28,6 +28,7 @@ class TelegramAccount(Account):
         self.login = self.login_seq = self.step = None
         self.need, self.session, self.login_error = "", "", ""
         self.phone = self.code_hash = ""
+        self.invited = {}  # when each group was last asked to let the account in
         self.crowd = {}  # people in the voice chats we play in
         self.talk, self.linked, self.comments = {}, {}, []  # where the comments of the lives are written, and those to hand over
         super().__init__(api, settings)
@@ -256,6 +257,9 @@ class TelegramAccount(Account):
     async def _invite(self, chat):
         """Brings the account into the group, if the bot is allowed to invite people. Only for a call turned on in OpenRegia:
         anyone can add the bot to a group of their own, and the account must not follow it there by itself."""
+        if time.monotonic() - self.invited.get(chat, -600) < 600:
+            return False  # it didn't work a moment ago: Telegram isn't to be bothered at every attempt
+        self.invited[chat] = time.monotonic()
         with contextlib.suppress(errors.RPCError, ValueError, KeyError):
             link = await self.bot.create_chat_invite_link(chat, member_limit=1)
             await self.me.join_chat(link.invite_link)
