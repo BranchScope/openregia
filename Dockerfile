@@ -16,7 +16,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/cmd ./cmd
 COPY backend/internal ./internal
-ARG VERSION=1.6.1
+ARG VERSION=1.6.2
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X openregia/internal/core.Version=${VERSION}" -o /out/openregia ./cmd/openregia
 

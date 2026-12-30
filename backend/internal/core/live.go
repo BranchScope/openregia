@@ -34,9 +34,39 @@ type Live struct {
 	Bytes      atomic.Int64
 	Recording  bool
 
-	mu    sync.Mutex
-	title string
-	close func()
+	mu     sync.Mutex
+	title  string
+	close  func()
+	resume bool // the track that was on goes on at the end
+	left   bool // too late for that: it has been thrown away
+}
+
+// Resumes tells whether the track that was interrupted goes on at the end.
+func (l *Live) Resumes() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.resume && !l.left
+}
+
+// A track that was interrupted for longer than this does not come back: nobody remembers it.
+const longLive = 10 * time.Minute
+
+// AfterLive chooses what follows the live show in progress: the track that it interrupted, or a new one. It tells what
+// is going to happen, because a track that has been thrown away does not come back.
+func (e *Engine) AfterLive(l *Live, resume bool) bool {
+	l.mu.Lock()
+	l.resume = resume
+	leave := !resume && !l.left
+	l.left = l.left || leave
+	back := !l.left
+	l.mu.Unlock()
+	if leave {
+		e.mu.Lock()
+		e.paused = nil
+		e.mu.Unlock()
+		time.AfterFunc(max(0, 3*time.Second-time.Since(l.Started)), func() { _, _ = e.command("openregia.leave") }) // not while it fades away
+	}
+	return back
 }
 
 type LiveView struct {
@@ -137,7 +167,9 @@ func liveExt(ct string) string {
 
 // GoLive forwards the DJ's audio to Liquidsoap and records it. It blocks until the end.
 // ready is called when the live show has been accepted.
-func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, closeFn func(), ready func() error) error {
+//
+// after is what follows: "resume", "next", or nothing to do as the station prefers.
+func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	if !e.Running() {
 		return i18n.Err("the_station_is_off")
 	}
@@ -146,6 +178,8 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	}
 	st := e.Station()
 	l := &Live{StreamerID: s.ID, Name: djName(s), ArtAt: s.ArtAt, Client: client, Started: time.Now(), Recording: st.Broadcast.RecordStreams}
+	l.resume = first(after, st.Broadcast.AfterLive) != "next"
+	l.left = !l.resume
 	var once sync.Once
 	stop := make(chan struct{})
 	l.close = func() { once.Do(func() { close(stop); closeFn() }) }
@@ -168,6 +202,11 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	}
 	release := func() { e.lmu.Lock(); e.live = nil; e.lmu.Unlock() }
 
+	how := "off"
+	if l.resume {
+		how = "on"
+	}
+	_, _ = e.command("openregia.resume " + how)
 	hb, err := e.dialHarbor(ctype, st.HarborPass)
 	if err != nil {
 		release()
@@ -190,7 +229,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	go e.app.Fire(e.id, "live_connect", nil)
 	go e.alertLive(s.ID)
 	if ready != nil {
-		if err = ready(); err != nil {
+		if err = ready(l); err != nil {
 			l.close()
 		}
 	}
@@ -216,6 +255,8 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client string, r io.Reader, cl
 	}()
 	reason := "disconnected"
 	idle := time.NewTimer(timeout)
+	long := time.AfterFunc(longLive, func() { e.AfterLive(l, false) })
+	defer long.Stop()
 loop:
 	for {
 		select {
@@ -252,9 +293,13 @@ loop:
 	}
 	idle.Stop()
 	l.close()
+	long.Stop()
 	hb.Close()
 	release()
 	e.closeSong()
+	if l.Resumes() { // in case the audio engine does not say that it is back
+		time.AfterFunc(6*time.Second, func() { e.goOn(0) })
+	}
 	now := time.Now()
 	e.app.DB.Model(sess).Update("ended_at", now)
 	e.logf("Live: %s %s", l.Name, reason)
@@ -355,7 +400,10 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 	o.SongID = SongID(o.Artist, o.Title)
 	e.mu.Lock()
 	if e.now != nil && !e.now.Live {
-		e.held = e.now.QID
+		e.held, e.paused, e.pausedAt = e.now.QID, nil, time.Now()
+		if e.now.QID != 0 && l.Resumes() {
+			e.paused = e.now
+		}
 	}
 	e.startSong(o)
 	e.mu.Unlock()
@@ -374,7 +422,7 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 }
 
 // GoLiveBrowser receives the microphone audio from the browser (WebM/Opus, Ogg or MP4) and converts it.
-func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Reader, closeFn func(), ready func() error) error {
+func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0",
@@ -388,5 +436,5 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, r io.Read
 		return err
 	}
 	defer cmd.Wait()
-	return e.GoLive(s, "audio/mpeg", i18n.Note("browser_studio"), out, func() { closeFn(); cancel() }, ready)
+	return e.GoLive(s, "audio/mpeg", i18n.Note("browser_studio"), after, out, func() { closeFn(); cancel() }, ready)
 }

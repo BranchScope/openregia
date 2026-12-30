@@ -28,6 +28,8 @@ La voce lavora nel contenitore aggiuntivo, lo stesso delle [chiamate Telegram e 
 ./openregia.sh bots on
 ```
 
+Se è acceso [il pulsante per gli aggiornamenti](upkeep.md#con-un-pulsante), anche la pagina **Annunci** e la finestra di un nuovo annuncio hanno un pulsante **Accendilo da qui**. Il comando resta la strada migliore: lì vedi cosa succede.
+
 Il testo non esce mai dal tuo server. La prima volta ogni voce scarica circa 60 MB.
 
 - Le voci sono quelle di [Piper](https://github.com/OHF-Voice/piper1-gpl), con la licenza scritta accanto a ognuna. OpenRegia propone solo voci che una stazione può usare.

@@ -71,7 +71,9 @@ Lyrics are protected by copyright. LRCLIB does not ask for money, but it does no
 
 **Change the look: move the pieces** opens the editor. Drag cover, title, bars, lyrics and the rest where you want them, and pull the white dot to make a piece larger or smaller. The switch next to each piece takes it out of the video or puts it back, and the pencil opens its settings. You can also add the logo, a tagline or a text of yours, and write them right there.
 
-Horizontal and vertical, with and without lyrics: each one has its own arrangement, so four in all. **Back to the usual places** undoes everything. A live that is on takes the new look as soon as you save.
+There are four videos: horizontal and vertical, with and without lyrics. With **Change all the videos together**, on at the beginning, what you add, take out or align changes in all of them, and each one keeps its own places. Turn it off to change only the one on screen. If they show different things, **Make them all like this one** puts them in step.
+
+**Back to the usual places** undoes everything. The lives that are on, the Telegram calls and whoever is watching on your page take the new look as soon as you save.
 
 ## Comments of the lives
 
@@ -99,7 +101,7 @@ During a show the video can show whoever hosts it and the guests, side by side. 
 
 **Let people watch the station** adds a Watch button to the public page. You choose who makes the video:
 
-- **The device of whoever watches**, the usual choice. The server sends only the cover, the lyrics and how the bars move, a few kilobytes a second, and the phone or computer draws the rest. The picture is as sharp as the screen, it is in time with the radio because the sound is the radio itself, and a thousand people cost your server almost nothing more than a thousand listeners. You don't need a CDN. While a [camera](shows.md#cameras) is on, the video comes from your server.
+- **The device of whoever watches**, the usual choice. The server sends only the cover, the lyrics and how the bars move, less than a kilobyte a second, and the phone or computer draws the rest. While the page is hidden, nothing. The picture is as sharp as the screen, it is in time with the radio because the sound is the radio itself, and a thousand people cost your server almost nothing more than a thousand listeners. You don't need a CDN. While a [camera](shows.md#cameras) is on, that travels too.
 - **Your server**, if people should also see the video of the tracks that have one. Every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s. This video runs a few seconds behind the radio. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
 
 ## Who is watching

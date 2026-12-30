@@ -71,7 +71,15 @@ Sei nel video pochi secondi dopo aver acceso la telecamera. La voce e l'immagine
 
 **Dal telefono** scegli tra la telecamera **Davanti** e quella **Dietro**, e conviene tenerlo in orizzontale, perché il video è largo. Un browser sul telefono apre una telecamera alla volta: per una seconda inquadratura apri il link di un ospite su un altro telefono.
 
-Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se di solito il video della pagina lo disegna il dispositivo di chi guarda, mentre una telecamera è accesa arriva dal tuo server, e dopo torna ai dispositivi. In quei minuti il server disegna [un video in più](live-video.md#cosa-serve-al-server), e ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s.
+Anche due parole si vedono dalla prima all'ultima: il video è qualche secondo indietro rispetto a te, quindi la telecamera ci resta finché ha mostrato tutto quello che hai ripreso.
+
+Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se il video della pagina lo disegna il dispositivo di chi guarda, viaggia solo la telecamera, circa 2 Mbit/s a persona e solo mentre è accesa: 100 persone sono circa 200 Mbit/s. Il server la codifica una volta per tutti. I pochi browser che non riescono a mostrarla così guardano in quei minuti il video del tuo server.
+
+## Dopo la diretta
+
+Quando finisci, il brano che hai interrotto riprende da dov'era. Se preferisci un brano nuovo, spegni **Alla fine riprende il brano interrotto** nello **Studio**, prima o durante la diretta. La scelta normale della stazione, che vale anche per i DJ che usano un loro programma, è in **Audio > Dirette e ritardo > Quando finisce la diretta**.
+
+Dopo dieci minuti di diretta parte comunque un brano nuovo: quello di prima non se lo ricorda più nessuno.
 
 ## La tua voce nello Studio
 

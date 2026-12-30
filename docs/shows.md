@@ -71,7 +71,15 @@ You are in the video a few seconds after you turn the camera on. The voice and t
 
 **From a phone** you choose between the **Front** and the **Back** camera, and the phone should lie on its side, because the video is wide. A browser on a phone opens one camera at a time: for a second angle, open the link of a guest on another phone.
 
-The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is usually drawn by the device of whoever watches, it comes from your server while a camera is on, and goes back to the devices afterwards. In those minutes the server draws [one more video](live-video.md#what-the-server-needs), and every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s.
+Even a few words are seen from the first to the last: the video runs some seconds behind you, so the camera stays in it until it has shown everything you filmed.
+
+The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is drawn by the device of whoever watches, only the camera travels, at about 2 Mbit/s for each person and only while it is on: 100 people are about 200 Mbit/s. The server encodes it once for everybody. The few browsers that cannot show it that way watch the video of your server in those minutes.
+
+## After the live show
+
+When you finish, the track that you interrupted goes on from where it was. If you prefer a new one, turn off **Afterwards, the interrupted track goes on** in the **Studio**, before or during the show. The usual choice of the station, which is also the one for the DJs with their own program, is under **Audio > Live shows and delay > When the live show ends**.
+
+After ten minutes of live show a new track starts anyway: nobody remembers the old one.
 
 ## Your voice in the Studio
 

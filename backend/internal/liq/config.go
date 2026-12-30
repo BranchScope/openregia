@@ -222,13 +222,18 @@ live = input.harbor(id="live", port=%d, user="source", password=%s, buffer=%s, m
 openregia_live = ref(false)
 # While the DJ is connected a network gap stays silent: the AutoDJ does not step in.
 hold = source.available(blank(id="hold"), {openregia_live()})
+# The track that a live show interrupts waits for its end, unless OpenRegia says that a new one must start.
+openregia_resume = ref(true)
+def openregia_leave() =
+  openregia_drop := true
+  openregia_skip_autodj()
+end
 
 def openregia_to_live(old, new) =
   # After a network gap we come back through here, but the interrupted track is already gone.
   if not openregia_live() then
     openregia_live := true
-    openregia_drop := true
-    thread.run(delay=3., fun() -> openregia_skip_autodj())
+    if not openregia_resume() then thread.run(delay=3., openregia_leave) end
   end
   (add(normalize=false, [(new:source), (fade.out(duration=2., old):source)]):source)
 end
@@ -356,6 +361,8 @@ def openregia_refresh(_) =
   "OK"
 end
 server.register(namespace="openregia", "refresh", openregia_refresh)
+server.register(namespace="openregia", "resume", fun(v) -> begin openregia_resume := v == "on" "OK" end)
+server.register(namespace="openregia", "leave", fun(_) -> begin openregia_leave() "OK" end)
 server.register(namespace="openregia", "prepared", fun(_) -> string(list.length(autodj_queue.queue())))
 server.register(namespace="openregia", "remaining", fun(_) -> string.float(autodj_queue.remaining()))
 server.register(namespace="openregia", "status", fun(_) -> json.stringify({live=live.is_ready(), autodj=autodj_queue.is_ready(), emergency=openregia_emergency()}))

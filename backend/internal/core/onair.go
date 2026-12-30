@@ -31,6 +31,11 @@ func (e *Engine) feedback(body []byte) {
 			e.mu.Unlock()
 			return
 		}
+		if qid != 0 && qid == e.held && e.paused != nil {
+			e.mu.Unlock()
+			e.goOn(qid)
+			return
+		}
 		if qid != 0 && qid == e.held { // tail of the interrupted track: it arrives right after the next one
 			e.held = 0
 			e.mu.Unlock()
@@ -44,7 +49,7 @@ func (e *Engine) feedback(body []byte) {
 			})
 			return
 		}
-		e.held = 0
+		e.held, e.paused = 0, nil
 		q, ok := e.sent[qid]
 		if !ok && e.app.DB.First(&q, qid).Error != nil {
 			q = model.QueueItem{ID: qid, Title: m["title"], Artist: m["artist"], Album: m["album"]}
@@ -82,6 +87,26 @@ func (e *Engine) feedback(body []byte) {
 		}
 	}
 	e.startSong(o)
+	e.fill()
+	e.mu.Unlock()
+	e.announceSong()
+}
+
+// goOn puts back the track that a live show interrupted, from where it was. With 0 it does so only if nothing else is on.
+func (e *Engine) goOn(qid uint) {
+	e.mu.Lock()
+	o := e.paused
+	if o == nil || qid == 0 && (e.now != nil || e.isLive()) {
+		e.mu.Unlock()
+		return
+	}
+	e.endSong()
+	o.StartedAt = o.StartedAt.Add(time.Since(e.pausedAt))
+	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Update("ended_at", nil)
+	e.held, e.paused, e.now = 0, nil, o
+	if !o.Jingle {
+		e.visible = o
+	}
 	e.fill()
 	e.mu.Unlock()
 	e.announceSong()

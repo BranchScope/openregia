@@ -476,7 +476,7 @@ func (a *App) ingest(w http.ResponseWriter, r *http.Request, p string) {
 	}
 	djLimiter.Reset(ip)
 	accepted := false
-	err = a.Engine(st.ID).GoLive(s, ct, clientName(r.UserAgent()), conn.r, conn.close, func() error { accepted = true; return conn.ok() })
+	err = a.Engine(st.ID).GoLive(s, ct, clientName(r.UserAgent()), "", conn.r, conn.close, func(*Live) error { accepted = true; return conn.ok() })
 	if err != nil && !accepted {
 		conn.deny(403, err.Error())
 	}
@@ -654,7 +654,7 @@ func (a *App) shoutcast(c net.Conn) {
 		}
 	}
 	_ = c.SetDeadline(time.Time{})
-	if err := a.Engine(st.ID).GoLive(s, ct, "Shoutcast v1", br, func() { c.Close() }, nil); err != nil {
+	if err := a.Engine(st.ID).GoLive(s, ct, "Shoutcast v1", "", br, func() { c.Close() }, nil); err != nil {
 		slog.Info("DJ refused", "station", st.ShortName, "reason", err)
 	}
 }

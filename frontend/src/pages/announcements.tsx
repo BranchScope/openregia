@@ -6,7 +6,8 @@ import { api, qs } from '@/lib/api'
 import { bytes, fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Announcement, Place, Voice } from '@/lib/types'
-import { Button, CopyText, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, Notice, NumberInput, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { BotsOff } from '@/ui/bots'
 import { DayButtons, slotText } from '@/ui/schedule-editor'
 
 const EMPTY: Partial<Announcement> = { name: '', minute: 0, days: [], start_time: 0, end_time: 0, voice: '', speed: 1, text: '', city: '', lat: 0, lon: 0, cities: [], is_enabled: true }
@@ -58,13 +59,7 @@ export function AnnouncementsPage() {
       }
     >
       {voices && !voices.on && (
-        <Notice>
-          <p>{t('the_voice_lives_in_the_bots_container')}</p>
-          <div className="my-2 w-fit max-w-full">
-            <CopyText text="./openregia.sh bots on" />
-          </div>
-          <p>{t('the_first_time_it_downloads_300_mb')}</p>
-        </Notice>
+        <BotsOff text={t('the_voice_lives_in_the_bots_container')} />
       )}
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       {!q.data ? (
@@ -286,6 +281,11 @@ function Listen({ body, off }: { body: Partial<Announcement>; off: boolean }) {
         {busy ? t('the_voice_is_reading') : t('hear_how_it_sounds')}
       </button>
       {url && <audio src={url} controls autoPlay className="h-10 max-w-full" />}
+      {off && (
+        <div className="w-full">
+          <BotsOff text={t('you_cannot_hear_it_yet')} />
+        </div>
+      )}
     </div>
   )
 }

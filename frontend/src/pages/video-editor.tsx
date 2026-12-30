@@ -10,7 +10,7 @@ import type { Piece, Station, VideoInfo } from '@/lib/types'
 import { inkOn, isColor, mix, redOn } from '@/public/color'
 import { CANVAS, PieceView, overCover, spot } from '@/public/scene'
 import type { SceneData } from '@/public/scene'
-import { Button, ErrorBox, Field, FilePick, IconButton, Input, Loading, Segmented, Switch, Textarea, btn, confirm, cx, toast, useAction, useNarrow } from '@/ui'
+import { Button, ErrorBox, Field, FilePick, IconButton, Input, Loading, Notice, Segmented, Switch, Textarea, btn, confirm, cx, toast, useAction, useNarrow } from '@/ui'
 
 type ID = Piece['id']
 type Name = 'wide' | 'tall' | 'wide_lyrics' | 'tall_lyrics'
@@ -58,6 +58,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const [sing, setSing] = useState(false)
   const [sel, setSel] = useState<ID | null>(null)
   const [open, setOpen] = useState(false) // the settings of the chosen piece, in place of the list
+  const [all, setAll] = useState(true) // what changes here changes in the other arrangements too
   const kept = useRef<Partial<Record<string, Piece>>>({}) // where the pieces taken out were
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({})
   const room = useRef<HTMLDivElement>(null)
@@ -69,7 +70,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const list = h.now.layouts[name].filter((p) => !off[p.id])
   const piece = list.find((p) => p.id === sel)
   const dirty = JSON.stringify(h.now) !== saved
-  const changed = JSON.stringify(list) !== JSON.stringify(usual[name])
+  const changed = (all ? NAMES : [name]).some((n) => JSON.stringify(h.now.layouts[n]) !== JSON.stringify(usual[n]))
 
   useLayoutEffect(() => {
     const e = room.current!
@@ -89,19 +90,60 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const show = (id: ID | null) => (setSel(id), setOpen(!!id))
   const undo = () => setH((o) => (o.past.length ? { past: o.past.slice(0, -1), now: o.past.at(-1)!, next: [o.now, ...o.next] } : o))
   const redo = () => setH((o) => (o.next.length ? { past: [...o.past, o.now], now: o.next[0], next: o.next.slice(1) } : o))
-  const edit = (id: ID, o: Partial<Piece>, key = '') => change((l) => l.map((p) => (p.id === id ? { ...p, ...o } : p)), key && id + key)
+  const edit = (id: ID, o: Partial<Piece>, key = '') => {
+    if (!all) return change((l) => l.map((p) => (p.id === id ? { ...p, ...o } : p)), key && id + key)
+    const { align, text, size: letters, x, y, w, h: tallness } = o
+    draft((d) => {
+      const was = d.layouts[name].find((p) => p.id === id)
+      if (!was) return d
+      const next = (n: Name, p: Piece): Piece => {
+        if (n === name) return { ...p, ...o }
+        const q = { ...p, ...(align !== undefined && { align }), ...(text !== undefined && { text }) }
+        if (letters && was.size && p.size) q.size = Math.min(200, Math.max(14, Math.round((p.size * letters) / was.size))) // some have less room
+        // with and without lyrics, what was in the same place stays together
+        if (n.startsWith(shape) && p.x === was.x && p.y === was.y && p.w === was.w && p.h === was.h) Object.assign(q, { x: x ?? p.x, y: y ?? p.y, w: w ?? p.w, h: tallness ?? p.h })
+        return q
+      }
+      return { ...d, layouts: Object.fromEntries(NAMES.map((n) => [n, d.layouts[n].map((p) => (p.id === id ? next(n, p) : p))])) as Layouts }
+    }, key && id + key)
+  }
+  /** Where a piece goes when it comes into an arrangement: where it was, or its usual place. */
+  const placed = (n: Name, id: ID, near?: Piece): Piece => {
+    const c = CANVAS[n.startsWith('tall') ? 'tall' : 'wide']
+    const back = kept.current[n + id] ?? usual[n].find((p) => p.id === id) ?? near ?? { id, ...KINDS[id].first(c.w, c.h) }
+    return id === 'note' ? { ...back, text: near?.text ?? back.text ?? t('write_here') } : back
+  }
+  const fits = (n: Name, id: ID) => id !== 'lyrics' || n.endsWith('lyrics')
+  /** The other arrangements get the same pieces as this one, each in its own place. */
+  const alike = (o: Layouts, base: Name): Layouts =>
+    Object.fromEntries(
+      NAMES.map((n) => {
+        if (n === base) return [n, o[n]]
+        const mine = o[n].filter((p) => p.id === 'lyrics' || o[base].some((q) => q.id === p.id))
+        const more = o[base].filter((q) => fits(n, q.id) && !mine.some((p) => p.id === q.id))
+        const near = (q: Piece) => (n.slice(0, 4) === base.slice(0, 4) ? q : { ...placed(n, q.id), text: q.text })
+        return [n, [...mine.map((p) => ({ ...p, align: o[base].find((q) => q.id === p.id)?.align ?? p.align, text: o[base].find((q) => q.id === p.id)?.text ?? p.text })), ...more.map((q) => ({ ...placed(n, q.id, near(q)), align: q.align }))]]
+      }),
+    ) as Layouts
+  const shows = (n: Name) => ORDER.filter((id) => id !== 'lyrics' && !off[id] && h.now.layouts[n].some((p) => p.id === id)).join()
+  const differ = NAMES.some((n) => shows(n) !== shows(name))
   const toggle = (id: ID) => {
     const was = list.find((p) => p.id === id)
     if (was) {
-      kept.current[name + id] = was
-      change((l) => l.filter((p) => p.id !== id))
+      const from = all ? NAMES : [name]
+      for (const n of from) kept.current[n + id] = h.now.layouts[n].find((p) => p.id === id)
+      draft((o) => ({ ...o, layouts: { ...o.layouts, ...Object.fromEntries(from.map((n) => [n, o.layouts[n].filter((p) => p.id !== id)])) } }))
       return show(null)
     }
     draft((o) => {
+      if (all) {
+        const near = o.layouts[name].find((p) => p.id === id) ?? placed(name, id)
+        const l = NAMES.map((n) => [n, !fits(n, id) || o.layouts[n].some((p) => p.id === id) ? o.layouts[n] : [...o.layouts[n], placed(n, id, n.startsWith(shape) ? near : { ...placed(n, id), text: near.text })]])
+        return { ...o, off: { ...o.off, [id]: false }, layouts: Object.fromEntries(l) as Layouts }
+      }
       // it was off everywhere: it comes back in this arrangement, and the others stay as they look now
       const l = o.off[id] ? (Object.fromEntries(NAMES.map((n) => [n, n === name ? o.layouts[n] : o.layouts[n].filter((p) => p.id !== id)])) as Layouts) : o.layouts
-      const back = kept.current[name + id] ?? usual[name].find((p) => p.id === id) ?? { id, ...KINDS[id].first(size.w, size.h), ...(id === 'note' && { text: t('write_here') }) }
-      return { ...o, off: { ...o.off, [id]: false }, layouts: { ...l, [name]: l[name].some((p) => p.id === id) ? l[name] : [...l[name], back] } }
+      return { ...o, off: { ...o.off, [id]: false }, layouts: { ...l, [name]: l[name].some((p) => p.id === id) ? l[name] : [...l[name], placed(name, id)] } }
     })
     setSel(id) // marked on the video, while the list stays where it is
     setOpen(false)
@@ -354,6 +396,15 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
           ) : (
             <div className="grid gap-4 p-5">
               <p className="text-sm text-muted">{t('drag_the_pieces_where_you_want')}</p>
+              <Switch checked={all} onChange={setAll} label={t('change_all_the_videos_together')} help={t(all ? 'what_you_add_take_out_or' : 'only_the_arrangement_on_screen_changes')} />
+              {differ && (
+                <Notice>
+                  <p>{t('the_other_videos_do_not_show')}</p>
+                  <Button small className="mt-2" onClick={() => draft((o) => ({ ...o, layouts: alike(o.layouts, name) }))}>
+                    {t('make_them_all_like_this_one')}
+                  </Button>
+                </Notice>
+              )}
               <ul className="grid gap-1">
                 {ORDER.filter((id) => sing || id !== 'lyrics').map((id) => {
                   const on = list.some((p) => p.id === id)
@@ -374,10 +425,9 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
                   )
                 })}
               </ul>
-              <Button icon={<RotateCcw className="size-4" />} disabled={!changed} onClick={() => change(() => usual[name])}>
+              <Button icon={<RotateCcw className="size-4" />} disabled={!changed} onClick={() => (all ? draft((o) => ({ ...o, layouts: usual })) : change(() => usual[name]))}>
                 {t('back_to_the_usual_places')}
               </Button>
-              <p className="text-note text-muted">{t('horizontal_and_vertical_are_arranged_separately')}</p>
             </div>
           )}
         </aside>

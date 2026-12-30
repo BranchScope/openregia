@@ -47,7 +47,9 @@ type Engine struct {
 	schedKey string
 	fired    map[uint]time.Time
 	remoteOn uint
-	held     uint // track interrupted by the live show: it must not count as on air again
+	held     uint   // track interrupted by the live show: it must not count as on air again
+	paused   *OnAir // the same track, when it goes on after the live show
+	pausedAt time.Time
 	silent   bool
 
 	pmu       sync.Mutex  // process
@@ -71,9 +73,12 @@ type Engine struct {
 	camera    *video.Camera // of the host, while they are live from the browser
 	delay     float64       // of the last camera that was in step with its sound: see video.Camera
 	pageSent  bool          // people know that the video of the public page comes from here: see pageHere
+	whole     bool          // while this camera is on, somebody needs the whole video from here: see Watch
+	filmed    time.Time     // when the last camera went away
 	videoOff  time.Time     // last moment the station was running
 	probed    probed
 	watchers  atomic.Int64 // people whose device draws the video: see Watch
+	wholes    atomic.Int64 // those among them who cannot show a camera
 	watchedAt atomic.Int64 // when the last one left, in milliseconds
 
 	quit chan struct{}

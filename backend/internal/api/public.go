@@ -104,6 +104,7 @@ func (s *Server) publicRoutes() {
 	})
 
 	pub("GET", "/stage", "what_devices_need_to_draw_the_video", false, s.stage)
+	pub("GET", "/camera", "the_camera_of_the_host", false, s.reel)
 	pub("GET", "/heard", "the_moment_a_player_started_from", false, func(c *Ctx) error {
 		at, ok := c.App.Hub.Heard(c.Station.ID, c.Q("tag"))
 		if !ok {

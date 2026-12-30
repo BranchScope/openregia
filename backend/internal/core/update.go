@@ -37,6 +37,7 @@ type Updates struct {
 	Way       string     `json:"way"` // button, command, source
 	State     string     `json:"state"`
 	Target    string     `json:"target"`
+	Bots      string     `json:"bots"` // the same as state, for the last time the container of the bots was turned on or off
 	Log       string     `json:"log"`
 }
 
@@ -176,7 +177,16 @@ func (a *App) Updates() Updates {
 		}
 	}
 	if fresh("request", time.Minute) {
-		u.State, u.Target, u.Log = "running", "", ""
+		b, _ := os.ReadFile(filepath.Join(updatesDir(), "request"))
+		u.State, u.Target, u.Log = "running", string(b), ""
+	}
+	if strings.HasPrefix(u.Target, "bots ") {
+		u.Bots, u.State, u.Target, u.Log = u.State, "", "", ""
+		if u.Bots == "done" && !fresh("state", 2*time.Minute) {
+			u.Bots = ""
+		}
+	} else if numbered.MatchString(u.Target) == false {
+		u.Target = ""
 	}
 	return u
 }
@@ -187,17 +197,34 @@ func (a *App) Update(version string) error {
 	if u.Way != "button" {
 		return i18n.Err("updates_from_here_are_off")
 	}
-	if u.State == "running" {
+	if u.State == "running" || u.Bots == "running" {
 		return i18n.Err("an_update_is_already_running")
 	}
 	for _, n := range u.News {
 		if n.Version == version {
-			p := filepath.Join(updatesDir(), "request")
-			if err := os.WriteFile(p+".new", []byte(version), 0o644); err != nil {
-				return err
-			}
-			return os.Rename(p+".new", p)
+			return askHelper(version)
 		}
 	}
 	return i18n.Err("this_version_is_not_newer")
+}
+
+// TurnBots asks the helper to start the container of the voice and of the calls, or to stop it.
+func (a *App) TurnBots(on bool) error {
+	switch u := a.Updates(); {
+	case u.Way != "button":
+		return i18n.Err("updates_from_here_are_off")
+	case u.State == "running" || u.Bots == "running":
+		return i18n.Err("an_update_is_already_running")
+	case on:
+		return askHelper("bots on")
+	}
+	return askHelper("bots off")
+}
+
+func askHelper(what string) error {
+	p := filepath.Join(updatesDir(), "request")
+	if err := os.WriteFile(p+".new", []byte(what), 0o644); err != nil {
+		return err
+	}
+	return os.Rename(p+".new", p)
 }

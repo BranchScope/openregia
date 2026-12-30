@@ -239,6 +239,7 @@ type BroadcastConfig struct {
 	DJTimeout           int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams       bool    `json:"record_streams"`
 	LiveMessage         string  `json:"live_message"`
+	AfterLive           string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
 	Processing          string  `json:"processing"` // none, soft, radio, voice, stereotool
 	StereoToolLibrary   string  `json:"stereo_tool_library"`
 	StereoToolPreset    string  `json:"stereo_tool_preset"`

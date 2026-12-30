@@ -71,7 +71,9 @@ I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rila
 
 **Cambia aspetto: sposta i pezzi** apre l'editor. Trascina copertina, titolo, barre, testo e tutto il resto dove li vuoi, e tira il pallino bianco per ingrandire o rimpicciolire un pezzo. L'interruttore accanto a ogni pezzo lo toglie dal video o ce lo rimette, e la matita apre le sue impostazioni. Puoi anche aggiungere il logo, uno slogan o un testo tuo, e scriverli direttamente lì.
 
-Orizzontale e verticale, con e senza il testo della canzone: ognuno ha la sua disposizione, quindi quattro in tutto. **Torna alle posizioni di sempre** annulla tutto. Una diretta accesa prende l'aspetto nuovo appena salvi.
+I video sono quattro: orizzontale e verticale, con e senza il testo della canzone. Con **Modifica tutti i video insieme**, acceso all'inizio, quello che aggiungi, togli o allinei cambia in tutti, e ognuno tiene le sue posizioni. Spegnilo per cambiare solo quello che vedi. Se mostrano cose diverse, **Rendili tutti come questo** li mette d'accordo.
+
+**Torna alle posizioni di sempre** annulla tutto. Le dirette accese, le chiamate Telegram e chi sta guardando dalla tua pagina prendono l'aspetto nuovo appena salvi.
 
 ## Commenti delle dirette
 
@@ -99,7 +101,7 @@ Durante un programma il video può mostrare chi conduce e gli ospiti, affiancati
 
 **Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. Scegli tu chi crea il video:
 
-- **Il dispositivo di chi guarda**, la scelta normale. Il server manda solo la copertina, i testi e il movimento delle barre, pochi kilobyte al secondo, e il telefono o il computer disegna il resto. L'immagine è nitida quanto lo schermo, è a tempo con la radio perché il suono è la radio stessa, e mille persone che guardano costano al server poco più di mille ascoltatori. Non serve un CDN. Mentre una [telecamera](shows.md#telecamere) è accesa, il video arriva dal tuo server.
+- **Il dispositivo di chi guarda**, la scelta normale. Il server manda solo la copertina, i testi e il movimento delle barre, meno di un kilobyte al secondo, e il telefono o il computer disegna il resto. Mentre la pagina è nascosta, niente. L'immagine è nitida quanto lo schermo, è a tempo con la radio perché il suono è la radio stessa, e mille persone che guardano costano al server poco più di mille ascoltatori. Non serve un CDN. Mentre una [telecamera](shows.md#telecamere) è accesa, viaggia anche quella.
 - **Il tuo server**, se vuoi che si veda anche il video dei brani che ne hanno uno. Ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s. Questo video è qualche secondo indietro rispetto alla radio. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
 
 ## Chi sta guardando

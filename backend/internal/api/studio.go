@@ -224,6 +224,7 @@ type helloMsg struct {
 	Password string
 	Artist   string
 	Title    string
+	After    string // what follows the live show: resume or next. Empty: as the station prefers
 }
 
 func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
@@ -244,7 +245,7 @@ func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
 func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) error {
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
 	defer cancel()
-	ws, d := s.studioDoor(ctx, c, auth)
+	ws, d, hi := s.studioDoor(ctx, c, auth)
 	if ws == nil {
 		return nil
 	}
@@ -278,13 +279,23 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 					}
 					e.SetLiveTitle(l, t)
 				}
+			case "after":
+				if l := e.Live(); l != nil && l.StreamerID == d.ID {
+					_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
+				}
 			case "stop":
 				pw.Close()
 				return
 			}
 		}
 	}()
-	err := e.GoLiveBrowser(ctx, d, pr, func() { pr.CloseWithError(errors.New("closed")) }, func() error { return say("ready", "") })
+	err := e.GoLiveBrowser(ctx, d, hi.After, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
+		after := "resume"
+		if !l.Resumes() {
+			after = "next"
+		}
+		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
+	})
 	if err != nil {
 		_ = say("error", i18n.Error(c.Lang(), err))
 		ws.Close(websocket.StatusPolicyViolation, "")
@@ -303,10 +314,10 @@ func tell(ctx context.Context, ws *websocket.Conn, v any) error {
 }
 
 // studioDoor opens the connection and finds out who is there. The connection is nil when nobody can come in.
-func (s *Server) studioDoor(ctx context.Context, c *Ctx, auth func(helloMsg) (*model.Streamer, error)) (*websocket.Conn, *model.Streamer) {
+func (s *Server) studioDoor(ctx context.Context, c *Ctx, auth func(helloMsg) (*model.Streamer, error)) (*websocket.Conn, *model.Streamer, helloMsg) {
 	ws, err := websocket.Accept(c.W, c.R, nil) // it refuses requests born on other sites by itself
 	if err != nil {
-		return nil, nil
+		return nil, nil, helloMsg{}
 	}
 	ws.SetReadLimit(4 << 20)
 	rctx, done := context.WithTimeout(ctx, 15*time.Second)
@@ -315,15 +326,15 @@ func (s *Server) studioDoor(ctx context.Context, c *Ctx, auth func(helloMsg) (*m
 	var hi helloMsg
 	if err != nil || json.Unmarshal(b, &hi) != nil || hi.Type != "hello" {
 		ws.CloseNow()
-		return nil, nil
+		return nil, nil, hi
 	}
 	d, err := auth(hi)
 	if err != nil {
 		_ = tell(ctx, ws, map[string]string{"type": "error", "message": i18n.Error(c.Lang(), err)})
 		ws.Close(websocket.StatusPolicyViolation, "")
-		return nil, nil
+		return nil, nil, hi
 	}
-	return ws, d
+	return ws, d, hi
 }
 
 // camera receives what the host films while they are live from the browser: the recordings of the browser, one after
@@ -331,7 +342,7 @@ func (s *Server) studioDoor(ctx context.Context, c *Ctx, auth func(helloMsg) (*m
 func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) error {
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
 	defer cancel()
-	ws, d := s.studioDoor(ctx, c, auth)
+	ws, d, _ := s.studioDoor(ctx, c, auth)
 	if ws == nil {
 		return nil
 	}
@@ -344,14 +355,15 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		return nil
 	}
 	cam := e.NewCamera(func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) })
-	defer cam.Close()
 	e.Film(cam, nil)
-	defer e.Film(nil, cam)
 	came, size, kind := time.Now(), 0, ""
-	defer func() { // the only way to know what a phone really sent
+	defer func() {
+		took := time.Since(came)
+		e.FilmEnds(cam)
+		// the only way to know what a phone really sent
 		sound, pictures, said := cam.Report()
 		_, found := cam.Lag()
-		slog.Info("camera", "station", c.Station.ID, "seconds", int(time.Since(came).Seconds()), "kb", size>>10, "kind", kind, "sound", sound, "pictures", pictures, "matched", found, "delay", math.Round(cam.Delay()*100)/100, "said", said)
+		slog.Info("camera", "station", c.Station.ID, "seconds", math.Round(took.Seconds()*10)/10, "kb", size>>10, "kind", kind, "sound", sound, "pictures", pictures, "matched", found, "delay", math.Round(cam.Delay()*100)/100, "said", said)
 	}()
 	go func() {
 		defer cancel()

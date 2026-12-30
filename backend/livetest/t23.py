@@ -47,8 +47,9 @@ c.put(S+"/video",{"page":True,"page_server":False}); n=np(); check("the page dra
 play(); T=uuid.uuid4().hex; ev=Events("/api/public/demo/stage"); check("whoever watches is counted",wait(lambda: c.get(S+"/transmission")["video"]["watchers"]==1,5))
 p=subprocess.Popen(["ffmpeg","-v","error","-y","-t","26","-i",f"http://{HOST}:8080/listen/demo/radio.mp3?tag={T}","-ac","1","-ar","8000","-f","s16le","/tmp/heard.raw"])
 at=wait(lambda: C().get("/api/public/demo/heard?tag="+T).get("at"),10); check("the server knows what they hear",at,at); p.wait(60)
-check("bars",len(ev.of("bars"))>20 and all(len(base64.b64decode(x["bars"]))%64==0 for x in ev.of("bars"))); song=[x for x in ev.of("song") if x["lyrics"]]; check("the lyrics of the track",song and [w[1] for w in song[-1]["lyrics"]]==["First line","Second line"],song)
-seen=[(x["at"]+i*1000/15,sum(q[i*64:i*64+64])) for x in ev.of("bars") for q in [base64.b64decode(x["bars"])] for i in range(len(q)//64)]; ev.close()
+AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; b=ev.of("bars"); check("bars, once a second",20<=len(b)<=45 and all(x["count"]==64 and len(x["bars"])%64==0 for x in b),(len(b),b[:1])); look=ev.of("look"); check("how the video looks, once",len(look)==1 and set(look[0]["layouts"])=={"wide","tall","wide_lyrics","tall_lyrics"} and look[0]["name"],look); song=[x for x in ev.of("song") if x["lyrics"]]; check("the lyrics of the track",song and [w[1] for w in song[-1]["lyrics"]]==["First line","Second line"],song)
+seen=[(x["at"]+i*2000/15,sum(q[i*64:i*64+64])) for x in b for q in [[AZ.index(y) for y in x["bars"]]] for i in range(len(q)//64)]
+st=c.get(S); tag=st["branding"]["tagline"]; c.put(S,{"branding":{"tagline":"A new line"}}); check("a change of the look arrives at once",wait(lambda: ev.of("look")[-1]["tagline"]=="A new line",4,.2),ev.of("look")[-1:]); c.put(S,{"branding":{"tagline":tag}}); ev.close()
 raw=open("/tmp/heard.raw","rb").read(); v=memoryview(raw[:len(raw)//2*2]).cast("h"); loud=[max(map(abs,v[k:k+80]))>500 for k in range(0,len(v)-80,80)] # hundredths of a second
 k=next((k for k in range(60,len(loud)) if loud[k] and not any(loud[k-60:k-2])),None); check("the pause is heard",k,k)
 if k:

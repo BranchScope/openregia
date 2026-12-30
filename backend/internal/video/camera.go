@@ -19,6 +19,7 @@ import (
 //
 // Times here are in seconds since the camera was turned on, by the clock of that browser.
 type Camera struct {
+	ID int64 // each one has its own
 	// Again asks the browser to start its recording again: who begins to watch needs one from its beginning.
 	Again func()
 
@@ -26,7 +27,7 @@ type Camera struct {
 	takes   []*take   // the recordings, one after the other
 	heard   []float32 // the last seconds of sound, at 4 kHz
 	base    int64     // samples before those
-	shown   []turn
+	shown   []Turn
 	lag     float64 // time of the camera minus time of the video
 	found   bool
 	matched bool    // at least once
@@ -38,9 +39,14 @@ type Camera struct {
 	busy    bool
 	asked   time.Time
 	closed  bool
-	sound   bool  // some was found in the recordings
-	count   int64 // pictures shown
-	said    tail  // by the programs that read the recordings
+	sound   bool          // some was found in the recordings
+	count   int64         // pictures shown
+	said    tail          // by the programs that read the recordings
+	over    float64       // when the host turned it off, 0 before that
+	zero    time.Time     // see Script
+	behind  time.Duration // how late the video is, compared with the broadcast
+	news    int           // grows when the script changes
+	reel    reel
 	ctx     context.Context
 	stop    context.CancelFunc
 }
@@ -57,35 +63,64 @@ type take struct {
 	more   chan struct{}
 }
 
-type turn struct {
-	at float64
-	on bool
-}
-
 const (
 	cameraRate = Rate / slow
 	cameraPast = 40 // seconds of sound kept to compare
 	cameraRoom = 24 << 20
 )
 
-// UsualDelay is the delay of a show when nothing better is known: what the browser, the mix and the buffers take together.
-const UsualDelay = 3.0
+// UsualDelay is the delay of a show when nothing better is known, on top of the reserve for the DJs: what the browser and
+// the mix take together.
+const UsualDelay = 1.0
 
 // NewCamera wants the delay to begin with: see Delay and UsualDelay.
 func NewCamera(usual float64, again func()) *Camera {
-	c := &Camera{Again: again, usual: usual, last: -1}
+	c := &Camera{ID: time.Now().UnixMilli(), Again: again, usual: usual, last: -1}
 	c.ctx, c.stop = context.WithCancel(context.Background())
 	return c
 }
 
 func (c *Camera) Close() {
 	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
 	c.closed = true
 	if n := len(c.takes); n > 0 {
 		c.takes[n-1].end()
 	}
+	c.changed()
 	c.mu.Unlock()
 	c.stop()
+}
+
+// End says that nothing else will be filmed. What was filmed still has to be seen: it goes on air some seconds later.
+func (c *Camera) End() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed || c.over > 0 {
+		return
+	}
+	c.over = max(0.001, float64(c.base+int64(len(c.heard)))/cameraRate)
+	if n := len(c.takes); n > 0 {
+		t := c.takes[n-1]
+		if len(c.heard) == 0 { // no sound: the clock is good enough
+			c.over = t.at + time.Since(t.born).Seconds()
+		}
+		t.end()
+	}
+	c.changed()
+}
+
+// Left is how long it takes until the last picture has been on air.
+func (c *Camera) Left() time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.closed || c.over == 0 || c.zero.IsZero() {
+		return 0
+	}
+	return time.Until(c.zero.Add(time.Duration(c.over*float64(time.Second)) + c.behind))
 }
 
 // Start begins a new recording.
@@ -122,9 +157,10 @@ func (c *Camera) Write(b []byte) {
 func (c *Camera) Show(at float64, on bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.shown = append(c.shown, turn{at, on}); len(c.shown) > 200 {
+	if c.shown = append(c.shown, Turn{at, on}); len(c.shown) > 200 {
 		c.shown = slices.Clone(c.shown[100:])
 	}
+	c.changed()
 }
 
 // Lag tells how many seconds pass between the camera and the video, once they are in step.
@@ -328,17 +364,35 @@ func (c *Camera) moment(n int64) (at float64, on bool) {
 	}
 	at = float64(n)/FPS + c.lag
 	c.seen = at
+	return at, c.isShown(at)
+}
+
+// isShown tells whether the camera must be seen at a moment. With c.mu held.
+func (c *Camera) isShown(at float64) (on bool) {
 	for _, t := range c.shown {
-		if t.at <= at {
-			on = t.on
+		if t.At <= at {
+			on = t.On
 		}
 	}
-	return at, on
+	return on && (c.over == 0 || at < c.over)
+}
+
+// soon tells whether it must be seen in half a second: there is something to prepare.
+func (c *Camera) soon(n int64) bool {
+	if c == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return !c.closed && (c.found || c.last >= 0) && c.isShown(float64(n)/FPS+c.lag+0.5)
 }
 
 // guess chooses a delay while the two sounds are not matched yet, or when nobody is talking. It keeps the one it has as
 // long as it makes sense, so the picture does not jump.
 func (c *Camera) guess(now float64) bool {
+	if c.over > 0 { // nothing else arrives: it stays where it was
+		return c.last >= 0
+	}
 	last := float64(c.base+int64(len(c.heard))) / cameraRate
 	if len(c.heard) == 0 { // no sound at all: the clock is good enough
 		n := len(c.takes)
@@ -420,7 +474,9 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 		l.views = l.views[1:]
 	}
 	if len(l.views) == 0 {
-		l.cam.again()
+		if at > 0 {
+			l.cam.again()
+		}
 	} else if v := l.views[0]; at >= v.at {
 		if pic, end := v.at0(at); pic != nil && !end && v.count > int64((at-v.at)*FPS)-FPS/5 { // not while it catches up
 			if pic != l.last {

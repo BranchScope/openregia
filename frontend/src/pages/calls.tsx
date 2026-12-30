@@ -7,7 +7,8 @@ import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { BotAccount, BotCall } from '@/lib/types'
-import { Button, CopyText, Empty, Field, FormDialog, Input, Loading, Menu, Notice, NumberInput, Panel, Select, Switch, Table, Tag, confirm, useAction } from '@/ui'
+import { Button, Empty, Field, FormDialog, Input, Loading, Menu, NumberInput, Panel, Select, Switch, Table, Tag, confirm, useAction } from '@/ui'
+import { BotsOff } from '@/ui/bots'
 
 type Kind = BotAccount['kind']
 const NAMES: Record<Kind, string> = { telegram: 'Telegram', discord: 'Discord' }
@@ -30,13 +31,7 @@ export function Calls() {
   return (
     <>
       {!on.running && (
-        <Notice>
-          <p>{t('the_bots_are_off')}</p>
-          <div className="my-2 w-fit max-w-full">
-            <CopyText text="./openregia.sh bots on" />
-          </div>
-          <p>{t('the_first_time_it_downloads_300_mb')}</p>
-        </Notice>
+        <BotsOff text={t('the_bots_are_off')} />
       )}
       {(['telegram', 'discord'] as Kind[]).map((k) => {
         const b = bots.find((x) => x.kind === k)

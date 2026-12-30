@@ -42,4 +42,4 @@ Per aggiornare dal pannello di controllo, esegui questo una volta sul server:
 
 Da quel momento la pagina ha un pulsante che fa le stesse cose e le mostra un passo alla volta. Su Windows il comando è `.\openregia.ps1 updates on`.
 
-Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto di installare una versione che sta su GitHub. Per toglierlo: `./openregia.sh updates off`.
+Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto due cose: installare una versione che sta su GitHub, e accendere o spegnere il contenitore della [voce](between-the-songs.md#annunci) e delle [chiamate](calls.md). Per toglierlo: `./openregia.sh updates off`.

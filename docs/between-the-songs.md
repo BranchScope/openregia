@@ -28,6 +28,8 @@ The voice works in the extra container, the same one of the [Telegram and Discor
 ./openregia.sh bots on
 ```
 
+If [the button for the updates](upkeep.md#with-a-button) is on, the **Announcements** page and the window of a new announcement have a **Turn it on from here** button too. The command is still the better way: there you see what is going on.
+
 The text never leaves your server. The first time, each voice downloads about 60 MB.
 
 - The voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.

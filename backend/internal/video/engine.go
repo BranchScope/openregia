@@ -456,6 +456,9 @@ func (e *Engine) work(ctx context.Context) {
 		}
 		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
 		if n%(FPS/2) == 0 {
+			if camera != nil {
+				camera.place(n, t.at)
+			}
 			e.mu.Lock()
 			e.song = Song{Started: show.card.Started, At: t.at, Position: t.position(), Lyrics: show.card.Lyrics}
 			e.mu.Unlock()
@@ -814,12 +817,16 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	} else if pic = x; p.seen.IsZero() {
 		p.seen = t.at
 	}
-	if with := pic != nil; changed || with != p.with {
+	if with := pic != nil || t.camera.soon(t.n); changed || with != p.with {
 		p.with = with
 		p.layOut(t.show, with)
 	}
+	early := p.wait
+	if p.with && pic == nil && p.now != nil { // the room for the camera is made when its first picture is there
+		early = nil
+	}
 	select {
-	case s := <-p.wait:
+	case s := <-early:
 		if s == nil { // it could not be drawn
 			p.wait = nil
 			break
@@ -888,9 +895,7 @@ func (p *painter) filmed(ctx context.Context, t *tick) *frame {
 	}
 	at, on := t.camera.moment(t.n)
 	if !on {
-		if at > 0 {
-			p.lens.picture(ctx, at) // ready for when it is
-		}
+		p.lens.picture(ctx, at) // ready for when it is: opening a recording takes a while
 		return nil
 	}
 	return p.lens.picture(ctx, at)

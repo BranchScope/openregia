@@ -1,4 +1,5 @@
 import { t } from '@/lib/i18n'
+import { toast } from '@/ui'
 import { handheld } from './camera'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
 // sent to the server over a WebSocket. No program to install.
@@ -250,17 +251,32 @@ export class Mixer {
     }
   }
 
+  /** Whether the track interrupted by the live show goes on when it ends. It can change until then. */
+  resumes?: boolean
+  resume(on: boolean) {
+    this.resumes = on
+    this.onchange()
+    if (this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'after', after: on ? 'resume' : 'next' }))
+  }
   async live(url: string, user = '', password = '') {
     await this.ctx.resume()
     this.set('connecting')
     const ws = new WebSocket(url.replace(/^http/, 'ws'))
     this.ws = ws
     let ended = ''
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data)
-      if (m.type === 'ready') this.record(ws)
+      if (m.type === 'ready') {
+        this.resumes ??= m.after !== 'next'
+        this.record(ws)
+      }
       if (m.type === 'error') ended = m.message
+      if (m.type === 'after' && this.resumes && !m.back) {
+        this.resumes = false
+        this.onchange()
+        toast(t('that_track_is_gone_a_new'))
+      }
     }
     ws.onclose = () => {
       if (this.ws !== ws) return

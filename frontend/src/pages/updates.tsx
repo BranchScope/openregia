@@ -24,6 +24,7 @@ export interface Updates {
   way: 'button' | 'command'
   state: '' | 'running' | 'done' | 'failed'
   target: string
+  bots: '' | 'running' | 'done' | 'failed' // turning on the container of the voice and of the calls
   log: string
 }
 

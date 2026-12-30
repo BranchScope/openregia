@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -695,6 +696,17 @@ func (s *Server) adminRoutes() {
 		}
 		c.Audit("update", "system", "", core.Version+" → "+in.Version, nil)
 		return c.OK()
+	})
+	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", func(c *Ctx) error {
+		var in struct{ On bool }
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if err := c.App.TurnBots(in.On); err != nil {
+			return err
+		}
+		c.Audit("update", "system", "", "bots: "+strconv.FormatBool(in.On), nil)
+		return c.JSON(c.App.Updates())
 	})
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", func(c *Ctx) error {
 		return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})

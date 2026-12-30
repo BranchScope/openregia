@@ -45,6 +45,7 @@ export interface Broadcast {
   dj_buffer: number
   listen_buffer: number
   dj_timeout: number
+  after_live?: '' | 'next'
   record_streams: boolean
   live_message: string
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'stereotool'

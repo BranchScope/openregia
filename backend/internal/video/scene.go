@@ -362,6 +362,8 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 	size, full := s.size, image.Rect(0, 0, s.size.W, s.size.H)
 	if clip && !size.Vertical() {
 		s.clip = size.clip(0)
+	} else if clip && s.clip.Empty() { // the cover, which it takes the place of, is not there
+		s.clip = size.clip((size.H - size.W*9/16) / 2)
 	}
 	if c.Comment != nil {
 		s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)

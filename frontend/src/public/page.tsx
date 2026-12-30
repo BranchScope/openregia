@@ -18,6 +18,7 @@ import type { Pub } from './data'
 import Classic from './looks/classic'
 import { Bar, Screen, artOf } from './player'
 import type { Hero } from './player'
+import { films } from './film'
 import { Stage } from './stage'
 import { LOOKS, dress, startingBlocks, useFont } from './themes'
 
@@ -208,8 +209,10 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   useEffect(() => {
     if (sound && loud) setWatch(false)
   }, [sound, loud])
-  // While a camera is on, whoever was drawing the video watches the one of the server. Then the radio comes back.
-  const filmed = watch && !!np.video_url && !!np.video_on_device
+  // The few browsers that cannot show a camera over the video they draw watch the one of the server while it is on. Then
+  // the radio comes back.
+  const url = np.video_on_device && films.ok ? undefined : np.video_url
+  const filmed = watch && !!url && !!np.video_on_device
   const was = useRef(false)
   useEffect(() => {
     if (was.current && !filmed && np.online && d.src && r.state === 'off') p.play(d.src)
@@ -228,7 +231,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     main: rec?.main,
     watching: watch,
     watch: () => {
-      if (np.video_url) p.stop()
+      if (url) p.stop()
       else if (d.src && (r.state === 'off' || r.file)) p.play(d.src)
       setWatch(true)
     },
@@ -239,7 +242,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     cover,
   }
   const close = () => setWatch(false)
-  const video = !watch ? undefined : np.video_url ? <Screen url={here(np.video_url)} onClose={close} onSound={heard} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
+  const video = !watch ? undefined : url ? <Screen url={here(url)} onClose={close} onSound={heard} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
   const hero = ready && <Player h={h} video={video} />
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>

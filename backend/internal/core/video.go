@@ -225,7 +225,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		}
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: p.quality(l.Quality, l.Shape), URL: u, Secret: l.Key})
 	}
-	if st.EnablePublicPage && (st.Video.FromServer() || e.camera != nil && e.watched(&st)) { // no device can draw a camera by itself
+	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
 		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
 	}
 	if q, calls := e.botsVideo(); calls {
@@ -238,6 +238,12 @@ func (e *Engine) videoOutputs() []video.Output {
 func (e *Engine) SyncVideo() {
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
+	switch {
+	case e.camera != nil:
+		e.whole = e.whole || e.wholes.Load() > 0
+	case time.Since(e.filmed) > 12*time.Second: // who watches from here is some seconds behind
+		e.whole = false
+	}
 	var want []video.Output
 	st := e.Station()
 	watched := e.Running() && e.watched(&st)
@@ -263,9 +269,10 @@ func (e *Engine) SyncVideo() {
 
 // NewCamera is ready to receive what a host films.
 func (e *Engine) NewCamera(again func()) *video.Camera {
+	st := e.Station()
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
-	return video.NewCamera(cmp.Or(e.delay, video.UsualDelay), again)
+	return video.NewCamera(cmp.Or(e.delay, max(st.Broadcast.DJBuffer, 0.5)+video.UsualDelay), again)
 }
 
 // Film puts the camera of the host in the video. With nil it takes away the one it had, unless another took its place.
@@ -280,12 +287,28 @@ func (e *Engine) Film(c, was *video.Camera) {
 		e.vmu.Unlock()
 		return
 	}
+	if c == nil {
+		e.filmed = time.Now()
+	}
 	e.camera = c
 	if v := e.video.Load(); v != nil {
 		v.Film(c)
 	}
 	e.vmu.Unlock()
 	e.SyncVideo()
+}
+
+// FilmEnds takes the camera away once what it filmed has been on air: the sound takes some seconds to get there, and
+// without this a few words would never be seen.
+func (e *Engine) FilmEnds(c *video.Camera) {
+	c.End()
+	for until := time.Now().Add(15 * time.Second); time.Now().Before(until); time.Sleep(100 * time.Millisecond) {
+		if c.Left() <= 0 || e.Camera() != c || !e.Running() {
+			break
+		}
+	}
+	e.Film(nil, c)
+	c.Close()
 }
 
 // Filming tells whether somebody receives the video, or can, so whether a camera is of any use.

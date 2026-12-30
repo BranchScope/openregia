@@ -35,7 +35,7 @@ func TestCamera(t *testing.T) {
 	}
 	air := new(slower).add(pcm, nil)
 	asked := make(chan bool, 9)
-	c := NewCamera(UsualDelay, func() { asked <- true })
+	c := NewCamera(3, func() { asked <- true })
 	defer c.Close()
 	c.Start(0)
 	c.Write(film("0", "9"))

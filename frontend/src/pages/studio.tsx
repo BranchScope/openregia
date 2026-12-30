@@ -6,6 +6,7 @@ import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useMessages, useStation } from '@/lib/station'
+import type { Station } from '@/lib/types'
 import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
 import { VoiceDialog } from '@/ui/voice'
@@ -14,6 +15,7 @@ import { SongPicker, mediaTitle } from '@/ui/song-picker'
 export function StudioPage() {
   const s = useStation()
   const o = s.overview
+  const st = useQuery({ queryKey: [s.id, 'station'], queryFn: () => api.get<Station>(s.base) }).data
   const [voice, setVoice] = useState(false)
   return (
     <Page
@@ -32,6 +34,7 @@ export function StudioPage() {
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
           url={`${location.origin}/api${s.base}/studio/live`}
+          after={st?.broadcast.after_live}
           room={o ? { url: `${location.origin}/api${s.base}/studio/room`, link: `${location.origin}/${o.station.short_name}/guest` } : undefined}
           library={(add, close) => (
             <SongPicker

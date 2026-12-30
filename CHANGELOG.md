@@ -2,6 +2,17 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.6.2
+
+**A few words live, seen and heard from the first to the last**
+
+- 📹 [The camera](docs/shows.md#cameras) is in the video even when you go live for a few seconds: it used to disappear before its turn came. In a vertical video without the cover it shows up too
+- 🖼 [Whoever watches on your page](docs/live-video.md#on-your-own-page) sees the camera inside the video their device draws, in step with what they hear, with no change of player. The server encodes it once for everybody
+- ⏯ [After the live show](docs/shows.md#after-the-live-show) the track you interrupted goes on from where it was. In the Studio you choose each time whether to start a new one instead
+- 🎨 [The editor for the live video](docs/live-video.md#the-look) changes the horizontal and the vertical video together, with and without lyrics. Whoever is watching sees the new look as soon as you save
+- 🔊 [The voice of the announcements](docs/between-the-songs.md#announcements): when it is off, the window says why you cannot hear it and how to turn it on, also with a button
+- 🪶 The page asks the server for a quarter of the data while it draws the video, and for nothing while it is hidden
+
 ## 1.6.1
 
 **The first corrections from people who use it**

@@ -426,6 +426,12 @@ function LiveAndDelay({ f }: { f: Form }) {
         <Field label={t('if_the_dj_disappears_wait')} help={t('then_the_programming_starts_again')} className="max-w-64">
           <NumberInput unit="s" {...b.num('dj_timeout')} />
         </Field>
+        <Field label={t('when_the_live_show_ends')} help={t('after_ten_minutes_of_live_show')} className="max-w-sm">
+          <Select value={v.after_live ?? ''} onChange={(e) => b.set('after_live', e.target.value as '' | 'next')}>
+            <option value="">{t('the_interrupted_track_goes_on')}</option>
+            <option value="next">{t('a_new_track_starts')}</option>
+          </Select>
+        </Field>
         <Field label={t('title_when_the_dj_doesnt_send')}>
           <Input {...b.text('live_message')} />
         </Field>

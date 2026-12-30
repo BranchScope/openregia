@@ -12,7 +12,7 @@ import { Guests } from './guests'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. */
-export function Console({ url, creds, library, room }: { url: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room, after }: { url: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -87,6 +87,15 @@ export function Console({ url, creds, library, room }: { url: string; room?: { u
             <input aria-label={t('title_on_air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('title_shown_to_listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
             <button className="rounded-ctl border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">{t('update')}</button>
           </form>
+          <label className="flex w-fit items-center gap-2.5 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-white"
+              checked={m?.resumes ?? after !== 'next'}
+              onChange={(e) => mixer().resume(e.target.checked)}
+            />
+            {t('afterwards_the_interrupted_track_goes_on')}
+          </label>
         </div>
         <button
           type="button"
