@@ -300,6 +300,19 @@ function ThemeButton({ className }: { className?: string }) {
   )
 }
 
+/** After a restore on another server: the radio plays, but what needs those keys does not. */
+function LockedNotice() {
+  if (!useMe().data?.locked) return null
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+      <span>{t('some_keys_and_passwords_are_locked')}</span>
+      <Link className="font-semibold text-brand-ink hover:underline" to="/system/backups">
+        {t('open_them')}
+      </Link>
+    </div>
+  )
+}
+
 /** On every page of a standby server: changes made here would be lost. */
 function StandbyNotice() {
   if (!useStatus().data?.standby) return null
@@ -393,6 +406,7 @@ export function StationShell() {
       <div className="min-w-0">
         <OnAirBar menu={() => setOpen(true)} />
         <StandbyNotice />
+        <LockedNotice />
         <RestartNotice />
         <main className="pb-24">
           <Outlet />
@@ -444,6 +458,7 @@ export function SystemShell() {
           <ThemeButton className="ml-auto hover:bg-white/10" />
         </header>
         <StandbyNotice />
+        <LockedNotice />
         <main className="relative pb-24" data-corner>
           <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">
             <SizeButton className="hover:bg-sunken hover:text-ink" />

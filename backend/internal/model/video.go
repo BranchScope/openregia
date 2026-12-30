@@ -8,8 +8,8 @@ type LiveVideo struct {
 	StationID uint   `gorm:"index" json:"station_id"`
 	Name      string `json:"name"`
 	Platform  string `json:"platform"`
-	Address   string `json:"address"` // only when the platform gives a different one to everybody
-	Key       string `json:"key"`
+	Address   string `gorm:"serializer:secret" json:"address"` // only when the platform gives a different one to everybody
+	Key       string `gorm:"serializer:secret" json:"key"`
 	Shape     string `json:"shape"`   // horizontal, vertical
 	Quality   string `json:"quality"` // 2160 to 360
 	IsEnabled bool   `json:"is_enabled"`
@@ -17,7 +17,7 @@ type LiveVideo struct {
 	// What it takes to ask the platform how many people are watching. Optional.
 	Channel   string `json:"channel"`
 	AppID     string `json:"app_id"`
-	AppSecret string `json:"app_secret"`
+	AppSecret string `gorm:"serializer:secret" json:"app_secret"`
 
 	Status    string     `gorm:"-" json:"status"` // off, connecting, on_air, error
 	Error     string     `gorm:"-" json:"error"`

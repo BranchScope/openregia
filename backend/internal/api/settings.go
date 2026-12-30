@@ -38,6 +38,9 @@ func checkSettings(c *Ctx, old, n *core.Settings) error {
 	} else if n.TurnPassword == "" {
 		n.TurnPassword = old.TurnPassword
 	}
+	if n.BackupEncrypt && !old.BackupEncrypt && !c.App.Recoverable() { // with the server gone, nobody could open them anymore
+		return bad("encrypted_backups_need_a_way")
+	}
 	n.StunURL = strings.TrimSpace(n.StunURL)
 	for _, x := range []struct{ urls, kinds string }{{n.StunURL, "stun stuns"}, {n.TurnURL, "turn turns"}} {
 		for _, u := range strings.Fields(x.urls) {

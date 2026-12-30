@@ -43,8 +43,8 @@ type Station struct {
 	PodcastsStorageID   uint `json:"podcasts_storage_id"`
 
 	FallbackPath string `json:"fallback_path"`
-	ApiSecret    string `json:"-"` // key Liquidsoap uses to talk to OpenRegia
-	HarborPass   string `json:"-"`
+	ApiSecret    string `gorm:"serializer:secret" json:"-"` // key Liquidsoap uses to talk to OpenRegia
+	HarborPass   string `gorm:"serializer:secret" json:"-"`
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`

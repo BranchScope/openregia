@@ -21,6 +21,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
+	"openregia/internal/vault"
 )
 
 type BackupFile struct {
@@ -29,11 +30,24 @@ type BackupFile struct {
 	Path      string    `json:"path"`
 	Size      int64     `json:"size"`
 	CreatedAt time.Time `json:"created_at"`
+	Encrypted bool      `json:"encrypted"`
 }
 
 var backupMu sync.Mutex
 
-const backupPrefix = "openregia-"
+const (
+	backupPrefix = "openregia-"
+	backupEnd    = ".tar.gz"
+)
+
+// IsBackup recognizes a backup from its name, encrypted or not.
+func IsBackup(name string) bool {
+	return strings.HasSuffix(strings.TrimSuffix(name, ".age"), backupEnd)
+}
+
+type keepOpen struct{ io.Writer }
+
+func (keepOpen) Close() error { return nil }
 
 // pgEnv passes the password to pg_dump through the environment: as an argument every process could see it.
 func (a *App) pgEnv() ([]string, error) {
@@ -66,7 +80,7 @@ func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	name, tmp, err := a.archive(withMedia)
+	name, tmp, err := a.archive(withMedia, a.Settings().BackupEncrypt)
 	if err != nil {
 		return "", err
 	}
@@ -77,7 +91,7 @@ func (a *App) Backup(storageID uint, withMedia bool) (string, error) {
 // BackupLocal leaves the archive in the backup folder of this server, whatever storage is
 // chosen in the settings: the installation script needs it, and then copies it out of the container.
 func (a *App) BackupLocal(withMedia bool) (string, error) {
-	name, tmp, err := a.archive(withMedia)
+	name, tmp, err := a.archive(withMedia, a.Settings().BackupEncrypt)
 	if err != nil {
 		return "", err
 	}
@@ -87,8 +101,9 @@ func (a *App) BackupLocal(withMedia bool) (string, error) {
 	return name, os.Rename(tmp, a.Path("backups", name))
 }
 
-// archive prepares a temporary .tar.gz with database, images and, on request, every audio file.
-func (a *App) archive(withMedia bool) (name, tmp string, err error) {
+// archive prepares a temporary .tar.gz with database, images and, on request, every audio file. The secrets in the database are
+// always sealed; encrypt closes the whole file too, and then its name ends with .age.
+func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	env, err := a.pgEnv()
 	if err != nil {
 		return "", "", err
@@ -107,7 +122,13 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	gz, err := gzip.NewWriterLevel(f, gzip.BestSpeed) // music and pictures do not get any smaller: the processor is for the station
+	var out io.WriteCloser = keepOpen{f}
+	if encrypt {
+		if out, err = a.Keys.Encrypt(f, a.ways()...); err != nil {
+			return "", "", errors.Join(err, f.Close(), os.Remove(tmp))
+		}
+	}
+	gz, err := gzip.NewWriterLevel(out, gzip.BestSpeed) // music and pictures do not get any smaller: the processor is for the station
 	if err != nil {
 		return "", "", errors.Join(err, f.Close())
 	}
@@ -152,7 +173,7 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 			}
 		}
 	}
-	for _, c := range []io.Closer{tw, gz, f} {
+	for _, c := range []io.Closer{tw, gz, out, f} {
 		if e := c.Close(); err == nil {
 			err = e
 		}
@@ -165,7 +186,7 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	if withMedia {
 		kind = "full"
 	}
-	return backupPrefix + kind + "-" + time.Now().Format("2006-01-02_15-04-05") + ".tar.gz", tmp, nil
+	return backupPrefix + kind + "-" + time.Now().Format("2006-01-02_15-04-05") + backupEnd + map[bool]string{true: ".age"}[encrypt], tmp, nil
 }
 
 func (a *App) Backups() []BackupFile {
@@ -178,8 +199,8 @@ func (a *App) Backups() []BackupFile {
 			continue
 		}
 		_ = d.Walk(a.ctx, func(i storage.Info) error {
-			if !i.Dir && strings.HasSuffix(i.Path, ".tar.gz") {
-				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0)})
+			if !i.Dir && IsBackup(i.Path) {
+				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
 			}
 			return nil
 		})
@@ -226,10 +247,92 @@ func (a *App) scheduledBackup() {
 	}
 }
 
-// Restore brings database and files back to the state of the backup. The server must be restarted right after.
-func Restore(cfg Config, file string) error {
-	a := &App{Cfg: cfg}
+// Asker gets from a person what opens a backup when the keys of this server do not: a recovery code, a password, the text of
+// a key. An empty answer stops there. The right one is asked for only once.
+type Asker struct {
+	Ask   func() string
+	Typed string
+}
+
+// OpenBackup reads a backup, encrypted or not.
+func OpenBackup(cfg Config, file string, who *Asker) (io.ReadCloser, error) {
 	f, err := os.Open(file)
+	if err != nil {
+		return nil, err
+	}
+	r, err := openBackup(cfg, f, who)
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{r, f}, nil
+}
+
+func openBackup(cfg Config, f *os.File, who *Asker) (io.Reader, error) {
+	start := make([]byte, 64)
+	n, _ := io.ReadFull(f, start)
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return nil, err
+	}
+	if !vault.Encrypted(start[:n]) {
+		return f, nil
+	}
+	keys, err := openKeyring(cfg)
+	if err != nil {
+		return nil, err
+	}
+	typed := who.Typed
+	for {
+		r, err := vault.Decrypt(f, keys.Keys(), typed)
+		if err == nil {
+			who.Typed = typed
+		}
+		if err == nil || !errors.Is(err, vault.ErrWrong) {
+			return r, err
+		}
+		if who.Ask != nil {
+			typed = who.Ask()
+		} else {
+			typed = ""
+		}
+		if typed == "" {
+			return nil, i18n.Err("this_backup_opens_with_another_key")
+		}
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// checkBackup reads a backup up to its end: one that is damaged or cut is found before touching anything.
+func checkBackup(cfg Config, file string, who *Asker) error {
+	in, err := OpenBackup(cfg, file, who)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	gz, err := gzip.NewReader(in)
+	if err != nil {
+		return i18n.Err("the_file_isnt_an_openregia_backup")
+	}
+	if _, err := io.Copy(io.Discard, gz); err != nil {
+		return i18n.Err("this_backup_is_damaged", "error", err)
+	}
+	return nil
+}
+
+// Restore brings database and files back to the state of the backup. The server must be restarted right after.
+func Restore(cfg Config, file string, who *Asker) error {
+	if fi, err := os.Stat(file); err == nil && fi.Size() < 4<<30 { // with all the music it would take too long
+		if err := checkBackup(cfg, file, who); err != nil {
+			return err
+		}
+	}
+	a := &App{Cfg: cfg}
+	f, err := OpenBackup(cfg, file, who)
 	if err != nil {
 		return err
 	}

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 type Params struct {
@@ -349,7 +350,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, send_icy_metadata=false, public=false, radio)`,
 		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"))
 	for _, r := range p.Relays {
-		if !r.EnableAutodj || r.SourceHost == "" {
+		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
 		}
 		user := r.SourceUser

@@ -17,6 +17,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
+	"openregia/internal/vault"
 )
 
 type relayStat struct {
@@ -82,6 +83,9 @@ func (a *App) pollRelays() {
 }
 
 func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
+	if vault.Locked(r.AdminPassword) {
+		return relayStat{}, i18n.Err("a_key_is_locked")
+	}
 	base := strings.TrimRight(r.URL, "/")
 	get := func(u string, auth bool) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

@@ -15,8 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"gorm.io/gorm/clause"
-
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
@@ -53,6 +51,7 @@ func (a *App) TelegramBot() Bot {
 		}
 		if q.RowsAffected > 0 {
 			_ = json.Unmarshal(row.Value, &a.telegram.bot)
+			a.telegram.bot.Token, _ = a.Keys.Open("telegram.token", a.telegram.bot.Token)
 		}
 		a.telegram.read = true
 	}
@@ -84,8 +83,7 @@ func (a *App) SetTelegramBot(token string) error {
 		}
 		b.Name = me.Username
 	}
-	v, _ := json.Marshal(b)
-	if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "telegram", Value: v}).Error; err != nil {
+	if err := putRow(a.DB, "telegram", Bot{Token: a.Keys.Seal("telegram.token", b.Token), Name: b.Name}); err != nil {
 		return err
 	}
 	if old := a.TelegramBot(); old.Name != b.Name { // a bot can only write to who wrote to it first

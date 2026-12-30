@@ -233,6 +233,7 @@ func New(app *core.App) *Server {
 	s.settingsRoutes()
 	s.userRoutes()
 	s.storageRoutes()
+	s.keyRoutes()
 	s.systemRoutes()
 	s.stationRoutes()
 	s.broadcastRoutes()

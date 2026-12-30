@@ -663,6 +663,19 @@ export const Notice = ({ tone = 'brand', children, action }: { tone?: Tone; chil
   </div>
 )
 
+export async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    // Without HTTPS the clipboard is not available: fall back to the classic method.
+    const area = document.createElement('textarea')
+    area.value = text
+    ;(document.querySelector('dialog[open]') ?? document.body).append(area)
+    area.select()
+    document.execCommand('copy')
+    area.remove()
+  }
+}
 export function CopyText({ text, label }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   return (
@@ -674,17 +687,7 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
         label={label ?? t('copy')}
         className="size-8"
         onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(text)
-          } catch {
-            // Without HTTPS the clipboard is not available: fall back to the classic method.
-            const area = document.createElement('textarea')
-            area.value = text
-            ;(document.querySelector('dialog[open]') ?? document.body).append(area)
-            area.select()
-            document.execCommand('copy')
-            area.remove()
-          }
+          await copy(text)
           setDone(true)
           setTimeout(() => setDone(false), 1500)
         }}

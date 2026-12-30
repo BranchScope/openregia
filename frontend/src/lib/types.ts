@@ -21,6 +21,7 @@ export interface Me {
   user: User
   global: string[]
   stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; permissions: string[] }[]
+  locked: boolean // some secrets of the server need a key that is not there
 }
 export interface Status {
   setup_done: boolean

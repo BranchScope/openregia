@@ -24,10 +24,9 @@ import (
 	"sync"
 	"time"
 
-	"gorm.io/gorm/clause"
-
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 // Alerts on the phones and computers of the listeners: Web Push, the standard that browsers use. The messages go through
@@ -70,6 +69,9 @@ func (a *App) PushKey() (string, error) {
 	var row model.SettingRow
 	if a.DB.Where("key = 'push'").Limit(1).Find(&row).RowsAffected > 0 {
 		_ = json.Unmarshal(row.Value, &raw)
+		if raw.Private, _ = a.Keys.Open("push.private", raw.Private); vault.Locked(raw.Private) {
+			return "", i18n.Err("a_key_is_locked") // a new one would leave out every phone that has said yes
+		}
 	}
 	b, _ := b64.DecodeString(raw.Private)
 	k, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), b)
@@ -80,9 +82,7 @@ func (a *App) PushKey() (string, error) {
 		if b, err = k.Bytes(); err != nil {
 			return "", err
 		}
-		raw.Private = b64.EncodeToString(b)
-		v, _ := json.Marshal(raw)
-		if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "push", Value: v}).Error; err != nil {
+		if err := putRow(a.DB, "push", map[string]string{"private": a.Keys.Seal("push.private", b64.EncodeToString(b))}); err != nil {
 			return "", err
 		}
 	}

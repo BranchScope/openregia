@@ -3,6 +3,7 @@ module openregia
 go 1.27
 
 require (
+	filippo.io/age v1.4.0
 	github.com/coder/websocket v1.8.17
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
@@ -15,12 +16,14 @@ require (
 	github.com/shirou/gopsutil/v4 v4.26.11
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
+	golang.org/x/term v0.49.0
 	golang.org/x/text v0.45.0
 	gorm.io/driver/postgres v1.6.3
 	gorm.io/gorm v1.31.2
 )
 
 require (
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect

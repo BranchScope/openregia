@@ -138,7 +138,7 @@ func botSignOut(c *Ctx) error {
 	if err := ownBot(c, c.ID("id")); err != nil {
 		return errNotFound
 	}
-	return c.DB.Model(&model.BotAccount{}).Where("id = ?", c.ID("id")).Update("session", "").Error
+	return c.DB.Model(&model.BotAccount{}).Where("id = ?", c.ID("id")).Update("session", "").Error // nothing to seal
 }
 
 // ---- the program of the bots

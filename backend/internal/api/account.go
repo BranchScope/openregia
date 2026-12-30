@@ -63,7 +63,7 @@ func meView(c *Ctx) map[string]any {
 			global = append(global, a[0])
 		}
 	}
-	return map[string]any{"user": c.User, "global": global, "stations": stations}
+	return map[string]any{"user": c.User, "global": global, "stations": stations, "locked": c.App.SomeLocked() && core.IsSuper(c.User)}
 }
 
 // signedIn guards what decides who can sign in as this person: an API key, which often lives in a script, isn't enough.

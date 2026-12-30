@@ -21,7 +21,6 @@ import (
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 
 	"openregia/internal/i18n"
@@ -46,6 +45,7 @@ type Config struct {
 	PublicStream   string // public port for DJs and players
 	PublicShout    string
 	PublicSFTP     string
+	KeyDir         string // the key of the secrets: never in the database, never in a backup
 	CertDir        string // HTTPS certificates: nginx reads them too
 	ACMEDirectory  string // who issues the certificates; empty = Let's Encrypt
 	Domain         string // domain chosen during the installation
@@ -72,6 +72,7 @@ func LoadConfig() Config {
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
 		InternalAddr: "127.0.0.1:6010",
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
+		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		HarborBase: 10000,
@@ -82,6 +83,7 @@ type App struct {
 	Cfg   Config
 	DB    *gorm.DB
 	Store *storage.Manager
+	Keys  *keyring // seals the secrets in the database
 
 	standby atomic.Pointer[Standby] // nil on a main server
 	Hub     *stream.Hub
@@ -132,26 +134,30 @@ func (a *App) Path(parts ...string) string {
 	return filepath.Join(append([]string{a.Cfg.DataDir}, parts...)...)
 }
 
-func OpenDB(url string) (*gorm.DB, error) {
+// OpenDB waits for the database. The keys come with it: without them the secrets could not be read.
+func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
+	keys, err := openKeyring(cfg)
+	if err != nil {
+		return nil, nil, err
+	}
 	// ParameterizedQueries: the query ends up in the logs, never the values (passwords, keys, IP addresses).
 	lg := logger.New(slogWriter{}, logger.Config{SlowThreshold: 2 * time.Second, LogLevel: logger.Warn, IgnoreRecordNotFoundError: true, ParameterizedQueries: true})
 	var db *gorm.DB
-	var err error
 	for i := 0; i < 40; i++ { // the database may take a while to start
-		if db, err = gorm.Open(postgres.Open(url), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
+		if db, err = gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
 			break
 		}
 		time.Sleep(time.Second)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("database not reachable: %w", err)
+		return nil, nil, fmt.Errorf("database not reachable: %w", err)
 	}
 	if s, err := db.DB(); err == nil {
 		s.SetMaxOpenConns(40)
 		s.SetMaxIdleConns(10)
 		s.SetConnMaxLifetime(30 * time.Minute)
 	}
-	return db, nil
+	return db, keys, nil
 }
 
 type slogWriter struct{}
@@ -196,14 +202,14 @@ func New(cfg Config) (*App, error) {
 			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}
 	}
-	db, err := OpenDB(cfg.DatabaseURL)
+	db, keys, err := OpenDB(cfg)
 	if err != nil {
 		return nil, err
 	}
 	if err := Migrate(db); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
-	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
+	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
 		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
@@ -213,6 +219,9 @@ func New(cfg Config) (*App, error) {
 	a.Geo = NewGeo(a.Path("geo"))
 	a.Jobs = newJobs(a)
 	a.relays.m = map[uint]relayStat{}
+	if err := a.openKeys(); err != nil {
+		return nil, fmt.Errorf("keys: %w", err)
+	}
 	if err := a.loadSettings(); err != nil {
 		return nil, err
 	}
@@ -372,10 +381,16 @@ type Settings struct {
 	BackupMedia     bool       `json:"backup_media"`
 	BackupKeep      int        `json:"backup_keep"`
 	BackupStorageID uint       `json:"backup_storage_id"`
+	BackupEncrypt   bool       `json:"backup_encrypt"` // the whole file, not only the secrets
 	BackupLast      *time.Time `json:"backup_last"`
 	BackupLastError string     `json:"backup_last_error"`
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
+}
+
+// secrets are the ones that the database keeps sealed.
+func (s *Settings) secrets() map[string]*string {
+	return map[string]*string{"smtp_password": &s.SMTPPassword, "turn_password": &s.TurnPassword, "secret": &s.Secret}
 }
 
 // DefaultStun tells a browser what address it has on the internet: free, and no sound passes through it.
@@ -405,7 +420,13 @@ func (a *App) loadSettings() error {
 		if err := json.Unmarshal(row.Value, s); err != nil {
 			return err
 		}
+		for name, v := range s.secrets() {
+			if *v, err = a.Keys.Open("settings."+name, *v); err != nil {
+				slog.Error("a secret does not open", "where", name, "err", err)
+			}
+		}
 		a.useSettings(s)
+		a.lookForLocked()
 		return nil
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -415,11 +436,11 @@ func (a *App) loadSettings() error {
 }
 
 func (a *App) saveSettings(s *Settings) error {
-	b, err := json.Marshal(s)
-	if err != nil {
-		return err
+	kept := *s
+	for name, v := range kept.secrets() {
+		*v = a.Keys.Seal("settings."+name, *v)
 	}
-	if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "settings", Value: b}).Error; err != nil {
+	if err := putRow(a.DB, "settings", &kept); err != nil {
 		return err
 	}
 	a.useSettings(s)
@@ -469,11 +490,11 @@ func (a *App) Audit(user *model.User, op, class, id, target string, station uint
 // which can run while the server is on.
 func Attach(cfg Config) (*App, error) {
 	i18n.Load(cfg.LocalesDir)
-	db, err := OpenDB(cfg.DatabaseURL)
+	db, keys, err := OpenDB(cfg)
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
+	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	return a, a.loadSettings()

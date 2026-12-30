@@ -8,6 +8,7 @@ import { ago, bytes, dateTime, day, dec, fromHhmm, hhmm, int, span } from '@/lib
 import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
 import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { KeyPanel, useKeys } from './keys'
 import { LogText, SaveBar } from './settings'
 
 export interface Settings {
@@ -45,6 +46,7 @@ export interface Settings {
   backup_media: boolean
   backup_keep: number
   backup_storage_id: number
+  backup_encrypt: boolean
   backup_last: string | null
   backup_last_error: string
   geo: { installed: boolean; type?: string; built_at?: string }
@@ -523,6 +525,7 @@ interface BackupFile {
   path: string
   size: number
   created_at: string
+  encrypted: boolean
 }
 export function BackupPage() {
   const qc = useQueryClient()
@@ -544,6 +547,7 @@ export function BackupPage() {
       }
     >
       {canSet && <BackupSettings stores={stores.data ?? []} />}
+      {me.user.is_admin && <KeyPanel />}
       <Panel flush title={t('available_copies')}>
         {!q.data && q.isLoading ? (
           <Loading />
@@ -557,7 +561,9 @@ export function BackupPage() {
                   {dateTime(b.created_at)}
                   <span className="block text-note whitespace-normal text-muted sm:hidden">{b.storage}</span>
                 </td>
-                <td className="text-muted max-md:hidden">{b.path}</td>
+                <td className="text-muted max-md:hidden">
+                  {b.path} {b.encrypted && <Tag tone="ok">{t('encrypted')}</Tag>}
+                </td>
                 <td className="max-sm:hidden">{b.storage}</td>
                 <td className="num">{bytes(b.size)}</td>
                 <td className="text-right">
@@ -626,6 +632,8 @@ function FormBackup({ stores, onClose, go }: { stores: StorageLocation[]; busy: 
 }
 function BackupSettings({ stores }: { stores: StorageLocation[] }) {
   const f = useSettings()
+  const keys = useKeys(useMe().data!.user.is_admin).data
+  const recoverable = !keys || !!(keys.code_at || keys.password_at)
   if (!f.ready) return <Loading rows={3} />
   return (
     <>
@@ -659,6 +667,7 @@ function BackupSettings({ stores }: { stores: StorageLocation[] }) {
             <Switch {...f.flag('backup_media')} label={t('include_the_music_too')} />
           </>
         )}
+        <Switch {...f.flag('backup_encrypt')} disabled={!recoverable && !f.v.backup_encrypt} label={t('encrypt_the_whole_backup')} help={recoverable ? t('without_the_key_the_code_or_the_password') : t('first_make_a_recovery_code_below')} />
       </Section>
       {f.bar}
     </>

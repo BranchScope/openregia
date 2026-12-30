@@ -26,6 +26,7 @@ func (s *Server) standbyRoutes() {
 	peer("POST", "hello", "The standby server says it is there", standbyHello)
 	peer("GET", "snapshot", "Database, images and keys for the standby server", standbySnapshot)
 
+	peer("GET", "key", "The key of the secrets, closed for the standby server", func(c *Ctx) error { return c.JSON(c.App.HandKey(c.R.Header.Get("X-Standby-Key"))) })
 	peer("GET", "files", "Files of a storage, for the standby server", standbyFiles)
 	peer("GET", "file", "One file of a storage, for the standby server", standbyFile)
 

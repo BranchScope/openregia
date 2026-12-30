@@ -22,14 +22,14 @@ type StorageLocation struct {
 	S3Region    string `json:"s3_region"`
 	S3Bucket    string `json:"s3_bucket"`
 	S3AccessKey string `json:"s3_access_key"`
-	S3SecretKey string `json:"-"`
+	S3SecretKey string `gorm:"serializer:secret" json:"-"`
 	S3PathStyle bool   `json:"s3_path_style"`
 
 	SftpHost     string `json:"sftp_host"`
 	SftpPort     int    `json:"sftp_port"`
 	SftpUser     string `json:"sftp_user"`
-	SftpPassword string `json:"-"`
-	SftpKey      string `json:"-"`
+	SftpPassword string `gorm:"serializer:secret" json:"-"`
+	SftpKey      string `gorm:"serializer:secret" json:"-"`
 	SftpHostKey  string `json:"sftp_host_key"`
 
 	SecretKey string `gorm:"-" json:"secret_key,omitempty"` // write only

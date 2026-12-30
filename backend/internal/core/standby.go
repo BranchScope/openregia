@@ -25,6 +25,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
+	"openregia/internal/vault"
 )
 
 // A second OpenRegia server can stand by: it copies everything from the main one, watches it,
@@ -96,8 +97,32 @@ func (a *App) StandbyAddress() string {
 
 // Snapshot creates the archive for the standby server: database, images and keys.
 func (a *App) Snapshot() (string, error) {
-	_, f, err := a.archive(false)
+	_, f, err := a.archive(false, false) // its secrets are sealed: the key travels on its own
 	return f, err
+}
+
+// HandKey closes the key of the secrets for the standby server, which must be able to go on air with them.
+func (a *App) HandKey(pairing string) *vault.Box { return a.Keys.Current().Hand(pairing) }
+
+// takeKey makes the key of the main server the one of this server too: the recovery code is then the same.
+func (a *App) takeKey(ctx context.Context, s *StandbyConfig) error {
+	res, err := askMain(ctx, s, "GET", "key", nil)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	var b vault.Box
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&b); err != nil {
+		return err
+	}
+	k, err := b.Take(s.Key)
+	if err != nil {
+		return err
+	}
+	if k.ID == a.Keys.Current().ID {
+		return nil
+	}
+	return a.Keys.Use(k)
 }
 
 // InstanceID recognizes an installation without revealing anything about it.
@@ -458,6 +483,9 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 	if err := a.hello(ctx, s); err != nil {
 		return err
 	}
+	if err := a.takeKey(ctx, s); err != nil {
+		return err
+	}
 	res, err := askMain(ctx, s, "GET", "snapshot", nil)
 	if err != nil {
 		return err
@@ -507,7 +535,7 @@ func (a *App) restoreLive(file string) error {
 	if err != nil {
 		return err
 	}
-	if err := Restore(a.Cfg, file); err != nil {
+	if err := Restore(a.Cfg, file, &Asker{}); err != nil {
 		return err
 	}
 	db.SetMaxIdleConns(0) // open connections remember the old tables

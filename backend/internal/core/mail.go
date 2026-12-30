@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"openregia/internal/i18n"
+	"openregia/internal/vault"
 )
 
 func (a *App) MailReady() bool { s := a.Settings(); return s.SMTPHost != "" && s.SMTPFrom != "" }
@@ -21,6 +22,9 @@ func (a *App) SendMail(to []string, subject, body string) error {
 	s := a.Settings()
 	if !a.MailReady() {
 		return i18n.Err("first_set_up_the_email_server")
+	}
+	if vault.Locked(s.SMTPPassword) {
+		return i18n.Err("a_key_is_locked")
 	}
 	var rcpt []string
 	for _, t := range to {

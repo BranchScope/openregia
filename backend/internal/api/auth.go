@@ -16,6 +16,7 @@ import (
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 func (c *Ctx) secure() bool {
@@ -307,7 +308,10 @@ func checkTotp(user uint, secret, code string, now time.Time) error {
 // checkCode accepts the code from the app or a recovery code, which works only once.
 func (c *Ctx) checkCode(u *model.User, code string) error {
 	code = strings.ToLower(strings.TrimSpace(code))
-	wrong := checkTotp(u.ID, u.TotpSecret, code, time.Now())
+	wrong := i18n.Err("the_codes_of_the_app_are_locked") // after a restore elsewhere: the recovery codes still work
+	if !vault.Locked(u.TotpSecret) {
+		wrong = checkTotp(u.ID, u.TotpSecret, code, time.Now())
+	}
 	if wrong == nil {
 		return nil
 	}

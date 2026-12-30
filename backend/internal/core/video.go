@@ -17,6 +17,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
+	"openregia/internal/vault"
 	"openregia/internal/video"
 )
 
@@ -240,7 +241,10 @@ const livesKept = 30 * time.Second
 // Lives are the live videos that are turned on.
 func (e *Engine) Lives() []model.LiveVideo {
 	return e.lives.get(livesKept, func() (l []model.LiveVideo, err error) {
-		return l, e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+		err = e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+		return slices.DeleteFunc(l, func(v model.LiveVideo) bool { // without its key it cannot start: the panel says so
+			return vault.Locked(v.Key) || vault.Locked(v.AppSecret) || vault.Locked(v.Address)
+		}), err
 	})
 }
 

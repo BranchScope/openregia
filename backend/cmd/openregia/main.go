@@ -18,6 +18,8 @@ import (
 	"syscall"
 	"time"
 
+	"golang.org/x/term"
+
 	"openregia/internal/api"
 	"openregia/internal/core"
 	"openregia/internal/i18n"
@@ -32,6 +34,9 @@ const usage = `OpenRegia %s
   openregia reset-password <email>        change the password and turn off two-step verification
   openregia backup [--media]              create a backup in /var/openregia/backups
   openregia restore <file>                restore a backup (with the server stopped)
+  openregia recovery-code                 make a new code that opens the secrets if the key gets lost
+  openregia unlock                        open the secrets with a recovery code, a password or a key
+  openregia decrypt <file> <to>           turn an encrypted backup into a normal .tar.gz
   openregia healthcheck                   check that the server responds
 `
 
@@ -60,9 +65,23 @@ func main() {
 		if _, e := os.Stat(f); e != nil {
 			f = filepath.Join(cfg.DataDir, "backups", filepath.Base(f))
 		}
-		if err = core.Restore(cfg, f); err == nil {
+		who := &core.Asker{Ask: ask("The key of this server doesn't open the backup.")}
+		if err = core.Restore(cfg, f, who); err == nil {
+			err = unlock(who.Typed)
+		}
+		if err == nil {
 			fmt.Println("Restore complete: now start OpenRegia.")
 		}
+	case "recovery-code":
+		err = recoveryCode()
+	case "unlock":
+		err = unlock("")
+	case "decrypt":
+		if len(os.Args) != 4 {
+			err = errors.New("specify the backup file and the file to write")
+			break
+		}
+		err = decrypt(os.Args[2], os.Args[3])
 	default:
 		fmt.Printf(usage, core.Version)
 	}
@@ -215,7 +234,7 @@ func account(cmd string, args []string) error {
 	if len(args) == 0 {
 		return errors.New("specify the email address")
 	}
-	db, err := core.OpenDB(core.LoadConfig().DatabaseURL)
+	db, _, err := core.OpenDB(core.LoadConfig())
 	if err != nil {
 		return err
 	}
@@ -252,6 +271,83 @@ func account(cmd string, args []string) error {
 	}
 	fmt.Println("\nAdministrator created.")
 	return nil
+}
+
+// ask returns a function that asks for what opens the secrets. Without a person at the keyboard there is no answer.
+func ask(why string) func() string {
+	in := int(os.Stdin.Fd())
+	if !term.IsTerminal(in) {
+		return nil
+	}
+	return func() string {
+		fmt.Println(why)
+		fmt.Print("Recovery code or backup password (Enter to go on without): ")
+		b, _ := term.ReadPassword(in)
+		fmt.Println()
+		return strings.TrimSpace(string(b))
+	}
+}
+
+func recoveryCode() error {
+	app, err := core.Attach(core.LoadConfig())
+	if err != nil {
+		return err
+	}
+	code, err := app.NewRecoveryCode()
+	if err == nil {
+		fmt.Printf("\n    %s\n\nWrite it down and keep it away from this server: with it, and a backup, everything can be opened again.\nIt takes the place of the one before, and nobody can show it again.\n", code)
+	}
+	return err
+}
+
+// unlock opens the secrets that another key sealed, as after a restore on a new server.
+func unlock(typed string) error {
+	app, err := core.Attach(core.LoadConfig())
+	if err != nil {
+		return err
+	}
+	if !app.Sealed() { // a backup from before 1.8, or nothing to open
+		return nil
+	}
+	again := ask("Some keys and passwords of this radio are sealed with a key that is not on this server.")
+	for {
+		if typed == "" {
+			if again == nil {
+				fmt.Println("Some keys and passwords are still locked: open them in System > Backups, or with: openregia unlock")
+				return nil
+			}
+			if typed = again(); typed == "" {
+				return nil
+			}
+		}
+		if err := app.Unlock(typed); err == nil {
+			fmt.Println("The secrets are open.")
+			return nil
+		} else {
+			fmt.Println(err)
+		}
+		typed = ""
+	}
+}
+
+func decrypt(from, to string) error {
+	in, err := core.OpenBackup(core.LoadConfig(), from, &core.Asker{Ask: ask("The key of this server doesn't open the backup.")})
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	if e := out.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		os.Remove(to) // a piece of a backup is worse than none
+	}
+	return err
 }
 
 func backup(media bool) error {

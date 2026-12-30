@@ -13,7 +13,7 @@ type User struct {
 	PasswordHash  string    `json:"-"`
 	Locale        string    `json:"locale"` // empty = the browser's language
 	Theme         string    `gorm:"default:system" json:"theme"`
-	TotpSecret    string    `json:"-"`
+	TotpSecret    string    `gorm:"serializer:secret" json:"-"`
 	RecoveryCodes []string  `gorm:"serializer:json;type:jsonb" json:"-"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`

@@ -14,6 +14,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 type Info struct {
@@ -105,6 +106,9 @@ func (m *Manager) Mirrored(id uint, d, second Driver) Driver {
 
 func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
 	c := &cache{dir: filepath.Join(m.CacheDir, strconv.FormatUint(uint64(l.ID), 10))}
+	if vault.Locked(l.S3SecretKey) || vault.Locked(l.SftpPassword) || vault.Locked(l.SftpKey) {
+		return nil, i18n.Err("a_key_is_locked")
+	}
 	switch l.Adapter {
 	case "", "local":
 		if l.Path == "" {

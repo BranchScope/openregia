@@ -21,10 +21,10 @@ type BotAccount struct {
 	ID        uint   `gorm:"primaryKey" json:"id"`
 	StationID uint   `gorm:"index" json:"station_id"`
 	Kind      string `json:"kind"` // telegram, discord
-	Token     string `json:"token"`
+	Token     string `gorm:"serializer:secret" json:"token"`
 	APIID     int    `json:"api_id"`
-	APIHash   string `json:"api_hash"`
-	Session   string `json:"-"` // the signed-in Telegram account
+	APIHash   string `gorm:"serializer:secret" json:"api_hash"`
+	Session   string `gorm:"serializer:secret" json:"-"` // the signed-in Telegram account
 	IsEnabled bool   `json:"is_enabled"`
 	Open      bool   `json:"open"` // whoever runs a group or a server can bring the station there, without asking first
 

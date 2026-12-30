@@ -16,6 +16,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 // The calls of Telegram and Discord are the job of another program (the bots folder), in its own optional container.
@@ -122,6 +123,15 @@ func (a *App) BotsOn() bool {
 }
 
 // SyncBots takes the news from the bots and returns what they have to do.
+// keepSession remembers the signed-in Telegram account, which now and then renews what it signs in with.
+func (a *App) keepSession(id uint, session string) {
+	b := model.BotAccount{}
+	if a.DB.Select("id", "session").First(&b, id).Error == nil && b.Session != session {
+		b.Session = session
+		a.DB.Select("Session").Updates(&b)
+	}
+}
+
 func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 	a.bots.mu.Lock()
 	a.bots.seen, a.bots.states = time.Now(), reports
@@ -137,7 +147,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 	for id, r := range reports {
 		a.BotChat(id, r.Messages)
 		if r.Session != "" {
-			a.DB.Model(&model.BotAccount{}).Where("id = ? AND session <> ?", id, r.Session).Update("session", r.Session)
+			a.keepSession(id, r.Session)
 		}
 	}
 	var accounts []model.BotAccount
@@ -148,6 +158,9 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 	}
 	a.DB.Where("is_enabled").Order("id").Find(&accounts)
 	for _, b := range accounts {
+		if vault.Locked(b.Token) || vault.Locked(b.APIHash) || vault.Locked(b.Session) {
+			continue
+		}
 		if standby != nil && b.Kind == "telegram" {
 			continue // Telegram signs an account out if it connects from two servers at the same time
 		}

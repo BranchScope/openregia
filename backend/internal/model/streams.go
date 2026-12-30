@@ -31,14 +31,14 @@ type Relay struct {
 	URL             string `json:"url"`
 	Mount           string `json:"mount"`
 	AdminUser       string `json:"admin_user"`
-	AdminPassword   string `json:"admin_password"`
+	AdminPassword   string `gorm:"serializer:secret" json:"admin_password"`
 	IsVisible       bool   `json:"is_visible"`
 	EnableAutodj    bool   `json:"enable_autodj"`
 	SourceHost      string `json:"source_host"`
 	SourcePort      int    `json:"source_port"`
 	SourceMount     string `json:"source_mount"`
 	SourceUser      string `json:"source_user"`
-	SourcePassword  string `json:"source_password"`
+	SourcePassword  string `gorm:"serializer:secret" json:"source_password"`
 	Format          string `json:"format"`
 	Bitrate         int    `json:"bitrate"`
 	IsPublic        bool   `json:"is_public"`

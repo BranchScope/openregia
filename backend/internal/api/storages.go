@@ -290,7 +290,7 @@ func chosenBackup(c *Ctx) (storage.Driver, string, error) {
 		return nil, "", err
 	}
 	p := storage.Clean(c.Q("path"))
-	if !strings.HasSuffix(p, ".tar.gz") {
+	if !core.IsBackup(p) {
 		return nil, "", errNotFound
 	}
 	d, err := c.App.Store.For(&l)

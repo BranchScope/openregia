@@ -18,6 +18,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 type WebhookField struct {
@@ -315,7 +316,7 @@ func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
 	a.DB.Where("station_id = ? AND is_enabled", station).Find(&hooks)
 	for _, h := range hooks {
 		t := webhookType(h.Type)
-		if t == nil {
+		if t == nil || vault.LockedMap(h.Config) {
 			continue
 		}
 		if len(t.Triggers) > 0 {

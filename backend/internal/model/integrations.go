@@ -9,7 +9,7 @@ type Webhook struct {
 	Type      string            `json:"type"`
 	IsEnabled bool              `json:"is_enabled"`
 	Triggers  []string          `gorm:"serializer:json;type:jsonb" json:"triggers"`
-	Config    map[string]string `gorm:"serializer:json;type:jsonb" json:"config"`
+	Config    map[string]string `gorm:"serializer:secret;type:jsonb" json:"config"`
 	LastSent  *time.Time        `json:"last_sent"`
 	LastError string            `json:"last_error"`
 }
