@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+ARG VERSION=1.6.4
 
 # 1. Interface
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web
@@ -16,7 +17,7 @@ COPY backend/go.mod backend/go.sum ./
 RUN go mod download
 COPY backend/cmd ./cmd
 COPY backend/internal ./internal
-ARG VERSION=1.6.4
+ARG VERSION
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X openregia/internal/core.Version=${VERSION}" -o /out/openregia ./cmd/openregia
 
@@ -49,6 +50,12 @@ WORKDIR /var/openregia
 
 # 5. Final image
 FROM base
+# The corrections that Debian released since the steps above were built. The version makes this run again at every
+# release, in a layer of its own: whoever updates doesn't have to download everything again.
+ARG VERSION
+USER root
+RUN echo "${VERSION}" > /dev/null && apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/cache/debconf/*-old
+USER liquidsoap
 COPY --from=server /out/openregia /usr/local/bin/openregia
 COPY --from=web /src/frontend/dist /app/web
 COPY locales /app/locales

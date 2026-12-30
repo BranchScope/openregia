@@ -5,7 +5,11 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && install -d -m 0700 -o 100 -g 101 /bots
 COPY requirements.txt /app/
-RUN pip install --no-cache-dir -r /app/requirements.txt
+# pip is only needed here, and brings along old copies of other libraries
+RUN pip install --no-cache-dir -r /app/requirements.txt && pip uninstall -y --root-user-action=ignore pip
+# The corrections that Debian released since the steps above were built, at every version of OpenRegia
+ARG VERSION=
+RUN echo "${VERSION}" > /dev/null && apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 COPY *.py /app/
 WORKDIR /tmp
 USER 100:101

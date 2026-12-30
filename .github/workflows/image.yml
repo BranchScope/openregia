@@ -38,6 +38,7 @@ jobs:
           context: ./bots
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: VERSION=${{ inputs.version }}
           tags: ${{ steps.beside.outputs.bots }}
           cache-from: type=gha,scope=bots
           cache-to: type=gha,mode=max,scope=bots
@@ -46,6 +47,7 @@ jobs:
           context: ./updater
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: VERSION=${{ inputs.version }}
           tags: ${{ steps.beside.outputs.updater }}
           cache-from: type=gha,scope=updater
           cache-to: type=gha,mode=max,scope=updater
