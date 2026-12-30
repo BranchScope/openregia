@@ -1,0 +1,42 @@
+package video
+
+import "runtime"
+
+// threads is as many as the picture needs: every one of them costs a little more work.
+func (s Size) threads() int {
+	switch n := s.W * s.H; {
+	case n <= 1280*720:
+		return 2
+	case n <= 1920*1080:
+		return 4
+	}
+	return max(4, min(runtime.NumCPU(), 12))
+}
+
+// Quality is what one encoder makes. Every output with the same quality shares the encoder.
+type Quality struct {
+	Size    Size
+	Video   int  // kbps
+	Audio   int  // kbps
+	Seconds bool // every second stands on its own: see gop
+	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
+	Rate    int  // of the sound. 0: the one it already has
+}
+
+// gop is the distance between two complete pictures, in frames. Telegram, the calls and the public page hand the
+// video out in pieces of one second.
+func (q Quality) gop() int {
+	if q.Seconds {
+		return FPS
+	}
+	return 2 * FPS
+}
+
+// burst is how much the encoder may send at once, in kbits. Where every second travels on its own, one that weighs
+// much more than the others arrives late.
+func (q Quality) burst() int {
+	if q.Seconds {
+		return q.Video / 2
+	}
+	return q.Video * 3 / 2
+}

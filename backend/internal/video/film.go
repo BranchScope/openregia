@@ -1,0 +1,88 @@
+package video
+
+import (
+	"context"
+	"image"
+	"io"
+	"os/exec"
+	"slices"
+	"strconv"
+
+	"openregia/internal/audio"
+)
+
+// film reads the video of a track, already at the right size, and gives the picture for each frame of the broadcast.
+type film struct {
+	from   int64 // the frame of the broadcast where the first picture goes
+	pics   chan *frame
+	last   *frame
+	count  int64
+	cancel context.CancelFunc
+	ended  bool
+}
+
+func newFilm(ctx context.Context, c *located, box image.Rectangle, n int64) *film {
+	ctx, cancel := context.WithCancel(ctx)
+	f := &film{from: n + 2*FPS, pics: make(chan *frame, 6), cancel: cancel} // two seconds to open the file
+	at := c.at + float64(f.from-c.n)/FPS
+	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
+	cmd := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64)}, audio.In(c.path), []string{"-map", "0:v:0", "-an", "-sn",
+		"-vf", "fps=" + strconv.Itoa(FPS) + ",scale=" + w + ":" + h + ":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=" + w + ":" + h + ":(ow-iw)/2:(oh-ih)/2,setsar=1",
+		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
+	f.read(ctx, cmd, box, nil)
+	return f
+}
+
+// read starts the program and takes its pictures as they are needed.
+func (f *film) read(ctx context.Context, cmd *exec.Cmd, box image.Rectangle, feed func()) {
+	out, err := cmd.StdoutPipe()
+	if err != nil || cmd.Start() != nil {
+		close(f.pics)
+		return
+	}
+	if feed != nil {
+		go feed()
+	}
+	go func() {
+		defer func() { close(f.pics); f.cancel(); _ = cmd.Wait() }()
+		for {
+			p := newFrame(box.Dx(), box.Dy())
+			if _, err := io.ReadFull(out, p.pix); err != nil {
+				return
+			}
+			select {
+			case f.pics <- p:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+}
+
+// at returns the picture for frame n, nil while it is too early, and whether the video is over.
+func (f *film) at(n int64) (pic *frame, end bool) {
+	for !f.ended && f.count <= n-f.from {
+		select {
+		case p, ok := <-f.pics:
+			if !ok {
+				f.ended = true
+				break
+			}
+			f.last = p
+			f.count++
+			continue
+		default: // not ready yet: the last picture stays a little longer
+		}
+		break
+	}
+	if n < f.from {
+		return nil, false
+	}
+	return f.last, f.ended
+}
+
+func (f *film) close() {
+	if f != nil {
+		f.cancel()
+	}
+}
