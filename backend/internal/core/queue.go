@@ -214,7 +214,7 @@ func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
 	in, out := cues(m, e.st.Load().Broadcast)
 	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in}
 	if pl != nil {
-		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle || IsVoice(m.Path) // words are not a track
+		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle || IsVoice(m.Path) && out-in < 120 // a few words are not a track, a long talk is
 	}
 	return q
 }

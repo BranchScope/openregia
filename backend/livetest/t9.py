@@ -70,7 +70,7 @@ if len(sys.argv)<2 or "times" in sys.argv:
         if p["name"].startswith("t9"): c.delete(S+f"/playlists/{p['id']}")
     tz=ZoneInfo("Europe/Rome"); now=datetime.now(tz); at=now+timedelta(minutes=2 if now.second<35 else 3); hm=at.hour*100+at.minute; end=at+timedelta(minutes=2)
     p=c.post(S+"/playlists",{"name":"t9 break","is_enabled":True,"type":"default","source":"songs","interrupt":True,"schedule":[{"start_time":hm,"end_time":end.hour*100+end.minute,"days":[],"loop_once":True}]}); check("playlist scheduled",c.status==201,p); c.post(S+f"/playlists/{p['id']}/songs",{"ids":[clip]})
-    t0=wait(lambda:(np()["now"] or {}).get("playlist")=="t9 break" and datetime.now(tz),240,.5); target=at.replace(second=0,microsecond=0); late=(t0-target).total_seconds() if t0 else None; check("it interrupts at the right time (within 6 s)",late is not None and -1<=late<=6,late); print("    delay",late)
+    t0=wait(lambda:(c.get(S+"/overview")["on_air"] or {}).get("title")=="Test clip" and datetime.now(tz),240,.5); target=at.replace(second=0,microsecond=0); late=(t0-target).total_seconds() if t0 else None; check("it interrupts at the right time (within 6 s)",late is not None and -1<=late<=6,late); print("    delay",late)
     time.sleep(12); check("then the rotation comes back",(np()["now"] or {}).get("playlist")!="t9 break",np()["now"]); c.delete(S+f"/playlists/{p['id']}"); c.post(S+"/media/batch",{"do":"delete","ids":[clip]})
 if "restart" in sys.argv:
     print("== a listener stays connected while the station restarts"); rt=threading.Thread(target=rec,args=(40,"restart.mp3")); rt.start(); time.sleep(8); c.post(S+"/restart",{}); check("restart accepted",c.status==200,c.status); rt.join()
