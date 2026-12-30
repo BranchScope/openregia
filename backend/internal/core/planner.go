@@ -320,7 +320,18 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 			}
 		}
 	}
+	mixed := func(may ...func(plItem) bool) (plItem, bool) {
+		for _, f := range may {
+			if it, ok := p.goesWith(list, f); ok && pl.Mix {
+				return it, true
+			}
+		}
+		return plItem{}, false
+	}
 	if !pl.AvoidDuplicates || p.dup <= 0 {
+		if it, ok := mixed(func(it plItem) bool { return it.SongID != lastSong }); ok {
+			return it, mixNote(it)
+		}
 		for _, it := range list {
 			if it.SongID != lastSong {
 				return it, i18n.Note("repeat_check_is_off")
@@ -335,10 +346,8 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 	good := func(it plItem) bool {
 		return fresh(songAt, it.SongID) && !slices.ContainsFunc(it.who(), func(a string) bool { return !fresh(artistAt, artistKey(a)) })
 	}
-	if pl.Mix {
-		if it, ok := p.goesWith(list, good); ok {
-			return it, i18n.Note("goes_well_after_the_track_before", "bpm", int(it.BPM+0.5), "key", it.Key)
-		}
+	if it, ok := mixed(good, func(it plItem) bool { return fresh(songAt, it.SongID) }); ok {
+		return it, mixNote(it)
 	}
 	for _, it := range list {
 		if good(it) {

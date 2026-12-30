@@ -467,11 +467,11 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 			a.DB.Create(&h)
 		}
 	}
+	playlists := map[uint]uint{} // the original and its copy
 	if parts["playlists"] {
 		a.DB.Where("station_id = ?", id).Delete(&model.Playlist{})
 		var ps []model.Playlist
 		a.DB.Preload("Schedule").Preload("Folders").Where("station_id = ?", src).Order("id").Find(&ps)
-		ids := map[uint]uint{}
 		for _, p := range ps {
 			old := p.ID
 			p.ID, p.StationID, p.QueueResetAt = 0, id, time.Time{}
@@ -482,20 +482,22 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 				p.Folders[i].ID, p.Folders[i].PlaylistID = 0, 0
 			}
 			a.DB.Create(&p)
-			ids[old] = p.ID
+			playlists[old] = p.ID
 			if parts["media"] {
-				a.DB.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder) SELECT ?, media_id, position, shuffle_pos, true, from_folder FROM playlist_media WHERE playlist_id = ?`, p.ID, old)
+				a.DB.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder, from_rules) SELECT ?, media_id, position, shuffle_pos, true, from_folder, from_rules FROM playlist_media WHERE playlist_id = ?`, p.ID, old)
 			}
 		}
 		var gs []model.Playlist
 		a.DB.Where("station_id = ? AND source = ?", id, model.SourceGroup).Find(&gs)
 		for _, g := range gs { // lineups must point to the copies, not to the originals
 			for i := range g.Members {
-				g.Members[i].PlaylistID = ids[g.Members[i].PlaylistID]
+				g.Members[i].PlaylistID = playlists[g.Members[i].PlaylistID]
 			}
 			a.DB.Model(&g).Select("Members").Updates(&g)
 		}
 	}
+	n.NextVote.PlaylistID = playlists[o.NextVote.PlaylistID] // without the copy of that playlist, from all the others
+	a.DB.Model(&n).Select("NextVote").Updates(&n)
 	if parts["media"] {
 		var ps []model.Pad
 		a.DB.Where("station_id = ?", src).Order("position, id").Find(&ps)

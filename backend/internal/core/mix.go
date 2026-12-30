@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"openregia/internal/audio"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -57,6 +58,10 @@ func (p *planner) goesWith(list []plItem, good func(plItem) bool) (plItem, bool)
 		}
 	}
 	return best, best.MediaID != 0
+}
+
+func mixNote(it plItem) string {
+	return i18n.Note("goes_well_after_the_track_before", "bpm", int(it.BPM+0.5), "key", it.Key)
 }
 
 // rememberTempo adds the tempo to the latest plays, for the playlists that mix.
@@ -161,7 +166,7 @@ func (e *Engine) mixFor(q *model.QueueItem, m *model.Media, in, out float64) (st
 // for a tempo.
 const needTempo = `NOT m.measured AND m.analyzed AND m.length > 30 AND (
 	EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = m.id AND p.mix AND p.is_enabled)
-	OR EXISTS (SELECT 1 FROM playlists p JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = m.storage_id AND p.is_enabled AND p.smart::text LIKE '%"field":"bpm"%'))`
+	OR EXISTS (SELECT 1 FROM playlists p JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = m.storage_id AND p.is_enabled AND p.smart @> '{"enabled":true,"rules":[{"field":"bpm"}]}'))`
 
 // measureLater queues a track, if anybody needs its tempo.
 func (a *App) measureLater(id uint) {

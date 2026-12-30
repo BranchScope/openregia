@@ -301,7 +301,7 @@ func (s *Server) publicRoutes() {
 		if !c.Station.EnableVoiceMessages || !c.Station.EnableMessages {
 			return bad("voice_messages_are_off")
 		}
-		if !s.limit.Allow("voice:"+c.Net(), 3, 10*time.Minute) || !s.limit.Allow("voices:"+itoa(c.Station.ID), 60, time.Hour) {
+		if !s.limit.Allow("voice:"+c.Net(), 6, 10*time.Minute) || !s.limit.Allow("voices:"+itoa(c.Station.ID), 60, time.Hour) {
 			return errSlow
 		}
 		var waiting int64 // whoever wants to fill the disk finds it closed

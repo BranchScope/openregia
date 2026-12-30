@@ -580,6 +580,14 @@ func (c *chat) press(id string, message int64, data string) {
 	}
 }
 
+// voiceMark tells the messages with a voice: the studio, or the control panel, is where they are listened to.
+func voiceMark(m *model.StudioMessage) string {
+	if m.Length == 0 {
+		return ""
+	}
+	return fmt.Sprintf("🎙 %d:%02d ", int(m.Length)/60, int(m.Length)%60)
+}
+
 func (c *chat) messages(edit int64) {
 	var in struct {
 		Rows []model.StudioMessage `json:"rows"`
@@ -603,7 +611,7 @@ func (c *chat) messages(edit int64) {
 			if !m.IsRead {
 				mark = "🆕 "
 			}
-			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+first(m.Name, "?")+": "+clip(m.Text, 400))
+			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+first(m.Name, "?")+": "+voiceMark(&m)+clip(m.Text, 400))
 		}
 		text = strings.Join(lines, "\n\n")
 		_ = c.do("POST", c.base()+"/messages/read", nil, nil)

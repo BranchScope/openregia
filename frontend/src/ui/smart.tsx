@@ -27,7 +27,7 @@ const FIELDS = (): Record<string, [string, Kind, string?]> => ({
 })
 const OPS = (): Record<Kind, [string, string][]> => ({
   text: [
-    ['contains', t('contains')],
+    ['contains', t('contains').toLowerCase()],
     ['is', t('is_exactly')],
     ['not_contains', t('does_not_contain')],
     ['is_not', t('is_not')],
@@ -78,10 +78,9 @@ export function Smart({ value, onChange }: { value: SmartRules; onChange: (v: Sm
           {rules.map((r, i) => {
             const [name, kind, unit] = fields[r.field] ?? fields.genre
             return (
-              <div key={i} className="flex flex-wrap items-center gap-2">
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 max-sm:border-b max-sm:border-line max-sm:pb-3 sm:grid-cols-[1.2fr_1fr_1.2fr_auto]">
                 <Select
                   aria-label={t('what_it_looks_at')}
-                  className="min-w-40 flex-1"
                   value={r.field}
                   onChange={(e) => {
                     const k = fields[e.target.value][1]
@@ -94,20 +93,21 @@ export function Smart({ value, onChange }: { value: SmartRules; onChange: (v: Sm
                     </option>
                   ))}
                 </Select>
-                <Select aria-label={t('how_it_compares')} className="min-w-32" value={r.op} onChange={(e) => set(i, { op: e.target.value })}>
+                <Select aria-label={t('how_it_compares')} value={r.op} onChange={(e) => set(i, { op: e.target.value })}>
                   {ops[kind].map(([k, l]) => (
                     <option key={k} value={k}>
                       {l}
                     </option>
                   ))}
                 </Select>
-                {kind === 'text' && <Input aria-label={name} className="min-w-32 flex-1" value={r.value} onChange={(e) => set(i, { value: e.target.value })} />}
+                {kind === 'text' && <Input aria-label={name} className="max-sm:order-1 max-sm:col-span-2" value={r.value} onChange={(e) => set(i, { value: e.target.value })} />}
                 {kind === 'number' && (
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 max-sm:order-1 max-sm:col-span-2">
                     <Input type="number" step="any" aria-label={name} className="num w-24!" value={r.value} onChange={(e) => set(i, { value: e.target.value })} />
                     {unit && <span className="text-sm text-muted">{unit}</span>}
                   </span>
                 )}
+                {kind === 'flag' && <span className="max-sm:hidden" />}
                 <IconButton label={t('remove_the_rule')} onClick={() => onChange({ ...v, rules: rules.filter((_, k) => k !== i) })}>
                   <Trash2 className="size-4" />
                 </IconButton>

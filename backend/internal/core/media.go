@@ -218,6 +218,7 @@ func (a *App) storageChanged(id uint) {
 		a.Engine(s).MarkDirty()
 		a.Bus.Publish(s, "media", nil, false)
 	}
+	a.smartLater()
 }
 
 func (a *App) removeMedia(id uint) {

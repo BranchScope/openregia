@@ -49,7 +49,7 @@ type voting struct {
 
 const (
 	voteCloses  = 22 * time.Second // before the end of the track: the winner has to be ready
-	voteLasts   = 45 * time.Second // at least
+	voteLasts   = 25 * time.Second // at least
 	voteResults = 18 * time.Second
 )
 
@@ -201,7 +201,7 @@ func (e *Engine) candidates(c *model.NextVote, now *OnAir) []Choice {
 	st := e.st.Load()
 	q := e.app.DB.Table("media AS m").Select("DISTINCT m.id, m.unique_id, m.song_id, m.title, m.artist, m.art_at").
 		Joins("JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id").
-		Where("p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = ? AND m.length > 60 AND m.title <> ''", e.id, model.SourceSongs)
+		Where("p.station_id = ? AND p.is_enabled AND NOT p.is_jingle AND p.source = ? AND m.length > 30 AND m.title <> ''", e.id, model.SourceSongs)
 	if c.PlaylistID > 0 {
 		q = q.Where("p.id = ?", c.PlaylistID)
 	} else {

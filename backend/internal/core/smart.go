@@ -116,7 +116,7 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 			} else if x.Field == "folder" {
 				sql, args = sql+" ILIKE ?", append(args, like(strings.Trim(x.Value, "/"))+"/%")
 			} else if x.Field == "genre" || x.Field == "artist" { // one of several
-				sql, args = "("+sql+" ILIKE ? OR EXISTS (SELECT 1 FROM regexp_split_to_table("+sql+", '\\s*[,;/&]\\s*|\\s+feat\\.?\\s+') AS one WHERE one ILIKE ?))", append(args, like(x.Value), like(x.Value))
+				sql, args = "("+sql+" ILIKE ? OR EXISTS (SELECT 1 FROM regexp_split_to_table("+sql+", '\\s*[,;/&]\\s*|\\s+feat\\.{0,1}\\s+') AS one WHERE one ILIKE ?))", append(args, like(x.Value), like(x.Value))
 			} else {
 				sql, args = sql+" ILIKE ?", append(args, like(x.Value))
 			}
@@ -214,8 +214,25 @@ func (a *App) SyncSmart(p *model.Playlist) (changed bool) {
 	return len(gone)+len(come) > 0
 }
 
+// smartLater does it once the music has stopped changing: a hundred uploads are one round.
+func (a *App) smartLater() {
+	a.smartSoon.mu.Lock()
+	defer a.smartSoon.mu.Unlock()
+	if t := a.smartSoon.t; t != nil {
+		t.Reset(10 * time.Second)
+		return
+	}
+	a.smartSoon.t = time.AfterFunc(10*time.Second, func() {
+		if !a.Passive() {
+			a.SyncSmarts()
+		}
+	})
+}
+
 // SyncSmarts does it for all of them, and measures what their rules or their mixes need.
 func (a *App) SyncSmarts() {
+	a.syncing.Lock()
+	defer a.syncing.Unlock()
 	var l []model.Playlist
 	a.DB.Where("smart->>'enabled' = 'true' AND is_enabled").Find(&l)
 	for i := range l {

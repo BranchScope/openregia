@@ -109,14 +109,19 @@ type App struct {
 
 	converting sync.Mutex // voice messages, one at a time
 	measuring  sync.Mutex // tempo and key, the same
-	headlines  headlines
-	autos      automations
-	farOff     *http.Client // the same, for streams that never end
-	weathers   weathers
-	lyrics     lyricsDesk
-	Started    time.Time
-	ctx        context.Context
-	stop       context.CancelFunc
+	syncing    sync.Mutex // the playlists with rules, one round at a time
+	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
+		mu sync.Mutex
+		t  *time.Timer
+	}
+	headlines headlines
+	autos     automations
+	farOff    *http.Client // the same, for streams that never end
+	weathers  weathers
+	lyrics    lyricsDesk
+	Started   time.Time
+	ctx       context.Context
+	stop      context.CancelFunc
 }
 
 func (a *App) Path(parts ...string) string {

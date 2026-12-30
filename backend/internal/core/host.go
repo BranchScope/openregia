@@ -41,7 +41,7 @@ func (e *Engine) HostWords(h *model.HostConfig, turn int, was, next *hostSong, a
 	}
 	way := func(kind string, args ...any) string {
 		w := hostWays[kind]
-		return i18n.T(lang, w[turn%len(w)], args...)
+		return i18n.T(lang, w[(turn%3+turn/3+len(kind))%len(w)], args...) // each pair of sentences comes round after a long while
 	}
 	song := func(s *hostSong) bool { return s != nil && s.Title != "" && s.Artist != "" }
 	name := e.st.Load().Name
