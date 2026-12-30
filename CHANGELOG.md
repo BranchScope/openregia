@@ -2,6 +2,25 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.7.1
+
+**The same radio, for much less work**
+
+We went through all of OpenRegia again, one file at a time: what it uses, what was slow, what was hard to read. Nothing to learn and nothing to set: update, and your server breathes.
+
+- 🪶 [Live video](docs/live-video.md#what-the-server-needs) takes about a third less processor, and its sound is closer to the original: a small program of ours makes it, with the encoder that Fraunhofer wrote for Android
+- 🔊 The addresses that follow the connection of who listens (HLS) sound better too, and cost a fraction of before
+- 📱 Your public page downloads about half the code: listeners get only their own part, without the control panel, and already compressed
+- 🎙 [A live show does not end with the line](docs/shows.md#if-the-connection-drops) anymore: the Studio connects again by itself, with the same title and clock
+- 🚦 When somebody else is already live, the Studio says so at once. It used to stay on "One moment" for ever
+- 💤 OpenRegia asks its database far less when nothing happens, and Docker checks the containers a quarter of the times
+- 📐 In the live video a long title with the lyrics no longer pushes the artist over the progress line
+- 🗳 Turning off the vote for the next track also takes away the result still on show
+- 📞 [Calls](docs/calls.md): the account asks Telegram for its groups only while you are choosing one
+- 🎧 New podcasts start in your language, chosen among 40 instead of 6
+- ♿️ With a screen reader the bar on top, the menu, the queue and the log are easier to find and to read
+- 🧹 For who reads the code: it is divided by subject, with a function for every address of the API
+
 ## 1.7.0
 
 **A radio that runs itself, and a studio with everything at hand**

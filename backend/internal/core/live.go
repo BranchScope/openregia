@@ -457,7 +457,8 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 // GoLiveBrowser receives the microphone audio from the browser (WebM/Opus, Ogg or MP4) and converts it.
 func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
+	hang := func() { closeFn(); cancel() }
+	defer hang()
 	cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, audio.Pipe(),
 		[]string{"-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"})...)
 	cmd.Stdin = r
@@ -468,6 +469,8 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after str
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	defer cmd.Wait()
-	return e.GoLive(s, "audio/mpeg", i18n.Note("browser_studio"), after, out, func() { closeFn(); cancel() }, ready)
+	err = e.GoLive(s, "audio/mpeg", i18n.Note("browser_studio"), after, out, hang, ready)
+	hang() // a show that was refused never sends its sound: without this, ffmpeg would wait for it
+	_ = cmd.Wait()
+	return err
 }
