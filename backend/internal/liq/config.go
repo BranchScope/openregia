@@ -47,7 +47,7 @@ func F(v float64) string {
 func encoder(format string, bitrate int) string {
 	switch format {
 	case "aac":
-		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bitrate=%d, afterburner=true, aot="mpeg4_aac_lc", transmux="adts", sbr_mode=false)`, bitrate)
+		return aac(bitrate)
 	case "aacplus":
 		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bitrate=%d, afterburner=true, aot="mpeg4_he_aac", transmux="adts", sbr_mode=true)`, min(bitrate, 128))
 	case "ogg":
@@ -57,13 +57,28 @@ func encoder(format string, bitrate int) string {
 	case "flac":
 		return `%ogg(%flac(samplerate=44100, channels=2, compression=5, bits_per_sample=16))`
 	}
-	return fmt.Sprintf(`%%mp3(samplerate=44100, stereo=true, bitrate=%d, id3v2=false)`, bitrate)
+	// The effort goes where the bits are few. From 256 kbps on, twice the work leaves the same distance from the original.
+	effort := 2
+	if bitrate >= 256 {
+		effort = 5
+	}
+	return fmt.Sprintf(`%%mp3(samplerate=44100, stereo=true, bitrate=%d, internal_quality=%d, id3v2=false)`, bitrate, effort)
 }
 
-// Debian's ffmpeg does not include HE-AAC: HLS always uses AAC-LC. The pieces are plain AAC: in an MPEG transport
-// stream every frame would travel alone in a nearly empty packet, and 64 kbps would take 155.
-func hlsEncoder(h model.HlsStream) string {
-	return fmt.Sprintf(`%%ffmpeg(format="adts", %%audio(codec="aac", samplerate=44100, channels=2, b="%dk"))`, h.Bitrate)
+// aac is the same for a stream and for the pieces of the automatic quality (HLS), which are plain AAC: in an MPEG
+// transport stream every frame would travel alone in a nearly empty packet, and 64 kbps would take 155.
+//
+// The encoder of ffmpeg stays further from the original at every bitrate and takes three times as much of the
+// processor, seventeen times at 320 kbps.
+func aac(bitrate int) string {
+	highest := `"auto"` // Hz. Left alone, the encoder throws away everything above 17 kHz, however many bits it may use
+	switch {
+	case bitrate >= 256:
+		highest = "20000"
+	case bitrate >= 160:
+		highest = "19000"
+	}
+	return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bandwidth=%s, bitrate=%d, afterburner=true, aot="mpeg4_aac_lc", transmux="adts", sbr_mode=false)`, highest, bitrate)
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -359,7 +374,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	if p.Station.EnableHLS && len(p.HLS) > 0 {
 		var s []string
 		for _, h := range p.HLS {
-			s = append(s, fmt.Sprintf("(%s, %s)", Q(h.Name), hlsEncoder(h)))
+			s = append(s, fmt.Sprintf("(%s, %s)", Q(h.Name), aac(h.Bitrate)))
 		}
 		w(`output.file.hls(id="hls", playlist="live.m3u8", segment_duration=%s, segments=%d, segments_overhead=4, %s, [%s], radio)`,
 			F(max(c.HLSSegment, 2)), max(c.HLSSegments, 3), Q(p.HLSDir), strings.Join(s, ",\n  "))

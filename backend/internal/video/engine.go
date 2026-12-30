@@ -622,61 +622,22 @@ func (x *encoder) doze(ctx context.Context, stop func()) {
 	}
 }
 
-func (x *encoder) encode(ctx context.Context) error {
-	ctx, cancel := context.WithCancel(ctx)
+func (x *encoder) encode(outer context.Context) error {
+	ctx, cancel := context.WithCancel(outer)
 	defer cancel()
 	go x.doze(ctx, cancel)
-	q := x.q
-	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
-	gop := strconv.Itoa(q.gop())
-	x264, rate := "rc-lookahead=10:mbtree=1", Rate
-	// Every picture says when it goes: see repeats.
-	input := []string{"-f", "ivf"}
-	if q.Steady { // the same weight all the time, so every picture must go through the encoder
-		x264 = "rc-lookahead=15:mbtree=1:nal-hrd=cbr:force-cfr=1"
-		input = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS)}
-	}
-	if q.Rate > 0 {
-		rate = q.Rate
-	}
-	args := append([]string{"-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0"}, input...)
-	cmd := exec.CommandContext(ctx, "nice", append(args, "-i", "pipe:0",
-		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
-		"-map", "0:v", "-map", "1:a",
-		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
-		"-fps_mode", "passthrough", "-enc_time_base:v", "1:"+strconv.Itoa(FPS), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/FPS)+")",
-		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
-		"-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()), "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
-		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-ar", strconv.Itoa(rate), "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")...)
-	var said tail
-	cmd.Stderr = &said
-	video, err := cmd.StdinPipe()
+	s, err := startSender(ctx, x.q)
 	if err != nil {
 		return err
 	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return err
-	}
-	pr, audio, err := os.Pipe()
-	if err != nil {
-		return err
-	}
-	cmd.ExtraFiles = []*os.File{pr}
-	if err := cmd.Start(); err != nil {
-		_ = pr.Close()
-		_ = audio.Close()
-		return err
-	}
-	_ = pr.Close()
 	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
 	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
 	var same repeats
+	go x.split(ctx, frames, pcm)
 	go func() {
-		defer audio.Close()
+		defer s.sound.Close()
 		for b := range pcm {
-			if _, err := audio.Write(b); err != nil {
+			if _, err := s.sound.Write(b); err != nil {
 				cancel()
 				for range pcm {
 				}
@@ -684,59 +645,15 @@ func (x *encoder) encode(ctx context.Context) error {
 		}
 	}()
 	go func() {
-		defer close(pcm)
-		defer close(frames)
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case t := <-x.ticks:
-				select {
-				case frames <- t:
-				case <-ctx.Done():
-					return
-				}
-				select {
-				case pcm <- t.pcm:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}
-	}()
-	go func() {
 		defer caught()
 		defer cancel()
-		defer video.Close()
-		p := painter{size: q.Size}
-		defer p.close()
-		var f *frame
-		write := func(b []byte) bool { _, err := video.Write(b); return err == nil }
-		if !q.Steady && !write(ivfOpening(q.Size)) {
-			return
-		}
-		for n := int64(0); ; n++ {
-			t, ok := <-frames
-			if !ok {
-				return
-			}
-			calm := n%2 == 1 && p.calm(&t)
-			if calm && !q.Steady {
-				same.skip(n)
-				continue
-			}
-			if !calm {
-				f = p.paint(ctx, &t)
-			}
-			if !q.Steady && !write(binary.LittleEndian.AppendUint64(binary.LittleEndian.AppendUint32(nil, uint32(len(f.pix))), uint64(n))) || !write(f.pix) {
-				return
-			}
-		}
+		defer s.pictures.Close()
+		x.draw(ctx, frames, &same, s.pictures)
 	}()
 	x.mu.Lock()
 	clear(x.head)
 	x.mu.Unlock()
-	r := bufio.NewReaderSize(out, 1<<16)
+	r := bufio.NewReaderSize(s.video, 1<<16)
 	if _, err := r.Discard(len(opening)); err == nil {
 		for {
 			tag, err := readTag(r)
@@ -746,11 +663,67 @@ func (x *encoder) encode(ctx context.Context) error {
 			same.pass(tag, x.share)
 		}
 	}
-	err = cmd.Wait()
-	if s := said.String(); s != "" && ctx.Err() == nil {
-		x.log.Error("video encoder", "said", s)
+	cancel() // when one of the two programs ends, so does the other
+	err = s.wait()
+	if said := s.said.String(); said != "" && outer.Err() == nil && !x.asleep.Load() {
+		x.log.Error("video encoder", "said", said)
 	}
 	return err
+}
+
+// split hands the sound and the pictures to who takes care of each.
+func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []byte) {
+	defer close(pcm)
+	defer close(frames)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case t := <-x.ticks:
+			select {
+			case frames <- t:
+			case <-ctx.Done():
+				return
+			}
+			select {
+			case pcm <- t.pcm:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}
+}
+
+// draw makes the pictures and sends them to the encoder, except those that would be the same as the one before.
+func (x *encoder) draw(ctx context.Context, frames <-chan tick, same *repeats, to io.Writer) {
+	p := painter{size: x.q.Size}
+	defer p.close()
+	if !x.q.Steady {
+		if _, err := to.Write(ivfOpening(x.q.Size)); err != nil {
+			return
+		}
+	}
+	var f *frame
+	n := int64(-1)
+	for t := range frames {
+		n++
+		calm := n%2 == 1 && p.calm(&t)
+		if calm && !x.q.Steady {
+			same.skip(n)
+			continue
+		}
+		if !calm {
+			f = p.paint(ctx, &t)
+		}
+		if !x.q.Steady {
+			if _, err := to.Write(ivfHeading(len(f.pix), n)); err != nil {
+				return
+			}
+		}
+		if _, err := to.Write(f.pix); err != nil {
+			return
+		}
+	}
 }
 
 // The video travels as FLV, which is what RTMP carries: the first thing every platform reads is then complete. It used
@@ -830,16 +803,6 @@ func (p *painter) calm(t *tick) bool {
 		return false
 	}
 	return p.now.sheet == nil || !p.now.sheet.moving(t.position())
-}
-
-// ivfOpening is the beginning of a stream of plain pictures, each with its own time.
-func ivfOpening(s Size) []byte {
-	b := []byte("DKIF\x00\x00\x20\x00I420")
-	b = binary.LittleEndian.AppendUint16(b, uint16(s.W))
-	b = binary.LittleEndian.AppendUint16(b, uint16(s.H))
-	b = binary.LittleEndian.AppendUint32(b, FPS)
-	b = binary.LittleEndian.AppendUint32(b, 1)
-	return binary.LittleEndian.AppendUint64(b, 0)
 }
 
 func (p *painter) paint(ctx context.Context, t *tick) *frame {
