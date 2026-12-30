@@ -22,6 +22,7 @@ import (
 )
 
 type Server struct {
+	page   []byte // the application, as built
 	build  string // which pages this program serves: whoever has others loads them again
 	app    *core.App
 	mux    *http.ServeMux
@@ -225,8 +226,8 @@ func (s *Server) station(ref string) (*model.Station, error) {
 
 func New(app *core.App) *Server {
 	s := &Server{app: app, mux: http.NewServeMux()}
-	page, _ := os.ReadFile(filepath.Join(app.Cfg.WebDir, "index.html"))
-	s.build = core.Version + "-" + core.HashToken(string(page))[:8] // the names of the files in it change with what they contain
+	s.page, _ = os.ReadFile(filepath.Join(app.Cfg.WebDir, "index.html"))
+	s.build = core.Version + "-" + core.HashToken(string(s.page))[:8] // the names of the files in it change with what they contain
 	s.authRoutes()
 	s.accountRoutes()
 	s.settingsRoutes()

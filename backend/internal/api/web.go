@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"fmt"
 	"html"
+	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -22,12 +23,7 @@ import (
 func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	p := path.Clean(r.URL.Path)
 	if p != "/" {
-		f := filepath.Join(s.app.Cfg.WebDir, filepath.FromSlash(p))
-		if fi, err := os.Stat(f); err == nil && fi.Mode().IsRegular() {
-			if strings.HasPrefix(p, "/assets/") {
-				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-			}
-			http.ServeFile(w, r, f)
+		if s.webFile(w, r, p) {
 			return
 		}
 		if path.Ext(p) != "" && strings.HasPrefix(p, "/assets/") {
@@ -35,7 +31,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	b, _ := os.ReadFile(filepath.Join(s.app.Cfg.WebDir, "index.html"))
+	b := s.page
 	if len(b) == 0 {
 		http.Error(w, "The interface is not installed", http.StatusInternalServerError)
 		return
@@ -68,6 +64,43 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
+}
+
+// webFile serves a file of the interface, if there is one at that address. The big ones are there already compressed (see
+// frontend/packed.ts), so that nobody has to do it again at every visit.
+func (s *Server) webFile(w http.ResponseWriter, r *http.Request, p string) bool {
+	f := filepath.Join(s.app.Cfg.WebDir, filepath.FromSlash(p))
+	fi, err := os.Stat(f)
+	if err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	h := w.Header()
+	if strings.HasPrefix(p, "/assets/") {
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	}
+	if kind := mime.TypeByExtension(path.Ext(p)); kind != "" && r.Header.Get("Range") == "" {
+		for _, x := range [...]struct{ name, ext string }{{"br", ".br"}, {"gzip", ".gz"}} {
+			if _, err := os.Stat(f + x.ext); err == nil && accepts(r, x.name) {
+				h.Set("Content-Type", kind)
+				h.Set("Content-Encoding", x.name)
+				h.Add("Vary", "Accept-Encoding")
+				f += x.ext
+				break
+			}
+		}
+	}
+	http.ServeFile(w, r, f)
+	return true
+}
+
+// accepts tells whether a browser can open a kind of compression.
+func accepts(r *http.Request, name string) bool {
+	for x := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
+		if kind, q, _ := strings.Cut(strings.TrimSpace(x), ";"); strings.TrimSpace(kind) == name {
+			return strings.Trim(q, " q=0.") != "" || q == ""
+		}
+	}
+	return false
 }
 
 var titleTag = regexp.MustCompile(`<title>.*?</title>`)
