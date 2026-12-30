@@ -1,0 +1,22 @@
+{
+  "onair": "IN ONDA",
+  "days": ["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"],
+  "tracks": [["Alba sul porto", "Orchestra Sintetica"], ["Pioggia in galleria", "Quartetto Binario"], ["Caffè delle sette", "I Generatori"], ["Tangenziale di notte", "Orchestra Sintetica"], ["Domenica pomeriggio", "I Generatori"]],
+  "intro": { "tab": "OpenRegia", "text": "La tua web radio, sul tuo server" },
+  "install": { "tab": "Installazione", "title": "Un comando e sei in onda", "text": "Su un piccolo server, o sul computer che hai già.", "lines": ["Server di streaming", "DJ automatico", "Pagina pubblica", "Certificato HTTPS"] },
+  "music": { "tab": "Musica", "title": "Trascina la tua musica", "text": "Ogni brano suona allo stesso volume e i silenzi ai bordi spariscono. I tuoi file restano come sono." },
+  "autodj": { "tab": "DJ automatico", "title": "Suona da sola", "text": "Disegni la settimana e la coda si riempie. Ogni brano ti dice perché è lì.", "playlists": ["Mattina", "Pomeriggio", "Weekend", "Notte in vinile"], "why": ["È l’ora della playlist Mattina", "Piace a chi ascolta: torna prima", "È quello che non passa da più tempo"] },
+  "studio": { "tab": "Studio", "title": "In diretta dal browser", "text": "Due piatti e un microfono. Quando chiudi, la musica riprende da sola.", "ready": "Pronto", "live": "Sei in diretta", "mic": "Microfono aperto" },
+  "guests": { "tab": "Ospiti", "title": "Gli ospiti entrano con un link", "text": "Lo aprono dal telefono, senza installare niente. Decidi tu quando vanno in onda.", "you": "Tu", "name": "Sam", "invited": "Ti invitano a parlare in diretta alla radio", "join": "Entra", "in": "Sei in studio", "air": "Sei in onda", "hears": "Sente la trasmissione", "onair": "In onda: gli ascoltatori sentono", "button": "Manda in onda", "off": "Togli dalla diretta" },
+  "video": { "tab": "Diretta video", "title": "Una diretta video che si disegna da sola", "text": "Copertina, barre e testi che scorrono, su tutte le piattaforme insieme.", "lyrics": ["Fari sopra il muro", "li contiamo mentre vanno", "pioggia in galleria", "e nessuno da seguire", "solo questa radio", "che ci tiene svegli"] },
+  "calls": { "tab": "Chiamate", "title": "Suona nelle chiamate di gruppo", "text": "Su Telegram e Discord. Una parola, e la stazione è lì.", "playing": "Ora suono qui", "chat": "Chat vocale" },
+  "themes": { "tab": "Pagina pubblica", "title": "Una pagina con il tuo stile", "text": "Sei temi già pronti, e un editor dove trascini i pezzi." },
+  "shows": { "tab": "Programmi", "title": "Programmi da seguire", "text": "Ognuno ha la sua pagina. Quando comincia, il telefono avvisa.", "when": "Dal lunedì al venerdì, 6 – 10", "tell": "Avvisami quando comincia", "past": ["Lunedì 28 dicembre", "Martedì 29 dicembre"], "now": "In onda adesso su Radio Prova", "name": "Buongiorno con Maya" },
+  "voice": { "seconds": 4.7, "tab": "Voce e sponsor", "title": "Una voce, e i tuoi sponsor", "text": "Dice l’ora, il meteo o quello che scrivi. Gli sponsor passano tante volte quante ne avete concordate.", "say": "Stai ascoltando Radio Prova. Sono le dieci. A Roma dodici gradi e cielo sereno.", "day": "Oggi", "sponsors": ["Bar Centrale", "Il Segnalibro", "Pizzeria da Gino"] },
+  "stats": { "tab": "Statistiche", "title": "Sai chi ti ascolta", "text": "Sulla tua pagina, su Telegram, YouTube, Twitch e Kick, tutto insieme.", "people": "persone questa settimana", "hours": "ore ascoltate", "page": "La tua pagina" },
+  "sound": { "tab": "Suono", "title": "Il suono dei tuoi file", "text": "Si comprime una volta sola, alla fine, fino a 320 kbps o senza nessuna perdita.", "steps": [["Il tuo file", "Proprio come l’hai caricato"], ["OpenRegia", "Uniforma il volume, non comprime niente"], ["Chi ascolta", "Una sola compressione, l’unica"]] },
+  "standby": { "tab": "Server di riserva", "title": "Se un server si ferma, la radio no", "text": "Un secondo tiene una copia di tutto e va in onda da solo.", "first": "Server 1", "second": "Server 2" },
+  "light": { "tab": "Leggera", "title": "Leggera, anche su un piccolo server", "text": "Una stazione, misurata su un computer normale.", "facts": [[250,"MB","di memoria, con 500 persone in ascolto"],[13,"%","di un solo core del processore, con le stesse 500"],[8,"s","dall’accensione alla prima canzone"]] },
+  "languages": { "tab": "17 lingue", "title": "Parla 17 lingue", "text": "Chiara o scura, piccola o grande, sul computer e sul telefono." },
+  "outro": { "tab": "OpenRegia", "title": "Gratis e open source", "text": "Provala con la stazione demo: è già in onda" }
+}

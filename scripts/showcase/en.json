@@ -1,0 +1,22 @@
+{
+  "onair": "ON AIR",
+  "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  "tracks": [["Dawn over the Harbor", "Synthetic Orchestra"], ["Rain in the Tunnel", "Binary Quartet"], ["Coffee at Seven", "The Generators"], ["Ring Road at Night", "Synthetic Orchestra"], ["Sunday Afternoon", "The Generators"]],
+  "intro": { "tab": "OpenRegia", "text": "Your own web radio, on your own server" },
+  "install": { "tab": "Install", "title": "One command and you’re on air", "text": "On a small server, or on the computer you already have.", "lines": ["Streaming server", "Automatic DJ", "Public page", "HTTPS certificate"] },
+  "music": { "tab": "Music", "title": "Drop your music in", "text": "Every track plays at the same volume, and the silence at the ends goes away. Your files stay as they are." },
+  "autodj": { "tab": "Automatic DJ", "title": "It plays by itself", "text": "Draw the week, and the queue fills up. Every track tells you why it’s there.", "playlists": ["Morning", "Afternoon", "Weekend", "Vinyl Night"], "why": ["It’s time for the Morning playlist", "People like it: it comes back sooner", "It hasn’t played for the longest time"] },
+  "studio": { "tab": "Studio", "title": "Go live from the browser", "text": "Two decks and a microphone. When you’re done, the music picks up by itself.", "ready": "Ready", "live": "You’re live", "mic": "Microphone open" },
+  "guests": { "tab": "Guests", "title": "Guests join with a link", "text": "They open it on their phone, with nothing to install. You decide when they go on air.", "you": "You", "name": "Sam", "invited": "You are invited to talk live on the radio", "join": "Come in", "in": "You’re in the studio", "air": "You’re on air", "hears": "Hears the show", "onair": "On air: listeners hear them", "button": "Put on air", "off": "Take off air" },
+  "video": { "tab": "Live video", "title": "A live video, drawn by itself", "text": "Cover, bars and scrolling lyrics, on every platform at once.", "lyrics": ["Headlights on the wall", "we count them as they go", "rain in the tunnel", "and nobody to follow", "only the radio", "keeping us awake"] },
+  "calls": { "tab": "Calls", "title": "It plays in your group calls", "text": "On Telegram and Discord. One word, and the station is there.", "playing": "Now playing here", "chat": "Voice chat" },
+  "themes": { "tab": "Public page", "title": "A page with your own look", "text": "Six ready-made themes, and an editor where you drag the pieces around." },
+  "shows": { "tab": "Shows", "title": "Shows people can follow", "text": "Each one has its page. When it starts, the phone rings.", "when": "Weekdays, 6 – 10 AM", "tell": "Tell me when it starts", "past": ["Monday, Dec 28", "Tuesday, Dec 29"], "now": "On air now on Demo Radio", "name": "Good Morning, Maya" },
+  "voice": { "seconds": 6.2, "tab": "Voice and sponsors", "title": "A voice, and your sponsors", "text": "It says the time, the weather or what you write. Sponsors play as many times as you agreed.", "say": "You’re listening to Demo Radio. It’s ten o’clock. In Boston, fifty degrees and clear sky.", "day": "Today", "sponsors": ["Corner Cafe", "The Bookmark", "Gino’s Pizza"] },
+  "stats": { "tab": "Statistics", "title": "Know who’s listening", "text": "On your page, on Telegram, YouTube, Twitch and Kick, all together.", "people": "people this week", "hours": "hours listened", "page": "Your page" },
+  "sound": { "tab": "Sound", "title": "The sound of your files", "text": "It gets compressed only once, at the very end, up to 320 kbps or with no loss at all.", "steps": [["Your file", "Exactly as you uploaded it"], ["OpenRegia", "Evens out the volume, compresses nothing"], ["Whoever listens", "One compression, the only one"]] },
+  "standby": { "tab": "Standby server", "title": "If a server stops, the radio doesn’t", "text": "A second one keeps a copy of everything, and goes on air by itself.", "first": "Server 1", "second": "Server 2" },
+  "light": { "tab": "Light", "title": "Light, even on a small server", "text": "One station, measured on a normal computer.", "facts": [[250,"MB","of memory, with 500 people listening"],[13,"%","of a single processor core, with the same 500"],[8,"s","from switching on to the first song"]] },
+  "languages": { "tab": "17 languages", "title": "It speaks 17 languages", "text": "Light or dark, small or big, on the computer and on the phone." },
+  "outro": { "tab": "OpenRegia", "title": "Free and open source", "text": "Try it with the demo station: it’s already on air" }
+}

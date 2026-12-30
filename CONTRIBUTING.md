@@ -64,6 +64,10 @@ A few rules:
 
 **If you write code**, never write a text in it. Choose an id, `like_this`, add it with the English text to `locales/en.json`, and use it: `t('skip_track')` in the interface, `bad("the_file_is_empty")` or `i18n.Note(…)` on the server, with values given by name. Then run `./fe.sh npm run locales -- fix`: it adds the id to every language file and tells you what is missing or no longer used. The comments at the top of [`i18n.ts`](frontend/src/lib/i18n.ts) and [`i18n.go`](backend/internal/i18n/i18n.go) show all the cases.
 
+## The video of the README
+
+`scripts/showcase/render.sh OUT_DIR` draws it, in English and in Italian, wide and tall. The scenes are in `scripts/showcase/showcase.js`, the words in `en.json` and `it.json`, and the music is written by `music.mjs`. The finished files live in the `showcase` branch, so that they do not weigh on this one.
+
 ## Before you open a pull request
 
 - One change per pull request, with a line on how you tried it.

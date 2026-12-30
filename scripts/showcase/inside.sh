@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# The part of render.sh that runs in the container.
+set -euo pipefail
+lang=$1 shape=$2 tmp=$(mktemp -d)
+draw() { node /s/render.mjs "$@"; }
+draw scenes "$lang" "$shape" "$tmp/scenes.json"
+frames=$(node -p "Math.round(require('$tmp/scenes.json').length * 30)")
+step=$(((frames + JOBS - 1) / JOBS))
+waits=()
+for ((i = 0; i < JOBS; i++)); do
+  to=$(((i + 1) * step))
+  draw part "$lang" "$shape" $((i * step)) $((to < frames ? to : frames)) "$tmp/$i.mkv" &
+  waits+=($!)
+  echo "file '$tmp/$i.mkv'" >>"$tmp/list"
+done
+for w in "${waits[@]}"; do wait "$w"; done
+ffmpeg -v error -y -i "/showcase/voice/$lang.mp3" -ac 1 -ar 22050 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 "$tmp/voice.wav"
+node /showcase/music.mjs "$tmp/scenes.json" "$tmp/music.wav" "$tmp/voice.wav"
+ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list" -i "$tmp/music.wav" -c:v libx264 -preset slower -crf "${CRF:-27}" -tune animation -pix_fmt yuv420p \
+  -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 112k -shortest -movflags +faststart "/out/$lang-$shape.mp4"
+if [ "$shape" = post ]; then
+  mkdir -p /out/stills
+  draw stills "$lang" post /out/stills 0.75
+  exit
+fi
+# The one that moves by itself in the README: no sound and fewer frames. AVIF makes it ten times lighter than a GIF. The still
+# picture is for whoever does not want movement, and for old browsers.
+width=$([ "$shape" = tall ] && echo 720 || echo 1280)
+ffmpeg -v error -y -i "/out/$lang-$shape.mp4" -an -vf "fps=15,scale=$width:-2:flags=lanczos" -c:v libaom-av1 -crf "${AVIF_CRF:-38}" -cpu-used 6 -row-mt 1 -threads "$JOBS" "/out/$lang-$shape.avif"
+ffmpeg -v error -y -ss 4 -i "/out/$lang-$shape.mp4" -frames:v 1 -vf "scale=$width:-2:flags=lanczos" -c:v libwebp -quality 85 "/out/$lang-$shape.webp"
+ls -l "/out/$lang-$shape".*

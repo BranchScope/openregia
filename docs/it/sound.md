@@ -1,0 +1,43 @@
+# Qualità del suono
+
+Cosa succede a un brano fra il tuo file e chi ascolta, come tenerlo al meglio e dove vederlo mentre succede.
+
+## Dal file all'ascoltatore
+
+1. **Il file viene aperto.** Un MP3 torna a essere suono puro, come fa il lettore del tuo computer. Se ha una frequenza diversa, viene portato a 44,1 kHz.
+2. **Il volume viene pareggiato.** Se **Porta tutti i brani allo stesso volume** è attivo, ogni brano viene alzato o abbassato una volta sola, della stessa misura dall'inizio alla fine. Niente viene schiacciato: i passaggi piano e quelli forti mantengono la loro distanza.
+3. **I brani vengono uniti**: dissolvenze, jingle, dirette.
+4. **Il trattamento che hai scelto**, se c'è. Con **Nessun trattamento** il suono resta com'è. **Leggero**, **Da radio FM** e **Parlato** lo cambiano apposta.
+5. **Ogni indirizzo lo comprime una volta**, nel suo formato e bitrate.
+
+Fino al punto 4 non si perde niente. Abbiamo confrontato quello che esce dalla stazione con il file originale: la differenza è 70 dB sotto la musica, cioè l'arrotondamento del suono a 16 bit.
+
+### Perché l'ultimo passaggio non si può saltare
+
+La stazione è un flusso unico e continuo. Per sfumare un brano nel successivo, aggiungere un jingle o far entrare un DJ, il suono va mescolato, e una mescolanza va compressa di nuovo. Un MP3 a 320 kbit/s che esce a 320 kbit/s viene quindi compresso due volte, e la seconda pesa pochissimo: nella nostra prova la distanza dall'originale passa da 22,5 a 21,7 dB, mentre già un solo passaggio a 192 kbit/s la fa scendere molto di più.
+
+Per non perdere proprio niente aggiungi un indirizzo **FLAC** in **Audio > Qualità**. Occupa circa 1 Mbit/s per ogni ascoltatore.
+
+### Se ti sembra comunque diverso
+
+- **È più basso del file.** È il volume pareggiato: i dischi moderni stanno spesso intorno a -8 LUFS e il riferimento abituale di una web radio è -16. Confrontati allo stesso volume sono uguali. Puoi alzare il riferimento fino a -14, o spegnerlo, in **Audio > Suono**.
+- **Dipende dal brano.** La stazione non può restituire quello che un file a 128 kbit/s ha già perso. La finestra qui sotto mostra cosa c'è in onda.
+- **Chi ascolta ha scelto la qualità automatica**, che scende quando la connessione è lenta.
+
+## Cosa sta uscendo adesso
+
+Gli amministratori trovano un pulsante con un'onda sonora in alto, in ogni pagina della stazione. Apre i **Dati di trasmissione dal vivo**:
+
+- **Il brano in onda**: formato, bitrate, frequenza, volume percepito e picco più alto del file, e di quanto viene cambiato il suo volume.
+- **La stazione**: livelli e volume del suono mentre esce, e se qualcosa lo cambia lungo la strada.
+- **Ogni indirizzo**: il bitrate davvero misurato, gli ascoltatori, la banda che usano.
+- **Ogni video**: dimensioni, bitrate previsto e misurato, il secondo più pesante, i ricollegamenti, le immagini saltate.
+- **Il server**: processore, memoria e rete.
+
+Sul computer può restare in una finestra a parte mentre fai altro.
+
+## Le dirette
+
+Un DJ con un programma come BUTT o Mixxx manda un flusso già compresso: anche lì scegli 320 kbit/s. Lo studio nel browser manda Opus a 256 kbit/s.
+
+La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima, quindi lo comprimono una volta sola.

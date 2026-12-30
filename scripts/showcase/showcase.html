@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- The video at the top of the README. render.mjs draws it one frame at a time: seek(seconds) puts everything where it belongs. -->
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<style>
+  :root { --petrol: #10343a; --deep: #0a2328; --teal: #1d5d63; --red: #e0352b; --orange: #e4572e; --paper: #edf1ef; --mint: #8fd6c4; --sun: #ffd166; --soft: #b9d3d3; --ink: #14272a }
+  * { box-sizing: border-box; margin: 0 }
+  html, body { background: var(--petrol); overflow: hidden }
+  body { font-family: Archivo; color: #fff; width: 1920px; height: 1080px; position: relative }
+  body.tall { width: 1080px; height: 1920px }
+  .scene { position: absolute; inset: 0 0 110px 0; display: none; align-items: center; gap: 70px; padding: 60px 90px }
+  .tall .scene { flex-direction: column; align-items: stretch; gap: 50px; padding: 110px 70px 60px }
+  body.post { height: 1350px }
+  .post .scene { padding: 70px 70px 40px; gap: 30px }
+  .words { width: 640px; flex: none }
+  .tall .words { width: auto; min-height: 380px }
+  h1 { font: 800 82px/1.04 Anybody; font-stretch: 125%; text-wrap: balance; letter-spacing: -.01em }
+  .tall h1 { font-size: 84px }
+  .words p { font-size: 40px; line-height: 1.35; color: var(--soft); margin-top: 30px; text-wrap: pretty }
+  .stage { position: relative; flex: 1; height: 860px; display: flex; align-items: center; justify-content: center }
+  .tall .stage { height: auto }
+  .post .words { min-height: 0 }
+  .post .words p { font-size: 38px; margin-top: 22px }
+  .post .stage { zoom: .92 }
+  .post #shows .stage { zoom: .8 }
+  .center { flex-direction: column; justify-content: center; text-align: center; gap: 0 }
+  .tall .center, .tall .scene.center { justify-content: center; align-items: center }
+  .card { background: var(--paper); color: var(--ink); border-radius: 26px; box-shadow: 0 30px 80px #0007 }
+  .phone { background: var(--paper); color: var(--ink); border: 14px solid #06171a; border-radius: 62px; overflow: hidden; box-shadow: 0 34px 90px #0008; position: relative }
+  .strip { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: var(--deep); overflow: hidden }
+  .strip b { position: absolute; top: 24px; height: 62px; border-radius: 8px; background: var(--teal); font: 700 26px/62px Archivo; padding: 0 20px; white-space: nowrap; overflow: hidden }
+  .strip b:nth-child(odd) { background: #2c7a78 }
+  .strip i { position: absolute; top: 0; bottom: 0; width: 6px; background: #fff; border-radius: 3px; left: 600px; box-shadow: 0 0 0 6px var(--deep) }
+  .tall .strip i { left: 340px }
+  .lamp { background: var(--red); border-radius: 16px; font: 800 34px/1 Anybody; font-stretch: 125%; padding: 20px 28px; display: inline-block }
+  .row { display: flex; align-items: center }
+  .cover { flex: none; border-radius: 14px; overflow: hidden; display: block }
+  .chip { font: 700 34px/1 Archivo; border-radius: 99px; padding: 22px 34px; background: #ffffff14; color: #fff }
+  .mono { font: 600 40px/1.6 ui-monospace, 'DejaVu Sans Mono', monospace }
+  svg { display: block; overflow: visible }
+</style>
+<body>
+<script type="module" src="showcase.js"></script>

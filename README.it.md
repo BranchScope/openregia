@@ -12,14 +12,18 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
 
 <p align="center"><a href="README.md">English</a> | <b>Italiano</b></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/it/overview-dark.webp">
-  <img src="docs/img/it/overview.webp" alt="La panoramica di una stazione: cosa è in onda, cosa arriva dopo e quante persone ascoltano">
-</picture>
+<a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-wide.mp4"><picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp">
+  <source media="(max-width: 700px)" type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-tall.avif">
+  <source type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.avif">
+  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp" width="100%" alt="OpenRegia in meno di tre minuti: installazione, musica, studio per le dirette, ospiti, diretta video, temi, programmi, sponsor e statistiche">
+</picture></a>
+
+<p align="center">Guardalo con l'audio: <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-wide.mp4">orizzontale</a> o <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-tall.mp4">per il telefono</a></p>
 
 OpenRegia è un gestionale per web radio, libero e gratuito, che gira sul tuo server. Un comando installa tutto quello che serve a una stazione: l'AutoDJ, il server di ascolto, lo studio per le dirette, le pagine pubbliche e le statistiche. Un solo server può tenere più stazioni.
 
-Copre le funzioni di [AzuraCast](https://www.azuracast.com) ed è scritto da zero in Go e React. Non contiene codice, testi o grafica di AzuraCast.
+Si ispira ad [AzuraCast](https://www.azuracast.com), che ha mostrato quanto può essere semplice una radio sul proprio server. OpenRegia parte dalla stessa idea con un motore nuovo, scritto in Go e React, e la porta più avanti: [che cosa cambia](docs/it/azuracast.md).
 
 L'interfaccia parla **17 lingue** e segue il browser di ciascuno: cinese, francese, giapponese, inglese, italiano, olandese, polacco, portoghese, romeno, russo, spagnolo, tedesco, turco, ucraino, e perfino barese, napoletano e veneto. Ogni traduzione è [un solo file, facile da leggere](CONTRIBUTING.md#translations): aggiungere o correggere la tua è semplice.
 
@@ -86,12 +90,15 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
+- **Ospiti**: chi inviti entra nel programma dal suo browser, con un link e senza installare niente.
+- **[Programmi](docs/it/shows.md)**: una pagina per ognuno con conduttori, orari e puntate passate, e un avviso sul telefono quando comincia.
+- **[Sponsor e annunci](docs/it/between-the-songs.md)**: registrazioni distribuite nella giornata con un resoconto da consegnare, e una voce sintetica che dice l'ora, il meteo o quello che scrivi.
 - **Pubblico**: pagina della stazione con player, richieste, voti e messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
 - **[Temi](docs/it/themes.md)**: sei aspetti già pronti per la pagina pubblica, e un editor per creare il tuo trascinando i blocchi, con i tuoi testi, immagini e pulsanti.
-- **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
+- **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, da dove e con quale dispositivo, e quanti ti seguono su Telegram, YouTube, Twitch e Kick. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
 - **Le tue stazioni insieme**: scegli la principale per la prima pagina e lascia che ogni stazione consigli le altre, agli orari e nella forma che vuoi.
 - **Borderò** dei brani trasmessi, per le dichiarazioni sui diritti.
-- **Chiaro e scuro**: ogni pagina, anche quelle pubbliche, segue il sistema o il tema che scegli.
+- **Chiaro e scuro, grande o piccolo**: ogni pagina segue il sistema o il tema che scegli, e il gestionale cresce con lo schermo o fino alla dimensione che preferisci.
 
 ![Sei temi per la pagina pubblica: Classico, Sintonia, Locandina, Cassetta, Cielo e Copertina](docs/img/it/themes.webp)
 
@@ -99,7 +106,8 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 
 ![La diretta video: copertina, titolo, testi a scorrimento e barre che si muovono con la musica](docs/img/it/live-video.webp)
 
-- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un decimo di un core del processore. I brani possono avere un loro video, o il testo che scorre a tempo con la musica.
+- **[Diretta video](docs/it/live-video.md)**: la stazione va in diretta su YouTube, Twitch, Instagram, Facebook, Telegram e altri, in orizzontale o in verticale. OpenRegia disegna il video da solo e usa circa un quinto di un core del processore; sulla tua pagina lo disegnano i dispositivi di chi guarda, quindi il server non fa niente. I brani possono avere un loro video, o il testo che scorre a tempo con la musica.
+- **[Il suono com'è nei tuoi file](docs/it/sound.md)**: niente viene compresso lungo la strada, tranne una volta, alla fine, da ogni indirizzo. Una finestra mostra agli amministratori cosa sta uscendo adesso, misurato: livelli, bitrate, ascoltatori, ogni video e il server.
 - **[Chiamate su Telegram e Discord](docs/it/calls.md)**: un bot suona la stazione nella videochat del tuo gruppo o in un canale vocale, con un comando. Su Telegram anche con il video.
 - **[Musica su un archivio esterno](docs/it/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
 - **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
@@ -133,7 +141,7 @@ Crea l'account in **DJ e registrazioni**: la pagina mostra i dati da copiare nel
 
 Un solo processo Go tiene la coda, gli ascoltatori e i DJ, ed è lui stesso il server di ascolto. [Liquidsoap](https://www.liquidsoap.info) si occupa dell'audio, un processo per stazione, e chiede a Go il prossimo brano. [PostgreSQL](https://www.postgresql.org) conserva i dati, [nginx](https://nginx.org) sta davanti e l'interfaccia è in React con Tailwind CSS. Il tutto gira in tre contenitori Docker.
 
-Cosa è cambiato in ogni versione: [CHANGELOG.md](CHANGELOG.md), in inglese. I difetti noti di AzuraCast e come sono stati evitati: [docs/it/avoided-bugs.md](docs/it/avoided-bugs.md). Le idee per il futuro: [docs/it/ideas.md](docs/it/ideas.md).
+Cosa è cambiato in ogni versione: [CHANGELOG.md](CHANGELOG.md), in inglese. Che cosa ci hanno insegnato le segnalazioni pubbliche di AzuraCast: [docs/it/avoided-bugs.md](docs/it/avoided-bugs.md). Le idee per il futuro: [docs/it/ideas.md](docs/it/ideas.md).
 
 ## Limiti da conoscere
 

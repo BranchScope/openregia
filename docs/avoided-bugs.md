@@ -1,4 +1,4 @@
-# AzuraCast bugs avoided in OpenRegia
+# What the reports of AzuraCast taught us
 
 The starting point is the list of public reports on [github.com/AzuraCast/AzuraCast](https://github.com/AzuraCast/AzuraCast/issues), read in December 2026. Some may already be fixed in the most recent versions. OpenRegia does not patch that code: it is a different program, designed not to fall into the same problems.
 

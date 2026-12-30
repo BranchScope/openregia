@@ -22,7 +22,7 @@ From then on the live starts and stops with the station. If the platform hangs u
 | Instagram | Vertical | From a computer, with a professional account. The key changes at every live |
 | TikTok | Vertical | Only some accounts get a key, and it changes at every live |
 
-Every platform can have its own shape and quality, and you can change both at any time. The sound comes from the best address of your station: with one at 320 kbit/s, the live has it too.
+Every platform can have its own shape and quality, and you can change both at any time. The sound is taken [before any address compresses it](sound.md).
 
 ### The best each platform takes
 
@@ -69,16 +69,38 @@ Lyrics are protected by copyright. LRCLIB does not ask for money, but it does no
 
 ## On your own page
 
-**Let people watch the station** adds a Watch button to the public page. It is off at first, because every person who watches takes bandwidth from your server: 100 people at 720p are about 290 Mbit/s. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
+**Let people watch the station** adds a Watch button to the public page. You choose who makes the video:
+
+- **The device of whoever watches**, the usual choice. The server sends only the cover, the lyrics and how the bars move, a few kilobytes a second, and the phone or computer draws the rest. The picture is as sharp as the screen, it is in time with the radio because the sound is the radio itself, and a thousand people cost your server almost nothing more than a thousand listeners. You don't need a CDN.
+- **Your server**, if people should also see the video of the tracks that have one. Every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s. This video runs a few seconds behind the radio. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
+
+## Who is watching
+
+**Statistics > Platforms** shows how many people follow you on each platform, during the live and over time, next to the listeners of your own page. OpenRegia asks each platform once a minute. Only some of them answer:
+
+| Platform | What it needs |
+|---|---|
+| Telegram | An account that belongs to the channel, linked under [Calls](calls.md) |
+| Kick, Twitch | A free app of yours on that platform: the window of the live says where to create it |
+| YouTube | A free API key |
+| Facebook, Instagram, TikTok, others | Nothing works: they do not tell other programs |
+
+The keys go in the live itself, under **Count who's watching**. Without them the live works just the same. The numbers say how many people are there, not who: that is why they do not count among the different people.
+
+## The address in the picture
+
+The address of the station is in the top corner, so people know where to find you. To take it away turn off **Show the address of the station at the top**.
 
 ## What the server needs
 
-On a recent processor, one live at 720p takes about a fifth of a core, 1080p a third, 1440p two thirds and 2160p a core and a half. Each platform gets a video made for its own limits, so count each one. The public page and the calls share the same picture when they have the same quality.
+On a recent processor, one live at 720p takes about a fifth of a core, 1080p a third, 1440p two thirds and 2160p a core and a half. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
 
 | Quality | Public page and calls |
 |---|---|
-| 1080p | 3.5 Mbit/s |
-| 720p | 2.9 Mbit/s |
+| 2160p | 9.3 Mbit/s |
+| 1440p | 6.3 Mbit/s |
+| 1080p | 4.3 Mbit/s |
+| 720p | 3.3 Mbit/s |
 | 480p | 1.6 Mbit/s |
 | 360p | 0.9 Mbit/s |
 

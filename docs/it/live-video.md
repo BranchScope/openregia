@@ -22,7 +22,7 @@ Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaf
 | Instagram | Verticale | Da un computer, con un account professionale. La chiave cambia a ogni diretta |
 | TikTok | Verticale | Solo alcuni account ricevono una chiave, e cambia a ogni diretta |
 
-Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. L'audio arriva dall'indirizzo migliore della tua stazione: se ne hai uno a 320 kbit/s, lo sente anche chi guarda la diretta.
+Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. L'audio viene preso [prima che un indirizzo lo comprima](sound.md).
 
 ### Il massimo che accetta ogni piattaforma
 
@@ -69,16 +69,38 @@ I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rila
 
 ## Sulla tua pagina
 
-**Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. All'inizio è spento, perché ogni persona che guarda usa la banda del tuo server: 100 persone a 720p sono circa 290 Mbit/s. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
+**Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. Scegli tu chi crea il video:
+
+- **Il dispositivo di chi guarda**, la scelta normale. Il server manda solo la copertina, i testi e il movimento delle barre, pochi kilobyte al secondo, e il telefono o il computer disegna il resto. L'immagine è nitida quanto lo schermo, è a tempo con la radio perché il suono è la radio stessa, e mille persone che guardano costano al server poco più di mille ascoltatori. Non serve un CDN.
+- **Il tuo server**, se vuoi che si veda anche il video dei brani che ne hanno uno. Ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s. Questo video è qualche secondo indietro rispetto alla radio. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
+
+## Chi sta guardando
+
+**Statistiche > Piattaforme** mostra quante persone ti seguono su ogni piattaforma, durante la diretta e nel tempo, accanto agli ascoltatori della tua pagina. OpenRegia lo chiede a ogni piattaforma una volta al minuto. Solo alcune rispondono:
+
+| Piattaforma | Che cosa serve |
+|---|---|
+| Telegram | Un account che fa parte del canale, collegato in [Chiamate](calls.md) |
+| Kick, Twitch | Una tua app gratuita su quella piattaforma: la finestra della diretta dice dove crearla |
+| YouTube | Una chiave API gratuita |
+| Facebook, Instagram, TikTok, altre | Non c'è modo: non lo dicono agli altri programmi |
+
+Le chiavi si mettono nella diretta stessa, in **Conta chi guarda**. Senza, la diretta funziona lo stesso. I numeri dicono quante persone ci sono, non chi sono: per questo non contano tra le persone diverse.
+
+## L'indirizzo nel video
+
+L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove trovarti. Per toglierlo spegni **Mostra l'indirizzo della stazione in alto**.
 
 ## Cosa serve al server
 
-Con un processore recente, una diretta a 720p usa circa un quinto di un core, 1080p un terzo, 1440p due terzi e 2160p un core e mezzo. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. La pagina pubblica e le chiamate usano lo stesso video quando hanno la stessa qualità.
+Con un processore recente, una diretta a 720p usa circa un quinto di un core, 1080p un terzo, 1440p due terzi e 2160p un core e mezzo. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
 
 | Qualità | Pagina pubblica e chiamate |
 |---|---|
-| 1080p | 3,5 Mbit/s |
-| 720p | 2,9 Mbit/s |
+| 2160p | 9,3 Mbit/s |
+| 1440p | 6,3 Mbit/s |
+| 1080p | 4,3 Mbit/s |
+| 720p | 3,3 Mbit/s |
 | 480p | 1,6 Mbit/s |
 | 360p | 0,9 Mbit/s |
 

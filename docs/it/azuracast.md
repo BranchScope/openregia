@@ -1,0 +1,57 @@
+# OpenRegia e AzuraCast
+
+[AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
+
+Questa pagina confronta OpenRegia 1.5.0 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+
+## Che cosa aggiunge OpenRegia
+
+| | OpenRegia | AzuraCast |
+|---|---|---|
+| [Diretta video](live-video.md) su YouTube, Twitch, Telegram, Instagram e altri | Sì, disegnata da OpenRegia, con i testi e i video dei tuoi brani | Con un progetto a parte |
+| Diretta video sulla pagina pubblica | Sì, la disegna il dispositivo di chi guarda | No |
+| [Chiamate su Telegram e Discord](calls.md) | Un bot ci suona la stazione | No |
+| Quante persone ti seguono altrove | Telegram, YouTube, Twitch, Kick, Discord | No |
+| [Ospiti in diretta](shows.md#ospiti-in-diretta) | Dal loro browser, con un link | No |
+| [Programmi](shows.md) | Una pagina per ognuno, puntate passate, avvisi sul telefono | Palinsesto sulla pagina pubblica |
+| [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
+| [Annunci](between-the-songs.md#annunci) | Una voce dice l'ora, il meteo o il tuo testo | No |
+| Voti di chi ascolta | Possono far tornare prima un brano | No |
+| [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
+| Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
+| [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
+| [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
+| [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
+| Riavvio di una stazione | Nessuno viene scollegato | Gli ascoltatori vengono scollegati |
+
+## Che cosa ha AzuraCast e OpenRegia no
+
+- I plugin, e codice tuo dentro la configurazione di Liquidsoap.
+- La musica su Dropbox, e i podcast che seguono una playlist.
+- Icecast e Shoutcast come server separati, per chi ne ha bisogno.
+- Molti più anni in onda, e una comunità molto più grande.
+
+## Quanto chiedono al server
+
+Li abbiamo misurati sullo stesso computer, uno alla volta, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
+
+| | OpenRegia 1.5.0 | AzuraCast 0.24.4 |
+| --- | --- | --- |
+| Processore, nessuno in ascolto | 3,1% | 6,8% |
+| Processore, 500 ascoltatori | 12,7% | 15,5% |
+| Memoria, nessuno in ascolto | 191 MB | 861 MB |
+| Memoria, 500 ascoltatori | 250 MB | 878 MB |
+| Dall'avvio alla prima canzone | 7,5 s | 13,0 s |
+| Da scaricare, tutto compreso | 514 MB | 861 MB |
+
+Misurato il 30 dicembre 2026.
+
+«Processore» è la quota di un solo core, contando tutti i contenitori. «Memoria» non conta i file che il sistema tiene a portata di mano e libera quando serve spazio. Su un altro computer i numeri cambiano, ma la proporzione dovrebbe restare vicina.
+
+Questo confronto è servito anche a noi. Al primo giro 500 ascoltatori costavano a OpenRegia il 50% di un core, molto più che ad AzuraCast: il suono partiva in troppi pezzi piccolissimi. La versione 1.5.0 lo corregge.
+
+Gran parte della differenza viene da come sono fatti. AzuraCast mette una decina di servizi in un solo contenitore: PHP, MariaDB, una cache, Icecast, nginx, un server SFTP e altri. In OpenRegia un solo programma in Go fa il lavoro di quasi tutti: tiene la coda ed è lui stesso il server di streaming.
+
+### Prova tu
+
+I numeri di chi ha scritto uno dei due programmi vanno controllati. Sul tuo server, `docker stats` mostra processore e memoria di ogni contenitore mentre una stazione è in onda.

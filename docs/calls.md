@@ -7,7 +7,8 @@ Everything here is under **Integrations > Calls**.
 | | Telegram | Discord |
 |---|---|---|
 | Sound | Yes | Yes |
-| Live video | Yes, up to 1080p | No: Discord does not let bots send video |
+| Live video | Yes, up to 4K | No: Discord does not let bots send video |
+| People counted in the statistics | Yes | Yes |
 | What you need | A bot and a second Telegram account | A bot |
 | Commands | `/play` `/video` `/stop` `/now` | `/play` `/stop` `/now` |
 
@@ -51,7 +52,7 @@ OpenRegia only uses official bots here. Automating a personal account is against
 
 ## What it costs the server
 
-The bots listen to the public address of the station, like any other player, so they hear exactly what your listeners hear. On Telegram the sound goes out in stereo at up to 510 kbit/s, the most its calls allow, starting from the best address of your station. On Discord the server decides: up to 96 kbit/s, or 384 with the highest boost level. Each call takes the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
+The bots take the sound of the station [before any address compresses it](sound.md), so it is compressed only once, for the call. On Telegram it goes out in stereo at up to 510 kbit/s, the most its calls allow. On Discord the server decides: up to 96 kbit/s, or 384 with the highest boost level. Each call takes about the bandwidth of one listener. With the video on, the server also has to draw it: see [live video](live-video.md#what-the-server-needs).
 
 A [standby server](standby-server.md) does not start the Telegram account when it takes over: the same account signed in from two places gets signed out by Telegram.
 

@@ -1,0 +1,37 @@
+# Sponsors, announcements and votes
+
+What plays between the songs, and which songs come back sooner.
+
+## Sponsors
+
+Under **Sponsors** add whoever supports the station: the recordings to play, the first and the last day, and how many times a day. OpenRegia spreads them over the hours you choose, always at the end of a song.
+
+- With more than one recording, they take turns.
+- **Sector** keeps competitors apart: two restaurants never play close to each other. You choose the distance in the **Settings** of the station.
+- **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over.
+
+Sponsors do not appear among the tracks on the public page. Only the people who manage the station see them in the queue and in the history.
+
+## Announcements
+
+Under **Announcements** a synthetic voice says the time, the weather or whatever you write, at its minute of the hour. Write the text and add the pieces that change with the buttons: the time, the day, the name of the station, the city, the temperature and the sky. **Hear how it sounds** plays it for you before it goes on air.
+
+An announcement waits for the end of the song, so it can start a few minutes later. The voice is prepared at that moment: the time it says is always right.
+
+The voice works in the extra container, the same one of the [Telegram and Discord calls](calls.md). On the server, in the OpenRegia folder:
+
+```bash
+./openregia.sh bots on
+```
+
+The text never leaves your server. The first time, each voice downloads about 60 MB.
+
+- The voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.
+- The weather comes from [MET Norway](https://api.met.no), CC BY 4.0, and covers the whole world.
+- The cities come from [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia asks only when you look for a city.
+
+## Votes that count
+
+Listeners can vote for the song on air, if you turn on the votes in the settings of the public page. **How much the votes count**, in the settings of the station, decides what happens next: with "Not at all" they are only a number, and with "A lot" the songs people like come back clearly sooner.
+
+No song ever disappears, and none takes over: the limits on repeated songs and artists stay the same. The votes of the last six months count, and a couple of votes move very little, so one person alone cannot choose the music. The queue tells you when a song is there because people like it.

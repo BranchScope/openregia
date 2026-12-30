@@ -1,0 +1,57 @@
+// Draws the video of the README, one frame at a time. It runs inside a container with Chromium and ffmpeg: see render.sh.
+//   node render.mjs stills en tall DIR        a picture of every scene
+//   node render.mjs part en wide 0 300 FILE   the frames from 0 to 299
+//   node render.mjs scenes en wide FILE       when each scene begins
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
+import { readFile, readdir, writeFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+import puppeteer from 'puppeteer-core'
+
+const FPS = 30
+const here = process.env.SHOWCASE ?? '/showcase'
+const fonts = process.env.FONTS ?? '/fonts'
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
+const files = await readdir(fonts)
+const face = (name, set) => `@font-face{font-family:${name[0].toUpperCase() + name.slice(1)};font-weight:100 900;font-stretch:50% 150%;src:url(/fonts/${files.find((f) => f.startsWith(`${name}-${set}-standard`) && f.endsWith('.woff2'))})${set === 'latin' ? '' : ';unicode-range:U+0100-02FF,U+1E00-1EFF'}}`
+const css = ['anybody', 'archivo'].flatMap((n) => [face(n, 'latin'), face(n, 'latin-ext')]).join('')
+
+const server = createServer(async (q, r) => {
+  const path = new URL(q.url, 'http://x').pathname
+  try {
+    let body = await readFile(path.startsWith('/fonts/') ? join(fonts, path.slice(7)) : join(here, path))
+    if (path.endsWith('.html')) body = body.toString().replace('<style>', `<style>${css}`)
+    r.setHeader('Content-Type', types[extname(path)] ?? 'application/octet-stream')
+    r.end(body)
+  } catch {
+    r.statusCode = 404
+    r.end()
+  }
+}).listen(0)
+const [mode, lang, shape, a, b, out] = process.argv.slice(2)
+const size = { wide: { width: 1920, height: 1080 }, tall: { width: 1080, height: 1920 }, post: { width: 1080, height: 1350 } }[shape]
+const more = Object.entries({ only: process.env.ONLY, tagline: process.env.TAGLINE }).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('')
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox', '--disable-dev-shm-usage', '--force-color-profile=srgb', '--hide-scrollbars'] })
+const page = await browser.newPage()
+page.on('pageerror', (e) => console.log('error:', e.message))
+page.on('console', (m) => m.type() === 'error' && console.log('error:', m.text()))
+await page.setViewport(size)
+await page.goto(`http://localhost:${server.address().port}/showcase.html?lang=${lang}&${shape}${more}`)
+await page.waitForFunction('window.ready', { timeout: 20000 })
+const shot = async (t, o) => {
+  await page.evaluate((t) => seek(t), t)
+  return page.screenshot({ type: 'jpeg', quality: 95, optimizeForSpeed: true, ...o })
+}
+if (mode === 'scenes') await writeFile(a, JSON.stringify(await page.evaluate('({ starts, length: length_ })')))
+else if (mode === 'stills') {
+  const starts = await page.evaluate('starts'), all = Object.entries(starts), end = await page.evaluate('length_')
+  for (const [i, [name, at]] of all.entries()) await shot(at + ((all[i + 1]?.[1] ?? end) - at) * Number(b ?? 0.72), { path: join(a, `${String(i).padStart(2, '0')}-${name}.jpg`) })
+} else {
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '10', '-pix_fmt', 'yuv420p', '-r', String(FPS), out], { stdio: ['pipe', 'inherit', 'inherit'] })
+  for (let i = Number(a); i < Number(b); i++) if (!ff.stdin.write(await shot(i / FPS))) await new Promise((f) => ff.stdin.once('drain', f))
+  ff.stdin.end()
+  await new Promise((f) => ff.on('exit', f))
+}
+await browser.close()
+server.close()
+process.exit(0)

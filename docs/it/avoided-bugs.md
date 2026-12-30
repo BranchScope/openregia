@@ -1,4 +1,4 @@
-# I difetti di AzuraCast evitati in OpenRegia
+# Che cosa ci hanno insegnato le segnalazioni di AzuraCast
 
 Il punto di partenza è l'elenco delle segnalazioni pubbliche su [github.com/AzuraCast/AzuraCast](https://github.com/AzuraCast/AzuraCast/issues), letto a dicembre 2026. Alcune potrebbero essere già risolte nelle versioni più recenti. OpenRegia non corregge quel codice: è un altro programma, progettato per non cadere negli stessi problemi.
 

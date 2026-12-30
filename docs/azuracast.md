@@ -1,0 +1,57 @@
+# OpenRegia and AzuraCast
+
+[AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
+
+This page compares OpenRegia 1.5.0 with AzuraCast 0.24.4, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+
+## What OpenRegia adds
+
+| | OpenRegia | AzuraCast |
+|---|---|---|
+| [Live video](live-video.md) on YouTube, Twitch, Telegram, Instagram and others | Yes, drawn by OpenRegia, with lyrics and the videos of your tracks | With a separate project |
+| Live video on the public page | Yes, drawn by the device of whoever watches | No |
+| [Calls on Telegram and Discord](calls.md) | A bot plays the station there | No |
+| How many people follow you on other platforms | Telegram, YouTube, Twitch, Kick, Discord | No |
+| [Guests of a live show](shows.md#guests-of-a-live-show) | From their browser, with a link | No |
+| [Shows](shows.md) | A page for each one, past episodes, alerts on the phone | Schedule on the public page |
+| [Sponsors](between-the-songs.md#sponsors) | So many times a day, competitors kept apart, report to hand over | With playlists you set up yourself |
+| [Announcements](between-the-songs.md#announcements) | A voice says the time, the weather or your text | No |
+| Votes of the listeners | They can bring a track back sooner | No |
+| [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
+| Stations that recommend each other | Yes, at the times you choose | List of the stations |
+| [Standby server](standby-server.md) | Goes on air by itself if the first one stops | No |
+| [Second copy of the music](storage.md) | Steps in if the first storage stops answering | No |
+| [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
+| Restarting a station | Nobody is disconnected | Listeners are disconnected |
+
+## What AzuraCast has and OpenRegia does not
+
+- Plugins, and your own code inside the Liquidsoap configuration.
+- Music on Dropbox, and podcasts that follow a playlist.
+- Icecast and Shoutcast as separate servers, for those who need them.
+- Many more years on the air, and a much larger community.
+
+## How much they ask of the server
+
+We measured both on the same computer, one at a time, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
+
+| | OpenRegia 1.5.0 | AzuraCast 0.24.4 |
+| --- | --- | --- |
+| Processor, nobody listening | 3.1% | 6.8% |
+| Processor, 500 listeners | 12.7% | 15.5% |
+| Memory, nobody listening | 191 MB | 861 MB |
+| Memory, 500 listeners | 250 MB | 878 MB |
+| From the start to the first song | 7.5 s | 13.0 s |
+| To download, everything included | 514 MB | 861 MB |
+
+Measured on December 30, 2026.
+
+"Processor" is the share of one core, counting every container. "Memory" does not count the files that the system keeps at hand and gives back when it needs room. On another computer the numbers change, but the proportion should stay close.
+
+This comparison was useful to us too. In the first round 500 listeners cost OpenRegia 50% of a core, much more than AzuraCast: the sound left in too many tiny pieces. Version 1.5.0 fixes it.
+
+Most of the difference comes from how they are made. AzuraCast puts about ten services in one container: PHP, MariaDB, a cache, Icecast, nginx, an SFTP server and others. In OpenRegia one Go program does the work of most of them: it keeps the queue and is itself the streaming server.
+
+### Try it yourself
+
+Numbers from the people who wrote one of the two programs deserve a check. On your server, `docker stats` shows processor and memory of every container while a station is on air.
