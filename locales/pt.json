@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Sua estação em outras plataformas: notificações, vídeo ao vivo, chamadas.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "o chat deste direto está desligado",
     "kick_sends_its_comments_only_to_https": "O Kick só envia comentários para um endereço com HTTPS",
     "this_request_is_too_old": "Este pedido é demasiado antigo"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspeto do vídeo em direto",
+    "move_the_pieces_of_the_video": "Mudar o aspeto: mover as peças",
+    "title_and_artist": "Título e artista",
+    "time_and_progress": "Tempo e progresso",
+    "bars_of_the_sound": "Barras que se mexem com a música",
+    "address_of_the_station": "Endereço do site",
+    "a_text_of_yours": "Um texto teu",
+    "write_here": "Escreve aqui",
+    "the_live_video_has_the_new_look": "Guardado: o vídeo em direto já está assim",
+    "the_changes_to_the_video_will_be_lost": "As alterações ao vídeo em direto perdem-se.",
+    "title_of_the_track": "Título da faixa",
+    "name_of_the_artist": "Nome do artista",
+    "example_lyrics_1": "As palavras acabadas de cantar",
+    "example_lyrics_2": "As palavras deste momento",
+    "example_lyrics_3": "As palavras que vêm a seguir",
+    "upload_the_logo_in_public_page": "Ainda não há logótipo: carrega-o em Página pública.",
+    "write_the_tagline_in_public_page": "Ainda não há slogan: escreve-o em Página pública.",
+    "the_bars_are_off_in_live_video": "As barras estão desligadas em Vídeo em direto: liga-as lá.",
+    "it_is_off_in_live_video": "Está desligado em Vídeo em direto: liga-o lá.",
+    "back_to_live_video": "Voltar ao vídeo em direto",
+    "without_lyrics": "Faixas sem letra",
+    "with_lyrics": "Faixas com letra",
+    "all_the_pieces": "Todas as peças",
+    "size_of_the_letters": "Tamanho das letras",
+    "long_texts_get_smaller_by_themselves": "Um texto longo encolhe sozinho para caber na caixa.",
+    "alignment": "Alinhamento",
+    "on_the_left": "À esquerda",
+    "in_the_center": "Ao centro",
+    "on_the_right": "À direita",
+    "take_it_out_of_the_video": "Tirar do vídeo",
+    "drag_the_pieces_where_you_want": "Arrasta as peças para onde quiseres. Puxa o ponto branco para mudar o tamanho.",
+    "back_to_the_usual_places": "Voltar à disposição habitual",
+    "horizontal_and_vertical_are_arranged_separately": "Horizontal e vertical, com e sem letra: cada um tem a sua disposição.",
+    "next_track": "Próxima faixa"
   }
 }

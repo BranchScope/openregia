@@ -61,6 +61,7 @@ const settings = () => import('./pages/settings')
 const SettingsPage = page(settings, 'SettingsPage')
 const BrandingPage = page(settings, 'BrandingPage')
 const LogPage = page(settings, 'LogPage')
+const VideoEditor = page(() => import('./pages/video-editor'), 'VideoEditor')
 const ThemeEditor = page(() => import('./pages/theme-editor'), 'ThemeEditor')
 const system = () => import('./pages/system')
 const SystemPage = page(system, 'SystemPage')
@@ -285,6 +286,16 @@ export function App() {
           }
         >
           <Route index element={<ThemeEditor />} />
+        </Route>
+        <Route
+          path="/station/:station/live-video"
+          element={
+            <Private>
+              <StationRoot bare />
+            </Private>
+          }
+        >
+          <Route index element={<VideoEditor />} />
         </Route>
         <Route
           path="/station/:station/transmission"

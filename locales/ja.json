@@ -2435,7 +2435,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "ほかのサービスでのステーション: 通知、ライブ動画、通話。",
@@ -3181,5 +3182,41 @@
     "the_chat_of_this_live_is_off": "このライブのチャットはオフです",
     "kick_sends_its_comments_only_to_https": "Kick は HTTPS のアドレスにだけコメントを送ります",
     "this_request_is_too_old": "リクエストが古すぎます"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "ライブ映像の見た目",
+    "move_the_pieces_of_the_video": "見た目を変える：要素を動かす",
+    "title_and_artist": "曲名とアーティスト",
+    "time_and_progress": "再生時間と進行バー",
+    "bars_of_the_sound": "音楽に合わせて動くバー",
+    "address_of_the_station": "サイトのアドレス",
+    "a_text_of_yours": "自由なテキスト",
+    "write_here": "ここに入力",
+    "the_live_video_has_the_new_look": "保存しました。ライブ映像はもうこの見た目です",
+    "the_changes_to_the_video_will_be_lost": "ライブ映像への変更は失われます。",
+    "title_of_the_track": "曲のタイトル",
+    "name_of_the_artist": "アーティスト名",
+    "example_lyrics_1": "いま歌い終えた歌詞",
+    "example_lyrics_2": "いま歌っている歌詞",
+    "example_lyrics_3": "次に来る歌詞",
+    "upload_the_logo_in_public_page": "ロゴがまだありません。「公開ページ」でアップロードしてください。",
+    "write_the_tagline_in_public_page": "キャッチコピーがまだありません。「公開ページ」で入力してください。",
+    "the_bars_are_off_in_live_video": "バーは「ライブ映像」でオフになっています。そこでオンにしてください。",
+    "it_is_off_in_live_video": "「ライブ映像」でオフになっています。そこでオンにしてください。",
+    "back_to_live_video": "ライブ映像に戻る",
+    "without_lyrics": "歌詞なしの曲",
+    "with_lyrics": "歌詞ありの曲",
+    "all_the_pieces": "すべての要素",
+    "size_of_the_letters": "文字の大きさ",
+    "long_texts_get_smaller_by_themselves": "長い文字は枠に収まるよう自動で小さくなります。",
+    "alignment": "配置",
+    "on_the_left": "左揃え",
+    "in_the_center": "中央揃え",
+    "on_the_right": "右揃え",
+    "take_it_out_of_the_video": "映像から外す",
+    "drag_the_pieces_where_you_want": "要素を好きな場所へドラッグします。白い点を引くと大きさが変わります。",
+    "back_to_the_usual_places": "いつもの配置に戻す",
+    "horizontal_and_vertical_are_arranged_separately": "横と縦、歌詞ありとなしで、それぞれ別に配置できます。",
+    "next_track": "次の曲"
   }
 }

@@ -13,6 +13,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/image/draw"
+
+	"openregia/internal/model"
 )
 
 // Size is the resolution of a video.
@@ -26,6 +28,8 @@ type Look struct {
 	Accent                    color.RGBA
 	Photo                     image.Image // background picture, optional
 	Bars                      bool        // bars that move with the music
+	Logo                      image.Image
+	Layouts                   map[string][]model.Piece // where the pieces go, when the station does not want the usual places
 }
 
 // Card is what changes with every track.
@@ -105,6 +109,8 @@ type scene struct {
 	stage   *frame
 	patch   image.Rectangle
 	sheet   *sheet // the lyrics
+	words   image.Rectangle
+	letters float64
 }
 
 func luminance(c color.RGBA) float64 {
@@ -207,11 +213,13 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 		back = color.RGBA{40, 40, 40, 255}
 	}
 	soft := blend(back, s.ink, 0.78)
+	if list := l.Layouts[arrangement(size, len(c.Lyrics) > 0 && !clip)]; len(list) > 0 {
+		s.arrange(m, l, c, k, list, soft, back, clip)
+		return s.finish(m, l, c, k, bars, clip, false)
+	}
 
 	var art, text image.Rectangle
 	var top, large, artist float64
-	var words image.Rectangle // the lyrics
-	var letters float64
 	sing := len(c.Lyrics) > 0 && !clip
 	lines := 3
 	if size.Vertical() { // the apps cover the top and the bottom with their own buttons
@@ -223,18 +231,15 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 		}
 		if sing {
 			art, text, large, artist = rect(64, 184, 236, 236), rect(324, 184, 332, 236), 36, 24
-			words, letters = rect(64, 460, 592, 612), 48
+			s.words, s.letters = rect(64, 460, 592, 612), 48*k
 		}
 		s.bars, s.count = rect(0, 1116, 720, 164), 36
 	} else {
 		art, text, top, large, artist = rect(64, 128, 392, 392), rect(504, 128, 712, 392), 70, 72, 32
 		s.bars, s.count = rect(0, 590, float64(size.W)/k, 130), 64
-		if clip {
-			s.clip = full
-		}
 		if sing {
 			art, text, large, artist = rect(64, 112, 200, 200), rect(64, 336, 380, 236), 36, 24
-			words, letters = rect(500, 112, 716, 452), 44
+			s.words, s.letters = rect(500, 112, 716, 452), 44*k
 		}
 	}
 	if !l.Bars {
@@ -296,17 +301,26 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 	if c.Next != "" {
 		small.draw(m, small.cut(c.Next, text.Dx()), text.Min.X, line+px(44), soft)
 	}
+	return s.finish(m, l, c, k, bars, clip, true)
+}
+
+// finish prepares the parts that move, on top of what has been drawn.
+func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGBA, clip, usual bool) *scene {
+	size, full := s.size, image.Rect(0, 0, s.size.W, s.size.H)
+	if clip && !size.Vertical() {
+		s.clip = full
+	}
 	if c.Comment != nil {
-		s.comment, s.where = newComment(size, k, c.Comment, s.ink, sing, clip)
-		if !size.Vertical() {
+		s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)
+		if usual && !size.Vertical() {
 			s.bars = image.Rectangle{}
 		}
 	}
 	if clip && !size.Vertical() {
 		s.strip = newStrip(size, k, l, c)
 	}
-	if sing {
-		s.sheet = newSheet(c.Lyrics, s.stage.even(words), letters*k)
+	if !s.words.Empty() {
+		s.sheet = newSheet(c.Lyrics, s.stage.even(s.words), s.letters)
 	}
 	s.still = m
 	s.base.set(m, full)
@@ -358,7 +372,7 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 	if clip != nil {
 		f.paste(clip, s.clip, image.Point{})
 	}
-	if s.card.Length > 0 {
+	if s.card.Length > 0 && s.small != nil && !s.patch.Empty() {
 		e := min(max(elapsed, 0), s.card.Length)
 		done := s.track
 		done.Max.X = done.Min.X + int(float64(done.Dx())*e/s.card.Length)

@@ -2497,7 +2497,8 @@
     "look_for_the_missing_credits": "Искать недостающие данные в MusicBrainz",
     "try_everything": "Проверить звук, адрес, порты, платформы и сервер",
     "poster_of_a_show": "Картинка с анонсом программы: ?shape=square, story или wide",
-    "show_a_comment_in_the_video": "Показать комментарий в видео на несколько секунд"
+    "show_a_comment_in_the_video": "Показать комментарий в видео на несколько секунд",
+    "where_the_pieces_of_the_live_video_are": "Где расположены элементы видео эфира"
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станция на других платформах: уведомления, видеотрансляции, звонки.",
@@ -3257,5 +3258,41 @@
     "the_chat_of_this_live_is_off": "чат этого эфира выключен",
     "kick_sends_its_comments_only_to_https": "Kick присылает комментарии только на адрес с HTTPS",
     "this_request_is_too_old": "Запрос слишком старый"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Вид видео эфира",
+    "move_the_pieces_of_the_video": "Изменить вид: передвинуть элементы",
+    "title_and_artist": "Название и исполнитель",
+    "time_and_progress": "Время и полоса хода",
+    "bars_of_the_sound": "Полосы, что движутся под музыку",
+    "address_of_the_station": "Адрес сайта",
+    "a_text_of_yours": "Свой текст",
+    "write_here": "Напишите здесь",
+    "the_live_video_has_the_new_look": "Сохранено: видео эфира уже такое",
+    "the_changes_to_the_video_will_be_lost": "Изменения в видео эфира пропадут.",
+    "title_of_the_track": "Название трека",
+    "name_of_the_artist": "Имя исполнителя",
+    "example_lyrics_1": "Слова, что только что спели",
+    "example_lyrics_2": "Слова этой минуты",
+    "example_lyrics_3": "Слова, что будут дальше",
+    "upload_the_logo_in_public_page": "Логотипа ещё нет: загрузите его в «Публичной странице».",
+    "write_the_tagline_in_public_page": "Слогана ещё нет: напишите его в «Публичной странице».",
+    "the_bars_are_off_in_live_video": "Полосы выключены в «Видео эфира»: включите их там.",
+    "it_is_off_in_live_video": "Выключено в «Видео эфира»: включите там.",
+    "back_to_live_video": "Назад к видео эфира",
+    "without_lyrics": "Треки без текста",
+    "with_lyrics": "Треки с текстом",
+    "all_the_pieces": "Все элементы",
+    "size_of_the_letters": "Размер букв",
+    "long_texts_get_smaller_by_themselves": "Длинный текст сам уменьшается, чтобы поместиться в рамку.",
+    "alignment": "Выравнивание",
+    "on_the_left": "Слева",
+    "in_the_center": "По центру",
+    "on_the_right": "Справа",
+    "take_it_out_of_the_video": "Убрать из видео",
+    "drag_the_pieces_where_you_want": "Перетащите элементы куда нужно. Потяните белую точку, чтобы изменить размер.",
+    "back_to_the_usual_places": "Вернуть обычное расположение",
+    "horizontal_and_vertical_are_arranged_separately": "Горизонтально и вертикально, с текстом и без: у каждого своё расположение.",
+    "next_track": "Следующий трек"
   }
 }

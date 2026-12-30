@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Je zender op andere platforms: meldingen, livevideo, gesprekken.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "de chat van deze live staat uit",
     "kick_sends_its_comments_only_to_https": "Kick stuurt reacties alleen naar een HTTPS-adres",
     "this_request_is_too_old": "Dit verzoek is te oud"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Uiterlijk van de livevideo",
+    "move_the_pieces_of_the_video": "Uiterlijk wijzigen: onderdelen verplaatsen",
+    "title_and_artist": "Titel en artiest",
+    "time_and_progress": "Tijd en voortgang",
+    "bars_of_the_sound": "Balken die meebewegen met de muziek",
+    "address_of_the_station": "Adres van de site",
+    "a_text_of_yours": "Een eigen tekst",
+    "write_here": "Schrijf hier",
+    "the_live_video_has_the_new_look": "Opgeslagen: de livevideo ziet er al zo uit",
+    "the_changes_to_the_video_will_be_lost": "Je wijzigingen aan de livevideo gaan verloren.",
+    "title_of_the_track": "Titel van het nummer",
+    "name_of_the_artist": "Naam van de artiest",
+    "example_lyrics_1": "De woorden van zonet",
+    "example_lyrics_2": "De woorden van dit moment",
+    "example_lyrics_3": "De woorden die nog komen",
+    "upload_the_logo_in_public_page": "Nog geen logo: upload het bij Openbare pagina.",
+    "write_the_tagline_in_public_page": "Nog geen slogan: schrijf hem bij Openbare pagina.",
+    "the_bars_are_off_in_live_video": "De balken staan uit bij Livevideo: zet ze daar aan.",
+    "it_is_off_in_live_video": "Het staat uit bij Livevideo: zet het daar aan.",
+    "back_to_live_video": "Terug naar livevideo",
+    "without_lyrics": "Nummers zonder songtekst",
+    "with_lyrics": "Nummers met songtekst",
+    "all_the_pieces": "Alle onderdelen",
+    "size_of_the_letters": "Grootte van de letters",
+    "long_texts_get_smaller_by_themselves": "Lange tekst wordt vanzelf kleiner om in het vak te passen.",
+    "alignment": "Uitlijning",
+    "on_the_left": "Links",
+    "in_the_center": "In het midden",
+    "on_the_right": "Rechts",
+    "take_it_out_of_the_video": "Uit de video halen",
+    "drag_the_pieces_where_you_want": "Sleep de onderdelen naar hun plek. Trek aan de witte stip om de grootte te wijzigen.",
+    "back_to_the_usual_places": "Terug naar de gewone plaatsen",
+    "horizontal_and_vertical_are_arranged_separately": "Horizontaal en verticaal, met en zonder songtekst: elk heeft een eigen indeling.",
+    "next_track": "Volgend nummer"
   }
 }

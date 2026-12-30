@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La stazione toje sope a l'alde piattaforme: avvise, dirette video, chiamate.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "'a chat de sta dirette jè stutate",
     "kick_sends_its_comments_only_to_https": "Kick manne le commende sule a n'indirizze cu HTTPS",
     "this_request_is_too_old": "Sta richieste jè troppe vecchie"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspette d'u video in dirette",
+    "move_the_pieces_of_the_video": "Cange aspette: spuèste le pezze",
+    "title_and_artist": "Titele e artiste",
+    "time_and_progress": "Timbe e barre",
+    "bars_of_the_sound": "Barre ca se movene ch'a museche",
+    "address_of_the_station": "Indirizze d'u site",
+    "a_text_of_yours": "Nu teste tuje",
+    "write_here": "Scrive dò",
+    "the_live_video_has_the_new_look": "Salvate: 'u video in dirette jè già acchessì",
+    "the_changes_to_the_video_will_be_lost": "Le modifeche a 'u video in dirette se perdene.",
+    "title_of_the_track": "Titele d'u pezze",
+    "name_of_the_artist": "Nome de l'artiste",
+    "example_lyrics_1": "Le parole appene candate",
+    "example_lyrics_2": "Le parole de stu momende",
+    "example_lyrics_3": "Le parole ca venene dope",
+    "upload_the_logo_in_public_page": "Non nge stè angore 'u logo: careche 'u dò Pagina pubbleche.",
+    "write_the_tagline_in_public_page": "Non nge stè angore 'u slogan: scrive 'u dò Pagina pubbleche.",
+    "the_bars_are_off_in_live_video": "Le barre stonne stutate dò Video in dirette: appicciale dà.",
+    "it_is_off_in_live_video": "Stè stutate dò Video in dirette: appicciale dà.",
+    "back_to_live_video": "Tuèrne a Video in dirette",
+    "without_lyrics": "Pezze senza teste",
+    "with_lyrics": "Pezze cu teste",
+    "all_the_pieces": "Tutte le pezze",
+    "size_of_the_letters": "Grannezze de le lettere",
+    "long_texts_get_smaller_by_themselves": "Nu teste lunghe se face cchiù picche da sule, pe stà dò 'u riquadre suje.",
+    "alignment": "Allineamende",
+    "on_the_left": "A sinistre",
+    "in_the_center": "O centre",
+    "on_the_right": "A destre",
+    "take_it_out_of_the_video": "Livele d'o video",
+    "drag_the_pieces_where_you_want": "Trascine le pezze addò le vuè. Tire 'u pallene bianghe pe falle cchiù grosse o cchiù picche.",
+    "back_to_the_usual_places": "Tuèrne a le poste de sembe",
+    "horizontal_and_vertical_are_arranged_separately": "Orizzondale e verdecale, cu e senza teste: ognune tene 'a disposizione soje.",
+    "next_track": "Prossime pezze"
   }
 }

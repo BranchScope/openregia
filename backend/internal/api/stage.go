@@ -30,7 +30,7 @@ func (s *Server) stage(c *Ctx) error {
 	if !write("ping", time.Now().UnixMilli()) {
 		return nil
 	}
-	if !write("look", map[string]bool{"still": c.Station.Video.Still, "hide_next": c.Station.Video.HideNext, "hide_address": c.Station.Video.HideAddress}) {
+	if !write("look", map[string]any{"layouts": c.Station.Video.Layouts, "still": c.Station.Video.Still, "hide_next": c.Station.Video.HideNext, "hide_address": c.Station.Video.HideAddress}) {
 		return nil
 	}
 	var seen int64

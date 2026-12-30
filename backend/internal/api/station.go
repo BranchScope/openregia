@@ -562,6 +562,7 @@ func (s *Server) stationRoutes() {
 		if err := patch(&st.Video, b); err != nil {
 			return err
 		}
+		st.Video.Layouts = video.CleanLayouts(st.Video.Layouts)
 		if !core.PageQuality(st.Video.PageQuality) {
 			st.Video.PageQuality = "720"
 		}
@@ -574,6 +575,13 @@ func (s *Server) stationRoutes() {
 		e.SyncVideo()
 		e.RefreshVideo()
 		return c.JSON(st.Video)
+	})
+	s.handle("GET", "/api/stations/{station}/video/layouts", "station:view", "where_the_pieces_of_the_live_video_are", func(c *Ctx) error {
+		usual := map[string]any{}
+		for _, n := range video.Arrangements {
+			usual[n] = video.Usual(n)
+		}
+		return c.JSON(map[string]any{"usual": usual, "mine": c.Station.Video.Layouts})
 	})
 	s.handle("GET", "/api/stations/{station}/video/preview", "station:view", "preview_of_the_live_video", func(c *Ctx) error {
 		size := video.Size{W: 1280, H: 720}

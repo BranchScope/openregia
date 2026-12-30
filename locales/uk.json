@@ -2497,7 +2497,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станція на інших платформах: сповіщення, відеотрансляції, дзвінки.",
@@ -3257,5 +3258,41 @@
     "the_chat_of_this_live_is_off": "чат цього ефіру вимкнено",
     "kick_sends_its_comments_only_to_https": "Kick надсилає коментарі лише на адресу з HTTPS",
     "this_request_is_too_old": "Запит застарий"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Вигляд відео ефіру",
+    "move_the_pieces_of_the_video": "Змінити вигляд: пересунути елементи",
+    "title_and_artist": "Назва і виконавець",
+    "time_and_progress": "Час і смуга перебігу",
+    "bars_of_the_sound": "Смуги, що рухаються під музику",
+    "address_of_the_station": "Адреса сайту",
+    "a_text_of_yours": "Власний текст",
+    "write_here": "Напишіть тут",
+    "the_live_video_has_the_new_look": "Збережено: відео ефіру вже таке",
+    "the_changes_to_the_video_will_be_lost": "Зміни у відео ефіру зникнуть.",
+    "title_of_the_track": "Назва треку",
+    "name_of_the_artist": "Ім'я виконавця",
+    "example_lyrics_1": "Слова, щойно заспівані",
+    "example_lyrics_2": "Слова цієї миті",
+    "example_lyrics_3": "Слова, що будуть далі",
+    "upload_the_logo_in_public_page": "Логотипа ще немає: завантажте його в «Публічній сторінці».",
+    "write_the_tagline_in_public_page": "Слогана ще немає: напишіть його в «Публічній сторінці».",
+    "the_bars_are_off_in_live_video": "Смуги вимкнено у «Відео ефіру»: увімкніть їх там.",
+    "it_is_off_in_live_video": "Вимкнено у «Відео ефіру»: увімкніть там.",
+    "back_to_live_video": "Назад до відео ефіру",
+    "without_lyrics": "Треки без тексту",
+    "with_lyrics": "Треки з текстом",
+    "all_the_pieces": "Усі елементи",
+    "size_of_the_letters": "Розмір літер",
+    "long_texts_get_smaller_by_themselves": "Довгий текст сам зменшується, щоб уміститися в рамку.",
+    "alignment": "Вирівнювання",
+    "on_the_left": "Ліворуч",
+    "in_the_center": "По центру",
+    "on_the_right": "Праворуч",
+    "take_it_out_of_the_video": "Прибрати з відео",
+    "drag_the_pieces_where_you_want": "Перетягніть елементи куди треба. Потягніть білу крапку, щоб змінити розмір.",
+    "back_to_the_usual_places": "Повернути звичне розташування",
+    "horizontal_and_vertical_are_arranged_separately": "Горизонтально і вертикально, з текстом і без: у кожного своє розташування.",
+    "next_track": "Наступний трек"
   }
 }

@@ -170,8 +170,14 @@ func unbound(r rune) bool { return unicode.In(r, unicode.Han, unicode.Hiragana, 
 
 // fit finds the largest size at which a text takes at most n lines, and shortens it if none is enough.
 func fit(w weight, s string, width, n int, largest, smallest float64) (*face, []string) {
+	return fitRows(w, s, width, func(float64) int { return n }, largest, smallest)
+}
+
+// fitRows does the same when the number of lines depends on their size.
+func fitRows(w weight, s string, width int, rows func(size float64) int, largest, smallest float64) (*face, []string) {
 	for size := largest; ; size *= 0.92 {
 		f := newFace(w, max(size, smallest))
+		n := rows(f.size)
 		lines := f.wrap(s, width)
 		broken := false // a word cut in half is worse than smaller letters
 		for _, word := range strings.Fields(s) {

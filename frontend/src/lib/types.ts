@@ -285,7 +285,7 @@ export interface VideoQuality {
   audio: number
 }
 export interface VideoInfo {
-  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; page: boolean; page_server: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
   late: number
@@ -732,4 +732,16 @@ export interface CustomField {
   name: string
   short_name: string
   auto_tag: string
+}
+
+/** One of the things in the live video, on a picture of 1280 x 720 points, or 720 x 1280. */
+export interface Piece {
+  id: 'cover' | 'logo' | 'station' | 'tagline' | 'address' | 'song' | 'progress' | 'next' | 'lyrics' | 'bars' | 'note'
+  x: number
+  y: number
+  w: number
+  h: number
+  size?: number
+  align?: string
+  text?: string
 }

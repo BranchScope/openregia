@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "İstasyonun başka platformlarda: bildirimler, canlı video, aramalar.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "bu yayının sohbeti kapalı",
     "kick_sends_its_comments_only_to_https": "Kick yorumları yalnızca HTTPS adresine gönderir",
     "this_request_is_too_old": "Bu istek çok eski"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Canlı videonun görünümü",
+    "move_the_pieces_of_the_video": "Görünümü değiştir: parçaları taşı",
+    "title_and_artist": "Başlık ve sanatçı",
+    "time_and_progress": "Süre ve ilerleme",
+    "bars_of_the_sound": "Müzikle hareket eden çubuklar",
+    "address_of_the_station": "Sitenin adresi",
+    "a_text_of_yours": "Kendi metnin",
+    "write_here": "Buraya yaz",
+    "the_live_video_has_the_new_look": "Kaydedildi: canlı video artık böyle",
+    "the_changes_to_the_video_will_be_lost": "Canlı videodaki değişiklikler kaybolacak.",
+    "title_of_the_track": "Parçanın adı",
+    "name_of_the_artist": "Sanatçının adı",
+    "example_lyrics_1": "Az önce söylenen sözler",
+    "example_lyrics_2": "Şu anın sözleri",
+    "example_lyrics_3": "Sırada gelen sözler",
+    "upload_the_logo_in_public_page": "Henüz logo yok: Herkese açık sayfadan yükle.",
+    "write_the_tagline_in_public_page": "Henüz slogan yok: Herkese açık sayfada yaz.",
+    "the_bars_are_off_in_live_video": "Çubuklar Canlı video bölümünde kapalı: oradan aç.",
+    "it_is_off_in_live_video": "Canlı video bölümünde kapalı: oradan aç.",
+    "back_to_live_video": "Canlı videoya dön",
+    "without_lyrics": "Sözsüz parçalar",
+    "with_lyrics": "Sözlü parçalar",
+    "all_the_pieces": "Tüm parçalar",
+    "size_of_the_letters": "Harf boyutu",
+    "long_texts_get_smaller_by_themselves": "Uzun metin kutusuna sığmak için kendiliğinden küçülür.",
+    "alignment": "Hizalama",
+    "on_the_left": "Solda",
+    "in_the_center": "Ortada",
+    "on_the_right": "Sağda",
+    "take_it_out_of_the_video": "Videodan çıkar",
+    "drag_the_pieces_where_you_want": "Parçaları istediğin yere sürükle. Boyut için beyaz noktayı çek.",
+    "back_to_the_usual_places": "Olağan yerleşime dön",
+    "horizontal_and_vertical_are_arranged_separately": "Yatay ve dikey, sözlü ve sözsüz: her birinin yerleşimi ayrıdır.",
+    "next_track": "Sıradaki parça"
   }
 }

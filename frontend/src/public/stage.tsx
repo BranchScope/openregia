@@ -6,12 +6,13 @@ import { listen } from '@/lib/events'
 import { clock } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { radio } from '@/lib/radio'
-import type { NowPlaying } from '@/lib/types'
+import type { NowPlaying, Piece } from '@/lib/types'
 import { cx } from '@/ui'
 import { inkOn, luminance, mix } from './color'
 import { onAir } from './data'
 import { PlayButton, PlayerState, Volume, artOf } from './player'
 import type { Hero } from './player'
+import { Scene } from './scene'
 
 const BANDS = 64
 const STEP = 1000 / 15 // milliseconds between two measures of the bars
@@ -112,7 +113,7 @@ function Title({ text, most, least, lines }: { text: string; most: number; least
   )
 }
 
-function Lyrics({ lines, at }: { lines: Song['lyrics']; at: number }) {
+export function Lyrics({ lines, at, size = 44 }: { lines: Song['lyrics']; at: number; size?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [y, setY] = useState(0)
@@ -121,8 +122,8 @@ function Lyrics({ lines, at }: { lines: Song['lyrics']; at: number }) {
     if (row && box.current) setY(box.current.clientHeight * 0.4 - row.offsetTop - row.offsetHeight / 2) // what comes next matters more
   }, [at, lines, box.current?.clientHeight])
   return (
-    <div ref={box} className="relative min-h-0 min-w-0 flex-1 overflow-hidden" style={{ maskImage: 'linear-gradient(transparent, #000 14%, #000 86%, transparent)' }}>
-      <div ref={list} className="absolute inset-x-0 top-0 transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateY(${y}px)`, fontSize: 'calc(44 * var(--u))' }}>
+    <div ref={box} className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden" style={{ maskImage: 'linear-gradient(transparent, #000 14%, #000 86%, transparent)' }}>
+      <div ref={list} className="absolute inset-x-0 top-0 transition-transform duration-500 ease-out motion-reduce:transition-none" style={{ transform: `translateY(${y}px)`, fontSize: `calc(${size} * var(--u))` }}>
         {lines.map(([, text], i) => (
           <p key={i} aria-current={i === at || undefined} className={cx('py-[0.22em] leading-[1.15] font-bold text-balance transition-opacity duration-500', i === at ? 'opacity-100' : 'opacity-40')}>
             {text || '\u00a0'}
@@ -143,7 +144,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const follow = useRef<Follower>(null)
   follow.current ??= new Follower(h.short)
   follow.current.skew = h.skew
-  const [look, setLook] = useState({ still: false, hide_next: false, hide_address: false })
+  const [look, setLook] = useState<{ still: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null }>({ still: false, hide_next: false, hide_address: false })
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [big, setBig] = useState(false)
   const [np, setNp] = useState<NowPlaying>(h.np)
@@ -194,9 +195,12 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   }, [big])
 
   const tall = size.h > size.w
+  const sing = lines.length > 0
+  const pieces = look.layouts?.[(tall ? 'tall' : 'wide') + (sing ? '_lyrics' : '')] // as the station arranged them
   const song = np.now
   const started = song?.started_at ? Date.parse(song.started_at) : 0
-  const count = tall ? 36 : BANDS
+  const strip = pieces?.find((p) => p.id === 'bars')
+  const count = strip ? Math.min(64, Math.max(8, Math.floor(strip.w / 20))) : tall ? 36 : BANDS
   useEffect(() => {
     const levels = new Float32Array(BANDS)
     let frame = 0
@@ -243,9 +247,8 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
     box.current!.requestFullscreen().catch(() => setBig(true))
   }
   const photo = h.b.background
-  const u = tall ? Math.min(size.w / 720, size.h / 960) : Math.min(size.w / 1280, size.h / 720)
+  const u = tall ? Math.min(size.w / 720, size.h / (pieces ? 1280 : 960)) : Math.min(size.w / 1280, size.h / 720)
   const px = (n: number) => `calc(${n} * var(--u))`
-  const sing = lines.length > 0
   const length = song?.duration ?? 0
   const elapsed = Math.min(head.elapsed, length)
   const art = <img src={artOf({ ...h, np })} alt="" className="aspect-square shrink-0 object-cover" style={{ width: px(tall ? (sing ? 200 : 440) : sing ? 200 : 392) }} />
@@ -290,10 +293,32 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         ref={box}
         role="group"
         aria-label={t('live_video_of_name', { name: h.name })}
-        className={cx('relative isolate w-full overflow-hidden', photo ? 'bg-black text-white' : 'text-on-brand', big ? 'h-dvh max-h-none' : 'aspect-[3/4] rounded-panel @min-[40rem]:aspect-video', big && !document.fullscreenElement && 'fixed! inset-0 z-50')}
+        className={cx('relative isolate w-full overflow-hidden', photo ? 'bg-black text-white' : 'text-on-brand', big ? 'h-dvh max-h-none' : look.layouts?.tall || look.layouts?.tall_lyrics ? 'aspect-[9/16] rounded-panel @min-[40rem]:aspect-video' : 'aspect-[3/4] rounded-panel @min-[40rem]:aspect-video', big && !document.fullscreenElement && 'fixed! inset-0 z-50')}
         style={{ '--u': `${u}px`, background: photo ? undefined : paper } as CSSProperties}
       >
         {photo && <img src={here(photo)} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-33" />}
+        {pieces ? (
+          <div className="absolute top-1/2 left-1/2 -translate-1/2" style={{ width: px(tall ? 720 : 1280), height: px(tall ? 1280 : 720) }}>
+            <Scene
+              pieces={pieces}
+              d={{
+                station: h.name,
+                tagline: h.b.tagline,
+                address: look.hide_address ? '' : location.host,
+                label: np.online ? onAir(np) : '',
+                title: song?.title || (np.online ? h.name : h.b.offline_message || t('well_be_back_soon')),
+                artist: song?.artist ?? '',
+                next: np.next && !look.hide_next ? t('next_track_name', { name: np.next.text }) : '',
+                cover: artOf({ ...h, np }),
+                logo: h.b.logo && here(h.b.logo),
+                elapsed,
+                length,
+                bars: () => !look.still && <canvas ref={canvas} className="block size-full" style={{ color: bars }} />,
+                lyrics: (n) => <Lyrics lines={lines} at={head.line} size={n} />,
+              }}
+            />
+          </div>
+        ) : (
         <div className="flex h-full flex-col" style={{ padding: `${px(44)} max(${px(64)}, env(safe-area-inset-right)) 0 max(${px(64)}, env(safe-area-inset-left))` }}>
           <div className="flex items-baseline justify-between" style={{ gap: px(30), marginBottom: px(tall ? 28 : 32), marginTop: big ? 'env(safe-area-inset-top)' : undefined }}>
             <p className="truncate font-bold" style={{ fontSize: px(32) }}>
@@ -325,6 +350,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
             </div>
           )}
         </div>
+        )}
         {comment && (
           <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26), background: photo ? '#fff' : inkOn(h.x.accent), color: photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff', padding: `${px(14)} ${px(28)} ${px(20)}` }}>
             <p className="truncate font-medium opacity-70" style={{ fontSize: px(24) }}>

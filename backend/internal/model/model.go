@@ -201,15 +201,28 @@ type Station struct {
 
 // VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.
 type VideoConfig struct {
-	Still        bool   `json:"still"`         // without the bars that move with the music
-	NoClips      bool   `json:"no_clips"`      // do not show the video of the tracks that have one
-	HideNext     bool   `json:"hide_next"`     // do not say which track comes next
-	HideAddress  bool   `json:"hide_address"`  // do not write the address of the station at the top
-	Page         bool   `json:"page"`          // on the public page too
-	Lyrics       bool   `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
-	LyricsOnline bool   `json:"lyrics_online"` // look for the missing ones on LRCLIB
-	PageQuality  string `json:"page_quality"`
-	PageServer   bool   `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
+	Still        bool               `json:"still"`         // without the bars that move with the music
+	NoClips      bool               `json:"no_clips"`      // do not show the video of the tracks that have one
+	HideNext     bool               `json:"hide_next"`     // do not say which track comes next
+	HideAddress  bool               `json:"hide_address"`  // do not write the address of the station at the top
+	Page         bool               `json:"page"`          // on the public page too
+	Lyrics       bool               `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
+	LyricsOnline bool               `json:"lyrics_online"` // look for the missing ones on LRCLIB
+	PageQuality  string             `json:"page_quality"`
+	Layouts      map[string][]Piece `json:"layouts"`     // where the pieces go: wide, tall, wide_lyrics and tall_lyrics, only those that were changed
+	PageServer   bool               `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
+}
+
+// Piece is one of the things in the live video, measured on a picture of 1280 x 720 points, or 720 x 1280.
+type Piece struct {
+	ID    string  `json:"id"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	W     float64 `json:"w"`
+	H     float64 `json:"h"`
+	Size  float64 `json:"size,omitempty"`  // of the letters
+	Align string  `json:"align,omitempty"` // center, right
+	Text  string  `json:"text,omitempty"`
 }
 
 // OnDevice and FromServer tell where the video of the public page comes from. Both false: it is off.

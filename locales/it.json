@@ -2465,7 +2465,8 @@
     "look_for_the_missing_credits": "Cerca su MusicBrainz i dati mancanti",
     "try_everything": "Prova il suono, l'indirizzo, le porte, le piattaforme e il server",
     "poster_of_a_show": "Immagine che annuncia un programma: ?shape=square, story o wide",
-    "show_a_comment_in_the_video": "Mostra un commento nel video in diretta per qualche secondo"
+    "show_a_comment_in_the_video": "Mostra un commento nel video in diretta per qualche secondo",
+    "where_the_pieces_of_the_live_video_are": "Dove sono i pezzi del video in diretta"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -3218,5 +3219,41 @@
     "the_chat_of_this_live_is_off": "la chat di questa diretta è spenta",
     "kick_sends_its_comments_only_to_https": "Kick manda i commenti solo a un indirizzo con HTTPS",
     "this_request_is_too_old": "Questa richiesta è troppo vecchia"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspetto del video in diretta",
+    "move_the_pieces_of_the_video": "Cambia aspetto: sposta i pezzi",
+    "title_and_artist": "Titolo e artista",
+    "time_and_progress": "Tempo e barra di avanzamento",
+    "bars_of_the_sound": "Barre che si muovono con la musica",
+    "address_of_the_station": "Indirizzo del sito",
+    "a_text_of_yours": "Un testo tuo",
+    "write_here": "Scrivi qui",
+    "the_live_video_has_the_new_look": "Salvato: il video in diretta è già così",
+    "the_changes_to_the_video_will_be_lost": "Le modifiche al video in diretta andranno perse.",
+    "title_of_the_track": "Titolo del brano",
+    "name_of_the_artist": "Nome dell'artista",
+    "example_lyrics_1": "Le parole appena cantate",
+    "example_lyrics_2": "Le parole di questo momento",
+    "example_lyrics_3": "Le parole che arrivano dopo",
+    "upload_the_logo_in_public_page": "Non c'è ancora un logo: caricalo in Pagina pubblica.",
+    "write_the_tagline_in_public_page": "Non c'è ancora uno slogan: scrivilo in Pagina pubblica.",
+    "the_bars_are_off_in_live_video": "Le barre sono spente in Video in diretta: accendile lì per vederle.",
+    "it_is_off_in_live_video": "È spento in Video in diretta: accendilo lì per vederlo.",
+    "back_to_live_video": "Torna a Video in diretta",
+    "without_lyrics": "Brani senza testo",
+    "with_lyrics": "Brani con il testo",
+    "all_the_pieces": "Tutti i pezzi",
+    "size_of_the_letters": "Grandezza delle lettere",
+    "long_texts_get_smaller_by_themselves": "Un testo lungo si rimpicciolisce da solo per restare nel suo riquadro.",
+    "alignment": "Allineamento",
+    "on_the_left": "A sinistra",
+    "in_the_center": "Al centro",
+    "on_the_right": "A destra",
+    "take_it_out_of_the_video": "Toglilo dal video",
+    "drag_the_pieces_where_you_want": "Trascina i pezzi dove li vuoi. Tira il pallino bianco per ingrandirli o rimpicciolirli.",
+    "back_to_the_usual_places": "Torna alle posizioni di sempre",
+    "horizontal_and_vertical_are_arranged_separately": "Orizzontale e verticale, con e senza testo: ognuno ha la sua disposizione.",
+    "next_track": "Prossimo brano"
   }
 }

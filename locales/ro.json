@@ -2497,7 +2497,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Postul tău pe alte platforme: notificări, video live, apeluri.",
@@ -3257,5 +3258,41 @@
     "the_chat_of_this_live_is_off": "chatul acestei transmisii este oprit",
     "kick_sends_its_comments_only_to_https": "Kick trimite comentariile doar la o adresă cu HTTPS",
     "this_request_is_too_old": "Această cerere este prea veche"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspectul videoului live",
+    "move_the_pieces_of_the_video": "Schimbă aspectul: mută elementele",
+    "title_and_artist": "Titlu și artist",
+    "time_and_progress": "Timp și progres",
+    "bars_of_the_sound": "Bare care se mișcă după muzică",
+    "address_of_the_station": "Adresa site-ului",
+    "a_text_of_yours": "Un text al tău",
+    "write_here": "Scrie aici",
+    "the_live_video_has_the_new_look": "Salvat: videoul live arată deja așa",
+    "the_changes_to_the_video_will_be_lost": "Modificările la videoul live se vor pierde.",
+    "title_of_the_track": "Titlul piesei",
+    "name_of_the_artist": "Numele artistului",
+    "example_lyrics_1": "Cuvintele abia cântate",
+    "example_lyrics_2": "Cuvintele acestui moment",
+    "example_lyrics_3": "Cuvintele care urmează",
+    "upload_the_logo_in_public_page": "Nu există încă un logo: încarcă-l în Pagina publică.",
+    "write_the_tagline_in_public_page": "Nu există încă un slogan: scrie-l în Pagina publică.",
+    "the_bars_are_off_in_live_video": "Barele sunt oprite în Video live: pornește-le acolo.",
+    "it_is_off_in_live_video": "E oprit în Video live: pornește-l acolo.",
+    "back_to_live_video": "Înapoi la video live",
+    "without_lyrics": "Piese fără versuri",
+    "with_lyrics": "Piese cu versuri",
+    "all_the_pieces": "Toate elementele",
+    "size_of_the_letters": "Mărimea literelor",
+    "long_texts_get_smaller_by_themselves": "Un text lung se micșorează singur ca să încapă în casetă.",
+    "alignment": "Aliniere",
+    "on_the_left": "La stânga",
+    "in_the_center": "La centru",
+    "on_the_right": "La dreapta",
+    "take_it_out_of_the_video": "Scoate-l din video",
+    "drag_the_pieces_where_you_want": "Trage elementele unde vrei. Trage de punctul alb ca să le schimbi mărimea.",
+    "back_to_the_usual_places": "Înapoi la aranjarea obișnuită",
+    "horizontal_and_vertical_are_arranged_separately": "Orizontal și vertical, cu și fără versuri: fiecare are aranjarea sa.",
+    "next_track": "Piesa următoare"
   }
 }

@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Votre station sur d'autres plateformes : notifications, vidéo en direct, appels.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "le chat de ce direct est désactivé",
     "kick_sends_its_comments_only_to_https": "Kick n'envoie ses commentaires qu'à une adresse HTTPS",
     "this_request_is_too_old": "Cette requête est trop ancienne"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Apparence de la vidéo en direct",
+    "move_the_pieces_of_the_video": "Changer l'apparence : déplacer les éléments",
+    "title_and_artist": "Titre et artiste",
+    "time_and_progress": "Temps et progression",
+    "bars_of_the_sound": "Barres qui bougent avec la musique",
+    "address_of_the_station": "Adresse du site",
+    "a_text_of_yours": "Un texte à vous",
+    "write_here": "Écrivez ici",
+    "the_live_video_has_the_new_look": "Enregistré : la vidéo en direct est déjà ainsi",
+    "the_changes_to_the_video_will_be_lost": "Vos modifications de la vidéo en direct seront perdues.",
+    "title_of_the_track": "Titre du morceau",
+    "name_of_the_artist": "Nom de l'artiste",
+    "example_lyrics_1": "Les paroles qu'on vient de chanter",
+    "example_lyrics_2": "Les paroles du moment",
+    "example_lyrics_3": "Les paroles qui suivent",
+    "upload_the_logo_in_public_page": "Pas encore de logo : ajoutez-le dans Page publique.",
+    "write_the_tagline_in_public_page": "Pas encore de slogan : écrivez-le dans Page publique.",
+    "the_bars_are_off_in_live_video": "Les barres sont désactivées dans Vidéo en direct : activez-les là-bas.",
+    "it_is_off_in_live_video": "Désactivé dans Vidéo en direct : activez-le là-bas.",
+    "back_to_live_video": "Retour à la vidéo en direct",
+    "without_lyrics": "Titres sans paroles",
+    "with_lyrics": "Titres avec paroles",
+    "all_the_pieces": "Tous les éléments",
+    "size_of_the_letters": "Taille des lettres",
+    "long_texts_get_smaller_by_themselves": "Un texte long rétrécit tout seul pour tenir dans son cadre.",
+    "alignment": "Alignement",
+    "on_the_left": "À gauche",
+    "in_the_center": "Au centre",
+    "on_the_right": "À droite",
+    "take_it_out_of_the_video": "Le retirer de la vidéo",
+    "drag_the_pieces_where_you_want": "Faites glisser les éléments où vous voulez. Tirez le point blanc pour changer leur taille.",
+    "back_to_the_usual_places": "Revenir à la disposition habituelle",
+    "horizontal_and_vertical_are_arranged_separately": "Horizontal et vertical, avec et sans paroles : chacun a sa disposition.",
+    "next_track": "Titre suivant"
   }
 }

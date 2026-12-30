@@ -2465,7 +2465,8 @@
     "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz",
     "try_everything": "Try the sound, the address, the ports, the platforms and the server",
     "poster_of_a_show": "Picture that announces a show: ?shape=square, story or wide",
-    "show_a_comment_in_the_video": "Show a comment in the live video for a few seconds"
+    "show_a_comment_in_the_video": "Show a comment in the live video for a few seconds",
+    "where_the_pieces_of_the_live_video_are": "Where the pieces of the live video are"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -3218,5 +3219,41 @@
     "the_chat_of_this_live_is_off": "the chat of this live is off",
     "kick_sends_its_comments_only_to_https": "Kick sends its comments only to an address with HTTPS",
     "this_request_is_too_old": "This request is too old"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Look of the live video",
+    "move_the_pieces_of_the_video": "Change the look: move the pieces",
+    "title_and_artist": "Title and artist",
+    "time_and_progress": "Time and progress bar",
+    "bars_of_the_sound": "Bars that move with the music",
+    "address_of_the_station": "Address of the site",
+    "a_text_of_yours": "A text of yours",
+    "write_here": "Write here",
+    "the_live_video_has_the_new_look": "Saved: the live video already looks like this",
+    "the_changes_to_the_video_will_be_lost": "The changes you made to the live video will be lost.",
+    "title_of_the_track": "Title of the track",
+    "name_of_the_artist": "Name of the artist",
+    "example_lyrics_1": "The words that were just sung",
+    "example_lyrics_2": "The words of this moment",
+    "example_lyrics_3": "The words that come next",
+    "upload_the_logo_in_public_page": "There is no logo yet: upload it in Public page.",
+    "write_the_tagline_in_public_page": "There is no tagline yet: write it in Public page.",
+    "the_bars_are_off_in_live_video": "The bars are turned off in Live video: turn them on there to see them.",
+    "it_is_off_in_live_video": "It is turned off in Live video: turn it on there to see it.",
+    "back_to_live_video": "Back to live video",
+    "without_lyrics": "Tracks without lyrics",
+    "with_lyrics": "Tracks with lyrics",
+    "all_the_pieces": "All the pieces",
+    "size_of_the_letters": "Size of the letters",
+    "long_texts_get_smaller_by_themselves": "A long text gets smaller by itself, to stay in its box.",
+    "alignment": "Alignment",
+    "on_the_left": "On the left",
+    "in_the_center": "In the center",
+    "on_the_right": "On the right",
+    "take_it_out_of_the_video": "Take it out of the video",
+    "drag_the_pieces_where_you_want": "Drag the pieces where you want them. Pull the white dot to make one larger or smaller.",
+    "back_to_the_usual_places": "Back to the usual places",
+    "horizontal_and_vertical_are_arranged_separately": "Horizontal and vertical, with and without lyrics: each one has its own arrangement.",
+    "next_track": "Next track"
   }
 }

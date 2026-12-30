@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La to stasion su le altre piataforme: avisi, direte video, ciamade.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "ła chat de sta direta ła xe stuà",
     "kick_sends_its_comments_only_to_https": "Kick el manda i comenti soło a un indiriso co HTTPS",
     "this_request_is_too_old": "Sta domanda ła xe masa vecia"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspeto del vìdeo in direta",
+    "move_the_pieces_of_the_video": "Canbia aspeto: sposta i tochi",
+    "title_and_artist": "Tìtoło e artista",
+    "time_and_progress": "Tenpo e bara",
+    "bars_of_the_sound": "Bare che łe se move co ła mùxica",
+    "address_of_the_station": "Indiriso del sito",
+    "a_text_of_yours": "Un testo tuo",
+    "write_here": "Scrivi cuà",
+    "the_live_video_has_the_new_look": "Salvà: el vìdeo in direta el xe zà cusì",
+    "the_changes_to_the_video_will_be_lost": "Łe modìfeghe al vìdeo in direta łe se perde.",
+    "title_of_the_track": "Tìtoło del toco",
+    "name_of_the_artist": "Nome de l'artista",
+    "example_lyrics_1": "Łe parołe pena cantàe",
+    "example_lyrics_2": "Łe parołe de sto momento",
+    "example_lyrics_3": "Łe parołe che vien dopo",
+    "upload_the_logo_in_public_page": "No ghe xe gnancora el logo: càrgheło in Pàgina pùblica.",
+    "write_the_tagline_in_public_page": "No ghe xe gnancora el slogan: scrìveło in Pàgina pùblica.",
+    "the_bars_are_off_in_live_video": "Łe bare łe xe stuàe in Vìdeo in direta: inpìsełe là.",
+    "it_is_off_in_live_video": "El xe stuà in Vìdeo in direta: inpìseło là.",
+    "back_to_live_video": "Torna a Vìdeo in direta",
+    "without_lyrics": "Tochi sensa testo",
+    "with_lyrics": "Tochi col testo",
+    "all_the_pieces": "Tuti i tochi",
+    "size_of_the_letters": "Grandesa de łe łètare",
+    "long_texts_get_smaller_by_themselves": "Un testo longo el se scurta da soło par star drento.",
+    "alignment": "Łineamento",
+    "on_the_left": "A sanca",
+    "in_the_center": "In mèxo",
+    "on_the_right": "A drita",
+    "take_it_out_of_the_video": "Càveło dal vìdeo",
+    "drag_the_pieces_where_you_want": "Strasina i tochi dove che te vol. Tira el balin bianco par farli pì grandi o pì picenini.",
+    "back_to_the_usual_places": "Torna ai posti de senpre",
+    "horizontal_and_vertical_are_arranged_separately": "Orixontałe e vertegałe, co e sensa testo: ognun el ga ła so disposision.",
+    "next_track": "Pròsimo toco"
   }
 }

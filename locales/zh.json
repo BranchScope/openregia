@@ -2435,7 +2435,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "你的电台在其他平台上:通知、视频直播、语音通话。",
@@ -3181,5 +3182,41 @@
     "the_chat_of_this_live_is_off": "此直播的聊天已关闭",
     "kick_sends_its_comments_only_to_https": "Kick 只向 HTTPS 地址发送评论",
     "this_request_is_too_old": "请求已过期"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "直播视频外观",
+    "move_the_pieces_of_the_video": "更改外观：移动元素",
+    "title_and_artist": "标题与艺人",
+    "time_and_progress": "时间与进度条",
+    "bars_of_the_sound": "随音乐跳动的条形",
+    "address_of_the_station": "网站地址",
+    "a_text_of_yours": "自定义文字",
+    "write_here": "在此输入",
+    "the_live_video_has_the_new_look": "已保存：直播视频已是这个样子",
+    "the_changes_to_the_video_will_be_lost": "对直播视频的更改将丢失。",
+    "title_of_the_track": "曲目标题",
+    "name_of_the_artist": "艺人名称",
+    "example_lyrics_1": "刚刚唱过的歌词",
+    "example_lyrics_2": "此刻的歌词",
+    "example_lyrics_3": "接下来的歌词",
+    "upload_the_logo_in_public_page": "还没有标志：请在“公开页面”中上传。",
+    "write_the_tagline_in_public_page": "还没有标语：请在“公开页面”中填写。",
+    "the_bars_are_off_in_live_video": "条形在“直播视频”中已关闭：请在那里开启。",
+    "it_is_off_in_live_video": "已在“直播视频”中关闭：请在那里开启。",
+    "back_to_live_video": "返回直播视频",
+    "without_lyrics": "无歌词的曲目",
+    "with_lyrics": "有歌词的曲目",
+    "all_the_pieces": "全部元素",
+    "size_of_the_letters": "文字大小",
+    "long_texts_get_smaller_by_themselves": "长文字会自动缩小以适应方框。",
+    "alignment": "对齐",
+    "on_the_left": "靠左",
+    "in_the_center": "居中",
+    "on_the_right": "靠右",
+    "take_it_out_of_the_video": "从视频中移除",
+    "drag_the_pieces_where_you_want": "把元素拖到想要的位置。拉动白点可改变大小。",
+    "back_to_the_usual_places": "恢复常用布局",
+    "horizontal_and_vertical_are_arranged_separately": "横向与竖向、有无歌词：各有自己的布局。",
+    "next_track": "下一首"
   }
 }

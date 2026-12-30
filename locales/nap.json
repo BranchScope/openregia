@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "'A stazziona toja ncopp'a ll'ati piattaforme: avvise, dirette video, chiammate.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "'a chat 'e sta diretta è stutata",
     "kick_sends_its_comments_only_to_https": "Kick manna 'e commente sulo a n'indirizzo cu HTTPS",
     "this_request_is_too_old": "Sta richiesta è troppo vecchia"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspetto d''o video 'n diretta",
+    "move_the_pieces_of_the_video": "Cagna aspetto: sposta 'e piezze",
+    "title_and_artist": "Titolo e artista",
+    "time_and_progress": "Tiempo e barra",
+    "bars_of_the_sound": "Barre ca se moveno cu 'a musica",
+    "address_of_the_station": "Indirizzo d''o sito",
+    "a_text_of_yours": "Nu testo tuojo",
+    "write_here": "Scrive ccà",
+    "the_live_video_has_the_new_look": "Sarvato: 'o video 'n diretta è già accussì",
+    "the_changes_to_the_video_will_be_lost": "'E modifiche ô video 'n diretta se perdeno.",
+    "title_of_the_track": "Titolo d''o piezzo",
+    "name_of_the_artist": "Nomme 'e ll'artista",
+    "example_lyrics_1": "'E pparole appena cantate",
+    "example_lyrics_2": "'E pparole 'e stu mumento",
+    "example_lyrics_3": "'E pparole ca veneno doppo",
+    "upload_the_logo_in_public_page": "Nun ce sta ancora 'o logo: carrecalo dint'a Paggina pubbreca.",
+    "write_the_tagline_in_public_page": "Nun ce sta ancora 'o slogan: scrivelo dint'a Paggina pubbreca.",
+    "the_bars_are_off_in_live_video": "'E barre stanno stutate dint'a Video 'n diretta: appicciale llà.",
+    "it_is_off_in_live_video": "Sta stutato dint'a Video 'n diretta: appiccialo llà.",
+    "back_to_live_video": "Torna a Video 'n diretta",
+    "without_lyrics": "Piezze senza testo",
+    "with_lyrics": "Piezze c''o testo",
+    "all_the_pieces": "Tutt''e piezze",
+    "size_of_the_letters": "Grannezza d''e lettere",
+    "long_texts_get_smaller_by_themselves": "Nu testo luongo se fa cchiù piccerillo sulo sulo, pe ce trasì.",
+    "alignment": "Allineamento",
+    "on_the_left": "A sinistra",
+    "in_the_center": "Ô centro",
+    "on_the_right": "A destra",
+    "take_it_out_of_the_video": "Livalo d''o video",
+    "drag_the_pieces_where_you_want": "Trascina 'e piezze addò 'e vuó. Tira 'o pallino janco p''e ffà cchiù gruosse o cchiù piccerille.",
+    "back_to_the_usual_places": "Torna ê poste 'e sempe",
+    "horizontal_and_vertical_are_arranged_separately": "Orizzontale e verticale, cu e senza testo: ognuno tene 'a disposizione soja.",
+    "next_track": "Prossimo piezzo"
   }
 }

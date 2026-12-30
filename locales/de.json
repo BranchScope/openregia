@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Dein Sender auf anderen Plattformen: Benachrichtigungen, Live-Video, Anrufe.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "der Chat dieses Livestreams ist aus",
     "kick_sends_its_comments_only_to_https": "Kick schickt Kommentare nur an eine HTTPS-Adresse",
     "this_request_is_too_old": "Diese Anfrage ist zu alt"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aussehen des Live-Videos",
+    "move_the_pieces_of_the_video": "Aussehen ändern: Elemente verschieben",
+    "title_and_artist": "Titel und Künstler",
+    "time_and_progress": "Zeit und Fortschritt",
+    "bars_of_the_sound": "Balken, die sich zur Musik bewegen",
+    "address_of_the_station": "Adresse der Website",
+    "a_text_of_yours": "Eigener Text",
+    "write_here": "Hier schreiben",
+    "the_live_video_has_the_new_look": "Gespeichert: Das Live-Video sieht schon so aus",
+    "the_changes_to_the_video_will_be_lost": "Deine Änderungen am Live-Video gehen verloren.",
+    "title_of_the_track": "Titel des Songs",
+    "name_of_the_artist": "Name des Künstlers",
+    "example_lyrics_1": "Die eben gesungenen Worte",
+    "example_lyrics_2": "Die Worte dieses Moments",
+    "example_lyrics_3": "Die Worte, die gleich kommen",
+    "upload_the_logo_in_public_page": "Noch kein Logo: Lade es unter Öffentliche Seite hoch.",
+    "write_the_tagline_in_public_page": "Noch kein Slogan: Schreib ihn unter Öffentliche Seite.",
+    "the_bars_are_off_in_live_video": "Die Balken sind unter Live-Video aus: Schalte sie dort ein.",
+    "it_is_off_in_live_video": "Unter Live-Video ausgeschaltet: Schalte es dort ein.",
+    "back_to_live_video": "Zurück zum Live-Video",
+    "without_lyrics": "Titel ohne Songtext",
+    "with_lyrics": "Titel mit Songtext",
+    "all_the_pieces": "Alle Elemente",
+    "size_of_the_letters": "Schriftgröße",
+    "long_texts_get_smaller_by_themselves": "Langer Text wird von selbst kleiner, damit er in sein Feld passt.",
+    "alignment": "Ausrichtung",
+    "on_the_left": "Links",
+    "in_the_center": "Zentriert",
+    "on_the_right": "Rechts",
+    "take_it_out_of_the_video": "Aus dem Video nehmen",
+    "drag_the_pieces_where_you_want": "Zieh die Elemente dorthin, wo du sie willst. Mit dem weißen Punkt änderst du die Größe.",
+    "back_to_the_usual_places": "Zurück zur üblichen Anordnung",
+    "horizontal_and_vertical_are_arranged_separately": "Quer und hoch, mit und ohne Songtext: Jede Variante hat ihre eigene Anordnung.",
+    "next_track": "Nächster Titel"
   }
 }

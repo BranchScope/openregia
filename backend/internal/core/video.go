@@ -351,7 +351,10 @@ func (a *App) address(st *model.Station) string {
 // VideoScene describes what the video of a station shows right now.
 func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	st, a := e.Station(), e.app
-	l := video.Look{Station: st.Name, Tagline: st.Branding.Tagline, Accent: hexToColor(st.Branding.Accent), Bars: !st.Video.Still}
+	l := video.Look{Station: st.Name, Tagline: st.Branding.Tagline, Accent: hexToColor(st.Branding.Accent), Bars: !st.Video.Still, Layouts: st.Video.Layouts}
+	if st.Branding.Logo != "" && len(l.Layouts) > 0 {
+		l.Logo = openImage(a.BrandPath(&st, "logo"))
+	}
 	if !st.Video.HideAddress {
 		l.Address = a.address(&st)
 	}

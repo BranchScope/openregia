@@ -2497,7 +2497,8 @@
     "look_for_the_missing_credits": "",
     "try_everything": "",
     "poster_of_a_show": "",
-    "show_a_comment_in_the_video": ""
+    "show_a_comment_in_the_video": "",
+    "where_the_pieces_of_the_live_video_are": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Twoja stacja na innych platformach: powiadomienia, wideo na żywo, rozmowy.",
@@ -3257,5 +3258,41 @@
     "the_chat_of_this_live_is_off": "czat tej transmisji jest wyłączony",
     "kick_sends_its_comments_only_to_https": "Kick wysyła komentarze tylko na adres z HTTPS",
     "this_request_is_too_old": "To żądanie jest za stare"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Wygląd wideo na żywo",
+    "move_the_pieces_of_the_video": "Zmień wygląd: przesuń elementy",
+    "title_and_artist": "Tytuł i wykonawca",
+    "time_and_progress": "Czas i postęp",
+    "bars_of_the_sound": "Paski poruszające się z muzyką",
+    "address_of_the_station": "Adres strony",
+    "a_text_of_yours": "Własny tekst",
+    "write_here": "Napisz tutaj",
+    "the_live_video_has_the_new_look": "Zapisano: wideo na żywo już tak wygląda",
+    "the_changes_to_the_video_will_be_lost": "Zmiany w wideo na żywo przepadną.",
+    "title_of_the_track": "Tytuł utworu",
+    "name_of_the_artist": "Nazwa wykonawcy",
+    "example_lyrics_1": "Słowa zaśpiewane przed chwilą",
+    "example_lyrics_2": "Słowa tej chwili",
+    "example_lyrics_3": "Słowa, które nadejdą",
+    "upload_the_logo_in_public_page": "Nie ma jeszcze logo: dodaj je w Stronie publicznej.",
+    "write_the_tagline_in_public_page": "Nie ma jeszcze hasła: wpisz je w Stronie publicznej.",
+    "the_bars_are_off_in_live_video": "Paski są wyłączone w Wideo na żywo: włącz je tam.",
+    "it_is_off_in_live_video": "Wyłączone w Wideo na żywo: włącz to tam.",
+    "back_to_live_video": "Wróć do wideo na żywo",
+    "without_lyrics": "Utwory bez tekstu",
+    "with_lyrics": "Utwory z tekstem",
+    "all_the_pieces": "Wszystkie elementy",
+    "size_of_the_letters": "Wielkość liter",
+    "long_texts_get_smaller_by_themselves": "Długi tekst sam się zmniejsza, by zmieścić się w ramce.",
+    "alignment": "Wyrównanie",
+    "on_the_left": "Do lewej",
+    "in_the_center": "Do środka",
+    "on_the_right": "Do prawej",
+    "take_it_out_of_the_video": "Usuń z wideo",
+    "drag_the_pieces_where_you_want": "Przeciągnij elementy, gdzie chcesz. Pociągnij białą kropkę, by zmienić rozmiar.",
+    "back_to_the_usual_places": "Wróć do zwykłego układu",
+    "horizontal_and_vertical_are_arranged_separately": "Poziomo i pionowo, z tekstem i bez: każdy układ jest osobny.",
+    "next_track": "Następny utwór"
   }
 }

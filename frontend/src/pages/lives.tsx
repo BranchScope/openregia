@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, MoreVertical, Pencil, Plus, Trash2, Video } from 'lucide-react'
+import { ExternalLink, LayoutGrid, MoreVertical, Pencil, Plus, Trash2, Video } from 'lucide-react'
 import { useState } from 'react'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, int } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
-import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 
 const shapes = () => [
   { value: 'horizontal' as const, label: t('horizontal') },
@@ -141,6 +141,11 @@ export function Lives() {
               <div className="ml-13">
                 <Switch label={t('look_for_the_missing_ones_online')} help={rich('lrclib_is_a_free_archive', { a: (x) => <a className="underline" href="https://lrclib.net" target="_blank" rel="noreferrer">{x}</a> })} checked={info.settings.lyrics_online} disabled={!can} onChange={(v) => void set({ lyrics_online: v })} />
               </div>
+            )}
+            {can && (
+              <LinkButton to={s.link('live-video')} icon={<LayoutGrid className="size-4" />}>
+                {t('move_the_pieces_of_the_video')}
+              </LinkButton>
             )}
             <p className="text-note text-muted">{rich('color_and_background_come_from_the_public_page', { a: (x) => <a className="underline" href={s.link('public-page')}>{x}</a> })}</p>
           </div>

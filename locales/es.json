@@ -2466,7 +2466,8 @@
     "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan",
     "try_everything": "Probar el sonido, la dirección, los puertos, las plataformas y el servidor",
     "poster_of_a_show": "Imagen que anuncia un programa: ?shape=square, story o wide",
-    "show_a_comment_in_the_video": "Mostrar un comentario en el vídeo en directo unos segundos"
+    "show_a_comment_in_the_video": "Mostrar un comentario en el vídeo en directo unos segundos",
+    "where_the_pieces_of_the_live_video_are": "Dónde están las piezas del vídeo en directo"
   },
   "video": {
     "your_station_on_the_other_platforms": "Tu emisora en otras plataformas: avisos, vídeo en directo, llamadas.",
@@ -3219,5 +3220,41 @@
     "the_chat_of_this_live_is_off": "el chat de este directo está apagado",
     "kick_sends_its_comments_only_to_https": "Kick solo envía los comentarios a una dirección con HTTPS",
     "this_request_is_too_old": "Esta petición es demasiado antigua"
+  },
+  "video_editor": {
+    "look_of_the_live_video": "Aspecto del vídeo en directo",
+    "move_the_pieces_of_the_video": "Cambiar el aspecto: mover las piezas",
+    "title_and_artist": "Título y artista",
+    "time_and_progress": "Tiempo y progreso",
+    "bars_of_the_sound": "Barras que se mueven con la música",
+    "address_of_the_station": "Dirección del sitio",
+    "a_text_of_yours": "Un texto tuyo",
+    "write_here": "Escribe aquí",
+    "the_live_video_has_the_new_look": "Guardado: el vídeo en directo ya es así",
+    "the_changes_to_the_video_will_be_lost": "Se perderán los cambios del vídeo en directo.",
+    "title_of_the_track": "Título de la canción",
+    "name_of_the_artist": "Nombre del artista",
+    "example_lyrics_1": "Las palabras recién cantadas",
+    "example_lyrics_2": "Las palabras de este momento",
+    "example_lyrics_3": "Las palabras que vienen después",
+    "upload_the_logo_in_public_page": "Aún no hay logo: súbelo en Página pública.",
+    "write_the_tagline_in_public_page": "Aún no hay eslogan: escríbelo en Página pública.",
+    "the_bars_are_off_in_live_video": "Las barras están apagadas en Vídeo en directo: enciéndelas ahí.",
+    "it_is_off_in_live_video": "Está apagado en Vídeo en directo: enciéndelo ahí.",
+    "back_to_live_video": "Volver al vídeo en directo",
+    "without_lyrics": "Canciones sin letra",
+    "with_lyrics": "Canciones con letra",
+    "all_the_pieces": "Todas las piezas",
+    "size_of_the_letters": "Tamaño de las letras",
+    "long_texts_get_smaller_by_themselves": "Un texto largo se encoge solo para caber en su recuadro.",
+    "alignment": "Alineación",
+    "on_the_left": "A la izquierda",
+    "in_the_center": "En el centro",
+    "on_the_right": "A la derecha",
+    "take_it_out_of_the_video": "Quitarlo del vídeo",
+    "drag_the_pieces_where_you_want": "Arrastra las piezas adonde quieras. Tira del punto blanco para cambiar su tamaño.",
+    "back_to_the_usual_places": "Volver a la disposición habitual",
+    "horizontal_and_vertical_are_arranged_separately": "Horizontal y vertical, con y sin letra: cada uno tiene su disposición.",
+    "next_track": "Próxima canción"
   }
 }
