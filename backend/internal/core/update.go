@@ -185,7 +185,7 @@ func (a *App) Updates() Updates {
 		if u.Bots == "done" && !fresh("state", 2*time.Minute) {
 			u.Bots = ""
 		}
-	} else if numbered.MatchString(u.Target) == false {
+	} else if !numbered.MatchString(u.Target) {
 		u.Target = ""
 	}
 	return u

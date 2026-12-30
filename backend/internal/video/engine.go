@@ -345,7 +345,6 @@ type located struct {
 	path string
 	at   float64 // seconds into the file at frame n
 	n    int64
-	end  float64
 	mute bool // no picture: see Clip.Sound
 }
 
