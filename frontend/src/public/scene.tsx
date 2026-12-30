@@ -58,7 +58,7 @@ export function PieceView({ p, d }: { p: Piece; d: SceneData }) {
     case 'logo':
       return d.logo ? <img src={d.logo} alt="" draggable={false} className={cx('size-full object-contain', p.align === 'center' ? 'object-center' : p.align === 'right' ? 'object-right' : 'object-left')} /> : null
     case 'station':
-      return line(d.station, 'font-bold')
+      return line(d.station, 'font-bold broad')
     case 'tagline':
       return line(d.tagline, 'font-medium opacity-80')
     case 'address':
@@ -78,7 +78,7 @@ export function PieceView({ p, d }: { p: Piece; d: SceneData }) {
           )}
           <div className="min-h-0 flex-1" style={{ marginTop: px(6) }}>
             <Fit size={size} least={20} align={p.align}>
-              <p className="max-w-full leading-[1.08] font-bold break-words">{d.title}</p>
+              <p className="max-w-full broad leading-[1.08] font-bold break-words">{d.title}</p>
               {d.artist && (
                 <p className="max-w-full shrink-0 truncate font-medium" style={{ fontSize: px(Math.max(size * 0.45, 20)), lineHeight: 1.5 }}>
                   {d.artist}
@@ -107,10 +107,19 @@ export function PieceView({ p, d }: { p: Piece; d: SceneData }) {
 
 export const spot = (p: Piece): CSSProperties => ({ position: 'absolute', left: px(p.x), top: px(p.y), width: px(p.w), height: px(p.h) })
 
+/** What is written over the cover gets a shade behind it, or on some covers nobody could read it. */
+export function overCover(p: Piece, all: Piece[]): CSSProperties | undefined {
+  const c = all.find((x) => x.id === 'cover')
+  if (!c || ['cover', 'logo', 'bars', 'lyrics'].includes(p.id)) return
+  const w = Math.min(p.x + p.w, c.x + c.w) - Math.max(p.x, c.x)
+  const h = Math.min(p.y + p.h, c.y + c.h) - Math.max(p.y, c.y)
+  if (w > 0 && h > 0 && w * h > p.w * p.h * 0.3) return { color: '#fff', background: 'rgb(0 0 0 / .6)', boxShadow: `0 0 0 ${px(12)} rgb(0 0 0 / .6)` }
+}
+
 /** The picture as the station arranged it. */
 export function Scene({ pieces, d }: { pieces: Piece[]; d: SceneData }) {
   return pieces.map((p) => (
-    <div key={p.id} style={spot(p)}>
+    <div key={p.id} style={{ ...spot(p), ...overCover(p, pieces) }}>
       <PieceView p={p} d={d} />
     </div>
   ))

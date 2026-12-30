@@ -111,6 +111,7 @@ type scene struct {
 	sheet   *sheet // the lyrics
 	words   image.Rectangle
 	letters float64
+	line    color.RGBA // of the progress, when it is not the one of the bars
 }
 
 func luminance(c color.RGBA) float64 {
@@ -376,7 +377,11 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 		e := min(max(elapsed, 0), s.card.Length)
 		done := s.track
 		done.Max.X = done.Min.X + int(float64(done.Dx())*e/s.card.Length)
-		f.fill(done, s.ink)
+		if s.line.A > 0 {
+			f.fill(done, s.line)
+		} else {
+			f.fill(done, s.ink)
+		}
 		if t := clock(e); t != s.stamp {
 			s.stamp = t
 			m := image.NewRGBA(s.patch)

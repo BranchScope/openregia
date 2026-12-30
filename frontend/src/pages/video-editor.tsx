@@ -8,7 +8,7 @@ import { api, here } from '@/lib/api'
 import { useStation } from '@/lib/station'
 import type { Piece, Station, VideoInfo } from '@/lib/types'
 import { inkOn, isColor, mix } from '@/public/color'
-import { CANVAS, PieceView, spot } from '@/public/scene'
+import { CANVAS, PieceView, overCover, spot } from '@/public/scene'
 import type { SceneData } from '@/public/scene'
 import { Button, ErrorBox, Field, IconButton, Loading, Segmented, Switch, Textarea, confirm, cx, toast, useAction, useNarrow } from '@/ui'
 
@@ -259,14 +259,18 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
                   aria-pressed={sel === p.id}
                   onFocus={() => setSel(p.id)}
                   onPointerDown={(e) => grab(e, p, false)}
-                  className={cx('group cursor-move touch-none outline-2 outline-offset-1 select-none', sel === p.id ? 'z-10 outline-white shadow-[0_0_0_4px_rgb(0_0_0/.55)]' : 'outline-transparent hover:outline-white/70')}
-                  style={spot(p)}
+                  className={cx('group cursor-move touch-none outline-2 outline-offset-1 select-none', sel === p.id ? 'outline-transparent' : 'outline-transparent hover:outline-white/70')}
+                  style={{ ...spot(p), ...overCover(p, list) }}
                 >
                   <PieceView p={p} d={d} />
                   {(missing[p.id] && !d[p.id as 'logo']) || (p.id === 'note' && !p.text) ? <span className="absolute inset-0 grid place-items-center border-2 border-dashed border-current p-1 text-center text-xs">{KINDS[p.id].name()}</span> : null}
-                  {sel === p.id && <span aria-hidden className="absolute -right-3 -bottom-3 size-6 cursor-nwse-resize touch-none rounded-full border-2 border-black bg-white" onPointerDown={(e) => grab(e, p, true)} />}
                 </div>
               ))}
+              {piece && (
+                <div aria-hidden className="pointer-events-none z-10 outline-2 outline-offset-1 outline-white shadow-[0_0_0_4px_rgb(0_0_0/.55)]" style={spot(piece)}>
+                  <span className="pointer-events-auto absolute -right-3 -bottom-3 size-6 cursor-nwse-resize touch-none rounded-full border-2 border-black bg-white" onPointerDown={(e) => grab(e, piece, true)} />
+                </div>
+              )}
               {guides.x !== undefined && <span className="pointer-events-none absolute inset-y-0 z-20 w-px bg-white mix-blend-difference" style={{ left: guides.x * u }} />}
               {guides.y !== undefined && <span className="pointer-events-none absolute inset-x-0 z-20 h-px bg-white mix-blend-difference" style={{ top: guides.y * u }} />}
             </div>

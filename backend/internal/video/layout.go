@@ -104,8 +104,14 @@ func CleanLayouts(in map[string][]model.Piece) map[string][]model.Piece {
 // arrange lays the picture out as the station wants it.
 func (s *scene) arrange(m *image.RGBA, l *Look, c Card, k float64, list []model.Piece, soft, back color.RGBA, clip bool) {
 	px := func(v float64) int { return int(math.Round(v * k)) }
+	plain := s.ink
 	for _, p := range list {
 		r := image.Rect(px(p.X), px(p.Y), px(p.X+p.W), px(p.Y+p.H))
+		soft, back := soft, back
+		if s.ink = plain; onCover(p, list) && !(clip && s.size.Vertical()) { // it stays readable over any cover
+			shade(m, r.Inset(-px(12)))
+			s.ink, soft, back = lightInk, blend(darkInk, lightInk, 0.8), darkInk
+		}
 		size := p.Size * k
 		if size == 0 {
 			size = 22 * k
@@ -167,6 +173,7 @@ func (s *scene) arrange(m *image.RGBA, l *Look, c Card, k float64, list []model.
 			}
 			s.times = [2]image.Point{{r.Min.X, line + base}, {r.Max.X - f.width(clock(c.Length)), line + base}}
 			fillRect(m, s.track, blend(back, s.ink, 0.28))
+			s.line = s.ink
 			f.draw(m, clock(c.Length), s.times[1].X, s.times[1].Y, soft)
 			s.patch = s.stage.even(image.Rect(r.Min.X-2, line-int(size*0.8), r.Min.X+w+px(8), line+int(size*0.8)))
 		case "bars":
@@ -179,6 +186,26 @@ func (s *scene) arrange(m *image.RGBA, l *Look, c Card, k float64, list []model.
 			}
 		}
 	}
+	s.ink = plain
+}
+
+// onCover tells whether a text is written over the cover, or most of it is.
+func onCover(p model.Piece, list []model.Piece) bool {
+	if slices.Contains([]string{"cover", "logo", "bars", "lyrics"}, p.ID) {
+		return false
+	}
+	for _, c := range list {
+		if c.ID == "cover" {
+			w, h := min(p.X+p.W, c.X+c.W)-max(p.X, c.X), min(p.Y+p.H, c.Y+c.H)-max(p.Y, c.Y)
+			return w > 0 && h > 0 && w*h > p.W*p.H*0.3
+		}
+	}
+	return false
+}
+
+// shade darkens an area.
+func shade(m *image.RGBA, r image.Rectangle) {
+	draw.Draw(m, r, image.NewUniform(color.RGBA{0, 0, 0, 0x99}), image.Point{}, draw.Over)
 }
 
 // song writes what is on air, the title and the artist, one below the other.
