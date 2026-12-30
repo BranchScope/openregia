@@ -381,7 +381,7 @@ func (e *Engine) StopProc() {
 	cmd, done := e.cmd, e.exited
 	e.restarts, e.lastErr = 0, ""
 	e.pmu.Unlock()
-	e.KickLive(0)
+	e.cutLive()
 	if cmd == nil {
 		return
 	}

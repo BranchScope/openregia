@@ -4,6 +4,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { useAwake, useStay } from '@/lib/awake'
 import { type Side, handheld } from '@/lib/camera'
 import { Visit, guestsSupported } from '@/lib/guests'
 import type { NowPlaying } from '@/lib/types'
@@ -34,21 +35,8 @@ export function GuestPage() {
   useEffect(() => () => ref.current?.close(), [])
   const v = ref.current
   const inside = v?.state === 'waiting' || v?.state === 'in'
-  useEffect(() => {
-    if (!inside) return
-    // A phone that goes to sleep closes the microphone.
-    let lock: WakeLockSentinel | undefined
-    const hold = () => document.visibilityState === 'visible' && void navigator.wakeLock?.request('screen').then((x) => (lock = x), () => undefined)
-    const stay = (e: BeforeUnloadEvent) => e.preventDefault()
-    hold()
-    document.addEventListener('visibilitychange', hold)
-    addEventListener('beforeunload', stay)
-    return () => {
-      document.removeEventListener('visibilitychange', hold)
-      removeEventListener('beforeunload', stay)
-      void lock?.release()
-    }
-  }, [inside])
+  useAwake(inside)
+  useStay(inside)
   const film = async (on: boolean, side?: Side) => {
     try {
       await v?.film(on, side)

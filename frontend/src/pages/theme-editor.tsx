@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { fetchAhead } from '@/lib/ahead'
 import { api, here } from '@/lib/api'
+import { useStay } from '@/lib/awake'
 import { useScale } from '@/lib/size'
 import { useStation } from '@/lib/station'
 import { Shade, useDark } from '@/lib/theme'
@@ -180,12 +181,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
     if (!dirty || (fresh && !h.past.length) || (await confirm({ title: t('leave_without_saving'), body: t('the_changes_to_the_theme_will_be_lost'), action: t('leave'), danger: true }))) void nav(s.link('public-page'))
   }
 
-  useEffect(() => {
-    if (!dirty || !h.past.length) return
-    const f = (e: BeforeUnloadEvent) => e.preventDefault()
-    addEventListener('beforeunload', f)
-    return () => removeEventListener('beforeunload', f)
-  }, [dirty, !h.past.length]) // eslint-disable-line
+  useStay(dirty && h.past.length > 0)
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return

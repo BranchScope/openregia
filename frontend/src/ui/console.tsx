@@ -2,6 +2,7 @@ import { FolderOpen, Mic, MicOff, Pause, Play, Plus, SkipForward, Trash2, Volume
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
+import { useAwake, useStay } from '@/lib/awake'
 import { clock, songLabel } from '@/lib/format'
 import { Mixer, desk, mixerSupported } from '@/lib/mixer'
 import type { DeckTrack } from '@/lib/mixer'
@@ -52,12 +53,9 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
   )
   const m = mx.current
   const live = m?.state === 'live'
-  useEffect(() => {
-    if (!live) return
-    const f = (e: BeforeUnloadEvent) => e.preventDefault()
-    addEventListener('beforeunload', f)
-    return () => removeEventListener('beforeunload', f)
-  }, [live])
+  const onAir = !!m?.onAir
+  useAwake(onAir)
+  useStay(onAir)
   const mic = async (on: boolean, id = dev) => {
     try {
       await mixer().setMic(on, id)
@@ -75,9 +73,11 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
   return (
     <div className="grid gap-5">
       {m?.state === 'error' && <Notice tone="lamp">{m.error}</Notice>}
-      <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', live ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
+      <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', onAir ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
         <div className="grid gap-3">
-          <p className="wide text-2xl font-extrabold">{live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}</p>
+          <p role={live ? undefined : 'status'} className="wide text-2xl font-extrabold">
+            {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}
+          </p>
           <Meter get={ready ? () => mx.current?.level('out') ?? 0 : undefined} label={t('output')} />
           <form
             className="flex max-w-lg gap-2"
@@ -105,15 +105,15 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
           disabled={m?.state === 'connecting'}
           onClick={() => {
             const x = mixer()
-            if (live) x.stop()
+            if (onAir) x.stop()
             else {
               const c = creds?.() ?? { user: '', password: '' }
               void x.live(url, c.user, c.password)
             }
           }}
-          className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', live ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
+          className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', onAir ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
         >
-          {live ? t('end_the_show') : m?.state === 'connecting' ? t('one_moment') : t('go_live')}
+          {onAir ? t('end_the_show') : m?.state === 'connecting' ? t('one_moment') : t('go_live')}
         </button>
       </section>
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
@@ -168,7 +168,7 @@ const toneNames: Record<Tone, () => string> = {
   big: () => t('tone_big_radio'),
 }
 /** How the voice of the host sounds: the choice stays in this browser. */
-export function VoiceTone({ mixer, m, dev }: { mixer: () => Mixer; m: Mixer | null; dev?: string }) {
+function VoiceTone({ mixer, m, dev }: { mixer: () => Mixer; m: Mixer | null; dev?: string }) {
   const now = m?.sounding ?? voiceSettings()
   const [step, setStep] = useState<'' | 'talk' | 'listen'>('')
   return (

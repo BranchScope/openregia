@@ -5,6 +5,7 @@ import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'reac
 import { useNavigate } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
+import { useStay } from '@/lib/awake'
 import { useStation } from '@/lib/station'
 import type { Piece, Station, VideoInfo } from '@/lib/types'
 import { inkOn, isColor, mix, redOn } from '@/public/color'
@@ -218,12 +219,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const leave = async () => {
     if (!dirty || (await confirm({ title: t('leave_without_saving'), body: t('the_changes_to_the_video_will_be_lost'), action: t('leave'), danger: true }))) void nav(s.link('integrations/live'))
   }
-  useEffect(() => {
-    if (!dirty) return
-    const f = (e: BeforeUnloadEvent) => e.preventDefault()
-    addEventListener('beforeunload', f)
-    return () => removeEventListener('beforeunload', f)
-  }, [dirty])
+  useStay(dirty)
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return

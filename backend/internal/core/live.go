@@ -35,6 +35,7 @@ type Live struct {
 	Started    time.Time
 	Bytes      atomic.Int64
 	Recording  bool
+	cut        atomic.Bool // see CanReturn
 
 	mu     sync.Mutex
 	title  string
@@ -98,6 +99,24 @@ func (l *Live) View() *LiveView {
 
 func (e *Engine) Live() *Live  { e.lmu.Lock(); defer e.lmu.Unlock(); return e.live }
 func (e *Engine) isLive() bool { return e.Live() != nil }
+
+// CanReturn tells whether the live show was cut by the audio engine, not by a person: the studio connects again by itself.
+func (l *Live) CanReturn() bool { return l.cut.Load() }
+
+// LeaveLive closes the connection that a DJ has lost and is about to open again: it may look alive for a while.
+func (e *Engine) LeaveLive(streamer uint) {
+	if l := e.Live(); l != nil && l.StreamerID == streamer {
+		l.close()
+	}
+}
+
+// cutLive disconnects the DJ because the audio engine stops.
+func (e *Engine) cutLive() {
+	if l := e.Live(); l != nil {
+		l.cut.Store(true)
+		l.close()
+	}
+}
 
 // KickLive disconnects the DJ and, on request, keeps them out for a while.
 func (e *Engine) KickLive(ban time.Duration) bool {
@@ -291,6 +310,7 @@ loop:
 				hb.Close()
 				if hb, err = e.redialHarbor(ctype, st.HarborPass, stop); err != nil {
 					reason = "was disconnected: the audio engine isn't responding"
+					l.cut.Store(true)
 					break loop
 				}
 			}

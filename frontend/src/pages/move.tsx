@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
+import { useStay } from '@/lib/awake'
 import { bytes } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { Button, LinkButton, Notice, Page } from '@/ui'
@@ -24,11 +25,7 @@ export function MovePage() {
   const q = useQuery({ queryKey: ['move'], queryFn: () => api.get<MoveState>('/system/azuracast'), refetchInterval: (x) => (file || x.state.data?.running ? 1500 : false) })
   const m = q.data
   const busy = !!file || !!m?.running
-  useEffect(() => {
-    const stay = (e: BeforeUnloadEvent) => e.preventDefault()
-    if (file) addEventListener('beforeunload', stay)
-    return () => removeEventListener('beforeunload', stay)
-  }, [file])
+  useStay(!!file)
   useEffect(() => {
     if (m && !m.running) void qc.invalidateQueries({ queryKey: ['stations'] })
   }, [m, qc])

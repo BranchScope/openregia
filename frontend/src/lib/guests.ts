@@ -1,5 +1,6 @@
 import { t } from '@/lib/i18n'
 import type { Side } from './camera'
+import { loudest } from './meter'
 import type { Mixer } from './mixer'
 import { type Ends, ends, Tunnel } from './tunnel'
 
@@ -487,10 +488,7 @@ export class Visit {
     this.onchange()
   }
   level(): number {
-    if (!this.meter || this.muted) return 0
-    const b = new Float32Array(this.meter.fftSize)
-    this.meter.getFloatTimeDomainData(b)
-    return Math.min(1, b.reduce((p, x) => Math.max(p, Math.abs(x)), 0))
+    return this.meter && !this.muted ? loudest(this.meter) : 0
   }
   private set(s: Visit['state'], error = '') {
     this.state = s

@@ -280,6 +280,7 @@ type helloMsg struct {
 	Artist   string
 	Title    string
 	After    string // what follows the live show: resume or next. Empty: as the station prefers
+	Again    bool   // the connection dropped: this one takes its place
 }
 
 // dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
@@ -350,7 +351,12 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 			}
 		}
 	}()
+	if hi.Again {
+		e.LeaveLive(d.ID)
+	}
+	var live *core.Live
 	err := e.GoLiveBrowser(ctx, d, hi.After, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
+		live = l
 		after := "resume"
 		if !l.Resumes() {
 			after = "next"
@@ -362,7 +368,7 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return nil
 	}
-	_ = say("ended", "")
+	_ = tell(ctx, ws, map[string]any{"type": "ended", "again": live != nil && live.CanReturn()})
 	ws.Close(websocket.StatusNormalClosure, "")
 	return nil
 }

@@ -1,12 +1,14 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import { handheld } from './camera'
+import { loudest } from './meter'
 import { VoiceChain } from './voice'
 import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
 // sent to the server over a WebSocket. No program to install.
 
-export type MixState = 'idle' | 'connecting' | 'live' | 'error'
+/** again: the line dropped during a live show, and the desk is connecting again by itself. */
+export type MixState = 'idle' | 'connecting' | 'live' | 'again' | 'error'
 export interface DeckTrack {
   id: string
   title: string
@@ -39,6 +41,7 @@ interface Playing {
   loop: boolean
   stop: () => void
 }
+const PATIENCE = 120_000 // how long a dropped live show tries to come back
 const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the moment the button is pressed
 
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -81,7 +84,11 @@ export class Mixer {
   private lift = 1
   private heard = 0 // how loud the voice was lately
   private listen = 0
-  private named = '' // the title written before going live
+  private named = '' // the title written by the host
+  private said = { artist: '', title: '' } // the one on air: it is said again if the line drops
+  private rate = 256_000
+  private lost = 0 // when the line dropped
+  private retry = 0
   private rec?: MediaRecorder
   private ws?: WebSocket
 
@@ -189,7 +196,7 @@ export class Mixer {
   }
   /** Many microphones only fill the left channel (iPhones do): the voice goes to the center, whichever side it comes from. */
   private center() {
-    const [l, r] = this.sides.map((x) => this.peak(x.meter))
+    const [l, r] = this.sides.map((x) => loudest(x.meter))
     const most = Math.max(l, r)
     if (most < 0.004) return // silence says nothing
     const both = Math.min(l, r) > most * 0.05
@@ -387,20 +394,12 @@ export class Mixer {
 
   /** Peak level from 0 to 1. */
   level(c: Channel | 'out'): number {
-    return this.peak(this.meters[c])
+    return loudest(this.meters[c])
   }
   guestLevel(id: string): number {
     const g = this.guests.get(id)
-    return g ? this.peak(g.meter) : 0
+    return g ? loudest(g.meter) : 0
   }
-  private peak(m: AnalyserNode): number {
-    const b = new Float32Array(m.fftSize)
-    m.getFloatTimeDomainData(b)
-    let p = 0
-    for (const x of b) p = Math.max(p, Math.abs(x))
-    return Math.min(1, p)
-  }
-
   load(k: 'a' | 'b', track: DeckTrack | null) {
     const el = this.decks[k]
     if (track) el.src = track.src
@@ -420,67 +419,102 @@ export class Mixer {
   }
   async live(url: string, user = '', password = '') {
     await this.ctx.resume()
+    this.since = this.lost = 0
+    this.said = { artist: '', title: this.named }
+    this.rate = 256_000
     this.set('connecting')
+    this.dial(url, user, password)
+  }
+  private dial(url: string, user: string, password: string, tries = 0) {
     const ws = new WebSocket(url.replace(/^http/, 'ws'))
     this.ws = ws
-    let ended = ''
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
+    let ended = '' // why the server does not want us anymore
+    let refused = ''
+    const over = () => {
+      if (this.ws !== ws) return
+      this.hang()?.close()
+      const was = this.state
+      const why = refused || t('the_live_show_was_closed')
+      if (was === 'live') {
+        this.lost = Date.now()
+        tries = 0
+      }
+      if (was === 'connecting') return this.set('error', refused || t('the_server_didnt_answer_try_again'))
+      if (ended || Date.now() - this.lost > PATIENCE) return this.set('error', ended || why)
+      this.retry = window.setTimeout(() => this.dial(url, user, password, tries + 1), Math.min(15_000, 500 * 2 ** tries))
+      this.set('again')
+    }
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, again: this.state === 'again', after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.type === 'ready') {
         this.resumes ??= m.after !== 'next'
-        this.record(ws)
+        this.record(ws, over)
       }
-      if (m.type === 'error') ended = m.message
+      if (m.type === 'error') refused = m.message
+      if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
       if (m.type === 'after' && this.resumes && !m.back) {
         this.resumes = false
         this.onchange()
         toast(t('that_track_is_gone_a_new'))
       }
     }
-    ws.onclose = () => {
-      if (this.ws !== ws) return
-      const was = this.state
-      this.rec?.state === 'recording' && this.rec.stop()
-      this.rec = undefined
-      this.ws = undefined
-      if (ended) this.set('error', ended)
-      else if (was === 'connecting') this.set('error', t('the_server_didnt_answer_try_again'))
-      else if (was === 'live') this.set('error', t('the_live_show_was_closed'))
-    }
+    ws.onclose = over
   }
-  private record(ws: WebSocket) {
+  private record(ws: WebSocket, over: () => void) {
     const type = mime()
     if (!type) {
-      ws.close()
+      this.hang()?.close()
       return this.set('error', t('this_browser_cant_record_audio'))
     }
-    const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: 256_000 })
-    rec.ondataavailable = (e) => e.data.size && ws.readyState === 1 && ws.send(e.data)
+    const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: this.rate })
+    rec.ondataavailable = (e) => {
+      if (!e.data.size || ws.readyState !== 1) return
+      ws.send(e.data)
+      if (ws.bufferedAmount < this.rate) return
+      // Eight seconds are waiting: the line is stuck or too slow. A new connection starts from now, and weighs less.
+      this.rate = Math.max(96_000, this.rate / 2)
+      over()
+    }
     rec.start(100) // small pieces: any waiting here is delay on air
     this.rec = rec
-    this.since = Date.now()
+    this.since ||= Date.now()
     this.set('live')
-    if (this.named) this.title('', this.named)
+    this.tell()
+  }
+  /** Leaves the connection and what was feeding it. */
+  private hang() {
+    const ws = this.ws
+    this.ws = undefined
+    clearTimeout(this.retry)
+    if (this.rec?.state === 'recording') this.rec.stop()
+    this.rec = undefined
+    return ws
   }
   /** The title the host writes. Before going live it waits. */
   name(title: string) {
     this.named = title.trim()
-    if (this.named) this.title('', this.named)
+    this.title('', this.named)
   }
   title(artist: string, title: string) {
-    if (this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'title', artist, title }))
+    if (!this.onAir) return
+    this.said = { artist, title }
+    this.tell()
+  }
+  private tell() {
+    if (this.said.title && this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'title', ...this.said }))
   }
   stop() {
-    const ws = this.ws
-    this.ws = undefined
-    this.rec?.state === 'recording' && this.rec.stop()
-    this.rec = undefined
+    const ws = this.hang()
     if (ws?.readyState === 1) {
       ws.send(JSON.stringify({ type: 'stop' }))
       setTimeout(() => ws.close(), 1500)
     } else ws?.close()
     this.set('idle')
+  }
+  /** Live, or about to be again. */
+  get onAir() {
+    return this.state === 'live' || this.state === 'again'
   }
   private set(s: MixState, error = '') {
     this.state = s
