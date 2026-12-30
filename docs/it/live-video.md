@@ -131,7 +131,7 @@ L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove tro
 
 ## Cosa serve al server
 
-Con un processore recente, una diretta a 720p usa circa un ottavo di un core, 1080p un quinto, 1440p un terzo e 2160p sei decimi, con la copertina e le barre. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
+Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
 
 | Qualità | Pagina pubblica e chiamate |
 |---|---|

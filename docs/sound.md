@@ -41,3 +41,7 @@ On a computer it can stay in a window of its own while you do something else.
 A DJ on a program such as BUTT or Mixxx sends its own compressed stream: choose 320 kbit/s there too. The studio in the browser sends Opus at 256 kbit/s.
 
 Live video, Telegram and Discord take the sound of the station before any address compresses it, so they compress it only once.
+
+## AAC, for HLS and live video
+
+HLS and the video platforms want AAC. From version 1.7.1 OpenRegia makes it with the encoder that Fraunhofer wrote for Android, in a small program of its own. At the same bitrate the noise it leaves is further below the music: by 2 dB at 320 kbit/s, by 5 dB at 128 kbit/s. It also takes about a seventh of the processor that the usual encoder of FFmpeg takes.

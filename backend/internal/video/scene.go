@@ -1,6 +1,6 @@
 // Package video turns a station into a live video: it draws a picture with the track on air, moves it with the
 // music, and hands it to one encoder per quality. Nearly everything stays still from one frame to the next, which
-// is what keeps it light: 1080p takes about a seventh of one processor core.
+// is what keeps it light: 1080p takes about an eighth of one processor core.
 package video
 
 import (

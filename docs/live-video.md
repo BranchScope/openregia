@@ -131,7 +131,7 @@ The address of the station is in the top corner, so people know where to find yo
 
 ## What the server needs
 
-On a recent processor, one live at 720p takes about an eighth of a core, 1080p a fifth, 1440p a third and 2160p six tenths, with the cover and the bars. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
+On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
 
 | Quality | Public page and calls |
 |---|---|
