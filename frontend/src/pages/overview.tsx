@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, PhoneOff, Play, Power, RefreshCw, SkipForward, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, Info, PhoneOff, Play, Power, RefreshCw, SkipForward, Stethoscope, XCircle } from 'lucide-react'
 import { Link } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
@@ -143,7 +143,7 @@ const BandButton = ({ icon, children, ...p }: { icon: React.ReactNode; children:
   </button>
 )
 
-const levels = {
+export const levels = {
   error: { icon: <XCircle className="size-5 text-lamp" />, label: t('problem') },
   warning: { icon: <AlertTriangle className="size-5 text-amber" />, label: t('warning') },
   info: { icon: <Info className="size-5 text-brand-ink" />, label: t('tip') },
@@ -156,34 +156,54 @@ function Health() {
   if (!q.data) return null
   if (!todo.length)
     return (
-      <p className="flex items-center gap-2.5 text-sm">
-        {levels.ok.icon}
-        <span>
-          <strong>{t('everything_is_fine')}</strong> <span className="text-muted">{t('music_programming_and_broadcasting_have_no')}</span>
-        </span>
-      </p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <p className="flex items-center gap-2.5">
+          {levels.ok.icon}
+          <span>
+            <strong>{t('everything_is_fine')}</strong> <span className="text-muted">{t('music_programming_and_broadcasting_have_no')}</span>
+          </span>
+        </p>
+        {s.can('broadcast') && <TryEverything />}
+      </div>
     )
   return (
-    <Panel title={t('needs_attention')} flush>
-      <ul className="divide-y divide-line/60 px-5">
-        {todo.map((c) => (
-          <li key={c.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-            <span role="img" aria-label={levels[c.level].label} title={levels[c.level].label}>
-              {levels[c.level].icon}
-            </span>
-            <div className="min-w-0 flex-1 basis-60">
-              <p className="text-sm font-semibold">{c.title}</p>
-              {c.detail && <p className="text-note leading-snug text-muted">{c.detail}</p>}
-            </div>
-            {c.link && (
-              <Link to={c.link.startsWith('/') ? c.link : s.link(c.link)} className={btn('soft', true)}>
-                {c.link_text || t('open')}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+    <Panel title={t('needs_attention')} flush actions={s.can('broadcast') && <TryEverything />}>
+      <Checks list={todo} />
     </Panel>
+  )
+}
+
+const TryEverything = () => {
+  const s = useStation()
+  return (
+    <Link to={s.link('checkup')} className={btn('soft', true)}>
+      <Stethoscope className="size-4" />
+      {t('full_check_up')}
+    </Link>
+  )
+}
+
+export function Checks({ list }: { list: HealthCheck[] }) {
+  const s = useStation()
+  return (
+    <ul className="divide-y divide-line/60 px-5">
+      {list.map((c) => (
+        <li key={c.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+          <span role="img" aria-label={levels[c.level].label} title={levels[c.level].label}>
+            {levels[c.level].icon}
+          </span>
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="text-sm font-semibold">{c.title}</p>
+            {c.detail && <p className="text-note leading-snug text-muted">{c.detail}</p>}
+          </div>
+          {c.link && (
+            <Link to={c.link.startsWith('/') ? c.link : s.link(c.link)} className={btn('soft', true)}>
+              {c.link_text || t('open')}
+            </Link>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 

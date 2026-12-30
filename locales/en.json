@@ -2462,7 +2462,8 @@
     "choose_the_bot_of_the_remote_control": "Choose the bot of the remote control",
     "progress_of_the_move": "Progress of the move from AzuraCast",
     "tracks_with_credits_missing": "Tracks played without composer, label or ISRC",
-    "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz"
+    "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz",
+    "try_everything": "Try the sound, the address, the ports, the platforms and the server"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -3122,5 +3123,57 @@
       "other": "{n} tracks lack something this list needs."
     },
     "saved": "Saved"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Try everything",
+    "openregia_listens_to_your_radio": "OpenRegia listens to your radio, comes in from outside, knocks on the platforms and looks at the server. Then it tells you what to fix.",
+    "try_everything_again": "Try again",
+    "trying_everything_it_takes_a_few_seconds": "Trying everything: it takes a few seconds",
+    "a_check_up_is_already_running": "A check-up is already running: wait a few seconds",
+    "n_things_to_look_at": {
+      "one": "{n} thing to look at",
+      "other": "{n} things to look at"
+    },
+    "from_the_outside": "From the outside",
+    "live_on_the_platforms": "Live on the platforms",
+    "name_cant_be_heard": "“{name}” can't be heard",
+    "name_is_silent": "“{name}” is silent",
+    "name_is_very_quiet": "“{name}” is very quiet",
+    "name_can_be_heard": "“{name}” sounds good",
+    "its_volume_is_lufs": "Its volume is {lufs} LUFS. Radios usually sit between -20 and -9.",
+    "address_leads_here": "{address} leads here",
+    "address_leads_somewhere_else": "{address} leads to another server",
+    "the_domain_must_point_to_this_server": "In the panel of your domain, the A record must hold the address of this server. After the change it can take some hours.",
+    "certificate_valid_until": "HTTPS certificate valid until {date}",
+    "visitors_arrive_without_https": "Visitors arrive without HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Without it browsers block the microphone and notifications. Put a domain in the settings: the certificate comes by itself.",
+    "port_port_is_open": "Port {port} ({name}) is open",
+    "port_port_is_closed": "Port {port} ({name}) can't be reached",
+    "open_it_where_the_server_is": "Open it in the firewall, in the router at home or in the panel of whoever rents you the server. Some home routers block only this test: try from a phone too.",
+    "name_answers": "{name} answers",
+    "name_answers_slowly": "{name} answers slowly: {ms} ms",
+    "name_doesnt_answer": "{name} doesn't answer",
+    "name_is_on_air": "{name} is on air",
+    "name_isnt_on_air": "{name} doesn't go on air",
+    "the_key_is_tried_when_you_go_live": "Whether the key is right can only be seen by going live.",
+    "this_platform_wants_a_new_key_every_time": "It gives a new key for every live: paste it again before starting.",
+    "the_video_loses_pictures": "The live video loses pictures",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Lower the quality of the live video, turn off what you don't use, or move to a bigger server.",
+    "n_gb_free_on_the_disk": "{free} GB free on the disk, out of {total}",
+    "when_the_disk_is_full_everything_stops": "When the disk is full, uploads, recordings and backups stop. Delete old recordings and backups, or add space.",
+    "n_gb_free_of_memory": "{free} GB of memory free, out of {total}",
+    "the_processor_works_at_percent": "The processor works at {percent}%",
+    "database": "Database",
+    "the_server_reaches_the_internet": "The server reaches the internet",
+    "the_server_cant_reach_the_internet": "The server can't reach the internet",
+    "the_servers_clock_is_off_by_n_seconds": "The server's clock is {n} seconds off",
+    "programs_start_at_the_wrong_time": "Programs start at the wrong time and the codes to sign in may be refused. On the server, turn on time synchronization.",
+    "without_one_a_broken_disk_loses_everything": "If the disk breaks, everything goes. Set up an automatic backup, better if on another storage.",
+    "name_cant_be_written": "Files can't be saved in “{name}”",
+    "files_can_be_written_and_read": "Files are saved and read well",
+    "what_was_read_isnt_what_was_written": "What was read isn't what had been saved",
+    "no_email_server": "No email server",
+    "without_it_forgotten_passwords_cant_be_recovered": "Without it, those who forget their password can't recover it by themselves."
   }
 }

@@ -2494,7 +2494,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Postul tău pe alte platforme: notificări, video live, apeluri.",
@@ -3160,5 +3161,58 @@
       "other": "La {n} de piese lipsește ceva pentru această listă."
     },
     "saved": "Salvat"
+  },
+  "check_up": {
+    "check_up": "Verificare completă",
+    "full_check_up": "Testează tot",
+    "openregia_listens_to_your_radio": "OpenRegia îți ascultă radioul, intră din exterior, bate la platforme și verifică serverul. Apoi îți spune ce să repari.",
+    "try_everything_again": "Testează din nou",
+    "trying_everything_it_takes_a_few_seconds": "Testez tot: durează câteva secunde",
+    "a_check_up_is_already_running": "Rulează deja o verificare: așteaptă câteva secunde",
+    "n_things_to_look_at": {
+      "one": "{n} lucru de verificat",
+      "few": "{n} lucruri de verificat",
+      "other": "{n} de lucruri de verificat"
+    },
+    "from_the_outside": "Din exterior",
+    "live_on_the_platforms": "Transmisii pe platforme",
+    "name_cant_be_heard": "„{name}” nu se aude",
+    "name_is_silent": "„{name}” este mut",
+    "name_is_very_quiet": "„{name}” se aude foarte încet",
+    "name_can_be_heard": "„{name}” se aude bine",
+    "its_volume_is_lufs": "Volumul este {lufs} LUFS. Radiourile stau de obicei între -20 și -9.",
+    "address_leads_here": "{address} duce aici",
+    "address_leads_somewhere_else": "{address} duce la alt server",
+    "the_domain_must_point_to_this_server": "În panoul domeniului, înregistrarea A trebuie să conțină adresa acestui server. După modificare poate dura câteva ore.",
+    "certificate_valid_until": "Certificat HTTPS valabil până la {date}",
+    "visitors_arrive_without_https": "Vizitatorii ajung fără HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Fără el, browserele blochează microfonul și notificările. Pune un domeniu în setări: certificatul vine singur.",
+    "port_port_is_open": "Portul {port} ({name}) este deschis",
+    "port_port_is_closed": "Portul {port} ({name}) nu poate fi atins",
+    "open_it_where_the_server_is": "Deschide-l în firewall, în routerul de acasă sau în panoul celui care îți închiriază serverul. Unele routere blochează doar acest test: încearcă și de pe telefon.",
+    "name_answers": "{name} răspunde",
+    "name_answers_slowly": "{name} răspunde încet: {ms} ms",
+    "name_doesnt_answer": "{name} nu răspunde",
+    "name_is_on_air": "{name} este în direct",
+    "name_isnt_on_air": "{name} nu intră în direct",
+    "the_key_is_tried_when_you_go_live": "Doar intrând în direct se vede dacă cheia este corectă.",
+    "this_platform_wants_a_new_key_every_time": "Dă o cheie nouă la fiecare transmisie: lipește-o din nou înainte de start.",
+    "the_video_loses_pictures": "Videoclipul live pierde cadre",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Scade calitatea videoclipului live, oprește ce nu folosești sau treci la un server mai mare.",
+    "n_gb_free_on_the_disk": "{free} GB liberi pe disc, din {total}",
+    "when_the_disk_is_full_everything_stops": "Cu discul plin se opresc încărcările, înregistrările și copiile. Șterge-le pe cele vechi sau adaugă spațiu.",
+    "n_gb_free_of_memory": "{free} GB de memorie liberi, din {total}",
+    "the_processor_works_at_percent": "Procesorul lucrează la {percent}%",
+    "database": "Baza de date",
+    "the_server_reaches_the_internet": "Serverul ajunge la internet",
+    "the_server_cant_reach_the_internet": "Serverul nu ajunge la internet",
+    "the_servers_clock_is_off_by_n_seconds": "Ceasul serverului greșește cu {n} secunde",
+    "programs_start_at_the_wrong_time": "Programele pornesc la ora greșită, iar codurile de acces pot fi refuzate. Pornește pe server sincronizarea orei.",
+    "without_one_a_broken_disk_loses_everything": "Dacă discul se strică, pierzi tot. Setează o copie automată, ideal în alt spațiu.",
+    "name_cant_be_written": "Nu se poate salva în „{name}”",
+    "files_can_be_written_and_read": "Fișierele se salvează și se citesc bine",
+    "what_was_read_isnt_what_was_written": "Ce s-a citit nu este ce fusese salvat",
+    "no_email_server": "Niciun server de e-mail",
+    "without_it_forgotten_passwords_cant_be_recovered": "Fără el, cine uită parola nu o poate recupera singur."
   }
 }

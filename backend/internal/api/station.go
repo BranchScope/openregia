@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/crypto/ssh"
@@ -257,6 +258,14 @@ func (s *Server) stationRoutes() {
 		e := c.App.Engine(c.Station.ID)
 		n, per := c.App.Hub.Count(c.Station.ID)
 		return c.JSON(map[string]any{"station": stationView(c, c.Station), "status": e.Status(), "nowplaying": e.NowPlaying(), "on_air": e.OnAirNow(), "live": e.Live().View(), "listeners": n.Total, "unique": n.Unique, "mounts": per, "elsewhere": c.watchingNow()})
+	})
+	var checking sync.Map // one check-up at a time for each station
+	s.handle("POST", "/api/stations/{station}/checkup", "station:broadcast", "try_everything", func(c *Ctx) error {
+		if _, busy := checking.LoadOrStore(c.Station.ID, true); busy {
+			return bad("a_check_up_is_already_running")
+		}
+		defer checking.Delete(c.Station.ID)
+		return c.JSON(c.App.Engine(c.Station.ID).CheckUp(c.R.Context(), core.CanGlobal(c.User, "settings")))
 	})
 	s.handle("GET", "/api/stations/{station}/health", "station:view", "station_checks", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Health()) })
 	s.handle("GET", "/api/stations/{station}/transmission", "super", "live_transmission_data", s.transmission)

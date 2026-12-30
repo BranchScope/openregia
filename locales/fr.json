@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Votre station sur d'autres plateformes : notifications, vidéo en direct, appels.",
@@ -3123,5 +3124,57 @@
       "other": "Il manque à {n} titres une information demandée par cette liste."
     },
     "saved": "Enregistré"
+  },
+  "check_up": {
+    "check_up": "Bilan de santé",
+    "full_check_up": "Tout tester",
+    "openregia_listens_to_your_radio": "OpenRegia écoute votre radio, entre par l'extérieur, frappe aux plateformes et regarde le serveur. Puis elle vous dit quoi réparer.",
+    "try_everything_again": "Tout retester",
+    "trying_everything_it_takes_a_few_seconds": "Tests en cours : quelques secondes suffisent",
+    "a_check_up_is_already_running": "Un contrôle est déjà en cours : attendez quelques secondes",
+    "n_things_to_look_at": {
+      "one": "{n} point à regarder",
+      "other": "{n} points à regarder"
+    },
+    "from_the_outside": "Depuis l'extérieur",
+    "live_on_the_platforms": "Directs sur les plateformes",
+    "name_cant_be_heard": "« {name} » ne s'entend pas",
+    "name_is_silent": "« {name} » est muet",
+    "name_is_very_quiet": "« {name} » est très faible",
+    "name_can_be_heard": "« {name} » s'entend bien",
+    "its_volume_is_lufs": "Son volume est de {lufs} LUFS. Les radios se situent souvent entre -20 et -9.",
+    "address_leads_here": "{address} mène ici",
+    "address_leads_somewhere_else": "{address} mène à un autre serveur",
+    "the_domain_must_point_to_this_server": "Dans le panneau de votre domaine, l'enregistrement A doit contenir l'adresse de ce serveur. Le changement peut prendre quelques heures.",
+    "certificate_valid_until": "Certificat HTTPS valable jusqu'au {date}",
+    "visitors_arrive_without_https": "Les visiteurs arrivent sans HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Sans lui, les navigateurs bloquent micro et notifications. Mettez un domaine dans les réglages : le certificat arrive tout seul.",
+    "port_port_is_open": "Le port {port} ({name}) est ouvert",
+    "port_port_is_closed": "Le port {port} ({name}) est injoignable",
+    "open_it_where_the_server_is": "Ouvrez-le dans le pare-feu, dans la box ou dans le panneau de votre hébergeur. Certaines box ne bloquent que ce test : essayez aussi depuis un téléphone.",
+    "name_answers": "{name} répond",
+    "name_answers_slowly": "{name} répond lentement : {ms} ms",
+    "name_doesnt_answer": "{name} ne répond pas",
+    "name_is_on_air": "{name} est à l'antenne",
+    "name_isnt_on_air": "{name} ne passe pas à l'antenne",
+    "the_key_is_tried_when_you_go_live": "Seul un direct dit si la clé est bonne.",
+    "this_platform_wants_a_new_key_every_time": "Elle donne une nouvelle clé à chaque direct : collez-la avant de commencer.",
+    "the_video_loses_pictures": "La vidéo en direct perd des images",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Baissez la qualité de la vidéo, éteignez ce qui ne sert pas ou prenez un serveur plus grand.",
+    "n_gb_free_on_the_disk": "{free} Go libres sur le disque, sur {total}",
+    "when_the_disk_is_full_everything_stops": "Disque plein, les envois, enregistrements et sauvegardes s'arrêtent. Supprimez les anciens ou ajoutez de l'espace.",
+    "n_gb_free_of_memory": "{free} Go de mémoire libres, sur {total}",
+    "the_processor_works_at_percent": "Le processeur travaille à {percent} %",
+    "database": "Base de données",
+    "the_server_reaches_the_internet": "Le serveur accède à internet",
+    "the_server_cant_reach_the_internet": "Le serveur n'accède pas à internet",
+    "the_servers_clock_is_off_by_n_seconds": "L'horloge du serveur se trompe de {n} secondes",
+    "programs_start_at_the_wrong_time": "Les programmes partent à la mauvaise heure et les codes de connexion peuvent être refusés. Activez la synchronisation de l'heure du serveur.",
+    "without_one_a_broken_disk_loses_everything": "Si le disque casse, tout est perdu. Prévoyez une sauvegarde automatique, de préférence ailleurs.",
+    "name_cant_be_written": "Impossible d'enregistrer dans « {name} »",
+    "files_can_be_written_and_read": "Les fichiers s'enregistrent et se lisent bien",
+    "what_was_read_isnt_what_was_written": "Ce qui est lu n'est pas ce qui avait été enregistré",
+    "no_email_server": "Pas de serveur e-mail",
+    "without_it_forgotten_passwords_cant_be_recovered": "Sans lui, un mot de passe oublié ne peut pas être récupéré."
   }
 }

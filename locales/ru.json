@@ -2494,7 +2494,8 @@
     "choose_the_bot_of_the_remote_control": "Выбрать бота для пульта",
     "progress_of_the_move": "Ход переезда с AzuraCast",
     "tracks_with_credits_missing": "Треки без композитора, лейбла или ISRC",
-    "look_for_the_missing_credits": "Искать недостающие данные в MusicBrainz"
+    "look_for_the_missing_credits": "Искать недостающие данные в MusicBrainz",
+    "try_everything": "Проверить звук, адрес, порты, платформы и сервер"
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станция на других платформах: уведомления, видеотрансляции, звонки.",
@@ -3160,5 +3161,58 @@
       "many": "У {n} треков не хватает данных для этого списка."
     },
     "saved": "Сохранено"
+  },
+  "check_up": {
+    "check_up": "Полная проверка",
+    "full_check_up": "Проверить всё",
+    "openregia_listens_to_your_radio": "OpenRegia слушает ваше радио, заходит снаружи, стучится на платформы и осматривает сервер. А потом говорит, что исправить.",
+    "try_everything_again": "Проверить снова",
+    "trying_everything_it_takes_a_few_seconds": "Проверяю всё: это займёт несколько секунд",
+    "a_check_up_is_already_running": "Проверка уже идёт: подождите несколько секунд",
+    "n_things_to_look_at": {
+      "one": "{n} пункт требует внимания",
+      "few": "{n} пункта требуют внимания",
+      "many": "{n} пунктов требуют внимания"
+    },
+    "from_the_outside": "Снаружи",
+    "live_on_the_platforms": "Эфиры на платформах",
+    "name_cant_be_heard": "«{name}» не слышно",
+    "name_is_silent": "«{name}» молчит",
+    "name_is_very_quiet": "«{name}» звучит очень тихо",
+    "name_can_be_heard": "«{name}» хорошо слышно",
+    "its_volume_is_lufs": "Громкость {lufs} LUFS. У радио обычно от -20 до -9.",
+    "address_leads_here": "{address} ведёт сюда",
+    "address_leads_somewhere_else": "{address} ведёт на другой сервер",
+    "the_domain_must_point_to_this_server": "В панели домена запись A должна содержать адрес этого сервера. После изменения может пройти несколько часов.",
+    "certificate_valid_until": "Сертификат HTTPS действует до {date}",
+    "visitors_arrive_without_https": "Посетители заходят без HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Без него браузеры блокируют микрофон и уведомления. Укажите домен в настройках: сертификат появится сам.",
+    "port_port_is_open": "Порт {port} ({name}) открыт",
+    "port_port_is_closed": "Порт {port} ({name}) недоступен",
+    "open_it_where_the_server_is": "Откройте его в брандмауэре, в домашнем роутере или в панели хостинга. Некоторые роутеры блокируют только эту проверку: попробуйте и с телефона.",
+    "name_answers": "{name} отвечает",
+    "name_answers_slowly": "{name} отвечает медленно: {ms} мс",
+    "name_doesnt_answer": "{name} не отвечает",
+    "name_is_on_air": "{name} в эфире",
+    "name_isnt_on_air": "{name} не выходит в эфир",
+    "the_key_is_tried_when_you_go_live": "Верен ли ключ, видно только в эфире.",
+    "this_platform_wants_a_new_key_every_time": "Для каждого эфира выдаётся новый ключ: вставьте его перед началом.",
+    "the_video_loses_pictures": "Видео эфира теряет кадры",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Снизьте качество видео, выключите ненужное или возьмите сервер мощнее.",
+    "n_gb_free_on_the_disk": "На диске свободно {free} ГБ из {total}",
+    "when_the_disk_is_full_everything_stops": "Когда диск полон, загрузки, записи и копии останавливаются. Удалите старые или добавьте место.",
+    "n_gb_free_of_memory": "Свободно {free} ГБ памяти из {total}",
+    "the_processor_works_at_percent": "Процессор загружен на {percent} %",
+    "database": "База данных",
+    "the_server_reaches_the_internet": "Сервер выходит в интернет",
+    "the_server_cant_reach_the_internet": "Сервер не выходит в интернет",
+    "the_servers_clock_is_off_by_n_seconds": "Часы сервера ошибаются на {n} с",
+    "programs_start_at_the_wrong_time": "Передачи начинаются не вовремя, а коды входа могут не подходить. Включите на сервере синхронизацию времени.",
+    "without_one_a_broken_disk_loses_everything": "Если диск сломается, пропадёт всё. Настройте автоматическую копию, лучше в другом хранилище.",
+    "name_cant_be_written": "Не удаётся сохранить в «{name}»",
+    "files_can_be_written_and_read": "Файлы сохраняются и читаются",
+    "what_was_read_isnt_what_was_written": "Прочитано не то, что было сохранено",
+    "no_email_server": "Нет почтового сервера",
+    "without_it_forgotten_passwords_cant_be_recovered": "Без него забытый пароль не восстановить самостоятельно."
   }
 }

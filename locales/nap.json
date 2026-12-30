@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "'A stazziona toja ncopp'a ll'ati piattaforme: avvise, dirette video, chiammate.",
@@ -3123,5 +3124,57 @@
       "other": "A {n} piezze manca quaccosa ca serve ccà."
     },
     "saved": "Sarvato"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Pruova tutto",
+    "openregia_listens_to_your_radio": "OpenRegia sente 'a radio toja, trase 'a fore, tuzzulea ê piattaforme e vede 'o server. Po' te dice c'hê 'a acconcià.",
+    "try_everything_again": "Pruova n'ata vota",
+    "trying_everything_it_takes_a_few_seconds": "Sto pruvanno tutto: ce vo' quacche secondo",
+    "a_check_up_is_already_running": "Ce sta già nu cuntrollo: aspetta quacche secondo",
+    "n_things_to_look_at": {
+      "one": "{n} cosa 'a vedé",
+      "other": "{n} cose 'a vedé"
+    },
+    "from_the_outside": "'A fore",
+    "live_on_the_platforms": "Dirette ncopp'ê piattaforme",
+    "name_cant_be_heard": "“{name}” nun se sente",
+    "name_is_silent": "“{name}” è muto",
+    "name_is_very_quiet": "“{name}” se sente assaje chiano",
+    "name_can_be_heard": "“{name}” se sente buono",
+    "its_volume_is_lufs": "'O volume è {lufs} LUFS. 'E solito 'e radio stanno tra -20 e -9.",
+    "address_leads_here": "{address} porta ccà",
+    "address_leads_somewhere_else": "{address} porta a n'atu server",
+    "the_domain_must_point_to_this_server": "Dint'ô pannello d''o duminio, 'o record A ha da tené l'indirizzo 'e stu server. Doppo 'o cagnamento ponno vulé quacche ora.",
+    "certificate_valid_until": "Certificato HTTPS valido fino ô {date}",
+    "visitors_arrive_without_https": "'E visitature arrivano senza HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Senza, 'e browser bloccano microfono e nutifiche. Miette nu duminio dint'ê mpustaziune: 'o certificato arriva sulo.",
+    "port_port_is_open": "'A porta {port} ({name}) è aperta",
+    "port_port_is_closed": "'A porta {port} ({name}) nun se raggiunge",
+    "open_it_where_the_server_is": "Arapela dint'ô firewall, dint'ô router 'e casa o dint'ô pannello 'e chi t'affitta 'o server. Cierti router bloccano sulo sta prova: vide pure d''o telefono.",
+    "name_answers": "{name} risponne",
+    "name_answers_slowly": "{name} risponne chiano: {ms} ms",
+    "name_doesnt_answer": "{name} nun risponne",
+    "name_is_on_air": "{name} sta 'n onda",
+    "name_isnt_on_air": "{name} nun va 'n onda",
+    "the_key_is_tried_when_you_go_live": "Si 'a chiave è giusta se vede sulo jenno 'n diretta.",
+    "this_platform_wants_a_new_key_every_time": "Dà na chiave nova pe ogne diretta: 'ncollala n'ata vota primma 'e partì.",
+    "the_video_loses_pictures": "'O video 'n diretta perde fotogramme",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Vascia 'a qualità d''o video, stuta chello ca nun ause o passa a nu server cchiù gruosso.",
+    "n_gb_free_on_the_disk": "{free} GB libbere ncopp'ô disco, ncopp'a {total}",
+    "when_the_disk_is_full_everything_stops": "A disco chino se fermano carreche, riggistraziune e backup. Scancella 'e viecchie o agghiugne spazio.",
+    "n_gb_free_of_memory": "{free} GB 'e memoria libbere, ncopp'a {total}",
+    "the_processor_works_at_percent": "'O processore fatica ô {percent}%",
+    "database": "Database",
+    "the_server_reaches_the_internet": "'O server arriva a internet",
+    "the_server_cant_reach_the_internet": "'O server nun arriva a internet",
+    "the_servers_clock_is_off_by_n_seconds": "'O rilorgio d''o server sbaglia 'e {n} secunde",
+    "programs_start_at_the_wrong_time": "'E prugramme partono a l'ora sbagliata e 'e codice ponno essere refiutate. Ncopp'ô server, appiccia 'a sincronizzazione 'e l'ora.",
+    "without_one_a_broken_disk_loses_everything": "Si 'o disco se scassa pierde tutto. Miette nu backup automatico, meglio ncopp'a n'atu spazio.",
+    "name_cant_be_written": "Dint'a “{name}” nun se pò sarvà",
+    "files_can_be_written_and_read": "'E file se sarvano e se leggeno buono",
+    "what_was_read_isnt_what_was_written": "Chello ca se legge nun è chello ca era stato sarvato",
+    "no_email_server": "Nisciuno server 'e posta",
+    "without_it_forgotten_passwords_cant_be_recovered": "Senza, chi se scorda 'a password nun s''a pò recuperà sulo."
   }
 }

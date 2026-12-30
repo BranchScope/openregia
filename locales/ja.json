@@ -2432,7 +2432,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "ほかのサービスでのステーション: 通知、ライブ動画、通話。",
@@ -3086,5 +3087,56 @@
       "other": "このリストに必要な情報が足りない曲：{n}"
     },
     "saved": "保存しました"
+  },
+  "check_up": {
+    "check_up": "総点検",
+    "full_check_up": "すべて試す",
+    "openregia_listens_to_your_radio": "OpenRegia がラジオを聴き、外から接続し、各サービスとサーバーを確かめて、直すべき点を伝えます。",
+    "try_everything_again": "もう一度試す",
+    "trying_everything_it_takes_a_few_seconds": "すべて試しています。数秒かかります",
+    "a_check_up_is_already_running": "すでにチェック中です。数秒お待ちください",
+    "n_things_to_look_at": {
+      "other": "確認が必要な項目：{n}"
+    },
+    "from_the_outside": "外からの接続",
+    "live_on_the_platforms": "各サービスでのライブ配信",
+    "name_cant_be_heard": "「{name}」が聞こえません",
+    "name_is_silent": "「{name}」は無音です",
+    "name_is_very_quiet": "「{name}」の音量がとても小さいです",
+    "name_can_be_heard": "「{name}」は正常に聞こえます",
+    "its_volume_is_lufs": "音量は {lufs} LUFS です。ラジオは普通 -20～-9 です。",
+    "address_leads_here": "{address} はこのサーバーにつながっています",
+    "address_leads_somewhere_else": "{address} は別のサーバーにつながっています",
+    "the_domain_must_point_to_this_server": "ドメインの管理画面で、A レコードをこのサーバーのアドレスにしてください。反映まで数時間かかることがあります。",
+    "certificate_valid_until": "HTTPS 証明書の有効期限：{date}",
+    "visitors_arrive_without_https": "HTTPS なしで接続されています",
+    "browsers_then_block_microphone_and_notifications": "HTTPS がないとブラウザはマイクと通知をブロックします。設定でドメインを入力すると、証明書は自動で用意されます。",
+    "port_port_is_open": "ポート {port}（{name}）は開いています",
+    "port_port_is_closed": "ポート {port}（{name}）に接続できません",
+    "open_it_where_the_server_is": "ファイアウォール、自宅のルーター、またはサーバー会社の管理画面で開けてください。家庭用ルーターではこのテストだけ失敗することがあるので、スマホからも試してください。",
+    "name_answers": "{name} は応答しています",
+    "name_answers_slowly": "{name} の応答が遅いです：{ms} ミリ秒",
+    "name_doesnt_answer": "{name} が応答しません",
+    "name_is_on_air": "{name} は配信中です",
+    "name_isnt_on_air": "{name} を配信できません",
+    "the_key_is_tried_when_you_go_live": "キーが正しいかは配信してみないと分かりません。",
+    "this_platform_wants_a_new_key_every_time": "配信のたびに新しいキーになります。始める前に貼り直してください。",
+    "the_video_loses_pictures": "ライブ映像でコマ落ちしています",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "ライブ映像の画質を下げる、使わない機能を切る、または大きなサーバーに移ってください。",
+    "n_gb_free_on_the_disk": "ディスクの空き {free} GB（全 {total} GB）",
+    "when_the_disk_is_full_everything_stops": "ディスクがいっぱいになると、アップロード・録音・バックアップが止まります。古いものを削除するか、容量を増やしてください。",
+    "n_gb_free_of_memory": "メモリの空き {free} GB（全 {total} GB）",
+    "the_processor_works_at_percent": "CPU 使用率 {percent}%",
+    "database": "データベース",
+    "the_server_reaches_the_internet": "サーバーはインターネットにつながっています",
+    "the_server_cant_reach_the_internet": "サーバーがインターネットにつながりません",
+    "the_servers_clock_is_off_by_n_seconds": "サーバーの時計が {n} 秒ずれています",
+    "programs_start_at_the_wrong_time": "番組が違う時刻に始まり、ログインコードが拒否されることがあります。サーバーの時刻同期を有効にしてください。",
+    "without_one_a_broken_disk_loses_everything": "ディスクが壊れるとすべて失われます。自動バックアップを、できれば別の保存先に設定してください。",
+    "name_cant_be_written": "「{name}」に保存できません",
+    "files_can_be_written_and_read": "ファイルの保存と読み込みは正常です",
+    "what_was_read_isnt_what_was_written": "読み込んだ内容が保存したものと違います",
+    "no_email_server": "メールサーバーが未設定です",
+    "without_it_forgotten_passwords_cant_be_recovered": "ないと、パスワードを忘れた人が自分で再設定できません。"
   }
 }

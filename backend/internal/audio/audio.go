@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -288,6 +289,21 @@ func Analyze(p string, duration float64) (*Analysis, error) {
 		return nil, err
 	}
 	return parseAnalysis(string(errb), duration), nil
+}
+
+// Hear listens to a stream for a while and says how loud it is, in LUFS.
+func Hear(ctx context.Context, u string, d time.Duration) (float64, error) {
+	ctx, cancel := context.WithTimeout(ctx, d+20*time.Second)
+	defer cancel()
+	_, errb, err := run(ctx, "ffmpeg", "-hide_banner", "-nostats", "-user_agent", "OpenRegia-checkup-bot", "-i", u, "-t", strconv.FormatFloat(d.Seconds(), 'f', 1, 64), "-vn", "-af", "ebur128=framelog=quiet", "-f", "null", "-")
+	if err != nil {
+		return 0, err
+	}
+	m := reI.FindAllStringSubmatch(string(errb), -1)
+	if len(m) == 0 {
+		return 0, errors.New("no sound")
+	}
+	return strconv.ParseFloat(m[len(m)-1][1], 64)
 }
 
 func parseAnalysis(s string, duration float64) *Analysis {

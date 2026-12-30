@@ -2494,7 +2494,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станція на інших платформах: сповіщення, відеотрансляції, дзвінки.",
@@ -3160,5 +3161,58 @@
       "many": "У {n} треків бракує даних для цього списку."
     },
     "saved": "Збережено"
+  },
+  "check_up": {
+    "check_up": "Повна перевірка",
+    "full_check_up": "Перевірити все",
+    "openregia_listens_to_your_radio": "OpenRegia слухає ваше радіо, заходить ззовні, стукає до платформ і оглядає сервер. А потім каже, що виправити.",
+    "try_everything_again": "Перевірити знову",
+    "trying_everything_it_takes_a_few_seconds": "Перевіряю все: це займе кілька секунд",
+    "a_check_up_is_already_running": "Перевірка вже триває: зачекайте кілька секунд",
+    "n_things_to_look_at": {
+      "one": "{n} пункт потребує уваги",
+      "few": "{n} пункти потребують уваги",
+      "many": "{n} пунктів потребують уваги"
+    },
+    "from_the_outside": "Ззовні",
+    "live_on_the_platforms": "Ефіри на платформах",
+    "name_cant_be_heard": "«{name}» не чути",
+    "name_is_silent": "«{name}» мовчить",
+    "name_is_very_quiet": "«{name}» звучить дуже тихо",
+    "name_can_be_heard": "«{name}» добре чути",
+    "its_volume_is_lufs": "Гучність {lufs} LUFS. У радіо зазвичай від -20 до -9.",
+    "address_leads_here": "{address} веде сюди",
+    "address_leads_somewhere_else": "{address} веде на інший сервер",
+    "the_domain_must_point_to_this_server": "У панелі домену запис A має містити адресу цього сервера. Після зміни може минути кілька годин.",
+    "certificate_valid_until": "Сертифікат HTTPS дійсний до {date}",
+    "visitors_arrive_without_https": "Відвідувачі заходять без HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Без нього браузери блокують мікрофон і сповіщення. Вкажіть домен у налаштуваннях: сертифікат з'явиться сам.",
+    "port_port_is_open": "Порт {port} ({name}) відкритий",
+    "port_port_is_closed": "Порт {port} ({name}) недоступний",
+    "open_it_where_the_server_is": "Відкрийте його в брандмауері, у домашньому роутері чи в панелі хостингу. Деякі роутери блокують лише цю перевірку: спробуйте й з телефону.",
+    "name_answers": "{name} відповідає",
+    "name_answers_slowly": "{name} відповідає повільно: {ms} мс",
+    "name_doesnt_answer": "{name} не відповідає",
+    "name_is_on_air": "{name} в ефірі",
+    "name_isnt_on_air": "{name} не виходить в ефір",
+    "the_key_is_tried_when_you_go_live": "Чи правильний ключ, видно лише в ефірі.",
+    "this_platform_wants_a_new_key_every_time": "Для кожного ефіру видається новий ключ: вставте його перед початком.",
+    "the_video_loses_pictures": "Відео ефіру втрачає кадри",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Знизьте якість відео, вимкніть непотрібне або візьміть потужніший сервер.",
+    "n_gb_free_on_the_disk": "На диску вільно {free} ГБ із {total}",
+    "when_the_disk_is_full_everything_stops": "Коли диск повний, завантаження, записи й копії зупиняються. Видаліть старі або додайте місця.",
+    "n_gb_free_of_memory": "Вільно {free} ГБ пам'яті з {total}",
+    "the_processor_works_at_percent": "Процесор завантажений на {percent} %",
+    "database": "База даних",
+    "the_server_reaches_the_internet": "Сервер має вихід в інтернет",
+    "the_server_cant_reach_the_internet": "Сервер не має виходу в інтернет",
+    "the_servers_clock_is_off_by_n_seconds": "Годинник сервера помиляється на {n} с",
+    "programs_start_at_the_wrong_time": "Передачі починаються невчасно, а коди входу можуть не підходити. Увімкніть на сервері синхронізацію часу.",
+    "without_one_a_broken_disk_loses_everything": "Якщо диск зламається, зникне все. Налаштуйте автоматичну копію, краще в іншому сховищі.",
+    "name_cant_be_written": "Не вдається зберегти в «{name}»",
+    "files_can_be_written_and_read": "Файли зберігаються й читаються",
+    "what_was_read_isnt_what_was_written": "Прочитано не те, що було збережено",
+    "no_email_server": "Немає поштового сервера",
+    "without_it_forgotten_passwords_cant_be_recovered": "Без нього забутий пароль не відновити самостійно."
   }
 }

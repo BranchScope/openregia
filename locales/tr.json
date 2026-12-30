@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "İstasyonun başka platformlarda: bildirimler, canlı video, aramalar.",
@@ -3123,5 +3124,57 @@
       "other": "{n} parçada bu listenin istediği bir şey eksik."
     },
     "saved": "Kaydedildi"
+  },
+  "check_up": {
+    "check_up": "Genel kontrol",
+    "full_check_up": "Her şeyi dene",
+    "openregia_listens_to_your_radio": "OpenRegia radyonu dinler, dışarıdan girer, platformların kapısını çalar ve sunucuya bakar. Sonra neyi düzelteceğini söyler.",
+    "try_everything_again": "Yeniden dene",
+    "trying_everything_it_takes_a_few_seconds": "Her şey deneniyor: birkaç saniye sürer",
+    "a_check_up_is_already_running": "Zaten bir kontrol sürüyor: birkaç saniye bekle",
+    "n_things_to_look_at": {
+      "one": "Bakılacak {n} şey var",
+      "other": "Bakılacak {n} şey var"
+    },
+    "from_the_outside": "Dışarıdan",
+    "live_on_the_platforms": "Platformlarda canlı yayın",
+    "name_cant_be_heard": "“{name}” duyulmuyor",
+    "name_is_silent": "“{name}” sessiz",
+    "name_is_very_quiet": "“{name}” çok kısık",
+    "name_can_be_heard": "“{name}” iyi duyuluyor",
+    "its_volume_is_lufs": "Ses düzeyi {lufs} LUFS. Radyolar genelde -20 ile -9 arasındadır.",
+    "address_leads_here": "{address} buraya geliyor",
+    "address_leads_somewhere_else": "{address} başka bir sunucuya gidiyor",
+    "the_domain_must_point_to_this_server": "Alan adı panelinde A kaydı bu sunucunun adresini içermeli. Değişiklikten sonra birkaç saat sürebilir.",
+    "certificate_valid_until": "HTTPS sertifikası {date} tarihine kadar geçerli",
+    "visitors_arrive_without_https": "Ziyaretçiler HTTPS olmadan geliyor",
+    "browsers_then_block_microphone_and_notifications": "O olmadan tarayıcılar mikrofonu ve bildirimleri engeller. Ayarlara bir alan adı yaz: sertifika kendiliğinden gelir.",
+    "port_port_is_open": "{port} portu ({name}) açık",
+    "port_port_is_closed": "{port} portuna ({name}) ulaşılamıyor",
+    "open_it_where_the_server_is": "Güvenlik duvarında, evdeki yönlendiricide ya da sunucu sağlayıcının panelinde aç. Bazı ev yönlendiricileri yalnızca bu denemeyi engeller: telefondan da bak.",
+    "name_answers": "{name} yanıt veriyor",
+    "name_answers_slowly": "{name} yavaş yanıt veriyor: {ms} ms",
+    "name_doesnt_answer": "{name} yanıt vermiyor",
+    "name_is_on_air": "{name} yayında",
+    "name_isnt_on_air": "{name} yayına giremiyor",
+    "the_key_is_tried_when_you_go_live": "Anahtarın doğru olup olmadığı ancak canlı yayında anlaşılır.",
+    "this_platform_wants_a_new_key_every_time": "Her canlı yayın için yeni anahtar verir: başlamadan önce yeniden yapıştır.",
+    "the_video_loses_pictures": "Canlı video kare kaybediyor",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Canlı videonun kalitesini düşür, kullanmadıklarını kapat ya da daha büyük bir sunucuya geç.",
+    "n_gb_free_on_the_disk": "Diskte {total} GB'nin {free} GB'si boş",
+    "when_the_disk_is_full_everything_stops": "Disk dolunca yüklemeler, kayıtlar ve yedekler durur. Eskileri sil ya da yer ekle.",
+    "n_gb_free_of_memory": "{total} GB belleğin {free} GB'si boş",
+    "the_processor_works_at_percent": "İşlemci %{percent} çalışıyor",
+    "database": "Veritabanı",
+    "the_server_reaches_the_internet": "Sunucu internete ulaşıyor",
+    "the_server_cant_reach_the_internet": "Sunucu internete ulaşamıyor",
+    "the_servers_clock_is_off_by_n_seconds": "Sunucunun saati {n} saniye şaşıyor",
+    "programs_start_at_the_wrong_time": "Programlar yanlış saatte başlar ve giriş kodları reddedilebilir. Sunucuda saat eşitlemesini aç.",
+    "without_one_a_broken_disk_loses_everything": "Disk bozulursa her şey gider. Otomatik yedek ayarla, mümkünse başka bir depoda.",
+    "name_cant_be_written": "“{name}” içine kaydedilemiyor",
+    "files_can_be_written_and_read": "Dosyalar sorunsuz kaydediliyor ve okunuyor",
+    "what_was_read_isnt_what_was_written": "Okunan, kaydedilenle aynı değil",
+    "no_email_server": "E-posta sunucusu yok",
+    "without_it_forgotten_passwords_cant_be_recovered": "O olmadan şifresini unutan kendi başına yenileyemez."
   }
 }

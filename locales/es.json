@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "Elegir el bot del mando a distancia",
     "progress_of_the_move": "Progreso de la mudanza desde AzuraCast",
     "tracks_with_credits_missing": "Canciones emitidas sin compositor, sello o ISRC",
-    "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan"
+    "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan",
+    "try_everything": "Probar el sonido, la dirección, los puertos, las plataformas y el servidor"
   },
   "video": {
     "your_station_on_the_other_platforms": "Tu emisora en otras plataformas: avisos, vídeo en directo, llamadas.",
@@ -3123,5 +3124,57 @@
       "other": "A {n} canciones les falta algo que pide esta lista."
     },
     "saved": "Guardado"
+  },
+  "check_up": {
+    "check_up": "Chequeo",
+    "full_check_up": "Probar todo",
+    "openregia_listens_to_your_radio": "OpenRegia escucha tu radio, entra desde fuera, llama a las plataformas y mira el servidor. Luego te dice qué arreglar.",
+    "try_everything_again": "Probar de nuevo",
+    "trying_everything_it_takes_a_few_seconds": "Probándolo todo: tarda unos segundos",
+    "a_check_up_is_already_running": "Ya hay un chequeo en marcha: espera unos segundos",
+    "n_things_to_look_at": {
+      "one": "{n} cosa que revisar",
+      "other": "{n} cosas que revisar"
+    },
+    "from_the_outside": "Desde fuera",
+    "live_on_the_platforms": "Directos en las plataformas",
+    "name_cant_be_heard": "“{name}” no se oye",
+    "name_is_silent": "“{name}” está en silencio",
+    "name_is_very_quiet": "“{name}” suena muy bajo",
+    "name_can_be_heard": "“{name}” se oye bien",
+    "its_volume_is_lufs": "Su volumen es {lufs} LUFS. Las radios suelen estar entre -20 y -9.",
+    "address_leads_here": "{address} lleva aquí",
+    "address_leads_somewhere_else": "{address} lleva a otro servidor",
+    "the_domain_must_point_to_this_server": "En el panel de tu dominio, el registro A debe tener la dirección de este servidor. Tras el cambio puede tardar unas horas.",
+    "certificate_valid_until": "Certificado HTTPS válido hasta el {date}",
+    "visitors_arrive_without_https": "Los visitantes llegan sin HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Sin él, los navegadores bloquean el micrófono y las notificaciones. Pon un dominio en los ajustes: el certificado llega solo.",
+    "port_port_is_open": "El puerto {port} ({name}) está abierto",
+    "port_port_is_closed": "No se llega al puerto {port} ({name})",
+    "open_it_where_the_server_is": "Ábrelo en el cortafuegos, en el router de casa o en el panel de quien te alquila el servidor. Algunos routers solo bloquean esta prueba: compruébalo también desde el móvil.",
+    "name_answers": "{name} responde",
+    "name_answers_slowly": "{name} responde despacio: {ms} ms",
+    "name_doesnt_answer": "{name} no responde",
+    "name_is_on_air": "{name} está en directo",
+    "name_isnt_on_air": "{name} no sale en directo",
+    "the_key_is_tried_when_you_go_live": "Si la clave es correcta solo se ve al emitir en directo.",
+    "this_platform_wants_a_new_key_every_time": "Da una clave nueva en cada directo: pégala otra vez antes de empezar.",
+    "the_video_loses_pictures": "El vídeo en directo pierde imágenes",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Baja la calidad del vídeo en directo, apaga lo que no uses o pasa a un servidor mayor.",
+    "n_gb_free_on_the_disk": "{free} GB libres en el disco, de {total}",
+    "when_the_disk_is_full_everything_stops": "Con el disco lleno se paran subidas, grabaciones y copias. Borra las antiguas o añade espacio.",
+    "n_gb_free_of_memory": "{free} GB de memoria libres, de {total}",
+    "the_processor_works_at_percent": "El procesador trabaja al {percent} %",
+    "database": "Base de datos",
+    "the_server_reaches_the_internet": "El servidor llega a internet",
+    "the_server_cant_reach_the_internet": "El servidor no llega a internet",
+    "the_servers_clock_is_off_by_n_seconds": "El reloj del servidor se equivoca {n} segundos",
+    "programs_start_at_the_wrong_time": "Los programas empiezan a deshora y los códigos de acceso pueden fallar. En el servidor, activa la sincronización de la hora.",
+    "without_one_a_broken_disk_loses_everything": "Si el disco se rompe lo pierdes todo. Configura una copia automática, mejor en otro almacenamiento.",
+    "name_cant_be_written": "No se puede guardar en “{name}”",
+    "files_can_be_written_and_read": "Los archivos se guardan y se leen bien",
+    "what_was_read_isnt_what_was_written": "Lo leído no es lo que se había guardado",
+    "no_email_server": "Sin servidor de correo",
+    "without_it_forgotten_passwords_cant_be_recovered": "Sin él, quien olvide la contraseña no puede recuperarla por su cuenta."
   }
 }

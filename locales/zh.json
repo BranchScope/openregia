@@ -2432,7 +2432,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "你的电台在其他平台上:通知、视频直播、语音通话。",
@@ -3086,5 +3087,56 @@
       "other": "{n} 首曲目缺少此列表需要的信息。"
     },
     "saved": "已保存"
+  },
+  "check_up": {
+    "check_up": "全面检查",
+    "full_check_up": "全部测试",
+    "openregia_listens_to_your_radio": "OpenRegia 会收听你的电台、从外部访问、敲开各平台并检查服务器，然后告诉你要修什么。",
+    "try_everything_again": "重新测试",
+    "trying_everything_it_takes_a_few_seconds": "正在全部测试：需要几秒钟",
+    "a_check_up_is_already_running": "检查正在进行：请等几秒",
+    "n_things_to_look_at": {
+      "other": "有 {n} 项需要查看"
+    },
+    "from_the_outside": "从外部",
+    "live_on_the_platforms": "各平台直播",
+    "name_cant_be_heard": "听不到“{name}”",
+    "name_is_silent": "“{name}”没有声音",
+    "name_is_very_quiet": "“{name}”声音很小",
+    "name_can_be_heard": "“{name}”声音正常",
+    "its_volume_is_lufs": "音量为 {lufs} LUFS。电台一般在 -20 到 -9 之间。",
+    "address_leads_here": "{address} 指向本服务器",
+    "address_leads_somewhere_else": "{address} 指向另一台服务器",
+    "the_domain_must_point_to_this_server": "在域名面板中，A 记录必须是本服务器的地址。修改后可能需要几个小时生效。",
+    "certificate_valid_until": "HTTPS 证书有效期至 {date}",
+    "visitors_arrive_without_https": "访客未使用 HTTPS 访问",
+    "browsers_then_block_microphone_and_notifications": "没有 HTTPS，浏览器会阻止麦克风和通知。在设置中填写域名，证书会自动获取。",
+    "port_port_is_open": "端口 {port}（{name}）已打开",
+    "port_port_is_closed": "无法连接端口 {port}（{name}）",
+    "open_it_where_the_server_is": "请在防火墙、家用路由器或服务器商的面板中打开。有些家用路由器只会阻挡此测试，请用手机再试一次。",
+    "name_answers": "{name} 响应正常",
+    "name_answers_slowly": "{name} 响应缓慢：{ms} 毫秒",
+    "name_doesnt_answer": "{name} 没有响应",
+    "name_is_on_air": "{name} 正在直播",
+    "name_isnt_on_air": "{name} 无法开播",
+    "the_key_is_tried_when_you_go_live": "密钥是否正确，只有开播后才知道。",
+    "this_platform_wants_a_new_key_every_time": "每次直播都会给新密钥：开始前请重新粘贴。",
+    "the_video_loses_pictures": "直播视频在丢帧",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "降低直播视频画质、关闭不用的功能，或换更大的服务器。",
+    "n_gb_free_on_the_disk": "磁盘剩余 {free} GB，共 {total} GB",
+    "when_the_disk_is_full_everything_stops": "磁盘满后，上传、录音和备份都会停止。请删除旧文件或增加空间。",
+    "n_gb_free_of_memory": "内存剩余 {free} GB，共 {total} GB",
+    "the_processor_works_at_percent": "处理器占用 {percent}%",
+    "database": "数据库",
+    "the_server_reaches_the_internet": "服务器可以访问互联网",
+    "the_server_cant_reach_the_internet": "服务器无法访问互联网",
+    "the_servers_clock_is_off_by_n_seconds": "服务器时钟偏差 {n} 秒",
+    "programs_start_at_the_wrong_time": "节目会在错误的时间开始，登录验证码也可能被拒绝。请在服务器上开启时间同步。",
+    "without_one_a_broken_disk_loses_everything": "磁盘损坏会丢失一切。请设置自动备份，最好放在其他存储。",
+    "name_cant_be_written": "无法保存到“{name}”",
+    "files_can_be_written_and_read": "文件读写正常",
+    "what_was_read_isnt_what_was_written": "读取内容与保存内容不一致",
+    "no_email_server": "没有邮件服务器",
+    "without_it_forgotten_passwords_cant_be_recovered": "没有它，忘记密码的人无法自行找回。"
   }
 }

@@ -46,6 +46,7 @@ const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
 const ListenersPage = page(() => import('./pages/listeners'), 'ListenersPage')
 const StatsPage = page(() => import('./pages/stats'), 'StatsPage')
 const RoyaltiesPage = page(() => import('./pages/royalties'), 'RoyaltiesPage')
+const CheckupPage = page(() => import('./pages/checkup'), 'CheckupPage')
 const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
@@ -234,6 +235,7 @@ export function App() {
             <Route path="listeners" element={<ListenersPage />} />
             <Route path="stats/:view?" element={<StatsPage />} />
             <Route path="history" element={<HistoryPage />} />
+            <Route path="checkup" element={<CheckupPage />} />
             <Route path="royalties" element={<RoyaltiesPage />} />
             <Route path="shows" element={<ShowsPage />} />
             <Route path="sponsors" element={<SponsorsPage />} />

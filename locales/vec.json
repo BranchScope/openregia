@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La to stasion su le altre piataforme: avisi, direte video, ciamade.",
@@ -3123,5 +3124,57 @@
       "other": "A {n} tochi manca calcosa che serve cuà."
     },
     "saved": "Salvà"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Prova tuto",
+    "openregia_listens_to_your_radio": "OpenRegia ła scolta ła to radio, ła entra da fora, ła bate a łe piataforme e ła varda el server. Dopo ła te dixe cosa sistemar.",
+    "try_everything_again": "Prova de novo",
+    "trying_everything_it_takes_a_few_seconds": "Provo tuto: ghe vol calche secondo",
+    "a_check_up_is_already_running": "Ghe xe zà un controło in corso: speta calche secondo",
+    "n_things_to_look_at": {
+      "one": "{n} roba da vardar",
+      "other": "{n} robe da vardar"
+    },
+    "from_the_outside": "Da fora",
+    "live_on_the_platforms": "Direte so łe piataforme",
+    "name_cant_be_heard": "“{name}” no se sente",
+    "name_is_silent": "“{name}” el xe muto",
+    "name_is_very_quiet": "“{name}” se sente masa pian",
+    "name_can_be_heard": "“{name}” se sente ben",
+    "its_volume_is_lufs": "El vołume el xe {lufs} LUFS. De sòłito łe radio łe sta tra -20 e -9.",
+    "address_leads_here": "{address} porta cuà",
+    "address_leads_somewhere_else": "{address} porta a n'altro server",
+    "the_domain_must_point_to_this_server": "Inte'l paneło del dominio, el record A el ga da ver l'indiriso de sto server. Dopo el canbio ghe połe voler calche ora.",
+    "certificate_valid_until": "Certificà HTTPS vàłido fin al {date}",
+    "visitors_arrive_without_https": "I vixitadori i riva sensa HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Sensa, i browser i bloca microfono e notìfeghe. Meti un dominio inte łe inpostasion: el certificà el riva da soło.",
+    "port_port_is_open": "Ła porta {port} ({name}) ła xe verta",
+    "port_port_is_closed": "Ła porta {port} ({name}) no se ghe riva",
+    "open_it_where_the_server_is": "Vèrzeła inte'l firewall, inte'l router de caxa o inte'l paneło de chi che te fita el server. Serti router i bloca soło sta prova: varda anca dal tełèfono.",
+    "name_answers": "{name} risponde",
+    "name_answers_slowly": "{name} risponde pian: {ms} ms",
+    "name_doesnt_answer": "{name} no risponde",
+    "name_is_on_air": "{name} el xe in onda",
+    "name_isnt_on_air": "{name} no'l va in onda",
+    "the_key_is_tried_when_you_go_live": "Se ła ciave ła xe giusta se vede soło 'ndando in direta.",
+    "this_platform_wants_a_new_key_every_time": "Ła dà na ciave nova par ogni direta: incòłeła de novo prima de partir.",
+    "the_video_loses_pictures": "El vìdeo in direta el perde fotogrami",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Sbasa ła cuałità del vìdeo, stua cueło che no te dopari o passa a un server pì grando.",
+    "n_gb_free_on_the_disk": "{free} GB łìbari so'l disco, so {total}",
+    "when_the_disk_is_full_everything_stops": "Col disco pien se ferma carghi, rexistrasion e backup. Scanseła łe vece o zonta spasio.",
+    "n_gb_free_of_memory": "{free} GB de memoria łìbari, so {total}",
+    "the_processor_works_at_percent": "El procesor el laora al {percent}%",
+    "database": "Database",
+    "the_server_reaches_the_internet": "El server el riva a internet",
+    "the_server_cant_reach_the_internet": "El server no'l riva a internet",
+    "the_servers_clock_is_off_by_n_seconds": "L'orołoio del server el sbałia de {n} secondi",
+    "programs_start_at_the_wrong_time": "I programi i parte a l'ora sbalià e i còdexi i połe èsar refiudài. So'l server, inpisa ła sincronixasion de l'ora.",
+    "without_one_a_broken_disk_loses_everything": "Se'l disco se ronpe te perdi tuto. Meti un backup automàtego, mejo so n'altro spasio.",
+    "name_cant_be_written": "In “{name}” no se połe salvar",
+    "files_can_be_written_and_read": "I file i se salva e i se łexe ben",
+    "what_was_read_isnt_what_was_written": "Queło che se łexe no'l xe queło che gera stà salvà",
+    "no_email_server": "Nisun server de posta",
+    "without_it_forgotten_passwords_cant_be_recovered": "Sensa, chi che se desméntega ła password no'l połe recuperarla da soło."
   }
 }

@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La stazione toje sope a l'alde piattaforme: avvise, dirette video, chiamate.",
@@ -3123,5 +3124,57 @@
       "other": "A {n} pezze mange quacchecose ca serve dò."
     },
     "saved": "Salvate"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Prove tutte",
+    "openregia_listens_to_your_radio": "OpenRegia sende 'a radie toje, trase da fore, tuzzele a le piattaforme e vide 'u server. Po' te disce c'ha da aggiustà.",
+    "try_everything_again": "Prove arrete",
+    "trying_everything_it_takes_a_few_seconds": "Stoche a pruvà tutte: nge vole angocche seconde",
+    "a_check_up_is_already_running": "Nge stè già nu controlle: aspitte angocche seconde",
+    "n_things_to_look_at": {
+      "one": "{n} cose da vedè",
+      "other": "{n} cose da vedè"
+    },
+    "from_the_outside": "Da fore",
+    "live_on_the_platforms": "Dirette sop'a le piattaforme",
+    "name_cant_be_heard": "“{name}” non ze sende",
+    "name_is_silent": "“{name}” jè mute",
+    "name_is_very_quiet": "“{name}” ze sende assà chiane",
+    "name_can_be_heard": "“{name}” ze sende bbuène",
+    "its_volume_is_lufs": "'U volume jè {lufs} LUFS. De solete le radie stonne 'mbrà -20 e -9.",
+    "address_leads_here": "{address} porte ddò",
+    "address_leads_somewhere_else": "{address} porte a n'alde server",
+    "the_domain_must_point_to_this_server": "Dò 'u pannelle d'u dominie, 'u record A ha da tenè l'indirizze de stu server. Dope 'a modifiche nge ponne volè angocche iore.",
+    "certificate_valid_until": "Certificate HTTPS valide fine a 'u {date}",
+    "visitors_arrive_without_https": "Le visitature arrivene senza HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Senza, le browser blocchene microfone e notifiche. Mitte nu dominie dò le 'mbostaziune: 'u certificate arrive da sule.",
+    "port_port_is_open": "'A porte {port} ({name}) jè aperte",
+    "port_port_is_closed": "'A porte {port} ({name}) non ze raggiunge",
+    "open_it_where_the_server_is": "Iaprele dò 'u firewall, dò 'u router de case o dò 'u pannelle de ci te affitte 'u server. Cirte router blocchene sule sta prove: vide pure d'o telefone.",
+    "name_answers": "{name} responne",
+    "name_answers_slowly": "{name} responne chiane: {ms} ms",
+    "name_doesnt_answer": "{name} non responne",
+    "name_is_on_air": "{name} stè in onde",
+    "name_isnt_on_air": "{name} non ve in onde",
+    "the_key_is_tried_when_you_go_live": "Ce 'a chiave jè giuste ze vide sule sciènne in dirette.",
+    "this_platform_wants_a_new_key_every_time": "Dè na chiave nove pe ogne dirette: 'ngollele arrete prime de partì.",
+    "the_video_loses_pictures": "'U video in dirette perde fotogramme",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Vasce 'a qualità d'u video, stute chedde ca non ause o passe a nu server cchiù granne.",
+    "n_gb_free_on_the_disk": "{free} GB libbere sop'a 'u dische, sop'a {total}",
+    "when_the_disk_is_full_everything_stops": "A dische chine ze fermene cariche, reggistraziune e backup. Scangille chidde vicchie o aggiunge spazie.",
+    "n_gb_free_of_memory": "{free} GB de memorie libbere, sop'a {total}",
+    "the_processor_works_at_percent": "'U processore fatiche a 'u {percent}%",
+    "database": "Database",
+    "the_server_reaches_the_internet": "'U server arrive a internet",
+    "the_server_cant_reach_the_internet": "'U server non arrive a internet",
+    "the_servers_clock_is_off_by_n_seconds": "'U rilogge d'u server sbaglie de {n} seconde",
+    "programs_start_at_the_wrong_time": "Le programme partene a l'ore sbagliate e le codece ponne esse refiutate. Sop'a 'u server, appicce 'a sincronizzazione de l'ore.",
+    "without_one_a_broken_disk_loses_everything": "Ce 'u dische ze scasce pirde tutte. Mitte nu backup automateche, megghie sop'a n'aldu spazie.",
+    "name_cant_be_written": "Dò “{name}” non ze pò salvà",
+    "files_can_be_written_and_read": "Le file ze salvene e ze leggene bbuène",
+    "what_was_read_isnt_what_was_written": "Chedde ca ze legge non jè chedde ca ha state salvate",
+    "no_email_server": "Nisciune server de poste",
+    "without_it_forgotten_passwords_cant_be_recovered": "Senza, ci ze scorde 'a password non 'a pò recuperà da sule."
   }
 }

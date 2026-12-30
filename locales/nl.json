@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Je zender op andere platforms: meldingen, livevideo, gesprekken.",
@@ -3123,5 +3124,57 @@
       "other": "Bij {n} nummers ontbreekt iets voor deze lijst."
     },
     "saved": "Opgeslagen"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Alles testen",
+    "openregia_listens_to_your_radio": "OpenRegia luistert naar je radio, komt van buitenaf binnen, klopt aan bij de platforms en bekijkt de server. Daarna zegt het wat je moet oplossen.",
+    "try_everything_again": "Opnieuw testen",
+    "trying_everything_it_takes_a_few_seconds": "Alles wordt getest: dit duurt een paar seconden",
+    "a_check_up_is_already_running": "Er loopt al een controle: wacht een paar seconden",
+    "n_things_to_look_at": {
+      "one": "{n} punt om naar te kijken",
+      "other": "{n} punten om naar te kijken"
+    },
+    "from_the_outside": "Van buitenaf",
+    "live_on_the_platforms": "Live op de platforms",
+    "name_cant_be_heard": "“{name}” is niet te horen",
+    "name_is_silent": "“{name}” is stil",
+    "name_is_very_quiet": "“{name}” klinkt erg zacht",
+    "name_can_be_heard": "“{name}” klinkt goed",
+    "its_volume_is_lufs": "Het volume is {lufs} LUFS. Radio's zitten meestal tussen -20 en -9.",
+    "address_leads_here": "{address} leidt hierheen",
+    "address_leads_somewhere_else": "{address} leidt naar een andere server",
+    "the_domain_must_point_to_this_server": "In het paneel van je domein moet het A-record het adres van deze server bevatten. Na de wijziging kan het enkele uren duren.",
+    "certificate_valid_until": "HTTPS-certificaat geldig tot {date}",
+    "visitors_arrive_without_https": "Bezoekers komen zonder HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Zonder HTTPS blokkeren browsers microfoon en meldingen. Vul een domein in bij de instellingen: het certificaat komt vanzelf.",
+    "port_port_is_open": "Poort {port} ({name}) is open",
+    "port_port_is_closed": "Poort {port} ({name}) is niet bereikbaar",
+    "open_it_where_the_server_is": "Open hem in de firewall, de router thuis of het paneel van je serververhuurder. Sommige routers blokkeren alleen deze test: probeer ook vanaf een telefoon.",
+    "name_answers": "{name} antwoordt",
+    "name_answers_slowly": "{name} antwoordt traag: {ms} ms",
+    "name_doesnt_answer": "{name} antwoordt niet",
+    "name_is_on_air": "{name} is live",
+    "name_isnt_on_air": "{name} gaat niet live",
+    "the_key_is_tried_when_you_go_live": "Of de sleutel klopt, zie je pas als je live gaat.",
+    "this_platform_wants_a_new_key_every_time": "Je krijgt voor elke live een nieuwe sleutel: plak die opnieuw voor je begint.",
+    "the_video_loses_pictures": "De livevideo verliest beelden",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Verlaag de kwaliteit van de livevideo, zet uit wat je niet gebruikt of neem een grotere server.",
+    "n_gb_free_on_the_disk": "{free} GB vrij op de schijf, van {total}",
+    "when_the_disk_is_full_everything_stops": "Is de schijf vol, dan stoppen uploads, opnames en back-ups. Verwijder oude of voeg ruimte toe.",
+    "n_gb_free_of_memory": "{free} GB geheugen vrij, van {total}",
+    "the_processor_works_at_percent": "De processor draait op {percent}%",
+    "database": "Database",
+    "the_server_reaches_the_internet": "De server bereikt het internet",
+    "the_server_cant_reach_the_internet": "De server bereikt het internet niet",
+    "the_servers_clock_is_off_by_n_seconds": "De klok van de server wijkt {n} seconden af",
+    "programs_start_at_the_wrong_time": "Programma's starten op de verkeerde tijd en inlogcodes kunnen geweigerd worden. Zet op de server tijdsynchronisatie aan.",
+    "without_one_a_broken_disk_loses_everything": "Gaat de schijf stuk, dan ben je alles kwijt. Stel een automatische back-up in, liefst op andere opslag.",
+    "name_cant_be_written": "Opslaan in “{name}” lukt niet",
+    "files_can_be_written_and_read": "Bestanden worden goed opgeslagen en gelezen",
+    "what_was_read_isnt_what_was_written": "Wat gelezen is, is niet wat was opgeslagen",
+    "no_email_server": "Geen mailserver",
+    "without_it_forgotten_passwords_cant_be_recovered": "Zonder mailserver kan niemand zelf een vergeten wachtwoord herstellen."
   }
 }

@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Dein Sender auf anderen Plattformen: Benachrichtigungen, Live-Video, Anrufe.",
@@ -3123,5 +3124,57 @@
       "other": "Bei {n} Titeln fehlt etwas für diese Liste."
     },
     "saved": "Gespeichert"
+  },
+  "check_up": {
+    "check_up": "Rundum-Check",
+    "full_check_up": "Alles prüfen",
+    "openregia_listens_to_your_radio": "OpenRegia hört dein Radio, kommt von außen herein, klopft bei den Plattformen an und prüft den Server. Dann sagt es dir, was zu tun ist.",
+    "try_everything_again": "Erneut prüfen",
+    "trying_everything_it_takes_a_few_seconds": "Alles wird geprüft: Das dauert ein paar Sekunden",
+    "a_check_up_is_already_running": "Es läuft schon eine Prüfung: Warte ein paar Sekunden",
+    "n_things_to_look_at": {
+      "one": "{n} Punkt zum Ansehen",
+      "other": "{n} Punkte zum Ansehen"
+    },
+    "from_the_outside": "Von außen",
+    "live_on_the_platforms": "Live auf den Plattformen",
+    "name_cant_be_heard": "„{name}“ ist nicht zu hören",
+    "name_is_silent": "„{name}“ ist stumm",
+    "name_is_very_quiet": "„{name}“ ist sehr leise",
+    "name_can_be_heard": "„{name}“ ist gut zu hören",
+    "its_volume_is_lufs": "Lautstärke {lufs} LUFS. Radios liegen meist zwischen -20 und -9.",
+    "address_leads_here": "{address} führt hierher",
+    "address_leads_somewhere_else": "{address} führt zu einem anderen Server",
+    "the_domain_must_point_to_this_server": "Im Panel deiner Domain muss der A-Eintrag die Adresse dieses Servers enthalten. Nach der Änderung kann es einige Stunden dauern.",
+    "certificate_valid_until": "HTTPS-Zertifikat gültig bis {date}",
+    "visitors_arrive_without_https": "Besucher kommen ohne HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Ohne HTTPS sperren Browser Mikrofon und Mitteilungen. Trage in den Einstellungen eine Domain ein: Das Zertifikat kommt von selbst.",
+    "port_port_is_open": "Port {port} ({name}) ist offen",
+    "port_port_is_closed": "Port {port} ({name}) ist nicht erreichbar",
+    "open_it_where_the_server_is": "Öffne ihn in der Firewall, im Router zu Hause oder im Panel deines Serveranbieters. Manche Heimrouter blockieren nur diesen Test: Prüfe es auch vom Handy.",
+    "name_answers": "{name} antwortet",
+    "name_answers_slowly": "{name} antwortet langsam: {ms} ms",
+    "name_doesnt_answer": "{name} antwortet nicht",
+    "name_is_on_air": "{name} ist auf Sendung",
+    "name_isnt_on_air": "{name} geht nicht auf Sendung",
+    "the_key_is_tried_when_you_go_live": "Ob der Schlüssel stimmt, zeigt sich erst beim Livegehen.",
+    "this_platform_wants_a_new_key_every_time": "Für jeden Livestream gibt es einen neuen Schlüssel: Füge ihn vor dem Start neu ein.",
+    "the_video_loses_pictures": "Das Live-Video verliert Bilder",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Senke die Qualität des Live-Videos, schalte Unbenutztes ab oder nimm einen größeren Server.",
+    "n_gb_free_on_the_disk": "{free} GB frei auf der Festplatte, von {total}",
+    "when_the_disk_is_full_everything_stops": "Ist die Festplatte voll, stoppen Uploads, Aufnahmen und Backups. Lösche alte Aufnahmen und Backups oder erweitere den Platz.",
+    "n_gb_free_of_memory": "{free} GB Speicher frei, von {total}",
+    "the_processor_works_at_percent": "Der Prozessor ist zu {percent} % ausgelastet",
+    "database": "Datenbank",
+    "the_server_reaches_the_internet": "Der Server erreicht das Internet",
+    "the_server_cant_reach_the_internet": "Der Server erreicht das Internet nicht",
+    "the_servers_clock_is_off_by_n_seconds": "Die Serveruhr geht {n} Sekunden falsch",
+    "programs_start_at_the_wrong_time": "Sendungen starten zur falschen Zeit und Anmeldecodes können abgelehnt werden. Schalte auf dem Server die Zeitsynchronisierung ein.",
+    "without_one_a_broken_disk_loses_everything": "Geht die Festplatte kaputt, ist alles weg. Richte ein automatisches Backup ein, am besten auf einem anderen Speicher.",
+    "name_cant_be_written": "In „{name}“ kann nicht gespeichert werden",
+    "files_can_be_written_and_read": "Dateien lassen sich speichern und lesen",
+    "what_was_read_isnt_what_was_written": "Gelesenes und Gespeichertes stimmen nicht überein",
+    "no_email_server": "Kein E-Mail-Server",
+    "without_it_forgotten_passwords_cant_be_recovered": "Ohne ihn kann niemand ein vergessenes Passwort selbst zurücksetzen."
   }
 }

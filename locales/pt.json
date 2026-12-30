@@ -2463,7 +2463,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Sua estação em outras plataformas: notificações, vídeo ao vivo, chamadas.",
@@ -3123,5 +3124,57 @@
       "other": "Falta algo que esta lista pede em {n} faixas."
     },
     "saved": "Guardado"
+  },
+  "check_up": {
+    "check_up": "Check-up",
+    "full_check_up": "Testar tudo",
+    "openregia_listens_to_your_radio": "O OpenRegia ouve a tua rádio, entra de fora, bate à porta das plataformas e vê o servidor. Depois diz-te o que arranjar.",
+    "try_everything_again": "Testar de novo",
+    "trying_everything_it_takes_a_few_seconds": "A testar tudo: demora uns segundos",
+    "a_check_up_is_already_running": "Já há uma verificação a decorrer: espera uns segundos",
+    "n_things_to_look_at": {
+      "one": "{n} coisa a ver",
+      "other": "{n} coisas a ver"
+    },
+    "from_the_outside": "De fora",
+    "live_on_the_platforms": "Diretos nas plataformas",
+    "name_cant_be_heard": "“{name}” não se ouve",
+    "name_is_silent": "“{name}” está em silêncio",
+    "name_is_very_quiet": "“{name}” ouve-se muito baixo",
+    "name_can_be_heard": "“{name}” ouve-se bem",
+    "its_volume_is_lufs": "O volume é {lufs} LUFS. As rádios ficam normalmente entre -20 e -9.",
+    "address_leads_here": "{address} leva até aqui",
+    "address_leads_somewhere_else": "{address} leva a outro servidor",
+    "the_domain_must_point_to_this_server": "No painel do domínio, o registo A deve ter o endereço deste servidor. Depois da alteração pode demorar algumas horas.",
+    "certificate_valid_until": "Certificado HTTPS válido até {date}",
+    "visitors_arrive_without_https": "Os visitantes chegam sem HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Sem ele, os navegadores bloqueiam o microfone e as notificações. Põe um domínio nas definições: o certificado chega sozinho.",
+    "port_port_is_open": "A porta {port} ({name}) está aberta",
+    "port_port_is_closed": "A porta {port} ({name}) não é alcançável",
+    "open_it_where_the_server_is": "Abre-a na firewall, no router de casa ou no painel de quem te aluga o servidor. Alguns routers só bloqueiam este teste: vê também a partir do telemóvel.",
+    "name_answers": "{name} responde",
+    "name_answers_slowly": "{name} responde devagar: {ms} ms",
+    "name_doesnt_answer": "{name} não responde",
+    "name_is_on_air": "{name} está no ar",
+    "name_isnt_on_air": "{name} não vai para o ar",
+    "the_key_is_tried_when_you_go_live": "Só em direto se vê se a chave está certa.",
+    "this_platform_wants_a_new_key_every_time": "Dá uma chave nova em cada direto: cola-a outra vez antes de começar.",
+    "the_video_loses_pictures": "O vídeo em direto perde imagens",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Baixa a qualidade do vídeo em direto, desliga o que não usas ou muda para um servidor maior.",
+    "n_gb_free_on_the_disk": "{free} GB livres no disco, de {total}",
+    "when_the_disk_is_full_everything_stops": "Com o disco cheio param envios, gravações e cópias. Apaga as antigas ou acrescenta espaço.",
+    "n_gb_free_of_memory": "{free} GB de memória livres, de {total}",
+    "the_processor_works_at_percent": "O processador trabalha a {percent}%",
+    "database": "Base de dados",
+    "the_server_reaches_the_internet": "O servidor chega à internet",
+    "the_server_cant_reach_the_internet": "O servidor não chega à internet",
+    "the_servers_clock_is_off_by_n_seconds": "O relógio do servidor está errado {n} segundos",
+    "programs_start_at_the_wrong_time": "Os programas começam à hora errada e os códigos de acesso podem falhar. No servidor, liga a sincronização da hora.",
+    "without_one_a_broken_disk_loses_everything": "Se o disco avariar perdes tudo. Configura uma cópia automática, de preferência noutro armazenamento.",
+    "name_cant_be_written": "Não se consegue guardar em “{name}”",
+    "files_can_be_written_and_read": "Os ficheiros guardam-se e leem-se bem",
+    "what_was_read_isnt_what_was_written": "O que se leu não é o que tinha sido guardado",
+    "no_email_server": "Sem servidor de email",
+    "without_it_forgotten_passwords_cant_be_recovered": "Sem ele, quem esquecer a palavra-passe não a recupera sozinho."
   }
 }

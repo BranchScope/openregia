@@ -2494,7 +2494,8 @@
     "choose_the_bot_of_the_remote_control": "",
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
-    "look_for_the_missing_credits": ""
+    "look_for_the_missing_credits": "",
+    "try_everything": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Twoja stacja na innych platformach: powiadomienia, wideo na żywo, rozmowy.",
@@ -3160,5 +3161,58 @@
       "many": "{n} utworom brakuje czegoś na tę listę."
     },
     "saved": "Zapisano"
+  },
+  "check_up": {
+    "check_up": "Przegląd",
+    "full_check_up": "Sprawdź wszystko",
+    "openregia_listens_to_your_radio": "OpenRegia słucha twojego radia, wchodzi z zewnątrz, puka do platform i sprawdza serwer. Potem mówi, co naprawić.",
+    "try_everything_again": "Sprawdź ponownie",
+    "trying_everything_it_takes_a_few_seconds": "Sprawdzam wszystko: to potrwa kilka sekund",
+    "a_check_up_is_already_running": "Kontrola już trwa: poczekaj kilka sekund",
+    "n_things_to_look_at": {
+      "one": "{n} rzecz do sprawdzenia",
+      "few": "{n} rzeczy do sprawdzenia",
+      "many": "{n} rzeczy do sprawdzenia"
+    },
+    "from_the_outside": "Z zewnątrz",
+    "live_on_the_platforms": "Transmisje na platformach",
+    "name_cant_be_heard": "„{name}” nie słychać",
+    "name_is_silent": "„{name}” milczy",
+    "name_is_very_quiet": "„{name}” gra bardzo cicho",
+    "name_can_be_heard": "„{name}” dobrze słychać",
+    "its_volume_is_lufs": "Głośność to {lufs} LUFS. Stacje mają zwykle od -20 do -9.",
+    "address_leads_here": "{address} prowadzi tutaj",
+    "address_leads_somewhere_else": "{address} prowadzi do innego serwera",
+    "the_domain_must_point_to_this_server": "W panelu domeny rekord A musi zawierać adres tego serwera. Po zmianie może to potrwać kilka godzin.",
+    "certificate_valid_until": "Certyfikat HTTPS ważny do {date}",
+    "visitors_arrive_without_https": "Odwiedzający wchodzą bez HTTPS",
+    "browsers_then_block_microphone_and_notifications": "Bez niego przeglądarki blokują mikrofon i powiadomienia. Wpisz domenę w ustawieniach: certyfikat pojawi się sam.",
+    "port_port_is_open": "Port {port} ({name}) jest otwarty",
+    "port_port_is_closed": "Port {port} ({name}) jest nieosiągalny",
+    "open_it_where_the_server_is": "Otwórz go w zaporze, w domowym routerze lub w panelu dostawcy serwera. Niektóre routery blokują tylko ten test: sprawdź też z telefonu.",
+    "name_answers": "{name} odpowiada",
+    "name_answers_slowly": "{name} odpowiada powoli: {ms} ms",
+    "name_doesnt_answer": "{name} nie odpowiada",
+    "name_is_on_air": "{name} jest na żywo",
+    "name_isnt_on_air": "{name} nie wchodzi na żywo",
+    "the_key_is_tried_when_you_go_live": "Czy klucz jest dobry, widać dopiero na żywo.",
+    "this_platform_wants_a_new_key_every_time": "Daje nowy klucz na każdą transmisję: wklej go przed startem.",
+    "the_video_loses_pictures": "Wideo na żywo gubi klatki",
+    "lower_the_quality_of_the_video_or_get_a_bigger_server": "Obniż jakość wideo na żywo, wyłącz to, czego nie używasz, lub weź większy serwer.",
+    "n_gb_free_on_the_disk": "{free} GB wolnego na dysku z {total}",
+    "when_the_disk_is_full_everything_stops": "Przy pełnym dysku stają wysyłanie, nagrania i kopie. Usuń stare lub dodaj miejsce.",
+    "n_gb_free_of_memory": "{free} GB wolnej pamięci z {total}",
+    "the_processor_works_at_percent": "Procesor pracuje na {percent}%",
+    "database": "Baza danych",
+    "the_server_reaches_the_internet": "Serwer ma dostęp do internetu",
+    "the_server_cant_reach_the_internet": "Serwer nie ma dostępu do internetu",
+    "the_servers_clock_is_off_by_n_seconds": "Zegar serwera myli się o {n} s",
+    "programs_start_at_the_wrong_time": "Programy startują o złej porze, a kody logowania mogą być odrzucane. Włącz na serwerze synchronizację czasu.",
+    "without_one_a_broken_disk_loses_everything": "Gdy dysk się zepsuje, stracisz wszystko. Ustaw automatyczną kopię, najlepiej w innym miejscu.",
+    "name_cant_be_written": "Nie da się zapisać w „{name}”",
+    "files_can_be_written_and_read": "Pliki zapisują się i odczytują poprawnie",
+    "what_was_read_isnt_what_was_written": "Odczytane dane różnią się od zapisanych",
+    "no_email_server": "Brak serwera poczty",
+    "without_it_forgotten_passwords_cant_be_recovered": "Bez niego nikt sam nie odzyska zapomnianego hasła."
   }
 }

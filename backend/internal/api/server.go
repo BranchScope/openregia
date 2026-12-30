@@ -466,6 +466,7 @@ func New(app *core.App) *Server {
 			http.Error(w, "database not reachable", 503)
 			return
 		}
+		w.Header().Set("X-OpenRegia", app.Who())
 		io.WriteString(w, "ok")
 	})
 	listen := func(w http.ResponseWriter, r *http.Request) {
