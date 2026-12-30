@@ -11,7 +11,7 @@ if [ "${1:-}" = now ]; then # a container of its own: the helper itself is repla
   state running "$2"
   : > "$box/log"
   (while sleep 20; do touch "$box/log"; done) & beat=$!
-  OPENREGIA_YES=1 bash ./openregia.sh update "$2" > "$box/log" 2>&1 </dev/null && r=done || r=failed
+  OPENREGIA_YES=1 bash ./openregia.sh update "$2" > "$box/log" 2>&1 </dev/null && r='done' || r='failed'
   kill $beat
   chown -R "$(stat -c %u:%g .)" docker-compose.yml .env .env.example nginx openregia.sh backups 2>/dev/null # as they were, not of root
   state $r "$2"
