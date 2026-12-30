@@ -16,7 +16,11 @@ Gli sponsor non compaiono tra i brani della pagina pubblica. Li vede solo chi ge
 
 In **Annunci** una voce sintetica dice l'ora, il meteo o quello che scrivi, al suo minuto di ogni ora. Scrivi il testo e aggiungi con i pulsanti i pezzi che cambiano: l'ora, il giorno, il nome della stazione, la città, la temperatura e il cielo. **Senti come suona** te lo fa ascoltare prima che vada in onda.
 
-Un annuncio aspetta la fine del brano, quindi può partire qualche minuto dopo. La voce si prepara in quel momento: l'ora che dice è sempre giusta.
+- **Adesso direbbe** mostra, nell'elenco, le parole che uscirebbero in questo momento, con l'ora e il meteo veri al loro posto.
+- **Trasmetti adesso** manda in onda un annuncio subito, senza aspettare il suo minuto: il brano sfuma. **Dopo questo brano**, nel menu, aspetta che il brano finisca.
+- **Città per il meteo** è un elenco, fino a cinque. Le frasi con la città, la temperatura o il cielo vengono dette una volta per ognuna, in quell'ordine. La matita cambia una città, il cestino la toglie.
+
+Al suo minuto un annuncio aspetta la fine del brano, quindi può partire qualche minuto dopo. La voce si prepara in quel momento: l'ora che dice è sempre giusta.
 
 La voce lavora nel contenitore aggiuntivo, lo stesso delle [chiamate Telegram e Discord](calls.md). Sul server, nella cartella di OpenRegia:
 
@@ -28,6 +32,7 @@ Il testo non esce mai dal tuo server. La prima volta ogni voce scarica circa 60 
 
 - Le voci sono quelle di [Piper](https://github.com/OHF-Voice/piper1-gpl), con la licenza scritta accanto a ognuna. OpenRegia propone solo voci che una stazione può usare.
 - Il meteo viene da [MET Norway](https://api.met.no), CC BY 4.0, e copre tutto il mondo.
+- Se le previsioni mancano, le frasi sul meteo vengono saltate e il resto viene detto.
 - Le città vengono da [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia chiede solo quando cerchi una città.
 
 ## La tua voce tra due brani

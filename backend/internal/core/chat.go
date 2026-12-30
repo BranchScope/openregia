@@ -207,7 +207,7 @@ func (e *Engine) followChat(ctx context.Context, s *chatSource) {
 		if ctx.Err() != nil {
 			return
 		}
-		set(err)
+		set(forChat(err))
 		if time.Since(start) > time.Minute {
 			wait = 5 * time.Second
 		}
@@ -216,6 +216,19 @@ func (e *Engine) followChat(ctx context.Context, s *chatSource) {
 		case <-time.After(wait):
 		}
 	}
+}
+
+// forChat says it for who is waiting for the comments: the same accounts and keys also count the viewers.
+func forChat(err error) error {
+	switch {
+	case errors.Is(err, errAccount):
+		return i18n.Err("to_read_the_comments_link_a_telegram_account")
+	case errors.Is(err, errNoKeys):
+		return i18n.Err("to_read_the_comments_add_the_channel_and_the_key")
+	case errors.Is(err, errSilent):
+		return i18n.Err("this_platform_keeps_its_comments_to_itself")
+	}
+	return err
 }
 
 // ------------------------------------------------ Twitch: its chat is open to whoever wants to read it, without an account
@@ -300,7 +313,7 @@ func (e *Engine) youtubeChat(ctx context.Context, l *model.LiveVideo, ok func())
 		return err
 	}
 	e.app.viewers.mu.Lock()
-	id := e.app.viewers.lives[l.ID]
+	id := e.app.viewers.lives[youtubeKey(l)]
 	e.app.viewers.mu.Unlock()
 	var v struct {
 		Items []struct {

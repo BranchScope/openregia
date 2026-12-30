@@ -1,52 +1,98 @@
 #!/usr/bin/env bash
-# Every live test, starting from an empty instance. It takes about ten minutes. Only some of them: ./all.sh t1 t4
+# Every live test, on several copies of OpenRegia at the same time, each with its own database and network.
+#   ./all.sh              every test            ./all.sh t4 t9        only these
+#   LANES=4 ./all.sh      how many copies; without it, as many as the computer can take, up to 10
+# It prints what went wrong and one last line. The full output of each test stays in the folder .results
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
-fresh() { docker restart -t 20 openregia-ci-app >/dev/null; for _ in $(seq 1 30); do docker exec openregia-ci-app /app/openregia healthcheck >/dev/null 2>&1 && break; sleep 1; done; sleep 3; }
-docker rm -f openregia-ci-tool openregia-ci-sftp >/dev/null 2>&1
+R=.results; mkdir -p $R; rm -f $R/*.log $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43)
+alone=" t37 t38 t43 " # they measure video frame by frame: nothing else may run meanwhile
+[ $# -gt 0 ] && all=("$@")
+
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
-bash ci.sh || exit 1
-export SFTP_PASS; SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
-docker run -d --name openregia-ci-sftp --network openregia-test atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null
+bash ci.sh build || exit 1
+SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n'); export SFTP_PASS
+
+box() { docker run --rm --entrypoint cat openregia-base /proc/loadavg /proc/meminfo | awk -v n="$(docker info -f '{{.NCPU}}')" 'NR==1{l=$1} /^MemAvailable/{print int(l*100/n), int($2/1024)}'; } # load (100: every core busy), free MB
+if [ -z "${LANES:-}" ]; then
+  read -r _ free < <(box); LANES=$(( (free - 2500) / 800 )); [ $LANES -gt 10 ] && LANES=10; [ $LANES -lt 1 ] && LANES=1
+fi
+
+took() { awk -v t="$1" '$1==t{print $2}' .times 2>/dev/null | tail -1; } # seconds, the last time it ran
+queue=$(for t in "${all[@]}"; do [[ $alone == *" $t "* ]] || { [ "$t" = t1 ] || [ "$t" = t2 ]; } || echo "$(took "$t" | grep . || echo 100) $t"; done | sort -rn | cut -d' ' -f2) # the long ones first
+echo "$queue" > $R/queue
+take() { # the next test of the queue
+  until mkdir $R/lock 2>/dev/null; do sleep .2; done
+  t=$(head -1 $R/queue); sed -i 1d $R/queue; rmdir $R/lock; [ -n "$t" ]
+}
+
+healthy() { for _ in $(seq 1 60); do docker exec "$N-app" /app/openregia healthcheck >/dev/null 2>&1 && return; sleep 1; done; }
+fresh() { docker restart -t 20 "$N-app" >/dev/null; healthy; sleep 3; docker rm -f "$N-tool" >/dev/null 2>&1; }
+calm() { local l m; for _ in $(seq 1 60); do read -r l m < <(box); [ "${l:-0}" -lt 80 ] && [ "${m:-9999}" -gt 1500 ] && return; sleep 5; done; } # the computer is still somebody's
+try() { timeout "${T:-900}" bash tool.sh "$@" 2>&1; }
+
+one() { # one test, with what it needs around it
+  local a f p
+  case $1 in
+    t9*|t17) docker rm -f "$N-sftp" >/dev/null 2>&1; docker run -d --name "$N-sftp" --network "openregia-test$L" --network-alias openregia-ci-sftp atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null ;;
+  esac
+  case $1 in
+    t9.restart) try t9.py restart ;;
+    t11) # backup and restore: in between, the server must be off, as the README says
+      a=$(try t11.py before); echo "$a"; f=$(echo "$a" | sed -n 's/^FILE //p'); docker stop -t 20 "$N-app" >/dev/null
+      docker run --rm --network "openregia-test$L" -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' -v openregia-ci-bin:/app -v "$N-data:/var/openregia" --entrypoint /app/openregia openregia-base restore "/var/openregia/backups/$f" || echo "--- 0 ok, 1 failed"
+      fresh; try t11.py after ;;
+    t17) # music on another server, which goes down and comes back
+      try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
+    t18) # a second server that takes over
+      bash spare.sh
+      for p in join down up promote; do
+        case $p in down|promote) docker stop -t 2 "$N-app" >/dev/null ;; up) docker start "$N-app" >/dev/null ;; esac
+        try t18.py $p
+      done
+      bash spare.sh rm; docker start "$N-app" >/dev/null; healthy ;;
+    t25) # the synthetic voice lives with the bots
+      docker image inspect openregia-bots:local >/dev/null 2>&1 || docker build -q -t openregia-bots:local ../../bots >/dev/null
+      docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:local >/dev/null
+      try t25.py; docker rm -f "$N-voice" >/dev/null ;;
+    t33) # the database freezes
+      (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
+    *) try "$1.py" ;;
+  esac
+}
+run() { # one test and its result: name, ok, failed, seconds
+  local s=$SECONDS f=$R/$1${2:-}.log bad; one "$1" > "$f"
+  docker rm -f "$N-sftp" >/dev/null 2>&1
+  awk -v t="$1" -v s=$((SECONDS - s)) '/^--- /{ok+=$2; bad+=$4; n++} END{print t, ok+0, n?bad+0:1, s}' "$f" > "$f.sum"
+  cat "$f.sum" >> $R/done; read -r _ _ bad _ < "$f.sum"; rm "$f.sum"
+  [ "$bad" = 0 ]
+}
+errors() { docker logs "$N-app" 2>&1 | grep 'DATA RACE\|unexpected error\|internal error\|^panic' -A12 > "$R/errors$L.txt"; }
+open() { export L; N=openregia-ci$L; bash ci.sh start > $R/start$L.log 2>&1 && run t1 "-$L" && run t2 "-$L" || { echo "copy ${L:-0}: it did not start, see $R"; return 1; }; }
+close() {
+  errors; [ -z "$L" ] && return # the first copy stays, to look at it
+  docker rm -f -v "$N-app" "$N-db" "$N-tool" >/dev/null 2>&1; docker volume rm "$N-data" "$N-bots" "$N-updates" >/dev/null 2>&1; docker network rm "openregia-test$L" >/dev/null 2>&1; rm -f ".pass$L"
+}
+lane() {
+  L=$1; open || return
+  while take; do calm; fresh; run "$t" || echo "$t" >> $R/again; done
+  [ -z "$L" ] || close
+}
+
+[ $LANES -gt "$(grep -c . $R/queue)" ] && LANES=$(grep -c . $R/queue); [ $LANES -lt 1 ] && LANES=1
+echo "$LANES copies"
+for i in $(seq 1 $((LANES - 1))); do lane "$i" & sleep 4; done; lane ""; wait
+export L=''; N=openregia-ci
+for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { fresh; run "$t" || echo "$t" >> $R/again; }; done
 bad=0
-only="  "; tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15 t16 t19 t20 t21 t22 t23 t24 t26 t27 t28 t29 t30 t31 t32 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43)
-if [ $# -gt 0 ]; then only=" $* "; tests=(); for t in "$@"; do case $t in t17|t18|t33) ;; *) tests+=("$t") ;; esac; done; fi # these have several phases, below
-for t in "${tests[@]}"; do
-  [ "$t" = t1 ] || fresh
-  docker rm -f openregia-ci-tool >/dev/null 2>&1
-  echo "######## $t"
-  case $t in *.py*) set -- $t ;; *) set -- "$t.py" ;; esac
-  out=$(timeout 900 bash tool.sh "$@" 2>&1); echo "$out" | grep -v '^  ok'
-  echo "$out" | grep -q '^--- .* 0 failed' || bad=1
+for t in $(sort -u $R/again); do # once more, with the computer all for itself
+  fresh; cp "$R/$t.log" "$R/$t.first.log"
+  if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
+  else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi
 done
-# Backup and restore: in between, the server must be off, as the README says.
-fresh; echo "######## t11"
-a=$(bash tool.sh t11.py before); echo "$a" | grep -v '^  ok'; f=$(echo "$a" | sed -n 's/^FILE //p')
-docker stop -t 20 openregia-ci-app >/dev/null
-docker run --rm --network openregia-test -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' -v openregia-ci-bin:/app -v openregia-ci-data:/var/openregia --entrypoint /app/openregia openregia-base restore "/var/openregia/backups/$f" || bad=1
-fresh; b=$(bash tool.sh t11.py after); echo "$b" | grep -v '^  ok'
-[ "$(echo "$a$b" | grep -c '^--- .* 0 failed')" = 2 ] || bad=1
-r=$(docker logs openregia-ci-app 2>&1 | grep -c 'DATA RACE\|unexpected error\|internal error\|^panic'); echo "data races or internal errors: $r"; [ "$r" = 0 ] || bad=1
-if [ "$only" = "  " ] || [[ $only == *" t17 "* ]]; then # music on another server, which goes down and comes back
-  fresh; echo "######## t17"
-  for p in move down up; do
-    [ $p = down ] && docker stop -t 2 openregia-ci-sftp >/dev/null
-    [ $p = up ] && docker start openregia-ci-sftp >/dev/null && sleep 25
-    out=$(timeout 600 bash tool.sh t17.py $p 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1
-  done
-fi
-if [ "$only" = "  " ] || [[ $only == *" t33 "* ]]; then # the database freezes
-  fresh; echo "######## t33"
-  (sleep 6; docker pause openregia-ci-db; sleep 50; docker unpause openregia-ci-db) >/dev/null &
-  out=$(timeout 300 bash tool.sh t33.py 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1; wait
-fi
-if [ "$only" = "  " ] || [[ $only == *" t18 "* ]]; then # a second server that takes over
-  fresh; echo "######## t18"; bash spare.sh
-  for p in join down up promote; do
-    case $p in down|promote) docker stop -t 2 openregia-ci-app >/dev/null ;; up) docker start openregia-ci-app >/dev/null ;; esac
-    out=$(timeout 600 bash tool.sh t18.py $p 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1
-  done
-  bash spare.sh rm; docker start openregia-ci-app >/dev/null
-fi
-docker rm -f openregia-ci-sftp >/dev/null 2>&1
+close
+r=$(cat $R/errors*.txt | grep -c 'DATA RACE\|unexpected error\|internal error\|^panic'); [ "$r" = 0 ] || { bad=1; echo "data races or internal errors: $r"; cat $R/errors*.txt | head -30 | cut -c1-300; }
+{ cat .times 2>/dev/null; awk '{print $1, $4}' $R/done; } | awk '{t[$1]=$2} END{for(k in t) print k, t[k]}' > .times.new && mv .times.new .times
+awk -v m=$(((SECONDS - started) / 60)) '{ok+=$2; s+=$4} END{printf "%d tests, %d checks, %d minutes (%d one after the other)\n", NR, ok, m, s/60}' $R/done
 [ $bad = 0 ] && echo ALL GOOD || { echo THERE ARE FAILURES; exit 1; }

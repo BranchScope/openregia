@@ -27,7 +27,7 @@ type viewers struct {
 	mu     sync.Mutex
 	now    map[string]Viewers // "live 3", "call 5"
 	tokens map[string]appToken
-	lives  map[uint]string // YouTube: the video that is live
+	lives  map[string]string // YouTube: the video that is live, for each live and what is written as its channel
 	lists  map[string]string
 }
 
@@ -49,6 +49,8 @@ type appToken struct {
 var (
 	errNoKeys  = i18n.Err("add_the_keys_to_count_the_viewers")
 	errNotLive = i18n.Err("the_channel_is_not_live")
+	errHidden  = i18n.Err("youtube_shows_no_public_live")
+	errPrivate = i18n.Err("youtube_does_not_show_this_video")
 	errSilent  = i18n.Err("this_platform_does_not_say_how_many")
 	errAccount = i18n.Err("link_a_telegram_account_to_count")
 	errKeys    = i18n.Err("the_platform_refused_the_keys")
@@ -366,6 +368,8 @@ var (
 	channelID = regexp.MustCompile(`^UC[A-Za-z0-9_-]{22}$`)
 )
 
+func youtubeKey(l *model.LiveVideo) string { return strconv.Itoa(int(l.ID)) + " " + l.Channel }
+
 // countYouTube looks for the live among the latest videos of the channel, then follows that video: one or two requests
 // a minute, out of the ten thousand a day that YouTube gives for free.
 func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
@@ -373,11 +377,13 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 		return 0, errNoKeys
 	}
 	hdr := map[string]string{"X-Goog-Api-Key": l.AppSecret}
+	there := false // YouTube shows at least one of them: a private video is as good as missing
 	look := func(ids string) (*youtubeVideo, error) {
 		var r struct{ Items []youtubeVideo }
 		if _, err := a.ask("GET", youtubeAPI+"videos?part=liveStreamingDetails&id="+url.QueryEscape(ids), hdr, nil, &r); err != nil {
 			return nil, err
 		}
+		there = len(r.Items) > 0
 		for i := range r.Items {
 			if r.Items[i].onAir() {
 				return &r.Items[i], nil
@@ -391,9 +397,10 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 	}
 	a.viewers.mu.Lock()
 	if a.viewers.lives == nil {
-		a.viewers.lives, a.viewers.lists = map[uint]string{}, map[string]string{}
+		a.viewers.lives, a.viewers.lists = map[string]string{}, map[string]string{}
 	}
-	known, list := a.viewers.lives[l.ID], a.viewers.lists[l.Channel]
+	key := youtubeKey(l)
+	known, list := a.viewers.lives[key], a.viewers.lists[l.Channel]
 	a.viewers.mu.Unlock()
 	maybe := videoID.MatchString(l.Channel) // the name of a channel can look like the one of a video
 	if maybe && known == "" {
@@ -414,6 +421,9 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 				return 0, err
 			}
 			if len(r.Items) == 0 && maybe {
+				if !there {
+					return 0, errPrivate
+				}
 				return 0, errNotLive
 			}
 			if len(r.Items) == 0 || !channelID.MatchString(r.Items[0].ID) {
@@ -431,7 +441,7 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 		}
 	}
 	if code, err := a.ask("GET", youtubeAPI+"playlistItems?part=contentDetails&maxResults=15&playlistId="+list, hdr, nil, &r); code == 404 {
-		return 0, errNotLive // nothing published yet
+		return 0, errHidden // nothing published yet
 	} else if err != nil {
 		return 0, err
 	}
@@ -448,13 +458,13 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 	}
 	a.viewers.mu.Lock()
 	a.viewers.lists[l.Channel] = list
-	delete(a.viewers.lives, l.ID)
+	delete(a.viewers.lives, key)
 	if v != nil {
-		a.viewers.lives[l.ID] = v.ID
+		a.viewers.lives[key] = v.ID
 	}
 	a.viewers.mu.Unlock()
 	if v == nil {
-		return 0, errNotLive
+		return 0, errHidden
 	}
 	return count(v)
 }
@@ -475,7 +485,7 @@ func cleanChannel(platform, s string) string {
 			return ""
 		}
 		s = parts[0]
-		if platform == "youtube" && len(parts) > 1 && slices.Contains([]string{"channel", "live", "c", "user", "shorts"}, s) {
+		if platform == "youtube" && len(parts) > 1 && slices.Contains([]string{"channel", "live", "c", "user", "shorts", "video", "embed"}, s) {
 			s = parts[1]
 		}
 	}

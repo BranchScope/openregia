@@ -16,7 +16,11 @@ Sponsors do not appear among the tracks on the public page. Only the people who 
 
 Under **Announcements** a synthetic voice says the time, the weather or whatever you write, at its minute of the hour. Write the text and add the pieces that change with the buttons: the time, the day, the name of the station, the city, the temperature and the sky. **Hear how it sounds** plays it for you before it goes on air.
 
-An announcement waits for the end of the song, so it can start a few minutes later. The voice is prepared at that moment: the time it says is always right.
+- **Right now it would say** shows, in the list, the words that would go out at this moment, with the real time and weather in their place.
+- **Play it now** puts an announcement on air at once, without waiting for its minute: the song fades away. **After this track**, in the menu, waits for the end of the song.
+- **Cities for the weather** is a list of up to five. The sentences with the city, the temperature or the sky are said once for each one, in that order. The pencil changes a city, the bin takes it out.
+
+At its minute, an announcement waits for the end of the song, so it can start a few minutes later. The voice is prepared at that moment: the time it says is always right.
 
 The voice works in the extra container, the same one of the [Telegram and Discord calls](calls.md). On the server, in the OpenRegia folder:
 
@@ -28,6 +32,7 @@ The text never leaves your server. The first time, each voice downloads about 60
 
 - The voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.
 - The weather comes from [MET Norway](https://api.met.no), CC BY 4.0, and covers the whole world.
+- If the forecast is missing, the sentences about the weather are left out and the rest is said.
 - The cities come from [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia asks only when you look for a city.
 
 ## Your voice between two songs

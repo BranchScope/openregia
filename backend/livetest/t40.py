@@ -28,6 +28,8 @@ def serve(port,f):
     threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",port),H).serve_forever,daemon=True).start()
 def youtube(s):
     if s.path.startswith("/liveChat"): asked.append(time.time()); return {"nextPageToken":"p2","pollingIntervalMillis":1000,"items":[{"id":"y1","snippet":{"displayMessage":"Ciao da YouTube","publishedAt":datetime.datetime.now(datetime.timezone.utc).isoformat()},"authorDetails":{"displayName":"Marco"}}]}
+    if s.path.startswith("/channels"): return {"items":[{"id":"UC"+"a"*22}]}
+    if s.path.startswith("/playlistItems"): return {"items":[]}
     return {"items":[{"id":"abcdefghijk","liveStreamingDetails":{"actualStartTime":"2026-01-01T00:00:00Z","concurrentViewers":"4","activeLiveChatId":"room"}}]}
 serve(9107,youtube); serve(9108,lambda s:{"data":{"public_key":open("/tmp/k.pub").read()}})
 for x in c.get(S+"/lives"): c.delete(f"{S}/lives/{x['id']}")
@@ -42,6 +44,7 @@ check("Facebook says that it keeps them",wait(lambda: src().get("facebook"),10),
 say("Anna","Bella questa canzone!","t1"); say("Anna","Bella questa canzone!","t1"); say("Bob","\x01ACTION balla\x01","t2"); msgs=lambda: c.get(S+"/chat")["messages"]
 check("Twitch arrives, once",wait(lambda: [m["text"] for m in msgs() if m["platform"]=="twitch"]==["Bella questa canzone!","balla"],10),msgs()); check("YouTube arrives, once",wait(lambda: [m["author"] for m in msgs() if m["platform"]=="youtube"]==["Marco"],25),msgs())
 check("it is not asked too often",len(asked)<2 or min(b-a for a,b in zip(asked,asked[1:]))>9,asked)
+c.put(f"{S}/lives/{yt['id']}",{"channel":"@nobody"}); check("a live that is not public says how to find it",wait(lambda: "link" in src().get("youtube",""),25),src())
 # ---- Kick calls the server, with a signature
 kick=c.post(S+"/lives",{"platform":"kick","name":"On Kick","key":"x","channel":"radiolina","address":f"rtmp://{ME}:1999/live"}); body=json.dumps({"message_id":"k1","broadcaster":{"channel_slug":"RadioLina"},"sender":{"username":"Kim"},"content":"Hi from Kick"}); at=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 def deliver(body,sign,when=at):

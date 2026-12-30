@@ -2,6 +2,18 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.6.1
+
+**The first corrections from people who use it**
+
+- 🎨 In the [editor for the live video](docs/live-video.md#the-look) every piece can be turned off and on again, and stays where it was. Logo and tagline can be added right there
+- 📣 [Announcements](docs/between-the-songs.md#announcements): **Play it now** puts one on air at once, and the list shows the words it would say at this moment
+- 🌦 The weather can be said for up to five cities, in a list you can edit
+- 💬 [The comments of the lives](docs/live-video.md#comments-of-the-lives): the notices no longer run out of their box, and say in plain words why a platform sends nothing
+- ▶️ Unlisted lives on YouTube: paste the link of the live as its channel, and comments and viewers arrive. Pasting a new link no longer keeps reading the live of before
+- 🎚 [The best each platform takes](docs/live-video.md#the-best-each-platform-takes): the unit is next to every number
+- 📊 [OpenRegia and AzuraCast](docs/azuracast.md#how-much-they-ask-of-the-server): processor and memory measured again with this version
+
 ## 1.6.0
 
 **Faces, short videos and a radio in your pocket**

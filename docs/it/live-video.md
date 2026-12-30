@@ -26,18 +26,18 @@ Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli q
 
 ### Il massimo che accetta ogni piattaforma
 
-Puoi scegliere qualsiasi qualità, da 360p fino alla migliore che la piattaforma accetta. OpenRegia manda tutto quello che prende per quella misura, in Mbit/s:
+Puoi scegliere qualsiasi qualità, da 360p fino alla migliore che la piattaforma accetta. OpenRegia manda tutto quello che prende per quella misura:
 
 | Immagine | 2160p | 1440p | 1080p | 720p | 480p | 360p |
 |---|---|---|---|---|---|---|
-| YouTube | 42 | 21 | 14 | 8 | 4 | 4 |
-| Twitch |  |  | 6 | 4,5 | 2,5 | 1,2 |
-| Instagram |  |  | 6 | 6 | 3 | 2,25 |
-| Facebook |  |  | 6 | 4 | 2 | 1 |
-| Telegram |  |  |  | 3,7 | 2 | 1 |
-| Kick |  |  | 8 | 6 | 3 | 1,5 |
-| TikTok |  |  | 4 | 4 | 2 | 1 |
-| Un altro indirizzo | 25 | 12 | 6 | 4 | 2 | 1 |
+| YouTube | 42 Mbit/s | 21 Mbit/s | 14 Mbit/s | 8 Mbit/s | 4 Mbit/s | 4 Mbit/s |
+| Twitch | non accetta | non accetta | 6 Mbit/s | 4,5 Mbit/s | 2,5 Mbit/s | 1,2 Mbit/s |
+| Instagram | non accetta | non accetta | 6 Mbit/s | 6 Mbit/s | 3 Mbit/s | 2,25 Mbit/s |
+| Facebook | non accetta | non accetta | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Telegram | non accetta | non accetta | non accetta | 3,7 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Kick | non accetta | non accetta | 8 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1,5 Mbit/s |
+| TikTok | non accetta | non accetta | 4 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Un altro indirizzo | 25 Mbit/s | 12 Mbit/s | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 
 L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, che si fermano lì, e su Kick e TikTok. Le immagini sono 30 al secondo ovunque.
 
@@ -69,7 +69,7 @@ I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rila
 
 ## L'aspetto
 
-**Cambia aspetto: sposta i pezzi** apre l'editor. Trascina copertina, titolo, barre, testo e tutto il resto dove li vuoi, e tira il pallino bianco per ingrandire o rimpicciolire un pezzo. Puoi togliere pezzi, e aggiungere il logo, un testo tuo o il prossimo brano.
+**Cambia aspetto: sposta i pezzi** apre l'editor. Trascina copertina, titolo, barre, testo e tutto il resto dove li vuoi, e tira il pallino bianco per ingrandire o rimpicciolire un pezzo. L'interruttore accanto a ogni pezzo lo toglie dal video o ce lo rimette, e la matita apre le sue impostazioni. Puoi anche aggiungere il logo, uno slogan o un testo tuo, e scriverli direttamente lì.
 
 Orizzontale e verticale, con e senza il testo della canzone: ognuno ha la sua disposizione, quindi quattro in tutto. **Torna alle posizioni di sempre** annulla tutto. Una diretta accesa prende l'aspetto nuovo appena salvi.
 
@@ -80,10 +80,14 @@ Durante una diretta lo **Studio** mostra i commenti di tutte le piattaforme in u
 | Piattaforma | Che cosa serve |
 |---|---|
 | Twitch | Il nome del canale, nella diretta |
-| YouTube | La chiave API usata per [contare chi guarda](#chi-sta-guardando) |
+| YouTube | Il canale, o il link della diretta, e la chiave API usata per [contare chi guarda](#chi-sta-guardando) |
 | Kick | L'app usata per contare chi guarda. Nelle sue impostazioni accendi i webhook e scrivi `https://il-tuo-dominio/api/kick` |
 | Telegram | L'account collegato, come per [contare](#chi-sta-guardando) |
 | Facebook, Instagram, TikTok, altri | Si tengono i commenti per sé |
+
+Se da una piattaforma non arrivano commenti, lo Studio dice quale e che cosa manca.
+
+**YouTube mostra solo le dirette pubbliche di un canale.** Se la tua è "Non in elenco", scrivi il suo link al posto del nome del canale: modifica la diretta e incollalo in **Canale**. Una diretta privata non si può leggere, né per i commenti né per gli spettatori.
 
 I commenti restano in memoria finché la diretta è accesa, e non vengono salvati. La chiave gratuita di YouTube permette un numero limitato di domande al giorno, quindi OpenRegia gliele fa solo mentre qualcuno ha lo Studio aperto.
 

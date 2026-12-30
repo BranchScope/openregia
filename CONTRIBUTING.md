@@ -18,7 +18,7 @@ bash openregia.sh install    # builds the image from the code
 | `./fe.sh npm run locales` | Checks the translations |
 | `FE_ARGS="-p 5173:5173" ./fe.sh npm run dev` | Interface with live reload on <http://localhost:5173> |
 | `./check-liq.sh` | Has Liquidsoap validate every audio configuration we generate |
-| `bash backend/livetest/all.sh` | Tests on a real, throwaway instance: listening, live shows, delays, SFTP, S3, email, permissions, languages, backups. About 15 minutes |
+| `bash backend/livetest/all.sh` | Tests on a real, throwaway instance: listening, live shows, delays, SFTP, S3, email, permissions, languages, backups. It runs several copies at once, as many as your computer can take, and prints only what fails. About 20 minutes on 16 threads |
 
 ```
 backend/cmd/openregia    start-up and commands

@@ -104,6 +104,7 @@ func TestKickViewers(t *testing.T) {
 func TestYouTubeViewers(t *testing.T) {
 	const ch = "UCabcdefghijklmnopqrstuv"
 	live := `{"id":"live0000001","liveStreamingDetails":{"actualStartTime":"2026-12-30T00:00:00Z","concurrentViewers":"254"}}`
+	asked := []string{}
 	a, p := counting(t, func(r *http.Request, _ string) (int, string) {
 		if r.Header.Get("X-Goog-Api-Key") != "s3cret" {
 			return 400, `{}`
@@ -115,6 +116,7 @@ func TestYouTubeViewers(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "/playlistItems") && q.Get("playlistId") == "UU"+ch[2:]:
 			return 200, `{"items":[{"contentDetails":{"videoId":"old00000001"}},{"contentDetails":{"videoId":"live0000001"}}]}`
 		case strings.HasSuffix(r.URL.Path, "/videos"):
+			asked = append(asked, q.Get("id"))
 			return 200, `{"items":[{"id":"old00000001"},` + live + `]}`
 		}
 		return 200, `{"items":[]}`
@@ -136,8 +138,20 @@ func TestYouTubeViewers(t *testing.T) {
 		t.Error("nobody watching is zero:", n, err)
 	}
 	live = `{"id":"live0000001","liveStreamingDetails":{"actualStartTime":"2026-12-30T00:00:00Z","actualEndTime":"2026-12-30T01:00:00Z"}}`
-	if _, err := a.countLive(l); !errors.Is(err, errNotLive) {
+	if _, err := a.countLive(l); !errors.Is(err, errHidden) { // over, or unlisted: it says to paste the link
 		t.Error(err)
+	}
+	live = `{"id":"live0000001","liveStreamingDetails":{"actualStartTime":"2026-12-30T00:00:00Z","concurrentViewers":"254"}}`
+	if n, err := a.countLive(l); n != 254 || err != nil {
+		t.Error(n, err)
+	}
+	l.Channel = "https://youtu.be/hidden00001" // the link of another live, pasted in place of the channel
+	if err := CheckLiveVideo(l); err != nil {
+		t.Fatal(err)
+	}
+	asked = nil
+	if _, _ = a.countLive(l); len(asked) == 0 || asked[0] != "hidden00001" {
+		t.Error("it still looks at the live of before:", asked)
 	}
 }
 
@@ -146,7 +160,7 @@ func TestCleanChannel(t *testing.T) {
 		{"twitch", "RadioLina", "radiolina"}, {"twitch", "https://m.twitch.tv/radiolina/", "radiolina"}, {"kick", "@Lina", "lina"}, {"kick", "kick.com/lina", "lina"},
 		{"youtube", "radiolinafm", "radiolinafm"}, {"youtube", "@radiolinafm", "@radiolinafm"}, {"youtube", "lina", "@lina"},
 		{"youtube", "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv", "UCabcdefghijklmnopqrstuv"}, {"youtube", "https://www.youtube.com/watch?v=abcdefghijk&t=3", "abcdefghijk"},
-		{"youtube", "https://youtu.be/abcdefghijk", "abcdefghijk"}, {"youtube", "https://www.youtube.com/live/abcdefghijk?si=1", "abcdefghijk"}, {"twitch", "", ""}, {"youtube", "", ""},
+		{"youtube", "https://youtu.be/abcdefghijk", "abcdefghijk"}, {"youtube", "https://www.youtube.com/live/abcdefghijk?si=1", "abcdefghijk"}, {"youtube", "https://studio.youtube.com/video/abcdefghijk/livestreaming", "abcdefghijk"}, {"twitch", "", ""}, {"youtube", "", ""},
 	} {
 		if got := cleanChannel(x[0], x[1]); got != x[2] {
 			t.Errorf("%s %q: %q instead of %q", x[0], x[1], got, x[2])

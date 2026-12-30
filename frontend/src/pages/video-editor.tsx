@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, Captions, Clock, Disc3, Globe, Image as Picture, ListEnd, Minus, Music, Plus, Quote, Radio, Redo2, RotateCcw, StickyNote, Trash2, Undo2 } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, Captions, Clock, Disc3, Globe, Image as Picture, ListEnd, Minus, Music, Pencil, Plus, Quote, Radio, Redo2, RotateCcw, StickyNote, Trash2, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'react'
 import { useNavigate } from 'react-router'
@@ -10,11 +10,13 @@ import type { Piece, Station, VideoInfo } from '@/lib/types'
 import { inkOn, isColor, mix } from '@/public/color'
 import { CANVAS, PieceView, overCover, spot } from '@/public/scene'
 import type { SceneData } from '@/public/scene'
-import { Button, ErrorBox, Field, IconButton, Loading, Segmented, Switch, Textarea, confirm, cx, toast, useAction, useNarrow } from '@/ui'
+import { Button, ErrorBox, Field, FilePick, IconButton, Input, Loading, Segmented, Switch, Textarea, btn, confirm, cx, toast, useAction, useNarrow } from '@/ui'
 
 type ID = Piece['id']
 type Name = 'wide' | 'tall' | 'wide_lyrics' | 'tall_lyrics'
 type Layouts = Record<Name, Piece[]>
+/** What Save writes. Off: pieces with a switch of their own among the settings of the live video, which wins over the arrangement. */
+type Draft = { layouts: Layouts; off: Partial<Record<ID, boolean>>; tagline: string }
 
 const KINDS: Record<ID, { name: () => string; icon: ReactNode; first: (w: number, h: number) => Omit<Piece, 'id'>; words?: boolean }> = {
   cover: { name: () => t('cover'), icon: <Disc3 />, first: (w, h) => ({ x: w / 2 - 150, y: h / 2 - 150, w: 300, h: 300 }) },
@@ -40,27 +42,31 @@ export function VideoEditor() {
   const v = useQuery({ queryKey: [s.id, 'video'], queryFn: () => api.get<VideoInfo>(s.base + '/video') })
   if (q.error || st.error || v.error) return <ErrorBox error={q.error ?? st.error ?? v.error} />
   if (!q.data || !st.data || !v.data) return <Loading rows={8} />
-  return <Editor usual={q.data.usual} first={{ ...q.data.usual, ...q.data.mine }} st={st.data} set={v.data.settings} />
+  const set = v.data.settings
+  return <Editor usual={q.data.usual} first={{ layouts: { ...q.data.usual, ...q.data.mine }, off: { bars: set.still, next: set.hide_next, address: set.hide_address }, tagline: st.data.branding.tagline }} st={st.data} />
 }
 
-function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st: Station; set: VideoInfo['settings'] }) {
+function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Station }) {
   const s = useStation()
   const qc = useQueryClient()
   const nav = useNavigate()
   const narrow = useNarrow()
   const { run, busy } = useAction()
-  const [h, setH] = useState({ past: [] as Layouts[], now: first, next: [] as Layouts[] })
+  const [h, setH] = useState({ past: [] as Draft[], now: first, next: [] as Draft[] })
   const [saved, setSaved] = useState(JSON.stringify(first))
   const [shape, setShape] = useState<'wide' | 'tall'>(narrow ? 'tall' : 'wide')
   const [sing, setSing] = useState(false)
   const [sel, setSel] = useState<ID | null>(null)
+  const [open, setOpen] = useState(false) // the settings of the chosen piece, in place of the list
+  const kept = useRef<Partial<Record<string, Piece>>>({}) // where the pieces taken out were
   const [guides, setGuides] = useState<{ x?: number; y?: number }>({})
   const room = useRef<HTMLDivElement>(null)
   const [u, setU] = useState(0.5)
   const last = useRef({ key: '', at: 0 })
   const name = (shape + (sing ? '_lyrics' : '')) as Name
   const size = CANVAS[shape]
-  const list = h.now[name]
+  const { off, tagline } = h.now
+  const list = h.now.layouts[name].filter((p) => !off[p.id])
   const piece = list.find((p) => p.id === sel)
   const dirty = JSON.stringify(h.now) !== saved
   const changed = JSON.stringify(list) !== JSON.stringify(usual[name])
@@ -73,22 +79,32 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
   }, [size.w, size.h])
 
   /** Every change can be undone. A long movement counts as one. */
-  const change = useCallback(
-    (f: (l: Piece[]) => Piece[], key = '') => {
-      const at = Date.now()
-      const same = !!key && last.current.key === key && at - last.current.at < 1200
-      last.current = { key, at }
-      setH((o) => ({ past: same ? o.past : [...o.past.slice(-80), o.now], now: { ...o.now, [name]: f(o.now[name]) }, next: [] }))
-    },
-    [name],
-  )
+  const draft = useCallback((f: (o: Draft) => Draft, key = '') => {
+    const at = Date.now()
+    const same = !!key && last.current.key === key && at - last.current.at < 1200
+    last.current = { key, at }
+    setH((o) => ({ past: same ? o.past : [...o.past.slice(-80), o.now], now: f(o.now), next: [] }))
+  }, [])
+  const change = (f: (l: Piece[]) => Piece[], key = '') => draft((o) => ({ ...o, layouts: { ...o.layouts, [name]: f(o.layouts[name]) } }), key)
+  const show = (id: ID | null) => (setSel(id), setOpen(!!id))
   const undo = () => setH((o) => (o.past.length ? { past: o.past.slice(0, -1), now: o.past.at(-1)!, next: [o.now, ...o.next] } : o))
   const redo = () => setH((o) => (o.next.length ? { past: [...o.past, o.now], now: o.next[0], next: o.next.slice(1) } : o))
   const edit = (id: ID, o: Partial<Piece>, key = '') => change((l) => l.map((p) => (p.id === id ? { ...p, ...o } : p)), key && id + key)
   const toggle = (id: ID) => {
-    const on = list.some((p) => p.id === id)
-    change((l) => (on ? l.filter((p) => p.id !== id) : [...l, usual[name].find((p) => p.id === id) ?? { id, ...KINDS[id].first(size.w, size.h), ...(id === 'note' && { text: t('write_here') }) }]))
-    setSel(on ? null : id)
+    const was = list.find((p) => p.id === id)
+    if (was) {
+      kept.current[name + id] = was
+      change((l) => l.filter((p) => p.id !== id))
+      return show(null)
+    }
+    draft((o) => {
+      // it was off everywhere: it comes back in this arrangement, and the others stay as they look now
+      const l = o.off[id] ? (Object.fromEntries(NAMES.map((n) => [n, n === name ? o.layouts[n] : o.layouts[n].filter((p) => p.id !== id)])) as Layouts) : o.layouts
+      const back = kept.current[name + id] ?? usual[name].find((p) => p.id === id) ?? { id, ...KINDS[id].first(size.w, size.h), ...(id === 'note' && { text: t('write_here') }) }
+      return { ...o, off: { ...o.off, [id]: false }, layouts: { ...l, [name]: l[name].some((p) => p.id === id) ? l[name] : [...l[name], back] } }
+    })
+    setSel(id) // marked on the video, while the list stays where it is
+    setOpen(false)
   }
   const inside = (p: Piece): Piece => {
     const w = Math.min(Math.max(p.w, p.id === 'progress' ? 260 : 40), size.w)
@@ -101,7 +117,7 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
     if (e.button) return
     e.preventDefault()
     e.stopPropagation()
-    setSel(p.id)
+    show(p.id)
     const from = { x: e.clientX, y: e.clientY }
     const others = list.filter((o) => o.id !== p.id)
     const xs = [0, 64, size.w / 2, size.w - 64, size.w, ...others.flatMap((o) => [o.x, o.x + o.w / 2, o.x + o.w])]
@@ -147,10 +163,12 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
     addEventListener('pointercancel', end)
   }
 
+  const refresh = () => qc.invalidateQueries({ queryKey: [s.id, 'station'] })
   const save = () =>
     run('save', async () => {
       const now = h.now
-      await api.put(s.base + '/video', { layouts: now })
+      if (now.tagline !== st.branding.tagline) await api.put(s.base, { branding: { tagline: now.tagline } }).then(refresh)
+      await api.put(s.base + '/video', { layouts: now.layouts, still: !!now.off.bars, hide_next: !!now.off.next, hide_address: !!now.off.address })
       setSaved(JSON.stringify(now))
       void qc.invalidateQueries({ queryKey: [s.id, 'video'] })
       toast(t('the_live_video_has_the_new_look'))
@@ -172,7 +190,7 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
       const step = { arrowleft: [-by, 0], arrowright: [by, 0], arrowup: [0, -by], arrowdown: [0, by] }[k]
       if ((e.ctrlKey || e.metaKey) && k === 'z') (e.preventDefault(), e.shiftKey ? redo() : undo())
       else if ((e.ctrlKey || e.metaKey) && k === 'y') (e.preventDefault(), redo())
-      else if (k === 'escape') setSel(null)
+      else if (k === 'escape') show(null)
       else if (step && piece && !(e.target as HTMLElement).closest('[role=radiogroup]')) (e.preventDefault(), edit(piece.id, inside({ ...piece, x: piece.x + step[0], y: piece.y + step[1] }), 'key'))
       else if ((k === 'delete' || k === 'backspace') && piece) (e.preventDefault(), toggle(piece.id))
     }
@@ -187,7 +205,7 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
   const example = [t('example_lyrics_1'), t('example_lyrics_2'), t('example_lyrics_3')]
   const d: SceneData = {
     station: st.name,
-    tagline: st.branding.tagline || t('tagline'),
+    tagline: tagline || t('tagline'),
     address: location.host,
     label: t('on_air_now'),
     title: np?.now?.title || t('title_of_the_track'),
@@ -215,11 +233,8 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
     ),
   }
   const missing: Partial<Record<ID, string>> = {
-    logo: st.branding.logo ? undefined : t('upload_the_logo_in_public_page'),
-    tagline: st.branding.tagline ? undefined : t('write_the_tagline_in_public_page'),
-    bars: set.still ? t('the_bars_are_off_in_live_video') : undefined,
-    next: set.hide_next ? t('it_is_off_in_live_video') : undefined,
-    address: set.hide_address ? t('it_is_off_in_live_video') : undefined,
+    logo: st.branding.logo ? undefined : t('there_is_no_logo_yet'),
+    tagline: tagline.trim() ? undefined : t('there_is_no_tagline_yet'),
   }
 
   return (
@@ -244,10 +259,10 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-5">
           <div className="flex flex-wrap justify-center gap-2">
-            <Segmented label={t('shape')} value={shape} onChange={(v) => (setShape(v), setSel(null))} options={[{ value: 'wide', label: t('horizontal') }, { value: 'tall', label: t('vertical') }]} />
-            <Segmented label={t('lyrics')} value={sing ? 'yes' : 'no'} onChange={(v) => (setSing(v === 'yes'), setSel(null))} options={[{ value: 'no', label: t('without_lyrics') }, { value: 'yes', label: t('with_lyrics') }]} />
+            <Segmented label={t('shape')} value={shape} onChange={(v) => (setShape(v), show(null))} options={[{ value: 'wide', label: t('horizontal') }, { value: 'tall', label: t('vertical') }]} />
+            <Segmented label={t('lyrics')} value={sing ? 'yes' : 'no'} onChange={(v) => (setSing(v === 'yes'), show(null))} options={[{ value: 'no', label: t('without_lyrics') }, { value: 'yes', label: t('with_lyrics') }]} />
           </div>
-          <div ref={room} className="relative min-h-0 flex-1" onPointerDown={() => setSel(null)}>
+          <div ref={room} className="relative min-h-0 flex-1" onPointerDown={() => show(null)}>
             <div className={cx('absolute top-1/2 left-1/2 -translate-1/2 overflow-hidden shadow-lg', photo ? 'bg-black text-white' : '')} style={{ '--u': `${u}px`, width: size.w * u, height: size.h * u, background: photo ? undefined : mix(accent, accent, 0), color: photo ? undefined : inkOn(accent) } as CSSProperties}>
               {photo && <img src={brand('background', photo)} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full object-cover opacity-33" />}
               {list.map((p) => (
@@ -257,7 +272,7 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
                   tabIndex={0}
                   aria-label={KINDS[p.id].name()}
                   aria-pressed={sel === p.id}
-                  onFocus={() => setSel(p.id)}
+                  onFocus={() => show(p.id)}
                   onPointerDown={(e) => grab(e, p, false)}
                   className={cx('group cursor-move touch-none outline-2 outline-offset-1 select-none', sel === p.id ? 'outline-transparent' : 'outline-transparent hover:outline-white/70')}
                   style={{ ...spot(p), ...overCover(p, list) }}
@@ -277,15 +292,26 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
           </div>
         </main>
         <aside className="max-h-[42dvh] shrink-0 overflow-y-auto border-line bg-surface max-lg:border-t lg:max-h-none lg:w-88 lg:border-l">
-          {piece ? (
+          {piece && open ? (
             <div className="grid gap-5 p-5">
               <div className="flex items-center gap-2">
                 <h2 className="min-w-0 flex-1 truncate font-semibold">{KINDS[piece.id].name()}</h2>
-                <Button small onClick={() => setSel(null)}>
+                <Button small onClick={() => show(null)}>
                   {t('all_the_pieces')}
                 </Button>
               </div>
               {missing[piece.id] && <p className="text-sm text-muted">{missing[piece.id]}</p>}
+              {piece.id === 'logo' && s.can('profile') && (
+                <FilePick className={btn('soft')} accept="image/*" onFiles={(x) => void run('logo', () => api.upload(s.base + '/branding/logo', x[0]).then(refresh), t('image_updated'))}>
+                  <Upload className="size-4" />
+                  {busy === 'logo' ? t('uploading') : st.branding.logo ? t('change_replace_the_image') : t('upload')}
+                </FilePick>
+              )}
+              {piece.id === 'tagline' && s.can('profile') && (
+                <Field label={t('text')}>
+                  <Input value={tagline} onChange={(e) => draft((o) => ({ ...o, tagline: e.target.value }), 'tagline')} />
+                </Field>
+              )}
               {piece.id === 'note' && (
                 <Field label={t('text')}>
                   <Textarea rows={3} maxLength={200} value={piece.text ?? ''} onChange={(e) => edit('note', { text: e.target.value }, 'text')} />
@@ -334,9 +360,15 @@ function Editor({ usual, first, st, set }: { usual: Layouts; first: Layouts; st:
                   return (
                     <li key={id} className="flex min-h-11 items-center gap-3 border-b border-line/60 last:border-0">
                       <span className="text-muted [&_svg]:size-4.5">{KINDS[id].icon}</span>
-                      <button className="min-w-0 flex-1 truncate py-2 text-left text-sm font-semibold disabled:font-normal disabled:text-muted" disabled={!on} onClick={() => setSel(id)}>
+                      <button className={cx('min-w-0 flex-1 py-2 text-left text-sm', on ? 'font-semibold' : 'text-muted')} onClick={() => (on ? show(id) : toggle(id))}>
                         {KINDS[id].name()}
+                        {on && missing[id] && <span className="block text-note font-normal text-muted">{missing[id]}</span>}
                       </button>
+                      {on && (
+                        <IconButton label={t('edit') + ': ' + KINDS[id].name()} onClick={() => show(id)}>
+                          <Pencil className="size-4" />
+                        </IconButton>
+                      )}
                       <Switch label={<span className="sr-only">{KINDS[id].name()}</span>} checked={on} onChange={() => toggle(id)} />
                     </li>
                   )

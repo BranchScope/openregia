@@ -264,36 +264,76 @@ func (a *App) Spoken(id int, sound io.Reader, wrong string) error {
 
 // Announce prepares what an announcement says if it goes on air at that moment.
 func (e *Engine) Announce(ctx context.Context, n *model.Announcement, at time.Time) (text, file string, err error) {
-	text = e.words(ctx, n, at)
+	text = e.Words(ctx, n, at)
 	file, err = e.app.Speak(ctx, n.Voice, text, n.Speed)
 	return
 }
 
-var sentence = regexp.MustCompile(`[^.!?]+[.!?]*\s*`)
+// PlayAnnouncement has an announcement read out of its time. The voice is ready before anything changes on air.
+func (e *Engine) PlayAnnouncement(ctx context.Context, n *model.Announcement, now bool) error {
+	if !e.Running() {
+		return i18n.Err("the_station_isnt_on_air")
+	}
+	if _, _, err := e.Announce(ctx, n, time.Now()); err != nil {
+		return err
+	}
+	q := &model.QueueItem{AnnounceID: &n.ID, Title: n.Name, Duration: 8, IsJingle: true, Log: []string{i18n.Note("chosen_by_hand_next_track")}}
+	if now {
+		q.Log = []string{i18n.Note("chosen_by_hand_right_away")}
+	}
+	return e.PlayFirst([]*model.QueueItem{q}, now && !e.isLive())
+}
 
-// words fills in the text of an announcement. Without a forecast, the sentences about the weather are left out.
-func (e *Engine) words(ctx context.Context, n *model.Announcement, at time.Time) string {
+var sentence = regexp.MustCompile(`[^.!?。！？]+[.!?。！？]*\s*`)
+
+const MaxCities = 5 // in one announcement
+
+// Words fills in the text of an announcement. The sentences about a city are said for each of them, and left out for
+// those without a forecast.
+func (e *Engine) Words(ctx context.Context, n *model.Announcement, at time.Time) string {
 	lang := "en"
 	if v, ok := FindVoice(n.Voice); ok {
 		lang = i18n.Match(v.Lang)
 	}
 	at = at.In(e.loc())
-	known := []string{"{station}", e.st.Load().Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()]), "{city}", n.City}
-	text := n.Text
-	if strings.Contains(text, "{degrees}") || strings.Contains(text, "{sky}") {
-		w, err := e.app.weather(ctx, n.Lat, n.Lon)
-		if err != nil || n.City == "" {
-			text = sentence.ReplaceAllStringFunc(text, func(s string) string {
-				if strings.Contains(s, "{degrees}") || strings.Contains(s, "{sky}") || strings.Contains(s, "{city}") {
-					return ""
-				}
-				return s
-			})
-		} else {
-			known = append(known, "{degrees}", strconv.Itoa(w.Degrees), "{sky}", i18n.T(lang, w.Sky))
-		}
+	known := []string{"{station}", e.st.Load().Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()])}
+	cities := n.Cities
+	if len(cities) == 0 && n.City != "" {
+		cities = []model.Place{{Name: n.City, Lat: n.Lat, Lon: n.Lon}}
 	}
-	return strings.TrimSpace(strings.NewReplacer(known...).Replace(text))
+	text := strings.NewReplacer(known...).Replace(n.Text) // first of all: "It's 3:05 PM." is a sentence of its own
+	forecast := strings.Contains(n.Text, "{degrees}") || strings.Contains(n.Text, "{sky}")
+	each := []*strings.Replacer{}
+	for _, p := range cities[:min(len(cities), MaxCities)] {
+		r := []string{"{city}", p.Name}
+		if forecast {
+			w, err := e.app.weather(ctx, p.Lat, p.Lon)
+			if err != nil {
+				continue
+			}
+			r = append(r, "{degrees}", strconv.Itoa(w.Degrees), "{sky}", i18n.T(lang, w.Sky))
+		}
+		each = append(each, strings.NewReplacer(r...))
+	}
+	out, about := "", "" // about: sentences on a city, one after the other
+	flush := func() {
+		for _, r := range each {
+			if about != "" {
+				out = strings.TrimSpace(out) + " " + r.Replace(about)
+			}
+		}
+		about = ""
+	}
+	for _, s := range sentence.FindAllString(text, -1) {
+		if strings.Contains(s, "{degrees}") || strings.Contains(s, "{sky}") || strings.Contains(s, "{city}") {
+			about += s
+			continue
+		}
+		flush()
+		out += s
+	}
+	flush()
+	return strings.TrimSpace(out)
 }
 
 // spokenTime says the time the way people do: "It's 3:05 PM", "Sono le 15 e 5".
@@ -405,12 +445,7 @@ func skyID(s string) string {
 	return i18n.Key("sky_clear")
 }
 
-type Place struct {
-	Name string  `json:"name"`
-	Full string  `json:"full"`
-	Lat  float64 `json:"lat"`
-	Lon  float64 `json:"lon"`
-}
+type Place = model.Place
 
 var placesAddress = "https://nominatim.openstreetmap.org/search"
 

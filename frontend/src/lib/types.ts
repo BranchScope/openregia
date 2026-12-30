@@ -574,6 +574,7 @@ export interface Announcement {
   city: string
   lat: number
   lon: number
+  cities: Place[] | null
   is_enabled: boolean
 }
 export interface Voice {

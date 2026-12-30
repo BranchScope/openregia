@@ -31,7 +31,7 @@ now=datetime.datetime.now(datetime.timezone.utc)
 n={"name":"Time","minute":now.minute,"voice":"it_IT-paola-medium","text":"{station}. {time} A {city} {degrees} gradi, {sky}.","city":"Roma","lat":41.9,"lon":12.5,"speed":1}
 t=time.time(); w=c.req("POST",S+"/announcements/listen",n); print("   first time, with the download:",round(time.time()-t,1),"s"); check("heard",c.status==200 and len(w if isinstance(w,(bytes,str)) else str(w))>20000,str(w)[:200])
 t=time.time(); c.req("POST",S+"/announcements/listen",{**n,"text":"Un altro testo."}); print("   after that:",round(time.time()-t,1),"s"); check("another one",c.status==200)
-r=c.post(S+"/announcements",{**n,"city":""}); check("no city, no weather",c.status==400,r)
+r=c.post(S+"/announcements",{**n,"city":"","cities":[]}); check("no city, no weather",c.status==400,r)
 r=c.post(S+"/announcements",{**n,"text":"Ciao {weather}"}); check("unknown code",c.status==400 and "{weather}" in str(r),r)
 r=c.post(S+"/announcements",{**n,"voice":"nobody"}); check("unknown voice",c.status==400,r)
 m=c.post(S+"/announcements",n); check("added",c.status==201,m)
@@ -41,5 +41,9 @@ def spoken(): return next((h for h in c.get(S+"/reports/timeline?jingles=1").get
 def go():
     c.post(S+"/skip",{}); time.sleep(3); return spoken()
 heard=wait(go,10); check("on air",heard,[(h["title"]) for h in c.get(S+"/reports/timeline?jingles=1").get("rows",[])[:6]]); print("  ",{k:heard.get(k) for k in("title","duration","started_at","ended_at")} if heard else "")
+check("the city of before is in the list",[x["name"] for x in m["cities"]]==["Roma"],m); m=c.put(f"{S}/announcements/{m['id']}",{"cities":[{"name":"Bari","lat":41.1,"lon":16.9},{"name":"Oslo","lat":59.9,"lon":10.7}]}); check("two cities",m["city"]=="Bari" and len(m["cities"])==2,m)
+w=c.get(S+"/announcements/now")[str(m["id"])]; print("  ",w); check("what it would say now","{" not in w and w.count("gradi")==2 and w.index("Bari")<w.index("Oslo") and w.count("Sono le")+w.count("l'una")<=1,w)
+before=lambda: sum(h["title"]=="Time" for h in c.get(S+"/reports/timeline?jingles=1").get("rows",[])); b0=before(); c.put(f"{S}/announcements/{m['id']}",{"is_enabled":False}); t=time.time(); r=c.post(f"{S}/announcements/{m['id']}/play"); check("on air out of its time, even turned off",c.status==200 and wait(lambda: before()>b0,20),r); print("   after",round(time.time()-t,1),"s")
+c.post(f"{S}/announcements/99999/play"); check("one that is not there",c.status==404,c.status)
 c.delete(f"{S}/announcements/{m['id']}"); c.delete(f"{S}/campaigns/{a['id']}")
 print(f"--- {bad[0]} ok, {bad[1]} failed")

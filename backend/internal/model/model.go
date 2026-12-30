@@ -655,10 +655,25 @@ type Announcement struct {
 	Voice     string  `json:"voice"`
 	Speed     float64 `json:"speed"`
 	Text      string  `json:"text"` // what to say, with {time}, {weather}, {station}
-	City      string  `json:"city"`
+	City      string  `json:"city"` // the first of Cities, the only one up to 1.6.0
 	Lat       float64 `json:"lat"`
 	Lon       float64 `json:"lon"`
+	Cities    []Place `gorm:"serializer:json;type:jsonb" json:"cities"` // the weather of each, one after the other
 	IsEnabled bool    `json:"is_enabled"`
+}
+
+type Place struct {
+	Name string  `json:"name"`
+	Full string  `json:"full"`
+	Lat  float64 `json:"lat"`
+	Lon  float64 `json:"lon"`
+}
+
+func (n *Announcement) AfterFind(*gorm.DB) error {
+	if len(n.Cities) == 0 && n.City != "" {
+		n.Cities = []Place{{Name: n.City, Lat: n.Lat, Lon: n.Lon}}
+	}
+	return nil
 }
 
 type StudioMessage struct {

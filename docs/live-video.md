@@ -26,18 +26,18 @@ Every platform can have its own shape and quality, and you can change both at an
 
 ### The best each platform takes
 
-You can choose any quality from 360p up to the best the platform accepts. OpenRegia sends as much as it takes for that size, in Mbit/s:
+You can choose any quality from 360p up to the best the platform accepts. OpenRegia sends as much as it takes for that size:
 
 | Picture | 2160p | 1440p | 1080p | 720p | 480p | 360p |
 |---|---|---|---|---|---|---|
-| YouTube | 42 | 21 | 14 | 8 | 4 | 4 |
-| Twitch |  |  | 6 | 4.5 | 2.5 | 1.2 |
-| Instagram |  |  | 6 | 6 | 3 | 2.25 |
-| Facebook |  |  | 6 | 4 | 2 | 1 |
-| Telegram |  |  |  | 3.7 | 2 | 1 |
-| Kick |  |  | 8 | 6 | 3 | 1.5 |
-| TikTok |  |  | 4 | 4 | 2 | 1 |
-| Another address | 25 | 12 | 6 | 4 | 2 | 1 |
+| YouTube | 42 Mbit/s | 21 Mbit/s | 14 Mbit/s | 8 Mbit/s | 4 Mbit/s | 4 Mbit/s |
+| Twitch | not accepted | not accepted | 6 Mbit/s | 4.5 Mbit/s | 2.5 Mbit/s | 1.2 Mbit/s |
+| Instagram | not accepted | not accepted | 6 Mbit/s | 6 Mbit/s | 3 Mbit/s | 2.25 Mbit/s |
+| Facebook | not accepted | not accepted | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Telegram | not accepted | not accepted | not accepted | 3.7 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Kick | not accepted | not accepted | 8 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1.5 Mbit/s |
+| TikTok | not accepted | not accepted | 4 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
+| Another address | 25 Mbit/s | 12 Mbit/s | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 
 The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebook, which stop there, and on Kick and TikTok. The picture has 30 frames a second everywhere.
 
@@ -69,7 +69,7 @@ Lyrics are protected by copyright. LRCLIB does not ask for money, but it does no
 
 ## The look
 
-**Change the look: move the pieces** opens the editor. Drag cover, title, bars, lyrics and the rest where you want them, and pull the white dot to make a piece larger or smaller. You can take pieces out, and add the logo, a text of yours or the next track.
+**Change the look: move the pieces** opens the editor. Drag cover, title, bars, lyrics and the rest where you want them, and pull the white dot to make a piece larger or smaller. The switch next to each piece takes it out of the video or puts it back, and the pencil opens its settings. You can also add the logo, a tagline or a text of yours, and write them right there.
 
 Horizontal and vertical, with and without lyrics: each one has its own arrangement, so four in all. **Back to the usual places** undoes everything. A live that is on takes the new look as soon as you save.
 
@@ -80,10 +80,14 @@ During a live the **Studio** shows the comments of every platform in one list. P
 | Platform | What it needs |
 |---|---|
 | Twitch | The name of the channel, in the live |
-| YouTube | The API key used to [count who is watching](#who-is-watching) |
+| YouTube | The channel, or the link of the live, and the API key used to [count who is watching](#who-is-watching) |
 | Kick | The app used to count who is watching. In its settings turn on the webhooks and write `https://your-domain/api/kick` |
 | Telegram | The linked account, as for [counting](#who-is-watching) |
 | Facebook, Instagram, TikTok, others | They keep their comments to themselves |
+
+If a platform sends no comments, the Studio says which one and what is missing.
+
+**YouTube shows only the public lives of a channel.** If yours is unlisted, write its link in place of the name of the channel: edit the live and paste it under **Channel**. A private live cannot be read, neither for the comments nor for the viewers.
 
 Comments stay in memory while the live is on, and are not saved. The free key of YouTube allows only so many questions a day, so OpenRegia asks it only while somebody has the Studio open.
 

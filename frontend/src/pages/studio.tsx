@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Mic, MonitorPlay, Trash2 } from 'lucide-react'
+import { Mic, MonitorPlay, Trash2, Unplug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
@@ -62,19 +63,21 @@ function LiveChat() {
   const q = useQuery({ queryKey: [s.id, 'chat'], queryFn: () => api.get<Chat>(s.base + '/chat'), refetchInterval: 15_000 })
   const c = q.data
   if (!c || (!c.sources.length && !c.messages.length)) return null
+  const silent = c.sources.filter((x) => x.error)
   const show = (id: string) => run('c' + id, () => api.post(s.base + '/chat/show', { id }).then(() => q.refetch()))
   return (
     <Panel title={t('comments_of_the_lives')} flush>
-      <ul className="flex flex-wrap gap-1.5 px-5 pb-3">
-        {c.sources.map((x) => (
-          <li key={x.platform + x.name}>
-            <Tag tone={x.error ? 'neutral' : 'ok'} title={x.error || undefined}>
-              {x.name}
-              {x.error && `: ${x.error}`}
-            </Tag>
-          </li>
-        ))}
-      </ul>
+      {c.sources.some((x) => !x.error) && (
+        <ul className="flex flex-wrap gap-1.5 px-5 pb-3">
+          {c.sources
+            .filter((x) => !x.error)
+            .map((x) => (
+              <li key={x.platform + x.name} className="max-w-full">
+                <Tag tone="ok">{x.name}</Tag>
+              </li>
+            ))}
+        </ul>
+      )}
       {c.shown && (
         <div className="flex items-center gap-3 border-y border-line/60 bg-brand-soft px-5 py-2.5 text-sm">
           <p className="min-w-0 flex-1 truncate">
@@ -86,7 +89,7 @@ function LiveChat() {
         </div>
       )}
       {!c.messages.length ? (
-        <p className="px-5 pb-4 text-sm text-muted">{t('nobody_has_written_yet')}</p>
+        c.sources.some((x) => !x.error) && <p className="px-5 pb-4 text-sm text-muted">{t('nobody_has_written_yet')}</p>
       ) : (
         <ul className="max-h-[36rem] overflow-y-auto">
           {[...c.messages].reverse().map((m) => (
@@ -106,6 +109,25 @@ function LiveChat() {
             </li>
           ))}
         </ul>
+      )}
+      {silent.length > 0 && (
+        <div className="grid gap-2 border-t border-line/60 bg-sunken px-5 py-4 text-sm">
+          <p className="flex items-center gap-2 font-semibold">
+            <Unplug className="size-4 shrink-0 text-muted" /> {t('comments_do_not_arrive_from')}
+          </p>
+          <ul className="grid gap-2">
+            {silent.map((x) => (
+              <li key={x.platform + x.name} className="leading-relaxed break-words">
+                <strong>{x.name}</strong> <span className="text-muted">{x.error}</span>
+              </li>
+            ))}
+          </ul>
+          {s.can('webhooks') && (
+            <Link className="w-fit font-semibold underline" to={s.link('integrations/live')}>
+              {t('live_video')}
+            </Link>
+          )}
+        </div>
       )}
     </Panel>
   )

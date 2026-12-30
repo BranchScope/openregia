@@ -126,7 +126,15 @@ func (s *Server) programRoutes() {
 
 	register(s, resource[model.Announcement]{path: "announcements", perm: "playlists", class: "announcement", name: func(m *model.Announcement) string { return m.Name },
 		defaults: func(c *Ctx, m *model.Announcement) { m.IsEnabled, m.Speed, m.Days = true, 1, []int{} },
-		check: func(c *Ctx, _, m *model.Announcement) error {
+		check: func(c *Ctx, old, m *model.Announcement) error {
+			if len(m.Cities) == 0 || old != nil && m.City != old.City && slices.Equal(m.Cities, old.Cities) { // who only knows about one city
+				if m.Cities = []model.Place{}; m.City != "" {
+					m.Cities = append(m.Cities, model.Place{Name: m.City, Lat: m.Lat, Lon: m.Lon})
+				}
+			} else {
+				m.Cities = m.Cities[:min(len(m.Cities), core.MaxCities)]
+				m.City, m.Lat, m.Lon = m.Cities[0].Name, m.Cities[0].Lat, m.Cities[0].Lon
+			}
 			if m.Name = strings.TrimSpace(m.Name); m.Name == "" {
 				return bad("give_the_announcement_a_name")
 			}
@@ -177,6 +185,33 @@ func (s *Server) programRoutes() {
 			return bad("the_search_for_cities_doesnt_answer")
 		}
 		return c.JSON(l)
+	})
+	// What they would say if they went on air now, with the time and the weather in their place.
+	s.handle("GET", base+"/announcements/now", "station:view", "what_the_announcements_would_say_now", func(c *Ctx) error {
+		var l []model.Announcement
+		if err := c.DB.Where("station_id = ?", c.Station.ID).Find(&l).Error; err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(c.R.Context(), 10*time.Second)
+		defer cancel()
+		out := map[uint]string{}
+		for i := range l {
+			out[l[i].ID] = c.App.Engine(c.Station.ID).Words(ctx, &l[i], time.Now())
+		}
+		return c.JSON(out)
+	})
+	s.handle("POST", base+"/announcements/{id}/play", "station:broadcast", "put_an_announcement_on_air", func(c *Ctx) error {
+		var n model.Announcement
+		if c.DB.Where("station_id = ?", c.Station.ID).First(&n, "id = ?", c.R.PathValue("id")).Error != nil {
+			return errNotFound
+		}
+		ctx, cancel := context.WithTimeout(c.R.Context(), 3*time.Minute) // the first time the voice has to be downloaded
+		defer cancel()
+		if err := c.App.Engine(c.Station.ID).PlayAnnouncement(ctx, &n, c.Q("when") != "next"); err != nil {
+			return &Error{400, err, ""}
+		}
+		c.Audit("action", "announcement", n.ID, n.Name, nil)
+		return c.OK()
 	})
 	// Listening before going on air: the text comes back too, with the time and the weather of now.
 	s.handle("POST", base+"/announcements/listen", "station:playlists", "hear_an_announcement", func(c *Ctx) error {
