@@ -102,6 +102,7 @@ type Engine struct {
 	look     Look
 	card     Card
 	clip     *Clip
+	camera   *Camera
 	version  int // grows when look, card or clip change
 	outputs  map[string]*push
 	leaving  map[string]*push // the last one that was closed, by output
@@ -117,6 +118,13 @@ func (e *Engine) Show(l Look, c Card, clip *Clip) {
 	defer e.mu.Unlock()
 	e.look, e.card, e.clip = l, c, clip
 	e.version++
+}
+
+// Film shows a camera in the video, or no longer with nil.
+func (e *Engine) Film(c *Camera) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.camera = c
 }
 
 // Set starts and stops what is needed to serve exactly these outputs. With watched it also follows the sound for the
@@ -318,6 +326,7 @@ type tick struct {
 	levels *[Bands]float32
 	at     time.Time // the moment of the broadcast shown in this frame
 	show   *shown
+	camera *Camera
 }
 
 // shown is what the encoders must draw, until something changes.
@@ -391,7 +400,7 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 				next, tries = time.Now().Add(4*time.Second), 0
 			}
 		}
-		clip := e.clip
+		clip, camera := e.clip, e.camera
 		list := make([]*encoder, 0, len(e.encoders))
 		for _, x := range e.encoders {
 			if !x.asleep.Load() {
@@ -399,6 +408,9 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 			}
 		}
 		e.mu.Unlock()
+		if camera != nil && n%(FPS/2) == 0 {
+			camera.compare(heard, n)
+		}
 		if !next.IsZero() && time.Now().After(next) && clip != nil {
 			next = time.Time{}
 			if tries++; tries <= 4 {
@@ -423,7 +435,7 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 			}
 		default:
 		}
-		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show}
+		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
 		if n%(FPS/2) == 0 {
 			e.mu.Lock()
 			e.song = Song{Started: show.card.Started, At: t.at, Position: t.position(), Lyrics: show.card.Lyrics}
@@ -747,11 +759,16 @@ type painter struct {
 	fade int
 	mix  *frame
 	film *film
+	lens *lens
+	seen time.Time // since when the camera is there
+	with bool      // the scene has room for a moving picture
+	held *frame    // the last one, while the scene changes
 }
 
 const fadeFrames = 14
 
 func (p *painter) paint(ctx context.Context, t *tick) *frame {
+	changed := false
 	if p.show != t.show {
 		old := p.show
 		p.show = t.show
@@ -759,28 +776,27 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			p.film.close()
 			p.film = nil
 			if c != nil && !c.mute {
-				box := image.Rect(0, 0, p.size.W, p.size.H)
-				if p.size.Vertical() {
-					box = image.Rect(0, 0, p.size.W, p.size.W*405/720&^1)
-				}
-				p.film = newFilm(ctx, c, box, t.n)
+				p.film = newFilm(ctx, c, p.box(), t.n)
 			}
 		}
-		if old == nil || old.version != t.show.version {
-			p.layOut(t.show, false)
-		}
+		changed = old == nil || old.version != t.show.version
 	}
 	var pic *frame
 	if p.film != nil {
 		var end bool
 		if pic, end = p.film.at(t.n); end {
 			p.film.close()
-			p.film = nil
-			p.layOut(t.show, false)
-		} else if pic != nil && !p.film.shown {
-			p.film.shown = true
-			p.layOut(t.show, true)
+			p.film, pic = nil, nil
 		}
+	}
+	if x := p.filmed(ctx, t); x == nil {
+		p.seen = time.Time{}
+	} else if pic = x; p.seen.IsZero() {
+		p.seen = t.at
+	}
+	if with := pic != nil; changed || with != p.with {
+		p.with = with
+		p.layOut(t.show, with)
 	}
 	select {
 	case s := <-p.wait:
@@ -800,14 +816,51 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	}
 	if p.now.clip.Empty() {
 		pic = nil
+	} else if pic == nil {
+		pic = p.held
 	}
-	f := p.now.render(t.at.Sub(p.now.card.Started).Seconds(), t.position(), t.levels, pic)
+	p.held = pic
+	elapsed := t.at.Sub(p.now.card.Started).Seconds()
+	if !p.seen.IsZero() && p.now.card.Length == 0 { // who is speaking is written again when the camera is turned on
+		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
+	}
+	f := p.now.render(elapsed, t.position(), t.levels, pic)
 	if p.fade > 0 {
 		p.fade--
 		p.mix.mix(f, p.was, 256*p.fade/fadeFrames)
 		return p.mix
 	}
 	return f
+}
+
+// box is the room for a moving picture.
+func (p *painter) box() image.Rectangle {
+	if p.size.Vertical() {
+		return image.Rect(0, 0, p.size.W, p.size.W*405/720&^1)
+	}
+	return image.Rect(0, 0, p.size.W, p.size.H)
+}
+
+// filmed is the picture of the camera, when it must be seen.
+func (p *painter) filmed(ctx context.Context, t *tick) *frame {
+	if p.lens != nil && p.lens.cam != t.camera {
+		p.lens.close()
+		p.lens = nil
+	}
+	if t.camera == nil {
+		return nil
+	}
+	if p.lens == nil {
+		p.lens = newLens(t.camera, p.box())
+	}
+	at, on := t.camera.moment(t.n)
+	if !on {
+		if at > 0 {
+			p.lens.picture(ctx, at) // ready for when it is
+		}
+		return nil
+	}
+	return p.lens.picture(ctx, at)
 }
 
 // layOut prepares the scene aside, so the video never waits for it.
@@ -817,7 +870,7 @@ func (p *painter) layOut(s *shown, clip bool) {
 	go func() { ch <- newScene(size, &s.look, s.card, clip) }()
 }
 
-func (p *painter) close() { p.film.close() }
+func (p *painter) close() { p.film.close(); p.lens.close() }
 
 // film reads the video of a track, already at the right size, and gives the picture for each frame of the broadcast.
 type film struct {
@@ -826,7 +879,6 @@ type film struct {
 	last   *frame
 	count  int64
 	cancel context.CancelFunc
-	shown  bool
 	ended  bool
 }
 
@@ -838,13 +890,22 @@ func newFilm(ctx context.Context, c *located, box image.Rectangle, n int64) *fil
 	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64), "-i", c.path, "-map", "0:v:0", "-an", "-sn",
 		"-vf", "fps="+strconv.Itoa(FPS)+",scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2,setsar=1",
 		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1")
+	f.read(ctx, cmd, box, nil)
+	return f
+}
+
+// read starts the program and takes its pictures as they are needed.
+func (f *film) read(ctx context.Context, cmd *exec.Cmd, box image.Rectangle, feed func()) {
 	out, err := cmd.StdoutPipe()
 	if err != nil || cmd.Start() != nil {
 		close(f.pics)
-		return f
+		return
+	}
+	if feed != nil {
+		go feed()
 	}
 	go func() {
-		defer func() { close(f.pics); cancel(); _ = cmd.Wait() }()
+		defer func() { close(f.pics); f.cancel(); _ = cmd.Wait() }()
 		for {
 			p := newFrame(box.Dx(), box.Dy())
 			if _, err := io.ReadFull(out, p.pix); err != nil {
@@ -857,7 +918,6 @@ func newFilm(ctx context.Context, c *located, box image.Rectangle, n int64) *fil
 			}
 		}
 	}()
-	return f
 }
 
 // at returns the picture for frame n, nil while it is too early, and whether the video is over.

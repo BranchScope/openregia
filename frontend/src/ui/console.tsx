@@ -6,6 +6,8 @@ import { clock, songLabel } from '@/lib/format'
 import { Mixer, mixerSupported } from '@/lib/mixer'
 import type { DeckTrack } from '@/lib/mixer'
 import { useNow } from '@/lib/station'
+import { Camera } from '@/lib/camera'
+import { CameraPanel } from './camera'
 import { Guests } from './guests'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
@@ -13,6 +15,7 @@ import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, c
 export function Console({ url, creds, library, room }: { url: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
+  const cam = useRef<Camera | null>(null)
   const [ready, setReady] = useState(false)
   const [devs, setDevs] = useState<MediaDeviceInfo[]>([])
   const [dev, setDev] = useState('')
@@ -22,14 +25,23 @@ export function Console({ url, creds, library, room }: { url: string; room?: { u
   const mixer = useCallback(() => {
     if (!mx.current) {
       mx.current = new Mixer()
-      mx.current.onchange = draw
+      mx.current.onchange = () => (cam.current?.sync(), draw())
       setReady(true)
     }
     void mx.current.ctx.resume()
     return mx.current
   }, [])
+  const camera = useCallback(() => {
+    if (!cam.current) {
+      cam.current = new Camera(mixer(), url.replace(/live$/, 'camera'), creds)
+      cam.current.onchange = draw
+    }
+    return cam.current
+  }, []) // eslint-disable-line
   useEffect(
     () => () => {
+      cam.current?.turnOff()
+      cam.current = null
       mx.current?.close()
       mx.current = null
     },
@@ -127,7 +139,8 @@ export function Console({ url, creds, library, room }: { url: string; room?: { u
           </div>
         </Panel>
       </div>
-      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} />}
+      <CameraPanel camera={camera} c={cam.current} m={m} />
+      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} camera={camera} />}
     </div>
   )
 }

@@ -248,11 +248,31 @@ func (e *Engine) SyncVideo() {
 	}
 	if (len(want) > 0 || watched) && e.video.Load() == nil {
 		e.video.Store(&video.Engine{Listen: e.videoSound, Log: slog.With("station", e.id)})
+		e.video.Load().Film(e.camera)
 		e.RefreshVideo()
 	}
 	if v := e.video.Load(); v != nil {
 		v.Set(want, watched)
 	}
+}
+
+// Film puts the camera of the host in the video. With nil it takes away the one it had, unless another took its place.
+func (e *Engine) Film(c, was *video.Camera) {
+	e.vmu.Lock()
+	defer e.vmu.Unlock()
+	if c == nil && e.camera != was {
+		return
+	}
+	e.camera = c
+	if v := e.video.Load(); v != nil {
+		v.Film(c)
+	}
+}
+
+// Filming tells whether somebody receives the video, so whether a camera is of any use.
+func (e *Engine) Filming() bool {
+	v := e.video.Load()
+	return v != nil && len(v.Encoders()) > 0
 }
 
 func (e *Engine) stopVideo() {

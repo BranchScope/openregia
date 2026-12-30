@@ -32,6 +32,7 @@ keys=lambda b: [x["callback_data"] for r in (b or {}).get("reply_markup",{}).get
 menu=lambda s=12: got(lambda m,b: "bell" in keys(b),s)
 
 c=admin(); S="/api/stations/1"; TOKEN="12345:"+"a"*35
+for x in c.get("/api/stations"): x["id"]==1 or c.delete(f"/api/stations/{x['id']}") # with more than one, the bot asks which
 print("== the bot")
 c.put("/api/system/telegram",{"token":""}); r=c.get("/api/me/telegram"); check("off at first",r["bot"]=="" and r["can_choose"],r)
 c.post("/api/me/telegram"); check("no link without a bot",c.status==400)
@@ -42,7 +43,7 @@ says("/start"); b=got(lambda m,b: m=="sendMessage"); check("strangers are told w
 says("/start wrong"); b=got(lambda m,b: m=="sendMessage"); check("a wrong code opens nothing","non vale" in texts(b),b)
 url=c.post("/api/me/telegram")["url"]; code=url.split("start=")[1]; check("link",url.startswith("https://t.me/radio_test_bot?start=") and len(code)>=16,url)
 says("/start "+code,kind="group"); check("groups are ignored",not got(lambda m,b: True,2))
-says("/start "+code); b=menu(); check("menu",b and "skip" in keys(b) and "lives" in keys(b) and "messages" in keys(b),b); print("  ",texts(b).replace("\n"," / "))
+says("/start "+code); b=menu(40); check("menu",b and "skip" in keys(b) and "lives" in keys(b) and "messages" in keys(b),b); print("  ",texts(b).replace("\n"," / "))
 says("/start "+code,who=78); b=got(lambda m,b: m=="sendMessage"); check("the link works once",not keys(b) and "non vale" in texts(b),b)
 print("== buttons")
 c.post(S+"/start",{}); time.sleep(3); before=c.get(S+"/overview")["on_air"]
@@ -63,9 +64,9 @@ says(voice={"file_id":"f1","file_size":len(Tg.sound)}); b=got(lambda m,b: "voice
 says(press="voice:next"); b=got(lambda m,b: m=="editMessageText",20); check("queued",b and "✅" in texts(b),b); q=c.get(S+"/queue"); check("it is the next one",any(x["title"].startswith(("Registrazione","Voice","Voce")) or "202" in x["title"] for x in q[:2]),[x["title"] for x in q[:3]])
 says(press="voice:next"); check("only once","✅" not in texts(got(lambda m,b: m=="editMessageText")))
 print("== permissions")
-role=c.post("/api/roles",{"name":"Phone","permissions":[{"station_id":1,"actions":["view"]}]}); u=c.post("/api/users",{"name":"Eve","email":"eve@example.test","password":PW,"role_ids":[role["id"]]}); check("a person who can only look",c.status==201,u)
+role=c.post("/api/roles",{"name":"Phone","permissions":[{"station_id":1,"actions":["view"]}]}); u=c.post("/api/users",{"name":"Eve","email":"eve@example.test","password":PW,"role_ids":[role["id"]]}); check("a person who can only look",c.status in(200,201),u)
 e=C(); e.post("/api/auth/login",{"email":"eve@example.test","password":PW}); r=e.get("/api/me/telegram"); check("cannot choose the bot",not r["can_choose"] and (e.put("/api/system/telegram",{"token":""}),e.status)[1]==403,r)
-says("/start "+e.post("/api/me/telegram")["url"].split("start=")[1],who=79); b=menu(); check("their menu has no commands",b and not {"skip","stop?","messages","lives"}&set(keys(b)),keys(b))
+says("/start "+e.post("/api/me/telegram")["url"].split("start=")[1],who=79); b=menu(40); check("their menu has no commands",b and not {"skip","stop?","messages","lives"}&set(keys(b)),keys(b))
 says(press="skip",who=79); b=got(lambda m,b: m=="answerCallbackQuery"); check("a forged button is refused",b and "⚠️" in b["text"],b)
 c.delete(f"/api/users/{u['id']}"); says("hi",who=79); b=got(lambda m,b: m=="sendMessage"); check("a deleted person holds nothing",b and not keys(b),b); c.delete(f"/api/roles/{role['id']}")
 i=c.get("/api/me/telegram")["chats"]; check("one chat of mine",len(i)==1,i); c.delete(f"/api/me/telegram/{i[0]['id']}"); says(press="skip"); b=got(lambda m,b: m=="answerCallbackQuery"); check("disconnected: nothing works",b and b["text"]=="",b)

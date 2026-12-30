@@ -103,24 +103,6 @@ func (s *Server) showRoutes() {
 			}
 		}})
 
-	poster := func(c *Ctx, sh *model.Show, lang string) error {
-		b, err := c.App.ShowPoster(sh, c.Q("shape"), lang)
-		if err != nil {
-			return err
-		}
-		c.W.Header().Set("Content-Type", "image/jpeg")
-		c.W.Header().Set("Cache-Control", "max-age=60")
-		_, err = c.W.Write(b)
-		return err
-	}
-	s.handle("GET", "/api/public/{station}/shows/{id}/poster.jpg", "public", "poster_of_a_show", func(c *Ctx) error {
-		var m model.Show
-		if err := c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).First(&m, c.ID("id")).Error; err != nil {
-			return err
-		}
-		return poster(c, &m, c.App.Settings().Locale)
-	})
-
 	const base = "/api/stations/{station}/shows/{id}"
 	find := func(c *Ctx) (*model.Show, error) {
 		var m model.Show
@@ -185,7 +167,25 @@ func (s *Server) showRoutes() {
 }
 
 // publicShows are the pages of the shows, and the alerts for whoever follows them.
+func poster(c *Ctx, sh *model.Show, lang string) error {
+	b, err := c.App.ShowPoster(sh, c.Q("shape"), lang)
+	if err != nil {
+		return err
+	}
+	c.W.Header().Set("Content-Type", "image/jpeg")
+	c.W.Header().Set("Cache-Control", "max-age=60")
+	_, err = c.W.Write(b)
+	return err
+}
+
 func (s *Server) publicShows(pub func(method, sub, summary string, open bool, fn Handler)) {
+	pub("GET", "/shows/{id}/poster.jpg", "poster_of_a_show", true, func(c *Ctx) error {
+		var m model.Show
+		if err := c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).First(&m, c.ID("id")).Error; err != nil {
+			return err
+		}
+		return poster(c, &m, c.App.Settings().Locale)
+	})
 	find := func(c *Ctx) (*model.Show, error) {
 		var m model.Show
 		return &m, c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).First(&m, c.ID("id")).Error

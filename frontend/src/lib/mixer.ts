@@ -76,11 +76,18 @@ export class Mixer {
     p.cancelScheduledValues(this.ctx.currentTime)
     p.setTargetAtTime(v, this.ctx.currentTime, s)
   }
+  /** Everything that goes on air. */
+  get air() {
+    return this.dest.stream
+  }
+  /** Whether somebody is talking to the listeners. */
+  voices() {
+    return this.micOn || [...this.guests.values()].some((g) => g.on)
+  }
   private apply() {
     this.ramp(this.gains.mic.gain, this.micOn ? this.vol.mic : 0, 0.02)
     this.ramp(this.mics.gain, this.micOn || this.talk ? this.vol.mic : 0, 0.02)
-    const voices = this.micOn || [...this.guests.values()].some((g) => g.on)
-    this.ramp(this.music.gain, voices && this.duck ? 0.22 : 1, 0.15)
+    this.ramp(this.music.gain, this.voices() && this.duck ? 0.22 : 1, 0.15)
     this.onchange()
   }
   setVol(c: Channel, v: number) {

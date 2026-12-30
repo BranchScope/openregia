@@ -9,7 +9,7 @@ class Post(http.server.BaseHTTPRequestHandler):
     def log_message(self,*a): pass
 for p in (9103,9107): threading.Thread(target=http.server.ThreadingHTTPServer(("",p),Post).serve_forever,daemon=True).start()
 def size(b): r=subprocess.run(["ffprobe","-v","error","-show_entries","stream=width,height","-of","csv=p=0","-i","-"],input=b,capture_output=True,text=False).stdout.decode().strip(); return r
-c=admin(); S="/api/stations/1"
+c=admin(); S="/api/stations/1"; st=c.get(S); st["enable_public_page"]=True; c.put(S,st)
 tz=c.get(S)["timezone"] if "timezone" in (c.get(S) or {}) else c.get(S+"/overview")["station"]["timezone"]
 from zoneinfo import ZoneInfo
 at=datetime.datetime.now(ZoneInfo(tz))+datetime.timedelta(minutes=6); end=at+datetime.timedelta(hours=1); hm=lambda t:t.hour*100+t.minute

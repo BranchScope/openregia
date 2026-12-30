@@ -68,7 +68,8 @@ type Engine struct {
 
 	vmu       sync.Mutex // video
 	video     atomic.Pointer[video.Engine]
-	videoOff  time.Time // last moment the station was running
+	camera    *video.Camera // of the host, while they are live from the browser
+	videoOff  time.Time     // last moment the station was running
 	probed    probed
 	watchers  atomic.Int64 // people whose device draws the video: see Watch
 	watchedAt atomic.Int64 // when the last one left, in milliseconds

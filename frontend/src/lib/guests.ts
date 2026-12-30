@@ -14,7 +14,7 @@ interface Msg {
   type: string
   id?: string
   name?: string
-  data?: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null; tunnel?: Ends }
+  data?: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null; tunnel?: Ends; camera?: boolean }
   token?: string
   station?: string
   message?: string
@@ -69,6 +69,7 @@ export interface Guest {
   on: boolean
   vol: number
   far: boolean // through the server
+  camera: boolean
 }
 
 /** The host's side: who is in the studio, and the wires between them and the desk. */
@@ -78,6 +79,9 @@ export class Room {
   token = ''
   guests: Guest[] = []
   onchange = () => {}
+  /** The camera of a guest: null when it is off. */
+  oncamera = (_g: Guest, _video: MediaStream | null) => {}
+  private films = new Map<string, MediaStream>()
   private ws?: WebSocket
   private ice: RTCIceServer[] = []
   private lines = new Map<string, Line>()
@@ -144,6 +148,7 @@ export class Room {
       case 'signal': {
         const l = this.lines.get(m.id!)
         if (m.data?.tunnel) return this.dig(m.id!, m.data.tunnel)
+        if (m.data?.camera !== undefined) return this.film(m.id!, m.data.camera)
         if (m.data?.sdp) await l?.remote(m.data.sdp).catch(() => this.mark(m.id!, 'failed'))
         await l?.ice(m.data?.ice)
       }
@@ -153,7 +158,7 @@ export class Room {
     const was = this.guests.find((g) => g.id === id)
     this.lines.get(id)?.pc.close()
     this.tunnels.get(id)?.close()
-    if (!was) this.guests = [...this.guests, { id, name, state: 'connecting', on: false, vol: 1, far: false }]
+    if (!was) this.guests = [...this.guests, { id, name, state: 'connecting', on: false, vol: 1, far: false, camera: false }]
     await this.mixer.ctx.resume()
     const pc = new RTCPeerConnection({ iceServers: this.ice, bundlePolicy: 'max-bundle' })
     const l = new Line(pc, (data) => this.send({ type: 'signal', id, data }))
@@ -162,7 +167,12 @@ export class Room {
     this.mixes.set(id, mix)
     if (was?.far) return this.around(id) // it was needed a moment ago
     pc.addTransceiver(mix.getAudioTracks()[0], { direction: 'sendrecv', streams: [mix] })
+    pc.addTransceiver('video', { direction: 'recvonly' }) // there even if they never turn on a camera: nothing to agree on later
     pc.ontrack = (e) => {
+      if (e.track.kind === 'video') {
+        this.films.set(id, new MediaStream([e.track]))
+        return this.film(id)
+      }
       this.mixer.plug(id, new MediaStream([e.track]))
       this.apply(id)
     }
@@ -187,10 +197,19 @@ export class Room {
     this.onchange()
     await offer()
   }
+  /** Their camera may arrive before the news that it is on, or after. */
+  private film(id: string, on?: boolean) {
+    if (on !== undefined) this.change(id, { camera: on })
+    const g = this.guests.find((x) => x.id === id)
+    if (!g) return
+    this.oncamera(g, (g.camera && this.films.get(id)) || null)
+  }
   /** There is no direct way: the guest is asked to go through the server. */
   private around(id: string) {
     this.lines.get(id)?.pc.close()
     this.lines.delete(id)
+    this.films.delete(id)
+    this.film(id, false)
     void ends().then((tunnel) => this.send({ type: 'signal', id, data: { tunnel } }))
   }
   private async dig(id: string, other: Ends) {
@@ -243,6 +262,8 @@ export class Room {
     this.forget(id)
   }
   private forget(id: string) {
+    this.films.delete(id)
+    this.film(id, false)
     this.lines.get(id)?.pc.close()
     this.lines.delete(id)
     this.tunnels.get(id)?.close()
@@ -276,6 +297,7 @@ export class Visit {
   error = ''
   air = false
   muted = false
+  camera?: MediaStream
   onchange = () => {}
   readonly sound = new Audio()
   private ctx?: AudioContext
@@ -361,11 +383,15 @@ export class Visit {
           const l = this.line!
           await l.remote(m.data.sdp)
           for (const x of l.pc.getTransceivers())
-            if (!x.sender.track) {
+            if (x.receiver.track.kind === 'video') {
+              x.direction = 'sendonly'
+              await this.aim(x.sender)
+            } else if (!x.sender.track) {
               x.direction = 'sendrecv'
               await x.sender.replaceTrack(this.mic!.getAudioTracks()[0])
             }
           this.send({ sdp: await settle(l.pc, await l.pc.createAnswer(), true) })
+          if (this.camera) this.send({ camera: true })
         }
         await this.line?.ice(m.data?.ice)
       }
@@ -411,6 +437,29 @@ export class Visit {
       else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') this.set('waiting') // the host tries another way
     }
   }
+  /** Turns the camera on or off. The host sees it at once, the listeners when the host puts this guest on air. */
+  async film(on: boolean) {
+    if (on && !this.camera) this.camera = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30 }, facingMode: 'user' } })
+    else if (!on) {
+      this.camera?.getTracks().forEach((x) => x.stop())
+      this.camera = undefined
+    }
+    const x = this.line?.pc.getTransceivers().find((o) => o.receiver.track.kind === 'video')
+    if (x) await this.aim(x.sender)
+    this.send({ camera: !!this.camera })
+    this.onchange()
+  }
+  private async aim(s: RTCRtpSender) {
+    await s.replaceTrack(this.camera?.getVideoTracks()[0] ?? null)
+    const p = s.getParameters()
+    if (!this.camera || !p.encodings?.length) return
+    p.encodings[0].maxBitrate = 1_500_000
+    await s.setParameters(p).catch(() => undefined)
+  }
+  /** Only the voice goes through the server. */
+  get far() {
+    return !!this.tunnel
+  }
   mute(v: boolean) {
     this.muted = v
     this.mic?.getAudioTracks().forEach((x) => (x.enabled = !v))
@@ -437,6 +486,8 @@ export class Visit {
     this.line = undefined
     this.mic?.getTracks().forEach((x) => x.stop())
     this.mic = undefined
+    this.camera?.getTracks().forEach((x) => x.stop())
+    this.camera = undefined
     this.meter = undefined
     this.sound.srcObject = null
     void this.ctx?.close()

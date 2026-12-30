@@ -107,7 +107,7 @@ func (e *Engine) Chat() ([]ChatMessage, []ChatSource, *video.Comment) {
 	r := &e.chat
 	r.mu.Lock()
 	r.asked = time.Now()
-	list, src := slices.Clone(r.list), []ChatSource{}
+	list, src := append([]ChatMessage{}, r.list...), []ChatSource{}
 	for _, s := range r.sources {
 		x := ChatSource{Platform: s.live.Platform, Name: s.live.Name}
 		if s.err != nil {

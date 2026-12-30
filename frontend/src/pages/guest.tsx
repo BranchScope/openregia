@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Mic, MicOff, PhoneOff } from 'lucide-react'
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { Visit, guestsSupported } from '@/lib/guests'
 import type { NowPlaying } from '@/lib/types'
-import { Art, Button, Checkbox, Field, Input, Notice, cx } from '@/ui'
+import { Art, Button, Checkbox, Field, Input, Notice, cx, toast } from '@/ui'
 import { Meter } from '@/ui/console'
 import { Preferences } from '@/ui/preferences'
 
@@ -48,6 +48,13 @@ export function GuestPage() {
       void lock?.release()
     }
   }, [inside])
+  const film = async () => {
+    try {
+      await v?.film(!v.camera)
+    } catch (e: any) {
+      toast(e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use_the_camera') : t('i_cant_find_a_camera'), 'error')
+    }
+  }
   const enter = () => {
     try {
       localStorage.setItem(NAME, name.trim())
@@ -80,6 +87,16 @@ export function GuestPage() {
             <p className="mt-2 text-white/80">{v.air ? t('all_the_listeners_hear_you') : v.state === 'in' ? t('the_host_hears_you_listeners_dont_yet') : t('it_starts_by_itself_leave_this_page_open')}</p>
           </div>
           <Meter get={() => ref.current?.level() ?? 0} label={t('microphone_level')} />
+          {v.camera && <video ref={(el) => void (el && el.srcObject !== v.camera && (el.srcObject = v.camera ?? null))} autoPlay muted playsInline className="aspect-video w-full -scale-x-100 rounded-panel bg-black object-cover" />}
+          {!v.far && (
+            <div className="grid gap-2">
+              <button type="button" aria-pressed={!!v.camera} onClick={() => void film()} className="flex min-h-14 items-center justify-center gap-2 rounded-panel bg-white/15 px-3 font-bold hover:bg-white/25">
+                {v.camera ? <VideoOff className="size-5" /> : <Video className="size-5" />}
+                {v.camera ? t('turn_off_the_camera') : t('turn_on_the_camera')}
+              </button>
+              {v.camera && <p className="text-note text-white/80">{t('the_host_sees_you_listeners_when_on_air')}</p>}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <button type="button" aria-pressed={v.muted} onClick={() => v.mute(!v.muted)} className={cx('flex min-h-16 items-center justify-center gap-2 rounded-panel px-3 font-bold', v.muted ? 'bg-white text-[#10343a]' : 'bg-white/15 hover:bg-white/25')}>
               {v.muted ? <Mic className="size-5" /> : <MicOff className="size-5" />}

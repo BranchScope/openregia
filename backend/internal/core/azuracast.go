@@ -500,7 +500,7 @@ func (a *App) moveMusic(db dump, s, place row, st *model.Station, dir string, st
 			return nil, brokenBackup(err)
 		}
 		for { // the scan of a new station may be going on: it began before these files were there
-			_, err := a.SyncStorage(st.MediaStorageID)
+			_, err := a.syncStorage(st.MediaStorageID, true)
 			if err == nil {
 				break
 			}

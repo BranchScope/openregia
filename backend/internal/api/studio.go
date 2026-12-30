@@ -18,6 +18,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
+	"openregia/internal/video"
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
@@ -90,16 +91,26 @@ func (s *Server) studioRoutes() {
 			return err
 		}
 		c.Station = st
-		return s.webDJ(c, func(m helloMsg) (*model.Streamer, error) {
-			if !s.limit.Allow("dj:"+c.IP(), 10, 5*time.Minute) {
-				return nil, errSlow
+		return s.webDJ(c, s.djCredentials(c))
+	})
+
+	s.handle("GET", "/api/stations/{station}/studio/camera", "station:studio", "camera_of_the_host_websocket", func(c *Ctx) error {
+		name := "studio-" + itoa(c.User.ID)
+		return s.camera(c, func(helloMsg) (*model.Streamer, error) {
+			var d model.Streamer
+			if c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error != nil {
+				return nil, i18n.Err("go_live_before_the_camera")
 			}
-			d, err := c.App.AuthStreamer(st.ID, m.User, m.Password)
-			if err == nil {
-				s.limit.Reset("dj:" + c.IP())
-			}
-			return d, err
+			return &d, nil
 		})
+	})
+	s.handle("GET", "/api/public/{station}/studio/camera", "public", "camera_of_the_dj_websocket", func(c *Ctx) error {
+		st, err := s.station(c.R.PathValue("station"))
+		if err != nil {
+			return err
+		}
+		c.Station = st
+		return s.camera(c, s.djCredentials(c))
 	})
 
 	// ------------------------------------------------ messages
@@ -215,36 +226,30 @@ type helloMsg struct {
 	Title    string
 }
 
+func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
+	return func(m helloMsg) (*model.Streamer, error) {
+		if !s.limit.Allow("dj:"+c.IP(), 10, 5*time.Minute) {
+			return nil, errSlow
+		}
+		d, err := c.App.AuthStreamer(c.Station.ID, m.User, m.Password)
+		if err == nil {
+			s.limit.Reset("dj:" + c.IP())
+		}
+		return d, err
+	}
+}
+
 // webDJ receives the audio of microphone and decks from the browser. The first message
 // carries the credentials, so they never end up in the address or in the logs.
 func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) error {
-	ws, err := websocket.Accept(c.W, c.R, nil) // it refuses requests born on other sites by itself
-	if err != nil {
+	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
+	defer cancel()
+	ws, d := s.studioDoor(ctx, c, auth)
+	if ws == nil {
 		return nil
 	}
 	defer ws.CloseNow()
-	ws.SetReadLimit(4 << 20)
-	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
-	defer cancel()
-	say := func(typ, msg string) error {
-		b, _ := json.Marshal(map[string]string{"type": typ, "message": msg})
-		wctx, done := context.WithTimeout(ctx, 10*time.Second)
-		defer done()
-		return ws.Write(wctx, websocket.MessageText, b)
-	}
-	rctx, done := context.WithTimeout(ctx, 15*time.Second)
-	_, b, err := ws.Read(rctx)
-	done()
-	var hi helloMsg
-	if err != nil || json.Unmarshal(b, &hi) != nil || hi.Type != "hello" {
-		return nil
-	}
-	d, err := auth(hi)
-	if err != nil {
-		_ = say("error", i18n.Error(c.Lang(), err))
-		ws.Close(websocket.StatusPolicyViolation, "")
-		return nil
-	}
+	say := func(typ, msg string) error { return tell(ctx, ws, map[string]string{"type": typ, "message": msg}) }
 	e := c.App.Engine(c.Station.ID)
 	pr, pw := io.Pipe()
 	go func() {
@@ -279,7 +284,7 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 			}
 		}
 	}()
-	err = e.GoLiveBrowser(ctx, d, pr, func() { pr.CloseWithError(errors.New("closed")) }, func() error { return say("ready", "") })
+	err := e.GoLiveBrowser(ctx, d, pr, func() { pr.CloseWithError(errors.New("closed")) }, func() error { return say("ready", "") })
 	if err != nil {
 		_ = say("error", i18n.Error(c.Lang(), err))
 		ws.Close(websocket.StatusPolicyViolation, "")
@@ -288,4 +293,96 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 	_ = say("ended", "")
 	ws.Close(websocket.StatusNormalClosure, "")
 	return nil
+}
+
+func tell(ctx context.Context, ws *websocket.Conn, v any) error {
+	b, _ := json.Marshal(v)
+	wctx, done := context.WithTimeout(ctx, 10*time.Second)
+	defer done()
+	return ws.Write(wctx, websocket.MessageText, b)
+}
+
+// studioDoor opens the connection and finds out who is there. The connection is nil when nobody can come in.
+func (s *Server) studioDoor(ctx context.Context, c *Ctx, auth func(helloMsg) (*model.Streamer, error)) (*websocket.Conn, *model.Streamer) {
+	ws, err := websocket.Accept(c.W, c.R, nil) // it refuses requests born on other sites by itself
+	if err != nil {
+		return nil, nil
+	}
+	ws.SetReadLimit(4 << 20)
+	rctx, done := context.WithTimeout(ctx, 15*time.Second)
+	_, b, err := ws.Read(rctx)
+	done()
+	var hi helloMsg
+	if err != nil || json.Unmarshal(b, &hi) != nil || hi.Type != "hello" {
+		ws.CloseNow()
+		return nil, nil
+	}
+	d, err := auth(hi)
+	if err != nil {
+		_ = tell(ctx, ws, map[string]string{"type": "error", "message": i18n.Error(c.Lang(), err)})
+		ws.Close(websocket.StatusPolicyViolation, "")
+		return nil, nil
+	}
+	return ws, d
+}
+
+// camera receives what the host films while they are live from the browser: the recordings of the browser, one after
+// the other, and when they must be seen. See video.Camera.
+func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) error {
+	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
+	defer cancel()
+	ws, d := s.studioDoor(ctx, c, auth)
+	if ws == nil {
+		return nil
+	}
+	defer ws.CloseNow()
+	e := c.App.Engine(c.Station.ID)
+	mine := func() bool { l := e.Live(); return l != nil && l.StreamerID == d.ID }
+	if !mine() {
+		_ = tell(ctx, ws, map[string]string{"type": "error", "message": i18n.T(c.Lang(), "go_live_before_the_camera")})
+		ws.Close(websocket.StatusPolicyViolation, "")
+		return nil
+	}
+	cam := video.NewCamera(func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) })
+	defer cam.Close()
+	e.Film(cam, nil)
+	defer e.Film(nil, cam)
+	go func() {
+		defer cancel()
+		for tick := time.NewTicker(time.Second); mine(); <-tick.C {
+			lag, ok := cam.Lag()
+			if tell(ctx, ws, map[string]any{"type": "state", "video": e.Filming(), "found": ok, "lag": lag}) != nil {
+				return
+			}
+		}
+		ws.Close(websocket.StatusNormalClosure, "")
+	}()
+	begun := false
+	for {
+		typ, b, err := ws.Read(ctx)
+		if err != nil {
+			return nil
+		}
+		if typ == websocket.MessageBinary {
+			if begun {
+				cam.Write(b)
+			}
+			continue
+		}
+		var m struct {
+			Type string
+			At   float64
+			On   bool
+		}
+		if json.Unmarshal(b, &m) != nil || m.At < 0 || m.At > 1e7 {
+			continue
+		}
+		switch m.Type {
+		case "start":
+			begun = true
+			cam.Start(m.At)
+		case "show":
+			cam.Show(m.At, m.On)
+		}
+	}
 }

@@ -9,7 +9,7 @@ bash ci.sh || exit 1
 export SFTP_PASS; SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
 docker run -d --name openregia-ci-sftp --network openregia-test atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null
 bad=0
-only="  "; tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15 t16 t19 t20 t21 t22 t23 t24 t26 t27 t28 t29 t30 t31 t32 t34 t35 t36 t37 t38 t39 t40 t41 t42)
+only="  "; tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15 t16 t19 t20 t21 t22 t23 t24 t26 t27 t28 t29 t30 t31 t32 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43)
 if [ $# -gt 0 ]; then only=" $* "; tests=(); for t in "$@"; do case $t in t17|t18|t33) ;; *) tests+=("$t") ;; esac; done; fi # these have several phases, below
 for t in "${tests[@]}"; do
   [ "$t" = t1 ] || fresh

@@ -1,4 +1,5 @@
-import { Link2, MicOff, RefreshCw, Share, UserPlus, Volume2, X } from 'lucide-react'
+import { Link2, MicOff, Video, RefreshCw, Share, UserPlus, Volume2, X } from 'lucide-react'
+import type { Camera } from '@/lib/camera'
 import { useEffect, useReducer, useRef } from 'react'
 import { t } from '@/lib/i18n'
 import { Room, guestsSupported } from '@/lib/guests'
@@ -11,7 +12,7 @@ const state = (g: Guest) =>
   g.state === 'failed' ? t('the_two_networks_dont_meet') : g.state === 'connecting' ? t('connecting') : g.on ? t('listeners_hear_them') : t('they_hear_the_show_listeners_dont')
 
 /** People who join the live show from a link: the host decides who the listeners hear. */
-export function Guests({ url, link, creds, mixer, m }: { url: string; link: string; creds?: () => { user: string; password: string }; mixer: () => Mixer; m: Mixer | null }) {
+export function Guests({ url, link, creds, mixer, m, camera }: { camera: () => Camera; url: string; link: string; creds?: () => { user: string; password: string }; mixer: () => Mixer; m: Mixer | null }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const ref = useRef<Room | null>(null)
   useEffect(() => () => (ref.current?.close(), void (ref.current = null)), [])
@@ -21,6 +22,10 @@ export function Guests({ url, link, creds, mixer, m }: { url: string; link: stri
     if (!ref.current) {
       ref.current = new Room(mixer(), url, creds)
       ref.current.onchange = draw
+      ref.current.oncamera = (g, video) => {
+        camera().face(g.id, g.name, video)
+        camera().air(g.id, g.on)
+      }
     }
     ref.current.open(renew)
   }
@@ -88,7 +93,10 @@ export function Guests({ url, link, creds, mixer, m }: { url: string; link: stri
               <li key={g.id} className={cx('grid gap-3 rounded-panel border-2 p-4', g.on ? 'border-[#c9281e]' : 'border-line')}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate font-bold">{g.name}</p>
+                    <p className="flex items-center gap-2 font-bold">
+                      <span className="truncate">{g.name}</span>
+                      {g.camera && <Video className="size-4 shrink-0" aria-label={t('has_the_camera_on')} />}
+                    </p>
                     <p className={cx('text-note', g.state === 'failed' ? 'text-lamp' : 'text-muted')}>{state(g)}</p>
                   </div>
                   <IconButton label={t('remove_name', { name: g.name })} onClick={() => ref.current?.remove(g.id)}>
@@ -104,7 +112,10 @@ export function Guests({ url, link, creds, mixer, m }: { url: string; link: stri
                   type="button"
                   aria-pressed={g.on}
                   disabled={g.state !== 'in'}
-                  onClick={() => ref.current?.setGuest(g.id, { on: !g.on })}
+                  onClick={() => {
+                    ref.current?.setGuest(g.id, { on: !g.on })
+                    camera().air(g.id, !g.on)
+                  }}
                   className={cx('flex min-h-12 items-center justify-center gap-2 rounded-panel font-bold transition disabled:opacity-50', g.on ? 'bg-[#c9281e] text-white' : 'bg-sunken hover:bg-brand-soft')}
                 >
                   {g.on && <MicOff className="size-4.5" />}

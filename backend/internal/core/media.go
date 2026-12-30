@@ -79,7 +79,11 @@ type SyncResult struct {
 //
 // Two precautions: if the storage does not respond nothing is deleted, and a file just
 // written (upload still in progress) is left to the next round.
-func (a *App) SyncStorage(id uint) (*SyncResult, error) {
+func (a *App) SyncStorage(id uint) (*SyncResult, error) { return a.syncStorage(id, false) }
+
+// syncStorage takes the files that have just arrived too when they are complete: otherwise somebody could still be
+// uploading them.
+func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 	if !syncing.lock(id) {
 		return nil, errBusy
 	}
@@ -150,7 +154,7 @@ func (a *App) SyncStorage(id uint) (*SyncResult, error) {
 		if seen[p] || badAt[p] == f.Mtime && f.Mtime != 0 {
 			continue
 		}
-		if d.IsLocal() && time.Since(time.Unix(f.Mtime, 0)) < 8*time.Second {
+		if !complete && d.IsLocal() && time.Since(time.Unix(f.Mtime, 0)) < 8*time.Second {
 			res.Fresh++
 			continue
 		}
