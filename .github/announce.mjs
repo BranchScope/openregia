@@ -4,8 +4,8 @@
 //                                            brings the older posts up to date with what the changelog says now
 //   node .github/announce.mjs channel        gives the channel its picture and its description, from .github/channel
 //   node .github/announce.mjs ideas          sends the ideas for the next version to the owner of the channel, in private
-// Each release remembers its post: the link to it stays at the end of its notes. The videos in docs/releases/<version>
-// go to Telegram without being in the changelog. Once a version is out, its pictures and videos stay as they are.
+// Each release remembers its post: the link to it stays at the end of its notes. The channel shows what is in
+// docs/releases/<version>/channel, in the order of the names, or else the pictures of the changelog. Once a version is out, its pictures and videos stay as they are.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename } from 'node:path'
 
@@ -17,9 +17,9 @@ function news(version) {
   const all = readFileSync('CHANGELOG.md', 'utf8').replaceAll('\r', '').split(/^## /m)
   const text = all.find((x) => x.split('\n')[0].trim() === version)?.replace(/^.*\n/, '').trim() ?? ''
   const pictures = [...text.matchAll(/^!\[(.*?)\]\((.+?)\)$/gm)].map(([, alt, path]) => ({ alt, path }))
-  const dir = 'docs/releases/' + version
-  const videos = (existsSync(dir) ? readdirSync(dir) : []).filter((x) => x.endsWith('.mp4')).map((x) => ({ alt: '', path: dir + '/' + x }))
-  const media = [...videos.filter((x) => !pictures.some((p) => p.path === x.path)), ...pictures].slice(0, 10)
+  const dir = `docs/releases/${version}/channel`
+  const own = (existsSync(dir) ? readdirSync(dir) : []).filter((x) => /\.(mp4|jpg)$/.test(x)).sort().map((x) => ({ alt: '', path: dir + '/' + x }))
+  const media = (own.length ? own : pictures).slice(0, 10)
   return { text: text.replace(/^!\[.*?\]\(.+?\)$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), pictures, media }
 }
 const absolute = (path, tag, kind) => (/^https?:/.test(path) ? path : kind === 'raw' ? `https://raw.githubusercontent.com/${repo}/main/${path}` : `${home}/blob/${tag}/${path}`)

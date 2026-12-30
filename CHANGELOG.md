@@ -2,6 +2,26 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.5.0
+
+**Shows, guests and a bigger control panel**
+
+- 🎙 Guests join your live show from their own browser, with a link and nothing to install: [how it works](docs/shows.md)
+- ⭐️ A page for every show, with hosts, times and past episodes, and an alert on the phone when it starts
+- 💰 [Sponsors](docs/between-the-songs.md): recordings spread over the day, competitors kept apart, and a report to hand over
+- 🗣 Announcements: a synthetic voice says the time, the weather or what you write
+- 👍 The songs people vote for come back sooner, as much as you decide
+- 📊 How many people follow you on Telegram, YouTube, Twitch and Kick, in the statistics
+- 🎥 On your page, the live video is drawn by the device of whoever watches: always sharp, in time with the radio, and free for your server
+- 🎧 A window that measures what goes out right now, and [one single compression](docs/sound.md) between your files and the listeners
+- 🪶 Listeners weigh a quarter of what they did: 500 people take 13% of one processor core ([measured](docs/azuracast.md))
+- 👥 More than one artist for each track
+- 🔎 The control panel fills the whole screen, and grows to the size you like
+
+![Guests join with a link: the host puts them on air from the studio](docs/releases/1.5.0/guests.jpg)
+![The page of a show, and the alert when it starts](docs/releases/1.5.0/shows.jpg)
+![An announcement read by the synthetic voice, and the sponsors spread over the day](docs/releases/1.5.0/sponsors.jpg)
+
 ## 1.4.4
 
 **Live video at the most every platform takes**
