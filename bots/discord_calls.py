@@ -148,7 +148,7 @@ class DiscordAccount(Account):
             with contextlib.suppress(discord.HTTPException):
                 await channel.guild.me.edit(suppress=False)
         source = discord.FFmpegOpusAudio(
-            url, bitrate=max(64, min(128, channel.bitrate // 1000)),
+            url, bitrate=max(64, min(384, channel.bitrate // 1000)),
             before_options=f"-user_agent {AGENT} -reconnect 1 -reconnect_at_eof 1 -reconnect_streamed 1 -reconnect_delay_max 3",
             options=f"-af volume={max(1, min(200, s['volume'])) / 100}")
         loop = asyncio.get_running_loop()

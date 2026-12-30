@@ -274,8 +274,37 @@ func (a *App) ServeBotsVideo(w http.ResponseWriter, r *http.Request, station uin
 		http.NotFound(w, r)
 		return
 	}
-	a.serveHLS(w, r, &st, file)
+	from, err := strconv.Atoi(r.URL.Query().Get("from"))
+	if err != nil || !strings.HasSuffix(file, ".m3u8") {
+		a.serveHLS(w, r, &st, file)
+		return
+	}
+	// A call reads sound and picture on their own: this way both start from the same piece.
+	b, err := os.ReadFile(filepath.Join(a.Engine(st.ID).VideoDir(), file))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+	w.Header().Set("Cache-Control", "no-cache")
+	_, _ = io.WriteString(w, playlistFrom(string(b), from))
 }
+
+// playlistFrom drops the pieces of an HLS playlist that come before a number.
+func playlistFrom(list string, from int) string {
+	head, rest, _ := strings.Cut(list, "#EXTINF:")
+	m := mediaSequence.FindStringSubmatch(head)
+	if m == nil || rest == "" {
+		return list
+	}
+	first, _ := strconv.Atoi(m[1])
+	pieces := strings.Split(rest, "#EXTINF:")
+	drop := min(max(from-first, 0), len(pieces)-1)
+	head = strings.Replace(head, m[0], "#EXT-X-MEDIA-SEQUENCE:"+strconv.Itoa(first+drop), 1)
+	return head + "#EXTINF:" + strings.Join(pieces[drop:], "#EXTINF:")
+}
+
+var mediaSequence = regexp.MustCompile(`#EXT-X-MEDIA-SEQUENCE:(\d+)`)
 
 func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file string) {
 	watch := strings.HasPrefix(file, "video")

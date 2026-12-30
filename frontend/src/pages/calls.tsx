@@ -68,7 +68,7 @@ function Service({ kind, b, calls, again, running }: { kind: Kind; b?: BotAccoun
         (b ? (
           <>
             {!missing && (
-              <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({ account_id: b.id, video: false, quality: '720', volume: 100, is_enabled: true })}>
+              <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({ account_id: b.id, video: false, quality: '1080', volume: 100, is_enabled: true })}>
                 {t('add_a_call')}
               </Button>
             )}

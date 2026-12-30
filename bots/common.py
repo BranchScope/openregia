@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 import time
 
 import aiohttp
@@ -35,6 +36,15 @@ class Api:
             except Exception:
                 pass
         return call["fallback"]
+
+
+    async def together(self, url: str) -> str:
+        """The address of a video from a fixed point on: its sound and its picture are read apart, and must match."""
+        async with self.http.get(url, headers={"User-Agent": AGENT}, timeout=aiohttp.ClientTimeout(total=6)) as r:
+            r.raise_for_status()
+            text = await r.text()
+        first = re.search(r"#EXT-X-MEDIA-SEQUENCE:(\d+)", text)
+        return f"{url}?from={int(first[1]) + max(text.count('#EXTINF:') - 4, 0)}" if first else url
 
 
 class Problem(Exception):

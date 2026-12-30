@@ -1,5 +1,5 @@
 """Bots for Telegram and Discord: this test takes the place of their program, and checks everything OpenRegia does for it."""
-from lib import *
+from lib import *; import re
 c=admin(); S="/api/stations/demo"; TOKEN=open("/bots/token").read().strip(); H={"X-Bots-Token":TOKEN}
 def sync(**a): r=c2.post("/api/bots/sync",{"accounts":a},headers=H); return {x["kind"]:x for x in r["accounts"]}
 c2=C(); HASH="0123456789abcdef0123456789abcdef"; BOT="1234567890:AAExampleExampleExampleExampleExample"
@@ -37,7 +37,11 @@ for _ in range(40):
     v=c2.get(p); 
     if c2.status==200: break
     time.sleep(1)
-check("the video is there for the call",c2.status==200 and b"#EXTM3U" in v,c2.status); C().get("/hls/demo/video.m3u8"); y=C(); y.get("/hls/demo/video.m3u8"); check("but not for the public",y.status==404,y.status); y.get(p.replace(TOKEN,"x"*64)); check("nor without the secret",y.status==404,y.status)
+check("the video is there for the call",c2.status==200 and b"#EXTM3U" in v,c2.status); 
+time.sleep(8); v=c2.get(p).decode(); n=int(re.search(r"SEQUENCE:(\d+)",v)[1])+v.count("#EXTINF")-4; f=c2.get(f"{p}?from={n}").decode(); check("the call can start from a fixed piece",f"SEQUENCE:{n}\n" in f and 3<=f.count("#EXTINF")<=6,f)
+first=lambda k: float(subprocess.run(["ffprobe","-v","error","-live_start_index","0","-select_streams",k,"-show_entries","packet=pts_time","-read_intervals","%+#1","-of","csv=p=0",f"http://{HOST}:8080{p}?from={n}"],capture_output=True,text=True,timeout=40).stdout.split()[0].strip(","))
+a=first("a:0"); time.sleep(3); b=first("v:0"); check("sound and picture start together",abs(a-b)<0.1,(a,b))
+C().get("/hls/demo/video.m3u8"); y=C(); y.get("/hls/demo/video.m3u8"); check("but not for the public",y.status==404,y.status); y.get(p.replace(TOKEN,"x"*64)); check("nor without the secret",y.status==404,y.status)
 check("somebody closes the call: we do not insist",cmd(command="closed",place=G)=="" and sync()["telegram"]["calls"]==[]); check("/stop",cmd(command="stop",place=G)!="")
 r=c.post(S+"/calls",{"account_id":int(D),"place":"abc"}); check("a place must be chosen",c.status==400,r); r=c.post(S+"/calls",{"account_id":int(D),"place":"112233445566","title":"Lounge","video":True,"volume":80}); w=sync()["discord"]["calls"][0]; check("on Discord there is no video",w["video"] is False and w["volume"]==80,w)
 c.post(S+"/calls",{"account_id":int(D),"place":"112233445566"}); check("the same place only once",c.status==400,c.status)

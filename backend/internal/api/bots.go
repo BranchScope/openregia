@@ -50,7 +50,7 @@ func (s *Server) botRoutes() {
 			}
 		}})
 	register(s, resource[model.BotCall]{path: "calls", perm: "webhooks", class: "call", name: func(x *model.BotCall) string { return x.Title },
-		defaults: func(_ *Ctx, x *model.BotCall) { x.IsEnabled, x.Volume, x.Quality = true, 100, "720" },
+		defaults: func(_ *Ctx, x *model.BotCall) { x.IsEnabled, x.Volume, x.Quality = true, 100, "1080" },
 		check: func(c *Ctx, _, x *model.BotCall) error {
 			if err := mine(c, x.AccountID); err != nil {
 				return err

@@ -154,11 +154,17 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 		token := a.bots.token
 		a.bots.mu.Unlock()
 		if np.Online {
+			listen, best := np.ListenURL, -1
+			for _, m := range np.Mounts {
+				if r := soundRank(m.Format, m.Bitrate); m.Kind == "mount" && r > best {
+					listen, best = m.URL, r
+				}
+			}
 			var calls []model.BotCall
 			a.DB.Where("account_id = ? AND is_enabled", b.ID).Order("id").Find(&calls)
 			for _, c := range calls {
-				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: np.ListenURL,
-					Fallback: inside + localPath(np.ListenURL)}
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: listen,
+					Fallback: inside + localPath(listen)}
 				if x.Video {
 					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
 				}
@@ -212,8 +218,8 @@ func CheckBotCall(c *model.BotCall) error {
 	if c.Volume < 1 || c.Volume > 200 {
 		c.Volume = 100
 	}
-	if videoQuality(c.Quality, "horizontal", 0).Video == 0 || c.Quality == "" {
-		c.Quality = "720"
+	if !LightQuality(c.Quality) {
+		c.Quality = "1080"
 	}
 	return nil
 }
@@ -352,7 +358,7 @@ func (a *App) BotCommand(account uint, command, place, title string) (string, er
 		}
 		var c model.BotCall
 		if a.DB.Where("account_id = ? AND place = ?", b.ID, place).First(&c).Error != nil {
-			c = model.BotCall{StationID: b.StationID, AccountID: b.ID, Place: place, Quality: "720", Volume: 100}
+			c = model.BotCall{StationID: b.StationID, AccountID: b.ID, Place: place, Quality: "1080", Volume: 100}
 		}
 		c.IsEnabled, c.Video = true, command == "video"
 		if title != "" {

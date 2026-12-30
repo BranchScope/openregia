@@ -7,7 +7,7 @@ Trovi tutto in **Integrazioni > Chiamate**.
 | | Telegram | Discord |
 |---|---|---|
 | Audio | Sì | Sì |
-| Diretta video | Sì, fino a 720p | No: Discord non permette ai bot di inviare video |
+| Diretta video | Sì, fino a 1080p | No: Discord non permette ai bot di inviare video |
 | Cosa serve | Un bot e un secondo account Telegram | Un bot |
 | Comandi | `/play` `/video` `/stop` `/now` | `/play` `/stop` `/now` |
 
@@ -51,7 +51,7 @@ Qui OpenRegia usa solo bot ufficiali. Automatizzare un account personale è cont
 
 ## Quanto costa al server
 
-I bot ascoltano l'indirizzo pubblico della stazione, come qualsiasi player, quindi sentono esattamente quello che sentono i tuoi ascoltatori. Ogni chiamata usa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
+I bot ascoltano l'indirizzo pubblico della stazione, come qualsiasi player, quindi sentono esattamente quello che sentono i tuoi ascoltatori. Su Telegram l'audio parte in stereo fino a 510 kbit/s, il massimo che le chiamate permettono, partendo dall'indirizzo migliore della tua stazione. Su Discord decide il server: fino a 96 kbit/s, o 384 con il livello di potenziamento più alto. Ogni chiamata usa la banda di un ascoltatore. Con il video acceso il server deve anche disegnarlo: vedi la [diretta video](live-video.md#cosa-serve-al-server).
 
 Un [server di riserva](standby-server.md) non accende l'account Telegram quando subentra: lo stesso account collegato da due posti viene disconnesso da Telegram.
 

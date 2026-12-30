@@ -3,16 +3,19 @@ import asyncio
 import contextlib
 import time
 
+import aiohttp
 from pyrogram import Client, enums, errors, filters
 from pyrogram.types import BotCommand
 from pytgcalls import PyTgCalls
 from pytgcalls import exceptions as call_errors
 from pytgcalls import filters as call_filters
-from pytgcalls.types import AudioQuality, ChatUpdate, GroupCallConfig, MediaStream, VideoQuality
+from pytgcalls.types import ChatUpdate, GroupCallConfig, MediaStream
+from pytgcalls.types.raw import AudioParameters, VideoParameters
 
 from common import AGENT, Account, Problem
 
-QUALITIES = {"1080": VideoQuality.FHD_1080p, "720": VideoQuality.HD_720p, "480": VideoQuality.SD_480p, "360": VideoQuality.SD_360p}
+SIZES = {"1080": (1920, 1080), "720": (1280, 720), "480": (854, 480), "360": (640, 360)}
+RATE, CHANNELS, BITRATE = 48000, 2, 510_000  # the most that Opus, the format of the calls, can do
 GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Status.CLOSED_VOICE_CHAT
 WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
 
@@ -205,10 +208,16 @@ class TelegramAccount(Account):
     async def play(self, call):
         s, chat = call.settings, int(call.settings["place"])
         call.gone = False
-        if s["video"] and s["video_url"]:  # its sound comes along, in time with the picture
-            stream = MediaStream(s["video_url"], AudioQuality.HIGH, QUALITIES.get(s["quality"], VideoQuality.HD_720p), headers={"User-Agent": AGENT})
+        sound = AudioParameters(RATE, CHANNELS, BITRATE)
+        if s["video"] and s["video_url"]:  # its sound comes along, in time with the picture, which is sent as it is
+            size = VideoParameters(*SIZES.get(s["quality"], SIZES["1080"]), 30, adjust_by_height=False)
+            try:
+                url = await self.api.together(s["video_url"])
+            except aiohttp.ClientError:
+                raise Problem("the_station_cannot_be_heard")
+            stream = MediaStream(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
         else:
-            stream = MediaStream(await self.api.pick(s), AudioQuality.HIGH, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
+            stream = MediaStream(await self.api.pick(s), sound, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
         try:
             await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
         except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
