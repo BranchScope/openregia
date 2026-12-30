@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -114,15 +115,11 @@ func (a *App) listenersChanged(station uint, trigger string) {
 func (a *App) describe(c *stream.Client) *model.Listener {
 	g := a.Geo.Lookup(c.IP)
 	d := ParseUA(c.UserAgent)
-	ua := c.UserAgent
-	if len(ua) > 400 {
-		ua = ua[:400]
-	}
 	mount := c.Mount
 	if _, m, ok := strings.Cut(mount, "/"); ok && c.Kind == "stream" {
 		mount = m
 	}
-	return &model.Listener{StationID: c.StationID, Mount: mount, Kind: c.Kind, IP: c.IP, Hash: c.Hash, UserAgent: strings.ToValidUTF8(ua, ""), Client: d.Client, OS: d.OS, Device: d.Device,
+	return &model.Listener{StationID: c.StationID, Mount: mount, Kind: c.Kind, IP: c.IP, Hash: c.Hash, UserAgent: Clip(Clean(c.UserAgent), 400), Client: d.Client, OS: d.OS, Device: d.Device,
 		Country: g.Country, Region: g.Region, City: g.City, Lat: g.Lat, Lon: g.Lon, StartedAt: c.Started}
 }
 
@@ -237,7 +234,7 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 		w.Header().Set("Content-Type", "audio/x-scpls")
 		fmt.Fprintf(w, "[playlist]\nNumberOfEntries=%d\n", len(all))
 		for i, x := range all {
-			fmt.Fprintf(w, "File%d=%s\nTitle%d=%s\nLength%d=-1\n", i+1, x, i+1, st.Name, i+1)
+			fmt.Fprintf(w, "File%d=%s\nTitle%d=%s\nLength%d=-1\n", i+1, x, i+1, OneLine(st.Name), i+1)
 		}
 		fmt.Fprint(w, "Version=2\n")
 		return
@@ -245,7 +242,7 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 	w.Header().Set("Content-Type", "audio/x-mpegurl")
 	fmt.Fprint(w, "#EXTM3U\n")
 	for _, x := range all {
-		fmt.Fprintf(w, "#EXTINF:-1,%s\n%s\n", st.Name, x)
+		fmt.Fprintf(w, "#EXTINF:-1,%s\n%s\n", OneLine(st.Name), x)
 	}
 }
 
@@ -374,6 +371,11 @@ func (a *App) StreamServer() *http.Server {
 
 func (a *App) streamHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Server", "OpenRegia")
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil && !near(host) { // no proxy in between: it is the visitor who wrote these
+		for _, h := range proxyHeads {
+			r.Header.Del(h)
+		}
+	}
 	p := strings.Trim(r.URL.Path, "/")
 	switch {
 	case r.Method == "SOURCE" || r.Method == http.MethodPut || (r.Method == http.MethodPost && p != ""):
@@ -462,7 +464,7 @@ func (a *App) ingest(w http.ResponseWriter, r *http.Request, p string) {
 		}
 		return
 	}
-	ip := a.ClientIP(r)
+	ip := NetOf(a.ClientIP(r))
 	if !djLimiter.Allow(ip, 12, time.Minute) {
 		conn.deny(429, "Too many attempts, try again in a minute")
 		return
@@ -488,10 +490,7 @@ func clientName(ua string) string {
 	if ua == "" {
 		return i18n.Note("unknown_program")
 	}
-	if len(ua) > 80 {
-		ua = ua[:80]
-	}
-	return ua
+	return Clip(OneLine(ua), 80)
 }
 
 func eq(a, b string) bool { return a != "" && HashToken(a) == HashToken(b) }
@@ -524,11 +523,17 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 			song = s
 		}
 	}
+	song = OneLine(song)
 	if user == "source" && eq(pass, st.ApiSecret) {
 		if m := a.Hub.Mount(st.ShortName + "/" + sub); m != nil {
 			m.SetTitle(song)
 		}
 		io.WriteString(w, `<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>`)
+		return
+	}
+	ip := NetOf(a.ClientIP(r))
+	if !djLimiter.Allow(ip, 12, time.Minute) { // the same passwords open the live show
+		http.Error(w, i18n.T(i18n.Lang(r), "too_many_attempts_try_again"), http.StatusTooManyRequests)
 		return
 	}
 	s, err := a.AuthStreamer(st.ID, user, pass)
@@ -537,6 +542,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, i18n.Error(i18n.Lang(r), err), 401)
 		return
 	}
+	djLimiter.Reset(ip)
 	e := a.Engine(st.ID)
 	if l := e.Live(); l != nil && l.StreamerID == s.ID {
 		if song != "" {
@@ -608,7 +614,8 @@ func (a *App) ServeShoutcast(l net.Listener) {
 func (a *App) shoutcast(c net.Conn) {
 	defer c.Close()
 	_ = c.SetDeadline(time.Now().Add(20 * time.Second))
-	br := bufio.NewReader(c)
+	most := &io.LimitedReader{R: c, N: 64 << 10} // whoever hasn't said the password yet doesn't get to fill the memory
+	br := bufio.NewReader(most)
 	line, err := br.ReadString('\n')
 	if err != nil {
 		return
@@ -626,6 +633,7 @@ func (a *App) shoutcast(c net.Conn) {
 		return
 	}
 	ip, _, _ := net.SplitHostPort(c.RemoteAddr().String())
+	ip = NetOf(ip)
 	name, rest, ok := splitShoutPass(line)
 	st := a.StationByName(name)
 	if !ok || st == nil || !djLimiter.Allow(ip, 12, time.Minute) {
@@ -654,6 +662,7 @@ func (a *App) shoutcast(c net.Conn) {
 		}
 	}
 	_ = c.SetDeadline(time.Time{})
+	most.N = math.MaxInt64
 	if err := a.Engine(st.ID).GoLive(s, ct, "Shoutcast v1", "", br, func() { c.Close() }, nil); err != nil {
 		slog.Info("DJ refused", "station", st.ShortName, "reason", err)
 	}

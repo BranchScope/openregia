@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Chesse iè la prima trasute: cusse cunde iè amministratore e pote fà tutte cose. L'alde le pute aggiunge apprisse.",
     "how_do_you_want_to_start": "Come ue accumenzà?",
     "setup_code": "Codece d'installazione",
-    "its_printed_at_the_end": "Stà scritte o fine de l'installazione, e jind'o file .env come SETUP_CODE. Acchessì nesciun alde pote crià u cunde o poste tu.",
+    "its_printed_at_the_end": "Stà scritte o fine de l'installazione, e jind'o file .env come SETUP_CODE. Acchessì nesciun alde pote crià u cunde o poste tu. Ce l'ha installate a mane, sta jind'o log de OpenRegia.",
     "at_least_8_characters_no_need": "Almene 8 carattere. Non zerve a cangialle spisse: cchiù longhe iè, megghie iè.",
     "with_a_demo_station": "Che na stazione de prove",
     "ill_create_a_station": "Fazze na stazione che quacche pezze fatte apposte e la manne n'onde: iè u mode megghie pe vedè come funzione. La pute scangellà quanne ue.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "L'ascoltature te sendene",
     "only_the_guests_hear_you": "Te sendene sole l'ospite",
     "your_microphone_is_closed": "U microfone tue sta achiuse",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Stu indirizze porte jind'o server stesse: pe sicurezze non ze pote usà",
+    "type_the_secret_again": "L'indirizze ha cangiate: scrive arrete la password o la chiave, acchessì non fernesce sop'o server de nu alde",
+    "this_takes_signing_in": "Pe chesse ada trasì du browser: na chiave API non baste",
+    "two_step_verification_is_already_on": "La verifiche a doje passagge sta già appicciate",
+    "this_code_was_already_used": "Stu codece ha state già ausate: aspitte u prossime",
+    "only_administrators_can_change_this": "U ponne cangià sulo l'amministrature",
+    "bot_ask_first": "{name} do non tene angore u permesse. Ci gestisce la stazione pote disce de sine du gestionale, jind'a le chiamate: po arrive da sole.",
+    "waiting_for_your_yes": "Aspette u sine tu",
+    "somebody_asked_from_there": "Quarchedune ha cercate la stazione da dà. Appiccele pe disce de sine, o scancellele.",
+    "anyone_can_bring_the_station_to_their_group": "Tutte ponne purtà la stazione jind'a nu gruppe lore",
+    "off_every_new_place_waits_for_your_yes": "Ce sta stutate, ci scrive /play jind'a nu poste nueve aspette do u sine tu. Le chiamate ca tine già continuane a funziunà."
   },
   "bots": {
     "calls_tab": "Chiamate",

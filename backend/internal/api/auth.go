@@ -2,11 +2,14 @@ package api
 
 import (
 	"bytes"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"image/png"
+	"net"
 	"net/http"
 	"net/mail"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/pquerna/otp/hotp"
 	"github.com/pquerna/otp/totp"
 	"gorm.io/gorm"
 
@@ -178,6 +182,9 @@ func (s *Server) authRoutes() {
 		if n > 0 {
 			return bad("the_first_setup_has_already_been")
 		}
+		if !s.limit.Allow("setup|"+c.Net(), 10, 10*time.Minute) {
+			return errSlow
+		}
 		var in struct {
 			Name, Email, Password string
 			InstanceName          string `json:"instance_name"`
@@ -239,18 +246,29 @@ func (s *Server) authRoutes() {
 			return err
 		}
 		email := strings.ToLower(strings.TrimSpace(in.Email))
-		if !s.limit.Allow("login|"+c.IP(), 20, 10*time.Minute) || !s.limit.Allow("login|"+email, 8, 10*time.Minute) {
+		if len(email) > 254 {
+			return &Error{401, i18n.Err("wrong_email_or_password"), ""}
+		}
+		here := "login|" + c.Net()
+		if !s.limit.Allow(here, 20, 10*time.Minute) || !s.limit.Allow(here+"|"+email, 8, 10*time.Minute) {
 			return errSlow
 		}
 		var u model.User
 		err := c.DB.Where("email = ?", email).First(&u).Error
+		// Many computers trying the same account are stopped too, without shutting out its owner where they already signed in.
+		if !s.limit.Allow("login|"+email, 60, 10*time.Minute) {
+			var n int64
+			if c.DB.Model(&model.Session{}).Where("user_id = ? AND two_fa_ok AND ip = ?", u.ID, c.IP()).Count(&n); n == 0 {
+				return errSlow
+			}
+		}
 		if err != nil {
 			core.HashPassword(in.Password) // same response time: it does not reveal which emails exist
 		}
 		if err != nil || !core.CheckPassword(u.PasswordHash, in.Password) {
 			return &Error{401, i18n.Err("wrong_email_or_password"), ""}
 		}
-		s.limit.Reset("login|" + email)
+		s.limit.Reset(here + "|" + email)
 		if err := c.login(&u, u.TotpSecret == ""); err != nil {
 			return err
 		}
@@ -264,16 +282,18 @@ func (s *Server) authRoutes() {
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if !s.limit.Allow("2fa|"+c.Session.ID, 8, 10*time.Minute) {
+		who := "2fa|" + itoa(c.Session.UserID) // not by session: with the password one can open as many as they want
+		if !s.limit.Allow(who, 10, 10*time.Minute) || !s.limit.Allow(who+"|day", 100, 24*time.Hour) {
 			return errSlow
 		}
 		var u model.User
 		if err := c.DB.First(&u, c.Session.UserID).Error; err != nil {
 			return err
 		}
-		if !c.checkCode(&u, in.Code) {
-			return &Error{401, i18n.Err("wrong_code"), ""}
+		if err := c.checkCode(&u, in.Code); err != nil {
+			return &Error{401, err, ""}
 		}
+		s.limit.Reset(who)
 		c.DB.Delete(c.Session)
 		if err := c.login(&u, true); err != nil {
 			return err
@@ -292,17 +312,20 @@ func (s *Server) authRoutes() {
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if !s.limit.Allow("forgot|"+c.IP(), 5, time.Hour) {
+		if !s.limit.Allow("forgot|"+c.Net(), 5, time.Hour) {
 			return errSlow
 		}
 		if !c.App.MailReady() {
 			return bad("sending_email_isnt_set_up")
 		}
+		base := c.home()
+		if base == "" {
+			return bad("the_public_address_is_missing")
+		}
 		var u model.User
-		if c.DB.Where("email = ?", strings.ToLower(strings.TrimSpace(in.Email))).First(&u).Error == nil {
+		if c.DB.Where("email = ?", strings.ToLower(strings.TrimSpace(in.Email))).First(&u).Error == nil && s.limit.Allow("forgot|"+itoa(u.ID), 5, time.Hour) {
 			t := core.Token(32)
 			c.DB.Create(&model.LoginToken{UserID: u.ID, Hash: core.HashToken(t), ExpiresAt: time.Now().Add(time.Hour)})
-			base := first(c.App.Settings().BaseURL, "http://"+c.R.Host)
 			lang := first(i18n.Match(u.Locale), c.App.Settings().Locale)
 			go func() {
 				_ = c.App.SendMail([]string{u.Email}, i18n.T(lang, "new_password_for_name", "name", c.App.Settings().InstanceName),
@@ -333,7 +356,7 @@ func (s *Server) authRoutes() {
 
 	// passkeys: sign-in
 	s.handle("POST", "/api/auth/passkey/begin", "public", "start_signing_in_with_a_passkey", func(c *Ctx) error {
-		if !s.limit.Allow("pk|"+c.IP(), 30, 10*time.Minute) {
+		if !s.limit.Allow("pk|"+c.Net(), 30, 10*time.Minute) {
 			return errSlow
 		}
 		wa, err := c.webauthn()
@@ -378,7 +401,20 @@ func (s *Server) authRoutes() {
 	})
 
 	// my account
-	s.handle("GET", "/api/me", "user", "user_permissions_and_stations", func(c *Ctx) error { return c.JSON(meView(c)) })
+	s.handle("GET", "/api/me", "user", "user_permissions_and_stations", func(c *Ctx) error {
+		if ck, err := c.R.Cookie(cookieName); err == nil && c.Session != nil { // whoever keeps using it stays signed in
+			c.setSession(ck.Value, core.SessionTTL)
+		}
+		return c.JSON(meView(c))
+	})
+	// own guards what decides who can sign in as this person: an API key, which often lives in a script, isn't enough.
+	own := func(c *Ctx) error {
+		if c.Session == nil {
+			return &Error{403, i18n.Err("this_takes_signing_in"), ""}
+		}
+		return nil
+	}
+	guess := func(c *Ctx) bool { return s.limit.Allow("pw|"+itoa(c.User.ID), 8, 10*time.Minute) }
 	s.handle("PUT", "/api/me", "user", "edit_the_profile", func(c *Ctx) error {
 		var in struct {
 			Name, Email, Locale, Theme *string
@@ -398,9 +434,15 @@ func (s *Server) authRoutes() {
 			up["theme"] = *in.Theme
 		}
 		if in.Email != nil && *in.Email != c.User.Email {
+			if err := own(c); err != nil {
+				return err
+			}
 			e, err := normEmail(*in.Email)
 			if err != nil {
 				return err
+			}
+			if !guess(c) {
+				return errSlow
 			}
 			if !core.CheckPassword(c.User.PasswordHash, in.CurrentPassword) {
 				return bad("to_change_your_email_type")
@@ -415,11 +457,14 @@ func (s *Server) authRoutes() {
 		return c.OK()
 	})
 	s.handle("POST", "/api/me/password", "user", "change_the_password", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		var in struct{ Current, Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if !s.limit.Allow("pw|"+c.User.Email, 8, 10*time.Minute) {
+		if !guess(c) {
 			return errSlow
 		}
 		if !core.CheckPassword(c.User.PasswordHash, in.Current) {
@@ -437,6 +482,9 @@ func (s *Server) authRoutes() {
 		return c.OK()
 	})
 	s.handle("POST", "/api/me/2fa/begin", "user", "prepare_two_step_verification", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		k, err := totp.Generate(totp.GenerateOpts{Issuer: c.App.Settings().InstanceName, AccountName: c.User.Email})
 		if err != nil {
 			return err
@@ -450,6 +498,12 @@ func (s *Server) authRoutes() {
 		return c.JSON(map[string]string{"secret": k.Secret(), "qr": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())})
 	})
 	s.handle("POST", "/api/me/2fa/enable", "user", "turn_on_two_step_verification", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
+		if c.User.TotpSecret != "" {
+			return bad("two_step_verification_is_already_on")
+		}
 		var in struct{ Secret, Code string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -471,9 +525,15 @@ func (s *Server) authRoutes() {
 		return c.JSON(map[string]any{"recovery_codes": codes})
 	})
 	s.handle("POST", "/api/me/2fa/disable", "user", "turn_off_two_step_verification", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		var in struct{ Password string }
 		if err := c.Bind(&in); err != nil {
 			return err
+		}
+		if !guess(c) {
+			return errSlow
 		}
 		if !core.CheckPassword(c.User.PasswordHash, in.Password) {
 			return bad("the_password_isnt_right")
@@ -489,6 +549,9 @@ func (s *Server) authRoutes() {
 		return c.JSON(out)
 	})
 	s.handle("POST", "/api/me/passkeys/begin", "user", "start_registering_a_passkey", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		wa, err := c.webauthn()
 		if err != nil {
 			return err
@@ -505,6 +568,9 @@ func (s *Server) authRoutes() {
 		return c.JSON(map[string]any{"id": pending.put(ses), "options": o})
 	})
 	s.handle("POST", "/api/me/passkeys/finish", "user", "finish_registering_a_passkey", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		ses := pending.take(c.Q("id"))
 		if ses == nil {
 			return bad("times_up_try_again")
@@ -525,6 +591,9 @@ func (s *Server) authRoutes() {
 		return c.JSON(p)
 	})
 	s.handle("DELETE", "/api/me/passkeys/{id}", "user", "delete_a_passkey", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		c.DB.Where("user_id = ?", c.User.ID).Delete(&model.Passkey{}, c.ID("id"))
 		return c.OK()
 	})
@@ -534,6 +603,9 @@ func (s *Server) authRoutes() {
 		return c.JSON(out)
 	})
 	s.handle("POST", "/api/me/keys", "user", "create_an_api_key", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		var in struct{ Comment string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -563,26 +635,77 @@ func (s *Server) authRoutes() {
 		return c.JSON(out)
 	})
 	s.handle("DELETE", "/api/me/sessions/{id}", "user", "sign_out_a_device", func(c *Ctx) error {
+		if err := own(c); err != nil {
+			return err
+		}
 		c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).Delete(&model.Session{})
 		return c.OK()
 	})
 }
 
+// home is the address of this installation, to write in a message. The one in the request isn't believed: whoever sends it
+// can write any, and the link with the key to the account would go there.
+func (c *Ctx) home() string {
+	st := c.App.Settings()
+	if st.BaseURL != "" {
+		return st.BaseURL
+	}
+	if st.HTTPSDomain != "" {
+		return "https://" + st.HTTPSDomain
+	}
+	host := c.R.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	if a, err := netip.ParseAddr(strings.Trim(host, "[]")); host == "localhost" || err == nil && (a.IsPrivate() || a.IsLoopback()) {
+		return "http://" + c.R.Host // at home, or trying it out
+	}
+	return ""
+}
+
+// used remembers the last code each person signed in with: whoever read it over their shoulder can't use it again.
+var used struct {
+	sync.Mutex
+	last map[uint]int64
+}
+
+func checkTotp(user uint, secret, code string, now time.Time) error {
+	for _, d := range []int64{0, -1, 1} {
+		step := now.Unix()/30 + d
+		want, err := hotp.GenerateCode(secret, uint64(step))
+		if err != nil || subtle.ConstantTimeCompare([]byte(want), []byte(code)) != 1 {
+			continue
+		}
+		used.Lock()
+		defer used.Unlock()
+		if used.last == nil {
+			used.last = map[uint]int64{}
+		}
+		if step <= used.last[user] {
+			return i18n.Err("this_code_was_already_used")
+		}
+		used.last[user] = step
+		return nil
+	}
+	return i18n.Err("wrong_code")
+}
+
 // checkCode accepts the code from the app or a recovery code, which works only once.
-func (c *Ctx) checkCode(u *model.User, code string) bool {
+func (c *Ctx) checkCode(u *model.User, code string) error {
 	code = strings.ToLower(strings.TrimSpace(code))
-	if totp.Validate(code, u.TotpSecret) {
-		return true
+	wrong := checkTotp(u.ID, u.TotpSecret, code, time.Now())
+	if wrong == nil {
+		return nil
 	}
 	h := core.HashToken(strings.ReplaceAll(code, "-", ""))
 	for i, r := range u.RecoveryCodes {
 		if r == h {
 			u.RecoveryCodes = append(u.RecoveryCodes[:i:i], u.RecoveryCodes[i+1:]...)
 			c.DB.Model(u).Select("RecoveryCodes").Updates(u)
-			return true
+			return nil
 		}
 	}
-	return false
+	return wrong
 }
 
 var _ = gorm.ErrRecordNotFound

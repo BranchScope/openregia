@@ -25,6 +25,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/video"
@@ -211,7 +212,7 @@ func (a *App) listen(l *model.LiveSession, precise bool, set func(string, float6
 	}
 	defer os.RemoveAll(dir)
 	wav := filepath.Join(dir, "a.wav")
-	if b, err := exec.CommandContext(a.ctx, "nice", "-n", "19", "ffmpeg", "-y", "-v", "error", "-i", src, "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav).CombinedOutput(); err != nil {
+	if b, err := exec.CommandContext(a.ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
 		return fmt.Errorf("%w: %s", err, short(string(b), 300))
 	}
 	cmd := exec.CommandContext(a.ctx, "nice", "-n", "19", whisperAt, "-m", h, "-f", wav, "-l", "auto", "-t", strconv.Itoa(max(1, min(8, runtime.NumCPU()/2))), "-ojf", "-of", filepath.Join(dir, "a"), "-np", "-pp", "-sns")

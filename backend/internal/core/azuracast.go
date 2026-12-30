@@ -12,9 +12,11 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +27,7 @@ import (
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/storage"
 )
 
 // Moving from AzuraCast. Its backup is an archive with a dump of the database and, unless one leaves it out, the music.
@@ -309,7 +312,7 @@ func readRows(r *bufio.Reader, cols []string) ([]row, error) {
 	n, text, in := 0, false, false
 	put := func() {
 		if n < len(cols) && (text || string(v) != "NULL") {
-			cur[cols[n]] = string(v)
+			cur[cols[n]] = Clean(string(v))
 		}
 		n, v, text = n+1, v[:0], false
 	}
@@ -576,7 +579,8 @@ func (a *App) movePlaylists(db dump, rows []row, st *model.Station, media map[in
 		switch r["source"] {
 		case "songs", "":
 		case "remote_url":
-			p.Source, p.RemoteURL, p.RemoteType, p.RemoteBuffer = model.SourceRemote, r["remote_url"], "stream", r.float("remote_timeout")
+			p.Source, p.RemoteURL, p.RemoteType, p.RemoteBuffer = model.SourceRemote, a.movedAddress(r["remote_url"]), "stream", min(max(r.float("remote_timeout"), 1), 60)
+			p.IsEnabled = p.IsEnabled && p.RemoteURL != ""
 			if r["remote_type"] == "playlist" {
 				p.RemoteType = "playlist"
 			}
@@ -586,7 +590,7 @@ func (a *App) movePlaylists(db dump, rows []row, st *model.Station, media map[in
 		}
 		for _, f := range db["station_playlist_folders"] {
 			if f["playlist_id"] == r["id"] {
-				p.Folders = append(p.Folders, model.PlaylistFolder{Path: strings.Trim(f["path"], "/")})
+				p.Folders = append(p.Folders, model.PlaylistFolder{Path: storage.Clean(f["path"])})
 			}
 		}
 		if err := a.DB.Create(p).Error; err != nil {
@@ -621,17 +625,29 @@ func (a *App) movePlaylists(db dump, rows []row, st *model.Station, media map[in
 	}
 }
 
+// MountName is what a stream can be called: it ends up in addresses and in the configuration of the audio engine.
+var MountName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$`)
+
+// movedAddress is an address of AzuraCast, if it is one that could be written here too.
+func (a *App) movedAddress(s string) string {
+	s = strings.TrimSpace(s)
+	if u, err := url.Parse(s); err != nil || u.Scheme != "http" && u.Scheme != "https" || a.CheckAddress(s) != nil {
+		return ""
+	}
+	return s
+}
+
 func (a *App) moveMounts(mounts, hls []row, st *model.Station, res *MovedStation) {
 	formats := map[string]string{"mp3": "mp3", "ogg": "ogg", "aac": "aac", "opus": "opus", "flac": "flac"}
 	var list []model.Mount
 	for _, m := range mounts {
 		f := formats[m["autodj_format"]]
 		name := strings.Trim(m["name"], "/")
-		if f == "" || name == "" || strings.Contains(name, "/") || !m.yes("enable_autodj") {
+		if f == "" || !MountName.MatchString(name) || !m.yes("enable_autodj") {
 			continue
 		}
 		list = append(list, model.Mount{StationID: st.ID, Name: name, DisplayName: m["display_name"], IsDefault: m.yes("is_default"), IsVisible: m.yes("is_visible_on_public_pages"), Format: f, Bitrate: min(max(m.num("autodj_bitrate"), 32), 320),
-			RelayURL: m["relay_url"], CustomURL: m["custom_listen_url"], MaxListenerHours: m.num("max_listener_duration") / 3600})
+			RelayURL: a.movedAddress(m["relay_url"]), CustomURL: a.movedAddress(m["custom_listen_url"]), MaxListenerHours: m.num("max_listener_duration") / 3600})
 	}
 	if len(list) > 0 { // the addresses people already have in their players
 		a.DB.Where("station_id = ?", st.ID).Delete(&model.Mount{})
@@ -641,8 +657,8 @@ func (a *App) moveMounts(mounts, hls []row, st *model.Station, res *MovedStation
 	}
 	var hs []model.HlsStream
 	for _, h := range hls {
-		if h.num("bitrate") > 0 {
-			hs = append(hs, model.HlsStream{StationID: st.ID, Name: h["name"], Format: "aac", Bitrate: min(h.num("bitrate"), 320)})
+		if name := strings.ReplaceAll(Slug(h["name"]), "-", "_"); h.num("bitrate") > 0 && name != "" && name != "live" {
+			hs = append(hs, model.HlsStream{StationID: st.ID, Name: name, Format: "aac", Bitrate: min(max(h.num("bitrate"), 24), 320)})
 		}
 	}
 	if len(hs) > 0 {

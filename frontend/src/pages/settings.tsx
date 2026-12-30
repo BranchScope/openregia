@@ -233,7 +233,7 @@ export function SettingsPage() {
 export function BrandingPage() {
   const f = useStationForm()
   const b = f.sub('branding')
-  const admin = useMe().data?.global.includes('stations')
+  const admin = useMe().data?.user.is_admin
   if (!f.ready) return <Loading rows={10} />
   const v = b.v as Branding
   const short = f.v.short_name

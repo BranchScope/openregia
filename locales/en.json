@@ -372,7 +372,7 @@
     "this_is_the_first_sign": "This is the first sign-in: this account will be an administrator and can do everything. You can add the others later.",
     "how_do_you_want_to_start": "How do you want to start?",
     "setup_code": "Setup code",
-    "its_printed_at_the_end": "It's printed at the end of the installation, and in the .env file as SETUP_CODE. This way nobody else can create the account in your place.",
+    "its_printed_at_the_end": "It's printed at the end of the installation, and in the .env file as SETUP_CODE. This way nobody else can create the account in your place. If you installed it by hand, it's in the log of OpenRegia.",
     "at_least_8_characters_no_need": "At least 8 characters. No need to change it often: longer is better.",
     "with_a_demo_station": "With a demo station",
     "ill_create_a_station": "I'll create a station with a few tracks made for the purpose and put it on air: the best way to see how things work. You can delete it whenever you like.",
@@ -2691,7 +2691,18 @@
     "listeners_hear_you": "Listeners hear you",
     "only_the_guests_hear_you": "Only the guests hear you",
     "your_microphone_is_closed": "Your microphone is closed",
-    "how_the_live_video_looks": "How the live video of a station looks"
+    "how_the_live_video_looks": "How the live video of a station looks",
+    "this_address_leads_inside_the_server": "This address leads inside the server itself: for safety it can't be used",
+    "type_the_secret_again": "The address changed: type the password or the key again, so it doesn't end up on somebody else's server",
+    "this_takes_signing_in": "This takes signing in from the browser: an API key isn't enough",
+    "two_step_verification_is_already_on": "Two-step verification is already on",
+    "this_code_was_already_used": "This code was already used: wait for the next one",
+    "only_administrators_can_change_this": "Only administrators can change this",
+    "bot_ask_first": "{name} isn't allowed here yet. Whoever runs the station can say yes from its control panel, among the calls: then it comes by itself.",
+    "waiting_for_your_yes": "Waiting for your yes",
+    "somebody_asked_from_there": "Somebody asked for the station from there. Turn it on to say yes, or delete it.",
+    "anyone_can_bring_the_station_to_their_group": "Anyone can bring the station to a group of their own",
+    "off_every_new_place_waits_for_your_yes": "Off, whoever writes /play in a new place waits for your yes here. The calls you already have keep working."
   },
   "bots": {
     "calls_tab": "Calls",

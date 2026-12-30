@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Bu ilk giriş: bu hesap yönetici olacak ve her şeyi yapabilecek. Diğerlerini sonra ekleyebilirsin.",
     "how_do_you_want_to_start": "Nasıl başlamak istersin?",
     "setup_code": "Kurulum kodu",
-    "its_printed_at_the_end": "Kurulumun sonunda ve .env dosyasında SETUP_CODE olarak yazar. Böylece hesabı senin yerine kimse oluşturamaz.",
+    "its_printed_at_the_end": "Kurulumun sonunda ve .env dosyasında SETUP_CODE olarak yazar. Böylece hesabı senin yerine kimse oluşturamaz. Elle kurduysan OpenRegia günlüğündedir.",
     "at_least_8_characters_no_need": "En az 8 karakter. Sık sık değiştirmene gerek yok: uzun olması daha iyi.",
     "with_a_demo_station": "Bir deneme istasyonuyla",
     "ill_create_a_station": "Bunun için hazırlanmış birkaç parçayla bir istasyon oluşturup yayına alacağım: işlerin nasıl yürüdüğünü görmenin en iyi yolu. İstediğin zaman silebilirsin.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Dinleyiciler seni duyuyor",
     "only_the_guests_hear_you": "Seni yalnızca konuklar duyuyor",
     "your_microphone_is_closed": "Mikrofonun kapalı",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Bu adres sunucunun kendi içine gidiyor: güvenlik için kullanılamaz",
+    "type_the_secret_again": "Adres değişti: şifreyi veya anahtarı yeniden yaz, başkasının sunucusuna gitmesin",
+    "this_takes_signing_in": "Bunun için tarayıcıdan giriş yapmak gerekir: API anahtarı yetmez",
+    "two_step_verification_is_already_on": "İki adımlı doğrulama zaten açık",
+    "this_code_was_already_used": "Bu kod zaten kullanıldı: bir sonrakini bekle",
+    "only_administrators_can_change_this": "Bunu yalnızca yöneticiler değiştirebilir",
+    "bot_ask_first": "{name} için burada henüz izin yok. İstasyonu yöneten kişi kontrol panelindeki aramalardan onay verebilir: sonra kendiliğinden gelir.",
+    "waiting_for_your_yes": "Onayını bekliyor",
+    "somebody_asked_from_there": "Oradan biri istasyonu istedi. Onaylamak için aç ya da sil.",
+    "anyone_can_bring_the_station_to_their_group": "Herkes istasyonu kendi grubuna getirebilir",
+    "off_every_new_place_waits_for_your_yes": "Kapalıyken yeni bir yerde /play yazan kişi burada onayını bekler. Zaten olan aramalar çalışmaya devam eder."
   },
   "bots": {
     "calls_tab": "Aramalar",

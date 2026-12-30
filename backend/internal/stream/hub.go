@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"openregia/internal/i18n"
 	"openregia/internal/rate"
 	"strconv"
@@ -396,6 +397,8 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 	return true
 }
 
+const maxHead = 8 << 20 // of an Ogg stream: covers can be in there
+
 // readOgg splits the stream into pages and sets the headers aside, so whoever connects
 // halfway through a track can decode right away (Vorbis, Opus and FLAC).
 func (m *Mount) readOgg(s *source, r io.Reader) error {
@@ -432,10 +435,12 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			head, inHead = nil, true
 		}
 		if inHead && zero {
-			head = append(head, page...)
+			if head = append(head, page...); len(head) > maxHead {
+				return errors.New("the headers never end")
+			}
 			m.mu.Lock()
-			m.head = append([]byte(nil), head...)
-			m.ring, m.ringSize = nil, 0 // a new track has new headers
+			m.head = head[:len(head):len(head)] // what comes next is written after it, never over it
+			m.ring, m.ringSize = nil, 0         // a new track has new headers
 			m.mu.Unlock()
 			if !m.push(s, page, true) {
 				return nil
@@ -769,11 +774,24 @@ func icyBlock(title string) []byte {
 
 // ---------------------------------------------------------------- HLS
 
+const hlsPerIP = 60 // listeners behind the same address: a school, an office
+
 // TouchHLS records the activity of HLS listeners, where there is no permanent connection.
 func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 	k := fmt.Sprintf("%d|%s", station, Hash(ip, ua))
 	h.mu.RLock()
 	c := h.hls[k]
+	if at, err := netip.ParseAddr(ip); c == nil && err == nil && !at.Unmap().IsPrivate() && !at.Unmap().IsLoopback() { // whoever changes the name of the player at every request would look like a crowd
+		n, one := 0, (*Client)(nil)
+		for _, x := range h.hls {
+			if x.StationID == station && x.IP == ip {
+				n, one = n+1, x
+			}
+		}
+		if n >= hlsPerIP {
+			c = one
+		}
+	}
 	h.mu.RUnlock()
 	if c == nil {
 		if h.Allow != nil {

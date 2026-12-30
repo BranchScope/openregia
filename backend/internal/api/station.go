@@ -2,6 +2,7 @@ package api
 
 import (
 	"image/jpeg"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -60,6 +61,41 @@ func checkRecommend(st *model.Station) error {
 	return nil
 }
 
+// checkStation keeps the settings of a station within what works. What runs as code, on the server or in the browser of
+// whoever listens, is only for administrators: for everyone else it stays as it was.
+func checkStation(c *Ctx, old, st *model.Station) error {
+	if !core.IsSuper(c.User) {
+		o, n := old.Broadcast, &st.Broadcast
+		n.CustomTop, n.CustomBeforeFade, n.CustomBeforeLive, n.CustomBeforeOutput, n.CustomBottom = o.CustomTop, o.CustomBeforeFade, o.CustomBeforeLive, o.CustomBeforeOutput, o.CustomBottom
+		n.StereoToolLibrary, n.StereoToolPreset, n.StereoToolKey = o.StereoToolLibrary, o.StereoToolPreset, o.StereoToolKey
+		st.Branding.PublicJS = old.Branding.PublicJS
+	}
+	st.Name = core.OneLine(st.Name)
+	st.Branding.DefaultArt, st.Branding.Background, st.Branding.Logo = old.Branding.DefaultArt, old.Branding.Background, old.Branding.Logo // these change with the files
+	if st.Branding.Accent != "" && !hexColor.MatchString(st.Branding.Accent) {
+		return bad("the_color_must")
+	}
+	if err := checkRecommend(st); err != nil {
+		return err
+	}
+	if err := checkThemes(&st.Branding); err != nil {
+		return err
+	}
+	br := &st.Broadcast
+	if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "stereotool") {
+		return bad("invalid_audio_setting")
+	}
+	br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))
+	br.DJBuffer, br.ListenBuffer, br.LoudnessTarget = clamp(br.DJBuffer, 0.5, 30), clamp(br.ListenBuffer, 0.5, stream.MaxBurst), clamp(br.LoudnessTarget, -30, -8)
+	br.HLSSegment, br.HLSSegments = clamp(br.HLSSegment, 2, 10), int(clamp(float64(br.HLSSegments), 3, 20))
+	if br.AfterLive != "next" {
+		br.AfterLive = ""
+	}
+	br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
+	st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))
+	return nil
+}
+
 func (s *Server) stationRoutes() {
 	s.handle("GET", "/api/stations", "user", "stations_you_can_access", func(c *Ctx) error {
 		var sts []model.Station
@@ -79,11 +115,18 @@ func (s *Server) stationRoutes() {
 	})
 	s.handle("POST", "/api/stations", "global:stations", "create_a_station", func(c *Ctx) error {
 		st := &model.Station{IsEnabled: true, EnablePublicPage: true, EnableStreamers: true, EnableHLS: true, RequestDelay: 0, RequestThreshold: 15, HistoryItems: 5, DisconnectBan: 60, Broadcast: model.DefaultBroadcast(), Branding: model.Branding{Accent: "#e4572e"}}
-		if err := c.Bind(st); err != nil {
+		b, err := readBody(c)
+		if err != nil {
+			return err
+		}
+		if err := patch(st, b); err != nil {
 			return err
 		}
 		if strings.TrimSpace(st.Name) == "" {
 			return bad("give_the_station_a_name")
+		}
+		if err := checkStation(c, &model.Station{}, st); err != nil {
+			return err
 		}
 		st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID = checkStore(c, st.MediaStorageID, model.StoreMedia), 0, 0
 		if err := c.App.CreateStation(st); err != nil {
@@ -143,16 +186,10 @@ func (s *Server) stationRoutes() {
 			return err
 		}
 		admin := core.CanGlobal(c.User, "stations")
-		if !admin { // whoever manages only the profile cannot move the station or run code
+		if !admin { // whoever manages only the profile cannot move the station
 			st.IsEnabled, st.ShortName, st.MaxListeners = old.IsEnabled, old.ShortName, old.MaxListeners
 			st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID = old.MediaStorageID, old.RecordingsStorageID, old.PodcastsStorageID
-			o, n := old.Broadcast, &st.Broadcast
-			n.CustomTop, n.CustomBeforeFade, n.CustomBeforeLive, n.CustomBeforeOutput, n.CustomBottom = o.CustomTop, o.CustomBeforeFade, o.CustomBeforeLive, o.CustomBeforeOutput, o.CustomBottom
-			n.StereoToolLibrary, n.StereoToolPreset, n.StereoToolKey = o.StereoToolLibrary, o.StereoToolPreset, o.StereoToolKey
-			st.Branding.PublicJS = old.Branding.PublicJS
 		}
-		st.FallbackPath = old.FallbackPath
-		st.Branding.DefaultArt, st.Branding.Background, st.Branding.Logo = old.Branding.DefaultArt, old.Branding.Background, old.Branding.Logo
 		if strings.TrimSpace(st.Name) == "" {
 			return bad("the_name_cant_be_empty")
 		}
@@ -162,27 +199,9 @@ func (s *Server) stationRoutes() {
 		if _, err := time.LoadLocation(st.Timezone); err != nil {
 			return bad("unknown_time_zone")
 		}
-		if st.Branding.Accent != "" && !hexColor.MatchString(st.Branding.Accent) {
-			return bad("the_color_must")
-		}
-		if err := checkRecommend(st); err != nil {
+		if err := checkStation(c, &old, st); err != nil {
 			return err
 		}
-		if err := checkThemes(&st.Branding); err != nil {
-			return err
-		}
-		br := &st.Broadcast
-		if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "stereotool") {
-			return bad("invalid_audio_setting")
-		}
-		br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))
-		br.DJBuffer, br.ListenBuffer, br.LoudnessTarget = clamp(br.DJBuffer, 0.5, 30), clamp(br.ListenBuffer, 0.5, stream.MaxBurst), clamp(br.LoudnessTarget, -30, -8)
-		br.HLSSegment, br.HLSSegments = clamp(br.HLSSegment, 2, 10), int(clamp(float64(br.HLSSegments), 3, 20))
-		if br.AfterLive != "next" {
-			br.AfterLive = ""
-		}
-		br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
-		st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))
 		if admin && st.MediaStorageID != old.MediaStorageID && checkStore(c, st.MediaStorageID, model.StoreMedia) == 0 {
 			return bad("invalid_music_storage")
 		}
@@ -308,7 +327,7 @@ func (s *Server) stationRoutes() {
 		defaults: func(_ *Ctx, m *model.Mount) { m.IsVisible, m.Format, m.Bitrate = true, "mp3", 128 },
 		check: func(c *Ctx, _, m *model.Mount) error {
 			m.Name = strings.Trim(strings.TrimSpace(m.Name), "/")
-			if !mountName.MatchString(m.Name) {
+			if !core.MountName.MatchString(m.Name) {
 				return bad("the_name_can_only_contain_letters")
 			}
 			if !oneOf(m.Format, "mp3", "aac", "aacplus", "ogg", "opus", "flac") {
@@ -320,6 +339,11 @@ func (s *Server) stationRoutes() {
 					if err := validURL(u); err != nil {
 						return err
 					}
+				}
+			}
+			if m.RelayURL != "" {
+				if err := c.App.CheckAddress(m.RelayURL); err != nil {
+					return err
 				}
 			}
 			var n int64
@@ -429,7 +453,7 @@ func (s *Server) stationRoutes() {
 		defaults: func(_ *Ctx, r *model.Relay) {
 			r.Type, r.IsVisible, r.Format, r.Bitrate, r.SourcePort, r.AdminUser, r.SourceUser = "icecast", true, "mp3", 128, 8000, "admin", "source"
 		},
-		check: func(_ *Ctx, _, r *model.Relay) error {
+		check: func(c *Ctx, _, r *model.Relay) error {
 			if !oneOf(r.Type, "icecast", "shoutcast1", "shoutcast2") {
 				return bad("invalid_server_type")
 			}
@@ -438,6 +462,14 @@ func (s *Server) stationRoutes() {
 			}
 			if r.EnableAutodj && (r.SourceHost == "" || r.SourcePort <= 0 || r.SourcePort > 65535) {
 				return bad("to_broadcast_to_the_server_you")
+			}
+			if err := c.App.CheckAddress(r.URL); err != nil {
+				return err
+			}
+			if r.EnableAutodj {
+				if err := c.App.CheckAddress("icecast://" + net.JoinHostPort(strings.Trim(r.SourceHost, "[]"), itoa(uint(r.SourcePort)))); err != nil {
+					return err
+				}
 			}
 			r.Bitrate = int(clamp(float64(r.Bitrate), 16, 320))
 			return nil
@@ -457,22 +489,34 @@ func (s *Server) stationRoutes() {
 	})
 	register(s, resource[model.Webhook]{path: "webhooks", perm: "webhooks", class: "integration", name: func(w *model.Webhook) string { return w.Name },
 		defaults: func(_ *Ctx, w *model.Webhook) { w.IsEnabled = true },
-		check: func(_ *Ctx, old, w *model.Webhook) error {
+		check: func(c *Ctx, old, w *model.Webhook) error {
 			ok := false
 			for _, t := range core.WebhookTypes {
 				if t.Type != w.Type {
 					continue
 				}
 				ok = true
+				moved := old != nil && old.Type != w.Type
 				for _, f := range t.Fields {
-					if f.Type == "password" && old != nil && w.Config[f.Key] == hidden {
-						w.Config[f.Key] = old.Config[f.Key]
+					moved = moved || f.Type == "url" && old != nil && !sameHost(old.Config[f.Key], w.Config[f.Key])
+				}
+				for _, f := range t.Fields {
+					if f.Type == "password" && w.Config[f.Key] == hidden {
+						if w.Config[f.Key] = ""; old != nil && old.Config[f.Key] != "" {
+							if moved { // it would go to whoever is at the new address
+								return bad("type_the_secret_again")
+							}
+							w.Config[f.Key] = old.Config[f.Key]
+						}
 					}
 					if f.Required && strings.TrimSpace(w.Config[f.Key]) == "" {
 						return bad("fill_in_the_field_name", "name", f.Label)
 					}
 					if f.Type == "url" && w.Config[f.Key] != "" {
 						if err := validURL(w.Config[f.Key]); err != nil {
+							return err
+						}
+						if err := c.App.CheckAddress(w.Config[f.Key]); err != nil {
 							return err
 						}
 					}
@@ -517,14 +561,20 @@ func (s *Server) stationRoutes() {
 	// ------------------------------------------------ live video
 	register(s, resource[model.LiveVideo]{path: "lives", perm: "webhooks", class: "live_video", name: func(l *model.LiveVideo) string { return l.Name },
 		defaults: func(_ *Ctx, l *model.LiveVideo) { l.IsEnabled = true },
-		check: func(_ *Ctx, old, l *model.LiveVideo) error {
+		check: func(c *Ctx, old, l *model.LiveVideo) error {
 			if old != nil && l.Key == hidden {
+				if l.Platform != old.Platform || !sameHost(l.Address, old.Address) { // it would go to whoever is at the new address
+					return bad("type_the_secret_again")
+				}
 				l.Key = old.Key
 			}
 			if old != nil && l.AppSecret == hidden {
 				l.AppSecret = old.AppSecret
 			}
-			return core.CheckLiveVideo(l)
+			if err := core.CheckLiveVideo(l); err != nil || l.Address == "" {
+				return err
+			}
+			return c.App.CheckAddress(l.Address)
 		},
 		after: func(c *Ctx, _, _ *model.LiveVideo) { c.App.Engine(c.Station.ID).SyncVideo() },
 		show: func(c *Ctx, list []*model.LiveVideo) { // secret keys never go back to the browser
@@ -757,9 +807,8 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 const hidden = "••••••••"
 
 var (
-	hexColor  = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	mountName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$`)
-	userName  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{1,40}$`)
+	hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	userName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{1,40}$`)
 )
 
 func (c *Ctx) setBrand(kind, v string) error {

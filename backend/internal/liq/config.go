@@ -26,8 +26,14 @@ type Params struct {
 
 // Q turns any text into a safe Liquidsoap string.
 func Q(s string) string {
-	r := strings.NewReplacer("\\", "\\\\", "\"", "\\\"", "#{", "# {", "\n", "\\n", "\r", "", "\x00", "")
-	return "\"" + r.Replace(s) + "\""
+	// What cannot be written goes first: taken away later, it could bring together the two characters that start a piece of code.
+	s = strings.Map(func(r rune) rune {
+		if r < ' ' && r != '\n' && r != '\t' || r == 0x7f {
+			return -1
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))
+	return "\"" + strings.NewReplacer("\\", "\\\\", "\"", "\\\"", "#{", "# {", "\n", "\\n", "\t", "\\t").Replace(s) + "\""
 }
 
 func F(v float64) string {

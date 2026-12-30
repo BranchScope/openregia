@@ -89,6 +89,7 @@ services:
       - ${HERE:-.}:${HERE_INSIDE:-/openregia} # this folder, with the same path it has on the computer
       - updates:/updates
     network_mode: none
+    security_opt: ["no-new-privileges:true"]
     logging: *logs
 
   db:
@@ -106,6 +107,7 @@ services:
       timeout: 5s
       retries: 20
     stop_grace_period: 40s
+    security_opt: ["no-new-privileges:true"]
     logging: *logs
 
 volumes:

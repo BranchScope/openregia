@@ -232,7 +232,7 @@ func (a *App) removeMedia(id uint) {
 
 func firstTag(t map[string]string, keys ...string) string {
 	for _, k := range keys {
-		if v := strings.TrimSpace(strings.ToValidUTF8(t[k], "")); v != "" {
+		if v := OneLine(strings.ReplaceAll(strings.Trim(t[k], "\x00 "), "\x00", "; ")); v != "" {
 			return v
 		}
 	}
@@ -278,13 +278,11 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	m.Album, m.Genre = firstTag(t, "album"), firstTag(t, "genre")
 	m.ISRC = firstTag(t, "isrc", "tsrc")
 	m.Year = firstTag(t, "date", "year", "tyer")
-	if len(m.Year) > 4 {
-		m.Year = m.Year[:4]
-	}
+	m.Year = Clip(m.Year, 4)
 	m.Label, m.Composer = firstTag(t, "publisher", "label", "organization", "tpub"), firstTag(t, "composer", "tcom")
 	for k, v := range t {
 		if strings.HasPrefix(k, "lyrics") || k == "unsyncedlyrics" || k == "uslt" {
-			m.Lyrics = strings.ToValidUTF8(v, "")
+			m.Lyrics = Clean(v)
 		}
 	}
 	if m.Title == "" { // without tags the file name is used, trying "Artist - Title"

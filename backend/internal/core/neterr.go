@@ -19,10 +19,13 @@ func Explain(err error) string {
 		cert *tls.CertificateVerificationError
 		auth x509.UnknownAuthorityError
 		host x509.HostnameError
+		said *i18n.Message
 	)
 	switch {
 	case err == nil:
 		return ""
+	case errors.As(err, &said): // already written for people
+		return i18n.Pack(said)
 	case errors.As(err, &dns):
 		return i18n.Note("cant_find_the_server_name_check", "name", dns.Name)
 	case errors.Is(err, syscall.ECONNREFUSED):

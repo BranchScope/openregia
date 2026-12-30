@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Chesta è 'a primma trasuta: stu cunto sarrà ammenistratore e pò fà tutte cose. All'ate 'e puó agghiugnere aroppo.",
     "how_do_you_want_to_start": "Comme vuó accumincià?",
     "setup_code": "Codice 'e installazzione",
-    "its_printed_at_the_end": "Sta scritto 'a fine 'e ll'installazzione, e dint'ô file .env comme SETUP_CODE. Accussì nisciunu ato pò crià 'o cunto 'o posto tujo.",
+    "its_printed_at_the_end": "Sta scritto 'a fine 'e ll'installazzione, e dint'ô file .env comme SETUP_CODE. Accussì nisciunu ato pò crià 'o cunto 'o posto tujo. Si ll'he installato a mano, sta dint'ô log 'e OpenRegia.",
     "at_least_8_characters_no_need": "Minimo 8 carattere. Nun serve a 'a cagnà spisso: cchiù è longa, meglio è.",
     "with_a_demo_station": "Cu na stazione 'e prova",
     "ill_create_a_station": "Faccio na stazione cu quacche piezzo fatto apposta e 'a manno 'n onda: è 'o modo meglio pe' vedé comme funziona. 'A puó scancellà quanno vuó.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "'E sentiture te senteno",
     "only_the_guests_hear_you": "Te senteno sulo ll'ospite",
     "your_microphone_is_closed": "'O microfono tujo sta nchiuso",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Stu 'ndirizzo porta dint'ô server stesso: pe sicurezza nun se pò ausà",
+    "type_the_secret_again": "'O 'ndirizzo è cagnato: scrive n'ata vota 'a password o 'a chiave, accussì nun fernesce ncopp'ô server 'e n'ato",
+    "this_takes_signing_in": "Pe chesto he 'a trasì d''o browser: na chiave API nun abbasta",
+    "two_step_verification_is_already_on": "'A verifica a duje passagge sta già appicciata",
+    "this_code_was_already_used": "Stu codice è stato già ausato: aspetta 'o prossimo",
+    "only_administrators_can_change_this": "'O ponno cagnà sulo 'e ammenistrature",
+    "bot_ask_first": "{name} ccà nun tene ancora 'o permesso. Chi gestisce 'a stazione pò dicere 'e sì d''o gestionale, nfra 'e chiammate: po arriva sola.",
+    "waiting_for_your_yes": "Aspetta 'o sì tujo",
+    "somebody_asked_from_there": "Quaccheduno ha cercato 'a stazione 'a llà. Appicciala pe dicere 'e sì, o scancellala.",
+    "anyone_can_bring_the_station_to_their_group": "Tutte quante ponno purtà 'a stazione dint'a nu gruppo lloro",
+    "off_every_new_place_waits_for_your_yes": "Si sta stutato, chi scrive /play dint'a nu posto nuovo aspetta ccà 'o sì tujo. 'E chiammate ca tiene già cuntinuano a funzionà."
   },
   "bots": {
     "calls_tab": "Chiammate",

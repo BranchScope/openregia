@@ -108,8 +108,8 @@ export function SystemPage() {
           <Field label={t('name_of_this_installation')}>
             <Input {...f.text('instance_name')} />
           </Field>
-          <Field label={t('public_address')} help={t('the_one_listeners_use_to_reach')}>
-            <Input type="url" placeholder="https://radio.example.com" {...f.text('base_url')} />
+          <Field label={t('public_address')} help={me.user.is_admin ? t('the_one_listeners_use_to_reach') : t('only_administrators_can_change_this')}>
+            <Input type="url" placeholder="https://radio.example.com" disabled={!me.user.is_admin} {...f.text('base_url')} />
           </Field>
           <Field label={t('language')} help={t('used_for_emails')}>
             <Select {...f.text('locale')}>
@@ -144,14 +144,14 @@ export function SystemPage() {
             </Select>
           </Field>
         </Section>
-        <Section title="HTTPS" intro={t('needed_to_use_the_microphone')}>
+        {me.user.is_admin && <Section title="HTTPS" intro={t('needed_to_use_the_microphone')}>
           <Field label={t('domain')} help={t('buy_the_domain_wherever_you_like')}>
             <Input placeholder="radio.example.com" {...f.text('https_domain')} />
           </Field>
           <Certificate domain={f.v.https_domain} />
           <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
           <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />
-        </Section>
+        </Section>}
         <Section title={t('statistics_and_privacy')}>
           <Choice
             value={f.v.analytics_level}
@@ -192,7 +192,7 @@ export function SystemPage() {
           </div>
           <Switch {...f.flag('geo_auto')} label={t('update_it_every_month')} />
         </Section>
-        <Section title={t('email')} intro={t('for_password_recovery_and_alerts')}>
+        {me.user.is_admin && <Section title={t('email')} intro={t('for_password_recovery_and_alerts')}>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('smtp_server')}>
               <Input placeholder="smtp.example.com" {...f.text('smtp_host')} />
@@ -224,7 +224,7 @@ export function SystemPage() {
               </Button>
             </div>
           )}
-        </Section>
+        </Section>}
         <Section title={t('guests_of_the_live_shows')} intro={t('guests_talk_from_browser_to_browser')}>
           <Field label={t('relay_server_turn')} help={t('a_relay_carries_the_voice_where')}>
             <Input spellCheck={false} placeholder="turn:turn.example.com:3478" {...f.text('turn_url')} />

@@ -28,7 +28,7 @@ On Windows it is `.\openregia.ps1 bots on`. The first time it downloads about 30
 2. Write `/newbot` to [@BotFather](https://t.me/BotFather) and copy the token.
 3. In OpenRegia press **Set up** and paste all three.
 4. Sign in with the account that joins the calls: phone number, code, and the two-step verification password if there is one. OpenRegia uses the password once and does not store it.
-5. Press **Add the bot to a group** and choose the group: Telegram already proposes the two permissions it needs, inviting people and managing voice chats. Then write `/play` there.
+5. Press **Add the bot to a group** and choose the group: Telegram already proposes the two permissions it needs, inviting people and managing voice chats. Then write `/play` there, and the first time say yes in OpenRegia: see [who can bring it where](#who-can-bring-it-where).
 
 Why an account too? Telegram does not let bots join voice chats. **Use a second account, not your personal one**: Telegram can limit accounts that behave like programs, and whoever controls your server controls that account.
 
@@ -40,7 +40,7 @@ Only the admins of the group can give the commands, except `/now`, which is for 
 2. Under **Bot** press **Reset Token** and copy the token.
 3. In OpenRegia press **Set up** and paste it.
 4. Press **Bring the bot to your server** and choose the server.
-5. Join a voice channel and use `/play`. In each server the bot plays in one channel at a time: used in another channel, `/play` moves it there.
+5. Join a voice channel and use `/play`: the first time, say yes in OpenRegia ([who can bring it where](#who-can-bring-it-where)). In each server the bot plays in one channel at a time: used in another channel, `/play` moves it there.
 
 At first only the people who can manage the server can use `/play` and `/stop`. To let others use them too, open **Server settings > Integrations** on Discord and choose the bot.
 
@@ -48,7 +48,13 @@ OpenRegia only uses official bots here. Automating a personal account is against
 
 ## From the control panel
 
-**Add a call** does the same as `/play`, without writing in the chat. Turned on calls start again by themselves after a restart. If somebody closes the call or sends the bot out, the call is turned off: it does not come back uninvited.
+**Add a call** does the same as `/play`, without writing in the chat and without asking. Turned on calls start again by themselves after a restart. If somebody closes the call or sends the bot out, the call is turned off: it does not come back uninvited.
+
+## Who can bring it where
+
+Anyone can add a bot to a group or a server of their own, where they are the ones in charge. So a `/play` from a new place (a group, or a voice channel) does not start anything: it shows up in the list as **Waiting for your yes**, and nobody joins, neither the bot nor the account. Turn it on and it goes there at once; from then on `/play` and `/stop` work there without asking. Delete it and it is forgotten. The places you already had keep working.
+
+If you want everybody to take the station wherever they like, turn on **Anyone can bring the station to a group of their own**. With Telegram this means that your second account joins groups chosen by strangers.
 
 ## What it costs the server
 

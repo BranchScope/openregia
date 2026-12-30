@@ -891,6 +891,7 @@ type BotAccount struct {
 	APIHash   string `json:"api_hash"`
 	Session   string `json:"-"` // the signed-in Telegram account
 	IsEnabled bool   `json:"is_enabled"`
+	Open      bool   `json:"open"` // whoever runs a group or a server can bring the station there, without asking first
 
 	SignedIn bool      `gorm:"-" json:"signed_in"`
 	State    *BotState `gorm:"-" json:"state"`
@@ -907,6 +908,7 @@ type BotCall struct {
 	Quality   string `json:"quality"`
 	Volume    int    `json:"volume"` // percent
 	IsEnabled bool   `json:"is_enabled"`
+	Asked     bool   `json:"asked"` // from there, with a command: it waits for a yes
 
 	Status  string     `gorm:"-" json:"status"` // off, connecting, on_air, error
 	Error   string     `gorm:"-" json:"error"`

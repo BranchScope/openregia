@@ -12,11 +12,13 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
@@ -380,7 +382,7 @@ func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) (net.Conn,
 // SetLiveTitle records the track announced by the DJ. If the program sends no titles, the
 // name of whoever is on air is shown instead of an empty field.
 func (e *Engine) SetLiveTitle(l *Live, title string) {
-	title = strings.TrimSpace(title)
+	title = OneLine(title)
 	l.mu.Lock()
 	if title != "" && title == l.title {
 		l.mu.Unlock()
@@ -425,8 +427,8 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0",
-		"-i", "pipe:0", "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+	cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, audio.Pipe(),
+		[]string{"-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"})...)
 	cmd.Stdin = r
 	out, err := cmd.StdoutPipe()
 	if err != nil {

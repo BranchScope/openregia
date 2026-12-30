@@ -58,6 +58,10 @@ func (s *Server) adminRoutes() {
 		if err := patch(&n, b); err != nil {
 			return err
 		}
+		if !core.IsSuper(c.User) { // from here one could read everyone's email, and with it get into their accounts
+			n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
+			n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
+		}
 		n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
 		if n.SMTPPassword == "" {
 			n.SMTPPassword = old.SMTPPassword
@@ -370,6 +374,9 @@ func (s *Server) adminRoutes() {
 		if l.SecretKey != "" {
 			l.S3SecretKey = l.SecretKey
 		}
+		if l.ID != 0 && l.Adapter == "sftp" && old.SftpHost != "" && !strings.EqualFold(l.SftpHost, old.SftpHost) && l.Password == "" { // it would go to whoever is at the new address
+			return bad("type_the_secret_again")
+		}
 		if l.Password != "" {
 			if strings.Contains(l.Password, "PRIVATE KEY") {
 				l.SftpKey, l.SftpPassword = l.Password, ""
@@ -386,7 +393,7 @@ func (s *Server) adminRoutes() {
 			if !storage.Under(l.Path, root) || l.Path == root {
 				return bad("the_path_must_be_inside_folder", "folder", root)
 			}
-			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding"} {
+			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "openregia.log", "standby.json"} {
 				if storage.Under(l.Path, path.Join(root, d)) {
 					return bad("this_folder_is_reserved_for_openregia")
 				}

@@ -27,7 +27,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.6.3"
+var Version = "1.6.4"
 
 type Config struct {
 	DatabaseURL    string
@@ -105,6 +105,8 @@ type App struct {
 	kick     kickKey
 	clips    clips
 	patient  *http.Client // for answers that take their time
+	far      *http.Client // for the addresses people write in the settings
+	farOff   *http.Client // the same, for streams that never end
 	weathers weathers
 	lyrics   lyricsDesk
 	Started  time.Time
@@ -189,6 +191,7 @@ func New(cfg Config) (*App, error) {
 	}
 	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
 		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}
+	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	if err := a.fillArtists(); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
@@ -203,6 +206,12 @@ func New(cfg Config) (*App, error) {
 		if err := a.UpdateSettings(func(s *Settings) { s.HTTPSDomain, s.ForceHTTPS = d, true }); err != nil {
 			return nil, err
 		}
+	}
+	if a.Cfg.SetupCode == "off" {
+		a.Cfg.SetupCode = ""
+	} else if a.Cfg.SetupCode == "" && !a.Settings().SetupDone { // installed by hand: whoever gets here first must not become its administrator
+		a.Cfg.SetupCode = strings.ToLower(HashToken(Token(16)))[:16]
+		slog.Warn("OpenRegia has no administrator yet: this code is needed to create one", "setup_code", a.Cfg.SetupCode)
 	}
 	a.initHTTPS()
 	a.loadStandby()
@@ -431,6 +440,7 @@ func Attach(cfg Config) (*App, error) {
 		return nil, err
 	}
 	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
+	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	return a, a.loadSettings()
 }

@@ -227,7 +227,7 @@ func (s *Server) publicRoutes() {
 				return bad("this_track_aired_recently_try_again")
 			}
 		}
-		if !s.limit.Allow("req:"+c.IP(), 6, time.Hour) {
+		if !s.limit.Allow("req:"+c.Net(), 6, time.Hour) {
 			return errSlow
 		}
 		r := &model.SongRequest{StationID: st.ID, MediaID: m.ID, IPHash: c.IPHash(), Name: clip(in.Name, 60), Message: clip(in.Message, 280), CreatedAt: time.Now()}
@@ -250,7 +250,7 @@ func (s *Server) publicRoutes() {
 		if !c.Station.EnableVotes {
 			return bad("voting_is_off")
 		}
-		if !s.limit.Allow("vote:"+c.IP(), 60, time.Hour) {
+		if !s.limit.Allow("vote:"+c.Net(), 60, time.Hour) {
 			return errSlow
 		}
 		var h model.SongHistory // only what aired recently can be voted
@@ -281,7 +281,7 @@ func (s *Server) publicRoutes() {
 		if in.Text = clip(in.Text, 500); in.Text == "" {
 			return bad("write_a_message")
 		}
-		if !s.limit.Allow("msg:"+c.IP(), 5, 10*time.Minute) {
+		if !s.limit.Allow("msg:"+c.Net(), 5, 10*time.Minute) {
 			return errSlow
 		}
 		m := &model.StudioMessage{StationID: c.Station.ID, Name: clip(in.Name, 60), Text: in.Text, IPHash: c.IPHash(), CreatedAt: time.Now()}

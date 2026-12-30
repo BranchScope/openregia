@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/netip"
 	"slices"
 	"strings"
 	"sync"
@@ -152,10 +153,7 @@ func (a *App) NewSession(u *model.User, ip, ua string, full bool) (string, error
 	if !full {
 		ttl = sessionPending
 	}
-	if len(ua) > 250 {
-		ua = ua[:250]
-	}
-	s := &model.Session{ID: HashToken(t), UserID: u.ID, TwoFAOk: full, IP: ip, UserAgent: ua, CreatedAt: now, LastSeen: now, ExpiresAt: now.Add(ttl)}
+	s := &model.Session{ID: HashToken(t), UserID: u.ID, TwoFAOk: full, IP: ip, UserAgent: Clip(Clean(ua), 250), CreatedAt: now, LastSeen: now, ExpiresAt: now.Add(ttl)}
 	return t, a.DB.Create(s).Error
 }
 
@@ -195,8 +193,14 @@ func (a *App) UserByAPIKey(key string) (*model.User, error) {
 // ---------------------------------------------------------------- limit on attempts
 
 type Limiter struct {
-	mu   sync.Mutex
-	hits map[string][]time.Time
+	mu    sync.Mutex
+	hits  map[string]*tries
+	swept time.Time
+}
+
+type tries struct {
+	at     []time.Time
+	window time.Duration
 }
 
 // Allow lets each key through at most n times per window.
@@ -204,26 +208,44 @@ func (l *Limiter) Allow(key string, n int, window time.Duration) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.hits == nil {
-		l.hits = map[string][]time.Time{}
+		l.hits = map[string]*tries{}
 	}
 	now := time.Now()
-	if len(l.hits) > 20000 {
+	if len(l.hits) > 20000 && now.Sub(l.swept) > 10*time.Second { // not at every request: it would be what slows the server down
+		l.swept = now
 		for k, v := range l.hits {
-			if len(v) == 0 || now.Sub(v[len(v)-1]) > time.Hour {
+			if len(v.at) == 0 || now.Sub(v.at[len(v.at)-1]) > v.window {
 				delete(l.hits, k)
 			}
 		}
 	}
 	h := l.hits[key]
-	for len(h) > 0 && now.Sub(h[0]) > window {
-		h = h[1:]
-	}
-	if len(h) >= n {
+	if h == nil {
+		h = &tries{}
 		l.hits[key] = h
+	}
+	h.window = window
+	for len(h.at) > 0 && now.Sub(h.at[0]) > window {
+		h.at = h.at[1:]
+	}
+	if len(h.at) >= n {
 		return false
 	}
-	l.hits[key] = append(h, now)
+	h.at = append(h.at, now)
 	return true
+}
+
+// NetOf is what attempts are counted by. Whoever has an IPv6 address has billions of them, all with the same first half.
+func NetOf(ip string) string {
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	if a = a.Unmap().WithZone(""); a.Is4() {
+		return a.String()
+	}
+	p, _ := a.Prefix(64)
+	return p.String()
 }
 
 func (l *Limiter) Reset(key string) { l.mu.Lock(); delete(l.hits, key); l.mu.Unlock() }

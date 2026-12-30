@@ -8,9 +8,12 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"openregia/internal/audio"
 )
 
 // Short videos for social media: a piece of a show, with the words in large letters while they are said.
@@ -181,7 +184,7 @@ func copyInto(dst, src *image.RGBA) {
 // Render writes the video in an MP4 file that every app accepts.
 func (s *Short) Render(ctx context.Context, out string, progress func(float64)) error {
 	from, long := strconv.FormatFloat(s.From, 'f', 3, 64), strconv.FormatFloat(s.Long, 'f', 3, 64)
-	raw, err := exec.CommandContext(ctx, "nice", "-n", "19", "ffmpeg", "-v", "error", "-ss", from, "-t", long, "-i", s.Audio, "-vn", "-ac", "2", "-ar", strconv.Itoa(Rate), "-f", "s16le", "pipe:1").Output()
+	raw, err := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-v", "error", "-ss", from, "-t", long}, audio.In(s.Audio), []string{"-vn", "-ac", "2", "-ar", strconv.Itoa(Rate), "-f", "s16le", "pipe:1"})...).Output()
 	if err != nil {
 		return err
 	}
@@ -194,13 +197,14 @@ func (s *Short) Render(ctx context.Context, out string, progress func(float64)) 
 		return errors.New("there is no sound there")
 	}
 	fade := strconv.FormatFloat(max(float64(n)/FPS-0.25, 0), 'f', 3, 64)
-	cmd := exec.CommandContext(ctx, "nice", "-n", "19", "ffmpeg", "-y", "-v", "error",
-		"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", strconv.Itoa(s.Size.W)+"x"+strconv.Itoa(s.Size.H), "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
-		"-ss", from, "-t", long, "-i", s.Audio, "-map", "0:v", "-map", "1:a",
+	args := append([]string{"-n", "19", "ffmpeg", "-y", "-v", "error",
+		"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", strconv.Itoa(s.Size.W) + "x" + strconv.Itoa(s.Size.H), "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
+		"-ss", from, "-t", long}, append(audio.In(s.Audio), "-map", "0:v", "-map", "1:a",
 		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709",
 		"-af", "loudnorm=I=-14:TP=-1:LRA=11,afade=t=in:d=0.12,afade=t=out:st="+fade+":d=0.25,aresample=48000", // as loud as the others there
 		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-profile:v", "high", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-threads", "4", "-c:a", "aac", "-b:a", "192k", "-t", strconv.FormatFloat(float64(n)/FPS, 'f', 3, 64), "-movflags", "+faststart", "-f", "mp4", out)
+		"-threads", "4", "-c:a", "aac", "-b:a", "192k", "-t", strconv.FormatFloat(float64(n)/FPS, 'f', 3, 64), "-movflags", "+faststart", "-f", "mp4", out)...)
+	cmd := exec.CommandContext(ctx, "nice", args...)
 	var said tail
 	cmd.Stderr = &said
 	in, err := cmd.StdinPipe()

@@ -363,7 +363,7 @@
     "this_is_the_first_sign": "这是首次登录:此账号将成为管理员,拥有全部权限。其他账号可以稍后添加。",
     "how_do_you_want_to_start": "你想怎样开始?",
     "setup_code": "安装代码",
-    "its_printed_at_the_end": "它显示在安装结束时,也保存在 .env 文件的 SETUP_CODE 中。这样别人就无法代替你创建账号。",
+    "its_printed_at_the_end": "它显示在安装结束时,也保存在 .env 文件的 SETUP_CODE 中。这样别人就无法代替你创建账号。如果是手动安装的,它在 OpenRegia 的日志中。",
     "at_least_8_characters_no_need": "至少 8 个字符。不必经常更换:越长越好。",
     "with_a_demo_station": "使用演示电台",
     "ill_create_a_station": "我会用几首专门制作的曲目创建一个电台并开播:这是了解运作方式的最佳途径。你可以随时删除它。",
@@ -2661,7 +2661,18 @@
     "listeners_hear_you": "听众能听到你",
     "only_the_guests_hear_you": "只有嘉宾能听到你",
     "your_microphone_is_closed": "你的麦克风已关闭",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "该地址指向服务器内部:出于安全考虑,无法使用",
+    "type_the_secret_again": "地址已更改:请重新输入密码或密钥,以免发送到别人的服务器",
+    "this_takes_signing_in": "此操作需要在浏览器中登录:仅有 API 密钥不够",
+    "two_step_verification_is_already_on": "两步验证已经开启",
+    "this_code_was_already_used": "该验证码已被使用:请等待下一个",
+    "only_administrators_can_change_this": "只有管理员可以更改",
+    "bot_ask_first": "{name} 在这里尚未获得许可。电台管理者可以在控制面板的通话列表中同意,之后会自动加入。",
+    "waiting_for_your_yes": "等待你同意",
+    "somebody_asked_from_there": "有人在那里请求播放本电台。开启表示同意,或将其删除。",
+    "anyone_can_bring_the_station_to_their_group": "任何人都可以把电台带到自己的群组",
+    "off_every_new_place_waits_for_your_yes": "关闭时,在新地方输入 /play 的人会在这里等待你同意。已有的通话照常使用。"
   },
   "bots": {
     "calls_tab": "通话",

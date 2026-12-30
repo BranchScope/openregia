@@ -16,7 +16,7 @@ export function AudioPage() {
   const { view = 'quality' } = useParams()
   const s = useStation()
   const f = useStationForm()
-  const admin = !!useMe().data?.global.includes('stations')
+  const admin = !!useMe().data?.user.is_admin // these settings run code on the server
   const profile = s.can('profile')
   const tabs = [
     { id: 'quality', label: t('quality_and_addresses'), show: true },

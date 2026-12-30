@@ -128,8 +128,11 @@ func (c *Ctx) QInt(name string, def, maxV int) int {
 }
 func (c *Ctx) IP() string { return c.App.ClientIP(c.R) }
 
+// Net is what attempts are counted by.
+func (c *Ctx) Net() string { return core.NetOf(c.IP()) }
+
 // IPHash recognizes the same visitor without keeping their address.
-func (c *Ctx) IPHash() string { return core.HashToken(c.IP() + c.App.Settings().Secret)[:32] }
+func (c *Ctx) IPHash() string { return core.HashToken(c.Net() + c.App.Settings().Secret)[:32] }
 
 func (c *Ctx) Loc() *time.Location {
 	if l, err := time.LoadLocation(c.Station.Timezone); err == nil {
@@ -321,6 +324,10 @@ func (s *Server) authorize(c *Ctx, access string) error {
 	}
 	kind, action, _ := strings.Cut(access, ":")
 	if kind == "public" {
+		// Another site could sign people in with an account of its own, and see what they do with it.
+		if p := c.R.URL.Path; c.R.Method != http.MethodGet && c.R.Header.Get("Origin") != "" && c.R.Header.Get("X-OpenRegia") == "" && (p == "/api/setup" || strings.HasPrefix(p, "/api/auth/")) {
+			return &Error{403, i18n.Err("request_refused_the_x_openregia_header"), ""}
+		}
 		return nil
 	}
 	if c.User == nil {
@@ -374,7 +381,9 @@ func (s *Server) station(ref string) (*model.Station, error) {
 
 // ---------------------------------------------------------------- partial updates
 
-var protected = map[string]bool{"id": true, "uuid": true, "station_id": true, "created_at": true, "storage_id": true, "unique_id": true, "guid": true}
+// What only the server writes: who somebody is, whose something is, and where files are on the disk.
+var protected = map[string]bool{"id": true, "uuid": true, "station_id": true, "created_at": true, "storage_id": true, "unique_id": true, "guid": true,
+	"intro_path": true, "fallback_path": true, "recording_path": true, "media_path": true}
 
 // patch applies only the fields present in the JSON. Lists are replaced, nested
 // structures are updated field by field.
@@ -402,8 +411,41 @@ func patch(dst any, body []byte) error {
 		if err := json.Unmarshal(raw, f.Addr().Interface()); err != nil {
 			return bad("the_field_name_isnt_valid", "name", tag)
 		}
+		tidy(f)
 	}
 	return nil
+}
+
+// tidy takes control characters away from every text just received.
+func tidy(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.String:
+		if s := core.Clean(v.String()); s != v.String() && v.CanSet() {
+			v.SetString(s)
+		}
+	case reflect.Pointer:
+		if !v.IsNil() {
+			tidy(v.Elem())
+		}
+	case reflect.Slice:
+		if v.Type().Elem().Kind() != reflect.Uint8 {
+			for i := range v.Len() {
+				tidy(v.Index(i))
+			}
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			if v.Type().Field(i).IsExported() {
+				tidy(v.Field(i))
+			}
+		}
+	case reflect.Map:
+		for _, k := range v.MapKeys() {
+			if x := v.MapIndex(k); x.Kind() == reflect.String {
+				v.SetMapIndex(k, reflect.ValueOf(core.Clean(x.String())).Convert(x.Type()))
+			}
+		}
+	}
 }
 
 func toMap(v any) map[string]any {
@@ -608,6 +650,13 @@ func validURL(s string) error {
 		return bad("invalid_address_it_must_start")
 	}
 	return nil
+}
+
+// sameHost tells whether two addresses belong to the same server, reached the same way.
+func sameHost(a, b string) bool {
+	x, e1 := url.Parse(strings.TrimSpace(a))
+	y, e2 := url.Parse(strings.TrimSpace(b))
+	return e1 == nil && e2 == nil && strings.EqualFold(x.Host, y.Host) && (x.Scheme == y.Scheme || y.Scheme == "https" || y.Scheme == "rtmps")
 }
 
 func oneOf(v string, opts ...string) bool { return slices.Contains(opts, v) }

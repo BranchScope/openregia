@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"openregia/internal/audio"
 )
 
 // Camera is what the browser of the host films during a live show, with the same sound that it sends to go on air. It
@@ -258,7 +260,7 @@ func (t *take) copy(ctx context.Context, w io.WriteCloser) {
 
 // listen follows the sound of a recording.
 func (c *Camera) listen(t *take) {
-	cmd := exec.CommandContext(c.ctx, "ffmpeg", "-v", "error", "-analyzeduration", "500000", "-i", "pipe:0", "-vn", "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1")
+	cmd := exec.CommandContext(c.ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-analyzeduration", "500000"}, audio.Pipe(), []string{"-vn", "-af", "aresample=async=1:first_pts=0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1"})...)
 	cmd.Stderr = &c.said
 	in, err := cmd.StdinPipe()
 	if err != nil {
@@ -527,9 +529,9 @@ func newFilmFrom(ctx context.Context, box image.Rectangle, t *take, said io.Writ
 	ctx, cancel := context.WithCancel(ctx)
 	f := &film{pics: make(chan *frame, 6), cancel: cancel}
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
-	cmd := exec.CommandContext(ctx, "nice", "-n", "2", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000", "-i", "pipe:0", "-an",
-		"-vf", "fps="+strconv.Itoa(FPS)+":start_time=0,scale="+w+":"+h+":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop="+w+":"+h+",setsar=1",
-		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1")
+	cmd := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "2", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000"}, audio.Pipe(), []string{"-an",
+		"-vf", "fps=" + strconv.Itoa(FPS) + ":start_time=0,scale=" + w + ":" + h + ":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=" + w + ":" + h + ",setsar=1",
+		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
 	cmd.Stderr = said
 	in, err := cmd.StdinPipe()
 	if err != nil {

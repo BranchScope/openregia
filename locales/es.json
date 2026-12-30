@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Este es el primer acceso: esta cuenta será administradora y podrá hacerlo todo. Más tarde podrás añadir a los demás.",
     "how_do_you_want_to_start": "¿Cómo quieres empezar?",
     "setup_code": "Código de instalación",
-    "its_printed_at_the_end": "Aparece al final de la instalación y en el archivo .env como SETUP_CODE. Así nadie más puede crear la cuenta en tu lugar.",
+    "its_printed_at_the_end": "Aparece al final de la instalación y en el archivo .env como SETUP_CODE. Así nadie más puede crear la cuenta en tu lugar. Si lo instalaste a mano, está en el registro de OpenRegia.",
     "at_least_8_characters_no_need": "Al menos 8 caracteres. No hace falta cambiarla a menudo: cuanto más larga, mejor.",
     "with_a_demo_station": "Con una emisora de demostración",
     "ill_create_a_station": "Crearé una emisora con unas canciones hechas a propósito y la pondré en el aire: la mejor forma de ver cómo funciona todo. Puedes eliminarla cuando quieras.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Los oyentes te oyen",
     "only_the_guests_hear_you": "Solo te oyen los invitados",
     "your_microphone_is_closed": "Tu micrófono está cerrado",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Esta dirección lleva dentro del propio servidor: por seguridad no se puede usar",
+    "type_the_secret_again": "La dirección ha cambiado: escribe de nuevo la contraseña o la clave, para que no acabe en el servidor de otra persona",
+    "this_takes_signing_in": "Para esto hay que iniciar sesión en el navegador: una clave API no basta",
+    "two_step_verification_is_already_on": "La verificación en dos pasos ya está activada",
+    "this_code_was_already_used": "Este código ya se ha usado: espera al siguiente",
+    "only_administrators_can_change_this": "Solo los administradores pueden cambiarlo",
+    "bot_ask_first": "{name} aún no tiene permiso aquí. Quien gestiona la emisora puede decir que sí desde el panel de control, en las llamadas: después llega sola.",
+    "waiting_for_your_yes": "Espera tu sí",
+    "somebody_asked_from_there": "Alguien ha pedido la emisora desde allí. Actívala para decir que sí, o elimínala.",
+    "anyone_can_bring_the_station_to_their_group": "Cualquiera puede llevar la emisora a un grupo suyo",
+    "off_every_new_place_waits_for_your_yes": "Si está desactivado, quien escribe /play en un sitio nuevo espera aquí tu sí. Las llamadas que ya tienes siguen funcionando."
   },
   "bots": {
     "calls_tab": "Llamadas",

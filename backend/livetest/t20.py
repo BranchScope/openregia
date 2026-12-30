@@ -27,6 +27,12 @@ SESSION="S"*350; sync(**{T:W(session=SESSION)}); s=c.get(S+"/bots/"+T); check("s
 print("== calls")
 cmd=lambda **k: c2.post("/api/bots/command",{"account":int(T),**k},headers=H)["text"]; G="-1001234567890"
 check("/now",c.get("/api/public/demo/nowplaying")["now"]["title"] in cmd(command="now"),cmd(command="now")); check("/start explains the commands","/play" in cmd(command="start"))
+t=cmd(command="play",place=G,title="Friends"); w=sync()["telegram"]["calls"]; x=c.get(S+"/calls"); check("a new place waits for a yes","isn't allowed here yet" in t and w==[] and len(x)==1 and x[0]["asked"] and not x[0]["is_enabled"],(t,w,x))
+t=cmd(command="play",place=G,title="Friends"); check("asking twice doesn't help","isn't allowed here yet" in t and sync()["telegram"]["calls"]==[] and len(c.get(S+"/calls"))==1,t)
+x=c.put(f"{S}/calls/{x[0]['id']}",{"is_enabled":True}); check("the yes",c.status==200 and x["is_enabled"] and not x["asked"],x); c.put(f"{S}/calls/{x['id']}",{"is_enabled":False})
+for i in range(23): cmd(command="play",place=str(-1009000000000-i),title=f"Stranger {i}")
+x=c.get(S+"/calls"); check("strangers can't fill the list",sum(1 for k in x if k["asked"])==20 and len(x)==21,len(x)); [c.delete(f"{S}/calls/{k['id']}") for k in x if k["asked"]]
+c.put(f"{S}/bots/{T}",{"open":True}); t=cmd(command="play",place="-1008000000000",title="Open"); x=[k for k in c.get(S+"/calls") if k["title"]=="Open"]; check("open to everyone, if one wants","is coming" in t and x and x[0]["is_enabled"],t); c.delete(f"{S}/calls/{x[0]['id']}"); r=c.put(f"{S}/bots/{T}",{"open":False}); check("the secrets survive that",c.status==200 and sync()["telegram"]["token"]==BOT,r)
 check("/play",cmd(command="play",place=G,title="Friends")=="Demo Radio is coming to the call."); w=sync()["telegram"]["calls"]; check("the call is there",len(w)==1 and w[0]["place"]==G and not w[0]["video"],w)
 u=urllib.parse.urlparse(w[0]["fallback"]); check("the inside address leads to the station",u.hostname=="openregia" and u.path.startswith("/listen/demo/"),w)
 q=urllib.parse.urlparse(w[0]["url"]).path; x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",f"http://{HOST}:8080{q}"],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("the sound comes as it leaves the station",x["codec_name"]=="pcm_s16le" and x["sample_rate"]=="44100" and x["channels"]==2,x)

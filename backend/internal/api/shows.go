@@ -241,7 +241,7 @@ func (s *Server) publicShows(pub func(method, sub, summary string, open bool, fn
 	})
 	// The browser hands over the address where it receives alerts. Without a show it only asks which ones it follows.
 	pub("POST", "/alerts", "follow_a_show_or_stop", false, func(c *Ctx) error {
-		if !s.limit.Allow("alerts:"+c.IP(), 60, 10*time.Minute) {
+		if !s.limit.Allow("alerts:"+c.Net(), 60, 10*time.Minute) {
 			return errSlow
 		}
 		var in struct {
@@ -273,6 +273,10 @@ func (s *Server) publicShows(pub func(method, sub, summary string, open bool, fn
 			sub.StationID, sub.Endpoint, sub.Key, sub.Auth, sub.Locale = c.Station.ID, in.Endpoint, in.Keys.P256dh, in.Keys.Auth, c.Lang()
 			if sub.CreatedAt.IsZero() {
 				sub.CreatedAt = time.Now()
+				var n int64 // every one of them is a message to send
+				if c.DB.Model(&model.PushSub{}).Where("station_id = ?", c.Station.ID).Count(&n); n >= 20000 {
+					return errSlow
+				}
 			}
 			var err error
 			if len(sub.Shows) > 0 {

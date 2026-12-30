@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Este é o primeiro acesso: esta conta será administradora e poderá fazer tudo. Você adiciona as outras depois.",
     "how_do_you_want_to_start": "Como você quer começar?",
     "setup_code": "Código de instalação",
-    "its_printed_at_the_end": "Ele aparece no fim da instalação e no arquivo .env como SETUP_CODE. Assim ninguém mais pode criar a conta no seu lugar.",
+    "its_printed_at_the_end": "Ele aparece no fim da instalação e no arquivo .env como SETUP_CODE. Assim ninguém mais pode criar a conta no seu lugar. Se você instalou à mão, está no log do OpenRegia.",
     "at_least_8_characters_no_need": "Pelo menos 8 caracteres. Não precisa mudar sempre: quanto mais longa, melhor.",
     "with_a_demo_station": "Com uma estação de demonstração",
     "ill_create_a_station": "Eu crio uma estação com algumas faixas feitas para isso e a coloco no ar: é o melhor jeito de ver como tudo funciona. Você pode apagá-la quando quiser.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Os ouvintes ouvem-te",
     "only_the_guests_hear_you": "Só os convidados te ouvem",
     "your_microphone_is_closed": "O teu microfone está fechado",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Este endereço leva para dentro do próprio servidor: por segurança não pode ser usado",
+    "type_the_secret_again": "O endereço mudou: digite de novo a senha ou a chave, para que não vá parar no servidor de outra pessoa",
+    "this_takes_signing_in": "Para isto é preciso entrar pelo navegador: uma chave de API não basta",
+    "two_step_verification_is_already_on": "A verificação em duas etapas já está ativada",
+    "this_code_was_already_used": "Este código já foi usado: espere o próximo",
+    "only_administrators_can_change_this": "Só os administradores podem mudar isto",
+    "bot_ask_first": "{name} ainda não tem permissão aqui. Quem gerencia a estação pode dizer sim no painel, entre as chamadas: depois ela chega sozinha.",
+    "waiting_for_your_yes": "Espera o seu sim",
+    "somebody_asked_from_there": "Alguém pediu a estação de lá. Ative para dizer sim, ou exclua.",
+    "anyone_can_bring_the_station_to_their_group": "Qualquer pessoa pode levar a estação para um grupo seu",
+    "off_every_new_place_waits_for_your_yes": "Desligado, quem escreve /play num lugar novo espera aqui o seu sim. As chamadas que você já tem continuam funcionando."
   },
   "bots": {
     "calls_tab": "Chamadas",

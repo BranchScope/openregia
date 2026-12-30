@@ -232,7 +232,7 @@ type helloMsg struct {
 
 func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
 	return func(m helloMsg) (*model.Streamer, error) {
-		if !s.limit.Allow("dj:"+c.IP(), 10, 5*time.Minute) {
+		if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
 			return nil, errSlow
 		}
 		d, err := c.App.AuthStreamer(c.Station.ID, m.User, m.Password)

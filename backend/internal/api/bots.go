@@ -52,10 +52,11 @@ func (s *Server) botRoutes() {
 		}})
 	register(s, resource[model.BotCall]{path: "calls", perm: "webhooks", class: "call", name: func(x *model.BotCall) string { return x.Title },
 		defaults: func(_ *Ctx, x *model.BotCall) { x.IsEnabled, x.Volume, x.Quality = true, 100, "1080" },
-		check: func(c *Ctx, _, x *model.BotCall) error {
+		check: func(c *Ctx, old, x *model.BotCall) error {
 			if err := mine(c, x.AccountID); err != nil {
 				return err
 			}
+			x.Asked = old != nil && old.Asked && !x.IsEnabled // turning it on is the yes
 			var n int64
 			c.DB.Model(&model.BotCall{}).Where("account_id = ? AND place = ? AND id <> ?", x.AccountID, x.Place, x.ID).Count(&n)
 			if n > 0 {

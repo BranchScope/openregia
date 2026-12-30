@@ -322,7 +322,7 @@ func (s *Server) guestRoutes() {
 		}
 		c.Station = st
 		s.hosting(c, func(m roomMsg) (string, error) {
-			if !s.limit.Allow("dj:"+c.IP(), 10, 5*time.Minute) {
+			if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
 				return "", errSlow
 			}
 			d, err := c.App.AuthStreamer(st.ID, m.User, m.Password)
@@ -339,7 +339,7 @@ func (s *Server) guestRoutes() {
 		if err != nil {
 			return err
 		}
-		if !s.limit.Allow("guest:"+c.IP(), 60, 10*time.Minute) {
+		if !s.limit.Allow("guest:"+c.Net(), 60, 10*time.Minute) {
 			return errSlow
 		}
 		var x *room

@@ -28,7 +28,7 @@ Su Windows è `.\openregia.ps1 bots on`. La prima volta scarica circa 300 MB. `b
 2. Scrivi `/newbot` a [@BotFather](https://t.me/BotFather) e copia il token.
 3. In OpenRegia premi **Configura** e incolla tutti e tre.
 4. Accedi con l'account che entra nelle chiamate: numero di telefono, codice e, se c'è, la password della verifica in due passaggi. OpenRegia usa la password una volta sola e non la salva.
-5. Premi **Aggiungi il bot a un gruppo** e scegli il gruppo: Telegram propone già i due permessi che servono, invitare persone e gestire le videochat. Poi scrivi lì `/play`.
+5. Premi **Aggiungi il bot a un gruppo** e scegli il gruppo: Telegram propone già i due permessi che servono, invitare persone e gestire le videochat. Poi scrivi lì `/play` e, la prima volta, di' di sì in OpenRegia: vedi [chi può portarlo dove](#chi-può-portarlo-dove).
 
 Perché serve anche un account? Telegram non permette ai bot di entrare nelle videochat. **Usa un secondo account, non quello personale**: Telegram può limitare gli account che si comportano come programmi, e chi controlla il tuo server controlla quell'account.
 
@@ -40,7 +40,7 @@ Possono dare i comandi solo gli amministratori del gruppo, tranne `/now`, che è
 2. In **Bot** premi **Reset Token** e copia il token.
 3. In OpenRegia premi **Configura** e incollalo.
 4. Premi **Porta il bot sul tuo server** e scegli il server.
-5. Entra in un canale vocale e usa `/play`. In ogni server il bot suona in un canale alla volta: usato in un altro canale, `/play` lo sposta lì.
+5. Entra in un canale vocale e usa `/play`: la prima volta di' di sì in OpenRegia ([chi può portarlo dove](#chi-può-portarlo-dove)). In ogni server il bot suona in un canale alla volta: usato in un altro canale, `/play` lo sposta lì.
 
 All'inizio `/play` e `/stop` sono solo per chi può gestire il server. Per permetterli anche ad altri apri **Impostazioni server > Integrazioni** su Discord e scegli il bot.
 
@@ -48,7 +48,13 @@ Qui OpenRegia usa solo bot ufficiali. Automatizzare un account personale è cont
 
 ## Dal gestionale
 
-**Aggiungi una chiamata** fa lo stesso di `/play`, senza scrivere nella chat. Le chiamate accese ripartono da sole dopo un riavvio. Se qualcuno chiude la chiamata o fa uscire il bot, la chiamata si spegne: non torna senza invito.
+**Aggiungi una chiamata** fa lo stesso di `/play`, senza scrivere nella chat e senza chiedere. Le chiamate accese ripartono da sole dopo un riavvio. Se qualcuno chiude la chiamata o fa uscire il bot, la chiamata si spegne: non torna senza invito.
+
+## Chi può portarlo dove
+
+Chiunque può aggiungere un bot a un gruppo o a un server suo, dove è lui a comandare. Per questo un `/play` da un posto nuovo (un gruppo, o un canale vocale) non avvia niente: compare nell'elenco come **Aspetta il tuo sì**, e non entra nessuno, né il bot né l'account. Accendilo e ci va subito; da quel momento lì `/play` e `/stop` funzionano senza chiedere. Eliminalo e viene dimenticato. I posti che avevi già continuano a funzionare.
+
+Se vuoi che tutti portino la stazione dove preferiscono, accendi **Chiunque può portare la stazione in un gruppo suo**. Con Telegram questo significa che il tuo secondo account entra in gruppi scelti da sconosciuti.
 
 ## Quanto costa al server
 

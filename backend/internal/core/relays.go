@@ -98,7 +98,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			}
 			req.SetBasicAuth(user, r.AdminPassword)
 		}
-		res, err := a.HTTP.Do(req)
+		res, err := a.far.Do(req)
 		if err != nil {
 			return nil, i18n.Err("the_server_isnt_responding")
 		}
@@ -239,7 +239,7 @@ func (a *App) pullOnce(ctx context.Context, key, u string) error {
 	}
 	req.Header.Set("Icy-MetaData", "1")
 	req.Header.Set("User-Agent", "OpenRegia/"+Version)
-	res, err := (&http.Client{}).Do(req)
+	res, err := a.farOff.Do(req)
 	if err != nil {
 		return err
 	}
@@ -279,7 +279,7 @@ func (d *deICY) Read(p []byte) (int, error) {
 			}
 			if _, t, ok := strings.Cut(string(b), "StreamTitle='"); ok {
 				t, _, _ = strings.Cut(t, "';")
-				d.m.SetTitle(strings.ToValidUTF8(strings.TrimRight(t, "\x00"), ""))
+				d.m.SetTitle(OneLine(t))
 			}
 		}
 		d.left = d.every
@@ -294,7 +294,7 @@ func (d *deICY) Read(p []byte) (int, error) {
 
 // pickRemote picks a random entry from a remote M3U or PLS list.
 func (a *App) pickRemote(pl *model.Playlist) (string, error) {
-	res, err := a.HTTP.Get(pl.RemoteURL)
+	res, err := a.far.Get(pl.RemoteURL)
 	if err != nil {
 		return "", err
 	}
@@ -307,5 +307,6 @@ func (a *App) pickRemote(pl *model.Playlist) (string, error) {
 	if len(l) == 0 {
 		return "", errors.New("the list has no valid addresses")
 	}
-	return l[newRand().Intn(len(l))], nil
+	u := l[newRand().Intn(len(l))]
+	return u, a.CheckAddress(u)
 }

@@ -22,6 +22,14 @@ func TestQuoting(t *testing.T) {
 	if s := Q(`a"b\c#{x}`); s != `"a\"b\\c# {x}"` {
 		t.Fatal(s)
 	}
+	for _, s := range []string{"#\r{x}", "#\x00{x}", "#\xff{x}", "#\x1b\x7f{x}", "##{x}"} {
+		if q := Q(s); strings.Contains(q, "#{") {
+			t.Fatal(q)
+		}
+	}
+	if s := Q("a\r\nb\tc"); s != `"a\nb\tc"` {
+		t.Fatal(s)
+	}
 	if s := Annotate([][2]string{{"title", `Says "ciao"`}, {"empty", ""}}, "/m/100% a.mp3"); s != `annotate:title="Says \"ciao\"":/m/100% a.mp3` {
 		t.Fatal(s)
 	}

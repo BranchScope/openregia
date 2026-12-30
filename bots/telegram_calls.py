@@ -241,8 +241,6 @@ class TelegramAccount(Account):
                 if not await self._in_charge(m):
                     await m.reply(self.settings["texts"]["only_admins"])
                     return
-                if name != "stop" and self.me:
-                    await self._invite(m.chat.id)
             text = await self.api.command(self.id, name, m.chat.id if group else "", m.chat.title or "")
             if text:
                 await m.reply(text, disable_web_page_preview=True)
@@ -256,14 +254,14 @@ class TelegramAccount(Account):
         return member.status in (enums.ChatMemberStatus.OWNER, enums.ChatMemberStatus.ADMINISTRATOR)
 
     async def _invite(self, chat):
-        """Brings the account into the group, if the bot is allowed to invite people."""
-        with contextlib.suppress(errors.RPCError, ValueError, KeyError):
-            await self.me.get_chat_member(chat, "me")
-            return
+        """Brings the account into the group, if the bot is allowed to invite people. Only for a call turned on in OpenRegia:
+        anyone can add the bot to a group of their own, and the account must not follow it there by itself."""
         with contextlib.suppress(errors.RPCError, ValueError, KeyError):
             link = await self.bot.create_chat_invite_link(chat, member_limit=1)
             await self.me.join_chat(link.invite_link)
             await self._list_places()
+            return True
+        return False
 
     # ---------------------------------------------------------------- calls
 
@@ -280,14 +278,17 @@ class TelegramAccount(Account):
             stream = MediaStream(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
         else:
             stream = MediaStream(await self.api.pick(s), sound, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
-        try:
-            await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
-        except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
-            raise Problem("start_the_call_or_make_the_account_admin")
-        except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
-            raise Problem("the_account_is_not_in_the_group")
-        except (call_errors.NoAudioSourceFound, call_errors.NoVideoSourceFound):
-            raise Problem("the_station_cannot_be_heard")
+        for invited in (False, True):
+            try:
+                await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
+                break
+            except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
+                raise Problem("start_the_call_or_make_the_account_admin")
+            except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
+                if invited or not self.bot or not await self._invite(chat):
+                    raise Problem("the_account_is_not_in_the_group")
+            except (call_errors.NoAudioSourceFound, call_errors.NoVideoSourceFound):
+                raise Problem("the_station_cannot_be_heard")
         with contextlib.suppress(Exception):
             await self.tg.change_volume_call(chat, max(1, min(200, s["volume"])))
         call.live()

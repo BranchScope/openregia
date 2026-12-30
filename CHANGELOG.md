@@ -2,6 +2,21 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.6.4
+
+**Every line read again, looking for ways in**
+
+We read the whole code of OpenRegia looking for security holes and mistakes, and closed what we found. Nobody told us of a break-in, but **update**: some of these matter if several people work on your radio, or if your server is open to the internet.
+
+- 🔐 Signing in: wrong passwords and codes are counted better, even when they come from many addresses, and a two-step verification code works only once. Password, email, passkeys and API keys can only be changed after signing in from the browser, not with an API key
+- 👥 Who can do what: only administrators can write their own Liquidsoap code and scripts for the public page, or change the address, the certificate and the mail server of OpenRegia. Everybody else keeps what they already had
+- 🧱 Addresses typed in the settings (webhooks, relays, remote music, live video) can no longer lead inside the server itself. When one changes, OpenRegia asks for its password again
+- 📞 [Calls](docs/calls.md#who-can-bring-it-where): when somebody writes `/play` in a new group, the station waits for your yes instead of joining. The groups you already have keep working
+- 🎵 Uploaded files are only opened as what they should be: music, video or pictures. Titles and names are cleaned before they reach the audio engine
+- 🌐 Behind another proxy, the address of whoever visits can no longer be made up. With IPv6 the limits count the home, not the single device
+- 🐳 Installed by hand, without a setup code? OpenRegia makes one and writes it in its log, so nobody else can create the first account. The database container has fewer rights
+- 🛟 Moving from AzuraCast checks names and addresses like the control panel does
+
 ## 1.6.3
 
 **The call with your guests, and a place for every face**

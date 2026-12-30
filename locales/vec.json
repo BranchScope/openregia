@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Questa xe la prima entrada: sto conto el sarà aministrador e el pol far tuto. I altri te pol zontarli dopo.",
     "how_do_you_want_to_start": "Come vuto scuminsiar?",
     "setup_code": "Còdese de instalasion",
-    "its_printed_at_the_end": "El xe scrito in fondo a l'instalasion, e nel file .env come SETUP_CODE. Cussì nissun altro pol crear el conto al posto tuo.",
+    "its_printed_at_the_end": "El xe scrito in fondo a l'instalasion, e nel file .env come SETUP_CODE. Cussì nissun altro pol crear el conto al posto tuo. Se te ghè instalà a man, el xe in tel log de OpenRegia.",
     "at_least_8_characters_no_need": "Almanco 8 caràtari. No ocore canbiarla spesso: pi longa la xe, mejo xe.",
     "with_a_demo_station": "Co na stasion de prova",
     "ill_create_a_station": "Fasso na stasion co qualche toco fato aposta e la mando in onda: xe el modo mejo par védar come che la funsiona. Te pol scancelarla co te vol.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "I scoltadori i te sente",
     "only_the_guests_hear_you": "Te sente solo i òspiti",
     "your_microphone_is_closed": "El to microfono el xe sarà",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Sto indiriso el porta drento el server steso: par sicuresa no se pol dopararlo",
+    "type_the_secret_again": "L'indiriso el xe canbià: scrivi de novo la password o la ciave, cussì no la finise sul server de un altro",
+    "this_takes_signing_in": "Par sto qua te ghè da entrar dal browser: na ciave API no la basta",
+    "two_step_verification_is_already_on": "La verifica in do pasi la xe zà inpisada",
+    "this_code_was_already_used": "Sto còdese el xe zà stà doparà: speta el pròsimo",
+    "only_administrators_can_change_this": "Lo pol canbiar solo i aministradori",
+    "bot_ask_first": "{name} qua no la ga ncora el parmeso. Chi che gestise la stasion el pol dir de sì dal gestional, in te le ciamade: dopo la riva da sola.",
+    "waiting_for_your_yes": "La speta el to sì",
+    "somebody_asked_from_there": "Qualchedun el ga domandà la stasion da là. Inpìsela par dir de sì, o scancèlela.",
+    "anyone_can_bring_the_station_to_their_group": "Chiunque el pol portar la stasion in te un grupo suo",
+    "off_every_new_place_waits_for_your_yes": "Se la xe stuada, chi che scrive /play in te un posto novo el speta qua el to sì. Le ciamade che te ghè zà le continua a funsionar."
   },
   "bots": {
     "calls_tab": "Ciamade",

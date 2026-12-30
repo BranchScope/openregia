@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"openregia/internal/audio"
 )
 
 // The devices that draw the video by themselves receive the camera alone, as soon as it is filmed, and show each
@@ -177,11 +179,11 @@ func (c *Camera) roll() {
 func (c *Camera) rollOne(t *take) {
 	w, h := strconv.Itoa(reelW), strconv.Itoa(reelH)
 	rate := strconv.Itoa(reelKbps) + "k"
-	cmd := exec.CommandContext(c.ctx, "nice", "-n", "3", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000", "-i", "pipe:0", "-an",
-		"-vf", "fps="+strconv.Itoa(FPS)+":start_time=0,scale="+w+":"+h+":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop="+w+":"+h+",setsar=1",
+	cmd := exec.CommandContext(c.ctx, "nice", slices.Concat([]string{"-n", "3", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000"}, audio.Pipe(), []string{"-an",
+		"-vf", "fps=" + strconv.Itoa(FPS) + ":start_time=0,scale=" + w + ":" + h + ":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=" + w + ":" + h + ",setsar=1",
 		"-c:v", "libx264", "-preset", "superfast", "-tune", "zerolatency", "-profile:v", "main", "-threads", "2", "-g", strconv.Itoa(FPS), "-keyint_min", strconv.Itoa(FPS), "-sc_threshold", "0",
 		"-b:v", rate, "-maxrate", rate, "-bufsize", rate, "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
+		"-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1"})...)
 	cmd.Stderr = &c.said
 	in, err := cmd.StdinPipe()
 	if err != nil {

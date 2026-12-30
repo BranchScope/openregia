@@ -110,9 +110,7 @@ func ParseUA(s string) UA {
 			return u
 		}
 	}
-	if len(u.Client) > 60 {
-		u.Client = u.Client[:60]
-	}
+	u.Client = Clip(u.Client, 60)
 	return u
 }
 

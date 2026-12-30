@@ -237,26 +237,61 @@ func fromCloudflare(ip string) bool {
 	return err == nil && slices.ContainsFunc(cloudflare, func(p netip.Prefix) bool { return p.Contains(a.Unmap()) })
 }
 
+var proxyHeads = []string{"CF-Connecting-IP", "X-Real-IP", "X-Forwarded-For"}
+
+// near tells whether an address belongs to this computer, to its network or to Cloudflare: the places a proxy can be in.
+func near(ip string) bool {
+	a, err := netip.ParseAddr(ip)
+	return err == nil && (a.Unmap().IsPrivate() || a.Unmap().IsLoopback() || a.IsLinkLocalUnicast() || fromCloudflare(ip))
+}
+
+// behind finds the visitor in X-Forwarded-For. Every proxy adds at the end who called it, while the start is written by
+// whoever calls: so it is read from the end, leaving out the proxies. known is how many of the last ones surely are.
+func behind(heads []string, known int) string {
+	l := strings.Split(strings.Join(heads, ","), ",")
+	if l = l[:max(len(l)-known, 0)]; len(l) == 0 {
+		return ""
+	}
+	last := ""
+	for _, v := range slices.Backward(l) {
+		ip, err := netip.ParseAddr(strings.TrimSpace(v))
+		if err != nil {
+			break
+		}
+		if last == "" {
+			last = ip.Unmap().String()
+		}
+		if !near(ip.String()) {
+			return ip.Unmap().String()
+		}
+	}
+	return last // everyone is on the same network
+}
+
 // ClientIP works out the visitor's address. Headers count only if written by the nginx
 // installed together, or if the administrator declared another proxy in front.
 // Cloudflare is recognized by itself: whoever calls from its networks tells the truth about who is behind.
 func (a *App) ClientIP(r *http.Request) string {
 	var heads []string
 	switch ours, theirs := a.fromProxy(r.RemoteAddr), a.Settings().TrustProxy; {
-	case ours && theirs: // another proxy, then ours: the first address is the visitor's
-		heads = []string{"CF-Connecting-IP", "X-Forwarded-For"}
+	case ours && theirs: // another proxy, then ours, which adds the address of the other
+		if ip := behind(r.Header.Values("X-Forwarded-For"), 1); ip != "" {
+			return ip
+		}
+		heads = []string{"CF-Connecting-IP", "X-Real-IP"}
 	case ours && fromCloudflare(r.Header.Get("X-Real-IP")):
 		heads = []string{"CF-Connecting-IP"}
 	case ours:
 		heads = []string{"X-Real-IP"}
 	case theirs:
-		heads = []string{"CF-Connecting-IP", "X-Real-IP", "X-Forwarded-For"}
+		if ip := behind(r.Header.Values("X-Forwarded-For"), 0); ip != "" {
+			return ip
+		}
+		heads = []string{"X-Real-IP", "CF-Connecting-IP"}
 	}
 	for _, h := range heads {
-		if v, _, _ := strings.Cut(r.Header.Get(h), ","); v != "" {
-			if ip, err := netip.ParseAddr(strings.TrimSpace(v)); err == nil {
-				return ip.Unmap().String()
-			}
+		if ip, err := netip.ParseAddr(strings.TrimSpace(r.Header.Get(h))); err == nil {
+			return ip.Unmap().String()
 		}
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)

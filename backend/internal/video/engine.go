@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"openregia/internal/audio"
 	"openregia/internal/rate"
 )
 
@@ -481,8 +482,8 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 	from := max(0, guess-9)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	raw, err := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", "14", "-i", c.Path,
-		"-map", "0:a:0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1").Output()
+	raw, err := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", "14"}, audio.In(c.Path),
+		[]string{"-map", "0:a:0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "pipe:1"})...).Output()
 	if err != nil {
 		return nil
 	}
@@ -1015,9 +1016,9 @@ func newFilm(ctx context.Context, c *located, box image.Rectangle, n int64) *fil
 	f := &film{from: n + 2*FPS, pics: make(chan *frame, 6), cancel: cancel} // two seconds to open the file
 	at := c.at + float64(f.from-c.n)/FPS
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
-	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64), "-i", c.path, "-map", "0:v:0", "-an", "-sn",
-		"-vf", "fps="+strconv.Itoa(FPS)+",scale="+w+":"+h+":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad="+w+":"+h+":(ow-iw)/2:(oh-ih)/2,setsar=1",
-		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1")
+	cmd := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64)}, audio.In(c.path), []string{"-map", "0:v:0", "-an", "-sn",
+		"-vf", "fps=" + strconv.Itoa(FPS) + ",scale=" + w + ":" + h + ":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=" + w + ":" + h + ":(ow-iw)/2:(oh-ih)/2,setsar=1",
+		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
 	f.read(ctx, cmd, box, nil)
 	return f
 }

@@ -243,6 +243,7 @@ export interface BotAccount {
   api_id: number
   api_hash: string
   is_enabled: boolean
+  open: boolean
   signed_in: boolean
   state: { status: 'off' | 'connecting' | 'waiting' | 'ready' | 'error'; error: string; name: string; user: string; need: '' | 'phone' | 'code' | 'password' | 'wait'; invite: string; places: { id: string; title: string; kind: string }[] }
 }
@@ -255,6 +256,7 @@ export interface BotCall {
   quality: string
   volume: number
   is_enabled: boolean
+  asked: boolean
   status: 'off' | 'connecting' | 'on_air' | 'error'
   error: string
   since: string | null

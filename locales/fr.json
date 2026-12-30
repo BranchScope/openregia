@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "C'est la première connexion : ce compte sera administrateur et pourra tout faire. Vous ajouterez les autres plus tard.",
     "how_do_you_want_to_start": "Comment voulez-vous commencer ?",
     "setup_code": "Code d'installation",
-    "its_printed_at_the_end": "Il est affiché à la fin de l'installation, et dans le fichier .env sous SETUP_CODE. Ainsi personne d'autre ne peut créer le compte à votre place.",
+    "its_printed_at_the_end": "Il est affiché à la fin de l'installation, et dans le fichier .env sous SETUP_CODE. Ainsi personne d'autre ne peut créer le compte à votre place. Si vous avez installé à la main, il est dans le journal d'OpenRegia.",
     "at_least_8_characters_no_need": "Au moins 8 caractères. Pas besoin de le changer souvent : plus il est long, mieux c'est.",
     "with_a_demo_station": "Avec une station de démonstration",
     "ill_create_a_station": "Je crée une station avec quelques titres faits pour l'occasion et je la mets à l'antenne : la meilleure façon de voir comment tout fonctionne. Vous pouvez la supprimer quand vous voulez.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Les auditeurs vous entendent",
     "only_the_guests_hear_you": "Seuls les invités vous entendent",
     "your_microphone_is_closed": "Votre micro est fermé",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Cette adresse mène à l'intérieur du serveur lui-même : par sécurité, elle ne peut pas être utilisée",
+    "type_the_secret_again": "L'adresse a changé : saisissez à nouveau le mot de passe ou la clé, pour qu'ils n'arrivent pas sur le serveur de quelqu'un d'autre",
+    "this_takes_signing_in": "Il faut pour cela se connecter depuis le navigateur : une clé API ne suffit pas",
+    "two_step_verification_is_already_on": "La vérification en deux étapes est déjà activée",
+    "this_code_was_already_used": "Ce code a déjà servi : attendez le suivant",
+    "only_administrators_can_change_this": "Seuls les administrateurs peuvent le modifier",
+    "bot_ask_first": "{name} n'a pas encore l'autorisation ici. La personne qui gère la station peut dire oui depuis le panneau de contrôle, parmi les appels : elle arrive ensuite toute seule.",
+    "waiting_for_your_yes": "Attend votre accord",
+    "somebody_asked_from_there": "Quelqu'un a demandé la station depuis cet endroit. Activez-la pour accepter, ou supprimez-la.",
+    "anyone_can_bring_the_station_to_their_group": "Tout le monde peut amener la station dans son propre groupe",
+    "off_every_new_place_waits_for_your_yes": "Désactivé, toute personne qui écrit /play dans un nouvel endroit attend ici votre accord. Les appels que vous avez déjà continuent de fonctionner."
   },
   "bots": {
     "calls_tab": "Appels",

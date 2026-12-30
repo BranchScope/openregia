@@ -372,7 +372,7 @@
     "this_is_the_first_sign": "È il primo accesso: questo account sarà amministratore e potrà fare tutto. Gli altri potrai aggiungerli dopo.",
     "how_do_you_want_to_start": "Come vuoi cominciare?",
     "setup_code": "Codice di installazione",
-    "its_printed_at_the_end": "È scritto alla fine dell'installazione, e nel file .env alla voce SETUP_CODE. Così nessun altro può creare l'account al posto tuo.",
+    "its_printed_at_the_end": "È scritto alla fine dell'installazione, e nel file .env alla voce SETUP_CODE. Così nessun altro può creare l'account al posto tuo. Se hai installato a mano, è nel log di OpenRegia.",
     "at_least_8_characters_no_need": "Almeno 8 caratteri. Non serve cambiarla spesso: meglio lunga.",
     "with_a_demo_station": "Con una stazione di prova",
     "ill_create_a_station": "Creo una stazione con qualche brano generato apposta e la mando in onda: ideale per capire come funziona. Potrai eliminarla quando vuoi.",
@@ -2691,7 +2691,18 @@
     "listeners_hear_you": "Gli ascoltatori ti sentono",
     "only_the_guests_hear_you": "Ti sentono solo gli ospiti",
     "your_microphone_is_closed": "Il tuo microfono è chiuso",
-    "how_the_live_video_looks": "Com'è fatto il video in diretta di una stazione"
+    "how_the_live_video_looks": "Com'è fatto il video in diretta di una stazione",
+    "this_address_leads_inside_the_server": "Questo indirizzo porta dentro il server stesso: per sicurezza non si può usare",
+    "type_the_secret_again": "L'indirizzo è cambiato: scrivi di nuovo la password o la chiave, così non finisce sul server di qualcun altro",
+    "this_takes_signing_in": "Per questo bisogna accedere dal browser: una chiave API non basta",
+    "two_step_verification_is_already_on": "La verifica in due passaggi è già attiva",
+    "this_code_was_already_used": "Questo codice è già stato usato: aspetta il prossimo",
+    "only_administrators_can_change_this": "Lo possono cambiare solo gli amministratori",
+    "bot_ask_first": "{name} qui non ha ancora il permesso. Chi gestisce la stazione può dire di sì dal gestionale, tra le chiamate: poi arriva da sola.",
+    "waiting_for_your_yes": "Aspetta il tuo sì",
+    "somebody_asked_from_there": "Qualcuno ha chiesto la stazione da lì. Accendila per dire di sì, o eliminala.",
+    "anyone_can_bring_the_station_to_their_group": "Chiunque può portare la stazione in un gruppo suo",
+    "off_every_new_place_waits_for_your_yes": "Se è spento, chi scrive /play in un posto nuovo aspetta qui il tuo sì. Le chiamate che hai già continuano a funzionare."
   },
   "bots": {
     "calls_tab": "Chiamate",

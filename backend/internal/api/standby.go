@@ -118,6 +118,9 @@ func (s *Server) standbyRoutes() {
 	s.handle("POST", "/api/standby/join", "public", "turn_this_server_into_the_standby", func(c *Ctx) error {
 		setupMu.Lock()
 		defer setupMu.Unlock()
+		if !s.limit.Allow("setup|"+c.Net(), 10, 10*time.Minute) {
+			return errSlow
+		}
 		var in struct{ Code, Address, Setup string }
 		if err := c.Bind(&in); err != nil {
 			return err

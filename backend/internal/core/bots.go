@@ -367,14 +367,20 @@ func (a *App) BotCommand(account uint, command, place, title string) (string, er
 		}
 		var c model.BotCall
 		if a.DB.Where("account_id = ? AND place = ?", b.ID, place).First(&c).Error != nil {
-			c = model.BotCall{StationID: b.StationID, AccountID: b.ID, Place: place, Quality: "1080", Volume: 100}
+			c = model.BotCall{StationID: b.StationID, AccountID: b.ID, Place: place, Quality: "1080", Volume: 100, Asked: true}
 		}
-		c.IsEnabled, c.Video = true, command == "video"
+		// Anyone can put the bot in a group of their own, where they are in charge: a new place starts with a yes from here.
+		c.Asked = c.Asked && !b.Open
+		c.IsEnabled, c.Video = !c.Asked, command == "video"
 		if title != "" {
-			c.Title = title
+			c.Title = Clip(OneLine(title), 200)
 		}
 		if err := a.DB.Save(&c).Error; err != nil {
 			return "", err
+		}
+		if c.Asked {
+			a.DB.Exec("DELETE FROM bot_calls WHERE asked AND account_id = ? AND id NOT IN (SELECT id FROM bot_calls WHERE asked AND account_id = ? ORDER BY id DESC LIMIT 20)", b.ID, b.ID)
+			return a.T("bot_ask_first", "name", st.Name), nil
 		}
 		e.SyncVideo()
 		if !np.Online {

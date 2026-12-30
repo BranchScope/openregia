@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Dit is de eerste keer: dit account wordt beheerder en mag alles. De andere voeg je later toe.",
     "how_do_you_want_to_start": "Hoe wil je beginnen?",
     "setup_code": "Installatiecode",
-    "its_printed_at_the_end": "Hij staat aan het eind van de installatie en in het bestand .env als SETUP_CODE. Zo kan niemand anders het account in jouw plaats aanmaken.",
+    "its_printed_at_the_end": "Hij staat aan het eind van de installatie en in het bestand .env als SETUP_CODE. Zo kan niemand anders het account in jouw plaats aanmaken. Heb je het met de hand geïnstalleerd, dan staat hij in het logboek van OpenRegia.",
     "at_least_8_characters_no_need": "Minstens 8 tekens. Je hoeft het niet vaak te wijzigen: hoe langer, hoe beter.",
     "with_a_demo_station": "Met een demozender",
     "ill_create_a_station": "Ik maak een zender met een paar nummers die daarvoor gemaakt zijn en zet hem in de lucht: de beste manier om te zien hoe alles werkt. Je kunt hem verwijderen wanneer je wilt.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Luisteraars horen je",
     "only_the_guests_hear_you": "Alleen de gasten horen je",
     "your_microphone_is_closed": "Je microfoon is dicht",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Dit adres leidt naar binnen in de server zelf: voor de veiligheid kan het niet worden gebruikt",
+    "type_the_secret_again": "Het adres is veranderd: typ het wachtwoord of de sleutel opnieuw, zodat die niet op de server van iemand anders belandt",
+    "this_takes_signing_in": "Hiervoor moet je in de browser inloggen: een API-sleutel is niet genoeg",
+    "two_step_verification_is_already_on": "Verificatie in twee stappen staat al aan",
+    "this_code_was_already_used": "Deze code is al gebruikt: wacht op de volgende",
+    "only_administrators_can_change_this": "Alleen beheerders kunnen dit wijzigen",
+    "bot_ask_first": "{name} mag hier nog niet spelen. Wie het station beheert, kan in het beheer bij de gesprekken ja zeggen: daarna komt het vanzelf.",
+    "waiting_for_your_yes": "Wacht op jouw ja",
+    "somebody_asked_from_there": "Iemand vroeg daar om het station. Zet het aan om ja te zeggen, of verwijder het.",
+    "anyone_can_bring_the_station_to_their_group": "Iedereen kan het station naar een eigen groep halen",
+    "off_every_new_place_waits_for_your_yes": "Uit: wie op een nieuwe plek /play schrijft, wacht hier op jouw ja. De gesprekken die je al hebt, blijven werken."
   },
   "bots": {
     "calls_tab": "Gesprekken",

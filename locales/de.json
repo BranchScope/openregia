@@ -373,7 +373,7 @@
     "this_is_the_first_sign": "Das ist die erste Anmeldung: Dieses Konto ist Administrator und darf alles. Die anderen kannst du später hinzufügen.",
     "how_do_you_want_to_start": "Wie möchtest du anfangen?",
     "setup_code": "Einrichtungscode",
-    "its_printed_at_the_end": "Er steht am Ende der Installation und in der Datei .env als SETUP_CODE. So kann niemand anders das Konto an deiner Stelle anlegen.",
+    "its_printed_at_the_end": "Er steht am Ende der Installation und in der Datei .env als SETUP_CODE. So kann niemand anders das Konto an deiner Stelle anlegen. Bei einer Installation von Hand steht er im Protokoll von OpenRegia.",
     "at_least_8_characters_no_need": "Mindestens 8 Zeichen. Häufiges Ändern ist nicht nötig: Länger ist besser.",
     "with_a_demo_station": "Mit einem Demosender",
     "ill_create_a_station": "Ich lege einen Sender mit ein paar eigens gemachten Titeln an und bringe ihn auf Sendung: So siehst du am besten, wie alles funktioniert. Du kannst ihn jederzeit löschen.",
@@ -2692,7 +2692,18 @@
     "listeners_hear_you": "Die Hörer hören dich",
     "only_the_guests_hear_you": "Nur die Gäste hören dich",
     "your_microphone_is_closed": "Dein Mikrofon ist zu",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Diese Adresse führt in den Server selbst: aus Sicherheitsgründen kann sie nicht verwendet werden",
+    "type_the_secret_again": "Die Adresse hat sich geändert: Gib das Passwort oder den Schlüssel noch einmal ein, damit sie nicht auf einem fremden Server landen",
+    "this_takes_signing_in": "Dafür musst du dich im Browser anmelden: Ein API-Schlüssel reicht nicht",
+    "two_step_verification_is_already_on": "Die Bestätigung in zwei Schritten ist schon aktiv",
+    "this_code_was_already_used": "Dieser Code wurde schon benutzt: Warte auf den nächsten",
+    "only_administrators_can_change_this": "Das können nur Administratoren ändern",
+    "bot_ask_first": "{name} darf hier noch nicht spielen. Wer den Sender betreibt, kann im Kontrollzentrum bei den Anrufen zustimmen: Dann kommt er von selbst.",
+    "waiting_for_your_yes": "Wartet auf dein Ja",
+    "somebody_asked_from_there": "Jemand hat dort nach dem Sender gefragt. Schalte ihn ein, um zuzustimmen, oder lösche den Eintrag.",
+    "anyone_can_bring_the_station_to_their_group": "Jeder kann den Sender in eine eigene Gruppe holen",
+    "off_every_new_place_waits_for_your_yes": "Ist das aus, wartet jeder, der an einem neuen Ort /play schreibt, hier auf dein Ja. Die Anrufe, die du schon hast, laufen weiter."
   },
   "bots": {
     "calls_tab": "Anrufe",

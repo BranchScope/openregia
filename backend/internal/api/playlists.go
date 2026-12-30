@@ -64,6 +64,9 @@ func (s *Server) playlistRoutes() {
 				if !oneOf(p.RemoteType, "stream", "playlist") {
 					return bad("invalid_remote_stream_type")
 				}
+				if err := c.App.CheckAddress(p.RemoteURL); err != nil {
+					return err
+				}
 				p.RemoteBuffer = clamp(p.RemoteBuffer, 1, 60)
 			}
 			if p.Source == model.SourceGroup {

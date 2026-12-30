@@ -383,7 +383,7 @@
     "this_is_the_first_sign": "Aceasta este prima conectare: contul va fi administrator și poate face orice. Pe ceilalți îi adaugi mai târziu.",
     "how_do_you_want_to_start": "Cum vrei să începi?",
     "setup_code": "Cod de instalare",
-    "its_printed_at_the_end": "Apare la sfârșitul instalării și în fișierul .env ca SETUP_CODE. Astfel nimeni altcineva nu poate crea contul în locul tău.",
+    "its_printed_at_the_end": "Apare la sfârșitul instalării și în fișierul .env ca SETUP_CODE. Astfel nimeni altcineva nu poate crea contul în locul tău. Dacă ai instalat manual, e în jurnalul OpenRegia.",
     "at_least_8_characters_no_need": "Cel puțin 8 caractere. Nu trebuie schimbată des: cu cât e mai lungă, cu atât mai bine.",
     "with_a_demo_station": "Cu o stație demonstrativă",
     "ill_create_a_station": "Creez o stație cu câteva piese făcute special și o pun în emisie: cel mai bun mod de a vedea cum funcționează totul. O poți șterge oricând.",
@@ -2723,7 +2723,18 @@
     "listeners_hear_you": "Ascultătorii te aud",
     "only_the_guests_hear_you": "Doar invitații te aud",
     "your_microphone_is_closed": "Microfonul tău este închis",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "Această adresă duce în interiorul serverului: din motive de siguranță nu poate fi folosită",
+    "type_the_secret_again": "Adresa s-a schimbat: scrie din nou parola sau cheia, ca să nu ajungă pe serverul altcuiva",
+    "this_takes_signing_in": "Pentru asta trebuie să te conectezi din browser: o cheie API nu ajunge",
+    "two_step_verification_is_already_on": "Verificarea în doi pași este deja pornită",
+    "this_code_was_already_used": "Acest cod a fost deja folosit: așteaptă-l pe următorul",
+    "only_administrators_can_change_this": "Doar administratorii pot schimba asta",
+    "bot_ask_first": "{name} nu are încă permisiune aici. Cine administrează postul poate spune da din panoul de control, la apeluri: apoi vine singur.",
+    "waiting_for_your_yes": "Așteaptă acordul tău",
+    "somebody_asked_from_there": "Cineva a cerut postul de acolo. Pornește-l ca să spui da, sau șterge-l.",
+    "anyone_can_bring_the_station_to_their_group": "Oricine poate aduce postul într-un grup al său",
+    "off_every_new_place_waits_for_your_yes": "Oprit, cine scrie /play într-un loc nou așteaptă aici acordul tău. Apelurile pe care le ai deja merg în continuare."
   },
   "bots": {
     "calls_tab": "Apeluri",

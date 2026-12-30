@@ -40,7 +40,7 @@ func (a *App) ServeSFTP(l net.Listener) error {
 		MaxAuthTries: 6,
 		PasswordCallback: func(c ssh.ConnMetadata, p []byte) (*ssh.Permissions, error) {
 			ip, _, _ := net.SplitHostPort(c.RemoteAddr().String())
-			if !lim.Allow(ip, 15, time.Minute) {
+			if !lim.Allow(NetOf(ip), 15, time.Minute) {
 				return nil, errors.New("too many attempts")
 			}
 			return auth(c, func(u *model.SftpUser) bool { return u.PasswordHash != "" && CheckPassword(u.PasswordHash, string(p)) })

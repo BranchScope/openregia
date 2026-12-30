@@ -145,6 +145,11 @@ function Service({ kind, b, calls, again, running }: { kind: Kind; b?: BotAccoun
                         <Tag tone="lamp">{t('error')}</Tag>
                         <p className="mt-0.5 max-w-[40ch] text-note text-muted">{c.error}</p>
                       </>
+                    ) : c.asked && !c.is_enabled ? (
+                      <>
+                        <Tag tone="amber">{t('waiting_for_your_yes')}</Tag>
+                        <p className="mt-0.5 max-w-[40ch] text-note text-muted">{t('somebody_asked_from_there')}</p>
+                      </>
                     ) : c.status === 'connecting' ? (
                       <Tag>{t('connecting')}</Tag>
                     ) : (
@@ -169,6 +174,11 @@ function Service({ kind, b, calls, again, running }: { kind: Kind; b?: BotAccoun
                 </tr>
               ))}
             </Table>
+          )}
+          {!missing && (
+            <div className="border-t border-line px-5 py-4">
+              <Switch label={t('anyone_can_bring_the_station_to_their_group')} help={t('off_every_new_place_waits_for_your_yes')} checked={b.open} disabled={!can} onChange={(open) => void run('open', () => api.put(`${s.base}/bots/${b.id}`, { open }).then(again))} />
+            </div>
           )}
         </>
       )}

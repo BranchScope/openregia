@@ -363,7 +363,7 @@
     "this_is_the_first_sign": "これが最初のログインです。このアカウントは管理者になり、すべての操作ができます。ほかの人はあとで追加できます。",
     "how_do_you_want_to_start": "どのように始めますか?",
     "setup_code": "セットアップコード",
-    "its_printed_at_the_end": "インストールの最後に表示され、.env ファイルにも SETUP_CODE として書かれています。ほかの人が先にアカウントを作るのを防ぎます。",
+    "its_printed_at_the_end": "インストールの最後に表示され、.env ファイルにも SETUP_CODE として書かれています。ほかの人が先にアカウントを作るのを防ぎます。手動でインストールした場合は、OpenRegia のログにあります。",
     "at_least_8_characters_no_need": "8文字以上。頻繁に変える必要はなく、長いほど安全です。",
     "with_a_demo_station": "デモステーションで始める",
     "ill_create_a_station": "専用に作った数曲でステーションを作り、放送を始めます。しくみを知るにはこれが一番です。いつでも削除できます。",
@@ -2661,7 +2661,18 @@
     "listeners_hear_you": "リスナーに聞こえています",
     "only_the_guests_hear_you": "ゲストにだけ聞こえています",
     "your_microphone_is_closed": "マイクは閉じています",
-    "how_the_live_video_looks": ""
+    "how_the_live_video_looks": "",
+    "this_address_leads_inside_the_server": "このアドレスはサーバー自体の内部につながるため、安全のため使えません",
+    "type_the_secret_again": "アドレスが変わりました。別の人のサーバーに送られないよう、パスワードまたはキーをもう一度入力してください",
+    "this_takes_signing_in": "この操作にはブラウザーでのログインが必要です。API キーだけではできません",
+    "two_step_verification_is_already_on": "2 段階認証はすでにオンです",
+    "this_code_was_already_used": "このコードはすでに使われています。次のコードを待ってください",
+    "only_administrators_can_change_this": "変更できるのは管理者だけです",
+    "bot_ask_first": "{name} はまだここでの再生を許可されていません。局の管理者が管理画面の通話の一覧で許可すると、自動的に参加します。",
+    "waiting_for_your_yes": "許可待ち",
+    "somebody_asked_from_there": "そこから誰かが局の再生を求めました。許可するにはオンにし、不要なら削除してください。",
+    "anyone_can_bring_the_station_to_their_group": "誰でも自分のグループで局を再生できる",
+    "off_every_new_place_waits_for_your_yes": "オフにすると、新しい場所で /play と書いた人はここでの許可を待ちます。すでにある通話はそのまま使えます。"
   },
   "bots": {
     "calls_tab": "通話",

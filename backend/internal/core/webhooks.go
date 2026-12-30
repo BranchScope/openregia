@@ -82,7 +82,7 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 	for k, v := range hdr {
 		req.Header.Set(k, v)
 	}
-	res, err := a.HTTP.Do(req)
+	res, err := a.far.Do(req)
 	if err != nil {
 		var ue *url.Error
 		if errors.As(err, &ue) { // the address may contain secret keys: keep it out of the logs
@@ -93,10 +93,7 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 	defer res.Body.Close()
 	b, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if res.StatusCode >= 300 {
-		msg := strings.TrimSpace(string(b))
-		if len(msg) > 200 {
-			msg = msg[:200]
-		}
+		msg := Clip(OneLine(string(b)), 200)
 		return i18n.Err("the_service_answered_with_status_code", "code", res.StatusCode, "text", msg)
 	}
 	if out != nil {

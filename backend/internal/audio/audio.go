@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -78,7 +79,7 @@ func arg(p string) string { return "file:" + p }
 func Probe(p string) (*Info, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
-	out, _, err := run(ctx, "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", arg(p))
+	out, _, err := run(ctx, "ffprobe", "-v", "error", "-format_whitelist", sounds, "-protocol_whitelist", "file", "-show_format", "-show_streams", "-of", "json", arg(p))
 	if err != nil {
 		return nil, err
 	}
@@ -164,7 +165,7 @@ type Format struct {
 func ProbeFormat(p string) (*Format, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, _, err := run(ctx, "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+	out, _, err := run(ctx, "ffprobe", "-v", "error", "-format_whitelist", sounds, "-protocol_whitelist", "file", "-select_streams", "a:0", "-show_entries",
 		"stream=codec_name,sample_rate,channels,bits_per_sample,bits_per_raw_sample,bit_rate:format=bit_rate", "-of", "json", arg(p))
 	if err != nil {
 		return nil, err
@@ -213,7 +214,7 @@ func ProbeFormat(p string) (*Format, error) {
 func decodeLength(p string) (float64, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	out, _, err := run(ctx, "ffmpeg", "-v", "error", "-i", arg(p), "-vn", "-f", "null", "-progress", "pipe:1", "-")
+	out, _, err := run(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, In(p), []string{"-vn", "-f", "null", "-progress", "pipe:1", "-"})...)
 	if err != nil {
 		return 0, err
 	}
@@ -233,9 +234,9 @@ func ExtractArt(src, dst string, inf *Info) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	// Seeking, even to zero, skips the cover of the files whose sound starts a little later.
-	in := []string{"-i", arg(src), "-map", "0:" + strconv.Itoa(inf.cover)}
+	in := append(In(src), "-map", "0:"+strconv.Itoa(inf.cover))
 	if !inf.HasArt {
-		in = []string{"-ss", strconv.FormatFloat(inf.Duration/4, 'f', 1, 64), "-i", arg(src), "-map", "0:v:0"}
+		in = slices.Concat([]string{"-ss", strconv.FormatFloat(inf.Duration/4, 'f', 1, 64)}, In(src), []string{"-map", "0:v:0"})
 	}
 	_, _, err := run(ctx, "ffmpeg", append(append([]string{"-v", "error", "-y"}, in...), "-an", "-frames:v", "1",
 		"-vf", "scale='min(1200,iw)':'min(1200,ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", "mjpeg", "-q:v", "3", arg(dst))...)
@@ -255,8 +256,8 @@ func convertImage(src, dst string, max int, codec string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	m := strconv.Itoa(max)
-	a := []string{"-v", "error", "-y", "-i", arg(src), "-frames:v", "1", "-vf",
-		"scale='min(" + m + ",iw)':'min(" + m + ",ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", codec}
+	a := slices.Concat([]string{"-v", "error", "-y"}, picture(src), []string{"-frames:v", "1", "-vf",
+		"scale='min(" + m + ",iw)':'min(" + m + ",ih)':force_original_aspect_ratio=decrease", "-f", "image2", "-c:v", codec})
 	switch codec {
 	case "mjpeg":
 		a = append(a, "-q:v", "3")
@@ -283,8 +284,8 @@ var (
 func Analyze(p string, duration float64) (*Analysis, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	_, errb, err := run(ctx, "ffmpeg", "-hide_banner", "-nostats", "-i", arg(p), "-vn", "-af",
-		"silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet", "-f", "null", "-")
+	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af",
+		"silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet", "-f", "null", "-"})...)
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +341,7 @@ func Waveform(p string, points int, duration float64) ([]int, error) {
 	const rate = 8000
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	cmd := quietly(ctx, "ffmpeg", "-v", "error", "-i", arg(p), "-vn", "-ac", "1", "-ar", strconv.Itoa(rate), "-f", "s16le", "-")
+	cmd := quietly(ctx, "ffmpeg", slices.Concat([]string{"-v", "error"}, In(p), []string{"-vn", "-ac", "1", "-ar", strconv.Itoa(rate), "-f", "s16le", "-"})...)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
@@ -378,10 +379,10 @@ func WriteTags(src, dst string, tags map[string]string, art string) error {
 	defer cancel()
 	ext := strings.ToLower(filepath.Ext(src))
 	inStream := ext == ".ogg" || ext == ".oga" || ext == ".opus"
-	a := []string{"-v", "error", "-y", "-i", arg(src)}
+	a := append([]string{"-v", "error", "-y"}, In(src)...)
 	withArt := art != "" && (ext == ".mp3" || ext == ".m4a" || ext == ".flac")
 	if withArt {
-		a = append(a, "-i", arg(art), "-map", "0:a", "-map", "1:v")
+		a = append(append(a, picture(art)...), "-map", "0:a", "-map", "1:v")
 	} else {
 		a = append(a, "-map", "0")
 	}
@@ -431,10 +432,11 @@ func Convert(src, dst, format string, bitrate int) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 	args, _, _ := Codec(format, bitrate)
-	a := append([]string{"-v", "error", "-y", "-i", arg(src), "-vn", "-ar", "44100", "-ac", "2"}, args...)
+	hz := "44100"
 	if format == "opus" {
-		a[8] = "48000"
+		hz = "48000"
 	}
-	_, _, err := run(ctx, "ffmpeg", append(a, arg(dst))...)
+	a := slices.Concat([]string{"-v", "error", "-y"}, In(src), []string{"-vn", "-ar", hz, "-ac", "2"}, args, []string{arg(dst)})
+	_, _, err := run(ctx, "ffmpeg", a...)
 	return err
 }

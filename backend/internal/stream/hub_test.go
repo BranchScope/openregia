@@ -3,6 +3,7 @@ package stream
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -173,5 +174,22 @@ func TestOggHeadersForLateListeners(t *testing.T) {
 		if err != nil || !strings.HasSuffix(string(p), want) {
 			t.Fatalf("expected page %s, got %q (%v)", want, p, err)
 		}
+	}
+}
+
+func TestCrowdFromOneAddress(t *testing.T) {
+	h := NewHub()
+	for i := range 200 {
+		if err := h.TouchHLS(1, "live", "203.0.113.7", fmt.Sprint("player ", i), 10); err != nil {
+			t.Fatal(err)
+		}
+		_ = h.TouchHLS(2, "live", "192.168.1.1", fmt.Sprint("player ", i), 10) // a proxy we don't know: they may be many people
+	}
+	n := map[uint]int{}
+	for _, c := range h.hls {
+		n[c.StationID]++
+	}
+	if n[1] != hlsPerIP || n[2] != 200 {
+		t.Errorf("listeners counted: %v", n)
 	}
 }

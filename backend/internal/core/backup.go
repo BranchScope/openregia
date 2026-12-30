@@ -259,7 +259,8 @@ func Restore(cfg Config, file string) error {
 		name := filepath.ToSlash(filepath.Clean(h.Name))
 		if name == "database.sql" {
 			tmp := filepath.Join(cfg.DataDir, "restore.sql")
-			out, err := os.Create(tmp)
+			_ = os.Remove(tmp)
+			out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // every secret is in there
 			if err != nil {
 				return err
 			}
