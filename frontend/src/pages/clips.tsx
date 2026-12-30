@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronLeft, ChevronRight, Clapperboard, Download, Music, Play, Share, Sparkles, Square, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
@@ -101,6 +101,7 @@ function Begin({ rec, d, again }: { rec: number; d: TranscriptState; again: () =
 
 function Chooser({ rec, x }: { rec: number; x: Transcript }) {
   const s = useStation()
+  const qc = useQueryClient()
   const { busy, run } = useAction()
   const list = x.phrases
   const [sel, setSel] = useState<{ from: number; to: number; open?: boolean } | null>(x.best.length ? { ...x.best[0] } : null)
@@ -241,7 +242,13 @@ function Chooser({ rec, x }: { rec: number; x: Transcript }) {
                 icon={<Clapperboard className="size-4" />}
                 busy={!!busy}
                 disabled={long > 180 || long < 2}
-                onClick={() => run('make', () => api.post(`${s.base}/broadcasts/${rec}/clips`, { title: name, from: from.from, to: to.to, shape }), t('the_video_is_being_made'))}
+                onClick={() =>
+                  run('make', async () => {
+                    await api.post(`${s.base}/broadcasts/${rec}/clips`, { title: name, from: from.from, to: to.to, shape })
+                    await qc.invalidateQueries({ queryKey: [s.id, 'clips', rec] })
+                    setTimeout(() => document.getElementById('your-videos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100)
+                  })
+                }
               >
                 {t('make_the_video')}
               </Button>
@@ -287,15 +294,19 @@ function Said({ rows, sel, at, pick }: { rows: { p: SpokenPhrase; i: number }[];
             {l.map(({ p, i }) => {
               const on = !!sel && i >= sel.from && i <= sel.to
               return (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => pick(i)}
-                  className={cx('mr-1 inline rounded px-1 text-left transition', on ? 'bg-brand text-brand-ink' : 'hover:bg-sunken', p.music && !on && 'text-muted italic', at >= p.from && at <= p.to && 'underline underline-offset-4')}
-                >
-                  {p.text}
-                </button>
+                <Fragment key={i}>
+                  {/* a real button would start a new line */}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={on}
+                    onClick={() => pick(i)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick(i))}
+                    className={cx('cursor-pointer rounded box-decoration-clone px-1 py-0.5 transition', on ? 'bg-brand-soft font-semibold' : 'hover:bg-sunken', p.music && !on && 'text-muted italic', at >= p.from && at <= p.to && 'underline underline-offset-4')}
+                  >
+                    {p.text}
+                  </span>{' '}
+                </Fragment>
               )
             })}
           </p>
@@ -323,6 +334,7 @@ function Made({ rec }: { rec: number }) {
       await navigator.share({ files: [f] }).catch(() => undefined)
     })
   return (
+    <div id="your-videos" className="scroll-mt-24">
     <Panel title={t('your_videos')}>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-5">
         {q.data.map((c) => (
@@ -382,5 +394,6 @@ function Made({ rec }: { rec: number }) {
         ))}
       </ul>
     </Panel>
+    </div>
   )
 }

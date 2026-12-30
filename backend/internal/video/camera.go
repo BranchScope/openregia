@@ -305,7 +305,7 @@ func (c *Camera) after(at, now float64) []*take {
 	defer c.mu.Unlock()
 	var out []*take
 	for _, t := range c.takes {
-		if t.at > at && now-t.at < 15 && t.whole() {
+		if t.at > at && now-t.at < 6 && t.whole() {
 			out = append(out, t)
 		}
 	}
@@ -366,7 +366,7 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 	if len(l.views) == 0 {
 		l.cam.again()
 	} else if v := l.views[0]; at >= v.at {
-		if pic, end := v.at0(at); pic != nil && !end {
+		if pic, end := v.at0(at); pic != nil && !end && v.count > int64((at-v.at)*FPS)-FPS/5 { // not while it catches up
 			l.last, l.when = pic, at
 		} else if end && len(l.views) == 1 {
 			v.close()

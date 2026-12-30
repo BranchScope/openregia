@@ -149,3 +149,23 @@ func floats(path string) []float32 {
 	}
 	return out
 }
+
+func TestSlide(t *testing.T) {
+	sound := make([]float32, 9000)
+	for i := range sound {
+		sound[i] = rand.Float32() - 0.5
+	}
+	piece := sound[4321:5555]
+	for i, v := range slide(piece, sound) {
+		var dot float64
+		for k, p := range piece {
+			dot += float64(p) * float64(sound[i+k])
+		}
+		if math.Abs(dot-v) > 1e-4 {
+			t.Fatal(i, dot, v)
+		}
+	}
+	if at, score := find(piece, sound); at != 4321 || score < 0.999 {
+		t.Fatal(at, score)
+	}
+}
