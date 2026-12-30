@@ -22,11 +22,31 @@ Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaf
 | Instagram | Verticale | Da un computer, con un account professionale. La chiave cambia a ogni diretta |
 | TikTok | Verticale | Solo alcuni account ricevono una chiave, e cambia a ogni diretta |
 
-Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. YouTube e gli indirizzi che scrivi tu accettano anche 1440p. L'audio arriva dall'indirizzo migliore della tua stazione: se ne hai uno a 320 kbit/s, lo sente anche chi guarda la diretta.
+Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. L'audio arriva dall'indirizzo migliore della tua stazione: se ne hai uno a 320 kbit/s, lo sente anche chi guarda la diretta.
 
-### Perché Telegram riceve un video più leggero
+### Il massimo che accetta ogni piattaforma
 
-Telegram non rielabora la diretta. Taglia quello che riceve in pezzi da un secondo e li consegna così come sono, e le sue app leggono solo i primi 512 KB di ogni pezzo. Quello che non ci sta va perso, audio compreso: la musica sembra rallentare e si stacca dalle immagini. Per questo nessun secondo del video per Telegram supera mai quella misura, nemmeno quando le immagini cambiano molto. 1080p a 3,2 Mbit/s con audio stereo a 256 kbit/s è il massimo che arriva intero.
+Puoi scegliere qualsiasi qualità, da 360p fino alla migliore che la piattaforma accetta. OpenRegia manda tutto quello che prende per quella misura, in Mbit/s:
+
+| Immagine | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| YouTube | 42 | 21 | 14 | 8 | 4 | 4 |
+| Twitch |  |  | 6 | 4,5 | 2,5 | 1,2 |
+| Instagram |  |  | 6 | 6 | 3 | 2,25 |
+| Facebook |  |  | 6 | 4 | 2 | 1 |
+| Telegram |  |  |  | 3,7 | 2 | 1 |
+| Kick |  |  | 8 | 6 | 3 | 1,5 |
+| TikTok |  |  | 4 | 4 | 2 | 1 |
+| Un altro indirizzo | 25 | 12 | 6 | 4 | 2 | 1 |
+
+L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, che si fermano lì, e su Kick e TikTok. Le immagini sono 30 al secondo ovunque.
+
+- **YouTube, Instagram e Facebook** pubblicano questi numeri. YouTube riceve di meno quando l'immagine si muove poco.
+- **Twitch, Instagram, Facebook e Kick** ricevono sempre lo stesso peso, secondo dopo secondo, perché è così che lavorano meglio.
+- **TikTok** non pubblica limiti, quindi OpenRegia resta sul sicuro.
+- **Telegram** mostra ogni diretta a 1280x720, qualunque cosa riceva, e deforma quelle verticali. Le sue app leggono solo i primi 512 KB di ogni secondo, e quello che non ci sta va perso, audio compreso: la musica sembra rallentare. Per questo OpenRegia resta sempre sotto quella misura.
+
+Quasi tutte le piattaforme comprimono di nuovo la diretta per chi guarda. Quello che mandi è il meglio da cui possono partire, non quello che arriva su un telefono.
 
 ## Brani con il video
 
@@ -53,15 +73,14 @@ I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rila
 
 ## Cosa serve al server
 
-Con un processore recente, una qualità a 720p usa circa un quinto di un core, 1080p un quarto e 1440p poco più di metà. Telegram, la pagina pubblica e le chiamate usano lo stesso video quando hanno la stessa qualità, e così le altre piattaforme fra loro: aggiungerne un'altra costa quasi solo banda.
+Con un processore recente, una diretta a 720p usa circa un quinto di un core, 1080p un terzo, 1440p due terzi e 2160p un core e mezzo. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. La pagina pubblica e le chiamate usano lo stesso video quando hanno la stessa qualità.
 
-| Qualità | YouTube, Twitch e le altre | Telegram, pagina pubblica e chiamate |
-|---|---|---|
-| 1440p | 10,3 Mbit/s | |
-| 1080p | 6,2 Mbit/s | 3,5 Mbit/s |
-| 720p | 3,7 Mbit/s | 2,9 Mbit/s |
-| 480p | 1,7 Mbit/s | 1,6 Mbit/s |
-| 360p | 0,9 Mbit/s | 0,9 Mbit/s |
+| Qualità | Pagina pubblica e chiamate |
+|---|---|
+| 1080p | 3,5 Mbit/s |
+| 720p | 2,9 Mbit/s |
+| 480p | 1,6 Mbit/s |
+| 360p | 0,9 Mbit/s |
 
 Se il processore non ce la fa, la pagina te lo dice. Su un server virtuale controlla che si veda il processore vero: con uno generico, spesso chiamato "QEMU Virtual CPU", lo stesso video costa circa sei volte tanto. Se il fornitore lo permette, imposta il tipo di processore su `host`.
 

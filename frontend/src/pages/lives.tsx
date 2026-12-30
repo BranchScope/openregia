@@ -15,8 +15,8 @@ const shapes = () => [
 
 /** What a platform, or the public page, really gets with this quality: null when it cannot be used there. */
 const weight = (q: VideoQuality, p?: VideoPlatform) => {
-  if (!p || p.seconds) return q.light ? q.light + q.audio : null
-  return Number(q.id) > Number(p.top ?? 1080) ? null : Math.min(q.video, p.max ?? q.video) + Math.min(q.audio, p.sound ?? 160)
+  const x = p?.qualities.find((y) => y.id === q.id)
+  return p ? (x ? x.video + x.audio : null) : q.light ? q.light + q.audio : null
 }
 const options = (list: VideoQuality[], p?: VideoPlatform) =>
   list.flatMap((q) => {
@@ -229,10 +229,12 @@ function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; 
             {options(qualities, p)}
           </Select>
         </Field>
-        <div className="grid content-start justify-items-start gap-1.5">
-          <p className="text-sm font-semibold">{t('shape')}</p>
-          <Segmented label={t('shape')} value={f.shape} onChange={(shape) => put({ shape })} options={shapes()} />
-        </div>
+        {!p.wide && (
+          <div className="grid content-start justify-items-start gap-1.5">
+            <p className="text-sm font-semibold">{t('shape')}</p>
+            <Segmented label={t('shape')} value={f.shape} onChange={(shape) => put({ shape })} options={shapes()} />
+          </div>
+        )}
       </div>
       <Field label={t('name')} help={t('only_you_see_it')}>
         <Input value={f.name} onChange={(e) => put({ name: e.target.value })} />

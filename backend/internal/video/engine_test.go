@@ -59,7 +59,7 @@ func TestEngine(t *testing.T) {
 	}}
 	e.Show(Look{Station: "Test"}, Card{Title: "Track", Started: started, Length: 60}, &Clip{Path: clip, Started: started, Length: 60})
 	out := filepath.Join(dir, "hls")
-	q := Quality{Size{640, 360}, 700, 96, true}
+	q := Quality{Size: Size{640, 360}, Video: 700, Audio: 96, Seconds: true}
 	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}})
 	time.Sleep(28 * time.Second)
 	st := e.States()

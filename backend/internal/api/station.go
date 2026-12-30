@@ -515,6 +515,7 @@ func (s *Server) stationRoutes() {
 				if l.Key != "" {
 					l.Key = hidden
 				}
+				core.UsualQuality(l)
 				l.Status = "off"
 				if s, ok := states[itoa(l.ID)]; ok && l.IsEnabled {
 					l.Status, l.Since = string(s.Status), &s.Since

@@ -10,6 +10,7 @@ import (
 	"maps"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,6 +25,19 @@ type Quality struct {
 	Video   int  // kbps
 	Audio   int  // kbps
 	Seconds bool // every second stands on its own: see gop
+	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
+	Rate    int  // of the sound. 0: the one it already has
+}
+
+// threads is as many as the picture needs: every one of them costs a little more work.
+func (s Size) threads() int {
+	switch n := s.W * s.H; {
+	case n <= 1280*720:
+		return 2
+	case n <= 1920*1080:
+		return 4
+	}
+	return max(4, min(runtime.NumCPU(), 12))
 }
 
 // gop is the distance between two complete pictures, in frames. Telegram, and the public page, hand the video
@@ -451,15 +465,22 @@ func (x *encoder) encode(ctx context.Context) error {
 	q := x.q
 	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
 	gop := strconv.Itoa(q.gop())
+	x264, rate := "rc-lookahead=15:mbtree=1", Rate
+	if q.Steady {
+		x264 += ":nal-hrd=cbr:force-cfr=1"
+	}
+	if q.Rate > 0 {
+		rate = q.Rate
+	}
 	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats",
 		"-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
 		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
 		"-map", "0:v", "-map", "1:a",
 		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
 		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
-		"-c:v", "libx264", "-preset", "superfast", "-x264-params", "rc-lookahead=15:mbtree=1", "-bf", "0", "-profile:v", "high", "-threads", "4", "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
+		"-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()), "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
 		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
+		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-ar", strconv.Itoa(rate), "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
 	var said tail
 	cmd.Stderr = &said
 	video, err := cmd.StdinPipe()

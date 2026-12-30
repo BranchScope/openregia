@@ -20,36 +20,62 @@ import (
 
 // VideoPlatform is a service that receives live video. All of them speak RTMP: an address and a secret key.
 type VideoPlatform struct {
-	Type    string `json:"type"`
-	Name    string `json:"name"`
-	Address string `json:"address"` // empty: the platform gives a different one to everybody
-	Shape   string `json:"shape"`   // the one people expect there
-	Quality string `json:"quality"`
-	Help    []any  `json:"help"` // where to find the key, step by step
-	Link    string `json:"link"`
-	NewKey  bool   `json:"new_key"`           // the key changes at every live
-	Top     string `json:"top,omitempty"`     // the best quality it takes, 1080 when empty
-	Max     int    `json:"max,omitempty"`     // kbps, picture only
-	Sound   int    `json:"sound,omitempty"`   // kbps, 160 when empty
-	Seconds bool   `json:"seconds,omitempty"` // it cuts the video in seconds: see video.Quality
+	Type      string            `json:"type"`
+	Name      string            `json:"name"`
+	Address   string            `json:"address"` // empty: the platform gives a different one to everybody
+	Shape     string            `json:"shape"`   // the one people expect there
+	Quality   string            `json:"quality"` // the one to start with
+	Qualities []PlatformQuality `json:"qualities"`
+	Help      []any             `json:"help"` // where to find the key, step by step
+	Link      string            `json:"link"`
+	NewKey    bool              `json:"new_key"`           // the key changes at every live
+	Seconds   bool              `json:"seconds,omitempty"` // it cuts the video in seconds: see video.Quality
+	Steady    bool              `json:"steady,omitempty"`  // it wants the same weight all the time
+	Rate      int               `json:"rate,omitempty"`    // of the sound, 48000 when empty
+	Wide      bool              `json:"wide,omitempty"`    // a vertical video would arrive stretched
 }
 
+// PlatformQuality is a quality that a platform takes, with the most it accepts for that size at 30 pictures a second.
+type PlatformQuality struct {
+	ID    string `json:"id"`    // lines of the picture, one of VideoQualities
+	Video int    `json:"video"` // kbps
+	Audio int    `json:"audio"`
+}
+
+// The numbers come from what each platform publishes (the links are next to them). Where it says nothing, from what it
+// told OBS; where not even that, they stay on the safe side.
 var VideoPlatforms = []VideoPlatform{
-	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Top: "1440", Sound: 320, Link: "https://studio.youtube.com/channel/UC/livestreaming",
-		Help: []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
-	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Max: 6000, Link: "https://dashboard.twitch.tv/settings/stream",
-		Help: []any{i18n.Note("open_the_twitch_dashboard_settings_stream"), i18n.Note("copy_the_main_stream_key")}},
-	{Type: "instagram", Name: "Instagram", Shape: "vertical", Quality: "720", Max: 4000, NewKey: true, Link: "https://www.instagram.com/",
-		Help: []any{i18n.Note("from_a_computer_open_instagram_and_choose_live"), i18n.Note("copy_the_address_and_the_key_from_instagram"), i18n.Note("when_the_preview_appears_press_go_live_there")}},
-	{Type: "facebook", Name: "Facebook", Address: "rtmps://live-api-s.facebook.com:443/rtmp", Shape: "horizontal", Quality: "720", Max: 4000, Link: "https://www.facebook.com/live/producer",
-		Help: []any{i18n.Note("open_facebook_live_producer_streaming_software"), i18n.Note("turn_on_the_persistent_key_and_copy_it")}},
-	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "1080", Sound: 256, Seconds: true, Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
-		Help: []any{i18n.Note("in_your_channel_or_group_start_a_live_stream"), i18n.Note("choose_stream_with_and_copy_address_and_key")}},
-	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Max: 6000, Link: "https://dashboard.kick.com/channel/stream",
-		Help: []any{i18n.Note("open_the_kick_dashboard_and_copy_both")}},
-	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", Max: 4000, NewKey: true, Link: "https://www.tiktok.com/",
-		Help: []any{i18n.Note("tiktok_gives_a_key_only_to_some_accounts")}},
-	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720", Top: "1440", Sound: 256, Help: []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
+	// https://support.google.com/youtube/answer/2853702
+	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Link: "https://studio.youtube.com/channel/UC/livestreaming",
+		Qualities: []PlatformQuality{{"2160", 42000, 320}, {"1440", 21000, 320}, {"1080", 14000, 320}, {"720", 8000, 320}, {"480", 4000, 320}, {"360", 4000, 320}},
+		Help:      []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
+	// https://github.com/obsproject/obs-studio/blob/master/plugins/rtmp-services/data/services.json
+	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://dashboard.twitch.tv/settings/stream",
+		Qualities: []PlatformQuality{{"1080", 6000, 320}, {"720", 4500, 320}, {"480", 2500, 192}, {"360", 1200, 128}},
+		Help:      []any{i18n.Note("open_the_twitch_dashboard_settings_stream"), i18n.Note("copy_the_main_stream_key")}},
+	// https://about.instagram.com/blog/tips-and-tricks/instagram-live-producer/
+	{Type: "instagram", Name: "Instagram", Shape: "vertical", Quality: "720", Steady: true, Rate: 44100, NewKey: true, Link: "https://www.instagram.com/",
+		Qualities: []PlatformQuality{{"1080", 6000, 256}, {"720", 6000, 256}, {"480", 3000, 256}, {"360", 2250, 256}},
+		Help:      []any{i18n.Note("from_a_computer_open_instagram_and_choose_live"), i18n.Note("copy_the_address_and_the_key_from_instagram"), i18n.Note("when_the_preview_appears_press_go_live_there")}},
+	// https://developers.facebook.com/docs/live-video-api/reference
+	{Type: "facebook", Name: "Facebook", Address: "rtmps://live-api-s.facebook.com:443/rtmp", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://www.facebook.com/live/producer",
+		Qualities: []PlatformQuality{{"1080", 6000, 256}, {"720", 4000, 256}, {"480", 2000, 256}, {"360", 1000, 192}},
+		Help:      []any{i18n.Note("open_facebook_live_producer_streaming_software"), i18n.Note("turn_on_the_persistent_key_and_copy_it")}},
+	// Whatever it receives, Telegram shows a live at 1280x720: a bigger picture only gets blurred on its servers. Its
+	// apps read 512 KB of every second, so picture and sound together stay under 4194 kbps.
+	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "720", Seconds: true, Wide: true, Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
+		Qualities: []PlatformQuality{{"720", 3700, 320}, {"480", 2000, 320}, {"360", 1000, 192}},
+		Help:      []any{i18n.Note("in_your_channel_or_group_start_a_live_stream"), i18n.Note("choose_stream_with_and_copy_address_and_key")}},
+	// https://help.kick.com/en/articles/7066931-how-to-stream-on-kick-com
+	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://dashboard.kick.com/channel/stream",
+		Qualities: []PlatformQuality{{"1080", 8000, 256}, {"720", 6000, 256}, {"480", 3000, 192}, {"360", 1500, 128}},
+		Help:      []any{i18n.Note("open_the_kick_dashboard_and_copy_both")}},
+	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", NewKey: true, Link: "https://www.tiktok.com/",
+		Qualities: []PlatformQuality{{"1080", 4000, 256}, {"720", 4000, 256}, {"480", 2000, 192}, {"360", 1000, 128}},
+		Help:      []any{i18n.Note("tiktok_gives_a_key_only_to_some_accounts")}},
+	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720",
+		Qualities: []PlatformQuality{{"2160", 25000, 320}, {"1440", 12000, 320}, {"1080", 6000, 320}, {"720", 4000, 256}, {"480", 2000, 192}, {"360", 1000, 128}},
+		Help:      []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
 }
 
 func videoPlatform(t string) *VideoPlatform {
@@ -71,7 +97,7 @@ type VideoQuality struct {
 }
 
 var VideoQualities = []VideoQuality{
-	{"1440", 10000, 0, 320, 2560, 1440}, {"1080", 6000, 3200, 256, 1920, 1080}, {"720", 3500, 2600, 256, 1280, 720}, {"480", 1500, 1400, 192, 854, 480}, {"360", 800, 800, 128, 640, 360},
+	{"2160", 20000, 0, 320, 3840, 2160}, {"1440", 10000, 0, 320, 2560, 1440}, {"1080", 6000, 3200, 256, 1920, 1080}, {"720", 3500, 2600, 256, 1280, 720}, {"480", 1500, 1400, 192, 854, 480}, {"360", 800, 800, 128, 640, 360},
 }
 
 func findQuality(id string) *VideoQuality {
@@ -86,7 +112,7 @@ func findQuality(id string) *VideoQuality {
 // LightQuality tells whether a quality can be used on the public page and in the calls.
 func LightQuality(id string) bool { q := findQuality(id); return q != nil && q.Light > 0 }
 
-// lightQuality is the same for Telegram, for the public page and for the calls, so one encoder serves them all.
+// lightQuality is the same for the public page and for the calls, so one encoder serves them all.
 func lightQuality(id, shape string) video.Quality {
 	if !LightQuality(id) {
 		id = "720"
@@ -102,29 +128,33 @@ func (q *VideoQuality) size(shape string) video.Size {
 	return video.Size{W: q.W, H: q.H}
 }
 
-// takes tells whether the platform accepts this quality.
-func (p *VideoPlatform) takes(id string) bool {
-	q, top := findQuality(id), findQuality(first(p.Top, "1080"))
-	return q != nil && q.H <= top.H
+// takes gives the quality with this name, or nothing if the platform does not accept it.
+func (p *VideoPlatform) takes(id string) *PlatformQuality {
+	for i := range p.Qualities {
+		if p.Qualities[i].ID == id {
+			return &p.Qualities[i]
+		}
+	}
+	return nil
 }
 
 // quality is what to send to the platform.
 func (p *VideoPlatform) quality(id, shape string) video.Quality {
-	if !p.takes(id) {
-		id = p.Quality
+	q := p.takes(id)
+	if q == nil {
+		q = p.takes(p.Quality)
 	}
-	if p.Seconds {
-		return lightQuality(id, shape)
+	if p.Wide {
+		shape = "horizontal"
 	}
-	q, sound := findQuality(id), p.Sound
-	if sound == 0 {
-		sound = 160
+	return video.Quality{Size: findQuality(q.ID).size(shape), Video: q.Video, Audio: q.Audio, Seconds: p.Seconds, Steady: p.Steady, Rate: p.Rate}
+}
+
+// UsualQuality puts right a quality that the platform no longer takes.
+func UsualQuality(v *model.LiveVideo) {
+	if p := videoPlatform(v.Platform); p != nil && p.takes(v.Quality) == nil {
+		v.Quality = p.Quality
 	}
-	out := video.Quality{Size: q.size(shape), Video: q.Video, Audio: min(q.Audio, sound)}
-	if p.Max > 0 {
-		out.Video = min(out.Video, p.Max)
-	}
-	return out
 }
 
 // CheckLiveVideo puts the data of a live video in order.
@@ -145,12 +175,10 @@ func CheckLiveVideo(v *model.LiveVideo) error {
 	if strings.ContainsAny(v.Key+v.Address, " \t\r\n\"'<>") {
 		return i18n.Err("the_key_contains_characters_that_cannot_be_there")
 	}
-	if v.Shape != "vertical" {
+	if v.Shape != "vertical" || p.Wide {
 		v.Shape = "horizontal"
 	}
-	if !p.takes(v.Quality) {
-		v.Quality = p.Quality
-	}
+	UsualQuality(v)
 	if v.Name = strings.TrimSpace(v.Name); v.Name == "" {
 		v.Name = p.Name
 	}

@@ -230,15 +230,12 @@ export interface VideoPlatform {
   help: string[]
   link: string
   new_key: boolean
-  /** The best quality it takes, 1080 when missing. */
-  top?: string
-  /** The most it takes, in kbit/s: the picture (no limit when missing) and the sound (160 when missing). */
-  max?: number
-  sound?: number
-  /** It cuts the video in seconds, so it gets the light version. */
-  seconds?: boolean
+  /** What it takes, best first, in kbit/s. */
+  qualities: { id: string; video: number; audio: number }[]
+  /** Only horizontal. */
+  wide?: boolean
 }
-/** kbit/s. light is for Telegram, the public page and the calls: 0 when it is not there. */
+/** kbit/s. light is for the public page and the calls: 0 when it is not there. */
 export interface VideoQuality {
   id: string
   video: number

@@ -22,11 +22,31 @@ From then on the live starts and stops with the station. If the platform hangs u
 | Instagram | Vertical | From a computer, with a professional account. The key changes at every live |
 | TikTok | Vertical | Only some accounts get a key, and it changes at every live |
 
-Every platform can have its own shape and quality, and you can change both at any time. YouTube and the addresses you type yourself also take 1440p. The sound comes from the best address of your station: with one at 320 kbit/s, the live has it too.
+Every platform can have its own shape and quality, and you can change both at any time. The sound comes from the best address of your station: with one at 320 kbit/s, the live has it too.
 
-### Why Telegram gets a lighter video
+### The best each platform takes
 
-Telegram does not process the live. It cuts what it receives into pieces of one second and hands them over as they are, and its apps read only the first 512 KB of each piece. Whatever does not fit is lost, sound included: the music seems to slow down and drifts away from the picture. That is why no second of the video for Telegram ever goes over that size, even when the picture changes a lot. 1080p at 3.2 Mbit/s with stereo sound at 256 kbit/s is the most that arrives whole.
+You can choose any quality from 360p up to the best the platform accepts. OpenRegia sends as much as it takes for that size, in Mbit/s:
+
+| Picture | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| YouTube | 42 | 21 | 14 | 8 | 4 | 4 |
+| Twitch |  |  | 6 | 4.5 | 2.5 | 1.2 |
+| Instagram |  |  | 6 | 6 | 3 | 2.25 |
+| Facebook |  |  | 6 | 4 | 2 | 1 |
+| Telegram |  |  |  | 3.7 | 2 | 1 |
+| Kick |  |  | 8 | 6 | 3 | 1.5 |
+| TikTok |  |  | 4 | 4 | 2 | 1 |
+| Another address | 25 | 12 | 6 | 4 | 2 | 1 |
+
+The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebook, which stop there, and on Kick and TikTok. The picture has 30 frames a second everywhere.
+
+- **YouTube, Instagram and Facebook** publish these numbers. YouTube gets less than that while the picture hardly moves.
+- **Twitch, Instagram, Facebook and Kick** always get the same weight, second after second, because that is what they work best with.
+- **TikTok** publishes no limits, so OpenRegia stays on the safe side.
+- **Telegram** shows every live at 1280x720, whatever it receives, and stretches the vertical ones. Its apps read only the first 512 KB of every second, and what does not fit is lost, sound included: the music seems to slow down. That is why OpenRegia always stays under that size.
+
+Almost every platform compresses the live again for whoever watches. What you send is the best they can start from, not what arrives on a phone.
 
 ## Tracks with a video
 
@@ -53,15 +73,14 @@ Lyrics are protected by copyright. LRCLIB does not ask for money, but it does no
 
 ## What the server needs
 
-On a recent processor, one quality at 720p takes about a fifth of a core, 1080p a quarter, and 1440p a little over half. Telegram, the public page and the calls share the same picture when they have the same quality, and so do the other platforms among themselves: adding another one costs almost nothing but bandwidth.
+On a recent processor, one live at 720p takes about a fifth of a core, 1080p a third, 1440p two thirds and 2160p a core and a half. Each platform gets a video made for its own limits, so count each one. The public page and the calls share the same picture when they have the same quality.
 
-| Quality | YouTube, Twitch and the others | Telegram, public page and calls |
-|---|---|---|
-| 1440p | 10.3 Mbit/s | |
-| 1080p | 6.2 Mbit/s | 3.5 Mbit/s |
-| 720p | 3.7 Mbit/s | 2.9 Mbit/s |
-| 480p | 1.7 Mbit/s | 1.6 Mbit/s |
-| 360p | 0.9 Mbit/s | 0.9 Mbit/s |
+| Quality | Public page and calls |
+|---|---|
+| 1080p | 3.5 Mbit/s |
+| 720p | 2.9 Mbit/s |
+| 480p | 1.6 Mbit/s |
+| 360p | 0.9 Mbit/s |
 
 If the processor cannot keep up, the page tells you. On a virtual server, check that it sees the real processor: with a generic one, often called "QEMU Virtual CPU", the same video costs about six times as much. Where the provider lets you choose, set the type of the processor to `host`.
 
