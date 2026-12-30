@@ -53,22 +53,22 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 ## Quanto chiedono al server
 
-Li abbiamo misurati sullo stesso computer, uno alla volta, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
+Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.5.0 | AzuraCast 0.24.4 |
+| | OpenRegia 1.6.1 | AzuraCast 0.24.4 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 3,1% | 6,8% |
-| Processore, 500 ascoltatori | 12,7% | 15,5% |
-| Memoria, nessuno in ascolto | 191 MB | 861 MB |
-| Memoria, 500 ascoltatori | 250 MB | 878 MB |
-| Dall'avvio alla prima canzone | 7,5 s | 13,0 s |
-| Da scaricare, tutto compreso | 514 MB | 861 MB |
+| Processore, nessuno in ascolto | 3,2% | 6,7% |
+| Processore, 500 ascoltatori | 12,7% | 16,2% |
+| Memoria, nessuno in ascolto | 184 MB | 845 MB |
+| Memoria, 500 ascoltatori | 247 MB | 879 MB |
+| Dall'avvio alla prima canzone | 7,6 s | 13,1 s |
+| Da scaricare, tutto compreso | 523 MB | 861 MB |
 
 Misurato il 30 dicembre 2026.
 
 «Processore» è la quota di un solo core, contando tutti i contenitori. «Memoria» non conta i file che il sistema tiene a portata di mano e libera quando serve spazio. Su un altro computer i numeri cambiano, ma la proporzione dovrebbe restare vicina.
 
-Questo confronto è servito anche a noi. Al primo giro 500 ascoltatori costavano a OpenRegia il 50% di un core, molto più che ad AzuraCast: il suono partiva in troppi pezzi piccolissimi. La versione 1.5.0 lo corregge.
+Questo confronto è servito anche a noi. Al primo giro 500 ascoltatori costavano a OpenRegia il 50% di un core, molto più che ad AzuraCast: il suono partiva in troppi pezzi piccolissimi. Lo abbiamo corretto.
 
 Gran parte della differenza viene da come sono fatti. AzuraCast mette una decina di servizi in un solo contenitore: PHP, MariaDB, una cache, Icecast, nginx, un server SFTP e altri. In OpenRegia un solo programma in Go fa il lavoro di quasi tutti: tiene la coda ed è lui stesso il server di streaming.
 

@@ -15,7 +15,7 @@ Poi ogni persona che lavora in una stazione apre **Il mio profilo** e preme **Co
 
 ## Che cosa puoi fare
 
-- Vedere che cosa c'è in onda, quanti ascoltano e quanti guardano altrove.
+- Vedere che cosa c'è in onda, quanti ascoltano e quanti guardano altrove. L'ultimo menu si aggiorna da solo, in silenzio, per dodici ore da quando lo tocchi: subito quando cambia il brano, entro un minuto quando gli ascoltatori vanno e vengono.
 - Saltare il brano, avviare o fermare la stazione. Prima di fermarla, il bot chiede conferma.
 - Accendere e spegnere le [dirette video](live-video.md).
 - Leggere i messaggi degli ascoltatori.

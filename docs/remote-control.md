@@ -15,7 +15,7 @@ Then each person who works at a station opens **My profile** and presses **Conne
 
 ## What you can do
 
-- See what is on air, how many people are listening and how many are watching elsewhere.
+- See what is on air, how many people are listening and how many are watching elsewhere. The last menu keeps itself up to date, in silence, for twelve hours after you touch it: at once when the track changes, within a minute when listeners come and go.
 - Skip the track, start or stop the station. Before stopping, the bot asks.
 - Turn the [live videos](live-video.md) on and off.
 - Read the messages of the listeners.

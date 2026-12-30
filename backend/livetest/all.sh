@@ -69,7 +69,7 @@ run() { # one test and its result: name, ok, failed, seconds
   [ "$bad" = 0 ]
 }
 errors() { docker logs "$N-app" 2>&1 | grep 'DATA RACE\|unexpected error\|internal error\|^panic' -A12 > "$R/errors$L.txt"; }
-open() { export L; N=openregia-ci$L; bash ci.sh start > $R/start$L.log 2>&1 && run t1 "-$L" && { run t2 "-$L" || run t2 "-$L"; } || { echo "copy ${L:-0}: it did not start, see $R"; return 1; }; }
+open() { export L; N=openregia-ci$L; docker rm -f "$N-tool" >/dev/null 2>&1; bash ci.sh start > $R/start$L.log 2>&1 && run t1 "-$L" && { run t2 "-$L" || run t2 "-$L"; } || { echo "copy ${L:-0}: it did not start, see $R"; return 1; }; }
 close() {
   errors; [ -z "$L" ] && return # the first copy stays, to look at it
   docker rm -f -v "$N-app" "$N-db" "$N-tool" >/dev/null 2>&1; docker volume rm "$N-data" "$N-bots" "$N-updates" >/dev/null 2>&1; docker network rm "openregia-test$L" >/dev/null 2>&1; rm -f ".pass$L"
@@ -91,6 +91,7 @@ for t in $(sort -u $R/again); do # once more, with the computer all for itself
   if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
   else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi
 done
+for t in "${all[@]}"; do grep -q "^$t " $R/done || { bad=1; echo "######## $t did not run"; }; done
 close
 r=$(cat $R/errors*.txt | grep -c 'DATA RACE\|unexpected error\|internal error\|^panic'); [ "$r" = 0 ] || { bad=1; echo "data races or internal errors: $r"; cat $R/errors*.txt | head -30 | cut -c1-300; }
 { cat .times 2>/dev/null; awk '{print $1, $4}' $R/done; } | awk '{t[$1]=$2} END{for(k in t) print k, t[k]}' > .times.new && mv .times.new .times

@@ -3,7 +3,7 @@ from lib import *
 import http.server, threading, queue, os, subprocess
 
 class Tg(http.server.BaseHTTPRequestHandler):
-    news=queue.Queue(); calls=[]; n=0; sound=b""
+    news=queue.Queue(); calls=[]; n=0; sound=b""; sent=1000; gone=set()
     def reply(self,code,b,ct="application/json"):
         self.send_response(code); self.send_header("Content-Type",ct); self.send_header("Content-Length",str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self): self.reply(200,Tg.sound,"audio/ogg")
@@ -15,11 +15,14 @@ class Tg(http.server.BaseHTTPRequestHandler):
         if m=="getUpdates":
             try: return ok([Tg.news.get(timeout=5)])
             except queue.Empty: return ok([])
-        Tg.calls.append((m,b)); ok(True)
+        Tg.calls.append((m,b))
+        if m=="editMessageText" and b["message_id"] in Tg.gone: return self.reply(400,b'{"ok":false,"description":"Bad Request: message to edit not found"}')
+        if m=="sendMessage": Tg.sent+=1; return ok({"message_id":Tg.sent})
+        ok(True)
     def log_message(self,*a): pass
 threading.Thread(target=http.server.ThreadingHTTPServer(("",9103),Tg).serve_forever,daemon=True).start()
 def says(text=None,press=None,who=77,kind="private",**k):
-    Tg.n+=1; Tg.calls.clear(); f={"id":who,"first_name":"Ann","language_code":"it-IT"}; m={"message_id":Tg.n,"from":f,"chat":{"id":who,"type":kind},**k}
+    Tg.n+=1; Tg.calls.clear(); f={"id":who,"first_name":"Ann","language_code":"it-IT"}; m={"message_id":Tg.sent if press else Tg.n,"from":f,"chat":{"id":who,"type":kind},**k}
     if text: m["text"]=text
     Tg.news.put({"update_id":Tg.n,"callback_query":{"id":"q%d"%Tg.n,"from":f,"message":m,"data":press}} if press else {"update_id":Tg.n,"message":m})
 def got(want,s=12):
@@ -58,6 +61,12 @@ print("== messages and alerts")
 c.put(S,{"enable_messages":True}); Tg.calls.clear(); C().post("/api/public/demo/messages",{"name":"Bob","text":"play some jazz"}); b=got(lambda m,b: "jazz" in texts(b)); check("a listener writes: the phone knows",b and "Bob" in texts(b),Tg.calls)
 says(press="messages"); b=got(lambda m,b: m=="editMessageText"); check("read from there",b and "play some jazz" in texts(b),b)
 says(press="bell"); menu(); Tg.calls.clear(); C().post("/api/public/demo/messages",{"name":"Bob","text":"more jazz"}); check("alerts off: silence",not got(lambda m,b: "more jazz" in texts(b),3)); says(press="bell"); menu()
+print("== the menu follows what is on air")
+edits=lambda: [b for m,b in list(Tg.calls) if m=="editMessageText"]
+says("hi"); b=menu(); time.sleep(.5); mine=Tg.sent; Tg.calls.clear(); c.post(S+"/skip"); b=got(lambda m,b: m=="editMessageText",30); o=c.get(S+"/overview")["on_air"]["title"]
+check("the last menu changes by itself with the track",b and b["message_id"]==mine and o in texts(b),(b,o)); time.sleep(16); n=len(edits()); check("once for each change",n<=2,[texts(x) for x in edits()])
+says(press="messages"); got(lambda m,b: m=="editMessageText"); time.sleep(.5); Tg.calls.clear(); c.post(S+"/skip"); time.sleep(20); check("not while they look at something else",not edits(),edits())
+says(press="menu"); menu(); Tg.gone.add(mine); time.sleep(16); Tg.calls.clear(); c.post(S+"/skip"); time.sleep(20); n=len(edits()); c.post(S+"/skip"); time.sleep(20); check("a deleted menu: one try, then never again",n==1 and len(edits())==1,(n,edits()))
 print("== a recording")
 subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","sine=f=440:d=6","-c:a","libopus","/tmp/v.ogg"],check=True); Tg.sound=open("/tmp/v.ogg","rb").read()
 says(voice={"file_id":"f1","file_size":len(Tg.sound)}); b=got(lambda m,b: "voice:next" in keys(b)); check("what to do with it",b,Tg.calls)

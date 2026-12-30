@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -28,6 +30,9 @@ type remote struct {
 	mu    sync.Mutex
 	codes map[string]invite // links that connect a chat, used once
 	voice map[int64]string  // the last recording received in each chat
+
+	turn sync.Mutex       // one at a time: who presses a button, and who keeps the menus up to date
+	last map[int64]string // the menu that each chat sees
 }
 
 type invite struct {
@@ -79,6 +84,85 @@ func (s *Server) remoteRoutes() {
 		return c.OK()
 	})
 	go s.listenTelegram()
+	go s.followOnAir()
+}
+
+const (
+	menuFollows = 12 * time.Hour   // after the last time they touched it: a menu nobody looks at is left alone
+	menuPause   = 15 * time.Second // at least, between one change and the next
+)
+
+// followOnAir keeps the last menu of every chat as things are now, only that one. It works only when something happens at
+// the station, and writes to Telegram only when the text is really different. Changing a message makes no sound on the
+// phone. If Telegram refuses, for example because they deleted the message, it stops until they open another menu.
+func (s *Server) followOnAir() {
+	ctx := s.app.Context()
+	news, stop := s.app.Bus.Subscribe()
+	defer stop()
+	moved, done := map[uint]time.Time{}, map[uint]time.Time{} // stations with something new and when to look, and the last time
+	soon := func(station uint, d time.Duration) {
+		at := time.Now().Add(d)
+		if next := done[station].Add(menuPause); next.After(at) {
+			at = next
+		}
+		if was, ok := moved[station]; !ok || at.Before(was) {
+			moved[station] = at
+		}
+	}
+	tick := time.NewTicker(2 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case e := <-news:
+			switch e.Type {
+			case "nowplaying", "status", "live", "message":
+				soon(e.Station, 2*time.Second)
+			case "listeners": // people come and go all the time
+				soon(e.Station, time.Minute)
+			}
+		case <-tick.C:
+			for id, at := range moved {
+				if time.Now().After(at) {
+					delete(moved, id)
+					done[id] = time.Now()
+					s.refreshMenus(ctx, id)
+				}
+			}
+		}
+	}
+}
+
+func (s *Server) refreshMenus(ctx context.Context, station uint) {
+	defer func() {
+		if v := recover(); v != nil {
+			slog.Error("unexpected error", "path", "telegram", "err", v)
+		}
+	}()
+	b := s.app.TelegramBot()
+	if b.Token == "" || s.app.Passive() {
+		return
+	}
+	var ids []uint
+	since := time.Now().Add(-menuFollows).Unix()
+	s.app.DB.Model(&model.TelegramChat{}).Where("station_id = ? AND menu <> 0 AND menu_at > ?", station, since).Pluck("id", &ids)
+	for _, id := range ids {
+		func() {
+			s.remote.turn.Lock()
+			defer s.remote.turn.Unlock()
+			ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			defer cancel()
+			var row model.TelegramChat
+			if s.app.DB.Where("id = ? AND station_id = ? AND menu <> 0", id, station).First(&row).Error != nil { // meanwhile they opened something else
+				return
+			}
+			if who, err := s.app.UserByID(row.UserID); err == nil {
+				c := &chat{s: s, ctx: ctx, bot: b, row: &row, user: who, lang: first(who.Locale, row.Locale, "en"), quiet: true}
+				c.menu(row.Menu)
+			}
+		}()
+	}
 }
 
 type tgUser struct {
@@ -157,6 +241,8 @@ type chat struct {
 	row  *model.TelegramChat
 	user *model.User
 	lang string
+	// quiet: nobody asked, so only what changed is sent
+	quiet bool
 }
 
 type button struct {
@@ -170,6 +256,8 @@ func (s *Server) answer(ctx context.Context, b core.Bot, u *tgUpdate) {
 			slog.Error("unexpected error", "path", "telegram", "err", v)
 		}
 	}()
+	s.remote.turn.Lock()
+	defer s.remote.turn.Unlock()
 	m, from, press := u.Message, tgUser{}, ""
 	if u.Press != nil {
 		m, from, press = u.Press.Message, u.Press.From, u.Press.Data
@@ -239,8 +327,23 @@ func (c *chat) connect(code string, from tgUser) {
 	c.menu(0)
 }
 
-// send writes a message, or changes the one with that number.
+// send writes a message, or changes the one with that number. If that was the menu, it no longer is.
 func (c *chat) send(to, edit int64, text string, keys [][]button) {
+	if c.row != nil && edit != 0 && edit == c.row.Menu {
+		c.keep(0)
+	}
+	_, _ = c.write(to, edit, text, keys)
+}
+
+// keep remembers which message is the menu, and that they are looking at it.
+func (c *chat) keep(menu int64) {
+	if now := time.Now().Unix(); c.row.Menu != menu || !c.quiet {
+		c.row.Menu, c.row.MenuAt = menu, now
+		c.s.app.DB.Model(c.row).Updates(map[string]any{"menu": menu, "menu_at": now})
+	}
+}
+
+func (c *chat) write(to, edit int64, text string, keys [][]button) (id int64, err error) {
 	in, method := map[string]any{"chat_id": to, "text": text, "link_preview_options": map[string]bool{"is_disabled": true}}, "sendMessage"
 	if keys != nil {
 		in["reply_markup"] = map[string]any{"inline_keyboard": keys}
@@ -248,10 +351,14 @@ func (c *chat) send(to, edit int64, text string, keys [][]button) {
 	if edit != 0 {
 		in["message_id"], method = edit, "editMessageText"
 	}
-	err := c.s.app.Telegram(c.ctx, c.bot, method, in, nil)
+	var out struct {
+		ID int64 `json:"message_id"`
+	}
+	err = c.s.app.Telegram(c.ctx, c.bot, method, in, &out)
 	if errors.Is(err, core.ErrTelegramGone) && c.row != nil {
 		c.s.app.DB.Delete(c.row)
 	}
+	return out.ID, err
 }
 
 // note answers a button with a line at the top of the chat.
@@ -328,6 +435,9 @@ func (c *chat) menu(edit int64) {
 		} `json:"elsewhere"`
 	}
 	if err := c.do("GET", c.base()+"/overview", nil, &o); err != nil {
+		if c.quiet {
+			return
+		}
 		c.send(c.row.ChatID, edit, "⚠️ "+err.Error(), nil)
 		return
 	}
@@ -373,7 +483,25 @@ func (c *chat) menu(edit int64) {
 		bell.Text = "🔕 " + c.t("alerts_are_off")
 	}
 	add(true, button{"🔄 " + c.t("refresh"), "menu"}, bell)
-	c.send(c.row.ChatID, edit, strings.Join(text, "\n"), keys)
+	r, now := &c.s.remote, fmt.Sprint(edit, text, keys)
+	if c.quiet && r.last[c.row.ChatID] == now {
+		return
+	}
+	id, err := c.write(c.row.ChatID, edit, strings.Join(text, "\n"), keys)
+	switch {
+	case err == nil && edit == 0:
+		edit = id
+	case err != nil && !strings.Contains(err.Error(), "is not modified"):
+		if n := net.Error(nil); errors.As(err, &n) || errors.Is(err, io.EOF) || c.ctx.Err() != nil { // it did not answer: the next change will tell
+			return
+		}
+		edit = 0
+	}
+	c.keep(edit)
+	if r.last == nil {
+		r.last = map[int64]string{}
+	}
+	r.last[c.row.ChatID] = fmt.Sprint(edit, text, keys)
 }
 
 func (c *chat) back() []button { return []button{{"⬅️ " + c.t("back"), "menu"}} }

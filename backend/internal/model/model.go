@@ -838,6 +838,8 @@ type TelegramChat struct {
 	Name      string    `json:"name"`
 	Locale    string    `json:"-"`
 	Alerts    bool      `json:"alerts"`
+	Menu      int64     `gorm:"not null;default:0" json:"-"` // the message with the menu, which follows what is on air
+	MenuAt    int64     `gorm:"not null;default:0" json:"-"` // when they last touched it
 	CreatedAt time.Time `json:"created_at"`
 }
 
