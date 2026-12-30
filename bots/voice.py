@@ -16,6 +16,7 @@ class Voices:
 
     def __init__(self, api):
         self.api, self.seen, self.loaded = api, set(), {}
+        self.tasks = set()  # kept, or Python may throw them away halfway
         self.dir = pathlib.Path(os.environ.get("TMPDIR", "/tmp")) / "voices"
         self.turn = asyncio.Lock()
 
@@ -23,8 +24,9 @@ class Voices:
         for job in jobs:
             if job["id"] not in self.seen:
                 self.seen.add(job["id"])
-                asyncio.create_task(self._read(job))
-        self.seen &= {j["id"] for j in jobs} | set(sorted(self.seen)[-50:])
+                self.tasks.add(task := asyncio.create_task(self._read(job)))
+                task.add_done_callback(self.tasks.discard)
+        self.seen &= {j["id"] for j in jobs}  # what OpenRegia no longer asks for is done
 
     async def _read(self, job: dict) -> None:
         sound, wrong = b"", ""

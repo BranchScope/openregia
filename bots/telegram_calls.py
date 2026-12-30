@@ -28,6 +28,8 @@ class TelegramAccount(Account):
         self.login = self.login_seq = self.step = None
         self.need, self.session, self.login_error = "", "", ""
         self.phone = self.code_hash = ""
+        self.listed = -3600.0  # when the groups of the account were last read
+        self.rooms = {}  # the voice chat open in each group
         self.invited = {}  # when each group was last asked to let the account in
         self.crowd = {}  # people in the voice chats we play in
         self.talk, self.linked, self.comments = {}, {}, []  # where the comments of the lives are written, and those to hand over
@@ -108,9 +110,9 @@ class TelegramAccount(Account):
             self._commands(self.bot)
             await self.bot.start()
         except WRONG_APP:
-            raise Problem("the_api_id_or_hash_is_wrong")
+            raise Problem("the_api_id_or_hash_is_wrong") from None
         except (errors.AccessTokenInvalid, errors.AccessTokenExpired):
-            raise Problem("the_bot_token_is_wrong")
+            raise Problem("the_bot_token_is_wrong") from None
         self.name = "@" + (self.bot.me.username or "")
         self.invite = f"https://t.me/{self.bot.me.username}?startgroup=openregia&admin=invite_users+manage_video_chats"
         with contextlib.suppress(errors.RPCError):
@@ -124,7 +126,7 @@ class TelegramAccount(Account):
             await self.me.start()
         except (errors.AuthKeyUnregistered, errors.SessionRevoked, errors.UserDeactivated, errors.SessionExpired, errors.AuthKeyDuplicated):
             self.need = self.need or "phone"  # unless somebody is already signing in again
-            raise Problem("the_account_signed_out")
+            raise Problem("the_account_signed_out") from None
         self.user = " ".join(x for x in (self.me.me.first_name, self.me.me.last_name) if x)
         self.need, self.session = "", ""
         self.tg = PyTgCalls(self.me)
@@ -154,13 +156,13 @@ class TelegramAccount(Account):
         await self.tg.start()
         counter = asyncio.create_task(self._count())
         try:
-            while True:
-                await self._list_places()
-                self.status, self.error, self.detail = "ready", "", ""
-                for _ in range(20):
-                    await asyncio.sleep(3)
-                    if not self.me.is_connected:
-                        return
+            await self._list_places()
+            self.status, self.error, self.detail = "ready", "", ""
+            while self.me.is_connected:
+                await asyncio.sleep(3)
+                # Somebody has the page of the calls open: a group joined a moment ago must be in the list.
+                if time.monotonic() - self.listed > (20 if self.settings.get("look") else 3600):
+                    await self._list_places()
         finally:
             counter.cancel()
 
@@ -170,7 +172,7 @@ class TelegramAccount(Account):
         async for d in self.me.get_dialogs(limit=300):
             if d.chat.type in kinds:
                 found.append({"id": str(d.chat.id), "title": d.chat.title or "", "kind": "channel" if d.chat.type == enums.ChatType.CHANNEL else "group"})
-        self.places = found[:200]
+        self.places, self.listed = found[:200], time.monotonic()
 
     # ---------------------------------------------------------------- how many people
 
@@ -205,6 +207,13 @@ class TelegramAccount(Account):
             await asyncio.sleep(wait)
 
     async def _crowd(self, chat):
+        """How many people are in the voice chat of a group, -1 when there is none."""
+        if room := self.rooms.get(chat):
+            with contextlib.suppress(errors.BadRequest, errors.Forbidden):
+                call = (await self.me.invoke(raw.functions.phone.GetGroupCall(call=room, limit=1))).call
+                if (n := getattr(call, "participants_count", None)) is not None:  # a call that ended has no such number
+                    return n
+            del self.rooms[chat]
         peer = await self.me.resolve_peer(int(chat))
         if isinstance(peer, raw.types.InputPeerChannel):
             full = await self.me.invoke(raw.functions.channels.GetFullChannel(channel=raw.types.InputChannel(channel_id=peer.channel_id, access_hash=peer.access_hash)))
@@ -215,11 +224,12 @@ class TelegramAccount(Account):
         if not full.full_chat.call:
             return -1
         call = (await self.me.invoke(raw.functions.phone.GetGroupCall(call=full.full_chat.call, limit=1))).call
-        return getattr(call, "participants_count", -1)  # a call that ended has no such number
+        self.rooms[chat] = full.full_chat.call
+        return getattr(call, "participants_count", -1)
 
     async def disconnect(self):
         self.status = "connecting"
-        self.crowd, self.watching, self.talk, self.linked = {}, {}, {}, {}
+        self.crowd, self.watching, self.talk, self.linked, self.rooms = {}, {}, {}, {}, {}
         for c in (self.me, self.bot):
             if c:
                 with contextlib.suppress(Exception):
@@ -260,6 +270,9 @@ class TelegramAccount(Account):
         if time.monotonic() - self.invited.get(chat, -600) < 600:
             return False  # it didn't work a moment ago: Telegram isn't to be bothered at every attempt
         self.invited[chat] = time.monotonic()
+        await self._list_places()  # perhaps it is in there already, since a moment ago
+        if any(p["id"] == str(chat) for p in self.places):
+            return True
         with contextlib.suppress(errors.RPCError, ValueError, KeyError):
             link = await self.bot.create_chat_invite_link(chat, member_limit=1)
             await self.me.join_chat(link.invite_link)
@@ -278,7 +291,7 @@ class TelegramAccount(Account):
             try:
                 url = await self.api.together(s["video_url"])
             except aiohttp.ClientError:
-                raise Problem("the_station_cannot_be_heard")
+                raise Problem("the_station_cannot_be_heard") from None
             stream = MediaStream(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
         else:
             stream = MediaStream(await self.api.pick(s), sound, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
@@ -287,12 +300,12 @@ class TelegramAccount(Account):
                 await self.tg.play(chat, stream, GroupCallConfig(auto_start=True))
                 break
             except (errors.ChatAdminRequired, call_errors.NoActiveGroupCall):
-                raise Problem("start_the_call_or_make_the_account_admin")
+                raise Problem("start_the_call_or_make_the_account_admin") from None
             except (errors.ChannelPrivate, errors.ChannelInvalid, errors.PeerIdInvalid, errors.UserNotParticipant, KeyError, ValueError):
                 if invited or not self.bot or not await self._invite(chat):
-                    raise Problem("the_account_is_not_in_the_group")
+                    raise Problem("the_account_is_not_in_the_group") from None
             except (call_errors.NoAudioSourceFound, call_errors.NoVideoSourceFound):
-                raise Problem("the_station_cannot_be_heard")
+                raise Problem("the_station_cannot_be_heard") from None
         with contextlib.suppress(Exception):
             await self.tg.change_volume_call(chat, max(1, min(200, s["volume"])))
         call.live()

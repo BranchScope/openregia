@@ -25,6 +25,7 @@ type bots struct {
 	mu     sync.Mutex
 	token  string
 	seen   time.Time
+	looked time.Time // when somebody last had the page of the calls open
 	states map[uint]*BotReport
 	steps  map[uint]*BotStep // sign-ins in progress. Never written to the database
 }
@@ -68,6 +69,7 @@ type BotWork struct {
 	Texts   map[string]any `json:"texts"`
 	Calls   []BotCallWork  `json:"calls"`
 	Watch   []string       `json:"watch"` // chats with a live of ours, whose viewers have to be counted
+	Look    bool           `json:"look"`  // somebody is choosing a group: the list must be fresh
 }
 type BotCallWork struct {
 	ID       uint   `json:"id"`
@@ -159,7 +161,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 			w.Watch = e.telegramLives()
 		}
 		a.bots.mu.Lock()
-		w.Login = a.bots.steps[b.ID]
+		w.Login, w.Look = a.bots.steps[b.ID], time.Since(a.bots.looked) < 15*time.Second
 		token := a.bots.token
 		a.bots.mu.Unlock()
 		if np.Online {
@@ -261,6 +263,7 @@ func (a *App) ShowBot(b *model.BotAccount, lang string) {
 	b.SignedIn = b.Session != ""
 	a.bots.mu.Lock()
 	defer a.bots.mu.Unlock()
+	a.bots.looked = time.Now()
 	r := a.bots.states[b.ID]
 	if r == nil || !b.IsEnabled || time.Since(a.bots.seen) > 15*time.Second {
 		b.State = &model.BotState{Status: "off", Places: []model.BotPlace{}}

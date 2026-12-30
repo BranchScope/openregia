@@ -51,7 +51,7 @@ class DiscordAccount(Account):
         try:
             await client.start(self.settings["token"])
         except discord.LoginFailure:
-            raise Problem("the_bot_token_is_wrong")
+            raise Problem("the_bot_token_is_wrong") from None
         finally:
             shower.cancel()
 
@@ -150,7 +150,7 @@ class DiscordAccount(Account):
         try:
             voice = await channel.connect(timeout=20, self_deaf=True)
         except asyncio.TimeoutError:
-            raise Problem("discord_does_not_answer")
+            raise Problem("discord_does_not_answer") from None
         if isinstance(channel, discord.StageChannel):
             with contextlib.suppress(discord.HTTPException):
                 await channel.guild.me.edit(suppress=False)

@@ -13,18 +13,18 @@ class Api:
     def __init__(self, http: aiohttp.ClientSession, base: str, token_file: str):
         self.http, self.base, self.token_file = http, base, token_file
 
+    def _headers(self) -> dict:
+        with open(self.token_file) as f:  # OpenRegia may write a new one at any time
+            return {"X-Bots-Token": f.read().strip(), "X-OpenRegia": "1"}
+
     async def post(self, path: str, body: dict) -> dict:
-        with open(self.token_file) as f:
-            token = f.read().strip()
-        async with self.http.post(self.base + path, json=body, headers={"X-Bots-Token": token, "X-OpenRegia": "1"}) as r:
+        async with self.http.post(self.base + path, json=body, headers=self._headers()) as r:
             if r.status != 200:
                 raise RuntimeError(f"answer {r.status}")
             return await r.json()
 
     async def send(self, path: str, data: bytes, wrong: str = "") -> None:
-        with open(self.token_file) as f:
-            token = f.read().strip()
-        async with self.http.post(self.base + path, params={"error": wrong} if wrong else {}, data=data, headers={"X-Bots-Token": token, "X-OpenRegia": "1"}) as r:
+        async with self.http.post(self.base + path, params={"error": wrong} if wrong else {}, data=data, headers=self._headers()) as r:
             r.raise_for_status()
 
     async def command(self, account: int, name: str, place="", title: str = "") -> str:
@@ -42,7 +42,6 @@ class Api:
             except Exception:
                 pass
         return call["fallback"]
-
 
     async def together(self, url: str) -> str:
         """The address of a video from a fixed point on: its sound and its picture are read apart, and must match."""
