@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"image/png"
 	"net"
 	"net/http"
@@ -508,7 +509,10 @@ func (s *Server) authRoutes() {
 		if err := c.Bind(&in); err != nil {
 			return err
 		}
-		if !totp.Validate(strings.TrimSpace(in.Code), in.Secret) {
+		if err := checkTotp(c.User.ID, in.Secret, strings.TrimSpace(in.Code), time.Now()); err != nil {
+			if m := (*i18n.Message)(nil); errors.As(err, &m) && m.ID != "wrong_code" {
+				return &Error{400, m, ""}
+			}
 			return bad("the_code_doesnt_match_check")
 		}
 		codes, hashes := []string{}, []string{}

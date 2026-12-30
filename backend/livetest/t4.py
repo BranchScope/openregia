@@ -4,7 +4,9 @@ c=admin(); S="/api/stations/demo"; os.makedirs("snd",exist_ok=True)
 def mk(name,title,artist,sec=20,f=440,ext="mp3",extra=[],art=False):
     p=f"snd/{name}.{ext}"
     a=["ffmpeg","-y","-v","error","-f","lavfi","-i",f"sine=frequency={f}:sample_rate=44100:duration={sec}"]
-    if art: a+=["-f","lavfi","-i","color=red:s=400x400:d=1","-map","0","-map","1","-frames:v","1","-disposition:v","attached_pic"]
+    if art:
+        subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i","color=red:s=400x400:d=1","-frames:v","1","snd/art.png"],check=True)
+        a+=["-i","snd/art.png","-map","0","-map","1","-c:v","copy","-disposition:v","attached_pic"]
     a+=["-metadata",f"title={title}","-metadata",f"artist={artist}","-metadata","TBPM=123","-metadata","copyright=(c) test",*extra,p]
     subprocess.run(a,check=True); return p
 def up(p,dir="",name=None,chunk=100000,playlist=0,cl=None,base=None):

@@ -19,6 +19,8 @@ def red(f,at): # how red the middle of the picture is
     return len(b)>=3 and b[0]>150 and b[1]<50 and b[2]<50, list(b[:3])
 
 print("== a track with a video")
+for q in ("film","Busy"):
+    for m in (c.get(S+"/media?q="+q) or {}).get("files",[]): c.delete(f"{S}/media/{m['id']}") # from a run before this one
 ff("-f","lavfi","-i","color=red:s=640x360:r=25","-f","lavfi","-i","sine=880","-t","40","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-metadata","title=Red film","-metadata","artist=Test band","/tmp/film.mp4")
 b=open("/tmp/film.mp4","rb").read()
 r=c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":"film.mp4","dir":""}),raw=b); check("uploaded",c.status==200,r)
@@ -37,7 +39,8 @@ m=re.search(r"mean_volume: (-?[\d.]+)",ff("-i","/tmp/live1935.flv","-af","volume
 r=wait(lambda: mine()["status"]=="error",60); check("when the platform hangs up it says so, without the key",r and mine()["error"] and KEY not in mine()["error"],mine())
 p=platform(1935); check("and it goes back by itself",wait(lambda: mine()["status"]=="on_air",70),mine()); p.kill()
 c.put(f"{S}/lives/{l['id']}",{**mine(),"is_enabled":False}); check("turned off",wait(lambda: mine()["status"]=="off",20),mine())
-c.put(f"{S}/lives/{l['id']}",{**mine(),"address":f"rtmp://{ME}:1936/live","shape":"vertical","quality":"480"})
+r=c.put(f"{S}/lives/{l['id']}",{**mine(),"address":f"rtmp://{ME}:1936/live","shape":"vertical","quality":"480"}); check("another address wants the key again",c.status==400 and "again" in json.dumps(r),(c.status,r))
+r=c.put(f"{S}/lives/{l['id']}",{**mine(),"address":f"rtmp://{ME}:1936/live","key":KEY,"shape":"vertical","quality":"480"}); check("with the key it moves",c.status==200,(c.status,r))
 
 print("== the video of the track, vertical")
 c.post(f"{S}/media/{film['id']}/queue?when=next"); check("queued",c.status in (200,201,204),c.status)
