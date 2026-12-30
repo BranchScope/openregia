@@ -1,16 +1,16 @@
-# Idee per la versione 1.6.0
+# Idee per la versione 1.7.0
 
-Sono proposte, non ancora realizzate né decise. In cima quelle che secondo noi servono di più.
+Sono proposte, non ancora realizzate né decise. In cima quelle che secondo noi servono di più. Funzionano tutte anche su un server piccolo.
 
-1. ⬆️ **Aggiornamenti con un pulsante**: Sistema ti avvisa quando esce una versione nuova e ti dice che cosa cambia. Premi «Aggiorna»: prima fa un backup, e se qualcosa va storto torna indietro da solo.
-2. 📱 **Telecomando su Telegram**: scrivi in privato al tuo bot e dal telefono salti un brano, accendi o spegni una diretta video, leggi i messaggi degli ascoltatori e vedi quanti sono.
-3. 🎙 **Interventi registrati**: un DJ registra le parole tra un brano e l'altro, anche dal telefono, e le mette in palinsesto. Sembra una diretta, a qualsiasi ora.
-4. 💬 **Una sola chat per tutte le dirette**: i commenti di YouTube, Twitch, Kick e Telegram arrivano insieme nello studio, e scegli quali far vedere nel video.
-5. 🎨 **Editor del video in diretta**: trascini copertina, titolo, testo, barre e logo dove vuoi, come fai già con la pagina pubblica.
-6. 📹 **Telecamere nel video**: durante un programma si vedono conduttore e ospiti, uno accanto all'altro, e quando torna la musica tornano le copertine.
-7. 🎬 **Clip per i social**: dalla registrazione di un programma, video brevi in verticale con i sottotitoli, pronti per Reels, TikTok e Shorts. Solo il parlato, se non decidi diversamente.
-8. 🗓 **Locandine automatiche**: prima di ogni programma OpenRegia disegna un'immagine con nome, orario e conduttori, e la pubblica su Telegram e negli altri posti che hai collegato.
-9. 🛰 **Ospiti da qualsiasi rete**: un ponte dentro OpenRegia, così gli ospiti entrano anche dagli uffici e dagli operatori mobili che bloccano i collegamenti diretti, senza installare altro.
-10. 🩺 **Controllo generale**: un pulsante prova tutto, dal dominio alle porte, dal disco alle chiavi delle piattaforme e all'audio, e dice in parole semplici che cosa sistemare e come.
-11. 🧾 **Borderò pronti da consegnare**: gli elenchi di quello che hai trasmesso, nella forma chiesta dalla società di gestione dei diritti del tuo paese.
-12. 📦 **Trasloco da AzuraCast**: stazioni, playlist, palinsesto e DJ arrivano dal suo file di backup.
+1. 🎛 **Pulsantiera dei jingle**: nello studio, una fila di pulsanti colorati per jingle, applausi, sigle ed effetti. Li premi con il mouse, con la tastiera o con un controller MIDI.
+2. 🎤 **Voce da radio**: lo studio toglie il rumore della stanza e rende la voce piena e vicina, con quattro suoni pronti tra cui scegliere. Il lavoro lo fa il tuo browser, quindi al server non costa niente.
+3. 📩 **Messaggi vocali degli ascoltatori**: chi ascolta registra un messaggio dalla pagina pubblica. Tu leggi che cosa dice prima ancora di sentirlo, e lo mandi in onda con un pulsante.
+4. 🗳 **Il pubblico sceglie il prossimo brano**: tre canzoni da votare, sulla tua pagina e nei commenti di Twitch, YouTube, Kick e Telegram. Il video in diretta mostra i voti mentre arrivano.
+5. 🧠 **Playlist che si riempiono da sole**: scrivi la regola, per esempio "jazz dopo il 1990 che non passa da una settimana", e ogni brano nuovo che va bene ci entra da solo.
+6. 🎚 **Mixare come un DJ**: OpenRegia trova il ritmo e la tonalità di ogni brano, e li sceglie e li unisce in modo che il passaggio non si senta. I brani si studiano una volta sola, quando li carichi.
+7. 🗣 **Un conduttore per quando non c'è nessuno**: la voce sintetica presenta i brani, saluta chi ne ha chiesto uno e dice chi viene dopo. Decidi tu quanto spesso e con che tono.
+8. 📰 **Notiziario automatico**: ogni ora la voce legge i titoli dei siti che scegli, con la tua sigla sotto.
+9. ⚡️ **Automazioni**: "quando succede questo, fai quello", senza scrivere codice. Per esempio: quando finisce una diretta, pubblica la registrazione e avvisa il canale; quando ascoltano in 100, mandami un messaggio.
+10. 📆 **Turni dei DJ**: ognuno vede i suoi orari nel calendario del telefono, riceve un promemoria su Telegram e può scambiare il turno con un altro.
+11. ⏰ **Sveglia e timer**: sul telefono la pagina pubblica sveglia la gente con una notifica che fa partire la tua stazione con un tocco, e la notte spegne la musica da sola.
+12. 🎞 **Il programma intero in video**: alla fine di un programma ottieni il video completo, con telecamere e copertine, pronto da caricare su YouTube.

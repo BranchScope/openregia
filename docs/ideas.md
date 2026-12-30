@@ -1,16 +1,16 @@
-# Ideas for version 1.6.0
+# Ideas for version 1.7.0
 
-Proposals, not built yet and not decided. The most useful ones, in our opinion, come first.
+Proposals, not built yet and not decided. The most useful ones, in our opinion, come first. All of them fit a small server.
 
-1. ⬆️ **Updates with one button**: System tells you when a new version is out and what changes in it. You press "Update", and it makes a backup first and goes back by itself if something is wrong.
-2. 📱 **Remote control on Telegram**: you write to your bot in private, and from your phone you skip a track, start or stop a live video, read the messages of the listeners and see how many they are.
-3. 🎙 **Recorded links**: a DJ records the words between one track and the next, from the phone too, and puts them in the schedule. It sounds like a live show, at any hour.
-4. 💬 **One chat for every live**: the comments from YouTube, Twitch, Kick and Telegram arrive together in the studio, and you choose the ones to show in the video.
-5. 🎨 **Editor for the live video**: you drag cover, title, lyrics, bars and logo where you want them, as you already do with the public page.
-6. 📹 **Cameras in the live video**: during a show the video shows the host and the guests, side by side, and goes back to the covers when the music returns.
-7. 🎬 **Clips for social media**: from the recording of a show, short vertical videos with subtitles, ready for Reels, TikTok and Shorts. Only the spoken parts, unless you decide otherwise.
-8. 🗓 **Automatic posters**: before each show OpenRegia draws a picture with its name, time and hosts, and posts it on Telegram and on the other places you have connected.
-9. 🛰 **Guests from any network**: a relay inside OpenRegia, so that guests get in from offices and phone carriers that block direct connections, with nothing else to install.
-10. 🩺 **Check-up**: one button tries everything, from the domain to the ports, the disk, the keys of the platforms and the sound, and says in plain words what to fix and how.
-11. 🧾 **Reports ready to hand in**: the lists of what you played, in the form that the collecting society of your country asks for.
-12. 📦 **Moving from AzuraCast**: stations, playlists, schedule and DJs come over from its backup file.
+1. 🎛 **Jingle pads**: in the studio, a board of colored buttons for jingles, applause, themes and effects. You press them with the mouse, with the keyboard or with a MIDI controller.
+2. 🎤 **A radio voice**: the studio takes away the noise of the room and makes your voice full and close, with four ready-made sounds to choose from. Your browser does the work, so it costs the server nothing.
+3. 📩 **Voice messages from listeners**: whoever listens records a message on the public page. You read what it says before hearing it, and put it on air with one press.
+4. 🗳 **The audience chooses the next song**: three songs to vote for, on your page and in the comments of Twitch, YouTube, Kick and Telegram. The live video shows the votes as they come in.
+5. 🧠 **Playlists that fill themselves**: you write the rule, such as "jazz from after 1990 that has not played for a week", and every new track that fits goes in by itself.
+6. 🎚 **Mixing like a DJ**: OpenRegia finds the rhythm and the key of every track, and chooses and joins them so that the change is not heard. Tracks are studied once, when you upload them.
+7. 🗣 **A host for when nobody is there**: the synthetic voice introduces the songs, greets whoever asked for one, and says who comes next. You decide how often and in what tone.
+8. 📰 **News by itself**: every hour the voice reads the headlines of the sites you choose, with your theme music underneath.
+9. ⚡️ **Automations**: "when this happens, do that", without writing code. For example: when a live ends, publish the recording and tell the channel; when 100 people are listening, send me a message.
+10. 📆 **Shifts of the DJs**: everyone sees their own hours in the calendar of their phone, gets a reminder on Telegram, and can swap a shift with somebody else.
+11. ⏰ **Alarm clock and sleep timer**: on the phone, the public page wakes people with a notification that starts your station with one touch, and turns the music off by itself at night.
+12. 🎞 **The whole show as a video**: at the end of a show you get the complete video, with cameras and covers, ready to upload to YouTube.
