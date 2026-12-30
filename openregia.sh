@@ -73,6 +73,9 @@ fetch() {
   esac
   t=$(mktemp -d)
   curl -fsSL "$url" | tar -xz -C "$t" --strip-components=1 || die "Could not download version $v."
+  if [ -n "${2:-}" ]; then # an update: keep what is about to be replaced, now that there is something to replace it with
+    before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -R docker-compose.yml .env nginx openregia.sh "$before/"
+  fi
   mkdir -p nginx
   cp "$t/docker-compose.yml" "$t/.env.example" .
   cp "$t"/nginx/* nginx/; rm -f nginx/attesa.html # its name up to 1.0
@@ -154,10 +157,9 @@ cmd_update() {
     say "Source install: update with git pull; rebuilding what is here."
     up; dc up -d --force-recreate --wait nginx; finish; return
   fi
-  before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -R docker-compose.yml .env nginx openregia.sh "$before/"
   local v; v=$(get OPENREGIA_VERSION)
   if [ -n "${1:-}" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$1; fi # who follows "latest" goes on following it
-  fetch "$v"; put OPENREGIA_VERSION "$v"
+  fetch "$v" keep; put OPENREGIA_VERSION "$v"
   if ! (up; dc up -d --force-recreate --wait nginx); then
     if [ -z "$images" ]; then rm -rf "$before"; exit 1; fi # it was not running before either
     say "
