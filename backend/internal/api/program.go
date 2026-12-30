@@ -15,6 +15,8 @@ import (
 
 // What plays among the tracks at its own moment: sponsors, and announcements read by a synthetic voice.
 
+var spokenCode = regexp.MustCompile(`\{[^{}]*\}`)
+
 var isDate = regexp.MustCompile(`^\d{4}-\d\d-\d\d$`)
 
 // checkHours checks the days and the hours in which something may play.
@@ -139,6 +141,11 @@ func (s *Server) programRoutes() {
 			}
 			if _, ok := core.FindVoice(m.Voice); !ok {
 				return bad("choose_a_voice")
+			}
+			for _, code := range spokenCode.FindAllString(m.Text, -1) {
+				if !slices.Contains([]string{"{station}", "{time}", "{day}", "{city}", "{degrees}", "{sky}"}, code) {
+					return bad("the_voice_does_not_know_code", "code", code)
+				}
 			}
 			if m.City == "" && (strings.Contains(m.Text, "{degrees}") || strings.Contains(m.Text, "{sky}")) {
 				return bad("choose_the_city_for_the_weather")

@@ -234,7 +234,7 @@ func (s *Server) stationRoutes() {
 			if err := fn(c, c.App.Engine(c.Station.ID)); err != nil {
 				return &Error{400, err, ""}
 			}
-			c.Audit("action", "broadcast", "", summary, nil)
+			c.Audit("action", "broadcast", "", i18n.Note(summary), nil)
 			return c.OK()
 		})
 	}

@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram montre tous les directs en 720p, quoi qu'il reçoive. Pour une image plus nette, jusqu'à la 4K, lance la vidéo dans un chat vidéo : tu le trouves dans Appels.",
     "this_quality_wants_a_strong_processor": "Il faut un processeur puissant : le 1440p travaille deux fois plus que le 1080p, et la 4K quatre fois plus.",
     "show_the_address_at_the_top": "Afficher l'adresse de la station en haut",
-    "what_is_new_in_this_version": "Les nouveautés de cette version"
+    "what_is_new_in_this_version": "Les nouveautés de cette version",
+    "the_voice_does_not_know_code": "La voix ne sait pas ce qu'est {code}. Utilise les boutons près du texte."
   },
   "bots": {
     "calls_tab": "Appels",

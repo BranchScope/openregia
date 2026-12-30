@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram zeigt jeden Livestream in 720p, egal was ankommt. Für ein schärferes Bild, bis 4K, spiel das Video in einem Videochat ab: Du findest ihn unter Anrufe.",
     "this_quality_wants_a_strong_processor": "Das braucht einen starken Prozessor: 1440p arbeitet doppelt so viel wie 1080p, 4K viermal so viel.",
     "show_the_address_at_the_top": "Adresse des Senders oben zeigen",
-    "what_is_new_in_this_version": "Was in dieser Version neu ist"
+    "what_is_new_in_this_version": "Was in dieser Version neu ist",
+    "the_voice_does_not_know_code": "Die Stimme weiß nicht, was {code} ist. Nutze die Schaltflächen beim Text."
   },
   "bots": {
     "calls_tab": "Anrufe",

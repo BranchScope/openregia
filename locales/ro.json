@@ -2574,7 +2574,8 @@
     "telegram_shows_every_live_at_720p": "Telegram arată orice transmisiune live la 720p, indiferent ce primește. Pentru o imagine mai clară, până la 4K, redă videoclipul într-un chat video: îl găsești la Apeluri.",
     "this_quality_wants_a_strong_processor": "Are nevoie de un procesor puternic: 1440p muncește de două ori mai mult decât 1080p, iar 4K de patru ori.",
     "show_the_address_at_the_top": "Arată sus adresa postului",
-    "what_is_new_in_this_version": "Noutățile acestei versiuni"
+    "what_is_new_in_this_version": "Noutățile acestei versiuni",
+    "the_voice_does_not_know_code": "Vocea nu știe ce este {code}. Folosește butoanele de lângă text."
   },
   "bots": {
     "calls_tab": "Apeluri",

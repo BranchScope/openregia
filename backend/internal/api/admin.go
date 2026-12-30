@@ -663,6 +663,11 @@ func (s *Server) adminRoutes() {
 		q.Count(&total)
 		out := []model.AuditLog{}
 		q.Order("id DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
+		for i := range out { // up to 1.4 these were written without a mark
+			if out[i].Class == i18n.Note("broadcast") {
+				out[i].Target = i18n.Note(out[i].Target)
+			}
+		}
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	})
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", func(c *Ctx) error {

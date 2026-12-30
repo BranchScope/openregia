@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram fa vedé ogne diretta a 720p, qualunque cosa le arriva. Pe na mmaggene cchiù pulita, fino a 4K, manna 'o video dint'a na videochiammata: 'a truove a Chiammate.",
     "this_quality_wants_a_strong_processor": "Ce vo' nu prucessore forte: 'o 1440p fatica 'o doppio d''o 1080p, e 'o 4K quatto vote tanto.",
     "show_the_address_at_the_top": "Fa' vedé l'indirizzo d''a stazione ncoppa",
-    "what_is_new_in_this_version": "'E nuvità 'e sta versione"
+    "what_is_new_in_this_version": "'E nuvità 'e sta versione",
+    "the_voice_does_not_know_code": "'A voce nun sape che è {code}. Aúsa 'e buttone vicino ô testo."
   },
   "bots": {
     "calls_tab": "Chiammate",

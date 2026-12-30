@@ -32,6 +32,7 @@ n={"name":"Time","minute":now.minute,"voice":"it_IT-paola-medium","text":"{stati
 t=time.time(); w=c.req("POST",S+"/announcements/listen",n); print("   first time, with the download:",round(time.time()-t,1),"s"); check("heard",c.status==200 and len(w if isinstance(w,(bytes,str)) else str(w))>20000,str(w)[:200])
 t=time.time(); c.req("POST",S+"/announcements/listen",{**n,"text":"Un altro testo."}); print("   after that:",round(time.time()-t,1),"s"); check("another one",c.status==200)
 r=c.post(S+"/announcements",{**n,"city":""}); check("no city, no weather",c.status==400,r)
+r=c.post(S+"/announcements",{**n,"text":"Ciao {weather}"}); check("unknown code",c.status==400 and "{weather}" in str(r),r)
 r=c.post(S+"/announcements",{**n,"voice":"nobody"}); check("unknown voice",c.status==400,r)
 m=c.post(S+"/announcements",n); check("added",c.status==201,m)
 got=wait(lambda: next((x for x in rows() if x.get("announce_id")==m["id"]),None),20); check("in the queue",got and got["is_jingle"],got or rows())

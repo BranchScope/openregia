@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram, ne alırsa alsın her canlı yayını 720p gösterir. 4K'ya kadar daha net bir görüntü için videoyu bir görüntülü sohbette oynat: Aramalar bölümünde bulursun.",
     "this_quality_wants_a_strong_processor": "Güçlü bir işlemci gerekir: 1440p, 1080p'nin iki katı, 4K ise dört katı çalışır.",
     "show_the_address_at_the_top": "İstasyonun adresini üstte göster",
-    "what_is_new_in_this_version": "Bu sürümdeki yenilikler"
+    "what_is_new_in_this_version": "Bu sürümdeki yenilikler",
+    "the_voice_does_not_know_code": "Ses, {code} ifadesinin ne olduğunu bilmiyor. Metnin yanındaki düğmeleri kullan."
   },
   "bots": {
     "calls_tab": "Aramalar",

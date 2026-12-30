@@ -230,6 +230,10 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 			s.fail(w, r, err)
 			return
 		}
+		if err := checkWords(w, r); err != nil {
+			s.fail(w, r, err)
+			return
+		}
 		if err := h(c); err != nil {
 			s.fail(w, r, err)
 		}
@@ -246,6 +250,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		e = &Error{409, i18n.Err("an_item_with_the_same_name"), ""}
 	case r.Context().Err() != nil:
 		return
+	case refused(err):
+		e = &Error{400, i18n.Err("invalid_data"), ""}
 	default:
 		var m *i18n.Message
 		if errors.As(err, &m) { // written for people

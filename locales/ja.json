@@ -2512,7 +2512,8 @@
     "telegram_shows_every_live_at_720p": "Telegram は、何を受け取ってもライブ配信を 720p で表示します。4K までのより鮮明な映像にするには、ビデオチャットで動画を流してください。「通話」にあります。",
     "this_quality_wants_a_strong_processor": "高性能なプロセッサーが必要です。1440p は 1080p の 2 倍、4K は 4 倍の負荷がかかります。",
     "show_the_address_at_the_top": "局のアドレスを上に表示する",
-    "what_is_new_in_this_version": "このバージョンの新機能"
+    "what_is_new_in_this_version": "このバージョンの新機能",
+    "the_voice_does_not_know_code": "音声は {code} を認識できません。テキストの近くにあるボタンを使ってください。"
   },
   "bots": {
     "calls_tab": "通話",

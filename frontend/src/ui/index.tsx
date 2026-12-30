@@ -545,7 +545,7 @@ export function Page({ title, intro, actions, children, wide }: { title: ReactNo
       {/* data-corner: the shell keeps two buttons in the top right corner */}
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:in-data-[corner]:pr-24">
         <div className="grid gap-1">
-          <h1 className="wide text-[1.625rem] leading-tight font-extrabold">{title}</h1>
+          <h1 className="wide text-[1.625rem] leading-tight font-extrabold wrap-anywhere hyphens-auto">{title}</h1>
           {intro && <p className="max-w-[68ch] text-muted">{intro}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -564,7 +564,7 @@ export function Section({ title, intro, children }: { title: string; intro?: Rea
         <h2 className="text-base font-bold">{title}</h2>
         {intro && <p className="text-note leading-relaxed text-muted">{intro}</p>}
       </div>
-      <div className="flex max-w-3xl flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
+      <div className="flex max-w-3xl min-w-0 flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
       </div>
     </section>
   )

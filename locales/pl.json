@@ -2574,7 +2574,8 @@
     "telegram_shows_every_live_at_720p": "Telegram pokazuje każdą transmisję w 720p, cokolwiek dostanie. Jeśli chcesz ostrzejszego obrazu, aż do 4K, odtwarzaj wideo w czacie wideo: znajdziesz go w Rozmowach.",
     "this_quality_wants_a_strong_processor": "Potrzebny jest mocny procesor: 1440p pracuje dwa razy ciężej niż 1080p, a 4K cztery razy.",
     "show_the_address_at_the_top": "Pokaż adres stacji na górze",
-    "what_is_new_in_this_version": "Co nowego w tej wersji"
+    "what_is_new_in_this_version": "Co nowego w tej wersji",
+    "the_voice_does_not_know_code": "Głos nie wie, czym jest {code}. Użyj przycisków obok tekstu."
   },
   "bots": {
     "calls_tab": "Rozmowy",

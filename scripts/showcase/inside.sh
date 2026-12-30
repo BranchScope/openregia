@@ -20,7 +20,7 @@ ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list" -i "$tmp/music.wav" -c:v lib
   -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 112k -shortest -movflags +faststart "/out/$lang-$shape.mp4"
 if [ "$shape" = post ]; then
   mkdir -p /out/stills
-  draw stills "$lang" post /out/stills 0.75
+  draw stills "$lang" post /out/stills 0.88
   exit
 fi
 # The one that moves by itself in the README: no sound and fewer frames. AVIF makes it ten times lighter than a GIF. The still

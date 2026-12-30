@@ -2512,7 +2512,8 @@
     "telegram_shows_every_live_at_720p": "无论收到什么，Telegram 都以 720p 显示直播。想要更清晰的画面（最高 4K），请在视频聊天中播放视频：可在“通话”中找到。",
     "this_quality_wants_a_strong_processor": "需要性能强的处理器：1440p 的负担是 1080p 的两倍，4K 是四倍。",
     "show_the_address_at_the_top": "在顶部显示电台地址",
-    "what_is_new_in_this_version": "此版本的新内容"
+    "what_is_new_in_this_version": "此版本的新内容",
+    "the_voice_does_not_know_code": "语音不认识 {code}。请使用文本旁边的按钮。"
   },
   "bots": {
     "calls_tab": "通话",

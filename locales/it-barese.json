@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram fasce vedè ogne dirette a 720p, qualunghe cose nge arrive. Pe na fìgure cchiù pulite, fine a 4K, manne u video iind'a na videochiamate: la iacchie a Chiamate.",
     "this_quality_wants_a_strong_processor": "Nge vole nu processore forte: u 1440p fatìghe u doppie du 1080p, e u 4K quatte volde tande.",
     "show_the_address_at_the_top": "Fa' vedè l'indirizze de la stazione sope",
-    "what_is_new_in_this_version": "Le nuvità de sta versione"
+    "what_is_new_in_this_version": "Le nuvità de sta versione",
+    "the_voice_does_not_know_code": "La vosce non zape ce jè {code}. Ause le bottone vecìne o teste."
   },
   "bots": {
     "calls_tab": "Chiamate",

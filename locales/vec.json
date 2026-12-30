@@ -2543,7 +2543,8 @@
     "telegram_shows_every_live_at_720p": "Telegram el mostra tute le dirette a 720p, qualsiasi roba ghe riva. Par na imàgine pi nèta, fin a 4K, manda el video inte na videociamada: te la cati in Ciamade.",
     "this_quality_wants_a_strong_processor": "Ghe vol un processor forte: el 1440p el laora el dopio del 1080p, e el 4K quatro volte tanto.",
     "show_the_address_at_the_top": "Mostra l'indirisso de la stasion in alto",
-    "what_is_new_in_this_version": "Le novità de sta version"
+    "what_is_new_in_this_version": "Le novità de sta version",
+    "the_voice_does_not_know_code": "La voxe no la sa cosa che xe {code}. Dòpara i botoni visin al testo."
   },
   "bots": {
     "calls_tab": "Ciamade",
