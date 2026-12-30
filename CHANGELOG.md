@@ -23,6 +23,10 @@ Fixed:
 
 - 🎞 The video of a track no longer disappears when the text around it changes
 
+![The host and a guest side by side in the live video](docs/releases/1.6.0/channel/2-camera.jpg)
+![A short video, with the words lighting up as they are spoken](docs/releases/1.6.0/channel/3-clips.jpg)
+![The remote control on Telegram: skip, messages, live video and a voice message on air](docs/releases/1.6.0/channel/4-remote.jpg)
+
 ## 1.5.1
 
 **The music comes first**
