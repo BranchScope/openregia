@@ -50,6 +50,22 @@ p=platform(1936); time.sleep(1); c.put(f"{S}/lives/{l['id']}",{**mine(),"is_enab
 v=probe("/tmp/live1936.flv").get("video",{}); check("vertical",v.get("width")==480 and v.get("height")>=848,v); check("the film can be seen",red("/tmp/live1936.flv",9)[0],red("/tmp/live1936.flv",9))
 c.delete(f"{S}/lives/{l['id']}")
 
+print("== Telegram: every second stands on its own and stays under 512 KB, or its apps lose the end of it")
+ff("-f","lavfi","-i","mandelbrot=s=1280x720:r=30:start_scale=1.2:end_pts=400","-f","lavfi","-i","anoisesrc=c=pink:a=0.4,tremolo=f=0.7:d=0.9","-t","50","-vf","noise=alls=14:allf=t","-c:v","libx264","-preset","ultrafast","-crf","24","-pix_fmt","yuv420p","-c:a","aac","-metadata","title=Busy film","/tmp/busy.mp4")
+b=open("/tmp/busy.mp4","rb").read(); c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":"busy.mp4","dir":""}),raw=b)
+busy=wait(lambda: next((m for m in c.get(S+"/media?q=Busy+film").get("files",[]) if m["title"]=="Busy film"),None),40)
+l=c.post(S+"/lives",{"platform":"telegram","address":f"rtmp://{ME}:1937/live","key":KEY,"is_enabled":False}); check("1080p unless told otherwise",l.get("quality")=="1080",l)
+r=c.post(S+"/lives",{"platform":"telegram","address":f"rtmp://{ME}:1937/live","key":KEY,"quality":"1440","is_enabled":False}); check("no more than it takes",r.get("quality")=="1080",r); c.delete(f"{S}/lives/{r['id']}")
+p=platform(1937); time.sleep(1); c.put(f"{S}/lives/{l['id']}",{**mine(),"is_enabled":True}); check("on air",wait(lambda: mine()["status"]=="on_air",40),mine()); p.kill(); p.wait()
+c.post(f"{S}/media/{busy['id']}/queue?when=now"); check("the busy film is on air",wait(lambda: now()=="Busy film",25),now()); p=platform(1937); p.wait(90)
+k=[x.split(",") for x in subprocess.run(["ffprobe","-v","error","-show_entries","packet=codec_type,pts_time,dts_time,size,flags","-of","csv=p=0","/tmp/live1937.flv"],capture_output=True,text=True).stdout.split()]
+k=[(x[0],float(x[1]),float(x[2]),int(x[3]),x[4]) for x in k]; keys=[x[1] for x in k if x[0]=="video" and "K" in x[4]]; at=sorted((x[2],x[3]) for x in k)
+heavy=max(sum(s for u,s in at if t<=u<t+1) for t,_ in at)//1024
+check("a complete picture every second",len(keys)>8 and all(abs(b-a-1)<0.05 for a,b in zip(keys,keys[1:])),keys); check("pictures only go forward",all(x[1]==x[2] for x in k if x[0]=="video"))
+check("no second is too heavy",250<heavy<500,f"{heavy} KB"); print("   the heaviest second weighs",heavy,"KB")
+a=[x[1] for x in k if x[0]=="audio"]; check("the sound has no holes",all(b-a<0.03 for a,b in zip(a,a[1:])),len(a)); s=probe("/tmp/live1937.flv"); check("1080p, stereo",s["video"]["height"]==1080 and s["audio"]["channels"]==2,s)
+c.delete(f"{S}/lives/{l['id']}")
+
 print("== the other kinds of video files")
 for kind,codecs in (("mkv",["-c","copy"]),("mov",["-c","copy"]),("webm",["-c:v","libvpx","-deadline","realtime","-cpu-used","8","-b:v","300k","-c:a","libopus"])):
     name="Film in "+kind; ff("-i","/tmp/film.mp4",*codecs,"-metadata","title="+name,f"/tmp/film.{kind}"); b=open(f"/tmp/film.{kind}","rb").read()

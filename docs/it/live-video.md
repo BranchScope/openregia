@@ -22,7 +22,11 @@ Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaf
 | Instagram | Verticale | Da un computer, con un account professionale. La chiave cambia a ogni diretta |
 | TikTok | Verticale | Solo alcuni account ricevono una chiave, e cambia a ogni diretta |
 
-Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi.
+Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. YouTube e gli indirizzi che scrivi tu accettano anche 1440p. L'audio arriva dall'indirizzo migliore della tua stazione: se ne hai uno a 320 kbit/s, lo sente anche chi guarda la diretta.
+
+### Perché Telegram riceve un video più leggero
+
+Telegram non rielabora la diretta. Taglia quello che riceve in pezzi da un secondo e li consegna così come sono, e le sue app leggono solo i primi 512 KB di ogni pezzo. Quello che non ci sta va perso, audio compreso: la musica sembra rallentare e si stacca dalle immagini. Per questo nessun secondo del video per Telegram supera mai quella misura, nemmeno quando le immagini cambiano molto. 1080p a 3,2 Mbit/s con audio stereo a 256 kbit/s è il massimo che arriva intero.
 
 ## Brani con il video
 
@@ -45,20 +49,21 @@ I testi sono protetti dal diritto d'autore. LRCLIB non chiede soldi, ma non rila
 
 ## Sulla tua pagina
 
-**Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. All'inizio è spento, perché ogni persona che guarda usa la banda del tuo server: 100 persone a 480p sono circa 130 Mbit/s. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
+**Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. All'inizio è spento, perché ogni persona che guarda usa la banda del tuo server: 100 persone a 720p sono circa 290 Mbit/s. Su YouTube o Twitch dal tuo server parte una copia sola, quante che siano le persone.
 
 ## Cosa serve al server
 
-Una qualità a 720p usa circa il 10% di un core del processore, una a 1080p circa il 14%. Le piattaforme con lo stesso formato e la stessa qualità usano lo stesso video, quindi aggiungerne un'altra costa quasi solo banda.
+Con un processore recente, una qualità a 720p usa circa un quinto di un core, 1080p un quarto e 1440p poco più di metà. Telegram, la pagina pubblica e le chiamate usano lo stesso video quando hanno la stessa qualità, e così le altre piattaforme fra loro: aggiungerne un'altra costa quasi solo banda.
 
-| Qualità | Banda in uscita per ogni piattaforma |
-|---|---|
-| 1080p | 4,7 Mbit/s |
-| 720p | 2,7 Mbit/s |
-| 480p | 1,3 Mbit/s |
-| 360p | 0,8 Mbit/s |
+| Qualità | YouTube, Twitch e le altre | Telegram, pagina pubblica e chiamate |
+|---|---|---|
+| 1440p | 10,3 Mbit/s | |
+| 1080p | 6,2 Mbit/s | 3,5 Mbit/s |
+| 720p | 3,7 Mbit/s | 2,9 Mbit/s |
+| 480p | 1,7 Mbit/s | 1,6 Mbit/s |
+| 360p | 0,9 Mbit/s | 0,9 Mbit/s |
 
-Se il processore non ce la fa, la pagina te lo dice.
+Se il processore non ce la fa, la pagina te lo dice. Su un server virtuale controlla che si veda il processore vero: con uno generico, spesso chiamato "QEMU Virtual CPU", lo stesso video costa circa sei volte tanto. Se il fornitore lo permette, imposta il tipo di processore su `host`.
 
 ## Diritti sulla musica
 

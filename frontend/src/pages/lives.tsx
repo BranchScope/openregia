@@ -5,13 +5,24 @@ import { rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, int } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { LiveVideo, VideoInfo, VideoPlatform } from '@/lib/types'
+import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 
 const shapes = () => [
   { value: 'horizontal' as const, label: t('horizontal') },
   { value: 'vertical' as const, label: t('vertical') },
 ]
+
+/** What a platform, or the public page, really gets with this quality: null when it cannot be used there. */
+const weight = (q: VideoQuality, p?: VideoPlatform) => {
+  if (!p || p.seconds) return q.light ? q.light + q.audio : null
+  return Number(q.id) > Number(p.top ?? 1080) ? null : Math.min(q.video, p.max ?? q.video) + Math.min(q.audio, p.sound ?? 160)
+}
+const options = (list: VideoQuality[], p?: VideoPlatform) =>
+  list.flatMap((q) => {
+    const w = weight(q, p)
+    return w ? <option key={q.id} value={q.id}>{`${q.id}p, ${dec(w / 1000)} Mbit/s`}</option> : []
+  })
 
 /** The station as a live video: on YouTube, Twitch, Instagram and the like, and on its own public page. */
 export function Lives() {
@@ -135,14 +146,12 @@ export function Lives() {
           {info.settings.page && (
             <>
               <Field label={t('quality')} className="max-w-72">
-                <Select value={info.settings.page_quality || '480'} disabled={!can} onChange={(e) => void set({ page_quality: e.target.value })}>
-                  {info.qualities.map((q) => (
-                    <option key={q.id} value={q.id}>{`${q.id}p, ${dec((q.video + q.audio) / 1000)} Mbit/s`}</option>
-                  ))}
+                <Select value={info.settings.page_quality || '720'} disabled={!can} onChange={(e) => void set({ page_quality: e.target.value })}>
+                  {options(info.qualities)}
                 </Select>
               </Field>
               <p className="text-[13px] text-muted">
-                {t('with_100_people_watching_the_server_sends', { n: int(Math.round(((q) => (q ? (q.video + q.audio) / 10 : 0))(info.qualities.find((q) => q.id === (info.settings.page_quality || '480'))))) })}
+                {t('with_100_people_watching_the_server_sends', { n: int(Math.round(((q) => (q ? (weight(q) ?? 0) / 10 : 0))(info.qualities.find((q) => q.id === (info.settings.page_quality || '720'))))) })}
               </p>
             </>
           )}
@@ -217,9 +226,7 @@ function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('quality')}>
           <Select value={f.quality} onChange={(e) => put({ quality: e.target.value })}>
-            {qualities.map((q) => (
-              <option key={q.id} value={q.id}>{`${q.id}p, ${dec((q.video + q.audio) / 1000)} Mbit/s`}</option>
-            ))}
+            {options(qualities, p)}
           </Select>
         </Field>
         <div className="grid content-start justify-items-start gap-1.5">

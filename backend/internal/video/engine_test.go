@@ -58,7 +58,7 @@ func TestEngine(t *testing.T) {
 	}}
 	e.Show(Look{Station: "Test"}, Card{Title: "Track", Started: started, Length: 60}, &Clip{Path: clip, Started: started, Length: 60})
 	out := filepath.Join(dir, "hls")
-	q := Quality{Size{640, 360}, 700, 96}
+	q := Quality{Size{640, 360}, 700, 96, true}
 	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}})
 	time.Sleep(28 * time.Second)
 	st := e.States()
@@ -70,6 +70,12 @@ func TestEngine(t *testing.T) {
 	}
 	if n := e.Late(); n > 0 {
 		t.Errorf("%d frames skipped", n)
+	}
+	pieces, _ := os.ReadFile(out + "/video.m3u8")
+	for _, l := range strings.Split(string(pieces), "\n") {
+		if d, ok := strings.CutPrefix(l, "#EXTINF:"); ok && math.Abs(num(d)-1) > 0.05 {
+			t.Errorf("a piece lasts %s seconds, not one", d)
+		}
 	}
 	// Brightness of each frame, and the sound, from the segments.
 	list, _ := filepath.Glob(out + "/*.ts")

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,12 +27,15 @@ type VideoPlatform struct {
 	Quality string `json:"quality"`
 	Help    []any  `json:"help"` // where to find the key, step by step
 	Link    string `json:"link"`
-	NewKey  bool   `json:"new_key"` // the key changes at every live
-	Max     int    `json:"-"`       // kbps
+	NewKey  bool   `json:"new_key"`           // the key changes at every live
+	Top     string `json:"top,omitempty"`     // the best quality it takes, 1080 when empty
+	Max     int    `json:"max,omitempty"`     // kbps, picture only
+	Sound   int    `json:"sound,omitempty"`   // kbps, 160 when empty
+	Seconds bool   `json:"seconds,omitempty"` // it cuts the video in seconds: see video.Quality
 }
 
 var VideoPlatforms = []VideoPlatform{
-	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Link: "https://studio.youtube.com/channel/UC/livestreaming",
+	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Top: "1440", Sound: 320, Link: "https://studio.youtube.com/channel/UC/livestreaming",
 		Help: []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
 	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Max: 6000, Link: "https://dashboard.twitch.tv/settings/stream",
 		Help: []any{i18n.Note("open_the_twitch_dashboard_settings_stream"), i18n.Note("copy_the_main_stream_key")}},
@@ -39,13 +43,13 @@ var VideoPlatforms = []VideoPlatform{
 		Help: []any{i18n.Note("from_a_computer_open_instagram_and_choose_live"), i18n.Note("copy_the_address_and_the_key_from_instagram"), i18n.Note("when_the_preview_appears_press_go_live_there")}},
 	{Type: "facebook", Name: "Facebook", Address: "rtmps://live-api-s.facebook.com:443/rtmp", Shape: "horizontal", Quality: "720", Max: 4000, Link: "https://www.facebook.com/live/producer",
 		Help: []any{i18n.Note("open_facebook_live_producer_streaming_software"), i18n.Note("turn_on_the_persistent_key_and_copy_it")}},
-	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "720", Max: 4000, Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
+	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "1080", Sound: 256, Seconds: true, Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
 		Help: []any{i18n.Note("in_your_channel_or_group_start_a_live_stream"), i18n.Note("choose_stream_with_and_copy_address_and_key")}},
 	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Max: 6000, Link: "https://dashboard.kick.com/channel/stream",
 		Help: []any{i18n.Note("open_the_kick_dashboard_and_copy_both")}},
 	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", Max: 4000, NewKey: true, Link: "https://www.tiktok.com/",
 		Help: []any{i18n.Note("tiktok_gives_a_key_only_to_some_accounts")}},
-	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720", Help: []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
+	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720", Top: "1440", Sound: 256, Help: []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
 }
 
 func videoPlatform(t string) *VideoPlatform {
@@ -59,30 +63,68 @@ func videoPlatform(t string) *VideoPlatform {
 
 // VideoQuality is a resolution people can choose.
 type VideoQuality struct {
-	ID    string `json:"id"` // lines of the picture
-	Video int    `json:"video"`
+	ID    string `json:"id"`    // lines of the picture
+	Video int    `json:"video"` // kbps
+	Light int    `json:"light"` // kbps, where every second counts: on Telegram and on the public page. 0: not there
 	Audio int    `json:"audio"`
 	W, H  int    `json:"-"`
 }
 
 var VideoQualities = []VideoQuality{
-	{"1080", 4500, 160, 1920, 1080}, {"720", 2500, 160, 1280, 720}, {"480", 1200, 128, 854, 480}, {"360", 700, 96, 640, 360},
+	{"1440", 10000, 0, 320, 2560, 1440}, {"1080", 6000, 3200, 256, 1920, 1080}, {"720", 3500, 2600, 256, 1280, 720}, {"480", 1500, 1400, 192, 854, 480}, {"360", 800, 800, 128, 640, 360},
 }
 
-func videoQuality(id, shape string, most int) video.Quality {
-	q := VideoQualities[1]
-	for _, x := range VideoQualities {
-		if x.ID == id {
-			q = x
+func findQuality(id string) *VideoQuality {
+	for i := range VideoQualities {
+		if VideoQualities[i].ID == id {
+			return &VideoQualities[i]
 		}
 	}
-	if most > 0 {
-		q.Video = min(q.Video, most)
+	return nil
+}
+
+// LightQuality tells whether a quality can be used on the public page and in the calls.
+func LightQuality(id string) bool { q := findQuality(id); return q != nil && q.Light > 0 }
+
+// lightQuality is the same for Telegram, for the public page and for the calls, so one encoder serves them all.
+func lightQuality(id, shape string) video.Quality {
+	if !LightQuality(id) {
+		id = "720"
 	}
+	q := findQuality(id)
+	return video.Quality{Size: q.size(shape), Video: q.Light, Audio: q.Audio, Seconds: true}
+}
+
+func (q *VideoQuality) size(shape string) video.Size {
 	if shape == "vertical" {
-		q.W, q.H = q.H, q.W
+		return video.Size{W: q.H, H: q.W}
 	}
-	return video.Quality{Size: video.Size{W: q.W, H: q.H}, Video: q.Video, Audio: q.Audio}
+	return video.Size{W: q.W, H: q.H}
+}
+
+// takes tells whether the platform accepts this quality.
+func (p *VideoPlatform) takes(id string) bool {
+	q, top := findQuality(id), findQuality(first(p.Top, "1080"))
+	return q != nil && q.H <= top.H
+}
+
+// quality is what to send to the platform.
+func (p *VideoPlatform) quality(id, shape string) video.Quality {
+	if !p.takes(id) {
+		id = p.Quality
+	}
+	if p.Seconds {
+		return lightQuality(id, shape)
+	}
+	q, sound := findQuality(id), p.Sound
+	if sound == 0 {
+		sound = 160
+	}
+	out := video.Quality{Size: q.size(shape), Video: q.Video, Audio: min(q.Audio, sound)}
+	if p.Max > 0 {
+		out.Video = min(out.Video, p.Max)
+	}
+	return out
 }
 
 // CheckLiveVideo puts the data of a live video in order.
@@ -106,11 +148,7 @@ func CheckLiveVideo(v *model.LiveVideo) error {
 	if v.Shape != "vertical" {
 		v.Shape = "horizontal"
 	}
-	ok := false
-	for _, q := range VideoQualities {
-		ok = ok || q.ID == v.Quality
-	}
-	if !ok {
+	if !p.takes(v.Quality) {
 		v.Quality = p.Quality
 	}
 	if v.Name = strings.TrimSpace(v.Name); v.Name == "" {
@@ -137,14 +175,14 @@ func (e *Engine) videoOutputs() []video.Output {
 		if l.Key != "" {
 			u += "/" + l.Key
 		}
-		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: videoQuality(l.Quality, l.Shape, p.Max), URL: u, Secret: l.Key})
+		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: p.quality(l.Quality, l.Shape), URL: u, Secret: l.Key})
 	}
 	q, calls := e.botsVideo()
 	if page := st.Video.Page && st.EnablePublicPage; page || calls {
 		if page {
 			q = st.Video.PageQuality
 		}
-		out = append(out, video.Output{ID: pageVideo, Quality: videoQuality(q, "horizontal", 0), Dir: e.VideoDir()})
+		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(q, "horizontal"), Dir: e.VideoDir()})
 	}
 	return out
 }
@@ -177,11 +215,26 @@ func (e *Engine) stopVideo() {
 	}
 }
 
-// videoSound takes the audio from the main address of the station, exactly what listeners get.
+// soundRank orders the addresses of a station by how good they are as a source. AAC says more with fewer bits. The
+// Ogg family comes last: it starts a new stream at every track, which would leave a hole in the sound.
+func soundRank(format string, bitrate int) int {
+	switch format {
+	case "mp3":
+		return bitrate * 10
+	case "aac":
+		return bitrate * 13
+	case "aacplus":
+		return bitrate * 11
+	}
+	return -1
+}
+
+// videoSound takes the audio from the best address of the station.
 func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
 	st := e.Station()
 	var ms []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, bitrate DESC, id").Find(&ms)
+	slices.SortStableFunc(ms, func(a, b model.Mount) int { return soundRank(b.Format, b.Bitrate) - soundRank(a.Format, a.Bitrate) })
 	for _, m := range ms {
 		x := e.app.Hub.Mount(st.ShortName + "/" + m.Name)
 		if x == nil || !x.Online() {

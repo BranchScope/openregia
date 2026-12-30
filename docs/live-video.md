@@ -22,7 +22,11 @@ From then on the live starts and stops with the station. If the platform hangs u
 | Instagram | Vertical | From a computer, with a professional account. The key changes at every live |
 | TikTok | Vertical | Only some accounts get a key, and it changes at every live |
 
-Every platform can have its own shape and quality, and you can change both at any time.
+Every platform can have its own shape and quality, and you can change both at any time. YouTube and the addresses you type yourself also take 1440p. The sound comes from the best address of your station: with one at 320 kbit/s, the live has it too.
+
+### Why Telegram gets a lighter video
+
+Telegram does not process the live. It cuts what it receives into pieces of one second and hands them over as they are, and its apps read only the first 512 KB of each piece. Whatever does not fit is lost, sound included: the music seems to slow down and drifts away from the picture. That is why no second of the video for Telegram ever goes over that size, even when the picture changes a lot. 1080p at 3.2 Mbit/s with stereo sound at 256 kbit/s is the most that arrives whole.
 
 ## Tracks with a video
 
@@ -45,20 +49,21 @@ Lyrics are protected by copyright. LRCLIB does not ask for money, but it does no
 
 ## On your own page
 
-**Let people watch the station** adds a Watch button to the public page. It is off at first, because every person who watches takes bandwidth from your server: 100 people at 480p are about 130 Mbit/s. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
+**Let people watch the station** adds a Watch button to the public page. It is off at first, because every person who watches takes bandwidth from your server: 100 people at 720p are about 290 Mbit/s. On YouTube or Twitch, one copy leaves your server no matter how many people watch.
 
 ## What the server needs
 
-One quality at 720p takes about 10% of a processor core, and 1080p about 14%. Platforms with the same shape and quality share the same picture, so adding another one costs almost nothing but bandwidth.
+On a recent processor, one quality at 720p takes about a fifth of a core, 1080p a quarter, and 1440p a little over half. Telegram, the public page and the calls share the same picture when they have the same quality, and so do the other platforms among themselves: adding another one costs almost nothing but bandwidth.
 
-| Quality | Upload for each platform |
-|---|---|
-| 1080p | 4.7 Mbit/s |
-| 720p | 2.7 Mbit/s |
-| 480p | 1.3 Mbit/s |
-| 360p | 0.8 Mbit/s |
+| Quality | YouTube, Twitch and the others | Telegram, public page and calls |
+|---|---|---|
+| 1440p | 10.3 Mbit/s | |
+| 1080p | 6.2 Mbit/s | 3.5 Mbit/s |
+| 720p | 3.7 Mbit/s | 2.9 Mbit/s |
+| 480p | 1.7 Mbit/s | 1.6 Mbit/s |
+| 360p | 0.9 Mbit/s | 0.9 Mbit/s |
 
-If the processor cannot keep up, the page tells you.
+If the processor cannot keep up, the page tells you. On a virtual server, check that it sees the real processor: with a generic one, often called "QEMU Virtual CPU", the same video costs about six times as much. Where the provider lets you choose, set the type of the processor to `host`.
 
 ## Music rights
 

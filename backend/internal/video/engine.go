@@ -19,9 +19,28 @@ import (
 
 // Quality is what one encoder makes. Every output with the same quality shares the encoder.
 type Quality struct {
-	Size  Size
-	Video int // kbps
-	Audio int // kbps
+	Size    Size
+	Video   int  // kbps
+	Audio   int  // kbps
+	Seconds bool // every second stands on its own: see gop
+}
+
+// gop is the distance between two complete pictures, in frames. Telegram, and the public page, hand the video
+// out in pieces of one second.
+func (q Quality) gop() int {
+	if q.Seconds {
+		return FPS
+	}
+	return 2 * FPS
+}
+
+// burst is how much the encoder may send at once, in kbits. Telegram's apps take the first 512 KB of every second
+// and lose the rest, sound included, so a second must never weigh much more than the average.
+func (q Quality) burst() int {
+	if q.Seconds {
+		return q.Video / 2
+	}
+	return q.Video * 3 / 2
 }
 
 // Output is a place that receives the video.
@@ -417,13 +436,15 @@ func (x *encoder) encode(ctx context.Context) error {
 	defer cancel()
 	q := x.q
 	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
+	gop := strconv.Itoa(q.gop())
 	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats",
 		"-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
 		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
 		"-map", "0:v", "-map", "1:a",
 		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
-		"-c:v", "libx264", "-preset", "superfast", "-tune", "zerolatency", "-profile:v", "high", "-threads", "2", "-g", strconv.Itoa(2*FPS), "-keyint_min", strconv.Itoa(2*FPS), "-sc_threshold", "0",
-		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(2*q.Video)+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
+		"-c:v", "libx264", "-preset", "superfast", "-x264-params", "rc-lookahead=15:mbtree=1", "-bf", "0", "-profile:v", "high", "-threads", "4", "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
+		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
 		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-flush_packets", "1", "-muxdelay", "0", "-f", "mpegts", "pipe:1")
 	var said tail
 	cmd.Stderr = &said
@@ -759,7 +780,7 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 			return err.Error()
 		}
 		defer os.RemoveAll(p.out.Dir)
-		args = append(args, "-f", "hls", "-hls_time", "2", "-hls_list_size", "8", "-hls_delete_threshold", "4", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
+		args = append(args, "-f", "hls", "-hls_time", "1", "-hls_list_size", "12", "-hls_delete_threshold", "6", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
 			"-hls_segment_filename", p.out.Dir+"/video"+strconv.FormatInt(time.Now().Unix(), 36)+"_%d.ts", p.out.Dir+"/video.m3u8")
 	} else {
 		args = append(args, "-rw_timeout", "20000000", "-flvflags", "no_duration_filesize", "-f", "flv", p.out.URL)
