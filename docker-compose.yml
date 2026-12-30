@@ -24,7 +24,7 @@ services:
       nofile: 65536
     healthcheck:
       test: [CMD, wget, -qO, /dev/null, "http://127.0.0.1:8080/healthz"]
-      interval: 10s
+      interval: 15s
       timeout: 6s
       start_period: 90s
     logging: &logs
@@ -35,9 +35,7 @@ services:
     image: ghcr.io/branchscope/openregia:${OPENREGIA_VERSION:-latest}
     init: true
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
+    depends_on: [db] # it waits by itself until the database answers
     environment:
       DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}@db:5432/openregia?sslmode=disable
       TZ: ${TZ:-UTC}
@@ -101,11 +99,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}
     volumes:
       - db:/var/lib/postgresql/data
-    healthcheck:
-      test: [CMD-SHELL, pg_isready -U openregia -d openregia]
-      interval: 5s
-      timeout: 5s
-      retries: 20
     stop_grace_period: 40s
     security_opt: ["no-new-privileges:true"]
     logging: *logs

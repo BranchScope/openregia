@@ -76,6 +76,7 @@ ENV CERT_DIR=/certs
 VOLUME /var/openregia
 LABEL org.opencontainers.image.title="OpenRegia" org.opencontainers.image.description="Self-hosted web radio management" org.opencontainers.image.source="https://github.com/BranchScope/openregia" org.opencontainers.image.licenses="AGPL-3.0-or-later"
 EXPOSE 8080 8443 8000 8001 2022
-HEALTHCHECK --interval=30s --timeout=6s --start-period=90s --retries=3 CMD ["openregia", "healthcheck"]
+# Each check is a new process: often while it starts, then once a minute.
+HEALTHCHECK --interval=60s --start-interval=2s --start-period=90s --timeout=6s --retries=3 CMD ["openregia", "healthcheck"]
 ENTRYPOINT ["openregia"]
 CMD ["serve"]
