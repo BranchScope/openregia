@@ -124,12 +124,13 @@ async function pin(posts) {
     await telegram('pinChatMessage', { chat_id, message_id, disable_notification: true })
     await new Promise((f) => setTimeout(f, 3500))
   }
-  if (!due.length) return
-  // Telegram writes a line in the channel for every pin. The public page tells which messages they are, and they go away.
-  const page = await (await fetch(`${PAGES}/s/${CHANNEL}`)).text()
-  for (const m of page.split('tgme_widget_message_wrap')) {
-    const id = m.match(/data-post="[^"/]+\/(\d+)"/)?.[1]
-    if (id && /class="[^"]*\bservice_message\b/.test(m) && / pinned /.test(m.replace(/<[^>]+>/g, ' '))) await telegram('deleteMessage', { chat_id, message_id: id })
+  // Telegram writes a line in the channel for every pin. The public page tells which messages they are, a few seconds late, and they go away.
+  for (let i = 0; i < 6; i++) {
+    const page = await (await fetch(`${PAGES}/s/${CHANNEL}?${Date.now()}`)).text()
+    const lines = page.split('tgme_widget_message_wrap').filter((m) => /class="[^"]*\bservice_message\b/.test(m) && / pinned /.test(m.replace(/<[^>]+>/g, ' ')))
+    for (const m of lines) await telegram('deleteMessage', { chat_id, message_id: m.match(/data-post="[^"/]+\/(\d+)"/)[1] }).catch((e) => console.log(e.message))
+    if (!lines.length && (i > 1 || !due.length)) return
+    await new Promise((f) => setTimeout(f, 10000))
   }
 }
 
