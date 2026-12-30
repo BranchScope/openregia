@@ -17,7 +17,7 @@ usage() {
   say "Usage: ./openregia.sh COMMAND
 
   install [--domain radio.example.com]  install OpenRegia in this folder
-  update                                take a backup and move to the latest version;
+  update [--unsigned]                   take a backup and move to the latest version;
                                         if it does not start, everything goes back
   start | stop | restart | status       turn on, turn off, restart, show status
   logs                                  follow the logs (Ctrl+C to quit)
@@ -30,10 +30,12 @@ usage() {
   updates on | off                      update from the control panel, with a button
   uninstall                             stop everything; asks before deleting data
 
-Install options: --version 1.0.0|latest|edge, --http-port N, --https-port N"
+Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
+Every version is signed: --unsigned installs one even if its signature can't be checked."
 }
 
-DOCKER=docker SAVED=
+DOCKER=docker SAVED='' UNSIGNED='' CHECKED=''
+COSIGN=ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d # v3.1.7: it checks the signatures
 from_source() { [ -f Dockerfile ] && [ -d backend ]; }
 get() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
 put() { # writes KEY=value to .env, replacing the one already there
@@ -65,6 +67,32 @@ need_docker() {
 }
 dc() { $DOCKER compose "$@"; }
 
+# Every version is built and signed by the workflows of this repository on GitHub, with a certificate that says which one it was
+# and for which version. https://docs.sigstore.dev
+has_signature() { [ -z "$UNSIGNED" ] || return 1; case "$1" in 0.*|1.[0-7]|1.[0-7].*) return 1 ;; esac; } # they began with 1.8
+proof() { # proof VERSION KIND THING... [-- FILE...]: asks Cosign; the files after -- are copied next to it
+  local v=$1 kind=$2 ref id f ok=1 args=(); shift 2
+  case "$v" in latest) ref='tags/v[0-9.]+' ;; edge) ref=heads/main ;; *) ref=tags/v$(printf %s "$v" | sed 's/[.]/[.]/g') ;; esac
+  while [ $# -gt 0 ] && [ "$1" != -- ]; do args+=("$1"); shift; done; [ $# = 0 ] || shift
+  id=$($DOCKER create --pull missing "$COSIGN" "$kind" --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+    --certificate-identity-regexp "^https://github[.]com/$REPO/[.]github/workflows/(image|release)[.]yml@refs/$ref\$" "${args[@]}") || return 1
+  for f in "$@"; do chmod 644 "$f"; $DOCKER cp "$f" "$id:/$(basename "$f")" >/dev/null 2>&1 || ok=; done
+  [ -z "$ok" ] || f=$($DOCKER start -a "$id" 2>&1) || { ok=; printf '%s\n' "$f" | tail -1 >&2; }
+  $DOCKER rm "$id" >/dev/null
+  [ -n "$ok" ]
+}
+WHY="Either somebody changed it on the way, or this computer can't reach the servers of Sigstore (tuf-repo-cdn.sigstore.dev). Try again later. If you know what you are doing, add --unsigned."
+signed() { # are the images just downloaded the ones this repository built?
+  local v i x d=(); v=$(get OPENREGIA_VERSION); v=${v:-latest}; [ -z "$CHECKED" ] && has_signature "$v" || return 0
+  say "Checking the signatures…"
+  for i in $(dc config --images | grep '^ghcr.io/branchscope/openregia:' | sort -u); do
+    x=$($DOCKER image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$i" | grep '^ghcr.io/branchscope/openregia@') || return 1
+    d+=("${x%%$'\n'*}")
+  done
+  proof "$v" verify "${d[@]}" || return 1
+  CHECKED=1; $DOCKER rmi "$COSIGN" >/dev/null 2>&1 || true # it takes up room, and is needed once in a while
+}
+
 # Downloads the files that come with a version: Compose, nginx and this very script.
 fetch() {
   local v=$1 url t
@@ -74,7 +102,12 @@ fetch() {
     *) url="https://github.com/$REPO/releases/download/v$v/openregia-install.tar.gz" ;;
   esac
   t=$(mktemp -d)
-  curl -fsSL "$url" | tar -xz -C "$t" --strip-components=1 || die "Could not download version $v."
+  curl -fsSL "$url" -o "$t/files.tar.gz" || die "Could not download version $v."
+  if has_signature "$v" && [ "$v" != edge ]; then # that one is the repository itself, as it is now
+    { curl -fsSL "$url.sigstore.json" -o "$t/files.json" && proof "$v" verify-blob --bundle /files.json /files.tar.gz -- "$t/files.json" "$t/files.tar.gz"; } ||
+      die "The signature of version $v is not right: nothing was changed. $WHY"
+  fi
+  tar -xzf "$t/files.tar.gz" -C "$t" --strip-components=1 || die "Could not open version $v."
   if [ -n "${2:-}" ]; then # an update: keep what is about to be replaced, now that there is something to replace it with
     before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -R docker-compose.yml .env nginx openregia.sh "$before/"
   fi
@@ -88,7 +121,7 @@ fetch() {
 }
 
 up() {
-  local extra=(); if from_source; then extra=(--build); else dc pull; fi
+  local extra=(); if from_source; then extra=(--build); else dc pull; signed || die "The signature is not right: nothing was started. $WHY"; fi
   dc up -d --wait --remove-orphans ${extra[@]+"${extra[@]}"} || die "
 It did not start. If you see \"address already in use\" or \"port is already allocated\" above, another program owns that port: change it in the .env file and try again. Otherwise look at ./openregia.sh logs"
 }
@@ -126,6 +159,7 @@ cmd_install() {
       --version) version=${2:?}; version=${version#v}; shift 2 ;;
       --http-port) http=${2:?}; shift 2 ;;
       --https-port) https=${2:?}; shift 2 ;;
+      --unsigned) UNSIGNED=1; shift ;;
       *) usage; exit 1 ;;
     esac
   done
@@ -150,7 +184,8 @@ cmd_install() {
 
 cmd_update() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
-  local before='' images='' id name
+  local before='' images='' id name a new=''
+  for a in "$@"; do if [ "$a" = --unsigned ]; then UNSIGNED=1; else new=$a; fi; done
   if [ -n "$(dc ps -q --status running openregia)" ]; then
     say "Saving a backup of the data, without the music…"; cmd_backup
     images=$(dc ps -aq | xargs $DOCKER inspect -f '{{.Image}} {{.Config.Image}}' | grep "ghcr.io/branchscope/openregia" || true) # what is running now
@@ -160,15 +195,19 @@ cmd_update() {
     up; dc up -d --force-recreate --wait nginx; finish; return
   fi
   local v; v=$(get OPENREGIA_VERSION)
-  if [ -n "${1:-}" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$1; fi # who follows "latest" goes on following it
+  if [ -n "$new" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$new; fi # who follows "latest" goes on following it
   fetch "$v" keep; put OPENREGIA_VERSION "$v"
+  back() { # the files and the images of the version before
+    cp -R "$before"/. .; rm -rf "$before"
+    [ -z "$images" ] || while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
+  }
+  if ! dc pull || ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
   if ! (up; dc up -d --force-recreate --wait nginx); then
     if [ -z "$images" ]; then rm -rf "$before"; exit 1; fi # it was not running before either
     say "
 The new version did not start: going back to the one before."
     dc logs --tail 30 openregia || true
-    cp -R "$before"/. .; rm -rf "$before"
-    while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
+    back
     dc up -d --wait --remove-orphans || true
     [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") # the new version may have changed the data
     dc up -d --force-recreate --wait nginx

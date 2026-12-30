@@ -7,7 +7,8 @@ param(
   [string]$Version = '',
   [int]$HttpPort = 0,
   [int]$HttpsPort = 0,
-  [switch]$Media
+  [switch]$Media,
+  [switch]$Unsigned
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -25,7 +26,7 @@ function Show-Usage {
 Usage: .\openregia.ps1 COMMAND
 
   install [-Domain radio.example.com]   install OpenRegia in this folder
-  update                                take a backup and move to the latest version;
+  update [-Unsigned]                    take a backup and move to the latest version;
                                         if it does not start, everything goes back
   start | stop | restart | status       turn on, turn off, restart, show status
   logs                                  follow the logs (Ctrl+C to quit)
@@ -38,7 +39,8 @@ Usage: .\openregia.ps1 COMMAND
   updates on | off                      update from the control panel, with a button
   uninstall                             stop everything; asks before deleting data
 
-Install options: -Version 1.0.0|latest|edge, -HttpPort N, -HttpsPort N
+Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned
+Every version is signed: -Unsigned installs one even if its signature can't be checked.
 '@
 }
 
@@ -78,6 +80,38 @@ function Assert-Docker {
   if (-not $ok) { Stop-Script 'Docker is installed but not responding: open Docker Desktop, wait until it is ready and run this again.' }
 }
 
+# Every version is built and signed by the workflows of this repository on GitHub, with a certificate that says which one it was
+# and for which version. https://docs.sigstore.dev
+$Cosign = 'ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d' # v3.1.7: it checks the signatures
+$Why = "Either somebody changed it on the way, or this computer can't reach the servers of Sigstore (tuf-repo-cdn.sigstore.dev). Try again later. If you know what you are doing, add -Unsigned."
+$script:Checked = $false
+function Test-HasSignature($v) { -not $Unsigned -and $v -notmatch '^(0\.|1\.[0-7](\.|$))' } # they began with 1.8
+function Test-Proof($v, [string[]]$What, [string[]]$Files) { # asks Cosign; the files are copied next to it
+  $ref = switch ($v) { 'latest' { 'tags/v[0-9.]+' } 'edge' { 'heads/main' } default { 'tags/v' + $v.Replace('.', '[.]') } }
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try {
+    $id = docker create --pull missing $Cosign $What[0] --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp "^https://github[.]com/$Repo/[.]github/workflows/(image|release)[.]yml@refs/$ref`$" @($What | Select-Object -Skip 1)
+    if ($LASTEXITCODE -ne 0) { return $false }
+    $ok = $true
+    foreach ($f in $Files) { docker cp $f "${id}:/$(Split-Path $f -Leaf)" *> $null; $ok = $ok -and $LASTEXITCODE -eq 0 }
+    if ($ok) { $said = docker start -a $id 2>&1 | Out-String; $ok = $LASTEXITCODE -eq 0; if (-not $ok) { Write-Host ($said.Trim() -split "`n" | Select-Object -Last 1) } }
+    docker rm $id *> $null
+    return $ok
+  } finally { $ErrorActionPreference = $old }
+}
+function Test-Signed { # are the images just downloaded the ones this repository built?
+  $v = Get-Setting 'OPENREGIA_VERSION'; if (-not $v) { $v = 'latest' }
+  if ($script:Checked -or -not (Test-HasSignature $v)) { return $true }
+  Write-Host 'Checking the signatures...'
+  $d = @(foreach ($i in (docker compose config --images | Where-Object { $_ -like 'ghcr.io/branchscope/openregia:*' } | Sort-Object -Unique)) {
+      docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' $i | Where-Object { $_ -like 'ghcr.io/branchscope/openregia@*' } | Select-Object -First 1
+    })
+  if (-not $d -or -not (Test-Proof $v (@('verify') + $d) @())) { return $false }
+  $script:Checked = $true
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; docker rmi $Cosign *> $null; $ErrorActionPreference = $old # it takes up room, and is needed once in a while
+  return $true
+}
+
 # Downloads the files that come with a version: Compose, nginx and this very script.
 function Get-Release($v) {
   $url = switch ($v) {
@@ -90,6 +124,11 @@ function Get-Release($v) {
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     try { Invoke-WebRequest -UseBasicParsing $url -OutFile "$t\o.zip" } catch { Stop-Script "Could not download version $v." }
+    if ((Test-HasSignature $v) -and $v -ne 'edge') { # that one is the repository itself, as it is now
+      $ok = $false
+      try { Invoke-WebRequest -UseBasicParsing "$url.sigstore.json" -OutFile "$t\o.json"; $ok = Test-Proof $v @('verify-blob', '--bundle', '/o.json', '/o.zip') @("$t\o.json", "$t\o.zip") } catch { }
+      if (-not $ok) { Stop-Script "The signature of version $v is not right: nothing was changed. $Why" }
+    }
     Expand-Archive "$t\o.zip" "$t\o"
     $src = (Get-ChildItem "$t\o" -Directory | Select-Object -First 1).FullName
     New-Item -ItemType Directory -Force nginx | Out-Null
@@ -103,7 +142,10 @@ function Start-Radio {
   if ($FromSource) { docker compose up -d --build --wait --remove-orphans }
   else {
     docker compose pull
-    if ($LASTEXITCODE -eq 0) { docker compose up -d --wait --remove-orphans }
+    if ($LASTEXITCODE -eq 0) {
+      if (-not (Test-Signed)) { Stop-Script "The signature is not right: nothing was started. $Why" }
+      docker compose up -d --wait --remove-orphans
+    }
   }
   if ($LASTEXITCODE -ne 0) {
     Stop-Script "`nIt did not start. If you see `"address already in use`" or `"port is already allocated`" above, another program owns that port: change it in the .env file and try again. Otherwise look at .\openregia.ps1 logs"
@@ -169,7 +211,12 @@ function Update-Radio {
   try {
     Get-Release (Get-Setting 'OPENREGIA_VERSION')
     docker compose pull
-    if ($LASTEXITCODE -eq 0) { docker compose up -d --wait --remove-orphans }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Signed)) {
+      Copy-Item "$before\*" . -Recurse -Force
+      foreach ($i in $images) { $id, $name = $i -split ' '; docker tag $id $name }
+      Stop-Script "The new version was not installed, and nothing was changed. $Why"
+    }
+    docker compose up -d --wait --remove-orphans
     if ($LASTEXITCODE -eq 0) { docker compose up -d --force-recreate --wait nginx }
     if ($LASTEXITCODE -ne 0) {
       if (-not $images) { Stop-Script 'It did not start: look at .\openregia.ps1 logs' }

@@ -88,7 +88,7 @@ jobs:
     if: github.event_name == 'push'
     needs: [backend, interface, audio, install]
     uses: ./.github/workflows/image.yml
-    permissions: { contents: read, packages: write }
+    permissions: { contents: read, packages: write, id-token: write }
     with:
       version: edge
       tags: ghcr.io/branchscope/openregia:edge

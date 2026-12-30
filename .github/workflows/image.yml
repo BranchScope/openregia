@@ -8,7 +8,7 @@ on:
 jobs:
   image:
     runs-on: ubuntu-latest
-    permissions: { contents: read, packages: write }
+    permissions: { contents: read, packages: write, id-token: write }
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v4
@@ -18,7 +18,8 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v7
+      - id: main
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -33,7 +34,8 @@ jobs:
           TAGS: ${{ inputs.tags }}
         run: |
           for p in bots updater; do echo "$p<<END"; echo "$TAGS" | sed "s/openregia:/openregia:$p-/"; echo END; done >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - id: bots
+        uses: docker/build-push-action@v7
         with:
           context: ./bots
           platforms: linux/amd64,linux/arm64
@@ -42,7 +44,8 @@ jobs:
           tags: ${{ steps.beside.outputs.bots }}
           cache-from: type=gha,scope=bots
           cache-to: type=gha,mode=max,scope=bots
-      - uses: docker/build-push-action@v7
+      - id: updater
+        uses: docker/build-push-action@v7
         with:
           context: ./updater
           platforms: linux/amd64,linux/arm64
@@ -51,3 +54,8 @@ jobs:
           tags: ${{ steps.beside.outputs.updater }}
           cache-from: type=gha,scope=updater
           cache-to: type=gha,mode=max,scope=updater
+      # Signed without a key that could be stolen: GitHub vouches for this workflow, and openregia.sh refuses anything else.
+      - uses: sigstore/cosign-installer@v4
+      - env:
+          DIGESTS: ${{ steps.main.outputs.digest }} ${{ steps.bots.outputs.digest }} ${{ steps.updater.outputs.digest }}
+        run: for d in $DIGESTS; do cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done

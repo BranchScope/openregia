@@ -19,7 +19,7 @@ jobs:
   image:
     needs: number
     uses: ./.github/workflows/image.yml
-    permissions: { contents: read, packages: write }
+    permissions: { contents: read, packages: write, id-token: write }
     with:
       version: ${{ needs.number.outputs.version }}
       tags: |
@@ -29,7 +29,7 @@ jobs:
   publish: # only once the image is there: anyone updating at that moment must find it
     needs: image
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions: { contents: write, id-token: write }
     steps:
       - uses: actions/checkout@v7
       - name: Installation files
@@ -38,8 +38,10 @@ jobs:
           cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/
           tar -czf openregia-install.tar.gz openregia
           zip -qr openregia-install.zip openregia
+      - uses: sigstore/cosign-installer@v4
+      - run: for f in openregia-install.tar.gz openregia-install.zip; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - run: |
           node .github/announce.mjs notes "${GITHUB_REF_NAME#v}" > notes.md # from CHANGELOG.md
-          gh release create "$GITHUB_REF_NAME" openregia-install.tar.gz openregia-install.zip --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" openregia-install.* --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"
         env:
           GH_TOKEN: ${{ github.token }}
