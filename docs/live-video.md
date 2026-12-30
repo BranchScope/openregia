@@ -10,7 +10,7 @@ Everything here is under **Integrations > Live video**.
 2. Follow the steps in the window: they say where that platform keeps its stream key.
 3. Paste the key, choose the quality, and press **Go live**.
 
-From then on the live starts and stops with the station. If the platform hangs up, OpenRegia says why and tries again by itself. The key stays hidden: nobody can read it back from the control panel.
+From then on the live starts and stops with the station. If the platform hangs up, OpenRegia says why and tries again by itself. If the connection breaks it waits 12 seconds first: the platform has to notice that the old stream is gone, or people would see an empty picture. The key stays hidden: nobody can read it back from the control panel.
 
 | Platform | Shape | Good to know |
 |---|---|---|

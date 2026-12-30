@@ -211,7 +211,7 @@ func (e *Engine) stopVideo() {
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
 	if v := e.video.Load(); v != nil {
-		v.Set(nil)
+		v.Close()
 	}
 }
 

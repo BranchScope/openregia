@@ -10,7 +10,7 @@ Trovi tutto in **Integrazioni > Diretta video**.
 2. Segui i passi nella finestra: dicono dove quella piattaforma tiene la chiave della diretta.
 3. Incolla la chiave, scegli la qualità e premi **Vai in diretta**.
 
-Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaforma chiude il collegamento, OpenRegia dice perché e riprova da solo. La chiave resta nascosta: dal gestionale nessuno può rileggerla.
+Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaforma chiude il collegamento, OpenRegia dice perché e riprova da solo. Se il collegamento si rompe aspetta prima 12 secondi: la piattaforma deve accorgersi che la vecchia diretta non c'è più, altrimenti chi guarda vedrebbe un'immagine vuota. La chiave resta nascosta: dal gestionale nessuno può rileggerla.
 
 | Piattaforma | Formato | Buono a sapersi |
 |---|---|---|

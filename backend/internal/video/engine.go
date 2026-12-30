@@ -7,6 +7,7 @@ import (
 	"image"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"os/exec"
 	"slices"
@@ -87,6 +88,7 @@ type Engine struct {
 	clip     *Clip
 	version  int // grows when look, card or clip change
 	outputs  map[string]*push
+	leaving  map[string]*push // the last one that was closed, by output
 	encoders map[Quality]*encoder
 	cancel   context.CancelFunc
 	done     chan struct{}
@@ -104,11 +106,12 @@ func (e *Engine) Set(want []Output) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.outputs == nil {
-		e.outputs, e.encoders = map[string]*push{}, map[Quality]*encoder{}
+		e.outputs, e.leaving, e.encoders = map[string]*push{}, map[string]*push{}, map[Quality]*encoder{}
 	}
 	for id, p := range e.outputs {
 		if !slices.Contains(want, p.out) {
 			p.close()
+			e.leaving[id] = p
 			delete(e.outputs, id)
 		}
 	}
@@ -119,7 +122,7 @@ func (e *Engine) Set(want []Output) {
 			e.encoders[o.Quality] = e.newEncoder(o.Quality)
 		}
 		if e.outputs[o.ID] == nil {
-			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality], e.Log)
+			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality], e.Log, e.leaving[o.ID])
 		}
 	}
 	for q, x := range e.encoders {
@@ -136,6 +139,17 @@ func (e *Engine) Set(want []Output) {
 	case len(want) == 0 && e.cancel != nil:
 		e.cancel()
 		e.cancel = nil
+	}
+}
+
+// Close ends everything, and gives every platform the time to hear it.
+func (e *Engine) Close() {
+	e.Set(nil)
+	e.mu.Lock()
+	leaving := slices.Collect(maps.Values(e.leaving))
+	e.mu.Unlock()
+	for _, p := range leaving {
+		<-p.gone
 	}
 }
 
@@ -399,7 +413,7 @@ func (e *Engine) newEncoder(q Quality) *encoder {
 func (x *encoder) close() { x.stop() }
 
 func (x *encoder) join() (chan []byte, func()) {
-	ch := make(chan []byte, 512)
+	ch := make(chan []byte, 1536) // 20 seconds, for a network that stops and starts again
 	x.mu.Lock()
 	x.out[ch] = false
 	x.mu.Unlock()
@@ -740,15 +754,23 @@ type push struct {
 	out  Output
 	stop context.CancelFunc
 	log  *slog.Logger
+	gone chan struct{} // closed once it left
 
 	mu sync.Mutex
 	st State
 }
 
-func newPush(o Output, x *encoder, log *slog.Logger) *push {
+// newPush starts sending to a platform, once the push that was there before has left.
+func newPush(o Output, x *encoder, log *slog.Logger, before *push) *push {
 	ctx, cancel := context.WithCancel(context.Background())
-	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}}
-	go p.run(ctx, x)
+	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}, gone: make(chan struct{})}
+	go func() {
+		defer close(p.gone)
+		if before != nil {
+			<-before.gone
+		}
+		p.run(ctx, x)
+	}()
 	return p
 }
 
@@ -772,8 +794,12 @@ func (p *push) run(ctx context.Context, x *encoder) {
 		if ctx.Err() != nil {
 			return
 		}
-		if p.state().Status == OnAir && time.Since(at) > time.Minute {
+		wasOn := p.state().Status == OnAir
+		if wasOn && time.Since(at) > time.Minute {
 			wait = 3 * time.Second
+		}
+		if wasOn && p.out.URL != "" && said != "closed" {
+			wait = max(wait, vanished)
 		}
 		if p.out.Secret != "" {
 			said = strings.ReplaceAll(said, p.out.Secret, "…")
@@ -787,6 +813,10 @@ func (p *push) run(ctx context.Context, x *encoder) {
 		wait = min(wait*2, time.Minute)
 	}
 }
+
+// vanished is how long to stay away after a connection broke. The platform did not hear a goodbye, and keeps the old
+// stream for a while (Telegram for 10 seconds): coming back sooner shows an empty picture to everybody.
+const vanished = 12 * time.Second
 
 func (p *push) send(ctx context.Context, x *encoder) string {
 	ctx, cancel := context.WithCancel(ctx)
@@ -815,6 +845,8 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	if err != nil {
 		return err.Error()
 	}
+	// The end of the input makes ffmpeg tell the platform that the stream is over. Killing it does not.
+	cmd.Cancel, cmd.WaitDelay = in.Close, 4*time.Second
 	if err := cmd.Start(); err != nil {
 		return err.Error()
 	}
