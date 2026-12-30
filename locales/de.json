@@ -3067,7 +3067,10 @@
     "secrets_key": "",
     "the_key_of_the_secrets": "",
     "choose_the_backup_password": "",
-    "start_over_with_the_locked_secrets": ""
+    "start_over_with_the_locked_secrets": "",
+    "there_is_no_recovery_code": "",
+    "without_one_a_lost_server_loses_its_keys": "",
+    "keys_and_passwords_are_sealed": ""
   },
   "bots": {
     "calls_tab": "Anrufe",

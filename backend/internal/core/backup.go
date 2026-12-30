@@ -315,8 +315,11 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 	}
 	defer in.Close()
 	gz, err := gzip.NewReader(in)
-	if err != nil {
+	if errors.Is(err, gzip.ErrHeader) || errors.Is(err, io.EOF) {
 		return i18n.Err("the_file_isnt_an_openregia_backup")
+	}
+	if err != nil { // the first piece of an encrypted one was changed
+		return i18n.Err("this_backup_is_damaged", "error", err)
 	}
 	if _, err := io.Copy(io.Discard, gz); err != nil {
 		return i18n.Err("this_backup_is_damaged", "error", err)

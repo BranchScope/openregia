@@ -3066,7 +3066,10 @@
     "secrets_key": "key of the secrets",
     "the_key_of_the_secrets": "The key of the secrets",
     "choose_the_backup_password": "Choose the backup password",
-    "start_over_with_the_locked_secrets": "Start over with the locked secrets"
+    "start_over_with_the_locked_secrets": "Start over with the locked secrets",
+    "there_is_no_recovery_code": "There is no recovery code",
+    "without_one_a_lost_server_loses_its_keys": "If this server breaks, stream keys and passwords can't be opened from a backup and you have to type them again.",
+    "keys_and_passwords_are_sealed": "Keys and passwords are encrypted, and can be recovered"
   },
   "bots": {
     "calls_tab": "Calls",

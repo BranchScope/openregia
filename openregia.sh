@@ -23,6 +23,8 @@ usage() {
   logs                                  follow the logs (Ctrl+C to quit)
   backup [--media]                      save a backup in ./backups (--media: music too)
   restore FILE                          put everything back as it was in that backup
+  recovery-code                         make a new code that opens keys, passwords and
+                                        encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
   updates on | off                      update from the control panel, with a button
@@ -180,7 +182,7 @@ The new version did not start: going back to the one before."
 }
 
 cmd_backup() {
-  local f; f=$(dc exec -T openregia openregia backup ${1:+"$1"} | tr -d '\r' | sed -n 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\).*/\1/p' | tail -1)
+  local f; f=$(dc exec -T openregia openregia backup ${1:+"$1"} | tr -d '\r' | sed -n -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\.age\).*/\1/p' -e t -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\).*/\1/p' | tail -1)
   [ -n "$f" ] || die "The backup failed: look at ./openregia.sh logs"
   if ! (umask 077; mkdir -p backups; dc exec -T openregia cat "/var/openregia/backups/$f" > "backups/$f"); then
     rm -f "backups/$f"; die "Could not copy the backup into this folder."
@@ -196,7 +198,8 @@ cmd_restore() {
   local n; n=$(basename "$f")
   dc stop openregia
   dc run --rm -T --entrypoint sh openregia -c 'cat > "/var/openregia/backups/$1"' sh "$n" < "$f"
-  local ok=1; dc run --rm -T openregia restore "/var/openregia/backups/$n" || ok=
+  local ok=1 t=-T; [ ! -t 0 ] || t=-i # it may ask for the recovery code
+  dc run --rm "$t" -e RECOVERY_CODE openregia restore "/var/openregia/backups/$n" || ok=
   dc run --rm -T --entrypoint rm openregia -f "/var/openregia/backups/$n"
   dc up -d --wait
   [ -n "$ok" ] || die "The restore failed."
@@ -242,6 +245,7 @@ main() {
     logs) need_docker; dc logs -f --tail 100 ;;
     backup) need_docker; shift; cmd_backup "$@" ;;
     restore) need_docker; shift; cmd_restore "$@" ;;
+    recovery-code) need_docker; dc exec -T openregia openregia recovery-code ;;
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
     bots) cmd_bots "${2:-}" ;;
     updates) cmd_updates "${2:-}" ;;

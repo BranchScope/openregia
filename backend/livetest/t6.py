@@ -25,7 +25,7 @@ for p in ("/mounts","/webhooks","/streamers","/podcasts","/relays"): check(f"mus
 check("music: can't change the station",st(m,"PUT",S,{"name":"X"})==403)
 check("music: no system settings",st(m,"GET","/api/settings")==403 and st(m,"GET","/api/users")==403 and st(m,"GET","/api/backups")==403 and st(m,"GET","/api/storage")==403 and st(m,"GET","/api/audit")==403)
 check("studio: reads the messages",st(s,"GET",S+"/messages")==200); check("studio: can't upload music",st(s,"POST",S+"/media/folders",{"path":"x"})==403)
-check("studio: can't see the passwords of external servers","password" not in json.dumps(s.get(S+"/relays")).replace('"admin_password": ""','').replace('"source_password": ""',''),s.get(S+"/relays"))
+check("studio: can't see the passwords of external servers",all(r[k] in ("","•"*8) for r in s.get(S+"/relays") for k in ("admin_password","source_password")),s.get(S+"/relays"))
 check("no role: no station",n.get("/api/stations")==[],n.get("/api/stations")); check("no role: station denied",st(n,"GET",S+"/overview") in (403,404),n.status)
 a=C(); a.get(S+"/media"); check("anonymous: 401",a.status==401,a.status)
 check("log: sees the activity log",st(l,"GET","/api/audit")==200 and st(l,"GET",S+"/logs")==200)

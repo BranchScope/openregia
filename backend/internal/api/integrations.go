@@ -6,6 +6,7 @@ import (
 
 	"openregia/internal/core"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 )
 
 // hidden is what the browser sees in place of a secret, and sends back when it does not change.
@@ -67,6 +68,10 @@ var webhooks = resource[model.Webhook]{
 	show: func(_ *Ctx, l []*model.Webhook) { // secret keys never go back to the browser
 		for _, w := range l {
 			cfg := map[string]string{}
+			if vault.LockedMap(w.Config) { // to be typed again, or opened with the key it was sealed with
+				w.Config = cfg
+				continue
+			}
 			for k, v := range w.Config {
 				cfg[k] = v
 			}

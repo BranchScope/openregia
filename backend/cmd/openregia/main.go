@@ -65,7 +65,7 @@ func main() {
 		if _, e := os.Stat(f); e != nil {
 			f = filepath.Join(cfg.DataDir, "backups", filepath.Base(f))
 		}
-		who := &core.Asker{Ask: ask("The key of this server doesn't open the backup.")}
+		who := opener()
 		if err = core.Restore(cfg, f, who); err == nil {
 			err = unlock(who.Typed)
 		}
@@ -288,6 +288,12 @@ func ask(why string) func() string {
 	}
 }
 
+// opener opens a backup of another server, with the code in RECOVERY_CODE or asking for it.
+func opener() *core.Asker {
+	i18n.Load(core.LoadConfig().LocalesDir)
+	return &core.Asker{Typed: os.Getenv("RECOVERY_CODE"), Ask: ask("The key of this server doesn't open the backup.")}
+}
+
 func recoveryCode() error {
 	app, err := core.Attach(core.LoadConfig())
 	if err != nil {
@@ -331,7 +337,7 @@ func unlock(typed string) error {
 }
 
 func decrypt(from, to string) error {
-	in, err := core.OpenBackup(core.LoadConfig(), from, &core.Asker{Ask: ask("The key of this server doesn't open the backup.")})
+	in, err := core.OpenBackup(core.LoadConfig(), from, opener())
 	if err != nil {
 		return err
 	}
@@ -358,6 +364,9 @@ func backup(media bool) error {
 	f, err := app.BackupLocal(media)
 	if err == nil {
 		fmt.Println("Backup created:", f)
+		if !app.Recoverable() {
+			fmt.Fprintln(os.Stderr, "The keys and passwords in it open only on this server: make a recovery code in System > Backups, or with the command recovery-code.")
+		}
 	}
 	return err
 }

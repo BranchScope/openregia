@@ -3066,7 +3066,10 @@
     "secrets_key": "chiave dei segreti",
     "the_key_of_the_secrets": "La chiave dei segreti",
     "choose_the_backup_password": "Scegli la password dei backup",
-    "start_over_with_the_locked_secrets": "Ricomincia con i segreti bloccati"
+    "start_over_with_the_locked_secrets": "Ricomincia con i segreti bloccati",
+    "there_is_no_recovery_code": "Non c'è un codice di recupero",
+    "without_one_a_lost_server_loses_its_keys": "Se questo server si rompe, le chiavi delle dirette e le password non si aprono da un backup e vanno riscritte.",
+    "keys_and_passwords_are_sealed": "Chiavi e password sono cifrate, e si possono recuperare"
   },
   "bots": {
     "calls_tab": "Chiamate",

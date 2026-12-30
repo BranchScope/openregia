@@ -272,6 +272,16 @@ func (a *App) checkServer(ctx context.Context) []Check {
 		}
 		return out
 	}
+	keys := func() []Check {
+		page := i18n.Note("backups")
+		if a.SomeLocked() {
+			return []Check{{"error", i18n.Note("some_keys_and_passwords_are_locked"), "", "/system/backups", page}}
+		}
+		if !a.Recoverable() {
+			return []Check{{"warning", i18n.Note("there_is_no_recovery_code"), i18n.Note("without_one_a_lost_server_loses_its_keys"), "/system/backups", page}}
+		}
+		return []Check{{Level: "ok", Title: i18n.Note("keys_and_passwords_are_sealed")}}
+	}
 	copies := func() []Check {
 		l := a.Backups()
 		last := ""
@@ -312,7 +322,7 @@ func (a *App) checkServer(ctx context.Context) []Check {
 		c.Close()
 		return []Check{{Level: "ok", Title: i18n.Note("name_answers", "name", s.SMTPHost)}}
 	}
-	return together(machine, database, internet, stores, copies, post)
+	return together(machine, database, internet, stores, copies, keys, post)
 }
 
 // clockURL is a page that answers quickly and says what time it is.

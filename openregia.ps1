@@ -31,6 +31,8 @@ Usage: .\openregia.ps1 COMMAND
   logs                                  follow the logs (Ctrl+C to quit)
   backup [-Media]                       save a backup in .\backups (-Media: music too)
   restore FILE                          put everything back as it was in that backup
+  recovery-code                         make a new code that opens keys, passwords and
+                                        encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
   updates on | off                      update from the control panel, with a button
@@ -192,7 +194,7 @@ function Update-Radio {
 function Backup-Radio {
   $extra = @(); if ($Media) { $extra = @('--media') }
   $out = docker compose exec -T openregia openregia backup @extra | Out-String
-  if ($LASTEXITCODE -ne 0 -or $out -notmatch 'openregia-[a-z0-9_-]*\.tar\.gz') { Stop-Script 'The backup failed: look at .\openregia.ps1 logs' }
+  if ($LASTEXITCODE -ne 0 -or $out -notmatch 'openregia-[a-z0-9_-]*\.tar\.gz(\.age)?') { Stop-Script 'The backup failed: look at .\openregia.ps1 logs' }
   $f = $Matches[0]
   New-Item -ItemType Directory -Force backups | Out-Null
   docker compose cp "openregia:/var/openregia/backups/$f" "backups/$f"
@@ -209,7 +211,8 @@ function Restore-Radio {
   $f = Get-Item $Argument
   if (-not (Confirm-Choice "Everything here will be replaced by the contents of $($f.Name). Continue?")) { exit 1 }
   docker compose stop openregia
-  docker compose run --rm -T -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
+  $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
+  docker compose run --rm $t -e RECOVERY_CODE -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
   $ok = $LASTEXITCODE -eq 0
   docker compose up -d --wait
   if (-not $ok) { Stop-Script 'The restore failed.' }
@@ -269,6 +272,7 @@ switch ($Command) {
   'logs' { Assert-Docker; docker compose logs -f --tail 100 }
   'backup' { Assert-Docker; Backup-Radio }
   'restore' { Restore-Radio }
+  'recovery-code' { Assert-Docker; docker compose exec -T openregia openregia recovery-code }
   'reset-password' { if (-not $Argument) { Show-Usage; exit 1 }; Assert-Docker; docker compose exec openregia openregia reset-password $Argument }
   'bots' { Set-Bots }
   'updates' { Set-Updates }

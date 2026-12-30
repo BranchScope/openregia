@@ -6,7 +6,7 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48)
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49)
 alone=" t37 t38 t43 t44 t45 " # they measure video frame by frame: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
@@ -52,6 +52,19 @@ one() { # one test, with what it needs around it
         try t18.py $p
       done
       bash spare.sh rm; docker start "$N-app" >/dev/null; healthy ;;
+    t49) # what is encrypted: the database as a thief would see it, the key that gets lost, backups on a server that never saw it
+      local key="docker run --rm --user 0 -v $N-data:/d --entrypoint sh openregia-base -c" db="docker exec $N-db pg_dump -U openregia --data-only openregia"
+      run49() { docker run --rm --network "openregia-test$L" -v "$(cd ../.. && (pwd -W 2>/dev/null || pwd))/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales -e RECOVERY_CODE="$1" -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' -v openregia-ci-bin:/app -v "$N-data:/var/openregia" --entrypoint /app/openregia openregia-base restore "/var/openregia/backups/$2" 2>&1; }
+      a=$(try t49.py fill); echo "$a"; f=$(echo "$a" | sed -n 's/^FILE //p'); p=$(echo "$a" | sed -n 's/^CODE //p')
+      $db | docker exec -i "$N-tool" sh -c 'cat > /tmp/dump.sql'; try t49.py raw
+      docker stop -t 20 "$N-app" >/dev/null; $key 'rm -rf /d/secret' # the key is lost, the database is not
+      docker exec "$N-db" psql -qU openregia -c "UPDATE users SET totp_secret = totp_secret" >/dev/null; docker start "$N-app" >/dev/null; healthy; try t49.py lost
+      docker stop -t 20 "$N-app" >/dev/null; docker exec "$N-db" psql -qU openregia -c "UPDATE live_videos SET key = 'typed-by-an-old-version'" >/dev/null; docker start "$N-app" >/dev/null; healthy
+      $db | docker exec -i "$N-tool" sh -c 'cat > /tmp/dump.sql'; try t49.py old
+      docker stop -t 20 "$N-app" >/dev/null; $key 'rm -rf /d/secret; cp "/d/backups/$0" /d/backups/bad.tar.gz.age; printf XXXX | dd of=/d/backups/bad.tar.gz.age bs=1 seek=15000 conv=notrunc 2>/dev/null' "$f"
+      { echo "without: $(run49 '' "$f" | tail -1)"; echo "wrong: $(run49 'AAAA-BBBB' "$f" | tail -1)"; echo "damaged: $(run49 "$p" bad.tar.gz.age | tail -1)"; } | tee /dev/stderr | docker exec -i "$N-tool" sh -c 'cat > /tmp/restores'
+      docker start "$N-app" >/dev/null; healthy; try t49.py untouched; docker stop -t 20 "$N-app" >/dev/null
+      run49 "$p" "$f" || echo "--- 0 ok, 1 failed"; docker start "$N-app" >/dev/null; healthy; try t49.py restored ;;
     t25|t48) # the synthetic voice lives with the bots
       docker image inspect openregia-bots:local >/dev/null 2>&1 || docker build -q -t openregia-bots:local ../../bots >/dev/null
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:local >/dev/null

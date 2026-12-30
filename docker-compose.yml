@@ -43,6 +43,7 @@ services:
       SETUP_CODE: ${SETUP_CODE:-}
       ACME_DIRECTORY: ${ACME_DIRECTORY:-}
       TRUSTED_PROXY: nginx
+      KEY_DIR: /keys # what opens the stream keys and passwords: away from the data and never in a backup
       # The ports as seen by people connecting from outside: they end up in the instructions for DJs and players.
       PUBLIC_STREAM_PORT: ${STREAM_PORT:-8000}
       PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
@@ -53,6 +54,7 @@ services:
       - "${SFTP_PORT:-2022}:2022"
     volumes:
       - data:/var/openregia
+      - keys:/keys
       - certs:/certs
       - bots:/bots
       - updates:/updates
@@ -105,6 +107,7 @@ services:
 
 volumes:
   data:
+  keys:
   db:
   certs:
   bots:

@@ -6,6 +6,7 @@ import (
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/vault"
 	"openregia/internal/video"
 )
 
@@ -21,6 +22,9 @@ var liveVideos = resource[model.LiveVideo]{
 	path: "lives", perm: "webhooks", class: "live_video", name: func(l *model.LiveVideo) string { return l.Name },
 	defaults: func(_ *Ctx, l *model.LiveVideo) { l.IsEnabled = true },
 	check: func(c *Ctx, old, l *model.LiveVideo) error {
+		if old != nil && (l.Key == hidden && vault.Locked(old.Key) || l.AppSecret == hidden && vault.Locked(old.AppSecret)) {
+			return bad("a_key_is_locked")
+		}
 		if old != nil && l.Key == hidden {
 			if l.Platform != old.Platform || !sameHost(l.Address, old.Address) { // it would go to whoever is at the new address
 				return bad("type_the_secret_again")
@@ -44,6 +48,9 @@ var liveVideos = resource[model.LiveVideo]{
 			}
 			if l.AppSecret != "" {
 				l.AppSecret = hidden
+			}
+			if vault.Locked(l.Address) {
+				l.Address = ""
 			}
 			core.UsualQuality(l)
 			l.Status = "off"

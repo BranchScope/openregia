@@ -187,7 +187,18 @@ var relays = resource[model.Relay]{
 	defaults: func(_ *Ctx, r *model.Relay) {
 		r.Type, r.IsVisible, r.Format, r.Bitrate, r.SourcePort, r.AdminUser, r.SourceUser = "icecast", true, "mp3", 128, 8000, "admin", "source"
 	},
-	check: func(c *Ctx, _, r *model.Relay) error {
+	check: func(c *Ctx, old, r *model.Relay) error {
+		if old != nil && (r.AdminPassword == hidden || r.SourcePassword == hidden) {
+			if r.AdminPassword == hidden && !sameHost(r.URL, old.URL) || r.SourcePassword == hidden && (r.SourceHost != old.SourceHost || r.SourcePort != old.SourcePort) {
+				return bad("type_the_secret_again") // it would go to whoever is at the new address
+			}
+			if r.AdminPassword == hidden {
+				r.AdminPassword = old.AdminPassword
+			}
+			if r.SourcePassword == hidden {
+				r.SourcePassword = old.SourcePassword
+			}
+		}
 		if !oneOf(r.Type, "icecast", "shoutcast1", "shoutcast2") {
 			return bad("invalid_server_type")
 		}
@@ -208,11 +219,13 @@ var relays = resource[model.Relay]{
 		r.Bitrate = int(clamp(float64(r.Bitrate), 16, 320))
 		return nil
 	},
-	show: func(c *Ctx, l []*model.Relay) {
+	show: func(c *Ctx, l []*model.Relay) { // passwords never go back to the browser
 		for _, r := range l {
 			r.ListenersTotal, r.ListenersUnique, r.LastError = c.App.RelayStats(r.ID)
-			if !core.CanStation(c.User, c.Station.ID, "relays") {
-				r.AdminPassword, r.SourcePassword = "", ""
+			for _, p := range []*string{&r.AdminPassword, &r.SourcePassword} {
+				if *p != "" {
+					*p = hidden
+				}
 			}
 		}
 	},
