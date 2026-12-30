@@ -43,7 +43,7 @@ WORKDIR /f
 RUN if [ "$TARGETARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then to=aarch64-linux-gnu-; cross="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMAKE_C_COMPILER=${to}gcc -DCMAKE_CXX_COMPILER=${to}g++"; fi \
  && cmake -B b -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DBUILD_PROGRAMS=OFF -DCMAKE_INSTALL_PREFIX=/i -DCMAKE_INSTALL_LIBDIR=lib $cross \
  && cmake --build b -j "$(nproc)" && cmake --install b >/dev/null \
- && mkdir /out && ${to}g++ -O2 -Wall -Wextra -Wno-unused-function -I/i/include -o /out/aac -x c /s/aac.c -x none /i/lib/libfdk-aac.a -static-libstdc++ -static-libgcc && cp NOTICE /out/
+ && mkdir /out && ${to}g++ -O2 -Wall -Wextra -Wno-unused-function -I/i/include -o /out/aac -x c /s/aac.c -x none /i/lib/libfdk-aac.a -lm -static-libstdc++ -static-libgcc && cp NOTICE /out/
 
 # 5. Audio engine and tools (also used on its own by the tests: docker build --target base)
 FROM savonet/liquidsoap:v2.4.7 AS base

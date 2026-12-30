@@ -1,6 +1,7 @@
 package video
 
 import (
+	"cmp"
 	"context"
 	"encoding/binary"
 	"io"
@@ -14,22 +15,22 @@ import (
 // processor as the picture.
 const aacProgram = "/opt/aac/aac"
 
-// aacDelay is how late the sound comes out of it: 2048 samples.
-const aacDelay = 2048.0 / Rate
+// aacDelay is how late the sound comes out of it, in samples.
+const aacDelay = 2048
 
-// ownSound tells whether that program can make the sound of this video. It does not change the sample rate.
-func (q Quality) ownSound() bool {
-	if q.Rate != 0 && q.Rate != Rate {
-		return false
-	}
+// ownSound tells whether that program is there. Without it, ffmpeg makes the sound too.
+func ownSound() bool {
 	_, err := os.Stat(aacProgram)
 	return err == nil
 }
 
+// rate is how many samples per second the sound of this video has.
+func (q Quality) rate() int { return cmp.Or(q.Rate, Rate) }
+
 // ffmpeg is what turns the pictures and the sound of a station into a video of this quality. The pictures arrive on
 // the standard input, the sound on the pipe number 3.
 func (q Quality) ffmpeg(ownSound bool) []string {
-	size, rate := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), Rate
+	size := strconv.Itoa(q.Size.W) + "x" + strconv.Itoa(q.Size.H)
 	kbps := func(n int) string { return strconv.Itoa(n) + "k" }
 	gop := strconv.Itoa(q.gop())
 	// Looking half a second ahead gives the quality of a slower preset for the price of this one.
@@ -39,13 +40,10 @@ func (q Quality) ffmpeg(ownSound bool) []string {
 		x264 = "rc-lookahead=15:mbtree=1:nal-hrd=cbr:force-cfr=1"
 		pictures = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS)}
 	}
-	if q.Rate > 0 {
-		rate = q.Rate
-	}
 	sound := []string{"-probesize", "32", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2"}
-	made := []string{"-c:a", "aac", "-b:a", kbps(q.Audio), "-ar", strconv.Itoa(rate)}
+	made := []string{"-c:a", "aac", "-b:a", kbps(q.Audio), "-ar", strconv.Itoa(q.rate())}
 	if ownSound {
-		sound = []string{"-probesize", "2048", "-itsoffset", strconv.FormatFloat(-aacDelay, 'f', 6, 64), "-f", "aac"}
+		sound = []string{"-probesize", "2048", "-itsoffset", strconv.FormatFloat(-aacDelay/float64(q.rate()), 'f', 6, 64), "-f", "aac"}
 		made = []string{"-c:a", "copy"}
 	}
 	var args []string
@@ -84,7 +82,7 @@ func nice(ctx context.Context, program string, args ...string) *exec.Cmd {
 
 func startSender(ctx context.Context, q Quality) (*sender, error) {
 	s := &sender{}
-	own := q.ownSound()
+	own := ownSound()
 	cmd := nice(ctx, "ffmpeg", q.ffmpeg(own)...)
 	cmd.Stderr = &s.said
 	pictures, err := cmd.StdinPipe()
@@ -101,7 +99,7 @@ func startSender(ctx context.Context, q Quality) (*sender, error) {
 	cmd.ExtraFiles = []*os.File{out}
 	s.pictures, s.sound, s.programs = pictures, in, []*exec.Cmd{cmd}
 	if own {
-		aac := nice(ctx, aacProgram, strconv.Itoa(Rate), strconv.Itoa(q.Audio))
+		aac := nice(ctx, aacProgram, strconv.Itoa(Rate), strconv.Itoa(q.Audio), strconv.Itoa(q.rate()))
 		aac.Stdout, aac.Stderr = in, &s.said
 		if s.sound, err = aac.StdinPipe(); err == nil {
 			err = aac.Start()
