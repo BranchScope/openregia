@@ -1,25 +1,20 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ListPlus, MapPin, MessageSquareQuote, MoreVertical, Pencil, Play, Plus, Trash2, Volume2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { ListPlus, MapPin, MessageSquareQuote, MoreVertical, Pencil, Play, Plus, Rss, Trash2, Volume2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { lang, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { bytes, fromHhmm, hhmm } from '@/lib/format'
+import { fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { Announcement, Place, Voice } from '@/lib/types'
-import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import type { Announcement, Place } from '@/lib/types'
+import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { BotsOff } from '@/ui/bots'
+import { HostPanel } from '@/ui/host'
+import { MediaField } from '@/ui/media-field'
 import { DayButtons, slotText } from '@/ui/schedule-editor'
+import { VoicePick, firstVoice, useVoices } from '@/ui/voice-pick'
 
-const EMPTY: Partial<Announcement> = { name: '', minute: 0, days: [], start_time: 0, end_time: 0, voice: '', speed: 1, text: '', city: '', lat: 0, lon: 0, cities: [], is_enabled: true }
+const EMPTY: Partial<Announcement> = { name: '', minute: 0, days: [], start_time: 0, end_time: 0, voice: '', speed: 1, text: '', city: '', lat: 0, lon: 0, cities: [], feeds: [], news_count: 3, news_more: false, is_enabled: true }
 const WEATHER = /\{(degrees|sky)\}/
-const language = (code: string) => {
-  const name = new Intl.DisplayNames([lang], { type: 'language' }).of(code) ?? code
-  return name[0].toUpperCase() + name.slice(1)
-}
-const useVoices = () => {
-  const s = useStation()
-  return useQuery({ queryKey: [s.id, 'voices'], refetchInterval: 15_000, queryFn: () => api.get<{ on: boolean; voices: Voice[] }>(s.base + '/voices') })
-}
 
 /** The pieces of a text that change every time, with the name people know them by. */
 const pieces = () =>
@@ -30,8 +25,17 @@ const pieces = () =>
     ['{degrees}', t('the_temperature')],
     ['{sky}', t('the_sky')],
     ['{city}', t('the_city')],
+    ['{news}', t('the_news')],
   ] as const
 
+const NEWS = (x: { text?: string }) => (x.text ?? '').includes('{news}')
+const site = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, '')
+  } catch {
+    return u
+  }
+}
 const cities = (x: Announcement) => (x.cities ?? []).map((p) => p.name).join(', ')
 
 /** What a synthetic voice says at its minute of the hour. */
@@ -82,7 +86,7 @@ export function AnnouncementsPage() {
                   </p>
                   <p className="text-sm text-muted">{when(x)}</p>
                   <p className="mt-1 text-note text-muted">{t('right_now_it_would_say')}</p>
-                  {said ? <p className="max-w-[70ch] text-sm leading-relaxed">{said[x.id] || t('nothing_without_the_weather')}</p> : <p className="text-sm">…</p>}
+                  {said ? <p className="max-w-[70ch] text-sm leading-relaxed">{said[x.id] || (NEWS(x) ? t('there_is_no_news_right_now') : t('nothing_without_the_weather'))}</p> : <p className="text-sm">…</p>}
                   <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted [&_svg]:size-3.5">
                     <span className="flex items-center gap-1.5">
                       <Volume2 /> {voices?.voices.find((v) => v.key === x.voice)?.name}
@@ -90,6 +94,11 @@ export function AnnouncementsPage() {
                     {WEATHER.test(x.text) && (
                       <span className="flex items-center gap-1.5">
                         <MapPin /> {cities(x)}
+                      </span>
+                    )}
+                    {NEWS(x) && (
+                      <span className="flex items-center gap-1.5">
+                        <Rss /> {(x.feeds ?? []).map(site).join(', ')}
                       </span>
                     )}
                   </p>
@@ -123,6 +132,7 @@ export function AnnouncementsPage() {
           </ul>
         </Panel>
       )}
+      <HostPanel />
       <p className="text-note text-muted">
         {t('voices_and_weather_come_from')}{' '}
         <a className="underline" href="https://github.com/rhasspy/piper" target="_blank" rel="noreferrer">
@@ -155,12 +165,9 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
   const f = useForm(x)
   const area = useRef<HTMLTextAreaElement>(null)
   const list = voices?.voices ?? []
-  const langs = useMemo(() => [...new Set(list.map((v) => v.lang))].map((c) => [c, language(c)] as const).sort((a, b) => a[1].localeCompare(b[1])), [list.length]) // eslint-disable-line
-  const cur = list.find((v) => v.key === f.v.voice)
   useEffect(() => {
     if (f.v.voice || !list.length) return
-    const mine = list.find((v) => v.lang.startsWith(lang.slice(0, 2))) ?? list.find((v) => v.lang.startsWith('en')) ?? list[0]
-    f.setV((o) => ({ ...o, voice: mine.key, text: o.text || t('announcement_starting_text') }))
+    f.setV((o) => ({ ...o, voice: firstVoice(list).key, text: o.text || t('announcement_starting_text') }))
   }, [list.length]) // eslint-disable-line
   const put = (word: string) => {
     const e = area.current
@@ -190,28 +197,7 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
       <Field label={t('name')}>
         <Input autoFocus required placeholder={t('time_and_weather')} {...f.text('name')} />
       </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t('language')}>
-          <Select value={cur?.lang ?? ''} onChange={(e) => f.set('voice', list.find((v) => v.lang === e.target.value)!.key)}>
-            {langs.map(([c, n]) => (
-              <option key={c} value={c}>
-                {n}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('voice')} help={cur && !cur.ready ? t('the_first_time_it_downloads_size', { size: bytes(cur.size) }) : undefined}>
-          <Select value={f.v.voice} onChange={(e) => f.set('voice', e.target.value)}>
-            {list
-              .filter((v) => v.lang === cur?.lang)
-              .map((v) => (
-                <option key={v.key} value={v.key}>
-                  {v.name}
-                </option>
-              ))}
-          </Select>
-        </Field>
-      </div>
+      <VoicePick value={f.v.voice} onChange={(k) => f.set('voice', k)} />
       <div className="grid gap-2">
         <Field label={t('what_it_says')}>
           <Textarea ref={area} rows={4} required maxLength={600} {...f.text('text')} />
@@ -226,6 +212,21 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
         </div>
       </div>
       {weather && <Cities value={f.v.cities ?? []} onChange={(l) => f.setV((o) => ({ ...o, cities: l, city: l[0]?.name ?? '', lat: l[0]?.lat ?? 0, lon: l[0]?.lon ?? 0 }))} />}
+      {NEWS(f.v) && (
+        <>
+          <Feeds value={f.v.feeds ?? []} onChange={(l) => f.set('feeds', l)} />
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field label={t('how_many_stories')}>
+              <NumberInput required min={1} max={10} {...f.num('news_count')} />
+            </Field>
+            <Switch {...f.flag('news_more')} label={t('the_first_lines_too')} help={t('not_only_the_headlines')} />
+          </div>
+        </>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <MediaField label={t('a_jingle_before')} help={t('without_it_the_voice_starts_by_itself')} value={f.v.intro_id} onChange={(id) => f.set('intro_id', id)} />
+        <MediaField label={t('music_under_the_voice')} help={t('it_is_lowered_and_ends_with_it')} value={f.v.bed_id} onChange={(id) => f.set('bed_id', id)} />
+      </div>
       <Listen body={f.v} off={!voices?.on || !f.v.text || !f.v.voice} />
       <div className="grid gap-3">
         <span className="text-sm font-semibold">{t('when')}</span>
@@ -250,6 +251,60 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
       </div>
       <Switch {...f.flag('is_enabled')} label={t('active')} />
     </FormDialog>
+  )
+}
+
+/** The sites the news comes from: each is tried as soon as it is written. */
+function Feeds({ value, onChange }: { value: string[]; onChange: (l: string[]) => void }) {
+  const s = useStation()
+  const [url, setUrl] = useState('')
+  const { run, busy } = useAction()
+  const [last, setLast] = useState<string[]>([])
+  const add = () =>
+    run('feed', async () => {
+      const u = /^https?:/.test(url.trim()) ? url.trim() : 'https://' + url.trim()
+      const l = await api.get<{ title: string }[]>(`${s.base}/feed${qs({ url: u })}`)
+      setLast(l.slice(0, 3).map((x) => x.title))
+      if (!value.includes(u)) onChange([...value, u])
+      setUrl('')
+    })
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-semibold">{t('where_the_news_comes_from')}</p>
+      {!!value.length && (
+        <ul className="rounded-ctl border border-line">
+          {value.map((u) => (
+            <li key={u} className="flex min-h-12 items-center gap-2 border-b border-line/60 py-1 pr-1.5 pl-3 last:border-0">
+              <Rss className="size-4 shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={u}>
+                {site(u)}
+              </span>
+              <IconButton label={t('remove') + ': ' + site(u)} onClick={() => onChange(value.filter((x) => x !== u))}>
+                <Trash2 className="size-4" />
+              </IconButton>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!!last.length && (
+        <ul className="grid gap-0.5 text-note text-muted">
+          {last.map((x) => (
+            <li key={x} className="truncate">
+              {x}
+            </li>
+          ))}
+        </ul>
+      )}
+      {value.length < 5 && (
+        <div className="flex items-start gap-2">
+          <Input inputMode="url" aria-label={t('address_of_the_feed')} placeholder="https://example.com/rss" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), url.trim() && void add())} />
+          <Button busy={busy === 'feed'} disabled={!url.trim()} onClick={() => void add()}>
+            {t('add')}
+          </Button>
+        </div>
+      )}
+      <p className="text-note leading-snug text-muted">{t('almost_every_news_site_has_one')}</p>
+    </div>
   )
 }
 

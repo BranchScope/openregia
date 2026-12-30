@@ -10,9 +10,10 @@ import { remember, useRadio } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import { useDark } from '@/lib/theme'
 import type { CalItem, NowPlaying } from '@/lib/types'
-import { Art, Field, Input, cx } from '@/ui'
+import { Art, Field, Input, Segmented, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { say } from './data'
+import { Recorder } from './recorder'
 import type { Brand, Row } from './data'
 import { colors } from './themes'
 
@@ -350,7 +351,8 @@ export function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => vo
   )
 }
 
-export function Message({ short }: { short: string }) {
+export function Message({ short, voice }: { short: string; voice?: boolean }) {
+  const [speak, setSpeak] = useState(false)
   const [name, setName] = useState(() => remember.read('openregia-name', ''))
   const [text, setText] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -372,10 +374,25 @@ export function Message({ short }: { short: string }) {
       <Field label={t('your_name_optional')}>
         <Input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
-      <Field label={t('message')}>
-        <textarea required maxLength={500} rows={3} className="ctl" value={text} onChange={(e) => setText(e.target.value)} />
-      </Field>
-      <div className="flex flex-wrap items-center gap-3">
+      {voice && (
+        <Segmented
+          label={t('message')}
+          value={speak ? 'voice' : 'text'}
+          onChange={(v) => (setMsg(null), setSpeak(v === 'voice'))}
+          options={[
+            { value: 'text', label: t('write') },
+            { value: 'voice', label: t('speak') },
+          ]}
+        />
+      )}
+      {speak ? (
+        <Recorder short={short} name={name} button={bigBtn} />
+      ) : (
+        <Field label={t('message')}>
+          <textarea required maxLength={500} rows={3} className="ctl" value={text} onChange={(e) => setText(e.target.value)} />
+        </Field>
+      )}
+      <div className={cx('flex flex-wrap items-center gap-3', speak && 'hidden')}>
         <button className={bigBtn}>{t('send')}</button>
         <span role="status" className={cx('text-sm font-medium', msg?.ok ? 'text-ok' : 'text-lamp')}>
           {msg?.text}

@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Mic, MonitorPlay, Trash2, Unplug } from 'lucide-react'
+import { ListPlus, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { ago } from '@/lib/format'
+import { ago, clock } from '@/lib/format'
+import { desk } from '@/lib/mixer'
+import { preview, usePreview } from '@/lib/player'
 import { useMessages, useStation } from '@/lib/station'
-import type { Station } from '@/lib/types'
+import type { Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
 import { VoiceDialog } from '@/ui/voice'
@@ -139,6 +141,46 @@ function LiveChat() {
   )
 }
 
+/** A message with a voice: heard here first, then on air. */
+function Spoken({ m }: { m: StudioMessage }) {
+  const s = useStation()
+  const pv = usePreview()
+  const { run, busy } = useAction()
+  const src = `/api${s.base}/messages/${m.id}/audio`
+  const air = (when: 'now' | 'next') =>
+    run('air' + when, async () => {
+      const x = desk.mixer
+      if (x?.state === 'live') {
+        if (pv.is(src)) preview.stop()
+        await x.press({ id: -m.id, media_id: 0, label: '', title: m.name, artist: '', length: m.length, color: '', mode: 'once', volume: 1, duck: true, midi: 0, audio: src })
+        await api.post(`${s.base}/messages/${m.id}/air?when=live`)
+      } else await api.post(`${s.base}/messages/${m.id}/air?when=${when}`)
+    }, desk.mixer?.state === 'live' ? undefined : when === 'now' ? t('on_air_in_a_moment') : t('itll_be_next'))
+  return (
+    <div className="my-1.5 grid gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button small icon={pv.is(src) ? <Pause className="size-4" /> : <Play className="size-4" />} onClick={() => preview.toggle({ src, title: m.name || t('anonymous') })}>
+          {pv.is(src) ? t('pause') : t('listen')} <span className="num font-normal text-muted">{clock(m.length)}</span>
+        </Button>
+        {s.can('broadcast') && (
+          <>
+            <Button small busy={busy === 'airnow'} icon={<Radio className="size-4" />} onClick={() => void air('now')}>
+              {t('play_it_now')}
+            </Button>
+            {desk.mixer?.state !== 'live' && (
+              <IconButton label={t('after_this_track')} onClick={() => void air('next')}>
+                <ListPlus className="size-4" />
+              </IconButton>
+            )}
+          </>
+        )}
+      </div>
+      {m.aired_at && <p className="text-note text-muted">{t('on_air_when', { when: ago(m.aired_at) })}</p>}
+      {m.writing && <p className="text-note text-muted">{t('writing_down_what_it_says')}</p>}
+    </div>
+  )
+}
+
 export function Messages({ compact }: { compact?: boolean }) {
   const s = useStation()
   const qc = useQueryClient()
@@ -163,7 +205,8 @@ export function Messages({ compact }: { compact?: boolean }) {
                 <p className="text-sm">
                   <strong>{m.name || t('anonymous')}</strong> <span className="text-note text-muted">{ago(m.created_at)}</span>
                 </p>
-                <p className="text-sm leading-relaxed break-words">{m.text}</p>
+                {m.length > 0 && <Spoken m={m} />}
+                {m.text && <p className="text-sm leading-relaxed break-words">{m.length > 0 ? `«${m.text}»` : m.text}</p>}
               </div>
               <IconButton label={t('delete_the_message')} onClick={() => void api.del(`${s.base}/messages/${m.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
                 <Trash2 className="size-4" />

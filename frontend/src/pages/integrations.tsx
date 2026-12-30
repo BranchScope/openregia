@@ -8,13 +8,14 @@ import { ago } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Webhook, WebhookType } from '@/lib/types'
 import { Button, Checkbox, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Switch, Table, Tabs, Tag, Textarea, confirm, toast, useAction } from '@/ui'
+import { Automations } from './automations'
 import { Calls } from './calls'
 import { Lives } from './lives'
 
 export function IntegrationsPage() {
   const { view = 'notifications' } = useParams()
   const s = useStation()
-  if (!['notifications', 'live', 'calls'].includes(view)) return <Navigate to={s.link('integrations')} replace />
+  if (!['notifications', 'live', 'calls', 'automations'].includes(view)) return <Navigate to={s.link('integrations')} replace />
   return (
     <Page title={t('integrations')} intro={t('your_station_on_the_other_platforms')}>
       <Tabs
@@ -22,9 +23,10 @@ export function IntegrationsPage() {
           { to: s.link('integrations'), label: t('notifications'), end: true },
           { to: s.link('integrations/live'), label: t('live_video'), end: true },
           { to: s.link('integrations/calls'), label: t('calls_tab'), end: true },
+          { to: s.link('integrations/automations'), label: t('automations'), end: true },
         ]}
       />
-      {view === 'live' ? <Lives /> : view === 'calls' ? <Calls /> : <Notifications />}
+      {view === 'live' ? <Lives /> : view === 'calls' ? <Calls /> : view === 'automations' ? <Automations /> : <Notifications />}
     </Page>
   )
 }

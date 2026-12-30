@@ -44,6 +44,9 @@ const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
 
+/** The desk open in this page, for what is outside of it. */
+export const desk: { mixer: Mixer | null } = { mixer: null }
+
 export class Mixer {
   ctx = new AudioContext({ latencyHint: 'interactive' })
   state: MixState = 'idle'

@@ -8,7 +8,7 @@ import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
-import type { Block as BlockData, Look, NowPlaying, Theme } from '@/lib/types'
+import type { Ballot, Block as BlockData, Look, NowPlaying, Theme } from '@/lib/types'
 import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
@@ -16,10 +16,12 @@ import { useCover } from './cover'
 import { useExtras, useLive, usePub, useSources } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
+import { NextVote } from './nextvote'
 import { Bar, Screen, artOf } from './player'
 import type { Hero } from './player'
 import { films } from './film'
 import { Stage } from './stage'
+import { Wake } from './alarm'
 import { LOOKS, dress, startingBlocks, useFont } from './themes'
 
 export function Missing() {
@@ -60,6 +62,7 @@ export interface PageData {
   pub: Pub
   np: NowPlaying
   skew: number
+  ballot?: Ballot | null
   list: Source[]
   src?: Source
   pick: (id: string) => void
@@ -71,7 +74,7 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const live = useLive(short, q.data?.nowplaying)
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
   const [list, src, pick] = useSources(live?.np)
-  return { error: q.error, d: q.data && live ? { short, home, pub: q.data, np: live.np, skew: live.skew, list, src, pick, rec } : undefined }
+  return { error: q.error, d: q.data && live ? { short, home, pub: q.data, np: live.np, skew: live.skew, ballot: live.ballot, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
@@ -107,7 +110,7 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
     case 'messages':
       return pub.messages ? (
         <Block id="messages" title={x.title || t('message_the_studio')}>
-          <Message short={short} />
+          <Message short={short} voice={pub.voice_messages} />
         </Block>
       ) : (
         empty
@@ -252,6 +255,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
           {ready && (
             <>
               <main className="mx-auto max-w-6xl px-5 py-10 @min-[40rem]:px-8">
+                {d.ballot && <NextVote short={short} b={d.ballot} skew={d.skew} />}
                 {arrange ? (
                   arrange(blocks)
                 ) : (
@@ -277,7 +281,8 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
 export function Station({ short, home }: { short: string; home: boolean }) {
   const { d, error } = usePage(short, home)
   const [r, p] = useRadio()
-  const preview = useSearchParams()[0].get('theme') as Look
+  const [sp, setSp] = useSearchParams()
+  const preview = sp.get('theme') as Look
   const { np, src, pub } = d ?? {}
   useExtras(pub?.branding)
   useEffect(() => src && p.source(src), [src?.id, src?.url]) // eslint-disable-line
@@ -289,6 +294,11 @@ export function Station({ short, home }: { short: string; home: boolean }) {
   }, [on, np?.now?.text, name]) // eslint-disable-line
   if (error) return <Missing />
   if (!d) return <div className="min-h-dvh" aria-busy />
-  return <PageView d={d} theme={LOOKS.includes(preview) ? preview : d.pub.theme} bar />
+  return (
+    <>
+      <PageView d={d} theme={LOOKS.includes(preview) ? preview : d.pub.theme} bar />
+      {sp.has('wake') && <Wake name={name} src={np?.online ? src : undefined} np={np!} onClose={() => setSp({}, { replace: true })} />}
+    </>
+  )
 }
 export { artOf }

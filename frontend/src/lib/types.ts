@@ -145,6 +145,10 @@ export interface Station {
   enable_hls: boolean
   enable_votes: boolean
   enable_messages: boolean
+  enable_voice_messages: boolean
+  transcribe_messages: boolean
+  next_vote: NextVote
+  host: Host
   history_items: number
   max_listeners: number
   broadcast: Broadcast
@@ -173,6 +177,78 @@ export interface Song {
   media_id?: number
   votes: number
   play?: string // past tracks only: the id to play it again, if the station allows it
+}
+/** The listeners choose the next track. */
+export interface NextVote {
+  enabled: boolean
+  playlist_id: number
+  every: number
+  choices: number
+  chat: boolean
+  video: boolean
+}
+/** The synthetic voice that talks between the tracks. */
+export interface Host {
+  enabled: boolean
+  voice: string
+  speed: number
+  every: number
+  days: number[] | null
+  start_time: number
+  end_time: number
+  before: boolean
+  after: boolean
+  requests: boolean
+  station: boolean
+  clock: boolean
+  lines: string[] | null
+  over: number
+}
+export interface Ballot {
+  id: string
+  choices: { title: string; artist: string; art: string; votes: number }[]
+  ends: string
+  total: number
+  winner: number
+  open: boolean
+}
+export interface SmartRules {
+  enabled: boolean
+  any: boolean
+  rules: { field: string; op: string; value: string }[] | null
+  limit: number
+  sort: string
+}
+export interface AutoStep {
+  do: string
+  id: number
+  text: string
+  next: boolean
+  wait: number
+}
+/** When something happens, do something. */
+export interface Automation {
+  id: number
+  name: string
+  is_enabled: boolean
+  when: string
+  listeners: number
+  clock: number
+  days: number[] | null
+  pause: number
+  then: AutoStep[]
+  last_run: string | null
+  last_error: string
+}
+/** A shift of a DJ as it will be, with who takes whose place. */
+export interface Turn {
+  start: string
+  end: string
+  dj: number
+  name: string
+  for: string
+  asking: number
+  note: string
 }
 /** What goes out of a station right now: see backend/internal/core/transmission.go. */
 export interface Transmission {
@@ -288,7 +364,7 @@ export interface VideoQuality {
   audio: number
 }
 export interface VideoInfo {
-  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; lyrics: boolean; lyrics_online: boolean }
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; keep_shows: boolean; show_quality: string; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
   late: number
@@ -392,6 +468,8 @@ export interface Media {
   true_peak: number | null
   auto_cue_in: number | null
   auto_cue_out: number | null
+  bpm: number
+  key: string
   analyzed: boolean
   custom_fields: Record<string, string> | null
   playlists: PlaylistRef[]
@@ -450,6 +528,8 @@ export interface Playlist {
   members: { playlist_id: number; count: number }[]
   schedule: Slot[]
   folders: { id: number; path: string }[]
+  mix: boolean
+  smart: SmartRules
   num_songs: number
   total_length: number
 }
@@ -465,6 +545,9 @@ export interface PlaylistSong {
   art_updated_at: number
   pending: boolean
   from_folder: boolean
+  from_rules: boolean
+  bpm: number
+  key: string
 }
 export interface CalItem {
   kind: 'playlist' | 'streamer'
@@ -578,6 +661,11 @@ export interface Announcement {
   lat: number
   lon: number
   cities: Place[] | null
+  feeds: string[] | null
+  news_count: number
+  news_more: boolean
+  intro_id: number | null
+  bed_id: number | null
   is_enabled: boolean
 }
 export interface Voice {
@@ -604,6 +692,7 @@ export interface Streamer {
   blocked_until: string | null
   art_updated_at: number
   schedule: Slot[] | null
+  remind_minutes: number
   password?: string
 }
 export interface LiveSession {
@@ -613,6 +702,8 @@ export interface LiveSession {
   ended_at: string | null
   recording_path: string
   recording_size: number
+  video_path: string
+  video_size: number
   client: string
   streamer?: Streamer
 }
@@ -738,6 +829,11 @@ export interface StudioMessage {
   id: number
   name: string
   text: string
+  /** Seconds, when it is a voice. */
+  length: number
+  /** Its words are being written. */
+  writing: boolean
+  aired_at: string | null
   is_read: boolean
   created_at: string
 }

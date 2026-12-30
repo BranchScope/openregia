@@ -158,6 +158,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const [head, setHead] = useState({ elapsed: 0, line: -1 }) // what changes with the time
   const [lines, setLines] = useState<Song['lyrics']>([])
   const [comment, setComment] = useState<{ author: string; text: string } | null>(null)
+  const [poll, setPoll] = useState<PollView | null>(null)
 
   const tall = size.h > size.w
   useEffect(() => {
@@ -173,6 +174,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
       bars: (x) => f.addBars(x),
       song: (x: Song) => f.addSong(x),
       comment: setComment,
+      poll: setPoll,
       camera: (x: { id: number }) => {
         if (films.ok && !reels.current.some((y) => y.id === x.id)) reels.current.push(new Film(h.short, x.id, () => f.now() ?? Date.now() + f.skew - 8000, () => setAble(false)))
       },
@@ -350,6 +352,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
             </p>
           </div>
         )}
+        {poll && !comment && <PollCard p={poll} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} />}
         <button className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-black/35 text-white transition hover:bg-black/60" style={{ marginTop: big ? 'env(safe-area-inset-top)' : undefined }} aria-label={big ? t('leave_full_screen') : t('full_screen')} title={big ? t('leave_full_screen') : t('full_screen')} onClick={enlarge}>
           {big ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
         </button>
@@ -366,6 +369,43 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
           {t('back_to_audio_only')}
         </button>
       </div>
+    </div>
+  )
+}
+
+interface PollView {
+  label: string
+  rows: { title: string; artist: string; share: number; votes: number }[]
+  winner: number
+}
+/** The vote for the next track, where a comment would go: see newPoll in backend/internal/video/scene.go. */
+function PollCard({ p, tall, px, back, ink }: { p: PollView; tall: boolean; px: (n: number) => string; back: string; ink: string }) {
+  const shade = (n: number) => `color-mix(in srgb, ${ink} ${n}%, ${back})`
+  return (
+    <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26), background: back, color: ink, padding: `${px(12)} ${px(24)} ${px(20)}` }}>
+      <p className="truncate font-bold opacity-80" style={{ fontSize: px(24), lineHeight: 1.4 }}>
+        {p.label}
+      </p>
+      <ol className="grid" style={{ gridTemplateColumns: tall ? undefined : `repeat(${p.rows.length}, minmax(0, 1fr))`, gap: px(14), marginTop: px(8) }}>
+        {p.rows.map((r, i) => (
+          <li key={i} className="flex items-center" style={{ gap: px(16), height: px(84), padding: `0 ${px(16)}`, background: `linear-gradient(${shade(p.winner === i ? 45 : p.winner >= 0 ? 16 : 30)} 0 0) 0 0 / ${r.share * 100}% 100% no-repeat ${shade(12)}`, transition: 'background-size .6s' }}>
+            <span className="font-bold" style={{ fontSize: px(24) }}>
+              {i + 1}
+            </span>
+            <span className="min-w-0 flex-1" style={{ lineHeight: 1.2 }}>
+              <span className="block truncate font-bold" style={{ fontSize: px(26) }}>
+                {r.title}
+              </span>
+              <span className="block truncate font-medium opacity-75" style={{ fontSize: px(22) }}>
+                {r.artist}
+              </span>
+            </span>
+            <span className="num font-bold" style={{ fontSize: px(24) }}>
+              {r.votes}
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

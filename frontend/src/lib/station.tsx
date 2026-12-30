@@ -46,6 +46,8 @@ export function StationProvider({ station, children }: { station: Me['stations']
         message: () => again('messages'),
         chat: () => again('chat'),
         clips: () => again('clips'),
+        automations: () => again('automations'),
+        shifts: () => again('shifts', 'calendar'),
       },
       () => qc.invalidateQueries({ queryKey: [id] }),
     )

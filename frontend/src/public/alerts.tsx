@@ -7,14 +7,14 @@ import { say } from './data'
 
 // Alerts when a show starts. The browser gives an address where it receives them: nothing else is known about who follows.
 
-const able = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+export const able = () => window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 /** On iPhone and iPad alerts exist only for the pages added to the Home Screen. */
-const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+export const apple = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
-const current = async () => (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription() ?? null
+export const current = async () => (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription() ?? null
 
-async function subscribe(short: string): Promise<PushSubscription> {
+export async function subscribe(short: string): Promise<PushSubscription> {
   const { key } = await api.get<{ key: string }>(`/public/${short}/alerts`)
   await navigator.serviceWorker.register('/sw.js')
   const reg = await navigator.serviceWorker.ready

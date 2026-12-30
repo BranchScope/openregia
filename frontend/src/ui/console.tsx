@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
 import { clock, songLabel } from '@/lib/format'
-import { Mixer, mixerSupported } from '@/lib/mixer'
+import { Mixer, desk, mixerSupported } from '@/lib/mixer'
 import type { DeckTrack } from '@/lib/mixer'
 import { useNow } from '@/lib/station'
 import { Camera, handheld } from '@/lib/camera'
@@ -27,7 +27,7 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
   // The desk is created on the first gesture: browsers forbid audio before a click.
   const mixer = useCallback(() => {
     if (!mx.current) {
-      mx.current = new Mixer()
+      desk.mixer = mx.current = new Mixer()
       mx.current.onchange = () => (cam.current?.sync(), draw())
       setReady(true)
     }
@@ -46,7 +46,7 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
       cam.current?.close()
       cam.current = null
       mx.current?.close()
-      mx.current = null
+      desk.mixer = mx.current = null
     },
     [],
   )

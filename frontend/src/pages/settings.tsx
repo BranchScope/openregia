@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
 import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
+import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
 import { ThemePicker } from './themes'
@@ -34,6 +35,7 @@ export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSa
   )
 }
 
+type Part = 'broadcast' | 'branding' | 'access' | 'recommend' | 'next_vote' | 'host'
 export function useStationForm() {
   const s = useStation()
   const qc = useQueryClient()
@@ -55,14 +57,14 @@ export function useStationForm() {
     void qc.invalidateQueries({ queryKey: ['me'] })
   }
   /** Saves a part right away, and leaves alone what is still being written elsewhere in the form. */
-  const now = async <K extends 'broadcast' | 'branding' | 'access' | 'recommend'>(k: K, x: Partial<Station[K]>) => {
+  const now = async <K extends Part>(k: K, x: Partial<Station[K]>) => {
     await api.put(s.base, { [k]: x })
     const old = JSON.parse(saved.current) as Station
     saved.current = JSON.stringify({ ...old, [k]: { ...old[k], ...x } })
     f.setV((o) => ({ ...o, [k]: { ...o[k], ...x } }))
     void qc.invalidateQueries({ queryKey: ['pub'] })
   }
-  const sub = <K extends 'broadcast' | 'branding' | 'access' | 'recommend'>(k: K) => {
+  const sub = <K extends Part>(k: K) => {
     const o = (f.v[k] ?? {}) as Station[K]
     const set = <F extends keyof Station[K]>(n: F, x: Station[K][F]) => f.set(k, { ...o, [n]: x })
     return {
@@ -91,6 +93,8 @@ export function SettingsPage() {
   const admin = useMe().data?.global.includes('stations')
   const a = f.sub('access')
   const b = f.sub('broadcast')
+  const n = f.sub('next_vote')
+  const lists = usePlaylists().data?.filter((x) => x.source === 'songs' && !x.is_jingle)
   const store = useQuery({ queryKey: ['storage'], enabled: !!admin, queryFn: () => api.get<StorageLocation[]>('/storage').catch(() => [] as StorageLocation[]) })
   if (!f.ready) return <Loading rows={10} />
   const list = (k: 'banned_ips' | 'allowed_ips' | 'banned_countries' | 'banned_agents') => ({ value: lines(a.v[k]), onChange: (e: { target: { value: string } }) => a.set(k, unlines(e.target.value)) })
@@ -137,7 +141,42 @@ export function SettingsPage() {
             </div>
           )}
           <Switch {...f.flag('enable_votes')} label={t('vote_for_the_track_on_air')} help={t('like_or_dislike_once_per_track')} />
+          <Switch {...n.flag('enabled')} label={t('choose_the_next_track')} help={t('every_so_often_listeners_vote')} />
+          {n.v.enabled && (
+            <div className="grid gap-4 border-l-2 border-line pl-5">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label={t('a_vote_every')}>
+                  <NumberInput unit={t('tracks_lowercase')} min={1} max={50} {...n.num('every')} />
+                </Field>
+                <Field label={t('tracks_to_choose_from')}>
+                  <Select value={n.v.choices} onChange={(e) => n.set('choices', Number(e.target.value))}>
+                    {[2, 3, 4].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label={t('they_come_from')}>
+                  <Select value={n.v.playlist_id ?? 0} onChange={(e) => n.set('playlist_id', Number(e.target.value))}>
+                    <option value={0}>{t('all_the_tracks_people_can_request')}</option>
+                    {lists?.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+              <Switch {...n.flag('chat')} label={t('votes_from_the_comments_too')} help={t('who_watches_a_live_video_writes')} />
+              <Switch {...n.flag('video')} label={t('show_the_vote_in_the_video')} />
+            </div>
+          )}
           <Switch {...f.flag('enable_messages')} label={t('write_to_the_studio')} help={t('messages_appear_in_the_studio')} />
+          {f.v.enable_messages && (
+            <div className="grid gap-3 border-l-2 border-line pl-5">
+              <Switch {...f.flag('enable_voice_messages')} label={t('voice_messages_too')} help={t('up_to_a_minute_recorded_on')} />
+              {f.v.enable_voice_messages && <Switch {...f.flag('transcribe_messages')} label={t('write_down_what_they_say')} help={t('the_server_listens_to_them_by_itself')} />}
+            </div>
+          )}
         </Section>
         <Section title={t('listening_again_and_downloads')} intro={t('off_to_begin_with_playing_a')}>
           <Switch {...f.flag('enable_on_demand')} label={t('play_button_next_to_the_tracks')} help={t('on_the_recent_tracks_and_in')} />

@@ -2,7 +2,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, GripVertical, ListMusic, Mic, MoreVertical, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, GripVertical, ListMusic, Mic, MoreVertical, Pencil, Plus, RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -383,6 +383,16 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove, link }: { link?: 
       {x.from_folder && (
         <span title={t('comes_from_a_linked_folder')}>
           <Folder className="size-4 text-muted" />
+        </span>
+      )}
+      {x.from_rules && (
+        <span title={t('the_rules_chose_it')}>
+          <Sparkles className="size-4 text-muted" />
+        </span>
+      )}
+      {x.bpm > 0 && (
+        <span className="num text-note text-muted max-md:hidden">
+          {Math.round(x.bpm)} BPM{x.key && `, ${x.key}`}
         </span>
       )}
       <span className="num text-sm text-muted">{clock(x.length)}</span>

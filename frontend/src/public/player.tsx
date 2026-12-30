@@ -10,6 +10,7 @@ import type { Source } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import type { NowPlaying, Song } from '@/lib/types'
 import { cx } from '@/ui'
+import { Alarm } from './alarm'
 import type { CoverColors } from './cover'
 import { onAir, say } from './data'
 import type { Brand } from './data'
@@ -261,6 +262,7 @@ export const Extras = ({ h, className, select = 'min-h-9 max-w-full rounded-ctl 
   <div className={cx('flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-sm', className)}>
     <Quality h={h} select={select} />
     <Sleep select={select} />
+    <Alarm short={h.short} name={h.name} />
     <Next h={h} />
   </div>
 )

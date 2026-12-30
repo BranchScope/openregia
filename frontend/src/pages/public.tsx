@@ -19,6 +19,7 @@ import { colors, dress, useFont } from '@/public/themes'
 import { Art, Field, Input, cx } from '@/ui'
 import { Console } from '@/ui/console'
 import { Preferences } from '@/ui/preferences'
+import { MyShifts } from '@/ui/shifts'
 
 // ---------------------------------------------------------------- station page
 
@@ -329,6 +330,7 @@ export function PublicDj() {
           <Input type="password" autoComplete="current-password" onChange={(e) => (cred.current.password = e.target.value)} />
         </Field>
       </div>
+      <MyShifts short={short} creds={() => cred.current} />
       <Console short={short} url={`${location.origin}/api/public/${short}/studio/live`} room={{ url: `${location.origin}/api/public/${short}/studio/room`, link: `${location.origin}/${short}/guest` }} creds={() => cred.current} />
       <Preferences className="border-t border-line pt-3 text-muted" />
     </main>

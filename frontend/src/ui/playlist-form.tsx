@@ -8,6 +8,7 @@ import { useStation } from '@/lib/station'
 import type { Playlist } from '@/lib/types'
 import { Button, Choice, Field, FormDialog, IconButton, Input, NumberInput, Segmented, Select, Switch, Textarea, useForm } from '.'
 import { usePlaylists } from './tape'
+import { Smart } from './smart'
 import { ScheduleEditor, slotText } from './schedule-editor'
 
 export const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
@@ -33,6 +34,7 @@ export function whenText(p: Playlist): string {
 const blank: Partial<Playlist> = {
   name: '', description: '', color: '', is_enabled: true, type: 'default', source: 'songs', order: 'shuffle', weight: 3, per_songs: 5, per_minutes: 30, per_hour_minute: 0, is_jingle: false, avoid_duplicates: true, interrupt: false,
   include_in_requests: true, include_in_on_demand: true, remote_url: '', remote_type: 'stream', remote_buffer: 10, members: [], schedule: [],
+  mix: false, smart: { enabled: false, any: false, rules: [], limit: 0, sort: 'newest' },
 }
 
 export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?: Partial<Playlist>; onClose: () => void; onSaved?: (id: number) => void; tab?: 'what' | 'when' | 'options' }) {
@@ -99,6 +101,8 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?:
               </Select>
             </Field>
           )}
+          {v.source === 'songs' && <Smart value={v.smart} onChange={(x) => f.set('smart', x)} />}
+          {v.source === 'songs' && !v.is_jingle && <Switch {...f.flag('mix')} label={t('mix_the_tracks_like_a_dj')} help={t('the_beats_go_together_and_the_next')} />}
           {v.source === 'group' && (
             <div className="grid gap-2">
               <p className="text-sm font-semibold">{t('lineup')}</p>

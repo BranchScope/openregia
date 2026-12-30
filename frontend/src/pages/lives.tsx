@@ -184,6 +184,22 @@ export function Lives() {
         </div>
       </Panel>
 
+      <Panel title={t('the_video_of_the_live_shows')}>
+        <div className="grid gap-4">
+          <Switch label={t('keep_the_video_of_each_live_show')} help={t('you_find_it_next_to_the_recording')} checked={info.settings.keep_shows} disabled={!can} onChange={(v) => void set({ keep_shows: v })} />
+          {info.settings.keep_shows && (
+            <>
+              <Field label={t('quality')} className="max-w-72">
+                <Select value={info.settings.show_quality || '720'} disabled={!can} onChange={(e) => void set({ show_quality: e.target.value })}>
+                  {options(info.qualities)}
+                </Select>
+              </Field>
+              <p className="text-note text-muted">{t('an_hour_weighs_gb_if_the_show', { gb: dec(((q) => (q ? ((q.light + q.audio) * 3600) / 8e6 : 0))(info.qualities.find((q) => q.id === (info.settings.show_quality || '720')))) })}</p>
+            </>
+          )}
+        </div>
+      </Panel>
+
       <Dialog open={pick} onClose={() => setPick(false)} title={t('where_do_you_want_to_go_live')} size="lg">
         <ul className="grid gap-2 sm:grid-cols-2">
           {info.platforms.map((p) => (

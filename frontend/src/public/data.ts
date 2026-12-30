@@ -5,7 +5,7 @@ import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { remember, useRadio } from '@/lib/radio'
 import type { Source } from '@/lib/radio'
-import type { Look, NowPlaying, Theme } from '@/lib/types'
+import type { Ballot, Look, NowPlaying, Theme } from '@/lib/types'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
 
@@ -30,6 +30,8 @@ export interface Pub {
   standby: string
   votes: boolean
   messages: boolean
+  voice_messages: boolean
+  next_vote: boolean
   requests: boolean
   on_demand: boolean
   on_demand_download: boolean
@@ -59,8 +61,10 @@ export function usePub(short: string) {
 /** What is on air, in real time. `skew` corrects listeners' wrong clocks. */
 export function useLive(short: string, first?: NowPlaying) {
   const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }) }) : undefined), [short])
-  return v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
+  const [ballot, setBallot] = useState<Ballot | null>(null)
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot }) : undefined), [short])
+  const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
+  return now && { ...now, ballot }
 }
 
 /** CSS and code added by the station. */

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound } from 'lucide-react'
+import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { rich, t } from '@/lib/i18n'
@@ -8,8 +8,9 @@ import { bytes, dateTime, hour, span } from '@/lib/format'
 import { preview, usePreview } from '@/lib/player'
 import { useNow, useStation } from '@/lib/station'
 import type { LiveSession, Streamer } from '@/lib/types'
-import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Segmented, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm, useNarrow } from '@/ui'
+import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
+import { Shifts, remindTimes } from '@/ui/shifts'
 
 export function DjsPage() {
   const s = useStation()
@@ -105,6 +106,7 @@ export function DjsPage() {
           </Table>
         )}
       </Panel>
+      <Shifts djs={q.data ?? []} />
       <Connect />
       {s.can('reports') && <Recordings />}
       {edit && <DjForm d={edit} onClose={() => setEdit(null)} again={again} />}
@@ -114,7 +116,7 @@ export function DjsPage() {
 
 function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => void; again: () => void }) {
   const s = useStation()
-  const f = useForm<Partial<Streamer>>({ username: '', display_name: '', comments: '', is_active: true, enforce_schedule: false, schedule: [], ...d, password: '' })
+  const f = useForm<Partial<Streamer>>({ username: '', display_name: '', comments: '', is_active: true, enforce_schedule: false, schedule: [], remind_minutes: 60, ...d, password: '' })
   const [pic, setPic] = useState<File | null>(null)
   return (
     <FormDialog
@@ -156,6 +158,15 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
         <p className="text-note text-muted">{t('they_appear_in_the_schedule_even')}</p>
         <ScheduleEditor dj value={f.v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
       </div>
+      <Field label={t('remind_them_before')} help={t('on_telegram_if_they_connect_it')} className="max-w-md">
+        <Select value={f.v.remind_minutes} onChange={(e) => f.set('remind_minutes', Number(e.target.value))}>
+          {remindTimes(f.v.remind_minutes ?? 60).map(([n, l]) => (
+            <option key={n} value={n}>
+              {l}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Field label={t('notes')}>
         <Textarea {...f.text('comments')} />
       </Field>
@@ -214,6 +225,8 @@ function Recordings() {
   const can = s.can('streamers')
   const tz = s.overview?.station.timezone
   const rec = s.overview?.station.broadcast.record_streams
+  const film = (l: LiveSession) => `/api${s.base}/broadcasts/${l.id}/video`
+  const [shown, setFilm] = useState<{ src: string; title: string } | null>(null)
   return (
     <Panel title={t('past_shows')} flush>
       {!rec && <p className="px-5 pb-2 text-sm text-muted">{t('automatic_recording_is_off_you_can')}</p>}
@@ -224,7 +237,7 @@ function Recordings() {
           {t('here_youll_find_who_broadcast')}
         </Empty>
       ) : (
-        <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), '']}>
+        <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), t('video'), '']}>
           {q.data.rows.map((l) => {
             const src = `/api${s.base}/broadcasts/${l.id}/audio`
             const name = l.streamer?.display_name || l.streamer?.username || t('dj_deleted')
@@ -253,12 +266,27 @@ function Recordings() {
                     <span className="text-muted">{t('no')}</span>
                   )}
                 </td>
+                <td>
+                  {l.video_path && can ? (
+                    <span className="flex items-center gap-1">
+                      <IconButton label={t('watch')} onClick={() => setFilm({ src: film(l), title: `${name}, ${dateTime(l.started_at, tz)}` })}>
+                        <Clapperboard className="size-4" />
+                      </IconButton>
+                      <IconButton label={t('download')} onClick={() => (location.href = film(l) + '?download=1')}>
+                        <Download className="size-4" />
+                      </IconButton>
+                      <span className="num text-note text-muted">{bytes(l.video_size)}</span>
+                    </span>
+                  ) : (
+                    <span className="text-muted">{t('no')}</span>
+                  )}
+                </td>
                 <td className="text-right">
                   {can && l.ended_at && (
                     <IconButton
                       label={t('delete')}
                       onClick={async () => {
-                        if (await confirm({ title: t('delete_this_show'), body: l.recording_path ? t('the_recording_is_deleted_too') : undefined, action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
+                        if (await confirm({ title: t('delete_this_show'), body: l.recording_path || l.video_path ? t('the_recording_is_deleted_too') : undefined, action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
                       }}
                     >
                       <Trash2 className="size-4" />
@@ -271,6 +299,11 @@ function Recordings() {
         </Table>
       )}
       {q.data && <Pager total={q.data.total} limit={20} offset={offset} onChange={setOffset} />}
+      {shown && (
+        <Dialog open size="lg" title={shown.title} onClose={() => setFilm(null)}>
+          <video src={shown.src} controls autoPlay playsInline className="aspect-video w-full rounded-ctl bg-black" />
+        </Dialog>
+      )}
     </Panel>
   )
 }

@@ -626,6 +626,9 @@ func (s *Server) stationRoutes() {
 		if !core.PageQuality(st.Video.PageQuality) {
 			st.Video.PageQuality = "720"
 		}
+		if !core.PageQuality(st.Video.ShowQuality) {
+			st.Video.ShowQuality = "720"
+		}
 		if err := c.DB.Model(st).Select("video").Updates(st).Error; err != nil {
 			return err
 		}
