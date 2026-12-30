@@ -7,12 +7,14 @@ package stream
 
 import (
 	"crypto/sha1"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"openregia/internal/i18n"
+	"openregia/internal/rate"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,8 +23,12 @@ import (
 )
 
 const (
-	metaInt      = 16000
-	clientBuffer = 768
+	metaInt = 16000
+	// pieceLength is how many seconds of sound travel together. The encoder hands them over a few milliseconds at a time:
+	// sending those one by one to every listener would cost the processor several times as much, for the same sound.
+	pieceLength  = 0.25
+	clientBuffer = 128 // pieces: about 30 seconds
+	tapBuffer    = 768
 	// MaxBurst is how many seconds of recent audio are set aside for whoever connects.
 	MaxBurst = 10
 	// SourceGrace is how long a listener waits for the source to come back.
@@ -34,6 +40,7 @@ type chunk struct {
 	data  []byte
 	title string
 	head  []byte // Ogg headers to send to whoever joins here
+	at    time.Time
 }
 
 type Client struct {
@@ -47,7 +54,9 @@ type Client struct {
 	Hash      string
 	Started   time.Time
 	Bytes     atomic.Int64
+	Tag       string // chosen by the player, to ask where it is: see Heard
 
+	from     atomic.Int64 // the moment of the broadcast its first second belongs to, in milliseconds
 	ch       chan chunk
 	kick     chan struct{}
 	kickOnce sync.Once
@@ -83,6 +92,21 @@ type Mount struct {
 	clients  map[*Client]struct{}
 	taps     map[chan []byte]struct{}
 	lastData time.Time
+	in, out  rate.Meter
+}
+
+// Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
+// stereo, 44100 per second. It stays inside this server.
+const Master = "audio/wav"
+
+// MasterHead is what a WAV file without an end starts with.
+func MasterHead() []byte {
+	b := append([]byte("RIFF"), 0xff, 0xff, 0xff, 0xff)
+	b = append(b, "WAVEfmt "...)
+	for _, v := range []uint32{16, 1 | 2<<16, 44100, 44100 * 4, 4 | 16<<16} {
+		b = binary.LittleEndian.AppendUint32(b, v)
+	}
+	return append(append(b, "data"...), 0xff, 0xff, 0xff, 0xff)
 }
 
 type source struct {
@@ -94,6 +118,7 @@ type Hub struct {
 	mu     sync.RWMutex
 	mounts map[string]*Mount
 	hls    map[string]*Client
+	hlsOut sync.Map // station -> *rate.Meter
 	nextID atomic.Uint64
 
 	OnConnect    func(*Client)
@@ -225,8 +250,11 @@ func (m *Mount) Online() bool {
 
 // Tap hands the sound of an address to a part of OpenRegia, which does not count as a listener.
 // The channel closes if whoever reads it falls behind.
-func (m *Mount) Tap() (sound <-chan []byte, stop func()) {
-	ch := make(chan []byte, clientBuffer)
+func (m *Mount) Tap() (sound <-chan []byte, stop func()) { return m.TapFrom(0) }
+
+// TapFrom starts with the last seconds that went out.
+func (m *Mount) TapFrom(sec float64) (sound <-chan []byte, stop func()) {
+	ch := make(chan []byte, tapBuffer)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.taps == nil {
@@ -235,6 +263,14 @@ func (m *Mount) Tap() (sound <-chan []byte, stop func()) {
 	m.taps[ch] = struct{}{}
 	if len(m.head) > 0 {
 		ch <- m.head
+	}
+	if sec > 0 {
+		for _, c := range m.tail(sec) {
+			select {
+			case ch <- c.data:
+			default:
+			}
+		}
 	}
 	return ch, func() {
 		m.mu.Lock()
@@ -281,8 +317,16 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 		return m.readOgg(s, r)
 	}
 	buf := make([]byte, 4096)
+	if ctype != Master {
+		buf = make([]byte, max(m.piece()*2, 4096))
+	}
 	for {
-		n, err := r.Read(buf)
+		n, err := 0, error(nil)
+		if ctype == Master { // samples must not be split
+			n, err = io.ReadFull(r, buf)
+		} else {
+			n, err = io.ReadAtLeast(r, buf, min(m.piece(), len(buf)))
+		}
 		if n > 0 {
 			d := make([]byte, n)
 			copy(d, buf[:n])
@@ -291,12 +335,19 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 			}
 		}
 		if err != nil {
-			if errors.Is(err, io.EOF) {
+			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 				return nil
 			}
 			return err
 		}
 	}
+}
+
+// piece is the size of what travels together, at the quality of the mount.
+func (m *Mount) piece() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.bytes(pieceLength)
 }
 
 func (m *Mount) push(s *source, d []byte, header bool) bool {
@@ -306,7 +357,9 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 		return false
 	}
 	m.lastData = time.Now()
-	c := chunk{data: d, title: m.title}
+	m.in.Add(len(d))
+	m.out.Add(len(d) * len(m.clients))
+	c := chunk{data: d, title: m.title, at: m.lastData}
 	if header {
 		c.head = nil
 	} else {
@@ -346,11 +399,20 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 // readOgg splits the stream into pages and sets the headers aside, so whoever connects
 // halfway through a track can decode right away (Vorbis, Opus and FLAC).
 func (m *Mount) readOgg(s *source, r io.Reader) error {
-	var head []byte
+	var head, pages []byte
 	inHead := false
+	send := func() bool {
+		if len(pages) == 0 {
+			return true
+		}
+		b := pages
+		pages = nil
+		return m.push(s, b, false)
+	}
 	for {
 		page, err := readPage(r)
 		if err != nil {
+			send()
 			if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
 				return nil
 			}
@@ -364,6 +426,9 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			}
 		}
 		if bos && !inHead {
+			if !send() { // the end of the track before
+				return nil
+			}
 			head, inHead = nil, true
 		}
 		if inHead && zero {
@@ -378,7 +443,7 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			continue
 		}
 		inHead = false
-		if !m.push(s, page, false) {
+		if pages = append(pages, page...); len(pages) >= m.piece() && !send() {
 			return nil
 		}
 	}
@@ -428,6 +493,7 @@ type Meta struct {
 	// Burst is how many seconds of audio are sent right away to whoever connects. They get the player
 	// going and protect it from network gaps, but they are also the delay with which everything else is heard.
 	Burst float64
+	Tag   string
 }
 
 // bytes converts seconds of audio to bytes, at the quality of the mount.
@@ -491,12 +557,13 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	if r.Method == http.MethodHead {
 		return
 	}
+	hd.Set("Transfer-Encoding", "identity") // neither a length nor chunks, as every radio does: each piece leaves in one go
 	w.WriteHeader(200)
 	rc := http.NewResponseController(w)
 	out := &icyWriter{w: w, icy: icy, left: metaInt, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.ch = make(chan chunk, clientBuffer)
+	c.ch, c.Tag = make(chan chunk, clientBuffer), meta.Tag
 	if h.OnConnect != nil {
 		h.OnConnect(c)
 	}
@@ -522,6 +589,12 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	burst := m.tail(meta.Burst)
 	head := m.head
 	m.clients[c] = struct{}{}
+	rate := float64(max(m.Bitrate, 64) * 125)
+	first := time.Now()
+	if len(burst) > 0 { // a piece arrives when its last sample is ready
+		first = burst[0].at.Add(-time.Duration(float64(len(burst[0].data)) / rate * float64(time.Second)))
+	}
+	c.from.Store(first.Add(-time.Duration(float64(len(meta.Intro)) / rate * float64(time.Second))).UnixMilli())
 	m.mu.Unlock()
 	if isOgg(ct) && len(head) > 0 && !send(head, "") {
 		return
@@ -563,6 +636,43 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 			return
 		}
 	}
+}
+
+// Flow is how an address is doing right now.
+type Flow struct {
+	Online bool         `json:"online"`
+	Since  *time.Time   `json:"since"`
+	In     rate.Reading `json:"in"`  // what the encoder produces
+	Out    rate.Reading `json:"out"` // what goes to the listeners
+}
+
+func (m *Mount) Flow() Flow {
+	f := Flow{Online: m.Online(), In: m.in.Read(), Out: m.out.Read()}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.src != nil {
+		at := m.src.since
+		f.Since = &at
+	}
+	return f
+}
+
+// Heard tells which moment of the broadcast the player with this tag heard first. The others follow from there.
+func (h *Hub) Heard(station uint, tag string) (time.Time, bool) {
+	if tag == "" {
+		return time.Time{}, false
+	}
+	for _, m := range h.stationMounts(station) {
+		m.mu.Lock()
+		for c := range m.clients {
+			if c.Tag == tag {
+				m.mu.Unlock()
+				return time.UnixMilli(c.from.Load()), true
+			}
+		}
+		m.mu.Unlock()
+	}
+	return time.Time{}, false
 }
 
 func (m *Mount) last() time.Time { m.mu.Lock(); defer m.mu.Unlock(); return m.lastData }
@@ -692,7 +802,17 @@ func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 	}
 	c.lastSeen.Store(time.Now().UnixNano())
 	c.Bytes.Add(bytes)
+	m, _ := h.hlsOut.LoadOrStore(station, &rate.Meter{})
+	m.(*rate.Meter).Add(int(bytes))
 	return nil
+}
+
+// HLSOut measures what goes to the HLS listeners of a station.
+func (h *Hub) HLSOut(station uint) rate.Reading {
+	if m, ok := h.hlsOut.Load(station); ok {
+		return m.(*rate.Meter).Read()
+	}
+	return rate.Reading{}
 }
 
 func (h *Hub) expireHLS() {

@@ -81,7 +81,7 @@ func TestListenerSurvivesRestart(t *testing.T) {
 	feed := func(b byte) *io.PipeWriter {
 		pr, pw := io.Pipe()
 		go h.Publish(m, "audio/mpeg", pr, func() { pr.Close() })
-		pw.Write([]byte{0xFF, 0xFB, b, b})
+		pw.Write(append([]byte{0xFF, 0xFB}, bytes.Repeat([]byte{b}, m.piece()-2)...))
 		return pw
 	}
 	p1 := feed(1)
@@ -93,13 +93,46 @@ func TestListenerSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	buf := make([]byte, 4)
+	buf := make([]byte, m.piece())
 	io.ReadFull(res.Body, buf)
 	p1.Close()
 	time.Sleep(50 * time.Millisecond)
 	feed(2)
 	if _, err := io.ReadFull(res.Body, buf); err != nil || buf[2] != 2 {
-		t.Fatalf("after the restart: %v %v", buf, err)
+		t.Fatalf("after the restart: %v %v", buf[:4], err)
+	}
+}
+
+// The sound travels in pieces, whatever the encoder does, and nothing gets lost when it stops.
+func TestPieces(t *testing.T) {
+	for _, ctype := range []string{"audio/mpeg", "audio/ogg"} {
+		h := NewHub()
+		h.Sync(1, map[string]int{"s/p": 128})
+		m := h.Mount("s/p")
+		sound, stop := m.Tap()
+		pr, pw := io.Pipe()
+		go func() {
+			for i := range 100 {
+				if ctype == "audio/ogg" {
+					pw.Write(page(false, 9, strings.Repeat("x", 172)))
+				} else {
+					pw.Write(bytes.Repeat([]byte{byte(i)}, 200))
+				}
+			}
+			pw.Close()
+		}()
+		if err := h.Publish(m, ctype, pr, func() {}); err != nil {
+			t.Fatal(err)
+		}
+		stop()
+		n, total := 0, 0
+		for b := range sound {
+			n++
+			total += len(b)
+		}
+		if total != 100*200 || n > 100*200/m.piece()+1 {
+			t.Errorf("%s: %d bytes in %d pieces", ctype, total, n)
+		}
 	}
 }
 
@@ -124,6 +157,9 @@ func TestOggHeadersForLateListeners(t *testing.T) {
 	pw.Write(page(true, 0, "HEAD"))
 	pw.Write(page(false, 0, "TAGS"))
 	pw.Write(page(false, 9, "AUDIO"))
+	for range 10 {
+		pw.Write(page(false, 9, strings.Repeat("x", 200)))
+	}
 	time.Sleep(20 * time.Millisecond)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.1.1.1", Meta{Burst: 5}) }))
 	defer srv.Close()
