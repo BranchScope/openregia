@@ -5,7 +5,7 @@ import time
 
 import aiohttp
 from pyrogram import Client, enums, errors, filters, raw
-from pyrogram.types import BotCommand
+from pyrogram.types import BotCommand, Chat
 from pytgcalls import PyTgCalls
 from pytgcalls import exceptions as call_errors
 from pytgcalls import filters as call_filters
@@ -29,10 +29,12 @@ class TelegramAccount(Account):
         self.need, self.session, self.login_error = "", "", ""
         self.phone = self.code_hash = ""
         self.crowd = {}  # people in the voice chats we play in
+        self.talk, self.linked, self.comments = {}, {}, []  # where the comments of the lives are written, and those to hand over
         super().__init__(api, settings)
 
     def state(self):
-        return super().state() | {"need": self.need, "session": self.session, "login_seq": self.login_seq or 0, "login_error": self.login_error}
+        news, self.comments = self.comments, []
+        return super().state() | {"messages": news, "need": self.need, "session": self.session, "login_seq": self.login_seq or 0, "login_error": self.login_error}
 
     def update(self, settings):
         super().update(settings)
@@ -139,6 +141,15 @@ class TelegramAccount(Account):
                 if str(update.chat_id) == c.settings["place"]:
                     c.ended.set()
 
+        @self.me.on_message(filters.text | filters.caption)
+        async def comment(_, m):  # what people write where a live is, or in the group of its channel
+            chat = self.talk.get(str(m.chat.id))
+            if chat and not m.outgoing and not (m.text or m.caption).startswith("/"):
+                who = m.from_user or m.sender_chat
+                name = (who.title if isinstance(who, Chat) else " ".join(x for x in (who.first_name, who.last_name) if x)) if who else ""
+                self.comments.append({"chat": chat, "id": f"{m.chat.id}/{m.id}", "author": name or "Telegram", "text": (m.text or m.caption)[:500], "at": int(m.date.timestamp())})
+                del self.comments[:-100]
+
         await self.tg.start()
         counter = asyncio.create_task(self._count())
         try:
@@ -175,10 +186,13 @@ class TelegramAccount(Account):
             for chat in self.settings.get("watch", []):  # in a small group the number has no prefix
                 lives[chat] = chat if chat in known else "-" + chat.removeprefix("-100")
             calls = {c.settings["place"] for c in self.calls.values() if c.status == "on_air"}
-            crowd = {}
+            crowd, talk = {}, {}
             for chat in calls | (set(lives.values()) & known):
                 try:
                     crowd[chat] = await self._crowd(chat)
+                    for watched, place in lives.items():
+                        if place == chat and crowd[chat] >= 0:
+                            talk |= {place: watched} | ({self.linked[chat]: watched} if chat in self.linked else {})
                 except errors.FloodWait as e:
                     wait = max(wait, int(e.value) + 5)
                     break
@@ -186,6 +200,7 @@ class TelegramAccount(Account):
                     pass
             self.crowd = {k: v for k, v in crowd.items() if k in calls and v >= 0}
             self.watching = {k: crowd[v] for k, v in lives.items() if v in crowd}
+            self.talk = talk
             await asyncio.sleep(wait)
 
     async def _crowd(self, chat):
@@ -194,6 +209,8 @@ class TelegramAccount(Account):
             full = await self.me.invoke(raw.functions.channels.GetFullChannel(channel=raw.types.InputChannel(channel_id=peer.channel_id, access_hash=peer.access_hash)))
         else:
             full = await self.me.invoke(raw.functions.messages.GetFullChat(chat_id=peer.chat_id))
+        if linked := getattr(full.full_chat, "linked_chat_id", None):
+            self.linked[chat] = f"-100{linked}"
         if not full.full_chat.call:
             return -1
         call = (await self.me.invoke(raw.functions.phone.GetGroupCall(call=full.full_chat.call, limit=1))).call
@@ -201,7 +218,7 @@ class TelegramAccount(Account):
 
     async def disconnect(self):
         self.status = "connecting"
-        self.crowd, self.watching = {}, {}
+        self.crowd, self.watching, self.talk, self.linked = {}, {}, {}, {}
         for c in (self.me, self.bot):
             if c:
                 with contextlib.suppress(Exception):

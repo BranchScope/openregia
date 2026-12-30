@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Dein Sender auf anderen Plattformen: Benachrichtigungen, Live-Video, Anrufe.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Für diese Stelle der Warteschlange aufgenommen",
     "that_track_is_no_longer_in_the_queue": "Der Titel lief schon: Deine Aufnahme liegt unter Musik im Ordner „Voice clips“",
     "links_go_in_playlists_played_in_order": "Deine Stimme passt nur in Playlists mit fester Reihenfolge: Sonst weiß niemand, was davor läuft"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Kommentare der Livestreams",
+    "in_the_video_now": "Jetzt im Video:",
+    "nobody_has_written_yet": "Noch hat niemand geschrieben.",
+    "show_it": "Im Video zeigen",
+    "that_comment_is_no_longer_there": "Der Kommentar ist nicht mehr da",
+    "this_platform_keeps_its_comments_to_itself": "gibt seine Kommentare nicht heraus",
+    "write_the_name_of_the_channel": "trage den Kanalnamen unter Audio, Live-Video ein",
+    "the_chat_of_this_live_is_off": "der Chat dieses Livestreams ist aus",
+    "kick_sends_its_comments_only_to_https": "Kick schickt Kommentare nur an eine HTTPS-Adresse",
+    "this_request_is_too_old": "Diese Anfrage ist zu alt"
   }
 }

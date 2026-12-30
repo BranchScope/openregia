@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La to stasion su le altre piataforme: avisi, direte video, ciamade.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Rexistrà par sto punto de ła coa",
     "that_track_is_no_longer_in_the_queue": "Cueło el xe zà ndà in onda: ła voxe ła xe in Mùxica, carteła “Voice clips”",
     "links_go_in_playlists_played_in_order": "Ła voxe ła va soło inte łe playlist in òrdine: inte łe altre no se sa cosa che vien prima"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Comenti de łe direte",
+    "in_the_video_now": "Inte'l vìdeo deso:",
+    "nobody_has_written_yet": "Nisun ga gnancora scrito.",
+    "show_it": "Mostra inte'l vìdeo",
+    "that_comment_is_no_longer_there": "Cueło comento no'l ghe xe pì",
+    "this_platform_keeps_its_comments_to_itself": "el se tien i comenti",
+    "write_the_name_of_the_channel": "scrivi el nome del canal in Audio, Vìdeo in direta",
+    "the_chat_of_this_live_is_off": "ła chat de sta direta ła xe stuà",
+    "kick_sends_its_comments_only_to_https": "Kick el manda i comenti soło a un indiriso co HTTPS",
+    "this_request_is_too_old": "Sta domanda ła xe masa vecia"
   }
 }

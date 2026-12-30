@@ -2496,7 +2496,8 @@
     "tracks_with_credits_missing": "Треки без композитора, лейбла или ISRC",
     "look_for_the_missing_credits": "Искать недостающие данные в MusicBrainz",
     "try_everything": "Проверить звук, адрес, порты, платформы и сервер",
-    "poster_of_a_show": "Картинка с анонсом программы: ?shape=square, story или wide"
+    "poster_of_a_show": "Картинка с анонсом программы: ?shape=square, story или wide",
+    "show_a_comment_in_the_video": "Показать комментарий в видео на несколько секунд"
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станция на других платформах: уведомления, видеотрансляции, звонки.",
@@ -3244,5 +3245,17 @@
     "a_link_recorded_for_this_point": "Записано для этого места очереди",
     "that_track_is_no_longer_in_the_queue": "Этот трек уже прозвучал: запись сохранена в «Музыке», папка «Voice clips»",
     "links_go_in_playlists_played_in_order": "Голос подходит только к плейлистам по порядку: в других неизвестно, что прозвучит до него"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Комментарии эфиров",
+    "in_the_video_now": "Сейчас в видео:",
+    "nobody_has_written_yet": "Пока никто не написал.",
+    "show_it": "Показать в видео",
+    "that_comment_is_no_longer_there": "Этого комментария уже нет",
+    "this_platform_keeps_its_comments_to_itself": "не отдаёт комментарии",
+    "write_the_name_of_the_channel": "укажите имя канала в «Звук», «Видео эфира»",
+    "the_chat_of_this_live_is_off": "чат этого эфира выключен",
+    "kick_sends_its_comments_only_to_https": "Kick присылает комментарии только на адрес с HTTPS",
+    "this_request_is_too_old": "Запрос слишком старый"
   }
 }

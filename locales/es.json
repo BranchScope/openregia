@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "Canciones emitidas sin compositor, sello o ISRC",
     "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan",
     "try_everything": "Probar el sonido, la dirección, los puertos, las plataformas y el servidor",
-    "poster_of_a_show": "Imagen que anuncia un programa: ?shape=square, story o wide"
+    "poster_of_a_show": "Imagen que anuncia un programa: ?shape=square, story o wide",
+    "show_a_comment_in_the_video": "Mostrar un comentario en el vídeo en directo unos segundos"
   },
   "video": {
     "your_station_on_the_other_platforms": "Tu emisora en otras plataformas: avisos, vídeo en directo, llamadas.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Grabado para este punto de la cola",
     "that_track_is_no_longer_in_the_queue": "Esa canción ya se emitió: tu voz está guardada en Música, carpeta “Voice clips”",
     "links_go_in_playlists_played_in_order": "La voz solo encaja en listas en orden: en las otras no se sabe qué viene antes"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Comentarios de los directos",
+    "in_the_video_now": "Ahora en el vídeo:",
+    "nobody_has_written_yet": "Todavía nadie ha escrito.",
+    "show_it": "Mostrar en el vídeo",
+    "that_comment_is_no_longer_there": "Ese comentario ya no está",
+    "this_platform_keeps_its_comments_to_itself": "no comparte sus comentarios",
+    "write_the_name_of_the_channel": "escribe el nombre del canal en Audio, Vídeo en directo",
+    "the_chat_of_this_live_is_off": "el chat de este directo está apagado",
+    "kick_sends_its_comments_only_to_https": "Kick solo envía los comentarios a una dirección con HTTPS",
+    "this_request_is_too_old": "Esta petición es demasiado antigua"
   }
 }

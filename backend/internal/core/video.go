@@ -404,6 +404,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if c.Cover == nil && st.Branding.DefaultArt != "" {
 		c.Cover = openImage(a.BrandPath(&st, "default_art"))
 	}
+	c.Comment = e.Comment()
 	return l, c, clip
 }
 

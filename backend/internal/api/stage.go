@@ -35,6 +35,7 @@ func (s *Server) stage(c *Ctx) error {
 	}
 	var seen int64
 	var last video.Song
+	var shown *video.Comment
 	ping := time.Now()
 	for c.R.Context().Err() == nil {
 		if v == nil { // the station is not on yet
@@ -45,6 +46,11 @@ func (s *Server) stage(c *Ctx) error {
 			stop()
 			v = next
 			continue
+		}
+		if x := e.Comment(); x != shown {
+			if shown = x; !write("comment", x) {
+				return nil
+			}
 		}
 		list, total, more := v.Beats(seen)
 		if seen == 0 {

@@ -372,11 +372,10 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 	if l.Channel == "" || l.AppSecret == "" {
 		return 0, errNoKeys
 	}
-	const base = "https://www.googleapis.com/youtube/v3/"
 	hdr := map[string]string{"X-Goog-Api-Key": l.AppSecret}
 	look := func(ids string) (*youtubeVideo, error) {
 		var r struct{ Items []youtubeVideo }
-		if _, err := a.ask("GET", base+"videos?part=liveStreamingDetails&id="+url.QueryEscape(ids), hdr, nil, &r); err != nil {
+		if _, err := a.ask("GET", youtubeAPI+"videos?part=liveStreamingDetails&id="+url.QueryEscape(ids), hdr, nil, &r); err != nil {
 			return nil, err
 		}
 		for i := range r.Items {
@@ -411,7 +410,7 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 		id := l.Channel
 		if !channelID.MatchString(id) {
 			var r struct{ Items []struct{ ID string } }
-			if _, err := a.ask("GET", base+"channels?part=id&forHandle="+url.QueryEscape(id), hdr, nil, &r); err != nil {
+			if _, err := a.ask("GET", youtubeAPI+"channels?part=id&forHandle="+url.QueryEscape(id), hdr, nil, &r); err != nil {
 				return 0, err
 			}
 			if len(r.Items) == 0 && maybe {
@@ -431,7 +430,7 @@ func (a *App) countYouTube(l *model.LiveVideo) (int, error) {
 			} `json:"contentDetails"`
 		}
 	}
-	if code, err := a.ask("GET", base+"playlistItems?part=contentDetails&maxResults=15&playlistId="+list, hdr, nil, &r); code == 404 {
+	if code, err := a.ask("GET", youtubeAPI+"playlistItems?part=contentDetails&maxResults=15&playlistId="+list, hdr, nil, &r); code == 404 {
 		return 0, errNotLive // nothing published yet
 	} else if err != nil {
 		return 0, err

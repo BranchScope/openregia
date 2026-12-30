@@ -2464,7 +2464,8 @@
     "tracks_with_credits_missing": "Tracks played without composer, label or ISRC",
     "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz",
     "try_everything": "Try the sound, the address, the ports, the platforms and the server",
-    "poster_of_a_show": "Picture that announces a show: ?shape=square, story or wide"
+    "poster_of_a_show": "Picture that announces a show: ?shape=square, story or wide",
+    "show_a_comment_in_the_video": "Show a comment in the live video for a few seconds"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -3205,5 +3206,17 @@
     "a_link_recorded_for_this_point": "Recorded for this point of the queue",
     "that_track_is_no_longer_in_the_queue": "That track has already gone on air: your voice is saved in Music, “Voice clips” folder",
     "links_go_in_playlists_played_in_order": "Your voice fits only in playlists played in order: in the others nobody knows what comes before"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Comments of the lives",
+    "in_the_video_now": "In the video now:",
+    "nobody_has_written_yet": "Nobody has written yet.",
+    "show_it": "Show in the video",
+    "that_comment_is_no_longer_there": "That comment is no longer there",
+    "this_platform_keeps_its_comments_to_itself": "it keeps its comments to itself",
+    "write_the_name_of_the_channel": "write the name of the channel in Audio, Live video",
+    "the_chat_of_this_live_is_off": "the chat of this live is off",
+    "kick_sends_its_comments_only_to_https": "Kick sends its comments only to an address with HTTPS",
+    "this_request_is_too_old": "This request is too old"
   }
 }

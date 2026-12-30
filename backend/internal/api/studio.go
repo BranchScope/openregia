@@ -119,6 +119,30 @@ func (s *Server) studioRoutes() {
 		return c.OK()
 	})
 
+	// ------------------------------------------------ comments of the lives
+	s.handle("GET", "/api/stations/{station}/chat", "station:studio", "comments_of_the_lives", func(c *Ctx) error {
+		list, src, shown := c.App.Engine(c.Station.ID).Chat()
+		return c.JSON(map[string]any{"messages": list, "sources": src, "shown": shown})
+	})
+	s.handle("POST", "/api/stations/{station}/chat/show", "station:studio", "show_a_comment_in_the_video", func(c *Ctx) error {
+		var in struct {
+			ID string `json:"id"`
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if err := c.App.Engine(c.Station.ID).ShowComment(in.ID); err != nil {
+			return err
+		}
+		return c.OK()
+	})
+	s.mux.HandleFunc("POST /api/kick", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<18))
+		if err != nil || r.Header.Get("Kick-Event-Type") != "chat.message.sent" || s.app.KickEvent(r.Header.Get("Kick-Event-Message-Id"), r.Header.Get("Kick-Event-Message-Timestamp"), r.Header.Get("Kick-Event-Signature"), b) != nil {
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+
 	// ------------------------------------------------ voice clips
 	s.handle("POST", "/api/stations/{station}/voice", "station:media", "save_a_voice_clip_recorded", func(c *Ctx) error {
 		tmp, err := saveTemp(c, 500<<20)

@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "'A stazziona toja ncopp'a ll'ati piattaforme: avvise, dirette video, chiammate.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Riggistrato pe stu punto d''a coda",
     "that_track_is_no_longer_in_the_queue": "Chillu piezzo è già juto 'n onda: 'a voce sta dint'a Musica, cartella “Voice clips”",
     "links_go_in_playlists_played_in_order": "'A voce trase sulo dint'ê playlist in ordine: dint'a ll'ate nun se sape che vene primma"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Commente d''e dirette",
+    "in_the_video_now": "Dint'ô video mo:",
+    "nobody_has_written_yet": "Nisciuno ha ancora scritto.",
+    "show_it": "Fa vedé dint'ô video",
+    "that_comment_is_no_longer_there": "Chillu commento nun ce sta cchiù",
+    "this_platform_keeps_its_comments_to_itself": "se tene 'e commente",
+    "write_the_name_of_the_channel": "scrive 'o nomme d''o canale dint'a Audio, Video 'n diretta",
+    "the_chat_of_this_live_is_off": "'a chat 'e sta diretta è stutata",
+    "kick_sends_its_comments_only_to_https": "Kick manna 'e commente sulo a n'indirizzo cu HTTPS",
+    "this_request_is_too_old": "Sta richiesta è troppo vecchia"
   }
 }

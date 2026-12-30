@@ -149,6 +149,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const [np, setNp] = useState<NowPlaying>(h.np)
   const [head, setHead] = useState({ elapsed: 0, line: -1 }) // what changes with the time
   const [lines, setLines] = useState<Song['lyrics']>([])
+  const [comment, setComment] = useState<{ author: string; text: string } | null>(null)
 
   useEffect(
     () =>
@@ -156,6 +157,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         look: setLook,
         bars: (x: { at: number; bars: string }) => follow.current!.addBars(x.at, x.bars),
         song: (x: Song) => follow.current!.addSong(x),
+        comment: setComment,
       }),
     [h.short],
   )
@@ -323,6 +325,16 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
             </div>
           )}
         </div>
+        {comment && (
+          <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26), background: photo ? '#fff' : inkOn(h.x.accent), color: photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff', padding: `${px(14)} ${px(28)} ${px(20)}` }}>
+            <p className="truncate font-medium opacity-70" style={{ fontSize: px(24) }}>
+              {comment.author}
+            </p>
+            <p className="line-clamp-3 font-bold break-words" style={{ fontSize: px(comment.text.length > 140 ? 26 : 36), lineHeight: 1.16 }}>
+              {comment.text}
+            </p>
+          </div>
+        )}
         <button className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-black/35 text-white transition hover:bg-black/60" style={{ marginTop: big ? 'env(safe-area-inset-top)' : undefined }} aria-label={big ? t('leave_full_screen') : t('full_screen')} title={big ? t('leave_full_screen') : t('full_screen')} onClick={enlarge}>
           {big ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
         </button>

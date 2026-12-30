@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La stazione toje sope a l'alde piattaforme: avvise, dirette video, chiamate.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Reggistrate pe stu punde d'a code",
     "that_track_is_no_longer_in_the_queue": "Cudde pezze jè già sciute in onde: 'a voce stè dò Museche, cartelle “Voice clips”",
     "links_go_in_playlists_played_in_order": "'A voce trase sule dò le playlist in ordene: dò l'alde non ze sape ce vene prime"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Commende de le dirette",
+    "in_the_video_now": "Dò 'u video mò:",
+    "nobody_has_written_yet": "Nisciune ha angore scritte.",
+    "show_it": "Fà vedè dò 'u video",
+    "that_comment_is_no_longer_there": "Cudde commende non nge stè cchiù",
+    "this_platform_keeps_its_comments_to_itself": "se tene le commende",
+    "write_the_name_of_the_channel": "scrive 'u nome d'u canale dò Audio, Video in dirette",
+    "the_chat_of_this_live_is_off": "'a chat de sta dirette jè stutate",
+    "kick_sends_its_comments_only_to_https": "Kick manne le commende sule a n'indirizze cu HTTPS",
+    "this_request_is_too_old": "Sta richieste jè troppe vecchie"
   }
 }

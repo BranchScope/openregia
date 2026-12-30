@@ -2434,7 +2434,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "ほかのサービスでのステーション: 通知、ライブ動画、通話。",
@@ -3168,5 +3169,17 @@
     "a_link_recorded_for_this_point": "キューのこの位置のために録音",
     "that_track_is_no_longer_in_the_queue": "その曲はもう放送されました。録音は「音楽」の「Voice clips」フォルダにあります",
     "links_go_in_playlists_played_in_order": "声を入れられるのは順番どおりのプレイリストだけです。他では前の曲が決まっていません"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "ライブ配信のコメント",
+    "in_the_video_now": "映像に表示中：",
+    "nobody_has_written_yet": "まだコメントはありません。",
+    "show_it": "映像に表示",
+    "that_comment_is_no_longer_there": "そのコメントはもうありません",
+    "this_platform_keeps_its_comments_to_itself": "コメントを外部に公開していません",
+    "write_the_name_of_the_channel": "「音声」の「ライブ映像」でチャンネル名を入力してください",
+    "the_chat_of_this_live_is_off": "このライブのチャットはオフです",
+    "kick_sends_its_comments_only_to_https": "Kick は HTTPS のアドレスにだけコメントを送ります",
+    "this_request_is_too_old": "リクエストが古すぎます"
   }
 }

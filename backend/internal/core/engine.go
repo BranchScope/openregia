@@ -32,8 +32,9 @@ import (
 
 // Engine puts a station on air: it starts Liquidsoap, keeps the queue, follows the schedule.
 type Engine struct {
-	app *App
-	id  uint
+	app  *App
+	id   uint
+	chat chatRoom
 
 	mu       sync.Mutex // queue, track on air and schedule
 	mounts   atomic.Pointer[[]model.Mount]

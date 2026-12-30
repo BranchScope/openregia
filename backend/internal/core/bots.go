@@ -42,6 +42,7 @@ type BotReport struct {
 		Since  int64  `json:"since"`
 		People *int   `json:"people"`
 	} `json:"calls"`
+	Messages []BotMessage   `json:"messages"` // comments written where the lives are
 	Watching map[string]int `json:"watching"` // people in the lives of these chats, -1 when there is no live
 }
 
@@ -131,6 +132,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 	}
 	a.bots.mu.Unlock()
 	for id, r := range reports {
+		a.BotChat(id, r.Messages)
 		if r.Session != "" {
 			a.DB.Model(&model.BotAccount{}).Where("id = ? AND session <> ?", id, r.Session).Update("session", r.Session)
 		}

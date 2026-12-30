@@ -44,6 +44,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         media: () => again('media', 'health', 'playlists'),
         request: () => again('requests'),
         message: () => again('messages'),
+        chat: () => again('chat'),
       },
       () => qc.invalidateQueries({ queryKey: [id] }),
     )

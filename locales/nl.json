@@ -2465,7 +2465,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Je zender op andere platforms: meldingen, livevideo, gesprekken.",
@@ -3206,5 +3207,17 @@
     "a_link_recorded_for_this_point": "Opgenomen voor deze plek in de wachtrij",
     "that_track_is_no_longer_in_the_queue": "Dat nummer is al geweest: je opname staat bij Muziek, map “Voice clips”",
     "links_go_in_playlists_played_in_order": "Je stem past alleen in playlists op volgorde: anders weet niemand wat ervoor komt"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "Reacties op de lives",
+    "in_the_video_now": "Nu in de video:",
+    "nobody_has_written_yet": "Nog niemand heeft iets geschreven.",
+    "show_it": "Toon in de video",
+    "that_comment_is_no_longer_there": "Die reactie is er niet meer",
+    "this_platform_keeps_its_comments_to_itself": "deelt zijn reacties niet",
+    "write_the_name_of_the_channel": "vul de naam van het kanaal in bij Audio, Livevideo",
+    "the_chat_of_this_live_is_off": "de chat van deze live staat uit",
+    "kick_sends_its_comments_only_to_https": "Kick stuurt reacties alleen naar een HTTPS-adres",
+    "this_request_is_too_old": "Dit verzoek is te oud"
   }
 }

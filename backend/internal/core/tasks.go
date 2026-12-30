@@ -43,6 +43,7 @@ func (a *App) runScheduler() {
 	}
 	syncAll := guard("scan", a.SyncAll)
 	stats := guard("statistics", func() { a.sampleListeners(); a.FillListened() })
+	chats := guard("chat", a.followChats)
 	alerts := guard("alerts", func() { a.alertShows(); a.announceShows() })
 	watching := guard("viewers", a.sampleViewers)
 	relays := guard("relay", a.pollRelays)
@@ -64,13 +65,19 @@ func (a *App) runScheduler() {
 	if !a.Passive() {
 		a.resumeMoves()
 	}
-	t := time.NewTicker(time.Minute)
+	t, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer t.Stop()
+	defer often.Stop()
 	for n := 1; ; n++ {
-		select {
-		case <-a.ctx.Done():
-			return
-		case <-t.C:
+		for minute := false; !minute; {
+			select {
+			case <-a.ctx.Done():
+				return
+			case <-often.C:
+				chats()
+			case <-t.C:
+				minute = true
+			}
 		}
 		stats()
 		watching()

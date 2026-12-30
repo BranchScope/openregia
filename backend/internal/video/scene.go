@@ -35,6 +35,47 @@ type Card struct {
 	Started                    time.Time
 	Length                     float64 // seconds, 0 when nobody knows
 	Lyrics                     []Line  // empty without
+	Comment                    *Comment
+}
+
+// Comment is what somebody wrote, chosen to be shown to everybody.
+type Comment struct {
+	Author string `json:"author"`
+	Text   string `json:"text"`
+}
+
+// newComment is the comment over the picture, where it covers the least and large enough for a phone.
+func newComment(size Size, k float64, c *Comment, back color.RGBA, sing, clip bool) (*frame, image.Rectangle) {
+	px := func(v float64) int { return int(math.Round(v * k)) }
+	w, lines, bottom := size.W-2*px(64), 2, size.H-px(26) // in place of the bars
+	if size.Vertical() {
+		w, lines, bottom = size.W-2*px(40), 4, px(790) // over the cover
+		if sing {
+			bottom = px(1080)
+		} else if clip {
+			bottom = px(650)
+		}
+	}
+	ink := lightInk
+	if back == lightInk {
+		ink = darkInk
+	}
+	f, rows := fit(bold, c.Text, w-px(56), lines, 36*k, 24*k)
+	h := px(42) + int(float64(len(rows))*f.size*1.16) + px(24)
+	w, h = w&^1, h&^1
+	m := image.NewRGBA(image.Rect(0, 0, w, h))
+	fillRect(m, m.Rect, back)
+	name := newFace(medium, 24*k)
+	name.draw(m, name.cut(c.Author, w-px(56)), px(28), px(36), blend(back, ink, 0.75))
+	y := px(40)
+	for _, r := range rows {
+		y += int(f.size * 1.16)
+		f.draw(m, r, px(28), y, ink)
+	}
+	out := newFrame(w, h)
+	out.set(m, m.Rect)
+	x, top := (size.W-w)/2&^1, (bottom-h)&^1
+	return out, image.Rect(x, top, x+w, top+h)
 }
 
 const Bands = 64 // bars measured in the sound
@@ -46,22 +87,24 @@ var (
 
 // scene is a card laid out for one size: the parts that stay still are already drawn.
 type scene struct {
-	size  Size
-	still *image.RGBA // what is behind the moving parts
-	base  *frame
-	ink   color.RGBA
-	card  Card
-	bars  image.Rectangle // empty without bars
-	count int
-	track image.Rectangle // progress line
-	times [2]image.Point  // where the elapsed time ends and the length starts
-	small *face
-	clip  image.Rectangle // where the video of the track goes
-	strip *frame          // title shown for a while over a full screen video
-	stamp string          // elapsed time already drawn
-	stage *frame
-	patch image.Rectangle
-	sheet *sheet // the lyrics
+	comment *frame // over everything else
+	where   image.Rectangle
+	size    Size
+	still   *image.RGBA // what is behind the moving parts
+	base    *frame
+	ink     color.RGBA
+	card    Card
+	bars    image.Rectangle // empty without bars
+	count   int
+	track   image.Rectangle // progress line
+	times   [2]image.Point  // where the elapsed time ends and the length starts
+	small   *face
+	clip    image.Rectangle // where the video of the track goes
+	strip   *frame          // title shown for a while over a full screen video
+	stamp   string          // elapsed time already drawn
+	stage   *frame
+	patch   image.Rectangle
+	sheet   *sheet // the lyrics
 }
 
 func luminance(c color.RGBA) float64 {
@@ -253,6 +296,12 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 	if c.Next != "" {
 		small.draw(m, small.cut(c.Next, text.Dx()), text.Min.X, line+px(44), soft)
 	}
+	if c.Comment != nil {
+		s.comment, s.where = newComment(size, k, c.Comment, s.ink, sing, clip)
+		if !size.Vertical() {
+			s.bars = image.Rectangle{}
+		}
+	}
 	if clip && !size.Vertical() {
 		s.strip = newStrip(size, k, l, c)
 	}
@@ -301,6 +350,9 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 			x, y := f.w/20&^1, (f.h-s.strip.h-f.h/12)&^1
 			f.paste(s.strip, image.Rect(x, y, x+s.strip.w, y+s.strip.h), image.Point{})
 		}
+		if s.comment != nil {
+			f.paste(s.comment, s.where, image.Point{})
+		}
 		return f
 	}
 	if clip != nil {
@@ -335,6 +387,9 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 			x := s.bars.Min.X + int(float64(i)*step+step*0.14)
 			f.fill(image.Rect(x, s.bars.Max.Y-max(h, 4), x+int(step*0.72), s.bars.Max.Y), s.ink)
 		}
+	}
+	if s.comment != nil {
+		f.paste(s.comment, s.where, image.Point{})
 	}
 	return f
 }

@@ -2434,7 +2434,8 @@
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
     "try_everything": "",
-    "poster_of_a_show": ""
+    "poster_of_a_show": "",
+    "show_a_comment_in_the_video": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "你的电台在其他平台上:通知、视频直播、语音通话。",
@@ -3168,5 +3169,17 @@
     "a_link_recorded_for_this_point": "为队列此处录制",
     "that_track_is_no_longer_in_the_queue": "该曲目已播出：录音保存在“音乐”的“Voice clips”文件夹",
     "links_go_in_playlists_played_in_order": "只有按顺序播放的列表才能插入语音：其他列表不知道前面是什么"
+  },
+  "live_comments": {
+    "comments_of_the_lives": "直播评论",
+    "in_the_video_now": "视频中显示：",
+    "nobody_has_written_yet": "还没有人留言。",
+    "show_it": "在视频中显示",
+    "that_comment_is_no_longer_there": "该评论已不存在",
+    "this_platform_keeps_its_comments_to_itself": "不对外提供评论",
+    "write_the_name_of_the_channel": "请在“音频”“直播视频”中填写频道名",
+    "the_chat_of_this_live_is_off": "此直播的聊天已关闭",
+    "kick_sends_its_comments_only_to_https": "Kick 只向 HTTPS 地址发送评论",
+    "this_request_is_too_old": "请求已过期"
   }
 }

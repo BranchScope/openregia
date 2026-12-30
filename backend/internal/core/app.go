@@ -102,6 +102,7 @@ type App struct {
 	telegram telegram
 	lookups  lookups
 	posters  posters
+	kick     kickKey
 	patient  *http.Client // for answers that take their time
 	weathers weathers
 	lyrics   lyricsDesk

@@ -1,11 +1,11 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { Mic, Trash2 } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Mic, MonitorPlay, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { useMessages, useStation } from '@/lib/station'
-import { Button, Empty, IconButton, Notice, Page, Panel, cx } from '@/ui'
+import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
@@ -40,10 +40,74 @@ export function StudioPage() {
             />
           )}
         />
-        <Messages compact />
+        <div className="grid content-start gap-5">
+          <LiveChat />
+          <Messages compact />
+        </div>
       </div>
       {voice && <VoiceDialog onClose={() => setVoice(false)} />}
     </Page>
+  )
+}
+
+interface Chat {
+  messages: { id: string; platform: string; place: string; author: string; text: string; at: string }[]
+  sources: { platform: string; name: string; error: string }[]
+  shown: { author: string; text: string } | null
+}
+/** The comments of every platform where the station is live. The chosen one appears in the video. */
+function LiveChat() {
+  const s = useStation()
+  const { run, busy } = useAction()
+  const q = useQuery({ queryKey: [s.id, 'chat'], queryFn: () => api.get<Chat>(s.base + '/chat'), refetchInterval: 15_000 })
+  const c = q.data
+  if (!c || (!c.sources.length && !c.messages.length)) return null
+  const show = (id: string) => run('c' + id, () => api.post(s.base + '/chat/show', { id }).then(() => q.refetch()))
+  return (
+    <Panel title={t('comments_of_the_lives')} flush>
+      <ul className="flex flex-wrap gap-1.5 px-5 pb-3">
+        {c.sources.map((x) => (
+          <li key={x.platform + x.name}>
+            <Tag tone={x.error ? 'neutral' : 'ok'} title={x.error || undefined}>
+              {x.name}
+              {x.error && `: ${x.error}`}
+            </Tag>
+          </li>
+        ))}
+      </ul>
+      {c.shown && (
+        <div className="flex items-center gap-3 border-y border-line/60 bg-brand-soft px-5 py-2.5 text-sm">
+          <p className="min-w-0 flex-1 truncate">
+            {t('in_the_video_now')} <strong>{c.shown.author}</strong>: {c.shown.text}
+          </p>
+          <Button small onClick={() => void show('')}>
+            {t('remove')}
+          </Button>
+        </div>
+      )}
+      {!c.messages.length ? (
+        <p className="px-5 pb-4 text-sm text-muted">{t('nobody_has_written_yet')}</p>
+      ) : (
+        <ul className="max-h-[36rem] overflow-y-auto">
+          {[...c.messages].reverse().map((m) => (
+            <li key={m.id} className="flex items-start gap-3 border-b border-line/60 px-5 py-3 last:border-0">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm">
+                  <strong>{m.author}</strong>{' '}
+                  <span className="text-note text-muted">
+                    {m.place}, {ago(m.at)}
+                  </span>
+                </p>
+                <p className="text-sm leading-relaxed break-words">{m.text}</p>
+              </div>
+              <Button small busy={busy === 'c' + m.id} icon={<MonitorPlay className="size-4" />} onClick={() => void show(m.id)}>
+                {t('show_it')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   )
 }
 

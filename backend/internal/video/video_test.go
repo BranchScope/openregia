@@ -75,6 +75,9 @@ func TestScenes(t *testing.T) {
 		"long":   {Label: "Live with Mary", Title: "Песня с очень длинным названием, которое не помещается in one line of this video at all, whatever we do", Artist: "多摩川の音楽隊 & Friends", Length: 3754},
 		"lyrics": {Label: "On air now", Title: "Rain in the Tunnel", Artist: "Binary Quartet", Next: "Next: The Generators, Coffee at Seven", Length: 214, Lyrics: ParseLRC(song)},
 		"empty":  {Title: "We'll be right back"},
+		"comment": {Label: "On air now", Title: "Rain in the Tunnel", Artist: "Binary Quartet", Next: "Next: The Generators, Coffee at Seven", Length: 214,
+			Comment: &Comment{Author: "Anna from Lyon", Text: "This song always takes me back to that summer on the lake. Thank you for playing it tonight!"}},
+		"comment-lyrics": {Label: "On air now", Title: "Rain in the Tunnel", Artist: "Binary Quartet", Length: 214, Lyrics: ParseLRC(song), Comment: &Comment{Author: "多摩川", Text: "Ciao!"}},
 	}
 	var levels [Bands]float32
 	for i := range levels {
