@@ -1,6 +1,7 @@
 import './index.css'
 import { ahead } from './lib/ahead'
-import { loadLanguage } from './lib/i18n'
+import { allTexts, loadLanguage } from './lib/i18n'
+import { inPanel } from './lib/where'
 
 // After an update, a tab left open asks for pieces of the old version: it reloads itself, once.
 addEventListener('vite:preloadError', (e) => {
@@ -13,4 +14,6 @@ addEventListener('vite:preloadError', (e) => {
 })
 
 // First the language, then everything else, so t() also works in module constants.
-void loadLanguage().then(() => import('./start'))
+const ready = loadLanguage()
+if (inPanel()) void allTexts() // together with the others: they are needed right away
+void ready.then(() => import('./start'))

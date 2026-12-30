@@ -1,4 +1,5 @@
 import { radio } from './radio'
+import { inPanel } from './where'
 
 /**
  * After an update, the pages left open belong to the old version, and may no longer understand what the server says. The
@@ -39,6 +40,5 @@ export const fresh = {
   now: renew,
 }
 
-const panel = () => /^\/(station|stations|system|account)(\/|$)/.test(location.pathname)
-setInterval(() => !panel() && renew(), 5000)
+setInterval(() => !inPanel() && renew(), 5000)
 document.addEventListener('visibilitychange', () => !document.hidden && renew())

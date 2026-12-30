@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { inPanel } from './where'
 
 /** How big the control panel is on this device, in percent. Every size in it is in rem, so it grows with the text of the page. */
 export const SIZES = [80, 90, 100, 110, 120, 130, 140, 150, 175, 200]
@@ -17,14 +18,12 @@ export function readSize() {
   }
 }
 
-/** The public pages have their own looks: they never change size. Same rule in index.html, for the first paint. */
-const panel = () => /^\/(station|stations|system|account|login|recover|setup)(\/|$)/.test(location.pathname)
-
 const watching = new Set<() => void>()
 let chosen = readSize()
 let scale = 1
+/** The public pages have their own looks: they never change size. */
 export function paintSize() {
-  const now = panel() ? (chosen || usualSize()) / 100 : 1
+  const now = inPanel() ? (chosen || usualSize()) / 100 : 1
   document.documentElement.style.fontSize = now === 1 ? '' : `${now * 100}%`
   scale = now
   watching.forEach((f) => f())

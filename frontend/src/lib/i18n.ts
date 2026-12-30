@@ -11,10 +11,12 @@
  *   rich('read_the_guide', { a: (x) => <Link to="…">{x}</Link> })   "Read the <a>guide</a>": part of a sentence with its own look
  *
  * The language is loaded before the application (main.tsx) and changing it reloads the page,
- * so t() can be used anywhere, even outside components.
+ * so t() can be used anywhere, even outside components. The pages for the listeners come with their texts only: the
+ * others arrive before the control panel does (allTexts, and ../../texts.ts).
  */
 import { Fragment, createElement } from 'react'
 import type { ReactNode } from 'react'
+import languages from 'virtual:texts'
 import type english from '../../../locales/en.json'
 
 type Sections = Omit<typeof english, `_${string}`>
@@ -24,8 +26,6 @@ type Forms = Partial<Record<Intl.LDMLPluralRule, string>>
 type Text = string | Forms
 type Vars = Record<string, string | number | null | undefined>
 
-declare const __LANGUAGES__: { code: string; name: string; fallback?: string }[] // from the _name and _fallback of each file: see vite.config.ts
-const files = import.meta.glob<Record<string, any>>('../../../locales/*.json', { import: 'default' })
 export const LANGUAGES = __LANGUAGES__
 
 const KEY = 'openregia-lang'
@@ -53,6 +53,16 @@ function wanted(): string {
   return ok(new URLSearchParams(location.search).get('lang')) ?? ok(saved) ?? navigator.languages.map(ok).find(Boolean) ?? 'en'
 }
 
+async function load(part: 'first' | 'rest') {
+  const file = await languages[lang][part]().catch(() => null)
+  for (const [id, x] of Object.entries(file?.default ?? {})) texts.set(id, x)
+}
+
+let rest: Promise<void> | undefined
+/** The texts of the control panel too. */
+export const allTexts = () => (rest ??= load('rest'))
+
+/** Prepares the language of this page, with the texts for the listeners. */
 export async function loadLanguage() {
   lang = wanted()
   document.documentElement.lang = lang
@@ -62,12 +72,7 @@ export async function loadLanguage() {
   const known = chain.find((c) => Intl.DateTimeFormat.supportedLocalesOf(c).length) ?? 'en'
   locale = navigator.languages.find((x) => x.split('-')[0] === known) ?? known
   rules = new Intl.PluralRules(known)
-  const loaded = await Promise.all(chain.map((c) => files[`../../../locales/${c}.json`]?.().catch(() => null)))
-  for (const file of loaded.reverse())
-    for (const [section, v] of Object.entries(file ?? {})) {
-      if (section.startsWith('_')) continue // name of the language and notes
-      for (const [id, x] of Object.entries(v as Record<string, Text>)) if (typeof x === 'string' ? x : Object.values(x).some(Boolean)) texts.set(id, x)
-    }
+  await load('first')
 }
 
 /** Changes the language and reloads the page. "" goes back to the browser's. */
