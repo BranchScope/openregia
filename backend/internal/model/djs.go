@@ -1,0 +1,57 @@
+package model
+
+import "time"
+
+type Streamer struct {
+	ID              uint           `gorm:"primaryKey" json:"id"`
+	StationID       uint           `gorm:"uniqueIndex:idx_streamer,priority:1" json:"station_id"`
+	Username        string         `gorm:"uniqueIndex:idx_streamer,priority:2" json:"username"`
+	PasswordHash    string         `json:"-"`
+	DisplayName     string         `json:"display_name"`
+	Comments        string         `json:"comments"`
+	IsActive        bool           `json:"is_active"`
+	EnforceSchedule bool           `json:"enforce_schedule"`
+	BlockedUntil    *time.Time     `json:"blocked_until"`
+	ArtAt           int64          `json:"art_updated_at"`
+	RemindMinutes   int            `gorm:"not null;default:60" json:"remind_minutes"` // before a shift, on Telegram. 0: never
+	RemindedAt      *time.Time     `json:"-"`                                         // the start of the last shift they were reminded of
+	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule"`
+	Password        string         `gorm:"-" json:"password,omitempty"`
+}
+
+type LiveSession struct {
+	ID            uint       `gorm:"primaryKey" json:"id"`
+	StationID     uint       `gorm:"index" json:"station_id"`
+	StreamerID    uint       `gorm:"index" json:"streamer_id"`
+	StartedAt     time.Time  `json:"started_at"`
+	EndedAt       *time.Time `json:"ended_at"`
+	RecordingPath string     `json:"recording_path"`
+	RecordingSize int64      `json:"recording_size"`
+	VideoPath     string     `json:"video_path"`
+	VideoSize     int64      `json:"video_size"`
+	Client        string     `json:"client"`
+	EpisodeID     *uint      `json:"episode_id"` // the episode made out of the recording
+	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+}
+
+// Shift is a turn of a DJ that somebody else has to take, or took. The usual times of the week stay as they are.
+type Shift struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	StationID  uint      `gorm:"index" json:"station_id"`
+	StreamerID uint      `gorm:"index" json:"streamer_id"` // who cannot make it
+	Start      time.Time `gorm:"index" json:"start"`
+	End        time.Time `gorm:"column:until" json:"end"`
+	Note       string    `json:"note"`
+	TakenBy    *uint     `gorm:"index" json:"taken_by"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+// DJChat is a DJ who gets reminders on Telegram.
+type DJChat struct {
+	ID         uint  `gorm:"primaryKey"`
+	StationID  uint  `gorm:"index"`
+	StreamerID uint  `gorm:"index"`
+	ChatID     int64 `gorm:"index"`
+	Locale     string
+	CreatedAt  time.Time
+}

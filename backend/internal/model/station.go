@@ -1,0 +1,160 @@
+package model
+
+import "time"
+
+type Station struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UUID        string    `gorm:"type:uuid;default:gen_random_uuid();uniqueIndex" json:"uuid"` // in the addresses of the control panel
+	Name        string    `gorm:"not null" json:"name"`
+	ShortName   string    `gorm:"uniqueIndex;not null" json:"short_name"`
+	Description string    `json:"description"`
+	Genre       string    `json:"genre"`
+	URL         string    `json:"url"`
+	Timezone    string    `gorm:"default:Europe/Rome" json:"timezone"`
+	IsEnabled   bool      `json:"is_enabled"`
+	CreatedAt   time.Time `json:"created_at"`
+
+	EnablePublicPage       bool `json:"enable_public_page"`
+	EnableRequests         bool `json:"enable_requests"`
+	RequestDelay           int  `json:"request_delay"`     // minutes before it airs
+	RequestThreshold       int  `json:"request_threshold"` // minimum minutes since the last play
+	EnableStreamers        bool `json:"enable_streamers"`
+	DisconnectBan          int  `json:"disconnect_ban"` // seconds of block after being kicked out
+	EnableOnDemand         bool `json:"enable_on_demand"`
+	EnableOnDemandDownload bool `json:"enable_on_demand_download"`
+	EnableHLS              bool `json:"enable_hls"`
+	EnableVotes            bool `json:"enable_votes"`
+	EnableMessages         bool `json:"enable_messages"`
+	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say
+	TranscribeMessages     bool `json:"transcribe_messages"`   // and the server writes it down
+	HistoryItems           int  `json:"history_items"`
+	MaxListeners           int  `json:"max_listeners"`
+
+	Broadcast BroadcastConfig `gorm:"serializer:json;type:jsonb" json:"broadcast"`
+	Branding  Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
+	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
+	Recommend Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
+	Video     VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
+	NextVote  NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
+	Host      HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
+
+	MediaStorageID      uint `json:"media_storage_id"`
+	RecordingsStorageID uint `json:"recordings_storage_id"`
+	PodcastsStorageID   uint `json:"podcasts_storage_id"`
+
+	FallbackPath string `json:"fallback_path"`
+	ApiSecret    string `json:"-"` // key Liquidsoap uses to talk to OpenRegia
+	HarborPass   string `json:"-"`
+
+	NeedsRestart bool `gorm:"-" json:"needs_restart"`
+	IsRunning    bool `gorm:"-" json:"is_running"`
+}
+
+// NextVote lets the listeners choose the next track among some.
+type NextVote struct {
+	Enabled    bool `json:"enabled"`
+	PlaylistID uint `json:"playlist_id"` // where the choices come from. 0: all the tracks that can be requested
+	Every      int  `json:"every"`       // tracks between a vote and the next
+	Choices    int  `json:"choices"`     // 2 to 4
+	Chat       bool `json:"chat"`        // votes also arrive as comments of the live videos: 1, 2, 3
+	Video      bool `json:"video"`       // the live video shows it
+}
+
+// HostConfig is the synthetic voice that talks between the tracks.
+type HostConfig struct {
+	Enabled   bool     `json:"enabled"`
+	Voice     string   `json:"voice"`
+	Speed     float64  `json:"speed"`
+	Every     int      `json:"every"` // tracks between a break and the next
+	Days      []int    `json:"days"`
+	StartTime int      `json:"start_time"` // HHMM. The same as the end: all day
+	EndTime   int      `json:"end_time"`
+	Before    bool     `json:"before"`   // what has just played
+	After     bool     `json:"after"`    // what comes next
+	Requests  bool     `json:"requests"` // who asked for the track, and why
+	Station   bool     `json:"station"`  // the name of the station
+	Clock     bool     `json:"clock"`    // the time
+	Lines     []string `json:"lines"`    // sentences of the station: one at each break, in turn
+	Over      float64  `json:"over"`     // seconds of its last words that go over the beginning of the next track
+}
+
+// VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.
+type VideoConfig struct {
+	Still        bool               `json:"still"`         // without the bars that move with the music
+	NoClips      bool               `json:"no_clips"`      // do not show the video of the tracks that have one
+	HideNext     bool               `json:"hide_next"`     // do not say which track comes next
+	HideAddress  bool               `json:"hide_address"`  // do not write the address of the station at the top
+	Page         bool               `json:"page"`          // on the public page too
+	Lyrics       bool               `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
+	LyricsOnline bool               `json:"lyrics_online"` // look for the missing ones on LRCLIB
+	PageQuality  string             `json:"page_quality"`
+	Layouts      map[string][]Piece `json:"layouts"`     // where the pieces go: wide, tall, wide_lyrics and tall_lyrics, only those that were changed
+	PageServer   bool               `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
+	KeepShows    bool               `json:"keep_shows"`  // the video of the live shows stays next to their recording
+	ShowQuality  string             `json:"show_quality"`
+}
+
+// Piece is one of the things in the live video, measured on a picture of 1280 x 720 points, or 720 x 1280.
+type Piece struct {
+	ID    string  `json:"id"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	W     float64 `json:"w"`
+	H     float64 `json:"h"`
+	Size  float64 `json:"size,omitempty"`  // of the letters
+	Align string  `json:"align,omitempty"` // center, right
+	Text  string  `json:"text,omitempty"`
+}
+
+// OnDevice and FromServer tell where the video of the public page comes from. Both false: it is off.
+func (v *VideoConfig) OnDevice() bool   { return v.Page && !v.PageServer }
+func (v *VideoConfig) FromServer() bool { return v.Page && v.PageServer }
+
+type BroadcastConfig struct {
+	CrossfadeType      string  `json:"crossfade_type"` // none, normal, smart
+	CrossfadeSeconds   float64 `json:"crossfade_seconds"`
+	QueueLength        int     `json:"queue_length"`
+	DuplicateWindow    int     `json:"duplicate_window"` // minutes
+	DJBuffer           float64 `json:"dj_buffer"`        // seconds of reserve on the DJ's connection
+	ListenBuffer       float64 `json:"listen_buffer"`    // seconds of reserve sent to whoever connects
+	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
+	RecordStreams      bool    `json:"record_streams"`
+	LiveMessage        string  `json:"live_message"`
+	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
+	Processing         string  `json:"processing"` // none, soft, radio, voice, stereotool
+	StereoToolLibrary  string  `json:"stereo_tool_library"`
+	StereoToolPreset   string  `json:"stereo_tool_preset"`
+	StereoToolKey      string  `json:"stereo_tool_key"`
+	LoudnessEnabled    bool    `json:"loudness_enabled"`
+	LoudnessTarget     float64 `json:"loudness_target"`
+	AutoCue            bool    `json:"auto_cue"`
+	SilenceSeconds     float64 `json:"silence_seconds"` // 0 = alarm off
+	SilenceSkip        bool    `json:"silence_skip"`
+	WriteTags          bool    `json:"write_tags"`
+	HLSSegment         float64 `json:"hls_segment"`
+	HLSSegments        int     `json:"hls_segments"`
+	CustomTop          string  `json:"custom_top"`
+	CustomBeforeFade   string  `json:"custom_before_fade"`
+	CustomBeforeLive   string  `json:"custom_before_live"`
+	CustomBeforeOutput string  `json:"custom_before_output"`
+	CustomBottom       string  `json:"custom_bottom"`
+	RecordingsKeepDays int     `json:"recordings_keep_days"`
+	VotesWeight        int     `json:"votes_weight"` // how much the votes change the rotation, 0 (not at all) to 100
+	AdsGap             int     `json:"ads_gap"`      // minutes between two sponsors that compete
+}
+
+func DefaultBroadcast() BroadcastConfig {
+	return BroadcastConfig{
+		CrossfadeType: "normal", CrossfadeSeconds: 3, QueueLength: 4, DuplicateWindow: 120,
+		DJBuffer: 1, ListenBuffer: 2, DJTimeout: 15, RecordStreams: true, LiveMessage: "Live", Processing: "none",
+		LoudnessEnabled: true, LoudnessTarget: -16, AutoCue: true, SilenceSeconds: 20, WriteTags: true,
+		HLSSegment: 4, HLSSegments: 6, AdsGap: 30,
+	}
+}
+
+type AccessRules struct {
+	BannedIPs       []string `json:"banned_ips"`
+	AllowedIPs      []string `json:"allowed_ips"`
+	BannedCountries []string `json:"banned_countries"`
+	BannedAgents    []string `json:"banned_agents"`
+}

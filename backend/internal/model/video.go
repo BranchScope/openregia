@@ -1,0 +1,65 @@
+package model
+
+import "time"
+
+// LiveVideo is a platform where the station goes live with a video: YouTube, Twitch, Instagram...
+type LiveVideo struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	Name      string `json:"name"`
+	Platform  string `json:"platform"`
+	Address   string `json:"address"` // only when the platform gives a different one to everybody
+	Key       string `json:"key"`
+	Shape     string `json:"shape"`   // horizontal, vertical
+	Quality   string `json:"quality"` // 2160 to 360
+	IsEnabled bool   `json:"is_enabled"`
+
+	// What it takes to ask the platform how many people are watching. Optional.
+	Channel   string `json:"channel"`
+	AppID     string `json:"app_id"`
+	AppSecret string `json:"app_secret"`
+
+	Status    string     `gorm:"-" json:"status"` // off, connecting, on_air, error
+	Error     string     `gorm:"-" json:"error"`
+	Since     *time.Time `gorm:"-" json:"since"`
+	Viewers   *int       `gorm:"-" json:"viewers"`
+	Uncounted string     `gorm:"-" json:"uncounted"` // why the viewers are not known
+}
+
+// ViewerSample is how many people followed the station on another platform, during five minutes.
+type ViewerSample struct {
+	ID        uint      `gorm:"primaryKey"`
+	StationID uint      `gorm:"uniqueIndex:idx_viewers,priority:1"`
+	Kind      string    `gorm:"uniqueIndex:idx_viewers,priority:2"` // live, call, all (everybody, listeners of the station included)
+	RefID     uint      `gorm:"uniqueIndex:idx_viewers,priority:3"`
+	Moment    time.Time `gorm:"uniqueIndex:idx_viewers,priority:4"`
+	Platform  string
+	Name      string // it stays readable after the live or the call has been deleted
+	Max       int
+	Avg       float64
+	Samples   int // one a minute
+}
+
+// TrackLyrics are the lyrics found for a track, with their times. Empty text: looked for, not found.
+type TrackLyrics struct {
+	MediaID   uint `gorm:"primaryKey"`
+	SongID    string
+	Text      string
+	CheckedAt time.Time
+}
+
+// Clip is a short video for social media, cut from the recording of a show.
+type Clip struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StationID uint      `gorm:"index" json:"station_id"`
+	SessionID uint      `gorm:"index" json:"session_id"`
+	Title     string    `json:"title"`
+	From      float64   `gorm:"column:from_sec" json:"from"` // seconds of the recording
+	To        float64   `gorm:"column:to_sec" json:"to"`
+	Shape     string    `json:"shape"`  // tall, wide
+	Status    string    `json:"status"` // waiting, working, ready, error
+	Progress  float64   `json:"progress"`
+	Error     string    `json:"error"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+}
