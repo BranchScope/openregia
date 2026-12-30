@@ -45,13 +45,13 @@ func (e *Engine) ShowOnAir(sh *model.Show) bool {
 	}
 	var items []model.ScheduleItem
 	e.app.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", sh.StationID, sh.Playlists).Find(&items)
-	return schedule.Active(items, time.Now().In(e.loc()))
+	return schedule.Active(items, time.Now().In(e.Loc()))
 }
 
 // alertShows runs every minute: the shows made of playlists start by the clock.
 func (a *App) alertShows() {
 	for _, e := range a.running() {
-		now := time.Now().In(e.loc())
+		now := time.Now().In(e.Loc())
 		var list []model.Show
 		a.DB.Where("station_id = ? AND is_enabled AND alerts", e.id).Find(&list)
 		for _, sh := range list {
@@ -153,7 +153,7 @@ func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSessio
 	if err != nil {
 		return nil, i18n.Err("the_file_isnt_valid_audio")
 	}
-	day := l.StartedAt.In(a.Engine(st.ID).loc())
+	day := l.StartedAt.In(a.Engine(st.ID).Loc())
 	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: title + ", " + day.Format("2006-01-02"), Description: about, PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
 	if err := a.DB.Create(e).Error; err != nil {
 		return nil, err

@@ -49,7 +49,10 @@ var smartSorts = map[string]string{
 }
 
 // like makes a text safe inside a LIKE.
-func like(s string) string { return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s) }
+var likeText = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// Like writes a text so that the database looks for it as it is.
+func Like(s string) string { return likeText.Replace(s) }
 
 // CheckSmart puts the rules in order, and refuses those that mean nothing.
 func CheckSmart(r *model.SmartRules) error {
@@ -114,22 +117,22 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 				v, _ := strconv.ParseFloat(x.Value, 64)
 				sql, args = "round(("+sql+")::numeric) = round(?::numeric)", append(args, v)
 			} else if x.Field == "folder" {
-				sql, args = sql+" ILIKE ?", append(args, like(strings.Trim(x.Value, "/"))+"/%")
+				sql, args = sql+" ILIKE ?", append(args, Like(strings.Trim(x.Value, "/"))+"/%")
 			} else if x.Field == "genre" || x.Field == "artist" { // one of several
-				sql, args = "("+sql+" ILIKE ? OR EXISTS (SELECT 1 FROM regexp_split_to_table("+sql+", '\\s*[,;/&]\\s*|\\s+feat\\.{0,1}\\s+') AS one WHERE one ILIKE ?))", append(args, like(x.Value), like(x.Value))
+				sql, args = "("+sql+" ILIKE ? OR EXISTS (SELECT 1 FROM regexp_split_to_table("+sql+", '\\s*[,;/&]\\s*|\\s+feat\\.{0,1}\\s+') AS one WHERE one ILIKE ?))", append(args, Like(x.Value), Like(x.Value))
 			} else {
-				sql, args = sql+" ILIKE ?", append(args, like(x.Value))
+				sql, args = sql+" ILIKE ?", append(args, Like(x.Value))
 			}
 		case "is_not":
 			if x.Field == "folder" {
-				sql, args = sql+" NOT ILIKE ?", append(args, like(strings.Trim(x.Value, "/"))+"/%")
+				sql, args = sql+" NOT ILIKE ?", append(args, Like(strings.Trim(x.Value, "/"))+"/%")
 			} else {
-				sql, args = sql+" NOT ILIKE ?", append(args, like(x.Value))
+				sql, args = sql+" NOT ILIKE ?", append(args, Like(x.Value))
 			}
 		case "contains":
-			sql, args = sql+" ILIKE ?", append(args, "%"+like(x.Value)+"%")
+			sql, args = sql+" ILIKE ?", append(args, "%"+Like(x.Value)+"%")
 		case "not_contains":
-			sql, args = sql+" NOT ILIKE ?", append(args, "%"+like(x.Value)+"%")
+			sql, args = sql+" NOT ILIKE ?", append(args, "%"+Like(x.Value)+"%")
 		case "at_least", "at_most":
 			v, _ := strconv.ParseFloat(x.Value, 64)
 			op := " >= ?"

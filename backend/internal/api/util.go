@@ -6,8 +6,12 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+
+	"github.com/google/uuid"
 )
 
 func contentDisposition(name string) string {
@@ -23,6 +27,12 @@ func contentDisposition(name string) string {
 func itoa(n uint) string { return strconv.FormatUint(uint64(n), 10) }
 
 func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
+
+// own finds something of this station, by the number in the path.
+func own[T any](c *Ctx) (*T, error) {
+	v := new(T)
+	return v, c.DB.Where("station_id = ?", c.Station.ID).First(v, c.ID("id")).Error
+}
 
 func readBody(c *Ctx) ([]byte, error) { return io.ReadAll(io.LimitReader(c.R.Body, 8<<20)) }
 
@@ -40,3 +50,42 @@ func saveTemp(c *Ctx, limit int64) (string, error) {
 	}
 	return f.Name(), nil
 }
+
+func clip(s string, n int) string {
+	s = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' {
+			return -1
+		}
+		return r
+	}, s)), " ")
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
+func newUUID() string { return uuid.NewString() }
+
+func origin(r *http.Request) string {
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		return "https://" + r.Host
+	}
+	return "http://" + r.Host
+}
+
+func validURL(s string) error {
+	u, err := url.Parse(s)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return bad("invalid_address_it_must_start")
+	}
+	return nil
+}
+
+// sameHost tells whether two addresses belong to the same server, reached the same way.
+func sameHost(a, b string) bool {
+	x, e1 := url.Parse(strings.TrimSpace(a))
+	y, e2 := url.Parse(strings.TrimSpace(b))
+	return e1 == nil && e2 == nil && strings.EqualFold(x.Host, y.Host) && (x.Scheme == y.Scheme || y.Scheme == "https" || y.Scheme == "rtmps")
+}
+
+func oneOf(v string, opts ...string) bool { return slices.Contains(opts, v) }

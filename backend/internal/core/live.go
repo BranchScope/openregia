@@ -148,7 +148,7 @@ func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer,
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
 	if s.BlockedUntil != nil && s.BlockedUntil.After(time.Now()) {
-		return i18n.Err("this_dj_account_is_blocked_until", "time", i18n.Clock(s.BlockedUntil.In(e.loc())))
+		return i18n.Err("this_dj_account_is_blocked_until", "time", i18n.Clock(s.BlockedUntil.In(e.Loc())))
 	}
 	if s.EnforceSchedule && !a.OnShift(e, s, time.Now()) {
 		return i18n.Err("youre_outside_your_scheduled_times")
@@ -333,7 +333,7 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 	}
 	d, err := e.app.Driver(st.RecordingsStorageID)
 	if err == nil {
-		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.loc()).Format("2006-01-02_15-04-05")+"."+ext)
+		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
 		if err = d.Put(p, tmp); err == nil {
 			sess.RecordingPath, sess.RecordingSize = p, fi.Size()
 			err = e.app.DB.Model(sess).Updates(map[string]any{"recording_path": p, "recording_size": fi.Size()}).Error

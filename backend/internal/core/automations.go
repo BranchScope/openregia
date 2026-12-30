@@ -69,7 +69,7 @@ func (a *App) runClocks() {
 	var l []model.Automation
 	a.DB.Where("is_enabled AND trigger = 'clock'").Order("id").Find(&l)
 	for _, x := range l {
-		now := time.Now().In(a.Engine(x.StationID).loc())
+		now := time.Now().In(a.Engine(x.StationID).Loc())
 		if now.Hour()*100+now.Minute() != x.Clock || len(x.Days) > 0 && !slices.Contains(x.Days, (int(now.Weekday())+6)%7+1) {
 			continue
 		}

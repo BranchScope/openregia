@@ -37,7 +37,7 @@ func (e *Engine) MarkDirty() {
 
 // moment looks at the playlists. With e.mu held.
 func (e *Engine) moment(now time.Time) (m moment) {
-	local := now.In(e.loc())
+	local := now.In(e.Loc())
 	var on []string
 	hours := false // the relay has hours of its own: it wins over one that is always on
 	for _, pl := range e.plan.get(planKept, e.readPlaylists) {

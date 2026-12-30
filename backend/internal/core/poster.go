@@ -95,7 +95,7 @@ func (a *App) ShowPoster(sh *model.Show, shape, lang string) ([]byte, error) {
 	}
 	e := a.Engine(sh.StationID)
 	st := e.Station()
-	now := time.Now().In(e.loc())
+	now := time.Now().In(e.Loc())
 	when := st.Name
 	if t, ok := a.nextStart(sh, now); ok {
 		when = WhenItIs(lang, t, now)
@@ -126,7 +126,7 @@ func (a *App) showSoon(sh *model.Show, starts time.Time) (*ShowSoon, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &ShowSoon{ID: sh.ID, Name: sh.Name, Hosts: sh.Hosts, Starts: starts, When: WhenItIs(lang, starts, time.Now().In(e.loc())), URL: a.URL("/" + st.ShortName), picture: pic,
+	s := &ShowSoon{ID: sh.ID, Name: sh.Name, Hosts: sh.Hosts, Starts: starts, When: WhenItIs(lang, starts, time.Now().In(e.Loc())), URL: a.URL("/" + st.ShortName), picture: pic,
 		Poster: a.URL("/api/public/" + st.ShortName + "/shows/" + utoa(sh.ID) + "/poster.jpg")}
 	if sh.IsEnabled && st.EnablePublicPage {
 		s.URL = a.URL("/" + st.ShortName + "/show/" + utoa(sh.ID))
@@ -141,7 +141,7 @@ func (a *App) announceShows() {
 		if a.DB.Model(&model.Webhook{}).Where("station_id = ? AND is_enabled AND triggers @> ?", e.id, `["show_soon"]`).Count(&hooks); hooks == 0 {
 			continue
 		}
-		now := time.Now().In(e.loc())
+		now := time.Now().In(e.Loc())
 		var list []model.Show
 		a.DB.Where("station_id = ? AND is_enabled AND announce >= 0", e.id).Find(&list)
 		for _, sh := range list {

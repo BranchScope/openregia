@@ -132,8 +132,8 @@ func (e *Engine) ConfigPath() string { return e.dir("liquidsoap.liq") }
 func (e *Engine) socket() string     { return e.dir("ls.sock") }
 func (e *Engine) harborPort() int    { return e.app.Cfg.HarborBase + int(e.id) }
 
-// loc is the time zone of the station.
-func (e *Engine) loc() *time.Location {
+// Loc is the time zone of the station.
+func (e *Engine) Loc() *time.Location {
 	name := e.st.Load().Timezone
 	if z := e.zone.Load(); z != nil && z.String() == name {
 		return z
@@ -171,6 +171,9 @@ func (e *Engine) Reload() {
 }
 
 func (e *Engine) Station() model.Station { return *e.st.Load() }
+
+// Current is the same, without copying it: only to be read. When somebody changes the station, it is another one.
+func (e *Engine) Current() *model.Station { return e.st.Load() }
 
 // Mount finds a stream by name; without a name, the main one. Listeners come in even while the database is busy.
 func (e *Engine) Mount(name string) *model.Mount {

@@ -54,14 +54,14 @@ func (e *Engine) HostWords(h *model.HostConfig, turn int, was, next *hostSong, a
 	var more []string
 	for _, l := range h.Lines {
 		if l = strings.TrimSpace(l); l != "" {
-			more = append(more, strings.NewReplacer("{station}", name, "{time}", spokenTime(lang, at.In(e.loc()))).Replace(l))
+			more = append(more, strings.NewReplacer("{station}", name, "{time}", spokenTime(lang, at.In(e.Loc()))).Replace(l))
 		}
 	}
 	if h.Station {
 		more = append(more, way("station", "station", name))
 	}
 	if h.Clock {
-		more = append(more, spokenTime(lang, at.In(e.loc())))
+		more = append(more, spokenTime(lang, at.In(e.Loc())))
 	}
 	if len(more) > 0 {
 		out = append(out, more[turn%len(more)])

@@ -381,7 +381,7 @@ func (a *App) TestWebhook(h *model.Webhook) error {
 		if a.DB.Where("station_id = ?", h.StationID).Order("id").First(&sh).Error != nil {
 			return i18n.Err("first_add_a_show")
 		}
-		at, ok := a.nextStart(&sh, time.Now().In(a.Engine(h.StationID).loc()))
+		at, ok := a.nextStart(&sh, time.Now().In(a.Engine(h.StationID).Loc()))
 		if !ok {
 			at = time.Now()
 		}

@@ -15,54 +15,16 @@ import (
 // The shifts of the DJs. They have no account in the control panel: they show the username and the password they go live
 // with, every time, and never in an address.
 func (s *Server) shiftRoutes() {
-	who := func(c *Ctx, m helloMsg) (*model.Streamer, error) {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return nil, err
-		}
-		c.Station = st
-		if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
-			return nil, errSlow
-		}
-		d, err := c.App.KnownStreamer(st.ID, m.User, m.Password)
-		if err != nil {
-			return nil, &Error{403, err, ""}
-		}
-		s.limit.Reset("dj:" + c.Net())
-		return d, nil
-	}
-	view := func(c *Ctx, d *model.Streamer) error {
-		now := time.Now()
-		open := []core.Turn{}
-		for _, t := range c.App.Turns(c.Station.ID, 0, now, now.AddDate(0, 0, 60)) {
-			if t.Asking != 0 && t.DJ != d.ID {
-				open = append(open, t)
-			}
-		}
-		var chats int64
-		c.DB.Model(&model.DJChat{}).Where("streamer_id = ?", d.ID).Count(&chats)
-		return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open,
-			"calendar": "/api/public/" + c.Station.ShortName + "/shifts/" + itoa(d.ID) + "/" + c.App.ShiftsKey(d) + ".ics", "bot": c.App.TelegramBot().Name, "connected": chats > 0, "remind_minutes": d.RemindMinutes, "timezone": c.Station.Timezone})
-	}
+
 	const base = "/api/public/{station}/studio/shifts"
-	s.handle("POST", base, "public", "the_shifts_of_a_dj", func(c *Ctx) error {
-		var in helloMsg
-		if err := c.Bind(&in); err != nil {
-			return err
-		}
-		d, err := who(c, in)
-		if err != nil {
-			return err
-		}
-		return view(c, d)
-	})
+	s.handle("POST", base, "public", "the_shifts_of_a_dj", s.djShifts)
 	does := func(what, summary string, fn func(c *Ctx, d *model.Streamer, in shiftAsk) error) {
 		s.handle("POST", base+"/"+what, "public", summary, func(c *Ctx) error {
 			var in shiftAsk
 			if err := c.Bind(&in); err != nil {
 				return err
 			}
-			d, err := who(c, helloMsg{User: in.User, Password: in.Password})
+			d, err := s.dj(c, c.App.KnownStreamer, in.User, in.Password)
 			if err != nil {
 				return err
 			}
@@ -76,7 +38,7 @@ func (s *Server) shiftRoutes() {
 				return nil
 			}
 			c.App.Bus.Publish(c.Station.ID, "shifts", nil, false)
-			return view(c, d)
+			return viewShifts(c, d)
 		})
 	}
 	does("ask", "look_for_somebody_who_takes_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.AskSwap(d, in.Start, in.Note) })
@@ -106,47 +68,76 @@ func (s *Server) shiftRoutes() {
 		s.remote.djs[code] = invite{d.ID, time.Now().Add(15 * time.Minute)}
 		return c.JSON(map[string]string{"url": "https://t.me/" + b.Name + "?start=dj-" + code})
 	})
-	s.handle("GET", "/api/public/{station}/shifts/{id}/{key}", "public", "the_shifts_of_a_dj_as_a_calendar", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
-		}
-		if !s.limit.Allow("ics:"+c.Net(), 60, 10*time.Minute) {
-			return errSlow
-		}
-		var d model.Streamer
-		key := strings.TrimSuffix(c.R.PathValue("key"), ".ics")
-		if c.DB.Where("station_id = ? AND is_active", st.ID).First(&d, c.ID("id")).Error != nil || subtle.ConstantTimeCompare([]byte(key), []byte(c.App.ShiftsKey(&d))) != 1 {
-			return errNotFound
-		}
-		c.W.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-		c.W.Header().Set("Cache-Control", "private, max-age=600")
-		_, err = io.WriteString(c.W, c.App.ShiftsCalendar(&d))
-		return err
-	})
+	s.handle("GET", "/api/public/{station}/shifts/{id}/{key}", "public", "the_shifts_of_a_dj_as_a_calendar", s.shiftsCalendar)
 
 	// ------------------------------------------------ for who runs the station
-	s.handle("GET", "/api/stations/{station}/shifts", "station:view", "the_shifts_of_the_djs", func(c *Ctx) error {
-		now := time.Now()
-		return c.JSON(c.App.Turns(c.Station.ID, 0, now, now.AddDate(0, 0, int(clamp(float64(c.QInt("days", 14, 60)), 1, 60)))))
-	})
-	s.handle("POST", "/api/stations/{station}/shifts/{id}/give", "station:streamers", "choose_who_takes_a_shift", func(c *Ctx) error {
-		var in struct {
-			DJ uint `json:"dj"`
+	s.handle("GET", station+"/shifts", "station:view", "the_shifts_of_the_djs", listShifts)
+	s.handle("POST", station+"/shifts/{id}/give", "station:streamers", "choose_who_takes_a_shift", giveShift)
+}
+
+func viewShifts(c *Ctx, d *model.Streamer) error {
+	now := time.Now()
+	open := []core.Turn{}
+	for _, t := range c.App.Turns(c.Station.ID, 0, now, now.AddDate(0, 0, 60)) {
+		if t.Asking != 0 && t.DJ != d.ID {
+			open = append(open, t)
 		}
-		if err := c.Bind(&in); err != nil {
-			return err
-		}
-		var d model.Streamer
-		if c.DB.Where("station_id = ? AND is_active", c.Station.ID).First(&d, in.DJ).Error != nil {
-			return errNotFound
-		}
-		if err := c.App.TakeShift(&d, c.ID("id")); err != nil {
-			return &Error{400, err, ""}
-		}
-		c.App.Bus.Publish(c.Station.ID, "shifts", nil, false)
-		return c.OK()
-	})
+	}
+	var chats int64
+	c.DB.Model(&model.DJChat{}).Where("streamer_id = ?", d.ID).Count(&chats)
+	return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open,
+		"calendar": "/api/public/" + c.Station.ShortName + "/shifts/" + itoa(d.ID) + "/" + c.App.ShiftsKey(d) + ".ics", "bot": c.App.TelegramBot().Name, "connected": chats > 0, "remind_minutes": d.RemindMinutes, "timezone": c.Station.Timezone})
+}
+
+func (s *Server) djShifts(c *Ctx) error {
+	var in helloMsg
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	d, err := s.dj(c, c.App.KnownStreamer, in.User, in.Password)
+	if err != nil {
+		return err
+	}
+	return viewShifts(c, d)
+}
+
+func (s *Server) shiftsCalendar(c *Ctx) error {
+	st := c.Station
+	if !s.limit.Allow("ics:"+c.Net(), 60, 10*time.Minute) {
+		return errSlow
+	}
+	var d model.Streamer
+	key := strings.TrimSuffix(c.R.PathValue("key"), ".ics")
+	if c.DB.Where("station_id = ? AND is_active", st.ID).First(&d, c.ID("id")).Error != nil || subtle.ConstantTimeCompare([]byte(key), []byte(c.App.ShiftsKey(&d))) != 1 {
+		return errNotFound
+	}
+	c.W.Header().Set("Content-Type", "text/calendar; charset=utf-8")
+	c.W.Header().Set("Cache-Control", "private, max-age=600")
+	_, err := io.WriteString(c.W, c.App.ShiftsCalendar(&d))
+	return err
+}
+
+func listShifts(c *Ctx) error {
+	now := time.Now()
+	return c.JSON(c.App.Turns(c.Station.ID, 0, now, now.AddDate(0, 0, int(clamp(float64(c.QInt("days", 14, 60)), 1, 60)))))
+}
+
+func giveShift(c *Ctx) error {
+	var in struct {
+		DJ uint `json:"dj"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	var d model.Streamer
+	if c.DB.Where("station_id = ? AND is_active", c.Station.ID).First(&d, in.DJ).Error != nil {
+		return errNotFound
+	}
+	if err := c.App.TakeShift(&d, c.ID("id")); err != nil {
+		return &Error{400, err, ""}
+	}
+	c.App.Bus.Publish(c.Station.ID, "shifts", nil, false)
+	return c.OK()
 }
 
 type shiftAsk struct {

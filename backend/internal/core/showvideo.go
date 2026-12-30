@@ -93,7 +93,7 @@ func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer, st model.S
 	}
 	d, err := e.app.Driver(st.RecordingsStorageID)
 	if err == nil {
-		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.loc()).Format("2006-01-02_15-04-05")+".mp4")
+		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+".mp4")
 		if err = d.Put(p, out); err == nil {
 			err = e.app.DB.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Updates(map[string]any{"video_path": p, "video_size": fi.Size()}).Error
 		}

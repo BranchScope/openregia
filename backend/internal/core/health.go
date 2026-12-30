@@ -119,7 +119,7 @@ var weekdays = i18n.Keys("sunday", "monday", "tuesday", "wednesday", "thursday",
 
 // scheduleGap looks for a moment with nothing planned in the coming week.
 func (e *Engine) scheduleGap(pls []model.Playlist) (time.Time, bool) {
-	now := time.Now().In(e.loc()).Truncate(time.Minute)
+	now := time.Now().In(e.Loc()).Truncate(time.Minute)
 	end := now.AddDate(0, 0, 7)
 	var slots []schedule.Slot
 	for _, p := range pls {

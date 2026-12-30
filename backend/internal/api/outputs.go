@@ -1,0 +1,219 @@
+package api
+
+import (
+	"cmp"
+	"net"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+
+	"openregia/internal/audio"
+	"openregia/internal/core"
+	"openregia/internal/model"
+)
+
+// outputRoutes: the streams, the qualities, the other servers, and what is heard when nothing else can play.
+func (s *Server) outputRoutes() {
+
+	register(s, mounts)
+	s.handle("POST", station+"/mounts/{id}/intro", "station:mounts", "upload_the_streams_intro", uploadIntro)
+	s.handle("DELETE", station+"/mounts/{id}/intro", "station:mounts", "remove_the_intro", removeIntro)
+	s.handle("POST", station+"/fallback", "station:profile", "upload_the_emergency_track", uploadFallback)
+	s.handle("DELETE", station+"/fallback", "station:profile", "remove_the_emergency_track", removeFallback)
+	s.handle("POST", station+"/quality", "station:mounts", "choose_a_ready_made_set", chooseQuality)
+	register(s, hlsQualities)
+	register(s, relays)
+}
+
+func reloadStation(c *Ctx) { c.App.Engine(c.Station.ID).Reload() }
+
+var mounts = resource[model.Mount]{
+	path: "mounts", perm: "mounts", class: "stream", name: func(m *model.Mount) string { return m.Name },
+	defaults: func(_ *Ctx, m *model.Mount) { m.IsVisible, m.Format, m.Bitrate = true, "mp3", 128 },
+	check: func(c *Ctx, _, m *model.Mount) error {
+		m.Name = strings.Trim(strings.TrimSpace(m.Name), "/")
+		if !core.MountName.MatchString(m.Name) {
+			return bad("the_name_can_only_contain_letters")
+		}
+		if !oneOf(m.Format, "mp3", "aac", "aacplus", "ogg", "opus", "flac") {
+			return bad("unsupported_audio_format")
+		}
+		m.Bitrate = int(clamp(float64(m.Bitrate), 16, 320))
+		for _, u := range []string{m.RelayURL, m.CustomURL} {
+			if u != "" {
+				if err := validURL(u); err != nil {
+					return err
+				}
+			}
+		}
+		if m.RelayURL != "" {
+			if err := c.App.CheckAddress(m.RelayURL); err != nil {
+				return err
+			}
+		}
+		var n int64
+		c.DB.Model(&model.Mount{}).Where("station_id = ? AND name = ? AND id <> ?", c.Station.ID, m.Name, m.ID).Count(&n)
+		if n > 0 {
+			return bad("a_stream_with_this_name_already")
+		}
+		return nil
+	},
+	saved: func(c *Ctx, tx *gorm.DB, _, m *model.Mount) error {
+		if m.IsDefault {
+			return tx.Model(&model.Mount{}).Where("station_id = ? AND id <> ?", c.Station.ID, m.ID).Update("is_default", false).Error
+		}
+		return nil
+	},
+	after: func(c *Ctx, old, m *model.Mount) {
+		if m == nil && old.IntroPath != "" {
+			os.Remove(old.IntroPath)
+		}
+		reloadStation(c)
+	},
+}
+
+func uploadIntro(c *Ctx) error {
+	m, err := own[model.Mount](c)
+	if err != nil {
+		return err
+	}
+	dst := c.App.Path("stations", itoa(c.Station.ID), "intro-"+itoa(m.ID))
+	if err := receiveAudio(c, dst, m.Format, m.Bitrate); err != nil {
+		return err
+	}
+	c.DB.Model(m).Update("intro_path", dst)
+	reloadStation(c)
+	return c.OK()
+}
+
+func removeIntro(c *Ctx) error {
+	m, err := own[model.Mount](c)
+	if err != nil {
+		return err
+	}
+	os.Remove(m.IntroPath)
+	c.DB.Model(m).Update("intro_path", "")
+	reloadStation(c)
+	return c.OK()
+}
+
+func uploadFallback(c *Ctx) error {
+	dst := c.App.Path("stations", itoa(c.Station.ID), "courtesy-"+itoa(uint(time.Now().Unix()))+".mp3")
+	if err := receiveAudio(c, dst, "mp3", 192); err != nil {
+		return err
+	}
+	if c.Station.FallbackPath != "" {
+		os.Remove(c.Station.FallbackPath)
+	}
+	c.DB.Model(c.Station).Update("fallback_path", dst)
+	reloadStation(c)
+	return c.OK()
+}
+
+func removeFallback(c *Ctx) error {
+	os.Remove(c.Station.FallbackPath)
+	c.DB.Model(c.Station).Update("fallback_path", "")
+	reloadStation(c)
+	return c.OK()
+}
+
+// receiveAudio receives an audio file and converts it to the requested format.
+func receiveAudio(c *Ctx, dst, format string, bitrate int) error {
+	tmp, err := saveTemp(c, 200<<20)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+	if err := audio.Convert(tmp, dst+".tmp", format, bitrate); err != nil {
+		os.Remove(dst + ".tmp")
+		return bad("the_file_isnt_valid_audio")
+	}
+	return os.Rename(dst+".tmp", dst)
+}
+
+func chooseQuality(c *Ctx) error {
+	var in struct {
+		Set string `json:"set"`
+		HLS *bool  `json:"hls"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	set, ok := core.QualitySets[in.Set]
+	if in.Set != "" && !ok || in.Set == "" && in.HLS == nil {
+		return bad("unknown_set_of_qualities")
+	}
+	on := in.HLS == nil || *in.HLS
+	err := c.DB.Transaction(func(tx *gorm.DB) error {
+		if ok {
+			if err := core.ApplyQuality(tx, c.Station.ID, set); err != nil {
+				return err
+			}
+		}
+		return tx.Model(&model.Station{}).Where("id = ?", c.Station.ID).Update("enable_hls", on).Error
+	})
+	if err != nil {
+		return err
+	}
+	c.Audit("update", "station", c.Station.ID, c.Station.Name, map[string]any{"enable_hls": []any{c.Station.EnableHLS, on}})
+	reloadStation(c)
+	return c.OK()
+}
+
+var hlsQualities = resource[model.HlsStream]{
+	path: "hls", perm: "mounts", class: "hls_quality", name: func(h *model.HlsStream) string { return h.Name },
+	defaults: func(_ *Ctx, h *model.HlsStream) { h.Format, h.Bitrate = "aac", 128 },
+	check: func(c *Ctx, _, h *model.HlsStream) error {
+		h.Name = strings.ReplaceAll(core.Slug(h.Name), "-", "_")
+		if h.Name == "" || h.Name == "live" {
+			return bad("give_the_quality_a_name")
+		}
+		h.Format, h.Bitrate = "aac", int(clamp(float64(h.Bitrate), 24, 320))
+		var n int64
+		c.DB.Model(&model.HlsStream{}).Where("station_id = ? AND name = ? AND id <> ?", c.Station.ID, h.Name, h.ID).Count(&n)
+		if n > 0 {
+			return bad("a_quality_with_this_name_already")
+		}
+		return nil
+	},
+}
+
+var relays = resource[model.Relay]{
+	path: "relays", perm: "relays", class: "relay", name: func(r *model.Relay) string { return cmp.Or(r.DisplayName, r.URL) },
+	defaults: func(_ *Ctx, r *model.Relay) {
+		r.Type, r.IsVisible, r.Format, r.Bitrate, r.SourcePort, r.AdminUser, r.SourceUser = "icecast", true, "mp3", 128, 8000, "admin", "source"
+	},
+	check: func(c *Ctx, _, r *model.Relay) error {
+		if !oneOf(r.Type, "icecast", "shoutcast1", "shoutcast2") {
+			return bad("invalid_server_type")
+		}
+		if err := validURL(r.URL); err != nil {
+			return err
+		}
+		if r.EnableAutodj && (r.SourceHost == "" || r.SourcePort <= 0 || r.SourcePort > 65535) {
+			return bad("to_broadcast_to_the_server_you")
+		}
+		if err := c.App.CheckAddress(r.URL); err != nil {
+			return err
+		}
+		if r.EnableAutodj {
+			if err := c.App.CheckAddress("icecast://" + net.JoinHostPort(strings.Trim(r.SourceHost, "[]"), itoa(uint(r.SourcePort)))); err != nil {
+				return err
+			}
+		}
+		r.Bitrate = int(clamp(float64(r.Bitrate), 16, 320))
+		return nil
+	},
+	show: func(c *Ctx, l []*model.Relay) {
+		for _, r := range l {
+			r.ListenersTotal, r.ListenersUnique, r.LastError = c.App.RelayStats(r.ID)
+			if !core.CanStation(c.User, c.Station.ID, "relays") {
+				r.AdminPassword, r.SourcePassword = "", ""
+			}
+		}
+	},
+}

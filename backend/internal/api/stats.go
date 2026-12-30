@@ -270,168 +270,180 @@ func (c *Ctx) playlistStats(w window) []playlistStat {
 }
 
 func (s *Server) statsRoutes(base string) {
-	s.handle("GET", base+"/overview", "station:reports", "listening_in_the_period_compared", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		type cell struct {
-			Dow  int     `json:"dow"`
-			Hour int     `json:"hour"`
-			Avg  float64 `json:"avg"`
-		}
-		heat, tz := []cell{}, c.Station.Timezone
-		c.DB.Raw(`SELECT extract(isodow FROM moment AT TIME ZONE ?)::int AS dow, extract(hour FROM moment AT TIME ZONE ?)::int AS hour, sum(avg*samples)/NULLIF(sum(samples),0) AS avg
-			FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ? GROUP BY 1, 2 ORDER BY 1, 2`, tz, tz, c.Station.ID, w.from, w.to).Scan(&heat)
-		return c.JSON(map[string]any{"from": w.from, "to": w.to, "step": w.step, "level": c.App.Settings().AnalyticsLevel, "summary": c.summary(w.from, w.to), "previous": c.summary(w.prevFrom, w.prevTo),
-			"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat,
-			"platforms": c.platformStats(w, ""), "platform_cells": c.viewerPoints(w.from, w.to, w.step, "")})
-	})
+	s.handle("GET", base+"/overview", "station:reports", "listening_in_the_period_compared", listeningReport)
 
 	s.platformRoutes(base)
-	s.handle("GET", base+"/audience", "station:reports", "where_and_how_people_listen", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		id, in := c.Station.ID, core.ListenSpan("l")+` && tstzrange(?, ?)`
-		by := func(expr string, limit int) []count {
-			out := []count{}
-			c.DB.Raw(`SELECT `+expr+` AS name, count(*) AS n, count(DISTINCT hash) AS "unique", sum(extract(epoch FROM LEAST(coalesce(ended_at, now()), ?) - GREATEST(started_at, ?))) AS seconds
-				FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+` GROUP BY 1 ORDER BY seconds DESC LIMIT ?`, w.to, w.from, id, w.from, w.to, limit).Scan(&out)
-			return out
-		}
-		type stay struct { // how long a listen lasts: the upper limit of the range, in minutes
-			Upto int   `json:"upto"`
-			N    int64 `json:"n"`
-		}
-		stays := []stay{}
-		c.DB.Raw(`SELECT b.upto, count(x.d) AS n FROM (VALUES (1,0),(5,1),(15,5),(30,15),(60,30),(180,60),(0,180)) b(upto, lo)
-			LEFT JOIN (SELECT extract(epoch FROM coalesce(ended_at, now()) - started_at)/60 AS d FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
-			ON x.d >= b.lo AND (b.upto = 0 OR x.d < b.upto) GROUP BY b.upto, b.lo ORDER BY b.lo`, id, w.from, w.to).Scan(&stays)
-		var typical float64
-		c.DB.Raw(`SELECT coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in, id, w.from, w.to).Row().Scan(&typical)
-		out := map[string]any{"countries": by("country", 30), "cities": by("CASE WHEN city = '' THEN '' ELSE city || ', ' || country END", 15), "clients": by("client", 15), "systems": by("os", 10), "devices": by("device", 7), "mounts": by("mount", 20),
-			"stays": stays, "typical_seconds": typical, "returning": nil}
-		if c.App.Settings().AnalyticsLevel == "full" { // with anonymous statistics, someone coming back the next day cannot be recognized
-			var back int64
-			c.DB.Raw(`SELECT count(*) FROM (SELECT DISTINCT hash FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
-				WHERE EXISTS (SELECT 1 FROM listeners o WHERE o.hash = x.hash AND o.station_id = ? AND o.started_at < ?)`, id, w.from, w.to, id, w.from).Row().Scan(&back)
-			out["returning"] = back
-		}
-		return c.JSON(out)
-	})
+	s.handle("GET", base+"/audience", "station:reports", "where_and_how_people_listen", audienceReport)
 
-	s.handle("GET", base+"/songs", "station:reports", "track_chart_sort_seconds_people_plays", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		c.App.FillListened()
-		limit := c.QInt("limit", 50, 200)
-		if c.Q("format") == "csv" {
-			limit = 100000
-		}
-		rows := c.songStats(w, c.Q("sort"), c.Q("playlist"), limit)
-		if c.Q("format") == "csv" {
-			return c.CSV("track-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "title", "artist", "hours_listened", "people", "plays", "average_listeners", "average_change", "likes", "dislikes"), func(add func(...any)) {
-				for _, r := range rows {
-					add(r.Pos, r.Title, r.Artist, decimal(r.Seconds/3600), r.People, r.Plays, decimal(r.Seconds/max(r.Air, 1)), decimal(r.Delta), r.Up, r.Down)
-				}
-			})
-		}
-		var tot struct {
-			Songs   int64   `json:"songs"`
-			Plays   int64   `json:"plays"`
-			Seconds float64 `json:"seconds"`
-			Air     float64 `json:"air"`
-		}
-		c.DB.Raw(`SELECT count(DISTINCT song_id) AS songs, count(*) AS plays, coalesce(sum(listen_seconds),0) AS seconds, coalesce(sum(extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) AS air
-			FROM song_histories WHERE station_id = ? AND visible AND song_id <> '' AND started_at >= ? AND started_at < ?`, c.Station.ID, w.from, w.to).Scan(&tot)
-		return c.JSON(map[string]any{"total": tot, "rows": rows})
-	})
+	s.handle("GET", base+"/songs", "station:reports", "track_chart_sort_seconds_people_plays", songChart)
 
-	s.handle("GET", base+"/artists", "station:reports", "artist_chart_sort_seconds_plays", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		c.App.FillListened()
-		limit := c.QInt("limit", 50, 200)
-		if c.Q("format") == "csv" {
-			limit = 100000
-		}
-		rows := c.artistStats(w, c.Q("sort"), limit)
-		if c.Q("format") == "csv" {
-			return c.CSV("artist-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "artist", "hours_listened", "tracks", "plays", "average_listeners"), func(add func(...any)) {
-				for _, r := range rows {
-					add(r.Pos, r.Name, decimal(r.Seconds/3600), r.Songs, r.Plays, decimal(r.Seconds/max(r.Air, 1)))
-				}
-			})
-		}
-		return c.JSON(map[string]any{"rows": rows})
-	})
+	s.handle("GET", base+"/artists", "station:reports", "artist_chart_sort_seconds_plays", artistChart)
 
-	s.handle("GET", base+"/songs/{song}", "station:reports", "a_track_over_time_playlist", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		c.App.FillListened()
-		id, song, src := c.Station.ID, c.R.PathValue("song"), "TRUE"
-		only := func(a ...any) []any { return a }
-		if pl := c.Q("playlist"); pl != "" { // only the plays that come from that playlist
-			src, only = sourceKey+" = ?", func(a ...any) []any { return append(a, pl) }
-		}
-		type pt struct {
-			T       time.Time `json:"t"`
-			Seconds float64   `json:"seconds"`
-			Plays   int       `json:"plays"`
-		}
-		pts := []pt{}
-		c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, coalesce(sum(h.listen_seconds),0) AS seconds, count(h.id) AS plays FROM d
-			LEFT JOIN (song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id) ON h.station_id = ? AND h.song_id = ? AND h.started_at >= d.a AND h.started_at < d.b AND `+src+`
-			GROUP BY d.a ORDER BY d.a`, only(c.buckets(w.from, w.to, w.step), id, song)...).Scan(&pts)
-		type play struct {
-			StartedAt      time.Time `json:"started_at"`
-			Source         string    `json:"source"`
-			ListenersStart int       `json:"listeners_start"`
-			Delta          int       `json:"delta"`
-			Seconds        float64   `json:"seconds"`
-		}
-		plays := []play{}
-		c.DB.Raw(`SELECT h.started_at, coalesce(p.name, CASE WHEN h.streamer_id IS NOT NULL THEN 'i18n:["Live shows"]' WHEN h.request_id IS NOT NULL THEN 'i18n:["Requests"]' ELSE '' END) AS source, h.listeners_start, h.delta, coalesce(h.listen_seconds,0) AS seconds
-			FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id WHERE h.station_id = ? AND h.song_id = ? AND h.started_at >= ? AND h.started_at < ? AND `+src+` ORDER BY h.started_at DESC LIMIT 50`, only(id, song, w.from, w.to)...).Scan(&plays)
-		return c.JSON(map[string]any{"step": w.step, "series": pts, "plays": plays})
-	})
+	s.handle("GET", base+"/songs/{song}", "station:reports", "a_track_over_time_playlist", songReport)
 
-	s.handle("GET", base+"/playlists", "station:reports", "playlist_chart_format_csv", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		c.App.FillListened()
-		rows := c.playlistStats(w)
-		if c.Q("format") == "csv" {
-			return c.CSV("playlist-chart-"+c.Station.ShortName+".csv", i18n.Keys("playlist", "hours_listened", "hours_on_air", "average_listeners", "people", "plays", "different_tracks", "average_change"), func(add func(...any)) {
-				for _, r := range rows {
-					add(r.Name, decimal(r.Seconds/3600), decimal(r.Air/3600), decimal(r.Seconds/max(r.Air, 1)), r.People, r.Plays, r.Songs, decimal(r.Delta))
-				}
-			})
-		}
-		type cell struct {
-			T       time.Time `json:"t"`
-			Key     string    `json:"key"`
-			Seconds float64   `json:"seconds"`
-		}
-		cells := []cell{}
-		c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, `+sourceKey+` AS key, coalesce(sum(h.listen_seconds),0) AS seconds FROM d JOIN song_histories h ON h.station_id = ? AND h.started_at >= d.a AND h.started_at < d.b
-			LEFT JOIN playlists p ON p.id = h.playlist_id GROUP BY 1, 2 HAVING sum(h.listen_seconds) > 0 ORDER BY 1`, c.buckets(w.from, w.to, w.step), c.Station.ID).Scan(&cells)
-		times := []time.Time{}
-		c.DB.Raw(`WITH d AS (?) SELECT a FROM d ORDER BY a`, c.buckets(w.from, w.to, w.step)).Scan(&times)
-		silent := []string{} // active, but nothing aired from them in the period
-		c.DB.Raw(`SELECT name FROM playlists p WHERE station_id = ? AND is_enabled AND NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.playlist_id = p.id AND h.station_id = p.station_id AND h.started_at >= ? AND h.started_at < ?) ORDER BY name`,
-			c.Station.ID, w.from, w.to).Scan(&silent)
-		return c.JSON(map[string]any{"step": w.step, "times": times, "rows": rows, "cells": cells, "silent": silent})
-	})
+	s.handle("GET", base+"/playlists", "station:reports", "playlist_chart_format_csv", playlistChart)
+}
+
+func listeningReport(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	type cell struct {
+		Dow  int     `json:"dow"`
+		Hour int     `json:"hour"`
+		Avg  float64 `json:"avg"`
+	}
+	heat, tz := []cell{}, c.Station.Timezone
+	c.DB.Raw(`SELECT extract(isodow FROM moment AT TIME ZONE ?)::int AS dow, extract(hour FROM moment AT TIME ZONE ?)::int AS hour, sum(avg*samples)/NULLIF(sum(samples),0) AS avg
+		FROM analytics WHERE station_id = ? AND period = 'hour' AND moment >= ? AND moment < ? GROUP BY 1, 2 ORDER BY 1, 2`, tz, tz, c.Station.ID, w.from, w.to).Scan(&heat)
+	return c.JSON(map[string]any{"from": w.from, "to": w.to, "step": w.step, "level": c.App.Settings().AnalyticsLevel, "summary": c.summary(w.from, w.to), "previous": c.summary(w.prevFrom, w.prevTo),
+		"series": c.series(w.from, w.to, w.step), "previous_series": c.series(w.prevFrom, w.prevEnd, w.step), "heatmap": heat,
+		"platforms": c.platformStats(w, ""), "platform_cells": c.viewerPoints(w.from, w.to, w.step, "")})
+}
+
+func audienceReport(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	id, in := c.Station.ID, core.ListenSpan("l")+` && tstzrange(?, ?)`
+	by := func(expr string, limit int) []count {
+		out := []count{}
+		c.DB.Raw(`SELECT `+expr+` AS name, count(*) AS n, count(DISTINCT hash) AS "unique", sum(extract(epoch FROM LEAST(coalesce(ended_at, now()), ?) - GREATEST(started_at, ?))) AS seconds
+			FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+` GROUP BY 1 ORDER BY seconds DESC LIMIT ?`, w.to, w.from, id, w.from, w.to, limit).Scan(&out)
+		return out
+	}
+	type stay struct { // how long a listen lasts: the upper limit of the range, in minutes
+		Upto int   `json:"upto"`
+		N    int64 `json:"n"`
+	}
+	stays := []stay{}
+	c.DB.Raw(`SELECT b.upto, count(x.d) AS n FROM (VALUES (1,0),(5,1),(15,5),(30,15),(60,30),(180,60),(0,180)) b(upto, lo)
+		LEFT JOIN (SELECT extract(epoch FROM coalesce(ended_at, now()) - started_at)/60 AS d FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
+		ON x.d >= b.lo AND (b.upto = 0 OR x.d < b.upto) GROUP BY b.upto, b.lo ORDER BY b.lo`, id, w.from, w.to).Scan(&stays)
+	var typical float64
+	c.DB.Raw(`SELECT coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in, id, w.from, w.to).Row().Scan(&typical)
+	out := map[string]any{"countries": by("country", 30), "cities": by("CASE WHEN city = '' THEN '' ELSE city || ', ' || country END", 15), "clients": by("client", 15), "systems": by("os", 10), "devices": by("device", 7), "mounts": by("mount", 20),
+		"stays": stays, "typical_seconds": typical, "returning": nil}
+	if c.App.Settings().AnalyticsLevel == "full" { // with anonymous statistics, someone coming back the next day cannot be recognized
+		var back int64
+		c.DB.Raw(`SELECT count(*) FROM (SELECT DISTINCT hash FROM listeners l WHERE station_id = ? AND device <> 'bot' AND `+in+`) x
+			WHERE EXISTS (SELECT 1 FROM listeners o WHERE o.hash = x.hash AND o.station_id = ? AND o.started_at < ?)`, id, w.from, w.to, id, w.from).Row().Scan(&back)
+		out["returning"] = back
+	}
+	return c.JSON(out)
+}
+
+func songChart(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	c.App.FillListened()
+	limit := c.QInt("limit", 50, 200)
+	if c.Q("format") == "csv" {
+		limit = 100000
+	}
+	rows := c.songStats(w, c.Q("sort"), c.Q("playlist"), limit)
+	if c.Q("format") == "csv" {
+		return c.CSV("track-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "title", "artist", "hours_listened", "people", "plays", "average_listeners", "average_change", "likes", "dislikes"), func(add func(...any)) {
+			for _, r := range rows {
+				add(r.Pos, r.Title, r.Artist, decimal(r.Seconds/3600), r.People, r.Plays, decimal(r.Seconds/max(r.Air, 1)), decimal(r.Delta), r.Up, r.Down)
+			}
+		})
+	}
+	var tot struct {
+		Songs   int64   `json:"songs"`
+		Plays   int64   `json:"plays"`
+		Seconds float64 `json:"seconds"`
+		Air     float64 `json:"air"`
+	}
+	c.DB.Raw(`SELECT count(DISTINCT song_id) AS songs, count(*) AS plays, coalesce(sum(listen_seconds),0) AS seconds, coalesce(sum(extract(epoch FROM coalesce(ended_at, now()) - started_at)),0) AS air
+		FROM song_histories WHERE station_id = ? AND visible AND song_id <> '' AND started_at >= ? AND started_at < ?`, c.Station.ID, w.from, w.to).Scan(&tot)
+	return c.JSON(map[string]any{"total": tot, "rows": rows})
+}
+
+func artistChart(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	c.App.FillListened()
+	limit := c.QInt("limit", 50, 200)
+	if c.Q("format") == "csv" {
+		limit = 100000
+	}
+	rows := c.artistStats(w, c.Q("sort"), limit)
+	if c.Q("format") == "csv" {
+		return c.CSV("artist-chart-"+c.Station.ShortName+".csv", i18n.Keys("position", "artist", "hours_listened", "tracks", "plays", "average_listeners"), func(add func(...any)) {
+			for _, r := range rows {
+				add(r.Pos, r.Name, decimal(r.Seconds/3600), r.Songs, r.Plays, decimal(r.Seconds/max(r.Air, 1)))
+			}
+		})
+	}
+	return c.JSON(map[string]any{"rows": rows})
+}
+
+func songReport(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	c.App.FillListened()
+	id, song, src := c.Station.ID, c.R.PathValue("song"), "TRUE"
+	only := func(a ...any) []any { return a }
+	if pl := c.Q("playlist"); pl != "" { // only the plays that come from that playlist
+		src, only = sourceKey+" = ?", func(a ...any) []any { return append(a, pl) }
+	}
+	type pt struct {
+		T       time.Time `json:"t"`
+		Seconds float64   `json:"seconds"`
+		Plays   int       `json:"plays"`
+	}
+	pts := []pt{}
+	c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, coalesce(sum(h.listen_seconds),0) AS seconds, count(h.id) AS plays FROM d
+		LEFT JOIN (song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id) ON h.station_id = ? AND h.song_id = ? AND h.started_at >= d.a AND h.started_at < d.b AND `+src+`
+		GROUP BY d.a ORDER BY d.a`, only(c.buckets(w.from, w.to, w.step), id, song)...).Scan(&pts)
+	type play struct {
+		StartedAt      time.Time `json:"started_at"`
+		Source         string    `json:"source"`
+		ListenersStart int       `json:"listeners_start"`
+		Delta          int       `json:"delta"`
+		Seconds        float64   `json:"seconds"`
+	}
+	plays := []play{}
+	c.DB.Raw(`SELECT h.started_at, coalesce(p.name, CASE WHEN h.streamer_id IS NOT NULL THEN 'i18n:["Live shows"]' WHEN h.request_id IS NOT NULL THEN 'i18n:["Requests"]' ELSE '' END) AS source, h.listeners_start, h.delta, coalesce(h.listen_seconds,0) AS seconds
+		FROM song_histories h LEFT JOIN playlists p ON p.id = h.playlist_id WHERE h.station_id = ? AND h.song_id = ? AND h.started_at >= ? AND h.started_at < ? AND `+src+` ORDER BY h.started_at DESC LIMIT 50`, only(id, song, w.from, w.to)...).Scan(&plays)
+	return c.JSON(map[string]any{"step": w.step, "series": pts, "plays": plays})
+}
+
+func playlistChart(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	c.App.FillListened()
+	rows := c.playlistStats(w)
+	if c.Q("format") == "csv" {
+		return c.CSV("playlist-chart-"+c.Station.ShortName+".csv", i18n.Keys("playlist", "hours_listened", "hours_on_air", "average_listeners", "people", "plays", "different_tracks", "average_change"), func(add func(...any)) {
+			for _, r := range rows {
+				add(r.Name, decimal(r.Seconds/3600), decimal(r.Air/3600), decimal(r.Seconds/max(r.Air, 1)), r.People, r.Plays, r.Songs, decimal(r.Delta))
+			}
+		})
+	}
+	type cell struct {
+		T       time.Time `json:"t"`
+		Key     string    `json:"key"`
+		Seconds float64   `json:"seconds"`
+	}
+	cells := []cell{}
+	c.DB.Raw(`WITH d AS (?) SELECT d.a AS t, `+sourceKey+` AS key, coalesce(sum(h.listen_seconds),0) AS seconds FROM d JOIN song_histories h ON h.station_id = ? AND h.started_at >= d.a AND h.started_at < d.b
+		LEFT JOIN playlists p ON p.id = h.playlist_id GROUP BY 1, 2 HAVING sum(h.listen_seconds) > 0 ORDER BY 1`, c.buckets(w.from, w.to, w.step), c.Station.ID).Scan(&cells)
+	times := []time.Time{}
+	c.DB.Raw(`WITH d AS (?) SELECT a FROM d ORDER BY a`, c.buckets(w.from, w.to, w.step)).Scan(&times)
+	silent := []string{} // active, but nothing aired from them in the period
+	c.DB.Raw(`SELECT name FROM playlists p WHERE station_id = ? AND is_enabled AND NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.playlist_id = p.id AND h.station_id = p.station_id AND h.started_at >= ? AND h.started_at < ?) ORDER BY name`,
+		c.Station.ID, w.from, w.to).Scan(&silent)
+	return c.JSON(map[string]any{"step": w.step, "times": times, "rows": rows, "cells": cells, "silent": silent})
 }

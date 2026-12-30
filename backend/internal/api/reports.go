@@ -14,186 +14,204 @@ import (
 )
 
 func (s *Server) reportRoutes() {
-	const base = "/api/stations/{station}/reports"
+	const base = station + "/reports"
 
 	s.statsRoutes(base)
 
 	// ------------------------------------------------ listeners
 	s.handle("GET", base+"/listeners/live", "station:reports", "who_is_listening_right_now", func(c *Ctx) error { return c.JSON(c.App.LiveListeners(c.Station.ID)) })
-	s.handle("DELETE", base+"/listeners/live/{id}", "station:broadcast", "disconnect_a_listener", func(c *Ctx) error {
-		n, _ := strconv.ParseUint(c.R.PathValue("id"), 10, 64)
-		if !c.App.KickListener(c.Station.ID, n) {
-			return bad("this_listener_has_already_left")
-		}
-		return c.OK()
-	})
-	s.handle("GET", base+"/listeners", "station:reports", "listening_history_format_csv", func(c *Ctx) error {
-		from, to := c.Range(1)
-		q := c.DB.Model(&model.Listener{}).Where("station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ?", c.Station.ID, to, from)
-		if v := c.Q("country"); v != "" {
-			q = q.Where("country = ?", v)
-		}
-		if v := c.QInt("min", 0, 1<<30); v > 0 {
-			q = q.Where("extract(epoch FROM coalesce(ended_at, now()) - started_at) >= ?", v)
-		}
-		end := func(l *model.Listener) {
-			e := time.Now()
-			if l.EndedAt != nil {
-				e = *l.EndedAt
-			}
-			l.Seconds = e.Sub(l.StartedAt).Seconds()
-		}
-		if c.Q("format") == "csv" {
-			loc := c.Loc()
-			return c.CSV("listeners-"+c.Station.ShortName+".csv", i18n.Keys("start", "end", "seconds", "ip", "stream", "program", "system", "device", "country", "region", "city", "user_agent"), func(add func(...any)) {
-				rows, err := q.Order("started_at").Rows()
-				if err != nil {
-					return
-				}
-				defer rows.Close()
-				for rows.Next() {
-					var l model.Listener
-					if c.DB.ScanRows(rows, &l) != nil {
-						return
-					}
-					end(&l)
-					f := ""
-					if l.EndedAt != nil {
-						f = l.EndedAt.In(loc).Format("2006-01-02 15:04:05")
-					}
-					add(l.StartedAt.In(loc).Format("2006-01-02 15:04:05"), f, int(l.Seconds), l.IP, l.Mount, l.Client, l.OS, l.Device, l.Country, l.Region, l.City, l.UserAgent)
-				}
-			})
-		}
-		var total int64
-		q.Count(&total)
-		out := []model.Listener{}
-		q.Order("started_at DESC").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
-		for i := range out {
-			end(&out[i])
-		}
-		return c.JSON(map[string]any{"total": total, "rows": out})
-	})
-	s.handle("GET", base+"/map", "station:reports", "points_on_the_map", func(c *Ctx) error {
-		from, to := c.Range(7)
-		var out []struct {
-			Lat     float64 `json:"lat"`
-			Lon     float64 `json:"lon"`
-			City    string  `json:"city"`
-			Country string  `json:"country"`
-			N       int     `json:"n"`
-		}
-		c.DB.Raw(`SELECT round(lat::numeric,1)::float8 AS lat, round(lon::numeric,1)::float8 AS lon, max(city) AS city, max(country) AS country, count(DISTINCT hash) AS n FROM listeners
-			WHERE station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ? AND (lat <> 0 OR lon <> 0) GROUP BY 1, 2 ORDER BY n DESC LIMIT 1000`, c.Station.ID, to, from).Scan(&out)
-		return c.JSON(out)
-	})
+	s.handle("DELETE", base+"/listeners/live/{id}", "station:broadcast", "disconnect_a_listener", kickListener)
+	s.handle("GET", base+"/listeners", "station:reports", "listening_history_format_csv", listenersReport)
+	s.handle("GET", base+"/map", "station:reports", "points_on_the_map", mapReport)
 
 	// ------------------------------------------------ track history
-	s.handle("GET", base+"/timeline", "station:reports", "tracks_played_on_air_format_csv", func(c *Ctx) error {
-		from, to := c.Range(1)
-		q := c.DB.Table("song_histories h").Joins("LEFT JOIN playlists p ON p.id = h.playlist_id").Joins("LEFT JOIN streamers d ON d.id = h.streamer_id").
-			Where("h.station_id = ? AND h.started_at >= ? AND h.started_at < ?", c.Station.ID, from, to)
-		if t := strings.TrimSpace(c.Q("q")); t != "" {
-			q = q.Where("(h.title || ' ' || h.artist || ' ' || h.album) ILIKE ?", "%"+strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(t)+"%")
-		}
-		if c.Q("jingles") != "1" {
-			q = q.Where("h.visible")
-		}
-		type row struct {
-			model.SongHistory
-			Playlist string `json:"playlist"`
-			Streamer string `json:"streamer"`
-		}
-		sel := "h.*, coalesce(p.name,'') AS playlist, coalesce(nullif(d.display_name,''), d.username, '') AS streamer"
-		if c.Q("format") == "csv" {
-			var rows []row
-			q.Select(sel).Order("h.started_at").Scan(&rows)
-			loc := c.Loc()
-			return c.CSV("played-"+c.Station.ShortName+".csv", i18n.Keys("date", "time", "title", "artist", "album", "length", "listeners", "change", "playlist", "dj", "request"), func(add func(...any)) {
-				for _, r := range rows {
-					t := r.StartedAt.In(loc)
-					req := ""
-					if r.RequestID != nil {
-						req = i18n.T(c.Lang(), "yes")
-					}
-					add(t.Format("2006-01-02"), t.Format("15:04:05"), r.Title, r.Artist, r.Album, clock(r.Duration), r.ListenersStart, r.Delta, r.Playlist, r.Streamer, req)
-				}
-			})
-		}
-		var total int64
-		q.Count(&total)
-		rows := []row{}
-		q.Select(sel).Order("h.started_at DESC").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Scan(&rows)
-		return c.JSON(map[string]any{"total": total, "rows": rows})
-	})
+	s.handle("GET", base+"/timeline", "station:reports", "tracks_played_on_air_format_csv", timeline)
 
 	// ------------------------------------------------ likes and requests
-	s.handle("GET", base+"/votes", "station:reports", "how_much_tracks_are_liked", func(c *Ctx) error {
-		from, to := c.Range(30)
-		var out []struct {
-			SongID string `json:"song_id"`
-			Title  string `json:"title"`
-			Artist string `json:"artist"`
-			Up     int    `json:"up"`
-			Down   int    `json:"down"`
-		}
-		c.DB.Raw(`SELECT song_id, max(title) AS title, max(artist) AS artist, count(*) FILTER (WHERE value > 0) AS up, count(*) FILTER (WHERE value < 0) AS down FROM song_votes
-			WHERE station_id = ? AND created_at >= ? AND created_at < ? GROUP BY song_id ORDER BY sum(value) DESC, count(*) DESC LIMIT 200`, c.Station.ID, from, to).Scan(&out)
-		return c.JSON(out)
-	})
-	s.handle("GET", base+"/requests", "station:view", "listener_requests", func(c *Ctx) error {
-		q := c.DB.Model(&model.SongRequest{}).Where("station_id = ?", c.Station.ID)
-		if c.Q("status") == "played" {
-			q = q.Where("played_at IS NOT NULL").Order("played_at DESC")
-		} else {
-			q = q.Where("played_at IS NULL").Order("id")
-		}
-		out := []model.SongRequest{}
-		q.Preload("Media").Limit(200).Find(&out)
-		return c.JSON(out)
-	})
-	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "reject_a_request", func(c *Ctx) error {
-		id := c.ID("id")
-		r := c.DB.Where("station_id = ? AND id = ? AND played_at IS NULL", c.Station.ID, id).Delete(&model.SongRequest{})
-		if r.RowsAffected == 0 {
-			return errNotFound
-		}
-		var q model.QueueItem // if it was already queued, it leaves the queue too
-		if c.DB.Where("station_id = ? AND request_id = ?", c.Station.ID, id).First(&q).Error == nil {
-			_ = c.App.Engine(c.Station.ID).QueueRemove(q.ID)
-		}
-		return c.OK()
-	})
+	s.handle("GET", base+"/votes", "station:reports", "how_much_tracks_are_liked", votesReport)
+	s.handle("GET", base+"/requests", "station:view", "listener_requests", listRequests)
+	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "reject_a_request", rejectRequest)
 
 	// ------------------------------------------------ royalties
 	s.handle("GET", base+"/royalties", "station:reports", "list_of_tracks_for_royalties_format", royalties)
-	s.handle("GET", base+"/royalties/missing", "station:reports", "tracks_with_credits_missing", func(c *Ctx) error {
-		rows := missingCredits(c)
-		short := []creditRow{}
-		noComposer, noISRC := 0, 0
-		for _, r := range rows {
-			if r.Composer == "" {
-				noComposer++
-			}
-			if r.ISRC == "" || r.Label == "" {
-				noISRC++
-			}
-			if r.Composer == "" || r.ISRC == "" || r.Label == "" {
-				short = append(short, r)
-			}
+	s.handle("GET", base+"/royalties/missing", "station:reports", "tracks_with_credits_missing", creditsMissing)
+	s.handle("POST", base+"/royalties/missing", "station:media", "look_for_the_missing_credits", lookUpCredits)
+}
+
+func kickListener(c *Ctx) error {
+	n, _ := strconv.ParseUint(c.R.PathValue("id"), 10, 64)
+	if !c.App.KickListener(c.Station.ID, n) {
+		return bad("this_listener_has_already_left")
+	}
+	return c.OK()
+}
+
+func listenersReport(c *Ctx) error {
+	from, to := c.Range(1)
+	q := c.DB.Model(&model.Listener{}).Where("station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ?", c.Station.ID, to, from)
+	if v := c.Q("country"); v != "" {
+		q = q.Where("country = ?", v)
+	}
+	if v := c.QInt("min", 0, 1<<30); v > 0 {
+		q = q.Where("extract(epoch FROM coalesce(ended_at, now()) - started_at) >= ?", v)
+	}
+	end := func(l *model.Listener) {
+		e := time.Now()
+		if l.EndedAt != nil {
+			e = *l.EndedAt
 		}
-		return c.JSON(map[string]any{"tracks": len(rows), "without_composer": noComposer, "without_recording": noISRC, "rows": short[:min(len(short), 200)], "total": len(short), "lookup": c.App.CreditsLookup(c.Station.ID)})
-	})
-	s.handle("POST", base+"/royalties/missing", "station:media", "look_for_the_missing_credits", func(c *Ctx) error {
-		var ids []uint
-		for _, r := range missingCredits(c) {
-			if r.Composer == "" || r.ISRC == "" || r.Label == "" {
-				ids = append(ids, r.ID)
+		l.Seconds = e.Sub(l.StartedAt).Seconds()
+	}
+	if c.Q("format") == "csv" {
+		loc := c.Loc()
+		return c.CSV("listeners-"+c.Station.ShortName+".csv", i18n.Keys("start", "end", "seconds", "ip", "stream", "program", "system", "device", "country", "region", "city", "user_agent"), func(add func(...any)) {
+			rows, err := q.Order("started_at").Rows()
+			if err != nil {
+				return
 			}
+			defer rows.Close()
+			for rows.Next() {
+				var l model.Listener
+				if c.DB.ScanRows(rows, &l) != nil {
+					return
+				}
+				end(&l)
+				f := ""
+				if l.EndedAt != nil {
+					f = l.EndedAt.In(loc).Format("2006-01-02 15:04:05")
+				}
+				add(l.StartedAt.In(loc).Format("2006-01-02 15:04:05"), f, int(l.Seconds), l.IP, l.Mount, l.Client, l.OS, l.Device, l.Country, l.Region, l.City, l.UserAgent)
+			}
+		})
+	}
+	var total int64
+	q.Count(&total)
+	out := []model.Listener{}
+	q.Order("started_at DESC").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
+	for i := range out {
+		end(&out[i])
+	}
+	return c.JSON(map[string]any{"total": total, "rows": out})
+}
+
+func mapReport(c *Ctx) error {
+	from, to := c.Range(7)
+	var out []struct {
+		Lat     float64 `json:"lat"`
+		Lon     float64 `json:"lon"`
+		City    string  `json:"city"`
+		Country string  `json:"country"`
+		N       int     `json:"n"`
+	}
+	c.DB.Raw(`SELECT round(lat::numeric,1)::float8 AS lat, round(lon::numeric,1)::float8 AS lon, max(city) AS city, max(country) AS country, count(DISTINCT hash) AS n FROM listeners
+		WHERE station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ? AND (lat <> 0 OR lon <> 0) GROUP BY 1, 2 ORDER BY n DESC LIMIT 1000`, c.Station.ID, to, from).Scan(&out)
+	return c.JSON(out)
+}
+
+func timeline(c *Ctx) error {
+	from, to := c.Range(1)
+	q := c.DB.Table("song_histories h").Joins("LEFT JOIN playlists p ON p.id = h.playlist_id").Joins("LEFT JOIN streamers d ON d.id = h.streamer_id").
+		Where("h.station_id = ? AND h.started_at >= ? AND h.started_at < ?", c.Station.ID, from, to)
+	if t := strings.TrimSpace(c.Q("q")); t != "" {
+		q = q.Where("(h.title || ' ' || h.artist || ' ' || h.album) ILIKE ?", "%"+core.Like(t)+"%")
+	}
+	if c.Q("jingles") != "1" {
+		q = q.Where("h.visible")
+	}
+	type row struct {
+		model.SongHistory
+		Playlist string `json:"playlist"`
+		Streamer string `json:"streamer"`
+	}
+	sel := "h.*, coalesce(p.name,'') AS playlist, coalesce(nullif(d.display_name,''), d.username, '') AS streamer"
+	if c.Q("format") == "csv" {
+		var rows []row
+		q.Select(sel).Order("h.started_at").Scan(&rows)
+		loc := c.Loc()
+		return c.CSV("played-"+c.Station.ShortName+".csv", i18n.Keys("date", "time", "title", "artist", "album", "length", "listeners", "change", "playlist", "dj", "request"), func(add func(...any)) {
+			for _, r := range rows {
+				t := r.StartedAt.In(loc)
+				req := ""
+				if r.RequestID != nil {
+					req = i18n.T(c.Lang(), "yes")
+				}
+				add(t.Format("2006-01-02"), t.Format("15:04:05"), r.Title, r.Artist, r.Album, clock(r.Duration), r.ListenersStart, r.Delta, r.Playlist, r.Streamer, req)
+			}
+		})
+	}
+	var total int64
+	q.Count(&total)
+	rows := []row{}
+	q.Select(sel).Order("h.started_at DESC").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Scan(&rows)
+	return c.JSON(map[string]any{"total": total, "rows": rows})
+}
+
+func votesReport(c *Ctx) error {
+	from, to := c.Range(30)
+	var out []struct {
+		SongID string `json:"song_id"`
+		Title  string `json:"title"`
+		Artist string `json:"artist"`
+		Up     int    `json:"up"`
+		Down   int    `json:"down"`
+	}
+	c.DB.Raw(`SELECT song_id, max(title) AS title, max(artist) AS artist, count(*) FILTER (WHERE value > 0) AS up, count(*) FILTER (WHERE value < 0) AS down FROM song_votes
+		WHERE station_id = ? AND created_at >= ? AND created_at < ? GROUP BY song_id ORDER BY sum(value) DESC, count(*) DESC LIMIT 200`, c.Station.ID, from, to).Scan(&out)
+	return c.JSON(out)
+}
+
+func listRequests(c *Ctx) error {
+	q := c.DB.Model(&model.SongRequest{}).Where("station_id = ?", c.Station.ID)
+	if c.Q("status") == "played" {
+		q = q.Where("played_at IS NOT NULL").Order("played_at DESC")
+	} else {
+		q = q.Where("played_at IS NULL").Order("id")
+	}
+	out := []model.SongRequest{}
+	q.Preload("Media").Limit(200).Find(&out)
+	return c.JSON(out)
+}
+
+func rejectRequest(c *Ctx) error {
+	id := c.ID("id")
+	r := c.DB.Where("station_id = ? AND id = ? AND played_at IS NULL", c.Station.ID, id).Delete(&model.SongRequest{})
+	if r.RowsAffected == 0 {
+		return errNotFound
+	}
+	var q model.QueueItem // if it was already queued, it leaves the queue too
+	if c.DB.Where("station_id = ? AND request_id = ?", c.Station.ID, id).First(&q).Error == nil {
+		_ = c.App.Engine(c.Station.ID).QueueRemove(q.ID)
+	}
+	return c.OK()
+}
+
+func creditsMissing(c *Ctx) error {
+	rows := missingCredits(c)
+	short := []creditRow{}
+	noComposer, noISRC := 0, 0
+	for _, r := range rows {
+		if r.Composer == "" {
+			noComposer++
 		}
-		c.App.LookUpCredits(c.Station.ID, ids[:min(len(ids), 3000)])
-		return c.JSON(c.App.CreditsLookup(c.Station.ID))
-	})
+		if r.ISRC == "" || r.Label == "" {
+			noISRC++
+		}
+		if r.Composer == "" || r.ISRC == "" || r.Label == "" {
+			short = append(short, r)
+		}
+	}
+	return c.JSON(map[string]any{"tracks": len(rows), "without_composer": noComposer, "without_recording": noISRC, "rows": short[:min(len(short), 200)], "total": len(short), "lookup": c.App.CreditsLookup(c.Station.ID)})
+}
+
+func lookUpCredits(c *Ctx) error {
+	var ids []uint
+	for _, r := range missingCredits(c) {
+		if r.Composer == "" || r.ISRC == "" || r.Label == "" {
+			ids = append(ids, r.ID)
+		}
+	}
+	c.App.LookUpCredits(c.Station.ID, ids[:min(len(ids), 3000)])
+	return c.JSON(c.App.CreditsLookup(c.Station.ID))
 }
 
 func clock(sec float64) string {

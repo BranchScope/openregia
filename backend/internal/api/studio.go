@@ -68,122 +68,26 @@ func (s *Server) sse(c *Ctx, station uint, onlyPublic bool, hello func(send func
 }
 
 func (s *Server) studioRoutes() {
-	s.handle("GET", "/api/stations/{station}/events", "station:view", "real_time_updates_sse", func(c *Ctx) error {
-		return s.sse(c, c.Station.ID, false, func(send func(string, any)) {
-			send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
-		})
-	})
+	s.handle("GET", station+"/events", "station:view", "real_time_updates_sse", s.stationEvents)
 
 	// ------------------------------------------------ live from the browser
-	s.handle("GET", "/api/stations/{station}/studio/live", "station:studio", "live_from_the_browser_websocket", func(c *Ctx) error {
-		u := c.User
-		return s.webDJ(c, func(helloMsg) (*model.Streamer, error) {
-			// People with an account broadcast with a DJ profile created just for them.
-			name := "studio-" + itoa(u.ID)
-			var d model.Streamer
-			err := c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error
-			if err != nil {
-				d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: cmp.Or(u.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
-				err = c.App.DB.Create(&d).Error
-			}
-			return &d, err
-		})
-	})
-	s.handle("GET", "/api/public/{station}/studio/live", "public", "live_from_the_browser_with_dj", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
-		}
-		c.Station = st
-		return s.webDJ(c, s.djCredentials(c))
-	})
+	s.handle("GET", station+"/studio/live", "station:studio", "live_from_the_browser_websocket", s.studioLive)
+	s.handle("GET", "/api/public/{station}/studio/live", "public", "live_from_the_browser_with_dj", s.djLive)
 
-	s.handle("GET", "/api/stations/{station}/studio/camera", "station:studio", "camera_of_the_host_websocket", func(c *Ctx) error {
-		name := "studio-" + itoa(c.User.ID)
-		return s.camera(c, func(helloMsg) (*model.Streamer, error) {
-			var d model.Streamer
-			if c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error != nil {
-				return nil, i18n.Err("go_live_before_the_camera")
-			}
-			return &d, nil
-		})
-	})
-	s.handle("GET", "/api/public/{station}/studio/camera", "public", "camera_of_the_dj_websocket", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
-		}
-		c.Station = st
-		return s.camera(c, s.djCredentials(c))
-	})
+	s.handle("GET", station+"/studio/camera", "station:studio", "camera_of_the_host_websocket", s.studioCamera)
+	s.handle("GET", "/api/public/{station}/studio/camera", "public", "camera_of_the_dj_websocket", s.djCamera)
 
 	// ------------------------------------------------ messages
-	s.handle("GET", "/api/stations/{station}/messages", "station:studio", "messages_from_listeners", func(c *Ctx) error {
-		out := []model.StudioMessage{}
-		c.DB.Where("station_id = ?", c.Station.ID).Order("id DESC").Limit(200).Find(&out)
-		var unread int64
-		c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Count(&unread)
-		return c.JSON(map[string]any{"rows": out, "unread": unread})
-	})
-	s.handle("POST", "/api/stations/{station}/messages/read", "station:studio", "mark_as_read", func(c *Ctx) error {
-		c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Update("is_read", true)
-		return c.OK()
-	})
-	s.handle("DELETE", "/api/stations/{station}/messages/{id}", "station:studio", "delete_a_message", func(c *Ctx) error {
-		var m model.StudioMessage
-		if c.DB.Where("station_id = ?", c.Station.ID).First(&m, c.ID("id")).Error == nil {
-			c.App.DropMessage(&m)
-		}
-		return c.OK()
-	})
-	voice := func(c *Ctx) (*model.StudioMessage, error) {
-		var m model.StudioMessage
-		if c.DB.Where("station_id = ? AND length > 0", c.Station.ID).First(&m, c.ID("id")).Error != nil {
-			return nil, errNotFound
-		}
-		return &m, nil
-	}
-	s.handle("GET", "/api/stations/{station}/messages/{id}/audio", "station:studio", "hear_a_voice_message", func(c *Ctx) error {
-		m, err := voice(c)
-		if err != nil {
-			return err
-		}
-		c.W.Header().Set("Cache-Control", "private, max-age=3600")
-		c.W.Header().Set("Content-Type", "audio/mpeg")
-		http.ServeFile(c.W, c.R, c.App.MessagePath(m.ID))
-		return nil
-	})
-	s.handle("POST", "/api/stations/{station}/messages/{id}/air", "station:broadcast", "put_a_voice_message_on_air", func(c *Ctx) error {
-		m, err := voice(c)
-		if err != nil {
-			return err
-		}
-		if c.Q("when") == "live" { // who is live played it from the studio
-			c.App.Aired(m)
-		} else if err := c.App.Engine(c.Station.ID).AirMessage(m, c.Q("when") != "next"); err != nil {
-			return &Error{400, err, ""}
-		}
-		c.Audit("action", "message", m.ID, cmp.Or(m.Name, "?"), nil)
-		return c.OK()
-	})
+	s.handle("GET", station+"/messages", "station:studio", "messages_from_listeners", listMessages)
+	s.handle("POST", station+"/messages/read", "station:studio", "mark_as_read", readMessages)
+	s.handle("DELETE", station+"/messages/{id}", "station:studio", "delete_a_message", deleteMessage)
+
+	s.handle("GET", station+"/messages/{id}/audio", "station:studio", "hear_a_voice_message", messageAudio)
+	s.handle("POST", station+"/messages/{id}/air", "station:broadcast", "put_a_voice_message_on_air", airMessage)
 
 	// ------------------------------------------------ comments of the lives
-	s.handle("GET", "/api/stations/{station}/chat", "station:studio", "comments_of_the_lives", func(c *Ctx) error {
-		list, src, shown := c.App.Engine(c.Station.ID).Chat()
-		return c.JSON(map[string]any{"messages": list, "sources": src, "shown": shown})
-	})
-	s.handle("POST", "/api/stations/{station}/chat/show", "station:studio", "show_a_comment_in_the_video", func(c *Ctx) error {
-		var in struct {
-			ID string `json:"id"`
-		}
-		if err := c.Bind(&in); err != nil {
-			return err
-		}
-		if err := c.App.Engine(c.Station.ID).ShowComment(in.ID); err != nil {
-			return err
-		}
-		return c.OK()
-	})
+	s.handle("GET", station+"/chat", "station:studio", "comments_of_the_lives", listChat)
+	s.handle("POST", station+"/chat/show", "station:studio", "show_a_comment_in_the_video", showComment)
 	s.mux.HandleFunc("POST /api/kick", func(w http.ResponseWriter, r *http.Request) {
 		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<18))
 		if err != nil || r.Header.Get("Kick-Event-Type") != "chat.message.sent" || s.app.KickEvent(r.Header.Get("Kick-Event-Message-Id"), r.Header.Get("Kick-Event-Message-Timestamp"), r.Header.Get("Kick-Event-Signature"), b) != nil {
@@ -192,67 +96,181 @@ func (s *Server) studioRoutes() {
 	})
 
 	// ------------------------------------------------ voice clips
-	s.handle("POST", "/api/stations/{station}/voice", "station:media", "save_a_voice_clip_recorded", func(c *Ctx) error {
-		tmp, err := saveTemp(c, 500<<20)
-		if err != nil {
-			return err
-		}
-		defer os.Remove(tmp)
-		title := cmp.Or(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "voice_clip_date", "date", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
-		out := c.App.Path("tmp", core.Token(8)+".mp3")
-		defer os.Remove(out)
-		if err := audio.Convert(tmp, out, "mp3", 192); err != nil {
-			return bad("the_recording_cant_be_read")
-		}
-		d, err := c.store()
-		if err != nil {
-			return err
-		}
-		dst := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
-		m, err := c.App.StoreUpload(c.Station.MediaStorageID, dst, out)
-		if err != nil {
-			return err
-		}
-		m.Title, m.Artist = title, cmp.Or(c.User.Name, c.Station.Name)
-		m.Artists, m.SongID = []string{m.Artist}, core.SongID(m.Artist, m.Title)
-		c.DB.Model(m).Select("title", "artist", "artists", "song_id").Updates(m)
-		_ = c.writeTags(m, false)
-		// A link between two tracks: its last seconds go over the beginning of the next one.
-		if n := c.QInt("over", 0, 20); n > 0 && m.Length > float64(n)+1 {
-			end := m.Length
-			if a, err := audio.Analyze(out, m.Length); err == nil && a.CueOut > float64(n)+1 { // without the silence at the end
-				end = a.CueOut
-			}
-			at := end - float64(n)
-			m.StartNext = &at
-			c.DB.Model(m).Update("start_next", at)
-		}
-		if id := c.QInt("after", 0, math.MaxInt); id > 0 {
-			if !core.CanStation(c.User, c.Station.ID, "broadcast") {
-				return errDenied
-			}
-			if err := c.App.Engine(c.Station.ID).QueueAfter(m, uint(id)); err != nil {
-				return err
-			}
-		} else if id := c.QInt("playlist", 0, math.MaxInt); id > 0 {
-			if !core.CanStation(c.User, c.Station.ID, "playlists") {
-				return errDenied
-			}
-			p, err := c.playlist(uint(id))
-			if err != nil {
-				return err
-			}
-			if err := c.App.LinkAfter(p, m.ID, uint(c.QInt("song", 0, math.MaxInt))); err != nil {
-				return err
-			}
-			c.App.Engine(c.Station.ID).MarkDirty()
-		} else if w := c.Q("when"); w != "" && core.CanStation(c.User, c.Station.ID, "broadcast") {
-			if err := c.App.Engine(c.Station.ID).QueueMedia(m, w); err != nil {
-				return err
-			}
-		}
-		return c.JSON(m)
+	s.handle("POST", station+"/voice", "station:media", "save_a_voice_clip_recorded", saveVoiceClip)
+}
+
+func (s *Server) stationEvents(c *Ctx) error {
+	return s.sse(c, c.Station.ID, false, func(send func(string, any)) {
+		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 	})
+}
+
+func (s *Server) studioLive(c *Ctx) error {
+	u := c.User
+	return s.webDJ(c, func(helloMsg) (*model.Streamer, error) {
+		// People with an account broadcast with a DJ profile created just for them.
+		name := "studio-" + itoa(u.ID)
+		var d model.Streamer
+		err := c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error
+		if err != nil {
+			d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: cmp.Or(u.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
+			err = c.App.DB.Create(&d).Error
+		}
+		return &d, err
+	})
+}
+
+func (s *Server) djLive(c *Ctx) error {
+	return s.webDJ(c, s.liveDJ(c))
+}
+
+func (s *Server) studioCamera(c *Ctx) error {
+	name := "studio-" + itoa(c.User.ID)
+	return s.camera(c, func(helloMsg) (*model.Streamer, error) {
+		var d model.Streamer
+		if c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error != nil {
+			return nil, i18n.Err("go_live_before_the_camera")
+		}
+		return &d, nil
+	})
+}
+
+func (s *Server) djCamera(c *Ctx) error {
+	return s.camera(c, s.liveDJ(c))
+}
+
+func listMessages(c *Ctx) error {
+	out := []model.StudioMessage{}
+	c.DB.Where("station_id = ?", c.Station.ID).Order("id DESC").Limit(200).Find(&out)
+	var unread int64
+	c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Count(&unread)
+	return c.JSON(map[string]any{"rows": out, "unread": unread})
+}
+
+func readMessages(c *Ctx) error {
+	c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Update("is_read", true)
+	return c.OK()
+}
+
+func deleteMessage(c *Ctx) error {
+	var m model.StudioMessage
+	if c.DB.Where("station_id = ?", c.Station.ID).First(&m, c.ID("id")).Error == nil {
+		c.App.DropMessage(&m)
+	}
+	return c.OK()
+}
+
+func voiceMessage(c *Ctx) (*model.StudioMessage, error) {
+	var m model.StudioMessage
+	if c.DB.Where("station_id = ? AND length > 0", c.Station.ID).First(&m, c.ID("id")).Error != nil {
+		return nil, errNotFound
+	}
+	return &m, nil
+}
+
+func messageAudio(c *Ctx) error {
+	m, err := voiceMessage(c)
+	if err != nil {
+		return err
+	}
+	c.W.Header().Set("Cache-Control", "private, max-age=3600")
+	c.W.Header().Set("Content-Type", "audio/mpeg")
+	http.ServeFile(c.W, c.R, c.App.MessagePath(m.ID))
+	return nil
+}
+
+func airMessage(c *Ctx) error {
+	m, err := voiceMessage(c)
+	if err != nil {
+		return err
+	}
+	if c.Q("when") == "live" { // who is live played it from the studio
+		c.App.Aired(m)
+	} else if err := c.App.Engine(c.Station.ID).AirMessage(m, c.Q("when") != "next"); err != nil {
+		return &Error{400, err, ""}
+	}
+	c.Audit("action", "message", m.ID, cmp.Or(m.Name, "?"), nil)
+	return c.OK()
+}
+
+func listChat(c *Ctx) error {
+	list, src, shown := c.App.Engine(c.Station.ID).Chat()
+	return c.JSON(map[string]any{"messages": list, "sources": src, "shown": shown})
+}
+
+func showComment(c *Ctx) error {
+	var in struct {
+		ID string `json:"id"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.Engine(c.Station.ID).ShowComment(in.ID); err != nil {
+		return err
+	}
+	return c.OK()
+}
+
+func saveVoiceClip(c *Ctx) error {
+	tmp, err := saveTemp(c, 500<<20)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp)
+	title := cmp.Or(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "voice_clip_date", "date", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
+	out := c.App.Path("tmp", core.Token(8)+".mp3")
+	defer os.Remove(out)
+	if err := audio.Convert(tmp, out, "mp3", 192); err != nil {
+		return bad("the_recording_cant_be_read")
+	}
+	d, err := c.store()
+	if err != nil {
+		return err
+	}
+	dst := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
+	m, err := c.App.StoreUpload(c.Station.MediaStorageID, dst, out)
+	if err != nil {
+		return err
+	}
+	m.Title, m.Artist = title, cmp.Or(c.User.Name, c.Station.Name)
+	m.Artists, m.SongID = []string{m.Artist}, core.SongID(m.Artist, m.Title)
+	c.DB.Model(m).Select("title", "artist", "artists", "song_id").Updates(m)
+	_ = c.writeTags(m, false)
+	// A link between two tracks: its last seconds go over the beginning of the next one.
+	if n := c.QInt("over", 0, 20); n > 0 && m.Length > float64(n)+1 {
+		end := m.Length
+		if a, err := audio.Analyze(out, m.Length); err == nil && a.CueOut > float64(n)+1 { // without the silence at the end
+			end = a.CueOut
+		}
+		at := end - float64(n)
+		m.StartNext = &at
+		c.DB.Model(m).Update("start_next", at)
+	}
+	if id := c.QInt("after", 0, math.MaxInt); id > 0 {
+		if !core.CanStation(c.User, c.Station.ID, "broadcast") {
+			return errDenied
+		}
+		if err := c.App.Engine(c.Station.ID).QueueAfter(m, uint(id)); err != nil {
+			return err
+		}
+	} else if id := c.QInt("playlist", 0, math.MaxInt); id > 0 {
+		if !core.CanStation(c.User, c.Station.ID, "playlists") {
+			return errDenied
+		}
+		p, err := c.playlist(uint(id))
+		if err != nil {
+			return err
+		}
+		if err := c.App.LinkAfter(p, m.ID, uint(c.QInt("song", 0, math.MaxInt))); err != nil {
+			return err
+		}
+		c.App.Engine(c.Station.ID).MarkDirty()
+	} else if w := c.Q("when"); w != "" && core.CanStation(c.User, c.Station.ID, "broadcast") {
+		if err := c.App.Engine(c.Station.ID).QueueMedia(m, w); err != nil {
+			return err
+		}
+	}
+	return c.JSON(m)
 }
 
 type helloMsg struct {
@@ -264,17 +282,23 @@ type helloMsg struct {
 	After    string // what follows the live show: resume or next. Empty: as the station prefers
 }
 
-func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
-	return func(m helloMsg) (*model.Streamer, error) {
-		if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
-			return nil, errSlow
-		}
-		d, err := c.App.AuthStreamer(c.Station.ID, m.User, m.Password)
-		if err == nil {
-			s.limit.Reset("dj:" + c.Net())
-		}
-		return d, err
+// dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
+// whether knowing them is enough (KnownStreamer), or they must also be allowed to go live right now (AuthStreamer).
+func (s *Server) dj(c *Ctx, check func(station uint, user, password string) (*model.Streamer, error), user, password string) (*model.Streamer, error) {
+	if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
+		return nil, errSlow
 	}
+	d, err := check(c.Station.ID, user, password)
+	if err != nil {
+		return nil, &Error{403, err, ""}
+	}
+	s.limit.Reset("dj:" + c.Net())
+	return d, nil
+}
+
+// liveDJ is for whoever is about to go on air.
+func (s *Server) liveDJ(c *Ctx) func(helloMsg) (*model.Streamer, error) {
+	return func(m helloMsg) (*model.Streamer, error) { return s.dj(c, c.App.AuthStreamer, m.User, m.Password) }
 }
 
 // webDJ receives the audio of microphone and decks from the browser. The first message

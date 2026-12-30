@@ -1,0 +1,130 @@
+package api
+
+import (
+	psnet "github.com/shirou/gopsutil/v4/net"
+
+	"runtime"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/disk"
+	"github.com/shirou/gopsutil/v4/load"
+	"github.com/shirou/gopsutil/v4/mem"
+
+	"openregia/internal/core"
+	"openregia/internal/model"
+)
+
+// systemRoutes: how the server is, its updates, and the move from AzuraCast.
+func (s *Server) systemRoutes() {
+	s.handle("GET", "/api/system/azuracast", "super", "progress_of_the_move", func(c *Ctx) error { return c.JSON(c.App.Move()) })
+	s.handle("POST", "/api/system/azuracast", "super", "move_from_azuracast", moveFromAzuraCast)
+	s.handle("GET", "/api/system/updates", "super", "updates_of_openregia", func(c *Ctx) error { return c.JSON(c.App.Updates()) })
+	s.handle("POST", "/api/system/updates/check", "super", "look_for_updates_now", s.lookForUpdates)
+	s.handle("POST", "/api/system/updates", "super", "install_an_update", installUpdate)
+	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
+	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
+	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
+}
+
+func moveFromAzuraCast(c *Ctx) error {
+	if err := c.App.MoveFromAzuraCast(c.R.Body, c.User); err != nil {
+		return err
+	}
+	return c.JSON(c.App.Move())
+}
+
+func (s *Server) lookForUpdates(c *Ctx) error {
+	if !s.limit.Allow("updates", 6, 10*time.Minute) {
+		return errSlow
+	}
+	_ = c.App.CheckUpdates() // what went wrong is in the answer
+	return c.JSON(c.App.Updates())
+}
+
+func installUpdate(c *Ctx) error {
+	var in struct{ Version string }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.Update(in.Version); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", core.Version+" → "+in.Version, nil)
+	return c.OK()
+}
+
+func turnBots(c *Ctx) error {
+	var in struct{ On bool }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.TurnBots(in.On); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", "bots: "+strconv.FormatBool(in.On), nil)
+	return c.JSON(c.App.Updates())
+}
+
+func systemLog(c *Ctx) error {
+	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
+}
+
+func systemStatus(c *Ctx) error {
+	if len(core.GlobalActions) > 0 && !core.CanGlobal(c.User, "logs") && !core.CanGlobal(c.User, "settings") {
+		return errDenied
+	}
+	pc, _ := cpu.Percent(200*time.Millisecond, false)
+	vm, _ := mem.VirtualMemory()
+	du, _ := disk.Usage(c.App.Cfg.DataDir)
+	la, _ := load.Avg()
+	in, out := network.speed()
+	res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": in, "net_out": out, "analysis_pending": c.App.Jobs.Pending()}
+	if len(pc) > 0 {
+		res["cpu"] = pc[0]
+	}
+	if vm != nil {
+		res["mem_used"], res["mem_total"] = vm.Used, vm.Total
+	}
+	if du != nil {
+		res["disk_used"], res["disk_total"], res["disk_free"] = du.Used, du.Total, du.Free
+	}
+	if la != nil {
+		res["load"] = la.Load1
+	}
+	var sts []model.Station
+	c.DB.Order("name").Find(&sts)
+	svc := []any{}
+	for _, st := range sts {
+		n, _ := c.App.Hub.Count(st.ID)
+		svc = append(svc, map[string]any{"id": st.ID, "uuid": st.UUID, "name": st.Name, "short_name": st.ShortName, "status": c.App.Engine(st.ID).Status(), "listeners": n.Total})
+	}
+	res["stations"] = svc
+	return c.JSON(res)
+}
+
+// meter measures how fast the network goes, from one question to the next.
+type meter struct {
+	sync.Mutex
+	at            time.Time
+	in, out       uint64
+	inNow, outNow float64
+}
+
+var network meter
+
+// speed gives the bytes a second that come in and go out.
+func (m *meter) speed() (in, out float64) {
+	m.Lock()
+	defer m.Unlock()
+	io, err := psnet.IOCounters(false)
+	if dt := time.Since(m.at).Seconds(); err == nil && len(io) > 0 && dt > 1 {
+		if !m.at.IsZero() {
+			m.inNow, m.outNow = float64(io[0].BytesRecv-m.in)/dt, float64(io[0].BytesSent-m.out)/dt
+		}
+		m.at, m.in, m.out = time.Now(), io[0].BytesRecv, io[0].BytesSent
+	}
+	return m.inNow, m.outNow
+}

@@ -64,82 +64,83 @@ func padSign(st *model.Station, id uint, until string) string {
 
 // padRoutes are the jingles and effects on the buttons of the studio.
 func (s *Server) padRoutes() {
-	register(s, resource[model.Pad]{path: "pads", perm: "studio", class: "jingle_button", name: func(p *model.Pad) string { return p.Label },
-		defaults: func(c *Ctx, p *model.Pad) {
-			p.Volume, p.Mode, p.Color = 1, "once", palette[0]
-			c.DB.Model(&model.Pad{}).Where("station_id = ?", c.Station.ID).Select("coalesce(max(position),0)+1").Scan(&p.Position)
-		},
-		check: func(c *Ctx, old, p *model.Pad) error {
-			var m model.Media
-			if c.DB.Select("id").Where("storage_id = ?", c.Station.MediaStorageID).First(&m, p.MediaID).Error != nil {
-				return bad("choose_a_track_from_your_music")
-			}
-			if old == nil {
-				var n int64
-				if c.DB.Model(&model.Pad{}).Where("station_id = ?", c.Station.ID).Count(&n); n >= maxPads {
-					return bad("there_are_already_n_buttons", "n", maxPads)
-				}
-			}
-			if !oneOf(p.Mode, "once", "loop", "hold") {
-				p.Mode = "once"
-			}
-			if !hexColor.MatchString(p.Color) {
-				return bad("the_color_must")
-			}
-			p.Label, p.Volume, p.Midi = clip(p.Label, 40), clamp(p.Volume, 0, 2), int(clamp(float64(p.Midi), 0, 256))
-			if p.Midi > 0 { // a key of the controller moves to the last button that asked for it
-				c.DB.Model(&model.Pad{}).Where("station_id = ? AND midi = ? AND id <> ?", c.Station.ID, p.Midi, p.ID).Update("midi", 0)
-			}
-			return nil
-		},
-	})
-	s.handle("PUT", "/api/stations/{station}/pads/order", "station:studio", "reorder_the_buttons", func(c *Ctx) error {
-		var ids []uint
-		if err := c.Bind(&ids); err != nil {
-			return err
-		}
-		for i, id := range ids[:min(len(ids), maxPads)] {
-			c.DB.Model(&model.Pad{}).Where("station_id = ? AND id = ?", c.Station.ID, id).Update("position", i+1)
-		}
-		return c.OK()
-	})
-	s.handle("GET", "/api/stations/{station}/studio/pads", "station:studio", "jingles_ready_to_play", func(c *Ctx) error { return c.JSON(c.padViews(false)) })
-	s.handle("POST", "/api/public/{station}/studio/pads", "public", "jingles_ready_to_play_with_dj", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
-		}
-		c.Station = st
-		var in helloMsg
-		if err := c.Bind(&in); err != nil {
-			return err
-		}
-		if _, err := s.djCredentials(c)(in); err != nil {
-			return &Error{403, err, ""}
-		}
-		return c.JSON(c.padViews(true))
-	})
-	s.handle("GET", "/api/public/{station}/studio/pads/{id}/{until}/{sign}", "public", "sound_of_a_jingle_button", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
-		}
-		id, until := c.ID("id"), c.R.PathValue("until")
-		at, _ := strconv.ParseInt(until, 10, 64)
-		if at < time.Now().Unix() || !hmac.Equal([]byte(padSign(st, id, until)), []byte(c.R.PathValue("sign"))) {
-			return errNotFound
-		}
-		var p model.Pad
+	register(s, pads)
+	s.handle("PUT", station+"/pads/order", "station:studio", "reorder_the_buttons", orderPads)
+	s.handle("GET", station+"/studio/pads", "station:studio", "jingles_ready_to_play", func(c *Ctx) error { return c.JSON(c.padViews(false)) })
+	s.handle("POST", "/api/public/{station}/studio/pads", "public", "jingles_ready_to_play_with_dj", s.djPads)
+	s.handle("GET", "/api/public/{station}/studio/pads/{id}/{until}/{sign}", "public", "sound_of_a_jingle_button", padAudio)
+}
+
+var pads = resource[model.Pad]{
+	path: "pads", perm: "studio", class: "jingle_button", name: func(p *model.Pad) string { return p.Label },
+	defaults: func(c *Ctx, p *model.Pad) {
+		p.Volume, p.Mode, p.Color = 1, "once", palette[0]
+		c.DB.Model(&model.Pad{}).Where("station_id = ?", c.Station.ID).Select("coalesce(max(position),0)+1").Scan(&p.Position)
+	},
+	check: func(c *Ctx, old, p *model.Pad) error {
 		var m model.Media
-		if c.DB.Where("station_id = ?", st.ID).First(&p, id).Error != nil || c.DB.Where("storage_id = ?", st.MediaStorageID).First(&m, p.MediaID).Error != nil {
-			return errNotFound
+		if c.DB.Select("id").Where("storage_id = ?", c.Station.MediaStorageID).First(&m, p.MediaID).Error != nil {
+			return bad("choose_a_track_from_your_music")
 		}
-		d, err := c.App.Driver(m.StorageID)
-		if err != nil {
-			return err
+		if old == nil {
+			var n int64
+			if c.DB.Model(&model.Pad{}).Where("station_id = ?", c.Station.ID).Count(&n); n >= maxPads {
+				return bad("there_are_already_n_buttons", "n", maxPads)
+			}
 		}
-		c.W.Header().Set("Content-Type", audio.Mime(m.Path))
-		c.W.Header().Set("Cache-Control", "private, max-age=86400")
-		return serveFile(c, d, m.Path, songLine(&m), false)
-	})
+		if !oneOf(p.Mode, "once", "loop", "hold") {
+			p.Mode = "once"
+		}
+		if !hexColor.MatchString(p.Color) {
+			return bad("the_color_must")
+		}
+		p.Label, p.Volume, p.Midi = clip(p.Label, 40), clamp(p.Volume, 0, 2), int(clamp(float64(p.Midi), 0, 256))
+		if p.Midi > 0 { // a key of the controller moves to the last button that asked for it
+			c.DB.Model(&model.Pad{}).Where("station_id = ? AND midi = ? AND id <> ?", c.Station.ID, p.Midi, p.ID).Update("midi", 0)
+		}
+		return nil
+	},
+}
+
+func orderPads(c *Ctx) error {
+	var ids []uint
+	if err := c.Bind(&ids); err != nil {
+		return err
+	}
+	for i, id := range ids[:min(len(ids), maxPads)] {
+		c.DB.Model(&model.Pad{}).Where("station_id = ? AND id = ?", c.Station.ID, id).Update("position", i+1)
+	}
+	return c.OK()
+}
+
+func (s *Server) djPads(c *Ctx) error {
+	var in helloMsg
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if _, err := s.liveDJ(c)(in); err != nil {
+		return err
+	}
+	return c.JSON(c.padViews(true))
+}
+
+func padAudio(c *Ctx) error {
+	st := c.Station
+	id, until := c.ID("id"), c.R.PathValue("until")
+	at, _ := strconv.ParseInt(until, 10, 64)
+	if at < time.Now().Unix() || !hmac.Equal([]byte(padSign(st, id, until)), []byte(c.R.PathValue("sign"))) {
+		return errNotFound
+	}
+	var p model.Pad
+	var m model.Media
+	if c.DB.Where("station_id = ?", st.ID).First(&p, id).Error != nil || c.DB.Where("storage_id = ?", st.MediaStorageID).First(&m, p.MediaID).Error != nil {
+		return errNotFound
+	}
+	d, err := c.App.Driver(m.StorageID)
+	if err != nil {
+		return err
+	}
+	c.W.Header().Set("Content-Type", audio.Mime(m.Path))
+	c.W.Header().Set("Cache-Control", "private, max-age=86400")
+	return serveFile(c, d, m.Path, songLine(&m), false)
 }

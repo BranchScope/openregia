@@ -312,86 +312,80 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (string, error)) {
 }
 
 func (s *Server) guestRoutes() {
-	s.handle("GET", "/api/stations/{station}/studio/room", "station:studio", "guests_of_the_live_show_websocket", func(c *Ctx) error {
-		s.hosting(c, func(roomMsg) (string, error) { return "user-" + itoa(c.Station.ID) + "-" + itoa(c.User.ID), nil })
-		return nil
-	})
-	s.handle("GET", "/api/public/{station}/studio/room", "public", "guests_of_the_live_show_with_dj", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
+	s.handle("GET", station+"/studio/room", "station:studio", "guests_of_the_live_show_websocket", s.studioRoom)
+	s.handle("GET", "/api/public/{station}/studio/room", "public", "guests_of_the_live_show_with_dj", s.djRoom)
+	s.handle("GET", "/api/public/{station}/guest", "public", "join_a_live_show_as_a_guest", s.guestRoom)
+}
+
+func (s *Server) studioRoom(c *Ctx) error {
+	s.hosting(c, func(roomMsg) (string, error) { return "user-" + itoa(c.Station.ID) + "-" + itoa(c.User.ID), nil })
+	return nil
+}
+
+func (s *Server) djRoom(c *Ctx) error {
+	s.hosting(c, func(m roomMsg) (string, error) {
+		d, err := s.dj(c, c.App.AuthStreamer, m.User, m.Password)
 		if err != nil {
-			return err
+			return "", err
 		}
-		c.Station = st
-		s.hosting(c, func(m roomMsg) (string, error) {
-			if !s.limit.Allow("dj:"+c.Net(), 10, 5*time.Minute) {
-				return "", errSlow
-			}
-			d, err := c.App.AuthStreamer(st.ID, m.User, m.Password)
-			if err != nil {
-				return "", err
-			}
-			s.limit.Reset("dj:" + c.Net())
-			return "dj-" + itoa(st.ID) + "-" + itoa(d.ID), nil
-		})
-		return nil
+		return "dj-" + itoa(c.Station.ID) + "-" + itoa(d.ID), nil
 	})
-	s.handle("GET", "/api/public/{station}/guest", "public", "join_a_live_show_as_a_guest", func(c *Ctx) error {
-		st, err := s.station(c.R.PathValue("station"))
-		if err != nil {
-			return err
+	return nil
+}
+
+func (s *Server) guestRoom(c *Ctx) error {
+	st := c.Station
+	if !s.limit.Allow("guest:"+c.Net(), 60, 10*time.Minute) {
+		return errSlow
+	}
+	var x *room
+	var me *seat
+	s.talk(c, func(m roomMsg, p *seat) error {
+		p.name = strings.TrimSpace(m.Name)
+		if r := []rune(p.name); len(r) > 40 {
+			p.name = string(r[:40])
 		}
-		if !s.limit.Allow("guest:"+c.Net(), 60, 10*time.Minute) {
-			return errSlow
-		}
-		var x *room
-		var me *seat
-		s.talk(c, func(m roomMsg, p *seat) error {
-			p.name = strings.TrimSpace(m.Name)
-			if r := []rune(p.name); len(r) > 40 {
-				p.name = string(r[:40])
-			}
-			if p.name == "" {
-				return bad("write_your_name")
-			}
-			s.rooms.mu.Lock()
-			y := s.rooms.link[m.Token]
-			full := y != nil && len(y.guests) >= maxGuests
-			if y != nil && y.station == st.ID && !full {
-				x, me = y, p
-				x.guests[p.id] = p
-			}
-			s.rooms.mu.Unlock()
-			if full {
-				return bad("the_studio_is_full")
-			}
-			if x == nil {
-				return bad("this_invitation_is_no_longer_valid")
-			}
-			host := s.rooms.hostOf(x)
-			p.send(roomMsg{Type: "in", Station: st.Name, On: host != nil, ICE: s.ice("guest")})
-			if host != nil {
-				host.send(roomMsg{Type: "guest", ID: p.id, Name: p.name})
-			}
-			return nil
-		}, func(m roomMsg) {
-			if h := s.rooms.hostOf(x); h != nil && m.Type == "signal" {
-				h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
-			}
-		}, func(b []byte) {
-			if h := s.rooms.hostOf(x); h != nil && len(b) <= soundMax/10 {
-				h.sound(append([]byte(me.id), b...))
-			}
-		})
-		if x == nil {
-			return nil
+		if p.name == "" {
+			return bad("write_your_name")
 		}
 		s.rooms.mu.Lock()
-		delete(x.guests, me.id)
-		h := x.host
+		y := s.rooms.link[m.Token]
+		full := y != nil && len(y.guests) >= maxGuests
+		if y != nil && y.station == st.ID && !full {
+			x, me = y, p
+			x.guests[p.id] = p
+		}
 		s.rooms.mu.Unlock()
-		if h != nil {
-			h.send(roomMsg{Type: "gone", ID: me.id})
+		if full {
+			return bad("the_studio_is_full")
+		}
+		if x == nil {
+			return bad("this_invitation_is_no_longer_valid")
+		}
+		host := s.rooms.hostOf(x)
+		p.send(roomMsg{Type: "in", Station: st.Name, On: host != nil, ICE: s.ice("guest")})
+		if host != nil {
+			host.send(roomMsg{Type: "guest", ID: p.id, Name: p.name})
 		}
 		return nil
+	}, func(m roomMsg) {
+		if h := s.rooms.hostOf(x); h != nil && m.Type == "signal" {
+			h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+		}
+	}, func(b []byte) {
+		if h := s.rooms.hostOf(x); h != nil && len(b) <= soundMax/10 {
+			h.sound(append([]byte(me.id), b...))
+		}
 	})
+	if x == nil {
+		return nil
+	}
+	s.rooms.mu.Lock()
+	delete(x.guests, me.id)
+	h := x.host
+	s.rooms.mu.Unlock()
+	if h != nil {
+		h.send(roomMsg{Type: "gone", ID: me.id})
+	}
+	return nil
 }

@@ -101,18 +101,21 @@ func (s *Server) stage(c *Ctx) error {
 	var shown *video.Comment
 	var poll string
 	var filming *video.Camera
+	var known *model.Station
 	look := ""
-	ping, bar := time.Now(), time.Time{}
+	ping, bar, vote := time.Now(), time.Time{}, time.Time{}
 	for c.R.Context().Err() == nil {
-		st := e.Station()
+		st := e.Current()
 		if !st.Video.OnDevice() {
 			return nil
 		}
-		if x := lookOf(&st); x != look { // whoever arranges the video sees it change everywhere
-			if look = x; !write("look", json.RawMessage(x)) {
-				return nil
+		if st != known { // whoever arranges the video sees it change everywhere
+			known, bars = st, barsOf(st, shape)
+			if x := lookOf(st); x != look {
+				if look = x; !write("look", json.RawMessage(x)) {
+					return nil
+				}
 			}
-			bars = barsOf(&st, shape)
 		}
 		if v == nil { // the station is not on yet
 			if !sleep(c.R, 3*time.Second) || !write("ping", time.Now().UnixMilli()) {
@@ -128,9 +131,12 @@ func (s *Server) stage(c *Ctx) error {
 				return nil
 			}
 		}
-		if b, _ := json.Marshal(e.Poll()); string(b) != poll && (poll != "" || string(b) != "null") {
-			if poll = string(b); !write("poll", json.RawMessage(b)) {
-				return nil
+		if time.Since(vote) > 950*time.Millisecond {
+			vote = time.Now()
+			if b, _ := json.Marshal(e.Poll()); string(b) != poll && (poll != "" || string(b) != "null") {
+				if poll = string(b); !write("poll", json.RawMessage(b)) {
+					return nil
+				}
 			}
 		}
 		if x := e.Camera(); x != filming {

@@ -347,7 +347,7 @@ func (a *App) prepareNews() {
 	for i := range l {
 		n := &l[i]
 		e := a.Engine(n.StationID)
-		at := time.Now().In(e.loc()).Add(5 * time.Minute)
+		at := time.Now().In(e.Loc()).Add(5 * time.Minute)
 		if _, ok := hoursAt(n.StartTime, n.EndTime, n.Days, "", "", at); !ok || !e.Running() || (at.Minute()-n.Minute+60)%60 >= 5 {
 			continue
 		}

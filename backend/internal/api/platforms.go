@@ -91,33 +91,35 @@ func (c *Ctx) shows(w window, platform string, limit int) []show {
 }
 
 func (s *Server) platformRoutes(base string) {
-	s.handle("GET", base+"/platforms", "station:reports", "who_follows_on_the_other_platforms", func(c *Ctx) error {
-		w, err := c.window(7)
-		if err != nil {
-			return err
-		}
-		one := c.Q("platform")
-		if one != "" && platformNames()[one] == "" {
-			return bad("unknown_platform")
-		}
-		if c.Q("format") == "csv" {
-			list := c.platformStats(w, one)
-			return c.CSV("platforms-"+c.Station.ShortName+".csv", i18n.Keys("platform", "name", "start", "end", "hours_listened", "average", "peak"), func(add func(...any)) {
-				for _, p := range list {
-					for _, x := range c.shows(w, p.Platform, 100000) {
-						add(p.Name, x.Name, x.Start.In(c.Loc()), x.End.In(c.Loc()), decimal(x.Seconds/3600), decimal(x.Avg), x.Peak)
-					}
+	s.handle("GET", base+"/platforms", "station:reports", "who_follows_on_the_other_platforms", platforms)
+}
+
+func platforms(c *Ctx) error {
+	w, err := c.window(7)
+	if err != nil {
+		return err
+	}
+	one := c.Q("platform")
+	if one != "" && platformNames()[one] == "" {
+		return bad("unknown_platform")
+	}
+	if c.Q("format") == "csv" {
+		list := c.platformStats(w, one)
+		return c.CSV("platforms-"+c.Station.ShortName+".csv", i18n.Keys("platform", "name", "start", "end", "hours_listened", "average", "peak"), func(add func(...any)) {
+			for _, p := range list {
+				for _, x := range c.shows(w, p.Platform, 100000) {
+					add(p.Name, x.Name, x.Start.In(c.Loc()), x.End.In(c.Loc()), decimal(x.Seconds/3600), decimal(x.Avg), x.Peak)
 				}
-			})
-		}
-		var times []time.Time
-		c.DB.Raw(`SELECT d.a FROM (?) d ORDER BY 1`, c.buckets(w.from, w.to, w.step)).Scan(&times)
-		out := map[string]any{"step": w.step, "times": times, "rows": c.platformStats(w, one), "cells": c.viewerPoints(w.from, w.to, w.step, one), "now": c.watchingNow()}
-		if one != "" {
-			out["shows"] = c.shows(w, one, 100)
-		}
-		return c.JSON(out)
-	})
+			}
+		})
+	}
+	var times []time.Time
+	c.DB.Raw(`SELECT d.a FROM (?) d ORDER BY 1`, c.buckets(w.from, w.to, w.step)).Scan(&times)
+	out := map[string]any{"step": w.step, "times": times, "rows": c.platformStats(w, one), "cells": c.viewerPoints(w.from, w.to, w.step, one), "now": c.watchingNow()}
+	if one != "" {
+		out["shows"] = c.shows(w, one, 100)
+	}
+	return c.JSON(out)
 }
 
 type nowThere struct {

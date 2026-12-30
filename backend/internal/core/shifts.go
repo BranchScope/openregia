@@ -41,7 +41,7 @@ func (a *App) swaps(station uint, from time.Time) []model.Shift {
 
 // Turns lists the shifts of a DJ, or of everybody with 0, with the changes in place.
 func (a *App) Turns(station, dj uint, from, to time.Time) []Turn {
-	loc := a.Engine(station).loc()
+	loc := a.Engine(station).Loc()
 	from, to = from.In(loc), to.In(loc)
 	var djs []model.Streamer
 	a.DB.Preload("Schedule").Where("station_id = ? AND is_active", station).Order("id").Find(&djs)
@@ -76,7 +76,7 @@ func (a *App) Turns(station, dj uint, from, to time.Time) []Turn {
 
 // OnShift tells whether it is the time of a DJ, counting who took whose place.
 func (a *App) OnShift(e *Engine, s *model.Streamer, at time.Time) bool {
-	at = at.In(e.loc())
+	at = at.In(e.Loc())
 	swaps := a.swaps(e.id, at.Add(-time.Minute))
 	for _, x := range swaps {
 		if x.TakenBy != nil && *x.TakenBy == s.ID && !at.Before(x.Start) && at.Before(x.End) {
@@ -146,7 +146,7 @@ func (a *App) TakeShift(d *model.Streamer, id uint) error {
 
 // tellShift writes to the DJs and to the people of the station.
 func (a *App) tellShift(x *model.Shift, but uint, text func(lang, when string) string) {
-	loc := a.Engine(x.StationID).loc()
+	loc := a.Engine(x.StationID).Loc()
 	say := func(lang string) string { return text(lang, i18n.Clock(x.Start.In(loc))) }
 	a.Tell(x.StationID, "streamers", say)
 	var l []model.DJChat
@@ -190,7 +190,7 @@ func (a *App) remindShifts() {
 				a.DB.Where("streamer_id = ?", d.ID).Find(&chats)
 				for k := range chats {
 					c := chats[k]
-					a.tellDJ(&c, "⏰ "+i18n.T(c.Locale, "your_show_on_station_starts_at", "station", a.Engine(id).Station().Name, "time", t.Start.In(a.Engine(id).loc()).Format("15:04")))
+					a.tellDJ(&c, "⏰ "+i18n.T(c.Locale, "your_show_on_station_starts_at", "station", a.Engine(id).Station().Name, "time", t.Start.In(a.Engine(id).Loc()).Format("15:04")))
 				}
 				break
 			}

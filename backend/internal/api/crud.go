@@ -1,7 +1,7 @@
 package api
 
 import (
-	"io"
+	"net/http"
 	"reflect"
 
 	"gorm.io/gorm"
@@ -33,128 +33,137 @@ func setUint(v any, field string, n uint) {
 func getID(v any) uint { return uint(reflect.ValueOf(v).Elem().FieldByName("ID").Uint()) }
 
 func register[T any](s *Server, r resource[T]) {
-	base := "/api/stations/{station}/" + r.path
-	q := func(c *Ctx) *gorm.DB {
-		d := c.DB.Where("station_id = ?", c.Station.ID)
-		if r.query != nil {
-			d = r.query(c, d)
-		}
-		return d
+	base, item, change := station+"/"+r.path, i18n.Note(r.class), "station:"+r.perm
+	s.handle("GET", base, "station:view", i18n.Note("list_item", "item", item), r.list)
+	s.handle("GET", base+"/{id}", "station:view", i18n.Note("details_item", "item", item), r.get)
+	s.handle("POST", base, change, i18n.Note("create_item", "item", item), r.create)
+	s.handle("PUT", base+"/{id}", change, i18n.Note("edit_item", "item", item), r.edit)
+	s.handle("DELETE", base+"/{id}", change, i18n.Note("delete_item", "item", item), r.remove)
+}
+
+// rows are those of this station.
+func (r resource[T]) rows(c *Ctx) *gorm.DB {
+	q := c.DB.Where("station_id = ?", c.Station.ID)
+	if r.query != nil {
+		q = r.query(c, q)
 	}
-	find := func(c *Ctx) (*T, error) {
-		var v T
-		if err := q(c).First(&v, c.ID("id")).Error; err != nil {
-			return nil, err
-		}
-		return &v, nil
+	return q
+}
+
+func (r resource[T]) find(c *Ctx) (*T, error) {
+	v := new(T)
+	return v, r.rows(c).First(v, c.ID("id")).Error
+}
+
+func (r resource[T]) list(c *Ctx) error {
+	out := []*T{}
+	if err := r.rows(c).Order("id").Find(&out).Error; err != nil {
+		return err
 	}
-	s.handle("GET", base, "station:view", i18n.Note("list_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
-		out := []*T{}
-		if err := q(c).Order("id").Find(&out).Error; err != nil {
-			return err
-		}
-		if r.show != nil {
-			r.show(c, out)
-		}
-		return c.JSON(out)
-	})
-	s.handle("GET", base+"/{id}", "station:view", i18n.Note("details_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
-		v, err := find(c)
-		if err != nil {
-			return err
-		}
-		if r.show != nil {
-			r.show(c, []*T{v})
-		}
-		return c.JSON(v)
-	})
-	save := func(c *Ctx, old, v *T) error {
-		if r.check != nil {
-			if err := r.check(c, old, v); err != nil {
-				return err
-			}
-		}
-		return c.DB.Transaction(func(tx *gorm.DB) error {
-			if err := tx.Omit(clause.Associations).Save(v).Error; err != nil {
-				return err
-			}
-			if r.saved != nil {
-				return r.saved(c, tx, old, v)
-			}
-			return nil
-		})
+	if r.show != nil {
+		r.show(c, out)
 	}
-	s.handle("POST", base, "station:"+r.perm, i18n.Note("create_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
-		b, err := io.ReadAll(io.LimitReader(c.R.Body, 8<<20))
-		if err != nil {
+	return c.JSON(out)
+}
+
+func (r resource[T]) get(c *Ctx) error {
+	v, err := r.find(c)
+	if err != nil {
+		return err
+	}
+	return r.answer(c, v)
+}
+
+func (r resource[T]) create(c *Ctx) error {
+	b, err := readBody(c)
+	if err != nil {
+		return err
+	}
+	v := new(T)
+	if r.defaults != nil {
+		r.defaults(c, v)
+	}
+	if err := patch(v, b); err != nil {
+		return err
+	}
+	setUint(v, "StationID", c.Station.ID)
+	if err := r.save(c, nil, v); err != nil {
+		return err
+	}
+	c.Audit("create", r.class, getID(v), r.name(v), nil)
+	if r.after != nil {
+		r.after(c, nil, v)
+	}
+	c.W.WriteHeader(http.StatusCreated)
+	return r.answer(c, v)
+}
+
+func (r resource[T]) edit(c *Ctx) error {
+	v, err := r.find(c)
+	if err != nil {
+		return err
+	}
+	b, err := readBody(c)
+	if err != nil {
+		return err
+	}
+	old, before := *v, toMap(v)
+	if err := patch(v, b); err != nil {
+		return err
+	}
+	if err := r.save(c, &old, v); err != nil {
+		return err
+	}
+	c.Audit("update", r.class, getID(v), r.name(v), diff(before, toMap(v)))
+	if r.after != nil {
+		r.after(c, &old, v)
+	}
+	return r.answer(c, v)
+}
+
+func (r resource[T]) remove(c *Ctx) error {
+	v, err := r.find(c)
+	if err != nil {
+		return err
+	}
+	then := func() {}
+	if r.leaving != nil {
+		then = r.leaving(c, v)
+	}
+	if err := c.DB.Delete(v).Error; err != nil {
+		return err
+	}
+	then()
+	c.Audit("delete", r.class, getID(v), r.name(v), nil)
+	if r.after != nil {
+		r.after(c, v, nil)
+	}
+	return c.OK()
+}
+
+// save checks what somebody wrote, and keeps it all or nothing.
+func (r resource[T]) save(c *Ctx, old, v *T) error {
+	if r.check != nil {
+		if err := r.check(c, old, v); err != nil {
 			return err
 		}
-		v := new(T)
-		if r.defaults != nil {
-			r.defaults(c, v)
-		}
-		if err := patch(v, b); err != nil {
+	}
+	return c.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Omit(clause.Associations).Save(v).Error; err != nil {
 			return err
 		}
-		setUint(v, "StationID", c.Station.ID)
-		if err := save(c, nil, v); err != nil {
-			return err
+		if r.saved != nil {
+			return r.saved(c, tx, old, v)
 		}
-		c.Audit("create", r.class, getID(v), r.name(v), nil)
-		if r.after != nil {
-			r.after(c, nil, v)
-		}
-		if r.show != nil {
-			r.show(c, []*T{v})
-		}
-		c.W.WriteHeader(201)
-		return c.JSON(v)
+		return nil
 	})
-	s.handle("PUT", base+"/{id}", "station:"+r.perm, i18n.Note("edit_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
-		v, err := find(c)
-		if err != nil {
-			return err
-		}
-		b, err := io.ReadAll(io.LimitReader(c.R.Body, 8<<20))
-		if err != nil {
-			return err
-		}
-		old := *v
-		before := toMap(v)
-		if err := patch(v, b); err != nil {
-			return err
-		}
-		if err := save(c, &old, v); err != nil {
-			return err
-		}
-		c.Audit("update", r.class, getID(v), r.name(v), diff(before, toMap(v)))
-		if r.after != nil {
-			r.after(c, &old, v)
-		}
-		if r.show != nil {
-			r.show(c, []*T{v})
-		}
-		return c.JSON(v)
-	})
-	s.handle("DELETE", base+"/{id}", "station:"+r.perm, i18n.Note("delete_item", "item", i18n.Note(r.class)), func(c *Ctx) error {
-		v, err := find(c)
-		if err != nil {
-			return err
-		}
-		then := func() {}
-		if r.leaving != nil {
-			then = r.leaving(c, v)
-		}
-		if err := c.DB.Delete(v).Error; err != nil {
-			return err
-		}
-		then()
-		c.Audit("delete", r.class, getID(v), r.name(v), nil)
-		if r.after != nil {
-			r.after(c, v, nil)
-		}
-		return c.OK()
-	})
+}
+
+func (r resource[T]) answer(c *Ctx, v *T) error {
+	if r.show != nil {
+		r.show(c, []*T{v})
+	}
+	return c.JSON(v)
 }
 
 // saveSchedule replaces the time slots of a playlist or a DJ.

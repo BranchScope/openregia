@@ -43,50 +43,58 @@ type invite struct {
 }
 
 func (s *Server) remoteRoutes() {
-	s.handle("GET", "/api/me/telegram", "user", "your_remote_control", func(c *Ctx) error {
-		chats := []model.TelegramChat{}
-		c.DB.Where("user_id = ?", c.User.ID).Order("id").Find(&chats)
-		b := c.App.TelegramBot()
-		return c.JSON(map[string]any{"bot": b.Name, "chats": chats, "can_choose": core.IsSuper(c.User)})
-	})
-	s.handle("POST", "/api/me/telegram", "user", "connect_a_telegram_chat", func(c *Ctx) error {
-		b := c.App.TelegramBot()
-		if b.Token == "" {
-			return bad("the_remote_control_is_off")
-		}
-		code := core.Token(18)
-		s.remote.mu.Lock()
-		defer s.remote.mu.Unlock()
-		if s.remote.codes == nil {
-			s.remote.codes = map[string]invite{}
-		}
-		for k, v := range s.remote.codes {
-			if time.Now().After(v.until) || v.user == c.User.ID {
-				delete(s.remote.codes, k)
-			}
-		}
-		s.remote.codes[code] = invite{c.User.ID, time.Now().Add(15 * time.Minute)}
-		return c.JSON(map[string]string{"url": "https://t.me/" + b.Name + "?start=" + code})
-	})
-	s.handle("DELETE", "/api/me/telegram/{id}", "user", "disconnect_a_telegram_chat", func(c *Ctx) error {
-		c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.ID("id")).Delete(&model.TelegramChat{})
-		return c.OK()
-	})
-	s.handle("PUT", "/api/system/telegram", "super", "choose_the_bot_of_the_remote_control", func(c *Ctx) error {
-		var in struct {
-			Token string `json:"token"`
-		}
-		if err := c.Bind(&in); err != nil {
-			return err
-		}
-		if err := c.App.SetTelegramBot(in.Token); err != nil {
-			return err
-		}
-		c.Audit("update", "system", "", i18n.Note("remote_control_on_telegram"), nil)
-		return c.OK()
-	})
+	s.handle("GET", "/api/me/telegram", "user", "your_remote_control", myTelegram)
+	s.handle("POST", "/api/me/telegram", "user", "connect_a_telegram_chat", s.connectTelegram)
+	s.handle("DELETE", "/api/me/telegram/{id}", "user", "disconnect_a_telegram_chat", disconnectTelegram)
+	s.handle("PUT", "/api/system/telegram", "super", "choose_the_bot_of_the_remote_control", chooseBot)
 	go s.listenTelegram()
 	go s.followOnAir()
+}
+
+func myTelegram(c *Ctx) error {
+	chats := []model.TelegramChat{}
+	c.DB.Where("user_id = ?", c.User.ID).Order("id").Find(&chats)
+	b := c.App.TelegramBot()
+	return c.JSON(map[string]any{"bot": b.Name, "chats": chats, "can_choose": core.IsSuper(c.User)})
+}
+
+func (s *Server) connectTelegram(c *Ctx) error {
+	b := c.App.TelegramBot()
+	if b.Token == "" {
+		return bad("the_remote_control_is_off")
+	}
+	code := core.Token(18)
+	s.remote.mu.Lock()
+	defer s.remote.mu.Unlock()
+	if s.remote.codes == nil {
+		s.remote.codes = map[string]invite{}
+	}
+	for k, v := range s.remote.codes {
+		if time.Now().After(v.until) || v.user == c.User.ID {
+			delete(s.remote.codes, k)
+		}
+	}
+	s.remote.codes[code] = invite{c.User.ID, time.Now().Add(15 * time.Minute)}
+	return c.JSON(map[string]string{"url": "https://t.me/" + b.Name + "?start=" + code})
+}
+
+func disconnectTelegram(c *Ctx) error {
+	c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.ID("id")).Delete(&model.TelegramChat{})
+	return c.OK()
+}
+
+func chooseBot(c *Ctx) error {
+	var in struct {
+		Token string `json:"token"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.SetTelegramBot(in.Token); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", i18n.Note("remote_control_on_telegram"), nil)
+	return c.OK()
 }
 
 const (
@@ -599,12 +607,7 @@ func (c *chat) messages(edit int64) {
 	}
 	text := "💬 " + c.t("no_messages")
 	if n := min(len(in.Rows), 8); n > 0 {
-		loc := time.UTC
-		if st := c.s.app.Engine(c.row.StationID).Station(); st.Timezone != "" {
-			if l, err := time.LoadLocation(st.Timezone); err == nil {
-				loc = l
-			}
-		}
+		loc := c.s.app.Engine(c.row.StationID).Loc()
 		lines := []string{}
 		for i := n - 1; i >= 0; i-- { // the newest at the bottom, as in any chat
 			m := in.Rows[i]

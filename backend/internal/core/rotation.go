@@ -15,7 +15,7 @@ import (
 // planner gathers all that is needed to choose the next tracks.
 func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planner {
 	b := e.st.Load().Broadcast
-	p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
+	p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.Loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
 	if b.VotesWeight > 0 && e.st.Load().EnableVotes {
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
