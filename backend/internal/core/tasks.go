@@ -348,7 +348,17 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	a.dropEngine(id)
 	a.syncRelayMounts(&model.Station{ID: id}, nil)
-	var pods []uint
+	var clips []model.Clip
+	a.DB.Where("station_id = ?", id).Find(&clips)
+	for i := range clips {
+		_ = a.DeleteClip(&clips[i])
+	}
+	var pods, lives []uint
+	a.DB.Model(&model.LiveSession{}).Where("station_id = ?", id).Pluck("id", &lives)
+	for _, l := range lives {
+		_ = os.Remove(a.transcriptPath(l))
+	}
+	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
 	if len(pods) > 0 {
 		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})

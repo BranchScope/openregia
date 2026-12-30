@@ -16,6 +16,7 @@ We read the whole code of OpenRegia looking for security holes and mistakes, and
 - 🌐 Behind another proxy, the address of whoever visits can no longer be made up. With IPv6 the limits count the home, not the single device
 - 🐳 Installed by hand, without a setup code? OpenRegia makes one and writes it in its log, so nobody else can create the first account. The database container has fewer rights
 - 🛟 Moving from AzuraCast checks names and addresses like the control panel does
+- 🧹 Deleting a station also deletes its short videos and the transcripts of its live shows, which used to stay on the disk
 
 ## 1.6.3
 

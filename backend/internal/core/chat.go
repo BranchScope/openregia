@@ -397,16 +397,16 @@ func (e *Engine) kickChat(ctx context.Context, l *model.LiveVideo, ok func()) er
 
 // KickEvent takes a comment that Kick delivers. Its signature says that it really comes from there.
 func (a *App) KickEvent(id, at, signature string, body []byte) error {
-	key, err := a.kickKey()
-	if err != nil {
-		return err
+	if t, err := time.Parse(time.RFC3339, at); err != nil || time.Since(t).Abs() > 10*time.Minute {
+		return i18n.Err("this_request_is_too_old")
 	}
 	sig, err := base64.StdEncoding.DecodeString(signature)
 	if err != nil {
 		return err
 	}
-	if t, err := time.Parse(time.RFC3339, at); err != nil || time.Since(t).Abs() > 10*time.Minute {
-		return i18n.Err("this_request_is_too_old")
+	key, err := a.kickKey()
+	if err != nil {
+		return err
 	}
 	sum := sha256.Sum256([]byte(id + "." + at + "." + string(body)))
 	if err := rsa.VerifyPKCS1v15(key, crypto.SHA256, sum[:], sig); err != nil {
@@ -439,6 +439,10 @@ func (a *App) kickKey() (*rsa.PublicKey, error) {
 	if a.kick.key != nil && time.Since(a.kick.at) < 24*time.Hour {
 		return a.kick.key, nil
 	}
+	if time.Since(a.kick.tried) < 30*time.Second { // anyone can knock here: Kick isn't to be asked every time
+		return nil, i18n.Err("the_platform_does_not_answer")
+	}
+	a.kick.tried = time.Now()
 	var r struct {
 		Data struct {
 			Key string `json:"public_key"`
@@ -464,9 +468,10 @@ func (a *App) kickKey() (*rsa.PublicKey, error) {
 }
 
 type kickKey struct {
-	mu  sync.Mutex
-	key *rsa.PublicKey
-	at  time.Time
+	mu    sync.Mutex
+	key   *rsa.PublicKey
+	at    time.Time
+	tried time.Time
 }
 
 // ------------------------------------------------ Telegram: the linked account reads the chat where the live is
