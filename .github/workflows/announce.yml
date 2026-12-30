@@ -1,0 +1,28 @@
+# The news of every version on t.me/openregia. It needs the token of a bot that can post there, in the secret BOT_TOKEN.
+name: Announce
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/announce.mjs, .github/workflows/announce.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write # the link to the post goes in the notes of the release
+
+concurrency: # two at once would post the same version twice
+  group: announce
+
+jobs:
+  telegram:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - run: node .github/announce.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}

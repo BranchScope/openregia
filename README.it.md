@@ -6,6 +6,7 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
 <p align="center">
 <a href="https://github.com/BranchScope/openregia/actions/workflows/ci.yml"><img src="https://github.com/BranchScope/openregia/actions/workflows/ci.yml/badge.svg" alt="Controlli"></a>
 <a href="https://github.com/BranchScope/openregia/releases/latest"><img src="https://img.shields.io/github/v/release/BranchScope/openregia" alt="Ultima versione"></a>
+<a href="https://t.me/openregia"><img src="https://img.shields.io/badge/Telegram-news-26A5E4?logo=telegram&logoColor=white" alt="Novità su Telegram"></a>
 <a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="Licenza: AGPL-3.0"></a>
 </p>
 
@@ -132,7 +133,7 @@ Crea l'account in **DJ e registrazioni**: la pagina mostra i dati da copiare nel
 
 Un solo processo Go tiene la coda, gli ascoltatori e i DJ, ed è lui stesso il server di ascolto. [Liquidsoap](https://www.liquidsoap.info) si occupa dell'audio, un processo per stazione, e chiede a Go il prossimo brano. [PostgreSQL](https://www.postgresql.org) conserva i dati, [nginx](https://nginx.org) sta davanti e l'interfaccia è in React con Tailwind CSS. Il tutto gira in tre contenitori Docker.
 
-I difetti noti di AzuraCast e come sono stati evitati: [docs/it/avoided-bugs.md](docs/it/avoided-bugs.md). Le idee per il futuro: [docs/it/ideas.md](docs/it/ideas.md).
+Cosa è cambiato in ogni versione: [CHANGELOG.md](CHANGELOG.md), in inglese. I difetti noti di AzuraCast e come sono stati evitati: [docs/it/avoided-bugs.md](docs/it/avoided-bugs.md). Le idee per il futuro: [docs/it/ideas.md](docs/it/ideas.md).
 
 ## Limiti da conoscere
 

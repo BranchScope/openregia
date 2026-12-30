@@ -6,6 +6,7 @@ Upload music, build the schedule, go live from the browser and see what people a
 <p align="center">
 <a href="https://github.com/BranchScope/openregia/actions/workflows/ci.yml"><img src="https://github.com/BranchScope/openregia/actions/workflows/ci.yml/badge.svg" alt="Checks"></a>
 <a href="https://github.com/BranchScope/openregia/releases/latest"><img src="https://img.shields.io/github/v/release/BranchScope/openregia" alt="Latest release"></a>
+<a href="https://t.me/openregia"><img src="https://img.shields.io/badge/Telegram-news-26A5E4?logo=telegram&logoColor=white" alt="News on Telegram"></a>
 <a href="LICENSE"><img src="https://img.shields.io/github/license/BranchScope/openregia" alt="License: AGPL-3.0"></a>
 </p>
 
@@ -132,7 +133,7 @@ Create the account under **DJs and recordings**: the page shows the details to c
 
 One Go process keeps the queue, the listeners and the DJs, and is itself the streaming server. [Liquidsoap](https://www.liquidsoap.info) handles the audio, one process per station, and asks Go for the next song. [PostgreSQL](https://www.postgresql.org) stores the data, [nginx](https://nginx.org) sits in front, and the interface is React with Tailwind CSS. It all runs in three Docker containers.
 
-Known AzuraCast bugs and how they were avoided: [docs/avoided-bugs.md](docs/avoided-bugs.md). Ideas for the future: [docs/ideas.md](docs/ideas.md).
+What changed in every version: [CHANGELOG.md](CHANGELOG.md). Known AzuraCast bugs and how they were avoided: [docs/avoided-bugs.md](docs/avoided-bugs.md). Ideas for the future: [docs/ideas.md](docs/ideas.md).
 
 ## Good to know
 

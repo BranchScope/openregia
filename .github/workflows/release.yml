@@ -38,6 +38,8 @@ jobs:
           cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/
           tar -czf openregia-install.tar.gz openregia
           zip -qr openregia-install.zip openregia
-      - run: gh release create "$GITHUB_REF_NAME" openregia-install.tar.gz openregia-install.zip --verify-tag --generate-notes --title "OpenRegia ${GITHUB_REF_NAME#v}"
+      - run: |
+          node .github/announce.mjs notes "${GITHUB_REF_NAME#v}" > notes.md # from CHANGELOG.md
+          gh release create "$GITHUB_REF_NAME" openregia-install.tar.gz openregia-install.zip --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"
         env:
           GH_TOKEN: ${{ github.token }}
