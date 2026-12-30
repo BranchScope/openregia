@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 
-	"golang.org/x/image/draw"
-
 	"openregia/internal/model"
 )
 
@@ -200,11 +198,6 @@ func onCover(p model.Piece, list []model.Piece) bool {
 	return false
 }
 
-// shade darkens an area.
-func shade(m *image.RGBA, r image.Rectangle) {
-	draw.Draw(m, r, image.NewUniform(color.RGBA{0, 0, 0, 0x99}), image.Point{}, draw.Over)
-}
-
 // song writes what is on air, the title and the artist, one below the other.
 func (s *scene) song(m *image.RGBA, r image.Rectangle, c Card, size, k float64, at func(int) int) {
 	label, artist := newFace(medium, max(size/3, 20*k)), newFace(medium, max(size*0.45, 20*k))
@@ -235,22 +228,4 @@ func fitBox(w weight, text string, width, height int, largest, smallest float64)
 		return newFace(w, smallest), nil
 	}
 	return fitRows(w, text, width, func(size float64) int { return max(1, int(float64(height)/(size*1.1))) }, largest, min(smallest, largest))
-}
-
-// contain draws a whole picture inside the area, which may have more room than it needs.
-func contain(dst *image.RGBA, r image.Rectangle, src image.Image, align string) {
-	b := src.Bounds()
-	if b.Empty() || r.Empty() {
-		return
-	}
-	k := min(float64(r.Dx())/float64(b.Dx()), float64(r.Dy())/float64(b.Dy()))
-	w, h := int(float64(b.Dx())*k), int(float64(b.Dy())*k)
-	x, y := r.Min.X, r.Min.Y+(r.Dy()-h)/2
-	switch align {
-	case "center":
-		x += (r.Dx() - w) / 2
-	case "right":
-		x += r.Dx() - w
-	}
-	draw.CatmullRom.Scale(dst, image.Rect(x, y, x+w, y+h), src, b, draw.Over, nil)
 }

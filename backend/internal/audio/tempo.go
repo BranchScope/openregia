@@ -1,6 +1,8 @@
 package audio
 
 import (
+	"openregia/internal/fourier"
+
 	"context"
 	"encoding/binary"
 	"errors"
@@ -116,14 +118,14 @@ func near(a, b float64) bool { return math.Abs(a-b)/b < 0.02 }
 func onsets(pcm []float64) []float64 {
 	n := max(0, (len(pcm)-beatWin)/beatHop)
 	all, bass := make([]float64, n), make([]float64, n)
-	win := hann(beatWin)
+	win := fourier.Hann(beatWin)
 	buf := make([]complex128, beatWin)
 	last, now := make([]float64, beatWin/2), make([]float64, beatWin/2)
 	for i := range n {
 		for j := range beatWin {
 			buf[j] = complex(pcm[i*beatHop+j]*win[j], 0)
 		}
-		fft(buf)
+		fourier.Transform(buf)
 		for k := 1; k < beatWin/2; k++ {
 			now[k] = math.Log1p(200 * cmplx.Abs(buf[k]) / beatWin)
 			if d := now[k] - last[k]; d > 0 && i > 0 {
@@ -251,13 +253,13 @@ var (
 
 func keyOf(pcm []float64) string {
 	const size = 4096
-	win, buf := hann(size), make([]complex128, size)
+	win, buf := fourier.Hann(size), make([]complex128, size)
 	var chroma [12]float64
 	for i := 0; i+size <= len(pcm); i += size * 2 {
 		for j := range size {
 			buf[j] = complex(pcm[i+j]*win[j], 0)
 		}
-		fft(buf)
+		fourier.Transform(buf)
 		var here [12]float64
 		for k := 40; k < 740; k++ { // 108 to 2000 Hz
 			hz := float64(k) * beatRate / size
@@ -339,37 +341,4 @@ func wheel(k string) int {
 		i = (i + 3) % 12
 	}
 	return i*7%12 + 12*low
-}
-
-func hann(n int) []float64 {
-	w := make([]float64, n)
-	for i := range w {
-		w[i] = 0.5 - 0.5*math.Cos(2*math.Pi*float64(i)/float64(n))
-	}
-	return w
-}
-
-// fft works in place; the length is a power of two.
-func fft(x []complex128) {
-	n := len(x)
-	for i, j := 1, 0; i < n; i++ {
-		bit := n >> 1
-		for ; j&bit != 0; bit >>= 1 {
-			j ^= bit
-		}
-		if j ^= bit; i < j {
-			x[i], x[j] = x[j], x[i]
-		}
-	}
-	for l := 2; l <= n; l <<= 1 {
-		step := cmplx.Rect(1, -2*math.Pi/float64(l))
-		for i := 0; i < n; i += l {
-			w := complex(1, 0)
-			for k := range l / 2 {
-				u, v := x[i+k], x[i+k+l/2]*w
-				x[i+k], x[i+k+l/2] = u+v, u-v
-				w *= step
-			}
-		}
-	}
 }
