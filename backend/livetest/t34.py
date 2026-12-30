@@ -66,7 +66,7 @@ edits=lambda: [b for m,b in list(Tg.calls) if m=="editMessageText"]
 says("hi"); b=menu(); time.sleep(.5); mine=Tg.sent; Tg.calls.clear(); c.post(S+"/skip"); b=got(lambda m,b: m=="editMessageText",30); o=c.get(S+"/overview")["on_air"]["title"]
 check("the last menu changes by itself with the track",b and b["message_id"]==mine and o in texts(b),(b,o)); time.sleep(16); n=len(edits()); check("once for each change",n<=2,[texts(x) for x in edits()])
 says(press="messages"); got(lambda m,b: m=="editMessageText"); time.sleep(.5); Tg.calls.clear(); c.post(S+"/skip"); time.sleep(20); check("not while they look at something else",not edits(),edits())
-says(press="menu"); menu(); Tg.gone.add(mine); time.sleep(16); Tg.calls.clear(); c.post(S+"/skip"); time.sleep(20); n=len(edits()); c.post(S+"/skip"); time.sleep(20); check("a deleted menu: one try, then never again",n==1 and len(edits())==1,(n,edits()))
+says(press="menu"); menu(); time.sleep(20); Tg.calls.clear(); Tg.gone.add(mine); c.post(S+"/skip"); time.sleep(22); n=len(edits()); c.post(S+"/skip"); time.sleep(22); check("a deleted menu: one try, then never again",n==1 and len(edits())==1,(n,edits()))
 print("== a recording")
 subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i","sine=f=440:d=6","-c:a","libopus","/tmp/v.ogg"],check=True); Tg.sound=open("/tmp/v.ogg","rb").read()
 says(voice={"file_id":"f1","file_size":len(Tg.sound)}); b=got(lambda m,b: "voice:next" in keys(b)); check("what to do with it",b,Tg.calls)

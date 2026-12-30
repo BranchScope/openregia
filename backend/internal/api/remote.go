@@ -354,7 +354,11 @@ func (c *chat) write(to, edit int64, text string, keys [][]button) (id int64, er
 	var out struct {
 		ID int64 `json:"message_id"`
 	}
-	err = c.s.app.Telegram(c.ctx, c.bot, method, in, &out)
+	if edit != 0 { // the number is known, and the answer does not matter
+		err = c.s.app.Telegram(c.ctx, c.bot, method, in, nil)
+	} else {
+		err = c.s.app.Telegram(c.ctx, c.bot, method, in, &out)
+	}
 	if errors.Is(err, core.ErrTelegramGone) && c.row != nil {
 		c.s.app.DB.Delete(c.row)
 	}
