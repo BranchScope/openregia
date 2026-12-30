@@ -2989,7 +2989,9 @@
     "you_can_vote_for_time": "Puoi votare ancora per {time}",
     "you_find_it_next_to_the_recording": "Lo trovi accanto alla registrazione, in \"DJ e registrazioni\", e viene cancellato con lei.",
     "you_write_the_rules_new_tracks": "Tu scrivi le regole: i brani che le rispettano entrano, ed escono quando non le rispettano più. Quelli aggiunti a mano restano.",
-    "your_own_sentences": "Frasi tue"
+    "your_own_sentences": "Frasi tue",
+    "menu": "Menu",
+    "actions": "Azioni"
   },
   "bots": {
     "calls_tab": "Chiamate",

@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Te pol votar ancora par {time}",
     "you_find_it_next_to_the_recording": "Te lo trovi visin a la registrasion, in \"DJ e registrasion\", e el vien scancelà co ela.",
     "you_write_the_rules_new_tracks": "Le règole te le scrivi ti: i tochi che le rispeta i vien rento, e i va fora co no i le rispeta pì. Quei zontai a man i resta.",
-    "your_own_sentences": "Le to frasi"
+    "your_own_sentences": "Le to frasi",
+    "menu": "Menu",
+    "actions": ""
   },
   "bots": {
     "calls_tab": "Ciamade",

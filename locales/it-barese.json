@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Pute vutà angore pe {time}",
     "you_find_it_next_to_the_recording": "U acchie vecine a la reggistrazione, jind'a \"DJ e reggistraziune\", e ze scangelle che jedde.",
     "you_write_the_rules_new_tracks": "Le regole le scrive tu: le brane ca le rispettene trasene, e assene quanne non le rispettene chiù. Chidde mise a mane restene.",
-    "your_own_sentences": "Le frase tò"
+    "your_own_sentences": "Le frase tò",
+    "menu": "",
+    "actions": ""
   },
   "bots": {
     "calls_tab": "Chiamate",

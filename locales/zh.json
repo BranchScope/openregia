@@ -2956,7 +2956,9 @@
     "you_can_vote_for_time": "还可以投票 {time}",
     "you_find_it_next_to_the_recording": "它就在“DJ 和录音”中的录音旁边，会随录音一起删除。",
     "you_write_the_rules_new_tracks": "由您编写规则：符合的曲目会加入，不再符合时会移出。手动添加的会保留。",
-    "your_own_sentences": "您自己的句子"
+    "your_own_sentences": "您自己的句子",
+    "menu": "菜单",
+    "actions": "操作"
   },
   "bots": {
     "calls_tab": "通话",

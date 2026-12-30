@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Você ainda pode votar por {time}",
     "you_find_it_next_to_the_recording": "Fica ao lado da gravação, em “DJs e gravações”, e é apagado junto com ela.",
     "you_write_the_rules_new_tracks": "Você escreve as regras: as faixas que as seguem entram, e saem quando deixam de seguir. As que você adiciona à mão ficam.",
-    "your_own_sentences": "Suas próprias frases"
+    "your_own_sentences": "Suas próprias frases",
+    "menu": "Menu",
+    "actions": "Ações"
   },
   "bots": {
     "calls_tab": "Chamadas",

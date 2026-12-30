@@ -303,6 +303,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
         <IconButton label={t('back_to_the_public_page')} onClick={() => void leave()}>
           <ArrowLeft className="size-5" />
         </IconButton>
+        <h1 className="sr-only">{t('theme_editor')}</h1>
         <label className="min-w-0 flex-1 sm:max-w-72">
           <span className="sr-only">{t('name_of_the_theme')}</span>
           <input className="ctl min-h-10 font-semibold" maxLength={60} value={x.name} onChange={(e) => change((o) => ({ ...o, name: e.target.value }), 'name')} />

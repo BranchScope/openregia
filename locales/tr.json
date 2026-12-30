@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "{time} daha oy verebilirsiniz",
     "you_find_it_next_to_the_recording": "Kaydın yanında, “DJ'ler ve kayıtlar” bölümünde bulursunuz; onunla birlikte silinir.",
     "you_write_the_rules_new_tracks": "Kuralları siz yazarsınız: uyan parçalar girer, artık uymayanlar çıkar. Elle ekledikleriniz kalır.",
-    "your_own_sentences": "Kendi cümleleriniz"
+    "your_own_sentences": "Kendi cümleleriniz",
+    "menu": "Menü",
+    "actions": "İşlemler"
   },
   "bots": {
     "calls_tab": "Aramalar",

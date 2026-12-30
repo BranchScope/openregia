@@ -704,7 +704,7 @@ export const Table = ({ head, children, className }: { head: (ReactNode | { labe
             const o = h && typeof h === 'object' && 'label' in (h as any) ? (h as { label: ReactNode; className: string }) : { label: h as ReactNode, className: '' }
             return (
               <th key={i} className={cx('px-2 py-2.5 font-semibold whitespace-nowrap first:pl-4 last:pr-3 sm:px-3 sm:first:pl-5 sm:last:pr-5', o.className)}>
-                {o.label}
+                {o.label || <span className="sr-only">{t('actions')}</span>}
               </th>
             )
           })}

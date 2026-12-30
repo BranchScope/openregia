@@ -28,8 +28,18 @@ export function StationProvider({ station, children }: { station: Me['stations']
 
   // A single real-time channel: each event refreshes the screens that need it.
   useEffect(() => {
-    const again = (...keys: string[]) => keys.forEach((k) => qc.invalidateQueries({ queryKey: [id, k] }))
-    return listen(
+    // The news come in groups: when a track starts there are two or three at once, and each screen asks only one time.
+    const old = new Set<string>()
+    let timer = 0
+    const again = (...keys: string[]) => {
+      keys.forEach((k) => old.add(k))
+      timer ||= window.setTimeout(() => {
+        timer = 0
+        old.forEach((k) => void qc.invalidateQueries({ queryKey: [id, k] }))
+        old.clear()
+      }, 200)
+    }
+    const close = listen(
       base + '/events',
       {
         nowplaying: (np: NowPlaying) => {
@@ -51,6 +61,10 @@ export function StationProvider({ station, children }: { station: Me['stations']
       },
       () => qc.invalidateQueries({ queryKey: [id] }),
     )
+    return () => {
+      clearTimeout(timer)
+      close()
+    }
   }, [id]) // eslint-disable-line
 
   return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${uuid}${p ? '/' + p : ''}`, can: (a) => station.permissions.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>

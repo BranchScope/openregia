@@ -2956,7 +2956,9 @@
     "you_can_vote_for_time": "あと{time}投票できます",
     "you_find_it_next_to_the_recording": "「DJと録音」の録音の隣にあり、録音と一緒に削除されます。",
     "you_write_the_rules_new_tracks": "ルールを書くと、合う曲が入り、合わなくなると出ていきます。手で追加した曲は残ります。",
-    "your_own_sentences": "自分の文章"
+    "your_own_sentences": "自分の文章",
+    "menu": "メニュー",
+    "actions": "操作"
   },
   "bots": {
     "calls_tab": "通話",

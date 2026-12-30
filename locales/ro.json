@@ -3024,7 +3024,9 @@
     "you_can_vote_for_time": "Mai poți vota {time}",
     "you_find_it_next_to_the_recording": "Îl găsești lângă înregistrare, în „DJ și înregistrări”, și se șterge odată cu ea.",
     "you_write_the_rules_new_tracks": "Tu scrii regulile: piesele care le respectă intră și ies când nu le mai respectă. Cele adăugate manual rămân.",
-    "your_own_sentences": "Propozițiile tale"
+    "your_own_sentences": "Propozițiile tale",
+    "menu": "Meniu",
+    "actions": "Acțiuni"
   },
   "bots": {
     "calls_tab": "Apeluri",

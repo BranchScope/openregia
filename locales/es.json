@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Puedes votar durante {time} más",
     "you_find_it_next_to_the_recording": "Está junto a la grabación, en «DJ y grabaciones», y se elimina con ella.",
     "you_write_the_rules_new_tracks": "Tú escribes las reglas: las pistas que las cumplen entran, y salen cuando dejan de cumplirlas. Las que añades a mano se quedan.",
-    "your_own_sentences": "Tus propias frases"
+    "your_own_sentences": "Tus propias frases",
+    "menu": "Menú",
+    "actions": "Acciones"
   },
   "bots": {
     "calls_tab": "Llamadas",

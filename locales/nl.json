@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Je kunt nog {time} stemmen",
     "you_find_it_next_to_the_recording": "Je vindt hem naast de opname, bij ‘Dj's en opnames’, en hij wordt samen daarmee verwijderd.",
     "you_write_the_rules_new_tracks": "Jij schrijft de regels: nummers die eraan voldoen komen erin, en gaan eruit als dat niet meer zo is. Wat je zelf toevoegt blijft.",
-    "your_own_sentences": "Je eigen zinnen"
+    "your_own_sentences": "Je eigen zinnen",
+    "menu": "Menu",
+    "actions": "Acties"
   },
   "bots": {
     "calls_tab": "Gesprekken",

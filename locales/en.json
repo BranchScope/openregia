@@ -2989,7 +2989,9 @@
     "you_can_vote_for_time": "You can vote for another {time}",
     "you_find_it_next_to_the_recording": "You find it next to the recording, in \"DJs and recordings\", and it is deleted with it.",
     "you_write_the_rules_new_tracks": "You write the rules: the tracks that follow them come in, and leave when they no longer do. The ones you add by hand stay.",
-    "your_own_sentences": "Your own sentences"
+    "your_own_sentences": "Your own sentences",
+    "menu": "Menu",
+    "actions": "Actions"
   },
   "bots": {
     "calls_tab": "Calls",

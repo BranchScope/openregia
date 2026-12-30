@@ -2990,7 +2990,9 @@
     "you_can_vote_for_time": "Vous pouvez encore voter pendant {time}",
     "you_find_it_next_to_the_recording": "Vous la trouvez à côté de l'enregistrement, dans « DJ et enregistrements », et elle est supprimée avec lui.",
     "you_write_the_rules_new_tracks": "Vous écrivez les règles : les titres qui les suivent entrent, et sortent quand ils ne les suivent plus. Ceux ajoutés à la main restent.",
-    "your_own_sentences": "Vos propres phrases"
+    "your_own_sentences": "Vos propres phrases",
+    "menu": "Menu",
+    "actions": "Actions"
   },
   "bots": {
     "calls_tab": "Appels",

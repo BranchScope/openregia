@@ -558,7 +558,7 @@ export function LogText({ text, follow }: { text: string; follow?: boolean }) {
     if (follow && ref.current) ref.current.scrollTop = ref.current.scrollHeight
   }, [follow])
   return (
-    <pre ref={ref} className="max-h-[70dvh] overflow-auto px-5 py-4 font-[ui-monospace,Consolas,monospace] text-[0.78125rem] leading-relaxed whitespace-pre-wrap">
+    <pre ref={ref} tabIndex={0} aria-label={t('log')} className="max-h-[70dvh] overflow-auto px-5 py-4 font-[ui-monospace,Consolas,monospace] text-[0.78125rem] leading-relaxed whitespace-pre-wrap">
       {text || t('nothing_yet')}
     </pre>
   )

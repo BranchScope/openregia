@@ -102,13 +102,13 @@ export function Tape({ tall }: { tall?: boolean }) {
           <div
             key={b.key}
             title={b.hint}
-            className={cx('absolute top-0 overflow-hidden border-r-2 border-rail px-1.5', tall ? 'bottom-6 pt-2.5' : 'bottom-4 pt-1.5', b.kind === 'past' && 'opacity-45')}
-            style={{ left: `${l}%`, width: `${r - l}%`, background: `color-mix(in srgb, ${b.color} ${b.kind === 'now' || b.kind === 'live' ? 78 : 42}%, var(--c-rail))`, borderTop: `3px solid ${b.color}` }}
+            className={cx('absolute top-0 overflow-hidden border-r-2 border-rail px-1.5', tall ? 'bottom-6 pt-2.5' : 'bottom-4 pt-1.5', b.kind === 'past' ? 'text-white/70' : 'text-white')}
+            style={{ left: `${l}%`, width: `${r - l}%`, background: `color-mix(in srgb, ${b.color} ${b.kind === 'now' || b.kind === 'live' ? 78 : b.kind === 'past' ? 16 : 42}%, var(--c-rail))`, borderTop: `3px solid ${b.kind === 'past' ? `color-mix(in srgb, ${b.color} 50%, var(--c-rail))` : b.color}` }}
           >
             {r - l > 3 && (
-              <div className="narrow truncate text-note leading-tight font-semibold text-white">
+              <div className="narrow truncate text-note leading-tight font-semibold">
                 {b.title}
-                {tall && <div className="truncate text-xs font-normal text-white/75">{b.artist}</div>}
+                {tall && <div className="truncate text-xs font-normal opacity-80">{b.artist}</div>}
               </div>
             )}
           </div>

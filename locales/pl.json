@@ -3024,7 +3024,9 @@
     "you_can_vote_for_time": "Możesz głosować jeszcze {time}",
     "you_find_it_next_to_the_recording": "Znajdziesz je obok nagrania, w „DJ-e i nagrania”, i jest usuwane razem z nim.",
     "you_write_the_rules_new_tracks": "Ty piszesz reguły: utwory, które je spełniają, wchodzą, a gdy przestają, wychodzą. Dodane ręcznie zostają.",
-    "your_own_sentences": "Własne zdania"
+    "your_own_sentences": "Własne zdania",
+    "menu": "Menu",
+    "actions": "Działania"
   },
   "bots": {
     "calls_tab": "Rozmowy",

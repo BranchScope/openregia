@@ -75,7 +75,7 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
             <X className="size-5" />
           </button>
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-4" onClick={close}>
+        <nav aria-label={t('menu')} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4" onClick={close}>
           {children}
         </nav>
         <div className="flex items-center gap-1 border-t border-rail-line p-2">
@@ -166,7 +166,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
   const src = o ? (o.nowplaying.listen_url.startsWith('http') ? new URL(o.nowplaying.listen_url).pathname : o.nowplaying.listen_url) : ''
   const left = cur && !cur.is_live ? cur.duration - (now - new Date(cur.started_at).getTime()) / 1000 : 0
   return (
-    <div className="sticky top-0 z-20 bg-rail text-rail-ink">
+    <header className="sticky top-0 z-20 bg-rail text-rail-ink">
       <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
         <button className="lg:hidden" aria-label={t('open_the_menu')} onClick={menu}>
           <MenuIcon className="size-6" />
@@ -192,7 +192,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
         {home ? (
           <div className="hidden flex-1 md:block" />
         ) : (
-          <Link to={s.link('queue')} className="hidden min-w-0 flex-1 md:block" aria-label={t('open_the_queue')}>
+          <Link to={s.link('queue')} className="hidden min-w-0 flex-1 md:block" title={t('open_the_queue')}>
             <Tape />
           </Link>
         )}
@@ -225,7 +225,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
         </div>
       </div>
       {admin && <TransmissionDialog open={data} onClose={() => setData(false)} />}
-    </div>
+    </header>
   )
 }
 const BarButton = ({ label, ...p }: { label: string; disabled?: boolean; onClick: () => void; children: ReactNode }) => (
@@ -436,13 +436,13 @@ export function SystemShell() {
         />
       </Rail>
       <div className="min-w-0">
-        <div className="flex items-center gap-3 bg-rail px-4 py-3 text-rail-ink lg:hidden">
+        <header className="flex items-center gap-3 bg-rail px-4 py-3 text-rail-ink lg:hidden">
           <button aria-label={t('open_the_menu')} onClick={() => setOpen(true)}>
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
           <ThemeButton className="ml-auto hover:bg-white/10" />
-        </div>
+        </header>
         <StandbyNotice />
         <main className="relative pb-24" data-corner>
           <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">

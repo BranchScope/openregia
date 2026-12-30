@@ -66,31 +66,31 @@ export function QueuePage() {
         ) : !q.data?.length ? (
           <Empty title={t('nothing_in_the_queue')}>{s.overview?.status.running ? t('no_active_playlist_has_tracks') : t('the_queue_fills_up')}</Empty>
         ) : (
-          <ul className="pt-2">
-            {sent.map((x) => (
-              <Row key={x.id} {...row(x)} />
-            ))}
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={({ active, over }) => {
-                if (!over || active.id === over.id) return
-                const next = arrayMove(
-                  free,
-                  free.findIndex((x) => x.id === active.id),
-                  free.findIndex((x) => x.id === over.id),
-                )
-                qc.setQueryData([s.id, 'queue'], [...sent, ...next])
-                void run('order', () => api.put(s.base + '/queue/order', next.map((x) => x.id)).finally(again))
-              }}
-            >
-              <SortableContext items={free.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={({ active, over }) => {
+              if (!over || active.id === over.id) return
+              const next = arrayMove(
+                free,
+                free.findIndex((x) => x.id === active.id),
+                free.findIndex((x) => x.id === over.id),
+              )
+              qc.setQueryData([s.id, 'queue'], [...sent, ...next])
+              void run('order', () => api.put(s.base + '/queue/order', next.map((x) => x.id)).finally(again))
+            }}
+          >
+            <SortableContext items={free.map((x) => x.id)} strategy={verticalListSortingStrategy}>
+              <ul className="pt-2">
+                {sent.map((x) => (
+                  <Row key={x.id} {...row(x)} />
+                ))}
                 {free.map((x) => (
                   <Sortable key={x.id} {...row(x)} can={can} />
                 ))}
-              </SortableContext>
-            </DndContext>
-          </ul>
+              </ul>
+            </SortableContext>
+          </DndContext>
         )}
       </Panel>
       <Dialog open={!!why} onClose={() => setWhy(null)} title={t('why_this_track')} size="sm">

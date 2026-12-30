@@ -80,9 +80,10 @@ func (s *Server) webFile(w http.ResponseWriter, r *http.Request, p string) bool 
 	}
 	if kind := mime.TypeByExtension(path.Ext(p)); kind != "" && r.Header.Get("Range") == "" {
 		for _, x := range [...]struct{ name, ext string }{{"br", ".br"}, {"gzip", ".gz"}} {
-			if _, err := os.Stat(f + x.ext); err == nil && accepts(r, x.name) {
+			if fi, err := os.Stat(f + x.ext); err == nil && accepts(r, x.name) {
 				h.Set("Content-Type", kind)
 				h.Set("Content-Encoding", x.name)
+				h.Set("Content-Length", strconv.FormatInt(fi.Size(), 10)) // with a compressed file, ServeFile leaves it out
 				h.Add("Vary", "Accept-Encoding")
 				f += x.ext
 				break

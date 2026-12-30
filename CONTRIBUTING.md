@@ -23,10 +23,15 @@ bash openregia.sh install    # builds the image from the code
 ```
 backend/cmd/openregia    start-up and commands
 backend/internal/core    stations, queue, AutoDJ, live shows, statistics, backups
+backend/internal/model   what is in the database
 backend/internal/api     REST API
+backend/internal/video   the picture of the live videos
 backend/internal/stream  streaming server (replaces Icecast)
 backend/internal/liq     Liquidsoap configuration
 backend/internal/i18n    translations on the server
+sound                    the program that makes AAC, for the live videos
+bots                     calls of Telegram and Discord, synthetic voice (optional container)
+updater                  the "Update" button of the control panel (optional container)
 frontend/src             interface
 locales                  translations, one file per language
 nginx                    front door: ports 80 and 443
