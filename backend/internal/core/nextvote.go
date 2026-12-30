@@ -145,7 +145,7 @@ func (e *Engine) poll() {
 		v.mu.Lock()
 		v.now, v.voters = &Ballot{ID: Token(8), Choices: l, Ends: end.Add(-voteCloses), Winner: -1, Open: true}, map[string]int{}
 		v.stale, v.redraw, v.told, v.drawn = true, true, time.Time{}, time.Time{}
-	case b.Open && (!c.Enabled || quiet):
+	case !c.Enabled || b.Open && quiet:
 		v.now, v.stale, v.redraw, v.told, v.drawn = nil, true, true, time.Time{}, time.Time{}
 	case b.Open:
 		if x := end.Add(-voteCloses); x.Sub(b.Ends).Abs() > 2*time.Second { // the track was changed or skipped
