@@ -6,6 +6,8 @@ Everything a live show needs beside the music. All of this is in the **Studio**,
 
 A board of colored buttons that play over the music: jingles, applause, themes, effects. **Load the jingles of the station** fills it with the ones you already have, and **Add** takes any track from your music.
 
+![The jingle buttons: eight colored buttons, each one with its name, its key and how long it lasts](img/pads.webp)
+
 - Press a button with the mouse, with a finger, or with the key written on it. **Esc** stops them all.
 - **Edit** opens them for changes: press one to give it a name, a color and a volume, and to choose what happens when you press it. It plays from the beginning, it repeats until you press it again, or it plays only while you hold it down. The arrows change the order.
 - **Lower the music while it plays** brings the music down for as long as the sound lasts.

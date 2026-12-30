@@ -226,6 +226,9 @@ func (s *Server) stationRoutes() {
 			_ = e.Start()
 		}
 		e.MarkDirty()
+		if st.Host.Enabled && (!old.Host.Enabled || old.Host.Voice != st.Host.Voice) {
+			go e.WakeHost()
+		}
 		return c.JSON(stationView(c, st))
 	})
 	s.handle("POST", "/api/stations/{station}/branding/{kind}", "station:profile", "upload_a_logo_background_or_default", func(c *Ctx) error {

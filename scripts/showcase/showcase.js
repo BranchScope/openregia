@@ -31,7 +31,7 @@ const beat = (i, t) => 0.18 + 0.82 * Math.abs(Math.sin(t * (2.1 + noise(i) * 2.4
 
 /** scene(name, seconds, html, build): build gets the tools to move what is inside, with times counted from its beginning. */
 function scene(id, seconds, html, build, center) {
-  if (only && !only.includes(id)) return
+  if (only ? !only.includes(id) : ['tone', 'host', 'shifts'].includes(id)) return // these are only for the news of their release
   const el = h(`<section id="${id}" class="scene ${center ? 'center' : ''}">${center ? '' : `<div class="words"><h1>${T[id].title}</h1><p>${T[id].text}</p></div>`}${html}</section>`)
   document.body.append(el)
   const s = { id, el, start: length, seconds, moves: [], ticks: [] }
@@ -68,6 +68,10 @@ const bars = (n, w, height, color, gap = 8) => `<div class="bars row" style="gap
 const dance = (els, power = () => 1) => (t) => els.forEach((e, i) => (e.style.transform = `scaleY(${(0.04 + beat(i, t) * 0.96 * power(t)).toFixed(3)})`))
 
 // ------------------------------------------------------------------ the scenes
+
+const W = tall ? 940 : 1000
+const PADS = [['#e4572e', '1'], ['#0f6e6e', '2'], ['#c98a10', '3'], ['#7a4fa3', '4'], ['#2f6fb0', 'Q'], ['#b8325f', 'W'], ['#3f8f4f', 'E'], ['#54666a', 'R']]
+const TICK = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg>'
 
 scene('intro', 6, `<div style="display:grid;place-items:center">${[1, 2, 3].map(() => '<div class="wave" style="position:absolute;width:420px;height:336px;border:10px solid #e0352b;border-radius:64px"></div>').join('')}${mark(330)}<h1 style="font-size:${tall ? 118 : 150}px;margin-top:70px">OpenRegia</h1><p style="font-size:${tall ? 50 : 54}px;margin-top:26px;color:var(--soft)">${T.intro.text}</p></div>`, ({ move, enter, $$ }) => {
   move('.box', [{ transform: 'scale(0)' }, { transform: 'scale(1)' }], 0.1, 0.7, 'cubic-bezier(.3,1.5,.5,1)')
@@ -106,6 +110,21 @@ scene('autodj', 10, `<div class="stage" style="flex-direction:column;gap:34px"><
   move('.why', [{ opacity: 0 }, { opacity: 1 }], 4, 0.6, 'ease', { step: 0.7 })
 })
 
+scene('smart', 9, `<div class="stage" style="flex-direction:column;gap:32px"><div style="display:grid;gap:18px;width:${W}px">${T.smart.rules.map((r) => `<div class="rule row" style="gap:18px;font-size:38px;font-weight:700;background:#0a2328;border-radius:20px;padding:26px 34px"><span style="color:#ffd166">${r[0]}</span><span style="color:var(--soft)">${r[1]}</span><span style="background:#1d5d63;border-radius:12px;padding:8px 20px">${r[2]}</span></div>`).join('')}</div><div class="card" style="width:${W}px;padding:30px 36px"><div class="row" style="justify-content:space-between;font-weight:800;font-size:38px"><span>${T.smart.name}</span><span class="count" style="color:#0d5c63;font-variant-numeric:tabular-nums"></span></div>${tracks.slice(1, 4).map((x) => `<div class="in row" style="gap:24px;padding:16px 0;border-top:2px solid #d5dedb;margin-top:12px">${cover(x.k, 84)}<div><div style="font-weight:800;font-size:33px">${x.title}</div><div style="font-size:27px;color:#53686b">${x.artist}</div></div></div>`).join('')}</div></div>`, ({ enter, tick, $ }) => {
+  enter('.rule', 0.5, { step: 0.9, from: 'translateX(-90px)' }); enter('.stage > .card', 0.9)
+  enter('.in', 3.4, { step: 0.4, from: 'translate(420px,-120px) rotate(8deg)' })
+  tick((t) => ($('.count').textContent = `${[312, 128, 47][Math.floor(clamp((t - 0.9) / 0.9, 0, 2))]} ${T.smart.tracks}`))
+})
+
+scene('mix', 9, `<div class="stage" style="flex-direction:column;gap:40px">${[tracks[1], tracks[3]].map((x, j) => `<div class="card lane" style="width:${W}px;padding:30px 36px"><div class="row" style="gap:24px;margin-bottom:22px">${cover(x.k, 90)}<div style="flex:1;font-weight:800;font-size:36px">${x.title}</div><b style="font-size:32px;color:#0d5c63">${[122, 124][j]} BPM</b></div><svg class="beats" width="100%" height="150" viewBox="0 0 920 150" preserveAspectRatio="none"></svg></div>`).join('')}<div class="ok chip" style="background:#e0352b;font-size:38px">${T.mix.ok}</div></div>`, ({ enter, move, tick, $$ }) => {
+  enter('.lane', 0.3, { step: 0.3 })
+  move('.ok', [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], 5.2, 0.5, 'cubic-bezier(.3,1.6,.5,1)')
+  const svgs = $$('.beats')
+  tick((t) => svgs.forEach((e, j) => { const off = j ? 26 * (1 - ease((t - 3.2) / 1.6)) : 0, fade = (x) => (j ? clamp((x - 250) / 380) : 1 - clamp((x - 330) / 420))
+    e.innerHTML = range(93, (i) => { const x = i * 10, on = i % 6 === 0, v = (on ? 1 : 0.16 + 0.34 * noise(i, j + 5)) * (0.08 + 0.92 * fade(x)), p = x + off
+      return `<rect x="${p}" y="${75 - 72 * v}" width="6" height="${144 * v}" rx="3" fill="${on ? '#e4572e' : j ? '#2c7a78' : '#0d5c63'}"/>` }) + `<rect x="${60 + t * 88}" y="0" width="5" height="150" fill="#14272a"/>` }))
+})
+
 const vinyl = (c, label) => `<svg class="vinyl" width="250" height="250" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="#101b1d"/>${[84, 72, 60, 50].map((r) => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#2c3d40" stroke-width="2"/>`).join('')}<circle cx="100" cy="100" r="36" fill="${c}"/><path d="M100 70v12" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#101b1d"/></svg><div style="font-weight:800;font-size:32px;margin-top:22px;text-align:center">${label}</div>`
 scene('studio', 10, `<div class="stage" style="flex-direction:column;gap:30px"><div class="live" style="width:${tall ? 940 : 1000}px;border-radius:26px;padding:34px 44px;background:#8f1c16;display:flex;justify-content:space-between;align-items:center"><div style="font:800 52px/1.1 Anybody;font-stretch:125%"><span class="state"></span></div>${bars(14, 16, 80, '#fff', 8)}</div><div class="card row" style="width:${tall ? 940 : 1000}px;padding:44px;justify-content:space-around;gap:30px"><div class="deck">${vinyl('#e4572e', tracks[1].title)}</div><div class="deck">${vinyl('#0f6e6e', tracks[4].title)}</div></div><div class="talk row" style="width:${tall ? 940 : 1000}px;border-radius:26px;background:#e0352b;justify-content:center;gap:26px;padding:34px;font:800 46px/1 Anybody;font-stretch:125%">${mic()}<span>${T.studio.mic}</span></div></div>`, ({ enter, move, tick, $, $$ }) => {
   enter('.live', 0.3); enter('.card', 0.5); enter('.talk', 0.7)
@@ -114,6 +133,27 @@ scene('studio', 10, `<div class="stage" style="flex-direction:column;gap:30px"><
   tick((t) => { const on = clamp((t - 1.8) / 0.4); $$('.vinyl').forEach((e, i) => (e.style.transform = `rotate(${(i ? Math.max(0, t - 4.6) : Math.min(t, 6)) * 198}deg)`))
     $('.live').style.background = on ? '#c4261d' : '#24474d'; $('.state').textContent = on ? T.studio.live : T.studio.ready; dance(b, () => on)(t)
     const talk = t > 3.4; $('.talk').style.background = talk ? '#e0352b' : '#24474d'; $('.talk').style.boxShadow = talk ? `0 0 ${40 + 50 * beat(3, t)}px #e0352b99` : 'none' })
+})
+
+scene('pads', 9, `<div class="stage" style="flex-direction:column;gap:36px"><div style="display:grid;grid-template-columns:repeat(${tall ? 2 : 4},1fr);gap:22px;width:${W}px">${PADS.map(([c, k], i) => `<div class="pad" style="position:relative;overflow:hidden;background:${c};border-radius:24px;height:${tall ? 170 : 210}px;padding:24px 26px;display:flex;flex-direction:column;justify-content:space-between"><div class="fill" style="position:absolute;inset:0;background:#ffffff40;transform-origin:left"></div><div style="font-weight:800;font-size:34px;line-height:1.1;position:relative">${T.pads.names[i]}</div><b style="position:relative;align-self:flex-start;background:#0006;border-radius:10px;padding:8px 16px;font-size:26px">${k}</b></div>`).join('')}</div><div class="card" style="width:${W}px;padding:30px 44px;display:flex;justify-content:center">${bars(tall ? 36 : 40, 14, 120, '#0d5c63', 10)}</div></div>`, ({ enter, tick, $$ }) => {
+  enter('.pad', 0.3, { step: 0.07, from: 'scale(.7)', dur: 0.45 })
+  enter('.card', 0.9)
+  const hits = [[1.9, 2, 1.3], [3.5, 0, 1.6], [5.1, 5, 0.9], [6, 3, 2]] // when, which one, how long
+  const pads = $$('.pad'), fills = $$('.fill')
+  tick((t) => { fills.forEach((e) => (e.style.transform = 'scaleX(0)')); pads.forEach((e) => (e.style.boxShadow = 'none', e.style.scale = 1))
+    let loud = 0.3
+    for (const [at, i, d] of hits) if (t >= at && t < at + d) { fills[i].style.transform = `scaleX(${(t - at) / d})`; pads[i].style.boxShadow = '0 0 0 8px #fff, 0 24px 60px #0008'; pads[i].style.scale = 0.95 + 0.05 * ease((t - at) / 0.25); loud = 1 }
+    dance($$('.bars span'), () => loud)(t) })
+})
+
+scene('tone', 9, `<div class="stage" style="flex-direction:column;gap:44px"><div class="card" style="width:${W}px;padding:50px"><svg class="wave" width="100%" height="${tall ? 380 : 330}" viewBox="0 0 900 300" preserveAspectRatio="none"><path class="hiss" fill="none" stroke="#c9b3a8" stroke-width="3"/><path class="line" fill="none" stroke="#0d5c63" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg><div class="row" style="gap:24px;margin-top:34px;font-weight:700;font-size:36px"><span class="sw" style="position:relative;width:104px;height:58px;border-radius:99px;flex:none"><i style="position:absolute;top:7px;left:7px;width:44px;height:44px;border-radius:50%;background:#fff"></i></span>${T.tone.clean}</div></div><div style="display:grid;grid-template-columns:repeat(${tall ? 2 : 4},1fr);gap:18px;width:${W}px">${T.tone.names.map((x) => `<span class="chip" style="text-align:center;white-space:nowrap;padding:26px 10px">${x}</span>`).join('')}</div></div>`, ({ enter, tick, $, $$ }) => {
+  enter('.stage > .card', 0.3); enter('.chip', 0.8, { step: 0.1 })
+  tick((t) => { const clean = ease((t - 2.2) / 0.7), n = Math.floor(clamp((t - 3.6) / 1.2, -1, 3)), body = n < 0 ? 0.55 : [0.7, 0.82, 0.78, 1][n]
+    $('.sw').style.background = clean > 0.2 ? '#0d5c63' : '#b7c4c2'; $('.sw i').style.transform = `translateX(${46 * clean}px)`
+    $$('.chip').forEach((e, i) => (e.style.background = i === n ? '#e0352b' : '#ffffff14'))
+    const say = (x) => Math.max(0, Math.sin(x * 0.012 + t * 2.4)) ** 0.6 * (0.5 + 0.5 * Math.sin(x * 0.031 - t * 3))
+    $('.line').setAttribute('d', 'M' + range(151, (i) => `${i ? 'L' : ''}${i * 6} ${150 + (i % 2 ? 1 : -1) * 132 * body * Math.abs(say(i * 6)) * (0.6 + 0.4 * noise(i))} `))
+    $('.hiss').setAttribute('d', 'M' + range(301, (i) => `${i ? 'L' : ''}${i * 3} ${150 + (noise(i, Math.floor(t * 15)) - 0.5) * 120 * (1 - clean)} `)) })
 })
 
 scene('guests', 12, `<div class="stage" style="gap:${tall ? 60 : 36}px"><div class="phone host" style="width:${tall ? 420 : 400}px;height:${tall ? 860 : 800}px;padding:60px 34px;text-align:center"><div style="font:800 40px/1.1 Anybody;font-stretch:115%">${T.guests.you}</div><div class="face" style="margin:46px auto;width:220px;height:220px;border-radius:50%;background:#0d5c63;display:grid;place-items:center">${mic('#fff', 110)}</div><div class="guestcard" style="border:4px solid #d5dedb;border-radius:24px;padding:24px"><div style="font-weight:800;font-size:34px">${T.guests.name}</div><div class="where" style="font-size:25px;color:#53686b;margin:6px 0 18px;min-height:62px"></div><div class="press" style="border-radius:16px;background:#0d5c63;color:#fff;font-weight:800;font-size:29px;padding:22px 10px">${T.guests.button}</div></div></div><svg class="link" width="${tall ? 100 : 140}" height="200" viewBox="0 0 140 200"><path class="v" fill="none" stroke="#8fd6c4" stroke-width="9" stroke-linecap="round"/></svg><div class="phone guest" style="width:${tall ? 420 : 400}px;height:${tall ? 860 : 800}px;padding:60px 34px;text-align:center"><div style="font:800 40px/1.1 Anybody;font-stretch:115%">${T.guests.name}</div><div class="ask"><div style="margin:70px 0 30px;font-size:33px;line-height:1.3">${T.guests.invited}</div><div class="join" style="border-radius:18px;background:#0d5c63;color:#fff;font-weight:800;font-size:36px;padding:30px 10px">${T.guests.join}</div></div><div class="in" style="position:absolute;left:28px;right:28px;top:190px;border-radius:26px;padding:44px 24px;color:#fff"><div class="msg" style="font:800 44px/1.12 Anybody;font-stretch:115%;min-height:104px"></div><div style="display:flex;justify-content:center;margin-top:36px">${bars(11, 14, 150, '#fff', 9)}</div></div></div></div>`, ({ enter, move, tick, $, $$ }) => {
@@ -127,6 +167,16 @@ scene('guests', 12, `<div class="stage" style="gap:${tall ? 60 : 36}px"><div cla
     $('.in').style.background = air ? '#c4261d' : '#10343a'; $('.press').textContent = air ? T.guests.off : T.guests.button; $('.press').style.background = air ? '#c4261d' : '#0d5c63'; $('.guestcard').style.borderColor = air ? '#c4261d' : '#d5dedb'
     dance(b, () => 1)(t); $('.link').style.opacity = clamp((t - 3.2) / 0.5); $('.v').setAttribute('stroke', air ? '#e0352b' : '#8fd6c4')
     $('.v').setAttribute('d', 'M4 100' + range(12, (i) => `L${4 + (i + 1) * 11} ${100 + (i === 11 ? 0 : 70 * Math.sin(i * 1.3 + t * 9) * beat(i, t))}`)) })
+})
+
+scene('inbox', 10, `<div class="stage" style="gap:${tall ? 36 : 60}px;${tall ? 'flex-direction:column' : ''}"><div class="phone" style="width:${tall ? 560 : 390}px;height:${tall ? 610 : 780}px;padding:${tall ? 40 : 60}px 34px;text-align:center"><div style="font:800 36px/1.15 Anybody;font-stretch:112%">${T.inbox.ask}</div><div class="rec" style="margin:${tall ? 30 : 60}px auto;width:${tall ? 160 : 190}px;height:${tall ? 160 : 190}px;border-radius:50%;background:#e0352b;display:grid;place-items:center">${mic('#fff', 90)}</div><div style="display:flex;justify-content:center">${bars(15, 10, 70, '#e0352b', 7)}</div><div class="time" style="font:700 44px/1 Archivo;margin-top:24px;font-variant-numeric:tabular-nums"></div></div><div class="card msg" style="width:${tall ? 900 : 560}px;padding:40px 44px"><div class="row" style="gap:22px"><span style="width:76px;height:76px;border-radius:50%;background:#0d5c63;display:grid;place-items:center">${mic('#fff', 40)}</span><div><b style="font-size:38px">Anna</b><div style="font-size:28px;color:#53686b">0:09</div></div></div><div class="said" style="font-size:38px;line-height:1.35;margin:28px 0 32px;font-weight:600">${T.inbox.said.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')}</div><div class="go" style="border-radius:18px;background:#0d5c63;color:#fff;font-weight:800;font-size:36px;padding:28px;text-align:center"></div></div></div>`, ({ enter, move, tick, $, $$ }) => {
+  enter('.phone', 0.3, { from: 'translateY(160px)' })
+  enter('.msg', 4, { from: tall ? 'translateY(140px)' : 'translateX(260px)' })
+  move('.w', [{ opacity: 0.12 }, { opacity: 1 }], 4.7, 0.2, 'ease', { step: 1.6 / $$('.w').length })
+  move('.go', [{ transform: 'none' }, { transform: 'scale(.94)' }, { transform: 'none' }], 7, 0.35)
+  const b = $$('.phone .bars span')
+  tick((t) => { const on = t > 1 && t < 3.7, air = t > 7.15; $('.time').textContent = `0:0${Math.floor(clamp((t - 1) / 2.7) * 9)}`; dance(b, () => (on ? 1 : 0))(t)
+    $('.rec').style.boxShadow = on ? `0 0 0 ${14 + 16 * beat(2, t)}px #e0352b33` : 'none'; $('.go').textContent = air ? T.inbox.air : T.inbox.play; $('.go').style.background = air ? '#c4261d' : '#0d5c63' })
 })
 
 scene('video', 12, `<div class="stage" style="flex-direction:column;gap:${tall ? 60 : 44}px"><div class="screen" style="position:relative;width:${tall ? 940 : 1040}px;height:${tall ? 1000 : 585}px;border-radius:30px;overflow:hidden;background:#22384f;box-shadow:0 34px 90px #0009;display:flex;flex-direction:${tall ? 'column' : 'row'};gap:${tall ? 30 : 50}px;padding:${tall ? 50 : 54}px">${cover('tunnel', tall ? 420 : 340)}<div style="flex:1;min-width:0;position:relative"><div style="font:800 ${tall ? 54 : 50}px/1.08 Anybody;font-stretch:120%">${tracks[1].title}</div><div style="font-size:32px;color:#f2c79a;margin-top:10px">${tracks[1].artist}</div><div class="lyrics" style="position:absolute;left:0;right:0;top:${tall ? 165 : 185}px;height:210px;overflow:hidden"><div class="roll">${T.video.lyrics.map((l) => `<div class="verse" style="font-weight:800;font-size:40px;line-height:70px;white-space:nowrap">${l}</div>`).join('')}</div></div></div><div style="position:absolute;left:54px;right:54px;bottom:${tall ? 44 : 34}px">${bars(tall ? 38 : 44, 14, tall ? 110 : 80, '#f2a65a', tall ? 8 : 7.5)}</div></div><div class="row" style="flex-wrap:wrap;gap:18px;justify-content:center;width:${tall ? 940 : 1040}px">${['YouTube', 'Twitch', 'Telegram', 'Instagram', 'Facebook', 'Kick', 'TikTok'].map((x) => `<span class="chip">${x}</span>`).join('')}</div></div>`, ({ enter, move, tick, $, $$ }) => {
@@ -173,6 +223,14 @@ scene('look', 11, `<div class="stage"><div class="screen" style="position:relati
   tick(dance($$('.bars span')))
 })
 
+scene('vote', 10, `<div class="stage"><div class="card" style="width:${W}px;padding:40px 44px"><div class="row" style="justify-content:space-between;font-weight:800;font-size:36px;margin-bottom:26px"><span>${T.vote.head}</span><span class="left" style="color:#c4261d;font-variant-numeric:tabular-nums"></span></div>${[0, 3, 4].map((n) => tracks[n]).map((x, i) => `<div class="pick row" style="position:relative;overflow:hidden;gap:28px;padding:22px;border-radius:22px;border:4px solid #d5dedb;margin-top:${i ? 20 : 0}px"><div class="fill" style="position:absolute;inset:0;background:#bfe0d8;transform-origin:left"></div><div style="position:relative">${cover(x.k, 120)}</div><div style="flex:1;position:relative"><div style="font-weight:800;font-size:40px">${x.title}</div><div style="font-size:30px;color:#53686b">${x.artist}</div></div><b class="n" style="position:relative;font:800 56px/1 Anybody;font-variant-numeric:tabular-nums"></b></div>`).join('')}</div></div>`, ({ enter, tick, $, $$ }) => {
+  enter('.stage > .card', 0.3); enter('.pick', 0.7, { step: 0.18 })
+  const end = [17, 42, 26]
+  tick((t) => { const k = end.map((n, i) => Math.round(n * ease((t - 1.6 - i * 0.2) / 5.2))), sum = Math.max(1, k[0] + k[1] + k[2]), won = t > 7.2
+    $('.left').textContent = won ? T.vote.won : `0:${String(Math.max(0, Math.ceil(12 - (t - 1) * 1.9))).padStart(2, '0')}`
+    $$('.pick').forEach((e, i) => { e.querySelector('.n').textContent = k[i]; e.querySelector('.fill').style.transform = `scaleX(${k[i] / sum})`; e.style.borderColor = won && i === 1 ? '#e0352b' : '#d5dedb'; e.style.opacity = won && i !== 1 ? 0.45 : 1; e.style.scale = won && i === 1 ? 1 + 0.02 * ease((t - 7.2) / 0.4) : 1 }) })
+})
+
 scene('calls', 10, `<div class="stage"><div class="card" style="width:${tall ? 900 : 880}px;padding:44px;background:#dce8e4"><div class="bub row" style="justify-content:flex-end"><span class="cmd mono" style="background:#0d5c63;color:#fff;border-radius:28px 28px 6px 28px;padding:16px 34px;font-size:46px">/play</span></div><div class="ans" style="margin-top:34px;background:#fff;border-radius:28px 28px 28px 6px;padding:34px;display:flex;gap:30px;align-items:center;max-width:760px">${cover('harbor', 130)}<div><div style="font-weight:800;font-size:38px">${T.calls.playing}</div><div style="font-size:32px;color:#53686b;margin-top:6px">${tracks[0].artist} – ${tracks[0].title}</div></div></div><div class="call" style="margin-top:44px;background:#10343a;border-radius:28px;padding:40px;color:#fff"><div class="row" style="justify-content:space-between"><div style="font:800 40px/1.1 Anybody;font-stretch:120%">${T.calls.chat}</div>${bars(9, 14, 60, '#8fd6c4', 8)}</div><div class="row" style="margin-top:36px;gap:22px">${['#e4572e', '#ffd166', '#8fd6c4', '#c9b3d9', '#f2a65a', '#7fb7d6'].map((c, i) => `<span class="who" style="width:104px;height:104px;border-radius:50%;background:${c};display:grid;place-items:center;font:800 40px/1 Anybody;color:#10343a">${'MLSNAR'[i]}</span>`).join('')}</div></div></div></div>`, ({ enter, tick, $$ }) => {
   enter('.stage > .card', 0.3); enter('.cmd', 1.2, { from: 'scale(.4)', dur: 0.35 }); enter('.ans', 2.1, { from: 'translateX(-60px)' }); enter('.call', 3.1)
   enter('.who', 3.6, { step: 0.3, from: 'scale(0)', dur: 0.4 }); tick(dance($$('.bars span')))
@@ -187,15 +245,38 @@ scene('remote', 11, `<div class="stage"><div class="phone" style="width:${tall ?
   tick(dance($$('.m2 .bars span'), (t) => (t > 5 ? 1 : 0)))
 })
 
+scene('auto', 9, `<div class="stage" style="flex-direction:column;gap:0">${T.auto.steps.map((x, i) => `${i ? '<div style="width:10px;height:64px;background:#1d5d63;position:relative;overflow:hidden"><span class="run" style="position:absolute;inset:0;background:#8fd6c4;transform-origin:top"></span></div>' : ''}<div class="step card row" style="width:${tall ? 900 : 860}px;gap:30px;padding:32px 40px"><span class="dot" style="flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center">${TICK}</span><div><div style="font-size:28px;color:#53686b;font-weight:700">${i ? T.auto.then : T.auto.when}</div><div style="font-size:40px;font-weight:800;line-height:1.15">${x}</div></div></div>`).join('')}</div>`, ({ enter, move, tick, $$ }) => {
+  enter('.step', 0.3, { step: 0.2 })
+  move('.run', [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], 3, 0.4, 'linear', { step: 1.3 })
+  const d = $$('.dot')
+  tick((t) => d.forEach((e, i) => { const on = t > 2.3 + i * 1.3; e.style.background = on ? (i ? '#0f7a55' : '#e0352b') : '#c3cfcc'; e.style.scale = on ? 1 + 0.25 * Math.max(0, 1 - (t - 2.3 - i * 1.3) / 0.4) : 1 }))
+})
+
 scene('themes', 12, `<div class="stage"><div class="themes" style="position:relative;width:${tall ? 940 : 1040}px;height:${tall ? 900 : 660}px;border-radius:26px;box-shadow:0 34px 90px #0009">${['classic', 'dial', 'poster', 'cassette', 'sky', 'sleeve'].map((k) => `<div class="look" style="position:absolute;inset:0;border-radius:26px;background:url(looks/${q.get('lang') ?? 'en'}-${k}.jpg) top center/cover"></div>`).join('')}</div></div>`, ({ enter, move, $$ }) => {
   enter('.themes', 0.3)
   $$('.look').forEach((e, i) => { if (i) move(e, [{ transform: 'translate(70px, 60px) scale(.8) rotate(5deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], 1.5 + (i - 1) * 1.55, 0.7) })
+})
+
+scene('alarm', 9, `<div class="stage"><div class="phone" style="width:${tall ? 600 : 420}px;height:${tall ? 1000 : 830}px;color:#fff;text-align:center;background:#0a1a30"><div class="sky" style="position:absolute;inset:0;background:linear-gradient(#f7a541,#e4572e 70%)"></div><div class="sun" style="position:absolute;left:50%;bottom:-60px;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:#ffd166"></div><div style="position:relative;padding:90px 26px 0"><div class="hour" style="font:800 ${tall ? 150 : 116}px/1 Anybody;font-stretch:110%;font-variant-numeric:tabular-nums"></div><div class="gone"><div class="note" style="background:#ffffffee;color:#14272a;border-radius:28px;padding:26px 28px;margin-top:60px;text-align:left"><div class="row" style="gap:18px">${mark(64)}<b style="font-size:32px">Demo Radio</b></div><div style="font-size:31px;line-height:1.3;margin-top:12px">${T.alarm.wake}</div></div></div><div class="playing" style="margin-top:-150px"><div style="font-weight:800;font-size:38px">${tracks[2].title}</div><div style="display:flex;justify-content:center;margin-top:34px">${bars(tall ? 24 : 18, 12, 150, '#fff', 8)}</div></div></div></div></div>`, ({ enter, move, tick, $, $$ }) => {
+  enter('.phone', 0.3, { from: 'translateY(300px)' })
+  move('.sky', [{ opacity: 0 }, { opacity: 1 }], 2, 3.6, 'ease'); move('.sun', [{ transform: 'translateY(300px)' }, { transform: 'translateY(-60px)' }], 2.4, 4.6, 'ease-out')
+  enter('.note', 2.3, { from: 'translateY(-160px) scale(.9)' })
+  move('.gone', [{ transform: 'none', opacity: 1 }, { transform: 'scale(.93)', opacity: 1, offset: 0.4 }, { transform: 'scale(1.1)', opacity: 0 }], 4.6, 0.5, 'ease')
+  move('.playing', [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], 5.1, 0.6)
+  tick((t) => ($('.hour').textContent = t < 1.9 ? '6:59' : '7:00')); tick(dance($$('.bars span'), (t) => (t > 5.1 ? 1 : 0)))
 })
 
 scene('shows', 10, `<div class="stage"><div class="phone" style="width:${tall ? 560 : 440}px;height:${tall ? 1060 : 850}px"><div style="background:#e4572e;color:#1a1210;padding:${tall ? '130px 40px 44px' : '110px 34px 34px'}">${cover('coffee', tall ? 280 : 190)}<div style="font:800 ${tall ? 56 : 46}px/1.06 Anybody;font-stretch:115%;margin-top:26px">${T.shows.name}</div><div style="font-size:30px;margin-top:12px">${T.shows.when}</div><div class="bell" style="display:inline-block;border:5px solid #1a1210;border-radius:99px;font-weight:800;font-size:${tall ? 32 : 28}px;padding:18px 28px;margin-top:26px">${T.shows.tell}</div></div><div style="padding:30px 34px">${T.shows.past.map((x) => `<div class="old row" style="gap:20px;padding:12px 0;font-size:${tall ? 30 : 27}px;font-weight:700;white-space:nowrap"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="27" fill="#0d5c63"/><path d="M21 16l18 11-18 11z" fill="#fff"/></svg>${x}</div>`).join('')}</div><div class="note row" style="position:absolute;left:18px;right:18px;top:22px;background:#fff;border-radius:28px;padding:22px;gap:18px;box-shadow:0 18px 50px #0006">${cover('coffee', 76)}<div><div style="font-weight:800;font-size:28px">${T.shows.now}</div><div style="font-size:26px;color:#53686b">${T.shows.name}</div></div></div></div></div>`, ({ enter, move }) => {
   enter('.phone', 0.3, { from: 'translateY(140px)' }); enter('.old', 1, { step: 0.2 })
   move('.bell', [{ transform: 'none' }, { transform: 'scale(.93)', background: '#1a1210', color: '#e4572e', offset: 0.4 }, { transform: 'none', background: '#1a1210', color: '#fff' }], 2.6, 0.5)
   move('.note', [{ opacity: 0, transform: 'translateY(-180px)' }, { opacity: 1, transform: 'none' }], 4.6, 0.7, 'cubic-bezier(.3,1.4,.5,1)')
+})
+
+scene('shifts', 9, `<div class="stage"><div class="card" style="width:${W}px;padding:36px 44px">${T.shifts.days.map((x, i) => `<div class="turn row" style="gap:26px;padding:28px 0;${i ? 'border-top:2px solid #d5dedb' : ''}"><div style="flex:1"><div style="font-weight:800;font-size:38px">${x}</div><div class="who" style="font-size:31px;color:#53686b;margin-top:6px">${['Maya', 'Maya', 'Leo'][i]}</div></div>${i === 1 ? `<div class="btn" style="border-radius:16px;font-weight:800;font-size:32px;padding:22px 30px;white-space:nowrap"></div>` : ''}</div>`).join('')}<div class="bell row" style="gap:24px;background:#10343a;color:#fff;border-radius:22px;padding:28px 32px;margin-top:20px;font-size:33px;font-weight:700">${mic('#8fd6c4', 48)}<span>${T.shifts.remind}</span></div></div></div>`, ({ enter, move, tick, $, $$ }) => {
+  enter('.stage > .card', 0.3); enter('.turn', 0.6, { step: 0.18 }); enter('.bell', 6.2, { from: 'translateY(80px)' })
+  move('.btn', [{ transform: 'none' }, { transform: 'scale(.92)' }, { transform: 'none' }], 2.4, 0.3); move('.btn', [{ transform: 'none' }, { transform: 'scale(.92)' }, { transform: 'none' }], 4.5, 0.3)
+  tick((t) => { const st = t < 2.6 ? 0 : t < 4.7 ? 1 : 2, b = $('.btn'); b.textContent = [T.shifts.cannot, T.shifts.take, T.shifts.done][st]; b.style.background = ['#dfe7e4', '#0d5c63', '#0f7a55'][st]; b.style.color = st ? '#fff' : '#14272a'
+    const w = $$('.who')[1]; w.textContent = [`Maya`, T.shifts.asks, T.shifts.for][st]; w.style.color = st ? '#0d5c63' : '#53686b'; w.style.fontWeight = st ? 700 : 400 })
 })
 
 const poster = (w, hgt) => `<div class="poster" style="width:${w}px;height:${hgt}px;border-radius:26px;overflow:hidden;background:#e4572e;box-shadow:0 34px 90px #0008;padding:${w * 0.08}px;display:flex;flex-direction:column;position:relative"><div class="row" style="gap:18px;font-weight:800;font-size:${w * 0.05}px">${mark(w * 0.11)}Demo Radio</div><div style="font:800 ${w * Math.min(0.135, 1.02 / Math.max(...T.shows.name.split(' ').map((x) => x.length)))}px/1.02 Anybody;font-stretch:122%;margin-top:${hgt * 0.07}px">${T.shows.name}</div><div style="font:700 ${w * 0.064}px/1.3 Archivo;margin-top:${hgt * 0.035}px">${T.posters.when}</div><div style="flex:1"></div><div style="align-self:flex-end;margin:0 -${w * 0.08}px -${w * 0.08}px 0">${cover('coffee', w * 0.44)}</div></div>`
@@ -220,6 +301,12 @@ scene('voice', 12, `<div class="stage" style="flex-direction:column;gap:44px"><d
   move('.w', [{ opacity: 0.18 }, { opacity: 1 }], 1.2, 0.25, 'ease', { step: (T.voice.seconds - 0.2) / n })
   move('.spot', [{ transform: 'translateY(-110px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 2.4 + T.voice.seconds, 0.5, 'cubic-bezier(.3,1.5,.5,1)', { step: 0.16 })
   tick(dance($$('.bars span'), (t) => (t > 1.2 && t < 1.2 + T.voice.seconds ? 1 : 0.22)))
+})
+
+scene('host', 9, `<div class="stage" style="flex-direction:column;gap:40px"><div class="card" style="width:${W}px;padding:44px 50px"><div style="display:flex;justify-content:center">${bars(34, 14, 130, '#0d5c63', 11)}</div><div style="font:800 ${tall ? 46 : 44}px/1.3 Anybody;font-stretch:110%;margin-top:34px;text-align:center;text-wrap:balance">${T.host.say.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ')}</div></div><div class="news" style="width:${W}px;background:#0a2328;border-radius:26px;padding:36px 44px"><div style="font-weight:800;font-size:34px;color:#ffd166">${T.host.news}</div>${T.host.lines.map((x) => `<div class="hl" style="font-size:34px;font-weight:600;border-top:2px solid #1d5d63;margin-top:20px;padding-top:20px">${x}</div>`).join('')}</div></div>`, ({ enter, move, tick, $$ }) => {
+  enter('.stage > .card', 0.3); enter('.news', 4.2); enter('.hl', 4.7, { step: 0.5, from: 'translateX(-40px)' })
+  move('.w', [{ opacity: 0.18 }, { opacity: 1 }], 0.9, 0.22, 'ease', { step: 3 / $$('.w').length })
+  tick(dance($$('.bars span'), (t) => (t > 0.9 ? 1 : 0.2)))
 })
 
 const curve = [22, 18, 14, 16, 30, 44, 40, 52, 66, 58, 74, 92, 84]

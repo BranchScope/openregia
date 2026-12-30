@@ -168,6 +168,18 @@ func (e *Engine) HostExample(h *model.HostConfig, turn int) string {
 	return e.HostWords(h, turn, was, next, time.Now())
 }
 
+// WakeHost has the voice ready: the first time it has to be downloaded, and there is no time for it between two tracks.
+func (e *Engine) WakeHost() error {
+	h := e.st.Load().Host
+	if !h.Enabled && h.Voice == "" {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(e.app.ctx, 50*time.Second)
+	defer cancel()
+	_, err := e.app.Speak(ctx, h.Voice, e.st.Load().Name+". "+time.Now().Format("15:04"), h.Speed)
+	return err
+}
+
 // HostNow has the host talk after the track on air, out of its turn.
 func (e *Engine) HostNow() error {
 	h := e.st.Load().Host
@@ -176,6 +188,9 @@ func (e *Engine) HostNow() error {
 	}
 	if !e.app.BotsOn() {
 		return i18n.Err("the_voice_needs_the_extra_container")
+	}
+	if err := e.WakeHost(); err != nil {
+		return err
 	}
 	return e.PlayFirst([]*model.QueueItem{{Host: true, Title: e.app.T("automatic_host"), Duration: 7, IsJingle: true, Log: []string{i18n.Note("chosen_by_hand_next_track")}}}, false)
 }

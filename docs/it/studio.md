@@ -2,9 +2,11 @@
 
 Tutto quello che serve a una diretta oltre alla musica. Si trova nello **Studio**, e arriva con la versione 1.7.0.
 
-## Pulsanti dei jingle
+## Pulsantiera dei jingle
 
 Una pulsantiera colorata che suona sopra la musica: jingle, applausi, sigle, effetti. **Carica i jingle della stazione** la riempie con quelli che hai già, e **Aggiungi** prende qualunque brano dalla tua musica.
+
+![La pulsantiera dei jingle: otto pulsanti colorati, ognuno con il suo nome, il suo tasto e la sua durata](../img/it/pads.webp)
 
 - Premi un pulsante con il mouse, con un dito o con il tasto che ci vedi scritto. **Esc** li ferma tutti.
 - **Modifica** li apre ai cambiamenti: premine uno per dargli nome, colore e volume, e per scegliere che cosa succede quando lo premi. Suona dall'inizio, si ripete finché non lo premi di nuovo, oppure suona solo mentre lo tieni premuto. Le frecce cambiano l'ordine.

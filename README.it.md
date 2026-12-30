@@ -16,7 +16,7 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
   <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp">
   <source media="(max-width: 700px)" type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-tall.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.avif">
-  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp" width="100%" alt="OpenRegia in meno di quattro minuti: installazione, musica, studio per le dirette, ospiti, diretta video con le telecamere, telecomando, temi, programmi, video brevi, sponsor e statistiche">
+  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp" width="100%" alt="OpenRegia in meno di cinque minuti: installazione, musica, playlist che si riempiono da sole, studio per le dirette, jingle, ospiti, messaggi vocali, voti, diretta video con le telecamere, telecomando, automazioni, temi, programmi, video brevi, sponsor e statistiche">
 </picture></a>
 
 <p align="center">Guardalo con l'audio: <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-wide.mp4">orizzontale</a> o <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-tall.mp4">per il telefono</a></p>
