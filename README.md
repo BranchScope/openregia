@@ -16,7 +16,7 @@ Upload music, build the schedule, go live from the browser and see what people a
   <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp">
   <source media="(max-width: 700px)" type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-tall.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.avif">
-  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp" width="100%" alt="A tour of OpenRegia in under three minutes: installing it, the music, the live studio, guests, live video, themes, shows, sponsors and statistics">
+  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp" width="100%" alt="A tour of OpenRegia in under four minutes: installing it, the music, the live studio, guests, live video with cameras, remote control, themes, shows, short videos, sponsors and statistics">
 </picture></a>
 
 <p align="center">Watch it with sound: <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/en-wide.mp4">wide</a> or <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/en-tall.mp4">for the phone</a></p>
