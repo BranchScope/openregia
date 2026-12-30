@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"math"
 	"net/http"
 	"os"
@@ -28,7 +29,7 @@ func (s *Server) clipRoutes() {
 		t, now := c.App.TranscriptOf(l.ID)
 		able, fast, precise := c.App.Hears()
 		return c.JSON(map[string]any{"state": now, "transcript": t, "able": able, "fast": fast, "precise": precise, "prefer_precise": core.Precise(),
-			"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": first(l.Streamer.DisplayName, l.Streamer.Username), "here": l.RecordingPath != ""}})
+			"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": cmp.Or(l.Streamer.DisplayName, l.Streamer.Username), "here": l.RecordingPath != ""}})
 	})
 	s.handle("POST", rec+"/transcript", "station:podcasts", "write_down_what_is_said_in_a_recording", func(c *Ctx) error {
 		l, err := session(c)
@@ -107,7 +108,7 @@ func (s *Server) clipRoutes() {
 				}
 				return -1
 			}, m.Title))
-			c.W.Header().Set("Content-Disposition", contentDisposition(first(name, "clip")+".mp4"))
+			c.W.Header().Set("Content-Disposition", contentDisposition(cmp.Or(name, "clip")+".mp4"))
 		}
 		http.ServeContent(c.W, c.R, "", m.CreatedAt, f)
 		return nil

@@ -2,16 +2,15 @@ package core
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"math"
-	"net/http"
 	"os"
 	"os/exec"
 	"path"
@@ -46,8 +45,8 @@ var (
 		true:  {"ggml-small-q5_1.bin", 190085487, "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"},
 		false: {"ggml-base-q5_1.bin", 59707625, "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898"},
 	}
-	speechURL = first(os.Getenv("SPEECH_URL"), "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/")
-	whisperAt = first(os.Getenv("WHISPER"), "/opt/whisper/whisper-cli")
+	speechURL = cmp.Or(os.Getenv("SPEECH_URL"), "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/")
+	whisperAt = cmp.Or(os.Getenv("WHISPER"), "/opt/whisper/whisper-cli")
 )
 
 // Phrase is a sentence of a recording, with the times of its words.
@@ -73,7 +72,7 @@ type Moment struct {
 	To   int `json:"to"`
 }
 
-// Hearings tells how the listening of a recording is going.
+// Listening tells how the transcription of a recording is going.
 type Listening struct {
 	Status   string  `json:"status"` // none, waiting, downloading, listening, ready, error
 	Progress float64 `json:"progress"`
@@ -123,7 +122,7 @@ func (a *App) TranscriptOf(rec uint) (*Transcript, Listening) {
 	return &t, Listening{Status: "ready", Progress: 1}
 }
 
-// Listen starts to write down what is said in a recording. It goes on by itself: ask TranscriptOf how it is going.
+// ListenTo starts to write down what is said in a recording. It goes on by itself: ask TranscriptOf how it is going.
 func (a *App) ListenTo(l *model.LiveSession, precise bool) error {
 	if able, _, _ := a.Hears(); !able {
 		return i18n.Err("this_installation_cannot_recognize_speech")
@@ -277,53 +276,11 @@ func (a *App) hearing(precise bool, progress func(float64)) (string, error) {
 		return p, nil
 	}
 	progress(0)
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return "", err
-	}
-	req, err := http.NewRequestWithContext(a.ctx, "GET", speechURL+h.File, nil)
-	if err != nil {
-		return "", err
-	}
-	req.Header.Set("User-Agent", "OpenRegia/"+Version)
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
+	if err := download(a.ctx, speechURL+h.File, p, sha256.New(), h.Sum, h.Size, func(got int64) { progress(float64(got) / float64(h.Size)) }); err != nil {
+		slog.Warn("the file that recognizes speech did not arrive", "error", err)
 		return "", i18n.Err("the_download_did_not_work")
 	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 {
-		return "", i18n.Err("the_download_did_not_work")
-	}
-	f, err := os.CreateTemp(filepath.Dir(p), "part-*")
-	if err != nil {
-		return "", err
-	}
-	defer os.Remove(f.Name())
-	sum, got := sha256.New(), int64(0)
-	buf := make([]byte, 1<<18)
-	for {
-		n, err := res.Body.Read(buf)
-		if n > 0 {
-			if got += int64(n); got > h.Size {
-				break
-			}
-			sum.Write(buf[:n])
-			if _, err := f.Write(buf[:n]); err != nil {
-				_ = f.Close()
-				return "", err
-			}
-			progress(float64(got) / float64(h.Size))
-		}
-		if err != nil {
-			break
-		}
-	}
-	if err := f.Close(); err != nil {
-		return "", err
-	}
-	if hex.EncodeToString(sum.Sum(nil)) != h.Sum {
-		return "", i18n.Err("the_download_did_not_work")
-	}
-	return p, os.Rename(f.Name(), p)
+	return p, nil
 }
 
 // readWhisper takes the words from the JSON of whisper.cpp and puts them back together in sentences.

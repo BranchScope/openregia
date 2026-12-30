@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -90,7 +91,7 @@ func (a *App) CheckUpdates() error {
 }
 
 func (a *App) releases() ([]News, error) {
-	r, err := http.NewRequestWithContext(a.ctx, "GET", first(os.Getenv("RELEASES_URL"), releasesURL), nil)
+	r, err := http.NewRequestWithContext(a.ctx, "GET", cmp.Or(os.Getenv("RELEASES_URL"), releasesURL), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -140,7 +141,7 @@ func (a *App) UpdateReady() (v string) {
 	return
 }
 
-func updatesDir() string { return first(os.Getenv("UPDATES_DIR"), "/updates") }
+func updatesDir() string { return cmp.Or(os.Getenv("UPDATES_DIR"), "/updates") }
 
 func fresh(name string, within time.Duration) bool {
 	fi, err := os.Stat(filepath.Join(updatesDir(), name))

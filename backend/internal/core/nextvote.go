@@ -227,7 +227,7 @@ func (e *Engine) candidates(c *model.NextVote, now *OnAir) []Choice {
 				continue
 			}
 			artists[artistKey(m.Artist)] = true
-			out = append(out, Choice{MediaID: m.ID, Title: m.Title, Artist: m.Artist, Art: e.app.ArtURL(st, &m.ID)})
+			out = append(out, Choice{MediaID: m.ID, Title: m.Title, Artist: m.Artist, Art: e.app.artURL(st, &m)})
 		}
 	}
 	return out

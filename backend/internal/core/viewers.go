@@ -65,11 +65,8 @@ func (a *App) sampleViewers() {
 	fresh := map[string]Viewers{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	for _, id := range a.stationIDs() {
-		e := a.Engine(id)
-		if !e.Running() {
-			continue
-		}
+	for _, e := range a.running() {
+		id := e.id
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -85,18 +82,14 @@ func (a *App) sampleViewers() {
 				total, any = total+v.N, true
 				a.addSample(model.ViewerSample{StationID: id, Kind: kind, RefID: ref, Moment: span, Platform: v.Platform, Name: name, Max: v.N, Avg: float64(v.N)})
 			}
-			var lives []model.LiveVideo
-			a.DB.Where("station_id = ? AND is_enabled", id).Order("id").Find(&lives)
 			states, _ := e.VideoStates()
-			for _, l := range lives {
+			for _, l := range e.Lives() {
 				if s, ok := states[strconv.Itoa(int(l.ID))]; ok && s.Status == video.OnAir {
 					n, err := a.countLive(&l)
 					seen("live", l.ID, l.Name, Viewers{Platform: l.Platform, N: n, Err: err})
 				}
 			}
-			var calls []model.BotCall
-			a.DB.Where("station_id = ? AND is_enabled", id).Order("id").Find(&calls)
-			for _, c := range calls {
+			for _, c := range e.Calls() {
 				if kind, n, ok := a.countCall(&c); ok {
 					seen("call", c.ID, c.Title, Viewers{Platform: kind, N: n})
 				}
@@ -207,13 +200,11 @@ func telegramChat(l *model.LiveVideo) string {
 	return ""
 }
 
-// watched lists the Telegram chats whose lives an account has to count.
-func (a *App) telegramLives(station uint) []string {
-	var lives []model.LiveVideo
-	a.DB.Where("station_id = ? AND platform = 'telegram' AND is_enabled", station).Order("id").Find(&lives)
+// telegramLives lists the Telegram chats whose lives an account has to count.
+func (e *Engine) telegramLives() []string {
 	out := []string{}
-	for i := range lives {
-		if c := telegramChat(&lives[i]); c != "" && !slices.Contains(out, c) {
+	for _, l := range e.Lives() {
+		if c := telegramChat(&l); l.Platform == "telegram" && c != "" && !slices.Contains(out, c) {
 			out = append(out, c)
 		}
 	}

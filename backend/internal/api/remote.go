@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -159,7 +160,7 @@ func (s *Server) refreshMenus(ctx context.Context, station uint) {
 				return
 			}
 			if who, err := s.app.UserByID(row.UserID); err == nil {
-				c := &chat{s: s, ctx: ctx, bot: b, row: &row, user: who, lang: first(who.Locale, row.Locale, "en"), quiet: true}
+				c := &chat{s: s, ctx: ctx, bot: b, row: &row, user: who, lang: cmp.Or(who.Locale, row.Locale, "en"), quiet: true}
 				c.menu(row.Menu)
 			}
 		}()
@@ -268,7 +269,7 @@ func (s *Server) answer(ctx context.Context, b core.Bot, u *tgUpdate) {
 	if m == nil || m.Chat.Type != "private" || m.Chat.ID != from.ID {
 		return
 	}
-	c := &chat{s: s, ctx: ctx, bot: b, lang: first(i18n.Match(from.Language), "en")}
+	c := &chat{s: s, ctx: ctx, bot: b, lang: cmp.Or(i18n.Match(from.Language), "en")}
 	if code, ok := strings.CutPrefix(m.Text, "/start dj-"); ok && press == "" {
 		c.connectDJ(strings.TrimSpace(code), from)
 		return
@@ -280,7 +281,7 @@ func (s *Server) answer(ctx context.Context, b core.Bot, u *tgUpdate) {
 	var row model.TelegramChat
 	if s.app.DB.Where("chat_id = ?", m.Chat.ID).First(&row).Error == nil {
 		if who, err := s.app.UserByID(row.UserID); err == nil {
-			c.row, c.user, c.lang = &row, who, first(who.Locale, c.lang)
+			c.row, c.user, c.lang = &row, who, cmp.Or(who.Locale, c.lang)
 		}
 	}
 	if c.row == nil {
@@ -326,9 +327,9 @@ func (c *chat) connect(code string, from tgUser) {
 	if db.Create(row).Error != nil {
 		return
 	}
-	c.row, c.user, c.lang = row, who, first(who.Locale, c.lang)
+	c.row, c.user, c.lang = row, who, cmp.Or(who.Locale, c.lang)
 	c.s.app.Audit(who, "create", "system", "", i18n.Note("remote_control_on_telegram"), 0, nil)
-	c.send(from.ID, 0, "👋 "+i18n.T(c.lang, "you_are_connected_as_name", "name", first(who.Name, who.Email)), nil)
+	c.send(from.ID, 0, "👋 "+i18n.T(c.lang, "you_are_connected_as_name", "name", cmp.Or(who.Name, who.Email)), nil)
 	c.menu(0)
 }
 
@@ -387,7 +388,7 @@ func (c *chat) do(method, path string, body io.Reader, out any) error {
 			Error string `json:"error"`
 		}
 		_ = json.Unmarshal(w.Body.Bytes(), &e)
-		return errors.New(first(e.Error, http.StatusText(w.Code)))
+		return errors.New(cmp.Or(e.Error, http.StatusText(w.Code)))
 	}
 	if out != nil {
 		return json.Unmarshal(w.Body.Bytes(), out)
@@ -611,7 +612,7 @@ func (c *chat) messages(edit int64) {
 			if !m.IsRead {
 				mark = "🆕 "
 			}
-			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+first(m.Name, "?")+": "+voiceMark(&m)+clip(m.Text, 400))
+			lines = append(lines, mark+m.CreatedAt.In(loc).Format("15:04")+" "+cmp.Or(m.Name, "?")+": "+voiceMark(&m)+clip(m.Text, 400))
 		}
 		text = strings.Join(lines, "\n\n")
 		_ = c.do("POST", c.base()+"/messages/read", nil, nil)

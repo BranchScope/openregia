@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -61,7 +62,7 @@ func (c *Ctx) platformStats(w window, only string) []placeStat {
 	names := platformNames()
 	for i := range out {
 		o := &out[i]
-		o.Name, o.Avg = first(names[o.Platform], o.Platform), o.Seconds/max(o.Air, 60)
+		o.Name, o.Avg = cmp.Or(names[o.Platform], o.Platform), o.Seconds/max(o.Air, 60)
 	}
 	return out
 }

@@ -1,16 +1,17 @@
 package core
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -163,7 +164,7 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		if c := bySig[fmt.Sprint(f.Size, "|", f.Mtime)]; len(c) == 1 && gone[c[0].ID] {
 			a.DB.Model(&model.Media{}).Where("id = ?", c[0].ID).Update("path", p)
 			delete(gone, c[0].ID)
-			a.relinkFolders(id, c[0].ID, p)
+			a.relinkFolders(id, []model.Media{{ID: c[0].ID, Path: p}})
 			res.Moved++
 			continue
 		}
@@ -189,18 +190,18 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		}()
 	}
 	wg.Wait()
-	for mid := range gone {
-		// Meanwhile the file may have been moved from the management area: check again.
-		var cur model.Media
-		if a.DB.Select("id", "path").First(&cur, mid).Error != nil {
-			continue
+	var removed []uint
+	for part := range slices.Chunk(slices.Collect(maps.Keys(gone)), 1000) {
+		var now []model.Media // meanwhile the file may have been moved from the management area: check again
+		a.DB.Select("id", "path").Where("id IN ?", part).Find(&now)
+		for _, m := range now {
+			if _, err := d.Stat(m.Path); err != nil {
+				removed = append(removed, m.ID)
+			}
 		}
-		if _, err := d.Stat(cur.Path); err == nil {
-			continue
-		}
-		a.removeMedia(mid)
-		res.Removed++
 	}
+	a.removeMedia(removed)
+	res.Removed = len(removed)
 	if res.Added+res.Updated+res.Moved+res.Removed > 0 {
 		a.storageChanged(id)
 	}
@@ -221,14 +222,18 @@ func (a *App) storageChanged(id uint) {
 	a.smartLater()
 }
 
-func (a *App) removeMedia(id uint) {
-	var m model.Media
-	if a.DB.First(&m, id).Error != nil {
-		return
+func (a *App) removeMedia(ids []uint) {
+	for part := range slices.Chunk(ids, 1000) {
+		var ms []model.Media
+		a.DB.Select("id", "unique_id").Where("id IN ?", part).Find(&ms)
+		if a.DB.Where("id IN ?", part).Delete(&model.Media{}).Error != nil {
+			continue
+		}
+		for i := range ms {
+			os.Remove(a.MediaArt(&ms[i]))
+			os.Remove(a.waveformPath(&ms[i]))
+		}
 	}
-	a.DB.Delete(&m)
-	os.Remove(a.MediaArt(&m))
-	os.Remove(a.waveformPath(&m))
 }
 
 func firstTag(t map[string]string, keys ...string) string {
@@ -321,7 +326,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	}
 	a.DB.Where("storage_id = ? AND path = ?", storageID, p).Delete(&model.UnprocessableMedia{})
 	if isNew {
-		a.relinkFolders(storageID, m.ID, p)
+		a.relinkFolders(storageID, []model.Media{m})
 	}
 	if !m.Analyzed {
 		a.Jobs.Analyze(m.ID)
@@ -352,30 +357,38 @@ func (a *App) analyzeMedia(id uint) {
 	a.measureLater(id)
 }
 
-// relinkFolders updates the playlists linked to folders when a file arrives or moves.
-func (a *App) relinkFolders(storageID, mediaID uint, p string) {
+// relinkFolders updates the playlists linked to folders when some files arrive or move. Only id and path of the tracks matter.
+func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 	var fs []model.PlaylistFolder
-	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ?`, storageID).Scan(&fs)
-	in := map[uint]bool{}
-	for _, f := range fs {
-		if f.Path != "" && storage.Under(p, f.Path) {
-			in[f.PlaylistID] = true
+	a.DB.Raw(`SELECT f.* FROM playlist_folders f JOIN playlists p ON p.id = f.playlist_id JOIN stations s ON s.id = p.station_id WHERE s.media_storage_id = ? ORDER BY f.id`, storageID).Scan(&fs)
+	belongs := func(path, folder string) bool { return storage.Under(path, folder) && (folder != "" || !IsVoice(path)) }
+	for part := range slices.Chunk(tracks, 1000) {
+		ids, paths := make([]uint, len(part)), make(map[uint]string, len(part))
+		for i, m := range part {
+			ids[i], paths[m.ID] = m.ID, m.Path
 		}
-	}
-	for _, f := range fs {
-		if f.Path == "" && !IsVoice(p) {
-			in[f.PlaylistID] = true
+		var links []model.PlaylistMedia
+		a.DB.Where("media_id IN ? AND from_folder", ids).Find(&links)
+		var wrong []uint
+		for _, l := range links {
+			if !slices.ContainsFunc(fs, func(f model.PlaylistFolder) bool {
+				return f.PlaylistID == l.PlaylistID && belongs(paths[l.MediaID], f.Path)
+			}) {
+				wrong = append(wrong, l.ID)
+			}
 		}
-	}
-	var links []model.PlaylistMedia
-	a.DB.Where("media_id = ? AND from_folder", mediaID).Find(&links)
-	for _, l := range links {
-		if !in[l.PlaylistID] {
-			a.DB.Delete(&l)
+		if len(wrong) > 0 {
+			a.DB.Where("id IN ?", wrong).Delete(&model.PlaylistMedia{})
 		}
-	}
-	for pid := range in {
-		a.AddToPlaylist(pid, []uint{mediaID}, true)
+		for _, f := range fs {
+			var in []uint
+			for _, m := range part {
+				if belongs(m.Path, f.Path) {
+					in = append(in, m.ID)
+				}
+			}
+			a.AddToPlaylist(f.PlaylistID, in, true)
+		}
 	}
 	a.dropJingles(fs)
 }
@@ -408,23 +421,29 @@ func (a *App) DropJingles(station uint) {
 
 // Relink checks the linked folders again for the tracks that left a playlist.
 func (a *App) Relink(media []uint) {
-	var ms []model.Media
-	a.DB.Select("id", "path", "storage_id").Where("id IN ?", append(media, 0)).Find(&ms)
-	for _, m := range ms {
-		a.relinkFolders(m.StorageID, m.ID, m.Path)
+	byStorage := map[uint][]model.Media{}
+	for part := range slices.Chunk(media, 1000) {
+		var ms []model.Media
+		a.DB.Select("id", "path", "storage_id").Where("id IN ?", part).Order("id").Find(&ms)
+		for _, m := range ms {
+			byStorage[m.StorageID] = append(byStorage[m.StorageID], m)
+		}
+	}
+	for id, ms := range byStorage {
+		a.relinkFolders(id, ms)
 	}
 }
 
 func (a *App) AddToPlaylist(pid uint, media []uint, folder bool) int64 {
+	if len(media) == 0 {
+		return 0
+	}
 	var last int
 	a.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", pid).Select("coalesce(max(position),0)").Scan(&last)
 	r := newRand()
 	var rows []model.PlaylistMedia
 	for i, m := range media {
 		rows = append(rows, model.PlaylistMedia{PlaylistID: pid, MediaID: m, Position: last + i + 1, ShufflePos: r.Intn(2000000000), Pending: true, FromFolder: folder})
-	}
-	if len(rows) == 0 {
-		return 0
 	}
 	return a.DB.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 500).RowsAffected
 }
@@ -617,5 +636,3 @@ func (j *Jobs) requeue() {
 		j.Analyze(id)
 	}
 }
-
-var _ = context.Background

@@ -14,11 +14,13 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -46,6 +48,17 @@ func matchIP(rules []string, ip string) bool {
 	return false
 }
 
+// playersLike prepares the names of the players that may not listen. An asterisk stands for anything.
+func playersLike(names []string) *[]*regexp.Regexp {
+	out := []*regexp.Regexp{}
+	for _, n := range names {
+		if n = strings.TrimSpace(n); n != "" {
+			out = append(out, regexp.MustCompile("(?is)^"+strings.ReplaceAll(regexp.QuoteMeta(n), `\*`, ".*")+"$"))
+		}
+	}
+	return &out
+}
+
 func (a *App) allowListener(stationID uint, ip, ua string) error {
 	st := a.Engine(stationID).Station()
 	r := st.Access
@@ -55,13 +68,8 @@ func (a *App) allowListener(stationID uint, ip, ua string) error {
 	if matchIP(r.BannedIPs, ip) {
 		return i18n.Err("listening_isnt_allowed_from_this_address")
 	}
-	for _, b := range r.BannedAgents {
-		if b = strings.TrimSpace(b); b != "" {
-			re := "(?i)^" + strings.ReplaceAll(regexp.QuoteMeta(b), `\*`, ".*") + "$"
-			if ok, _ := regexp.MatchString(re, ua); ok {
-				return i18n.Err("this_player_isnt_allowed")
-			}
-		}
+	if l := a.Engine(stationID).refused.Load(); l != nil && slices.ContainsFunc(*l, func(player *regexp.Regexp) bool { return player.MatchString(ua) }) {
+		return i18n.Err("this_player_isnt_allowed")
 	}
 	if len(r.BannedCountries) > 0 {
 		if g := a.Geo.Lookup(ip); g.Country != "" && slices.Contains(r.BannedCountries, g.Country) {
@@ -93,7 +101,7 @@ func (a *App) hookListeners() {
 				c.SetRecord(l.ID)
 			}()
 		}
-		go a.listenersChanged(c.StationID, "listener_gained")
+		a.Engine(c.StationID).crowdChanged("listener_gained")
 	}
 	a.Hub.OnDisconnect = func(c *stream.Client) {
 		go func() {
@@ -101,15 +109,41 @@ func (a *App) hookListeners() {
 				a.DB.Model(&model.Listener{}).Where("id = ?", id).Updates(map[string]any{"ended_at": time.Now(), "bytes": c.Bytes.Load()})
 			}
 		}()
-		go a.listenersChanged(c.StationID, "listener_lost")
+		a.Engine(c.StationID).crowdChanged("listener_lost")
 	}
 }
 
-func (a *App) listenersChanged(station uint, trigger string) {
-	time.Sleep(200 * time.Millisecond)
-	c, _ := a.Hub.Count(station)
-	a.Bus.Publish(station, "listeners", map[string]int{"total": c.Total, "unique": c.Unique}, true)
-	a.Fire(station, trigger, nil)
+// crowd is what happened among the listeners since the last time everybody was told.
+type crowd struct {
+	mu   sync.Mutex
+	what []string
+}
+
+const crowdEvery = 200 * time.Millisecond
+
+// crowdChanged tells everybody how many people listen, a moment later: when many come or go together, the news is one.
+func (e *Engine) crowdChanged(trigger string) {
+	c := &e.crowd
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	soon := len(c.what) > 0 // somebody is about to tell it
+	if !slices.Contains(c.what, trigger) {
+		c.what = append(c.what, trigger)
+	}
+	if soon {
+		return
+	}
+	time.AfterFunc(crowdEvery, func() {
+		c.mu.Lock()
+		what := c.what
+		c.what = nil
+		c.mu.Unlock()
+		n, _ := e.app.Hub.Count(e.id)
+		e.app.Bus.Publish(e.id, "listeners", map[string]int{"total": n.Total, "unique": n.Unique}, true)
+		for _, t := range what {
+			e.app.Fire(e.id, t, nil)
+		}
+	})
 }
 
 func (a *App) describe(c *stream.Client) *model.Listener {
@@ -299,18 +333,19 @@ func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uin
 
 // ServeBotsVideo hands the video to the calls, even when people cannot watch it on the public page.
 func (a *App) ServeBotsVideo(w http.ResponseWriter, r *http.Request, station uint, file string) {
-	var st model.Station
-	if !strings.HasPrefix(file, "video") || !hlsName.MatchString(file) || a.DB.First(&st, station).Error != nil {
+	if !strings.HasPrefix(file, "video") || !hlsName.MatchString(file) {
 		http.NotFound(w, r)
 		return
 	}
+	e := a.Engine(station)
+	st := e.Station()
 	from, err := strconv.Atoi(r.URL.Query().Get("from"))
 	if err != nil || !strings.HasSuffix(file, ".m3u8") {
-		a.serveHLS(w, r, &st, a.Engine(st.ID).CallsVideoDir(), file)
+		a.serveHLS(w, r, &st, e.CallsVideoDir(), file)
 		return
 	}
 	// A call reads sound and picture on their own: this way both start from the same piece.
-	b, err := os.ReadFile(filepath.Join(a.Engine(st.ID).CallsVideoDir(), file))
+	b, err := os.ReadFile(filepath.Join(e.CallsVideoDir(), file))
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -336,6 +371,8 @@ func playlistFrom(list string, from int) string {
 
 var mediaSequence = regexp.MustCompile(`#EXT-X-MEDIA-SEQUENCE:(\d+)`)
 
+var hlsTypes = map[string]string{".m3u8": "application/vnd.apple.mpegurl", ".aac": "audio/aac", ".ts": "video/mp2t", ".mp4": "video/mp4", ".m4s": "video/iso.segment"}
+
 func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station, dir, file string) {
 	p := filepath.Join(dir, file)
 	fi, err := os.Stat(p)
@@ -344,11 +381,10 @@ func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		return
 	}
 	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Content-Type", hlsTypes[path.Ext(file)])
 	if strings.HasSuffix(file, ".m3u8") {
-		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
 		w.Header().Set("Cache-Control", "no-cache")
 	} else {
-		w.Header().Set("Content-Type", "video/mp2t")
 		w.Header().Set("Cache-Control", "public, max-age=60")
 		name, _, _ := strings.Cut(file, "_")
 		if i := strings.LastIndex(file, "_"); i > 0 {
@@ -564,21 +600,16 @@ func (a *App) icecastStatus(w http.ResponseWriter) {
 		Bitrate   int    `json:"bitrate"`
 	}
 	out := []src{}
-	a.emu.RLock()
-	var es []*Engine
-	for _, e := range a.engines {
-		es = append(es, e)
-	}
-	a.emu.RUnlock()
-	for _, e := range es {
+	for _, e := range a.Engines() {
 		st := e.Station()
 		if !st.EnablePublicPage {
 			continue
 		}
 		_, per := a.Hub.Count(st.ID)
-		var ms []model.Mount
-		a.DB.Where("station_id = ? AND is_visible", st.ID).Find(&ms)
-		for _, m := range ms {
+		for _, m := range e.Mounts() {
+			if !m.IsVisible {
+				continue
+			}
 			k := st.ShortName + "/" + m.Name
 			t := ""
 			if h := a.Hub.Mount(k); h != nil {

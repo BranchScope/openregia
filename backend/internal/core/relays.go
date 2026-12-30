@@ -310,3 +310,17 @@ func (a *App) pickRemote(pl *model.Playlist) (string, error) {
 	u := l[newRand().Intn(len(l))]
 	return u, a.CheckAddress(u)
 }
+
+func parseRemoteList(body string) []string {
+	var out []string
+	for _, l := range strings.Split(body, "\n") {
+		l = strings.TrimSpace(l)
+		if k, v, ok := strings.Cut(l, "="); ok && strings.HasPrefix(strings.ToLower(k), "file") {
+			l = strings.TrimSpace(v)
+		}
+		if strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "https://") {
+			out = append(out, l)
+		}
+	}
+	return out
+}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -82,7 +83,7 @@ func (s *Server) publicRoutes() {
 	})
 	pub("GET", "/recommended", "other_stations_suggested_on_the_page", false, func(c *Ctx) error {
 		r := c.Station.Recommend
-		out := map[string]any{"title": r.Title, "place": first(r.Place, "bottom"), "style": first(r.Style, "cards"), "show_song": r.ShowSong, "stations": recommended(c), "main": nil}
+		out := map[string]any{"title": r.Title, "place": cmp.Or(r.Place, "bottom"), "style": cmp.Or(r.Style, "cards"), "show_song": r.ShowSong, "stations": recommended(c), "main": nil}
 		if m := c.App.MainStation(); r.MainLink && m != nil && m.ID != c.Station.ID {
 			out["main"] = map[string]string{"name": m.Name, "short_name": m.ShortName}
 		}
@@ -169,7 +170,7 @@ func (s *Server) publicRoutes() {
 		if id, err := strconv.Atoi(c.Q("show")); err == nil && id > 0 { // installed from the page of a show, to get its alerts on iPhone
 			start += "/show/" + strconv.Itoa(id)
 		}
-		return c.JSON(map[string]any{"name": st.Name, "short_name": st.Name, "id": "/" + st.ShortName, "start_url": start, "scope": "/" + st.ShortName, "display": "standalone", "background_color": "#ffffff", "theme_color": first(st.Branding.Accent, "#e4572e"),
+		return c.JSON(map[string]any{"name": st.Name, "short_name": st.Name, "id": "/" + st.ShortName, "start_url": start, "scope": "/" + st.ShortName, "display": "standalone", "background_color": "#ffffff", "theme_color": cmp.Or(st.Branding.Accent, "#e4572e"),
 			"icons": []any{map[string]string{"src": icon, "sizes": "any", "type": typ, "purpose": "any"}}})
 	})
 
@@ -424,7 +425,7 @@ func (s *Server) publicRoutes() {
 			}
 			ext := strings.ToLower(path.Ext(e.MediaName))
 			b := fmt.Sprintf("/api/public/%s/podcasts/%d/episodes/%d", c.Station.ShortName, p.ID, e.ID)
-			eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + first(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt)})
+			eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + cmp.Or(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt)})
 		}
 		return c.JSON(map[string]any{"podcast": view(c, p), "episodes": eps})
 	})
@@ -453,7 +454,7 @@ func (s *Server) publicRoutes() {
 		if err != nil {
 			return err
 		}
-		c.W.Header().Set("Content-Type", first(e.Mime, audio.Mime(file)))
+		c.W.Header().Set("Content-Type", cmp.Or(e.Mime, audio.Mime(file)))
 		c.W.Header().Set("Cache-Control", "public, max-age=3600")
 		return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
 	})
@@ -493,7 +494,7 @@ func publicBranding(st *model.Station) map[string]any {
 		}
 		return base + kind + "?v=" + v
 	}
-	return map[string]any{"accent": first(b.Accent, "#e4572e"), "logo": img("logo", b.Logo), "background": img("background", b.Background), "tagline": b.Tagline, "contacts": b.Contacts, "privacy": b.Privacy,
+	return map[string]any{"accent": cmp.Or(b.Accent, "#e4572e"), "logo": img("logo", b.Logo), "background": img("background", b.Background), "tagline": b.Tagline, "contacts": b.Contacts, "privacy": b.Privacy,
 		"instagram": b.Instagram, "facebook": b.Facebook, "whatsapp": b.Whatsapp, "offline_message": b.OfflineMsg, "css": b.PublicCSS, "js": b.PublicJS}
 }
 

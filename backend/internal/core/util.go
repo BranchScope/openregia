@@ -5,17 +5,14 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"math/rand"
-	"net"
 	"os"
 	"path"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 	"unicode"
 
 	"github.com/mileusna/useragent"
-	"github.com/oschwald/maxminddb-golang"
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
 	"golang.org/x/text/unicode/norm"
@@ -112,86 +109,6 @@ func ParseUA(s string) UA {
 	}
 	u.Client = Clip(u.Client, 60)
 	return u
-}
-
-// ---------------------------------------------------------------- geolocation
-
-type GeoInfo struct {
-	Country, Region, City string
-	Lat, Lon              float64
-}
-
-// Geo reads an MMDB database (DB-IP Lite or GeoLite2) saved locally: listeners' addresses
-// are never sent to external services.
-type Geo struct {
-	mu   sync.RWMutex
-	path string
-	db   *maxminddb.Reader
-}
-
-func NewGeo(dir string) *Geo {
-	g := &Geo{path: path.Join(dir, "city.mmdb")}
-	_ = g.Load()
-	return g
-}
-
-func (g *Geo) Load() error {
-	db, err := maxminddb.Open(g.path) // the file stays on disk: reading all of it would take 120 MB of memory, or twice that
-	if err != nil {
-		return err
-	}
-	g.set(db)
-	return nil
-}
-
-func (g *Geo) set(db *maxminddb.Reader) {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.db != nil {
-		_ = g.db.Close()
-	}
-	g.db = db
-}
-
-func (g *Geo) Info() map[string]any {
-	g.mu.RLock()
-	defer g.mu.RUnlock()
-	if g.db == nil {
-		return map[string]any{"installed": false}
-	}
-	return map[string]any{"installed": true, "type": g.db.Metadata.DatabaseType, "built_at": time.Unix(int64(g.db.Metadata.BuildEpoch), 0)}
-}
-
-func (g *Geo) Lookup(ip string) (out GeoInfo) {
-	g.mu.RLock()
-	defer g.mu.RUnlock()
-	a := net.ParseIP(ip)
-	if g.db == nil || a == nil {
-		return
-	}
-	var r struct {
-		Country struct {
-			ISO string `maxminddb:"iso_code"`
-		} `maxminddb:"country"`
-		Subdivisions []struct {
-			Names map[string]string `maxminddb:"names"`
-		} `maxminddb:"subdivisions"`
-		City struct {
-			Names map[string]string `maxminddb:"names"`
-		} `maxminddb:"city"`
-		Location struct {
-			Lat float64 `maxminddb:"latitude"`
-			Lon float64 `maxminddb:"longitude"`
-		} `maxminddb:"location"`
-	}
-	if g.db.Lookup(a, &r) != nil {
-		return
-	}
-	out.Country, out.Lat, out.Lon, out.City = r.Country.ISO, r.Location.Lat, r.Location.Lon, r.City.Names["en"]
-	if len(r.Subdivisions) > 0 {
-		out.Region = r.Subdivisions[0].Names["en"]
-	}
-	return
 }
 
 // Tail reads the last lines of a log file.

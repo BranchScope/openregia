@@ -40,19 +40,16 @@ func (e *Engine) Health() []Check {
 	db.Model(&model.Media{}).Where("storage_id = ?", st.MediaStorageID).Count(&media)
 	var pls []model.Playlist
 	db.Preload("Schedule").Where("station_id = ? AND is_enabled", st.ID).Find(&pls)
-	remote := false
-	always := false
+	filled := map[uint]bool{} // the playlists with something in them
+	var with []uint
+	db.Raw(`SELECT DISTINCT pm.playlist_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ? AND p.is_enabled`, st.ID).Scan(&with)
+	for _, id := range with {
+		filled[id] = true
+	}
+	remote, always := false, false
 	for _, p := range pls {
-		if p.Source == model.SourceRemote {
-			remote = true
-		}
-		if len(p.Schedule) == 0 && p.Type == model.PlaylistDefault {
-			var n int64
-			db.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Count(&n)
-			if n > 0 || p.Source != model.SourceSongs {
-				always = true
-			}
-		}
+		remote = remote || p.Source == model.SourceRemote
+		always = always || len(p.Schedule) == 0 && p.Type == model.PlaylistDefault && (filled[p.ID] || p.Source != model.SourceSongs)
 	}
 	switch {
 	case media == 0 && !remote:
@@ -68,12 +65,8 @@ func (e *Engine) Health() []Check {
 		}
 	}
 	for _, p := range pls {
-		if p.Source == model.SourceSongs {
-			var n int64
-			db.Model(&model.PlaylistMedia{}).Where("playlist_id = ?", p.ID).Count(&n)
-			if n == 0 && len(p.Schedule) > 0 {
-				add("warning", i18n.Note("the_playlist_name_is_scheduled", "name", p.Name), i18n.Note("the_playlists_in_rotation_will_play"), "playlists", i18n.Note("open_the_playlists"))
-			}
+		if p.Source == model.SourceSongs && len(p.Schedule) > 0 && !filled[p.ID] {
+			add("warning", i18n.Note("the_playlist_name_is_scheduled", "name", p.Name), i18n.Note("the_playlists_in_rotation_will_play"), "playlists", i18n.Note("open_the_playlists"))
 		}
 	}
 	var mounts, visible int64

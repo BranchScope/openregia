@@ -101,7 +101,7 @@ func readFeed(r io.Reader) ([]Headline, error) {
 	}
 	out := []Headline{}
 	for _, x := range slices.Concat(f.Items, f.RDF, f.Atom) {
-		h := Headline{Title: readable(x.Title, 220), More: readable(first(x.Description, x.Summary), 320)}
+		h := Headline{Title: readable(x.Title, 220), More: readable(cmp.Or(x.Description, x.Summary), 320)}
 		if h.Title == "" {
 			continue
 		}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"image/jpeg"
 	"net"
 	"net/http"
@@ -458,7 +459,7 @@ func (s *Server) stationRoutes() {
 			}
 			return nil
 		}})
-	register(s, resource[model.Relay]{path: "relays", perm: "relays", class: "relay", name: func(r *model.Relay) string { return first(r.DisplayName, r.URL) },
+	register(s, resource[model.Relay]{path: "relays", perm: "relays", class: "relay", name: func(r *model.Relay) string { return cmp.Or(r.DisplayName, r.URL) },
 		defaults: func(_ *Ctx, r *model.Relay) {
 			r.Type, r.IsVisible, r.Format, r.Bitrate, r.SourcePort, r.AdminUser, r.SourceUser = "icecast", true, "mp3", 128, 8000, "admin", "source"
 		},
@@ -530,7 +531,7 @@ func (s *Server) stationRoutes() {
 						}
 					}
 				}
-				w.Name = first(strings.TrimSpace(w.Name), t.Name)
+				w.Name = cmp.Or(strings.TrimSpace(w.Name), t.Name)
 			}
 			if !ok {
 				return bad("unknown_type_of_integration")
@@ -661,7 +662,7 @@ func (s *Server) stationRoutes() {
 	})
 
 	// ------------------------------------------------ DJs
-	register(s, resource[model.Streamer]{path: "streamers", perm: "streamers", class: "dj", name: func(d *model.Streamer) string { return first(d.DisplayName, d.Username) },
+	register(s, resource[model.Streamer]{path: "streamers", perm: "streamers", class: "dj", name: func(d *model.Streamer) string { return cmp.Or(d.DisplayName, d.Username) },
 		query:    func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule") },
 		defaults: func(_ *Ctx, d *model.Streamer) { d.IsActive, d.RemindMinutes = true, 60 },
 		leaving: func(c *Ctx, d *model.Streamer) func() {
@@ -839,7 +840,7 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	turns := c.App.Turns(c.Station.ID, 0, from, to)
 	for _, d := range djs {
 		for _, s := range schedule.Between(d.Schedule, from, to) {
-			who, id := first(d.DisplayName, d.Username), d.ID
+			who, id := cmp.Or(d.DisplayName, d.Username), d.ID
 			for _, t := range turns { // somebody else may have taken it
 				if t.For == who && t.Start.Equal(s.Start) && t.End.Equal(s.End) {
 					who, id = t.Name, t.DJ

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -112,50 +113,13 @@ func (a *App) PrepareVoice(ctx context.Context, key string) error {
 	if _, err := os.Stat(to); err == nil {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
-		return err
-	}
 	src, _ := voiceList()
 	for _, f := range []struct{ ext, sum string }{{".json", v.ConfigMD5}, {"", v.MD5}} { // the voice itself last: once it is there, all is there
-		if err := download(ctx, src+(&url.URL{Path: v.Path}).EscapedPath()+f.ext, to+f.ext, f.sum); err != nil {
+		if err := download(ctx, src+(&url.URL{Path: v.Path}).EscapedPath()+f.ext, to+f.ext, md5.New(), f.sum, 300<<20, nil); err != nil {
 			return i18n.Err("the_voice_could_not_be_downloaded", "error", err.Error())
 		}
 	}
 	return nil
-}
-
-// download saves a file only if it is exactly the expected one.
-func download(ctx context.Context, from, to, sum string) error {
-	req, err := http.NewRequestWithContext(ctx, "GET", from, nil)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("User-Agent", "OpenRegia/"+Version)
-	r, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return err
-	}
-	defer r.Body.Close()
-	if r.StatusCode != 200 {
-		return errors.New(r.Status)
-	}
-	f, err := os.Create(to + ".part")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(to + ".part")
-	h := md5.New()
-	_, err = io.Copy(io.MultiWriter(f, h), io.LimitReader(r.Body, 300<<20))
-	if e := f.Close(); err == nil {
-		err = e
-	}
-	if err != nil {
-		return err
-	}
-	if hex.EncodeToString(h.Sum(nil)) != sum {
-		return errors.New("wrong checksum")
-	}
-	return os.Rename(to+".part", to)
 }
 
 // Speak reads a text aloud into a WAV file. The same text is read only once.
@@ -425,7 +389,7 @@ func (a *App) weather(ctx context.Context, lat, lon float64) (weather, error) {
 		if i+1 < len(f.Properties.Timeseries) && f.Properties.Timeseries[i+1].Time.Before(time.Now()) {
 			continue
 		}
-		w := weather{Degrees: int(roundHalf(t.Data.Instant.Details.Temperature)), Sky: skyID(t.Data.Next1.Summary.Symbol), at: time.Now()}
+		w := weather{Degrees: int(math.Round(t.Data.Instant.Details.Temperature)), Sky: skyID(t.Data.Next1.Summary.Symbol), at: time.Now()}
 		if a.weathers.seen == nil {
 			a.weathers.seen = map[string]weather{}
 		}
@@ -433,13 +397,6 @@ func (a *App) weather(ctx context.Context, lat, lon float64) (weather, error) {
 		return w, nil
 	}
 	return weather{}, errors.New("no forecast")
-}
-
-func roundHalf(f float64) float64 {
-	if f < 0 {
-		return float64(int(f - 0.5))
-	}
-	return float64(int(f + 0.5))
 }
 
 // skyID turns the symbol of the forecast, such as "lightrainshowers_day", into the id of a description.

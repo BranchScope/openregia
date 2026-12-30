@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"errors"
 	"io"
 	"net/http"
@@ -40,6 +41,58 @@ func settingsView(s *core.Settings) map[string]any {
 	return m
 }
 
+// checkSettings puts new settings in order, and refuses those that cannot work.
+func checkSettings(c *Ctx, old, n *core.Settings) error {
+	if !core.IsSuper(c.User) { // from here one could read everyone's email, and with it get into their accounts
+		n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
+		n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
+	}
+	n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
+	if n.SMTPPassword == "" {
+		n.SMTPPassword = old.SMTPPassword
+	}
+	if n.TurnURL = strings.TrimSpace(n.TurnURL); n.TurnURL == "" {
+		n.TurnUser, n.TurnPassword = "", ""
+	} else if n.TurnPassword == "" {
+		n.TurnPassword = old.TurnPassword
+	}
+	n.StunURL = strings.TrimSpace(n.StunURL)
+	for _, x := range []struct{ urls, kinds string }{{n.StunURL, "stun stuns"}, {n.TurnURL, "turn turns"}} {
+		for _, u := range strings.Fields(x.urls) {
+			kind, rest, _ := strings.Cut(u, ":")
+			if u == "none" && x.kinds == "stun stuns" {
+				continue
+			}
+			if !oneOf(kind, strings.Fields(x.kinds)...) || rest == "" {
+				return bad("this_address_starts_with_kind", "address", u, "kind", strings.Fields(x.kinds)[0]+":")
+			}
+		}
+	}
+	n.BaseURL = strings.TrimRight(strings.TrimSpace(n.BaseURL), "/")
+	if n.BaseURL != "" {
+		if err := validURL(n.BaseURL); err != nil {
+			return err
+		}
+	}
+	if n.HTTPSDomain = strings.ToLower(strings.TrimSpace(n.HTTPSDomain)); n.HTTPSDomain != "" && !domainName.MatchString(n.HTTPSDomain) {
+		return bad("only_write_the_domain_for_example")
+	}
+	if n.Locale = i18n.Match(n.Locale); n.Locale == "" {
+		return bad("unknown_language")
+	}
+	if !oneOf(n.AnalyticsLevel, "full", "anonymous", "none") {
+		return bad("invalid_statistics_level")
+	}
+	if n.BackupTime/100 > 23 || n.BackupTime%100 > 59 || n.BackupTime < 0 {
+		return bad("invalid_backup_time")
+	}
+	if n.MainStationID != 0 && c.DB.First(&model.Station{}, n.MainStationID).Error != nil {
+		return bad("station_not_found")
+	}
+	n.SyncMinutes, n.CacheGB = min(max(n.SyncMinutes, 1), 1440), min(max(n.CacheGB, 1), 100000)
+	return nil
+}
+
 func (s *Server) adminRoutes() {
 	s.handle("GET", "/api/settings", "global:settings", "system_settings", func(c *Ctx) error {
 		m := settingsView(c.App.Settings())
@@ -53,63 +106,23 @@ func (s *Server) adminRoutes() {
 		if err != nil {
 			return err
 		}
-		n := *c.App.Settings()
-		old := n
-		if err := patch(&n, b); err != nil {
-			return err
-		}
-		if !core.IsSuper(c.User) { // from here one could read everyone's email, and with it get into their accounts
-			n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
-			n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
-		}
-		n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
-		if n.SMTPPassword == "" {
-			n.SMTPPassword = old.SMTPPassword
-		}
-		if n.TurnURL = strings.TrimSpace(n.TurnURL); n.TurnURL == "" {
-			n.TurnUser, n.TurnPassword = "", ""
-		} else if n.TurnPassword == "" {
-			n.TurnPassword = old.TurnPassword
-		}
-		n.StunURL = strings.TrimSpace(n.StunURL)
-		for _, x := range []struct{ urls, kinds string }{{n.StunURL, "stun stuns"}, {n.TurnURL, "turn turns"}} {
-			for _, u := range strings.Fields(x.urls) {
-				kind, rest, _ := strings.Cut(u, ":")
-				if u == "none" && x.kinds == "stun stuns" {
-					continue
-				}
-				if !oneOf(kind, strings.Fields(x.kinds)...) || rest == "" {
-					return bad("this_address_starts_with_kind", "address", u, "kind", strings.Fields(x.kinds)[0]+":")
-				}
-			}
-		}
-		n.BaseURL = strings.TrimRight(strings.TrimSpace(n.BaseURL), "/")
-		if n.BaseURL != "" {
-			if err := validURL(n.BaseURL); err != nil {
+		var old, now core.Settings
+		err = c.App.UpdateSettings(func(n *core.Settings) error {
+			old = *n
+			if err := patch(n, b); err != nil {
 				return err
 			}
-		}
-		if n.HTTPSDomain = strings.ToLower(strings.TrimSpace(n.HTTPSDomain)); n.HTTPSDomain != "" && !domainName.MatchString(n.HTTPSDomain) {
-			return bad("only_write_the_domain_for_example")
-		}
-		if n.Locale = i18n.Match(n.Locale); n.Locale == "" {
-			return bad("unknown_language")
-		}
-		if !oneOf(n.AnalyticsLevel, "full", "anonymous", "none") {
-			return bad("invalid_statistics_level")
-		}
-		if n.BackupTime/100 > 23 || n.BackupTime%100 > 59 || n.BackupTime < 0 {
-			return bad("invalid_backup_time")
-		}
-		if n.MainStationID != 0 && c.DB.First(&model.Station{}, n.MainStationID).Error != nil {
-			return bad("station_not_found")
-		}
-		n.SyncMinutes, n.CacheGB = min(max(n.SyncMinutes, 1), 1440), min(max(n.CacheGB, 1), 100000)
-		if err := c.App.SaveSettings(&n); err != nil {
+			if err := checkSettings(c, &old, n); err != nil {
+				return err
+			}
+			now = *n
+			return nil
+		})
+		if err != nil {
 			return err
 		}
-		c.Audit("update", "settings", "", "", diff(settingsView(&old), settingsView(&n)))
-		return c.JSON(settingsView(&n))
+		c.Audit("update", "settings", "", "", diff(settingsView(&old), settingsView(&now)))
+		return c.JSON(settingsView(&now))
 	})
 	s.handle("POST", "/api/settings/test-email", "global:settings", "send_a_test_email", func(c *Ctx) error {
 		var in struct{ To string }
@@ -163,7 +176,7 @@ func (s *Server) adminRoutes() {
 			u.Name = strings.TrimSpace(*in.Name)
 		}
 		if in.Email != nil || create {
-			e, err := normEmail(first(ptr(in.Email)))
+			e, err := normEmail(cmp.Or(ptr(in.Email)))
 			if err != nil {
 				return err
 			}
@@ -387,7 +400,7 @@ func (s *Server) adminRoutes() {
 		if l.Adapter == "local" {
 			root := path.Clean(c.App.Cfg.DataDir)
 			if l.Path == "" {
-				l.Path = path.Join(root, l.Type, core.Slug(first(l.Name, core.Token(5))))
+				l.Path = path.Join(root, l.Type, core.Slug(cmp.Or(l.Name, core.Token(5))))
 			}
 			l.Path = path.Clean(l.Path)
 			if !storage.Under(l.Path, root) || l.Path == root {
@@ -586,7 +599,7 @@ func (s *Server) adminRoutes() {
 		}
 		f.Name, f.AutoTag = strings.TrimSpace(in.Name), strings.TrimSpace(in.AutoTag)
 		if f.ShortName == "" {
-			f.ShortName = strings.ReplaceAll(core.Slug(first(in.ShortName, in.Name)), "-", "_")
+			f.ShortName = strings.ReplaceAll(core.Slug(cmp.Or(in.ShortName, in.Name)), "-", "_")
 		}
 		return c.DB.Save(f).Error
 	}

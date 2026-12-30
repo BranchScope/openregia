@@ -211,15 +211,13 @@ func (e *Engine) CallsVideoDir() string { return e.dir("calls") }
 
 func (e *Engine) videoOutputs() []video.Output {
 	st := e.Station()
-	var lives []model.LiveVideo
-	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&lives)
 	out := []video.Output{}
-	for _, l := range lives {
+	for _, l := range e.Lives() {
 		p := videoPlatform(l.Platform)
 		if p == nil {
 			continue
 		}
-		u := first(testAddress(p.Type), first(p.Address, l.Address))
+		u := cmp.Or(testAddress(p.Type), cmp.Or(p.Address, l.Address))
 		if l.Key != "" {
 			u += "/" + l.Key
 		}
@@ -237,8 +235,31 @@ func (e *Engine) videoOutputs() []video.Output {
 	return out
 }
 
-// SyncVideo starts and stops the video according to the settings and to the station.
+const livesKept = 30 * time.Second
+
+// Lives are the live videos that are turned on.
+func (e *Engine) Lives() []model.LiveVideo {
+	return e.lives.get(livesKept, func() (l []model.LiveVideo, err error) {
+		return l, e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+	})
+}
+
+// Calls are the calls of Telegram and Discord that are turned on.
+func (e *Engine) Calls() []model.BotCall {
+	return e.calls.get(livesKept, func() (l []model.BotCall, err error) {
+		return l, e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+	})
+}
+
+// SyncVideo applies a change to the lives, to the calls or to the settings of the video.
 func (e *Engine) SyncVideo() {
+	e.lives.forget()
+	e.calls.forget()
+	e.syncVideo()
+}
+
+// syncVideo starts and stops the video according to the settings and to the station. It runs every few seconds.
+func (e *Engine) syncVideo() {
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
 	switch {
@@ -367,8 +388,7 @@ func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
 		return ch, "pcm", stop, true
 	}
 	st := e.Station()
-	var ms []model.Mount
-	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, bitrate DESC, id").Find(&ms)
+	ms := slices.Clone(e.Mounts())
 	slices.SortStableFunc(ms, func(a, b model.Mount) int { return soundRank(b.Format, b.Bitrate) - soundRank(a.Format, a.Bitrate) })
 	for _, m := range ms {
 		x := e.app.Hub.Mount(st.ShortName + "/" + m.Name)
@@ -446,7 +466,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	}
 	np := e.NowPlaying()
 	if !np.Online || np.Now == nil {
-		return l, video.Card{Title: first(st.Branding.OfflineMsg, a.T("well_be_right_back"))}, nil
+		return l, video.Card{Title: cmp.Or(st.Branding.OfflineMsg, a.T("well_be_right_back"))}, nil
 	}
 	c := video.Card{Label: a.T("on_air_now"), Title: np.Now.Title, Artist: np.Now.Artist, Length: np.Now.Duration}
 	if np.Now.StartedAt != nil {
@@ -455,7 +475,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if np.Live.Active {
 		c.Label = a.T("live_with_name", "name", np.Live.Streamer)
 		if live := e.Live(); live != nil && live.ArtAt > 0 {
-			c.Cover = openImage(a.Path("art", "streamer", strconv.Itoa(int(live.StreamerID))+".jpg"))
+			c.Cover = openImage(a.Path("art", "streamer", utoa(live.StreamerID)+".jpg"))
 		}
 	} else if np.Next != nil && !st.Video.HideNext && e.Poll() == nil {
 		c.Next = a.T("next_track_name", "name", np.Next.Text)

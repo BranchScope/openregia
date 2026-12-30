@@ -1,21 +1,16 @@
 package core
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
+	"regexp"
 	"runtime/debug"
-	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -25,7 +20,6 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 	"openregia/internal/storage"
 	"openregia/internal/video"
 )
@@ -36,9 +30,20 @@ type Engine struct {
 	id   uint
 	chat chatRoom
 
+	// These are read without waiting: the sound must not depend on how fast the database is.
+	st      atomic.Pointer[model.Station]
+	mounts  atomic.Pointer[[]model.Mount]
+	zone    atomic.Pointer[time.Location]
+	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
+
+	plan   kept[[]*model.Playlist]
+	lives  kept[[]model.LiveVideo]
+	calls  kept[[]model.BotCall]
+	relays kept[[]model.Relay]
+	songs  kept[airing]
+	crowd  crowd
+
 	mu       sync.Mutex // queue, track on air and schedule
-	mounts   atomic.Pointer[[]model.Mount]
-	st       atomic.Pointer[model.Station] // read without waiting: the sound must not depend on how fast the database is
 	now      *OnAir
 	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
@@ -127,11 +132,18 @@ func (e *Engine) ConfigPath() string { return e.dir("liquidsoap.liq") }
 func (e *Engine) socket() string     { return e.dir("ls.sock") }
 func (e *Engine) harborPort() int    { return e.app.Cfg.HarborBase + int(e.id) }
 
+// loc is the time zone of the station.
 func (e *Engine) loc() *time.Location {
-	if l, err := time.LoadLocation(e.st.Load().Timezone); err == nil && e.st.Load().Timezone != "" {
-		return l
+	name := e.st.Load().Timezone
+	if z := e.zone.Load(); z != nil && z.String() == name {
+		return z
 	}
-	return time.UTC
+	z, err := time.LoadLocation(name) // from the disk
+	if err != nil {
+		return time.UTC
+	}
+	e.zone.Store(z)
+	return z
 }
 
 // Reload reads the station again from the database and updates the streams.
@@ -144,6 +156,9 @@ func (e *Engine) Reload() {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
+	e.refused.Store(playersLike(st.Access.BannedAgents))
+	e.relays.forget()
+	e.songs.forget()
 	want := map[string]int{}
 	if st.IsEnabled {
 		for _, m := range mounts {
@@ -159,12 +174,18 @@ func (e *Engine) Station() model.Station { return *e.st.Load() }
 
 // Mount finds a stream by name; without a name, the main one. Listeners come in even while the database is busy.
 func (e *Engine) Mount(name string) *model.Mount {
-	if l := e.mounts.Load(); l != nil {
-		for _, m := range *l {
-			if name == "" || m.Name == name {
-				return &m
-			}
+	for _, m := range e.Mounts() {
+		if name == "" || m.Name == name {
+			return &m
 		}
+	}
+	return nil
+}
+
+// Mounts are the streams of the station, the main one first.
+func (e *Engine) Mounts() []model.Mount {
+	if l := e.mounts.Load(); l != nil {
+		return *l
 	}
 	return nil
 }
@@ -458,434 +479,11 @@ func (e *Engine) loop() {
 				e.safely(e.poll)
 			}
 			if n%3 == 0 {
-				e.safely(e.SyncVideo)
+				e.safely(e.syncVideo)
 			}
 			if n%600 == 599 && e.Running() {
 				e.writeEmergency()
 			}
 		}
 	}
-}
-
-// MarkDirty signals that playlists or times have changed: the queue will be recalculated.
-func (e *Engine) MarkDirty() { e.mu.Lock(); e.dirtyAt = time.Now(); e.mu.Unlock() }
-
-func (e *Engine) tick() {
-	var (
-		rid, oldRemote         uint
-		refresh, live, changed bool
-		first                  []*model.QueueItem
-	)
-	e.locked(func() {
-		now := time.Now()
-		local := now.In(e.loc())
-		pls := e.playlists()
-		var keys []string
-		var interrupt *model.Playlist
-		var remote *model.Playlist
-		remoteSched := false
-		for _, pl := range pls {
-			it, occ, ok := schedule.Current(pl.Schedule, local)
-			_ = it
-			if ok {
-				keys = append(keys, fmt.Sprintf("%d@%d", pl.ID, occ.Start.Unix()))
-			}
-			if pl.Source == model.SourceRemote && pl.RemoteType != "playlist" {
-				if s := len(pl.Schedule) > 0; (ok || !s) && (remote == nil || (s && !remoteSched) || (s == remoteSched && pl.Weight > remote.Weight)) {
-					remote, remoteSched = pl, s
-				}
-				continue
-			}
-			if !pl.Interrupt || pl.Type == model.PlaylistAdvanced {
-				continue
-			}
-			var start time.Time
-			switch {
-			case pl.Type == model.PlaylistPerHour && (ok || len(pl.Schedule) == 0):
-				start = time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), pl.PerHourMinute, 0, 0, local.Location())
-			case pl.Type == model.PlaylistDefault && ok:
-				start = occ.Start
-			}
-			if !start.IsZero() && !local.Before(start) && local.Sub(start) < 30*time.Second && !e.fired[pl.ID].Equal(start) {
-				e.fired[pl.ID] = start
-				interrupt = pl
-			}
-		}
-		sort.Strings(keys)
-		key := strings.Join(keys, ",") + " "
-		changed = e.schedKey != "" && key != e.schedKey
-		e.schedKey = key
-		if !e.dirtyAt.IsZero() && now.Sub(e.dirtyAt) > 700*time.Millisecond {
-			e.dirtyAt = time.Time{}
-			changed = true
-		}
-		if remote != nil {
-			rid = remote.ID
-		}
-		oldRemote = e.remoteOn
-		e.remoteOn = rid
-		if interrupt != nil {
-			// The queue prepared in advance may already hold the tracks of this time slot: give them back first.
-			refresh = e.clearAuto(true)
-			p := e.planner(pls, e.rows())
-			for _, k := range p.fromPlaylist(interrupt, now, 0) {
-				var m model.Media
-				if k.Item.MediaID == 0 || e.app.DB.First(&m, k.Item.MediaID).Error != nil {
-					continue
-				}
-				q := e.itemFor(&m, k.Playlist)
-				q.Manual, q.Log = true, []string{fmt.Sprintf("Playlist “%s”: interrupts at its scheduled time", interrupt.Name)}
-				e.app.DB.Model(&model.PlaylistMedia{}).Where("id = ?", k.Item.RowID).Update("pending", false)
-				first = append(first, q)
-			}
-			if len(first) == 0 {
-				e.fill()
-			}
-		} else if changed {
-			refresh = e.recalc(false)
-		}
-		live = e.isLive()
-	})
-
-	if oldRemote != rid {
-		e.switchRemote(oldRemote, rid)
-	}
-	switch {
-	case len(first) > 0:
-		if err := e.PlayFirst(first, !live && rid == 0); err != nil {
-			slog.Warn("interruption failed", "station", e.id, "err", err)
-		}
-	case refresh:
-		_, _ = e.command("openregia.refresh")
-	}
-	if changed || len(first) > 0 {
-		e.publish()
-		e.app.Bus.Publish(e.id, "queue", nil, false)
-	}
-}
-
-// recalc generates the automatic choices again. The track already handed to Liquidsoap is
-// withdrawn only if there is time to prepare another one. With e.mu held.
-func (e *Engine) recalc(force bool) (refresh bool) {
-	left := time.Until(e.currentEnd()) - e.overlap(false)
-	recalled := e.clearAuto(force || left > 10*time.Second)
-	e.fill()
-	return recalled
-}
-
-func (e *Engine) switchRemote(from, to uint) {
-	if to != 0 {
-		_, _ = e.command(fmt.Sprintf("openregia.remote_%d_on", to))
-	}
-	if from != 0 {
-		// The AutoDJ was stopped halfway through an old track: it starts again from one chosen now.
-		e.mu.Lock()
-		e.recalc(true)
-		e.mu.Unlock()
-		_, _ = e.command("openregia.refresh")
-		e.waitPrepared()
-		_, _ = e.command("openregia.skip")
-		time.Sleep(300 * time.Millisecond)
-		_, _ = e.command(fmt.Sprintf("openregia.remote_%d_off", from))
-	}
-}
-
-func (e *Engine) waitPrepared() bool {
-	for range 40 {
-		if s, err := e.command("openregia.prepared"); err == nil && strings.TrimSpace(s) != "0" {
-			return true
-		}
-		time.Sleep(150 * time.Millisecond)
-	}
-	return false
-}
-
-// PlayFirst puts the items at the top of the queue and, on request, skips the track on air.
-// It is the only way for "play now", "play next" and interruptions.
-func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
-	if !e.Running() {
-		return i18n.Err("the_station_isnt_on_air")
-	}
-	e.mu.Lock()
-	e.clearAuto(true)
-	var minPos *int
-	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ?", e.id).Select("min(position)").Scan(&minPos)
-	base := 1
-	if minPos != nil {
-		base = *minPos
-	}
-	for i, q := range items {
-		q.StationID, q.Position, q.Manual, q.PlayAt = e.id, base-len(items)+i, true, time.Now()
-		if err := e.app.DB.Create(q).Error; err != nil {
-			e.mu.Unlock()
-			return err
-		}
-	}
-	e.fill()
-	e.mu.Unlock()
-	if _, err := e.command("openregia.refresh"); err != nil {
-		return err
-	}
-	if skip {
-		if !e.waitPrepared() {
-			return i18n.Err("the_track_wasnt_prepared_in_time")
-		}
-		if _, err := e.command("openregia.skip"); err != nil {
-			return err
-		}
-	}
-	e.app.Bus.Publish(e.id, "queue", nil, false)
-	return nil
-}
-
-func (e *Engine) Skip() error {
-	if !e.Running() {
-		return i18n.Err("the_station_isnt_on_air")
-	}
-	if e.isLive() {
-		return i18n.Err("a_live_show_is_on_disconnect")
-	}
-	e.dropEarly()
-	if !e.waitPrepared() {
-		return i18n.Err("theres_no_next_track_ready_check")
-	}
-	_, err := e.command("openregia.skip")
-	return err
-}
-
-// dropEarly leaves out an announcement already prepared for later: skipping a track would make it tell the wrong time.
-func (e *Engine) dropEarly() {
-	var q model.QueueItem
-	if e.app.DB.Where("station_id = ? AND sent AND announce_id IS NOT NULL AND play_at > ?", e.id, time.Now().Add(90*time.Second)).Order("position, id").First(&q).Error == nil {
-		_ = e.QueueRemove(q.ID)
-	}
-}
-
-// QueueRemove takes an item out of the queue, even if Liquidsoap already has it.
-func (e *Engine) QueueRemove(id uint) error {
-	e.mu.Lock()
-	var q model.QueueItem
-	if err := e.app.DB.Where("station_id = ?", e.id).First(&q, id).Error; err != nil {
-		e.mu.Unlock()
-		return err
-	}
-	// Whoever removes a track does not want it right back: it stays "played" for this round.
-	e.app.DB.Delete(&q)
-	if q.RequestID != nil {
-		e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
-	}
-	e.fill()
-	e.mu.Unlock()
-	if q.Sent {
-		_, _ = e.command("openregia.refresh")
-	}
-	return nil
-}
-
-func (e *Engine) QueueClear() {
-	e.mu.Lock()
-	for _, q := range e.rows() {
-		e.restore(q)
-	}
-	e.fill()
-	e.mu.Unlock()
-	_, _ = e.command("openregia.refresh")
-}
-
-func (e *Engine) QueueMove(ids []uint) {
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	for i, id := range ids {
-		e.app.DB.Model(&model.QueueItem{}).Where("id = ? AND station_id = ? AND NOT sent", id, e.id).Updates(map[string]any{"position": i + 1, "manual": true})
-	}
-	e.fill()
-}
-
-func (e *Engine) Queue() []model.QueueItem {
-	e.mu.Lock()
-	if e.Running() {
-		e.fill()
-	}
-	q := e.rows()
-	e.mu.Unlock()
-	for i := range q {
-		if q[i].Playlist != nil {
-			q[i].Source = q[i].Playlist.Name
-		}
-	}
-	return q
-}
-
-// QueueAfter puts a recorded link right after a track of the queue. The tracks around it do not change any more: the
-// words are about them.
-func (e *Engine) QueueAfter(m *model.Media, id uint) error {
-	e.mu.Lock()
-	rows := e.rows()
-	at := slices.IndexFunc(rows, func(r model.QueueItem) bool { return r.ID == id })
-	if at < 0 {
-		e.mu.Unlock()
-		return i18n.Err("that_track_is_no_longer_in_the_queue")
-	}
-	q := e.itemFor(m, nil)
-	q.StationID, q.Position, q.Manual, q.IsJingle, q.PlayAt, q.Log = e.id, rows[at].Position+1, true, true, time.Now(), []string{i18n.Note("a_link_recorded_for_this_point")}
-	recall := false
-	for i, r := range rows {
-		up := map[string]any{}
-		if i > at {
-			up["position"] = r.Position + 1 + i - at
-		}
-		if i <= at+1 {
-			up["manual"] = true
-		}
-		if r.Sent && i > at { // already loaded: it goes back, or it would play before the link
-			recall = true
-		}
-		if len(up) > 0 {
-			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", r.ID).Updates(up)
-		}
-	}
-	err := e.app.DB.Create(q).Error
-	if recall {
-		e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).UpdateColumn("sent", false)
-	}
-	e.fill()
-	e.mu.Unlock()
-	if recall {
-		_, _ = e.command("openregia.refresh")
-	}
-	e.app.Bus.Publish(e.id, "queue", nil, false)
-	return err
-}
-
-func (e *Engine) QueueMedia(m *model.Media, how string) error {
-	q := e.itemFor(m, nil)
-	switch how {
-	case "now":
-		q.Log = []string{i18n.Note("chosen_by_hand_right_away")}
-		return e.PlayFirst([]*model.QueueItem{q}, !e.isLive())
-	case "next":
-		q.Log = []string{i18n.Note("chosen_by_hand_next_track")}
-		return e.PlayFirst([]*model.QueueItem{q}, false)
-	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
-	pos := 0
-	rows := e.rows()
-	for _, r := range rows { // after the other manual choices, before the automatic ones
-		if (r.Manual || r.Sent) && r.Position > pos {
-			pos = r.Position
-		}
-	}
-	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND position > ?", e.id, pos).Update("position", modelExpr("position + 1"))
-	q.StationID, q.Position, q.Manual, q.PlayAt, q.Log = e.id, pos+1, true, time.Now(), []string{i18n.Note("added_to_the_queue_by_hand")}
-	err := e.app.DB.Create(q).Error
-	e.fill()
-	return err
-}
-
-// ---------------------------------------------------------------- internal API for Liquidsoap
-
-func (a *App) InternalHandler() http.Handler {
-	mux := http.NewServeMux()
-	h := func(fn func(e *Engine, body []byte) string) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			var id uint
-			fmt.Sscan(r.PathValue("id"), &id)
-			a.emu.RLock()
-			e := a.engines[id]
-			a.emu.RUnlock()
-			if e == nil || !eq(r.Header.Get("X-OpenRegia-Key"), e.Station().ApiSecret) {
-				http.Error(w, "no", http.StatusForbidden)
-				return
-			}
-			b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-			io.WriteString(w, fn(e, b))
-		}
-	}
-	mux.HandleFunc("POST /internal/{id}/next", h(func(e *Engine, _ []byte) string { return e.next() }))
-	mux.HandleFunc("POST /internal/{id}/feedback", h(func(e *Engine, b []byte) string { e.feedback(b); return "ok" }))
-	mux.HandleFunc("POST /internal/{id}/silence", h(func(e *Engine, b []byte) string { e.silence(bytes.Contains(b, []byte("true"))); return "ok" }))
-	return mux
-}
-
-func (e *Engine) silence(on bool) {
-	e.mu.Lock()
-	was := e.silent
-	e.silent = on
-	skip := e.st.Load().Broadcast.SilenceSkip && on
-	secs := e.st.Load().Broadcast.SilenceSeconds
-	e.mu.Unlock()
-	if was == on {
-		return
-	}
-	e.app.Bus.Publish(e.id, "silence", map[string]any{"on": on}, false)
-	if on {
-		e.logf("Silence on air for more than %.0f seconds", secs)
-		e.app.Fire(e.id, "silence", nil)
-		e.app.Tell(e.id, "broadcast", func(l string) string { return "🔇 " + e.Station().Name + ": " + i18n.T(l, "silence_on_air") })
-		if skip && !e.isLive() {
-			_ = e.Skip()
-		}
-	} else {
-		e.app.Fire(e.id, "silence_end", nil)
-		e.app.Tell(e.id, "broadcast", func(l string) string { return "✅ " + e.Station().Name + ": " + i18n.T(l, "the_sound_is_back") })
-	}
-}
-
-// ---------------------------------------------------------------- log files with rotation
-
-type rotating struct {
-	mu   sync.Mutex
-	path string
-	max  int64
-	f    *os.File
-	n    int64
-	part []byte
-}
-
-// Lines that Liquidsoap keeps repeating and that would hide the useful ones.
-var logNoise = [][]byte{[]byte("[server:3]"), []byte("Content type is "), []byte("content-type for ")}
-
-func (r *rotating) filter(b []byte) []byte {
-	r.part = append(r.part, b...)
-	var out []byte
-	for {
-		i := bytes.IndexByte(r.part, 0x0a)
-		if i < 0 {
-			break
-		}
-		line := r.part[:i+1]
-		r.part = r.part[i+1:]
-		if !slices.ContainsFunc(logNoise, func(n []byte) bool { return bytes.Contains(line, n) }) {
-			out = append(out, line...)
-		}
-	}
-	return out
-}
-
-func (r *rotating) Write(b []byte) (int, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	size := len(b)
-	if b = r.filter(b); len(b) == 0 {
-		return size, nil
-	}
-	if r.f == nil || r.n > r.max {
-		if r.f != nil {
-			r.f.Close()
-			_ = os.Rename(r.path, r.path+".1")
-		}
-		_ = os.MkdirAll(filepath.Dir(r.path), 0o755)
-		f, err := os.OpenFile(r.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-		if err != nil {
-			return size, nil
-		}
-		r.f, r.n = f, 0
-		if fi, err := f.Stat(); err == nil {
-			r.n = fi.Size()
-		}
-	}
-	n, _ := r.f.Write(b)
-	r.n += int64(n)
-	return size, nil
 }

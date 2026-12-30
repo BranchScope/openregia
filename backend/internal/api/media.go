@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -331,7 +332,7 @@ func (s *Server) mediaRoutes() {
 		if tagsChanged(&old, m) {
 			warn = c.writeTags(m, false)
 		}
-		c.Audit("update", "track", m.ID, first(m.Title, m.Path), diff(before, toMap(m)))
+		c.Audit("update", "track", m.ID, cmp.Or(m.Title, m.Path), diff(before, toMap(m)))
 		c.App.StorageChanged(m.StorageID)
 		return c.JSON(map[string]any{"media": m, "warning": warn})
 	})
@@ -829,7 +830,7 @@ func importMedia(c *Ctx) error {
 		}
 		if err != nil {
 			if len(missing) < 100 {
-				missing = append(missing, first(p, id))
+				missing = append(missing, cmp.Or(p, id))
 			}
 			continue
 		}

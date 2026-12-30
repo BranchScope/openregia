@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"crypto/subtle"
 	"io"
 	"strings"
@@ -40,7 +41,7 @@ func (s *Server) shiftRoutes() {
 		}
 		var chats int64
 		c.DB.Model(&model.DJChat{}).Where("streamer_id = ?", d.ID).Count(&chats)
-		return c.JSON(map[string]any{"name": first(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open,
+		return c.JSON(map[string]any{"name": cmp.Or(d.DisplayName, d.Username), "turns": c.App.Turns(c.Station.ID, d.ID, now, now.AddDate(0, 0, 28)), "open": open,
 			"calendar": "/api/public/" + c.Station.ShortName + "/shifts/" + itoa(d.ID) + "/" + c.App.ShiftsKey(d) + ".ics", "bot": c.App.TelegramBot().Name, "connected": chats > 0, "remind_minutes": d.RemindMinutes, "timezone": c.Station.Timezone})
 	}
 	const base = "/api/public/{station}/studio/shifts"
@@ -173,5 +174,5 @@ func (c *chat) connectDJ(code string, from tgUser) {
 	if db.Create(&model.DJChat{StationID: d.StationID, StreamerID: d.ID, ChatID: from.ID, Locale: c.lang, CreatedAt: time.Now()}).Error != nil {
 		return
 	}
-	c.send(from.ID, 0, "👋 "+i18n.T(c.lang, "you_will_be_reminded_of_your_shows", "name", first(d.DisplayName, d.Username), "station", c.s.app.Engine(d.StationID).Station().Name), nil)
+	c.send(from.ID, 0, "👋 "+i18n.T(c.lang, "you_will_be_reminded_of_your_shows", "name", cmp.Or(d.DisplayName, d.Username), "station", c.s.app.Engine(d.StationID).Station().Name), nil)
 }

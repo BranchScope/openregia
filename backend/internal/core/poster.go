@@ -136,15 +136,14 @@ func (a *App) showSoon(sh *model.Show, starts time.Time) (*ShowSoon, error) {
 
 // announceShows runs every minute. Every start is announced once.
 func (a *App) announceShows() {
-	for _, id := range a.stationIDs() {
-		e := a.Engine(id)
+	for _, e := range a.running() {
 		var hooks int64
-		if a.DB.Model(&model.Webhook{}).Where("station_id = ? AND is_enabled AND triggers @> ?", id, `["show_soon"]`).Count(&hooks); hooks == 0 || !e.Running() {
+		if a.DB.Model(&model.Webhook{}).Where("station_id = ? AND is_enabled AND triggers @> ?", e.id, `["show_soon"]`).Count(&hooks); hooks == 0 {
 			continue
 		}
 		now := time.Now().In(e.loc())
 		var list []model.Show
-		a.DB.Where("station_id = ? AND is_enabled AND announce >= 0", id).Find(&list)
+		a.DB.Where("station_id = ? AND is_enabled AND announce >= 0", e.id).Find(&list)
 		for _, sh := range list {
 			t, ok := a.nextStart(&sh, now)
 			if !ok || t.Sub(now) > Notice(&sh) || sh.AnnouncedFor != nil && t.Sub(*sh.AnnouncedFor).Abs() < 30*time.Minute {
@@ -160,7 +159,7 @@ func (a *App) announceShows() {
 			}
 			np := *e.NowPlaying()
 			np.Show = s
-			a.Fire(id, "show_soon", &np)
+			a.Fire(e.id, "show_soon", &np)
 		}
 	}
 }

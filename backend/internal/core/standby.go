@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
@@ -183,11 +184,12 @@ func (a *App) changeStandby(fn func(*StandbyState)) {
 	fn(&s.s)
 	b, _ := json.MarshalIndent(s.s.StandbyConfig, "", "  ")
 	tmp := a.standbyFile() + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err == nil {
+	err := os.WriteFile(tmp, b, 0o600)
+	if err == nil {
 		err = os.Rename(tmp, a.standbyFile())
-		if err != nil {
-			slog.Error("the settings of the standby server can't be saved", "err", err)
-		}
+	}
+	if err != nil {
+		slog.Error("the settings of the standby server can't be saved", "err", err)
 	}
 }
 
@@ -226,7 +228,7 @@ func (a *App) JoinMain(code, address string) error {
 	a.standby.Store(s)
 	a.changeStandby(func(*StandbyState) {})
 	a.stopEngines()
-	go func() { a.runStandby(s) }()
+	go a.runStandby(s)
 	return nil
 }
 
@@ -522,14 +524,8 @@ func (a *App) restoreLive(file string) error {
 }
 
 func (a *App) stopEngines() {
-	a.emu.RLock()
-	var ids []uint
-	for id := range a.engines {
-		ids = append(ids, id)
-	}
-	a.emu.RUnlock()
-	for _, id := range ids {
-		a.dropEngine(id)
+	for _, e := range a.Engines() {
+		a.dropEngine(e.id)
 	}
 }
 
@@ -638,7 +634,7 @@ func (a *App) cfCall(ctx context.Context, token, method, path string, body, out 
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	b, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, method, first(a.Cfg.CloudflareAPI, cloudflareAPI)+path, bytes.NewReader(b))
+	req, err := http.NewRequestWithContext(ctx, method, cmp.Or(a.Cfg.CloudflareAPI, cloudflareAPI)+path, bytes.NewReader(b))
 	if err != nil {
 		return err
 	}

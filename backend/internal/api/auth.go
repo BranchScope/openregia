@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -61,7 +62,7 @@ func (w waUser) WebAuthnID() []byte {
 	return []byte(core.HashToken("openregia-user-" + w.u.Email + w.u.CreatedAt.UTC().Format(time.RFC3339)))[:32]
 }
 func (w waUser) WebAuthnName() string                       { return w.u.Email }
-func (w waUser) WebAuthnDisplayName() string                { return first(w.u.Name, w.u.Email) }
+func (w waUser) WebAuthnDisplayName() string                { return cmp.Or(w.u.Name, w.u.Email) }
 func (w waUser) WebAuthnCredentials() []webauthn.Credential { return w.creds }
 
 func (c *Ctx) waUser(u *model.User) waUser {
@@ -220,9 +221,10 @@ func (s *Server) authRoutes() {
 		if err := c.DB.Create(u).Error; err != nil {
 			return err
 		}
-		if err := c.App.UpdateSettings(func(s *core.Settings) {
+		if err := c.App.UpdateSettings(func(s *core.Settings) error {
 			s.SetupDone, s.Locale = true, c.Lang()
-			s.InstanceName, s.BaseURL = first(strings.TrimSpace(in.InstanceName), s.InstanceName), strings.TrimRight(in.BaseURL, "/")
+			s.InstanceName, s.BaseURL = cmp.Or(strings.TrimSpace(in.InstanceName), s.InstanceName), strings.TrimRight(in.BaseURL, "/")
+			return nil
 		}); err != nil {
 			return err
 		}
@@ -327,7 +329,7 @@ func (s *Server) authRoutes() {
 		if c.DB.Where("email = ?", strings.ToLower(strings.TrimSpace(in.Email))).First(&u).Error == nil && s.limit.Allow("forgot|"+itoa(u.ID), 5, time.Hour) {
 			t := core.Token(32)
 			c.DB.Create(&model.LoginToken{UserID: u.ID, Hash: core.HashToken(t), ExpiresAt: time.Now().Add(time.Hour)})
-			lang := first(i18n.Match(u.Locale), c.App.Settings().Locale)
+			lang := cmp.Or(i18n.Match(u.Locale), c.App.Settings().Locale)
 			go func() {
 				_ = c.App.SendMail([]string{u.Email}, i18n.T(lang, "new_password_for_name", "name", c.App.Settings().InstanceName),
 					i18n.T(lang, "hi_name_to_choose_a_new", "name", u.Name, "address", base+"/recover?token="+t))
@@ -588,7 +590,7 @@ func (s *Server) authRoutes() {
 			return bad("the_passkey_couldnt_be_registered")
 		}
 		b, _ := json.Marshal(cr)
-		p := &model.Passkey{UserID: c.User.ID, Name: first(c.Q("name"), "Passkey"), CredID: cr.ID, Data: b, CreatedAt: time.Now()}
+		p := &model.Passkey{UserID: c.User.ID, Name: cmp.Or(c.Q("name"), "Passkey"), CredID: cr.ID, Data: b, CreatedAt: time.Now()}
 		if err := c.DB.Create(p).Error; err != nil {
 			return err
 		}

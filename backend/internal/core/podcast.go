@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/xml"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -88,13 +89,6 @@ type enclosure struct {
 	Type   string `xml:"type,attr"`
 }
 
-func boolStr(b bool) string {
-	if b {
-		return "true"
-	}
-	return "false"
-}
-
 func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]byte, error) {
 	var eps []model.Episode
 	a.DB.Where("podcast_id = ?", p.ID).Order("coalesce(publish_at, created_at) DESC").Limit(1000).Find(&eps)
@@ -110,7 +104,7 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 	}
 	f := rss{Version: "2.0", Itunes: "http://www.itunes.com/dtds/podcast-1.0.dtd", Atom: "http://www.w3.org/2005/Atom", Podcast: "https://podcastindex.org/namespace/1.0",
 		Channel: channel{Title: p.Title, Link: link, Self: atomLink{page + "/feed", "self", "application/rss+xml"}, Description: p.Description, Language: p.Language, Generator: "OpenRegia",
-			Author: author, Image: itunesImage{fmt.Sprintf("%s/art.jpg?v=%d", api, p.ArtAt)}, Explicit: boolStr(p.Explicit), GUID: p.GUID}}
+			Author: author, Image: itunesImage{fmt.Sprintf("%s/art.jpg?v=%d", api, p.ArtAt)}, Explicit: strconv.FormatBool(p.Explicit), GUID: p.GUID}}
 	if p.Email != "" {
 		f.Channel.Owner = &itunesOwner{author, p.Email}
 	}
@@ -140,7 +134,7 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 			l = fmt.Sprintf("%s?episode=%d", page, e.ID)
 		}
 		f.Channel.Items = append(f.Channel.Items, item{Title: e.Title, Link: l, Description: e.Description, GUID: guid{"false", e.GUID}, PubDate: d.UTC().Format(time.RFC1123Z),
-			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), e.Size, e.Mime}, Duration: int(e.Length + .5), Explicit: boolStr(e.Explicit || p.Explicit),
+			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), e.Size, e.Mime}, Duration: int(e.Length + .5), Explicit: strconv.FormatBool(e.Explicit || p.Explicit),
 			Season: e.Season, Episode: e.Number, Image: itunesImage{fmt.Sprintf("%s/episodes/%d/art.jpg?v=%d", api, e.ID, e.ArtAt)}})
 	}
 	b, err := xml.MarshalIndent(f, "", "  ")

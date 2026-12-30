@@ -1,0 +1,273 @@
+package core
+
+import (
+	"cmp"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"gorm.io/gorm"
+
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// How a station is born, copied and deleted.
+
+func (a *App) CreateStation(st *model.Station) error {
+	st.ShortName = Slug(st.ShortName)
+	if st.ShortName == "" {
+		st.ShortName = Slug(st.Name)
+	}
+	if err := ValidShortName(st.ShortName); err != nil {
+		return err
+	}
+	if _, err := time.LoadLocation(st.Timezone); err != nil || st.Timezone == "" {
+		st.Timezone = "UTC"
+	}
+	if st.Broadcast.CrossfadeType == "" {
+		st.Broadcast = model.DefaultBroadcast()
+		st.Broadcast.LiveMessage = a.T(i18n.Key("live"))
+	}
+	st.ID, st.UUID, st.ApiSecret, st.HarborPass, st.CreatedAt = 0, "", Token(24), Token(18), time.Now()
+	tx := a.DB.Begin()
+	defer tx.Rollback()
+	for _, x := range []struct {
+		typ  string
+		dst  *uint
+		name string
+	}{{model.StoreMedia, &st.MediaStorageID, i18n.Key("station_music")}, {model.StoreRecordings, &st.RecordingsStorageID, i18n.Key("station_recordings")}, {model.StorePodcasts, &st.PodcastsStorageID, i18n.Key("station_podcasts")}} {
+		if *x.dst != 0 {
+			continue
+		}
+		l := &model.StorageLocation{Type: x.typ, Name: a.T(x.name, "station", st.Name), Adapter: "local", Path: a.Path(x.typ, st.ShortName)}
+		if err := tx.Create(l).Error; err != nil {
+			return err
+		}
+		*x.dst = l.ID
+	}
+	if err := tx.Create(st).Error; err != nil {
+		if strings.Contains(err.Error(), "duplicat") {
+			return i18n.Err("a_station_with_this_address_already")
+		}
+		return err
+	}
+	if err := ApplyQuality(tx, st.ID, QualitySets["best"]); err != nil {
+		return err
+	}
+	tx.Create(&model.Playlist{StationID: st.ID, Name: a.T(i18n.Key("general_rotation")), Description: a.T(i18n.Key("all_the_uploaded_music_when_nothing")), IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3, AvoidDuplicates: true, InRequests: true, InOnDemand: true, Color: "#2f6f73", CreatedAt: time.Now(),
+		Folders: []model.PlaylistFolder{{Path: ""}}}) // the root: whatever gets uploaded goes on air by itself
+	if err := tx.Commit().Error; err != nil {
+		return err
+	}
+	a.Engine(st.ID).Reload()
+	return nil
+}
+
+var reserved = map[string]bool{"api": true, "listen": true, "hls": true, "assets": true, "login": true, "setup": true, "recover": true, "station": true, "stations": true, "system": true, "account": true, "embed": true, "dj": true, "podcast": true, "admin": true, "internal": true, "locales": true, "live": true, "docs": true}
+
+func ValidShortName(s string) error {
+	if s == "" || Slug(s) != s {
+		return i18n.Err("the_short_address_can_only_contain")
+	}
+	if reserved[s] {
+		return i18n.Err("the_address_name_is_reserved_choose", "name", s)
+	}
+	return nil
+}
+
+// DeleteStation stops the processes before touching the database, so none is left orphaned.
+func (a *App) DeleteStation(id uint, files bool) error {
+	var st model.Station
+	if err := a.DB.First(&st, id).Error; err != nil {
+		return err
+	}
+	a.dropEngine(id)
+	a.syncRelayMounts(&model.Station{ID: id}, nil)
+	var clips []model.Clip
+	a.DB.Where("station_id = ?", id).Find(&clips)
+	for i := range clips {
+		_ = a.DeleteClip(&clips[i])
+	}
+	var pods, lives []uint
+	a.DB.Model(&model.LiveSession{}).Where("station_id = ?", id).Pluck("id", &lives)
+	for _, l := range lives {
+		_ = os.Remove(a.transcriptPath(l))
+	}
+	var messages []model.StudioMessage
+	a.DB.Where("station_id = ? AND length > 0", id).Find(&messages)
+	for i := range messages {
+		a.DropMessage(&messages[i])
+	}
+	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
+	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
+	if len(pods) > 0 {
+		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})
+	}
+	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
+	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.Campaign{}, &model.Announcement{},
+		&model.StudioMessage{}, &model.Pad{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
+			return err
+		}
+	}
+	if err := a.DB.Delete(&st).Error; err != nil {
+		return err
+	}
+	if a.Settings().MainStationID == id {
+		_ = a.UpdateSettings(func(s *Settings) error { s.MainStationID, s.MainHome = 0, false; return nil })
+	}
+	os.RemoveAll(a.Path("stations", fmt.Sprint(id)))
+	os.RemoveAll(a.Path("branding", "pictures", fmt.Sprint(id)))
+	for _, k := range brandKinds {
+		os.Remove(a.BrandPath(&st, k))
+	}
+	for _, sid := range []uint{st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID} {
+		var used int64
+		a.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", sid, sid, sid).Count(&used)
+		var l model.StorageLocation
+		if used > 0 || !files || a.DB.First(&l, sid).Error != nil {
+			continue
+		}
+		a.DB.Where("storage_id = ?", sid).Delete(&model.Media{})
+		a.DB.Where("storage_id = ?", sid).Delete(&model.UnprocessableMedia{})
+		a.DB.Delete(&l)
+		if l.Adapter == "local" && strings.HasPrefix(filepath.Clean(l.Path), filepath.Clean(a.Cfg.DataDir)+string(filepath.Separator)) {
+			os.RemoveAll(l.Path)
+		}
+	}
+	return nil
+}
+
+// CloneStation copies a station: only the chosen parts, and never the music.
+func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) (*model.Station, error) {
+	var o model.Station
+	if err := a.DB.First(&o, src).Error; err != nil {
+		return nil, err
+	}
+	n := o
+	n.Name, n.ShortName = name, cmp.Or(short, Slug(name))
+	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
+	if !parts["media"] {
+		n.MediaStorageID = 0
+	}
+	if err := a.CreateStation(&n); err != nil {
+		return nil, err
+	}
+	a.copyBranding(&o, &n)
+	err := a.DB.Transaction(func(tx *gorm.DB) error {
+		c := copier{db: tx, from: o.ID, to: n.ID}
+		playlists := map[uint]uint{} // the original and its copy
+		if parts["mounts"] {
+			c.mounts()
+		}
+		if parts["playlists"] {
+			playlists = c.playlists(parts["media"])
+		}
+		n.NextVote.PlaylistID = playlists[o.NextVote.PlaylistID] // without the copy of that playlist, from all the others
+		c.check(tx.Model(&n).Select("NextVote").Updates(&n))
+		if parts["media"] {
+			copyRows(&c, func(p *model.Pad) { p.ID, p.StationID = 0, c.to })
+		}
+		if parts["streamers"] {
+			c.streamers()
+		}
+		if parts["webhooks"] {
+			copyRows(&c, func(w *model.Webhook) {
+				w.ID, w.StationID, w.LastSent, w.LastError = 0, c.to, nil, ""
+				w.IsEnabled = false // copied turned off: it avoids double announcements
+			})
+		}
+		return c.err
+	})
+	if err != nil { // half a copy is of no use
+		_ = a.DeleteStation(n.ID, true)
+		return nil, err
+	}
+	a.Engine(n.ID).Reload()
+	return &n, nil
+}
+
+// copier copies the parts of a station. After an error it does nothing more, and err says which one.
+type copier struct {
+	db       *gorm.DB
+	from, to uint
+	err      error
+}
+
+func (c *copier) check(r *gorm.DB) {
+	if c.err == nil {
+		c.err = r.Error
+	}
+}
+
+// copyRows copies what belongs to the station, after change has made it a thing of the new one.
+func copyRows[T any](c *copier, change func(*T), with ...string) {
+	q := c.db.Where("station_id = ?", c.from).Order("id")
+	for _, w := range with {
+		q = q.Preload(w)
+	}
+	var rows []T
+	c.check(q.Find(&rows))
+	for i := range rows {
+		change(&rows[i])
+		if c.err == nil {
+			c.check(c.db.Create(&rows[i]))
+		}
+	}
+}
+
+func (c *copier) mounts() {
+	c.check(c.db.Where("station_id = ?", c.to).Delete(&model.Mount{}))
+	c.check(c.db.Where("station_id = ?", c.to).Delete(&model.HlsStream{}))
+	copyRows(c, func(m *model.Mount) { m.ID, m.StationID, m.IntroPath = 0, c.to, "" })
+	copyRows(c, func(h *model.HlsStream) { h.ID, h.StationID = 0, c.to })
+}
+
+func (c *copier) streamers() {
+	copyRows(c, func(s *model.Streamer) {
+		s.ID, s.StationID, s.ArtAt = 0, c.to, 0
+		for i := range s.Schedule {
+			s.Schedule[i].ID, s.Schedule[i].StreamerID = 0, nil
+		}
+	}, "Schedule")
+}
+
+// playlists copies the playlists, with their tracks when the music is the same. It tells which copy each one has.
+func (c *copier) playlists(tracks bool) map[uint]uint {
+	c.check(c.db.Where("station_id = ?", c.to).Delete(&model.Playlist{}))
+	var ps []model.Playlist
+	c.check(c.db.Preload("Schedule").Preload("Folders").Where("station_id = ?", c.from).Order("id").Find(&ps))
+	copies := map[uint]uint{}
+	for i := range ps {
+		p := &ps[i]
+		old := p.ID
+		p.ID, p.StationID, p.QueueResetAt = 0, c.to, time.Time{}
+		for i := range p.Schedule {
+			p.Schedule[i].ID, p.Schedule[i].PlaylistID = 0, nil
+		}
+		for i := range p.Folders {
+			p.Folders[i].ID, p.Folders[i].PlaylistID = 0, 0
+		}
+		if c.err != nil {
+			return copies
+		}
+		c.check(c.db.Create(p))
+		copies[old] = p.ID
+		if tracks {
+			c.check(c.db.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder, from_rules)
+				SELECT ?, media_id, position, shuffle_pos, true, from_folder, from_rules FROM playlist_media WHERE playlist_id = ?`, p.ID, old))
+		}
+	}
+	for i := range ps { // lineups must point to the copies, not to the originals
+		if g := &ps[i]; g.Source == model.SourceGroup {
+			for j := range g.Members {
+				g.Members[j].PlaylistID = copies[g.Members[j].PlaylistID]
+			}
+			c.check(c.db.Model(g).Select("Members").Updates(g))
+		}
+	}
+	return copies
+}

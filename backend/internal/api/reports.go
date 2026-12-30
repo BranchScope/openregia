@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"strconv"
@@ -265,7 +266,7 @@ func royalties(c *Ctx) error {
 		k := core.SongID(r.Artist, r.Title)
 		if s, ok := sum[k]; ok {
 			s.Plays, s.Seconds, s.Audience = s.Plays+1, s.Seconds+r.Seconds, s.Audience+r.Audience
-			s.ISRC, s.Label, s.Composer, s.Album = first(s.ISRC, r.ISRC), first(s.Label, r.Label), first(s.Composer, r.Composer), first(s.Album, r.Album)
+			s.ISRC, s.Label, s.Composer, s.Album = cmp.Or(s.ISRC, r.ISRC), cmp.Or(s.Label, r.Label), cmp.Or(s.Composer, r.Composer), cmp.Or(s.Album, r.Album)
 			continue
 		}
 		x := r

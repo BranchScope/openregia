@@ -2,8 +2,9 @@ package core
 
 import (
 	"archive/tar"
-	"compress/gzip"
+	"cmp"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net/url"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/klauspost/compress/gzip"
 
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -43,14 +46,7 @@ func (a *App) pgEnv() ([]string, error) {
 	if port == "" {
 		port = "5432"
 	}
-	return append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+port, "PGUSER="+u.User.Username(), "PGPASSWORD="+pw, "PGDATABASE="+strings.Trim(u.Path, "/"), "PGSSLMODE="+first(u.Query().Get("sslmode"), "prefer")), nil
-}
-
-func first(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
+	return append(os.Environ(), "PGHOST="+u.Hostname(), "PGPORT="+port, "PGUSER="+u.User.Username(), "PGPASSWORD="+pw, "PGDATABASE="+strings.Trim(u.Path, "/"), "PGSSLMODE="+cmp.Or(u.Query().Get("sslmode"), "prefer")), nil
 }
 
 // Backup creates an archive and puts it in the chosen storage (0: the first one of type backup).
@@ -101,7 +97,7 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	defer os.Remove(sql)
 	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
+	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", "", i18n.Err("copying_the_database_failed_error", "error", strings.TrimSpace(string(out)))
@@ -111,7 +107,10 @@ func (a *App) archive(withMedia bool) (name, tmp string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	gz := gzip.NewWriter(f)
+	gz, err := gzip.NewWriterLevel(f, gzip.BestSpeed) // music and pictures do not get any smaller: the processor is for the station
+	if err != nil {
+		return "", "", errors.Join(err, f.Close())
+	}
 	tw := tar.NewWriter(gz)
 	add := func(src, name string) error {
 		in, err := os.Open(src)
@@ -201,11 +200,12 @@ func (a *App) scheduledBackup() {
 		return
 	}
 	_, err := a.Backup(s.BackupStorageID, s.BackupMedia)
-	_ = a.UpdateSettings(func(s *Settings) {
+	_ = a.UpdateSettings(func(s *Settings) error {
 		s.BackupLast, s.BackupLastError = &now, ""
 		if err != nil {
 			s.BackupLastError = i18n.Pack(err)
 		}
+		return nil
 	})
 	if err != nil {
 		slog.Error("backup failed", "err", err)

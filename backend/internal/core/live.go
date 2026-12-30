@@ -2,6 +2,7 @@ package core
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -187,7 +188,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Rea
 	}
 	st := e.Station()
 	l := &Live{StreamerID: s.ID, Name: djName(s), ArtAt: s.ArtAt, Client: client, Started: time.Now(), Recording: st.Broadcast.RecordStreams}
-	l.resume = first(after, st.Broadcast.AfterLive) != "next"
+	l.resume = cmp.Or(after, st.Broadcast.AfterLive) != "next"
 	l.left = !l.resume
 	var once sync.Once
 	stop := make(chan struct{})

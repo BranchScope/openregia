@@ -112,7 +112,7 @@ func (a *App) keepCertificate() {
 			a.https.cert.Store(c)
 		}
 		if a.CertReady() && a.Settings().SetupDone && temporaryURL(a.Settings().BaseURL) { // links used the IP address until now
-			_ = a.UpdateSettings(func(s *Settings) { s.BaseURL = "https://" + d })
+			_ = a.UpdateSettings(func(s *Settings) error { s.BaseURL = "https://" + d; return nil })
 		}
 		select {
 		case <-a.ctx.Done():

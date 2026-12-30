@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"crypto/hmac"
 	"crypto/sha1"
@@ -156,7 +157,7 @@ func (r *rooms) hostOf(x *room) *seat {
 func (s *Server) ice(name string) []iceServer {
 	st := s.app.Settings()
 	out := []iceServer{}
-	if u := strings.Fields(first(st.StunURL, core.DefaultStun)); len(u) > 0 && u[0] != "none" {
+	if u := strings.Fields(cmp.Or(st.StunURL, core.DefaultStun)); len(u) > 0 && u[0] != "none" {
 		out = append(out, iceServer{URLs: u})
 	}
 	if u := strings.Fields(st.TurnURL); len(u) > 0 {

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -79,7 +80,7 @@ func (s *Server) programRoutes() {
 				c.DB.Where("id IN ?", append(m.Spots, 0)).Find(&ms)
 				for _, id := range m.Spots {
 					if i := slices.IndexFunc(ms, func(x model.Media) bool { return x.ID == id }); i >= 0 {
-						m.Files = append(m.Files, model.CampaignSpot{ID: id, Title: first(ms[i].Title, ms[i].Path), Length: ms[i].Length})
+						m.Files = append(m.Files, model.CampaignSpot{ID: id, Title: cmp.Or(ms[i].Title, ms[i].Path), Length: ms[i].Length})
 					}
 				}
 				c.DB.Raw(`SELECT count(*) AS total, count(*) FILTER (WHERE started_at >= ?) AS today FROM song_histories WHERE station_id = ? AND campaign_id = ?`, today, c.Station.ID, m.ID).Row().Scan(&m.Total, &m.Today)

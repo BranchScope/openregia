@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -89,7 +90,7 @@ func (e *Engine) checkSound(ctx context.Context) []Check {
 	_, port, _ := net.SplitHostPort(e.app.Cfg.StreamAddr)
 	var jobs []func() []Check
 	for _, m := range mounts {
-		name := first(m.DisplayName, m.Name)
+		name := cmp.Or(m.DisplayName, m.Name)
 		jobs = append(jobs, func() []Check {
 			u := (&url.URL{Scheme: "http", Host: "127.0.0.1:" + port, Path: "/listen/" + st.ShortName + "/" + strings.TrimPrefix(m.Name, "/")}).String()
 			lufs, err := audio.Hear(ctx, u, 6*time.Second)
@@ -182,7 +183,7 @@ func (e *Engine) checkPlatforms(ctx context.Context) []Check {
 					return []Check{{"error", i18n.Note("name_isnt_on_air", "name", l.Name), i18n.Pack(ExplainVideo(s.Error)), "audio/video", i18n.Note("live_video")}}
 				}
 			}
-			u, err := url.Parse(first(p.Address, l.Address))
+			u, err := url.Parse(cmp.Or(p.Address, l.Address))
 			if err != nil || u.Host == "" {
 				return nil
 			}
@@ -314,7 +315,7 @@ func (a *App) checkServer(ctx context.Context) []Check {
 }
 
 // clockURL is a page that answers quickly and says what time it is.
-var clockURL = first(os.Getenv("CLOCK_URL"), "https://github.com/BranchScope/openregia/releases")
+var clockURL = cmp.Or(os.Getenv("CLOCK_URL"), "https://github.com/BranchScope/openregia/releases")
 
 // tryStore writes a small file, reads it again and deletes it.
 func (a *App) tryStore(l *model.StorageLocation) error {

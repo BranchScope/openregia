@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -161,7 +162,7 @@ func (a *App) tellDJ(c *model.DJChat, text string) {
 	if b.Token == "" {
 		return
 	}
-	if err := a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text}, nil); err == ErrTelegramGone {
+	if err := a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text}, nil); errors.Is(err, ErrTelegramGone) {
 		a.DB.Delete(c)
 	}
 }
@@ -195,7 +196,6 @@ func (a *App) remindShifts() {
 			}
 		}
 	}
-	a.DB.Where("until < ?", time.Now().AddDate(0, -2, 0)).Delete(&model.Shift{})
 }
 
 // ShiftsKey is the secret part of the address of the calendar of a DJ. A new password makes a new one.

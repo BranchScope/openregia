@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -139,7 +140,7 @@ func (e *Engine) Transmission() Transmission {
 	st, status := e.Station(), e.Status()
 	b := st.Broadcast
 	t := Transmission{Running: status.Running, Since: status.StartedAt, Audio: []AirAudio{}, Server: e.app.serverLoad(),
-		Station: AirStation{Rate: 44100, Processing: first(b.Processing, "none"), Level: b.LoudnessEnabled, Target: b.LoudnessTarget,
+		Station: AirStation{Rate: 44100, Processing: cmp.Or(b.Processing, "none"), Level: b.LoudnessEnabled, Target: b.LoudnessTarget,
 			Custom: b.CustomTop+b.CustomBeforeFade+b.CustomBeforeLive+b.CustomBeforeOutput+b.CustomBottom != ""}}
 	if b.CrossfadeType != "none" {
 		t.Station.Crossfade = b.CrossfadeSeconds
@@ -151,7 +152,7 @@ func (e *Engine) Transmission() Transmission {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", st.ID).Order("is_default DESC, id").Find(&mounts)
 	for _, m := range mounts {
-		x := AirAudio{Kind: "mount", Name: first(m.DisplayName, m.Name), Format: m.Format, Bitrate: m.Bitrate, Rate: 44100, Listeners: per[st.ShortName+"/"+m.Name].Total}
+		x := AirAudio{Kind: "mount", Name: cmp.Or(m.DisplayName, m.Name), Format: m.Format, Bitrate: m.Bitrate, Rate: 44100, Listeners: per[st.ShortName+"/"+m.Name].Total}
 		if m.Format == "opus" {
 			x.Rate = 48000
 		}

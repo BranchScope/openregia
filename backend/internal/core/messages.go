@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -89,7 +90,7 @@ func (a *App) tellMessage(m *model.StudioMessage) {
 		icon = "🎙 "
 		text = strings.TrimSpace(clockOf(m.Length) + "  " + m.Text)
 	}
-	a.Tell(m.StationID, "studio", func(string) string { return icon + first(m.Name, "?") + ": " + text })
+	a.Tell(m.StationID, "studio", func(string) string { return icon + cmp.Or(m.Name, "?") + ": " + text })
 }
 
 func clockOf(s float64) string {
@@ -110,7 +111,7 @@ func (e *Engine) AirMessage(m *model.StudioMessage, now bool) error {
 	if m.Length <= 0 {
 		return i18n.Err("this_message_has_no_voice")
 	}
-	q := &model.QueueItem{MessageID: &m.ID, Title: e.app.T("voice_message_of_name", "name", first(m.Name, e.app.T("a_listener"))), Duration: m.Length, IsJingle: true, Log: []string{i18n.Note("chosen_by_hand_next_track")}}
+	q := &model.QueueItem{MessageID: &m.ID, Title: e.app.T("voice_message_of_name", "name", cmp.Or(m.Name, e.app.T("a_listener"))), Duration: m.Length, IsJingle: true, Log: []string{i18n.Note("chosen_by_hand_next_track")}}
 	if now {
 		q.Log = []string{i18n.Note("chosen_by_hand_right_away")}
 	}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -82,7 +83,7 @@ func (s *Server) studioRoutes() {
 			var d model.Streamer
 			err := c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error
 			if err != nil {
-				d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: first(u.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
+				d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: cmp.Or(u.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
 				err = c.App.DB.Create(&d).Error
 			}
 			return &d, err
@@ -162,7 +163,7 @@ func (s *Server) studioRoutes() {
 		} else if err := c.App.Engine(c.Station.ID).AirMessage(m, c.Q("when") != "next"); err != nil {
 			return &Error{400, err, ""}
 		}
-		c.Audit("action", "message", m.ID, first(m.Name, "?"), nil)
+		c.Audit("action", "message", m.ID, cmp.Or(m.Name, "?"), nil)
 		return c.OK()
 	})
 
@@ -197,7 +198,7 @@ func (s *Server) studioRoutes() {
 			return err
 		}
 		defer os.Remove(tmp)
-		title := first(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "voice_clip_date", "date", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
+		title := cmp.Or(strings.TrimSpace(c.Q("title")), i18n.T(c.Lang(), "voice_clip_date", "date", time.Now().In(c.Loc()).Format("2006-01-02 15.04")))
 		out := c.App.Path("tmp", core.Token(8)+".mp3")
 		defer os.Remove(out)
 		if err := audio.Convert(tmp, out, "mp3", 192); err != nil {
@@ -212,7 +213,7 @@ func (s *Server) studioRoutes() {
 		if err != nil {
 			return err
 		}
-		m.Title, m.Artist = title, first(c.User.Name, c.Station.Name)
+		m.Title, m.Artist = title, cmp.Or(c.User.Name, c.Station.Name)
 		m.Artists, m.SongID = []string{m.Artist}, core.SongID(m.Artist, m.Title)
 		c.DB.Model(m).Select("title", "artist", "artists", "song_id").Updates(m)
 		_ = c.writeTags(m, false)

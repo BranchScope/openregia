@@ -14,13 +14,15 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
-	"openregia/internal/i18n"
-	"openregia/internal/rate"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"openregia/internal/i18n"
+	"openregia/internal/rate"
 )
 
 const (
@@ -40,7 +42,6 @@ const (
 type chunk struct {
 	data  []byte
 	title string
-	head  []byte // Ogg headers to send to whoever joins here
 	at    time.Time
 }
 
@@ -58,7 +59,7 @@ type Client struct {
 	Tag       string // chosen by the player, to ask where it is: see Heard
 
 	from     atomic.Int64 // the moment of the broadcast its first second belongs to, in milliseconds
-	ch       chan chunk
+	ch       chan *chunk
 	kick     chan struct{}
 	kickOnce sync.Once
 	lastSeen atomic.Int64
@@ -79,6 +80,7 @@ func (c *Client) Record() uint {
 }
 
 type Mount struct {
+	hub       *Hub
 	StationID uint
 	Key       string // station/mount
 	Bitrate   int
@@ -87,7 +89,7 @@ type Mount struct {
 	ctype    string
 	title    string
 	src      *source
-	ring     []chunk
+	ring     []*chunk
 	ringSize int
 	head     []byte
 	clients  map[*Client]struct{}
@@ -121,6 +123,9 @@ type Hub struct {
 	hls    map[string]*Client
 	hlsOut sync.Map // station -> *rate.Meter
 	nextID atomic.Uint64
+
+	changes atomic.Uint64 // goes up every time somebody comes or goes
+	counted sync.Map      // station -> *count, good until then
 
 	OnConnect    func(*Client)
 	OnDisconnect func(*Client)
@@ -159,10 +164,11 @@ func (h *Hub) Sync(stationID uint, want map[string]int) {
 			m.StationID = stationID
 			m.mu.Unlock()
 		} else {
-			h.mounts[k] = &Mount{StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}}
+			h.mounts[k] = &Mount{hub: h, StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}}
 		}
 	}
 	h.mu.Unlock()
+	h.changes.Add(1)
 	for _, m := range gone {
 		m.mu.Lock()
 		if m.src != nil {
@@ -217,8 +223,26 @@ func (h *Hub) Clients(stationID uint) []*Client {
 
 type Counts struct{ Total, Unique int }
 
-// Count returns the total of the station and the breakdown by mount.
+type count struct {
+	changes uint64
+	all     Counts
+	per     map[string]Counts
+}
+
+// Count returns the total of the station and the breakdown by mount, only to be read. It counts again only after
+// somebody came or went.
 func (h *Hub) Count(stationID uint) (Counts, map[string]Counts) {
+	changes := h.changes.Load()
+	if c, ok := h.counted.Load(stationID); ok && c.(*count).changes == changes {
+		return c.(*count).all, c.(*count).per
+	}
+	c := &count{changes: changes}
+	c.all, c.per = h.count(stationID)
+	h.counted.Store(stationID, c)
+	return c.all, c.per
+}
+
+func (h *Hub) count(stationID uint) (Counts, map[string]Counts) {
 	all := map[string]bool{}
 	per := map[string]map[string]int{}
 	total := 0
@@ -360,22 +384,13 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 	m.lastData = time.Now()
 	m.in.Add(len(d))
 	m.out.Add(len(d) * len(m.clients))
-	c := chunk{data: d, title: m.title, at: m.lastData}
-	if header {
-		c.head = nil
-	} else {
-		c.head = m.head
-	}
-	limit := m.bytes(MaxBurst)
-	if header {
-		// Ogg headers do not go in the initial buffer: whoever joins gets them separately
-	} else {
+	c := &chunk{data: d, title: m.title, at: m.lastData}
+	if !header { // whoever joins gets the headers of an Ogg stream separately
 		m.ring = append(m.ring, c)
 		m.ringSize += len(d)
-		for m.ringSize-len(m.ring[0].data) > limit {
+		for limit := m.bytes(MaxBurst); m.ringSize-len(m.ring[0].data) > limit; m.ring = m.ring[1:] {
 			m.ringSize -= len(m.ring[0].data)
-			m.ring[0] = chunk{}
-			m.ring = m.ring[1:]
+			m.ring[0] = nil
 		}
 	}
 	for t := range m.taps {
@@ -391,6 +406,7 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 		case cl.ch <- c:
 		default: // too slow: better to have it reconnect than to eat up memory
 			delete(m.clients, cl)
+			m.hub.changes.Add(1)
 			cl.Kick()
 		}
 	}
@@ -505,13 +521,13 @@ type Meta struct {
 func (m *Mount) bytes(sec float64) int { return int(float64(max(m.Bitrate, 64)*125) * sec) }
 
 // tail takes from the end the chunks needed to cover sec seconds.
-func (m *Mount) tail(sec float64) []chunk { // with mu held
+func (m *Mount) tail(sec float64) []*chunk { // with mu held
 	i, n, want := len(m.ring), 0, m.bytes(sec)
 	for i > 0 && n < want {
 		i--
 		n += len(m.ring[i].data)
 	}
-	return append([]chunk(nil), m.ring[i:]...)
+	return slices.Clone(m.ring[i:])
 }
 
 // syncOffset finds the start of the first MP3/AAC frame, so the player does not start in
@@ -568,7 +584,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	out := &icyWriter{w: w, icy: icy, left: metaInt, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.ch, c.Tag = make(chan chunk, clientBuffer), meta.Tag
+	c.ch, c.Tag = make(chan *chunk, clientBuffer), meta.Tag
 	if h.OnConnect != nil {
 		h.OnConnect(c)
 	}
@@ -576,6 +592,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		m.mu.Lock()
 		delete(m.clients, c)
 		m.mu.Unlock()
+		h.changes.Add(1)
 		if h.OnDisconnect != nil {
 			h.OnDisconnect(c)
 		}
@@ -594,6 +611,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	burst := m.tail(meta.Burst)
 	head := m.head
 	m.clients[c] = struct{}{}
+	h.changes.Add(1)
 	rate := float64(max(m.Bitrate, 64) * 125)
 	first := time.Now()
 	if len(burst) > 0 { // a piece arrives when its last sample is ready
@@ -808,6 +826,7 @@ func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 		} else {
 			h.hls[k] = c
 			h.mu.Unlock()
+			h.changes.Add(1)
 			if h.OnConnect != nil {
 				h.OnConnect(c)
 			}
@@ -841,6 +860,7 @@ func (h *Hub) expireHLS() {
 			if time.Since(time.Unix(0, c.lastSeen.Load())) > hlsTTL {
 				gone = append(gone, c)
 				delete(h.hls, k)
+				h.changes.Add(1)
 			}
 		}
 		h.mu.Unlock()

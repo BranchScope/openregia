@@ -2,6 +2,7 @@ package core
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto"
 	"crypto/rsa"
@@ -69,9 +70,9 @@ const (
 )
 
 var (
-	twitchChat = first(os.Getenv("TWITCH_CHAT"), "tls://irc.chat.twitch.tv:6697")
-	youtubeAPI = first(os.Getenv("YOUTUBE_API"), "https://www.googleapis.com/youtube/v3/")
-	kickAPI    = first(os.Getenv("KICK_API"), "https://api.kick.com/public/v1/")
+	twitchChat = cmp.Or(os.Getenv("TWITCH_CHAT"), "tls://irc.chat.twitch.tv:6697")
+	youtubeAPI = cmp.Or(os.Getenv("YOUTUBE_API"), "https://www.googleapis.com/youtube/v3/")
+	kickAPI    = cmp.Or(os.Getenv("KICK_API"), "https://api.kick.com/public/v1/")
 )
 
 // AddChat takes a comment that has just arrived.
@@ -86,7 +87,7 @@ func (e *Engine) AddChat(m ChatMessage) {
 	if e.voteFromChat(&m) { // a number is not worth a line in front of the host
 		return
 	}
-	m.ID = m.Platform + " " + first(m.ID, Token(8))
+	m.ID = m.Platform + " " + cmp.Or(m.ID, Token(8))
 	r := &e.chat
 	r.mu.Lock()
 	if r.seen == nil {
@@ -160,14 +161,11 @@ func (e *Engine) ShowComment(id string) error {
 
 // followChats runs every few seconds: it opens the chat of the lives on air and closes the others.
 func (a *App) followChats() {
-	for _, id := range a.stationIDs() {
-		e := a.Engine(id)
+	for _, e := range a.Engines() {
 		on := map[uint]model.LiveVideo{}
 		if e.Running() {
 			states, _ := e.VideoStates()
-			var lives []model.LiveVideo
-			a.DB.Where("station_id = ? AND is_enabled", id).Find(&lives)
-			for _, l := range lives {
+			for _, l := range e.Lives() {
 				if s, ok := states[strconv.Itoa(int(l.ID))]; ok && s.Status == video.OnAir {
 					on[l.ID] = l
 				}
@@ -300,7 +298,7 @@ func parseTwitch(line string) (ChatMessage, bool) {
 		return m, false
 	}
 	nick, _, _ := strings.Cut(from, "!")
-	m.ID, m.Author = tags["id"], first(strings.NewReplacer(`\s`, " ", `\:`, ";", `\\`, `\`).Replace(tags["display-name"]), nick)
+	m.ID, m.Author = tags["id"], cmp.Or(strings.NewReplacer(`\s`, " ", `\:`, ";", `\\`, `\`).Replace(tags["display-name"]), nick)
 	m.Text = strings.TrimSuffix(strings.TrimPrefix(text, "\x01ACTION "), "\x01")
 	return m, true
 }
@@ -325,7 +323,7 @@ func (e *Engine) youtubeChat(ctx context.Context, l *model.LiveVideo, ok func())
 			} `json:"liveStreamingDetails"`
 		}
 	}
-	if _, err := e.app.ask("GET", youtubeAPI+"videos?part=liveStreamingDetails&id="+url.QueryEscape(first(id, l.Channel)), hdr, nil, &v); err != nil {
+	if _, err := e.app.ask("GET", youtubeAPI+"videos?part=liveStreamingDetails&id="+url.QueryEscape(cmp.Or(id, l.Channel)), hdr, nil, &v); err != nil {
 		return err
 	}
 	if len(v.Items) == 0 || v.Items[0].Live.Chat == "" {
@@ -502,12 +500,12 @@ func (a *App) BotChat(account uint, list []BotMessage) {
 	if a.DB.Select("id", "station_id").First(&b, account).Error != nil {
 		return
 	}
-	var lives []model.LiveVideo
-	a.DB.Where("station_id = ? AND platform = 'telegram' AND is_enabled", b.StationID).Find(&lives)
+	e := a.Engine(b.StationID)
+	lives := e.Lives()
 	for _, m := range list {
 		for i := range lives {
-			if telegramChat(&lives[i]) == m.Chat {
-				a.Engine(b.StationID).AddChat(ChatMessage{ID: m.ID, Platform: "telegram", Place: lives[i].Name, Author: m.Author, Text: m.Text, At: time.Unix(m.At, 0)})
+			if lives[i].Platform == "telegram" && telegramChat(&lives[i]) == m.Chat {
+				e.AddChat(ChatMessage{ID: m.ID, Platform: "telegram", Place: lives[i].Name, Author: m.Author, Text: m.Text, At: time.Unix(m.At, 0)})
 				break
 			}
 		}

@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -36,7 +37,7 @@ type Bot struct {
 	Name  string `json:"name"` // the username, without @
 }
 
-var telegramAPI = strings.TrimRight(first(os.Getenv("TELEGRAM_API"), "https://api.telegram.org"), "/")
+var telegramAPI = strings.TrimRight(cmp.Or(os.Getenv("TELEGRAM_API"), "https://api.telegram.org"), "/")
 
 var botToken = regexp.MustCompile(`^\d{5,20}:[A-Za-z0-9_-]{20,80}$`)
 
@@ -149,7 +150,7 @@ func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) e
 	case res.StatusCode == 403:
 		return ErrTelegramGone
 	}
-	return errors.New("Telegram: " + first(r.Description, res.Status))
+	return errors.New("Telegram: " + cmp.Or(r.Description, res.Status))
 }
 
 // TelegramFile downloads what somebody sent to the bot. Telegram stops at 20 MB.
@@ -192,7 +193,7 @@ func (a *App) Tell(station uint, action string, text func(lang string) string) {
 			if err != nil || !CanStation(u, station, action) {
 				continue
 			}
-			err = a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text(first(u.Locale, c.Locale))}, nil)
+			err = a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text(cmp.Or(u.Locale, c.Locale))}, nil)
 			if errors.Is(err, ErrTelegramGone) {
 				a.DB.Delete(&c)
 			}

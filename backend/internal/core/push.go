@@ -13,6 +13,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -208,7 +209,13 @@ func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
 	}
 	defer res.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 64<<10))
-	return res.StatusCode == 404 || res.StatusCode == 410, nil
+	switch {
+	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusGone:
+		return true, nil
+	case res.StatusCode >= 300:
+		return false, errors.New("the service of the browser answered " + res.Status)
+	}
+	return false, nil
 }
 
 // alert writes to whoever asked to know when a show starts, each in their own language.
@@ -226,9 +233,8 @@ func (a *App) alert(st *model.Station, sh *model.Show) {
 	for i := range subs {
 		s := &subs[i]
 		room <- struct{}{}
-		wg.Add(1)
-		go func() {
-			defer func() { <-room; wg.Done() }()
+		wg.Go(func() {
+			defer func() { <-room }()
 			gone, err := a.sendPush(s, PushMessage{Title: sh.Name, Body: i18n.T(s.Locale, "on_air_now_on_station", "station", st.Name), Icon: icon, URL: "/" + st.ShortName + "/show/" + utoa(sh.ID), Tag: "show-" + utoa(sh.ID)})
 			mu.Lock()
 			defer mu.Unlock()
@@ -237,7 +243,7 @@ func (a *App) alert(st *model.Station, sh *model.Show) {
 			} else if err == nil {
 				sent++
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if len(lost) > 0 {

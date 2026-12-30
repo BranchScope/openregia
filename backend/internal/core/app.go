@@ -2,15 +2,18 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -88,6 +91,7 @@ type App struct {
 	HTTP    *http.Client
 
 	settings atomic.Pointer[Settings]
+	writing  sync.Mutex // the settings, one change at a time
 	emu      sync.RWMutex
 	engines  map[uint]*Engine
 	relays   relayStats
@@ -213,7 +217,7 @@ func New(cfg Config) (*App, error) {
 		return nil, err
 	}
 	if d := cfg.Domain; d != "" && a.Settings().HTTPSDomain == "" { // chosen during the installation
-		if err := a.UpdateSettings(func(s *Settings) { s.HTTPSDomain, s.ForceHTTPS = d, true }); err != nil {
+		if err := a.UpdateSettings(func(s *Settings) error { s.HTTPSDomain, s.ForceHTTPS = d, true; return nil }); err != nil {
 			return nil, err
 		}
 	}
@@ -276,16 +280,27 @@ func (a *App) Start() {
 
 func (a *App) Stop() {
 	a.stop()
-	a.emu.RLock()
 	var wg sync.WaitGroup
-	for _, e := range a.engines {
-		wg.Add(1)
-		go func() { defer wg.Done(); e.shutdown() }()
+	for _, e := range a.Engines() {
+		wg.Go(e.shutdown)
 	}
-	a.emu.RUnlock()
 	wg.Wait()
 	now := time.Now()
 	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
+}
+
+// Engines are the stations of this server, in order.
+func (a *App) Engines() []*Engine {
+	a.emu.RLock()
+	out := slices.Collect(maps.Values(a.engines))
+	a.emu.RUnlock()
+	slices.SortFunc(out, func(x, y *Engine) int { return cmp.Compare(x.id, y.id) })
+	return out
+}
+
+// running are the ones whose sound is going out.
+func (a *App) running() []*Engine {
+	return slices.DeleteFunc(a.Engines(), func(e *Engine) bool { return !e.Running() })
 }
 
 // Engine returns the engine of a station, creating it if needed.
@@ -396,10 +411,10 @@ func (a *App) loadSettings() error {
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return err
 	}
-	return a.SaveSettings(s)
+	return a.saveSettings(s)
 }
 
-func (a *App) SaveSettings(s *Settings) error {
+func (a *App) saveSettings(s *Settings) error {
 	b, err := json.Marshal(s)
 	if err != nil {
 		return err
@@ -414,12 +429,21 @@ func (a *App) SaveSettings(s *Settings) error {
 func (a *App) useSettings(s *Settings) {
 	storage.SetCacheLimit(int64(s.CacheGB) << 30)
 	a.settings.Store(s)
+	for _, e := range a.Engines() { // the addresses people are given may have changed
+		e.SongsChanged()
+	}
 }
 
-func (a *App) UpdateSettings(fn func(*Settings)) error {
+// UpdateSettings changes something and leaves the rest as it is, even when two changes come together. With an error
+// nothing changes.
+func (a *App) UpdateSettings(change func(*Settings) error) error {
+	a.writing.Lock()
+	defer a.writing.Unlock()
 	s := *a.Settings()
-	fn(&s)
-	return a.SaveSettings(&s)
+	if err := change(&s); err != nil {
+		return err
+	}
+	return a.saveSettings(&s)
 }
 
 // URL builds an absolute public address.

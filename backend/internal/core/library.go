@@ -56,9 +56,7 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 		_ = d.Rename(to, from)
 		return err
 	}
-	for _, m := range moved {
-		a.relinkFolders(storageID, m.ID, m.Path)
-	}
+	a.relinkFolders(storageID, moved)
 	a.storageChanged(storageID)
 	return nil
 }
@@ -80,9 +78,7 @@ func (a *App) DeletePath(storageID uint, p string) error {
 	a.DB.Model(&model.Media{}).Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, p, p+"/").Pluck("id", &ids)
 	var freed int64
 	a.DB.Model(&model.Media{}).Where("id IN ?", ids).Select("coalesce(sum(size),0)").Scan(&freed)
-	for _, id := range ids {
-		a.removeMedia(id)
-	}
+	a.removeMedia(ids)
 	a.DB.Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, p, p+"/").Delete(&model.UnprocessableMedia{})
 	a.DB.Exec(`DELETE FROM playlist_folders f USING playlists p, stations s WHERE p.id = f.playlist_id AND s.id = p.station_id AND s.media_storage_id = ? AND (f.path = ? OR starts_with(f.path, ?))`, storageID, p, p+"/")
 	a.DB.Exec(`UPDATE storage_locations SET used_bytes = GREATEST(used_bytes - ?, 0) WHERE id = ?`, freed, storageID)

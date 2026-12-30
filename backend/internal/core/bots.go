@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -155,7 +156,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 			w.Now = np.Now.Text
 		}
 		if b.Kind == "telegram" {
-			w.Watch = a.telegramLives(b.StationID)
+			w.Watch = e.telegramLives()
 		}
 		a.bots.mu.Lock()
 		w.Login = a.bots.steps[b.ID]
@@ -168,9 +169,10 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 					listen, best = m.URL, r
 				}
 			}
-			var calls []model.BotCall
-			a.DB.Where("account_id = ? AND is_enabled", b.ID).Order("id").Find(&calls)
-			for _, c := range calls {
+			for _, c := range e.Calls() {
+				if c.AccountID != b.ID {
+					continue
+				}
 				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/sound/" + token + "/" + strconv.Itoa(int(st.ID)),
 					Fallback: inside + localPath(listen)}
 				if x.Video {
@@ -193,11 +195,15 @@ func localPath(u string) string {
 	return "/"
 }
 
-// BotsVideo reports whether some call shows the video of the station.
+// botsVideo tells whether some call shows the video of the station, and the best quality they ask for.
 func (e *Engine) botsVideo() (quality string, on bool) {
-	var c model.BotCall
-	r := e.app.DB.Where("station_id = ? AND is_enabled AND video", e.id).Order("length(quality) DESC, quality DESC").Limit(1).Find(&c)
-	return c.Quality, r.RowsAffected > 0
+	best := 0
+	for _, c := range e.Calls() {
+		if lines, _ := strconv.Atoi(c.Quality); c.Video && lines >= best {
+			quality, on, best = c.Quality, true, lines
+		}
+	}
+	return quality, on
 }
 
 // CheckBotAccount and CheckBotCall clean up what people write.
@@ -297,42 +303,32 @@ func (a *App) ShowCall(c *model.BotCall, lang string) {
 	}
 }
 
+// botTroubles are what the program of the bots knows how to explain.
+var botTroubles = i18n.Keys(
+	"the_setup_is_not_finished",
+	"the_api_id_or_hash_is_wrong",
+	"the_bot_token_is_wrong",
+	"telegram_does_not_know_this_number",
+	"the_code_is_wrong",
+	"the_code_has_expired",
+	"the_password_is_wrong",
+	"too_many_attempts_try_later",
+	"the_account_signed_out",
+	"start_the_call_or_make_the_account_admin",
+	"the_account_is_not_in_the_group",
+	"the_station_cannot_be_heard",
+	"the_bot_cannot_see_the_channel",
+	"the_bot_may_not_speak_there",
+	"discord_does_not_answer",
+	"the_bot_was_sent_away",
+)
+
 func explainBot(id, detail string) error {
-	switch id {
-	case "":
+	switch {
+	case id == "":
 		return nil
-	case "the_setup_is_not_finished":
-		return i18n.Err("the_setup_is_not_finished")
-	case "the_api_id_or_hash_is_wrong":
-		return i18n.Err("the_api_id_or_hash_is_wrong")
-	case "the_bot_token_is_wrong":
-		return i18n.Err("the_bot_token_is_wrong")
-	case "telegram_does_not_know_this_number":
-		return i18n.Err("telegram_does_not_know_this_number")
-	case "the_code_is_wrong":
-		return i18n.Err("the_code_is_wrong")
-	case "the_code_has_expired":
-		return i18n.Err("the_code_has_expired")
-	case "the_password_is_wrong":
-		return i18n.Err("the_password_is_wrong")
-	case "too_many_attempts_try_later":
-		return i18n.Err("too_many_attempts_try_later")
-	case "the_account_signed_out":
-		return i18n.Err("the_account_signed_out")
-	case "start_the_call_or_make_the_account_admin":
-		return i18n.Err("start_the_call_or_make_the_account_admin")
-	case "the_account_is_not_in_the_group":
-		return i18n.Err("the_account_is_not_in_the_group")
-	case "the_station_cannot_be_heard":
-		return i18n.Err("the_station_cannot_be_heard")
-	case "the_bot_cannot_see_the_channel":
-		return i18n.Err("the_bot_cannot_see_the_channel")
-	case "the_bot_may_not_speak_there":
-		return i18n.Err("the_bot_may_not_speak_there")
-	case "discord_does_not_answer":
-		return i18n.Err("discord_does_not_answer")
-	case "the_bot_was_sent_away":
-		return i18n.Err("the_bot_was_sent_away")
+	case slices.Contains(botTroubles, id):
+		return i18n.Err(i18n.Key(id))
 	}
 	return i18n.Err("the_service_answered_error", "error", detail)
 }

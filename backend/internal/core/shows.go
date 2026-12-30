@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"io"
 	"log/slog"
 	"os"
@@ -49,20 +50,16 @@ func (e *Engine) ShowOnAir(sh *model.Show) bool {
 
 // alertShows runs every minute: the shows made of playlists start by the clock.
 func (a *App) alertShows() {
-	for _, id := range a.stationIDs() {
-		e := a.Engine(id)
-		if !e.Running() {
-			continue
-		}
+	for _, e := range a.running() {
 		now := time.Now().In(e.loc())
 		var list []model.Show
-		a.DB.Where("station_id = ? AND is_enabled AND alerts", id).Find(&list)
+		a.DB.Where("station_id = ? AND is_enabled AND alerts", e.id).Find(&list)
 		for _, sh := range list {
 			if len(sh.Playlists) == 0 {
 				continue
 			}
 			var items []model.ScheduleItem
-			a.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", id, sh.Playlists).Find(&items)
+			a.DB.Where("playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled)", e.id, sh.Playlists).Find(&items)
 			for _, s := range schedule.Between(items, now.Add(-3*time.Minute), now.Add(time.Second)) {
 				if !s.Point && !s.Start.After(now) && now.Sub(s.Start) < 3*time.Minute && (sh.AlertedAt == nil || sh.AlertedAt.Before(s.Start)) {
 					a.showStarts(e, &sh)
@@ -105,7 +102,7 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 	}
 	var p model.Podcast
 	if sh.PodcastID == nil || a.DB.Where("station_id = ?", sh.StationID).First(&p, *sh.PodcastID).Error != nil {
-		p = model.Podcast{StationID: sh.StationID, StorageID: st.PodcastsStorageID, GUID: Token(16), Title: sh.Name, Description: sh.Text, Language: a.Settings().Locale, Author: first(strings.Join(sh.Hosts, ", "), st.Name),
+		p = model.Podcast{StationID: sh.StationID, StorageID: st.PodcastsStorageID, GUID: Token(16), Title: sh.Name, Description: sh.Text, Language: a.Settings().Locale, Author: cmp.Or(strings.Join(sh.Hosts, ", "), st.Name),
 			Categories: []string{}, IsEnabled: true, Source: "manual", CreatedAt: time.Now()}
 		if err := a.DB.Create(&p).Error; err != nil {
 			return nil, err
