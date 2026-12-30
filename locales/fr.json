@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Votre station sur d'autres plateformes : notifications, vidéo en direct, appels.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Ce qui est lu n'est pas ce qui avait été enregistré",
     "no_email_server": "Pas de serveur e-mail",
     "without_it_forgotten_passwords_cant_be_recovered": "Sans lui, un mot de passe oublié ne peut pas être récupéré."
+  },
+  "posters": {
+    "tomorrow": "Demain",
+    "a_show_is_about_to_start": "Une émission va commencer",
+    "first_add_a_show": "Ajoutez d'abord une émission, dans Émissions",
+    "poster": "Affiche",
+    "poster_of_name": "Affiche de « {name} »",
+    "announce_it_with_a_poster": "L'annoncer avec une affiche",
+    "a_poster_with_name_time_and_hosts_goes": "Une image avec nom, heure et animateurs part sur Telegram, Discord, Mastodon et les autres. Dans <a>Intégrations</a>, cochez « Une émission va commencer ».",
+    "dont_announce_it": "Ne pas l'annoncer",
+    "time_before": "{time} avant",
+    "square": "Carré",
+    "story": "Story"
   }
 }

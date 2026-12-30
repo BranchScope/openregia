@@ -2463,7 +2463,8 @@
     "progress_of_the_move": "Progress of the move from AzuraCast",
     "tracks_with_credits_missing": "Tracks played without composer, label or ISRC",
     "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz",
-    "try_everything": "Try the sound, the address, the ports, the platforms and the server"
+    "try_everything": "Try the sound, the address, the ports, the platforms and the server",
+    "poster_of_a_show": "Picture that announces a show: ?shape=square, story or wide"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -3175,5 +3176,18 @@
     "what_was_read_isnt_what_was_written": "What was read isn't what had been saved",
     "no_email_server": "No email server",
     "without_it_forgotten_passwords_cant_be_recovered": "Without it, those who forget their password can't recover it by themselves."
+  },
+  "posters": {
+    "tomorrow": "Tomorrow",
+    "a_show_is_about_to_start": "A show is about to start",
+    "first_add_a_show": "First add a show, in Shows",
+    "poster": "Poster",
+    "poster_of_name": "Poster of “{name}”",
+    "announce_it_with_a_poster": "Announce it with a poster",
+    "a_poster_with_name_time_and_hosts_goes": "A picture with name, time and hosts goes to Telegram, Discord, Mastodon and the others. In <a>Integrations</a> tick “A show is about to start”.",
+    "dont_announce_it": "Don't announce it",
+    "time_before": "{time} before",
+    "square": "Square",
+    "story": "Story"
   }
 }

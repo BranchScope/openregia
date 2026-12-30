@@ -2495,7 +2495,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Postul tău pe alte platforme: notificări, video live, apeluri.",
@@ -3214,5 +3215,18 @@
     "what_was_read_isnt_what_was_written": "Ce s-a citit nu este ce fusese salvat",
     "no_email_server": "Niciun server de e-mail",
     "without_it_forgotten_passwords_cant_be_recovered": "Fără el, cine uită parola nu o poate recupera singur."
+  },
+  "posters": {
+    "tomorrow": "Mâine",
+    "a_show_is_about_to_start": "O emisiune este pe cale să înceapă",
+    "first_add_a_show": "Adaugă mai întâi o emisiune, în Emisiuni",
+    "poster": "Afiș",
+    "poster_of_name": "Afișul „{name}”",
+    "announce_it_with_a_poster": "Anunță-o cu un afiș",
+    "a_poster_with_name_time_and_hosts_goes": "O imagine cu nume, oră și prezentatori ajunge pe Telegram, Discord, Mastodon și celelalte. În <a>Integrări</a> bifează „O emisiune este pe cale să înceapă”.",
+    "dont_announce_it": "Nu o anunța",
+    "time_before": "cu {time} înainte",
+    "square": "Pătrat",
+    "story": "Story"
   }
 }

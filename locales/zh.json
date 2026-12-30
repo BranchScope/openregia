@@ -2433,7 +2433,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "你的电台在其他平台上:通知、视频直播、语音通话。",
@@ -3138,5 +3139,18 @@
     "what_was_read_isnt_what_was_written": "读取内容与保存内容不一致",
     "no_email_server": "没有邮件服务器",
     "without_it_forgotten_passwords_cant_be_recovered": "没有它，忘记密码的人无法自行找回。"
+  },
+  "posters": {
+    "tomorrow": "明天",
+    "a_show_is_about_to_start": "节目即将开始",
+    "first_add_a_show": "请先在“节目”中添加节目",
+    "poster": "海报",
+    "poster_of_name": "“{name}”的海报",
+    "announce_it_with_a_poster": "用海报预告",
+    "a_poster_with_name_time_and_hosts_goes": "带有名称、时间和主持人的图片会发到 Telegram、Discord、Mastodon 等。请在<a>集成</a>中勾选“节目即将开始”。",
+    "dont_announce_it": "不预告",
+    "time_before": "提前 {time}",
+    "square": "方形",
+    "story": "快拍"
   }
 }

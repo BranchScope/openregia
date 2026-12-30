@@ -2433,7 +2433,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "ほかのサービスでのステーション: 通知、ライブ動画、通話。",
@@ -3138,5 +3139,18 @@
     "what_was_read_isnt_what_was_written": "読み込んだ内容が保存したものと違います",
     "no_email_server": "メールサーバーが未設定です",
     "without_it_forgotten_passwords_cant_be_recovered": "ないと、パスワードを忘れた人が自分で再設定できません。"
+  },
+  "posters": {
+    "tomorrow": "明日",
+    "a_show_is_about_to_start": "番組がまもなく始まります",
+    "first_add_a_show": "先に「番組」で番組を追加してください",
+    "poster": "ポスター",
+    "poster_of_name": "「{name}」のポスター",
+    "announce_it_with_a_poster": "ポスターで告知する",
+    "a_poster_with_name_time_and_hosts_goes": "番組名・時間・出演者の画像を Telegram、Discord、Mastodon などに送ります。<a>連携</a>で「番組がまもなく始まります」にチェックを入れてください。",
+    "dont_announce_it": "告知しない",
+    "time_before": "{time} 前",
+    "square": "正方形",
+    "story": "ストーリー"
   }
 }

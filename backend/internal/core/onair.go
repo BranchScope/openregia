@@ -186,9 +186,10 @@ type NowPlaying struct {
 		URL         string `json:"url"`
 		Timezone    string `json:"timezone"`
 	} `json:"station"`
-	Online    bool   `json:"online"`
-	ListenURL string `json:"listen_url"`
-	HLSURL    string `json:"hls_url"`
+	Show      *ShowSoon `json:"show,omitempty"` // the one about to start, only in the notices to the integrations
+	Online    bool      `json:"online"`
+	ListenURL string    `json:"listen_url"`
+	HLSURL    string    `json:"hls_url"`
 	// To watch the station, when the public page offers it: the address of a video, or whoever plays the sound draws
 	// it with the events of /stage.
 	VideoURL      string      `json:"video_url,omitempty"`

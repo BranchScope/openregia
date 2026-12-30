@@ -2495,7 +2495,8 @@
     "progress_of_the_move": "Ход переезда с AzuraCast",
     "tracks_with_credits_missing": "Треки без композитора, лейбла или ISRC",
     "look_for_the_missing_credits": "Искать недостающие данные в MusicBrainz",
-    "try_everything": "Проверить звук, адрес, порты, платформы и сервер"
+    "try_everything": "Проверить звук, адрес, порты, платформы и сервер",
+    "poster_of_a_show": "Картинка с анонсом программы: ?shape=square, story или wide"
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станция на других платформах: уведомления, видеотрансляции, звонки.",
@@ -3214,5 +3215,18 @@
     "what_was_read_isnt_what_was_written": "Прочитано не то, что было сохранено",
     "no_email_server": "Нет почтового сервера",
     "without_it_forgotten_passwords_cant_be_recovered": "Без него забытый пароль не восстановить самостоятельно."
+  },
+  "posters": {
+    "tomorrow": "Завтра",
+    "a_show_is_about_to_start": "Программа скоро начнётся",
+    "first_add_a_show": "Сначала добавьте программу в разделе «Программы»",
+    "poster": "Афиша",
+    "poster_of_name": "Афиша «{name}»",
+    "announce_it_with_a_poster": "Анонсировать афишей",
+    "a_poster_with_name_time_and_hosts_goes": "Картинка с названием, временем и ведущими уходит в Telegram, Discord, Mastodon и другие. В <a>Интеграциях</a> отметьте «Программа скоро начнётся».",
+    "dont_announce_it": "Не анонсировать",
+    "time_before": "за {time}",
+    "square": "Квадрат",
+    "story": "История"
   }
 }

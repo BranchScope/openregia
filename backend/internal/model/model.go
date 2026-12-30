@@ -764,6 +764,9 @@ type Show struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	AlertedAt   *time.Time `json:"-"`
 
+	Announce     int        `json:"announce"` // minutes before the start when the integrations announce it: 0 the usual 30, -1 never
+	AnnouncedFor *time.Time `json:"-"`        // the start already announced
+
 	Art       string     `gorm:"-" json:"art"`
 	Times     int        `gorm:"-" json:"times"` // in the next seven days
 	Next      *time.Time `gorm:"-" json:"next"`

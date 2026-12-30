@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La stazione toje sope a l'alde piattaforme: avvise, dirette video, chiamate.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Chedde ca ze legge non jè chedde ca ha state salvate",
     "no_email_server": "Nisciune server de poste",
     "without_it_forgotten_passwords_cant_be_recovered": "Senza, ci ze scorde 'a password non 'a pò recuperà da sule."
+  },
+  "posters": {
+    "tomorrow": "Cré",
+    "a_show_is_about_to_start": "Nu programme stè p'accumenzà",
+    "first_add_a_show": "Prime aggiunge nu programme, dò Programme",
+    "poster": "Locandine",
+    "poster_of_name": "Locandine de “{name}”",
+    "announce_it_with_a_poster": "Annungele cu na locandine",
+    "a_poster_with_name_time_and_hosts_goes": "Na fiure cu nome, ore e conduttore ve sop'a Telegram, Discord, Mastodon e l'alde. Dò <a>Integraziune</a> spunde “Nu programme stè p'accumenzà”.",
+    "dont_announce_it": "Non l'annungià",
+    "time_before": "{time} prime",
+    "square": "Quadrate",
+    "story": "Storie"
   }
 }

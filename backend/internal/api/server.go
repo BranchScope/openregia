@@ -544,7 +544,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		if len(seg) == 3 && seg[1] == "show" {
 			var sh model.Show
 			if id, err := strconv.Atoi(seg[2]); err == nil && s.app.DB.Where("station_id = ? AND is_enabled", st.ID).First(&sh, id).Error == nil {
-				name, desc, img = sh.Name+", "+st.Name, first(sh.Text, desc), s.app.URL("/api/public/"+st.ShortName+"/shows/"+seg[2]+"/art.jpg")
+				name, desc, img = sh.Name+", "+st.Name, first(sh.Text, desc), s.app.URL("/api/public/"+st.ShortName+"/shows/"+seg[2]+"/poster.jpg?shape=wide")
 				manifest += "?show=" + seg[2]
 			}
 		}

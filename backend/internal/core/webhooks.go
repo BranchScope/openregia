@@ -51,6 +51,7 @@ var Triggers = [][2]string{
 	{"silence_end", i18n.Note("audio_is_back_after_a_silence")},
 	{"request", i18n.Note("a_track_request_arrives")},
 	{"message", i18n.Note("a_message_for_the_studio_arrives")},
+	{"show_soon", i18n.Note("a_show_is_about_to_start")},
 }
 
 var defaultMsg = i18n.Note("now_playing_on_station_name_now")
@@ -128,13 +129,27 @@ var WebhookTypes = []WebhookType{
 		}},
 	{Type: "telegram", Name: "Telegram", Description: i18n.Note("posts_in_a_telegram_chat_group"),
 		Fields: []WebhookField{{Key: "token", Label: i18n.Note("bot_token"), Type: "password", Required: true, Help: i18n.Note("botfather_creates_it")}, {Key: "chat_id", Label: i18n.Note("chat_id_or_channel"), Type: "text", Required: true}, msgField(defaultMsg)},
-		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
-			return postJSON(a, "https://api.telegram.org/bot"+c["token"]+"/sendMessage", map[string]any{"chat_id": c["chat_id"], "text": t(c["message"])}, nil)
+		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
+			if pic := np.picture(); pic != nil {
+				b, ct, err := form("photo", pic, map[string]string{"chat_id": c["chat_id"], "caption": short(t(c["message"]), 1024)})
+				if err != nil {
+					return err
+				}
+				return a.do("POST", telegramAPI+"/bot"+c["token"]+"/sendPhoto", ct, b, nil, nil)
+			}
+			return postJSON(a, telegramAPI+"/bot"+c["token"]+"/sendMessage", map[string]any{"chat_id": c["chat_id"], "text": t(c["message"])}, nil)
 		}},
 	{Type: "discord", Name: "Discord", Description: i18n.Note("posts_in_a_discord_channel"),
 		Fields: []WebhookField{{Key: "url", Label: i18n.Note("webhook_address"), Type: "url", Required: true}, msgField(defaultMsg)},
 		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
 			body := map[string]any{"content": t(c["message"]), "allowed_mentions": map[string]any{"parse": []string{}}}
+			if pic := np.picture(); pic != nil {
+				b, ct, err := form("files[0]", pic, map[string]string{"payload_json": toJSON(body)})
+				if err != nil {
+					return err
+				}
+				return a.do("POST", c["url"], ct, b, nil, nil)
+			}
 			if np.Now != nil && strings.HasPrefix(np.Now.Art, "https://") {
 				body["embeds"] = []any{map[string]any{"title": np.Now.Title, "description": np.Now.Artist, "url": np.PublicURL, "thumbnail": map[string]string{"url": np.Now.Art}}}
 			}
@@ -142,8 +157,12 @@ var WebhookTypes = []WebhookType{
 		}},
 	{Type: "slack", Name: "Slack", Description: i18n.Note("posts_in_a_slack_channel"),
 		Fields: []WebhookField{{Key: "url", Label: i18n.Note("webhook_address"), Type: "url", Required: true}, msgField(defaultMsg)},
-		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
-			return postJSON(a, c["url"], map[string]string{"text": t(c["message"])}, nil)
+		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
+			body := map[string]any{"text": t(c["message"])}
+			if np.Show != nil && strings.HasPrefix(np.Show.Poster, "https://") {
+				body["attachments"] = []any{map[string]string{"image_url": np.Show.Poster, "fallback": np.Show.Name}}
+			}
+			return postJSON(a, c["url"], body, nil)
 		}},
 	{Type: "ntfy", Name: "ntfy", Description: i18n.Note("a_notification_on_your_phone_useful"),
 		Fields: []WebhookField{{Key: "url", Label: i18n.Note("topic_address"), Type: "url", Required: true, Default: "https://ntfy.sh/"}, {Key: "token", Label: i18n.Note("token_optional"), Type: "password"}, msgField("{{station.name}}: {{event}}")},
@@ -161,12 +180,27 @@ var WebhookTypes = []WebhookType{
 		}},
 	{Type: "mastodon", Name: "Mastodon", Description: i18n.Note("publishes_a_post_from_your_account"),
 		Fields: []WebhookField{{Key: "instance", Label: i18n.Note("instance_address"), Type: "url", Required: true, Default: "https://mastodon.social"}, {Key: "token", Label: i18n.Note("access_token"), Type: "password", Required: true}, {Key: "visibility", Label: i18n.Note("visibility_public_unlisted_private"), Type: "text", Default: "unlisted"}, msgField(defaultMsg)},
-		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
-			return postJSON(a, strings.TrimRight(c["instance"], "/")+"/api/v1/statuses", map[string]string{"status": t(c["message"]), "visibility": c["visibility"]}, map[string]string{"Authorization": "Bearer " + c["token"]})
+		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
+			base, h := strings.TrimRight(c["instance"], "/"), map[string]string{"Authorization": "Bearer " + c["token"]}
+			post := map[string]any{"status": t(c["message"]), "visibility": c["visibility"]}
+			if pic := np.picture(); pic != nil {
+				var up struct {
+					ID string `json:"id"`
+				}
+				b, ct, err := form("file", pic, map[string]string{"description": np.Show.Text()})
+				if err != nil {
+					return err
+				}
+				if err := a.do("POST", base+"/api/v2/media", ct, b, h, &up); err != nil {
+					return err
+				}
+				post["media_ids"] = []string{up.ID}
+			}
+			return postJSON(a, base+"/api/v1/statuses", post, h)
 		}},
 	{Type: "bluesky", Name: "Bluesky", Description: i18n.Note("publishes_a_post_from_your_account"),
 		Fields: []WebhookField{{Key: "handle", Label: i18n.Note("username"), Type: "text", Required: true}, {Key: "app_password", Label: i18n.Note("app_password"), Type: "password", Required: true}, msgField(defaultMsg)},
-		send: func(a *App, c map[string]string, _ string, _ *NowPlaying, t func(string) string) error {
+		send: func(a *App, c map[string]string, _ string, np *NowPlaying, t func(string) string) error {
 			var s struct {
 				Token string `json:"accessJwt"`
 				DID   string `json:"did"`
@@ -175,12 +209,18 @@ var WebhookTypes = []WebhookType{
 			if err := a.do("POST", "https://bsky.social/xrpc/com.atproto.server.createSession", "application/json", bytes.NewReader(b), nil, &s); err != nil {
 				return err
 			}
-			msg := []rune(t(c["message"]))
-			if len(msg) > 300 {
-				msg = msg[:300]
+			h := map[string]string{"Authorization": "Bearer " + s.Token}
+			post := map[string]any{"$type": "app.bsky.feed.post", "text": short(t(c["message"]), 300), "createdAt": time.Now().UTC().Format(time.RFC3339)}
+			if pic := np.picture(); pic != nil {
+				var up struct {
+					Blob json.RawMessage `json:"blob"`
+				}
+				if err := a.do("POST", "https://bsky.social/xrpc/com.atproto.repo.uploadBlob", "image/jpeg", bytes.NewReader(pic), h, &up); err != nil {
+					return err
+				}
+				post["embed"] = map[string]any{"$type": "app.bsky.embed.images", "images": []any{map[string]any{"alt": np.Show.Text(), "image": up.Blob}}}
 			}
-			return postJSON(a, "https://bsky.social/xrpc/com.atproto.repo.createRecord", map[string]any{"repo": s.DID, "collection": "app.bsky.feed.post",
-				"record": map[string]any{"$type": "app.bsky.feed.post", "text": string(msg), "createdAt": time.Now().UTC().Format(time.RFC3339)}}, map[string]string{"Authorization": "Bearer " + s.Token})
+			return postJSON(a, "https://bsky.social/xrpc/com.atproto.repo.createRecord", map[string]any{"repo": s.DID, "collection": "app.bsky.feed.post", "record": post}, h)
 		}},
 	{Type: "tunein", Name: "TuneIn", Description: i18n.Note("tells_tunein_whats_on_air"), Triggers: []string{"song_changed"},
 		Fields: []WebhookField{{Key: "station_id", Label: i18n.Note("station_id"), Type: "text", Required: true}, {Key: "partner_id", Label: "Partner ID", Type: "text", Required: true}, {Key: "partner_key", Label: "Partner Key", Type: "password", Required: true}},
@@ -226,6 +266,14 @@ var WebhookTypes = []WebhookType{
 		}},
 }
 
+// short cuts a text at the length a service takes.
+func short(s string, n int) string {
+	if r := []rune(s); len(r) > n {
+		return string(r[:n])
+	}
+	return s
+}
+
 func webhookType(t string) *WebhookType {
 	for i := range WebhookTypes {
 		if WebhookTypes[i].Type == t {
@@ -254,7 +302,11 @@ func Render(lang, tpl, trigger string, np *NowPlaying) string {
 	if np.Next != nil {
 		next = np.Next.Text
 	}
-	return strings.NewReplacer("{{now.title}}", ti, "{{now.artist}}", ar, "{{now.album}}", album, "{{now.text}}", text, "{{now.playlist}}", playlist, "{{next.text}}", next,
+	var show, at, hosts, page string
+	if s := np.Show; s != nil {
+		show, at, hosts, page = s.Name, s.When, strings.Join(s.Hosts, ", "), s.URL
+	}
+	return strings.NewReplacer("{{show.name}}", show, "{{show.time}}", at, "{{show.hosts}}", hosts, "{{show.url}}", page, "{{now.title}}", ti, "{{now.artist}}", ar, "{{now.album}}", album, "{{now.text}}", text, "{{now.playlist}}", playlist, "{{next.text}}", next,
 		"{{station.name}}", np.Station.Name, "{{station.url}}", np.PublicURL, "{{listen_url}}", np.ListenURL, "{{live.streamer}}", np.Live.Streamer,
 		"{{listeners.total}}", strconv.Itoa(np.Listeners.Total), "{{listeners.unique}}", strconv.Itoa(np.Listeners.Unique), "{{event}}", ev).Replace(placeholder.ReplaceAllString(tpl, "{{$1}}"))
 }
@@ -294,7 +346,12 @@ func (a *App) sendHook(h *model.Webhook, t *WebhookType, trigger string, np *Now
 	}
 	var err error
 	for i := range 2 { // a second attempt covers momentary outages
-		if err = t.send(a, h.Config, trigger, np, func(s string) string { return Render(a.Settings().Locale, s, trigger, np) }); err == nil {
+		if err = t.send(a, h.Config, trigger, np, func(s string) string {
+			if np.Show != nil && s == h.Config["message"] && !strings.Contains(s, "{{show.") { // the text is about the music: here it would say nothing
+				return np.Show.Text()
+			}
+			return Render(a.Settings().Locale, s, trigger, np)
+		}); err == nil {
 			break
 		}
 		if i == 0 {
@@ -320,5 +377,21 @@ func (a *App) TestWebhook(h *model.Webhook) error {
 	if len(h.Triggers) > 0 {
 		tr = h.Triggers[0]
 	}
-	return a.sendHook(h, t, tr, a.Engine(h.StationID).NowPlaying())
+	np := *a.Engine(h.StationID).NowPlaying()
+	if tr == "show_soon" {
+		var sh model.Show
+		if a.DB.Where("station_id = ?", h.StationID).Order("id").First(&sh).Error != nil {
+			return i18n.Err("first_add_a_show")
+		}
+		at, ok := a.nextStart(&sh, time.Now().In(a.Engine(h.StationID).loc()))
+		if !ok {
+			at = time.Now()
+		}
+		s, err := a.showSoon(&sh, at)
+		if err != nil {
+			return err
+		}
+		np.Show = s
+	}
+	return a.sendHook(h, t, tr, &np)
 }

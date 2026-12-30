@@ -336,15 +336,24 @@ func hexToColor(s string) color.RGBA {
 	return color.RGBA{uint8(n >> 16), uint8(n >> 8), uint8(n), 255}
 }
 
+// address is what people type to find a station.
+func (a *App) address(st *model.Station) string {
+	u, err := url.Parse(a.Settings().BaseURL)
+	if err != nil || u.Host == "" || strings.HasPrefix(u.Host, "localhost") {
+		return ""
+	}
+	if a.Settings().MainStationID == st.ID {
+		return u.Hostname()
+	}
+	return u.Hostname() + "/" + st.ShortName
+}
+
 // VideoScene describes what the video of a station shows right now.
 func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	st, a := e.Station(), e.app
 	l := video.Look{Station: st.Name, Tagline: st.Branding.Tagline, Accent: hexToColor(st.Branding.Accent), Bars: !st.Video.Still}
-	if u, err := url.Parse(a.Settings().BaseURL); err == nil && u.Host != "" && !st.Video.HideAddress && !strings.HasPrefix(u.Host, "localhost") {
-		l.Address = u.Hostname()
-		if a.Settings().MainStationID != st.ID {
-			l.Address += "/" + st.ShortName
-		}
+	if !st.Video.HideAddress {
+		l.Address = a.address(&st)
 	}
 	if st.Branding.Background != "" {
 		l.Photo = openImage(a.BrandPath(&st, "background"))

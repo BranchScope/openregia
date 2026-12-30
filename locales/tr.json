@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "İstasyonun başka platformlarda: bildirimler, canlı video, aramalar.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Okunan, kaydedilenle aynı değil",
     "no_email_server": "E-posta sunucusu yok",
     "without_it_forgotten_passwords_cant_be_recovered": "O olmadan şifresini unutan kendi başına yenileyemez."
+  },
+  "posters": {
+    "tomorrow": "Yarın",
+    "a_show_is_about_to_start": "Bir program başlamak üzere",
+    "first_add_a_show": "Önce Programlar bölümünden bir program ekle",
+    "poster": "Afiş",
+    "poster_of_name": "“{name}” afişi",
+    "announce_it_with_a_poster": "Bir afişle duyur",
+    "a_poster_with_name_time_and_hosts_goes": "Adı, saati ve sunucuları gösteren bir resim Telegram, Discord, Mastodon ve diğerlerine gider. <a>Entegrasyonlar</a> bölümünde “Bir program başlamak üzere”yi işaretle.",
+    "dont_announce_it": "Duyurma",
+    "time_before": "{time} önce",
+    "square": "Kare",
+    "story": "Hikâye"
   }
 }

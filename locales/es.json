@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "Progreso de la mudanza desde AzuraCast",
     "tracks_with_credits_missing": "Canciones emitidas sin compositor, sello o ISRC",
     "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan",
-    "try_everything": "Probar el sonido, la dirección, los puertos, las plataformas y el servidor"
+    "try_everything": "Probar el sonido, la dirección, los puertos, las plataformas y el servidor",
+    "poster_of_a_show": "Imagen que anuncia un programa: ?shape=square, story o wide"
   },
   "video": {
     "your_station_on_the_other_platforms": "Tu emisora en otras plataformas: avisos, vídeo en directo, llamadas.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Lo leído no es lo que se había guardado",
     "no_email_server": "Sin servidor de correo",
     "without_it_forgotten_passwords_cant_be_recovered": "Sin él, quien olvide la contraseña no puede recuperarla por su cuenta."
+  },
+  "posters": {
+    "tomorrow": "Mañana",
+    "a_show_is_about_to_start": "Un programa está a punto de empezar",
+    "first_add_a_show": "Primero añade un programa, en Programas",
+    "poster": "Cartel",
+    "poster_of_name": "Cartel de “{name}”",
+    "announce_it_with_a_poster": "Anunciarlo con un cartel",
+    "a_poster_with_name_time_and_hosts_goes": "Una imagen con nombre, hora y presentadores va a Telegram, Discord, Mastodon y los demás. En <a>Integraciones</a> marca “Un programa está a punto de empezar”.",
+    "dont_announce_it": "No anunciarlo",
+    "time_before": "{time} antes",
+    "square": "Cuadrado",
+    "story": "Historia"
   }
 }

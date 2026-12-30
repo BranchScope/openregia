@@ -2495,7 +2495,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станція на інших платформах: сповіщення, відеотрансляції, дзвінки.",
@@ -3214,5 +3215,18 @@
     "what_was_read_isnt_what_was_written": "Прочитано не те, що було збережено",
     "no_email_server": "Немає поштового сервера",
     "without_it_forgotten_passwords_cant_be_recovered": "Без нього забутий пароль не відновити самостійно."
+  },
+  "posters": {
+    "tomorrow": "Завтра",
+    "a_show_is_about_to_start": "Програма ось-ось почнеться",
+    "first_add_a_show": "Спершу додайте програму в розділі «Програми»",
+    "poster": "Афіша",
+    "poster_of_name": "Афіша «{name}»",
+    "announce_it_with_a_poster": "Анонсувати афішею",
+    "a_poster_with_name_time_and_hosts_goes": "Картинка з назвою, часом і ведучими йде в Telegram, Discord, Mastodon та інші. В <a>Інтеграціях</a> позначте «Програма ось-ось почнеться».",
+    "dont_announce_it": "Не анонсувати",
+    "time_before": "за {time}",
+    "square": "Квадрат",
+    "story": "Історія"
   }
 }

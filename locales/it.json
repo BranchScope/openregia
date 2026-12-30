@@ -2463,7 +2463,8 @@
     "progress_of_the_move": "Avanzamento del trasloco da AzuraCast",
     "tracks_with_credits_missing": "Brani trasmessi senza compositore, etichetta o ISRC",
     "look_for_the_missing_credits": "Cerca su MusicBrainz i dati mancanti",
-    "try_everything": "Prova il suono, l'indirizzo, le porte, le piattaforme e il server"
+    "try_everything": "Prova il suono, l'indirizzo, le porte, le piattaforme e il server",
+    "poster_of_a_show": "Immagine che annuncia un programma: ?shape=square, story o wide"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -3175,5 +3176,18 @@
     "what_was_read_isnt_what_was_written": "Quello che si legge non è quello che era stato salvato",
     "no_email_server": "Nessun server di posta",
     "without_it_forgotten_passwords_cant_be_recovered": "Senza, chi dimentica la password non può recuperarla da solo."
+  },
+  "posters": {
+    "tomorrow": "Domani",
+    "a_show_is_about_to_start": "Un programma sta per iniziare",
+    "first_add_a_show": "Prima aggiungi un programma, in Programmi",
+    "poster": "Locandina",
+    "poster_of_name": "Locandina di “{name}”",
+    "announce_it_with_a_poster": "Annuncialo con una locandina",
+    "a_poster_with_name_time_and_hosts_goes": "Un'immagine con nome, ora e conduttori va su Telegram, Discord, Mastodon e gli altri. In <a>Integrazioni</a> spunta “Un programma sta per iniziare”.",
+    "dont_announce_it": "Non annunciarlo",
+    "time_before": "{time} prima",
+    "square": "Quadrata",
+    "story": "Storia"
   }
 }

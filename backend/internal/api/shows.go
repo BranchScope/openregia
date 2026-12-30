@@ -69,6 +69,7 @@ func (s *Server) showRoutes() {
 				}
 			}
 			m.Hosts = hosts
+			m.Announce = max(-1, min(m.Announce, 7*24*60))
 			mine := func(table any, ids []uint) []uint {
 				var ok []uint
 				c.DB.Model(table).Where("station_id = ? AND id IN ?", c.Station.ID, append(ids, 0)).Order("id").Pluck("id", &ok)
@@ -82,7 +83,7 @@ func (s *Server) showRoutes() {
 				m.PodcastID = nil
 			}
 			if old != nil {
-				m.ArtAt = old.ArtAt
+				m.ArtAt, m.AnnouncedFor = old.ArtAt, old.AnnouncedFor
 			}
 			return nil
 		},
@@ -102,11 +103,36 @@ func (s *Server) showRoutes() {
 			}
 		}})
 
+	poster := func(c *Ctx, sh *model.Show, lang string) error {
+		b, err := c.App.ShowPoster(sh, c.Q("shape"), lang)
+		if err != nil {
+			return err
+		}
+		c.W.Header().Set("Content-Type", "image/jpeg")
+		c.W.Header().Set("Cache-Control", "max-age=60")
+		_, err = c.W.Write(b)
+		return err
+	}
+	s.handle("GET", "/api/public/{station}/shows/{id}/poster.jpg", "public", "poster_of_a_show", func(c *Ctx) error {
+		var m model.Show
+		if err := c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).First(&m, c.ID("id")).Error; err != nil {
+			return err
+		}
+		return poster(c, &m, c.App.Settings().Locale)
+	})
+
 	const base = "/api/stations/{station}/shows/{id}"
 	find := func(c *Ctx) (*model.Show, error) {
 		var m model.Show
 		return &m, c.DB.Where("station_id = ?", c.Station.ID).First(&m, c.ID("id")).Error
 	}
+	s.handle("GET", base+"/poster", "station:view", "poster_of_a_show", func(c *Ctx) error {
+		m, err := find(c)
+		if err != nil {
+			return err
+		}
+		return poster(c, m, c.Lang())
+	})
 	s.handle("POST", base+"/art", "station:podcasts", "upload_the_picture_of_the_show", func(c *Ctx) error {
 		m, err := find(c)
 		if err != nil {

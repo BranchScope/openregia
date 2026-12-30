@@ -43,7 +43,7 @@ func (a *App) runScheduler() {
 	}
 	syncAll := guard("scan", a.SyncAll)
 	stats := guard("statistics", func() { a.sampleListeners(); a.FillListened() })
-	alerts := guard("alerts", a.alertShows)
+	alerts := guard("alerts", func() { a.alertShows(); a.announceShows() })
 	watching := guard("viewers", a.sampleViewers)
 	relays := guard("relay", a.pollRelays)
 	backup := guard("backup", a.scheduledBackup)

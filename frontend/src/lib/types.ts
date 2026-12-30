@@ -479,6 +479,8 @@ export interface CalItem {
 }
 /** A show as the control panel sees it. */
 export interface ShowPage {
+  announce: number
+  art_updated_at: number
   id: number
   name: string
   text: string

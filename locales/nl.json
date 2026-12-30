@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Je zender op andere platforms: meldingen, livevideo, gesprekken.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Wat gelezen is, is niet wat was opgeslagen",
     "no_email_server": "Geen mailserver",
     "without_it_forgotten_passwords_cant_be_recovered": "Zonder mailserver kan niemand zelf een vergeten wachtwoord herstellen."
+  },
+  "posters": {
+    "tomorrow": "Morgen",
+    "a_show_is_about_to_start": "Een programma begint zo",
+    "first_add_a_show": "Voeg eerst een programma toe, bij Programma's",
+    "poster": "Poster",
+    "poster_of_name": "Poster van “{name}”",
+    "announce_it_with_a_poster": "Aankondigen met een poster",
+    "a_poster_with_name_time_and_hosts_goes": "Een afbeelding met naam, tijd en presentatoren gaat naar Telegram, Discord, Mastodon en de rest. Vink bij <a>Integraties</a> “Een programma begint zo” aan.",
+    "dont_announce_it": "Niet aankondigen",
+    "time_before": "{time} van tevoren",
+    "square": "Vierkant",
+    "story": "Story"
   }
 }

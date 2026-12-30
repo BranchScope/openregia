@@ -1,17 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Megaphone, Mic2, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { plural, t } from '@/lib/i18n'
+import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { bytes, clock, dateTime, dayShort, hour } from '@/lib/format'
+import { bytes, clock, dateTime, dayShort, hour, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
-import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Names, Notice, Page, Panel, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Names, Notice, Page, Panel, Segmented, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { slotText } from '@/ui/schedule-editor'
 import { usePlaylists } from '@/ui/tape'
 
-const EMPTY: Partial<ShowPage> = { name: '', text: '', hosts: [], playlists: [], streamers: [], podcast_id: null, auto_publish: false, alerts: true, is_enabled: true }
+const EMPTY: Partial<ShowPage> = { name: '', text: '', hosts: [], playlists: [], streamers: [], podcast_id: null, auto_publish: false, alerts: true, announce: 0, is_enabled: true }
 
 export function ShowsPage() {
   const s = useStation()
@@ -20,6 +20,7 @@ export function ShowsPage() {
   const q = useQuery({ queryKey: [s.id, 'shows'], queryFn: () => api.get<ShowPage[]>(s.base + '/shows') })
   const [edit, setEdit] = useState<Partial<ShowPage> | null>(null)
   const [recordings, setRecordings] = useState<ShowPage | null>(null)
+  const [poster, setPoster] = useState<ShowPage | null>(null)
   const can = s.can('podcasts')
   const st = s.overview?.station
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'shows'] })
@@ -58,6 +59,7 @@ export function ShowsPage() {
                     icon={<MoreVertical className="size-4" />}
                     items={[
                       can && { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(x) },
+                      { label: t('poster'), icon: <ImageIcon />, onClick: () => setPoster(x) },
                       !!x.streamers.length && { label: t('recordings'), icon: <Upload />, onClick: () => setRecordings(x) },
                       !!st?.enable_public_page && x.is_enabled && { label: t('open_its_page'), icon: <ExternalLink />, onClick: () => void window.open(`/${st.short_name}/show/${x.id}`, '_blank', 'noopener') },
                       can && {
@@ -83,6 +85,7 @@ export function ShowsPage() {
         </ul>
       )}
       {edit && <ShowForm x={edit} onClose={() => setEdit(null)} onSaved={again} />}
+      {poster && <Poster x={poster} onClose={() => setPoster(null)} />}
       {recordings && <Recordings x={recordings} onClose={() => setRecordings(null)} />}
     </Page>
   )
@@ -153,6 +156,16 @@ function ShowForm({ x, onClose, onSaved }: { x: Partial<ShowPage>; onClose: () =
         </>
       )}
       <Switch {...f.flag('alerts')} label={t('alerts_on_the_phone')} help={t('whoever_wants_gets_a_notification')} />
+      <Field label={t('announce_it_with_a_poster')} help={rich('a_poster_with_name_time_and_hosts_goes', { a: (y) => <Link className="font-semibold underline" to={s.link('integrations')}>{y}</Link> })}>
+        <Select value={f.v.announce ?? 0} onChange={(e) => f.set('announce', Number(e.target.value))}>
+          <option value={-1}>{t('dont_announce_it')}</option>
+          {[10, 0, 60, 180, 1440].map((n) => (
+            <option key={n} value={n}>
+              {t('time_before', { time: span((n || 30) * 60) })}
+            </option>
+          ))}
+        </Select>
+      </Field>
       <Switch {...f.flag('is_enabled')} label={t('visible_on_the_public_page')} />
     </FormDialog>
   )
@@ -163,6 +176,32 @@ const Part = ({ name, text }: { name: string; text: string }) => (
     <span className="text-note text-muted">{text}</span>
   </span>
 )
+
+/** The picture that announces a show, ready for the social networks. */
+function Poster({ x, onClose }: { x: ShowPage; onClose: () => void }) {
+  const s = useStation()
+  const [shape, setShape] = useState<'square' | 'story' | 'wide'>('square')
+  const url = `/api${s.base}/shows/${x.id}/poster?shape=${shape}&v=${x.art_updated_at}`
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="lg"
+      title={t('poster_of_name', { name: x.name })}
+      footer={
+        <a className={btn('primary')} href={url} download={`${x.name}.jpg`}>
+          <Download className="size-4" />
+          {t('download')}
+        </a>
+      }
+    >
+      <div className="grid justify-items-center gap-4">
+        <Segmented label={t('shape')} value={shape} onChange={setShape} options={[{ value: 'square', label: t('square') }, { value: 'story', label: t('story') }, { value: 'wide', label: t('horizontal') }]} />
+        <img src={url} alt={t('poster_of_name', { name: x.name })} className="max-h-[55vh] rounded-ctl" />
+      </div>
+    </Dialog>
+  )
+}
 
 /** What has been recorded of a show: one click makes an episode of it. */
 function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {

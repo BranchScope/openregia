@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "'A stazziona toja ncopp'a ll'ati piattaforme: avvise, dirette video, chiammate.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Chello ca se legge nun è chello ca era stato sarvato",
     "no_email_server": "Nisciuno server 'e posta",
     "without_it_forgotten_passwords_cant_be_recovered": "Senza, chi se scorda 'a password nun s''a pò recuperà sulo."
+  },
+  "posters": {
+    "tomorrow": "Dimane",
+    "a_show_is_about_to_start": "Nu prugramma sta pe accumincià",
+    "first_add_a_show": "Primma agghiugne nu prugramma, dint'a Prugramme",
+    "poster": "Locandina",
+    "poster_of_name": "Locandina 'e “{name}”",
+    "announce_it_with_a_poster": "Annuncialo cu na locandina",
+    "a_poster_with_name_time_and_hosts_goes": "Na fiura cu nomme, ora e conduttore va ncopp'a Telegram, Discord, Mastodon e ll'ate. Dint'a <a>Integraziune</a> spunta “Nu prugramma sta pe accumincià”.",
+    "dont_announce_it": "Nun l'annuncià",
+    "time_before": "{time} primma",
+    "square": "Quadrata",
+    "story": "Storia"
   }
 }

@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La to stasion su le altre piataforme: avisi, direte video, ciamade.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "Queło che se łexe no'l xe queło che gera stà salvà",
     "no_email_server": "Nisun server de posta",
     "without_it_forgotten_passwords_cant_be_recovered": "Sensa, chi che se desméntega ła password no'l połe recuperarla da soło."
+  },
+  "posters": {
+    "tomorrow": "Doman",
+    "a_show_is_about_to_start": "Un programa el xe drio scominsiar",
+    "first_add_a_show": "Prima zonta un programa, in Programi",
+    "poster": "Locandina",
+    "poster_of_name": "Locandina de “{name}”",
+    "announce_it_with_a_poster": "Anunsiało co na locandina",
+    "a_poster_with_name_time_and_hosts_goes": "Na imàjine co nome, ora e conduturi ła va so Telegram, Discord, Mastodon e i altri. In <a>Integrasion</a> spunta “Un programa el xe drio scominsiar”.",
+    "dont_announce_it": "No stà anunsiarlo",
+    "time_before": "{time} prima",
+    "square": "Cuadrada",
+    "story": "Storia"
   }
 }

@@ -2464,7 +2464,8 @@
     "progress_of_the_move": "",
     "tracks_with_credits_missing": "",
     "look_for_the_missing_credits": "",
-    "try_everything": ""
+    "try_everything": "",
+    "poster_of_a_show": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Sua estação em outras plataformas: notificações, vídeo ao vivo, chamadas.",
@@ -3176,5 +3177,18 @@
     "what_was_read_isnt_what_was_written": "O que se leu não é o que tinha sido guardado",
     "no_email_server": "Sem servidor de email",
     "without_it_forgotten_passwords_cant_be_recovered": "Sem ele, quem esquecer a palavra-passe não a recupera sozinho."
+  },
+  "posters": {
+    "tomorrow": "Amanhã",
+    "a_show_is_about_to_start": "Um programa está quase a começar",
+    "first_add_a_show": "Primeiro acrescenta um programa, em Programas",
+    "poster": "Cartaz",
+    "poster_of_name": "Cartaz de “{name}”",
+    "announce_it_with_a_poster": "Anunciá-lo com um cartaz",
+    "a_poster_with_name_time_and_hosts_goes": "Uma imagem com nome, hora e apresentadores vai para Telegram, Discord, Mastodon e os outros. Em <a>Integrações</a> assinala “Um programa está quase a começar”.",
+    "dont_announce_it": "Não o anunciar",
+    "time_before": "{time} antes",
+    "square": "Quadrado",
+    "story": "Story"
   }
 }
