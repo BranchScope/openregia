@@ -1,4 +1,6 @@
 import { here } from '@/lib/api'
+import { middle } from '@/lib/places'
+import type { Cut, Rect } from '@/lib/places'
 
 /** Whether this browser can show the pictures of a camera by itself. Without HTTPS it keeps its decoder to itself. */
 export const films = { ok: 'VideoDecoder' in window }
@@ -7,6 +9,14 @@ interface Shot {
   at: number // seconds, by the clock of the camera
   config?: Uint8Array // what the decoder must know: only complete pictures have it
   data: Uint8Array
+}
+
+/** From a moment on the camera is seen, or not: in the whole video, or each face in a place of its own. */
+export interface Turn {
+  at: number
+  on: boolean
+  spot?: 'cover' | 'free'
+  cuts?: Cut[]
 }
 
 const AHEAD = 0.35 // seconds decoded before they are needed
@@ -18,7 +28,7 @@ const HELD = 8 // pictures: phones have few of them to give
  */
 export class Film {
   private zero = 0 // the moment of the broadcast when the clock of the camera began
-  private turns: { at: number; on: boolean }[] = []
+  private turns: Turn[] = []
   private over = 0
   private shots: Shot[] = [] // still to be decoded
   private config?: Uint8Array
@@ -26,7 +36,7 @@ export class Film {
   private decoder: VideoDecoder | null = null
   private known = '' // the configuration of the decoder
   private wrong = 0
-  private drawn = false
+  private drawn = ''
   private whole = false // everything has arrived
   private gone = new AbortController()
 
@@ -134,26 +144,38 @@ export class Film {
     }
   }
 
-  /** Draws the picture that goes with a moment of the broadcast. It tells whether the camera must be seen then. */
-  draw(moment: number, c: HTMLCanvasElement): boolean {
-    if (!this.zero) return false
+  /** Draws the picture that goes with a moment of the broadcast, on the first canvas when it takes the whole video and
+   * on the second one when each face has a place, which is a part of it. It tells whether the camera must be seen then. */
+  draw(moment: number, c: HTMLCanvasElement, faces: HTMLCanvasElement, place: (t: Turn, x: Cut) => Rect): Turn | null {
+    if (!this.zero) return null
     const at = (moment - this.zero) / 1000
-    const seen = (x: number) => (!this.over || x < this.over) && !!this.turns.findLast((y) => y.at <= x)?.on
-    const on = seen(at)
-    if (!on && !seen(at + 1)) return (this.drawn = false) // the pictures are ready before they are needed
+    const turn = (x: number) => (!this.over || x < this.over ? this.turns.findLast((y) => y.at <= x) : undefined)
+    const now = turn(at)
+    if (!now?.on && !turn(at + 1)?.on) return (this.drawn = ''), null // the pictures are ready before they are needed
     this.feed(at)
     let f: VideoFrame | undefined
     while (this.ready.length && this.ready[0].timestamp / 1e6 <= at + 0.01) {
       f?.close()
       f = this.ready.shift()
     }
-    if (f && on) {
+    const kind = now?.on ? (now.spot ? 'faces' : 'whole') : ''
+    if (f && kind === 'faces') {
+      const g = faces.getContext('2d')!
+      const { width: w, height: h } = faces
+      g.clearRect(0, 0, w, h)
+      for (const x of now!.cuts ?? []) {
+        const [a, b, cw, ch] = place(now!, x)
+        const [sx, sy, sw, sh] = middle(x.src, (cw * w) / (ch * h), f.displayWidth / f.displayHeight) // what is left over is cut away
+        g.drawImage(f, sx * f.displayWidth, sy * f.displayHeight, sw * f.displayWidth, sh * f.displayHeight, a * w, b * h, cw * w, ch * h)
+      }
+      this.drawn = kind
+    } else if (f && kind) {
       if (c.width !== f.displayWidth || c.height !== f.displayHeight) Object.assign(c, { width: f.displayWidth, height: f.displayHeight })
       c.getContext('2d', { alpha: false })!.drawImage(f, 0, 0)
-      this.drawn = true
+      this.drawn = kind
     }
     f?.close()
-    return on && this.drawn
+    return kind && this.drawn === kind ? now! : null
   }
 
   /** Nothing of it has to be seen any longer. */

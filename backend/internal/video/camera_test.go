@@ -39,8 +39,8 @@ func TestCamera(t *testing.T) {
 	defer c.Close()
 	c.Start(0)
 	c.Write(film("0", "9"))
-	c.Show(0, true)
-	c.Show(12, false)
+	c.Show(Turn{At: 0, On: true})
+	c.Show(Turn{At: 12, On: false})
 	c.Start(9)
 	c.Write(film("9", "7"))
 	time.Sleep(1500 * time.Millisecond) // both are decoded aside
@@ -56,7 +56,8 @@ func TestCamera(t *testing.T) {
 			c.compare(air[:(n-late)*cameraRate/FPS], n)
 			time.Sleep(150 * time.Millisecond)
 		}
-		at, on := c.moment(n)
+		at, x := c.moment(n)
+		on := x.On
 		if _, ok := c.Lag(); !ok {
 			continue // still a guess
 		}
@@ -116,13 +117,14 @@ func TestSlower(t *testing.T) {
 func TestCameraGuess(t *testing.T) {
 	c := NewCamera(2, nil)
 	defer c.Close()
-	c.Show(0, true)
-	if _, on := c.moment(0); on {
+	c.Show(Turn{At: 0, On: true})
+	if _, x := c.moment(0); x.On {
 		t.Fatal("seen before anything arrived")
 	}
 	quiet := func(seconds float64) { c.hear(c.base+int64(len(c.heard)), make([]float32, int(seconds*cameraRate))) }
 	quiet(5)
-	at, on := c.moment(1000 * FPS)
+	at, x := c.moment(1000 * FPS)
+	on := x.On
 	if !on || math.Abs(at-3) > 0.001 {
 		t.Fatal(at, on)
 	}
@@ -141,14 +143,14 @@ func TestCameraGuess(t *testing.T) {
 		t.Fatal(at)
 	}
 	quiet(4) // what was missing arrives all together
-	if at, on = c.moment(1015 * FPS); !on || math.Abs(at-17) > 1.1 {
+	if at, x = c.moment(1015 * FPS); !x.On || math.Abs(at-17) > 1.1 {
 		t.Fatal(at, on)
 	}
 	silent := NewCamera(2, nil) // a browser that sends no sound at all
 	defer silent.Close()
-	silent.Show(7, true)
+	silent.Show(Turn{At: 7, On: true})
 	silent.takes = []*take{{at: 7, born: time.Now().Add(-5 * time.Second), more: make(chan struct{})}}
-	if at, on = silent.moment(50); !on || math.Abs(at-10) > 0.1 {
+	if at, x = silent.moment(50); !x.On || math.Abs(at-10) > 0.1 {
 		t.Fatal(at, on)
 	}
 }

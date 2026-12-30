@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"fmt"
 	"html"
 	"net/http"
@@ -104,6 +105,9 @@ func (s *Server) publicRoutes() {
 	})
 
 	pub("GET", "/stage", "what_devices_need_to_draw_the_video", false, s.stage)
+	pub("GET", "/look", "how_the_live_video_looks", false, func(c *Ctx) error {
+		return c.JSON(map[string]any{"look": json.RawMessage(lookOf(c.Station)), "branding": publicBranding(c.Station), "on": c.App.Engine(c.Station.ID).Filming()})
+	})
 	pub("GET", "/camera", "the_camera_of_the_host", false, s.reel)
 	pub("GET", "/heard", "the_moment_a_player_started_from", false, func(c *Ctx) error {
 		at, ok := c.App.Hub.Heard(c.Station.ID, c.Q("tag"))

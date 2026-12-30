@@ -19,6 +19,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
+	"openregia/internal/video"
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
@@ -396,8 +397,7 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		var m struct {
 			Type string
 			Kind string
-			At   float64
-			On   bool
+			video.Turn
 		}
 		if json.Unmarshal(b, &m) != nil || m.At < 0 || m.At > 1e7 {
 			continue
@@ -407,7 +407,7 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 			begun, kind = true, m.Kind[:min(len(m.Kind), 60)]
 			cam.Start(m.At)
 		case "show":
-			cam.Show(m.At, m.On)
+			cam.Show(m.Turn)
 		}
 	}
 }

@@ -108,8 +108,10 @@ type Script struct {
 
 // Turn shows the camera, or hides it, from a moment on.
 type Turn struct {
-	At float64 `json:"at"`
-	On bool    `json:"on"`
+	At   float64 `json:"at"`
+	On   bool    `json:"on"`
+	Spot string  `json:"spot,omitempty"`
+	Cuts []Cut   `json:"cuts,omitempty"`
 }
 
 func (c *Camera) Script() Script {

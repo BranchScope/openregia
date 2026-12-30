@@ -4,15 +4,18 @@ import type { CSSProperties } from 'react'
 import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { t } from '@/lib/i18n'
+import { noCover } from '@/lib/places'
+import type { Rect } from '@/lib/places'
 import { radio } from '@/lib/radio'
 import type { NowPlaying, Piece } from '@/lib/types'
 import { cx } from '@/ui'
 import { inkOn, luminance, mix, redOn } from './color'
 import { onAir } from './data'
 import { Film, films } from './film'
+import type { Turn } from './film'
 import { PlayButton, PlayerState, Volume, artOf } from './player'
 import type { Hero } from './player'
-import { CANVAS, Scene } from './scene'
+import { BAND, CANVAS, Scene, band } from './scene'
 
 const STEP = 2000 / 15 // milliseconds between two measures of the bars
 const HEIGHTS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_' // from 0 to 63
@@ -142,9 +145,11 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   follow.current ??= new Follower(h.short)
   follow.current.skew = h.skew
   const lens = useRef<HTMLCanvasElement>(null)
+  const faces = useRef<HTMLCanvasElement>(null)
+  const cover = useRef<Rect>([0, 0, 1, 1]) // where it is in the video
   const reels = useRef<Film[]>([])
   const [look, setLook] = useState<Look | null>(null)
-  const [filmed, setFilmed] = useState(false) // the camera is on right now
+  const [filmed, setFilmed] = useState(false) // the camera takes the whole video right now
   const [able, setAble] = useState(films.ok)
   const [seen, setSeen] = useState(!document.hidden)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -224,11 +229,22 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
       frame = requestAnimationFrame(draw)
       const f = follow.current!
       const moment = f.now()
-      if (reels.current.length && lens.current) {
+      if (reels.current.length && lens.current && faces.current) {
         const at = moment ?? 0
-        const on = reels.current.some((x) => x.draw(at, lens.current!))
-        lens.current.style.visibility = on ? '' : 'hidden'
-        setFilmed(on)
+        const e = faces.current
+        const k = Math.min(devicePixelRatio || 1, 1920 / Math.max(e.clientWidth, e.clientHeight, 1))
+        const [w, hh] = [Math.round(e.clientWidth * k), Math.round(e.clientHeight * k)]
+        if (e.width !== w || e.height !== hh) Object.assign(e, { width: w, height: hh })
+        let turn: Turn | null = null
+        for (const x of reels.current)
+          turn ??= x.draw(at, lens.current, e, (y, cut) => {
+            const r = cut[tall ? 'tall' : 'wide']
+            const c = cover.current
+            return y.spot === 'cover' ? [c[0] + r[0] * c[2], c[1] + r[1] * c[3], r[2] * c[2], r[3] * c[3]] : r
+          })
+        lens.current.style.opacity = turn && !turn.spot ? '1' : '0'
+        e.style.opacity = turn?.spot ? '1' : '0'
+        setFilmed(!!turn && !turn.spot)
         const [old] = reels.current
         if (old.ended(at)) reels.current.splice(0, 1)[0].close()
       }
@@ -261,7 +277,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [started, count, seen])
+  }, [started, count, seen, tall])
 
   const enlarge = () => {
     if (big) return document.fullscreenElement ? void document.exitFullscreen() : setBig(false)
@@ -276,9 +292,9 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const elapsed = Math.min(head.elapsed, length)
   const title = song?.title || (np.online ? h.name : h.b.offline_message || t('well_be_back_soon'))
   // The camera takes the whole picture, or goes across a vertical one where the cover is.
-  const cover = pieces?.find((p) => p.id === 'cover')
-  const across = (area.w * 9) / 16
-  const place = tall ? { top: px(Math.min(Math.max(cover ? cover.y + cover.h / 2 - across / 2 : (area.h - across) / 2, 0), area.h - across)), height: px(across) } : { top: 0, height: '100%' }
+  const art = pieces?.find((p) => p.id === 'cover')
+  cover.current = art ? [art.x / area.w, art.y / area.h, art.w / area.w, art.h / area.h] : noCover(tall ? 'tall' : 'wide')
+  const place = tall ? { top: px(band(art)), height: px(BAND) } : { top: 0, height: '100%' }
   // A shade of the color of the station, away from the text: on a page of the same color it stays a thing of its own.
   const paper = mix(h.x.accent, inkOn(h.x.accent) === '#ffffff' ? '#000000' : '#ffffff', 0.14)
   const bars = photo && luminance(h.x.accent) > 0.12 ? h.x.accent : 'currentColor'
@@ -315,7 +331,8 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
               }}
             />
           )}
-          <canvas ref={lens} className="absolute inset-x-0 w-full" style={{ ...place, visibility: 'hidden' }} />
+          <canvas ref={lens} className="absolute inset-x-0 w-full opacity-0 transition-opacity duration-300" style={place} />
+          <canvas ref={faces} className="absolute inset-0 size-full opacity-0 transition-opacity duration-300" />
           {filmed && !tall && head.elapsed < 9 && ( // who it is, for the first seconds
             <div className="absolute font-bold" style={{ left: '5%', bottom: '8%', maxWidth: '75%', background: h.x.accent, color: inkOn(h.x.accent), padding: `${px(12)} ${px(24)}` }}>
               <p className="truncate" style={{ fontSize: px(30) }}>{title}</p>

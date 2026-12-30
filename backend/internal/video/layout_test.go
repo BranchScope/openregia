@@ -53,7 +53,7 @@ func TestArrange(t *testing.T) {
 				s := newScene(size, look, c, false)
 				at := time.Now()
 				for i := range 30 {
-					s.render(41+float64(i)/30, 41+float64(i)/30, &levels, nil)
+					s.render(41+float64(i)/30, 41+float64(i)/30, &levels, nil, nil)
 				}
 				if d := time.Since(at) / 30; d > 50*time.Millisecond {
 					t.Errorf("%s %s %v: %v per frame", which, name, size, d)
@@ -68,7 +68,7 @@ func TestArrange(t *testing.T) {
 		for _, size := range []Size{{1280, 720}, {720, 1280}, {480, 854}, {360, 640}, {640, 360}, {1080, 1920}, {1440, 2560}} { // with the video of a track
 			box := (&painter{size: size}).box()
 			clip := newFrame(box.Dx(), box.Dy())
-			if s := newScene(size, look, cards["plain"], true); s.stage.even(s.clip).Size() != box.Size() || s.render(12, 12, &levels, clip) == nil {
+			if s := newScene(size, look, cards["plain"], true); s.stage.even(s.clip).Size() != box.Size() || s.render(12, 12, &levels, clip, nil) == nil {
 				t.Error("no room for the video of the track", which, size, s.clip, box)
 			}
 		}

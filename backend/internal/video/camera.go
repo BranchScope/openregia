@@ -153,14 +153,20 @@ func (c *Camera) Write(b []byte) {
 	}
 }
 
-// Show says from when the camera must be seen, or not.
-func (c *Camera) Show(at float64, on bool) {
+// Show says from when the camera must be seen, or not, and where.
+func (c *Camera) Show(t Turn) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.shown = append(c.shown, Turn{at, on}); len(c.shown) > 200 {
+	t = t.Clean()
+	n := len(c.shown)
+	other := n > 0 && len(c.takes) > 0 && (c.shown[n-1].Spot == Large) != (t.Spot == Large)
+	if c.shown = append(c.shown, t); n > 200 {
 		c.shown = slices.Clone(c.shown[100:])
 	}
 	c.changed()
+	if other { // the pictures are needed in another size: see lens
+		go c.again()
+	}
 }
 
 // Lag tells how many seconds pass between the camera and the video, once they are in step.
@@ -355,36 +361,49 @@ func energy(s []float32) float64 {
 	return e / float64(max(1, len(s)))
 }
 
-// moment tells what the camera filmed for frame n, and whether it must be seen.
-func (c *Camera) moment(n int64) (at float64, on bool) {
+// moment tells what the camera filmed for frame n, and whether and where it must be seen.
+func (c *Camera) moment(n int64) (at float64, t Turn) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed || !c.found && !c.guess(float64(n)/FPS) {
-		return 0, false
+		return 0, Turn{}
 	}
 	at = float64(n)/FPS + c.lag
 	c.seen = at
-	return at, c.isShown(at)
+	return at, c.turn(at)
 }
 
-// isShown tells whether the camera must be seen at a moment. With c.mu held.
-func (c *Camera) isShown(at float64) (on bool) {
+// turn tells whether the camera must be seen at a moment, and where. With c.mu held.
+func (c *Camera) turn(at float64) (now Turn) {
+	if c.over > 0 && at >= c.over {
+		return now
+	}
 	for _, t := range c.shown {
 		if t.At <= at {
-			on = t.On
+			now = t
 		}
 	}
-	return on && (c.over == 0 || at < c.over)
+	return now
 }
 
-// soon tells whether it must be seen in half a second: there is something to prepare.
-func (c *Camera) soon(n int64) bool {
+// soon tells how it must be seen in half a second: there is something to prepare.
+func (c *Camera) soon(n int64) Turn {
 	if c == nil {
-		return false
+		return Turn{}
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return !c.closed && (c.found || c.last >= 0) && c.isShown(float64(n)/FPS+c.lag+0.5)
+	if c.closed || !c.found && c.last < 0 {
+		return Turn{}
+	}
+	return c.turn(float64(n)/FPS + c.lag + 0.5)
+}
+
+// cut tells whether the faces are cut out of a recording when it begins.
+func (c *Camera) cut(t *take) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.turn(t.at+0.3).Spot != Large
 }
 
 // guess chooses a delay while the two sounds are not matched yet, or when nobody is talking. It keeps the one it has as
@@ -464,7 +483,11 @@ func (l *lens) close() {
 func (l *lens) picture(ctx context.Context, at float64) *frame {
 	for _, t := range l.cam.after(l.until, at) {
 		l.until = t.at
-		l.views = append(l.views, &view{newFilmFrom(ctx, l.box, t, &l.cam.said), t.at})
+		box := l.box
+		if l.cam.cut(t) { // each face gets its own size later
+			box = image.Rect(0, 0, reelW, reelH)
+		}
+		l.views = append(l.views, &view{newFilmFrom(ctx, box, t, &l.cam.said), t.at})
 	}
 	for len(l.views) > 1 && l.views[1].at <= at {
 		if _, _ = l.views[1].at0(at); l.views[1].last == nil && !l.views[1].ended {

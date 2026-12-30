@@ -12,7 +12,7 @@ import { Guests } from './guests'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. */
-export function Console({ url, creds, library, room, after }: { url: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room, after, short }: { url: string; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -40,7 +40,7 @@ export function Console({ url, creds, library, room, after }: { url: string; aft
   }, []) // eslint-disable-line
   useEffect(
     () => () => {
-      cam.current?.turnOff()
+      cam.current?.close()
       cam.current = null
       mx.current?.close()
       mx.current = null
@@ -149,8 +149,8 @@ export function Console({ url, creds, library, room, after }: { url: string; aft
           </div>
         </Panel>
       </div>
-      <CameraPanel camera={camera} c={cam.current} m={m} />
-      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} camera={camera} />}
+      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
+      <CameraPanel camera={camera} c={cam.current} m={m} short={short} title={title} />
     </div>
   )
 }

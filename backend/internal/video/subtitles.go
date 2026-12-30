@@ -135,7 +135,7 @@ func (x *shortScene) at(t float64, levels *[Bands]float32) *frame {
 		x.shown = now
 		x.write(g, w)
 	}
-	return x.render(0, 0, levels, nil)
+	return x.render(0, 0, levels, nil, nil)
 }
 
 // write puts a group of words in the middle, with the one being said brighter than the others.

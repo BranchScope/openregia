@@ -88,10 +88,10 @@ func TestScenes(t *testing.T) {
 			at := time.Now()
 			s := newScene(size, look, c, false)
 			built := time.Since(at)
-			s.render(41, 41, &levels, nil)
+			s.render(41, 41, &levels, nil, nil)
 			at = time.Now()
 			for i := range 100 {
-				s.render(41+float64(i)/30, 41+float64(i)/30, &levels, nil)
+				s.render(41+float64(i)/30, 41+float64(i)/30, &levels, nil, nil)
 			}
 			t.Logf("%s %v: %v to lay out, %v per frame", name, size, built, time.Since(at)/100)
 			if dir := os.Getenv("SCENES"); dir != "" {

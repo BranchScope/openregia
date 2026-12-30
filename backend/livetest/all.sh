@@ -6,8 +6,8 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44)
-alone=" t37 t38 t43 t44 " # they measure video frame by frame: nothing else may run meanwhile
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45)
+alone=" t37 t38 t43 t44 t45 " # they measure video frame by frame: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null

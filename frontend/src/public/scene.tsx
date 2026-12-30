@@ -8,6 +8,10 @@ import { redOn } from './color'
 /** The points a picture is laid out on. The server draws with the same ones: backend/internal/video/layout.go. */
 export const CANVAS = { wide: { w: 1280, h: 720 }, tall: { w: 720, h: 1280 } }
 
+/** A camera that takes all of a vertical video goes across it, where the cover is: how tall it is, and from where. */
+export const BAND = (CANVAS.tall.w * 9) / 16
+export const band = (cover?: Piece) => Math.min(Math.max(cover ? cover.y + cover.h / 2 - BAND / 2 : (CANVAS.tall.h - BAND) / 2, 0), CANVAS.tall.h - BAND)
+
 export interface SceneData {
   station: string
   tagline: string

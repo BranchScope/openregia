@@ -2,6 +2,16 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.6.3
+
+**The call with your guests, and a place for every face**
+
+- 🎛 [The call with your guests](docs/shows.md#guests-of-a-live-show) has its own panel in the Studio: a card for each person with their camera and how loud they are, who is on air, who is in the video, in what order, and the volume of each one
+- 📐 [You choose where the cameras go](docs/shows.md#where-the-cameras-go) in the live video: large, in place of the cover, in a corner, or anywhere you drag them. Horizontal and vertical are arranged separately
+- 👀 The Studio shows the live video before you go live, and what happens in it when nobody talks, when you do, with a guest or with three
+- 📹 Guests can be in the video even when your camera is off
+- ⚡ [The live video](docs/live-video.md#what-the-server-needs) uses about a third less processor at every quality, with the same picture: a picture identical to the one before is no longer encoded again
+
 ## 1.6.2
 
 **A few words live, seen and heard from the first to the last**

@@ -95,7 +95,7 @@ Comments stay in memory while the live is on, and are not saved. The free key of
 
 ## Cameras
 
-During a show the video can show whoever hosts it and the guests, side by side. How it works is in [Shows, alerts and guests](shows.md#cameras).
+During a show the video can show whoever hosts it and the guests. In the **Studio** you choose where they go, large, in place of the cover, in a corner or where you drag them, and see it before you go live. How it works is in [Shows, alerts and guests](shows.md#cameras).
 
 ## On your own page
 
@@ -123,7 +123,7 @@ The address of the station is in the top corner, so people know where to find yo
 
 ## What the server needs
 
-On a recent processor, one live at 720p takes about a fifth of a core, 1080p a third, 1440p two thirds and 2160p a core and a half. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
+On a recent processor, one live at 720p takes about an eighth of a core, 1080p a fifth, 1440p a third and 2160p six tenths, with the cover and the bars. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
 
 | Quality | Public page and calls |
 |---|---|

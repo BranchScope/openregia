@@ -150,6 +150,12 @@ func (s *sheet) at(pos float64) (line int, moved float64) {
 	return line, x * x * (3 - 2*x)
 }
 
+// moving tells whether one line is giving way to the next.
+func (s *sheet) moving(pos float64) bool {
+	_, moved := s.at(pos)
+	return moved > 0 && moved < 1
+}
+
 // draw writes the part of the text for this moment into f, over the background. It does nothing if it is already there.
 func (s *sheet) draw(f *frame, back *image.RGBA, ink color.RGBA, pos float64) {
 	line, moved := s.at(pos)

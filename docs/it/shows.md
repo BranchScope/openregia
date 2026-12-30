@@ -43,10 +43,14 @@ Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Qu
 
 ## Ospiti in diretta
 
-Nello **Studio** premi **Invita un ospite** e manda il link. Chi lo apre scrive un nome, permette il microfono ed è in studio con te, senza installare niente. Anche i DJ senza account possono invitare ospiti dalla loro pagina.
+Nello **Studio**, sotto **La chiamata con gli ospiti**, premi **Invita un ospite** e manda il link. Chi lo apre scrive un nome, permette il microfono ed è in studio con te, senza installare niente. Anche i DJ senza account possono invitare ospiti dalla loro pagina.
 
-- Gli ospiti sentono il programma e te. Gli ascoltatori sentono un ospite solo dopo che premi **Manda in onda**.
-- Possono essere fino a sei alla volta. Ognuno ha il suo volume e il suo livello.
+Ognuno nella chiamata ha il suo riquadro, e il primo è il tuo. Mostra la sua telecamera e quanto forte parla, e dice se gli ascoltatori lo sentono.
+
+- Gli ospiti sentono il programma e te. Gli ascoltatori sentono un ospite solo dopo che premi **Manda in onda**. Con due ospiti o più, un pulsante lo fa per tutti.
+- Possono essere fino a sei alla volta. Ognuno ha il suo volume.
+- **Nel video** e **Fuori dal video** decidono chi si vede, senza cambiare chi si sente.
+- Le frecce cambiano l'ordine degli ospiti, sulla pagina e nel video. La croce toglie qualcuno dalla chiamata.
 - **Parla con gli ospiti anche a microfono chiuso** serve a mettersi d'accordo mentre va un brano.
 - Il link vale per tutto il programma, e anche se chiudi la pagina e ci torni. **Crea un nuovo link** lascia fuori chi aveva quello vecchio.
 - Le cuffie fanno la differenza: senza, il browser dell'ospite toglie l'eco e con l'eco se ne va un po' di voce.
@@ -64,8 +68,22 @@ Per trovarsi, i browser chiedono a un server esterno il proprio indirizzo su int
 Se c'è una [diretta video](live-video.md) accesa, chi conduce può comparirci. Comincia il programma nello **Studio**, poi premi **Accendi la telecamera**.
 
 - **Quando qualcuno parla**, la scelta di partenza, ti mostra mentre parli e torna alle copertine quando riprende la musica. Puoi scegliere anche **Sempre** o **Mai**.
-- Gli ospiti accendono la loro telecamera dalla loro pagina. Compaiono accanto a te, con il nome, mentre sono in onda.
-- Il titolo del brano resta in un angolo.
+- Gli ospiti accendono la loro telecamera dalla loro pagina. Sono nel video, con il nome, mentre sono in onda, anche se la tua telecamera è spenta.
+
+### Dove vanno le telecamere
+
+**Telecamere nel video**, nello **Studio**, mostra la diretta video come la vede la gente, anche prima di andare in onda. Guardala in **Orizzontale** o in **Verticale**, e scegli che cosa ci succede: adesso, nessuno parla, solo tu, tu e un ospite, tu e tre ospiti. Una sagoma prende il posto di chi non ha la telecamera accesa.
+
+Poi scegli dove vanno:
+
+- **In grande**, la scelta di partenza: le telecamere prendono tutta l'immagine, una accanto all'altra, e il titolo del brano resta in un angolo. In un video verticale prendono una fascia.
+- **Al posto della copertina**: il resto del video resta com'è, con il titolo e il testo.
+- **In un angolo**, piccole, in quello che scegli tu.
+- **Dove le trascini tu**: sposta ognuna con il mouse o con un dito, e tira il suo angolo per ingrandirla. Dalla tastiera le frecce la spostano, più in fretta con Maiusc, e + e - ne cambiano la grandezza. Orizzontale e verticale si sistemano separatamente.
+
+Tranne che **In grande**, scegli anche la forma: larga, quadrata o in piedi. Puoi cambiare tutto durante la diretta, e il video ti segue pochi secondi dopo. Il browser ricorda le tue scelte.
+
+### Labbra, telefoni e banda
 
 Sei nel video pochi secondi dopo aver acceso la telecamera. La voce e l'immagine arrivano al server per strade diverse, quindi all'inizio il ritardo è stimato. Poi OpenRegia ascolta la tua voce e mette a tempo labbra e suono: di' due parole all'inizio.
 

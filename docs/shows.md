@@ -43,10 +43,14 @@ Whoever opens the page of a show can press **Tell me when it starts**. When the 
 
 ## Guests of a live show
 
-In the **Studio** press **Invite a guest** and send the link. Whoever opens it writes a name, allows the microphone and is in the studio with you, with nothing to install. DJs without an account can invite guests from their own page too.
+In the **Studio**, under **The call with your guests**, press **Invite a guest** and send the link. Whoever opens it writes a name, allows the microphone and is in the studio with you, with nothing to install. DJs without an account can invite guests from their own page too.
 
-- Guests hear the show and you. Listeners hear a guest only after you press **Put on air**.
-- There are up to six guests at a time. Each one has a volume and a level.
+Everybody in the call has a card, and yours is the first one. It shows their camera and how loud they are, and says whether listeners hear them.
+
+- Guests hear the show and you. Listeners hear a guest only after you press **Put on air**. With two guests or more, one button does it for everybody.
+- There are up to six guests at a time. Each one has a volume.
+- **In the video** and **Not in the video** decide who is seen, without changing who is heard.
+- The arrows change the order of the guests, on the page and in the video. The cross removes somebody from the call.
 - **Talk to guests even with the microphone closed** lets you agree on things while a track plays.
 - The link works for the whole show, and again if you close the page and come back. **Make a new link** leaves out everyone who had the old one.
 - Headphones make a difference: without them the browser of the guest removes the echo, and some of the voice goes with it.
@@ -64,8 +68,22 @@ To find each other, the browsers ask an outside server for their own address on 
 If a [live video](live-video.md) is on, whoever hosts the show can be in it. Start the show in the **Studio**, then press **Turn on the camera**.
 
 - **When somebody talks**, the usual choice, shows you while you speak and goes back to the covers when the music returns. You can also choose **Always** or **Never**.
-- Guests turn on their own camera from their page. They appear next to you, with their name, while they are on air.
-- The title of the track stays in a corner.
+- Guests turn on their own camera from their page. They are in the video, with their name, while they are on air, even if your camera is off.
+
+### Where the cameras go
+
+**Cameras in the video**, in the **Studio**, shows the live video as people see it, before you go live too. Look at it as **Horizontal** or **Vertical**, and choose what happens in it: right now, nobody talks, just you, you and a guest, you and three guests. A silhouette stands in for whoever has no camera on.
+
+Then choose where they go:
+
+- **Large**, the usual choice: the cameras take the whole picture, side by side, and the title of the track stays in a corner. In a vertical video they take a band across it.
+- **In place of the cover**: the rest of the video stays as it is, with the title and the lyrics.
+- **In a corner**, small, in the one you choose.
+- **Where you drag them**: move each one with the mouse or a finger, and pull its corner to make it larger. From the keyboard, the arrows move it, faster with Shift, and + and - change its size. Horizontal and vertical are arranged separately.
+
+Except for **Large**, you also choose the shape: wide, square or upright. You can change everything during the show, and the video follows a few seconds later. The browser remembers your choices.
+
+### Lips, phones and bandwidth
 
 You are in the video a few seconds after you turn the camera on. The voice and the picture reach the server by different roads, so at first the delay is estimated. OpenRegia then listens to your voice and puts lips and sound in step: say a few words at the beginning.
 

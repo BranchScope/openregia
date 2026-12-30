@@ -258,6 +258,20 @@ export class Room {
   tell(id?: string) {
     for (const g of this.guests) if (!id || g.id === id) this.send({ type: 'air', id: g.id, on: g.on && this.mixer.state === 'live' })
   }
+  /** What the camera of a guest shows. */
+  video(id: string) {
+    return this.films.get(id)
+  }
+  /** Earlier or later among the others: the cameras follow the same order. */
+  move(id: string, by: number) {
+    const i = this.guests.findIndex((g) => g.id === id)
+    const j = i + by
+    if (i < 0 || j < 0 || j >= this.guests.length) return
+    const list = [...this.guests]
+    ;[list[i], list[j]] = [list[j], list[i]]
+    this.guests = list
+    this.onchange()
+  }
   remove(id: string) {
     this.send({ type: 'out', id })
     this.forget(id)

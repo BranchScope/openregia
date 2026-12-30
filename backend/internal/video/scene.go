@@ -104,6 +104,7 @@ type scene struct {
 	times   [2]image.Point  // where the elapsed time ends and the length starts
 	small   *face
 	clip    image.Rectangle // where the video of the track goes
+	art     image.Rectangle // where the cover is
 	strip   *frame          // title shown for a while over a full screen video
 	stamp   string          // elapsed time already drawn
 	stage   *frame
@@ -314,7 +315,7 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 		small.draw(m, small.cut(l.Tagline, size.W-2*x), x, px(top)+px(32), soft)
 	}
 
-	if !art.Empty() {
+	if s.art = art; !art.Empty() {
 		if c.Cover != nil {
 			cover(m, art, c.Cover)
 		} else {
@@ -411,13 +412,20 @@ func clock(sec float64) string {
 }
 
 // render updates the moving parts. elapsed is in seconds, and so is position, which counts from the beginning of the file; clip, if there is one, is the picture of the track's own video.
-func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *frame) *frame {
+// over draws something else, under the comments.
+func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *frame, over func(*frame)) *frame {
 	f := s.stage
+	if clip != nil && (clip.w != s.clip.Dx() || clip.h != s.clip.Dy()) { // just after the camera changed its place
+		clip = s.fit(clip)
+	}
 	if clip != nil && s.strip != nil { // full screen
 		f.copyFrom(clip, image.Rect(0, 0, f.w, f.h))
 		if elapsed < 9 || s.card.Length > 30 && s.card.Length-elapsed < 7 {
 			x, y := f.w/20&^1, (f.h-s.strip.h-f.h/12)&^1
 			f.paste(s.strip, image.Rect(x, y, x+s.strip.w, y+s.strip.h), image.Point{})
+		}
+		if over != nil {
+			over(f)
 		}
 		if s.comment != nil {
 			f.paste(s.comment, s.where, image.Point{})
@@ -465,10 +473,31 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 		dim := (1 - math.Cos(2*math.Pi*elapsed/blink)) / 2
 		f.paste(s.light[int(dim*float64(len(s.light)-1)+0.5)], s.lightAt, image.Point{})
 	}
+	if over != nil {
+		over(f)
+	}
 	if s.comment != nil {
 		f.paste(s.comment, s.where, image.Point{})
 	}
 	return f
+}
+
+// wipe goes back to the picture without anything that moves: the next one draws all of it again.
+func (s *scene) wipe() {
+	s.stage.copyFrom(s.base, image.Rect(0, 0, s.size.W, s.size.H))
+	s.stamp = ""
+	if s.sheet != nil {
+		s.sheet.last = -1
+	}
+}
+
+// fit resizes a moving picture to the room there is for it.
+func (s *scene) fit(m *frame) *frame {
+	out := newFrame(s.clip.Dx(), s.clip.Dy())
+	if out.w > 0 {
+		newScaler(placed{image.Rect(0, 0, m.w&^1, m.h&^1), image.Rect(0, 0, out.w, out.h)}).draw(out, m)
+	}
+	return out
 }
 
 // inkFor picks light or dark letters for what is behind them.
@@ -484,9 +513,9 @@ func Preview(size Size, l Look, c Card) image.Image {
 	}
 	at := math.Trunc(time.Since(c.Started).Seconds()/blink) * blink // while the light is bright
 	if !l.Bars {
-		return s.render(at, at, nil, nil).image()
+		return s.render(at, at, nil, nil, nil).image()
 	}
-	return s.render(at, at, &v, nil).image()
+	return s.render(at, at, &v, nil, nil).image()
 }
 
 // dot draws a small full circle with smooth edges.

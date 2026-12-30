@@ -34,6 +34,7 @@ export function StudioPage() {
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
           url={`${location.origin}/api${s.base}/studio/live`}
+          short={o?.station.short_name}
           after={st?.broadcast.after_live}
           room={o ? { url: `${location.origin}/api${s.base}/studio/room`, link: `${location.origin}/${o.station.short_name}/guest` } : undefined}
           library={(add, close) => (

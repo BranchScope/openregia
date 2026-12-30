@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.6.1 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.6.3 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -13,7 +13,7 @@ Questa pagina confronta OpenRegia 1.6.1 con AzuraCast 0.24.4, com'erano a dicemb
 | [Chiamate su Telegram e Discord](calls.md) | Un bot ci suona la stazione | No |
 | Quante persone ti seguono altrove | Telegram, YouTube, Twitch, Kick, Discord | No |
 | [Ospiti in diretta](shows.md#ospiti-in-diretta) | Dal loro browser, con un link | No |
-| [Telecamere](shows.md#telecamere) di chi conduce e degli ospiti nel video | Sì, affiancate | No |
+| [Telecamere](shows.md#telecamere) di chi conduce e degli ospiti nel video | Sì, dove le vuoi tu | No |
 | [Programmi](shows.md) | Una pagina per ognuno, puntate passate, avvisi sul telefono | Palinsesto sulla pagina pubblica |
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
 | [Annunci](between-the-songs.md#annunci) | Una voce dice l'ora, il meteo o il tuo testo | No |
@@ -55,13 +55,13 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.6.1 | AzuraCast 0.24.4 |
+| | OpenRegia 1.6.3 | AzuraCast 0.24.4 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 3,2% | 6,7% |
-| Processore, 500 ascoltatori | 12,7% | 16,2% |
-| Memoria, nessuno in ascolto | 184 MB | 845 MB |
-| Memoria, 500 ascoltatori | 247 MB | 879 MB |
-| Dall'avvio alla prima canzone | 7,6 s | 13,1 s |
+| Processore, nessuno in ascolto | 3,9% | 9,3% |
+| Processore, 500 ascoltatori | 14,3% | 20,2% |
+| Memoria, nessuno in ascolto | 184 MB | 922 MB |
+| Memoria, 500 ascoltatori | 245 MB | 957 MB |
+| Dall'avvio alla prima canzone | 6,7 s | 12,3 s |
 | Da scaricare, tutto compreso | 523 MB | 861 MB |
 
 Misurato il 30 dicembre 2026.

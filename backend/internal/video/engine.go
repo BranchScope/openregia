@@ -618,22 +618,26 @@ func (x *encoder) encode(ctx context.Context) error {
 	q := x.q
 	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
 	gop := strconv.Itoa(q.gop())
-	x264, rate := "rc-lookahead=15:mbtree=1", Rate
-	if q.Steady {
-		x264 += ":nal-hrd=cbr:force-cfr=1"
+	x264, rate := "rc-lookahead=10:mbtree=1", Rate
+	// Every picture says when it goes: see repeats.
+	input := []string{"-f", "ivf"}
+	if q.Steady { // the same weight all the time, so every picture must go through the encoder
+		x264 = "rc-lookahead=15:mbtree=1:nal-hrd=cbr:force-cfr=1"
+		input = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS)}
 	}
 	if q.Rate > 0 {
 		rate = q.Rate
 	}
-	cmd := exec.CommandContext(ctx, "nice", "-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats",
-		"-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS), "-i", "pipe:0",
+	args := append([]string{"-n", "5", "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0"}, input...)
+	cmd := exec.CommandContext(ctx, "nice", append(args, "-i", "pipe:0",
 		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
 		"-map", "0:v", "-map", "1:a",
 		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
+		"-fps_mode", "passthrough", "-enc_time_base", "1:"+strconv.Itoa(FPS), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/FPS)+")",
 		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
 		"-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()), "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
 		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-ar", strconv.Itoa(rate), "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
+		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-ar", strconv.Itoa(rate), "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")...)
 	var said tail
 	cmd.Stderr = &said
 	video, err := cmd.StdinPipe()
@@ -657,6 +661,7 @@ func (x *encoder) encode(ctx context.Context) error {
 	_ = pr.Close()
 	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
 	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
+	var same repeats
 	go func() {
 		defer audio.Close()
 		for b := range pcm {
@@ -694,8 +699,25 @@ func (x *encoder) encode(ctx context.Context) error {
 		defer video.Close()
 		p := painter{size: q.Size}
 		defer p.close()
-		for t := range frames {
-			if _, err := video.Write(p.paint(ctx, &t).pix); err != nil {
+		var f *frame
+		write := func(b []byte) bool { _, err := video.Write(b); return err == nil }
+		if !q.Steady && !write(ivfOpening(q.Size)) {
+			return
+		}
+		for n := int64(0); ; n++ {
+			t, ok := <-frames
+			if !ok {
+				return
+			}
+			calm := n%2 == 1 && p.calm(&t)
+			if calm && !q.Steady {
+				same.skip(n)
+				continue
+			}
+			if !calm {
+				f = p.paint(ctx, &t)
+			}
+			if !q.Steady && !write(binary.LittleEndian.AppendUint64(binary.LittleEndian.AppendUint32(nil, uint32(len(f.pix))), uint64(n))) || !write(f.pix) {
 				return
 			}
 		}
@@ -710,7 +732,7 @@ func (x *encoder) encode(ctx context.Context) error {
 			if err != nil {
 				break
 			}
-			x.share(tag)
+			same.pass(tag, x.share)
 		}
 	}
 	err = cmd.Wait()
@@ -785,10 +807,29 @@ type painter struct {
 	lens *lens
 	seen time.Time // since when the camera is there
 	with bool      // the scene has room for a moving picture
+	cuts []*scaler // the faces that are in it
 	held *frame    // the last one, while the scene changes
 }
 
 const fadeFrames = 14
+
+// calm tells whether nothing in the picture moves faster than the bars, which change every second frame.
+func (p *painter) calm(t *tick) bool {
+	if p.now == nil || p.fade > 0 || p.film != nil || p.held != nil || len(p.cuts) > 0 || p.show != t.show || t.camera.soon(t.n).On {
+		return false
+	}
+	return p.now.sheet == nil || !p.now.sheet.moving(t.position())
+}
+
+// ivfOpening is the beginning of a stream of plain pictures, each with its own time.
+func ivfOpening(s Size) []byte {
+	b := []byte("DKIF\x00\x00\x20\x00I420")
+	b = binary.LittleEndian.AppendUint16(b, uint16(s.W))
+	b = binary.LittleEndian.AppendUint16(b, uint16(s.H))
+	b = binary.LittleEndian.AppendUint32(b, FPS)
+	b = binary.LittleEndian.AppendUint32(b, 1)
+	return binary.LittleEndian.AppendUint64(b, 0)
+}
 
 func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	changed := false
@@ -812,12 +853,21 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			p.film, pic = nil, nil
 		}
 	}
-	if x := p.filmed(ctx, t); x == nil {
+	x, turn := p.filmed(ctx, t)
+	var faces *frame
+	switch {
+	case x != nil && turn.Spot != Large:
+		faces = x
+		fallthrough
+	case x == nil:
 		p.seen = time.Time{}
-	} else if pic = x; p.seen.IsZero() {
-		p.seen = t.at
+	default:
+		if pic = x; p.seen.IsZero() {
+			p.seen = t.at
+		}
 	}
-	if with := pic != nil || t.camera.soon(t.n); changed || with != p.with {
+	soon := t.camera.soon(t.n)
+	if with := pic != nil || soon.On && soon.Spot == Large; changed || with != p.with {
 		p.with = with
 		p.layOut(t.show, with)
 	}
@@ -832,13 +882,9 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			break
 		}
 		if p.now != nil {
-			if p.was == nil {
-				p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
-			}
-			copy(p.was.pix, p.now.stage.pix)
-			p.fade = fadeFrames
+			p.change()
 		}
-		p.now, p.wait = s, nil
+		p.now, p.wait, p.cuts = s, nil, nil
 	default:
 	}
 	if p.now == nil {
@@ -859,13 +905,53 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	if !p.seen.IsZero() && p.now.card.Length == 0 { // who is speaking is written again when the camera is turned on
 		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
 	}
-	f := p.now.render(elapsed, t.position(), t.levels, pic)
+	p.cut(faces, turn)
+	f := p.now.render(elapsed, t.position(), t.levels, pic, func(f *frame) {
+		for _, x := range p.cuts {
+			x.draw(f, faces)
+		}
+	})
 	if p.fade > 0 {
 		p.fade--
 		p.mix.mix(f, p.was, 256*p.fade/fadeFrames)
 		return p.mix
 	}
 	return f
+}
+
+// change keeps the picture there is, which leaves its place little by little to the next one.
+func (p *painter) change() {
+	if p.was == nil {
+		p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
+	}
+	copy(p.was.pix, p.now.stage.pix)
+	p.fade = fadeFrames
+}
+
+// cut gets ready to put each face in its place, when they are not where they were.
+func (p *painter) cut(faces *frame, t Turn) {
+	var list []placed
+	if faces != nil {
+		list = p.now.places(t, faces.w, faces.h)
+	}
+	if slices.EqualFunc(list, p.cuts, func(a placed, b *scaler) bool { return a == b.placed }) {
+		return
+	}
+	if len(p.cuts) == 0 && p.wait != nil { // the scene they go in is not here yet
+		return
+	}
+	if !slices.EqualFunc(list, p.cuts, func(a placed, b *scaler) bool { return a.dst == b.dst }) {
+		if p.fade == 0 {
+			p.change()
+		}
+		if len(p.cuts) > 0 {
+			p.now.wipe()
+		}
+	}
+	p.cuts = nil
+	for _, x := range list {
+		p.cuts = append(p.cuts, newScaler(x))
+	}
 }
 
 // box is the room for a moving picture.
@@ -881,24 +967,24 @@ func (s Size) clip(y int) image.Rectangle {
 	return image.Rect(0, y, s.W, y+h)
 }
 
-// filmed is the picture of the camera, when it must be seen.
-func (p *painter) filmed(ctx context.Context, t *tick) *frame {
+// filmed is the picture of the camera, when it must be seen, and where it goes.
+func (p *painter) filmed(ctx context.Context, t *tick) (*frame, Turn) {
 	if p.lens != nil && p.lens.cam != t.camera {
 		p.lens.close()
 		p.lens = nil
 	}
 	if t.camera == nil {
-		return nil
+		return nil, Turn{}
 	}
 	if p.lens == nil {
 		p.lens = newLens(t.camera, p.box())
 	}
-	at, on := t.camera.moment(t.n)
-	if !on {
-		p.lens.picture(ctx, at) // ready for when it is: opening a recording takes a while
-		return nil
+	at, turn := t.camera.moment(t.n)
+	pic := p.lens.picture(ctx, at) // also when nobody sees it: opening a recording takes a while
+	if !turn.On {
+		return nil, turn
 	}
-	return p.lens.picture(ctx, at)
+	return pic, turn
 }
 
 // layOut prepares the scene aside, so the video never waits for it.

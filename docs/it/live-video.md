@@ -95,7 +95,7 @@ I commenti restano in memoria finché la diretta è accesa, e non vengono salvat
 
 ## Telecamere
 
-Durante un programma il video può mostrare chi conduce e gli ospiti, affiancati. Come funziona è scritto in [Programmi, avvisi e ospiti](shows.md#telecamere).
+Durante un programma il video può mostrare chi conduce e gli ospiti. Nello **Studio** scegli dove metterli, grandi, al posto della copertina, in un angolo o dove li trascini, e lo vedi prima di andare in diretta. Come funziona è scritto in [Programmi, avvisi e ospiti](shows.md#telecamere).
 
 ## Sulla tua pagina
 
@@ -123,7 +123,7 @@ L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove tro
 
 ## Cosa serve al server
 
-Con un processore recente, una diretta a 720p usa circa un quinto di un core, 1080p un terzo, 1440p due terzi e 2160p un core e mezzo. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
+Con un processore recente, una diretta a 720p usa circa un ottavo di un core, 1080p un quinto, 1440p un terzo e 2160p sei decimi, con la copertina e le barre. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
 
 | Qualità | Pagina pubblica e chiamate |
 |---|---|
