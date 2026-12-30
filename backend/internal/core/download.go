@@ -16,7 +16,7 @@ var errAltered = errors.New("wrong checksum")
 
 // download saves a public file, only if it is exactly the expected one. progress may be nil: it says how much has arrived.
 func download(ctx context.Context, from, to string, h hash.Hash, sum string, largest int64, progress func(got int64)) error {
-	req, err := http.NewRequestWithContext(ctx, "GET", from, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, from, nil)
 	if err != nil {
 		return err
 	}

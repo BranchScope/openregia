@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -124,7 +125,7 @@ func newEngine(a *App, id uint) *Engine {
 }
 
 func (e *Engine) dir(parts ...string) string {
-	return e.app.Path(append([]string{"stations", fmt.Sprint(e.id)}, parts...)...)
+	return e.app.Path(append([]string{"stations", strconv.FormatUint(uint64(e.id), 10)}, parts...)...)
 }
 func (e *Engine) HLSDir() string     { return e.dir("hls") }
 func (e *Engine) LogPath() string    { return e.dir("liquidsoap.log") }

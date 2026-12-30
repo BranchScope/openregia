@@ -3,6 +3,7 @@ package i18n
 import (
 	"encoding/json"
 	"errors"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -65,7 +66,7 @@ func TestLang(t *testing.T) {
 		{"", "", "pt-BR", "/", "pt-BR"},
 		{"", "../../etc", "it-IT", "/", "it"},
 	} {
-		r := httptest.NewRequest("GET", c.url, nil)
+		r := httptest.NewRequest(http.MethodGet, c.url, nil)
 		r.Header.Set("X-Language", c.header)
 		r.Header.Set("Accept-Language", c.accept)
 		if c.cookie != "" {

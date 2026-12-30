@@ -37,7 +37,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	}
 	b, _ := os.ReadFile(filepath.Join(s.app.Cfg.WebDir, "index.html"))
 	if len(b) == 0 {
-		http.Error(w, "The interface is not installed", 500)
+		http.Error(w, "The interface is not installed", http.StatusInternalServerError)
 		return
 	}
 	seg := strings.Split(strings.Trim(p, "/"), "/")
@@ -89,7 +89,7 @@ func (s *Server) openapi(c *Ctx) error {
 		if r.Access != "public" {
 			op["security"] = []any{map[string]any{"apiKey": []string{}}}
 		}
-		if r.Method == "POST" || r.Method == "PUT" {
+		if r.Method == http.MethodPost || r.Method == http.MethodPut {
 			op["requestBody"] = map[string]any{"content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object"}}}}
 		}
 		paths[p][strings.ToLower(r.Method)] = op

@@ -346,7 +346,8 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 		buf = make([]byte, max(m.piece()*2, 4096))
 	}
 	for {
-		n, err := 0, error(nil)
+		var n int
+		var err error
 		if ctype == Master { // samples must not be split
 			n, err = io.ReadFull(r, buf)
 		} else {
@@ -579,7 +580,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		return
 	}
 	hd.Set("Transfer-Encoding", "identity") // neither a length nor chunks, as every radio does: each piece leaves in one go
-	w.WriteHeader(200)
+	w.WriteHeader(http.StatusOK)
 	rc := http.NewResponseController(w)
 	out := &icyWriter{w: w, icy: icy, left: metaInt, rc: rc}
 

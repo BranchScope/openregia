@@ -205,7 +205,7 @@ func healthcheck() error {
 		return err
 	}
 	defer r.Body.Close()
-	if r.StatusCode != 200 {
+	if r.StatusCode != http.StatusOK {
 		return fmt.Errorf("status %d", r.StatusCode)
 	}
 	return nil

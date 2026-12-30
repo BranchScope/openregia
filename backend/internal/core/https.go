@@ -71,7 +71,7 @@ func (a *App) ACMEChallenge(w http.ResponseWriter, r *http.Request) {
 
 // pointsHere calls the domain as a visitor would and checks whether this server answers.
 func (a *App) pointsHere(ctx context.Context, d string) bool {
-	req, err := http.NewRequestWithContext(ctx, "GET", "http://"+d+probePath, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+d+probePath, nil)
 	if err != nil {
 		return false
 	}

@@ -263,7 +263,7 @@ func (a *App) ask(method, u string, hdr map[string]string, form url.Values, out 
 	defer res.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	switch {
-	case res.StatusCode == 401 || res.StatusCode == 403 || res.StatusCode == 400:
+	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden || res.StatusCode == http.StatusBadRequest:
 		return res.StatusCode, errKeys
 	case err != nil || res.StatusCode >= 300 || json.Unmarshal(b, out) != nil:
 		return res.StatusCode, i18n.Err("the_platform_does_not_answer")

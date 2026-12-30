@@ -114,7 +114,7 @@ func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) e
 	}
 	ctx, cancel := context.WithTimeout(ctx, 75*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "POST", telegramAPI+"/bot"+b.Token+"/"+method, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, telegramAPI+"/bot"+b.Token+"/"+method, bytes.NewReader(body))
 	if err != nil {
 		return i18n.Err("the_bot_token_is_wrong")
 	}
@@ -143,11 +143,11 @@ func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) e
 		return json.Unmarshal(r.Result, out)
 	case r.OK:
 		return nil
-	case res.StatusCode == 401 || res.StatusCode == 404:
+	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusNotFound:
 		return i18n.Err("the_bot_token_is_wrong")
-	case res.StatusCode == 409:
+	case res.StatusCode == http.StatusConflict:
 		return ErrTelegramBusy
-	case res.StatusCode == 403:
+	case res.StatusCode == http.StatusForbidden:
 		return ErrTelegramGone
 	}
 	return errors.New("Telegram: " + cmp.Or(r.Description, res.Status))
@@ -163,7 +163,7 @@ func (a *App) TelegramFile(ctx context.Context, b Bot, id string, to io.Writer) 
 	}
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", telegramAPI+"/file/bot"+b.Token+"/"+f.Path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, telegramAPI+"/file/bot"+b.Token+"/"+f.Path, nil)
 	if err != nil {
 		return i18n.Err("the_platform_does_not_answer")
 	}
@@ -172,7 +172,7 @@ func (a *App) TelegramFile(ctx context.Context, b Bot, id string, to io.Writer) 
 		return i18n.Err("the_platform_does_not_answer")
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		return i18n.Err("the_platform_does_not_answer")
 	}
 	_, err = io.Copy(to, io.LimitReader(res.Body, 25<<20))

@@ -91,7 +91,7 @@ func (a *App) CheckUpdates() error {
 }
 
 func (a *App) releases() ([]News, error) {
-	r, err := http.NewRequestWithContext(a.ctx, "GET", cmp.Or(os.Getenv("RELEASES_URL"), releasesURL), nil)
+	r, err := http.NewRequestWithContext(a.ctx, http.MethodGet, cmp.Or(os.Getenv("RELEASES_URL"), releasesURL), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -101,7 +101,7 @@ func (a *App) releases() ([]News, error) {
 		return nil, err
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		return nil, i18n.Err("github_answered_code_try_later", "code", res.StatusCode)
 	}
 	var l []struct {

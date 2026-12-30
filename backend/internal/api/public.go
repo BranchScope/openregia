@@ -32,7 +32,7 @@ func (s *Server) publicRoutes() {
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-OpenRegia")
 		w.Header().Set("Access-Control-Max-Age", "86400")
-		w.WriteHeader(204)
+		w.WriteHeader(http.StatusNoContent)
 	})
 
 	s.handle("GET", "/api/public/stations", "public", "all_stations_with_whats_on_air", publicStations)

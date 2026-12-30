@@ -456,7 +456,7 @@ func (a *App) Places(ctx context.Context, name, lang string) ([]Place, error) {
 }
 
 func getJSON(ctx context.Context, from string, to any) error {
-	req, err := http.NewRequestWithContext(ctx, "GET", from, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, from, nil)
 	if err != nil {
 		return err
 	}
@@ -466,7 +466,7 @@ func getJSON(ctx context.Context, from string, to any) error {
 		return err
 	}
 	defer r.Body.Close()
-	if r.StatusCode != 200 {
+	if r.StatusCode != http.StatusOK {
 		return errors.New(r.Status)
 	}
 	return json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(to)

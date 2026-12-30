@@ -29,7 +29,7 @@ func TestIcyMetadata(t *testing.T) {
 	time.Sleep(30 * time.Millisecond)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { h.Serve(w, r, m, "1.2.3.4", Meta{Name: "S"}) }))
 	defer srv.Close()
-	req, _ := http.NewRequest("GET", srv.URL, nil)
+	req, _ := http.NewRequest(http.MethodGet, srv.URL, nil)
 	req.Header.Set("Icy-MetaData", "1")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {

@@ -107,7 +107,7 @@ func (a *App) DownloadGeo() error {
 				return err
 			}
 			defer res.Body.Close()
-			if res.StatusCode != 200 {
+			if res.StatusCode != http.StatusOK {
 				return i18n.Err("db_ip_answered_with_status_code", "code", res.StatusCode)
 			}
 			z, err := gzip.NewReader(res.Body)

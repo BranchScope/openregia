@@ -105,7 +105,7 @@ func (e *Engine) currentEnd() time.Time {
 	return now
 }
 
-func (e *Engine) overlap(jingle bool) time.Duration {
+func (e *Engine) overlap() time.Duration {
 	b := e.st.Load().Broadcast
 	if b.CrossfadeType == "none" {
 		return 0
@@ -124,7 +124,7 @@ func (e *Engine) fill() {
 			rows[i].PlayAt = at
 			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", rows[i].ID).UpdateColumn("play_at", at)
 		}
-		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap(rows[i].IsJingle))
+		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap())
 		if !rows[i].Sent {
 			unsent++
 		}
@@ -145,7 +145,7 @@ func (e *Engine) fill() {
 			q.PlayAt = time.Now()
 		}
 		e.app.DB.Create(q)
-		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.overlap(q.IsJingle))
+		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.overlap())
 		unsent++
 	}
 	for guard := 0; unsent < want && guard < 40; guard++ {

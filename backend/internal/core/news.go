@@ -155,7 +155,7 @@ func (a *App) feedOf(ctx context.Context, address string) ([]Headline, error) {
 	now.list, now.err = func() ([]Headline, error) {
 		ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 		defer cancel()
-		req, err := http.NewRequestWithContext(ctx, "GET", address, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 		if err != nil {
 			return nil, i18n.Err("invalid_address")
 		}
@@ -166,7 +166,7 @@ func (a *App) feedOf(ctx context.Context, address string) ([]Headline, error) {
 			return nil, err
 		}
 		defer r.Body.Close()
-		if r.StatusCode != 200 {
+		if r.StatusCode != http.StatusOK {
 			return nil, errors.New(r.Status)
 		}
 		l, err := readFeed(io.LimitReader(r.Body, 4<<20))

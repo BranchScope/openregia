@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -118,7 +119,7 @@ func (e *Engine) checkOutside(ctx context.Context) []Check {
 	}
 	host := u.Hostname()
 	page := func() []Check {
-		req, err := http.NewRequestWithContext(ctx, "GET", strings.TrimRight(base, "/")+"/healthz", nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(base, "/")+"/healthz", nil)
 		if err != nil {
 			return nil
 		}
@@ -175,7 +176,7 @@ func (e *Engine) checkPlatforms(ctx context.Context) []Check {
 			continue
 		}
 		jobs = append(jobs, func() []Check {
-			if s, on := states[fmt.Sprint(l.ID)]; on {
+			if s, on := states[strconv.FormatUint(uint64(l.ID), 10)]; on {
 				switch s.Status {
 				case video.OnAir:
 					return []Check{{Level: "ok", Title: i18n.Note("name_is_on_air", "name", l.Name)}}
@@ -254,7 +255,7 @@ func (a *App) checkServer(ctx context.Context) []Check {
 		return []Check{{Level: "ok", Title: i18n.Note("name_answers", "name", i18n.Note("database"))}}
 	}
 	internet := func() []Check { // and, on the way, the clock: codes that change every 30 seconds and certificates depend on it
-		req, err := http.NewRequestWithContext(ctx, "HEAD", clockURL, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodHead, clockURL, nil)
 		if err != nil {
 			return nil
 		}
@@ -304,7 +305,7 @@ func (a *App) checkServer(ctx context.Context) []Check {
 			return []Check{{"info", i18n.Note("no_email_server"), i18n.Note("without_it_forgotten_passwords_cant_be_recovered"), "/system", i18n.Note("open_the_settings")}}
 		}
 		d := net.Dialer{Timeout: 8 * time.Second}
-		c, err := d.DialContext(ctx, "tcp", net.JoinHostPort(s.SMTPHost, fmt.Sprint(s.SMTPPort)))
+		c, err := d.DialContext(ctx, "tcp", net.JoinHostPort(s.SMTPHost, strconv.Itoa(s.SMTPPort)))
 		if err != nil {
 			return []Check{{"warning", i18n.Note("the_email_server_cant_be_reached", "error", Explain(err)), "", "/system", i18n.Note("open_the_settings")}}
 		}

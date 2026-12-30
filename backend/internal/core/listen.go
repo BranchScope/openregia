@@ -219,7 +219,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	if r.Method == http.MethodOptions {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
 		w.Header().Set("Access-Control-Allow-Headers", "Icy-MetaData, Range")
-		w.WriteHeader(204)
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	st := a.StationByName(station)
@@ -443,7 +443,7 @@ func takeover(w http.ResponseWriter, r *http.Request) (*sourceConn, error) {
 		rc := http.NewResponseController(w)
 		_ = rc.EnableFullDuplex()
 		return &sourceConn{r: r.Body, close: func() { _ = rc.SetReadDeadline(time.Now()) },
-			ok: func() error { w.WriteHeader(200); return rc.Flush() }, deny: func(c int, m string) { http.Error(w, m, c) }}, nil
+			ok: func() error { w.WriteHeader(http.StatusOK); return rc.Flush() }, deny: func(c int, m string) { http.Error(w, m, c) }}, nil
 	}
 	h, ok := w.(http.Hijacker)
 	if !ok {
@@ -481,7 +481,7 @@ func (a *App) ingest(w http.ResponseWriter, r *http.Request, p string) {
 	ct := r.Header.Get("Content-Type")
 	conn, err := takeover(w, r)
 	if err != nil {
-		http.Error(w, err.Error(), 500)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if st == nil {
@@ -547,7 +547,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 	name, sub, _ := strings.Cut(mount, "/")
 	st := a.StationByName(name)
 	if st == nil {
-		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), 404)
+		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), http.StatusNotFound)
 		return
 	}
 	song := q.Get("song")
@@ -575,7 +575,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 	s, err := a.AuthStreamer(st.ID, user, pass)
 	if err != nil {
 		w.Header().Set("WWW-Authenticate", `Basic realm="OpenRegia"`)
-		http.Error(w, i18n.Error(i18n.Lang(r), err), 401)
+		http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusUnauthorized)
 		return
 	}
 	djLimiter.Reset(ip)
@@ -588,7 +588,7 @@ func (a *App) updateMetadata(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>`)
 		return
 	}
-	http.Error(w, i18n.T(i18n.Lang(r), "you_arent_live"), 400)
+	http.Error(w, i18n.T(i18n.Lang(r), "you_arent_live"), http.StatusBadRequest)
 }
 
 func (a *App) icecastStatus(w http.ResponseWriter) {

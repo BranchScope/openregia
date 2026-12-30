@@ -3,12 +3,12 @@ package storage
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -71,8 +71,8 @@ func NewManager(cacheDir string) *Manager {
 }
 
 func key(l *model.StorageLocation) string {
-	return strings.Join([]string{l.Adapter, l.Path, l.S3Endpoint, l.S3Region, l.S3Bucket, l.S3AccessKey, l.S3SecretKey, fmt.Sprint(l.S3PathStyle),
-		l.SftpHost, fmt.Sprint(l.SftpPort), l.SftpUser, l.SftpPassword, l.SftpKey, l.SftpHostKey}, "\x1f")
+	return strings.Join([]string{l.Adapter, l.Path, l.S3Endpoint, l.S3Region, l.S3Bucket, l.S3AccessKey, l.S3SecretKey, strconv.FormatBool(l.S3PathStyle),
+		l.SftpHost, strconv.Itoa(l.SftpPort), l.SftpUser, l.SftpPassword, l.SftpKey, l.SftpHostKey}, "\x1f")
 }
 
 // For returns the driver of the storage, creating it again if the configuration changed.
@@ -104,7 +104,7 @@ func (m *Manager) Mirrored(id uint, d, second Driver) Driver {
 }
 
 func (m *Manager) Build(l *model.StorageLocation) (Driver, error) {
-	c := &cache{dir: filepath.Join(m.CacheDir, fmt.Sprint(l.ID))}
+	c := &cache{dir: filepath.Join(m.CacheDir, strconv.FormatUint(uint64(l.ID), 10))}
 	switch l.Adapter {
 	case "", "local":
 		if l.Path == "" {

@@ -24,7 +24,6 @@ type filming struct {
 	sess    *model.LiveSession
 	quality video.Quality
 	file    string
-	over    bool
 }
 
 const roomLeft = 3 << 30 // bytes: below this the music needs the disk more

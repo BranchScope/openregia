@@ -270,7 +270,7 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 	}
 	b, err := s.app.PodcastFeed(st, &p, strings.TrimRight(base, "/"))
 	if err != nil {
-		http.Error(w, "feed not available", 500)
+		http.Error(w, "feed not available", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")

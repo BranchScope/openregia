@@ -140,7 +140,7 @@ func (e *Engine) interruption(pl *model.Playlist, now time.Time) (first []*model
 // recalc generates the automatic choices again. The track already handed to Liquidsoap is
 // withdrawn only if there is time to prepare another one. With e.mu held.
 func (e *Engine) recalc(force bool) (refresh bool) {
-	left := time.Until(e.currentEnd()) - e.overlap(false)
+	left := time.Until(e.currentEnd()) - e.overlap()
 	recalled := e.clearAuto(force || left > 10*time.Second)
 	e.fill()
 	return recalled

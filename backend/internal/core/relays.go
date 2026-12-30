@@ -86,7 +86,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 	get := func(u string, auth bool) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 		if err != nil {
 			return nil, errors.New("invalid address")
 		}
@@ -103,7 +103,7 @@ func (a *App) fetchRelay(r *model.Relay) (relayStat, error) {
 			return nil, i18n.Err("the_server_isnt_responding")
 		}
 		defer res.Body.Close()
-		if res.StatusCode != 200 {
+		if res.StatusCode != http.StatusOK {
 			return nil, i18n.Err("the_server_answered_with_status_code", "code", res.StatusCode)
 		}
 		return io.ReadAll(io.LimitReader(res.Body, 4<<20))
@@ -233,7 +233,7 @@ func (a *App) pullMount(ctx context.Context, key, u string) {
 func (a *App) pullOnce(ctx context.Context, key, u string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
 	}
@@ -244,7 +244,7 @@ func (a *App) pullOnce(ctx context.Context, key, u string) error {
 		return err
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("status %d", res.StatusCode)
 	}
 	m := a.Hub.Mount(key)

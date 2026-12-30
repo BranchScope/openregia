@@ -21,7 +21,7 @@ func TestOutside(t *testing.T) {
 		}
 	}
 
-	inside := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
+	inside := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 	defer inside.Close()
 	far := a.outside(3 * time.Second)
 	if res, err := far.Get(inside.URL); err == nil {

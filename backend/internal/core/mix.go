@@ -124,7 +124,7 @@ func planMix(a, b *model.Media, aIn, aOut, bIn, bOut float64) (p mixPlan, ok boo
 // with the one before. Call it with e.mu held.
 func (e *Engine) mixFor(q *model.QueueItem, m *model.Media, in, out float64) (start, end, long, after float64) {
 	start, end = in, out
-	if e.overlap(false) == 0 { // whoever turned the crossfades off wants none
+	if e.overlap() == 0 { // whoever turned the crossfades off wants none
 		return
 	}
 	if e.mixes == nil || len(e.mixes) > 50 {

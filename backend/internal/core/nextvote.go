@@ -119,7 +119,7 @@ func (e *Engine) poll() {
 			x := *e.now
 			now = &x
 		}
-		end = e.currentEnd().Add(-e.overlap(false))
+		end = e.currentEnd().Add(-e.overlap())
 	})
 	left := time.Until(end)
 	quiet := now == nil || now.Live || e.isLive()

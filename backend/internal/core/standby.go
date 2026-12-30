@@ -282,7 +282,7 @@ func (a *App) statusAt(ctx context.Context, s *StandbyConfig, base string) (*mai
 			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, network, net.JoinHostPort(s.MainIP, port))
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, "GET", base+"/api/status", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/api/status", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -292,7 +292,7 @@ func (a *App) statusAt(ctx context.Context, s *StandbyConfig, base string) (*mai
 	}
 	defer res.Body.Close()
 	st := &mainStatus{}
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(st) != nil || st.Instance == "" || st.Standby || s.MainID != "" && st.Instance != s.MainID {
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(st) != nil || st.Instance == "" || st.Standby || s.MainID != "" && st.Instance != s.MainID {
 		return nil, errNoAnswer
 	}
 	return st, nil
@@ -319,7 +319,7 @@ func askMain(ctx context.Context, s *StandbyConfig, method, path string, body an
 	if err != nil {
 		return nil, err
 	}
-	if res.StatusCode != 200 {
+	if res.StatusCode != http.StatusOK {
 		defer res.Body.Close()
 		var e struct{ Error string }
 		_ = json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&e)
@@ -744,7 +744,7 @@ func (a *App) switchDNS(ctx context.Context, here bool) bool {
 func (a *App) publicIP(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, "GET", "https://1.1.1.1/cdn-cgi/trace", nil)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, "https://1.1.1.1/cdn-cgi/trace", nil)
 	res, err := a.HTTP.Do(req)
 	if err != nil {
 		return "", err

@@ -1,10 +1,10 @@
 package video
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"math"
+	"strconv"
 )
 
 // What goes over the picture for a while: a comment, a vote.
@@ -59,7 +59,7 @@ func newPoll(size Size, k float64, p *Poll, back color.RGBA, sing, clip bool) (*
 			part = 0.16
 		}
 		fillRect(m, image.Rect(x, y, x+int(float64(cell)*min(max(r.Share, 0), 1)), y+row), blend(back, ink, part))
-		num, votes := fmt.Sprint(i+1), fmt.Sprint(r.Votes)
+		num, votes := strconv.Itoa(i+1), strconv.Itoa(r.Votes)
 		head.draw(m, num, x+px(16), y+px(51), ink)
 		in, out := x+px(48), box.Max.X-px(16)-head.width(votes)
 		head.draw(m, votes, out, y+px(51), ink)

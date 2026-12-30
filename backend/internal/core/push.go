@@ -196,7 +196,7 @@ func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
 	if err != nil {
 		return false, err
 	}
-	req, err := http.NewRequestWithContext(a.ctx, "POST", s.Endpoint, bytes.NewReader(b))
+	req, err := http.NewRequestWithContext(a.ctx, http.MethodPost, s.Endpoint, bytes.NewReader(b))
 	if err != nil {
 		return true, err
 	}

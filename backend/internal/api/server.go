@@ -263,7 +263,7 @@ func New(app *core.App) *Server {
 	})
 	s.mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if db, err := app.DB.DB(); err != nil || db.PingContext(r.Context()) != nil {
-			http.Error(w, "database not reachable", 503)
+			http.Error(w, "database not reachable", http.StatusServiceUnavailable)
 			return
 		}
 		w.Header().Set("X-OpenRegia", app.Who())

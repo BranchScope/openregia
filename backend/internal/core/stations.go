@@ -2,9 +2,9 @@ package core
 
 import (
 	"cmp"
-	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -119,8 +119,8 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	if a.Settings().MainStationID == id {
 		_ = a.UpdateSettings(func(s *Settings) error { s.MainStationID, s.MainHome = 0, false; return nil })
 	}
-	os.RemoveAll(a.Path("stations", fmt.Sprint(id)))
-	os.RemoveAll(a.Path("branding", "pictures", fmt.Sprint(id)))
+	os.RemoveAll(a.Path("stations", strconv.FormatUint(uint64(id), 10)))
+	os.RemoveAll(a.Path("branding", "pictures", strconv.FormatUint(uint64(id), 10)))
 	for _, k := range brandKinds {
 		os.Remove(a.BrandPath(&st, k))
 	}
