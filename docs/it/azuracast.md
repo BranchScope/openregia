@@ -62,14 +62,14 @@ Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro
 
 | | OpenRegia 1.7.0 | AzuraCast 0.24.4 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 3,2% | 6,7% |
-| Processore, 500 ascoltatori | 13,2% | 16,8% |
-| Memoria, nessuno in ascolto | 184 MB | 875 MB |
-| Memoria, 500 ascoltatori | 250 MB | 910 MB |
-| Dall'avvio alla prima canzone | 5,6 s | 12,4 s |
+| Processore, nessuno in ascolto | 3,2% | 6,2% |
+| Processore, 500 ascoltatori | 13,7% | 19,2% |
+| Memoria, nessuno in ascolto | 189 MB | 1.015 MB |
+| Memoria, 500 ascoltatori | 253 MB | 1.050 MB |
+| Dall'avvio alla prima canzone | 6,9 s | 11,4 s |
 | Da scaricare, tutto compreso | 531 MB | 861 MB |
 
-Misurato il 30 dicembre 2026.
+Misurato il 30 dicembre 2026. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
 
 «Processore» è la quota di un solo core, contando tutti i contenitori. «Memoria» non conta i file che il sistema tiene a portata di mano e libera quando serve spazio. Su un altro computer i numeri cambiano, ma la proporzione dovrebbe restare vicina.
 

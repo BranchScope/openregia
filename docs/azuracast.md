@@ -62,14 +62,14 @@ We measured both on the same computer, side by side, with the same work: one sta
 
 | | OpenRegia 1.7.0 | AzuraCast 0.24.4 |
 | --- | --- | --- |
-| Processor, nobody listening | 3.2% | 6.7% |
-| Processor, 500 listeners | 13.2% | 16.8% |
-| Memory, nobody listening | 184 MB | 875 MB |
-| Memory, 500 listeners | 250 MB | 910 MB |
-| From the start to the first song | 5.6 s | 12.4 s |
+| Processor, nobody listening | 3.2% | 6.2% |
+| Processor, 500 listeners | 13.7% | 19.2% |
+| Memory, nobody listening | 189 MB | 1,015 MB |
+| Memory, 500 listeners | 253 MB | 1,050 MB |
+| From the start to the first song | 6.9 s | 11.4 s |
 | To download, everything included | 531 MB | 861 MB |
 
-Measured on December 30, 2026.
+Measured on December 30, 2026. The time to the first song is the middle one of three starts.
 
 "Processor" is the share of one core, counting every container. "Memory" does not count the files that the system keeps at hand and gives back when it needs room. On another computer the numbers change, but the proportion should stay close.
 
