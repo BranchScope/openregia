@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast, Power,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -537,5 +537,3 @@ export function usePower() {
     },
   }
 }
-export const PowerIcon = Power
-export const useSection = () => useLocation().pathname

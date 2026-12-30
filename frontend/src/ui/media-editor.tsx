@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pause, Play, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { locale, plural, t } from '@/lib/i18n'
+import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { bytes, clock, dateTime } from '@/lib/format'
+import { bytes, clock, dateTime, dec } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { CustomField, Media } from '@/lib/types'
 import { Art, Button, Field, FilePick, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
@@ -23,7 +23,7 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
   const qc = useQueryClient()
   const [tab, setTab] = useState<Tab>('details')
   const f = useForm({ ...m, artists: m.artists ?? (m.artist ? [m.artist] : []), custom_fields: m.custom_fields ?? {} })
-  const fields = useQuery({ queryKey: ['fields'], queryFn: () => api.get<CustomField[]>('/custom-fields'), staleTime: 300_000 }).data ?? []
+  const fields = useQuery({ queryKey: ['custom-fields'], queryFn: () => api.get<CustomField[]>('/custom-fields'), staleTime: 300_000 }).data ?? []
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'media'] })
   const can = s.can('media')
   return (
@@ -325,10 +325,10 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
       </p>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t('start')}>
-          <NumberInput unit="s" placeholder={m.auto_cue_in != null ? m.auto_cue_in.toLocaleString(locale, { maximumFractionDigits: 1 }) : 'auto'} {...cue(f, 'cue_in')} />
+          <NumberInput unit="s" placeholder={m.auto_cue_in != null ? dec(m.auto_cue_in) : 'auto'} {...cue(f, 'cue_in')} />
         </Field>
         <Field label={t('end')}>
-          <NumberInput unit="s" placeholder={m.auto_cue_out != null ? m.auto_cue_out.toFixed(1).replace('.', ',') : 'auto'} {...cue(f, 'cue_out')} />
+          <NumberInput unit="s" placeholder={m.auto_cue_out != null ? dec(m.auto_cue_out) : 'auto'} {...cue(f, 'cue_out')} />
         </Field>
         <Field label={t('the_next_track_starts_at')}>
           <NumberInput unit="s" placeholder="auto" {...cue(f, 'start_next')} />
@@ -339,8 +339,8 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
         <Field label={t('fade_out')}>
           <NumberInput unit="s" placeholder="auto" {...cue(f, 'fade_out')} />
         </Field>
-        <Field label={t('volume')} help={m.loudness != null ? t('measured_loudness_lufs', { loudness: m.loudness.toFixed(1).replace('.', ',') }) : undefined}>
-          <NumberInput unit="dB" placeholder={m.loudness_enabled && m.loudness != null ? `auto ${(m.loudness_target! - m.loudness).toFixed(1).replace('.', ',')}` : 'auto'} {...cue(f, 'amplify')} />
+        <Field label={t('volume')} help={m.loudness != null ? t('measured_loudness_lufs', { loudness: dec(m.loudness) }) : undefined}>
+          <NumberInput unit="dB" placeholder={m.loudness_enabled && m.loudness != null ? `auto ${dec(m.loudness_target! - m.loudness)}` : 'auto'} {...cue(f, 'amplify')} />
         </Field>
       </div>
     </div>

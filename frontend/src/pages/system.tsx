@@ -76,7 +76,12 @@ function useSettings() {
 
 /** The certificate is obtained automatically: this shows how it is going, without reloading. */
 function Certificate({ domain }: { domain: string }) {
-  const c = useQuery({ queryKey: ['cert'], queryFn: () => api.get<Settings>('/settings').then((x) => ({ domain: x.https_domain, cert: x.cert })), refetchInterval: 5000 }).data
+  const c = useQuery({
+    queryKey: ['cert'],
+    enabled: !!domain,
+    queryFn: () => api.get<Settings>('/settings').then((x) => ({ domain: x.https_domain, cert: x.cert })),
+    refetchInterval: (x) => (x.state.data?.cert?.expires ? false : 5000),
+  }).data
   if (!domain || !c || c.domain !== domain) return null // not saved yet
   if (!c.cert) return <Notice tone="neutral">{t('asking_lets_encrypt_for_the_certificate')}</Notice>
   if (c.cert.error) return <Notice tone="amber">{c.cert.error}. {t('it_will_be_retried_automatically_theres')}</Notice>

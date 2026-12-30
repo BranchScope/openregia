@@ -179,7 +179,7 @@ export interface Song {
   play?: string // past tracks only: the id to play it again, if the station allows it
 }
 /** The listeners choose the next track. */
-export interface NextVote {
+interface NextVote {
   enabled: boolean
   playlist_id: number
   every: number
@@ -369,7 +369,7 @@ export interface VideoInfo {
   qualities: VideoQuality[]
   late: number
 }
-export interface OnAir {
+interface OnAir {
   title: string
   artist: string
   album: string
@@ -381,7 +381,7 @@ export interface OnAir {
   is_jingle: boolean
   is_live: boolean
 }
-export interface LiveView {
+interface LiveView {
   streamer_id: number
   name: string
   client: string
@@ -434,7 +434,7 @@ export interface QueueItem {
   block: string
 }
 
-export interface PlaylistRef {
+interface PlaylistRef {
   id: number
   name: string
 }

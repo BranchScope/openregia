@@ -16,6 +16,9 @@ import { onAir, say } from './data'
 import type { Brand } from './data'
 import type { Dressed } from './themes'
 
+/** Before looking again for a station that has just restarted: not everybody at the same time. */
+const moment = () => 3000 + Math.random() * 3000
+
 /** What every theme gets to draw its player. */
 export interface Hero {
   short: string
@@ -68,7 +71,7 @@ export function Screen({ url, onClose, onSound }: { url: string; onClose: () => 
         v.src = url
         start()
       }
-      const again = () => (timer = window.setTimeout(open, 4000)) // the station restarted
+      const again = () => (timer = window.setTimeout(open, moment())) // the station restarted
       v.addEventListener('error', again)
       stop = () => {
         clearTimeout(timer)
@@ -85,7 +88,7 @@ export function Screen({ url, onClose, onSound }: { url: string; onClose: () => 
           h.on(Hls.Events.ERROR, (_: unknown, d: any) => {
             if (!d.fatal) return
             h.destroy()
-            timer = window.setTimeout(open, 4000) // the station restarted
+            timer = window.setTimeout(open, moment()) // the station restarted
           })
           h.loadSource(url)
           h.attachMedia(v)

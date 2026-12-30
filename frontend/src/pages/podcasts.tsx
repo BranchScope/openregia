@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { plural, t } from '@/lib/i18n'
+import { locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
@@ -20,6 +20,14 @@ const CATS: [string, string][] = [
   ['News', t('news')], ['News|Politics', t('news_politics')], ['News|Sports News', t('news_sports')], ['Religion & Spirituality', t('religion_and_spirituality')], ['Science', t('science')], ['Society & Culture', t('society_and_culture')], ['Society & Culture|Documentary', t('society_documentary')], ['Sports', t('sports')],
   ['Technology', t('technology')], ['True Crime', t('true_crime')], ['TV & Film', t('tv_and_film')],
 ]
+
+/** The languages of a show, by their code in the feed, each with its name in the language of the reader. */
+const TONGUES = 'ar bg ca cs da de el en es et eu fa fi fr gl he hi hr hu id is it ja ko lt lv mk ms mt nb nl pl pt ro ru sk sl sq sr sv th tr uk vi zh'.split(' ')
+const languages = () => {
+  const names = new Intl.DisplayNames(locale, { type: 'language' })
+  const l = TONGUES.map((code) => [code, names.of(code) ?? code])
+  return l.sort((a, b) => a[1].localeCompare(b[1], locale))
+}
 
 const art = (short: string, p: Podcast) => `/api/public/${short}/podcasts/${p.id}/art.jpg?v=${p.art_updated_at}`
 const usePodcasts = () => {
@@ -82,7 +90,7 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
   const s = useStation()
   const qc = useQueryClient()
   const pls = (usePlaylists().data ?? []).filter((x) => x.source === 'songs')
-  const f = useForm<Partial<Podcast>>({ title: '', description: '', author: s.overview?.station.name, email: '', link: '', language: 'it', categories: [], explicit: false, is_enabled: true, source: 'manual', playlist_id: null, auto_publish: true, allow_download: false, ...p })
+  const f = useForm<Partial<Podcast>>({ title: '', description: '', author: s.overview?.station.name, email: '', link: '', language: locale.split('-')[0], categories: [], explicit: false, is_enabled: true, source: 'manual', playlist_id: null, auto_publish: true, allow_download: false, ...p })
   const [pic, setPic] = useState<File | null>(null)
   return (
     <FormDialog
@@ -125,7 +133,7 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
         </Field>
         <Field label={t('language')}>
           <Select {...f.text('language')}>
-            {[['it', t('italian')], ['en', t('english')], ['fr', t('french')], ['de', t('german')], ['es', t('spanish')], ['pt', t('portuguese')]].map(([k, l]) => (
+            {languages().map(([k, l]) => (
               <option key={k} value={k}>
                 {l}
               </option>

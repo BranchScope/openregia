@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { radio } from './radio'
 
 // Previews: one player for the whole management area, so two previews never overlap.
@@ -78,15 +78,11 @@ export function usePreview() {
 }
 export function usePreviewTime() {
   const [v, setV] = useState({ at: 0, length: 0 })
-  const raf = useRef(0)
   useEffect(() => {
     const a = el()
     const f = () => setV({ at: a.currentTime, length: isFinite(a.duration) ? a.duration : 0 })
     a.addEventListener('timeupdate', f)
-    return () => {
-      a.removeEventListener('timeupdate', f)
-      cancelAnimationFrame(raf.current)
-    }
+    return () => a.removeEventListener('timeupdate', f)
   }, [])
   return { ...v, seek: (s: number) => (el().currentTime = s) }
 }

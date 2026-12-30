@@ -129,10 +129,11 @@ interface RowProps {
   remove?: () => void
   link?: () => void
   grip?: React.ReactNode
+  item?: React.ComponentProps<'li'>
 }
-function Row({ x, color, tz, why, remove, link, grip }: RowProps) {
+function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
   return (
-    <li className="flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0 max-sm:gap-2 max-sm:px-3">
+    <li {...item} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0 max-sm:gap-2 max-sm:px-3', item?.className)}>
       <span className="grid w-5 shrink-0 place-items-center">{grip}</span>
       <span className="num w-22 shrink-0 text-sm whitespace-nowrap text-muted max-sm:hidden">{hourSec(x.play_at, tz)}</span>
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
@@ -173,17 +174,16 @@ function Row({ x, color, tz, why, remove, link, grip }: RowProps) {
 function Sortable({ can, ...p }: RowProps & { can: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.x.id, disabled: !can })
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx(isDragging && 'relative z-10 bg-brand-soft')}>
-      <Row
-        {...p}
-        grip={
-          can && (
-            <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: p.x.title })} {...attributes} {...listeners}>
-              <GripVertical className="size-4" />
-            </button>
-          )
-        }
-      />
-    </div>
+    <Row
+      {...p}
+      item={{ ref: setNodeRef, style: { transform: CSS.Translate.toString(transform), transition }, className: isDragging ? 'relative z-10 bg-brand-soft' : undefined }}
+      grip={
+        can && (
+          <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: p.x.title })} {...attributes} {...listeners}>
+            <GripVertical className="size-4" />
+          </button>
+        )
+      }
+    />
   )
 }

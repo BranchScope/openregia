@@ -58,7 +58,7 @@ function cassettePages(a: string): [string, string] {
   const [, c, h] = toLch(a)
   return c < 0.04 ? ['#e6e4df', '#26262a'] : [lch(0.85, 0.155, h + 50), lch(0.255, 0.036, h + 175)]
 }
-export const coverPages = (h: number): [string, string] => [lch(0.955, 0.016, h), lch(0.2, 0.032, h)]
+const coverPages = (h: number): [string, string] => [lch(0.955, 0.016, h), lch(0.2, 0.032, h)]
 
 /** The parts below the player that an official theme starts with. */
 const all: [BlockKind, boolean][] = [

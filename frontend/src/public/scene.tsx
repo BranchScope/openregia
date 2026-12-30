@@ -30,7 +30,7 @@ export interface SceneData {
 
 const px = (n: number) => `calc(${n} * var(--u))`
 /** Who is on air, in red and blinking, like the light outside a studio. */
-export const Sign = ({ text, size }: { text: string; size: number }) => (
+const Sign = ({ text, size }: { text: string; size: number }) => (
   <span className="on-air-sign flex min-w-0 items-center" style={{ fontSize: px(size), gap: '0.45em' }}>
     <i className="size-[0.62em] shrink-0 rounded-full bg-current" />
     <span className="truncate">{text}</span>

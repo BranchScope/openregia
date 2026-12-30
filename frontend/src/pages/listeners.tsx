@@ -66,7 +66,7 @@ function Now() {
               <td className="num text-muted max-lg:hidden">{l.ip || t('hidden_lowercase')}</td>
               <td className="text-right">
                 {s.can('broadcast') && (
-                  <IconButton label={t('sign_out')} onClick={() => void run('k', () => api.del(`${s.base}/reports/listeners/live/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'live-listeners'] })), t('listener_disconnected'))}>
+                  <IconButton label={t('disconnect')} onClick={() => void run('k', () => api.del(`${s.base}/reports/listeners/live/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'live-listeners'] })), t('listener_disconnected'))}>
                     <Unplug className="size-4" />
                   </IconButton>
                 )}

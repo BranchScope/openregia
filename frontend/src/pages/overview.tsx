@@ -106,7 +106,7 @@ function OnAirBand() {
                     <BandButton
                       icon={<PhoneOff className="size-4" />}
                       onClick={async () => {
-                        if (await confirm({ title: t('disconnect_name', { name: o.live!.name }), body: t('the_show_ends_right_away'), action: t('sign_out'), danger: true })) await run('kick', () => api.post(s.base + '/kick-dj'), t('dj_disconnected'))
+                        if (await confirm({ title: t('disconnect_name', { name: o.live!.name }), body: t('the_show_ends_right_away'), action: t('disconnect'), danger: true })) await run('kick', () => api.post(s.base + '/kick-dj'), t('dj_disconnected'))
                       }}
                     >
                       {t('end_the_show')}

@@ -2,6 +2,7 @@ import { Maximize, Minimize } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { api, here } from '@/lib/api'
+import { useAwake } from '@/lib/awake'
 import { listen } from '@/lib/events'
 import { t } from '@/lib/i18n'
 import { noCover } from '@/lib/places'
@@ -97,7 +98,7 @@ class Follower {
   }
 }
 
-export function Lyrics({ lines, at, size = 44 }: { lines: Song['lyrics']; at: number; size?: number }) {
+function Lyrics({ lines, at, size = 44 }: { lines: Song['lyrics']; at: number; size?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [y, setY] = useState(0)
@@ -205,17 +206,15 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   }, [])
   useEffect(() => {
     if (!big) return
-    let lock: { release: () => Promise<void> } | undefined
-    void navigator.wakeLock?.request('screen').then((l) => (lock = l)).catch(() => {})
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false)
     addEventListener('keydown', esc)
     document.documentElement.style.overflow = 'hidden'
     return () => {
-      void lock?.release().catch(() => {})
       removeEventListener('keydown', esc)
       document.documentElement.style.overflow = ''
     }
   }, [big])
+  useAwake(big)
 
   const pieces = look?.layouts[(tall ? 'tall' : 'wide') + (lines.length && !filmed ? '_lyrics' : '')]
   const song = np.now
@@ -227,6 +226,9 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
     let frame = 0
     let last = 0
     let bar = 0
+    let ink = ''
+    let inked = 0
+    let flat = false // nothing plays: the bars are down and stay so
     const draw = (stamp: number) => {
       frame = requestAnimationFrame(draw)
       const f = follow.current!
@@ -257,15 +259,23 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         const w = Math.round(c.clientWidth * k)
         const hh = Math.round(c.clientHeight * k)
         const g = c.getContext('2d')!
-        if (c.width !== w || c.height !== hh) Object.assign(c, { width: w, height: hh })
-        g.clearRect(0, 0, w, hh)
-        g.fillStyle = getComputedStyle(c).color
-        if (moment) f.read(moment, levels)
-        else levels.fill(0)
-        const step = w / count
-        for (let i = 0; i < count; i++) {
-          const y = Math.max(levels[i] * hh, 3 * k)
-          g.fillRect(i * step + step * 0.14, hh - y, step * 0.72, y)
+        const same = c.width === w && c.height === hh
+        if (!same) Object.assign(c, { width: w, height: hh })
+        if (moment || !flat || !same || stamp - inked > 1000) {
+          if (!ink || stamp - inked > 1000) {
+            ink = getComputedStyle(c).color
+            inked = stamp
+          }
+          if (moment) f.read(moment, levels)
+          else levels.fill(0)
+          flat = !moment
+          g.clearRect(0, 0, w, hh)
+          g.fillStyle = ink
+          const step = w / count
+          for (let i = 0; i < count; i++) {
+            const y = Math.max(levels[i] * hh, 3 * k)
+            g.fillRect(i * step + step * 0.14, hh - y, step * 0.72, y)
+          }
         }
       }
       if (stamp - last < 100) return

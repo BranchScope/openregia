@@ -9,7 +9,7 @@ const KEY = 'openregia-size'
 export const usualSize = () => (screen.width >= 2200 ? 130 : screen.width >= 1700 ? 120 : screen.width >= 1100 ? 110 : 100)
 
 /** The size chosen here: 0 when it follows the screen. */
-export function readSize() {
+function readSize() {
   try {
     const n = Number(localStorage.getItem(KEY))
     return SIZES.includes(n) ? n : 0

@@ -257,7 +257,7 @@ export function PlaylistPage() {
                       label={t('unlink_folder', { folder: f.path || t('all_music_lowercase') })}
                       className="size-7"
                       onClick={async () => {
-                        if (await confirm({ title: f.path ? t('disconnect_path', { path: f.path }) : t('stop_adding_all_music'), body: t('tracks_that_arrived_this_way_leave'), action: t('sign_out') })) await a.run('uf', () => api.del(`${s.base}/playlists/${id}/folders/${f.id}`).then(a.again))
+                        if (await confirm({ title: f.path ? t('disconnect_path', { path: f.path }) : t('stop_adding_all_music'), body: t('tracks_that_arrived_this_way_leave'), action: t('disconnect') })) await a.run('uf', () => api.del(`${s.base}/playlists/${id}/folders/${f.id}`).then(a.again))
                       }}
                     >
                       <X className="size-3.5" />

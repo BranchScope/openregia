@@ -29,7 +29,7 @@ export function Shot({ stream, className }: { stream: MediaStream; className?: s
 }
 
 /** Somebody who is not here yet. */
-export const Somebody = ({ n = 0 }: { n?: number }) => (
+const Somebody = ({ n = 0 }: { n?: number }) => (
   <svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden className="block size-full" style={{ background: ['#33474d', '#4a3f54', '#3f4d3a', '#54463a'][n % 4] }}>
     <circle cx="80" cy="40" r="17" fill="#fff" opacity=".5" />
     <path d="M44 92c0-20 16-31 36-31s36 11 36 31z" fill="#fff" opacity=".5" />

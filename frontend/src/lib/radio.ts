@@ -3,7 +3,7 @@ import { here } from './api'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
 
-export interface Track {
+interface Track {
   url: string
   title: string
   artist: string
@@ -119,7 +119,7 @@ class RadioPlayer {
   private dropped() {
     clearTimeout(this.timer)
     this.set({ state: 'retry' })
-    this.timer = window.setTimeout(() => this.connect(), Math.min(15_000, 800 * 2 ** this.tries++))
+    this.timer = window.setTimeout(() => this.connect(), Math.min(15_000, 800 * 2 ** this.tries++) * (0.75 + Math.random() / 2))
   }
   private clear() {
     this.quiet = Date.now() + 400

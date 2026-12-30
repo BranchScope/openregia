@@ -10,7 +10,7 @@ export interface CoverColors {
 const seen = new Map<string, CoverColors | null>()
 
 /** Reads the colors of a picture. Null when it is gray, or cannot be read. */
-export function readCover(img: CanvasImageSource): CoverColors | null {
+function readCover(img: CanvasImageSource): CoverColors | null {
   const n = 40
   const c = document.createElement('canvas')
   c.width = c.height = n

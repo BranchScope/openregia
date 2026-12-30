@@ -15,7 +15,7 @@ export function listen(path: string, on: Record<string, (data: any) => void>, ba
     es.onerror = () => {
       if (es?.readyState !== EventSource.CLOSED) return // the browser tries again by itself
       clearTimeout(timer)
-      timer = window.setTimeout(open, 8000)
+      timer = window.setTimeout(open, 5000 + Math.random() * 5000) // a server that comes back does not find everybody at the door together
     }
   }
   const close = () => {

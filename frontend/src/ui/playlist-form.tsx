@@ -11,7 +11,7 @@ import { usePlaylists } from './tape'
 import { Smart } from './smart'
 import { ScheduleEditor, slotText } from './schedule-editor'
 
-export const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
+const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
 
 /** When it plays, in one sentence. */
 export function whenText(p: Playlist): string {

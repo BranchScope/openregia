@@ -17,7 +17,7 @@ import { useExtras, useLive, usePub, useSources } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
-import { Bar, Screen, artOf } from './player'
+import { Bar, Screen } from './player'
 import type { Hero } from './player'
 import { films } from './film'
 import { Stage } from './stage'
@@ -301,4 +301,3 @@ export function Station({ short, home }: { short: string; home: boolean }) {
     </>
   )
 }
-export { artOf }

@@ -114,7 +114,7 @@ const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; 
 )
 
 /** The real page, small: drawn only when it is about to be seen. */
-export function Mini({ d, theme, width: asked = 1200 }: { d?: PageData; theme: Theme | Look; width?: number }) {
+function Mini({ d, theme, width: asked = 1200 }: { d?: PageData; theme: Theme | Look; width?: number }) {
   const box = useRef<HTMLDivElement>(null)
   const width = asked * useScale()
   const [size, setSize] = useState(0)

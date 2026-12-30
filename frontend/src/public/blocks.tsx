@@ -66,7 +66,7 @@ export const Block = ({ title, id, children }: { title?: string; id?: string; ch
 
 // ---------------------------------------------------------------- schedule: the tuning dial
 
-export const parts = (d: Date, tz: string) => {
+const parts = (d: Date, tz: string) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map((x) => [x.type, x.value]))
   return { day: `${p.year}-${p.month}-${p.day}`, h: Number(p.hour) + Number(p.minute) / 60 }
 }
@@ -235,7 +235,7 @@ export function Again({ short, id, song, download }: { short: string; id: string
   )
 }
 
-export function useSearch(path: string) {
+function useSearch(path: string) {
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
   const [n, setN] = useState(10)
@@ -246,7 +246,7 @@ export function useSearch(path: string) {
   const res = useQuery({ queryKey: ['pub', path, q, n], placeholderData: keepPreviousData, queryFn: () => api.get<{ total: number; rows: Row[] }>(`${path}${qs({ q, limit: n })}`) })
   return { text, setText, res, more: res.data && res.data.total > res.data.rows.length && n < 100 ? () => setN(Math.min(100, n + 20)) : null }
 }
-export const bigBtn = 'min-h-10 rounded-ctl bg-brand px-4 text-sm font-semibold text-on-brand hover:brightness-95 disabled:opacity-50'
+const bigBtn = 'min-h-10 rounded-ctl bg-brand px-4 text-sm font-semibold text-on-brand hover:brightness-95 disabled:opacity-50'
 
 export function Requests({ short }: { short: string }) {
   const s = useSearch(`/public/${short}/requests`)
@@ -325,7 +325,7 @@ export function Requests({ short }: { short: string }) {
   )
 }
 
-export function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => void) | null; action: (r: Row) => ReactNode }) {
+function SongRows({ rows, more, action }: { rows?: Row[]; more: (() => void) | null; action: (r: Row) => ReactNode }) {
   if (!rows) return null
   if (!rows.length) return <p className="text-muted">{t('no_songs_found')}</p>
   return (
