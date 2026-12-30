@@ -2544,7 +2544,8 @@
     "this_quality_wants_a_strong_processor": "Güçlü bir işlemci gerekir: 1440p, 1080p'nin iki katı, 4K ise dört katı çalışır.",
     "show_the_address_at_the_top": "İstasyonun adresini üstte göster",
     "what_is_new_in_this_version": "Bu sürümdeki yenilikler",
-    "the_voice_does_not_know_code": "Ses, {code} ifadesinin ne olduğunu bilmiyor. Metnin yanındaki düğmeleri kullan."
+    "the_voice_does_not_know_code": "Ses, {code} ifadesinin ne olduğunu bilmiyor. Metnin yanındaki düğmeleri kullan.",
+    "on_air_without_your_liquidsoap_code": "İstasyon, Liquidsoap kodunuzla durduğu için onsuz yayında. Kodu Ses bölümünde düzeltin, sonra değişiklikleri uygulayın."
   },
   "bots": {
     "calls_tab": "Aramalar",

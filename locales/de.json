@@ -2544,7 +2544,8 @@
     "this_quality_wants_a_strong_processor": "Das braucht einen starken Prozessor: 1440p arbeitet doppelt so viel wie 1080p, 4K viermal so viel.",
     "show_the_address_at_the_top": "Adresse des Senders oben zeigen",
     "what_is_new_in_this_version": "Was in dieser Version neu ist",
-    "the_voice_does_not_know_code": "Die Stimme weiß nicht, was {code} ist. Nutze die Schaltflächen beim Text."
+    "the_voice_does_not_know_code": "Die Stimme weiß nicht, was {code} ist. Nutze die Schaltflächen beim Text.",
+    "on_air_without_your_liquidsoap_code": "Auf Sendung ohne deinen Liquidsoap-Code, weil der Sender damit anhielt. Korrigiere ihn unter Audio und übernimm dann die Änderungen."
   },
   "bots": {
     "calls_tab": "Anrufe",

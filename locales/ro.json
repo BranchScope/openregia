@@ -2575,7 +2575,8 @@
     "this_quality_wants_a_strong_processor": "Are nevoie de un procesor puternic: 1440p muncește de două ori mai mult decât 1080p, iar 4K de patru ori.",
     "show_the_address_at_the_top": "Arată sus adresa postului",
     "what_is_new_in_this_version": "Noutățile acestei versiuni",
-    "the_voice_does_not_know_code": "Vocea nu știe ce este {code}. Folosește butoanele de lângă text."
+    "the_voice_does_not_know_code": "Vocea nu știe ce este {code}. Folosește butoanele de lângă text.",
+    "on_air_without_your_liquidsoap_code": "În emisie fără codul tău Liquidsoap, pentru că cu el postul se oprea. Corectează-l în Audio, apoi aplică modificările."
   },
   "bots": {
     "calls_tab": "Apeluri",

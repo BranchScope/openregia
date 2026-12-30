@@ -2544,7 +2544,8 @@
     "this_quality_wants_a_strong_processor": "Dit vraagt een sterke processor: 1440p werkt twee keer zo hard als 1080p, en 4K vier keer.",
     "show_the_address_at_the_top": "Adres van het station bovenaan tonen",
     "what_is_new_in_this_version": "Wat er nieuw is in deze versie",
-    "the_voice_does_not_know_code": "De stem weet niet wat {code} is. Gebruik de knoppen bij de tekst."
+    "the_voice_does_not_know_code": "De stem weet niet wat {code} is. Gebruik de knoppen bij de tekst.",
+    "on_air_without_your_liquidsoap_code": "In de uitzending zonder je Liquidsoap-code, omdat het station daarmee stopte. Verbeter die onder Audio en pas daarna de wijzigingen toe."
   },
   "bots": {
     "calls_tab": "Gesprekken",

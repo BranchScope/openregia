@@ -2544,7 +2544,8 @@
     "this_quality_wants_a_strong_processor": "Ce vo' nu prucessore forte: 'o 1440p fatica 'o doppio d''o 1080p, e 'o 4K quatto vote tanto.",
     "show_the_address_at_the_top": "Fa' vedé l'indirizzo d''a stazione ncoppa",
     "what_is_new_in_this_version": "'E nuvità 'e sta versione",
-    "the_voice_does_not_know_code": "'A voce nun sape che è {code}. Aúsa 'e buttone vicino ô testo."
+    "the_voice_does_not_know_code": "'A voce nun sape che è {code}. Aúsa 'e buttone vicino ô testo.",
+    "on_air_without_your_liquidsoap_code": "Mmiezo ll'aria senza 'o codice Liquidsoap tuoio, pecché cu chillo 'a stazione se fermava. Accuncialo dint'a Audio, po' appreca 'e cagnamiente."
   },
   "bots": {
     "calls_tab": "Chiammate",

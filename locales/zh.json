@@ -2513,7 +2513,8 @@
     "this_quality_wants_a_strong_processor": "需要性能强的处理器：1440p 的负担是 1080p 的两倍，4K 是四倍。",
     "show_the_address_at_the_top": "在顶部显示电台地址",
     "what_is_new_in_this_version": "此版本的新内容",
-    "the_voice_does_not_know_code": "语音不认识 {code}。请使用文本旁边的按钮。"
+    "the_voice_does_not_know_code": "语音不认识 {code}。请使用文本旁边的按钮。",
+    "on_air_without_your_liquidsoap_code": "电台使用您的 Liquidsoap 代码时会停止，因此目前在不使用该代码的情况下播出。请在“音频”中修正，然后应用更改。"
   },
   "bots": {
     "calls_tab": "通话",

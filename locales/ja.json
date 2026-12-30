@@ -2513,7 +2513,8 @@
     "this_quality_wants_a_strong_processor": "高性能なプロセッサーが必要です。1440p は 1080p の 2 倍、4K は 4 倍の負荷がかかります。",
     "show_the_address_at_the_top": "局のアドレスを上に表示する",
     "what_is_new_in_this_version": "このバージョンの新機能",
-    "the_voice_does_not_know_code": "音声は {code} を認識できません。テキストの近くにあるボタンを使ってください。"
+    "the_voice_does_not_know_code": "音声は {code} を認識できません。テキストの近くにあるボタンを使ってください。",
+    "on_air_without_your_liquidsoap_code": "独自の Liquidsoap コードを使うと放送が止まるため、コードなしで放送しています。「音声」で修正してから変更を反映してください。"
   },
   "bots": {
     "calls_tab": "通話",

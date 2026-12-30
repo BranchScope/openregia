@@ -15,6 +15,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🎥 On your page, the live video is drawn by the device of whoever watches: always sharp, in time with the radio, and free for your server
 - 🎧 A window that measures what goes out right now, and [one single compression](docs/sound.md) between your files and the listeners
 - 🪶 Listeners weigh a quarter of what they did: 500 people take 13% of one processor core ([measured](docs/azuracast.md))
+- 🛟 Wrong Liquidsoap code of your own no longer silences the station after a restart: it goes on without, and tells you
 - 👥 More than one artist for each track
 - 🔎 The control panel fills the whole screen, and grows to the size you like
 

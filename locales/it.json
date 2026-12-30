@@ -2543,7 +2543,8 @@
     "this_quality_wants_a_strong_processor": "Serve un processore potente: 1440p lavora il doppio di 1080p, e il 4K quattro volte.",
     "show_the_address_at_the_top": "Mostra l'indirizzo della stazione in alto",
     "what_is_new_in_this_version": "Le novità di questa versione",
-    "the_voice_does_not_know_code": "La voce non sa che cos'è {code}. Usa i pulsanti vicino al testo."
+    "the_voice_does_not_know_code": "La voce non sa che cos'è {code}. Usa i pulsanti vicino al testo.",
+    "on_air_without_your_liquidsoap_code": "In onda senza il tuo codice Liquidsoap, perché con quello la stazione si fermava. Correggilo in Audio, poi applica le modifiche."
   },
   "bots": {
     "calls_tab": "Chiamate",

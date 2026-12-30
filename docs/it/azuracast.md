@@ -26,7 +26,7 @@ Questa pagina confronta OpenRegia 1.5.0 con AzuraCast 0.24.4, com'erano a dicemb
 
 ## Che cosa ha AzuraCast e OpenRegia no
 
-- I plugin, e codice tuo dentro la configurazione di Liquidsoap.
+- I plugin. (Il codice tuo dentro la configurazione di Liquidsoap funziona in tutti e due.)
 - La musica su Dropbox, e i podcast che seguono una playlist.
 - Icecast e Shoutcast come server separati, per chi ne ha bisogno.
 - Molti più anni in onda, e una comunità molto più grande.

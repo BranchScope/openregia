@@ -2544,7 +2544,8 @@
     "this_quality_wants_a_strong_processor": "Nge vole nu processore forte: u 1440p fatìghe u doppie du 1080p, e u 4K quatte volde tande.",
     "show_the_address_at_the_top": "Fa' vedè l'indirizze de la stazione sope",
     "what_is_new_in_this_version": "Le nuvità de sta versione",
-    "the_voice_does_not_know_code": "La vosce non zape ce jè {code}. Ause le bottone vecìne o teste."
+    "the_voice_does_not_know_code": "La vosce non zape ce jè {code}. Ause le bottone vecìne o teste.",
+    "on_air_without_your_liquidsoap_code": ""
   },
   "bots": {
     "calls_tab": "Chiamate",

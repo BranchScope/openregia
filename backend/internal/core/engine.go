@@ -56,6 +56,7 @@ type Engine struct {
 	runHash   string
 	startedAt time.Time
 	restarts  int
+	plain     bool // the station's own Liquidsoap code stopped it twice: it goes on without
 	lastErr   string
 	exited    chan struct{}
 	logw      *rotating
@@ -141,6 +142,9 @@ func (e *Engine) Station() model.Station { e.mu.Lock(); defer e.mu.Unlock(); ret
 
 func (e *Engine) script() string {
 	st := e.Station()
+	if e.plain {
+		st.Broadcast = withoutCode(st.Broadcast)
+	}
 	p := liq.Params{Station: &st, APIURL: fmt.Sprintf("http://%s/internal/%d", e.app.Cfg.InternalAddr, e.id), StreamPort: portOf(e.app.Cfg.StreamAddr), HarborPort: e.harborPort(),
 		SocketPath: e.socket(), HLSDir: e.HLSDir(), Emergency: e.dir("emergency.m3u")}
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&p.Mounts)
@@ -232,7 +236,13 @@ func (e *Engine) Start() error {
 	if e.cmd != nil {
 		return nil
 	}
+	e.plain = false
 	return e.spawn()
+}
+
+func withoutCode(b model.BroadcastConfig) model.BroadcastConfig {
+	b.CustomTop, b.CustomBeforeFade, b.CustomBeforeLive, b.CustomBeforeOutput, b.CustomBottom = "", "", "", "", ""
+	return b
 }
 
 func (e *Engine) spawn() error { // with pmu held
@@ -281,6 +291,10 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 		e.restarts++
 		e.lastErr = i18n.Note("liquidsoap_stopped_on_its_own_after", "duration", up.Round(time.Second), "error", err)
 		slog.Error("liquidsoap ended", "station", e.id, "err", err)
+		if b := e.Station().Broadcast; !e.plain && e.restarts > 1 && up < 20*time.Second && b != withoutCode(b) {
+			e.plain = true
+			e.lastErr = i18n.Note("on_air_without_your_liquidsoap_code")
+		}
 	}
 	n := e.restarts
 	e.pmu.Unlock()

@@ -2575,7 +2575,8 @@
     "this_quality_wants_a_strong_processor": "Нужен мощный процессор: 1440p нагружает вдвое сильнее, чем 1080p, а 4K — вчетверо.",
     "show_the_address_at_the_top": "Показывать адрес станции вверху",
     "what_is_new_in_this_version": "Что нового в этой версии",
-    "the_voice_does_not_know_code": "Голос не знает, что такое {code}. Используйте кнопки рядом с текстом."
+    "the_voice_does_not_know_code": "Голос не знает, что такое {code}. Используйте кнопки рядом с текстом.",
+    "on_air_without_your_liquidsoap_code": "В эфире без вашего кода Liquidsoap: с ним станция останавливалась. Исправьте его в разделе «Звук» и примените изменения."
   },
   "bots": {
     "calls_tab": "Звонки",
