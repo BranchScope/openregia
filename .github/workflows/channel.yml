@@ -1,0 +1,19 @@
+# The picture and the description of t.me/openregia, whenever they change here.
+name: Channel
+on:
+  push:
+    branches: [main]
+    paths: [.github/channel/**, .github/workflows/channel.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node .github/announce.mjs channel
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}

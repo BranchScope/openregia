@@ -1,0 +1,7 @@
+📻 Your own web radio, on your own server. Free and open source.
+
+🎉 New versions
+🛠 Fixes
+🎬 What the new features look like
+
+💻 github.com/BranchScope/openregia

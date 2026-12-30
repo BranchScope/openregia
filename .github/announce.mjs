@@ -2,6 +2,7 @@
 //   node .github/announce.mjs notes 1.4.4    prints the notes of a version, for its GitHub release
 //   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first, and
 //                                            brings the older posts up to date with what the changelog says now
+//   node .github/announce.mjs channel        gives the channel its picture and its description, from .github/channel
 //   node .github/announce.mjs ideas          sends the ideas for the next version to the owner of the channel, in private
 // Each release remembers its post: the link to it stays at the end of its notes. The videos in docs/releases/<version>
 // go to Telegram without being in the changelog. Once a version is out, its pictures and videos stay as they are.
@@ -120,6 +121,13 @@ async function github(path, method = 'GET', body) {
   return r.json()
 }
 
+async function channel() {
+  const chat_id = '@' + CHANNEL
+  const no = (e) => /not modified/.test(e.message) || console.log(`::warning::${e.message}. The bot needs the permission to change the info of the channel.`)
+  await telegram('setChatDescription', { chat_id, description: readFileSync('.github/channel/description.txt', 'utf8').replaceAll('\r', '').trim() }).catch(no)
+  await telegram('setChatPhoto', { chat_id, photo: 'attach://logo.png' }, ['.github/channel/logo.png']).catch(no)
+}
+
 /** The ideas go to whoever owns the channel, who decides. Nothing about them ends up in the log. */
 async function ideas() {
   const owner = (await telegram('getChatAdministrators', { chat_id: '@' + CHANNEL })).find((x) => x.status === 'creator')?.user
@@ -141,6 +149,7 @@ async function ideas() {
 if (process.argv[2] === 'notes') console.log(notes(process.argv[3]))
 else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of the repository: nothing goes to Telegram.')
 else if (process.argv[2] === 'ideas') await ideas()
+else if (process.argv[2] === 'channel') await channel()
 else {
   const known = versions()
   const postOf = (r) => Number(r.body?.match(new RegExp(`https://t.me/${CHANNEL}/(\\d+)`))?.[1] ?? 0)
