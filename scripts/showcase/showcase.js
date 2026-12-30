@@ -70,7 +70,7 @@ const dance = (els, power = () => 1) => (t) => els.forEach((e, i) => (e.style.tr
 // ------------------------------------------------------------------ the scenes
 
 const W = tall ? 940 : 1000
-const PADS = [['#e4572e', '1'], ['#0f6e6e', '2'], ['#c98a10', '3'], ['#7a4fa3', '4'], ['#2f6fb0', 'Q'], ['#b8325f', 'W'], ['#3f8f4f', 'E'], ['#54666a', 'R']]
+const PADS = [['#e4572e', '1'], ['#0f6e6e', '2'], ['#c98a10', '3'], ['#7a4fa3', '4'], ['#2f6fb0', '5'], ['#b8325f', '6'], ['#3f8f4f', '7'], ['#54666a', '8']]
 const TICK = '<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l5 5L20 7"/></svg>'
 
 scene('intro', 6, `<div style="display:grid;place-items:center">${[1, 2, 3].map(() => '<div class="wave" style="position:absolute;width:420px;height:336px;border:10px solid #e0352b;border-radius:64px"></div>').join('')}${mark(330)}<h1 style="font-size:${tall ? 118 : 150}px;margin-top:70px">OpenRegia</h1><p style="font-size:${tall ? 50 : 54}px;margin-top:26px;color:var(--soft)">${T.intro.text}</p></div>`, ({ move, enter, $$ }) => {
