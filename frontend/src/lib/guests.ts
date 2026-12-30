@@ -1,14 +1,20 @@
 import { t } from '@/lib/i18n'
 import type { Mixer } from './mixer'
+import { type Ends, ends, Tunnel } from './tunnel'
 
 // Guests of a live show. The sound goes straight between the browser of the host and those of the guests (WebRTC);
-// the server only passes the few messages with which they find each other. The host always makes the offers.
+// the server only passes the few messages with which they find each other. The host always makes the offers. If the two
+// networks don't meet within PATIENCE, the sound goes through the server: see tunnel.ts.
+
+const PATIENCE = 7000
+const CROWDED = 48 << 10 // bytes waiting to leave: with more than this, new sound is thrown away instead of arriving late
+const ID = 16 // the first bytes of every packet between server and host: whose voice it is
 
 interface Msg {
   type: string
   id?: string
   name?: string
-  data?: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null }
+  data?: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null; tunnel?: Ends }
   token?: string
   station?: string
   message?: string
@@ -62,6 +68,7 @@ export interface Guest {
   state: 'connecting' | 'in' | 'failed'
   on: boolean
   vol: number
+  far: boolean // through the server
 }
 
 /** The host's side: who is in the studio, and the wires between them and the desk. */
@@ -74,6 +81,8 @@ export class Room {
   private ws?: WebSocket
   private ice: RTCIceServer[] = []
   private lines = new Map<string, Line>()
+  private tunnels = new Map<string, Tunnel>()
+  private mixes = new Map<string, MediaStream>()
   private retry = 0
   private timer = 0
 
@@ -93,8 +102,13 @@ export class Room {
     const ws = new WebSocket(this.url.replace(/^http/, 'ws'))
     this.ws = ws
     let refused = ''
+    ws.binaryType = 'arraybuffer'
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', on: renew, ...this.creds?.() }))
     ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') {
+        const b = new Uint8Array(e.data as ArrayBuffer)
+        return this.tunnels.get(String.fromCharCode(...b.subarray(0, ID)))?.hear(b.subarray(ID))
+      }
       const m = JSON.parse(e.data) as Msg
       if (m.type === 'error') refused = m.message ?? ''
       else if (m.type === 'moved') refused = t('the_guests_moved_to_another_window')
@@ -129,6 +143,7 @@ export class Room {
         break
       case 'signal': {
         const l = this.lines.get(m.id!)
+        if (m.data?.tunnel) return this.dig(m.id!, m.data.tunnel)
         if (m.data?.sdp) await l?.remote(m.data.sdp).catch(() => this.mark(m.id!, 'failed'))
         await l?.ice(m.data?.ice)
       }
@@ -137,12 +152,15 @@ export class Room {
   private async welcome(id: string, name: string) {
     const was = this.guests.find((g) => g.id === id)
     this.lines.get(id)?.pc.close()
-    if (!was) this.guests = [...this.guests, { id, name, state: 'connecting', on: false, vol: 1 }]
+    this.tunnels.get(id)?.close()
+    if (!was) this.guests = [...this.guests, { id, name, state: 'connecting', on: false, vol: 1, far: false }]
     await this.mixer.ctx.resume()
     const pc = new RTCPeerConnection({ iceServers: this.ice, bundlePolicy: 'max-bundle' })
     const l = new Line(pc, (data) => this.send({ type: 'signal', id, data }))
     this.lines.set(id, l)
     const mix = this.mixer.guest(id)
+    this.mixes.set(id, mix)
+    if (was?.far) return this.around(id) // it was needed a moment ago
     pc.addTransceiver(mix.getAudioTracks()[0], { direction: 'sendrecv', streams: [mix] })
     pc.ontrack = (e) => {
       this.mixer.plug(id, new MediaStream([e.track]))
@@ -151,18 +169,53 @@ export class Room {
     const offer = async () => {
       const d = await settle(pc, await pc.createOffer(), false)
       this.send({ type: 'signal', id, data: { sdp: d } })
+      setTimeout(() => this.lines.get(id) === l && pc.connectionState !== 'connected' && this.around(id), PATIENCE)
     }
+    let met = false
     pc.onconnectionstatechange = () => {
       if (this.lines.get(id) !== l) return
-      if (pc.connectionState === 'connected') this.mark(id, 'in')
-      else if (pc.connectionState === 'failed') {
-        this.mark(id, 'failed')
+      if (pc.connectionState === 'connected') {
+        met = true
+        this.mark(id, 'in')
+      } else if (pc.connectionState === 'failed') {
+        this.mark(id, 'connecting')
+        if (!met) return this.around(id)
         pc.restartIce()
         void offer()
       } else if (pc.connectionState === 'disconnected') this.mark(id, 'connecting')
     }
     this.onchange()
     await offer()
+  }
+  /** There is no direct way: the guest is asked to go through the server. */
+  private around(id: string) {
+    this.lines.get(id)?.pc.close()
+    this.lines.delete(id)
+    void ends().then((tunnel) => this.send({ type: 'signal', id, data: { tunnel } }))
+  }
+  private async dig(id: string, other: Ends) {
+    const mix = this.mixes.get(id)
+    if (!mix) return
+    this.tunnels.get(id)?.close()
+    const head = Uint8Array.from(id, (c) => c.charCodeAt(0))
+    try {
+      const [x, voice] = await Tunnel.open(this.mixer.ctx, this.mixer.ctx.createMediaStreamSource(mix), 2, other, (b) => {
+        if (this.ws?.readyState !== 1 || this.ws.bufferedAmount > CROWDED) return false
+        const p = new Uint8Array(ID + b.length)
+        p.set(head)
+        p.set(b, ID)
+        this.ws.send(p)
+        return true
+      })
+      if (!this.guests.some((g) => g.id === id)) return x.close()
+      this.tunnels.set(id, x)
+      this.mixer.plug(id, voice)
+      this.apply(id)
+      this.change(id, { far: true })
+      this.mark(id, 'in')
+    } catch {
+      this.mark(id, 'failed')
+    }
   }
   private mark(id: string, state: Guest['state']) {
     this.change(id, { state })
@@ -192,6 +245,9 @@ export class Room {
   private forget(id: string) {
     this.lines.get(id)?.pc.close()
     this.lines.delete(id)
+    this.tunnels.get(id)?.close()
+    this.tunnels.delete(id)
+    this.mixes.delete(id)
     this.mixer.dropGuest(id)
     this.guests = this.guests.filter((g) => g.id !== id)
     this.onchange()
@@ -225,7 +281,9 @@ export class Visit {
   private ctx?: AudioContext
   private meter?: AnalyserNode
   private mic?: MediaStream
+  private voice?: AudioNode
   private line?: Line
+  private tunnel?: Tunnel
   private ws?: WebSocket
   private retry = 0
   private timer = 0
@@ -245,7 +303,8 @@ export class Visit {
       return this.set('error', e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use') : e.name === 'NotFoundError' ? t('i_cant_find_a_microphone') : t('the_microphone_isnt_available_another_program'))
     }
     this.meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
-    this.ctx.createMediaStreamSource(this.mic).connect(this.meter)
+    this.voice = this.ctx.createMediaStreamSource(this.mic)
+    this.voice.connect(this.meter)
     this.mute(this.muted)
     this.call(token, name)
   }
@@ -253,8 +312,10 @@ export class Visit {
     const ws = new WebSocket(this.url.replace(/^http/, 'ws'))
     this.ws = ws
     let last = ''
+    ws.binaryType = 'arraybuffer'
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, name }))
     ws.onmessage = (e) => {
+      if (typeof e.data !== 'string') return this.tunnel?.hear(new Uint8Array(e.data as ArrayBuffer))
       const m = JSON.parse(e.data) as Msg
       if (m.type === 'error') last = m.message ?? '?'
       else if (m.type === 'out') last = 'out'
@@ -282,6 +343,7 @@ export class Visit {
         break
       case 'host': // it came back with a new desk, or went away
         if (!m.on) {
+          this.fill()
           this.air = false
           this.set('waiting')
         }
@@ -291,7 +353,9 @@ export class Visit {
         this.onchange()
         break
       case 'signal': {
+        if (m.data?.tunnel) return this.dig(m.data.tunnel)
         if (m.data?.sdp) {
+          this.fill()
           const fresh = this.line?.pc.remoteDescription && fingerprint(this.line.pc.remoteDescription.sdp) !== fingerprint(m.data.sdp.sdp!)
           if (fresh) this.wire(this.servers) // another desk: the old line is of no use
           const l = this.line!
@@ -307,6 +371,30 @@ export class Visit {
       }
     }
   }
+  /** The host asks to go through the server. */
+  private async dig(other: Ends) {
+    this.fill()
+    this.wire(this.servers)
+    this.send({ tunnel: await ends() })
+    try {
+      const [x, desk] = await Tunnel.open(this.ctx!, this.voice!, 1, other, (b) => {
+        if (this.ws?.readyState !== 1 || this.ws.bufferedAmount > CROWDED) return false
+        this.ws.send(b as Uint8Array<ArrayBuffer>)
+        return true
+      })
+      if (!this.ctx) return x.close()
+      this.tunnel = x
+      this.sound.srcObject = desk
+      void this.sound.play().catch(() => undefined)
+      this.set('in')
+    } catch {
+      this.set('error', t('the_two_networks_dont_meet'))
+    }
+  }
+  private fill() {
+    this.tunnel?.close()
+    this.tunnel = undefined
+  }
   private servers: RTCIceServer[] = []
   private wire(ice: RTCIceServer[]) {
     this.servers = ice
@@ -320,8 +408,7 @@ export class Visit {
     pc.onconnectionstatechange = () => {
       if (this.line?.pc !== pc) return
       if (pc.connectionState === 'connected') this.set('in')
-      else if (pc.connectionState === 'failed') this.set('error', t('the_two_networks_dont_meet'))
-      else if (pc.connectionState === 'disconnected') this.set('waiting')
+      else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') this.set('waiting') // the host tries another way
     }
   }
   mute(v: boolean) {
@@ -345,6 +432,7 @@ export class Visit {
     const ws = this.ws
     this.ws = undefined
     ws?.close()
+    this.fill()
     this.line?.pc.close()
     this.line = undefined
     this.mic?.getTracks().forEach((x) => x.stop())

@@ -163,7 +163,11 @@ func (s *Server) authRoutes() {
 		if m := c.App.MainStation(); st.MainHome && m != nil {
 			home = m.ShortName
 		}
-		return c.JSON(map[string]any{"setup_done": st.SetupDone, "home_station": home, "main_station": st.MainStationID, "name": st.InstanceName, "version": core.Version, "instance": c.App.InstanceID(), "standby": c.App.StandbyState() != nil, "locale": st.Locale, "public_home": st.PublicHome, "mail": c.App.MailReady(), "custom_css": st.CustomCSS,
+		news := ""
+		if c.User != nil && core.IsSuper(c.User) {
+			news = c.App.UpdateReady()
+		}
+		return c.JSON(map[string]any{"setup_done": st.SetupDone, "home_station": home, "main_station": st.MainStationID, "name": st.InstanceName, "version": core.Version, "update": news, "instance": c.App.InstanceID(), "standby": c.App.StandbyState() != nil, "locale": st.Locale, "public_home": st.PublicHome, "mail": c.App.MailReady(), "custom_css": st.CustomCSS,
 			"setup_code": !st.SetupDone && c.App.Cfg.SetupCode != "", "needs_2fa": c.Session != nil && !c.Session.TwoFAOk})
 	})
 	s.handle("POST", "/api/setup", "public", "first_setup", func(c *Ctx) error {

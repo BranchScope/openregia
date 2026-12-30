@@ -50,6 +50,7 @@ func (a *App) runScheduler() {
 	clean := guard("cleanup", a.cleanup)
 	mirrors := guard("second copies", a.MirrorAll)
 	pods := guard("podcast", a.SyncPodcasts)
+	news := guard("updates", a.checkUpdates)
 	periodic := guard("integrations", func() {
 		for _, id := range a.stationIDs() {
 			if a.Engine(id).Running() {
@@ -83,6 +84,9 @@ func (a *App) runScheduler() {
 		if n%10 == 0 {
 			a.Jobs.requeue()
 			pods()
+		}
+		if n%60 == 2 {
+			news()
 		}
 		if n%60 == 5 {
 			clean()

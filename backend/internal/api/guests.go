@@ -18,11 +18,14 @@ import (
 )
 
 // Guests of a live show. The sound goes straight from browser to browser: here pass only the few messages that let the
-// two sides find each other. Whoever hosts gives out a link, and the mixing happens on the host's desk.
+// two sides find each other. Whoever hosts gives out a link, and the mixing happens on the host's desk. When the two
+// networks do not meet the sound passes here too, as binary messages that nobody opens on the way.
 
 const (
 	maxGuests = 6
 	roomLasts = 12 * time.Hour // the same link works again when the host comes back
+	seatID    = 16             // letters: sound to and from the host begins with those of the guest
+	soundMax  = 120 << 10      // bytes a second in one direction: twice what plain samples take
 )
 
 type rooms struct {
@@ -42,8 +45,24 @@ type room struct {
 
 type seat struct {
 	id, name string
-	out      chan []byte
+	out      chan packet
 	leave    context.CancelFunc
+}
+
+type packet struct {
+	kind websocket.MessageType
+	b    []byte
+}
+
+// sound passes a piece of audio on. Whoever falls behind loses some, instead of hearing everything late.
+func (p *seat) sound(b []byte) {
+	if len(p.out) > cap(p.out)/2 {
+		return
+	}
+	select {
+	case p.out <- packet{websocket.MessageBinary, b}:
+	default:
+	}
 }
 
 // roomMsg is what travels between a guest and the host. The server reads only who it is for.
@@ -70,7 +89,7 @@ type iceServer struct {
 func (p *seat) send(m roomMsg) {
 	b, _ := json.Marshal(m)
 	select {
-	case p.out <- b:
+	case p.out <- packet{websocket.MessageText, b}:
 	default:
 		p.leave() // it does not read any more
 	}
@@ -154,7 +173,7 @@ func (s *Server) ice(name string) []iceServer {
 }
 
 // talk opens the line with one of the two sides. The first message says who it is.
-func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMsg)) {
+func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMsg), sound func([]byte)) {
 	ws, err := websocket.Accept(c.W, c.R, nil)
 	if err != nil {
 		return
@@ -163,11 +182,11 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 	ws.SetReadLimit(256 << 10)
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
 	defer cancel()
-	p := &seat{id: core.Token(8), out: make(chan []byte, 64), leave: cancel}
-	write := func(b []byte) error {
+	p := &seat{id: core.Token(seatID * 3 / 4), out: make(chan packet, 256), leave: cancel}
+	write := func(m packet) error {
 		w, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
-		return ws.Write(w, websocket.MessageText, b)
+		return ws.Write(w, m.kind, m.b)
 	}
 	rctx, done := context.WithTimeout(ctx, 15*time.Second)
 	_, b, err := ws.Read(rctx)
@@ -178,7 +197,7 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 	}
 	if err := hello(hi, p); err != nil {
 		b, _ := json.Marshal(roomMsg{Type: "error", Message: i18n.Error(c.Lang(), err)})
-		_ = write(b)
+		_ = write(packet{websocket.MessageText, b})
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return
 	}
@@ -211,11 +230,22 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 			}
 		}
 	}()
+	var second int64
+	var heard int
 	for {
 		// Not with ctx: when it ends, the library would cut the line before the last words are out.
-		_, b, err := ws.Read(context.WithoutCancel(ctx))
+		kind, b, err := ws.Read(context.WithoutCancel(ctx))
 		if err != nil {
 			return
+		}
+		if kind == websocket.MessageBinary {
+			if now := time.Now().Unix(); now != second {
+				second, heard = now, 0
+			}
+			if heard += len(b); heard <= soundMax*maxGuests {
+				sound(b)
+			}
+			continue
 		}
 		var m roomMsg
 		if json.Unmarshal(b, &m) == nil {
@@ -255,6 +285,13 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (string, error)) {
 		case "out":
 			g.send(roomMsg{Type: "out"})
 			g.leave()
+		}
+	}, func(b []byte) {
+		if len(b) <= seatID {
+			return
+		}
+		if g := s.rooms.guest(x, string(b[:seatID])); g != nil {
+			g.sound(b[seatID:])
 		}
 	})
 	if x == nil {
@@ -338,6 +375,10 @@ func (s *Server) guestRoutes() {
 		}, func(m roomMsg) {
 			if h := s.rooms.hostOf(x); h != nil && m.Type == "signal" {
 				h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+			}
+		}, func(b []byte) {
+			if h := s.rooms.hostOf(x); h != nil && len(b) <= soundMax/10 {
+				h.sound(append([]byte(me.id), b...))
 			}
 		})
 		if x == nil {

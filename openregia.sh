@@ -17,25 +17,33 @@ usage() {
   say "Usage: ./openregia.sh COMMAND
 
   install [--domain radio.example.com]  install OpenRegia in this folder
-  update                                take a backup and move to the latest version
+  update                                take a backup and move to the latest version;
+                                        if it does not start, everything goes back
   start | stop | restart | status       turn on, turn off, restart, show status
   logs                                  follow the logs (Ctrl+C to quit)
   backup [--media]                      save a backup in ./backups (--media: music too)
   restore FILE                          put everything back as it was in that backup
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
+  updates on | off                      update from the control panel, with a button
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.0.0|latest|edge, --http-port N, --https-port N"
 }
 
-DOCKER=docker
+DOCKER=docker SAVED=
 from_source() { [ -f Dockerfile ] && [ -d backend ]; }
 get() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
 put() { # writes KEY=value to .env, replacing the one already there
   local t; t=$(umask 077; mktemp ./.env.XXXXXX)
   k=$1 v=$2 awk 'BEGIN { k = ENVIRON["k"] "=" } index($0, k) == 1 { if (!n++) print k ENVIRON["v"]; next } { print } END { if (!n) print k ENVIRON["v"] }' .env > "$t"
   mv "$t" .env
+}
+profile() { # turns an optional part of Compose on or off, leaving the others alone
+  local l; l=$(get COMPOSE_PROFILES | tr ',' '\n' | { grep -vx "$1" || true; })
+  [ "$2" != on ] || l="$l
+$1"
+  put COMPOSE_PROFILES "$(printf '%s\n' "$l" | sed '/^$/d' | paste -sd , -)"
 }
 random() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
@@ -69,6 +77,7 @@ fetch() {
   cp "$t/docker-compose.yml" "$t/.env.example" .
   cp "$t"/nginx/* nginx/; rm -f nginx/attesa.html # its name up to 1.0
   chmod 755 nginx; chmod 644 nginx/* # nginx runs as an unprivileged user and must be able to read them
+  [ ! -f openregia.ps1 ] || cp "$t/openregia.ps1" .
   cp "$t/openregia.sh" openregia.sh.new && chmod +x openregia.sh.new && mv openregia.sh.new openregia.sh
   rm -rf "$t"
 }
@@ -136,11 +145,36 @@ cmd_install() {
 
 cmd_update() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  local before='' images='' id name
   if [ -n "$(dc ps -q --status running openregia)" ]; then
     say "Saving a backup of the data, without the music…"; cmd_backup
+    images=$($DOCKER inspect -f '{{.Image}} {{.Config.Image}}' $(dc ps -aq) | grep "ghcr.io/branchscope/openregia" || true) # what is running now
   fi
-  if from_source; then say "Source install: update with git pull; rebuilding what is here."; else fetch "$(get OPENREGIA_VERSION)"; fi
-  up; dc up -d --force-recreate --wait nginx; finish
+  if from_source; then
+    say "Source install: update with git pull; rebuilding what is here."
+    up; dc up -d --force-recreate --wait nginx; finish; return
+  fi
+  before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -r docker-compose.yml .env nginx openregia.sh "$before/"
+  local v; v=$(get OPENREGIA_VERSION)
+  if [ -n "${1:-}" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$1; fi # who follows "latest" goes on following it
+  fetch "$v"; put OPENREGIA_VERSION "$v"
+  if ! (up; dc up -d --force-recreate --wait nginx); then
+    if [ -z "$images" ]; then rm -rf "$before"; exit 1; fi # it was not running before either
+    say "
+The new version did not start: going back to the one before."
+    dc logs --tail 30 openregia || true
+    cp -r "$before"/. .; rm -rf "$before"
+    while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
+    dc up -d --wait --remove-orphans || true
+    [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") # the new version may have changed the data
+    dc up -d --force-recreate --wait nginx
+    die "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$REPO/issues"
+  fi
+  rm -rf "$before"
+  while read -r id name; do # the old images take up a lot of room
+    [ -z "$id" ] || [ -n "$($DOCKER ps -aq --filter "ancestor=$id")" ] || $DOCKER rmi "$id" >/dev/null 2>&1 || true
+  done <<< "$images"
+  finish
 }
 
 cmd_backup() {
@@ -150,7 +184,7 @@ cmd_backup() {
     rm -f "backups/$f"; die "Could not copy the backup into this folder."
   fi
   dc exec -T openregia rm -f "/var/openregia/backups/$f" # it now lives outside the container
-  say "Backup saved to backups/$f"
+  SAVED=backups/$f; say "Backup saved to $SAVED"
 }
 
 cmd_restore() {
@@ -170,23 +204,35 @@ cmd_restore() {
 cmd_bots() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
   case "${1:-}" in
-    on) put COMPOSE_PROFILES bots; up; say "The bots are on. Set them up in your station, under Integrations > Calls." ;;
-    off) dc --profile bots rm -sf bots; put COMPOSE_PROFILES ""; say "The bots are off. Their settings are still here." ;;
+    on) profile bots on; up; say "The bots are on. Set them up in your station, under Integrations > Calls." ;;
+    off) dc --profile bots rm -sf bots; profile bots off; say "The bots are off. Their settings are still here." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+cmd_updates() {
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  case "${1:-}" in
+    on)
+      from_source && die "This copy is built from its source: update it with git pull, then ./openregia.sh update"
+      put HERE "$PWD"; put HERE_INSIDE "$PWD"; profile updates on; up
+      say "Now you can update from the control panel, under System > Updates." ;;
+    off) dc --profile updates rm -sf updater; profile updates off; say "The button is off: update with ./openregia.sh update" ;;
     *) usage; exit 1 ;;
   esac
 }
 
 cmd_uninstall() {
   need_docker
-  dc --profile bots down --remove-orphans
+  dc --profile bots --profile updates down --remove-orphans
   say "OpenRegia is stopped. Your data (music, settings, statistics) is still here."
-  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc --profile bots down -v; say "Data deleted."; fi
+  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc --profile bots --profile updates down -v; say "Data deleted."; fi
 }
 
 main() {
   case "${1:-}" in
     install) shift; cmd_install "$@" ;;
-    update) cmd_update ;;
+    update) shift; cmd_update "$@" ;;
     start) need_docker; dc up -d --wait; finish ;;
     stop) need_docker; dc stop ;;
     restart) need_docker; dc restart; finish ;;
@@ -196,6 +242,7 @@ main() {
     restore) need_docker; shift; cmd_restore "$@" ;;
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
     bots) cmd_bots "${2:-}" ;;
+    updates) cmd_updates "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

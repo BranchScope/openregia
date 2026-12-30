@@ -6,3 +6,6 @@ services:
   bots:
     build: ./bots
     image: openregia-bots:local
+  updater:
+    build: ./updater
+    image: openregia-updater:local

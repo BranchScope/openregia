@@ -95,6 +95,7 @@ type App struct {
 	https    httpsState
 	proxy    frontProxy
 	bots     bots
+	upd      updates
 	speech   speech
 	viewers  viewers
 	push     pushKey
@@ -308,7 +309,8 @@ type Settings struct {
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
-	CacheGB        int    `json:"cache_gb"` // local copies of each remote storage
+	UpdateCheck    bool   `json:"update_check"` // asks GitHub once a day whether a new version is out
+	CacheGB        int    `json:"cache_gb"`     // local copies of each remote storage
 	GeoAuto        bool   `json:"geo_auto"`
 	CustomCSS      string `json:"custom_css"`
 
@@ -340,7 +342,7 @@ type Settings struct {
 const DefaultStun = "stun:stun.cloudflare.com:3478"
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
 		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, Secret: Token(24)}
 }
 

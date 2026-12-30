@@ -66,6 +66,7 @@ const StoragePage = page(system, 'StoragePage')
 const BackupPage = page(system, 'BackupPage')
 const FieldsPage = page(system, 'FieldsPage')
 const StatusPage = page(system, 'StatusPage')
+const UpdatesPage = page(() => import('./pages/updates'), 'UpdatesPage')
 const AuditPage = page(system, 'AuditPage')
 const UsersPage = page(() => import('./pages/users'), 'UsersPage')
 const account = () => import('./pages/account')
@@ -261,6 +262,7 @@ export function App() {
             <Route path="/system/standby" element={<StandbyPage />} />
             <Route path="/system/fields" element={<FieldsPage />} />
             <Route path="/system/status" element={<StatusPage />} />
+            <Route path="/system/updates" element={<UpdatesPage />} />
             <Route path="/system/activity" element={<AuditPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/account/security" element={<SecurityPage />} />

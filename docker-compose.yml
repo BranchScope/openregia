@@ -57,6 +57,7 @@ services:
       - data:/var/openregia
       - certs:/certs
       - bots:/bots
+      - updates:/updates
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ulimits:
@@ -75,6 +76,19 @@ services:
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    logging: *logs
+
+  updater: # optional: the "Update" button of the control panel. Turn it on with ./openregia.sh updates on
+    image: ghcr.io/branchscope/openregia:updater-${OPENREGIA_VERSION:-latest}
+    profiles: [updates]
+    restart: unless-stopped
+    environment:
+      HERE: ${HERE_INSIDE:-/openregia}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock # only this one, which nobody can reach from outside, may touch Docker
+      - ${HERE:-.}:${HERE_INSIDE:-/openregia} # this folder, with the same path it has on the computer
+      - updates:/updates
+    network_mode: none
     logging: *logs
 
   db:
@@ -99,3 +113,4 @@ volumes:
   db:
   certs:
   bots:
+  updates:

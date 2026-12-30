@@ -27,6 +27,7 @@ export interface Status {
   setup_code: boolean // the first account can only be created with the code printed by the installer
   name: string
   version: string
+  update: string // a newer version is out. Only for administrators
   public_home: boolean
   standby: boolean // this is a server that waits for the main one to stop
   main_station: number // 0 = none

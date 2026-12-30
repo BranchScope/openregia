@@ -1,0 +1,130 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, RefreshCw } from 'lucide-react'
+import { Fragment, type ReactNode, useEffect, useState } from 'react'
+import { api } from '@/lib/api'
+import { ago, day } from '@/lib/format'
+import { rich, t } from '@/lib/i18n'
+import { releaseOf, useStatus } from '@/lib/station'
+import { Button, CopyText, ErrorBox, Loading, Notice, Page, Switch, confirm, useAction } from '@/ui'
+import { LogText } from './settings'
+
+interface News {
+  version: string
+  title: string
+  date: string
+  notes: string
+  url: string
+}
+export interface Updates {
+  version: string
+  latest: string
+  news: News[]
+  checked_at: string | null
+  error: string
+  way: 'button' | 'command'
+  state: '' | 'running' | 'done' | 'failed'
+  target: string
+  log: string
+}
+
+/** The little Markdown that the notes of a version use: lists, bold and links. */
+function Notes({ text }: { text: string }) {
+  const line = (s: string): ReactNode[] =>
+    s.split(/(\*\*[^*]+\*\*|!?\[[^\]]*\]\([^)\s]+\))/).map((x, i) => {
+      if (/^\*\*/.test(x)) return <strong key={i}>{x.slice(2, -2)}</strong>
+      const [, text, href] = /^\[([^\]]*)\]\((https:\/\/[^)]+)\)$/.exec(x) ?? []
+      if (href) return <a key={i} className="font-medium text-brand-ink underline" href={href} target="_blank" rel="noreferrer">{text}</a>
+      return <Fragment key={i}>{x.replace(/^!?\[([^\]]*)\]\(.*\)$/, (_, w) => (x.startsWith('!') ? '' : w))}</Fragment>
+    })
+  const lines = text.split('\n').map((x) => x.trim()).filter((x) => x && !/^(!\[|<|#)/.test(x)) // pictures and headings stay on GitHub
+  const items = lines.filter((x) => /^[-*] /.test(x))
+  return (
+    <div lang="en" className="grid gap-2 text-sm">
+      {lines.filter((x) => !/^[-*] /.test(x)).map((x, i) => <p key={i}>{line(x)}</p>)}
+      <ul className="grid gap-1.5">{items.map((x, i) => <li key={i}>{line(x.slice(2))}</li>)}</ul>
+    </div>
+  )
+}
+
+export function UpdatesPage() {
+  const qc = useQueryClient()
+  const { run, busy } = useAction()
+  const [going, setGoing] = useState('') // the version being installed
+  const q = useQuery({ queryKey: ['updates'], queryFn: () => api.get<Updates>('/system/updates'), refetchInterval: (x) => (going || x.state.data?.state === 'running' ? 3000 : 60_000), retry: !going })
+  const set = useQuery({ queryKey: ['settings'], queryFn: () => api.get<{ update_check: boolean }>('/settings') })
+  const live = useStatus().data?.version
+  const u = q.data
+  useEffect(() => {
+    if (u?.state === 'running' && !going) setGoing(u.target || u.latest)
+    if (going && u && u.version === going) location.reload() // these pages belong to the old version
+    if (going && u?.state === 'failed') setGoing('')
+  }, [u, going])
+  if (!u) return q.error ? <ErrorBox error={q.error} /> : <Loading rows={6} />
+  const start = async () => {
+    if (!(await confirm({ title: t('update_to_version', { version: u.latest }), body: t('a_backup_is_saved_first'), action: t('update') }))) return
+    await run('go', async () => {
+      await api.post('/system/updates', { version: u.latest })
+      setGoing(u.latest)
+    })
+  }
+  return (
+    <Page
+      title={t('updates')}
+      intro={rich('this_server_runs_version', { version: <a className="font-semibold text-brand-ink hover:underline" href={releaseOf(live ?? u.version)} target="_blank" rel="noreferrer">OpenRegia {u.version}</a> })}
+      actions={
+        <Button icon={<RefreshCw className="size-4" />} busy={busy === 'look'} disabled={!!going} onClick={() => run('look', async () => qc.setQueryData(['updates'], await api.post<Updates>('/system/updates/check')))}>
+          {t('look_for_updates')}
+        </Button>
+      }
+    >
+      {going ? (
+        <Notice tone="neutral">
+          <p className="font-semibold">{t('updating_to_version', { version: going })}</p>
+          <p>{q.error ? t('openregia_is_restarting_with_the_new') : t('the_backup_and_the_download_take')}</p>
+        </Notice>
+      ) : u.state === 'failed' ? (
+        <Notice tone="lamp">
+          <p className="font-semibold">{t('the_update_to_version_did_not', { version: u.target })}</p>
+          <p>{t('openregia_went_back_to_the_version')}</p>
+        </Notice>
+      ) : u.error ? (
+        <Notice tone="amber">{u.error}</Notice>
+      ) : null}
+      {(going || u.state === 'failed') && u.log && <LogText text={u.log} follow />}
+      {!going && !u.latest && !u.error && <p className="text-muted">{u.checked_at ? t('you_have_the_latest_version_checked', { time: ago(u.checked_at) }) : t('not_checked_yet')}</p>}
+      {u.latest && !going && (
+        <section className="grid justify-items-start gap-4 rounded-panel border border-line bg-panel p-5">
+          <h2 className="text-lg font-bold">{t('version_version_is_out', { version: u.latest })}</h2>
+          {u.way === 'button' ? (
+            <Button variant="primary" busy={busy === 'go'} icon={<Download className="size-4" />} onClick={start}>
+              {t('update')}
+            </Button>
+          ) : (
+            <div className="grid w-full gap-3 text-sm">
+              <p>{t('on_the_server_in_the_folder')}</p>
+              <CopyText text="./openregia.sh update" />
+              <p className="text-muted">{t('to_have_a_button_here_run')}</p>
+              <CopyText text="./openregia.sh updates on" />
+            </div>
+          )}
+        </section>
+      )}
+      {u.news.map((n) => (
+        <article key={n.version} className="grid gap-2 border-t border-line pt-4">
+          <h2 className="font-bold">
+            <a className="hover:underline" href={n.url} target="_blank" rel="noreferrer">{n.title || n.version}</a> <span className="text-sm font-normal text-muted">{day(n.date)}</span>
+          </h2>
+          <Notes text={n.notes} />
+        </article>
+      ))}
+      {set.data && (
+        <Switch
+          checked={set.data.update_check}
+          onChange={(v) => run('set', async () => void (await api.put('/settings', { update_check: v }), await qc.invalidateQueries({ queryKey: ['settings'] })))}
+          label={t('ask_github_once_a_day')}
+          help={t('it_says_nothing_about_your_server')}
+        />
+      )}
+    </Page>
+  )
+}

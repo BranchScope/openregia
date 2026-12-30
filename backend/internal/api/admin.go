@@ -670,6 +670,25 @@ func (s *Server) adminRoutes() {
 		}
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	})
+	s.handle("GET", "/api/system/updates", "super", "updates_of_openregia", func(c *Ctx) error { return c.JSON(c.App.Updates()) })
+	s.handle("POST", "/api/system/updates/check", "super", "look_for_updates_now", func(c *Ctx) error {
+		if !s.limit.Allow("updates", 6, 10*time.Minute) {
+			return errSlow
+		}
+		_ = c.App.CheckUpdates() // what went wrong is in the answer
+		return c.JSON(c.App.Updates())
+	})
+	s.handle("POST", "/api/system/updates", "super", "install_an_update", func(c *Ctx) error {
+		var in struct{ Version string }
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if err := c.App.Update(in.Version); err != nil {
+			return err
+		}
+		c.Audit("update", "system", "", core.Version+" → "+in.Version, nil)
+		return c.OK()
+	})
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", func(c *Ctx) error {
 		return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
 	})

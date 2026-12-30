@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
+  Download,
   Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast, Power,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, UserRound, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
@@ -96,9 +97,16 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
           </button>
         </div>
         {status && (
+          <>
+          {status.update && me?.user.is_admin && (
+            <Link to="/system/updates" className="mx-3 mb-2 rounded-ctl bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand hover:brightness-110">
+              {t('version_version_is_out', { version: status.update })}
+            </Link>
+          )}
           <a href={releaseOf(status.version)} target="_blank" rel="noreferrer" title={t('what_is_new_in_this_version')} className="px-5 pb-3 text-xs text-rail-muted hover:text-white hover:underline">
             OpenRegia {status.version}
           </a>
+          </>
         )}
       </aside>
     </>
@@ -407,6 +415,7 @@ export function SystemShell() {
             { to: '/system/standby', label: t('standby_server'), icon: <LifeBuoy />, show: me.user.is_admin },
             { to: '/system/fields', label: t('custom_fields'), icon: <Tags />, show: has('custom_fields') },
             { to: '/system/status', label: t('server_status'), icon: <Server />, show: has('logs') || has('settings') },
+            { to: '/system/updates', label: t('updates'), icon: <Download />, show: me.user.is_admin },
             { to: '/system/activity', label: t('activity_log'), icon: <ScrollText />, show: has('logs') },
           ]}
         />
