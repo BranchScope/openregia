@@ -75,6 +75,7 @@ Listeners only need 80 and 443. To change a port, edit `.env` and run `./openreg
 | `./openregia.sh update` | Backs up your data and moves to the latest version |
 | `./openregia.sh backup --media` | Saves everything in `./backups`; without `--media`, everything except the music |
 | `./openregia.sh restore FILE` | Puts everything back as it was in that backup |
+| `./openregia.sh recovery-code` | Makes the code that opens keys and passwords if this server gets lost |
 | `./openregia.sh reset-password you@example.com` | Lets you back in when you forget the password |
 | `./openregia.sh logs` | Shows what is happening |
 | `./openregia.sh uninstall` | Stops everything, and asks before deleting any data |
@@ -122,7 +123,8 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Automations](docs/automations.md)**: when something happens, do something. When a recording is ready, publish it and tell the team; at eleven at night, change playlist.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start.
 - **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs.
-- Scheduled backups, on the server or elsewhere.
+- **[Encrypted keys and passwords](docs/encryption.md)**, in the database and in the backups, with a recovery code that opens them again if the server gets lost. Every version is signed, and an update refuses one that is not.
+- Scheduled backups, on the server or elsewhere, encrypted as a whole if you like.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.
 

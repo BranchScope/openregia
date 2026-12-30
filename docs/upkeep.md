@@ -10,7 +10,7 @@ Press **Check-up** at the top of any page of a station; on a phone it is in the 
 - comes in from the outside, through your domain, and looks at the HTTPS certificate and at the ports;
 - knocks on the platforms of your [live videos](live-video.md);
 - writes and reads a file in every storage;
-- looks at disk, memory, processor, database, clock and backups.
+- looks at disk, memory, processor, database, clock and backups, and whether you have a [recovery code](encryption.md).
 
 What needs attention comes first, and says in plain words what to do. The check-up changes nothing and nobody hears it, so you can run it during a show.
 
@@ -30,7 +30,7 @@ On the server, in the OpenRegia folder:
 ./openregia.sh update
 ```
 
-It saves a backup, downloads the new version and starts it. If the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute.
+It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute.
 
 Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
 

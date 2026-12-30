@@ -75,6 +75,7 @@ A chi ascolta bastano la 80 e la 443. Per cambiare una porta modifica `.env` e l
 | `./openregia.sh update` | Salva un backup e passa all'ultima versione |
 | `./openregia.sh backup --media` | Salva tutto in `./backups`; senza `--media`, tutto tranne la musica |
 | `./openregia.sh restore FILE` | Riporta tutto a com'era in quel backup |
+| `./openregia.sh recovery-code` | Crea il codice che apre chiavi e password se questo server va perso |
 | `./openregia.sh reset-password tu@esempio.it` | Ti fa rientrare se dimentichi la password |
 | `./openregia.sh logs` | Mostra cosa succede |
 | `./openregia.sh uninstall` | Ferma tutto, e chiede prima di cancellare i dati |
@@ -122,7 +123,8 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Automazioni](docs/it/automations.md)**: quando succede una cosa, fanne un'altra. Quando una registrazione è pronta, pubblicala e avvisa la squadra; alle undici di sera, cambia playlist.
 - **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte.
 - **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ.
-- Backup a orario, sul server o altrove.
+- **[Chiavi e password cifrate](docs/it/encryption.md)**, nel database e nei backup, con un codice di recupero che le riapre se il server va perso. Ogni versione è firmata, e un aggiornamento rifiuta quella che non lo è.
+- Backup a orario, sul server o altrove, cifrati per intero se vuoi.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.
 

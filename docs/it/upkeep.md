@@ -10,7 +10,7 @@ Premi **Check-up** in alto, in qualsiasi pagina di una stazione; sul telefono è
 - entra da fuori, dal tuo dominio, e guarda il certificato HTTPS e le porte;
 - bussa alle piattaforme delle tue [dirette video](live-video.md);
 - scrive e rilegge un file in ogni archivio;
-- guarda disco, memoria, processore, database, orologio e backup.
+- guarda disco, memoria, processore, database, orologio e backup, e se hai un [codice di recupero](encryption.md).
 
 Quello che ha bisogno di attenzione viene per primo, e dice in parole semplici che cosa fare. Il check-up non cambia niente e nessuno lo sente: puoi farlo anche durante un programma.
 
@@ -30,7 +30,7 @@ Sul server, nella cartella di OpenRegia:
 ./openregia.sh update
 ```
 
-Salva un backup, scarica la versione nuova e la avvia. Se la versione nuova non parte, tutto torna com'era, dati compresi. Le stazioni tacciono per circa un minuto.
+Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. Le stazioni tacciono per circa un minuto.
 
 Le pagine rimaste aperte durante l'aggiornamento si ricaricano da sole: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
 
