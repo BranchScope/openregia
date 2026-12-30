@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programmes et navigateurs",
     "systems": "Systèmes",
     "approximate_locations_from_db_ip_automatic": "Positions approximatives fournies par <a>DB-IP</a>. Les programmes automatiques (surveillance, moteurs de recherche) ne sont pas comptés.",
-    "period_from_from_to_to_change": "Période du {from} au {to}. Changez-la sur la page des statistiques.",
     "list_of_tracks": "Liste des titres",
     "one_row_per_track_with_plays": "Une ligne par titre, avec les diffusions, la durée totale et les écoutes.",
     "list_of_plays": "Liste des diffusions",
     "one_row_for_every_time": "Une ligne pour chaque passage à l'antenne, avec la date et l'heure.",
     "the_text_format_required": "Le format texte exigé aux États-Unis.",
-    "composer_label_and_isrc_come": "Le compositeur, le label et l'ISRC viennent des détails du titre : remplissez-les dans la page Musique. Vérifiez auprès de votre société de droits quel format demande votre licence.",
     "before": "Avant",
     "trends_unit_use_the_arrow_keys": "Évolution, {unit}. Utilisez les flèches pour lire les valeurs.",
     "still_to_come": "À venir",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Votre station sur d'autres plateformes : notifications, vidéo en direct, appels.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Mise à jour vers la {version}…",
     "version_version_is_out": "La version {version} est sortie",
     "you_have_the_latest_version_checked": "Vous avez la dernière version. Vérifié {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Ce que vous avez diffusé, présenté comme le demandent les sociétés de gestion.",
+    "who_do_you_hand_it_to": "À qui le remettez-vous ?",
+    "who_wrote_the_music": "Ceux qui protègent les auteurs",
+    "who_recorded_it": "Ceux qui protègent les interprètes et les labels",
+    "nothing_is_missing_you_can_hand_it_over": "Il ne manque rien : vous pouvez le remettre.",
+    "what_is_missing": "Ce qui manque",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, une encyclopédie libre de la musique, connaît compositeurs, labels et codes de la plupart des titres publiés. OpenRegia l'interroge par titre et artiste, ne remplit que les cases vides et laisse ce dont elle n'est pas sûre.",
+    "look_for_what_is_missing": "Chercher ce qui manque",
+    "looked_up_done_of_total_found": "{done} recherchés sur {total}, {found} complétés.",
+    "n_tracks_lack_something": {
+      "one": "Il manque à {n} titre une information demandée par cette liste.",
+      "other": "Il manque à {n} titres une information demandée par cette liste."
+    },
+    "saved": "Enregistré"
   }
 }

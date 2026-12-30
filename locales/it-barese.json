@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programme e browser",
     "systems": "Sisteme",
     "approximate_locations_from_db_ip_automatic": "Posizione a uecchie da <a>DB-IP</a>. Le programme automateche (monitor, motore de recerche) remanene fore.",
-    "period_from_from_to_to_change": "Periode da u {from} o {to}. Càngele sope a la pàgene de le statisteche.",
     "list_of_tracks": "Elenghe de le pezze",
     "one_row_per_track_with_plays": "Na rige pe pezze, che quanda volte ha passate, durata totale e sendute.",
     "list_of_plays": "Elenghe de le passagge",
     "one_row_for_every_time": "Na rige pe ogne volte ca nu pezze ha state n'onde, che data e ore.",
     "the_text_format_required": "U formate ca volene a le State Aunite.",
-    "composer_label_and_isrc_come": "Autore, etichette e ISRC vènene da le date du pezze: ghìnele da la pàgene Museche. Controlle che ci te da la licenze ce formate vole.",
     "before": "Prime",
     "trends_unit_use_the_arrow_keys": "Andamende, {unit}. Ause le frecce pe lesce le valore.",
     "still_to_come": "Angore da venì",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La stazione toje sope a l'alde piattaforme: avvise, dirette video, chiamate.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Stame aggiornanne a la {version}…",
     "version_version_is_out": "Iè assùte la versione {version}",
     "you_have_the_latest_version_checked": "Tine l'uldema versione. Condrollate {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Chedde ca à trasmisse, misse accome u vonne le società de le deritte.",
+    "who_do_you_hand_it_to": "A ci u ha da dà?",
+    "who_wrote_the_music": "Ci tutele le auture",
+    "who_recorded_it": "Ci tutele ci cande e le case discografiche",
+    "nothing_is_missing_you_can_hand_it_over": "Non mange nudde: u puè dà.",
+    "what_is_missing": "Ce mange",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, n'engiclopedìe lìbbere d'a musiche, canosce combositure, etichette e codece de quase tutte le pezze. OpenRegia nge l'addumanne che titole e artiste, iegne sule le casedde vacande e lasse stà chedde ca non è secure.",
+    "look_for_what_is_missing": "Cirche chedde ca mange",
+    "looked_up_done_of_total_found": "Cercate {done} sop'a {total}, combletate {found}.",
+    "n_tracks_lack_something": {
+      "one": "A {n} pezze mange quacchecose ca serve dò.",
+      "other": "A {n} pezze mange quacchecose ca serve dò."
+    },
+    "saved": "Salvate"
   }
 }

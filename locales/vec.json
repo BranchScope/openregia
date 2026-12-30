@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programi e browser",
     "systems": "Sistemi",
     "approximate_locations_from_db_ip_automatic": "Posision a ocio da <a>DB-IP</a>. I programi automàtichi (monitor, motori de riserca) no i conta.",
-    "period_from_from_to_to_change": "Periodo dal {from} al {to}. Te lo canbi in te la pagina de le statìsteghe.",
     "list_of_tracks": "Elenco dei tochi",
     "one_row_per_track_with_plays": "Na riga par toco, co passagi, durada total e scolti.",
     "list_of_plays": "Elenco dei passagi",
     "one_row_for_every_time": "Na riga par ogni volta che un toco xe 'ndà in onda, co data e ora.",
     "the_text_format_required": "El formato de testo che i vol in Amèrica.",
-    "composer_label_and_isrc_come": "Conpositor, etichéta e ISRC i vien dai dati del toco: inpienìsseli in te la pagina Musica. Domanda a la to società dei diriti che formato che vol la to licensa.",
     "before": "Prima",
     "trends_unit_use_the_arrow_keys": "Andamento, {unit}. Dòpara le frece de la tastiera par lézar i valori.",
     "still_to_come": "'Ncora da vegner",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "La to stasion su le altre piataforme: avisi, direte video, ciamade.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Agiornamento a ła {version}…",
     "version_version_is_out": "Xe vegnùa fora ła version {version}",
     "you_have_the_latest_version_checked": "Te ghè l'ultima version. Controłà {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Queło che te ghe trasmeso, meso come che łe vol łe società dei diriti.",
+    "who_do_you_hand_it_to": "A chi ghe'l dèto?",
+    "who_wrote_the_music": "Chi che tutèła i autori",
+    "who_recorded_it": "Chi che tutèła chi canta e łe caxe discogràfeghe",
+    "nothing_is_missing_you_can_hand_it_over": "No manca gnente: te połi consegnarlo.",
+    "what_is_missing": "Cosa che manca",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, na ençiclopedia łìbara de ła mùxica, conose conpoxitori, etichete e còdexi de cuaxi tuti i tochi. OpenRegia ghe łi domanda co titoło e artista, inpienise soło łe caxełe vode e łasa star queło che no ła xe segura.",
+    "look_for_what_is_missing": "Serca queło che manca",
+    "looked_up_done_of_total_found": "Sercài {done} so {total}, conpletài {found}.",
+    "n_tracks_lack_something": {
+      "one": "A {n} toco manca calcosa che serve cuà.",
+      "other": "A {n} tochi manca calcosa che serve cuà."
+    },
+    "saved": "Salvà"
   }
 }

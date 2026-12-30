@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Prugramme e browser",
     "systems": "Sisteme",
     "approximate_locations_from_db_ip_automatic": "Pusizziune comme vene vene 'a <a>DB-IP</a>. 'E prugramme automatiche (monitor, mutore 'e ricerca) nun se contano.",
-    "period_from_from_to_to_change": "Periodo d''o {from} 'o {to}. 'O cagne dint'â paggena d''e statisteche.",
     "list_of_tracks": "Elenco d''e piezze",
     "one_row_per_track_with_plays": "Na riga pe' piezzo, cu passagge, durata 'n tutto e ascolte.",
     "list_of_plays": "Elenco d''e passagge",
     "one_row_for_every_time": "Na riga pe' ogne vota ca nu piezzo è ghiuto 'n onda, cu juorno e ora.",
     "the_text_format_required": "'O furmato 'e testo ca vonno 'America.",
-    "composer_label_and_isrc_come": "Cumpusitore, etichetta e ISRC veneno d''e date d''o piezzo: rinchiele dint'â paggena Museca. Addimanna 'a società d''e diritte quale furmato vo' 'a licenza toja.",
     "before": "Primma",
     "trends_unit_use_the_arrow_keys": "Andamento, {unit}. Aùsa 'e frecce d''a tastiera pe' leggere 'e valore.",
     "still_to_come": "Ha dda ancora venì",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "'A stazziona toja ncopp'a ll'ati piattaforme: avvise, dirette video, chiammate.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Stammo agghiurnanno â {version}…",
     "version_version_is_out": "È asciuta 'a versione {version}",
     "you_have_the_latest_version_checked": "Tiene ll'urdema versione. Cuntrullato {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Chello ca he trasmesso, miso comme 'o vonno 'e società d''e deritte.",
+    "who_do_you_hand_it_to": "A chi 'o daje?",
+    "who_wrote_the_music": "Chi tutela ll'auture",
+    "who_recorded_it": "Chi tutela chi canta e 'e case discografiche",
+    "nothing_is_missing_you_can_hand_it_over": "Nun manca niente: 'o puo' dà.",
+    "what_is_missing": "Che manca",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, n'enciclopedia libbera d''a musica, cunosce cumpusiture, etichette e codice 'e quase tutte 'e piezze. OpenRegia ce 'e ddimanna cu titolo e artista, regne sulo 'e caselle vacante e lassa stà chello ca nun è sicuro.",
+    "look_for_what_is_missing": "Cerca chello ca manca",
+    "looked_up_done_of_total_found": "Cercate {done} ncopp'a {total}, cumpletate {found}.",
+    "n_tracks_lack_something": {
+      "one": "A {n} piezzo manca quaccosa ca serve ccà.",
+      "other": "A {n} piezze manca quaccosa ca serve ccà."
+    },
+    "saved": "Sarvato"
   }
 }

@@ -1339,13 +1339,11 @@
     "programs_and_browsers": "Programs and browsers",
     "systems": "Systems",
     "approximate_locations_from_db_ip_automatic": "Approximate locations from <a>DB-IP</a>. Automatic programs (monitors, search engines) are left out.",
-    "period_from_from_to_to_change": "Period from {from} to {to}. Change it on the statistics page.",
     "list_of_tracks": "List of tracks",
     "one_row_per_track_with_plays": "One row per track, with plays, total length and listens.",
     "list_of_plays": "List of plays",
     "one_row_for_every_time": "One row for every time a track aired, with date and time.",
     "the_text_format_required": "The text format required in the United States.",
-    "composer_label_and_isrc_come": "Composer, label and ISRC come from the track details: fill them in on the Music page. Check with your rights organization which format your license requires.",
     "before": "Before",
     "trends_unit_use_the_arrow_keys": "Trends, {unit}. Use the arrow keys to read the values.",
     "still_to_come": "Still to come",
@@ -2462,7 +2460,9 @@
     "connect_a_telegram_chat": "Link that connects a Telegram chat",
     "disconnect_a_telegram_chat": "Disconnect a Telegram chat",
     "choose_the_bot_of_the_remote_control": "Choose the bot of the remote control",
-    "progress_of_the_move": "Progress of the move from AzuraCast"
+    "progress_of_the_move": "Progress of the move from AzuraCast",
+    "tracks_with_credits_missing": "Tracks played without composer, label or ISRC",
+    "look_for_the_missing_credits": "Look for the missing credits on MusicBrainz"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -3106,5 +3106,21 @@
     "updating_to_version": "Updating to {version}…",
     "version_version_is_out": "Version {version} is out",
     "you_have_the_latest_version_checked": "You have the latest version. Checked {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "What you played, laid out the way collecting societies ask for it.",
+    "who_do_you_hand_it_to": "Who do you hand it to?",
+    "who_wrote_the_music": "Those who protect authors",
+    "who_recorded_it": "Those who protect performers and record companies",
+    "nothing_is_missing_you_can_hand_it_over": "Nothing is missing: you can hand it over.",
+    "what_is_missing": "What is missing",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, an open encyclopedia of music, knows composers, labels and codes of most published tracks. OpenRegia asks it by title and artist, fills in only the empty boxes and skips what it isn't sure about.",
+    "look_for_what_is_missing": "Look for what is missing",
+    "looked_up_done_of_total_found": "Looked up {done} of {total}, completed {found}.",
+    "n_tracks_lack_something": {
+      "one": "{n} track lacks something this list needs.",
+      "other": "{n} tracks lack something this list needs."
+    },
+    "saved": "Saved"
   }
 }

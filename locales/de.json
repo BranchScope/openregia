@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programme und Browser",
     "systems": "Systeme",
     "approximate_locations_from_db_ip_automatic": "Ungefähre Standorte von <a>DB-IP</a>. Automatische Programme (Überwachung, Suchmaschinen) zählen nicht mit.",
-    "period_from_from_to_to_change": "Zeitraum vom {from} bis {to}. Ändere ihn auf der Statistikseite.",
     "list_of_tracks": "Liste der Titel",
     "one_row_per_track_with_plays": "Eine Zeile pro Titel, mit Einsätzen, Gesamtlänge und Aufrufen.",
     "list_of_plays": "Liste der Einsätze",
     "one_row_for_every_time": "Eine Zeile für jedes Mal, dass ein Titel lief, mit Datum und Uhrzeit.",
     "the_text_format_required": "Das in den USA verlangte Textformat.",
-    "composer_label_and_isrc_come": "Komponist, Label und ISRC kommen aus den Titelangaben: Trage sie auf der Seite Musik ein. Frag deine Verwertungsgesellschaft, welches Format deine Lizenz verlangt.",
     "before": "Vorher",
     "trends_unit_use_the_arrow_keys": "Entwicklung, {unit}. Lies die Werte mit den Pfeiltasten.",
     "still_to_come": "Kommt noch",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Dein Sender auf anderen Plattformen: Benachrichtigungen, Live-Video, Anrufe.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Aktualisierung auf {version}…",
     "version_version_is_out": "Version {version} ist da",
     "you_have_the_latest_version_checked": "Du hast die neueste Version. Geprüft {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Was du gespielt hast, so aufbereitet, wie es Verwertungsgesellschaften verlangen.",
+    "who_do_you_hand_it_to": "Wem gibst du ihn?",
+    "who_wrote_the_music": "Vertretung der Urheber",
+    "who_recorded_it": "Vertretung der Interpreten und Labels",
+    "nothing_is_missing_you_can_hand_it_over": "Es fehlt nichts: Du kannst ihn abgeben.",
+    "what_is_missing": "Was fehlt",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, eine freie Musikenzyklopädie, kennt Komponisten, Labels und Codes der meisten veröffentlichten Titel. OpenRegia fragt nach Titel und Künstler, füllt nur leere Felder und lässt Unsicheres aus.",
+    "look_for_what_is_missing": "Fehlendes suchen",
+    "looked_up_done_of_total_found": "{done} von {total} gesucht, {found} ergänzt.",
+    "n_tracks_lack_something": {
+      "one": "Bei {n} Titel fehlt etwas für diese Liste.",
+      "other": "Bei {n} Titeln fehlt etwas für diese Liste."
+    },
+    "saved": "Gespeichert"
   }
 }

@@ -1315,13 +1315,11 @@
     "programs_and_browsers": "ソフトとブラウザー",
     "systems": "システム",
     "approximate_locations_from_db_ip_automatic": "おおよその位置情報は <a>DB-IP</a> によるものです。自動プログラム(監視ツールや検索エンジン)は除いています。",
-    "period_from_from_to_to_change": "期間は {from} から {to} まで。統計ページで変更できます。",
     "list_of_tracks": "曲の一覧",
     "one_row_per_track_with_plays": "1曲につき1行。再生回数、合計時間、聴取数が入ります。",
     "list_of_plays": "再生の一覧",
     "one_row_for_every_time": "曲が流れるたびに1行。日付と時刻が入ります。",
     "the_text_format_required": "アメリカで求められるテキスト形式です。",
-    "composer_label_and_isrc_come": "作曲者、レーベル、ISRCは曲情報から取ります。「音楽」ページで入力してください。必要な形式は権利団体に確認してください。",
     "before": "以前",
     "trends_unit_use_the_arrow_keys": "推移、{unit}。矢印キーで値を読めます。",
     "still_to_come": "これから",
@@ -2432,7 +2430,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "ほかのサービスでのステーション: 通知、ライブ動画、通話。",
@@ -3071,5 +3071,20 @@
     "updating_to_version": "{version} にアップデート中…",
     "version_version_is_out": "バージョン {version} が公開されました",
     "you_have_the_latest_version_checked": "最新バージョンです。確認: {time}。"
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "放送した曲を、著作権管理団体が求める形にまとめます。",
+    "who_do_you_hand_it_to": "どこに提出しますか？",
+    "who_wrote_the_music": "作詞・作曲者の権利を守る団体",
+    "who_recorded_it": "実演家とレコード会社の権利を守る団体",
+    "nothing_is_missing_you_can_hand_it_over": "不足はありません。このまま提出できます。",
+    "what_is_missing": "足りない情報",
+    "musicbrainz_an_open_encyclopedia": "自由な音楽百科 <a>MusicBrainz</a> には、多くの市販曲の作曲者・レーベル・コードが載っています。OpenRegia は曲名とアーティストで検索し、空欄だけを埋め、確実でないものは飛ばします。",
+    "look_for_what_is_missing": "足りない情報を探す",
+    "looked_up_done_of_total_found": "{total} 曲中 {done} 曲を検索、{found} 曲を補完しました。",
+    "n_tracks_lack_something": {
+      "other": "このリストに必要な情報が足りない曲：{n}"
+    },
+    "saved": "保存しました"
   }
 }

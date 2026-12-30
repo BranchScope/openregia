@@ -1339,13 +1339,11 @@
     "programs_and_browsers": "Programmi e browser",
     "systems": "Sistemi",
     "approximate_locations_from_db_ip_automatic": "Posizioni approssimative da <a>DB-IP</a>. I programmi automatici (controlli, motori di ricerca) sono esclusi.",
-    "period_from_from_to_to_change": "Periodo dal {from} al {to}. Cambialo nella pagina delle statistiche.",
     "list_of_tracks": "Elenco dei brani",
     "one_row_per_track_with_plays": "Una riga per brano, con passaggi, durata totale e ascolti.",
     "list_of_plays": "Elenco dei passaggi",
     "one_row_for_every_time": "Una riga per ogni messa in onda, con data e ora.",
     "the_text_format_required": "Il formato di testo richiesto negli Stati Uniti.",
-    "composer_label_and_isrc_come": "Compositore, etichetta e ISRC vengono dalle schede dei brani: compilale nella pagina Musica. Controlla con SIAE e SCF quale tracciato chiedono per la tua licenza.",
     "before": "Prima",
     "trends_unit_use_the_arrow_keys": "Andamento, {unit}. Usa le frecce per leggere i valori.",
     "still_to_come": "Deve ancora arrivare",
@@ -2462,7 +2460,9 @@
     "connect_a_telegram_chat": "Link per collegare una chat di Telegram",
     "disconnect_a_telegram_chat": "Scollega una chat di Telegram",
     "choose_the_bot_of_the_remote_control": "Scegli il bot del telecomando",
-    "progress_of_the_move": "Avanzamento del trasloco da AzuraCast"
+    "progress_of_the_move": "Avanzamento del trasloco da AzuraCast",
+    "tracks_with_credits_missing": "Brani trasmessi senza compositore, etichetta o ISRC",
+    "look_for_the_missing_credits": "Cerca su MusicBrainz i dati mancanti"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -3106,5 +3106,21 @@
     "updating_to_version": "Aggiornamento alla {version}…",
     "version_version_is_out": "È uscita la versione {version}",
     "you_have_the_latest_version_checked": "Hai l’ultima versione. Controllato {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Quello che hai trasmesso, messo come lo chiedono le società che raccolgono i diritti.",
+    "who_do_you_hand_it_to": "A chi lo consegni?",
+    "who_wrote_the_music": "Chi tutela gli autori",
+    "who_recorded_it": "Chi tutela interpreti e case discografiche",
+    "nothing_is_missing_you_can_hand_it_over": "Non manca niente: puoi consegnarlo.",
+    "what_is_missing": "Che cosa manca",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, un'enciclopedia libera della musica, conosce compositori, etichette e codici di quasi tutti i brani pubblicati. OpenRegia glieli chiede con titolo e artista, riempie solo le caselle vuote e lascia stare ciò di cui non è sicura.",
+    "look_for_what_is_missing": "Cerca quello che manca",
+    "looked_up_done_of_total_found": "Cercati {done} su {total}, completati {found}.",
+    "n_tracks_lack_something": {
+      "one": "A {n} brano manca qualcosa che serve in questo elenco.",
+      "other": "A {n} brani manca qualcosa che serve in questo elenco."
+    },
+    "saved": "Salvato"
   }
 }

@@ -158,16 +158,15 @@ export function StatsPage() {
   const { view = 'trends' } = useParams()
   const { search } = useLocation()
   const [p, picker, words] = usePeriod('7')
-  const [royal, setRoyal] = useState(false)
   const to = (x: string) => s.link('stats' + (x && '/' + x)) + search
   return (
     <Page
       title={t('statistics')}
       actions={
-        <button className={btn('soft')} onClick={() => setRoyal(true)}>
+        <Link className={btn('soft')} to={s.link('royalties')}>
           <FileText className="size-4" />
-              {t('royalty_report')}
-        </button>
+          {t('royalty_report')}
+        </Link>
       }
     >
       <div className="grid gap-4">
@@ -184,7 +183,6 @@ export function StatsPage() {
         />
       </div>
       {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
-      {royal && <Royalties p={p} onClose={() => setRoyal(false)} />}
     </Page>
   )
 }
@@ -981,40 +979,3 @@ const PlatformsCsv = ({ p, platform }: { p: Period; platform?: string }) => (
     {t('download_csv')}
   </a>
 )
-
-// ---------------------------------------------------------------- royalties
-
-function Royalties({ p, onClose }: { p: Period; onClose: () => void }) {
-  const s = useStation()
-  const [f, setF] = useState<'tracks' | 'plays' | 'soundexchange'>('tracks')
-  const url = `/api${s.base}/reports/royalties${qs({ ...p, format: f })}`
-  return (
-    <Dialog
-      open
-      onClose={onClose}
-      title={t('royalty_report')}
-      footer={
-        <a className={btn('primary')} href={url}>
-          <Download className="size-4" />
-          {t('download')}
-        </a>
-      }
-    >
-      <div className="grid gap-4">
-        <p className="text-sm text-muted">
-          {t('period_from_from_to_to_change', { from: day(p.from), to: day(p.to) })}
-        </p>
-        <Choice
-          value={f}
-          onChange={setF}
-          options={[
-            { value: 'tracks', label: t('list_of_tracks'), help: t('one_row_per_track_with_plays') },
-            { value: 'plays', label: t('list_of_plays'), help: t('one_row_for_every_time') },
-            { value: 'soundexchange', label: 'SoundExchange', help: t('the_text_format_required') },
-          ]}
-        />
-        <Notice tone="neutral">{t('composer_label_and_isrc_come')}</Notice>
-      </div>
-    </Dialog>
-  )
-}

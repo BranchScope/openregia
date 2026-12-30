@@ -166,11 +166,57 @@ func (s *Server) reportRoutes() {
 
 	// ------------------------------------------------ royalties
 	s.handle("GET", base+"/royalties", "station:reports", "list_of_tracks_for_royalties_format", royalties)
+	s.handle("GET", base+"/royalties/missing", "station:reports", "tracks_with_credits_missing", func(c *Ctx) error {
+		rows := missingCredits(c)
+		short := []creditRow{}
+		noComposer, noISRC := 0, 0
+		for _, r := range rows {
+			if r.Composer == "" {
+				noComposer++
+			}
+			if r.ISRC == "" || r.Label == "" {
+				noISRC++
+			}
+			if r.Composer == "" || r.ISRC == "" || r.Label == "" {
+				short = append(short, r)
+			}
+		}
+		return c.JSON(map[string]any{"tracks": len(rows), "without_composer": noComposer, "without_recording": noISRC, "rows": short[:min(len(short), 200)], "total": len(short), "lookup": c.App.CreditsLookup(c.Station.ID)})
+	})
+	s.handle("POST", base+"/royalties/missing", "station:media", "look_for_the_missing_credits", func(c *Ctx) error {
+		var ids []uint
+		for _, r := range missingCredits(c) {
+			if r.Composer == "" || r.ISRC == "" || r.Label == "" {
+				ids = append(ids, r.ID)
+			}
+		}
+		c.App.LookUpCredits(c.Station.ID, ids[:min(len(ids), 3000)])
+		return c.JSON(c.App.CreditsLookup(c.Station.ID))
+	})
 }
 
 func clock(sec float64) string {
 	n := int(sec + .5)
 	return fmt.Sprintf("%02d:%02d:%02d", n/3600, n/60%60, n%60)
+}
+
+type creditRow struct {
+	ID       uint   `json:"id"`
+	Title    string `json:"title"`
+	Artist   string `json:"artist"`
+	Composer string `json:"composer"`
+	Label    string `json:"label"`
+	ISRC     string `gorm:"column:isrc" json:"isrc"`
+	Plays    int    `json:"plays"`
+}
+
+// missingCredits lists the tracks played in the period, the most played first, with what societies ask for.
+func missingCredits(c *Ctx) []creditRow {
+	from, to := c.Range(30)
+	var rows []creditRow
+	c.DB.Raw(`SELECT m.id, m.title, m.artist, m.composer, m.label, m.isrc, count(*) AS plays FROM song_histories h JOIN media m ON m.id = h.media_id
+		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? GROUP BY m.id ORDER BY plays DESC, m.id`, c.Station.ID, from, to).Scan(&rows)
+	return rows
 }
 
 type royaltyRow struct {
@@ -238,6 +284,22 @@ func royalties(c *Ctx) error {
 		}
 		_, err := io.WriteString(c.W, b.String())
 		return err
+	}
+	switch c.Q("format") {
+	case "authors": // who wrote the music: SIAE, SACEM, GEMA, SGAE, PRS…
+		return c.CSV("authors-"+name+".csv", i18n.Keys("title", "composer", "performer", "plays", "total_length"), func(add func(...any)) {
+			for _, k := range keys {
+				r := sum[k]
+				add(r.Title, r.Composer, r.Artist, r.Plays, clock(r.Seconds))
+			}
+		})
+	case "producers": // who recorded it: SCF, PPL, GVL, SCPP, AGEDI…
+		return c.CSV("recordings-"+name+".csv", i18n.Keys("title", "performer", "album", "label_record_company", "isrc", "plays", "total_length"), func(add func(...any)) {
+			for _, k := range keys {
+				r := sum[k]
+				add(r.Title, r.Artist, r.Album, r.Label, r.ISRC, r.Plays, clock(r.Seconds))
+			}
+		})
 	}
 	return c.CSV("tracks-"+name+".csv", i18n.Keys("title", "performer", "composer", "album", "label_record_company", "isrc", "plays", "total_length", "total_listens"), func(add func(...any)) {
 		for _, k := range keys {

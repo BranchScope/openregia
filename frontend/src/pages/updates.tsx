@@ -93,7 +93,7 @@ export function UpdatesPage() {
       {(going || u.state === 'failed') && u.log && <LogText text={u.log} follow />}
       {!going && !u.latest && !u.error && <p className="text-muted">{u.checked_at ? t('you_have_the_latest_version_checked', { time: ago(u.checked_at) }) : t('not_checked_yet')}</p>}
       {u.latest && !going && (
-        <section className="grid justify-items-start gap-4 rounded-panel border border-line bg-panel p-5">
+        <section className="grid justify-items-start gap-4 rounded-panel border border-line bg-surface p-5">
           <h2 className="text-lg font-bold">{t('version_version_is_out', { version: u.latest })}</h2>
           {u.way === 'button' ? (
             <Button variant="primary" busy={busy === 'go'} icon={<Download className="size-4" />} onClick={start}>

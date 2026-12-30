@@ -1365,13 +1365,11 @@
     "programs_and_browsers": "Programe și browsere",
     "systems": "Sisteme",
     "approximate_locations_from_db_ip_automatic": "Locații aproximative de la <a>DB-IP</a>. Programele automate (monitorizare, motoare de căutare) nu sunt incluse.",
-    "period_from_from_to_to_change": "Perioada de la {from} la {to}. O schimbi pe pagina de statistici.",
     "list_of_tracks": "Lista pieselor",
     "one_row_per_track_with_plays": "Un rând pentru fiecare piesă, cu difuzări, durată totală și ascultări.",
     "list_of_plays": "Lista difuzărilor",
     "one_row_for_every_time": "Un rând pentru fiecare intrare a unei piese în emisie, cu data și ora.",
     "the_text_format_required": "Formatul text cerut în Statele Unite.",
-    "composer_label_and_isrc_come": "Compozitorul, casa de discuri și ISRC vin din detaliile piesei: completează-le pe pagina Muzică. Verifică la organizația ta de drepturi ce format cere licența.",
     "before": "Înainte",
     "trends_unit_use_the_arrow_keys": "Evoluție, {unit}. Folosește săgețile ca să citești valorile.",
     "still_to_come": "Încă nu a venit",
@@ -2494,7 +2492,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Postul tău pe alte platforme: notificări, video live, apeluri.",
@@ -3143,5 +3143,22 @@
     "updating_to_version": "Se actualizează la {version}…",
     "version_version_is_out": "A apărut versiunea {version}",
     "you_have_the_latest_version_checked": "Ai ultima versiune. Verificat {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Ce ai difuzat, așezat cum cer organismele de gestiune colectivă.",
+    "who_do_you_hand_it_to": "Cui îl predai?",
+    "who_wrote_the_music": "Celor care apără autorii",
+    "who_recorded_it": "Celor care apără interpreții și casele de discuri",
+    "nothing_is_missing_you_can_hand_it_over": "Nu lipsește nimic: îl poți preda.",
+    "what_is_missing": "Ce lipsește",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, o enciclopedie liberă a muzicii, știe compozitorii, casele de discuri și codurile celor mai multe piese publicate. OpenRegia întreabă după titlu și artist, completează doar căsuțele goale și lasă ce nu e sigur.",
+    "look_for_what_is_missing": "Caută ce lipsește",
+    "looked_up_done_of_total_found": "Căutate {done} din {total}, completate {found}.",
+    "n_tracks_lack_something": {
+      "one": "La {n} piesă lipsește ceva pentru această listă.",
+      "few": "La {n} piese lipsește ceva pentru această listă.",
+      "other": "La {n} de piese lipsește ceva pentru această listă."
+    },
+    "saved": "Salvat"
   }
 }

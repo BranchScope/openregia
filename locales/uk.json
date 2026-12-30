@@ -1365,13 +1365,11 @@
     "programs_and_browsers": "Програми та браузери",
     "systems": "Системи",
     "approximate_locations_from_db_ip_automatic": "Приблизне розташування за даними <a>DB-IP</a>. Автоматичні програми (монітори, пошукові системи) не враховано.",
-    "period_from_from_to_to_change": "Період з {from} по {to}. Змінити можна на сторінці статистики.",
     "list_of_tracks": "Список треків",
     "one_row_per_track_with_plays": "Один рядок на трек: програвання, загальна тривалість і прослуховування.",
     "list_of_plays": "Список програвань",
     "one_row_for_every_time": "Один рядок на кожен вихід треку в ефір, із датою та часом.",
     "the_text_format_required": "Текстовий формат, який вимагають у США.",
-    "composer_label_and_isrc_come": "Композитор, лейбл та ISRC беруться з даних треку: заповніть їх на сторінці «Музика». Уточніть у своїй організації авторських прав, якого формату вимагає ваша ліцензія.",
     "before": "Раніше",
     "trends_unit_use_the_arrow_keys": "Тенденції, {unit}. Значення можна читати стрілками.",
     "still_to_come": "Ще попереду",
@@ -2494,7 +2492,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станція на інших платформах: сповіщення, відеотрансляції, дзвінки.",
@@ -3143,5 +3143,22 @@
     "updating_to_version": "Оновлення до {version}…",
     "version_version_is_out": "Вийшла версія {version}",
     "you_have_the_latest_version_checked": "У вас остання версія. Перевірено {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Що звучало в ефірі — у тому вигляді, який просять товариства з управління правами.",
+    "who_do_you_hand_it_to": "Кому ви його здаєте?",
+    "who_wrote_the_music": "Тим, хто захищає авторів",
+    "who_recorded_it": "Тим, хто захищає виконавців і лейбли",
+    "nothing_is_missing_you_can_hand_it_over": "Усе на місці: можна здавати.",
+    "what_is_missing": "Чого бракує",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, відкрита енциклопедія музики, знає композиторів, лейбли та коди майже всіх виданих треків. OpenRegia питає за назвою й виконавцем, заповнює лише порожні поля й пропускає сумнівне.",
+    "look_for_what_is_missing": "Знайти відсутнє",
+    "looked_up_done_of_total_found": "Перевірено {done} з {total}, доповнено {found}.",
+    "n_tracks_lack_something": {
+      "one": "У {n} треку бракує даних для цього списку.",
+      "few": "У {n} треків бракує даних для цього списку.",
+      "many": "У {n} треків бракує даних для цього списку."
+    },
+    "saved": "Збережено"
   }
 }

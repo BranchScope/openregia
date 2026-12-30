@@ -1315,13 +1315,11 @@
     "programs_and_browsers": "程序与浏览器",
     "systems": "系统",
     "approximate_locations_from_db_ip_automatic": "位置为大致范围,来自 <a>DB-IP</a>。自动程序(监控、搜索引擎)不计入。",
-    "period_from_from_to_to_change": "时段从 {from} 到 {to}。可在统计页面更改。",
     "list_of_tracks": "曲目清单",
     "one_row_per_track_with_plays": "每首曲目一行,包含播放次数、总时长和收听次数。",
     "list_of_plays": "播放清单",
     "one_row_for_every_time": "曲目每次播出一行,包含日期和时间。",
     "the_text_format_required": "美国要求的文本格式。",
-    "composer_label_and_isrc_come": "作曲、厂牌和 ISRC 来自曲目信息:请在“音乐”页面填写。请向你的版权组织确认许可要求的格式。",
     "before": "之前",
     "trends_unit_use_the_arrow_keys": "趋势,{unit}。使用方向键读取数值。",
     "still_to_come": "尚未到来",
@@ -2432,7 +2430,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "你的电台在其他平台上:通知、视频直播、语音通话。",
@@ -3071,5 +3071,20 @@
     "updating_to_version": "正在更新到 {version}…",
     "version_version_is_out": "{version} 版已发布",
     "you_have_the_latest_version_checked": "已是最新版本。检查时间：{time}。"
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "按版权集体管理组织的要求整理你播出过的内容。",
+    "who_do_you_hand_it_to": "交给谁？",
+    "who_wrote_the_music": "保护作者的组织",
+    "who_recorded_it": "保护表演者和唱片公司的组织",
+    "nothing_is_missing_you_can_hand_it_over": "没有缺漏：可以提交了。",
+    "what_is_missing": "缺少的内容",
+    "musicbrainz_an_open_encyclopedia": "开放音乐百科 <a>MusicBrainz</a> 收录了大多数已发行曲目的作曲者、唱片公司和编码。OpenRegia 按标题和艺人查询，只填空白栏，不确定的会跳过。",
+    "look_for_what_is_missing": "查找缺少的内容",
+    "looked_up_done_of_total_found": "已查找 {done}/{total}，补全 {found}。",
+    "n_tracks_lack_something": {
+      "other": "{n} 首曲目缺少此列表需要的信息。"
+    },
+    "saved": "已保存"
   }
 }

@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programas y navegadores",
     "systems": "Sistemas",
     "approximate_locations_from_db_ip_automatic": "Ubicaciones aproximadas de <a>DB-IP</a>. Los programas automáticos (monitores, buscadores) no se cuentan.",
-    "period_from_from_to_to_change": "Periodo del {from} al {to}. Cámbialo en la página de estadísticas.",
     "list_of_tracks": "Lista de canciones",
     "one_row_per_track_with_plays": "Una fila por canción, con emisiones, duración total y escuchas.",
     "list_of_plays": "Lista de emisiones",
     "one_row_for_every_time": "Una fila por cada vez que se emitió una canción, con fecha y hora.",
     "the_text_format_required": "El formato de texto exigido en Estados Unidos.",
-    "composer_label_and_isrc_come": "El compositor, el sello y el ISRC salen de los datos de la canción: rellénalos en la página Música. Pregunta a tu entidad de gestión de derechos qué formato exige tu licencia.",
     "before": "Antes",
     "trends_unit_use_the_arrow_keys": "Tendencias, {unit}. Usa las flechas del teclado para leer los valores.",
     "still_to_come": "Aún por llegar",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "Enlace para conectar un chat de Telegram",
     "disconnect_a_telegram_chat": "Desconectar un chat de Telegram",
     "choose_the_bot_of_the_remote_control": "Elegir el bot del mando a distancia",
-    "progress_of_the_move": "Progreso de la mudanza desde AzuraCast"
+    "progress_of_the_move": "Progreso de la mudanza desde AzuraCast",
+    "tracks_with_credits_missing": "Canciones emitidas sin compositor, sello o ISRC",
+    "look_for_the_missing_credits": "Buscar en MusicBrainz los datos que faltan"
   },
   "video": {
     "your_station_on_the_other_platforms": "Tu emisora en otras plataformas: avisos, vídeo en directo, llamadas.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Actualizando a la {version}…",
     "version_version_is_out": "Ya está la versión {version}",
     "you_have_the_latest_version_checked": "Tienes la última versión. Comprobado {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Lo que has emitido, ordenado como lo piden las entidades de gestión.",
+    "who_do_you_hand_it_to": "¿A quién se lo entregas?",
+    "who_wrote_the_music": "Quien protege a los autores",
+    "who_recorded_it": "Quien protege a intérpretes y discográficas",
+    "nothing_is_missing_you_can_hand_it_over": "No falta nada: puedes entregarlo.",
+    "what_is_missing": "Lo que falta",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, una enciclopedia libre de la música, conoce compositores, sellos y códigos de casi todas las canciones publicadas. OpenRegia le pregunta por título y artista, rellena solo las casillas vacías y deja lo dudoso.",
+    "look_for_what_is_missing": "Buscar lo que falta",
+    "looked_up_done_of_total_found": "Buscadas {done} de {total}, completadas {found}.",
+    "n_tracks_lack_something": {
+      "one": "A {n} canción le falta algo que pide esta lista.",
+      "other": "A {n} canciones les falta algo que pide esta lista."
+    },
+    "saved": "Guardado"
   }
 }

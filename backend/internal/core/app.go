@@ -100,6 +100,7 @@ type App struct {
 	viewers  viewers
 	push     pushKey
 	telegram telegram
+	lookups  lookups
 	patient  *http.Client // for answers that take their time
 	weathers weathers
 	lyrics   lyricsDesk

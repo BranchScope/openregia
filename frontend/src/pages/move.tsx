@@ -81,7 +81,7 @@ export function MovePage() {
       {!!m?.stations?.length && (
         <section className="grid gap-4">
           {m.stations.map((s) => (
-            <article key={s.id} className="grid gap-3 rounded-panel border border-line bg-panel p-5">
+            <article key={s.id} className="grid gap-3 rounded-panel border border-line bg-surface p-5">
               <h2 className="text-lg font-bold">{s.name}</h2>
               <p>{[plural(s.tracks, 'n_tracks'), `${t('playlists')}: ${s.playlists}`, `${t('time_slots')}: ${s.slots}`, `DJ: ${s.djs}`].join(' · ')}</p>
               {(s.missing > 0 || s.notes.length > 0) && (

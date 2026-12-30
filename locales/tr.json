@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programlar ve tarayıcılar",
     "systems": "Sistemler",
     "approximate_locations_from_db_ip_automatic": "Konumlar yaklaşıktır, kaynak: <a>DB-IP</a>. Otomatik programlar (izleme araçları, arama motorları) sayılmaz.",
-    "period_from_from_to_to_change": "Dönem: {from} – {to}. İstatistikler sayfasından değiştirebilirsin.",
     "list_of_tracks": "Parça listesi",
     "one_row_per_track_with_plays": "Parça başına bir satır: çalınma sayısı, toplam süre ve dinlemeler.",
     "list_of_plays": "Çalınma listesi",
     "one_row_for_every_time": "Bir parçanın her yayına girişi için tarih ve saatiyle bir satır.",
     "the_text_format_required": "Amerika Birleşik Devletleri'nde istenen metin biçimi.",
-    "composer_label_and_isrc_come": "Besteci, plak şirketi ve ISRC parça bilgilerinden gelir: Müzik sayfasında doldur. Lisansının hangi biçimi istediğini hak örgütüne sor.",
     "before": "Önce",
     "trends_unit_use_the_arrow_keys": "Gidişat, {unit}. Değerleri okumak için ok tuşlarını kullan.",
     "still_to_come": "Henüz gelmedi",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "İstasyonun başka platformlarda: bildirimler, canlı video, aramalar.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "{version} sürümüne güncelleniyor…",
     "version_version_is_out": "{version} sürümü çıktı",
     "you_have_the_latest_version_checked": "Son sürümü kullanıyorsun. Denetlendi: {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Çaldıkların, meslek birliklerinin istediği düzende.",
+    "who_do_you_hand_it_to": "Kime vereceksin?",
+    "who_wrote_the_music": "Yazarları koruyanlara",
+    "who_recorded_it": "Yorumcuları ve plak şirketlerini koruyanlara",
+    "nothing_is_missing_you_can_hand_it_over": "Eksik yok: teslim edebilirsin.",
+    "what_is_missing": "Eksikler",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, açık bir müzik ansiklopedisi, yayımlanmış parçaların çoğunun bestecisini, plak şirketini ve kodunu bilir. OpenRegia ad ve sanatçıyla sorar, yalnızca boş kutuları doldurur, emin olmadığını atlar.",
+    "look_for_what_is_missing": "Eksikleri ara",
+    "looked_up_done_of_total_found": "{total} parçadan {done} arandı, {found} tamamlandı.",
+    "n_tracks_lack_something": {
+      "one": "{n} parçada bu listenin istediği bir şey eksik.",
+      "other": "{n} parçada bu listenin istediği bir şey eksik."
+    },
+    "saved": "Kaydedildi"
   }
 }

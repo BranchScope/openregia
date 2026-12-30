@@ -1340,13 +1340,11 @@
     "programs_and_browsers": "Programma's en browsers",
     "systems": "Systemen",
     "approximate_locations_from_db_ip_automatic": "Locaties bij benadering van <a>DB-IP</a>. Automatische programma's (monitors, zoekmachines) tellen niet mee.",
-    "period_from_from_to_to_change": "Periode van {from} tot {to}. Wijzig die op de statistiekpagina.",
     "list_of_tracks": "Lijst van nummers",
     "one_row_per_track_with_plays": "Eén regel per nummer, met keren gespeeld, totale duur en luisterbeurten.",
     "list_of_plays": "Lijst van keren gespeeld",
     "one_row_for_every_time": "Eén regel voor elke keer dat een nummer in de lucht was, met datum en tijd.",
     "the_text_format_required": "Het tekstformaat dat in de Verenigde Staten vereist is.",
-    "composer_label_and_isrc_come": "Componist, label en ISRC komen uit de nummergegevens: vul ze in op de pagina Muziek. Vraag je rechtenorganisatie welk formaat je licentie vereist.",
     "before": "Daarvoor",
     "trends_unit_use_the_arrow_keys": "Verloop, {unit}. Gebruik de pijltjestoetsen om de waarden te lezen.",
     "still_to_come": "Komt nog",
@@ -2463,7 +2461,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Je zender op andere platforms: meldingen, livevideo, gesprekken.",
@@ -3107,5 +3107,21 @@
     "updating_to_version": "Bezig met bijwerken naar {version}…",
     "version_version_is_out": "Versie {version} is uit",
     "you_have_the_latest_version_checked": "Je hebt de nieuwste versie. Gecontroleerd: {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Wat je hebt gedraaid, zoals auteursrechtenorganisaties het vragen.",
+    "who_do_you_hand_it_to": "Aan wie geef je het?",
+    "who_wrote_the_music": "Wie de auteurs beschermt",
+    "who_recorded_it": "Wie artiesten en platenmaatschappijen beschermt",
+    "nothing_is_missing_you_can_hand_it_over": "Er ontbreekt niets: je kunt het inleveren.",
+    "what_is_missing": "Wat ontbreekt",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, een open muziekencyclopedie, kent componisten, labels en codes van de meeste uitgebrachte nummers. OpenRegia vraagt op titel en artiest, vult alleen lege vakken in en slaat twijfelgevallen over.",
+    "look_for_what_is_missing": "Zoek wat ontbreekt",
+    "looked_up_done_of_total_found": "{done} van {total} opgezocht, {found} aangevuld.",
+    "n_tracks_lack_something": {
+      "one": "Bij {n} nummer ontbreekt iets voor deze lijst.",
+      "other": "Bij {n} nummers ontbreekt iets voor deze lijst."
+    },
+    "saved": "Opgeslagen"
   }
 }

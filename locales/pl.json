@@ -1365,13 +1365,11 @@
     "programs_and_browsers": "Programy i przeglądarki",
     "systems": "Systemy",
     "approximate_locations_from_db_ip_automatic": "Przybliżone położenie z <a>DB-IP</a>. Programy automatyczne (monitory, wyszukiwarki) są pominięte.",
-    "period_from_from_to_to_change": "Okres od {from} do {to}. Zmienisz go na stronie statystyk.",
     "list_of_tracks": "Lista utworów",
     "one_row_per_track_with_plays": "Jeden wiersz na utwór, z odtworzeniami, łącznym czasem i odsłuchami.",
     "list_of_plays": "Lista odtworzeń",
     "one_row_for_every_time": "Jeden wiersz na każde wejście utworu na antenę, z datą i godziną.",
     "the_text_format_required": "Format tekstowy wymagany w Stanach Zjednoczonych.",
-    "composer_label_and_isrc_come": "Kompozytor, wytwórnia i ISRC pochodzą z danych utworu: uzupełnisz je na stronie Muzyka. Sprawdź w swojej organizacji praw autorskich, jakiego formatu wymaga Twoja licencja.",
     "before": "Przedtem",
     "trends_unit_use_the_arrow_keys": "Trendy, {unit}. Użyj strzałek, aby odczytać wartości.",
     "still_to_come": "Jeszcze przed nami",
@@ -2494,7 +2492,9 @@
     "connect_a_telegram_chat": "",
     "disconnect_a_telegram_chat": "",
     "choose_the_bot_of_the_remote_control": "",
-    "progress_of_the_move": ""
+    "progress_of_the_move": "",
+    "tracks_with_credits_missing": "",
+    "look_for_the_missing_credits": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Twoja stacja na innych platformach: powiadomienia, wideo na żywo, rozmowy.",
@@ -3143,5 +3143,22 @@
     "updating_to_version": "Aktualizacja do {version}…",
     "version_version_is_out": "Jest już wersja {version}",
     "you_have_the_latest_version_checked": "Masz najnowszą wersję. Sprawdzono {time}."
+  },
+  "royalties": {
+    "what_you_played_as_the_societies": "Co nadawałeś, w układzie, jakiego wymagają organizacje zbiorowego zarządzania.",
+    "who_do_you_hand_it_to": "Komu go przekazujesz?",
+    "who_wrote_the_music": "Tym, którzy chronią autorów",
+    "who_recorded_it": "Tym, którzy chronią wykonawców i wytwórnie",
+    "nothing_is_missing_you_can_hand_it_over": "Niczego nie brakuje: możesz go przekazać.",
+    "what_is_missing": "Czego brakuje",
+    "musicbrainz_an_open_encyclopedia": "<a>MusicBrainz</a>, otwarta encyklopedia muzyki, zna kompozytorów, wytwórnie i kody większości wydanych utworów. OpenRegia pyta o tytuł i wykonawcę, wypełnia tylko puste pola i pomija to, czego nie jest pewna.",
+    "look_for_what_is_missing": "Szukaj brakujących",
+    "looked_up_done_of_total_found": "Sprawdzono {done} z {total}, uzupełniono {found}.",
+    "n_tracks_lack_something": {
+      "one": "{n} utworowi brakuje czegoś na tę listę.",
+      "few": "{n} utworom brakuje czegoś na tę listę.",
+      "many": "{n} utworom brakuje czegoś na tę listę."
+    },
+    "saved": "Zapisano"
   }
 }

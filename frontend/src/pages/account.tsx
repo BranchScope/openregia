@@ -121,7 +121,7 @@ function RemoteControl() {
           {chats.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-3">
               <span>
-                <b>{c.name || 'Telegram'}</b> <span className="text-ink-2">{day(c.created_at)}</span>
+                <b>{c.name || 'Telegram'}</b> <span className="text-muted">{day(c.created_at)}</span>
               </span>
               <IconButton label={t('remove')} onClick={() => void run('del', () => api.del('/me/telegram/' + c.id).then(() => q.refetch()))}>
                 <Trash2 />
@@ -132,7 +132,7 @@ function RemoteControl() {
             <Button variant={chats.length ? 'soft' : 'primary'} busy={busy === 'connect'} icon={<Send className="size-4" />} onClick={connect}>
               {t('connect_my_telegram')}
             </Button>
-            <p className="text-sm text-ink-2">{t('telegram_opens_press_start')}</p>
+            <p className="text-sm text-muted">{t('telegram_opens_press_start')}</p>
           </div>
           {can_choose && (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
