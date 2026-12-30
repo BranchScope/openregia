@@ -499,8 +499,19 @@ func (a *App) moveMusic(db dump, s, place row, st *model.Station, dir string, st
 		if err != nil {
 			return nil, brokenBackup(err)
 		}
-		if _, err := a.SyncStorage(st.MediaStorageID); err != nil && !errors.Is(err, errBusy) {
-			return nil, err
+		for { // the scan of a new station may be going on: it began before these files were there
+			_, err := a.SyncStorage(st.MediaStorageID)
+			if err == nil {
+				break
+			}
+			if !errors.Is(err, errBusy) {
+				return nil, err
+			}
+			select {
+			case <-a.ctx.Done():
+				return nil, a.ctx.Err()
+			case <-time.After(time.Second):
+			}
 		}
 	}
 	var list []model.Media

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Clapperboard, Download, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { plural, rich, t } from '@/lib/i18n'
@@ -7,7 +7,7 @@ import { api } from '@/lib/api'
 import { bytes, clock, dateTime, dayShort, hour, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
-import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Names, Notice, Page, Panel, Segmented, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Names, Notice, Page, Panel, Segmented, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { slotText } from '@/ui/schedule-editor'
 import { usePlaylists } from '@/ui/tape'
 
@@ -231,6 +231,11 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                   {r.end && `, ${clock((Date.parse(r.end) - Date.parse(r.start)) / 1000)}`}, {bytes(r.size)}
                 </p>
               </div>
+              {s.can('podcasts') && r.end && (
+                <LinkButton small to={s.link(`shows/recordings/${r.id}/videos`)} icon={<Clapperboard className="size-4" />}>
+                  {t('short_videos')}
+                </LinkButton>
+              )}
               {r.episode ? (
                 pod ? (
                   <Link to={s.link(`podcasts/${pod}`)} className="text-sm font-semibold underline">

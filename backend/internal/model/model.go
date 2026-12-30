@@ -701,6 +701,22 @@ type LiveSession struct {
 	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
 }
 
+// Clip is a short video for social media, cut from the recording of a show.
+type Clip struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	StationID uint      `gorm:"index" json:"station_id"`
+	SessionID uint      `gorm:"index" json:"session_id"`
+	Title     string    `json:"title"`
+	From      float64   `gorm:"column:from_sec" json:"from"` // seconds of the recording
+	To        float64   `gorm:"column:to_sec" json:"to"`
+	Shape     string    `json:"shape"`  // tall, wide
+	Status    string    `json:"status"` // waiting, working, ready, error
+	Progress  float64   `json:"progress"`
+	Error     string    `json:"error"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // ---------------------------------------------------------------- listeners
 
 type Listener struct {
@@ -960,6 +976,6 @@ func All() []any {
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
 		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{},
-		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &PushSub{}, &TelegramChat{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{},
 	}
 }

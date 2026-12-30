@@ -49,7 +49,7 @@ c.post(S+"/start",{}); time.sleep(3); before=c.get(S+"/overview")["on_air"]
 says(press="skip"); b=got(lambda m,b: m=="answerCallbackQuery"); check("skip",b and "✅" in b["text"],b); time.sleep(3); after=c.get(S+"/overview")["on_air"]; check("another track is on air",before["title"]!=after["title"] or before["started_at"]!=after["started_at"],(before,after))
 says(press="stop?"); b=got(lambda m,b: m=="editMessageText"); check("before stopping, it asks",keys(b)==["stop","menu"],b)
 check("still on air",c.get(S+"/overview")["status"]["running"])
-l=c.post(S+"/lives",{"name":"Test live","platform":"other","address":"rtmp://openregia-ci-tool:1/live","key":"k","is_enabled":False}); check("a live video",c.status==201,l)
+l=c.post(S+"/lives",{"name":"Test live","platform":"custom","address":"rtmp://openregia-ci-tool:1/live","key":"k","is_enabled":False}); check("a live video",c.status==201,l)
 says(press="lives"); b=got(lambda m,b: m=="editMessageText"); check("the lives, with a button each",f"live:{l['id']}:1" in keys(b),b)
 says(press=f"live:{l['id']}:1"); got(lambda m,b: m=="editMessageText"); check("turned on",[x for x in c.get(S+"/lives") if x["id"]==l["id"]][0]["is_enabled"])
 says(press=f"live:{l['id']}:0"); got(lambda m,b: m=="editMessageText"); check("turned off",not [x for x in c.get(S+"/lives") if x["id"]==l["id"]][0]["is_enabled"]); c.delete(f"{S}/lives/{l['id']}")

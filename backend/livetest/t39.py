@@ -34,7 +34,7 @@ z=share(out[0],900); on=[i for i,v in enumerate(z) if v>.5]; check("heard on air
 h=c.get(S+"/history?limit=5") if False else None
 np=c.get("/api/public/demo/nowplaying"); check("it does not show up as a track","Second" not in json.dumps(np.get("history",[])),np.get("history"))
 # a playlist played in order
-ms=c.get(S+"/media?limit=4")["rows"][:3] if "rows" in (c.get(S+"/media?limit=4") or {}) else c.get(S+"/media")["files"][:3]
+ms=[x for x in c.get(S+"/media?flat=1&per_page=20")["files"] if not x["path"].startswith("Voice")][:3]
 p=c.post(S+"/playlists",{"name":"In order","type":"default","source":"songs","order":"sequential","is_enabled":False}); c.post(f"{S}/playlists/{p['id']}/songs",{"ids":[y["id"] for y in ms]}); L=c.get(f"{S}/playlists/{p['id']}/songs"); check("three tracks",len(L)==3,L)
 c.req("POST",f"{S}/voice?title=Link+one&playlist={p['id']}&song={L[0]['id']}",raw=voice(3)); check("between the first and the second",[y["title"] for y in c.get(f"{S}/playlists/{p['id']}/songs")]==[L[0]["title"],"Link one",L[1]["title"],L[2]["title"]],[y["title"] for y in c.get(f"{S}/playlists/{p['id']}/songs")])
 c.req("POST",f"{S}/voice?title=Opening&playlist={p['id']}",raw=voice(3)); check("before them all",c.get(f"{S}/playlists/{p['id']}/songs")[0]["title"]=="Opening")

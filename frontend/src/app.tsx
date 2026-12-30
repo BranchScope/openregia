@@ -51,6 +51,7 @@ const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
+const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
@@ -239,6 +240,7 @@ export function App() {
             <Route path="checkup" element={<CheckupPage />} />
             <Route path="royalties" element={<RoyaltiesPage />} />
             <Route path="shows" element={<ShowsPage />} />
+            <Route path="shows/recordings/:recording/videos" element={<ClipsPage />} />
             <Route path="sponsors" element={<SponsorsPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="podcasts" element={<PodcastsPage />} />

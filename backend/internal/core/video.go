@@ -218,7 +218,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		if p == nil {
 			continue
 		}
-		u := first(p.Address, l.Address)
+		u := first(testAddress(p.Type), first(p.Address, l.Address))
 		if l.Key != "" {
 			u += "/" + l.Key
 		}
@@ -313,6 +313,16 @@ func (e *Engine) videoSound() (<-chan []byte, string, func(), bool) {
 		return ch, format, stop, true
 	}
 	return nil, "", nil, false
+}
+
+// testAddress keeps the tests away from the real platforms: LIVE_ADDRESSES="twitch=rtmp://localhost:1951/live …"
+func testAddress(platform string) string {
+	for _, x := range strings.Fields(os.Getenv("LIVE_ADDRESSES")) {
+		if p, u, ok := strings.Cut(x, "="); ok && p == platform {
+			return u
+		}
+	}
+	return ""
 }
 
 func openImage(p string) image.Image {

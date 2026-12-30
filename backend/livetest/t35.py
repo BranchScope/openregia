@@ -43,7 +43,7 @@ for how,b in (("tar.gz",tar("w:gz")),("zip",zipped()),("tar.zst",zst())):
     st=c.get(S); check("  the station",st["name"]=='Old Radio; "the" one' and st["description"]=="It's\nours" and st["timezone"]=="Europe/Rome" and st["broadcast"]["crossfade_seconds"]==4.5 and st["broadcast"]["duplicate_window"]==90 and st["request_threshold"]==20,st)
     pl={p["name"]:p for p in c.get(S+"/playlists")}; check("  playlists",set(pl)=={"All","Morning","Jingles","Relay","Group"} and pl["Jingles"]["is_jingle"] and pl["Jingles"]["per_songs"]==4 and pl["Morning"]["interrupt"] and pl["Morning"]["order"]=="sequential" and pl["Relay"]["source"]=="remote" and not pl["Group"]["is_enabled"],pl)
     x=pl["Morning"]["schedule"][0]; check("  its hours",(x["start_time"],x["end_time"],x["days"])==(700,930,[1,2,3,4,5]),x)
-    t=c.get(f"{S}/playlists/{pl['Morning']['id']}/media"); t=t.get("rows",t) if isinstance(t,dict) else t; check("  in the order of before",[y.get("title") or y["media"]["title"] for y in t][:2]==["Two","One (fixed)"],t)
+    t=c.get(f"{S}/playlists/{pl['Morning']['id']}/songs"); t=t.get("rows",t) if isinstance(t,dict) else t; check("  in the order of before",[y.get("title") or y["media"]["title"] for y in t][:2]==["Two","One (fixed)"],t)
     check("  jingles come from their folder",pl["Jingles"]["num_songs"]==1 and pl["Jingles"]["folders"][0]["path"]=="jingles",pl["Jingles"])
     d=c.get(S+"/streamers"); check("  DJs",{y["username"] for y in d}=={"dj_anna","dj_old"} and [y for y in d if y["username"]=="dj_anna"][0]["schedule"][0]["end_date"]=="2027-06-30",d)
     mo={y["name"]:y for y in c.get(S+"/mounts")}; check("  same addresses for the listeners",set(mo)=={"radio.mp3","low.aac"} and mo["radio.mp3"]["max_listener_hours"]==2,mo)

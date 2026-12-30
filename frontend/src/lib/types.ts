@@ -503,6 +503,40 @@ export interface ShowRecording {
   size: number
   episode: number | null
 }
+/** What was said in a recording. */
+export interface SpokenPhrase {
+  from: number
+  to: number
+  text: string
+  music: boolean
+}
+export interface Transcript {
+  language: string
+  length: number
+  phrases: SpokenPhrase[]
+  best: { from: number; to: number }[]
+}
+export interface TranscriptState {
+  state: { status: 'none' | 'waiting' | 'downloading' | 'listening' | 'ready' | 'error'; progress: number; error: string }
+  transcript: Transcript | null
+  able: boolean
+  fast: number
+  precise: number
+  prefer_precise: boolean
+  recording: { id: number; start: string; end: string | null; host: string; here: boolean }
+}
+/** A short video for social media. */
+export interface Clip {
+  id: number
+  title: string
+  from: number
+  to: number
+  shape: 'tall' | 'wide'
+  status: 'waiting' | 'working' | 'ready' | 'error'
+  progress: number
+  error: string
+  size: number
+}
 /** A sponsor: its recordings play a number of times a day. */
 export interface Campaign {
   id: number

@@ -548,6 +548,7 @@ func (s *Server) stationRoutes() {
 			}
 		}})
 	s.botRoutes()
+	s.clipRoutes()
 	s.handle("GET", "/api/stations/{station}/video", "station:view", "live_video_settings_and_state", func(c *Ctx) error {
 		states, late := c.App.Engine(c.Station.ID).VideoStates()
 		return c.JSON(map[string]any{"settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})

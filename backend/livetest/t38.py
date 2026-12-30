@@ -13,13 +13,13 @@ c=admin(); S="/api/stations/1"
 tz=c.get(S)["timezone"] if "timezone" in (c.get(S) or {}) else c.get(S+"/overview")["station"]["timezone"]
 from zoneinfo import ZoneInfo
 at=datetime.datetime.now(ZoneInfo(tz))+datetime.timedelta(minutes=6); end=at+datetime.timedelta(hours=1); hm=lambda t:t.hour*100+t.minute
-pl=c.post(S+"/playlists",{"name":"Poster night","type":"default","source":"songs","is_enabled":True,"weight":3,"schedule":[{"start_time":hm(at),"end_time":hm(end),"days":[]}]}); check("a playlist with its time",c.status==200,pl)
-sh=c.post(S+"/shows",{"name":"Late “Shift” & friends","hosts":["Anna","Marco"],"playlists":[pl["id"]],"announce":-1}); check("a show",c.status==200,sh)
+pl=c.post(S+"/playlists",{"name":"Poster night","type":"default","source":"songs","is_enabled":True,"weight":3,"schedule":[{"start_time":hm(at),"end_time":hm(end),"days":[]}]}); check("a playlist with its time",c.status==201,pl)
+sh=c.post(S+"/shows",{"name":"Late “Shift” & friends","hosts":["Anna","Marco"],"playlists":[pl["id"]],"announce":-1}); check("a show",c.status==201,sh)
 for k,v in {"square":"1080,1080","story":"1080,1920","wide":"1200,630","":"1080,1080"}.items(): b=c.get(f"{S}/shows/{sh['id']}/poster?shape={k}"); check("poster "+(k or "usual"),size(b)==v,size(b) if isinstance(b,bytes) else b)
 n=c.get(S+"/overview")["station"]["short_name"]; t=time.time(); b=C().get(f"/api/public/{n}/shows/{sh['id']}/poster.jpg"); C().get(f"/api/public/{n}/shows/{sh['id']}/poster.jpg"); check("the public has it too",size(b)=="1080,1080")
 h=C(); page=h.req("GET",f"/{n}/show/{sh['id']}"); check("whoever shares the page sees it",b"poster.jpg?shape=wide" in page,page[:300])
 tool="openregia-ci-tool"
-tg=c.post(S+"/webhooks",{"name":"TG","type":"telegram","is_enabled":True,"triggers":["show_soon"],"config":{"token":"1:x","chat_id":"@radio","message":"Now {{now.text}}"}}); check("Telegram",c.status==200,tg)
+tg=c.post(S+"/webhooks",{"name":"TG","type":"telegram","is_enabled":True,"triggers":["show_soon"],"config":{"token":"1:x","chat_id":"@radio","message":"Now {{now.text}}"}}); check("Telegram",c.status==201,tg)
 dc=c.post(S+"/webhooks",{"name":"DC","type":"discord","is_enabled":True,"triggers":["show_soon"],"config":{"url":f"http://{tool}:9107/dc","message":"{{show.name}} | {{show.time}} | {{show.hosts}} | {{show.url}}"}})
 ma=c.post(S+"/webhooks",{"name":"MA","type":"mastodon","is_enabled":True,"triggers":["show_soon","song_changed"],"config":{"instance":f"http://{tool}:9107/ma","token":"t","visibility":"public","message":"Now {{now.text}}"}})
 time.sleep(65); check("not when it must not be announced",not any(b"photo" in x[2][:300] or b"files[0]" in x[2] for x in Post.got),[x[0] for x in Post.got])

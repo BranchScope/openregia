@@ -20,7 +20,19 @@ ARG VERSION=1.5.1
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X openregia/internal/core.Version=${VERSION}" -o /out/openregia ./cmd/openregia
 
-# 3. Audio engine and tools (also used on its own by the tests: docker build --target base)
+# 3. Speech recognition (whisper.cpp), for the words of the short videos: it uses whatever the processor offers
+FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS speech
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ $([ "$TARGETARCH" != arm64 ] || [ "$(dpkg --print-architecture)" = arm64 ] || echo g++-aarch64-linux-gnu)
+ADD https://github.com/ggml-org/whisper.cpp.git#v1.9.6 /w
+WORKDIR /w
+RUN if [ "$TARGETARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then cross="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++"; fi \
+ && cmake -B b -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=OFF \
+    -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF -DCMAKE_INSTALL_RPATH='$ORIGIN' -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON $cross \
+ && cmake --build b -j "$(nproc)" \
+ && mkdir /out && cp -a b/bin/whisper-cli LICENSE /out/ && find b -name '*.so*' ! -name 'libparakeet*' -exec cp -a {} /out/ \;
+
+# 4. Audio engine and tools (also used on its own by the tests: docker build --target base)
 FROM savonet/liquidsoap:v2.4.7 AS base
 USER root
 # The postgresql-client version must match the database in docker-compose.yml.
@@ -31,10 +43,11 @@ RUN apt-get update \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \
  && install -d -m 0700 -o liquidsoap -g liquidsoap /certs /bots \
  && install -d -o liquidsoap -g liquidsoap /updates
+COPY --from=speech /out /opt/whisper
 USER liquidsoap
 WORKDIR /var/openregia
 
-# 4. Final image
+# 5. Final image
 FROM base
 COPY --from=server /out/openregia /usr/local/bin/openregia
 COPY --from=web /src/frontend/dist /app/web

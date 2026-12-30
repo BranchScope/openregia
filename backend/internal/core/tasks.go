@@ -64,6 +64,7 @@ func (a *App) runScheduler() {
 	syncAll()
 	if !a.Passive() {
 		a.resumeMoves()
+		a.resumeClips()
 	}
 	t, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer t.Stop()
@@ -215,6 +216,7 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	if err := d.Delete(s.RecordingPath); err != nil {
 		return err
 	}
+	_ = os.Remove(a.transcriptPath(s.ID)) // the short videos made from it stay
 	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
 }
 
