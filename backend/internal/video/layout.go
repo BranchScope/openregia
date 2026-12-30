@@ -134,10 +134,7 @@ func (s *scene) arrange(m *image.RGBA, l *Look, c Card, k float64, list []model.
 		switch p.ID {
 		case "cover":
 			if clip && s.size.Vertical() { // the video of the track goes where the cover is
-				w := s.size.W
-				h := w * 9 / 16
-				y := min(max((r.Min.Y+r.Max.Y-h)/2, 0), s.size.H-h)
-				s.clip = image.Rect(0, y, w, y+h)
+				s.clip = s.size.clip((r.Min.Y + r.Max.Y - s.size.W*9/16) / 2)
 			} else if c.Cover != nil {
 				cover(m, r, c.Cover)
 			} else {

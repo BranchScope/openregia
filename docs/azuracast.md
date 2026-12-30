@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.6.0 with AzuraCast 0.24.4, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.6.1 with AzuraCast 0.24.4, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -13,6 +13,7 @@ This page compares OpenRegia 1.6.0 with AzuraCast 0.24.4, both as they were in D
 | [Calls on Telegram and Discord](calls.md) | A bot plays the station there | No |
 | How many people follow you on other platforms | Telegram, YouTube, Twitch, Kick, Discord | No |
 | [Guests of a live show](shows.md#guests-of-a-live-show) | From their browser, with a link | No |
+| [Cameras](shows.md#cameras) of the host and the guests in the video | Yes, side by side | No |
 | [Shows](shows.md) | A page for each one, past episodes, alerts on the phone | Schedule on the public page |
 | [Sponsors](between-the-songs.md#sponsors) | So many times a day, competitors kept apart, report to hand over | With playlists you set up yourself |
 | [Announcements](between-the-songs.md#announcements) | A voice says the time, the weather or your text | No |
@@ -26,6 +27,7 @@ This page compares OpenRegia 1.6.0 with AzuraCast 0.24.4, both as they were in D
 | [Standby server](standby-server.md) | Goes on air by itself if the first one stops | No |
 | [Second copy of the music](storage.md) | Steps in if the first storage stops answering | No |
 | [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
+| [Check-up](upkeep.md#check-up) | One button tries sound, domain, ports, platforms and server | State of the services, and logs |
 | Restarting a station | Nobody is disconnected | Listeners are disconnected |
 
 ## Moving your stations here

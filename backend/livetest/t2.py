@@ -39,9 +39,13 @@ while np()["on_air"]["title"]!=m["title"] and time.time()-t<20: time.sleep(.3)
 check("play now",np()["on_air"]["title"]==m["title"],np()["on_air"]["title"]); print("   after",round(time.time()-t,1),"s")
 m2=[x for x in ms if x["title"] not in (o,m["title"]) and x["artist"]!="Demo Radio"][0]
 c.post(S+f"/media/{m2['id']}/queue?when=next",want=200); q=c.get(S+"/queue"); check("play next: first in the queue",q[0]["title"]==m2["title"],[x["title"] for x in q])
-ids=[x["id"] for x in q if not x["sent"]]; 
+for _ in range(3): # a track can leave the queue in the middle: then once more
+    ids=[x["id"] for x in c.get(S+"/queue") if not x["sent"]]
+    if len(ids)<3: break
+    c.put(S+"/queue/order",[ids[1],ids[0]]+ids[2:],want=200); q2=[x["id"] for x in c.get(S+"/queue") if not x["sent"]]
+    if q2[:2]==[ids[1],ids[0]]: break
 if len(ids)>2:
-    c.put(S+"/queue/order",[ids[1],ids[0]]+ids[2:],want=200); q2=[x["id"] for x in c.get(S+"/queue") if not x["sent"]]; check("queue reordered",q2[:2]==[ids[1],ids[0]],(ids,q2))
+    check("queue reordered",q2[:2]==[ids[1],ids[0]],(ids,q2))
     c.delete(S+f"/queue/{ids[2]}",want=200); check("remove from the queue",ids[2] not in [x["id"] for x in c.get(S+"/queue")])
 t=time.time(); c.post(S+"/skip")
 while np()["on_air"]["title"]!=m2["title"] and time.time()-t<15: time.sleep(.3)

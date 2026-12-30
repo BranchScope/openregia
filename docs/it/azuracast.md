@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.6.0 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.6.1 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -13,6 +13,7 @@ Questa pagina confronta OpenRegia 1.6.0 con AzuraCast 0.24.4, com'erano a dicemb
 | [Chiamate su Telegram e Discord](calls.md) | Un bot ci suona la stazione | No |
 | Quante persone ti seguono altrove | Telegram, YouTube, Twitch, Kick, Discord | No |
 | [Ospiti in diretta](shows.md#ospiti-in-diretta) | Dal loro browser, con un link | No |
+| [Telecamere](shows.md#telecamere) di chi conduce e degli ospiti nel video | Sì, affiancate | No |
 | [Programmi](shows.md) | Una pagina per ognuno, puntate passate, avvisi sul telefono | Palinsesto sulla pagina pubblica |
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
 | [Annunci](between-the-songs.md#annunci) | Una voce dice l'ora, il meteo o il tuo testo | No |
@@ -26,6 +27,7 @@ Questa pagina confronta OpenRegia 1.6.0 con AzuraCast 0.24.4, com'erano a dicemb
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
 | [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
 | [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
+| [Check-up](upkeep.md#check-up) | Un pulsante prova suono, dominio, porte, piattaforme e server | Stato dei servizi, e i log |
 | Riavvio di una stazione | Nessuno viene scollegato | Gli ascoltatori vengono scollegati |
 
 ## Portare qui le tue stazioni

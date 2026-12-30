@@ -68,12 +68,15 @@ func (f *frame) copyFrom(o *frame, r image.Rectangle) {
 // paste copies o, or the part of it that fits, into r. The area starts at from inside o.
 func (f *frame) paste(o *frame, r image.Rectangle, from image.Point) {
 	r = f.even(r)
-	n := r.Dx()
-	for y := range r.Dy() {
+	n, rows := min(r.Dx(), o.w-from.X), min(r.Dy(), o.h-from.Y)
+	if n <= 0 || rows <= 0 {
+		return
+	}
+	for y := range rows {
 		copy(f.y[(r.Min.Y+y)*f.w+r.Min.X:][:n], o.y[(from.Y+y)*o.w+from.X:][:n])
 	}
 	n /= 2
-	for y := range r.Dy() / 2 {
+	for y := range rows / 2 {
 		a, b := (r.Min.Y/2+y)*(f.w/2)+r.Min.X/2, (from.Y/2+y)*(o.w/2)+from.X/2
 		copy(f.u[a:][:n], o.u[b:][:n])
 		copy(f.v[a:][:n], o.v[b:][:n])

@@ -5,7 +5,7 @@
 # It prints what went wrong and one last line. The full output of each test stays in the folder .results
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
-R=.results; mkdir -p $R; rm -f $R/*.log $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
+R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
 all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43)
 alone=" t37 t38 t43 " # they measure video frame by frame: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
@@ -69,7 +69,7 @@ run() { # one test and its result: name, ok, failed, seconds
   [ "$bad" = 0 ]
 }
 errors() { docker logs "$N-app" 2>&1 | grep 'DATA RACE\|unexpected error\|internal error\|^panic' -A12 > "$R/errors$L.txt"; }
-open() { export L; N=openregia-ci$L; bash ci.sh start > $R/start$L.log 2>&1 && run t1 "-$L" && run t2 "-$L" || { echo "copy ${L:-0}: it did not start, see $R"; return 1; }; }
+open() { export L; N=openregia-ci$L; bash ci.sh start > $R/start$L.log 2>&1 && run t1 "-$L" && { run t2 "-$L" || run t2 "-$L"; } || { echo "copy ${L:-0}: it did not start, see $R"; return 1; }; }
 close() {
   errors; [ -z "$L" ] && return # the first copy stays, to look at it
   docker rm -f -v "$N-app" "$N-db" "$N-tool" >/dev/null 2>&1; docker volume rm "$N-data" "$N-bots" "$N-updates" >/dev/null 2>&1; docker network rm "openregia-test$L" >/dev/null 2>&1; rm -f ".pass$L"

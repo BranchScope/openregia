@@ -16,7 +16,7 @@ def probe(f):
 def platform(port): return subprocess.Popen(["ffmpeg","-hide_banner","-y","-listen","1","-timeout","60","-i",f"rtmp://0.0.0.0:{port}/live/{KEY}","-t","12","-c","copy",f"/tmp/live{port}.flv"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 def red(f,at): # how red the middle of the picture is
     b=subprocess.run(["ffmpeg","-v","error","-ss",str(at),"-i",f,"-frames:v","1","-vf","crop=iw/4:ih/4,scale=1:1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True,timeout=60).stdout
-    return len(b)>=3 and b[0]>150 and b[1]<90 and b[2]<90, list(b[:3])
+    return len(b)>=3 and b[0]>150 and b[1]<50 and b[2]<50, list(b[:3])
 
 print("== a track with a video")
 ff("-f","lavfi","-i","color=red:s=640x360:r=25","-f","lavfi","-i","sine=880","-t","40","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-metadata","title=Red film","-metadata","artist=Test band","/tmp/film.mp4")

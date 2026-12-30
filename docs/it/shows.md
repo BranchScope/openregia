@@ -71,7 +71,7 @@ Sei nel video pochi secondi dopo aver acceso la telecamera. La voce e l'immagine
 
 **Dal telefono** scegli tra la telecamera **Davanti** e quella **Dietro**, e conviene tenerlo in orizzontale, perché il video è largo. Un browser sul telefono apre una telecamera alla volta: per una seconda inquadratura apri il link di un ospite su un altro telefono.
 
-Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se di solito il video della pagina lo disegna il dispositivo di chi guarda, mentre una telecamera è accesa arriva dal tuo server, e dopo torna ai dispositivi. In quei minuti ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s.
+Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se di solito il video della pagina lo disegna il dispositivo di chi guarda, mentre una telecamera è accesa arriva dal tuo server, e dopo torna ai dispositivi. In quei minuti il server disegna [un video in più](live-video.md#cosa-serve-al-server), e ogni persona che guarda usa banda: 100 persone a 720p sono circa 330 Mbit/s.
 
 ## La tua voce nello Studio
 

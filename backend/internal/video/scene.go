@@ -279,7 +279,7 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 	if size.Vertical() { // the apps cover the top and the bottom with their own buttons
 		art, text, top, large, artist, lines = rect(64, 184, 592, 592), rect(64, 802, 592, 260), 128, 54, 30, 2
 		if clip {
-			s.clip = rect(0, 230, 720, 405)
+			s.clip = size.clip(px(230))
 			art, text = image.Rectangle{}, rect(64, 690, 592, 372)
 			lines = 3
 		}
@@ -361,7 +361,7 @@ func newScene(size Size, l *Look, c Card, clip bool) *scene {
 func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGBA, clip, usual bool) *scene {
 	size, full := s.size, image.Rect(0, 0, s.size.W, s.size.H)
 	if clip && !size.Vertical() {
-		s.clip = full
+		s.clip = size.clip(0)
 	}
 	if c.Comment != nil {
 		s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)

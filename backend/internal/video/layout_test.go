@@ -1,7 +1,9 @@
 package video
 
 import (
+	"context"
 	"fmt"
+	"image"
 	"image/color"
 	"image/png"
 	"math"
@@ -63,11 +65,40 @@ func TestArrange(t *testing.T) {
 				}
 			}
 		}
-		for _, size := range []Size{{1280, 720}, {720, 1280}} { // with the video of a track
-			clip := newFrame(size.W, size.H)
-			if s := newScene(size, look, cards["plain"], true); s.clip.Empty() || s.render(1, 1, &levels, clip) == nil {
-				t.Error("no room for the video of the track", which, size)
+		for _, size := range []Size{{1280, 720}, {720, 1280}, {480, 854}, {360, 640}, {640, 360}, {1080, 1920}, {1440, 2560}} { // with the video of a track
+			box := (&painter{size: size}).box()
+			clip := newFrame(box.Dx(), box.Dy())
+			if s := newScene(size, look, cards["plain"], true); s.stage.even(s.clip).Size() != box.Size() || s.render(12, 12, &levels, clip) == nil {
+				t.Error("no room for the video of the track", which, size, s.clip, box)
 			}
+		}
+	}
+}
+
+// broken is a cover that cannot be drawn.
+type broken struct{ image.Image }
+
+func (broken) At(int, int) color.Color { panic("broken cover") }
+
+func TestCaught(t *testing.T) {
+	good := &shown{card: Card{Title: "One", Started: time.Now()}}
+	bad := &shown{card: Card{Title: "Two", Started: time.Now(), Cover: broken{image.NewRGBA(image.Rect(0, 0, 9, 9))}}}
+	p := painter{size: Size{640, 360}}
+	defer p.close()
+	for i, s := range []*shown{bad, bad, good, good, bad} { // it goes on with what it had, or with black
+		p.layOut(s, false)
+		for range 40 {
+			if f := p.paint(context.Background(), &tick{show: s, at: time.Now()}); f == nil || f.w != 640 {
+				t.Fatal("no picture", i)
+			}
+			time.Sleep(time.Millisecond)
+		}
+		if title := ""; p.now != nil {
+			if title = p.now.card.Title; title != "One" {
+				t.Error("on the screen", i, title)
+			}
+		} else if i > 1 {
+			t.Error("nothing on the screen", i)
 		}
 	}
 }

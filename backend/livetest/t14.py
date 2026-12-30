@@ -50,6 +50,7 @@ def onair():
 def stop_wait(t=2): time.sleep(t)
 # -------------------------------------------------- test tracks
 TONES={f"Tone {f}":f for f in (400,600,800,1000,1200)}
+usual=[p["id"] for p in c.get(S+"/playlists") if p["is_enabled"] and p["name"]!="Tones"]
 if not [p for p in c.get(S+"/playlists") if p["name"]=="Tones"]:
     for p in c.get(S+"/playlists"): c.put(S+f"/playlists/{p['id']}",{"is_enabled":False})
     c.post(S+"/playlists",{"name":"Tones","type":"default","is_enabled":True},want=201)
@@ -123,4 +124,6 @@ if "gap" in what:
     e=Ear(); time.sleep(4); t,th=dj(24,14,(6,4)); th.join(); time.sleep(8); e.stop(); R["gap"]=[e.report("what they say afterwards",2000,t["cut"])]
 lim=lambda k,i,v: check(f"{k}: within {v} s",all(x and x[i] is not None and x[i]<v for x in R[k]),R[k]) if R.get(k) else None
 lim("skip",0,.8); lim("skip",1,3); lim("now",0,1); lim("voice",0,2); lim("voice",1,4); lim("end",0,2.5); lim("gap",0,3.5)
-done()
+for p in c.get(S+"/playlists"): # the tests after this one expect the usual music
+    if p["id"] in usual or p["name"]=="Tones": c.put(S+f"/playlists/{p['id']}",{"is_enabled":p["name"]!="Tones"})
+c.delete(S+"/queue"); done()

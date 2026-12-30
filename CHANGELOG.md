@@ -10,6 +10,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🎯 Lips and sound match much sooner and better: the comparison ran 0.25% too fast. The video of a track finds its place better too
 - 🎙 [Your voice from a phone](docs/shows.md#your-voice-in-the-studio) comes out in the center and at the right volume. On an iPhone it was only on the left, and very low
 - 🔴 In every video "On air now" is red and blinks, like the light outside a studio
+- 🛟 A mistake in drawing the video can no longer stop the radio. In a vertical live, a camera or a track with its own video did
 - 🩺 [Check-up](docs/upkeep.md) is at the top of every page of the station
 - 📱 No page is wider than the phone anymore
 - 🎨 In the [editor for the live video](docs/live-video.md#the-look) every piece can be turned off and on again, and stays where it was. Logo and tagline can be added right there

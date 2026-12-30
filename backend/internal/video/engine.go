@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -355,8 +356,24 @@ func (t *tick) position() float64 {
 	return t.at.Sub(t.show.card.Started).Seconds() + t.show.start
 }
 
+// caught, deferred, keeps a mistake in the video from stopping the whole program: the music goes on.
+func caught() {
+	if r := recover(); r != nil {
+		slog.Error("internal error in the video", "err", r, "stack", string(debug.Stack()))
+	}
+}
+
 func (e *Engine) run(ctx context.Context, done chan struct{}) {
 	defer close(done)
+	for e.work(ctx); ctx.Err() == nil; e.work(ctx) { // it ended before its time: see caught
+		time.Sleep(time.Second)
+	}
+}
+
+func (e *Engine) work(ctx context.Context) {
+	defer caught()
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	j, m := &jar{}, &meter{}
 	go e.follow(ctx, j)
 	start := time.Now()
@@ -417,6 +434,7 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 			if tries++; tries <= 4 {
 				piece := slices.Clone(heard[max(0, len(heard)-Rate/slow*5/2):])
 				go func() {
+					defer caught()
 					at := locate(ctx, clip, piece, n, time.Since(clip.Started).Seconds()+clip.Start)
 					select {
 					case found <- at:
@@ -668,6 +686,7 @@ func (x *encoder) encode(ctx context.Context) error {
 		}
 	}()
 	go func() {
+		defer caught()
 		defer cancel()
 		defer video.Close()
 		p := painter{size: q.Size}
@@ -801,6 +820,10 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	}
 	select {
 	case s := <-p.wait:
+		if s == nil { // it could not be drawn
+			p.wait = nil
+			break
+		}
 		if p.now != nil {
 			if p.was == nil {
 				p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
@@ -812,8 +835,12 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	default:
 	}
 	if p.now == nil {
-		p.now = <-p.wait // only for the very first frame
-		p.wait = nil
+		if p.wait != nil { // only for the very first frame
+			p.now, p.wait = <-p.wait, nil
+		}
+		if p.now == nil {
+			return newFrame(p.size.W, p.size.H)
+		}
 	}
 	if p.now.clip.Empty() {
 		pic = nil
@@ -835,11 +862,16 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 }
 
 // box is the room for a moving picture.
-func (p *painter) box() image.Rectangle {
-	if p.size.Vertical() {
-		return image.Rect(0, 0, p.size.W, p.size.W*405/720&^1)
+func (p *painter) box() image.Rectangle { return p.size.clip(0) }
+
+// clip is the place of a moving picture: everywhere, or across a vertical video at that height.
+func (s Size) clip(y int) image.Rectangle {
+	if !s.Vertical() {
+		return image.Rect(0, 0, s.W, s.H)
 	}
-	return image.Rect(0, 0, p.size.W, p.size.H)
+	h := s.W * 9 / 16 &^ 1
+	y = min(max(y, 0), s.H-h) &^ 1
+	return image.Rect(0, y, s.W, y+h)
 }
 
 // filmed is the picture of the camera, when it must be seen.
@@ -868,7 +900,11 @@ func (p *painter) filmed(ctx context.Context, t *tick) *frame {
 func (p *painter) layOut(s *shown, clip bool) {
 	ch, size := make(chan *scene, 1), p.size
 	p.wait = ch
-	go func() { ch <- newScene(size, &s.look, s.card, clip) }()
+	go func() {
+		defer close(ch)
+		defer caught()
+		ch <- newScene(size, &s.look, s.card, clip)
+	}()
 }
 
 func (p *painter) close() { p.film.close(); p.lens.close() }

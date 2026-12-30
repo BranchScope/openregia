@@ -284,6 +284,7 @@ func (c *Camera) compare(heard []float32, n int64) {
 		}
 	}
 	go func() {
+		defer caught()
 		at, score := find(piece, sound)
 		lag := float64(base+int64(at+len(piece)))/cameraRate - float64(n)/FPS
 		c.mu.Lock()

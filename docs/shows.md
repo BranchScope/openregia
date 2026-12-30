@@ -71,7 +71,7 @@ You are in the video a few seconds after you turn the camera on. The voice and t
 
 **From a phone** you choose between the **Front** and the **Back** camera, and the phone should lie on its side, because the video is wide. A browser on a phone opens one camera at a time: for a second angle, open the link of a guest on another phone.
 
-The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is usually drawn by the device of whoever watches, it comes from your server while a camera is on, and goes back to the devices afterwards. In those minutes every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s.
+The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is usually drawn by the device of whoever watches, it comes from your server while a camera is on, and goes back to the devices afterwards. In those minutes the server draws [one more video](live-video.md#what-the-server-needs), and every person who watches takes bandwidth: 100 people at 720p are about 330 Mbit/s.
 
 ## Your voice in the Studio
 
