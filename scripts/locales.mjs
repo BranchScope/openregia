@@ -29,6 +29,8 @@ const SERVER = [
   ['h', 3],
   ['on', 2],
   ['pub', 2],
+  ['c\\.t', 0],
+  ['note', 0],
 ]
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]))

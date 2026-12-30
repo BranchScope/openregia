@@ -66,6 +66,7 @@ const StoragePage = page(system, 'StoragePage')
 const BackupPage = page(system, 'BackupPage')
 const FieldsPage = page(system, 'FieldsPage')
 const StatusPage = page(system, 'StatusPage')
+const MovePage = page(() => import('./pages/move'), 'MovePage')
 const UpdatesPage = page(() => import('./pages/updates'), 'UpdatesPage')
 const AuditPage = page(system, 'AuditPage')
 const UsersPage = page(() => import('./pages/users'), 'UsersPage')
@@ -255,6 +256,7 @@ export function App() {
         >
           <Route element={<Body />}>
             <Route path="/stations" element={<Stations />} />
+            <Route path="/stations/azuracast" element={<MovePage />} />
             <Route path="/system" element={<SystemPage />} />
             <Route path="/system/users" element={<UsersPage />} />
             <Route path="/system/storage" element={<StoragePage />} />

@@ -670,6 +670,13 @@ func (s *Server) adminRoutes() {
 		}
 		return c.JSON(map[string]any{"total": total, "rows": out})
 	})
+	s.handle("GET", "/api/system/azuracast", "super", "progress_of_the_move", func(c *Ctx) error { return c.JSON(c.App.Move()) })
+	s.handle("POST", "/api/system/azuracast", "super", "move_from_azuracast", func(c *Ctx) error {
+		if err := c.App.MoveFromAzuraCast(c.R.Body, c.User); err != nil {
+			return err
+		}
+		return c.JSON(c.App.Move())
+	})
 	s.handle("GET", "/api/system/updates", "super", "updates_of_openregia", func(c *Ctx) error { return c.JSON(c.App.Updates()) })
 	s.handle("POST", "/api/system/updates/check", "super", "look_for_updates_now", func(c *Ctx) error {
 		if !s.limit.Allow("updates", 6, 10*time.Minute) {

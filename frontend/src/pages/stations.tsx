@@ -60,10 +60,17 @@ export function Stations() {
       intro={q.data?.length ? t('count_right_now', { count: plural(total, 'n_people_are_listening') }) : undefined}
       actions={
         admin && (
-          <button className={btn('primary')} onClick={() => setCreate(true)}>
-            <Plus className="size-4" />
-                {t('new_station')}
-          </button>
+          <>
+            {me.user.is_admin && (
+              <Link className={btn('soft')} to="/stations/azuracast">
+                {t('move_from_azuracast')}
+              </Link>
+            )}
+            <button className={btn('primary')} onClick={() => setCreate(true)}>
+              <Plus className="size-4" />
+              {t('new_station')}
+            </button>
+          </>
         )
       }
     >
