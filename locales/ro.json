@@ -2830,17 +2830,9 @@
     "there_is_no_news_right_now": "Nu există știri în acest moment",
     "this_vote_is_over": "Acest vot s-a încheiat",
     "choose_one_of_the_tracks": "Alege una dintre piese",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Aleasă de ascultători cu {n} vot",
-      "few": "Aleasă de ascultători cu {n} voturi",
-      "other": "Aleasă de ascultători cu {n} de voturi"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Aleasă de ascultători. Voturi: {n}",
     "goes_well_after_the_track_before": "Se potrivește după piesa dinainte: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "La fiecare {n} piesă",
-      "few": "La fiecare {n} piese",
-      "other": "La fiecare {n} de piese"
-    },
+    "tracks_between_two_breaks": "Piese între două intervenții: {n}",
     "this_shift_has_already_started": "Această tură a început deja",
     "name_looks_for_somebody_for_when": "{name} caută pe cineva pentru tura sa: {when}",
     "this_shift_is_not_there_any_more": "Această tură nu mai există",

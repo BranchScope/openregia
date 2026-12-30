@@ -21,7 +21,7 @@ says=lambda t=0,**k: c.get(S+"/host/words?host="+urllib.parse.quote(json.dumps({
 w=[says(t).get("text","") for t in range(8)]; [print("   ",x) for x in w]; check("always something, in the language of the voice",all(w) and all("{" not in x for x in w) and any("Avete" in x or "Abbiamo" in x for x in w),w); check("not always the same",len(set(w))>5,len(set(w)))
 r=says(before=False,after=False,requests=False,station=False,clock=False,lines=[]); check("nothing to say",c.status==400,(c.status,r)); check("only the station",c.get(S)["name"] in says(before=False,after=False,clock=False,lines=[])["text"])
 r=c.put(S,{"host":{**base,"voice":"nobody"}}); check("unknown voice",c.status==400,(c.status,r)); r=c.put(S,{"host":base}); check("saved",c.status==200 and c.get(S)["host"]["every"]==2,(c.status,r))
-got=wait(lambda: next((x for x in rows() if x.get("host") or "speaker" in x["title"].lower() or "host" in x["title"].lower()),None),20); check("it takes its place among the tracks",got,[(x["title"]) for x in rows()])
+got=wait(lambda: next((x for x in rows() if x.get("host") or "speaker" in x["title"].lower() or "host" in x["title"].lower()),None),20); check("it takes its place among the tracks",got,[(x["title"]) for x in rows()]); check("and says why, in words",got and any(": 2" in l for l in got["log"]) and not any("_" in l for l in got["log"]),got and got["log"])
 
 print("== on air")
 r=c.post(S+"/host/play"); check("now",c.status==200,(c.status,r)); c.post(S+"/skip")

@@ -2798,15 +2798,9 @@
     "there_is_no_news_right_now": "Non ci sono notizie in questo momento",
     "this_vote_is_over": "Questo voto è finito",
     "choose_one_of_the_tracks": "Scegli uno dei brani",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Scelto da chi ascolta con {n} voto",
-      "other": "Scelto da chi ascolta con {n} voti"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Scelto da chi ascolta. Voti: {n}",
     "goes_well_after_the_track_before": "Sta bene dopo il brano precedente: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Ogni {n} brano",
-      "other": "Ogni {n} brani"
-    },
+    "tracks_between_two_breaks": "Brani tra un intervento e l'altro: {n}",
     "this_shift_has_already_started": "Questo turno è già cominciato",
     "name_looks_for_somebody_for_when": "{name} cerca qualcuno per il suo turno: {when}",
     "this_shift_is_not_there_any_more": "Questo turno non c'è più",

@@ -2830,17 +2830,9 @@
     "there_is_no_news_right_now": "Сейчас новостей нет",
     "this_vote_is_over": "Это голосование закончилось",
     "choose_one_of_the_tracks": "Выберите один из треков",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Выбрано слушателями: {n} голос",
-      "few": "Выбрано слушателями: {n} голоса",
-      "many": "Выбрано слушателями: {n} голосов"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Выбрано слушателями. Голосов: {n}",
     "goes_well_after_the_track_before": "Хорошо подходит после предыдущего трека: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Каждый {n} трек",
-      "few": "Каждые {n} трека",
-      "many": "Каждые {n} треков"
-    },
+    "tracks_between_two_breaks": "Треков между выходами: {n}",
     "this_shift_has_already_started": "Эта смена уже началась",
     "name_looks_for_somebody_for_when": "{name} ищет замену на смену: {when}",
     "this_shift_is_not_there_any_more": "Этой смены больше нет",

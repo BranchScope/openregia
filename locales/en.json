@@ -2798,15 +2798,9 @@
     "there_is_no_news_right_now": "There is no news right now",
     "this_vote_is_over": "This vote is over",
     "choose_one_of_the_tracks": "Choose one of the tracks",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Chosen by the listeners with {n} vote",
-      "other": "Chosen by the listeners with {n} votes"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Chosen by the listeners. Votes: {n}",
     "goes_well_after_the_track_before": "It goes well after the track before: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Every {n} track",
-      "other": "Every {n} tracks"
-    },
+    "tracks_between_two_breaks": "Tracks between one break and the next: {n}",
     "this_shift_has_already_started": "This shift has already started",
     "name_looks_for_somebody_for_when": "{name} is looking for somebody who can take their shift: {when}",
     "this_shift_is_not_there_any_more": "This shift is not there any more",

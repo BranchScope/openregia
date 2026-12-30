@@ -55,7 +55,7 @@ func (s *Server) shiftRoutes() {
 		}
 		return view(c, d)
 	})
-	act := func(what, summary string, fn func(c *Ctx, d *model.Streamer, in shiftAsk) error) {
+	does := func(what, summary string, fn func(c *Ctx, d *model.Streamer, in shiftAsk) error) {
 		s.handle("POST", base+"/"+what, "public", summary, func(c *Ctx) error {
 			var in shiftAsk
 			if err := c.Bind(&in); err != nil {
@@ -78,15 +78,15 @@ func (s *Server) shiftRoutes() {
 			return view(c, d)
 		})
 	}
-	act("ask", "look_for_somebody_who_takes_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.AskSwap(d, in.Start, in.Note) })
-	act("take", "take_a_shift_or_keep_ones_own", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.TakeShift(d, in.ID) })
-	act("remind", "when_to_be_reminded_of_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
+	does("ask", "look_for_somebody_who_takes_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.AskSwap(d, in.Start, in.Note) })
+	does("take", "take_a_shift_or_keep_ones_own", func(c *Ctx, d *model.Streamer, in shiftAsk) error { return c.App.TakeShift(d, in.ID) })
+	does("remind", "when_to_be_reminded_of_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
 		if in.Minutes < 0 { // no more messages
 			return c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{}).Error
 		}
 		return c.DB.Model(d).Update("remind_minutes", int(clamp(float64(in.Minutes), 0, 24*60))).Error
 	})
-	act("telegram", "connect_telegram_for_the_reminders", func(c *Ctx, d *model.Streamer, _ shiftAsk) error {
+	does("telegram", "connect_telegram_for_the_reminders", func(c *Ctx, d *model.Streamer, _ shiftAsk) error {
 		b := c.App.TelegramBot()
 		if b.Token == "" {
 			return bad("the_remote_control_is_off")

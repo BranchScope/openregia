@@ -2768,13 +2768,9 @@
     "there_is_no_news_right_now": "今はニュースがありません",
     "this_vote_is_over": "この投票は終わりました",
     "choose_one_of_the_tracks": "曲を1つ選んでください",
-    "chosen_by_the_listeners_with_n_votes": {
-      "other": "リスナーが{n}票で選んだ曲"
-    },
+    "chosen_by_the_listeners_with_n_votes": "リスナーが{n}票で選んだ曲",
     "goes_well_after_the_track_before": "前の曲とよく合います：{bpm} BPM、{key}",
-    "every_n_tracks": {
-      "other": "{n}曲ごと"
-    },
+    "tracks_between_two_breaks": "{n}曲ごとに話します",
     "this_shift_has_already_started": "この担当枠はもう始まっています",
     "name_looks_for_somebody_for_when": "{name}さんが担当枠を代わってくれる人を探しています：{when}",
     "this_shift_is_not_there_any_more": "この担当枠はもうありません",

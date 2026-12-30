@@ -215,7 +215,7 @@ func (p *planner) special(at time.Time) *pick {
 	}
 	if best == nil {
 		if p.hostTalks(local) {
-			return &pick{Playlist: &model.Playlist{IsJingle: true}, Host: true, Log: []string{i18n.Note("every_n_tracks", "n", max(p.host.Every, 1))}}
+			return &pick{Playlist: &model.Playlist{IsJingle: true}, Host: true, Log: []string{i18n.Note("tracks_between_two_breaks", "n", max(p.host.Every, 1))}}
 		}
 		return nil
 	}

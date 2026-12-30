@@ -2799,15 +2799,9 @@
     "there_is_no_news_right_now": "Deso no ghe xe notisie",
     "this_vote_is_over": "Sta votasion la xe finìa",
     "choose_one_of_the_tracks": "Siegli uno dei tochi",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Sielto da chi che scolta co {n} voto",
-      "other": "Sielto da chi che scolta co {n} voti"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Sielto da chi che scolta. Voti: {n}",
     "goes_well_after_the_track_before": "El sta ben dopo el toco de prima: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Ogni {n} toco",
-      "other": "Ogni {n} tochi"
-    },
+    "tracks_between_two_breaks": "Tochi tra na ciacola e l'altra: {n}",
     "this_shift_has_already_started": "Sto turno el xe zà scominsià",
     "name_looks_for_somebody_for_when": "{name} serca qualchedun che ghe ciapa el turno: {when}",
     "this_shift_is_not_there_any_more": "Sto turno no'l ghe xe pì",

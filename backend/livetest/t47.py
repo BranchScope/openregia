@@ -112,7 +112,7 @@ if B:
     check("everybody sees it change",wait(lambda: any(e and e["total"]==1 for e in ev),8),ev[-2:])
     title=B["choices"][want]["title"]; left=(datetime.datetime.fromisoformat(B["ends"])-datetime.datetime.now(datetime.timezone.utc)).total_seconds(); print("   it closes in",round(left),"s")
     end=wait(lambda: next((e for e in ev if e and not e["open"]),None),left+15); check("the winner",end and end["winner"]==want,end)
-    check("it is next",wait(lambda: rows() and [x for x in rows() if x["title"]==title and "listeners" in " ".join(x.get("log") or "")],12),[(x["title"],x.get("log")) for x in rows()])
+    check("it is next",wait(lambda: rows() and [x for x in rows() if x["title"]==title and any(l.endswith(": 1") and "_" not in l for l in x.get("log") or [])],12),[(x["title"],x.get("log")) for x in rows()])
     check("and it plays",wait(lambda: c.get(S+"/overview")["nowplaying"]["now"]["title"]==title,40),c.get(S+"/overview")["nowplaying"]["now"]["title"])
 c.put(S,{"next_vote":{"enabled":False}}); check("off: no vote",wait(lambda: not v.get(P+"/next-vote"),6))
 

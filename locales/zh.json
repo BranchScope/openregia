@@ -2768,13 +2768,9 @@
     "there_is_no_news_right_now": "目前没有新闻",
     "this_vote_is_over": "这次投票已结束",
     "choose_one_of_the_tracks": "请选择其中一首曲目",
-    "chosen_by_the_listeners_with_n_votes": {
-      "other": "由听众以 {n} 票选出"
-    },
+    "chosen_by_the_listeners_with_n_votes": "由听众以 {n} 票选出",
     "goes_well_after_the_track_before": "与上一首很搭：{bpm} BPM，{key}",
-    "every_n_tracks": {
-      "other": "每 {n} 首曲目"
-    },
+    "tracks_between_two_breaks": "每 {n} 首曲目说一次",
     "this_shift_has_already_started": "这个班次已经开始",
     "name_looks_for_somebody_for_when": "{name} 正在找人代班：{when}",
     "this_shift_is_not_there_any_more": "这个班次已不存在",

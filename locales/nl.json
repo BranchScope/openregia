@@ -2799,15 +2799,9 @@
     "there_is_no_news_right_now": "Er is nu geen nieuws",
     "this_vote_is_over": "Deze stemming is voorbij",
     "choose_one_of_the_tracks": "Kies een van de nummers",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Gekozen door de luisteraars met {n} stem",
-      "other": "Gekozen door de luisteraars met {n} stemmen"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Gekozen door de luisteraars. Stemmen: {n}",
     "goes_well_after_the_track_before": "Past goed na het vorige nummer: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Na elk nummer",
-      "other": "Om de {n} nummers"
-    },
+    "tracks_between_two_breaks": "Nummers tussen twee praatjes: {n}",
     "this_shift_has_already_started": "Deze dienst is al begonnen",
     "name_looks_for_somebody_for_when": "{name} zoekt iemand voor deze dienst: {when}",
     "this_shift_is_not_there_any_more": "Deze dienst bestaat niet meer",

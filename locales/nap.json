@@ -2799,15 +2799,9 @@
     "there_is_no_news_right_now": "Mo nun ce stanno nutizie",
     "this_vote_is_over": "Sta vutazione è fernuta",
     "choose_one_of_the_tracks": "Scigle uno d''e piezze",
-    "chosen_by_the_listeners_with_n_votes": {
-      "one": "Scigliuto 'a chi sente cu {n} voto",
-      "other": "Scigliuto 'a chi sente cu {n} vote"
-    },
+    "chosen_by_the_listeners_with_n_votes": "Scigliuto 'a chi sente. Vote: {n}",
     "goes_well_after_the_track_before": "Va buono doppo 'o piezzo 'e primma: {bpm} BPM, {key}",
-    "every_n_tracks": {
-      "one": "Ogne {n} piezzo",
-      "other": "Ogne {n} piezze"
-    },
+    "tracks_between_two_breaks": "Piezze tra na parlata e n'ata: {n}",
     "this_shift_has_already_started": "Stu turno è già accumminciato",
     "name_looks_for_somebody_for_when": "{name} va truvanno a chi se piglia 'o turno sujo: {when}",
     "this_shift_is_not_there_any_more": "Stu turno nun ce sta cchiù",
