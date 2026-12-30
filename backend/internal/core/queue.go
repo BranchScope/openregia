@@ -106,7 +106,7 @@ func (e *Engine) currentEnd() time.Time {
 }
 
 func (e *Engine) overlap(jingle bool) time.Duration {
-	b := e.st.Broadcast
+	b := e.st.Load().Broadcast
 	if b.CrossfadeType == "none" {
 		return 0
 	}
@@ -128,7 +128,7 @@ func (e *Engine) fill() {
 			unsent++
 		}
 	}
-	want := max(e.st.Broadcast.QueueLength, 1)
+	want := max(e.st.Load().Broadcast.QueueLength, 1)
 	if unsent >= want {
 		return
 	}
@@ -211,7 +211,7 @@ func without(pls []*model.Playlist, id uint) []*model.Playlist {
 }
 
 func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
-	in, out := cues(m, e.st.Broadcast)
+	in, out := cues(m, e.st.Load().Broadcast)
 	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in}
 	if pl != nil {
 		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle
@@ -238,12 +238,12 @@ func cues(m *model.Media, b model.BroadcastConfig) (in, out float64) {
 }
 
 func (e *Engine) nextRequest(at time.Time) *model.SongRequest {
-	if !e.st.EnableRequests {
+	if !e.st.Load().EnableRequests {
 		return nil
 	}
 	var r model.SongRequest
 	err := e.app.DB.Preload("Media").Where("station_id = ? AND played_at IS NULL AND created_at <= ? AND id NOT IN (SELECT request_id FROM queue_items WHERE request_id IS NOT NULL)",
-		e.id, at.Add(-time.Duration(e.st.RequestDelay)*time.Minute)).Order("id").First(&r).Error
+		e.id, at.Add(-time.Duration(e.st.Load().RequestDelay)*time.Minute)).Order("id").First(&r).Error
 	if err != nil || r.Media == nil {
 		return nil
 	}
@@ -412,7 +412,7 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	if m == nil {
 		return liq.Annotate(meta, q.URI)
 	}
-	b := e.st.Broadcast
+	b := e.st.Load().Broadcast
 	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
 	in, out := cues(m, b)
 	if in > 0 {

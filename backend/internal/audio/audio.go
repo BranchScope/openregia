@@ -45,9 +45,15 @@ type Info struct {
 	Codec    string
 }
 
+// quietly runs a program that takes only the processor time nobody else wants: studying new music must never disturb what
+// is on air, nor the live video.
+func quietly(ctx context.Context, name string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, "nice", append([]string{"-n", "19", name}, args...)...)
+}
+
 func run(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
 	var out, errb bytes.Buffer
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := quietly(ctx, name, args...)
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
 	if err != nil {
@@ -318,7 +324,7 @@ func Waveform(p string, points int, duration float64) ([]int, error) {
 	const rate = 8000
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-i", arg(p), "-vn", "-ac", "1", "-ar", strconv.Itoa(rate), "-f", "s16le", "-")
+	cmd := quietly(ctx, "ffmpeg", "-v", "error", "-i", arg(p), "-vn", "-ac", "1", "-ar", strconv.Itoa(rate), "-f", "s16le", "-")
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err

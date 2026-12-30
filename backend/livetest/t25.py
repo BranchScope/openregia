@@ -9,7 +9,7 @@ def wait(f,s=30):
         r=f()
         if r: return r
         time.sleep(.5)
-songs=[m for m in c.get(S+"/media?per_page=100")["files"] if m["length"]>5]
+songs=[m for d in ("","Demo") for m in c.get(S+"/media?per_page=100&dir="+d)["files"] if m["length"]>5]
 
 print("== sponsors")
 r=c.post(S+"/campaigns",{"name":""}); check("a name is needed",c.status==400,r)
@@ -37,9 +37,9 @@ r=c.post(S+"/announcements",{**n,"voice":"nobody"}); check("unknown voice",c.sta
 m=c.post(S+"/announcements",n); check("added",c.status==201,m)
 got=wait(lambda: next((x for x in rows() if x.get("announce_id")==m["id"]),None),20); check("in the queue",got and got["is_jingle"],got or rows())
 np=lambda: c.get(S+"/status")
-def spoken(): return next((h for h in c.get(S+"/reports/timeline?all=1").get("rows",[]) if h["title"]=="Time"),None)
+def spoken(): return next((h for h in c.get(S+"/reports/timeline?jingles=1").get("rows",[]) if h["title"]=="Time"),None)
 def go():
     c.post(S+"/skip",{}); time.sleep(3); return spoken()
-heard=wait(go,10); check("on air",heard,[(h["title"]) for h in c.get(S+"/reports/timeline?all=1").get("rows",[])[:6]]); print("  ",{k:heard.get(k) for k in("title","duration","started_at","ended_at")} if heard else "")
+heard=wait(go,10); check("on air",heard,[(h["title"]) for h in c.get(S+"/reports/timeline?jingles=1").get("rows",[])[:6]]); print("  ",{k:heard.get(k) for k in("title","duration","started_at","ended_at")} if heard else "")
 c.delete(f"{S}/announcements/{m['id']}"); c.delete(f"{S}/campaigns/{a['id']}")
 print(f"--- {bad[0]} ok, {bad[1]} failed")

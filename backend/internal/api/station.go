@@ -339,6 +339,7 @@ func (s *Server) stationRoutes() {
 			return err
 		}
 		c.DB.Model(&m).Update("intro_path", dst)
+		reload(c)
 		return c.OK()
 	})
 	s.handle("DELETE", "/api/stations/{station}/mounts/{id}/intro", "station:mounts", "remove_the_intro", func(c *Ctx) error {
@@ -348,6 +349,7 @@ func (s *Server) stationRoutes() {
 		}
 		os.Remove(m.IntroPath)
 		c.DB.Model(&m).Update("intro_path", "")
+		reload(c)
 		return c.OK()
 	})
 	s.handle("POST", "/api/stations/{station}/fallback", "station:profile", "upload_the_emergency_track", func(c *Ctx) error {

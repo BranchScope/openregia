@@ -197,19 +197,13 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		return
 	}
 	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")
-	var m model.Mount
-	q := a.DB.Where("station_id = ?", st.ID)
-	if base == "" {
-		q = q.Order("is_default DESC, id")
-	} else {
-		q = q.Where("name = ?", base)
-	}
-	if q.First(&m).Error != nil {
+	m := a.Engine(st.ID).Mount(base)
+	if m == nil {
 		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_found"), http.StatusNotFound)
 		return
 	}
 	if base != mount {
-		servePlaylistFile(w, r, a, st, &m, mount)
+		servePlaylistFile(w, r, a, st, m, mount)
 		return
 	}
 	hub := a.Hub.Mount(st.ShortName + "/" + m.Name)

@@ -2,6 +2,15 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.5.1
+
+**The music comes first**
+
+- 🛡 If the database is slow or stops for a while, nobody who listens notices: tracks keep changing on time, and new listeners still get in
+- 🎥 A live video that no platform accepts, like one with an expired key, stops using the processor, and leaves again by itself as soon as it is accepted
+- 🐢 Studying new music never takes the processor away from what is on air
+- 🪶 The archive of the countries stays on the disk instead of filling the memory
+
 ## 1.5.0
 
 **Shows, guests and a bigger control panel**

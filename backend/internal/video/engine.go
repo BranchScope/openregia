@@ -223,6 +223,9 @@ func (e *Engine) Encoders() []EncoderFlow {
 	defer e.mu.Unlock()
 	out := []EncoderFlow{}
 	for q, x := range e.encoders {
+		if x.asleep.Load() {
+			continue
+		}
 		out = append(out, EncoderFlow{Quality: q, Sent: x.sent.Read(), Late: x.late.Load()})
 	}
 	slices.SortFunc(out, func(a, b EncoderFlow) int { return b.Quality.Video - a.Quality.Video })
@@ -391,7 +394,9 @@ func (e *Engine) run(ctx context.Context, done chan struct{}) {
 		clip := e.clip
 		list := make([]*encoder, 0, len(e.encoders))
 		for _, x := range e.encoders {
-			list = append(list, x)
+			if !x.asleep.Load() {
+				list = append(list, x)
+			}
 		}
 		e.mu.Unlock()
 		if !next.IsZero() && time.Now().After(next) && clip != nil {
@@ -466,6 +471,9 @@ type encoder struct {
 	stop  context.CancelFunc
 	late  atomic.Int64
 	log   *slog.Logger
+	// While nobody receives, nothing is drawn: a platform that refuses the video must not keep a processor busy.
+	asleep atomic.Bool // changes with mu held
+	wake   chan struct{}
 
 	mu   sync.Mutex
 	sent rate.Meter
@@ -475,7 +483,8 @@ type encoder struct {
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}}
+	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x.asleep.Store(true)
 	go x.run(ctx)
 	return x
 }
@@ -487,6 +496,10 @@ func (x *encoder) join() (chan []byte, func()) {
 	x.mu.Lock()
 	x.out[ch] = false
 	x.mu.Unlock()
+	select {
+	case x.wake <- struct{}{}:
+	default:
+	}
 	return ch, func() {
 		x.mu.Lock()
 		if _, ok := x.out[ch]; ok {
@@ -498,8 +511,12 @@ func (x *encoder) join() (chan []byte, func()) {
 }
 
 func (x *encoder) run(ctx context.Context) {
-	for ctx.Err() == nil {
-		if err := x.encode(ctx); err != nil && ctx.Err() == nil {
+	for x.awake(ctx) {
+		err := x.encode(ctx)
+		if x.asleep.Load() {
+			continue
+		}
+		if err != nil && ctx.Err() == nil {
 			x.log.Error("video encoder", "error", err)
 		}
 		x.mu.Lock() // whoever was receiving starts over with the new encoder
@@ -515,9 +532,55 @@ func (x *encoder) run(ctx context.Context) {
 	}
 }
 
+// awake waits until somebody wants the video.
+func (x *encoder) awake(ctx context.Context) bool {
+	for ctx.Err() == nil {
+		x.mu.Lock()
+		if len(x.out) > 0 {
+			if x.asleep.Swap(false) {
+				for len(x.ticks) > 0 { // from before it fell asleep
+					<-x.ticks
+				}
+			}
+			x.mu.Unlock()
+			return true
+		}
+		x.asleep.Store(true)
+		x.mu.Unlock()
+		select {
+		case <-x.wake:
+		case <-ctx.Done():
+		}
+	}
+	return false
+}
+
+// doze ends the encoder after a few seconds with nobody receiving.
+func (x *encoder) doze(ctx context.Context, stop func()) {
+	for alone := 0; ; {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+		x.mu.Lock()
+		if alone++; len(x.out) > 0 {
+			alone = 0
+		}
+		if alone > 4 {
+			x.asleep.Store(true)
+			x.mu.Unlock()
+			stop()
+			return
+		}
+		x.mu.Unlock()
+	}
+}
+
 func (x *encoder) encode(ctx context.Context) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	go x.doze(ctx, cancel)
 	q := x.q
 	size, v := strconv.Itoa(q.Size.W)+"x"+strconv.Itoa(q.Size.H), strconv.Itoa(q.Video)+"k"
 	gop := strconv.Itoa(q.gop())
@@ -868,6 +931,7 @@ func (p *push) set(s Status, err string) {
 
 func (p *push) run(ctx context.Context, x *encoder) {
 	wait := 3 * time.Second
+	good := time.Now() // the last time it was on air
 	for ctx.Err() == nil {
 		at := time.Now()
 		said := p.send(ctx, x)
@@ -875,6 +939,9 @@ func (p *push) run(ctx context.Context, x *encoder) {
 			return
 		}
 		wasOn := p.state().Status == OnAir
+		if wasOn {
+			good = time.Now()
+		}
 		if wasOn && time.Since(at) > time.Minute {
 			wait = 3 * time.Second
 		}
@@ -890,7 +957,9 @@ func (p *push) run(ctx context.Context, x *encoder) {
 		case <-ctx.Done():
 		case <-time.After(wait):
 		}
-		wait = min(wait*2, time.Minute)
+		if wait = min(wait*2, time.Minute); time.Since(good) > 30*time.Minute {
+			wait = 5 * time.Minute // the live is over there, perhaps, or the key has expired
+		}
 	}
 }
 

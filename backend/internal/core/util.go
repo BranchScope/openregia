@@ -138,18 +138,21 @@ func NewGeo(dir string) *Geo {
 }
 
 func (g *Geo) Load() error {
-	b, err := os.ReadFile(g.path)
+	db, err := maxminddb.Open(g.path) // the file stays on disk: reading all of it would take 120 MB of memory, or twice that
 	if err != nil {
 		return err
 	}
-	db, err := maxminddb.FromBytes(b)
-	if err != nil {
-		return err
-	}
-	g.mu.Lock()
-	g.db = db
-	g.mu.Unlock()
+	g.set(db)
 	return nil
+}
+
+func (g *Geo) set(db *maxminddb.Reader) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.db != nil {
+		_ = g.db.Close()
+	}
+	g.db = db
 }
 
 func (g *Geo) Info() map[string]any {

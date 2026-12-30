@@ -250,6 +250,7 @@ func (a *App) InstallGeo(r io.Reader) error {
 	if err := test.Load(); err != nil {
 		return i18n.Err("the_file_isnt_a_valid_mmdb")
 	}
+	test.set(nil)
 	if err := os.Rename(dst+".tmp", dst); err != nil {
 		return err
 	}
@@ -258,9 +259,7 @@ func (a *App) InstallGeo(r io.Reader) error {
 
 func (a *App) geoRemove() {
 	os.Remove(a.Path("geo", "city.mmdb"))
-	a.Geo.mu.Lock()
-	a.Geo.db = nil
-	a.Geo.mu.Unlock()
+	a.Geo.set(nil)
 }
 func (a *App) RemoveGeo() { a.geoRemove() }
 

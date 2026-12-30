@@ -12,9 +12,9 @@ import (
 
 // planner gathers all that is needed to choose the next tracks.
 func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planner {
-	b := e.st.Broadcast
+	b := e.st.Load().Broadcast
 	p := &planner{pls: pls, items: dbItems{e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
-	if b.VotesWeight > 0 && e.st.EnableVotes {
+	if b.VotesWeight > 0 && e.st.Load().EnableVotes {
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
 	p.ads = e.campaigns()
@@ -206,7 +206,7 @@ func (e *Engine) campaigns() []*campaign {
 		x := &campaign{Campaign: c}
 		if c.IsEnabled && len(c.Spots) > 0 {
 			var ms []model.Media
-			e.app.DB.Where("id IN ? AND storage_id = ? AND length > 0", c.Spots, e.st.MediaStorageID).Find(&ms)
+			e.app.DB.Where("id IN ? AND storage_id = ? AND length > 0", c.Spots, e.st.Load().MediaStorageID).Find(&ms)
 			for _, id := range c.Spots {
 				if i := slices.IndexFunc(ms, func(m model.Media) bool { return m.ID == id }); i >= 0 {
 					x.spots = append(x.spots, plItem{MediaID: id, SongID: ms[i].SongID, Title: ms[i].Title, Artist: ms[i].Artist})

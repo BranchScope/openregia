@@ -278,7 +278,7 @@ func (e *Engine) words(ctx context.Context, n *model.Announcement, at time.Time)
 		lang = i18n.Match(v.Lang)
 	}
 	at = at.In(e.loc())
-	known := []string{"{station}", e.st.Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()]), "{city}", n.City}
+	known := []string{"{station}", e.st.Load().Name, "{time}", spokenTime(lang, at), "{day}", i18n.T(lang, []string{"sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"}[at.Weekday()]), "{city}", n.City}
 	text := n.Text
 	if strings.Contains(text, "{degrees}") || strings.Contains(text, "{sky}") {
 		w, err := e.app.weather(ctx, n.Lat, n.Lon)

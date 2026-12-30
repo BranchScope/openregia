@@ -36,7 +36,8 @@ type Engine struct {
 	id  uint
 
 	mu       sync.Mutex // queue, track on air and schedule
-	st       *model.Station
+	mounts   atomic.Pointer[[]model.Mount]
+	st       atomic.Pointer[model.Station] // read without waiting: the sound must not depend on how fast the database is
 	now      *OnAir
 	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
@@ -95,7 +96,8 @@ type OnAir struct {
 }
 
 func newEngine(a *App, id uint) *Engine {
-	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{}), st: &model.Station{ID: id}}
+	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{})}
+	e.st.Store(&model.Station{ID: id})
 	e.Reload()
 	return e
 }
@@ -110,7 +112,7 @@ func (e *Engine) socket() string     { return e.dir("ls.sock") }
 func (e *Engine) harborPort() int    { return e.app.Cfg.HarborBase + int(e.id) }
 
 func (e *Engine) loc() *time.Location {
-	if l, err := time.LoadLocation(e.st.Timezone); err == nil && e.st.Timezone != "" {
+	if l, err := time.LoadLocation(e.st.Load().Timezone); err == nil && e.st.Load().Timezone != "" {
 		return l
 	}
 	return time.UTC
@@ -122,11 +124,10 @@ func (e *Engine) Reload() {
 	if err := e.app.DB.First(&st, e.id).Error; err != nil {
 		return
 	}
-	e.mu.Lock()
-	e.st = &st
-	e.mu.Unlock()
+	e.st.Store(&st)
 	var mounts []model.Mount
-	e.app.DB.Where("station_id = ?", e.id).Find(&mounts)
+	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
+	e.mounts.Store(&mounts)
 	want := map[string]int{}
 	if st.IsEnabled {
 		for _, m := range mounts {
@@ -138,7 +139,19 @@ func (e *Engine) Reload() {
 	e.app.syncRelayMounts(&st, mounts)
 }
 
-func (e *Engine) Station() model.Station { e.mu.Lock(); defer e.mu.Unlock(); return *e.st }
+func (e *Engine) Station() model.Station { return *e.st.Load() }
+
+// Mount finds a stream by name; without a name, the main one. Listeners come in even while the database is busy.
+func (e *Engine) Mount(name string) *model.Mount {
+	if l := e.mounts.Load(); l != nil {
+		for _, m := range *l {
+			if name == "" || m.Name == name {
+				return &m
+			}
+		}
+	}
+	return nil
+}
 
 func (e *Engine) script() string {
 	st := e.Station()
@@ -741,8 +754,8 @@ func (e *Engine) silence(on bool) {
 	e.mu.Lock()
 	was := e.silent
 	e.silent = on
-	skip := e.st.Broadcast.SilenceSkip && on
-	secs := e.st.Broadcast.SilenceSeconds
+	skip := e.st.Load().Broadcast.SilenceSkip && on
+	secs := e.st.Load().Broadcast.SilenceSeconds
 	e.mu.Unlock()
 	if was == on {
 		return

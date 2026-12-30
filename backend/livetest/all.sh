@@ -10,7 +10,7 @@ export SFTP_PASS; SFTP_PASS=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n
 docker run -d --name openregia-ci-sftp --network openregia-test atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null
 bad=0
 only="  "; tests=(t1 t2 t3 t4 t5 t6 t7 t8 t9 "t9.py restart" t10 t12 t13 t14 t15 t16 t19 t20 t21 t22 t23 t24 t26 t27 t28 t29 t30 t31)
-if [ $# -gt 0 ]; then only=" $* "; tests=(); for t in "$@"; do case $t in t17|t18) ;; *) tests+=("$t") ;; esac; done; fi # t17 and t18 have several phases, below
+if [ $# -gt 0 ]; then only=" $* "; tests=(); for t in "$@"; do case $t in t17|t18|t33) ;; *) tests+=("$t") ;; esac; done; fi # these have several phases, below
 for t in "${tests[@]}"; do
   [ "$t" = t1 ] || fresh
   docker rm -f openregia-ci-tool >/dev/null 2>&1
@@ -34,6 +34,11 @@ if [ "$only" = "  " ] || [[ $only == *" t17 "* ]]; then # music on another serve
     [ $p = up ] && docker start openregia-ci-sftp >/dev/null && sleep 25
     out=$(timeout 600 bash tool.sh t17.py $p 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1
   done
+fi
+if [ "$only" = "  " ] || [[ $only == *" t33 "* ]]; then # the database freezes
+  fresh; echo "######## t33"
+  (sleep 6; docker pause openregia-ci-db; sleep 50; docker unpause openregia-ci-db) >/dev/null &
+  out=$(timeout 300 bash tool.sh t33.py 2>&1); echo "$out" | grep -v '^  ok'; echo "$out" | grep -q '^--- .* 0 failed' || bad=1; wait
 fi
 if [ "$only" = "  " ] || [[ $only == *" t18 "* ]]; then # a second server that takes over
   fresh; echo "######## t18"; bash spare.sh
