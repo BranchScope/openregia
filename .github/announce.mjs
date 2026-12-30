@@ -115,9 +115,10 @@ async function publish(version, silent, post) {
   return { url: `https://t.me/${CHANNEL}/${first.message_id}`, words: (words ?? first).message_id }
 }
 
-/** Every version stays pinned, the newest on top. Telegram tells only the last pinned post, so what comes after it is still to pin. */
-async function pin(posts) {
+/** Every release stays pinned, the newest on top, and the fixes don't. Telegram tells only the last pinned post, so what comes after it is still to pin. */
+async function pin(posts, fixes) {
   const chat_id = '@' + CHANNEL
+  for (const message_id of fixes) await telegram('unpinChatMessage', { chat_id, message_id }).catch(() => {}) // most of them never were
   const last = (await telegram('getChat', { chat_id })).pinned_message?.message_id ?? 0
   const due = posts.filter((p) => p > last).sort((a, b) => a - b)
   for (const message_id of due) {
@@ -170,13 +171,13 @@ else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of th
 else if (process.argv[2] === 'ideas') await ideas()
 else if (process.argv[2] === 'channel') await channel()
 else {
-  const known = versions(), posts = []
+  const known = versions(), posts = [], fixes = []
   const postOf = (r) => Number(r.body?.match(new RegExp(`https://t.me/${CHANNEL}/(\\d+)`))?.[1] ?? 0)
   const all = (await github('/releases?per_page=100')).filter((r) => !r.draft && known.includes(r.tag_name.slice(1)))
   for (const r of all.filter(postOf)) {
     const version = r.tag_name.slice(1)
     const { url, words } = await publish(version, true, postOf(r))
-    posts.push(words)
+    ;(version.endsWith('.0') ? posts : fixes).push(words)
     const body = notes(version, url)
     if (body !== r.body.replaceAll('\r', '')) await github(`/releases/${r.id}`, 'PATCH', { body })
     await new Promise((f) => setTimeout(f, 1500))
@@ -187,9 +188,9 @@ else {
     const version = r.tag_name.slice(1)
     const { url, words } = await publish(version, i < due.length - 1) // only the newest one makes the phones ring
     await github(`/releases/${r.id}`, 'PATCH', { body: notes(version, url) })
-    posts.push(words)
+    ;(version.endsWith('.0') ? posts : fixes).push(words)
     console.log(`${version}: ${url}`)
     await new Promise((f) => setTimeout(f, 3500)) // Telegram takes about twenty posts a minute
   }
-  await pin(posts).catch((e) => console.log(`::warning::${e.message}. To pin the versions the bot needs the permission to edit the messages of others.`))
+  await pin(posts, fixes).catch((e) => console.log(`::warning::${e.message}. To pin the versions the bot needs the permission to edit the messages of others.`))
 }
