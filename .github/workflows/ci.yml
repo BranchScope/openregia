@@ -54,7 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The install script is clean
-        run: shellcheck -S warning openregia.sh
+        run: shellcheck -S warning openregia.sh updater/run.sh
       - name: Install as a user would
         run: bash openregia.sh install --https-port 8443 # port 443 is taken on GitHub's machines
       - name: The demo station goes on air, through nginx

@@ -148,13 +148,13 @@ cmd_update() {
   local before='' images='' id name
   if [ -n "$(dc ps -q --status running openregia)" ]; then
     say "Saving a backup of the data, without the music…"; cmd_backup
-    images=$($DOCKER inspect -f '{{.Image}} {{.Config.Image}}' $(dc ps -aq) | grep "ghcr.io/branchscope/openregia" || true) # what is running now
+    images=$(dc ps -aq | xargs $DOCKER inspect -f '{{.Image}} {{.Config.Image}}' | grep "ghcr.io/branchscope/openregia" || true) # what is running now
   fi
   if from_source; then
     say "Source install: update with git pull; rebuilding what is here."
     up; dc up -d --force-recreate --wait nginx; finish; return
   fi
-  before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -r docker-compose.yml .env nginx openregia.sh "$before/"
+  before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -R docker-compose.yml .env nginx openregia.sh "$before/"
   local v; v=$(get OPENREGIA_VERSION)
   if [ -n "${1:-}" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$1; fi # who follows "latest" goes on following it
   fetch "$v"; put OPENREGIA_VERSION "$v"
@@ -163,7 +163,7 @@ cmd_update() {
     say "
 The new version did not start: going back to the one before."
     dc logs --tail 30 openregia || true
-    cp -r "$before"/. .; rm -rf "$before"
+    cp -R "$before"/. .; rm -rf "$before"
     while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
     dc up -d --wait --remove-orphans || true
     [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") # the new version may have changed the data
