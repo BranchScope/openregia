@@ -41,6 +41,14 @@ Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Qu
 - **Su iPhone e iPad** la pagina deve prima stare nella schermata Home: Condividi, poi Aggiungi alla schermata Home. Apple permette le notifiche solo lì.
 - Gli avvisi passano dal servizio di chi fa il browser, come Apple, Google o Mozilla. Sono cifrati: quel servizio non li legge.
 
+## Sveglia
+
+Dalla versione 1.7.0, **Sveglia** sulla pagina pubblica fa svegliare la gente con la tua stazione. Ognuno sceglie l'ora e i giorni, fino a cinque sveglie. A quell'ora arriva un avviso, e toccandolo parte la radio, con un pulsante grande nel caso il telefono chieda un altro tocco.
+
+- Un telefono non lascia che una pagina faccia rumore da sola: il suono che sveglia è quello dell'avviso, quindi il suo volume deve essere alto. È un modo piacevole di cominciare la giornata, non qualcosa a cui affidare un treno.
+- Chiede le stesse cose degli avvisi qui sopra: HTTPS, e la schermata Home su iPhone e iPad.
+- Lì accanto, **Spegnimento automatico** spegne la radio da sola la sera.
+
 ## Ospiti in diretta
 
 Nello **Studio**, sotto **La chiamata con gli ospiti**, premi **Invita un ospite** e manda il link. Chi lo apre scrive un nome, permette il microfono ed è in studio con te, senza installare niente. Anche i DJ senza account possono invitare ospiti dalla loro pagina.
@@ -100,6 +108,8 @@ Quando finisci, il brano che hai interrotto riprende da dov'era. Se preferisci u
 Dopo dieci minuti di diretta parte comunque un brano nuovo: quello di prima non se lo ricorda più nessuno.
 
 ## La tua voce nello Studio
+
+I pulsanti dei jingle, il suono della voce, i messaggi vocali degli ascoltatori e i turni dei DJ sono in [Lo studio](studio.md).
 
 - La voce esce sempre al centro, anche da un microfono che riempie solo il lato sinistro, come quelli degli iPhone.
 - **Porta da sola la mia voce al volume giusto** alza una voce che arriva troppo bassa. All'inizio è attiva su telefoni e tablet, che registrano molto piano, e spenta sui computer.

@@ -64,7 +64,9 @@ export function useLive(short: string, first?: NowPlaying) {
   const [ballot, setBallot] = useState<Ballot | null>(null)
   useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot }) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
-  return now && { ...now, ballot }
+  const np = now?.np
+  const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it
+  return now && shown && { ...now, np: shown, ballot }
 }
 
 /** CSS and code added by the station. */

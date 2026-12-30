@@ -38,5 +38,6 @@ Il messaggio lo scrivi tu. Queste parole vengono sostituite con quello che sta s
 
 ## Da non confondere con
 
+- Le [automazioni](automations.md), che fanno qualcosa quando succede qualcosa: avviano una diretta, accendono una playlist, pubblicano una registrazione.
 - La [diretta video](live-video.md), che manda la stazione stessa su YouTube, Twitch e gli altri.
 - Le [chiamate](calls.md), che fanno suonare la stazione dentro Telegram e Discord.

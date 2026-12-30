@@ -16,7 +16,7 @@ import (
 
 // Playlists that fill by themselves: a few rules on what the tracks are, and on how they are doing.
 
-const MaxRules = 12
+const MaxRules = 20
 
 type smartField struct {
 	sql  string

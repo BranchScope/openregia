@@ -1,6 +1,6 @@
-# Sponsor, annunci e voti
+# Sponsor, annunci, notizie e voti
 
-Quello che passa tra un brano e l'altro, chi parla nel mezzo, e quali brani tornano prima.
+Quello che passa tra un brano e l'altro, chi parla nel mezzo, e come la gente sceglie la musica.
 
 ## Sponsor
 
@@ -37,6 +37,28 @@ Il testo non esce mai dal tuo server. La prima volta ogni voce scarica circa 60 
 - Se le previsioni mancano, le frasi sul meteo vengono saltate e il resto viene detto.
 - Le città vengono da [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia chiede solo quando cerchi una città.
 
+## Notizie
+
+Dalla versione 1.7.0 un annuncio può leggere le notizie. Scrivi il testo e premi **Le notizie** tra i pezzi da aggiungere, poi in **Da dove arrivano le notizie** scrivi gli indirizzi, fino a sei: il feed RSS o Atom di ogni sito. Quasi tutti i siti di notizie ne hanno uno.
+
+- **Quante notizie** arriva a dieci. Con più di un sito si alternano, a partire dalle più recenti. Quello che ha più di un giorno resta fuori.
+- **Anche le prime righe** legge l'inizio di ogni notizia, non solo il titolo.
+- **Un jingle prima** e **Musica sotto la voce** lo fanno sembrare un notiziario: la musica si abbassa sotto la voce e finisce con lei. Funzionano con tutti gli annunci.
+- Quando non ci sono notizie, o i siti non rispondono, non va in onda niente.
+
+OpenRegia legge i titoli come sono e non cambia niente. Le parole sono di chi le ha scritte: usa siti che lo permettono.
+
+## Speaker automatico
+
+Dalla versione 1.7.0, nella pagina **Annunci**, **Una voce parla tra un brano e l'altro** dà alla stazione uno speaker per quando non c'è nessuno. Dice che cosa è passato, che cosa arriva, chi ha chiesto un brano, il nome della stazione e l'ora.
+
+- **Scegli cosa dice** apre le sue scelte: la voce, ogni quanti brani, le ore e i giorni, e **Frasi tue**, una per riga. Ne dice una alla volta, a turno.
+- **Sopra l'inizio del brano** lascia andare le ultime parole sulla musica che comincia.
+- **Adesso direbbe** mostra le parole, e **Fallo parlare ora** lo prova in onda.
+- Sta zitto durante le dirette e vicino a jingle e annunci. Le frasi cambiano ogni volta, e parla la lingua della sua voce.
+
+Notizie e speaker usano la stessa voce degli annunci, quindi serve anche a loro il contenitore aggiuntivo.
+
 ## La tua voce tra due brani
 
 Un DJ che non può esserci può parlare lo stesso tra un brano e l'altro. Nella **Coda**, o in una playlist suonata in ordine, premi il microfono tra due brani: **Registra un lancio**.
@@ -46,6 +68,15 @@ Un DJ che non può esserci può parlare lo stesso tra un brano e l'altro. Nella 
 - Funziona anche dal telefono.
 
 Nella coda la tua voce va in onda una volta, in quel punto. Se quando finisci quel brano è già passato, la registrazione non si perde: la trovi in **Musica**. In una playlist resta, e va in onda ogni volta che passano quei due brani. Funziona solo nelle playlist suonate in ordine: nelle altre nessuno sa che cosa c'è prima.
+
+## Il pubblico sceglie il prossimo brano
+
+Dalla versione 1.7.0 si può votare che cosa suona dopo. Si accende in **Impostazioni > Cosa possono fare gli ascoltatori > Scegli il prossimo brano**: ogni tot brani, due, tre o quattro canzoni compaiono sulla pagina pubblica, e quella con più voti suona subito dopo. Ogni persona ha un voto, e può cambiarlo.
+
+- **Vengono da** decide tra quali canzoni si sceglie: tutte quelle che si possono richiedere, o una sola playlist. OpenRegia lascia fuori quello che è passato da poco, e non propone due volte lo stesso artista se ce n'è un altro.
+- **Voti anche dai commenti**: chi guarda una [diretta video](live-video.md#commenti-delle-dirette) vota scrivendo 1, 2, 3 o 4, sulle piattaforme di cui si possono leggere i commenti.
+- **Mostra il voto nel video in diretta** mette le canzoni e i loro voti nell'immagine, dappertutto.
+- Il voto si chiude una ventina di secondi prima della fine del brano. Se nessuno vota, la coda va avanti com'era. Durante le dirette, e con i brani più corti di circa 50 secondi, non si vota.
 
 ## Voti che contano
 

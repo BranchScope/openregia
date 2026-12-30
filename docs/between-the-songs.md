@@ -1,6 +1,6 @@
-# Sponsors, announcements and votes
+# Sponsors, announcements, news and votes
 
-What plays between the songs, who talks between them, and which songs come back sooner.
+What plays between the songs, who talks between them, and how people choose the music.
 
 ## Sponsors
 
@@ -37,6 +37,28 @@ The text never leaves your server. The first time, each voice downloads about 60
 - If the forecast is missing, the sentences about the weather are left out and the rest is said.
 - The cities come from [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia asks only when you look for a city.
 
+## News
+
+From version 1.7.0 an announcement can read the news. Write its text and press **The news** among the pieces to add, then under **Where the news comes from** write the addresses, up to six: the RSS or Atom feed of each site. Almost every news site has one.
+
+- **How many stories** goes up to ten. With more than one site they take turns, starting from the latest. What is older than a day is left out.
+- **The first lines too** reads the beginning of each story, not only the headline.
+- **A jingle before** and **Music under the voice** make it sound like a news bulletin: the music is lowered under the voice and ends with it. They work for every announcement.
+- When there is no news, or the sites do not answer, nothing goes on air.
+
+OpenRegia reads the titles as they are and changes nothing. The words belong to whoever wrote them: use sites that allow it.
+
+## Automatic host
+
+From version 1.7.0, in the **Announcements** page, **A voice talks between the tracks** gives the station a host for when nobody is there. It says what has played, what comes next, who asked for a track, the name of the station and the time.
+
+- **Choose what it says** opens its choices: the voice, how many tracks apart, the hours and the days, and **Your own sentences**, one on each line. It says one at a time, in turn.
+- **Over the beginning of the track** lets the last words go over the music that is starting.
+- **Right now it would say** shows the words, and **Have it talk now** tries it on air.
+- It stays quiet during live shows and next to jingles and announcements. The sentences change each time, and it speaks the language of its voice.
+
+News and host use the same voice as the announcements, so they need the extra container too.
+
 ## Your voice between two songs
 
 A DJ who cannot be there can still talk between one track and the next. In the **Queue**, or in a playlist played in order, press the microphone between two tracks: **Record a link**.
@@ -46,6 +68,15 @@ A DJ who cannot be there can still talk between one track and the next. In the *
 - It works from the phone too.
 
 In the queue your voice goes on air once, at that point. If that track has already played by the time you finish, the recording is not lost: you find it in **Music**. In a playlist it stays, and goes on air every time those two tracks play. It only fits in playlists played in order: in the others nobody knows what comes before.
+
+## Listeners choose the next track
+
+From version 1.7.0 people can vote for what plays next. Turn it on under **Settings > What listeners can do > Choose the next track**: every so many tracks, two, three or four songs appear on the public page, and the one with the most votes plays right after. Each person has one vote, and can change it.
+
+- **They come from** decides which songs people can choose: all those that can be requested, or a single playlist. OpenRegia leaves out what has played a short while ago, and never offers the same artist twice if there is another.
+- **Votes from the comments too**: whoever watches a [live video](live-video.md#comments-of-the-lives) votes by writing 1, 2, 3 or 4, on the platforms whose comments can be read.
+- **Show the vote in the live video** puts the songs and their votes in the picture, everywhere.
+- The vote closes about twenty seconds before the end of the track. If nobody votes the queue goes on as it was. During live shows, and on tracks shorter than about 50 seconds, there is no vote.
 
 ## Votes that count
 

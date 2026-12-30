@@ -37,7 +37,7 @@ export function Shifts({ djs }: { djs: Streamer[] }) {
               <When x={x} tz={tz} />
               <p className="text-muted">
                 {x.name}
-                {x.for && `, ${t('in_place_of_name', { name: x.for }).toLowerCase()}`}
+                {x.for && ` (${t('in_place_of_name', { name: x.for })})`}
                 {x.note && ` «${x.note}»`}
               </p>
             </div>

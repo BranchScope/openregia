@@ -323,7 +323,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
                 label: np.online ? onAir(np) : '',
                 title,
                 artist: song?.artist ?? '',
-                next: np.next && !look.hide_next ? t('next_track_name', { name: np.next.text }) : '',
+                next: np.next && !look.hide_next && !poll ? t('next_track_name', { name: np.next.text }) : '',
                 cover: artOf({ ...h, np }),
                 logo: h.b.logo && here(h.b.logo),
                 elapsed,

@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.6.4 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.7.0 con AzuraCast 0.24.4, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -21,7 +21,12 @@ Questa pagina confronta OpenRegia 1.6.4 con AzuraCast 0.24.4, com'erano a dicemb
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
 | [Locandine](shows.md#locandine) prima di ogni programma | Sì, partono da sole | No |
 | [Telecomando](remote-control.md) su Telegram | Sì | No |
-| Voti di chi ascolta | Possono far tornare prima un brano | No |
+| [Studio nel browser](studio.md) | Due piatti, microfono, pulsanti dei jingle, suoni per la voce, messaggi vocali degli ascoltatori | Due piatti e un microfono |
+| [Playlist che si riempiono da sole](playlists.md) | Da regole su genere, anno, passaggi, voti e altro | Dalle cartelle |
+| [Mix a tempo](playlists.md#mixare-come-un-dj) | Sì, con brani che stanno bene insieme | Dissolvenze in base al volume |
+| [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
+| [Automazioni](automations.md) | Quando succede una cosa, ne fa un'altra anche nella stazione | Webhook verso altri servizi |
+| Voti di chi ascolta | Possono far tornare prima un brano, o [scegliere il prossimo](between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano) | No |
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
@@ -55,7 +60,7 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.6.4 | AzuraCast 0.24.4 |
+| | OpenRegia 1.7.0 | AzuraCast 0.24.4 |
 | --- | --- | --- |
 | Processore, nessuno in ascolto | 3,2% | 6,7% |
 | Processore, 500 ascoltatori | 13,2% | 16,8% |

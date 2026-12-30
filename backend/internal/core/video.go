@@ -457,7 +457,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 		if live := e.Live(); live != nil && live.ArtAt > 0 {
 			c.Cover = openImage(a.Path("art", "streamer", strconv.Itoa(int(live.StreamerID))+".jpg"))
 		}
-	} else if np.Next != nil && !st.Video.HideNext {
+	} else if np.Next != nil && !st.Video.HideNext && e.Poll() == nil {
 		c.Next = a.T("next_track_name", "name", np.Next.Text)
 	}
 	var clip *video.Clip

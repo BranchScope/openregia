@@ -114,7 +114,7 @@ export function Smart({ value, onChange }: { value: SmartRules; onChange: (v: Sm
               </div>
             )
           })}
-          {rules.length < 12 && (
+          {rules.length < 20 && (
             <Button small className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => onChange({ ...v, rules: [...rules, { field: 'year', op: 'at_least', value: '' }] })}>
               {t('add_a_rule')}
             </Button>

@@ -97,6 +97,14 @@ Comments stay in memory while the live is on, and are not saved. The free key of
 
 During a show the video can show whoever hosts it and the guests. In the **Studio** you choose where they go, large, in place of the cover, in a corner or where you drag them, and see it before you go live. How it works is in [Shows, alerts and guests](shows.md#cameras).
 
+## The video of a whole show
+
+From version 1.7.0, **Integrations > Live video > Keep the video of each live show** keeps what people saw: cameras, covers, comments, from the first to the last minute. When the show ends you find it under **DJs and recordings**, next to the recording, to watch or download.
+
+- If the show is already going live on a platform, the same video is written to a file too, at its quality, with no more work for the server. Otherwise the server makes one at the quality you choose, as for [any live](#what-the-server-needs).
+- The page says how much an hour takes on the disk. Under 3 GB free OpenRegia stops keeping videos, so there is room for the music.
+- Deleting the recording deletes its video too. It is off to begin with, and only those who manage the station can watch it.
+
 ## On your own page
 
 **Let people watch the station** adds a Watch button to the public page. You choose who makes the video:

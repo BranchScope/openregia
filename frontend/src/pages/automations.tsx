@@ -49,6 +49,8 @@ export function Automations() {
   const [edit, setEdit] = useState<Partial<Automation> | null>(null)
   const can = s.can('webhooks')
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'automations'] })
+  const playlists = usePlaylists()
+  const about = (y: AutoStep) => (y.do.startsWith('playlist') ? playlists.data?.find((p) => p.id === y.id)?.name : y.do === 'wait' ? `${y.wait} s` : y.text.slice(0, 80))
   const when = (x: Automation) => (x.when === 'listeners' ? plural(x.listeners, 'with_at_least_n_listeners') : x.when === 'clock' ? t('every_day_at_time', { time: showHhmm(x.clock) }) : label(whens(), x.when))
   return (
     <>
@@ -75,9 +77,15 @@ export function Automations() {
               <li key={x.id} className="flex items-start gap-3 border-b border-line/60 px-5 py-4 last:border-0">
                 <div className="grid min-w-0 flex-1 gap-1">
                   <p className="font-bold">{x.name}</p>
-                  <p className="text-sm">
-                    {when(x)}: {x.then.map((y) => label(dos(), y.do).toLowerCase()).join(', ')}
-                  </p>
+                  <p className="text-sm">{when(x)}</p>
+                  <ol className="list-decimal pl-5 text-sm">
+                    {x.then.map((y, i) => (
+                      <li key={i}>
+                        {label(dos(), y.do)}
+                        <span className="text-muted"> {about(y)}</span>
+                      </li>
+                    ))}
+                  </ol>
                   <p className="text-note text-muted">{x.last_run ? t('last_time_when', { when: ago(x.last_run) }) : t('it_has_never_run')}</p>
                 </div>
                 <Switch label={<span className="sr-only">{t('name_active', { name: x.name })}</span>} checked={x.is_enabled} disabled={!can} onChange={(v) => void run('t', () => api.put(`${s.base}/automations/${x.id}`, { is_enabled: v }).then(again))} />

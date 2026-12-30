@@ -22,7 +22,7 @@ Poi ogni persona che lavora in una stazione apre **Il mio profilo** e preme **Co
 - **Mandare un messaggio vocale** e scegliere: in onda dopo questo brano, oppure conservato tra la musica.
 - Passare da una stazione all'altra, se lavori in più di una.
 
-Con gli **Avvisi** accesi il bot ti scrive quando un ascoltatore lascia un messaggio, quando la stazione resta muta e quando il suono torna.
+Con gli **Avvisi** accesi il bot ti scrive quando un ascoltatore lascia un messaggio, scritto o a voce, quando la stazione resta muta e quando il suono torna.
 
 ## Chi può fare che cosa
 

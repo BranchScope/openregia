@@ -2,6 +2,24 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.7.0
+
+**A radio that runs itself, and a studio with everything at hand**
+
+- 🎛 [Jingle buttons](docs/studio.md#jingle-buttons) in the Studio: jingles, applause and effects over the music, with a click, with the keyboard or with a MIDI controller
+- 🎙 [A radio voice](docs/studio.md#how-your-voice-sounds): four ready-made sounds, and the noise of the room goes away. Your browser does it, so the server does not notice
+- 📩 [Voice messages from listeners](docs/studio.md#voice-messages-from-listeners), up to a minute from the public page. You hear them, read what they say, and put on air the ones you want
+- 🗳 [Listeners choose the next track](docs/between-the-songs.md#listeners-choose-the-next-track), on your page and in the comments of the lives, with the votes in the video
+- 🧠 [Playlists that fill themselves](docs/playlists.md#it-fills-by-itself): you write the rules, the right tracks come in and go out
+- 🎚 [Mixing like a DJ](docs/playlists.md#mixing-like-a-dj): the next track goes well with the one on air and starts on the beat. Nothing is sped up or slowed down
+- 🗣 [Automatic host](docs/between-the-songs.md#automatic-host): a voice introduces the tracks and says who asked for them when nobody is there
+- 📰 [News](docs/between-the-songs.md#news): the voice reads the headlines of the sites you choose, with your jingle before and your music underneath
+- ⚡️ [Automations](docs/automations.md): when something happens, do something. No code to write
+- 📆 [The shifts of the DJs](docs/studio.md#the-shifts-of-the-djs): swap one, get a reminder on Telegram, see them in the calendar of the phone
+- ⏰ [Alarm clock](docs/shows.md#alarm-clock) on the public page: people wake up with your station
+- 🎞 [The video of a whole show](docs/live-video.md#the-video-of-a-whole-show), with cameras and covers, next to its recording
+- 🛠 DJs who connect over IPv6 no longer stay locked out after a few wrong passwords, even once they typed the right one
+
 ## 1.6.4
 
 **Every line read again, looking for ways in**

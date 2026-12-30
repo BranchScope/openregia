@@ -97,6 +97,14 @@ I commenti restano in memoria finché la diretta è accesa, e non vengono salvat
 
 Durante un programma il video può mostrare chi conduce e gli ospiti. Nello **Studio** scegli dove metterli, grandi, al posto della copertina, in un angolo o dove li trascini, e lo vedi prima di andare in diretta. Come funziona è scritto in [Programmi, avvisi e ospiti](shows.md#telecamere).
 
+## Il video di tutta la diretta
+
+Dalla versione 1.7.0, **Integrazioni > Diretta video > Tieni il video di ogni diretta** conserva quello che la gente ha visto: telecamere, copertine, commenti, dal primo all'ultimo minuto. Quando la diretta finisce lo trovi in **DJ e registrazioni**, accanto alla registrazione, da guardare o scaricare.
+
+- Se la diretta sta già andando su una piattaforma, lo stesso video viene scritto anche in un file, alla sua qualità, senza altro lavoro per il server. Altrimenti il server ne fa uno alla qualità che scegli, come per [qualunque diretta](#cosa-serve-al-server).
+- La pagina dice quanto occupa un'ora sul disco. Sotto i 3 GB liberi OpenRegia smette di tenere i video, così resta posto per la musica.
+- Se cancelli la registrazione si cancella anche il video. All'inizio è spento, e può guardarlo solo chi gestisce la stazione.
+
 ## Sulla tua pagina
 
 **Fai guardare la stazione** aggiunge un pulsante Guarda alla pagina pubblica. Scegli tu chi crea il video:

@@ -1,0 +1,42 @@
+# Lo studio: jingle, la tua voce e i messaggi
+
+Tutto quello che serve a una diretta oltre alla musica. Si trova nello **Studio**, e arriva con la versione 1.7.0.
+
+## Pulsanti dei jingle
+
+Una pulsantiera colorata che suona sopra la musica: jingle, applausi, sigle, effetti. **Carica i jingle della stazione** la riempie con quelli che hai già, e **Aggiungi** prende qualunque brano dalla tua musica.
+
+- Premi un pulsante con il mouse, con un dito o con il tasto che ci vedi scritto. **Esc** li ferma tutti.
+- **Modifica** li apre ai cambiamenti: premine uno per dargli nome, colore e volume, e per scegliere che cosa succede quando lo premi. Suona dall'inizio, si ripete finché non lo premi di nuovo, oppure suona solo mentre lo tieni premuto. Le frecce cambiano l'ordine.
+- **Abbassa la musica mentre suona** tiene bassa la musica per tutta la durata del suono.
+- **Con un controller MIDI**: collegalo, premi il pulsante MIDI, poi nella finestra di un pulsante premi **Assegna un tasto MIDI** e tocca un tasto del controller. Funziona in Chrome, Edge e Firefox. Safari non ha il MIDI.
+
+Prima di andare in diretta li senti solo tu, in cuffia. In diretta vanno in onda. I DJ con la pagina dello studio trovano gli stessi pulsanti, pronti da suonare: li cambia solo chi gestisce la stazione.
+
+## Come suona la tua voce
+
+In **Microfono**, **Come suona la tua voce** ha cinque scelte: così com'è, naturale, calda, brillante e radio grande. Tolgono i rimbombi, pareggiano le parole forti e quelle piano e avvicinano la voce. **Togli il rumore di fondo** elimina ventole, traffico e ronzii.
+
+**Senti come suono** registra cinque secondi e te li fa riascoltare, così confronti le scelte prima che ti senta qualcun altro. Il lavoro lo fa il tuo browser: al server non costa niente. Il browser ricorda la tua scelta.
+
+Se il microfono o il mixer hanno già i loro effetti, lascia **Così com'è**.
+
+## Messaggi vocali degli ascoltatori
+
+Dalla pagina pubblica si può lasciare un messaggio fino a un minuto, accanto a quelli scritti. Si accende in **Impostazioni > Cosa possono fare gli ascoltatori**: **Scrivere allo studio**, poi **Anche messaggi vocali**. All'inizio è spento.
+
+Chi registra riascolta il messaggio prima di mandarlo. Arriva nello **Studio** e in **Messaggi e richieste**, dove lo ascolti e scegli **Trasmetti adesso** o **Dopo questo brano**. Da solo non va in onda niente.
+
+- **Scrivi quello che dicono** aggiunge le parole sotto ogni messaggio, così sai che cosa dice prima di trasmetterlo. Le riconosce il tuo server, con il programma dei [video brevi](shows.md#video-brevi-per-i-social): va scaricato una volta, dalla pagina dei video brevi.
+- Tutti i messaggi escono allo stesso volume. Con gli avvisi del [telecomando](remote-control.md) accesi, te li segnala Telegram.
+- Una persona può mandarne sei in dieci minuti. Un messaggio si cancella dopo 30 giorni, o quando lo elimini. I backup non li contengono.
+
+## I turni dei DJ
+
+Se i DJ hanno degli orari in **DJ e registrazioni**, OpenRegia sa quando tocca a ognuno. Nella pagina dello studio, `tuo-dominio/stazione/dj`, scrivono nome utente e password e premono **I miei turni**:
+
+- **Non posso esserci** chiede agli altri, con una nota facoltativa. Chi è libero preme **Lo prendo io**. Fino ad allora il turno non cambia. Chi lo prende può andare in diretta in quelle ore, anche se il suo account permette solo le proprie.
+- **Ricordamelo su Telegram** collega il DJ al bot del [telecomando](remote-control.md). Scrive prima di ogni turno, e quando qualcuno cerca un sostituto. Quanto prima lo decide la stazione, nella finestra del DJ.
+- **Abbonati al calendario** mette i turni nel calendario del telefono o del computer, dove seguono ogni cambiamento. L'indirizzo funziona senza password, quindi meglio non darlo in giro. Una nuova password lo cambia.
+
+Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossimi turni**, e può dare a chi vuole quello che nessuno ha preso.

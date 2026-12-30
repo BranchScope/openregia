@@ -38,5 +38,6 @@ You write the message. These words are replaced with what is happening:
 
 ## Not the same as
 
+- [Automations](automations.md), which do something when something happens: start a live, turn a playlist on, publish a recording.
 - [Live video](live-video.md), which sends the station itself to YouTube, Twitch and the others.
 - [Calls](calls.md), which play the station inside Telegram and Discord.

@@ -41,6 +41,14 @@ Whoever opens the page of a show can press **Tell me when it starts**. When the 
 - **On iPhone and iPad** the page has to be on the Home Screen first: Share, then Add to Home Screen. Apple allows notifications only there.
 - Alerts pass through the service of whoever makes the browser, such as Apple, Google or Mozilla. They are encrypted: that service does not read them.
 
+## Alarm clock
+
+From version 1.7.0, **Alarm clock** on the public page wakes people up with your station. They choose the time and the days, up to five alarms. At that time an alert arrives, and touching it starts the radio, with a large button in case the phone asks for one more touch.
+
+- A phone does not let a page make noise by itself: the sound that wakes people is the one of the alert, so its volume should be up. It is a pleasant way to start the day, not something to trust for a train.
+- It asks for the same things as the alerts above: HTTPS, and the Home Screen on iPhone and iPad.
+- Next to it, **Sleep timer** turns the radio off by itself at night.
+
 ## Guests of a live show
 
 In the **Studio**, under **The call with your guests**, press **Invite a guest** and send the link. Whoever opens it writes a name, allows the microphone and is in the studio with you, with nothing to install. DJs without an account can invite guests from their own page too.
@@ -100,6 +108,8 @@ When you finish, the track that you interrupted goes on from where it was. If yo
 After ten minutes of live show a new track starts anyway: nobody remembers the old one.
 
 ## Your voice in the Studio
+
+Jingle buttons, the sound of your voice, the voice messages of the listeners and the shifts of the DJs are in [The studio](studio.md).
 
 - The voice always comes out in the center, even from a microphone that fills only the left side, as those of iPhones do.
 - **Bring my voice to the right volume by itself** raises a voice that arrives too low. It is on to begin with on phones and tablets, which record very quietly, and off on computers.
