@@ -39,6 +39,8 @@ func (s *Server) sse(c *Ctx, station uint, onlyPublic bool, hello func(send func
 		return fl.Flush()
 	}
 	io.WriteString(c.W, "retry: 3000\n\n")
+	build, _ := json.Marshal(s.build)
+	_ = write("build", build)
 	hello(func(typ string, v any) {
 		b, _ := json.Marshal(v)
 		_ = write(typ, b)

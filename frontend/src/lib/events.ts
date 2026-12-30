@@ -1,3 +1,5 @@
+import { fresh } from './fresh'
+
 /**
  * Live updates from the server. Reopens the channel when it drops, and closes it while the page
  * is parked in the browser's back/forward cache: a parked page would keep its connection, and
@@ -8,6 +10,7 @@ export function listen(path: string, on: Record<string, (data: any) => void>, ba
   let timer = 0
   const open = () => {
     es = new EventSource('/api' + path)
+    es.addEventListener('build', (e) => fresh.told(JSON.parse(e.data)))
     for (const [name, fn] of Object.entries(on)) es.addEventListener(name, (e) => fn(JSON.parse((e as MessageEvent).data || 'null')))
     es.onerror = () => {
       if (es?.readyState !== EventSource.CLOSED) return // the browser tries again by itself

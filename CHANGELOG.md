@@ -11,6 +11,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 👀 The Studio shows the live video before you go live, and what happens in it when nobody talks, when you do, with a guest or with three
 - 📹 Guests can be in the video even when your camera is off
 - ⚡ [The live video](docs/live-video.md#what-the-server-needs) uses about a third less processor at every quality, with the same picture: a picture identical to the one before is no longer encoded again
+- 🔄 A page left open during an update loads itself again when nobody is listening or typing. It used to stay on the old version, where the bars of the live video could jump at random
 
 ## 1.6.2
 

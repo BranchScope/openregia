@@ -56,6 +56,9 @@ func barsOf(st *model.Station, shape string) (n int) {
 	return n
 }
 
+// Pages left open before an update keep listening: whoever changes how something is written gives it another name too.
+// Those from before 1.6.2 don't tell their shape, and would take these bars for something else: they get none.
+//
 // The bars travel as text: every character is the height of one of them, from 0 to 63, eight times per second. The
 // device moves them from one height to the next.
 const heights = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
@@ -82,15 +85,15 @@ func (s *Server) stage(c *Ctx) error {
 	if !c.Station.Video.OnDevice() {
 		return errNotFound
 	}
-	shape, bars := "wide", 0
-	if c.Q("shape") == "tall" {
-		shape = "tall"
+	shape, bars := c.Q("shape"), 0
+	if shape != "tall" {
+		shape = "wide"
 	}
 	e := c.App.Engine(c.Station.ID)
 	v, done := e.Watch(c.Q("whole") == "1")
 	defer done()
 	write := c.events()
-	if !write("ping", time.Now().UnixMilli()) {
+	if !write("build", s.build) || !write("ping", time.Now().UnixMilli()) {
 		return nil
 	}
 	var seen int64
@@ -129,7 +132,7 @@ func (s *Server) stage(c *Ctx) error {
 				return nil
 			}
 		}
-		if time.Since(bar) > 950*time.Millisecond && bars > 0 && !st.Video.Still { // one message per second: every one wakes up the phone
+		if time.Since(bar) > 950*time.Millisecond && bars > 0 && !st.Video.Still && c.Q("shape") != "" { // one message per second: every one wakes up the phone
 			bar = time.Now()
 			list, total, _ := v.Beats(seen)
 			if seen == 0 {

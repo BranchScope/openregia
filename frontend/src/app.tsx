@@ -4,6 +4,7 @@ import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'r
 import { t } from '@/lib/i18n'
 import { fetchAhead } from './lib/ahead'
 import { ApiError, api } from './lib/api'
+import { fresh } from './lib/fresh'
 import { later } from './lib/later'
 import { StationProvider, useMe, useStatus } from './lib/station'
 import { LANGUAGES, savedLanguage, setLanguage } from './lib/i18n'
@@ -201,6 +202,7 @@ function Home() {
 export function App() {
   const st = useStatus().data
   const { pathname } = useLocation()
+  useEffect(() => fresh.now(), [pathname]) // moving to another page is a good moment
   useLayoutEffect(paintSize, [pathname.split('/')[1]]) // eslint-disable-line -- only the control panel changes size
   useEffect(() => {
     if (!st?.custom_css) return

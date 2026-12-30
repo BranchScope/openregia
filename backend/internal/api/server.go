@@ -32,6 +32,7 @@ import (
 )
 
 type Server struct {
+	build  string // which pages this program serves: whoever has others loads them again
 	app    *core.App
 	mux    *http.ServeMux
 	routes []Route
@@ -442,6 +443,8 @@ func diff(before, after map[string]any) map[string]any {
 
 func New(app *core.App) *Server {
 	s := &Server{app: app, mux: http.NewServeMux()}
+	page, _ := os.ReadFile(filepath.Join(app.Cfg.WebDir, "index.html"))
+	s.build = core.Version + "-" + core.HashToken(string(page))[:8] // the names of the files in it change with what they contain
 	s.authRoutes()
 	s.adminRoutes()
 	s.stationRoutes()
@@ -554,6 +557,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	} else {
 		b = titleTag.ReplaceAllLiteral(b, []byte("<title>"+html.EscapeString(s.app.Settings().InstanceName)+"</title>"))
 	}
+	b = bytes.Replace(b, []byte("</head>"), []byte(`<meta name="openregia-build" content="`+html.EscapeString(s.build)+`"></head>`), 1)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))

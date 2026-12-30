@@ -77,6 +77,7 @@ print("== the public page")
 np=lambda: c.get("/api/public/demo/nowplaying"); check("off by default",not np().get("video_url")); c.get("/hls/demo/video.m3u8"); check("and the address does not answer",c.status==404,c.status)
 c.put(S+"/video",{"page":True,"page_server":True,"page_quality":"360"}); check("turned on",c.status==200,c.status); check("the page knows",wait(lambda: np().get("video_url"),10),np().get("video_url"))
 get=lambda: C().req("GET","/hls/demo/video.m3u8"); check("the stream starts",wait(lambda: b".m3u8" in get() or b".ts" in get(),40),get())
+wait(lambda: "ilm" not in (now() or ""),70); time.sleep(8) # the films of before are over
 r=ff("-t","6","-i",f"http://{HOST}:8080/hls/demo/video.m3u8","-c","copy","/tmp/page.ts"); s=probe("/tmp/page.ts"); check("360p with sound",s.get("video",{}).get("height")==360 and "audio" in s,r.stderr[-300:])
 b=subprocess.run(["ffmpeg","-v","error","-i","/tmp/page.ts","-frames:v","1","-vf","crop=4:4:4:4,scale=1:1","-f","rawvideo","-pix_fmt","rgb24","-"],capture_output=True).stdout; check("the color is the one of the station",len(b)>=3 and all(abs(x-y)<8 for x,y in zip(b,(0xe4,0x57,0x2e))),list(b[:3]))
 i=c.get(S+"/video"); check("the server keeps up",i["late"]==0,i["late"]); check("no key in the settings",KEY not in json.dumps(i))

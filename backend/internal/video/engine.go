@@ -633,7 +633,7 @@ func (x *encoder) encode(ctx context.Context) error {
 		"-thread_queue_size", "256", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3",
 		"-map", "0:v", "-map", "1:a",
 		"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709", // what it already is: otherwise ffmpeg converts it
-		"-fps_mode", "passthrough", "-enc_time_base", "1:"+strconv.Itoa(FPS), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/FPS)+")",
+		"-fps_mode", "passthrough", "-enc_time_base:v", "1:"+strconv.Itoa(FPS), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/FPS)+")",
 		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
 		"-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()), "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
 		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",

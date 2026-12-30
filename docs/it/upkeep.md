@@ -32,6 +32,8 @@ Sul server, nella cartella di OpenRegia:
 
 Salva un backup, scarica la versione nuova e la avvia. Se la versione nuova non parte, tutto torna com'era, dati compresi. Le stazioni tacciono per circa un minuto.
 
+Le pagine rimaste aperte durante l'aggiornamento si ricaricano da sole: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
+
 ### Con un pulsante
 
 Per aggiornare dal pannello di controllo, esegui questo una volta sul server:

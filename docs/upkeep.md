@@ -32,6 +32,8 @@ On the server, in the OpenRegia folder:
 
 It saves a backup, downloads the new version and starts it. If the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute.
 
+Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
+
 ### With a button
 
 To update from the control panel, run this once on the server:
