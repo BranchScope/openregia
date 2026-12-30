@@ -99,6 +99,8 @@ type App struct {
 	speech   speech
 	viewers  viewers
 	push     pushKey
+	telegram telegram
+	patient  *http.Client // for answers that take their time
 	weathers weathers
 	lyrics   lyricsDesk
 	Started  time.Time
@@ -182,7 +184,7 @@ func New(cfg Config) (*App, error) {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
 	a := &App{Cfg: cfg, DB: db, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
-		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
+		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	if err := a.fillArtists(); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)

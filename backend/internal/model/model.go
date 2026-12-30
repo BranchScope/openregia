@@ -782,6 +782,18 @@ type PushSub struct {
 	CreatedAt time.Time
 }
 
+// TelegramChat is a person who holds the remote control on Telegram.
+type TelegramChat struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	ChatID    int64     `gorm:"uniqueIndex" json:"-"`
+	UserID    uint      `gorm:"index" json:"-"`
+	StationID uint      `json:"station_id"` // the one chosen in the chat
+	Name      string    `json:"name"`
+	Locale    string    `json:"-"`
+	Alerts    bool      `json:"alerts"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type LiveVideo struct {
 	ID        uint   `gorm:"primaryKey" json:"id"`
 	StationID uint   `gorm:"index" json:"station_id"`
@@ -932,6 +944,6 @@ func All() []any {
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
 		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{},
-		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &PushSub{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &PushSub{}, &TelegramChat{},
 	}
 }

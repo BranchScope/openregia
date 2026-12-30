@@ -284,6 +284,7 @@ func (s *Server) publicRoutes() {
 			return err
 		}
 		c.App.Bus.Publish(c.Station.ID, "message", m, false)
+		c.App.Tell(c.Station.ID, "studio", func(string) string { return "💬 " + first(m.Name, "?") + ": " + m.Text })
 		return c.OK()
 	})
 

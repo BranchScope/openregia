@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Fingerprint, KeyRound, Plus, Trash2 } from 'lucide-react'
+import { Download, Fingerprint, KeyRound, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { LANGUAGES, setLanguage, t } from '@/lib/i18n'
+import { LANGUAGES, rich, setLanguage, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, day } from '@/lib/format'
 import { passkeyCreate, passkeyError, passkeySupported } from '@/lib/passkey'
@@ -85,8 +85,83 @@ export function AccountPage() {
             </Select>
           </Field>
         </Section>
+        <RemoteControl />
       </Sections>
     </Page>
+  )
+}
+
+interface RemoteInfo {
+  bot: string
+  can_choose: boolean
+  chats: { id: number; name: string; created_at: string }[]
+}
+
+/** The private chat with the Telegram bot, where the station is driven with buttons. */
+function RemoteControl() {
+  const { run, busy } = useAction()
+  const [token, setToken] = useState('')
+  const q = useQuery({ queryKey: ['telegram'], queryFn: () => api.get<RemoteInfo>('/me/telegram'), refetchOnWindowFocus: true })
+  if (!q.data || (!q.data.bot && !q.data.can_choose)) return null
+  const { bot, chats, can_choose } = q.data
+  const choose = (value: string) => run('bot', () => api.put('/system/telegram', { token: value }).then(() => q.refetch())).then((ok) => ok && setToken(''))
+  const connect = () => {
+    const win = window.open('', '_blank') // opened now, or the browser would block it
+    void run('connect', () =>
+      api.post<{ url: string }>('/me/telegram').then((r) => {
+        if (win) win.location.href = r.url
+        else location.href = r.url
+      }),
+    ).then((ok) => !ok && win?.close())
+  }
+  return (
+    <Section title={t('remote_control_on_telegram')} intro={t('skip_a_track_from_your_phone')}>
+      {bot ? (
+        <>
+          {chats.map((c) => (
+            <div key={c.id} className="flex items-center justify-between gap-3">
+              <span>
+                <b>{c.name || 'Telegram'}</b> <span className="text-ink-2">{day(c.created_at)}</span>
+              </span>
+              <IconButton label={t('remove')} onClick={() => void run('del', () => api.del('/me/telegram/' + c.id).then(() => q.refetch()))}>
+                <Trash2 />
+              </IconButton>
+            </div>
+          ))}
+          <div className="grid justify-items-start gap-2">
+            <Button variant={chats.length ? 'soft' : 'primary'} busy={busy === 'connect'} icon={<Send className="size-4" />} onClick={connect}>
+              {t('connect_my_telegram')}
+            </Button>
+            <p className="text-sm text-ink-2">{t('telegram_opens_press_start')}</p>
+          </div>
+          {can_choose && (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <a className="font-semibold underline" href={'https://t.me/' + bot} target="_blank" rel="noreferrer">
+                @{bot}
+              </a>
+              <Button small busy={busy === 'bot'} onClick={() => void choose('')}>
+                {t('turn_off')}
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void choose(token)
+          }}
+        >
+          <Field label={t('bot_token')} help={rich('one_bot_for_the_whole_server', { a: (x) => <a className="font-semibold underline" href="https://t.me/BotFather" target="_blank" rel="noreferrer">{x}</a> })}>
+            <Input type="password" autoComplete="off" required value={token} onChange={(e) => setToken(e.target.value)} />
+          </Field>
+          <Button type="submit" variant="primary" className="justify-self-start" busy={busy === 'bot'}>
+            {t('turn_on')}
+          </Button>
+        </form>
+      )}
+    </Section>
   )
 }
 

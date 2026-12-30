@@ -37,6 +37,7 @@ type Server struct {
 	routes []Route
 	limit  core.Limiter
 	rooms  rooms
+	remote remote
 }
 
 // Route describes an endpoint: the list also feeds the documentation.
@@ -270,6 +271,10 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 const cookieName = "openregia_session"
 
 func (s *Server) identify(c *Ctx) error {
+	if u, ok := c.R.Context().Value(asUser{}).(*model.User); ok {
+		c.User = u
+		return nil
+	}
 	key := c.R.Header.Get("X-API-Key")
 	if v, ok := strings.CutPrefix(c.R.Header.Get("Authorization"), "Bearer "); ok && key == "" {
 		key = v
@@ -448,6 +453,7 @@ func New(app *core.App) *Server {
 	s.programRoutes()
 	s.showRoutes()
 	s.guestRoutes()
+	s.remoteRoutes()
 	s.publicRoutes()
 	s.standbyRoutes()
 	s.handle("GET", "/api/routes", "user", "list_of_all_endpoints", func(c *Ctx) error { return c.JSON(s.routes) })

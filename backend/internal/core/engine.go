@@ -764,11 +764,13 @@ func (e *Engine) silence(on bool) {
 	if on {
 		e.logf("Silence on air for more than %.0f seconds", secs)
 		e.app.Fire(e.id, "silence", nil)
+		e.app.Tell(e.id, "broadcast", func(l string) string { return "🔇 " + e.Station().Name + ": " + i18n.T(l, "silence_on_air") })
 		if skip && !e.isLive() {
 			_ = e.Skip()
 		}
 	} else {
 		e.app.Fire(e.id, "silence_end", nil)
+		e.app.Tell(e.id, "broadcast", func(l string) string { return "✅ " + e.Station().Name + ": " + i18n.T(l, "the_sound_is_back") })
 	}
 }
 

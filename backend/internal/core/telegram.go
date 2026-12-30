@@ -1,0 +1,201 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"gorm.io/gorm/clause"
+
+	"openregia/internal/i18n"
+	"openregia/internal/model"
+)
+
+// The remote control: a Telegram bot of yours, which talks in private with the people who work at the station. Whoever
+// connects can do there what their account may do here. See api/remote.go for what the bot says.
+
+type telegram struct {
+	mu    sync.Mutex
+	read  bool
+	bot   Bot
+	again chan struct{} // the token changed
+}
+
+// Bot is the remote control as it is kept in the settings.
+type Bot struct {
+	Token string `json:"token"`
+	Name  string `json:"name"` // the username, without @
+}
+
+var telegramAPI = strings.TrimRight(first(os.Getenv("TELEGRAM_API"), "https://api.telegram.org"), "/")
+
+var botToken = regexp.MustCompile(`^\d{5,20}:[A-Za-z0-9_-]{20,80}$`)
+
+// TelegramBot returns the bot of the remote control. The token is empty when there is none.
+func (a *App) TelegramBot() Bot {
+	a.telegram.mu.Lock()
+	defer a.telegram.mu.Unlock()
+	if !a.telegram.read {
+		var row model.SettingRow
+		q := a.DB.Where("key = 'telegram'").Limit(1).Find(&row)
+		if q.Error != nil {
+			return Bot{}
+		}
+		if q.RowsAffected > 0 {
+			_ = json.Unmarshal(row.Value, &a.telegram.bot)
+		}
+		a.telegram.read = true
+	}
+	return a.telegram.bot
+}
+
+// BotChanged closes when somebody chooses another bot.
+func (a *App) BotChanged() <-chan struct{} {
+	a.telegram.mu.Lock()
+	defer a.telegram.mu.Unlock()
+	if a.telegram.again == nil {
+		a.telegram.again = make(chan struct{})
+	}
+	return a.telegram.again
+}
+
+// SetTelegramBot checks a token and keeps it. An empty one turns the remote control off.
+func (a *App) SetTelegramBot(token string) error {
+	b := Bot{Token: strings.TrimSpace(token)}
+	if b.Token != "" {
+		if !botToken.MatchString(b.Token) {
+			return i18n.Err("the_bot_token_is_wrong")
+		}
+		var me struct {
+			Username string `json:"username"`
+		}
+		if err := a.Telegram(a.ctx, b, "getMe", nil, &me); err != nil {
+			return err
+		}
+		b.Name = me.Username
+	}
+	v, _ := json.Marshal(b)
+	if err := a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&model.SettingRow{Key: "telegram", Value: v}).Error; err != nil {
+		return err
+	}
+	if old := a.TelegramBot(); old.Name != b.Name { // a bot can only write to who wrote to it first
+		a.DB.Where("true").Delete(&model.TelegramChat{})
+	}
+	a.telegram.mu.Lock()
+	defer a.telegram.mu.Unlock()
+	a.telegram.bot, a.telegram.read = b, true
+	if a.telegram.again != nil {
+		close(a.telegram.again)
+		a.telegram.again = nil
+	}
+	return nil
+}
+
+var (
+	ErrTelegramBusy = errors.New("another program reads the messages of this bot")
+	ErrTelegramGone = errors.New("the chat was closed")
+)
+
+// Telegram calls the Bot API. The token never ends up in an error, and so never in the logs.
+func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) error {
+	body, err := json.Marshal(in)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 75*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "POST", telegramAPI+"/bot"+b.Token+"/"+method, bytes.NewReader(body))
+	if err != nil {
+		return i18n.Err("the_bot_token_is_wrong")
+	}
+	req.Header.Set("Content-Type", "application/json")
+	res, err := a.patient.Do(req)
+	if err != nil {
+		var u *url.Error
+		if errors.As(err, &u) {
+			err = u.Err
+		}
+		return err
+	}
+	defer res.Body.Close()
+	raw, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
+	if err != nil {
+		return err
+	}
+	var r struct {
+		OK          bool            `json:"ok"`
+		Description string          `json:"description"`
+		Result      json.RawMessage `json:"result"`
+	}
+	_ = json.Unmarshal(raw, &r)
+	switch {
+	case r.OK && out != nil:
+		return json.Unmarshal(r.Result, out)
+	case r.OK:
+		return nil
+	case res.StatusCode == 401 || res.StatusCode == 404:
+		return i18n.Err("the_bot_token_is_wrong")
+	case res.StatusCode == 409:
+		return ErrTelegramBusy
+	case res.StatusCode == 403:
+		return ErrTelegramGone
+	}
+	return errors.New("Telegram: " + first(r.Description, res.Status))
+}
+
+// TelegramFile downloads what somebody sent to the bot. Telegram stops at 20 MB.
+func (a *App) TelegramFile(ctx context.Context, b Bot, id string, to io.Writer) error {
+	var f struct {
+		Path string `json:"file_path"`
+	}
+	if err := a.Telegram(ctx, b, "getFile", map[string]string{"file_id": id}, &f); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", telegramAPI+"/file/bot"+b.Token+"/"+f.Path, nil)
+	if err != nil {
+		return i18n.Err("the_platform_does_not_answer")
+	}
+	res, err := a.patient.Do(req)
+	if err != nil {
+		return i18n.Err("the_platform_does_not_answer")
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		return i18n.Err("the_platform_does_not_answer")
+	}
+	_, err = io.Copy(to, io.LimitReader(res.Body, 25<<20))
+	return err
+}
+
+// Tell writes to the people of a station who want to know, each in their own language. It returns at once.
+func (a *App) Tell(station uint, action string, text func(lang string) string) {
+	b := a.TelegramBot()
+	if b.Token == "" {
+		return
+	}
+	go func() {
+		var chats []model.TelegramChat
+		a.DB.Where("alerts").Find(&chats)
+		for _, c := range chats {
+			u, err := a.UserByID(c.UserID)
+			if err != nil || !CanStation(u, station, action) {
+				continue
+			}
+			err = a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text(first(u.Locale, c.Locale))}, nil)
+			if errors.Is(err, ErrTelegramGone) {
+				a.DB.Delete(&c)
+			}
+		}
+	}()
+}
