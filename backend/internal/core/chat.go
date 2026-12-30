@@ -83,6 +83,9 @@ func (e *Engine) AddChat(m ChatMessage) {
 	if m.At.IsZero() {
 		m.At = time.Now()
 	}
+	if e.voteFromChat(&m) { // a number is not worth a line in front of the host
+		return
+	}
 	m.ID = m.Platform + " " + first(m.ID, Token(8))
 	r := &e.chat
 	r.mu.Lock()

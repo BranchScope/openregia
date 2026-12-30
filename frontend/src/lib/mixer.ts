@@ -1,6 +1,8 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import { handheld } from './camera'
+import { VoiceChain } from './voice'
+import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
 // sent to the server over a WebSocket. No program to install.
 
@@ -13,6 +15,31 @@ export interface DeckTrack {
   length?: number
 }
 export type Channel = 'mic' | 'a' | 'b'
+
+/** A button that plays a jingle or an effect. */
+export interface Pad {
+  id: number
+  media_id: number
+  label: string
+  title: string
+  artist: string
+  length: number
+  color: string
+  mode: 'once' | 'loop' | 'hold'
+  volume: number
+  duck: boolean
+  midi: number
+  audio: string
+}
+interface Playing {
+  gain: GainNode
+  duck: boolean
+  length: number
+  from: number // on the clock of the desk, 0 until it starts
+  loop: boolean
+  stop: () => void
+}
+const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the moment the button is pressed
 
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
@@ -44,6 +71,10 @@ export class Mixer {
   private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode; split: ChannelSplitterNode }
   private sides: { gain: GainNode; meter: AnalyserNode }[] = [] // left and right of the microphone
   private voice = this.ctx.createGain() // the microphone in the center, at the right volume
+  private tone = new VoiceChain(this.ctx) // noise removal and equalizer
+  private fx = this.ctx.createGain() // jingles and effects of the buttons
+  private sounds = new Map<number, Promise<AudioBuffer>>()
+  private playing = new Map<number, Playing>()
   private lift = 1
   private heard = 0 // how loud the voice was lately
   private listen = 0
@@ -84,9 +115,13 @@ export class Mixer {
     })
     this.voice.channelCount = 1
     this.voice.channelCountMode = 'explicit'
-    this.voice.connect(this.gains.mic)
-    this.voice.connect(this.mics)
-    this.voice.connect(this.meters.mic)
+    this.voice.connect(this.tone.input)
+    this.tone.output.connect(this.gains.mic)
+    this.tone.output.connect(this.mics)
+    this.tone.output.connect(this.meters.mic)
+    if (this.tone.now.clean || this.tone.now.tone !== 'off') void this.tone.set(this.tone.now).catch(() => undefined)
+    this.fx.connect(this.bus)
+    this.fx.connect(this.ctx.destination)
     this.gains.mic.connect(this.bus)
     this.music.connect(this.bus)
     this.music.connect(this.ctx.destination) // headphones get the music only: hearing your own voice would echo
@@ -110,7 +145,7 @@ export class Mixer {
   private apply() {
     this.ramp(this.gains.mic.gain, this.micOn ? this.vol.mic : 0, 0.02)
     this.ramp(this.mics.gain, this.micOn || this.talk ? this.vol.mic : 0, 0.02)
-    this.ramp(this.music.gain, this.voices() && this.duck ? 0.22 : 1, 0.15)
+    this.ramp(this.music.gain, (this.voices() && this.duck) || [...this.playing.values()].some((p) => p.duck) ? 0.22 : 1, 0.15)
     this.onchange()
   }
   setVol(c: Channel, v: number) {
@@ -173,6 +208,126 @@ export class Mixer {
     this.apply()
   }
 
+  // ---- how the voice sounds
+  get sounding() {
+    return this.tone.now
+  }
+  async setTone(v: VoiceSettings) {
+    try {
+      await this.tone.set(v)
+    } catch {
+      toast(t('this_browser_cannot_remove_the_noise'), 'error')
+    }
+    this.onchange()
+  }
+  /** Records the voice for a few seconds as it would go on air, and plays it back in the headphones only. */
+  async hearMe(seconds = 5, deviceId?: string, step = (_: 'talk' | 'listen') => {}) {
+    if (!this.mic) await this.openMic(deviceId)
+    const to = this.ctx.createMediaStreamDestination()
+    this.tone.output.connect(to)
+    const rec = new MediaRecorder(to.stream, { mimeType: mime(), audioBitsPerSecond: 256_000 })
+    const parts: Blob[] = []
+    rec.ondataavailable = (e) => parts.push(e.data)
+    const over = new Promise((ok) => (rec.onstop = ok))
+    rec.start()
+    step('talk')
+    await new Promise((ok) => setTimeout(ok, seconds * 1000))
+    rec.stop()
+    await over
+    this.tone.output.disconnect(to)
+    step('listen')
+    const src = this.ctx.createBufferSource()
+    src.buffer = await this.ctx.decodeAudioData(await new Blob(parts).arrayBuffer())
+    src.connect(this.ctx.destination)
+    src.start()
+    await new Promise((ok) => (src.onended = ok))
+  }
+
+  // ---- buttons with jingles and effects
+  private sound(p: Pad): Promise<AudioBuffer> {
+    let b = this.sounds.get(p.media_id)
+    if (!b) {
+      b = fetch(p.audio)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(t('the_jingle_did_not_load')))))
+        .then((x) => this.ctx.decodeAudioData(x))
+      b.catch(() => this.sounds.delete(p.media_id))
+      this.sounds.set(p.media_id, b)
+    }
+    return b
+  }
+  /** Gets the short ones ready, so they start without waiting. */
+  prepare(pads: Pad[]) {
+    for (const p of pads) if (p.length <= SHORT) void this.sound(p).catch(() => undefined)
+    for (const id of this.sounds.keys()) if (!pads.some((p) => p.media_id === id)) this.sounds.delete(id)
+  }
+  async press(p: Pad) {
+    const was = this.playing.get(p.id)
+    was?.stop()
+    if (was && p.mode === 'loop') return
+    const gain = this.ctx.createGain()
+    gain.gain.value = p.volume
+    gain.connect(this.fx)
+    let halt = () => {}
+    const x: Playing = {
+      gain,
+      duck: p.duck,
+      length: p.length,
+      from: 0,
+      loop: p.mode === 'loop',
+      stop: () => {
+        if (this.playing.get(p.id) !== x) return
+        this.playing.delete(p.id)
+        this.ramp(gain.gain, 0, 0.015)
+        setTimeout(() => (halt(), gain.disconnect()), 120)
+        this.apply()
+      },
+    }
+    this.playing.set(p.id, x)
+    this.apply()
+    try {
+      if (p.length <= SHORT) {
+        const buffer = await this.sound(p)
+        if (this.playing.get(p.id) !== x) return // the button was released before it was ready
+        const src = Object.assign(this.ctx.createBufferSource(), { buffer, loop: x.loop })
+        src.connect(gain)
+        src.onended = () => x.stop()
+        halt = () => src.stop()
+        src.start()
+        x.length = buffer.duration
+      } else {
+        const el = Object.assign(new Audio(p.audio), { loop: x.loop })
+        const src = this.ctx.createMediaElementSource(el)
+        src.connect(gain)
+        halt = () => (el.pause(), el.removeAttribute('src'), src.disconnect())
+        el.onended = () => x.stop()
+        await el.play()
+      }
+      x.from = this.ctx.currentTime
+    } catch (e: any) {
+      const on = this.playing.get(p.id) === x
+      x.stop()
+      if (on) toast(e.message, 'error')
+    }
+    this.onchange()
+  }
+  release(p: Pad) {
+    if (p.mode === 'hold') this.playing.get(p.id)?.stop()
+  }
+  hush() {
+    for (const p of [...this.playing.values()]) p.stop()
+  }
+  isPlaying(id?: number) {
+    return id === undefined ? this.playing.size > 0 : this.playing.has(id)
+  }
+  /** How much of a jingle is left, from 1 to 0. */
+  padLeft(id: number): number {
+    const p = this.playing.get(id)
+    if (!p) return 0
+    if (!p.from || !p.length) return 1
+    const at = (this.ctx.currentTime - p.from) / p.length
+    return 1 - (p.loop ? at % 1 : Math.min(1, at))
+  }
+
   // ---- guests. Each one gets everything except their own voice, or it would come back to them as an echo.
   guest(id: string): MediaStream {
     this.dropGuest(id)
@@ -185,6 +340,7 @@ export class Mixer {
     others.connect(this.ctx.destination)
     this.music.connect(minus)
     this.mics.connect(minus)
+    this.fx.connect(minus)
     for (const g of this.guests.values()) {
       g.others.connect(minus)
       others.connect(g.minus)
@@ -220,6 +376,7 @@ export class Mixer {
     g.others.disconnect()
     this.music.disconnect(g.minus)
     this.mics.disconnect(g.minus)
+    this.fx.disconnect(g.minus)
     for (const x of this.guests.values()) x.others.disconnect(g.minus)
     if (g.el) g.el.srcObject = null
     this.apply()

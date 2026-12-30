@@ -196,32 +196,48 @@ func (a *App) recording(l *model.LiveSession) (file string, done func(), err err
 }
 
 func (a *App) listen(l *model.LiveSession, precise bool, set func(string, float64)) error {
-	h, err := a.hearing(precise, func(p float64) { set("downloading", p) })
-	if err != nil {
-		return err
-	}
-	set("listening", 0)
 	src, done, err := a.recording(l)
 	if err != nil {
 		return err
 	}
 	defer done()
-	dir, err := os.MkdirTemp(a.Path("tmp"), "listen-*")
+	t, err := a.words(src, precise, set)
 	if err != nil {
 		return err
+	}
+	b, err := json.Marshal(t)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(a.Path("transcripts"), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(a.transcriptPath(l.ID), b, 0o644)
+}
+
+// words writes down what is said in a file. The caller holds the turn.
+func (a *App) words(src string, precise bool, set func(string, float64)) (*Transcript, error) {
+	h, err := a.hearing(precise, func(p float64) { set("downloading", p) })
+	if err != nil {
+		return nil, err
+	}
+	set("listening", 0)
+	dir, err := os.MkdirTemp(a.Path("tmp"), "listen-*")
+	if err != nil {
+		return nil, err
 	}
 	defer os.RemoveAll(dir)
 	wav := filepath.Join(dir, "a.wav")
 	if b, err := exec.CommandContext(a.ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
-		return fmt.Errorf("%w: %s", err, short(string(b), 300))
+		return nil, fmt.Errorf("%w: %s", err, short(string(b), 300))
 	}
 	cmd := exec.CommandContext(a.ctx, "nice", "-n", "19", whisperAt, "-m", h, "-f", wav, "-l", "auto", "-t", strconv.Itoa(max(1, min(8, runtime.NumCPU()/2))), "-ojf", "-of", filepath.Join(dir, "a"), "-np", "-pp", "-sns")
 	out, err := cmd.StderrPipe()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := cmd.Start(); err != nil {
-		return err
+		return nil, err
 	}
 	said := ""
 	for in := bufio.NewScanner(out); in.Scan(); {
@@ -233,29 +249,22 @@ func (a *App) listen(l *model.LiveSession, precise bool, set func(string, float6
 		}
 	}
 	if err := cmd.Wait(); err != nil {
-		return fmt.Errorf("%w: %s", err, short(said, 300))
+		return nil, fmt.Errorf("%w: %s", err, short(said, 300))
 	}
 	f, err := os.Open(filepath.Join(dir, "a.json"))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer f.Close()
 	t, err := readWhisper(f)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := markMusic(wav, t); err != nil {
-		return err
+		return nil, err
 	}
 	t.Best = bestMoments(t.Phrases)
-	b, err := json.Marshal(t)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(a.Path("transcripts"), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(a.transcriptPath(l.ID), b, 0o644)
+	return t, nil
 }
 
 var percent = regexp.MustCompile(`progress =\s*(\d+)%`)

@@ -20,6 +20,8 @@ type plItem struct {
 	Title   string
 	Artist  string
 	Artists []string `gorm:"serializer:json"`
+	BPM     float64  `gorm:"column:bpm"`
+	Key     string   `gorm:"column:music_key"`
 }
 
 // who plays the track, one by one.
@@ -48,6 +50,9 @@ type played struct {
 	Jingle     bool
 	Campaign   uint
 	Announce   uint
+	Host       bool
+	BPM        float64
+	Key        string
 }
 
 type pick struct {
@@ -57,6 +62,7 @@ type pick struct {
 	Again    bool // people like it: it stays in this round
 	Campaign *model.Campaign
 	Announce *model.Announcement
+	Host     bool
 }
 
 // planner chooses what to put on air at a given instant. It does not touch the database:
@@ -76,6 +82,7 @@ type planner struct {
 	ads      []*campaign
 	adsGap   time.Duration // between two of the same sector
 	announce []*model.Announcement
+	host     *model.HostConfig // nil when it cannot talk
 }
 
 func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
@@ -236,7 +243,7 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 }
 
 func (p *planner) remember(pl *model.Playlist, it plItem, at time.Time) {
-	p.recent = append([]played{{PlaylistID: pl.ID, SongID: it.SongID, Artists: it.who(), At: at, Jingle: pl.IsJingle}}, p.recent...)
+	p.recent = append([]played{{PlaylistID: pl.ID, SongID: it.SongID, Artists: it.who(), At: at, Jingle: pl.IsJingle, BPM: it.BPM, Key: it.Key}}, p.recent...)
 }
 
 func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
@@ -325,8 +332,16 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 		t, ok := m[k]
 		return k == "" || !ok || at.Sub(t) >= p.dup
 	}
+	good := func(it plItem) bool {
+		return fresh(songAt, it.SongID) && !slices.ContainsFunc(it.who(), func(a string) bool { return !fresh(artistAt, artistKey(a)) })
+	}
+	if pl.Mix {
+		if it, ok := p.goesWith(list, good); ok {
+			return it, i18n.Note("goes_well_after_the_track_before", "bpm", int(it.BPM+0.5), "key", it.Key)
+		}
+	}
 	for _, it := range list {
-		if fresh(songAt, it.SongID) && !slices.ContainsFunc(it.who(), func(a string) bool { return !fresh(artistAt, artistKey(a)) }) {
+		if good(it) {
 			return it, i18n.Note("track_and_artist_not_heard_recently")
 		}
 	}

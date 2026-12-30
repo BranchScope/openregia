@@ -228,6 +228,9 @@ func (e *Engine) videoOutputs() []video.Output {
 	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
 		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
 	}
+	if f := e.show; f != nil {
+		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
+	}
 	if q, calls := e.botsVideo(); calls {
 		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q), Dir: e.CallsVideoDir()})
 	}
@@ -487,7 +490,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if c.Cover == nil && st.Branding.DefaultArt != "" {
 		c.Cover = openImage(a.BrandPath(&st, "default_art"))
 	}
-	c.Comment = e.Comment()
+	c.Comment, c.Poll = e.Comment(), e.Poll()
 	return l, c, clip
 }
 

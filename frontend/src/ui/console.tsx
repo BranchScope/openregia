@@ -9,6 +9,9 @@ import { useNow } from '@/lib/station'
 import { Camera, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { Guests } from './guests'
+import { DjPads, StationPads } from './pads'
+import { tones, voiceSettings } from '@/lib/voice'
+import type { Tone } from '@/lib/voice'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. */
@@ -143,14 +146,55 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
                 </Select>
               </Field>
             )}
+            <VoiceTone mixer={mixer} m={m} dev={dev} />
             <Checkbox checked={m?.even ?? handheld()} onChange={(v) => mixer().setEven(v)} label={t('level_my_voice')} />
             <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
             <p className="text-note leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
           </div>
         </Panel>
       </div>
+      {creds ? short && <DjPads short={short} creds={creds} mixer={mixer} m={m} /> : <StationPads mixer={mixer} m={m} />}
       {room && <Guests {...room} creds={creds} mixer={mixer} m={m} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
       <CameraPanel camera={camera} c={cam.current} m={m} short={short} title={title} />
+    </div>
+  )
+}
+
+const toneNames: Record<Tone, () => string> = {
+  off: () => t('as_it_is'),
+  natural: () => t('tone_natural'),
+  warm: () => t('tone_warm'),
+  bright: () => t('tone_bright'),
+  big: () => t('tone_big_radio'),
+}
+/** How the voice of the host sounds: the choice stays in this browser. */
+export function VoiceTone({ mixer, m, dev }: { mixer: () => Mixer; m: Mixer | null; dev?: string }) {
+  const now = m?.sounding ?? voiceSettings()
+  const [step, setStep] = useState<'' | 'talk' | 'listen'>('')
+  return (
+    <div className="grid gap-3">
+      <Field label={t('how_your_voice_sounds')}>
+        <Select value={now.tone} onChange={(e) => void mixer().setTone({ ...now, tone: e.target.value as Tone })}>
+          {tones.map((x) => (
+            <option key={x} value={x}>
+              {toneNames[x]()}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Checkbox checked={now.clean} onChange={(clean) => void mixer().setTone({ ...now, clean })} label={t('remove_the_background_noise')} />
+      <Button
+        small
+        disabled={!!step}
+        onClick={() =>
+          void mixer()
+            .hearMe(5, dev, setStep)
+            .catch((e) => toast(e.message, 'error'))
+            .finally(() => setStep(''))
+        }
+      >
+        {step === 'talk' ? t('talk_for_five_seconds') : step === 'listen' ? t('this_is_how_you_sound') : t('hear_how_i_sound')}
+      </Button>
     </div>
   )
 }

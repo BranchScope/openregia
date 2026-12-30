@@ -21,7 +21,6 @@ import (
 	"sync"
 	"time"
 
-	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
@@ -264,8 +263,13 @@ func (a *App) Spoken(id int, sound io.Reader, wrong string) error {
 
 // Announce prepares what an announcement says if it goes on air at that moment.
 func (e *Engine) Announce(ctx context.Context, n *model.Announcement, at time.Time) (text, file string, err error) {
-	text = e.Words(ctx, n, at)
-	file, err = e.app.Speak(ctx, n.Voice, text, n.Speed)
+	parts := e.parts(ctx, n, at)
+	text = strings.Join(parts, " ")
+	if strings.Contains(n.Text, "{news}") {
+		file, err = e.bulletin(ctx, n, parts)
+	} else {
+		file, err = e.app.Speak(ctx, n.Voice, text, n.Speed)
+	}
 	return
 }
 
@@ -286,11 +290,19 @@ func (e *Engine) PlayAnnouncement(ctx context.Context, n *model.Announcement, no
 
 var sentence = regexp.MustCompile(`[^.!?。！？]+[.!?。！？]*\s*`)
 
-const MaxCities = 5 // in one announcement
+const (
+	MaxCities = 5 // in one announcement
+	part      = "\x00"
+)
 
 // Words fills in the text of an announcement. The sentences about a city are said for each of them, and left out for
 // those without a forecast.
 func (e *Engine) Words(ctx context.Context, n *model.Announcement, at time.Time) string {
+	return strings.Join(e.parts(ctx, n, at), " ")
+}
+
+// parts does the same, with every headline of the news on its own.
+func (e *Engine) parts(ctx context.Context, n *model.Announcement, at time.Time) []string {
 	lang := "en"
 	if v, ok := FindVoice(n.Voice); ok {
 		lang = i18n.Match(v.Lang)
@@ -302,6 +314,13 @@ func (e *Engine) Words(ctx context.Context, n *model.Announcement, at time.Time)
 		cities = []model.Place{{Name: n.City, Lat: n.Lat, Lon: n.Lon}}
 	}
 	text := strings.NewReplacer(known...).Replace(n.Text) // first of all: "It's 3:05 PM." is a sentence of its own
+	if strings.Contains(text, "{news}") {
+		news := e.app.News(ctx, n)
+		if len(news) == 0 {
+			return nil // a news bulletin without news is not worth the listeners' time
+		}
+		text = strings.ReplaceAll(text, "{news}", part+strings.Join(news, part)+part)
+	}
 	forecast := strings.Contains(n.Text, "{degrees}") || strings.Contains(n.Text, "{sky}")
 	each := []*strings.Replacer{}
 	for _, p := range cities[:min(len(cities), MaxCities)] {
@@ -333,7 +352,13 @@ func (e *Engine) Words(ctx context.Context, n *model.Announcement, at time.Time)
 		out += s
 	}
 	flush()
-	return strings.TrimSpace(out)
+	l := []string{}
+	for _, s := range strings.Split(out, part) {
+		if s = strings.TrimSpace(s); s != "" {
+			l = append(l, s)
+		}
+	}
+	return l
 }
 
 // spokenTime says the time the way people do: "It's 3:05 PM", "Sono le 15 e 5".
@@ -502,12 +527,5 @@ func (e *Engine) announcement(q *model.QueueItem) (*model.Media, string, error) 
 	if err != nil {
 		return nil, "", err
 	}
-	m := &model.Media{}
-	if i, err := audio.Probe(file); err == nil {
-		m.Length = i.Duration
-	}
-	if x, err := audio.Analyze(file, m.Length); err == nil {
-		m.Loudness, m.TruePeak = &x.Loudness, &x.TruePeak
-	}
-	return m, file, nil
+	return e.voiceFile(file), file, nil
 }

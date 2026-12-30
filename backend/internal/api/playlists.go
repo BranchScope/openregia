@@ -81,6 +81,15 @@ func (s *Server) playlistRoutes() {
 					p.Members[i].Count = int(clamp(float64(m.Count), 1, 50))
 				}
 			}
+			if p.Source != model.SourceSongs || p.IsJingle {
+				p.Smart.Enabled, p.Mix = false, false
+			}
+			if p.Order == model.OrderSequential {
+				p.Mix = false
+			}
+			if err := core.CheckSmart(&p.Smart); err != nil {
+				return &Error{400, err, ""}
+			}
 			return checkSchedule(p.Schedule)
 		},
 		saved:   func(_ *Ctx, tx *gorm.DB, _, p *model.Playlist) error { return saveSchedule(tx, &p.ID, nil, p.Schedule) },
@@ -91,6 +100,10 @@ func (s *Server) playlistRoutes() {
 				jingleSongs(c, old)()
 			}
 			c.App.DropJingles(c.Station.ID)
+			if p != nil {
+				c.App.SyncSmart(p)
+				go c.App.MeasureMissing()
+			}
 			if old != nil && p != nil && old.Order != p.Order {
 				c.App.ResetPlaylist(p)
 			}
@@ -153,6 +166,21 @@ func (s *Server) playlistRoutes() {
 		c.App.Engine(c.Station.ID).MarkDirty()
 	}
 
+	s.handle("POST", "/api/stations/{station}/playlists/rules", "station:playlists", "how_many_tracks_follow_some_rules", func(c *Ctx) error {
+		var in model.SmartRules
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		in.Enabled = true
+		if err := core.CheckSmart(&in); err != nil {
+			return &Error{400, err, ""}
+		}
+		n, some, err := c.App.SmartCount(c.Station, &in)
+		if err != nil {
+			return err
+		}
+		return c.JSON(map[string]any{"count": n, "some": some})
+	})
 	h("GET", "/songs", "view", "tracks_in_the_playlist", func(c *Ctx, p *model.Playlist) error {
 		type row struct {
 			ID         uint    `json:"id"`
@@ -166,6 +194,9 @@ func (s *Server) playlistRoutes() {
 			ArtAt      int64   `json:"art_updated_at"`
 			Pending    bool    `json:"pending"`
 			FromFolder bool    `json:"from_folder"`
+			FromRules  bool    `json:"from_rules"`
+			BPM        float64 `gorm:"column:bpm" json:"bpm"`
+			Key        string  `gorm:"column:music_key" json:"key"`
 			Position   int     `json:"position"`
 		}
 		rows := []row{}
@@ -173,7 +204,7 @@ func (s *Server) playlistRoutes() {
 		if c.Q("view") == "round" && p.Order == model.OrderShuffle { // real order of the shuffle in progress
 			order = "NOT pm.pending, pm.shuffle_pos, pm.id"
 		}
-		c.DB.Raw(`SELECT pm.id, pm.media_id, m.unique_id, m.title, m.artist, m.album, m.path, m.length, m.art_at, pm.pending, pm.from_folder, pm.position
+		c.DB.Raw(`SELECT pm.id, pm.media_id, m.unique_id, m.title, m.artist, m.album, m.path, m.length, m.art_at, pm.pending, pm.from_folder, pm.from_rules, m.bpm, m.music_key, pm.position
 			FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ? ORDER BY `+order, p.ID).Scan(&rows)
 		return c.JSON(rows)
 	})

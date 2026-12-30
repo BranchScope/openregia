@@ -68,6 +68,7 @@ type Output struct {
 	Quality Quality
 	URL     string // rtmp:// or rtmps://, key included
 	Dir     string // or a folder, for HLS
+	File    string // or a file. When it exists already the rest goes in another one
 	Secret  string // hidden from messages
 }
 
@@ -178,6 +179,16 @@ func (e *Engine) Close() {
 	leaving := slices.Collect(maps.Values(e.leaving))
 	e.mu.Unlock()
 	for _, p := range leaving {
+		<-p.gone
+	}
+}
+
+// Wait gives an output that has just been taken away the time to finish.
+func (e *Engine) Wait(id string) {
+	e.mu.Lock()
+	p := e.leaving[id]
+	e.mu.Unlock()
+	if p != nil {
 		<-p.gone
 	}
 }
@@ -1168,6 +1179,12 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 		defer os.RemoveAll(p.out.Dir)
 		args = append(args, "-f", "hls", "-hls_time", "1", "-hls_list_size", "12", "-hls_delete_threshold", "6", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
 			"-hls_segment_filename", p.out.Dir+"/video"+strconv.FormatInt(time.Now().Unix(), 36)+"_%d.ts", p.out.Dir+"/video.m3u8")
+	} else if p.out.File != "" {
+		to := p.out.File
+		if fi, err := os.Stat(to); err == nil && fi.Size() > 0 { // the encoder started again: what is already there is not touched
+			return "stopped"
+		}
+		args = append(args, "-f", "matroska", to)
 	} else {
 		args = append(args, "-rw_timeout", "20000000", "-flvflags", "no_duration_filesize", "-f", "flv", p.out.URL)
 	}

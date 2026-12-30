@@ -21,7 +21,6 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
-	"openregia/internal/schedule"
 )
 
 // Live is a live show in progress. The state belongs to OpenRegia, not to Liquidsoap: when
@@ -114,13 +113,21 @@ func (e *Engine) KickLive(ban time.Duration) bool {
 
 // AuthStreamer checks the credentials of a DJ and explains why they cannot connect.
 func (a *App) AuthStreamer(stationID uint, user, pass string) (*model.Streamer, error) {
+	s, err := a.KnownStreamer(stationID, user, pass)
+	if err != nil {
+		return nil, err
+	}
+	return s, a.streamerAllowed(a.Engine(stationID), s)
+}
+
+// KnownStreamer checks the credentials alone: whether they may go live right now is another matter.
+func (a *App) KnownStreamer(stationID uint, user, pass string) (*model.Streamer, error) {
 	user, pass = strings.TrimSpace(user), strings.TrimSpace(pass)
 	// Many programs always send "source" as the user: then the password is "user:password".
 	if u, p, ok := strings.Cut(pass, ":"); ok && (user == "" || user == "source") {
 		user, pass = u, p
 	}
-	e := a.Engine(stationID)
-	st := e.Station()
+	st := a.Engine(stationID).Station()
 	if !st.EnableStreamers {
 		return nil, i18n.Err("live_shows_are_turned_off")
 	}
@@ -132,17 +139,17 @@ func (a *App) AuthStreamer(stationID uint, user, pass string) (*model.Streamer, 
 	if !CheckPassword(s.PasswordHash, pass) {
 		return nil, i18n.Err("wrong_username_or_password")
 	}
-	return &s, a.streamerAllowed(e, &s)
+	if !s.IsActive {
+		return nil, i18n.Err("this_dj_account_is_turned_off")
+	}
+	return &s, nil
 }
 
 func (a *App) streamerAllowed(e *Engine, s *model.Streamer) error {
-	if !s.IsActive {
-		return i18n.Err("this_dj_account_is_turned_off")
-	}
 	if s.BlockedUntil != nil && s.BlockedUntil.After(time.Now()) {
 		return i18n.Err("this_dj_account_is_blocked_until", "time", i18n.Clock(s.BlockedUntil.In(e.loc())))
 	}
-	if s.EnforceSchedule && !schedule.Active(s.Schedule, time.Now().In(e.loc())) {
+	if s.EnforceSchedule && !a.OnShift(e, s, time.Now()) {
 		return i18n.Err("youre_outside_your_scheduled_times")
 	}
 	return nil
@@ -229,6 +236,7 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Rea
 	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.SetLiveTitle(l, "")
 	go e.app.Fire(e.id, "live_connect", nil)
+	go e.safely(func() { e.filmShow(sess) })
 	go e.alertLive(s.ID)
 	if ready != nil {
 		if err = ready(l); err != nil {
@@ -304,6 +312,7 @@ loop:
 	}
 	now := time.Now()
 	e.app.DB.Model(sess).Update("ended_at", now)
+	go e.safely(func() { e.keepShow(sess, s, st) })
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.publish()
@@ -336,6 +345,7 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st mo
 	}
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.app.publishLive(sess)
+	e.app.automate(e.id, "recording", nil, sess)
 }
 
 func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {

@@ -178,6 +178,8 @@ type Station struct {
 	EnableHLS              bool `json:"enable_hls"`
 	EnableVotes            bool `json:"enable_votes"`
 	EnableMessages         bool `json:"enable_messages"`
+	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say
+	TranscribeMessages     bool `json:"transcribe_messages"`   // and the server writes it down
 	HistoryItems           int  `json:"history_items"`
 	MaxListeners           int  `json:"max_listeners"`
 
@@ -186,6 +188,8 @@ type Station struct {
 	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
 	Recommend Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
 	Video     VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
+	NextVote  NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
+	Host      HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
 	RecordingsStorageID uint `json:"recordings_storage_id"`
@@ -197,6 +201,34 @@ type Station struct {
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`
+}
+
+// NextVote lets the listeners choose the next track among some.
+type NextVote struct {
+	Enabled    bool `json:"enabled"`
+	PlaylistID uint `json:"playlist_id"` // where the choices come from. 0: all the tracks that can be requested
+	Every      int  `json:"every"`       // tracks between a vote and the next
+	Choices    int  `json:"choices"`     // 2 to 4
+	Chat       bool `json:"chat"`        // votes also arrive as comments of the live videos: 1, 2, 3
+	Video      bool `json:"video"`       // the live video shows it
+}
+
+// HostConfig is the synthetic voice that talks between the tracks.
+type HostConfig struct {
+	Enabled   bool     `json:"enabled"`
+	Voice     string   `json:"voice"`
+	Speed     float64  `json:"speed"`
+	Every     int      `json:"every"` // tracks between a break and the next
+	Days      []int    `json:"days"`
+	StartTime int      `json:"start_time"` // HHMM. The same as the end: all day
+	EndTime   int      `json:"end_time"`
+	Before    bool     `json:"before"`   // what has just played
+	After     bool     `json:"after"`    // what comes next
+	Requests  bool     `json:"requests"` // who asked for the track, and why
+	Station   bool     `json:"station"`  // the name of the station
+	Clock     bool     `json:"clock"`    // the time
+	Lines     []string `json:"lines"`    // sentences of the station: one at each break, in turn
+	Over      float64  `json:"over"`     // seconds of its last words that go over the beginning of the next track
 }
 
 // VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.
@@ -211,6 +243,8 @@ type VideoConfig struct {
 	PageQuality  string             `json:"page_quality"`
 	Layouts      map[string][]Piece `json:"layouts"`     // where the pieces go: wide, tall, wide_lyrics and tall_lyrics, only those that were changed
 	PageServer   bool               `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
+	KeepShows    bool               `json:"keep_shows"`  // the video of the live shows stays next to their recording
+	ShowQuality  string             `json:"show_quality"`
 }
 
 // Piece is one of the things in the live video, measured on a picture of 1280 x 720 points, or 720 x 1280.
@@ -423,9 +457,25 @@ type Media struct {
 	AutoCueOut *float64 `json:"auto_cue_out"`
 	Analyzed   bool     `json:"analyzed"`
 
+	// For those who mix or choose by tempo: measured only when a playlist needs it.
+	BPM      float64    `gorm:"column:bpm" json:"bpm"`
+	Key      string     `gorm:"column:music_key" json:"key"`
+	Beats    MediaBeats `gorm:"serializer:json;type:jsonb" json:"-"`
+	Measured bool       `json:"-"`
+
 	Custom map[string]string `gorm:"serializer:json;type:jsonb" json:"custom_fields"`
 
 	Playlists []PlaylistRef `gorm:"-" json:"playlists"`
+}
+
+// MediaBeats is where the beats of a track are at its two ends: see audio.Tempo.
+type MediaBeats struct {
+	In        float64 `json:"in"`
+	InPeriod  float64 `json:"in_period"`
+	Out       float64 `json:"out"`
+	OutPeriod float64 `json:"out_period"`
+	OutEnd    float64 `json:"out_end"`
+	Steady    bool    `json:"steady"`
 }
 
 type PlaylistRef struct {
@@ -493,6 +543,9 @@ type Playlist struct {
 
 	Members []GroupMember `gorm:"serializer:json;type:jsonb" json:"members"`
 
+	Mix   bool       `json:"mix"`                                     // tracks follow each other by tempo and key, on the beat
+	Smart SmartRules `gorm:"serializer:json;type:jsonb" json:"smart"` // it fills by itself
+
 	QueueResetAt time.Time `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 
@@ -501,6 +554,21 @@ type Playlist struct {
 
 	NumSongs    int64   `gorm:"-" json:"num_songs"`
 	TotalLength float64 `gorm:"-" json:"total_length"`
+}
+
+// SmartRules choose the tracks of a playlist by what they are.
+type SmartRules struct {
+	Enabled bool        `json:"enabled"`
+	Any     bool        `json:"any"` // one rule is enough. Otherwise all of them
+	Rules   []SmartRule `json:"rules"`
+	Limit   int         `json:"limit"` // how many at most. 0: all
+	Sort    string      `json:"sort"`  // which ones first, when there is a limit
+}
+
+type SmartRule struct {
+	Field string `json:"field"`
+	Op    string `json:"op"`
+	Value string `json:"value"`
 }
 
 // GroupMember is a slot of the lineup: "take Count tracks from playlist X".
@@ -517,6 +585,7 @@ type PlaylistMedia struct {
 	ShufflePos int  `json:"-"`           // order of the current shuffled round
 	Pending    bool `json:"pending"`     // still to be played in this round
 	FromFolder bool `json:"from_folder"` // added by a linked folder
+	FromRules  bool `json:"from_rules"`  // added by the rules of the playlist
 
 	Playlist *Playlist `gorm:"constraint:OnDelete:CASCADE" json:"-"`
 	Media    *Media    `gorm:"constraint:OnDelete:CASCADE" json:"media,omitempty"`
@@ -551,6 +620,8 @@ type QueueItem struct {
 	RequestID  *uint      `json:"request_id"`
 	CampaignID *uint      `gorm:"index" json:"campaign_id"`
 	AnnounceID *uint      `json:"announce_id"`
+	MessageID  *uint      `json:"message_id"` // the voice of a listener
+	Host       bool       `json:"host"`       // the synthetic voice that presents the tracks
 	URI        string     `json:"-"`
 	SongID     string     `json:"song_id"`
 	Title      string     `json:"title"`
@@ -581,6 +652,8 @@ type SongHistory struct {
 	StreamerID     *uint      `json:"streamer_id"`
 	RequestID      *uint      `json:"request_id"`
 	CampaignID     *uint      `gorm:"index" json:"campaign_id"`
+	AnnounceID     *uint      `json:"announce_id"`
+	Host           bool       `json:"host"`
 	Title          string     `json:"title"`
 	Artist         string     `json:"artist"`
 	Album          string     `json:"album"`
@@ -661,6 +734,12 @@ type Announcement struct {
 	Lon       float64 `json:"lon"`
 	Cities    []Place `gorm:"serializer:json;type:jsonb" json:"cities"` // the weather of each, one after the other
 	IsEnabled bool    `json:"is_enabled"`
+
+	Feeds     []string `gorm:"serializer:json;type:jsonb" json:"feeds"` // where {news} comes from: RSS or Atom
+	NewsCount int      `json:"news_count"`                              // headlines
+	NewsMore  bool     `json:"news_more"`                               // the first lines of each too, not only the title
+	IntroID   *uint    `json:"intro_id"`                                // a jingle before the voice
+	BedID     *uint    `json:"bed_id"`                                  // music under the voice
 }
 
 type Place struct {
@@ -677,6 +756,21 @@ func (n *Announcement) AfterFind(*gorm.DB) error {
 	return nil
 }
 
+// Pad is a button of the studio that plays a jingle or an effect over everything else.
+type Pad struct {
+	ID        uint    `gorm:"primaryKey" json:"id"`
+	StationID uint    `gorm:"index" json:"station_id"`
+	MediaID   uint    `gorm:"index" json:"media_id"`
+	Label     string  `json:"label"` // empty: the title of the track
+	Color     string  `json:"color"`
+	Mode      string  `json:"mode"` // once, loop (until it is pressed again) or hold (while it is pressed)
+	Volume    float64 `json:"volume"`
+	Duck      bool    `json:"duck"` // lowers the music while it plays
+	Midi      int     `json:"midi"` // of a controller: 1 to 128 its keys, then its other buttons. 0 without
+	Position  int     `json:"position"`
+	Media     *Media  `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+}
+
 type StudioMessage struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	StationID uint      `gorm:"index" json:"station_id"`
@@ -685,6 +779,10 @@ type StudioMessage struct {
 	IsRead    bool      `json:"is_read"`
 	IPHash    string    `json:"-"`
 	CreatedAt time.Time `gorm:"index" json:"created_at"`
+
+	Length  float64    `json:"length"`  // seconds, when it is a recorded voice
+	Writing bool       `json:"writing"` // the server is writing down what it says
+	AiredAt *time.Time `json:"aired_at"`
 }
 
 // ---------------------------------------------------------------- DJs
@@ -700,6 +798,8 @@ type Streamer struct {
 	EnforceSchedule bool           `json:"enforce_schedule"`
 	BlockedUntil    *time.Time     `json:"blocked_until"`
 	ArtAt           int64          `json:"art_updated_at"`
+	RemindMinutes   int            `gorm:"not null;default:60" json:"remind_minutes"` // before a shift, on Telegram. 0: never
+	RemindedAt      *time.Time     `json:"-"`                                         // the start of the last shift they were reminded of
 	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule"`
 	Password        string         `gorm:"-" json:"password,omitempty"`
 }
@@ -712,9 +812,75 @@ type LiveSession struct {
 	EndedAt       *time.Time `json:"ended_at"`
 	RecordingPath string     `json:"recording_path"`
 	RecordingSize int64      `json:"recording_size"`
+	VideoPath     string     `json:"video_path"`
+	VideoSize     int64      `json:"video_size"`
 	Client        string     `json:"client"`
 	EpisodeID     *uint      `json:"episode_id"` // the episode made out of the recording
 	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+}
+
+// Shift is a turn of a DJ that somebody else has to take, or took. The usual times of the week stay as they are.
+type Shift struct {
+	ID         uint      `gorm:"primaryKey" json:"id"`
+	StationID  uint      `gorm:"index" json:"station_id"`
+	StreamerID uint      `gorm:"index" json:"streamer_id"` // who cannot make it
+	Start      time.Time `gorm:"index" json:"start"`
+	End        time.Time `gorm:"column:until" json:"end"`
+	Note       string    `json:"note"`
+	TakenBy    *uint     `gorm:"index" json:"taken_by"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+// DJChat is a DJ who gets reminders on Telegram.
+type DJChat struct {
+	ID         uint  `gorm:"primaryKey"`
+	StationID  uint  `gorm:"index"`
+	StreamerID uint  `gorm:"index"`
+	ChatID     int64 `gorm:"index"`
+	Locale     string
+	CreatedAt  time.Time
+}
+
+// Automation does something by itself when something happens.
+type Automation struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	StationID uint   `gorm:"index" json:"station_id"`
+	Name      string `json:"name"`
+	IsEnabled bool   `json:"is_enabled"`
+	When      string `gorm:"column:trigger" json:"when"`
+
+	Listeners int   `json:"listeners"` // for "listeners": this many, or more
+	Clock     int   `json:"clock"`     // for "clock": HHMM
+	Days      []int `gorm:"serializer:json;type:jsonb" json:"days"`
+	Pause     int   `json:"pause"` // minutes that must pass before it runs again
+
+	Then      []AutoStep `gorm:"serializer:json;type:jsonb" json:"then"`
+	LastRun   *time.Time `json:"last_run"`
+	LastError string     `json:"last_error"`
+}
+
+// AutoStep is one of the things an automation does, in order.
+type AutoStep struct {
+	Do   string `json:"do"`
+	ID   uint   `json:"id"`   // of what it acts on
+	Text string `json:"text"` // to write
+	Next bool   `json:"next"` // after the track, not over it
+	Wait int    `json:"wait"` // seconds, for "wait"
+}
+
+// Alarm wakes a listener up with the radio.
+type Alarm struct {
+	ID        uint   `gorm:"primaryKey"`
+	StationID uint   `gorm:"index"`
+	Endpoint  string `gorm:"index"`
+	Key       string
+	Auth      string
+	Locale    string
+	Clock     int   // HHMM
+	Days      []int `gorm:"serializer:json;type:jsonb"` // empty: once
+	Timezone  string
+	Rang      *time.Time
+	CreatedAt time.Time
 }
 
 // Clip is a short video for social media, cut from the recording of a show.
@@ -995,7 +1161,7 @@ func All() []any {
 		&User{}, &Role{}, &RolePermission{}, &Session{}, &ApiKey{}, &Passkey{}, &LoginToken{}, &SettingRow{}, &AuditLog{},
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
-		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{},
+		&Streamer{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{}, &Pad{}, &Shift{}, &DJChat{}, &Automation{}, &Alarm{},
 		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{},
 	}
 }

@@ -106,12 +106,17 @@ type App struct {
 	clips    clips
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
-	farOff   *http.Client // the same, for streams that never end
-	weathers weathers
-	lyrics   lyricsDesk
-	Started  time.Time
-	ctx      context.Context
-	stop     context.CancelFunc
+
+	converting sync.Mutex // voice messages, one at a time
+	measuring  sync.Mutex // tempo and key, the same
+	headlines  headlines
+	autos      automations
+	farOff     *http.Client // the same, for streams that never end
+	weathers   weathers
+	lyrics     lyricsDesk
+	Started    time.Time
+	ctx        context.Context
+	stop       context.CancelFunc
 }
 
 func (a *App) Path(parts ...string) string {

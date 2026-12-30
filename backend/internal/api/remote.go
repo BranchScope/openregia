@@ -29,6 +29,7 @@ type asUser struct{} // context key: who a request made from here belongs to
 type remote struct {
 	mu    sync.Mutex
 	codes map[string]invite // links that connect a chat, used once
+	djs   map[string]invite // the same for the reminders of a DJ
 	voice map[int64]string  // the last recording received in each chat
 
 	turn sync.Mutex       // one at a time: who presses a button, and who keeps the menus up to date
@@ -268,6 +269,10 @@ func (s *Server) answer(ctx context.Context, b core.Bot, u *tgUpdate) {
 		return
 	}
 	c := &chat{s: s, ctx: ctx, bot: b, lang: first(i18n.Match(from.Language), "en")}
+	if code, ok := strings.CutPrefix(m.Text, "/start dj-"); ok && press == "" {
+		c.connectDJ(strings.TrimSpace(code), from)
+		return
+	}
 	if code, ok := strings.CutPrefix(m.Text, "/start "); ok && press == "" {
 		c.connect(strings.TrimSpace(code), from)
 		return

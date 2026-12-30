@@ -77,9 +77,14 @@ type Engine struct {
 	filmed    time.Time     // when the last camera went away
 	videoOff  time.Time     // last moment the station was running
 	probed    probed
+	show      *filming     // the video of the live show in progress, when it is kept
 	watchers  atomic.Int64 // people whose device draws the video: see Watch
 	wholes    atomic.Int64 // those among them who cannot show a camera
 	watchedAt atomic.Int64 // when the last one left, in milliseconds
+
+	voting   voting           // for the next track
+	mixes    map[uint]mixPlan // by item of the queue: what was planned after it. See mixFor
+	hostTurn int              // how many times the automatic host talked: see HostWords
 
 	quit chan struct{}
 	once sync.Once
@@ -98,6 +103,8 @@ type OnAir struct {
 	StreamerID   *uint     `json:"streamer_id"`
 	RequestID    *uint     `json:"request_id"`
 	CampaignID   *uint     `json:"campaign_id"`
+	AnnounceID   *uint     `json:"announce_id"`
+	Host         bool      `json:"host"`
 	StartedAt    time.Time `json:"started_at"`
 	Duration     float64   `json:"duration"`
 	Jingle       bool      `json:"is_jingle"`
@@ -448,6 +455,7 @@ func (e *Engine) loop() {
 		case <-t.C:
 			if e.Running() {
 				e.safely(e.tick)
+				e.safely(e.poll)
 			}
 			if n%3 == 0 {
 				e.safely(e.SyncVideo)

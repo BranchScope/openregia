@@ -305,7 +305,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 		}
 	}
 	if m.Size != info.Size || m.Length != pr.Duration {
-		m.Analyzed = false
+		m.Analyzed, m.Measured, m.BPM, m.Key, m.Beats = false, false, 0, "", model.MediaBeats{}
 		os.Remove(a.waveformPath(&m))
 	}
 	m.Length, m.Size, m.Mtime, m.SongID = pr.Duration, info.Size, info.Mtime, SongID(m.Artist, m.Title)
@@ -348,6 +348,7 @@ func (a *App) analyzeMedia(id uint) {
 		slog.Warn("analysis failed", "file", m.Path, "err", err)
 	}
 	a.DB.Model(&m).Updates(up)
+	a.measureLater(id)
 }
 
 // relinkFolders updates the playlists linked to folders when a file arrives or moves.
@@ -574,9 +575,10 @@ func (a *App) SaveImage(r io.Reader, dst string, max int) error {
 type Jobs struct {
 	app     *App
 	analyze chan uint
+	measure chan uint // tempo and key
 }
 
-func newJobs(a *App) *Jobs { return &Jobs{a, make(chan uint, 10000)} }
+func newJobs(a *App) *Jobs { return &Jobs{a, make(chan uint, 10000), make(chan uint, 10000)} }
 
 func (j *Jobs) Analyze(id uint) {
 	select {
@@ -592,6 +594,8 @@ func (j *Jobs) Start() {
 				select {
 				case id := <-j.analyze:
 					j.app.analyzeMedia(id)
+				case id := <-j.measure:
+					j.app.measureMedia(id)
 				case <-j.app.ctx.Done():
 					return
 				}

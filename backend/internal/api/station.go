@@ -202,6 +202,12 @@ func (s *Server) stationRoutes() {
 		if err := checkStation(c, &old, st); err != nil {
 			return err
 		}
+		if err := core.CheckHost(&st.Host); err != nil {
+			return &Error{400, err, ""}
+		}
+		if core.CheckNextVote(&st.NextVote); st.NextVote.PlaylistID > 0 && c.DB.Where("station_id = ?", st.ID).First(&model.Playlist{}, st.NextVote.PlaylistID).Error != nil {
+			st.NextVote.PlaylistID = 0
+		}
 		if admin && st.MediaStorageID != old.MediaStorageID && checkStore(c, st.MediaStorageID, model.StoreMedia) == 0 {
 			return bad("invalid_music_storage")
 		}
@@ -651,7 +657,12 @@ func (s *Server) stationRoutes() {
 	// ------------------------------------------------ DJs
 	register(s, resource[model.Streamer]{path: "streamers", perm: "streamers", class: "dj", name: func(d *model.Streamer) string { return first(d.DisplayName, d.Username) },
 		query:    func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule") },
-		defaults: func(_ *Ctx, d *model.Streamer) { d.IsActive = true },
+		defaults: func(_ *Ctx, d *model.Streamer) { d.IsActive, d.RemindMinutes = true, 60 },
+		leaving: func(c *Ctx, d *model.Streamer) func() {
+			c.DB.Where("streamer_id = ? OR taken_by = ?", d.ID, d.ID).Delete(&model.Shift{})
+			c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{})
+			return func() {}
+		},
 		check: func(c *Ctx, old, d *model.Streamer) error {
 			d.Username = strings.TrimSpace(d.Username)
 			if !userName.MatchString(d.Username) || strings.EqualFold(d.Username, "source") {
@@ -666,6 +677,7 @@ func (s *Server) stationRoutes() {
 				return bad("choose_a_password_for_the_dj")
 			}
 			d.Password = ""
+			d.RemindMinutes = int(clamp(float64(d.RemindMinutes), 0, 24*60))
 			if d.IsActive && old != nil && !old.IsActive {
 				d.BlockedUntil = nil
 			}
@@ -715,6 +727,28 @@ func (s *Server) stationRoutes() {
 		}
 		c.W.Header().Set("Content-Type", audio.Mime(l.RecordingPath))
 		return serveFile(c, d, l.RecordingPath, strings.ReplaceAll(l.RecordingPath, "/", "_"), c.Q("download") == "1")
+	})
+	s.handle("GET", "/api/stations/{station}/broadcasts/{id}/video", "station:streamers", "watch_or_download_the_video_of_a_live_show", func(c *Ctx) error {
+		l, err := session(c)
+		if err != nil || l.VideoPath == "" {
+			return errNotFound
+		}
+		d, err := c.App.Driver(c.Station.RecordingsStorageID)
+		if err != nil {
+			return err
+		}
+		c.W.Header().Set("Content-Type", "video/mp4")
+		return serveFile(c, d, l.VideoPath, strings.ReplaceAll(l.VideoPath, "/", "_"), c.Q("download") == "1")
+	})
+	s.handle("DELETE", "/api/stations/{station}/broadcasts/{id}/video", "station:streamers", "delete_the_video_of_a_live_show", func(c *Ctx) error {
+		l, err := session(c)
+		if err != nil {
+			return err
+		}
+		if err := c.App.DeleteShowVideo(c.Station, l); err != nil {
+			return err
+		}
+		return c.OK()
 	})
 	s.handle("DELETE", "/api/stations/{station}/broadcasts/{id}", "station:streamers", "delete_the_live_show", func(c *Ctx) error {
 		l, err := session(c)
@@ -796,9 +830,16 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	}
 	var djs []model.Streamer
 	c.DB.Preload("Schedule").Where("station_id = ? AND is_active", c.Station.ID).Find(&djs)
+	turns := c.App.Turns(c.Station.ID, 0, from, to)
 	for _, d := range djs {
 		for _, s := range schedule.Between(d.Schedule, from, to) {
-			out = append(out, calItem{"streamer", d.ID, s.Item.ID, first(d.DisplayName, d.Username), "", s.Start, s.End, s.Point, true, false, 0})
+			who, id := first(d.DisplayName, d.Username), d.ID
+			for _, t := range turns { // somebody else may have taken it
+				if t.For == who && t.Start.Equal(s.Start) && t.End.Equal(s.End) {
+					who, id = t.Name, t.DJ
+				}
+			}
+			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0})
 		}
 	}
 	return out

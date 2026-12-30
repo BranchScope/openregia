@@ -310,6 +310,7 @@ func Render(lang, tpl, trigger string, np *NowPlaying) string {
 
 // Fire notifies every integration interested in an event.
 func (a *App) Fire(station uint, trigger string, np *NowPlaying) {
+	a.automate(station, trigger, np, nil)
 	var hooks []model.Webhook
 	a.DB.Where("station_id = ? AND is_enabled", station).Find(&hooks)
 	for _, h := range hooks {

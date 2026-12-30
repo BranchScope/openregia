@@ -329,7 +329,7 @@ func (s *Server) guestRoutes() {
 			if err != nil {
 				return "", err
 			}
-			s.limit.Reset("dj:" + c.IP())
+			s.limit.Reset("dj:" + c.Net())
 			return "dj-" + itoa(st.ID) + "-" + itoa(d.ID), nil
 		})
 		return nil

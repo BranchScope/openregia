@@ -28,7 +28,7 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 		order, where = "random()", "pm.playlist_id = ?"
 	}
 	var out []plItem
-	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists FROM playlist_media pm JOIN media m ON m.id = pm.media_id
+	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key FROM playlist_media pm JOIN media m ON m.id = pm.media_id
 		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, pl.ID, limit).Scan(&out)
 	return out
 }
@@ -78,14 +78,14 @@ func (e *Engine) recent(queue []model.QueueItem) []played {
 	var out []played
 	for i := len(queue) - 1; i >= 0; i-- {
 		q := queue[i]
-		p := played{SongID: q.SongID, Artists: who(q.MediaID, q.Artist), At: q.PlayAt, Jingle: q.IsJingle, Campaign: deref(q.CampaignID), Announce: deref(q.AnnounceID)}
+		p := played{SongID: q.SongID, Artists: who(q.MediaID, q.Artist), At: q.PlayAt, Jingle: q.IsJingle, Campaign: deref(q.CampaignID), Announce: deref(q.AnnounceID), Host: q.Host}
 		if q.PlaylistID != nil {
 			p.PlaylistID = *q.PlaylistID
 		}
 		out = append(out, p)
 	}
 	for _, h := range hist {
-		p := played{SongID: h.SongID, Artists: who(h.MediaID, h.Artist), At: h.StartedAt, Jingle: !h.Visible, Campaign: deref(h.CampaignID)}
+		p := played{SongID: h.SongID, Artists: who(h.MediaID, h.Artist), At: h.StartedAt, Jingle: !h.Visible, Campaign: deref(h.CampaignID), Announce: deref(h.AnnounceID), Host: h.Host}
 		if h.PlaylistID != nil {
 			p.PlaylistID = *h.PlaylistID
 		}
@@ -170,6 +170,8 @@ func (e *Engine) fill() {
 			var q *model.QueueItem
 			if k.Announce != nil {
 				q = &model.QueueItem{AnnounceID: &k.Announce.ID, Title: k.Announce.Name, Duration: 8, IsJingle: true}
+			} else if k.Host {
+				q = &model.QueueItem{Host: true, Title: e.app.T("automatic_host"), Duration: 7, IsJingle: true}
 			} else if k.Playlist.Source == model.SourceRemote {
 				u, err := e.app.pickRemote(k.Playlist)
 				if err != nil {
@@ -195,7 +197,7 @@ func (e *Engine) fill() {
 			q.Log, q.Block = k.Log, block
 			add(q)
 			pl.remember(k.Playlist, k.Item, q.PlayAt)
-			pl.recent[0].Campaign, pl.recent[0].Announce = deref(q.CampaignID), deref(q.AnnounceID)
+			pl.recent[0].Campaign, pl.recent[0].Announce, pl.recent[0].Host = deref(q.CampaignID), deref(q.AnnounceID), q.Host
 		}
 	}
 }
@@ -298,8 +300,8 @@ func (e *Engine) next() string {
 			break
 		}
 		var file string
-		if err == nil && q.AnnounceID != nil {
-			if m, file, err = e.announcement(&q); err == nil {
+		if err == nil && spoken(&q) {
+			if m, file, err = e.said(&q); err == nil {
 				q.Duration = m.Length
 			}
 		}
@@ -387,7 +389,7 @@ func (e *Engine) warm() {
 // source finds the track and the storage of a queue item (neither, for external addresses).
 func (e *Engine) source(q *model.QueueItem) (*model.Media, storage.Driver, error) {
 	if q.MediaID == nil {
-		if q.AnnounceID != nil {
+		if spoken(q) {
 			return nil, nil, nil
 		}
 		if q.URI == "" {
@@ -415,6 +417,12 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	b := e.st.Load().Broadcast
 	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
 	in, out := cues(m, b)
+	mixed := 0.0
+	if start, end, long, after := e.mixFor(q, m, in, out); long > 0 || after > 0 {
+		in, out, mixed = start, end, long
+		meta = append(meta, [2]string{"openregia_mix", f(long)}, [2]string{"openregia_mix_after", f(after)})
+		q.Duration = out - in
+	}
 	if in > 0 {
 		meta = append(meta, [2]string{"liq_cue_in", f(in)})
 	}
@@ -427,7 +435,9 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	if m.FadeOut != nil {
 		meta = append(meta, [2]string{"liq_fade_out", f(*m.FadeOut)})
 	}
-	if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
+	if mixed > 0 {
+		meta = append(meta, [2]string{"liq_cross_duration", f(mixed)})
+	} else if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
 		meta = append(meta, [2]string{"liq_cross_duration", f(min(out-*m.StartNext, 30))})
 		if q.IsJingle && IsVoice(m.Path) {
 			meta = append(meta, [2]string{"openregia_talk", f(min(out-*m.StartNext, 30))})

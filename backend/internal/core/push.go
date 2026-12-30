@@ -172,7 +172,8 @@ type PushMessage struct {
 	Body  string `json:"body"`
 	Icon  string `json:"icon"`
 	URL   string `json:"url"`
-	Tag   string `json:"tag"` // a new alert takes the place of the old one with the same tag
+	Tag   string `json:"tag"`             // a new alert takes the place of the old one with the same tag
+	Alarm bool   `json:"alarm,omitempty"` // it stays until they touch it
 }
 
 // sendPush delivers a message to one browser. gone: it does not want alerts anymore.

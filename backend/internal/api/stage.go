@@ -99,6 +99,7 @@ func (s *Server) stage(c *Ctx) error {
 	var seen int64
 	var last video.Song
 	var shown *video.Comment
+	var poll string
 	var filming *video.Camera
 	look := ""
 	ping, bar := time.Now(), time.Time{}
@@ -124,6 +125,11 @@ func (s *Server) stage(c *Ctx) error {
 		}
 		if x := e.Comment(); x != shown {
 			if shown = x; !write("comment", x) {
+				return nil
+			}
+		}
+		if b, _ := json.Marshal(e.Poll()); string(b) != poll && (poll != "" || string(b) != "null") {
+			if poll = string(b); !write("poll", json.RawMessage(b)) {
 				return nil
 			}
 		}

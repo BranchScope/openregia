@@ -129,7 +129,40 @@ func (s *Server) studioRoutes() {
 		return c.OK()
 	})
 	s.handle("DELETE", "/api/stations/{station}/messages/{id}", "station:studio", "delete_a_message", func(c *Ctx) error {
-		c.DB.Where("station_id = ? AND id = ?", c.Station.ID, c.ID("id")).Delete(&model.StudioMessage{})
+		var m model.StudioMessage
+		if c.DB.Where("station_id = ?", c.Station.ID).First(&m, c.ID("id")).Error == nil {
+			c.App.DropMessage(&m)
+		}
+		return c.OK()
+	})
+	voice := func(c *Ctx) (*model.StudioMessage, error) {
+		var m model.StudioMessage
+		if c.DB.Where("station_id = ? AND length > 0", c.Station.ID).First(&m, c.ID("id")).Error != nil {
+			return nil, errNotFound
+		}
+		return &m, nil
+	}
+	s.handle("GET", "/api/stations/{station}/messages/{id}/audio", "station:studio", "hear_a_voice_message", func(c *Ctx) error {
+		m, err := voice(c)
+		if err != nil {
+			return err
+		}
+		c.W.Header().Set("Cache-Control", "private, max-age=3600")
+		c.W.Header().Set("Content-Type", "audio/mpeg")
+		http.ServeFile(c.W, c.R, c.App.MessagePath(m.ID))
+		return nil
+	})
+	s.handle("POST", "/api/stations/{station}/messages/{id}/air", "station:broadcast", "put_a_voice_message_on_air", func(c *Ctx) error {
+		m, err := voice(c)
+		if err != nil {
+			return err
+		}
+		if c.Q("when") == "live" { // who is live played it from the studio
+			c.App.Aired(m)
+		} else if err := c.App.Engine(c.Station.ID).AirMessage(m, c.Q("when") != "next"); err != nil {
+			return &Error{400, err, ""}
+		}
+		c.Audit("action", "message", m.ID, first(m.Name, "?"), nil)
 		return c.OK()
 	})
 
@@ -237,7 +270,7 @@ func (s *Server) djCredentials(c *Ctx) func(helloMsg) (*model.Streamer, error) {
 		}
 		d, err := c.App.AuthStreamer(c.Station.ID, m.User, m.Password)
 		if err == nil {
-			s.limit.Reset("dj:" + c.IP())
+			s.limit.Reset("dj:" + c.Net())
 		}
 		return d, err
 	}

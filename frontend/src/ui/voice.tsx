@@ -5,6 +5,7 @@ import { clock } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { mixerSupported } from '@/lib/mixer'
 import { useNow, useStation } from '@/lib/station'
+import { VoiceChain, voiceSettings } from '@/lib/voice'
 import { Button, Dialog, Field, FormDialog, Input, Notice, Select, toast } from '@/ui'
 
 /** Where a recorded link goes: after a track of the queue, or after a track of a playlist played in order. */
@@ -29,6 +30,7 @@ export function VoiceDialog({ onClose, link, onSaved }: { onClose: () => void; l
   const live = useRef<MediaRecorder | null>(null)
   useEffect(
     () => () => {
+      if (live.current?.state === 'recording') live.current.stop()
       live.current?.stream.getTracks().forEach((track) => track.stop())
     },
     [],
@@ -48,11 +50,24 @@ export function VoiceDialog({ onClose, link, onSaved }: { onClose: () => void; l
   const go = async () => {
     try {
       const st = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const r = new MediaRecorder(st)
+      // the voice sounds as it does in the studio
+      const { tone, clean } = voiceSettings()
+      const ctx = tone !== 'off' || clean ? new AudioContext() : null
+      let sound = st
+      if (ctx) {
+        const chain = new VoiceChain(ctx)
+        const out = ctx.createMediaStreamDestination()
+        await chain.set(chain.now).catch(() => undefined)
+        ctx.createMediaStreamSource(st).connect(chain.input)
+        chain.output.connect(out)
+        sound = out.stream
+      }
+      const r = new MediaRecorder(sound)
       const parts: Blob[] = []
       r.ondataavailable = (e) => parts.push(e.data)
       r.onstop = () => {
         st.getTracks().forEach((track) => track.stop())
+        void ctx?.close()
         setBlob(new Blob(parts, { type: r.mimeType }))
         setRec(null)
       }

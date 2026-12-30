@@ -121,6 +121,11 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 			return nil, err
 		}
 	}
+	return a.episodeOf(&st, &p, l, sh.Name, strings.Join(sh.Hosts, ", "))
+}
+
+// episodeOf copies a recording into a podcast.
+func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {
 	from, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {
 		return nil, err
@@ -151,8 +156,8 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 	if err != nil {
 		return nil, i18n.Err("the_file_isnt_valid_audio")
 	}
-	day := l.StartedAt.In(a.Engine(sh.StationID).loc())
-	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: sh.Name + ", " + day.Format("2006-01-02"), Description: strings.Join(sh.Hosts, ", "), PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
+	day := l.StartedAt.In(a.Engine(st.ID).loc())
+	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: title + ", " + day.Format("2006-01-02"), Description: about, PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
 	if err := a.DB.Create(e).Error; err != nil {
 		return nil, err
 	}
@@ -161,7 +166,7 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 		a.DB.Delete(e)
 		return nil, err
 	}
-	name := SafeName(sh.Name+" "+day.Format("2006-01-02")) + ext
+	name := SafeName(title+" "+day.Format("2006-01-02")) + ext
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length = dst, name, audio.Mime(name), size, info.Duration
 	if err := a.DB.Save(e).Error; err != nil {
 		return nil, err

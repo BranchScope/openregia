@@ -393,7 +393,7 @@ func (s *Server) adminRoutes() {
 			if !storage.Under(l.Path, root) || l.Path == root {
 				return bad("the_path_must_be_inside_folder", "folder", root)
 			}
-			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "openregia.log", "standby.json"} {
+			for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "messages", "openregia.log", "standby.json"} {
 				if storage.Under(l.Path, path.Join(root, d)) {
 					return bad("this_folder_is_reserved_for_openregia")
 				}

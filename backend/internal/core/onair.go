@@ -55,7 +55,7 @@ func (e *Engine) feedback(body []byte) {
 			q = model.QueueItem{ID: qid, Title: m["title"], Artist: m["artist"], Album: m["album"]}
 		}
 		o = &OnAir{QID: qid, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
-			RequestID: q.RequestID, CampaignID: q.CampaignID, Duration: q.Duration, Jingle: q.IsJingle}
+			RequestID: q.RequestID, CampaignID: q.CampaignID, AnnounceID: q.AnnounceID, Host: q.Host, Duration: q.Duration, Jingle: q.IsJingle}
 		e.block = q.Block
 		// An item handed over before this one but never played becomes available again.
 		for _, r := range e.rows() {
@@ -141,7 +141,7 @@ func (e *Engine) startSong(o *OnAir) {
 			o.PlaylistID = nil
 		}
 	}
-	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID,
+	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID, AnnounceID: o.AnnounceID, Host: o.Host,
 		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle}
 	e.app.DB.Create(h)
 	o.HistoryID = h.ID

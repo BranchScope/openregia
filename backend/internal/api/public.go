@@ -77,7 +77,7 @@ func (s *Server) publicRoutes() {
 		if st.EnableOnDemand {
 			c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 		}
-		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "requests": st.EnableRequests,
+		return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "requests": st.EnableRequests,
 			"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
 	})
 	pub("GET", "/recommended", "other_stations_suggested_on_the_page", false, func(c *Ctx) error {
@@ -101,7 +101,12 @@ func (s *Server) publicRoutes() {
 		return nil
 	})
 	pub("GET", "/events", "whats_on_air_in_real_time", true, func(c *Ctx) error {
-		return s.sse(c, c.Station.ID, true, func(send func(string, any)) { send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying()) })
+		return s.sse(c, c.Station.ID, true, func(send func(string, any)) {
+			send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
+			if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
+				send("next-vote", b)
+			}
+		})
 	})
 
 	pub("GET", "/stage", "what_devices_need_to_draw_the_video", false, s.stage)
@@ -288,9 +293,50 @@ func (s *Server) publicRoutes() {
 		if err := c.DB.Create(m).Error; err != nil {
 			return err
 		}
-		c.App.Bus.Publish(c.Station.ID, "message", m, false)
-		c.App.Tell(c.Station.ID, "studio", func(string) string { return "💬 " + first(m.Name, "?") + ": " + m.Text })
+		c.App.NewMessage(m)
 		return c.OK()
+	})
+
+	pub("POST", "/voice-message", "record_a_message_for_the_studio", false, func(c *Ctx) error {
+		if !c.Station.EnableVoiceMessages || !c.Station.EnableMessages {
+			return bad("voice_messages_are_off")
+		}
+		if !s.limit.Allow("voice:"+c.Net(), 3, 10*time.Minute) || !s.limit.Allow("voices:"+itoa(c.Station.ID), 60, time.Hour) {
+			return errSlow
+		}
+		var waiting int64 // whoever wants to fill the disk finds it closed
+		if c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND length > 0", c.Station.ID).Count(&waiting); waiting >= 1000 {
+			return bad("the_studio_has_too_many_messages_to_listen_to")
+		}
+		f, err := saveTemp(c, 6<<20)
+		if err != nil {
+			return err
+		}
+		defer os.Remove(f)
+		m := &model.StudioMessage{StationID: c.Station.ID, Name: clip(c.Q("name"), 60), IPHash: c.IPHash(), CreatedAt: time.Now()}
+		if err := c.App.VoiceMessage(c.R.Context(), m, f); err != nil {
+			return &Error{400, err, ""}
+		}
+		c.App.NewMessage(m)
+		return c.OK()
+	})
+	pub("GET", "/next-vote", "the_vote_for_the_next_track", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).NextVote()) })
+	pub("POST", "/next-vote", "vote_for_the_next_track", false, func(c *Ctx) error {
+		var in struct {
+			ID     string
+			Choice int
+		}
+		if err := c.Bind(&in); err != nil {
+			return err
+		}
+		if in.ID == "" || !s.limit.Allow("next:"+c.Net(), 60, 10*time.Minute) {
+			return errSlow
+		}
+		b, err := c.App.Engine(c.Station.ID).Vote(in.ID, "page "+c.IPHash(), in.Choice)
+		if err != nil {
+			return &Error{400, err, ""}
+		}
+		return c.JSON(b)
 	})
 
 	// ------------------------------------------------ on demand

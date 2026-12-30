@@ -21,6 +21,12 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 	}
 	p.ads = e.campaigns()
 	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&p.announce)
+	if slices.ContainsFunc(pls, func(p *model.Playlist) bool { return p.Mix }) && len(p.recent) > 0 {
+		e.rememberTempo(p)
+	}
+	if h := e.st.Load().Host; h.Enabled && e.app.BotsOn() {
+		p.host = &h
+	}
 	return p
 }
 
@@ -208,11 +214,34 @@ func (p *planner) special(at time.Time) *pick {
 		}
 	}
 	if best == nil {
+		if p.hostTalks(local) {
+			return &pick{Playlist: &model.Playlist{IsJingle: true}, Host: true, Log: []string{i18n.Note("every_n_tracks", "n", max(p.host.Every, 1))}}
+		}
 		return nil
 	}
 	best.plays++
 	return &pick{Playlist: &model.Playlist{IsJingle: true}, Campaign: best.Campaign, Item: best.spots[(best.plays-1)%len(best.spots)],
 		Log: []string{i18n.Note("sponsor_name", "name", best.Name)}}
+}
+
+// hostTalks tells whether it is time for the synthetic voice to present the tracks. It never follows other words.
+func (p *planner) hostTalks(at time.Time) bool {
+	if p.host == nil {
+		return false
+	}
+	if _, ok := hoursAt(p.host.StartTime, p.host.EndTime, p.host.Days, "", "", at); !ok {
+		return false
+	}
+	songs := 0
+	for i, h := range p.recent {
+		if h.Host || h.Announce != 0 && i == 0 {
+			return h.Host && songs >= max(p.host.Every, 1)
+		}
+		if !h.Jingle {
+			songs++
+		}
+	}
+	return songs >= max(p.host.Every, 1)
 }
 
 func (p *planner) ad(id uint) *campaign {

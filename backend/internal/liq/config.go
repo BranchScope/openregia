@@ -143,11 +143,16 @@ def openregia_cross(old, new) =
   new_jingle = new.metadata["openregia_jingle"] == "1"
   fade_len = %s
   # A recorded link that ends over the beginning of the next track: the music rises under the voice.
+  # Two tracks mixed on the beat: both stay up for the whole overlap, one leaving while the other comes.
+  mix = if quick or drop then 0. else float_of_string(default=0., old.metadata["openregia_mix"]) end
+  mixed = mix > 0. and float_of_string(default=0., new.metadata["openregia_mix_after"]) > 0.
   talk = if quick then 0. else float_of_string(default=0., old.metadata["openregia_talk"]) end
   incoming = if talk > 0. then
     (fade.in(duration=talk, override_duration="", type="exp", new.source):source)
   elsif quick or new_jingle or old_jingle then
     (new.source:source)
+  elsif mix > 0. then
+    (fade.in(duration=(if mixed then mix * 0.5 else mix end), override_duration="", type="sin", new.source):source)
   else
     (fade.in(initial_metadata=new.metadata, duration=fade_len, new.source):source)
   end
@@ -158,13 +163,15 @@ def openregia_cross(old, new) =
     (fade.out(duration=.4, override_duration="", old.source):source)
   elsif old_jingle then
     (old.source:source)
+  elsif mix > 0. then
+    (fade.out(duration=(if mixed then mix * 0.6 else mix end), override_duration="", type="sin", old.source):source)
   else
     (fade.out(initial_metadata=old.metadata, duration=fade_len, old.source):source)
   end`, F(d*2/3))
 		if c.CrossfadeType == "smart" {
 			w(`  # If one of the two tracks is very loud, overlapping them would sound muddled: play them back to back.
   gap = abs(old.db_level - new.db_level)
-  if not quick and not old_jingle and not new_jingle and (gap > 9. or (old.db_level > -12. and new.db_level > -12.)) then
+  if not quick and mix == 0. and not old_jingle and not new_jingle and (gap > 9. or (old.db_level > -12. and new.db_level > -12.)) then
     (sequence([outgoing, incoming]):source)
   else
     (add(normalize=false, [incoming, outgoing]):source)

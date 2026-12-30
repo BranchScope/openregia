@@ -2,9 +2,11 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -125,7 +127,7 @@ func (s *Server) programRoutes() {
 	})
 
 	register(s, resource[model.Announcement]{path: "announcements", perm: "playlists", class: "announcement", name: func(m *model.Announcement) string { return m.Name },
-		defaults: func(c *Ctx, m *model.Announcement) { m.IsEnabled, m.Speed, m.Days = true, 1, []int{} },
+		defaults: func(c *Ctx, m *model.Announcement) { m.IsEnabled, m.Speed, m.Days, m.NewsCount = true, 1, []int{}, 4 },
 		check: func(c *Ctx, old, m *model.Announcement) error {
 			if len(m.Cities) == 0 || old != nil && m.City != old.City && slices.Equal(m.Cities, old.Cities) { // who only knows about one city
 				if m.Cities = []model.Place{}; m.City != "" {
@@ -151,12 +153,31 @@ func (s *Server) programRoutes() {
 				return bad("choose_a_voice")
 			}
 			for _, code := range spokenCode.FindAllString(m.Text, -1) {
-				if !slices.Contains([]string{"{station}", "{time}", "{day}", "{city}", "{degrees}", "{sky}"}, code) {
+				if !slices.Contains([]string{"{station}", "{time}", "{day}", "{city}", "{degrees}", "{sky}", "{news}"}, code) {
 					return bad("the_voice_does_not_know_code", "code", code)
 				}
 			}
 			if m.City == "" && (strings.Contains(m.Text, "{degrees}") || strings.Contains(m.Text, "{sky}")) {
 				return bad("choose_the_city_for_the_weather")
+			}
+			feeds := []string{}
+			for _, f := range m.Feeds {
+				if f = strings.TrimSpace(f); f == "" || slices.Contains(feeds, f) {
+					continue
+				}
+				if !strings.HasPrefix(f, "http://") && !strings.HasPrefix(f, "https://") {
+					return bad("invalid_address")
+				}
+				feeds = append(feeds, clip(f, 500))
+			}
+			if m.Feeds = feeds[:min(len(feeds), core.MaxFeeds)]; len(m.Feeds) == 0 && strings.Contains(m.Text, "{news}") {
+				return bad("add_the_site_the_news_comes_from")
+			}
+			m.NewsCount = max(1, min(m.NewsCount, core.MaxHeadlines))
+			for _, id := range []**uint{&m.IntroID, &m.BedID} {
+				if *id != nil && c.DB.Where("storage_id = ?", c.Station.MediaStorageID).First(&model.Media{}, **id).Error != nil {
+					*id = nil
+				}
 			}
 			m.Speed = max(0.5, min(m.Speed, 2))
 			return checkHours(m.Days, m.StartTime, m.EndTime)
@@ -185,6 +206,35 @@ func (s *Server) programRoutes() {
 			return bad("the_search_for_cities_doesnt_answer")
 		}
 		return c.JSON(l)
+	})
+	s.handle("GET", base+"/feed", "station:playlists", "try_a_site_with_news", func(c *Ctx) error {
+		if !s.limit.Allow("feed:"+c.Net(), 30, time.Minute) {
+			return errSlow
+		}
+		l, err := c.App.CheckFeed(c.R.Context(), strings.TrimSpace(c.Q("url")))
+		if err != nil {
+			return bad("there_are_no_headlines_at_this_address")
+		}
+		return c.JSON(l)
+	})
+	s.handle("GET", base+"/host/words", "station:view", "what_the_automatic_host_would_say", func(c *Ctx) error {
+		h := c.Station.Host
+		if x := c.Q("host"); x != "" { // before saving
+			if err := json.Unmarshal([]byte(x), &h); err != nil {
+				return bad("invalid_data")
+			}
+		}
+		if err := core.CheckHost(&h); err != nil {
+			return &Error{400, err, ""}
+		}
+		turn, _ := strconv.Atoi(c.Q("turn"))
+		return c.JSON(map[string]string{"text": c.App.Engine(c.Station.ID).HostExample(&h, max(turn, 0))})
+	})
+	s.handle("POST", base+"/host/play", "station:broadcast", "have_the_automatic_host_talk_now", func(c *Ctx) error {
+		if err := c.App.Engine(c.Station.ID).HostNow(); err != nil {
+			return &Error{400, err, ""}
+		}
+		return c.OK()
 	})
 	// What they would say if they went on air now, with the time and the weather in their place.
 	s.handle("GET", base+"/announcements/now", "station:view", "what_the_announcements_would_say_now", func(c *Ctx) error {

@@ -40,6 +40,70 @@ type Card struct {
 	Length                     float64 // seconds, 0 when nobody knows
 	Lyrics                     []Line  // empty without
 	Comment                    *Comment
+	Poll                       *Poll // under the comment
+}
+
+// Poll is a vote among a few tracks.
+type Poll struct {
+	Label  string    `json:"label"`
+	Rows   []PollRow `json:"rows"`
+	Winner int       `json:"winner"` // -1 without
+}
+
+type PollRow struct {
+	Title  string  `json:"title"`
+	Artist string  `json:"artist"`
+	Share  float64 `json:"share"`
+	Votes  int     `json:"votes"`
+}
+
+// newPoll draws the vote where a comment would go: side by side in a horizontal video, one under the other in a vertical one.
+func newPoll(size Size, k float64, p *Poll, back color.RGBA, sing, clip bool) (*frame, image.Rectangle) {
+	px := func(v float64) int { return int(math.Round(v * k)) }
+	n := max(len(p.Rows), 1)
+	w, cols, bottom := size.W-2*px(64), n, size.H-px(26)
+	if size.Vertical() {
+		w, cols, bottom = size.W-2*px(40), 1, px(790)
+		if sing {
+			bottom = px(1080)
+		} else if clip {
+			bottom = px(650)
+		}
+	}
+	ink := lightInk
+	if back == lightInk {
+		ink = darkInk
+	}
+	row, gap, side := px(84), px(14), px(24)
+	h := px(56) + (row+gap)*((n+cols-1)/cols) + px(8)
+	w, h = w&^1, h&^1
+	m := image.NewRGBA(image.Rect(0, 0, w, h))
+	fillRect(m, m.Rect, back)
+	head, title, artist := newFace(bold, 24*k), newFace(bold, 26*k), newFace(medium, 22*k)
+	head.draw(m, head.cut(p.Label, w-2*side), side, px(37), blend(back, ink, 0.8))
+	cell := (w - 2*side - gap*(cols-1)) / cols
+	for i, r := range p.Rows {
+		x, y := side+(i%cols)*(cell+gap), px(56)+(i/cols)*(row+gap)
+		box := image.Rect(x, y, x+cell, y+row)
+		fillRect(m, box, blend(back, ink, 0.12))
+		part := 0.3
+		if p.Winner == i {
+			part = 0.45
+		} else if p.Winner >= 0 {
+			part = 0.16
+		}
+		fillRect(m, image.Rect(x, y, x+int(float64(cell)*min(max(r.Share, 0), 1)), y+row), blend(back, ink, part))
+		num, votes := fmt.Sprint(i+1), fmt.Sprint(r.Votes)
+		head.draw(m, num, x+px(16), y+px(51), ink)
+		in, out := x+px(48), box.Max.X-px(16)-head.width(votes)
+		head.draw(m, votes, out, y+px(51), ink)
+		title.draw(m, title.cut(r.Title, out-in-px(12)), in, y+px(37), ink)
+		artist.draw(m, artist.cut(r.Artist, out-in-px(12)), in, y+px(66), blend(back, ink, 0.75))
+	}
+	f := newFrame(w, h)
+	f.set(m, m.Rect)
+	x, top := (size.W-w)/2&^1, (bottom-h)&^1
+	return f, image.Rect(x, top, x+w, top+h)
 }
 
 // Comment is what somebody wrote, chosen to be shown to everybody.
@@ -366,8 +430,12 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 	} else if clip && s.clip.Empty() { // the cover, which it takes the place of, is not there
 		s.clip = size.clip((size.H - size.W*9/16) / 2)
 	}
-	if c.Comment != nil {
-		s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)
+	if c.Comment != nil || c.Poll != nil {
+		if c.Comment != nil {
+			s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)
+		} else {
+			s.comment, s.where = newPoll(size, k, c.Poll, s.ink, !s.words.Empty(), clip)
+		}
 		if usual && !size.Vertical() {
 			s.bars = image.Rectangle{}
 		}

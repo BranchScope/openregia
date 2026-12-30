@@ -45,6 +45,9 @@ func (a *App) runScheduler() {
 	stats := guard("statistics", func() { a.sampleListeners(); a.FillListened() })
 	chats := guard("chat", a.followChats)
 	alerts := guard("alerts", func() { a.alertShows(); a.announceShows() })
+	clocks := guard("automations", a.runClocks)
+	bells := guard("alarms", a.ring)
+	shifts := guard("shifts", a.remindShifts)
 	watching := guard("viewers", a.sampleViewers)
 	relays := guard("relay", a.pollRelays)
 	backup := guard("backup", a.scheduledBackup)
@@ -52,6 +55,8 @@ func (a *App) runScheduler() {
 	mirrors := guard("second copies", a.MirrorAll)
 	pods := guard("podcast", a.SyncPodcasts)
 	news := guard("updates", a.checkUpdates)
+	bulletins := guard("news", a.prepareNews)
+	smarts := guard("playlists with rules", a.SyncSmarts)
 	periodic := guard("integrations", func() {
 		for _, id := range a.stationIDs() {
 			if a.Engine(id).Running() {
@@ -81,6 +86,10 @@ func (a *App) runScheduler() {
 			}
 		}
 		stats()
+		clocks()
+		bells()
+		shifts()
+		bulletins()
 		watching()
 		alerts()
 		relays()
@@ -92,6 +101,7 @@ func (a *App) runScheduler() {
 		if n%10 == 0 {
 			a.Jobs.requeue()
 			pods()
+			smarts()
 		}
 		if n%60 == 2 {
 			news()
@@ -177,13 +187,13 @@ func (a *App) cleanup() {
 		a.DB.Where("started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
 	}
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
-	a.DB.Where("created_at < ?", now.AddDate(0, 0, -30)).Delete(&model.StudioMessage{})
+	a.cleanMessages(now.AddDate(0, 0, -30))
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, id := range a.stationIDs() {
 		st := a.Engine(id).Station()
 		if d := st.Broadcast.RecordingsKeepDays; d > 0 {
 			var old []model.LiveSession
-			a.DB.Where("station_id = ? AND recording_path <> '' AND started_at < ?", id, now.AddDate(0, 0, -d)).Find(&old)
+			a.DB.Where("station_id = ? AND (recording_path <> '' OR video_path <> '') AND started_at < ?", id, now.AddDate(0, 0, -d)).Find(&old)
 			for _, o := range old {
 				_ = a.DeleteRecording(&st, &o)
 			}
@@ -206,6 +216,9 @@ func (a *App) cleanup() {
 }
 
 func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
+	if err := a.DeleteShowVideo(st, s); err != nil {
+		return err
+	}
 	if s.RecordingPath == "" {
 		return nil
 	}
@@ -218,6 +231,21 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	}
 	_ = os.Remove(a.transcriptPath(s.ID)) // the short videos made from it stay
 	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
+}
+
+// DeleteShowVideo deletes only the video of a show.
+func (a *App) DeleteShowVideo(st *model.Station, s *model.LiveSession) error {
+	if s.VideoPath == "" {
+		return nil
+	}
+	d, err := a.Driver(st.RecordingsStorageID)
+	if err != nil {
+		return err
+	}
+	if err := d.Delete(s.VideoPath); err != nil {
+		return err
+	}
+	return a.DB.Model(s).Updates(map[string]any{"video_path": "", "video_size": 0}).Error
 }
 
 // DownloadGeo downloads the free DB-IP City Lite database (CC BY 4.0 license).
@@ -358,6 +386,11 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	for _, l := range lives {
 		_ = os.Remove(a.transcriptPath(l))
 	}
+	var messages []model.StudioMessage
+	a.DB.Where("station_id = ? AND length > 0", id).Find(&messages)
+	for i := range messages {
+		a.DropMessage(&messages[i])
+	}
 	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
 	if len(pods) > 0 {
@@ -365,7 +398,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
 	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Streamer{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.Campaign{}, &model.Announcement{},
-		&model.StudioMessage{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+		&model.StudioMessage{}, &model.Pad{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}
@@ -461,6 +494,14 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 				g.Members[i].PlaylistID = ids[g.Members[i].PlaylistID]
 			}
 			a.DB.Model(&g).Select("Members").Updates(&g)
+		}
+	}
+	if parts["media"] {
+		var ps []model.Pad
+		a.DB.Where("station_id = ?", src).Order("position, id").Find(&ps)
+		for _, p := range ps {
+			p.ID, p.StationID = 0, id
+			a.DB.Create(&p)
 		}
 	}
 	if parts["streamers"] {
