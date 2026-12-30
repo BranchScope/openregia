@@ -3190,5 +3190,21 @@
     "time_before": "{time} vorher",
     "square": "Quadratisch",
     "story": "Story"
+  },
+  "recorded_links": {
+    "record_a_link": "Moderation aufnehmen",
+    "record_a_link_after_title": "Stimme nach „{title}“ aufnehmen",
+    "the_link_is_in_its_place": "Deine Stimme sitzt zwischen den beiden Titeln",
+    "before_you": "Vor dir",
+    "after_you": "Nach dir",
+    "hear_the_ending": "Ende anhören",
+    "hear_the_beginning": "Anfang anhören",
+    "your_last_words_go_over_the_next_track": "Über den Anfang des nächsten Titels sprechen",
+    "the_music_rises_while_you_finish": "Die Musik beginnt leise unter deiner Stimme und wird lauter, während du endest.",
+    "no_it_starts_when_i_finish": "Nein, er beginnt, wenn ich fertig bin",
+    "the_last_n_seconds": "Mit meinen letzten {n} Sekunden",
+    "a_link_recorded_for_this_point": "Für diese Stelle der Warteschlange aufgenommen",
+    "that_track_is_no_longer_in_the_queue": "Der Titel lief schon: Deine Aufnahme liegt unter Musik im Ordner „Voice clips“",
+    "links_go_in_playlists_played_in_order": "Deine Stimme passt nur in Playlists mit fester Reihenfolge: Sonst weiß niemand, was davor läuft"
   }
 }

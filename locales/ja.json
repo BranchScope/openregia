@@ -3152,5 +3152,21 @@
     "time_before": "{time} 前",
     "square": "正方形",
     "story": "ストーリー"
+  },
+  "recorded_links": {
+    "record_a_link": "曲紹介を録音",
+    "record_a_link_after_title": "「{title}」の後に声を録音",
+    "the_link_is_in_its_place": "2 曲の間に声が入りました",
+    "before_you": "あなたの前",
+    "after_you": "あなたの後",
+    "hear_the_ending": "終わりを聴く",
+    "hear_the_beginning": "始まりを聴く",
+    "your_last_words_go_over_the_next_track": "次の曲の出だしに声を重ねる",
+    "the_music_rises_while_you_finish": "声の下で音楽が静かに始まり、話し終わる頃に大きくなります。",
+    "no_it_starts_when_i_finish": "いいえ、話し終わってから始める",
+    "the_last_n_seconds": "最後の {n} 秒を重ねる",
+    "a_link_recorded_for_this_point": "キューのこの位置のために録音",
+    "that_track_is_no_longer_in_the_queue": "その曲はもう放送されました。録音は「音楽」の「Voice clips」フォルダにあります",
+    "links_go_in_playlists_played_in_order": "声を入れられるのは順番どおりのプレイリストだけです。他では前の曲が決まっていません"
   }
 }

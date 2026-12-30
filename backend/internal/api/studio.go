@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"strings"
@@ -144,7 +145,36 @@ func (s *Server) studioRoutes() {
 		m.Artists, m.SongID = []string{m.Artist}, core.SongID(m.Artist, m.Title)
 		c.DB.Model(m).Select("title", "artist", "artists", "song_id").Updates(m)
 		_ = c.writeTags(m, false)
-		if w := c.Q("when"); w != "" && core.CanStation(c.User, c.Station.ID, "broadcast") {
+		// A link between two tracks: its last seconds go over the beginning of the next one.
+		if n := c.QInt("over", 0, 20); n > 0 && m.Length > float64(n)+1 {
+			end := m.Length
+			if a, err := audio.Analyze(out, m.Length); err == nil && a.CueOut > float64(n)+1 { // without the silence at the end
+				end = a.CueOut
+			}
+			at := end - float64(n)
+			m.StartNext = &at
+			c.DB.Model(m).Update("start_next", at)
+		}
+		if id := c.QInt("after", 0, math.MaxInt); id > 0 {
+			if !core.CanStation(c.User, c.Station.ID, "broadcast") {
+				return errDenied
+			}
+			if err := c.App.Engine(c.Station.ID).QueueAfter(m, uint(id)); err != nil {
+				return err
+			}
+		} else if id := c.QInt("playlist", 0, math.MaxInt); id > 0 {
+			if !core.CanStation(c.User, c.Station.ID, "playlists") {
+				return errDenied
+			}
+			p, err := c.playlist(uint(id))
+			if err != nil {
+				return err
+			}
+			if err := c.App.LinkAfter(p, m.ID, uint(c.QInt("song", 0, math.MaxInt))); err != nil {
+				return err
+			}
+			c.App.Engine(c.Station.ID).MarkDirty()
+		} else if w := c.Q("when"); w != "" && core.CanStation(c.User, c.Station.ID, "broadcast") {
 			if err := c.App.Engine(c.Station.ID).QueueMedia(m, w); err != nil {
 				return err
 			}

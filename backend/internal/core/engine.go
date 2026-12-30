@@ -699,6 +699,47 @@ func (e *Engine) Queue() []model.QueueItem {
 	return q
 }
 
+// QueueAfter puts a recorded link right after a track of the queue. The tracks around it do not change any more: the
+// words are about them.
+func (e *Engine) QueueAfter(m *model.Media, id uint) error {
+	e.mu.Lock()
+	rows := e.rows()
+	at := slices.IndexFunc(rows, func(r model.QueueItem) bool { return r.ID == id })
+	if at < 0 {
+		e.mu.Unlock()
+		return i18n.Err("that_track_is_no_longer_in_the_queue")
+	}
+	q := e.itemFor(m, nil)
+	q.StationID, q.Position, q.Manual, q.IsJingle, q.PlayAt, q.Log = e.id, rows[at].Position+1, true, true, time.Now(), []string{i18n.Note("a_link_recorded_for_this_point")}
+	recall := false
+	for i, r := range rows {
+		up := map[string]any{}
+		if i > at {
+			up["position"] = r.Position + 1 + i - at
+		}
+		if i <= at+1 {
+			up["manual"] = true
+		}
+		if r.Sent && i > at { // already loaded: it goes back, or it would play before the link
+			recall = true
+		}
+		if len(up) > 0 {
+			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", r.ID).Updates(up)
+		}
+	}
+	err := e.app.DB.Create(q).Error
+	if recall {
+		e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).UpdateColumn("sent", false)
+	}
+	e.fill()
+	e.mu.Unlock()
+	if recall {
+		_, _ = e.command("openregia.refresh")
+	}
+	e.app.Bus.Publish(e.id, "queue", nil, false)
+	return err
+}
+
 func (e *Engine) QueueMedia(m *model.Media, how string) error {
 	q := e.itemFor(m, nil)
 	switch how {

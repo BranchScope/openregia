@@ -3228,5 +3228,21 @@
     "time_before": "{time} wcześniej",
     "square": "Kwadrat",
     "story": "Relacja"
+  },
+  "recorded_links": {
+    "record_a_link": "Nagraj zapowiedź",
+    "record_a_link_after_title": "Nagraj głos po „{title}”",
+    "the_link_is_in_its_place": "Twój głos jest na miejscu, między dwoma utworami",
+    "before_you": "Przed tobą",
+    "after_you": "Po tobie",
+    "hear_the_ending": "Posłuchaj końcówki",
+    "hear_the_beginning": "Posłuchaj początku",
+    "your_last_words_go_over_the_next_track": "Mów na początku następnego utworu",
+    "the_music_rises_while_you_finish": "Muzyka wchodzi cicho pod głos i narasta, gdy kończysz.",
+    "no_it_starts_when_i_finish": "Nie, zaczyna się, gdy skończę",
+    "the_last_n_seconds": "Ostatnie {n} s mojego głosu",
+    "a_link_recorded_for_this_point": "Nagrane na to miejsce w kolejce",
+    "that_track_is_no_longer_in_the_queue": "Ten utwór już poszedł: nagranie jest w Muzyce, w folderze „Voice clips”",
+    "links_go_in_playlists_played_in_order": "Głos pasuje tylko do playlist granych po kolei: w innych nie wiadomo, co jest przed nim"
   }
 }

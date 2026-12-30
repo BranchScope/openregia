@@ -3190,5 +3190,21 @@
     "time_before": "{time} antes",
     "square": "Quadrado",
     "story": "Story"
+  },
+  "recorded_links": {
+    "record_a_link": "Gravar uma apresentação",
+    "record_a_link_after_title": "Gravar a voz depois de “{title}”",
+    "the_link_is_in_its_place": "A tua voz está no lugar, entre as duas faixas",
+    "before_you": "Antes de ti",
+    "after_you": "Depois de ti",
+    "hear_the_ending": "Ouvir como acaba",
+    "hear_the_beginning": "Ouvir como começa",
+    "your_last_words_go_over_the_next_track": "Falar por cima do início da seguinte",
+    "the_music_rises_while_you_finish": "A música entra baixinho sob a tua voz e sobe enquanto acabas.",
+    "no_it_starts_when_i_finish": "Não, começa quando acabo",
+    "the_last_n_seconds": "Com os meus últimos {n} segundos",
+    "a_link_recorded_for_this_point": "Gravado para este ponto da fila",
+    "that_track_is_no_longer_in_the_queue": "Essa faixa já passou: a tua voz está em Música, pasta “Voice clips”",
+    "links_go_in_playlists_played_in_order": "A voz só encaixa em playlists por ordem: nas outras não se sabe o que vem antes"
   }
 }

@@ -214,7 +214,7 @@ func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
 	in, out := cues(m, e.st.Load().Broadcast)
 	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in}
 	if pl != nil {
-		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle
+		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle || IsVoice(m.Path) // words are not a track
 	}
 	return q
 }
@@ -429,6 +429,9 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 	}
 	if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
 		meta = append(meta, [2]string{"liq_cross_duration", f(min(out-*m.StartNext, 30))})
+		if q.IsJingle && IsVoice(m.Path) {
+			meta = append(meta, [2]string{"openregia_talk", f(min(out-*m.StartNext, 30))})
+		}
 	} else if q.IsJingle || q.Duration < 15 { // a jingle must not be eaten by the crossfade
 		meta = append(meta, [2]string{"liq_cross_duration", f(min(0.6, b.CrossfadeSeconds))})
 	}

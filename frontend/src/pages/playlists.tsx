@@ -2,12 +2,12 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, GripVertical, ListMusic, MoreVertical, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, GripVertical, ListMusic, Mic, MoreVertical, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { clock, span } from '@/lib/format'
+import { clock, songLabel, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Playlist, PlaylistSong } from '@/lib/types'
 import { Art, Button, Dialog, Empty, ErrorBox, Field, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Panel, SearchInput, Segmented, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
@@ -16,6 +16,7 @@ import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, whenText } from '@/ui/playlist-form'
 import { slotText } from '@/ui/schedule-editor'
 import { SongPicker } from '@/ui/song-picker'
+import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 
 const sourceText = (p: Playlist) => (p.source === 'group' ? t('running_order_of_count', { count: plural(p.members.length, 'n_blocks') }) : p.source === 'remote' ? t('from_the_internet') : `${plural(p.num_songs, 'n_tracks')}, ${span(p.total_length)}`)
 
@@ -129,6 +130,7 @@ export function PlaylistPage() {
   const [view, setView] = useState<'order' | 'round'>('order')
   const [text, setText] = useState('')
   const [sel, setSel] = useState<Set<number>>(new Set())
+  const [link, setLink] = useState<LinkPlace | null>(null)
   const [modal, setModal] = useState<null | 'edit' | 'when' | 'add' | 'folder' | { missing: string[]; added: number }>(null)
   const key = [s.id, 'playlist', id, 'songs', view]
   const q = useQuery({ queryKey: key, enabled: p?.source === 'songs', queryFn: () => api.get<PlaylistSong[]>(`${s.base}/playlists/${id}/songs${view === 'round' ? '?view=round' : ''}`) })
@@ -326,6 +328,14 @@ export function PlaylistPage() {
                             : undefined
                         }
                         remove={can ? () => void remove([x.id]) : undefined}
+                        link={
+                          drag && s.can('media')
+                            ? () => {
+                                const next = songs[songs.findIndex((y) => y.id === x.id) + 1]
+                                setLink({ query: { playlist: id, song: x.id }, before: { title: songLabel(x), media_id: x.media_id }, next: next && { title: songLabel(next), media_id: next.media_id } })
+                              }
+                            : undefined
+                        }
                       />
                     ))}
                   </ul>
@@ -338,6 +348,7 @@ export function PlaylistPage() {
       )}
       {(modal === 'edit' || modal === 'when') && <PlaylistForm p={p} tab={modal === 'when' ? 'when' : 'what'} onClose={() => setModal(null)} />}
       {modal === 'add' && <SongPicker title={t('add_to_name', { name: p.name })} onClose={() => setModal(null)} actions={[{ label: t('add'), run: (m) => api.post(`${s.base}/playlists/${id}/songs`, { ids: [m.id] }).then(a.again) }]} />}
+      {link && <VoiceDialog link={link} onSaved={() => a.again()} onClose={() => setLink(null)} />}
       {modal === 'folder' && <LinkFolder id={id} onClose={() => setModal(null)} again={a.again} />}
       {modal && typeof modal === 'object' && (
         <Dialog open size="sm" title={t('import_finished')} onClose={() => setModal(null)}>
@@ -353,7 +364,7 @@ export function PlaylistPage() {
   )
 }
 
-function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSong; n: number; drag: boolean; dim: boolean; short: string; sel: boolean; onSel?: () => void; remove?: () => void }) {
+function SongRow({ x, n, drag, dim, short, sel, onSel, remove, link }: { link?: () => void; x: PlaylistSong; n: number; drag: boolean; dim: boolean; short: string; sel: boolean; onSel?: () => void; remove?: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: x.id, disabled: !drag })
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
@@ -375,6 +386,11 @@ function SongRow({ x, n, drag, dim, short, sel, onSel, remove }: { x: PlaylistSo
         </span>
       )}
       <span className="num text-sm text-muted">{clock(x.length)}</span>
+      {link && (
+        <IconButton label={t('record_a_link_after_title', { title: x.title })} onClick={link}>
+          <Mic className="size-4" />
+        </IconButton>
+      )}
       {remove && (
         <IconButton label={t('remove_title', { title: x.title })} onClick={remove}>
           <X className="size-4" />

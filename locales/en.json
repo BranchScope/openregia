@@ -3189,5 +3189,21 @@
     "time_before": "{time} before",
     "square": "Square",
     "story": "Story"
+  },
+  "recorded_links": {
+    "record_a_link": "Record a link",
+    "record_a_link_after_title": "Record your voice after “{title}”",
+    "the_link_is_in_its_place": "Your voice is in its place, between the two tracks",
+    "before_you": "Before you",
+    "after_you": "After you",
+    "hear_the_ending": "Hear how it ends",
+    "hear_the_beginning": "Hear how it starts",
+    "your_last_words_go_over_the_next_track": "Talk over the start of the next track",
+    "the_music_rises_while_you_finish": "The music comes in softly under your voice and rises while you finish.",
+    "no_it_starts_when_i_finish": "No, it starts when I finish",
+    "the_last_n_seconds": "With my last {n} seconds",
+    "a_link_recorded_for_this_point": "Recorded for this point of the queue",
+    "that_track_is_no_longer_in_the_queue": "That track has already gone on air: your voice is saved in Music, “Voice clips” folder",
+    "links_go_in_playlists_played_in_order": "Your voice fits only in playlists played in order: in the others nobody knows what comes before"
   }
 }

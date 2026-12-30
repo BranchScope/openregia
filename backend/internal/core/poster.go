@@ -76,14 +76,14 @@ func WhenItIs(lang string, t, now time.Time) string {
 	day := func(x time.Time) int {
 		return int(time.Date(x.Year(), x.Month(), x.Day(), 0, 0, 0, 0, time.UTC).Unix() / 86400)
 	}
-	word := weekdays[t.Weekday()]
+	word := i18n.Note(weekdays[t.Weekday()])
 	switch day(t) - day(now) {
 	case 0:
-		word = "today"
+		word = i18n.Note("today")
 	case 1:
-		word = "tomorrow"
+		word = i18n.Note("tomorrow")
 	}
-	w := []rune(i18n.Show(lang, i18n.Note(word)))
+	w := []rune(i18n.Show(lang, word))
 	return strings.ToUpper(string(w[:1])) + string(w[1:]) + ", " + i18n.Show(lang, i18n.Clock(t))
 }
 

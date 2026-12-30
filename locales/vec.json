@@ -3190,5 +3190,21 @@
     "time_before": "{time} prima",
     "square": "Cuadrada",
     "story": "Storia"
+  },
+  "recorded_links": {
+    "record_a_link": "Rexistra un lancio",
+    "record_a_link_after_title": "Rexistra ła voxe dopo “{title}”",
+    "the_link_is_in_its_place": "Ła to voxe ła xe al so posto, tra i do tochi",
+    "before_you": "Prima de ti",
+    "after_you": "Dopo de ti",
+    "hear_the_ending": "Senti come che'l finise",
+    "hear_the_beginning": "Senti come che'l scominsia",
+    "your_last_words_go_over_the_next_track": "Parla sora el scomìnsio del toco dopo",
+    "the_music_rises_while_you_finish": "Ła mùxica ła entra pian soto ła voxe e ła crese intanto che te finisi.",
+    "no_it_starts_when_i_finish": "No, el parte cuando che finiso",
+    "the_last_n_seconds": "Co i me ultimi {n} secondi",
+    "a_link_recorded_for_this_point": "Rexistrà par sto punto de ła coa",
+    "that_track_is_no_longer_in_the_queue": "Cueło el xe zà ndà in onda: ła voxe ła xe in Mùxica, carteła “Voice clips”",
+    "links_go_in_playlists_played_in_order": "Ła voxe ła va soło inte łe playlist in òrdine: inte łe altre no se sa cosa che vien prima"
   }
 }

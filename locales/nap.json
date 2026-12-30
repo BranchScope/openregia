@@ -3190,5 +3190,21 @@
     "time_before": "{time} primma",
     "square": "Quadrata",
     "story": "Storia"
+  },
+  "recorded_links": {
+    "record_a_link": "Riggistra nu lancio",
+    "record_a_link_after_title": "Riggistra 'a voce doppo “{title}”",
+    "the_link_is_in_its_place": "'A voce toja sta ô posto suojo, tra 'e duje piezze",
+    "before_you": "Primma 'e te",
+    "after_you": "Doppo 'e te",
+    "hear_the_ending": "Siente comme fernesce",
+    "hear_the_beginning": "Siente comme accumencia",
+    "your_last_words_go_over_the_next_track": "Parla ncopp'a l'inizio d''o piezzo doppo",
+    "the_music_rises_while_you_finish": "'A musica trase chiano sotto 'a voce e saglie mentre fernisce.",
+    "no_it_starts_when_i_finish": "No, parte quanno fernesco",
+    "the_last_n_seconds": "Cu ll'ultime {n} secunde mieje",
+    "a_link_recorded_for_this_point": "Riggistrato pe stu punto d''a coda",
+    "that_track_is_no_longer_in_the_queue": "Chillu piezzo è già juto 'n onda: 'a voce sta dint'a Musica, cartella “Voice clips”",
+    "links_go_in_playlists_played_in_order": "'A voce trase sulo dint'ê playlist in ordine: dint'a ll'ate nun se sape che vene primma"
   }
 }

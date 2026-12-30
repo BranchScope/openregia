@@ -2,7 +2,7 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQueryClient } from '@tanstack/react-query'
-import { GripVertical, HelpCircle, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { GripVertical, HelpCircle, Mic, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
@@ -11,6 +11,7 @@ import { useStation } from '@/lib/station'
 import type { QueueItem } from '@/lib/types'
 import { Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, useAction } from '@/ui'
 import { usePlaylists, useQueue } from '@/ui/tape'
+import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 import { SongPicker } from '@/ui/song-picker'
 
 export function QueuePage() {
@@ -21,6 +22,7 @@ export function QueuePage() {
   const { run, busy } = useAction()
   const [why, setWhy] = useState<QueueItem | null>(null)
   const [add, setAdd] = useState(false)
+  const [link, setLink] = useState<LinkPlace | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   const can = s.can('broadcast')
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'queue'] })
@@ -28,7 +30,12 @@ export function QueuePage() {
   const sent = (q.data ?? []).filter((x) => x.sent)
   const tz = s.overview?.station.timezone
   const color = (x: QueueItem) => pls.data?.find((p) => p.id === x.playlist_id)?.color || '#6f8c90'
-  const row = (x: QueueItem) => ({ x, color: color(x), tz, why: () => setWhy(x), remove: can ? () => void run('rm' + x.id, () => api.del(`${s.base}/queue/${x.id}`).then(again)) : undefined })
+  const linkAfter = (x: QueueItem) => {
+    const all = q.data ?? []
+    const side = (y?: QueueItem) => y && { title: songLabel(y), media_id: y.media_id }
+    setLink({ query: { after: x.id }, before: side(x), next: side(all[all.findIndex((y) => y.id === x.id) + 1]) })
+  }
+  const row = (x: QueueItem) => ({ x, color: color(x), tz, why: () => setWhy(x), link: can && s.can('media') ? () => linkAfter(x) : undefined, remove: can ? () => void run('rm' + x.id, () => api.del(`${s.base}/queue/${x.id}`).then(again)) : undefined })
   return (
     <Page
       title={t('queue')}
@@ -99,6 +106,7 @@ export function QueuePage() {
           </div>
         )}
       </Dialog>
+      {link && <VoiceDialog link={link} onSaved={again} onClose={() => setLink(null)} />}
       {add && (
         <SongPicker
           title={t('add_to_the_queue')}
@@ -119,9 +127,10 @@ interface RowProps {
   tz?: string
   why: () => void
   remove?: () => void
+  link?: () => void
   grip?: React.ReactNode
 }
-function Row({ x, color, tz, why, remove, grip }: RowProps) {
+function Row({ x, color, tz, why, remove, link, grip }: RowProps) {
   return (
     <li className="flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0 max-sm:gap-2 max-sm:px-3">
       <span className="grid w-5 shrink-0 place-items-center">{grip}</span>
@@ -144,6 +153,11 @@ function Row({ x, color, tz, why, remove, grip }: RowProps) {
       </span>
       <span className="num w-12 shrink-0 text-right text-sm text-muted max-sm:hidden">{clock(x.duration)}</span>
       <span className="flex">
+        {link && (
+          <IconButton label={t('record_a_link_after_title', { title: x.title })} onClick={link}>
+            <Mic className="size-4" />
+          </IconButton>
+        )}
         <IconButton label={t('why_this_track')} onClick={why}>
           <HelpCircle className="size-4" />
         </IconButton>

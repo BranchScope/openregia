@@ -136,7 +136,11 @@ def openregia_cross(old, new) =
   old_jingle = old.metadata["openregia_jingle"] == "1"
   new_jingle = new.metadata["openregia_jingle"] == "1"
   fade_len = %s
-  incoming = if quick or new_jingle or old_jingle then
+  # A recorded link that ends over the beginning of the next track: the music rises under the voice.
+  talk = if quick then 0. else float_of_string(default=0., old.metadata["openregia_talk"]) end
+  incoming = if talk > 0. then
+    (fade.in(duration=talk, override_duration="", type="exp", new.source):source)
+  elsif quick or new_jingle or old_jingle then
     (new.source:source)
   else
     (fade.in(initial_metadata=new.metadata, duration=fade_len, new.source):source)

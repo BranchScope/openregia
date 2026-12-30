@@ -3228,5 +3228,21 @@
     "time_before": "за {time}",
     "square": "Квадрат",
     "story": "История"
+  },
+  "recorded_links": {
+    "record_a_link": "Записать подводку",
+    "record_a_link_after_title": "Записать голос после «{title}»",
+    "the_link_is_in_its_place": "Ваш голос на месте, между двумя треками",
+    "before_you": "Перед вами",
+    "after_you": "После вас",
+    "hear_the_ending": "Послушать конец",
+    "hear_the_beginning": "Послушать начало",
+    "your_last_words_go_over_the_next_track": "Говорить поверх начала следующего трека",
+    "the_music_rises_while_you_finish": "Музыка тихо вступает под голос и нарастает, пока вы заканчиваете.",
+    "no_it_starts_when_i_finish": "Нет, начнётся, когда я закончу",
+    "the_last_n_seconds": "Последние {n} с моего голоса",
+    "a_link_recorded_for_this_point": "Записано для этого места очереди",
+    "that_track_is_no_longer_in_the_queue": "Этот трек уже прозвучал: запись сохранена в «Музыке», папка «Voice clips»",
+    "links_go_in_playlists_played_in_order": "Голос подходит только к плейлистам по порядку: в других неизвестно, что прозвучит до него"
   }
 }

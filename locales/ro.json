@@ -3228,5 +3228,21 @@
     "time_before": "cu {time} înainte",
     "square": "Pătrat",
     "story": "Story"
+  },
+  "recorded_links": {
+    "record_a_link": "Înregistrează o prezentare",
+    "record_a_link_after_title": "Înregistrează vocea după „{title}”",
+    "the_link_is_in_its_place": "Vocea ta e la locul ei, între cele două piese",
+    "before_you": "Înaintea ta",
+    "after_you": "După tine",
+    "hear_the_ending": "Ascultă finalul",
+    "hear_the_beginning": "Ascultă începutul",
+    "your_last_words_go_over_the_next_track": "Vorbește peste începutul piesei următoare",
+    "the_music_rises_while_you_finish": "Muzica intră încet sub voce și crește în timp ce termini.",
+    "no_it_starts_when_i_finish": "Nu, începe când termin",
+    "the_last_n_seconds": "Cu ultimele mele {n} secunde",
+    "a_link_recorded_for_this_point": "Înregistrat pentru acest punct din coadă",
+    "that_track_is_no_longer_in_the_queue": "Piesa a trecut deja: vocea e salvată în Muzică, dosarul „Voice clips”",
+    "links_go_in_playlists_played_in_order": "Vocea se potrivește doar în playlisturi în ordine: în celelalte nu se știe ce e înainte"
   }
 }

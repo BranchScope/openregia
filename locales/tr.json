@@ -3190,5 +3190,21 @@
     "time_before": "{time} önce",
     "square": "Kare",
     "story": "Hikâye"
+  },
+  "recorded_links": {
+    "record_a_link": "Anons kaydet",
+    "record_a_link_after_title": "“{title}” sonrasına ses kaydet",
+    "the_link_is_in_its_place": "Sesin iki parçanın arasında, yerinde",
+    "before_you": "Senden önce",
+    "after_you": "Senden sonra",
+    "hear_the_ending": "Nasıl bitiyor, dinle",
+    "hear_the_beginning": "Nasıl başlıyor, dinle",
+    "your_last_words_go_over_the_next_track": "Sonraki parçanın başında konuş",
+    "the_music_rises_while_you_finish": "Müzik sesinin altında hafifçe başlar, sen bitirirken yükselir.",
+    "no_it_starts_when_i_finish": "Hayır, ben bitirince başlasın",
+    "the_last_n_seconds": "Son {n} saniyemle",
+    "a_link_recorded_for_this_point": "Kuyruğun bu noktası için kaydedildi",
+    "that_track_is_no_longer_in_the_queue": "O parça zaten çaldı: sesin Müzik, “Voice clips” klasöründe",
+    "links_go_in_playlists_played_in_order": "Ses yalnızca sırayla çalan listelere uyar: diğerlerinde öncesi bilinmez"
   }
 }

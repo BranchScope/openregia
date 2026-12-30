@@ -3152,5 +3152,21 @@
     "time_before": "提前 {time}",
     "square": "方形",
     "story": "快拍"
+  },
+  "recorded_links": {
+    "record_a_link": "录制串场词",
+    "record_a_link_after_title": "在“{title}”之后录音",
+    "the_link_is_in_its_place": "你的声音已放在两首曲目之间",
+    "before_you": "在你之前",
+    "after_you": "在你之后",
+    "hear_the_ending": "听结尾",
+    "hear_the_beginning": "听开头",
+    "your_last_words_go_over_the_next_track": "在下一首开头继续说话",
+    "the_music_rises_while_you_finish": "音乐在你的声音下轻轻响起，随着你说完逐渐变大。",
+    "no_it_starts_when_i_finish": "不，我说完再开始",
+    "the_last_n_seconds": "我的最后 {n} 秒",
+    "a_link_recorded_for_this_point": "为队列此处录制",
+    "that_track_is_no_longer_in_the_queue": "该曲目已播出：录音保存在“音乐”的“Voice clips”文件夹",
+    "links_go_in_playlists_played_in_order": "只有按顺序播放的列表才能插入语音：其他列表不知道前面是什么"
   }
 }

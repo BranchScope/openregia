@@ -3190,5 +3190,21 @@
     "time_before": "{time} prime",
     "square": "Quadrate",
     "story": "Storie"
+  },
+  "recorded_links": {
+    "record_a_link": "Reggistre nu lancie",
+    "record_a_link_after_title": "Reggistre 'a voce dope “{title}”",
+    "the_link_is_in_its_place": "'A voce toje stè a 'u poste suje, 'mbrà le duje pezze",
+    "before_you": "Prime de te",
+    "after_you": "Dope de te",
+    "hear_the_ending": "Siende cume spicce",
+    "hear_the_beginning": "Siende cume accumenze",
+    "your_last_words_go_over_the_next_track": "Parle sop'a l'inizie d'u pezze dope",
+    "the_music_rises_while_you_finish": "'A museche trase chiane sotte 'a voce e sagghie mendre ca spicce.",
+    "no_it_starts_when_i_finish": "None, parte quanne spicche",
+    "the_last_n_seconds": "Che le ultime {n} seconde mije",
+    "a_link_recorded_for_this_point": "Reggistrate pe stu punde d'a code",
+    "that_track_is_no_longer_in_the_queue": "Cudde pezze jè già sciute in onde: 'a voce stè dò Museche, cartelle “Voice clips”",
+    "links_go_in_playlists_played_in_order": "'A voce trase sule dò le playlist in ordene: dò l'alde non ze sape ce vene prime"
   }
 }

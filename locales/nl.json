@@ -3190,5 +3190,21 @@
     "time_before": "{time} van tevoren",
     "square": "Vierkant",
     "story": "Story"
+  },
+  "recorded_links": {
+    "record_a_link": "Een aankondiging opnemen",
+    "record_a_link_after_title": "Stem opnemen na “{title}”",
+    "the_link_is_in_its_place": "Je stem staat op zijn plek, tussen de twee nummers",
+    "before_you": "Vóór jou",
+    "after_you": "Na jou",
+    "hear_the_ending": "Hoor het einde",
+    "hear_the_beginning": "Hoor het begin",
+    "your_last_words_go_over_the_next_track": "Over het begin van het volgende nummer praten",
+    "the_music_rises_while_you_finish": "De muziek komt zacht onder je stem binnen en zwelt aan terwijl je afrondt.",
+    "no_it_starts_when_i_finish": "Nee, het begint als ik klaar ben",
+    "the_last_n_seconds": "Met mijn laatste {n} seconden",
+    "a_link_recorded_for_this_point": "Opgenomen voor deze plek in de wachtrij",
+    "that_track_is_no_longer_in_the_queue": "Dat nummer is al geweest: je opname staat bij Muziek, map “Voice clips”",
+    "links_go_in_playlists_played_in_order": "Je stem past alleen in playlists op volgorde: anders weet niemand wat ervoor komt"
   }
 }

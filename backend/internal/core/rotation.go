@@ -5,6 +5,8 @@ import (
 	"slices"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/schedule"
@@ -92,6 +94,31 @@ func (p *planner) heard(song string, at time.Time) bool {
 }
 
 // ---------------------------------------------------------------- what plays at its own moment
+
+// LinkAfter puts a recording in a playlist played in order, right after one of its tracks (0: before them all).
+func (a *App) LinkAfter(p *model.Playlist, media, song uint) error {
+	if p.Order != model.OrderSequential || p.Source != model.SourceSongs {
+		return i18n.Err("links_go_in_playlists_played_in_order")
+	}
+	return a.DB.Transaction(func(tx *gorm.DB) error {
+		at := 0
+		if song > 0 {
+			var pm model.PlaylistMedia
+			if err := tx.Where("playlist_id = ?", p.ID).First(&pm, song).Error; err != nil {
+				return err
+			}
+			at = pm.Position
+		}
+		next := model.PlaylistMedia{Pending: true}
+		if err := tx.Where("playlist_id = ? AND position > ?", p.ID, at).Order("position, id").Limit(1).Find(&next).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND position > ?", p.ID, at).UpdateColumn("position", modelExpr("position + 1")).Error; err != nil {
+			return err
+		}
+		return tx.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: media, Position: at + 1, Pending: next.Pending}).Error // it plays in this round only if what follows it does
+	})
+}
 
 // campaign is an advertiser with its recordings, played in turn.
 type campaign struct {
