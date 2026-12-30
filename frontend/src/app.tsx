@@ -31,7 +31,7 @@ export function App() {
   const st = useStatus().data
   const { pathname } = useLocation()
   useEffect(() => fresh.now(), [pathname]) // moving to another page is a good moment
-  useLayoutEffect(paintSize, [pathname.split('/')[1]]) // eslint-disable-line -- only the control panel changes size
+  useLayoutEffect(paintSize, [pathname.split('/')[1]]) // only the control panel changes size
   useEffect(() => {
     if (!st?.custom_css) return
     const el = document.createElement('style')

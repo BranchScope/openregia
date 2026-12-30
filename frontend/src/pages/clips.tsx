@@ -127,7 +127,7 @@ function Chooser({ rec, x }: { rec: number; x: Transcript }) {
     setAt(a)
     void el.play().catch(() => setAt(-1))
   }
-  useEffect(() => () => sound.current?.pause(), []) // eslint-disable-line
+  useEffect(() => () => sound.current?.pause(), [])
 
   const pick = (i: number) => {
     stop()

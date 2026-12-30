@@ -101,6 +101,12 @@ Anche due parole si vedono dalla prima all'ultima: il video è qualche secondo i
 
 Le telecamere si vedono sulle piattaforme, nelle [chiamate Telegram](calls.md) con il video e sulla tua pagina. Se il video della pagina lo disegna il dispositivo di chi guarda, viaggia solo la telecamera, circa 2 Mbit/s a persona e solo mentre è accesa: 100 persone sono circa 200 Mbit/s. Il server la codifica una volta per tutti. I pochi browser che non riescono a mostrarla così guardano in quei minuti il video del tuo server.
 
+## Se cade la connessione
+
+Dalla versione 1.7.1 la diretta non finisce insieme alla linea. Lo **Studio** te lo dice e si ricollega da solo, per due minuti al massimo, con il titolo e l'orologio che avevi. Intanto chi ascolta sente la musica della stazione. Se la linea è troppo lenta per il suono, lo Studio ne dimezza la qualità invece di lasciare buchi.
+
+La pagina deve restare aperta. Se si chiude, premi di nuovo **Vai in diretta**.
+
 ## Dopo la diretta
 
 Quando finisci, il brano che hai interrotto riprende da dov'era. Se preferisci un brano nuovo, spegni **Alla fine riprende il brano interrotto** nello **Studio**, prima o durante la diretta. La scelta normale della stazione, che vale anche per i DJ che usano un loro programma, è in **Audio > Dirette e ritardo > Quando finisce la diretta**.

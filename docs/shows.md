@@ -101,6 +101,12 @@ Even a few words are seen from the first to the last: the video runs some second
 
 The cameras are seen on the platforms, in the [Telegram calls](calls.md) with video and on your own page. If the video of the page is drawn by the device of whoever watches, only the camera travels, at about 2 Mbit/s for each person and only while it is on: 100 people are about 200 Mbit/s. The server encodes it once for everybody. The few browsers that cannot show it that way watch the video of your server in those minutes.
 
+## If the connection drops
+
+From version 1.7.1 the show does not end with the line. The **Studio** says so and connects again by itself, for up to two minutes, with the title and the clock you had. Meanwhile people hear the music of the station. When the line is too slow for the sound, the Studio halves its quality instead of leaving holes.
+
+The page has to stay open. If it closes, press **Go live** again.
+
 ## After the live show
 
 When you finish, the track that you interrupted goes on from where it was. If you prefer a new one, turn off **Afterwards, the interrupted track goes on** in the **Studio**, before or during the show. The usual choice of the station, which is also the one for the DJs with their own program, is under **Audio > Live shows and delay > When the live show ends**.

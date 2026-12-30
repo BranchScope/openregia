@@ -165,3 +165,5 @@ Hai trovato un difetto o ti manca qualcosa? [Apri una segnalazione](https://gith
 ## Licenza
 
 OpenRegia è software libero con licenza [GNU AGPL v3](LICENSE) o successiva. Puoi usarlo, modificarlo e guadagnare con la tua radio. Se offri ad altri, in rete, una versione modificata, devi condividere le modifiche con la stessa licenza.
+
+Le immagini già pronte contengono anche programmi di altri, ognuno con la sua licenza: Liquidsoap, FFmpeg, PostgreSQL, nginx, whisper.cpp e il codificatore AAC del Fraunhofer (la sua [licenza](https://github.com/mstorsjo/fdk-aac/blob/v2.0.3/NOTICE) è anche in `/opt/aac`).

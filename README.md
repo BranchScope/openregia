@@ -165,3 +165,5 @@ Found a bug or missing something? [Open an issue](https://github.com/BranchScope
 ## License
 
 OpenRegia is free software under the [GNU AGPL v3](LICENSE) or later. You can use it, change it and make money with your radio. If you offer a modified version to others over a network, you must share your changes under the same license.
+
+The ready-made images also contain programs by other people, each with its own license: Liquidsoap, FFmpeg, PostgreSQL, nginx, whisper.cpp and the AAC encoder of Fraunhofer (its [license](https://github.com/mstorsjo/fdk-aac/blob/v2.0.3/NOTICE) is in `/opt/aac` too).
