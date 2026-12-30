@@ -386,12 +386,12 @@ type encoder struct {
 
 	mu   sync.Mutex
 	out  map[chan []byte]bool // true once it received its first complete picture
-	head map[int][]byte       // the last tables of the stream, which say what is inside
+	head map[byte][]byte      // what a receiver must know before anything else, by type of tag
 }
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[int][]byte{}}
+	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}}
 	go x.run(ctx)
 	return x
 }
@@ -445,7 +445,7 @@ func (x *encoder) encode(ctx context.Context) error {
 		// Looking half a second ahead gives the quality of a slower preset for the price of this one.
 		"-c:v", "libx264", "-preset", "superfast", "-x264-params", "rc-lookahead=15:mbtree=1", "-bf", "0", "-profile:v", "high", "-threads", "4", "-g", gop, "-keyint_min", gop, "-sc_threshold", "0",
 		"-b:v", v, "-maxrate", v, "-bufsize", strconv.Itoa(q.burst())+"k", "-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-flush_packets", "1", "-muxdelay", "0", "-f", "mpegts", "pipe:1")
+		"-c:a", "aac", "-b:a", strconv.Itoa(q.Audio)+"k", "-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
 	var said tail
 	cmd.Stderr = &said
 	video, err := cmd.StdinPipe()
@@ -511,17 +511,18 @@ func (x *encoder) encode(ctx context.Context) error {
 			}
 		}
 	}()
-	buf := make([]byte, packet*174)
-	for {
-		n, err := io.ReadAtLeast(out, buf, packet)
-		if r := n % packet; err == nil && r > 0 {
-			_, err = io.ReadFull(out, buf[n:n+packet-r])
-			n += packet - r
+	x.mu.Lock()
+	clear(x.head)
+	x.mu.Unlock()
+	r := bufio.NewReaderSize(out, 1<<16)
+	if _, err := r.Discard(len(opening)); err == nil {
+		for {
+			tag, err := readTag(r)
+			if err != nil {
+				break
+			}
+			x.share(tag)
 		}
-		if err != nil {
-			break
-		}
-		x.share(slices.Clone(buf[:n]))
 	}
 	err = cmd.Wait()
 	if s := said.String(); s != "" && ctx.Err() == nil {
@@ -530,28 +531,46 @@ func (x *encoder) encode(ctx context.Context) error {
 	return err
 }
 
-const packet = 188 // bytes, in an MPEG transport stream
+// The video travels as FLV, which is what RTMP carries: the first thing every platform reads is then complete. It used
+// to be an MPEG transport stream, where the format of the sound is known only at the first piece of sound: ffmpeg opened
+// the RTMP stream without it, Telegram took 44.1 kHz for granted, and played 48 kHz sound slowed down.
+const opening = "FLV\x01\x05\x00\x00\x00\x09\x00\x00\x00\x00" // sound and pictures
+
+const (
+	soundTag   = 8
+	pictureTag = 9
+	factsTag   = 18
+)
+
+// readTag reads one piece of sound or one picture: 11 bytes of heading, the content, and 4 bytes with its length.
+func readTag(r io.Reader) ([]byte, error) {
+	var h [11]byte
+	if _, err := io.ReadFull(r, h[:]); err != nil {
+		return nil, err
+	}
+	tag := make([]byte, 11+int(h[1])<<16+int(h[2])<<8+int(h[3])+4)
+	copy(tag, h[:])
+	_, err := io.ReadFull(r, tag[11:])
+	return tag, err
+}
 
 // share hands out a piece of the stream. Whoever just joined starts from the first complete picture.
 func (x *encoder) share(b []byte) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	start := -1
-	for i := 0; i < len(b); i += packet {
-		switch pid := int(b[i+1]&0x1f)<<8 | int(b[i+2]); {
-		case pid == 0 || pid == 4096: // tables
-			x.head[pid] = b[i : i+packet]
-		case pid == 256 && start < 0 && b[i+3]&0x20 != 0 && b[i+4] > 0 && b[i+5]&0x40 != 0:
-			start = i
-		}
+	kind := b[0] & 0x1f
+	setup := kind == factsTag || (kind == soundTag || kind == pictureTag) && len(b) > 16 && b[12] == 0
+	if setup {
+		x.head[kind] = b
 	}
+	start := kind == pictureTag && !setup && b[11]>>4 == 1
 	for ch, going := range x.out {
 		p := b
 		if !going {
-			if start < 0 || len(x.head) < 2 {
+			if !start || x.head[soundTag] == nil || x.head[pictureTag] == nil {
 				continue
 			}
-			p = slices.Concat(x.head[0], x.head[4096], b[start:])
+			p = slices.Concat([]byte(opening), x.head[factsTag], x.head[pictureTag], x.head[soundTag], b)
 			x.out[ch] = true
 		}
 		select {
@@ -773,7 +792,7 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
-		"-f", "mpegts", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy"}
+		"-f", "flv", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy"}
 	if p.out.Dir != "" {
 		_ = os.RemoveAll(p.out.Dir)
 		if err := os.MkdirAll(p.out.Dir, 0o755); err != nil {

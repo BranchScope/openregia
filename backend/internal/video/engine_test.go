@@ -1,6 +1,7 @@
 package video
 
 import (
+	"bufio"
 	"context"
 	"log/slog"
 	"math"
@@ -59,7 +60,7 @@ func TestEngine(t *testing.T) {
 	e.Show(Look{Station: "Test"}, Card{Title: "Track", Started: started, Length: 60}, &Clip{Path: clip, Started: started, Length: 60})
 	out := filepath.Join(dir, "hls")
 	q := Quality{Size{640, 360}, 700, 96, true}
-	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}})
+	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}})
 	time.Sleep(28 * time.Second)
 	st := e.States()
 	if st["page"].Status != OnAir {
@@ -75,6 +76,26 @@ func TestEngine(t *testing.T) {
 	for _, l := range strings.Split(string(pieces), "\n") {
 		if d, ok := strings.CutPrefix(l, "#EXTINF:"); ok && math.Abs(num(d)-1) > 0.05 {
 			t.Errorf("a piece lasts %s seconds, not one", d)
+		}
+	}
+	// A platform that trusts the first thing it reads must already know the format of the sound.
+	if f, err := os.Open(filepath.Join(dir, "sent.flv")); err != nil {
+		t.Error(err)
+	} else {
+		r, first := bufio.NewReader(f), map[byte][]byte{}
+		_, _ = r.Discard(len(opening))
+		for range 20 {
+			if tag, err := readTag(r); err == nil && first[tag[0]] == nil {
+				first[tag[0]] = tag
+			}
+		}
+		_ = f.Close()
+		s := first[soundTag] // AAC-LC, 48 kHz, stereo
+		if len(s) < 19 || s[12] != 0 || s[13] != 0x11 || s[14] != 0x90 {
+			t.Errorf("the sound does not begin with its format: % x", s)
+		}
+		if v := first[pictureTag]; len(v) < 30 || v[12] != 0 {
+			t.Errorf("the pictures do not begin with their format: % x", v)
 		}
 	}
 	// Brightness of each frame, and the sound, from the segments.
