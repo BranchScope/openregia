@@ -5,9 +5,11 @@ use crate::*;
 use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant, SystemTime};
 use tokio::sync::OnceCell;
+use tokio::time::timeout;
 
 /// How long a storage that failed is left alone.
 const DOWN_FOR: Duration = Duration::from_secs(20);
+const PATIENCE: Duration = Duration::from_secs(4);
 
 type Download = Arc<OnceCell<Result<PathBuf>>>;
 
@@ -32,7 +34,8 @@ impl Cache {
     }
 
     async fn fetch(&self, far: &impl Far, p: &str) -> Result<PathBuf> {
-        let i = far.stat(p).await?;
+        // With a copy at hand, the storage has a moment to say whether the file has changed: the radio cannot wait for a frozen server.
+        let i = if self.last(p).is_some() { timeout(PATIENCE, far.stat(p)).await.unwrap_or(Err(Fail::Down(String::new()))) } else { far.stat(p).await }?;
         if i.dir {
             return Err(Fail::Missing);
         }
@@ -200,6 +203,7 @@ mod tests {
     #[derive(Default)]
     struct Shelf {
         off: AtomicBool,
+        frozen: AtomicBool,
         reads: AtomicUsize,
         mtime: AtomicU64,
     }
@@ -215,6 +219,9 @@ mod tests {
         async fn stat(&self, p: &str) -> Result<Info> {
             if self.off.load(Ordering::Relaxed) {
                 return Err(Fail::Other("no route".into()));
+            }
+            if self.frozen.load(Ordering::Relaxed) {
+                std::future::pending::<()>().await;
             }
             if p != "a.mp3" {
                 return Err(Fail::Missing);
@@ -259,6 +266,20 @@ mod tests {
         assert!(c.local("a.mp3").await.is_ok() && c.down());
         assert!(matches!(c.local("b.mp3").await, Err(Fail::Down(_))));
         assert!(c.ready("a.mp3").await.is_some());
+    }
+
+    /// A server that takes the connection and never answers.
+    #[tokio::test]
+    async fn a_frozen_storage() {
+        let d = tempfile::tempdir().unwrap();
+        let c = Cached { far: Shelf::default(), cache: Cache::new(d.path().join("c"), Arc::new(AtomicU64::new(1 << 30))) };
+        let first = c.local("a.mp3").await;
+        c.far.frozen.store(true, Ordering::Relaxed);
+        let t = Instant::now();
+        assert!(c.local("a.mp3").await == first && c.down());
+        assert!(t.elapsed() < Duration::from_secs(5));
+        c.local("a.mp3").await.unwrap();
+        assert!(t.elapsed() < Duration::from_secs(5), "then nobody asks it for a while");
     }
 
     #[tokio::test]

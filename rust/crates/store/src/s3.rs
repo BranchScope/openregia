@@ -196,7 +196,7 @@ impl S3 {
             n += 1;
             let again = match &r {
                 Ok(r) => r.status().is_server_error() || r.status() == StatusCode::TOO_MANY_REQUESTS,
-                Err(e) => !e.is_builder(),
+                Err(e) => !e.is_builder() && !e.is_timeout(), // whoever did not answer for so long is frozen
             };
             if again && n < 3 {
                 tokio::time::sleep(Duration::from_millis(300 << n)).await;
