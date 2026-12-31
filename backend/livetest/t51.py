@@ -22,14 +22,12 @@ yt=add(platform="youtube",name="YouTube",quality="1080"); tw=add(platform="twitc
 print("== a video for each"); check("three on air",wait(lambda: list(states().values()).count("on_air")==3,60),states()); time.sleep(6)
 check("each has its own size",[size(f"a{p}") for p in (1952,1951,1953)]==[(1920,1080),(1280,720),(854,480)],[size(f"a{p}") for p in (1952,1951,1953)])
 s=c.get(S+"/video")["shared"]; check("the page says what would be shared",len(s)==1 and s[0]["quality"]=="720" and s[0]["video"]==4500 and sorted(s[0]["lives"])==sorted([yt["id"],tw["id"]]),s)
-def busy(sec=12): # CPU of the whole computer: the quietest seconds, because other programs run on it too
-    a=[c.get(S+"/transmission")["server"]["cpu"] for _ in range(sec) if not time.sleep(1)]; a=sorted(a)[:sec//3]; return sum(a)/len(a)
-one=busy()
 print("== one for both"); [p.kill() for p in srv]; time.sleep(1); srv=[take(p,f"b{p}") for p in (1951,1952,1953)]
 c.put(S+"/video",{"one_video":True}); time.sleep(3); check("all on air again",wait(lambda: list(states().values()).count("on_air")==3,90),states()); time.sleep(8)
 got=[size(f"b{p}") for p in (1952,1951,1953)]; check("YouTube and Twitch get the same, Facebook its own",got==[(1280,720),(1280,720),(854,480)],got)
 a,b=(next((s for s in look(f"b{p}") if s["codec_type"]=="audio"),{}) for p in (1952,1951)); check("the sound suits the strictest",a.get("sample_rate")==b.get("sample_rate")=="44100",(a,b))
-two=busy(); print("   processor:",round(one,1),"then",round(two,1)); check("the processor works less",two<one,(one,two))
+def packets(n): return {l.split(",")[-1].strip() for l in subprocess.run(["ffmpeg","-v","error","-i",f"/tmp/one{n}.flv","-map","0:v","-c","copy","-f","framemd5","-"],capture_output=True,text=True).stdout.splitlines() if l[:1] not in "#"}
+a,b,other=(packets(f"b{p}") for p in (1952,1951,1953)); check("encoded once: they are the very same packets",len(a&b)>60 and not a&other,(len(a),len(b),len(a&b),len(a&other)))
 print("== turning one off leaves the other alone"); since=next(x["since"] for x in c.get(S+"/lives") if x["platform"]=="youtube"); c.put(f"{S}/lives/{tw['id']}",{**tw,"is_enabled":False}); time.sleep(8)
 y=next(x for x in c.get(S+"/lives") if x["platform"]=="youtube"); check("YouTube never stopped",y["status"]=="on_air" and y["since"]==since,(y["status"],y["since"],since))
 r=c.put(f"{S}/lives/{tw['id']}",{**tw,"together":"whatever"}); check("only yes, no or as usual",r["together"]=="",r)
