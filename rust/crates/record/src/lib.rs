@@ -130,7 +130,7 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             merge.push(if option.is_some() {
                 quote! { if let Some(v) = from.remove(#json) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
             } else if sql(plain).is_some() {
-                quote! { if let Some(v) = from.remove(#json).filter(|v| !v.is_null()) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
+                quote! { if let Some(v) = from.remove(#json) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
             } else {
                 quote! { if let Some(v) = from.remove(#json) { ::data::merge(&mut self.#id, v).map_err(|e| ::data::bad(#json, e))?; } }
             });

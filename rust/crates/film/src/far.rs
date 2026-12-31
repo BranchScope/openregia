@@ -8,7 +8,7 @@
 
 use crate::area::Picture;
 use crate::camera::{Camera, Mirror, Take};
-use crate::look::{Card, Look};
+use crate::look::{self, Look};
 use crate::make::{Located, Made, Shown, Tick, make};
 use crate::program::{Said, Stop, thread};
 use crate::quality::Quality;
@@ -30,6 +30,10 @@ use tokio::sync::{mpsc::Sender, watch};
 /// Changes when the two sides no longer understand each other.
 pub const PROTOCOL: i64 = 2;
 
+/// Where a computer finds the server, and the name of the header that carries its key.
+pub const PATH: &str = "/api/computer";
+pub const HEADER: &str = "x-openregia-computer";
+
 /// The kinds of message. The server gets the first one, and the last three.
 pub const HELLO: u8 = b'h';
 pub const WELCOME: u8 = b'w';
@@ -43,6 +47,31 @@ const PIECE: u8 = b'p'; // camera, recording, whether it is over, and a piece of
 const AGAIN: u8 = b'a'; // the camera has to start its recording again
 const VIDEO: u8 = b'v'; // number of the video, number of the picture, FLV
 const END: u8 = b'x'; // number of a video that could not be made, and why
+
+/// What the program needs to find its station.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Card {
+    pub address: String,
+    pub key: String,
+}
+
+const MARK: &[u8] = b"\0OpenRegia card\0";
+
+impl Card {
+    /// Makes it ready to be put at the end of the program: systems ignore what comes after one.
+    pub fn pack(&self) -> Vec<u8> {
+        let b = serde_json::to_vec(self).unwrap_or_default();
+        [&b, &(b.len() as u32).to_be_bytes()[..], MARK].concat()
+    }
+
+    /// Reads it from the end of a program.
+    pub fn unpack(end: &[u8]) -> Option<Card> {
+        let (b, n) = end.strip_suffix(MARK)?.split_last_chunk::<4>()?;
+        let from = b.len().checked_sub(u32::from_be_bytes(*n) as usize)?;
+        serde_json::from_slice(&b[from..]).ok().filter(|c: &Card| !c.key.is_empty())
+    }
+}
 
 /// How the computer introduces itself.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -87,7 +116,7 @@ struct Show {
     id: u32,
     version: u64,
     look: Look,
-    card: Card,
+    card: look::Card,
     photo: String,
     logo: String,
     cover: String,
@@ -466,7 +495,7 @@ impl There {
                 let m: Show = read(body)?;
                 let image = |n: &str| self.images.get(n).cloned();
                 let look = Look { photo: image(&m.photo), logo: image(&m.logo), ..m.look };
-                let card = Card { cover: image(&m.cover), ..m.card };
+                let card = look::Card { cover: image(&m.cover), ..m.card };
                 let clip = m.clip.map(|c| Located { path: (self.clip)(&c.path), ..c });
                 // The same film goes on: see Painter::paint.
                 let clip = clip.map(|c| self.shows.values().filter_map(|o| o.clip.clone()).find(|o| **o == c).unwrap_or_else(|| Arc::new(c)));

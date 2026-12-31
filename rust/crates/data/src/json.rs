@@ -27,20 +27,21 @@ pub fn loose<T: DeserializeOwned + Default>(mut v: Value) -> Result<T, serde_jso
     serde_json::from_value(v)
 }
 
-/// Puts a change over what there is: objects field by field, everything else as a whole.
+/// Puts a change over what there is: what has fields field by field, everything else as a whole, maps included.
 pub fn merge<T: Serialize + DeserializeOwned + Default>(into: &mut T, change: Value) -> Result<(), serde_json::Error> {
     let mut all = serde_json::to_value(&*into)?;
-    over(&mut all, change);
+    over(&mut all, change, &serde_json::to_value(T::default())?);
     *into = loose(all)?;
     Ok(())
 }
 
-fn over(old: &mut Value, new: Value) {
+/// An empty one tells what has fields: a map has none.
+fn over(old: &mut Value, new: Value, empty: &Value) {
     match (old, new) {
-        (Value::Object(old), Value::Object(new)) => {
+        (Value::Object(old), Value::Object(new)) if empty.as_object().is_some_and(|e| !e.is_empty()) => {
             for (k, v) in new {
                 match old.get_mut(&k) {
-                    Some(o) => over(o, v),
+                    Some(o) => over(o, v, &empty[&k]),
                     None => drop(old.insert(k, v)),
                 }
             }
@@ -95,8 +96,16 @@ mod tests {
         s.branding.themes = vec![Theme { id: "x".into(), ..Default::default() }];
         let body = json!({"id": 7, "description": "new", "name": null, "broadcast": {"crossfade_seconds": 5}, "branding": {"accent": "#fff"}, "pronunciations": null, "nothing": 1});
         crate::Record::merge(&mut s, &mut body.as_object().unwrap().clone()).unwrap();
-        assert_eq!((s.name.as_str(), s.description.as_str(), s.broadcast.crossfade_seconds, s.broadcast.queue_length), ("A", "new", 5.0, 4));
+        assert_eq!((s.name.as_str(), s.description.as_str(), s.broadcast.crossfade_seconds, s.broadcast.queue_length), ("", "new", 5.0, 4));
         assert_eq!((s.branding.accent.as_str(), s.branding.themes.len()), ("#fff", 1));
+        // A map has no fields: what is not in the new one goes away.
+        let place = json!([{"id": "song", "x": 1, "y": 1, "w": 50, "h": 50}]);
+        for (change, want) in [(json!({"wide": place, "tall": place}), 2), (json!({"tall": place}), 1), (json!({}), 0)] {
+            let mut body = json!({"video": {"layouts": change}}).as_object().unwrap().clone();
+            s.video.hide_next = true;
+            crate::Record::merge(&mut s, &mut body).unwrap();
+            assert_eq!((s.video.layouts.len(), s.video.hide_next), (want, true));
+        }
         let mut body = json!({"name": 5}).as_object().unwrap().clone();
         assert!(crate::Record::merge(&mut s, &mut body).unwrap_err().starts_with("name:"));
     }

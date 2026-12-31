@@ -5,7 +5,7 @@ use crate::ws::{self, Ear, Mouth, Said};
 use crate::{Answer, Ctx, Fault, Response, Table, bad, bad_with, full, missing, send, sign_in, slow};
 use bytes::Bytes;
 use data::{Computer, Station};
-use film::far::{self, Far, Hello, Welcome};
+use film::far::{self, Card, Far, HEADER, Hello, PATH as HOME, Welcome};
 use http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_LENGTH, CONTENT_TYPE, HeaderValue};
 use radio::{Noted, SYSTEMS, clip, computer_program, new_computer_key, one_line};
 use serde_json::{Map, json};
@@ -17,7 +17,6 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio::sync::watch;
 use tokio::time::{Instant, interval, timeout};
 
-const HOME: &str = "/api/computer";
 /// Only one works at a time: the others are there in case it is off.
 const MOST: i64 = 5;
 /// How often each side makes sure that the other is there.
@@ -148,7 +147,7 @@ fn here(c: &Ctx) -> String {
 
 /// Finds out which computer is asking.
 async fn knows(c: &Ctx) -> Result<Computer, Fault> {
-    if let Some(m) = c.app.computer_by(c.header("x-openregia-computer")).await? {
+    if let Some(m) = c.app.computer_by(c.header(HEADER)).await? {
         return Ok(m);
     }
     if !c.s.limit.allow(&format!("computer|{}", c.net()), 60, Duration::from_secs(600)) {
@@ -259,13 +258,6 @@ impl Near {
     }
 }
 
-/// What the program needs to find its station, ready to be put at its end: systems ignore what comes after a program.
-fn card(address: &str, key: &str) -> Vec<u8> {
-    let b = json!({"address": address, "key": key}).to_string().into_bytes();
-    let n = (b.len() as u32).to_be_bytes();
-    [&b[..], &n, b"\0OpenRegia card\0"].concat()
-}
-
 /// Hands out the program. For Windows, where it starts with a double click, it carries the address and the key.
 async fn program(system: &str, to: Option<(String, String)>) -> Answer {
     let p = computer_program(system).ok_or_else(|| bad("there_is_no_program_for_this_system"))?;
@@ -274,7 +266,7 @@ async fn program(system: &str, to: Option<(String, String)>) -> Answer {
     let size = f.read_u32_le().await?;
     f.rewind().await?;
     let windows = system.starts_with("windows");
-    let more = to.filter(|_| windows).map(|(address, key)| card(&address, &key)).unwrap_or_default();
+    let more = to.filter(|_| windows).map(|(address, key)| Card { address, key }.pack()).unwrap_or_default();
     let total = size as u64 + more.len() as u64;
     let open = async_compression::tokio::bufread::GzipDecoder::new(tokio::io::BufReader::new(f));
     let mut r = Response::new(full(""));
@@ -288,16 +280,4 @@ async fn program(system: &str, to: Option<(String, String)>) -> Answer {
     h.insert(CONTENT_LENGTH, total.into());
     h.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(r)
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn a_card() {
-        let b = super::card("https://radio.example", "abc");
-        let end = b.strip_suffix(b"\0OpenRegia card\0").unwrap();
-        let (json, n) = end.split_at(end.len() - 4);
-        assert_eq!(u32::from_be_bytes(n.try_into().unwrap()) as usize, json.len());
-        assert_eq!(json, br#"{"address":"https://radio.example","key":"abc"}"#);
-    }
 }
