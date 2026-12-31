@@ -39,6 +39,7 @@ type Card struct {
 	Lyrics                     []Line  // empty without
 	Comment                    *Comment
 	Poll                       *Poll // under the comment
+	Goal                       *Goal // under both
 }
 
 const Bands = 64 // bars measured in the sound
@@ -69,6 +70,7 @@ type scene struct {
 	line    color.RGBA // of the progress
 	light   []*frame   // the words that say who is on air, with their dot: from bright to dim
 	lightAt image.Rectangle
+	bare    bool // nothing is written over the camera
 }
 
 func newScene(size Size, l *Look, c Card, clip bool) *scene {
@@ -124,6 +126,19 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 			s.bars = image.Rectangle{}
 		}
 	}
+	if c.Goal != nil && s.comment == nil {
+		s.comment, s.where = newGoal(size, k, c.Goal, s.ink)
+		if over := s.where.Intersect(s.bars); !over.Empty() { // the bars stand on it, or under it
+			if s.where.Max.Y >= s.bars.Max.Y {
+				s.bars.Max.Y = over.Min.Y
+			} else {
+				s.bars.Min.Y = over.Max.Y
+			}
+			if s.bars.Dy() < int(24*k) {
+				s.bars = image.Rectangle{}
+			}
+		}
+	}
 	if clip && !size.Vertical() {
 		s.strip = newStrip(size, k, l, c)
 	}
@@ -171,7 +186,7 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 	}
 	if clip != nil && s.strip != nil { // full screen
 		f.copyFrom(clip, image.Rect(0, 0, f.w, f.h))
-		if elapsed < 9 || s.card.Length > 30 && s.card.Length-elapsed < 7 {
+		if !s.bare && (elapsed < 9 || s.card.Length > 30 && s.card.Length-elapsed < 7) {
 			x, y := f.w/20&^1, (f.h-s.strip.h-f.h/12)&^1
 			f.paste(s.strip, image.Rect(x, y, x+s.strip.w, y+s.strip.h), image.Point{})
 		}

@@ -248,7 +248,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 	}()
 	go p.refreshCard(over, x, l)
 	for over.Err() == nil { // again when the encoder starts over: the platform does not notice
-		if err := feed(over, x, l); err != nil {
+		if err := p.feed(over, x, l); err != nil {
 			break
 		}
 	}
@@ -267,7 +267,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 }
 
 // feed gives the video of an encoder to a line, until one of the two ends.
-func feed(ctx context.Context, x *encoder, l *carry.Line) error {
+func (p *push) feed(ctx context.Context, x *encoder, l *carry.Line) error {
 	pieces, leave := x.join()
 	defer leave()
 	first := true
@@ -283,6 +283,7 @@ func feed(ctx context.Context, x *encoder, l *carry.Line) error {
 			} else {
 				err = l.Piece(b)
 			}
+			p.sent.Add(len(b))
 			if err != nil {
 				return err
 			}
@@ -311,6 +312,9 @@ func (p *push) refreshCard(ctx context.Context, x *encoder, l *carry.Line) {
 		if err != nil {
 			p.log.Warn("the card for the updates could not be made", "err", err)
 			continue
+		}
+		if x.apart.Load() {
+			b = withHeads(b)
 		}
 		if l.Card(b) != nil {
 			return

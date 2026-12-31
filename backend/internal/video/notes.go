@@ -72,6 +72,43 @@ func newPoll(size Size, k float64, p *Poll, back color.RGBA, sing, clip bool) (*
 	return f, image.Rect(x, top, x+w, top+h)
 }
 
+// Goal is what the station needs money for, and how far it is.
+type Goal struct {
+	Title string  `json:"title"`
+	Left  string  `json:"left"` // "40 € to go"
+	Sum   string  `json:"sum"`  // "160 € / 200 €"
+	Share float64 `json:"share"`
+}
+
+// newGoal draws it from one side to the other: under the bars in a horizontal video, over them in a vertical one.
+func newGoal(size Size, k float64, g *Goal, back color.RGBA) (*frame, image.Rectangle) {
+	px := func(v float64) int { return int(math.Round(v * k)) }
+	h, y, side := px(56)&^1, size.H-px(56)&^1, px(64)
+	if size.Vertical() {
+		h, y = px(60)&^1, px(1092)&^1
+	}
+	ink := lightInk
+	if back == lightInk {
+		ink = darkInk
+	}
+	w := size.W &^ 1
+	m := image.NewRGBA(image.Rect(0, 0, w, h))
+	fillRect(m, m.Rect, back)
+	fillRect(m, image.Rect(0, 0, int(float64(w)*min(max(g.Share, 0), 1)), h), blend(back, ink, 0.24))
+	title, small, line := newFace(bold, 26*k), newFace(medium, 22*k), h/2+px(9)
+	out := w - side - title.width(g.Left)
+	title.draw(m, g.Left, out, line, ink)
+	room := out - side - px(28)
+	if n := small.width(g.Sum); title.width(g.Title)+n+px(28) <= room { // when there is no room for all, the sum is what goes
+		small.draw(m, g.Sum, out-px(28)-n, line, blend(back, ink, 0.75))
+		room -= n + px(28)
+	}
+	title.draw(m, title.cut(g.Title, room), side, line, ink)
+	f := newFrame(w, h)
+	f.set(m, m.Rect)
+	return f, image.Rect(0, y, w, y+h)
+}
+
 // Comment is what somebody wrote, chosen to be shown to everybody.
 type Comment struct {
 	Author string `json:"author"`

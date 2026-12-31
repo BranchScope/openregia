@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
-	"syscall"
 
 	"openregia/internal/audio"
 )
@@ -55,14 +54,23 @@ func (q Quality) ffmpeg(ownSound bool) []string {
 	add(sound...)
 	add("-i", "pipe:3")
 	add("-map", "0:v", "-map", "1:a")
-	add("-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709") // what it already is: otherwise ffmpeg converts it
-	add("-fps_mode", "passthrough", "-enc_time_base:v", "1:"+strconv.Itoa(q.fps()), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/q.fps())+")")
+	add(q.asTheyCome("")...)
 	add("-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()))
 	add("-g", gop, "-keyint_min", gop, "-sc_threshold", "0", "-b:v", kbps(q.Video), "-maxrate", kbps(q.Video), "-bufsize", kbps(q.burst()))
-	add("-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709")
+	add(q.colors("yuv420p")...)
 	add(made...)
 	add("-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1")
 	return args
+}
+
+// asTheyCome keeps the time and the colors of the pictures. more is what else has to be done to them.
+func (q Quality) asTheyCome(more string) []string {
+	return []string{"-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709" + more, // what they already are: otherwise ffmpeg converts them
+		"-fps_mode", "passthrough", "-enc_time_base:v", "1:" + strconv.Itoa(q.fps()), "-force_key_frames", "expr:gte(t,n_forced*" + strconv.Itoa(q.gop()/q.fps()) + ")"}
+}
+
+func (q Quality) colors(format string) []string {
+	return []string{"-pix_fmt", format, "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"}
 }
 
 // sender is the program that encodes, with its three ends.
@@ -74,15 +82,10 @@ type sender struct {
 	programs []*exec.Cmd
 }
 
-// nice runs a program that gives way to the sound of the stations.
-func nice(ctx context.Context, program string, args ...string) *exec.Cmd {
-	return exec.CommandContext(ctx, "nice", append([]string{"-n", "5", program}, args...)...)
-}
-
 func startSender(ctx context.Context, q Quality) (*sender, error) {
 	s := &sender{}
 	own := ownSound()
-	cmd := nice(ctx, "ffmpeg", q.ffmpeg(own)...)
+	cmd := gentle(ctx, 5, "ffmpeg", q.ffmpeg(own)...)
 	cmd.Stderr = &s.said
 	pictures, err := cmd.StdinPipe()
 	if err != nil {
@@ -98,7 +101,7 @@ func startSender(ctx context.Context, q Quality) (*sender, error) {
 	cmd.ExtraFiles = []*os.File{out}
 	s.pictures, s.sound, s.programs = pictures, in, []*exec.Cmd{cmd}
 	if own {
-		aac := nice(ctx, audio.AAC, strconv.Itoa(Rate), strconv.Itoa(q.Audio), strconv.Itoa(q.rate()))
+		aac := gentle(ctx, 5, audio.AAC, strconv.Itoa(Rate), strconv.Itoa(q.Audio), strconv.Itoa(q.rate()))
 		aac.Stdout, aac.Stderr = in, &s.said
 		if s.sound, err = aac.StdinPipe(); err == nil {
 			err = aac.Start()
@@ -127,18 +130,6 @@ func (s *sender) wait() (err error) {
 		}
 	}
 	return err
-}
-
-// roomy makes a pipe as big as the system allows, so that a picture goes through in a couple of steps instead of twenty.
-func roomy(p io.Writer) {
-	const setPipeSize = 1031 // F_SETPIPE_SZ
-	f, ok := p.(syscall.Conn)
-	if !ok {
-		return
-	}
-	if c, err := f.SyscallConn(); err == nil {
-		_ = c.Control(func(fd uintptr) { _, _, _ = syscall.Syscall(syscall.SYS_FCNTL, fd, setPipeSize, 1<<20) })
-	}
 }
 
 // ivfOpening is the beginning of a stream of plain pictures, each with its own time.

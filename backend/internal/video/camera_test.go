@@ -47,7 +47,7 @@ func TestCamera(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	l := newLens(c, image.Rect(0, 0, 640, 360))
+	l := newLens(c, image.Rect(0, 0, 640, 360), FPS)
 	defer l.close()
 	const late = 3 * FPS
 	checked := 0
@@ -91,7 +91,7 @@ func TestCamera(t *testing.T) {
 	if d := c.Delay(); d == 0 || d > 14 {
 		t.Fatal("no delay was learned", d)
 	}
-	late2 := newLens(c, image.Rect(0, 0, 64, 36)) // too late for the beginning: a new recording is needed
+	late2 := newLens(c, image.Rect(0, 0, 64, 36), FPS) // too late for the beginning: a new recording is needed
 	defer late2.close()
 	late2.picture(ctx, 60)
 	select {

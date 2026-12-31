@@ -459,6 +459,7 @@ func (c *Camera) again() {
 type lens struct {
 	cam   *Camera
 	box   image.Rectangle
+	fps   int
 	views []*view
 	last  *frame
 	when  float64 // the moment of the last picture
@@ -467,10 +468,12 @@ type lens struct {
 
 type view struct {
 	*film
-	at float64
+	at, fps float64
 }
 
-func newLens(c *Camera, box image.Rectangle) *lens { return &lens{cam: c, box: box, until: -1} }
+func newLens(c *Camera, box image.Rectangle, fps int) *lens {
+	return &lens{cam: c, box: box, fps: fps, until: -1}
+}
 
 func (l *lens) close() {
 	if l == nil {
@@ -489,7 +492,7 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 		if l.cam.cut(t) { // each face gets its own size later
 			box = image.Rect(0, 0, reelW, reelH)
 		}
-		l.views = append(l.views, &view{newFilmFrom(ctx, box, t, &l.cam.said), t.at})
+		l.views = append(l.views, &view{newFilmFrom(ctx, box, t, l.fps, &l.cam.said), t.at, float64(l.fps)})
 	}
 	for len(l.views) > 1 && l.views[1].at <= at {
 		if _, _ = l.views[1].at0(at); l.views[1].last == nil && !l.views[1].ended {
@@ -503,7 +506,7 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 			l.cam.again()
 		}
 	} else if v := l.views[0]; at >= v.at {
-		if pic, end := v.at0(at); pic != nil && !end && v.count > int64((at-v.at)*FPS)-FPS/5 { // not while it catches up
+		if pic, end := v.at0(at); pic != nil && !end && v.count > int64((at-v.at)*v.fps)-int64(l.fps/5) { // not while it catches up
 			if pic != l.last {
 				l.cam.mu.Lock()
 				l.cam.count++
@@ -522,15 +525,15 @@ func (l *lens) picture(ctx context.Context, at float64) *frame {
 }
 
 // at0 is film.at with the time of the camera.
-func (v *view) at0(at float64) (*frame, bool) { return v.film.at(int64((at - v.at) * FPS)) }
+func (v *view) at0(at float64) (*frame, bool) { return v.film.at(int64((at - v.at) * v.fps)) }
 
 // newFilmFrom reads the pictures of a recording that is still coming.
-func newFilmFrom(ctx context.Context, box image.Rectangle, t *take, said io.Writer) *film {
+func newFilmFrom(ctx context.Context, box image.Rectangle, t *take, fps int, said io.Writer) *film {
 	ctx, cancel := context.WithCancel(ctx)
 	f := &film{pics: make(chan *frame, 6), cancel: cancel}
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
-	cmd := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "2", "ffmpeg", "-v", "error", "-threads", "2", "-analyzeduration", "500000"}, audio.Pipe(), []string{"-an",
-		"-vf", "fps=" + strconv.Itoa(FPS) + ":start_time=0,scale=" + w + ":" + h + ":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=" + w + ":" + h + ",setsar=1",
+	cmd := gentle(ctx, 2, FFmpeg, slices.Concat([]string{"-v", "error", "-threads", "2", "-analyzeduration", "500000"}, audio.Pipe(), []string{"-an",
+		"-vf", "fps=" + strconv.Itoa(fps) + ":start_time=0,scale=" + w + ":" + h + ":force_original_aspect_ratio=increase:out_color_matrix=bt709:out_range=tv,crop=" + w + ":" + h + ",setsar=1",
 		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
 	cmd.Stderr = said
 	in, err := cmd.StdinPipe()

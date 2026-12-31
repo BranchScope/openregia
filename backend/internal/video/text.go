@@ -6,6 +6,8 @@ import (
 	"image/color"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -26,11 +28,28 @@ const (
 	bold
 )
 
+// FontDir is where the fonts of the system are.
+var FontDir = "/usr/share/fonts/truetype"
+
 // The interface font covers Latin alphabets. The fonts of the system help with the others: Cyrillic,
 // Greek and Arabic letters, then Chinese and Japanese, then Korean.
 var systemFonts = map[weight][]string{
 	medium: {"dejavu/DejaVuSans.ttf", "droid/DroidSansFallbackFull.ttf", "nanum/NanumGothic.ttf"},
 	bold:   {"dejavu/DejaVuSans-Bold.ttf", "droid/DroidSansFallbackFull.ttf", "nanum/NanumGothicBold.ttf"},
+}
+
+// SystemFonts are the fonts of the system that the videos need, inside FontDir.
+func SystemFonts() []string {
+	var out []string
+	for _, l := range systemFonts {
+		for _, p := range l {
+			if !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 var loadFonts = sync.OnceValue(func() map[weight][]*sfnt.Font {
@@ -48,7 +67,7 @@ var loadFonts = sync.OnceValue(func() map[weight][]*sfnt.Font {
 			out[w] = append(out[w], f)
 		}
 		for _, p := range systemFonts[w] {
-			b, err := os.ReadFile("/usr/share/fonts/truetype/" + p)
+			b, err := os.ReadFile(filepath.Join(FontDir, p))
 			if err != nil {
 				continue
 			}

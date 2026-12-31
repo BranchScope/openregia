@@ -25,6 +25,12 @@ type encoder struct {
 	// While nobody receives, nothing is drawn: a platform that refuses the video must not keep a processor busy.
 	asleep atomic.Bool // changes with mu held
 	wake   chan struct{}
+	// A computer somewhere else may make the pictures: see split.go.
+	helper  func() *Far
+	expects *atomic.Bool
+	by      atomic.Pointer[Far] // the one that is making them
+	apart   atomic.Bool         // the work is divided
+	again   atomic.Pointer[context.CancelFunc]
 
 	mu    sync.Mutex
 	sent  rate.Meter
@@ -135,9 +141,13 @@ func (x *encoder) run(ctx context.Context) {
 			x.drop(ch)
 		}
 		x.mu.Unlock()
+		wait := 2 * time.Second
+		if x.helper() != nil && !x.apart.Load() { // see divide
+			wait = 0
+		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(2 * time.Second):
+		case <-time.After(wait):
 		}
 	}
 }
@@ -187,7 +197,29 @@ func (x *encoder) doze(ctx context.Context, stop func()) {
 	}
 }
 
+// divide starts the encoder again, if it is doing all the work by itself while a computer could help.
+func (x *encoder) divide() {
+	if stop := x.again.Load(); stop != nil && !x.apart.Load() {
+		(*stop)()
+	}
+}
+
 func (x *encoder) encode(outer context.Context) error {
+	again, cancel := context.WithCancel(outer)
+	defer cancel()
+	x.again.Store(&cancel)
+	defer x.by.Store(nil)
+	if x.apart.Store(x.expects.Load() || x.helper() != nil); x.apart.Load() {
+		return x.encodeApart(again)
+	}
+	err := x.encodeHere(again)
+	if again.Err() != nil {
+		return nil
+	}
+	return err
+}
+
+func (x *encoder) encodeHere(outer context.Context) error {
 	ctx, cancel := context.WithCancel(outer)
 	defer cancel()
 	go x.doze(ctx, cancel)
@@ -217,7 +249,7 @@ func (x *encoder) encode(outer context.Context) error {
 		defer caught()
 		defer cancel()
 		defer s.pictures.Close()
-		x.draw(ctx, frames, &same, s.pictures)
+		x.q.draw(ctx, frames, 0, &same, s.pictures)
 	}()
 	x.mu.Lock()
 	clear(x.head)
@@ -264,31 +296,32 @@ func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []by
 	}
 }
 
-// draw makes the pictures and sends them to the encoder, except those that would be the same as the one before.
-func (x *encoder) draw(ctx context.Context, frames <-chan tick, same *repeats, to io.Writer) {
-	fps := int64(x.q.fps())
-	p := painter{size: x.q.Size, fps: int(fps)}
+// draw makes the pictures and sends them to the encoder, except those that would be the same as the one before. The first
+// moment that arrives is the one in which that picture of the video begins.
+func (q Quality) draw(ctx context.Context, frames <-chan tick, first int64, same *repeats, to io.Writer) {
+	fps := int64(q.fps())
+	p := painter{size: q.Size, fps: int(fps)}
 	defer p.close()
-	if !x.q.Steady {
-		if _, err := to.Write(ivfOpening(x.q.Size, int(fps))); err != nil {
+	if !q.Steady {
+		if _, err := to.Write(ivfOpening(q.Size, int(fps))); err != nil {
 			return
 		}
 	}
 	var f *frame
-	step, n := int64(0), int64(0)
+	step, n := q.step(first), first
 	for now := range frames {
 		for ; n*FPS < (step+1)*fps; n++ { // the pictures that begin in this step
 			t := now.later(float64(n)/float64(fps) - float64(step)/FPS)
-			calm := n%2 == 1 && p.calm(&t)
-			if calm && !x.q.Steady {
-				same.skip(n)
+			calm := n%2 == 1 && f != nil && p.calm(&t)
+			if calm && !q.Steady {
+				same.skip(n - first)
 				continue
 			}
 			if !calm {
 				f = p.paint(ctx, &t)
 			}
-			if !x.q.Steady {
-				if _, err := to.Write(ivfHeading(len(f.pix), n)); err != nil {
+			if !q.Steady {
+				if _, err := to.Write(ivfHeading(len(f.pix), n-first)); err != nil {
 					return
 				}
 			}
@@ -300,6 +333,15 @@ func (x *encoder) draw(ctx context.Context, frames <-chan tick, same *repeats, t
 	}
 }
 
+// step is the moment in which a picture begins.
+func (q Quality) step(picture int64) int64 { return picture * FPS / int64(q.fps()) }
+
+// pictureAt is the first picture that begins in a step.
+func (q Quality) pictureAt(step int64) int64 {
+	fps := int64(q.fps())
+	return (step*fps + FPS - 1) / FPS
+}
+
 // The video travels as FLV, which is what RTMP carries: the first thing every platform reads is then complete. It used
 // to be an MPEG transport stream, where the format of the sound is known only at the first piece of sound: ffmpeg opened
 // the RTMP stream without it, Telegram took 44.1 kHz for granted, and played 48 kHz sound slowed down.
@@ -309,6 +351,9 @@ func (x *encoder) share(b flv.Tag) {
 	x.sent.Add(len(b))
 	x.mu.Lock()
 	defer x.mu.Unlock()
+	if b.Setup() && hollow(b) {
+		return
+	}
 	if b.Setup() {
 		x.head[b.Kind()] = b
 	}
