@@ -130,3 +130,41 @@ impl Engine {
     /// Ends the video of a show, and keeps it.
     pub(crate) async fn keep_show(&self, _s: &LiveSession) {}
 }
+
+pub(crate) const LIVES_KEPT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// The qualities of a video, by their lines.
+const VIDEO_QUALITIES: [&str; 6] = ["2160", "1440", "1080", "720", "480", "360"];
+
+pub(crate) fn is_video_quality(id: &str) -> bool {
+    VIDEO_QUALITIES.contains(&id)
+}
+
+/// Puts right the pictures a second that people chose.
+pub(crate) fn clean_frames(choice: &str) -> &str {
+    if ["50", "60", "auto"].contains(&choice) { choice } else { "" }
+}
+
+impl App {
+    /// How many people watch one of the lives or of the calls, and why it is not known.
+    pub fn watching(&self, _kind: &str, _id: i64) -> (Option<i64>, String) {
+        (None, String::new())
+    }
+    /// Takes the comments that the account of a station has read.
+    pub(crate) async fn bot_chat(&self, _account: i64, _l: &[crate::bots::BotMessage]) -> Result<()> {
+        Ok(())
+    }
+}
+
+impl Engine {
+    /// Applies a change to the lives, to the calls or to the settings of the video.
+    pub async fn sync_video(&self) {
+        self.calls.forget();
+    }
+    pub(crate) async fn calls_pace(&self) -> i64 {
+        30
+    }
+    pub(crate) async fn telegram_lives(&self) -> Vec<String> {
+        vec![]
+    }
+}

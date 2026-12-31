@@ -2,6 +2,7 @@
 
 mod account;
 mod auth;
+mod bots;
 mod broadcast;
 mod clocks;
 mod crud;
@@ -25,6 +26,7 @@ mod playlists;
 mod podcasts;
 mod program;
 mod public;
+mod remote;
 mod reports;
 mod router;
 mod rules;
@@ -204,6 +206,7 @@ pub struct Server {
     build: String,
     pub limit: Limiter,
     pub(crate) rooms: guests::Rooms,
+    pub(crate) remote: remote::Remote,
 }
 
 const COOKIE: &str = "openregia_session";
@@ -271,6 +274,8 @@ impl Server {
             system::routes,
             studio::routes,
             passkeys::routes,
+            bots::routes,
+            remote::routes,
         ] {
             f(&mut t);
         }
@@ -283,7 +288,14 @@ impl Server {
             page,
             limit: Limiter::default(),
             rooms: Default::default(),
+            remote: Default::default(),
         })
+    }
+
+    /// What goes on by itself, next to the requests.
+    pub fn start(self: &Arc<Self>) {
+        tokio::spawn(self.clone().listen_telegram());
+        tokio::spawn(self.clone().follow_on_air());
     }
 
     /// Answers to anything.

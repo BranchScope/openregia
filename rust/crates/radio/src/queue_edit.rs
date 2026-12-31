@@ -15,6 +15,7 @@ impl Engine {
         if !self.running() {
             refuse!("the_station_isnt_on_air");
         }
+        let mut first_id = None;
         {
             let mut d = self.deck.lock().await;
             self.clear_auto(&d, true).await;
@@ -23,6 +24,7 @@ impl Engine {
             for (i, mut q) in items.into_iter().enumerate() {
                 (q.station_id, q.position, q.manual, q.play_at) = (self.id, base - n + i as i64, true, Time::now());
                 self.app.db.insert(&mut q).await?;
+                first_id = first_id.or(Some(q.id));
             }
             self.fill(&mut d).await;
         }
@@ -32,8 +34,21 @@ impl Engine {
                 refuse!("the_track_wasnt_prepared_in_time");
             }
             self.order(&Order::Skip);
+        } else if let Some(id) = first_id.filter(|_| !self.is_live()) {
+            self.wait_taken(id).await?;
         }
         self.app.bus.tell(self.id, "queue", &(), false);
+        Ok(())
+    }
+
+    /// Waits for the station to take a track, so that from then on nothing comes before it. Not for long: it may be busy.
+    async fn wait_taken(&self, id: i64) -> Result<()> {
+        for _ in 0..30 {
+            if self.app.db.count::<QueueItem>("WHERE id = $1 AND NOT sent", &[&id]).await? == 0 {
+                break;
+            }
+            sleep(Duration::from_millis(30)).await;
+        }
         Ok(())
     }
 

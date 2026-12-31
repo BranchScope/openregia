@@ -59,6 +59,7 @@ async fn serve(cfg: Config) -> Result<bool> {
         }
     }
     app.start().await?;
+    s.start();
     tracing::info!(version = radio::VERSION, "OpenRegia is ready");
     let end = tokio::select! {
         _ = term.recv() => End::Whole,

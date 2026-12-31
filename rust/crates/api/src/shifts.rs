@@ -1,7 +1,7 @@
 //! The shifts of the DJs. They have no account in the management area: they show the username and the password they go live with, every
 //! time, and never in an address.
 
-use crate::{Answer, Ctx, Fault, Table, bad, missing, slow};
+use crate::{Answer, Ctx, Fault, Table, missing, slow};
 use data::{DjChat, Streamer, Time};
 use radio::live::dj_name;
 use radio::{Turn, same};
@@ -69,7 +69,7 @@ async fn does(c: Ctx, what: &'static str) -> Answer {
     match what {
         "ask" => c.app.ask_swap(&d, q.start, &q.note).await?,
         "take" => c.app.take_shift(&d, q.id).await?,
-        "telegram" => return c.json(&json!({"url": c.s.dj_invite(&c, &d)?})),
+        "telegram" => return c.json(&json!({"url": c.s.dj_invite(&d)?})),
         // No more messages.
         _ if q.minutes < 0 => drop(c.app.db.run("DELETE FROM dj_chats WHERE streamer_id = $1", &[&d.id]).await?),
         _ => drop(c.app.db.run("UPDATE streamers SET remind_minutes = $2 WHERE id = $1", &[&d.id, &q.minutes.min(24 * 60)]).await?),
@@ -116,9 +116,3 @@ async fn give(c: Ctx) -> Answer {
     c.ok()
 }
 
-impl crate::Server {
-    /// The address that connects the Telegram of a DJ.
-    pub fn dj_invite(&self, _c: &Ctx, _d: &Streamer) -> Result<String, Fault> {
-        Err(bad("the_remote_control_is_off"))
-    }
-}

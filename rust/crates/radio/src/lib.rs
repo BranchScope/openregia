@@ -102,6 +102,7 @@ pub use tasks::listen_span;
 pub use text::*;
 pub use transfer::Transfer;
 pub use transmission::{Pictures, Transmission};
+pub use bots::{BotReport, BotStep, check_bot_account, check_bot_call};
 pub use updates::{Release, Updates, newer};
 pub use vault::locked;
 pub use vitals::{Warning, Work};
