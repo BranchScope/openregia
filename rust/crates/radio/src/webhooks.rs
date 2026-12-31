@@ -411,7 +411,7 @@ impl Call<'_> {
 /// An address with its questions.
 fn with(address: &str, q: &[(&str, &str)]) -> String {
     let mut s = url::form_urlencoded::Serializer::new(String::new());
-    q.iter().for_each(|(k, v)| drop(s.append_pair(k, v)));
+    s.extend_pairs(q.iter());
     format!("{address}?{}", s.finish())
 }
 

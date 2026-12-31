@@ -45,7 +45,7 @@ store.workspace = true
 tar = { version = "0.4", default-features = false }
 tokio.workspace = true
 tokio-rustls = "0.26"
-tokio-util = { version = "0.7", features = ["io"] }
+tokio-util = { version = "0.7", features = ["io", "io-util"] }
 tracing.workspace = true
 unicode-normalization = "0.1"
 url = "2"
@@ -54,6 +54,7 @@ webpki-roots = "1"
 wire.workspace = true
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 talk = { version = "2.0.0-dev", path = "../talk" }
+zstd = { version = "0.14.6", default-features = false }
 
 [dev-dependencies]
 rcgen = "0.14"

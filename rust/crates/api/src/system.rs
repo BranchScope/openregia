@@ -8,6 +8,11 @@ use serde_json::{Map, Value, json};
 use std::time::Duration;
 
 pub fn routes(r: &mut Table) {
+    r.on("GET", "/api/system/azuracast", "super", "progress_of_the_move", |c| async move { c.json(&c.app.azura_move()) });
+    r.on("POST", "/api/system/azuracast", "super", "move_from_azuracast", |c| async move {
+        c.app.move_from_azuracast(crate::send::reader(c.take_body().unwrap_or_default()), c.user.clone()).await?;
+        c.json(&c.app.azura_move())
+    });
     r.on("GET", "/api/system/updates", "super", "updates_of_openregia", |c| async move { c.json(&c.app.updates()) });
     r.on("POST", "/api/system/updates/check", "super", "look_for_updates_now", |c| async move {
         if !c.s.limit.allow("updates", 6, Duration::from_secs(600)) {

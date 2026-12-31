@@ -7,6 +7,7 @@ mod artists;
 mod asked;
 mod auth;
 pub mod automations;
+pub mod azuracast;
 mod backup;
 mod bots;
 mod branding;
@@ -92,7 +93,7 @@ pub use line::{Line as ShakyLine, LineState};
 pub use live::{Coming, Live};
 pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
-pub use moments::Back;
+pub use moments::{Back, restore_moment};
 pub use outgoing::{Away, Line};
 pub use phone::{Studio, numbers};
 pub use proxy::near;
@@ -158,6 +159,7 @@ pub struct App {
     moving: transfer::Transfers,
     lines: line::Lines,
     phones: phone::Phones,
+    mover: Mutex<azuracast::Move>,
     pub(crate) standby: standby::Standby,
     /// None when its port could not be opened.
     pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
@@ -240,6 +242,7 @@ impl App {
             moving: Default::default(),
             lines: Default::default(),
             phones: Default::default(),
+            mover: Default::default(),
             standby: Default::default(),
             rtc: Default::default(),
             vitals: Default::default(),

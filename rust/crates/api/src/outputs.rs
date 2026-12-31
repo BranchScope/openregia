@@ -137,7 +137,7 @@ struct Chosen {
 
 async fn quality(c: Ctx) -> Answer {
     let i: Chosen = c.json_in().await?;
-    let mut noted = |k: &str, was: bool, is: bool| {
+    let noted = |k: &str, was: bool, is: bool| {
         let m: Map<_, _> = [(k.to_string(), json!([was, is]))].into_iter().collect();
         c.audit("update", "station", c.st.id, &c.st.name, m)
     };
