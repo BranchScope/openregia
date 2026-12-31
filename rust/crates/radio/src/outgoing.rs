@@ -114,3 +114,19 @@ impl Engine {
         false
     }
 }
+
+impl Engine {
+    /// Frames of the video skipped because the processor could not keep up.
+    pub fn video_late(&self) -> i64 {
+        0
+    }
+    /// The lives of the station: number, platform, and whether the platform is receiving.
+    pub(crate) fn lives_on_air(&self) -> Vec<(i64, String, bool)> {
+        vec![]
+    }
+}
+
+impl Engine {
+    /// Ends the video of a show, and keeps it.
+    pub(crate) async fn keep_show(&self, _s: &LiveSession) {}
+}

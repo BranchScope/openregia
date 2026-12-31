@@ -116,3 +116,8 @@ mod tests {
         }
     }
 }
+
+/// A color, as "#2f6f73".
+pub fn is_color(s: &str) -> bool {
+    s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|x| x.is_ascii_hexdigit())
+}

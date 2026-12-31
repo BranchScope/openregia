@@ -27,6 +27,7 @@ pub mod https;
 pub mod hub;
 mod kept;
 mod keys;
+mod line;
 pub mod live;
 mod machine;
 mod mail;
@@ -38,15 +39,16 @@ pub mod now;
 mod onair;
 mod outgoing;
 pub mod outside;
-mod plan;
+pub mod plan;
 pub mod podcast;
 mod process;
 mod proxy;
-mod quality;
 pub mod push;
+mod quality;
 pub mod queue;
-pub mod quiz;
 mod queue_edit;
+pub mod quiz;
+mod rehearsal;
 pub mod relays;
 mod rotation;
 mod settings;
@@ -59,8 +61,10 @@ mod tasks;
 pub mod telegram;
 mod text;
 mod timetable;
+mod transfer;
 mod transmission;
 mod updates;
+mod vitals;
 pub mod voice;
 pub mod webhooks;
 pub mod xml;
@@ -80,20 +84,27 @@ pub use error::{Error, Network, Noted, Result, other};
 pub use health::Check;
 pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
-pub use machine::{Load, cores, disk, memory};
+pub use line::{Line as ShakyLine, LineState};
+pub use live::{Coming, Live};
+pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
+pub use moments::Back;
 pub use outgoing::{Away, Line};
 pub use proxy::near;
 pub use quality::{QUALITIES, apply_quality};
+pub use queue::VOICES;
+pub use rehearsal::{Rehearsal, Rehearsed, Remark};
 pub use settings::Settings;
 pub use shifts::Turn;
 pub use smart::check_smart;
 pub use stations::valid_short_name;
 pub use tasks::listen_span;
 pub use text::*;
+pub use transfer::Transfer;
 pub use transmission::{Pictures, Transmission};
-pub use vault::locked;
 pub use updates::{Release, Updates, newer};
+pub use vault::locked;
+pub use vitals::{Warning, Work};
 
 use arc_swap::ArcSwap;
 use data::{Db, Role, StorageLocation, Time};
@@ -139,6 +150,9 @@ pub struct App {
     telegram: telegram::Telegram,
     autos: automations::Automations,
     lookups: credits::Lookups,
+    moving: transfer::Transfers,
+    lines: line::Lines,
+    vitals: vitals::Vitals,
     me: Weak<App>,
     fresh: tokio::sync::Notify, // everything has to begin again
     /// Needed to use a server that has no administrator yet. Empty: not needed.
@@ -214,6 +228,9 @@ impl App {
             telegram: Default::default(),
             autos: Default::default(),
             lookups: Default::default(),
+            moving: Default::default(),
+            lines: Default::default(),
+            vitals: Default::default(),
             me: me.clone(),
             fresh: Default::default(),
             setup_code: match &*cfg.setup_code {
@@ -322,6 +339,7 @@ impl App {
         self.start_jobs();
         tokio::spawn(tasks::keep(self.me.clone()));
         tokio::spawn(self.arc().run_moments());
+        tokio::spawn(self.arc().watch_vitals());
         tokio::spawn(self.arc().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
         for e in self.engines() {
@@ -349,6 +367,8 @@ impl App {
 
     /// Everything stops, stations included.
     pub async fn stop(&self) {
+        self.keep_lines();
+        self.keep_vital().await;
         let all = self.engines().into_iter().map(|e| async move { e.shut().await });
         futures_util::future::join_all(all).await;
         let _ = tokio::time::timeout(Duration::from_secs(2), self.db.run("UPDATE listeners SET ended_at = now() WHERE ended_at IS NULL", &[])).await;

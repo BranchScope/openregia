@@ -216,7 +216,8 @@ async fn audience(c: Ctx) -> Answer {
         FROM (SELECT (extract(epoch FROM coalesce(ended_at, now()) - started_at) / 60)::float8 AS d FROM listeners l WHERE {during}) x"
     );
     let one = table(&c, &sql, args).await?.pop().unwrap_or_default();
-    let stays: Vec<Value> = [("a", 1), ("b", 5), ("c", 15), ("d", 30), ("e", 60), ("f", 180), ("g", 0)].iter().map(|(k, m)| json!({"upto": m, "n": int(&one, k)})).collect();
+    let stays: Vec<Value> =
+        [("a", 1), ("b", 5), ("c", 15), ("d", 30), ("e", 60), ("f", 180), ("g", 0)].iter().map(|(k, m)| json!({"upto": m, "n": int(&one, k)})).collect();
     let mut back = Value::Null;
     // With anonymous statistics, someone coming back the next day cannot be recognized.
     if c.app.settings().analytics_level == "full" {
@@ -232,7 +233,8 @@ async fn audience(c: Ctx) -> Answer {
 // ---------------------------------------------------------------- charts
 
 /// Where a track comes from: a playlist, a live show, a request. A deleted playlist leaves its plays behind, and they end up in "other".
-const SOURCE: &str = "CASE WHEN p.id IS NOT NULL THEN p.id::text WHEN h.streamer_id IS NOT NULL THEN 'live' WHEN h.request_id IS NOT NULL THEN 'requests' ELSE 'other' END";
+const SOURCE: &str =
+    "CASE WHEN p.id IS NOT NULL THEN p.id::text WHEN h.streamer_id IS NOT NULL THEN 'live' WHEN h.request_id IS NOT NULL THEN 'requests' ELSE 'other' END";
 const AIR: &str = "extract(epoch FROM coalesce(h.ended_at, now()) - h.started_at)";
 
 /// How many rows, and whether they are for a file.
@@ -359,7 +361,9 @@ async fn artist_chart(c: Ctx) -> Answer {
     number(&mut rows);
     if file {
         let head = ["position", "artist", "hours_listened", "tracks", "plays", "average_listeners"];
-        let line = |r: &Object| -> Vec<Cell> { vec![int(r, "pos").into(), text(r, "name").into(), hours(r, "seconds"), int(r, "songs").into(), int(r, "plays").into(), heads(r)] };
+        let line = |r: &Object| -> Vec<Cell> {
+            vec![int(r, "pos").into(), text(r, "name").into(), hours(r, "seconds"), int(r, "songs").into(), int(r, "plays").into(), heads(r)]
+        };
         return c.csv(&format!("artist-chart-{}.csv", c.st.short_name), &head, rows.iter().map(line).collect());
     }
     c.json(&json!({"rows": rows}))
@@ -529,7 +533,15 @@ async fn platforms(c: Ctx) -> Answer {
         for p in platform_stats(&c, &w, &one).await? {
             for x in shows(&c, &w, text(&p, "platform"), 100_000).await? {
                 let at = |k| Cell::Text(Time::parse(text(&x, k)).map(|t| when(&c, t)).unwrap_or_default());
-                rows.push(vec![text(&p, "name").into(), text(&x, "name").into(), at("start"), at("end"), hours(&x, "seconds"), Cell::Decimal(num(&x, "avg")), int(&x, "peak").into()]);
+                rows.push(vec![
+                    text(&p, "name").into(),
+                    text(&x, "name").into(),
+                    at("start"),
+                    at("end"),
+                    hours(&x, "seconds"),
+                    Cell::Decimal(num(&x, "avg")),
+                    int(&x, "peak").into(),
+                ]);
             }
         }
         return c.csv(&format!("platforms-{}.csv", c.st.short_name), &["platform", "name", "start", "end", "hours_listened", "average", "peak"], rows);
@@ -634,7 +646,8 @@ fn clock(seconds: f64) -> String {
 
 async fn votes(c: Ctx) -> Answer {
     let (from, to) = c.range(30);
-    let sql = "SELECT song_id, max(title) AS title, max(artist) AS artist, count(*) FILTER (WHERE value > 0) AS up, count(*) FILTER (WHERE value < 0) AS down FROM song_votes
+    let sql =
+        "SELECT song_id, max(title) AS title, max(artist) AS artist, count(*) FILTER (WHERE value > 0) AS up, count(*) FILTER (WHERE value < 0) AS down FROM song_votes
         WHERE station_id = $1 AND created_at >= $2 AND created_at < $3 GROUP BY song_id ORDER BY sum(value) DESC, count(*) DESC LIMIT 200";
     c.json(&table(&c, sql, &[&c.st.id, &from, &to]).await?)
 }
@@ -757,7 +770,9 @@ async fn royalties(c: Ctx) -> Answer {
         // Text separated by "^", one line per track.
         "soundexchange" => {
             let clean = |s: &str| s.replace(['^', '\r', '\n'], " ");
-            let mut out = String::from("NAME_OF_SERVICE^TRANSMISSION_CATEGORY^FEATURED_ARTIST^SOUND_RECORDING_TITLE^ISRC^ALBUM_TITLE^MARKETING_LABEL^ACTUAL_TOTAL_PERFORMANCES\r\n");
+            let mut out = String::from(
+                "NAME_OF_SERVICE^TRANSMISSION_CATEGORY^FEATURED_ARTIST^SOUND_RECORDING_TITLE^ISRC^ALBUM_TITLE^MARKETING_LABEL^ACTUAL_TOTAL_PERFORMANCES\r\n",
+            );
             for r in &sum {
                 let t = |k| clean(text(r, k));
                 let line = [clean(&c.st.name), "A".into(), t("artist"), t("title"), text(r, "isrc").into(), t("album"), t("label"), int(r, "audience").to_string()];

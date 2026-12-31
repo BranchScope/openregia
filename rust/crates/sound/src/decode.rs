@@ -45,9 +45,30 @@ pub fn open(what: &str, from: f64) -> Result<Box<dyn Decoder>, String> {
     }
 }
 
+/// The kind of sound that is already decoded: 44100 times a second, two channels, two bytes each.
+pub const PCM: &str = "audio/pcm";
+
+struct Plain<R>(R, Vec<u8>);
+
+impl<R: Read + Send> Decoder for Plain<R> {
+    fn more(&mut self, out: &mut Vec<Frame>) -> Result<bool, String> {
+        let mut b = [0; 16384];
+        let n = self.0.read(&mut b).map_err(|e| e.to_string())?;
+        self.1.extend_from_slice(&b[..n]);
+        let whole = self.1.len() / 4 * 4;
+        let of = |a: u8, b: u8| i16::from_le_bytes([a, b]) as f32 / 32768.0;
+        out.extend(self.1[..whole].chunks_exact(4).map(|c| [of(c[0], c[1]), of(c[2], c[3])]));
+        self.1.drain(..whole);
+        Ok(n > 0)
+    }
+}
+
 /// Opens sound that is arriving from the network. `kind` is its content type.
 pub fn open_stream(from: impl Read + Send + Sync + 'static, kind: &str) -> Result<Box<dyn Decoder>, String> {
     let kind = kind.split(';').next().unwrap_or_default().trim().to_lowercase();
+    if kind == PCM {
+        return Ok(Box::new(Plain(from, vec![])));
+    }
     let mut from = from;
     // The first bytes say what it is: players and programs are not always right about it.
     let mut head = [0u8; 4];

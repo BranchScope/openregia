@@ -219,7 +219,8 @@ impl App {
     /// Removes what a show leaves behind. Its podcast stays.
     pub async fn drop_show(&self, sh: &Show) -> Result<()> {
         let _ = tokio::fs::remove_file(self.show_art(sh.id)).await;
-        let sql = "UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb($2::int8)), '[]') WHERE station_id = $1";
+        let sql =
+            "UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb($2::int8)), '[]') WHERE station_id = $1";
         self.db.run(sql, &[&sh.station_id, &sh.id]).await?;
         self.db.run("DELETE FROM push_subs WHERE station_id = $1 AND shows = '[]'", &[&sh.station_id]).await?;
         Ok(())
@@ -339,6 +340,7 @@ mod tests {
 
     #[test]
     fn days_as_people_say_them() {
+        base::i18n::load(std::path::Path::new("../../../locales"));
         let at = |d, h| jiff::civil::date(2026, 12, d).at(h, 5, 0, 0).in_tz("Europe/Rome").unwrap();
         let now = at(30, 22);
         for (t, day) in [(at(30, 23), "Today"), (at(31, 1), "Tomorrow"), (at(29, 1), "Tuesday")] {

@@ -4,7 +4,7 @@ use super::*;
 use jiff::ZonedDateTime;
 
 /// After this a moment is lost: the news of half past are no good at ten to.
-const LATE: f64 = 15.0 * 60.0;
+pub(crate) const LATE: f64 = 15.0 * 60.0;
 /// How far ahead a track is chosen by its length, to arrive on time.
 const ROOM: f64 = 12.0 * 60.0;
 /// What interrupts is not late when the station comes back a little after.
@@ -13,7 +13,7 @@ pub const CUT_WITHIN: f64 = 30.0;
 pub const PLAYLIST: &str = "playlist";
 pub const ANNOUNCEMENT: &str = "announcement";
 
-fn hour_of(t: &ZonedDateTime) -> Time {
+pub(crate) fn hour_of(t: &ZonedDateTime) -> Time {
     Time::from(&t.start_of_hour())
 }
 
@@ -39,7 +39,7 @@ pub fn clock_at(clocks: &[Clock], local: &ZonedDateTime) -> Option<(Clock, Time)
     clocks.iter().find(|c| c.is_enabled && c.hours.contains(&n)).map(|c| (c.clone(), hour_of(local)))
 }
 
-fn due(start: Time, s: &ClockSlot) -> Time {
+pub(crate) fn due(start: Time, s: &ClockSlot) -> Time {
     start.plus(s.at as f64 * 60.0)
 }
 
@@ -106,7 +106,7 @@ impl Planner {
     }
 
     /// Plays what a moment of the clock asks for.
-    pub(super) async fn from_slot(&mut self, s: &ClockSlot, at: Time) -> Vec<Pick> {
+    pub(crate) async fn from_slot(&mut self, s: &ClockSlot, at: Time) -> Vec<Pick> {
         let why = note("clock_of_the_radio_at_minute", &[("minute", &s.at)]);
         if s.r#do == ANNOUNCEMENT {
             let a = self.announce.iter().find(|a| a.id == s.announce_id).cloned();

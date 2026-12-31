@@ -53,7 +53,7 @@ impl Ctx {
     }
 
     /// Compares the password of whoever makes the request. Not too many times.
-    async fn my_password(&self, typed: &str, wrong: &str) -> Result<(), Fault> {
+    pub async fn my_password(&self, typed: &str, wrong: &str) -> Result<(), Fault> {
         if !self.s.limit.allow(&format!("pw|{}", self.me().id), 8, Duration::from_secs(600)) {
             return Err(slow());
         }

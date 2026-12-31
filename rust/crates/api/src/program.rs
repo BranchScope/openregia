@@ -1,8 +1,8 @@
 //! What plays among the tracks at its own moment: sponsors, and announcements read by a synthetic voice.
 
 use crate::auth::valid_url;
-use crate::ctx::Cell;
 use crate::crud::{Resource, register};
+use crate::ctx::Cell;
 use crate::{Answer, Ctx, Fault, Table, bad, bad_with, slow};
 use base::err;
 use data::{Announcement, Campaign, CampaignSpot, HostConfig, Media, Place, Time};
@@ -114,7 +114,8 @@ impl Resource for Campaign {
         let zone = c.zone();
         let today = base::schedule::moment(Time::now().at(&zone).date(), 0, &zone);
         let ids: Vec<i64> = l.iter().map(|m| m.id).collect();
-        let sql = "SELECT campaign_id, count(*), count(*) FILTER (WHERE started_at >= $2) FROM song_histories WHERE station_id = $1 AND campaign_id = ANY ($3) GROUP BY 1";
+        let sql =
+            "SELECT campaign_id, count(*), count(*) FILTER (WHERE started_at >= $2) FROM song_histories WHERE station_id = $1 AND campaign_id = ANY ($3) GROUP BY 1";
         let rows = c.app.db.rows(sql, &[&c.st.id, &today, &ids]).await?;
         let plays: HashMap<i64, (i64, i64)> = rows.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
         let spots: Vec<i64> = l.iter().flat_map(|m| m.spots.clone()).collect();

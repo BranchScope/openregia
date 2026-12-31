@@ -147,7 +147,7 @@ async fn test_mail(c: Ctx) -> Answer {
     let i: In = c.json_in().await?;
     let subject = c.t("test_from_name", &[("name", c.app.settings().instance_name.clone())]);
     let sent = c.app.send_mail(&[&i.to], &subject, &c.t("if_you_can_read_this_message", &[])).await;
-    sent.map_err(|e| Fault { code: 400, why: e, tag: "" })?;
+    sent.map_err(|e| Fault { code: 400, why: e, tag: "".into() })?;
     c.ok()
 }
 

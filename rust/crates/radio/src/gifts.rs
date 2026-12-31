@@ -176,7 +176,8 @@ fn coffee(secret: &str, signature: &str, body: &[u8]) -> Told {
     }
     let d = &m["data"];
     let text = |k: &str| d[k].as_str().unwrap_or_default().to_string();
-    let mut g = Gave { r#ref: text("transaction_id"), name: text("supporter_name"), text: text("support_note"), currency: text("currency"), amount: money(&d["amount"])? };
+    let mut g =
+        Gave { r#ref: text("transaction_id"), name: text("supporter_name"), text: text("support_note"), currency: text("currency"), amount: money(&d["amount"])? };
     if g.r#ref.is_empty() {
         g.r#ref = format!("{kind} {}", d["id"].to_string().trim_matches('"'));
     }
@@ -228,7 +229,15 @@ mod tests {
 
     #[test]
     fn amounts_are_read_as_they_are_written() {
-        for (v, want) in [(json!(5), 500), (json!("5.00"), 500), (json!("1,234.50"), 123_450), (json!("5,50"), 550), (json!("1.234"), 123_400), (json!("1.234,5"), 123_450), (json!(" 12 "), 1200)] {
+        for (v, want) in [
+            (json!(5), 500),
+            (json!("5.00"), 500),
+            (json!("1,234.50"), 123_450),
+            (json!("5,50"), 550),
+            (json!("1.234"), 123_400),
+            (json!("1.234,5"), 123_450),
+            (json!(" 12 "), 1200),
+        ] {
             assert_eq!(money(&v), Ok(want), "{v}");
         }
         for v in [json!(null), json!("free"), json!(-1), json!("1e30"), json!([])] {
@@ -239,7 +248,8 @@ mod tests {
     #[test]
     fn kofi_says_who_only_when_they_want() {
         let send = |public: bool, secret: &str| {
-            let d = json!({"verification_token": "abc", "message_id": "m1", "is_public": public, "from_name": "Jo", "message": "Ciao", "amount": "3.00", "currency": "USD"});
+            let d =
+                json!({"verification_token": "abc", "message_id": "m1", "is_public": public, "from_name": "Jo", "message": "Ciao", "amount": "3.00", "currency": "USD"});
             kofi(secret, url::form_urlencoded::Serializer::new(String::new()).append_pair("data", &d.to_string()).finish().as_bytes())
         };
         let g = send(true, "abc").unwrap().unwrap();

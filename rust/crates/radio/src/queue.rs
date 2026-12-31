@@ -9,6 +9,21 @@ use data::{BroadcastConfig, Media, Playlist, QueueItem, SongHistory, SongRequest
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+/// A track, from a row that begins with what it needs.
+pub(crate) fn track_of(r: &data::Row) -> Track {
+    Track {
+        row: r.get(0),
+        media: r.get(1),
+        song: r.get(2),
+        title: r.get(3),
+        artist: r.get(4),
+        artists: r.get::<_, Option<serde_json::Value>>(5).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default(),
+        bpm: r.get::<_, Option<f64>>(6).unwrap_or_default(),
+        key: r.get::<_, Option<String>>(7).unwrap_or_default(),
+        length: r.get(8),
+    }
+}
+
 /// Connects the planner to the database.
 pub struct Shelves(pub Arc<App>);
 
@@ -25,19 +40,7 @@ impl Shelf for Shelves {
 			WHERE pm.playlist_id = $1 {pending} AND m.length > 0 ORDER BY {order} LIMIT $2"
         );
         let rows = self.0.db.rows(&sql, &[&pl.id, &limit]).await.noted("the tracks of a playlist").unwrap_or_default();
-        rows.iter()
-            .map(|r| Track {
-                row: r.get(0),
-                media: r.get(1),
-                song: r.get(2),
-                title: r.get(3),
-                artist: r.get(4),
-                artists: r.get::<_, Option<serde_json::Value>>(5).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default(),
-                bpm: r.get::<_, Option<f64>>(6).unwrap_or_default(),
-                key: r.get::<_, Option<String>>(7).unwrap_or_default(),
-                length: r.get(8),
-            })
-            .collect()
+        rows.iter().map(track_of).collect()
     }
 
     async fn again(&self, pl: &Playlist, at: Time) {

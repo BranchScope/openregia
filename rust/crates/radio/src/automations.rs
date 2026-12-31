@@ -164,7 +164,7 @@ impl App {
             }
             "announcement" => e.play_announcement(&self.of(x.station_id, s.id).await?, !s.next, LONGEST).await?,
             "live_on" | "live_off" => {
-                let sql = "UPDATE live_videos SET is_enabled = $3 WHERE station_id = $1 AND platform <> 'calls' AND ($2 = 0 OR id = $2)";
+                let sql = "UPDATE live_videos SET is_enabled = $3 WHERE station_id = $1 AND platform <> 'calls' AND ($2::bigint = 0 OR id = $2)";
                 if self.db.run(sql, &[&x.station_id, &s.id, &(s.r#do == "live_on")]).await? == 0 {
                     return Err(gone());
                 }

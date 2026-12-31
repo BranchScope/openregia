@@ -164,7 +164,7 @@ async fn setup(c: Ctx) -> Answer {
     let i: In = c.json_in().await?;
     let want = &c.app.setup_code;
     if !want.is_empty() && !same(want, i.code.trim()) {
-        return Err(Fault { tag: "setup_code", ..fault(403, "the_setup_code_isnt_right") });
+        return Err(Fault { tag: "setup_code".into(), ..fault(403, "the_setup_code_isnt_right") });
     }
     let email = email(&i.email)?;
     valid_password(&i.password)?;

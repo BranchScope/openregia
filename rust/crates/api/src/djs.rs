@@ -144,7 +144,7 @@ async fn photo(c: Ctx) -> Answer {
 
 async fn past(c: Ctx) -> Answer {
     let (who, limit, offset) = (c.q_int("streamer", 0, 1 << 30), c.q_int("limit", 50, 200), c.q_int("offset", 0, 1 << 30));
-    const SOME: &str = "WHERE station_id = $1 AND ($2 = 0 OR streamer_id = $2)";
+    const SOME: &str = "WHERE station_id = $1 AND ($2::bigint = 0 OR streamer_id = $2)";
     let total = c.app.db.count::<LiveSession>(SOME, &[&c.st.id, &who]).await?;
     let sql = format!("{SOME} ORDER BY started_at DESC LIMIT $3 OFFSET $4");
     let mut l = c.app.db.all::<LiveSession>(&sql, &[&c.st.id, &who, &limit, &offset]).await?;

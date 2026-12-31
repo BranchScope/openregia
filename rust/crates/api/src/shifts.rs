@@ -13,9 +13,9 @@ const TEN: Duration = Duration::from_secs(600);
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
-struct Ask {
-    user: String,
-    password: String,
+pub struct Ask {
+    pub user: String,
+    pub password: String,
     id: i64,
     start: Time,
     note: String,
@@ -54,7 +54,7 @@ impl Ctx {
             return Err(slow());
         }
         let d = if now { self.app.auth_streamer(self.st.id, user, password).await } else { self.app.known_streamer(self.st.id, user, password).await };
-        let d = d.map_err(|e| Fault { code: 403, why: e, tag: "" })?;
+        let d = d.map_err(|e| Fault { code: 403, why: e, tag: "".into() })?;
         self.s.limit.reset(&who);
         Ok(d)
     }

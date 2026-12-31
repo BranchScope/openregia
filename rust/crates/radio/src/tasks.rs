@@ -64,13 +64,34 @@ pub(crate) async fn keep(me: Weak<App>) {
         task(10, 0, "waiting tracks", |a| async move { drop(a.requeue().await.noted("waiting tracks")) }),
         task(10, 0, "podcast", |a| async move { a.sync_podcasts().await }),
         task(10, 0, "playlists with rules", |a| async move { drop(a.sync_smarts().await.noted("playlists with rules")) }),
+        task(60, 35, "second copies", |a| async move { a.mirror_all().await }),
+        task(10, 6, "shows over a shaky line", |a| async move { a.clean_lines().await }),
         task(60, 2, "updates", |a| async move { a.look_for_updates().await }),
-        task(60, 5, "cleanup", |a| async move { a.clean_up().await.noted("cleanup").unwrap_or_default() }),
+        task(60, 5, "cleanup", |a| async move {
+            {
+                a.clean_up().await.noted("cleanup");
+                a.clean_quizzes().await.noted("old quizzes");
+            }
+        }),
     ];
     if let Some(a) = me.upgrade() {
         relays.go(&a);
         scan.go(&a);
+        a.resume_moves().await;
+        let me = a.clone();
+        tokio::spawn(async move { me.clean_lines().await });
     }
+    let quizzes = task(0, 0, "quizzes", |a| async move { a.end_quizzes().await });
+    let who = me.clone();
+    tokio::spawn(async move {
+        let mut each = interval(Duration::from_secs(5));
+        each.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        loop {
+            each.tick().await;
+            let Some(a) = who.upgrade() else { return };
+            quizzes.go(&a);
+        }
+    });
     let mut minute = interval(Duration::from_secs(60));
     minute.set_missed_tick_behavior(MissedTickBehavior::Delay);
     minute.tick().await;

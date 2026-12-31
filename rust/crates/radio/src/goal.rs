@@ -213,13 +213,8 @@ impl Engine {
     }
 
     fn say_thanks(self: &Arc<Self>, goal: &Goal, g: &Gift) {
-        let mut t = Thanks {
-            name: g.name.clone(),
-            amount: if goal.amounts { g.amount } else { 0 },
-            currency: g.currency.clone(),
-            from: Time::now(),
-            title: goal.title.clone(),
-        };
+        let mut t =
+            Thanks { name: g.name.clone(), amount: if goal.amounts { g.amount } else { 0 }, currency: g.currency.clone(), from: Time::now(), title: goal.title.clone() };
         {
             let mut z = self.goals.lock().unwrap();
             z.thanks.retain(|x| x.from.ago() <= SHOWN);

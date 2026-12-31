@@ -303,7 +303,7 @@ impl Server {
     /// The web server.
     async fn http(self: Arc<Self>, c: impl Line, way: Way, d: Door) {
         let mut b = auto::Builder::new(TokioExecutor::new());
-        b.http1().timer(TokioTimer::new()).header_read_timeout(SHY).half_close(false).max_buf_size(LONGEST_HEAD.max(128 << 10));
+        b.http1().title_case_headers(true).timer(TokioTimer::new()).header_read_timeout(SHY).half_close(false).max_buf_size(LONGEST_HEAD.max(128 << 10));
         b.http2().timer(TokioTimer::new()).keep_alive_interval(Some(Duration::from_secs(60)));
         let answer = service_fn(move |r: http::Request<Incoming>| {
             let me = self.clone();

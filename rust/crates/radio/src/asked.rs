@@ -44,7 +44,6 @@ impl Engine {
         self.app.bus.tell(self.id, "request", &(), false);
         Ok(())
     }
-
 }
 
 impl App {

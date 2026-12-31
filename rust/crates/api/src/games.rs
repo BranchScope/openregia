@@ -328,7 +328,11 @@ async fn change_gift(c: Ctx) -> Answer {
     (g.counts, g.shown) = (counts, shown);
     c.app.db.update(&mut g, &["name", "counts", "shown"]).await?;
     c.audit("update", "gift", g.id, &g.name, Map::new()).await;
-    if show { c.engine().show_gift(&mut g).await? } else { c.engine().goal_changed().await }
+    if show {
+        c.engine().show_gift(&mut g).await?
+    } else {
+        c.engine().goal_changed().await
+    }
     c.json(&g)
 }
 
@@ -336,8 +340,7 @@ async fn change_gift(c: Ctx) -> Answer {
 async fn door_says(c: &Ctx, renew: bool) -> Answer {
     let d = c.app.gift_door(c.st.id, renew).await?;
     let set = |v: &str| !v.is_empty() && !radio::locked(v);
-    let at: Map<String, Value> =
-        SERVICES.iter().map(|x| (x.to_string(), c.app.url(&format!("/api/public/{}/gifts/{x}/{}", c.st.short_name, d.key)).into())).collect();
+    let at: Map<String, Value> = SERVICES.iter().map(|x| (x.to_string(), c.app.url(&format!("/api/public/{}/gifts/{x}/{}", c.st.short_name, d.key)).into())).collect();
     c.json(&json!({"addresses": at, "set": {"kofi": set(&d.kofi), "stripe": set(&d.stripe), "coffee": set(&d.coffee)}}))
 }
 

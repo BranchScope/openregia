@@ -25,7 +25,7 @@ pub fn routes(r: &mut Table) {
     r.on("POST", &at("/rename"), "station:media", "rename_a_file_or_folder", rename);
     r.on("POST", &at("/batch"), "station:media", "work_on_several_tracks_or_folders", library::batch);
     r.on("POST", &at("/rescan"), "station:media", "rescan_the_library", |c| async move {
-        let r = c.app.sync_storage(c.st.media_storage_id, false).await.map_err(|why| Fault { code: 400, why, tag: "" })?;
+        let r = c.app.sync_storage(c.st.media_storage_id, false).await.map_err(|why| Fault { code: 400, why, tag: "".into() })?;
         c.json(&json!({"found": r.found, "added": r.added, "updated": r.updated, "moved": r.moved, "removed": r.removed, "failed": r.failed}))
     });
     r.on("GET", &at("/export"), "station:media", "export_track_details_as_csv", library::export);

@@ -6,6 +6,7 @@ use crate::{Answer, Ctx, Fault, Table, bad, missing, themes};
 use base::i18n::t;
 use base::note;
 use base::schedule::between;
+use base::time::OnWall;
 use data::{Branding, BroadcastConfig, Playlist, STORE_MEDIA, ScheduleItem, Station, Streamer, TakenShow, Time};
 use radio::{BRANDS, Engine, Noted, can_global, can_station, is_super, one_line, token};
 use serde::{Deserialize, Serialize};
@@ -76,7 +77,7 @@ fn check(c: &Ctx, old: &Station, st: &mut Station) -> Result<(), Fault> {
     st.name = one_line(&st.name);
     let (b, was) = (&mut st.branding, &old.branding);
     (b.default_art, b.background, b.logo) = (was.default_art.clone(), was.background.clone(), was.logo.clone()); // these change with the files
-    if !b.accent.is_empty() && !(b.accent.len() == 7 && b.accent.starts_with('#') && b.accent[1..].bytes().all(|x| x.is_ascii_hexdigit())) {
+    if !b.accent.is_empty() && !crate::rules::is_color(&b.accent) {
         return Err(bad("the_color_must"));
     }
     check_recommend(st)?;
@@ -286,8 +287,8 @@ pub struct Entry {
     pub item_id: i64,
     pub title: String,
     pub color: String,
-    pub start: Time,
-    pub end: Time,
+    pub start: OnWall,
+    pub end: OnWall,
     pub point: bool,
     pub enabled: bool,
     pub loop_once: bool,
@@ -304,6 +305,7 @@ fn is_zero(n: &i64) -> bool {
 pub async fn calendar(c: &Ctx, from: Time, to: Time, all: bool) -> Result<Vec<Entry>, Fault> {
     let (db, zone, id) = (&c.app.db, c.zone(), c.st.id);
     let (a, b) = (from.at(&zone), to.at(&zone));
+    let wall = |t: Time| OnWall(t, zone.clone());
     let only = if all { "" } else { "AND is_enabled AND NOT is_jingle AND type = 'default'" };
     let pls: Vec<Playlist> = db.all(&format!("WHERE station_id = $1 {only} ORDER BY id"), &[&id]).await?;
     let sql = "WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = $1) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = $1) ORDER BY id";
@@ -317,8 +319,8 @@ pub async fn calendar(c: &Ctx, from: Time, to: Time, all: bool) -> Result<Vec<En
             item_id: i.id,
             title: p.name.clone(),
             color: p.color.clone(),
-            start: s.start,
-            end: s.end,
+            start: wall(s.start),
+            end: wall(s.end),
             point: s.point,
             enabled: p.is_enabled,
             loop_once: i.loop_once,
@@ -334,13 +336,23 @@ pub async fn calendar(c: &Ctx, from: Time, to: Time, all: bool) -> Result<Vec<En
             // Somebody else may have taken it.
             let by = turns.iter().find(|t| t.instead == name && t.start == s.start && t.end == s.end);
             let (who, title) = by.map_or((d.id, name.to_string()), |t| (t.dj, t.name.clone()));
-            out.push(Entry { kind: "streamer", id: who, item_id: i.id, title, start: s.start, end: s.end, point: s.point, enabled: true, ..Default::default() });
+            out.push(Entry {
+                kind: "streamer",
+                id: who,
+                item_id: i.id,
+                title,
+                start: wall(s.start),
+                end: wall(s.end),
+                point: s.point,
+                enabled: true,
+                ..Default::default()
+            });
         }
     }
     for s in db.all::<TakenShow>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&id]).await? {
         let title = t(&c.lang, "name_with_radio", &[("name", s.name.clone()), ("radio", s.from.clone())]);
         let here = s.times.iter().filter(|x| x.end > from && x.start < to);
-        out.extend(here.map(|x| Entry { kind: "shared", id: s.id, title: title.clone(), start: x.start, end: x.end, enabled: true, ..Default::default() }));
+        out.extend(here.map(|x| Entry { kind: "shared", id: s.id, title: title.clone(), start: wall(x.start), end: wall(x.end), enabled: true, ..Default::default() }));
     }
     Ok(out)
 }

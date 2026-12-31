@@ -200,7 +200,7 @@ impl Engine {
     /// Draws the tracks to choose from: different artists, and nothing heard a short while ago.
     async fn candidates(&self, c: &NextVote, now: &OnAir) -> Result<Vec<Choice>> {
         let st = self.st();
-        let of = if c.playlist_id > 0 { "p.id = $2" } else { "p.in_requests AND $2 = 0" };
+        let of = if c.playlist_id > 0 { "p.id = $2" } else { "p.in_requests AND $2::bigint = 0" };
         let sql = format!(
             "WHERE id IN (SELECT m.id FROM media m JOIN playlist_media pm ON pm.media_id = m.id JOIN playlists p ON p.id = pm.playlist_id
 			WHERE p.station_id = $1 AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' AND m.length > 30 AND m.title <> '' AND {of}) ORDER BY random() LIMIT 60"

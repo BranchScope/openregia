@@ -39,7 +39,7 @@ pub async fn part(c: &Ctx) -> Result<Option<PathBuf>, Fault> {
     if from != have {
         if from != 0 {
             c.set(OFFSET, &have.to_string()); // the browser starts again from the right point
-            return Err(Fault { tag: "resume", ..fault(409, "resuming_the_upload") });
+            return Err(Fault { tag: "resume".into(), ..fault(409, "resuming_the_upload") });
         }
         let _ = tokio::fs::remove_file(&p).await;
     }

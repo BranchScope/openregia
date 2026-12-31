@@ -157,6 +157,30 @@ impl fmt::Debug for Time {
     }
 }
 
+/// A moment told with the time of a place, as a clock on the wall there shows it.
+#[derive(Clone, Debug)]
+pub struct OnWall(pub Time, pub TimeZone);
+
+impl Default for OnWall {
+    fn default() -> OnWall {
+        OnWall(Time::ZERO, TimeZone::UTC)
+    }
+}
+
+impl std::ops::Deref for OnWall {
+    type Target = Time;
+    fn deref(&self) -> &Time {
+        &self.0
+    }
+}
+
+impl Serialize for OnWall {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let z = self.0.at(&self.1);
+        if z.offset().seconds() == 0 { self.0.serialize(s) } else { s.collect_str(&z.strftime("%Y-%m-%dT%H:%M:%S%:z")) }
+    }
+}
+
 impl Serialize for Time {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.collect_str(self)

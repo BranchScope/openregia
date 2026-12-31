@@ -3,11 +3,11 @@
 //! The planner does not touch the counters of the database: when something last played is always worked out from the history and the
 //! queue, so a queue that is emptied leaves nothing wrong behind.
 
-mod clock;
+pub(crate) mod clock;
 mod mix;
 mod special;
 
-pub use clock::{clock_at, sharp};
+pub use clock::{ANNOUNCEMENT, PLAYLIST, clock_at, sharp};
 pub use mix::{Mix, plan_mix};
 pub use special::{Ads, Hours};
 

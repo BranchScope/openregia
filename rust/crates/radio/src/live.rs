@@ -140,6 +140,7 @@ pub fn dj_name(s: &Streamer) -> &str {
 
 fn ending(kind: &str) -> &'static str {
     match kind {
+        k if k.contains("webm") => "webm", // from a browser: see `mp3_of`
         k if k.contains("ogg") || k.contains("opus") => "ogg",
         k if k.contains("aac") => "aac",
         k if k.contains("flac") => "flac",
@@ -227,7 +228,7 @@ impl Engine {
         back
     }
 
-    fn close_live(&self, l: &Live) {
+    pub(crate) fn close_live(&self, l: &Live) {
         l.shut.store(true, Ordering::Relaxed);
         self.order(&Order::LiveOver);
     }
@@ -427,7 +428,7 @@ impl Engine {
     }
 
     /// Moves the recording of a show to where the station keeps them.
-    async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) {
+    pub(crate) async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) {
         let st = self.st();
         match self.try_save(&st, id, streamer, &tmp).await {
             Ok(Some(s)) => {
@@ -451,12 +452,27 @@ impl Engine {
         }
         let db = &self.app.db;
         let (Some(mut s), Some(dj)) = (db.get::<LiveSession>(id).await?, db.get::<Streamer>(streamer).await?) else { return Ok(None) };
+        let made = self.mp3_of(tmp).await?;
+        let (tmp, size) = match &made {
+            Some(p) => (p.0.as_path(), tokio::fs::metadata(&p.0).await?.len()),
+            None => (tmp, size),
+        };
         let ext = tmp.extension().unwrap_or_default().to_string_lossy();
         let p = format!("{}/{}.{ext}", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
         self.app.driver(st.recordings_storage_id).await?.put(&p, tmp).await?;
         (s.recording_path, s.recording_size) = (p, size as i64);
         db.update(&mut s, &["recording_path", "recording_size"]).await?;
         Ok(Some(s))
+    }
+
+    /// What a browser sends can be played only by browsers: it becomes a common file.
+    async fn mp3_of(&self, p: &std::path::Path) -> Result<Option<crate::transfer::Passing>> {
+        if p.extension().is_none_or(|e| e != "webm") {
+            return Ok(None);
+        }
+        let out = crate::transfer::Passing(p.with_extension("mp3"));
+        files::convert(p, &out.0, "mp3", 320).await?;
+        Ok(Some(out))
     }
 
     /// Writes down the track that a DJ announced. When the program sends no titles, the name of whoever is on air is shown instead of an

@@ -65,7 +65,7 @@ pub fn register<T: Resource>(r: &mut Table) {
     r.on("DELETE", &one, &change, &what("delete_item"), remove::<T>);
 }
 
-async fn find<T: Resource>(c: &Ctx) -> Result<T, Fault> {
+pub async fn find<T: Resource>(c: &Ctx) -> Result<T, Fault> {
     let mut l = c.app.db.all::<T>("WHERE station_id = $1 AND id = $2", &[&c.st.id, &c.id("id")]).await?;
     T::fill(c, &mut l).await?;
     Ok(l.pop().ok_or(Error::Missing)?)

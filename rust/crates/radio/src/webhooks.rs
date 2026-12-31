@@ -61,10 +61,12 @@ pub static WEBHOOK_TYPES: LazyLock<Vec<WebhookType>> = LazyLock::new(|| {
     let id = |s: &str| note(s, &[]);
     let f = |key, label: &str, r#type, required| WebhookField { key, label: note(label, &[]), r#type, required, ..Default::default() };
     let usual = id("now_playing_on_station_name_now");
-    let text = |default: &str| WebhookField { default: default.into(), help: note("you_can_use_now_title_now", &[]), ..f("message", "message_text_to_send", "textarea", true) };
+    let text =
+        |default: &str| WebhookField { default: default.into(), help: note("you_can_use_now_title_now", &[]), ..f("message", "message_text_to_send", "textarea", true) };
     let says = |label: &str, x: WebhookField| WebhookField { label: label.into(), ..x };
     let from = |default: &str, x: WebhookField| WebhookField { default: default.into(), ..x };
-    let t = |r#type, name: &str, about: &str, fields: Vec<WebhookField>| WebhookType { r#type, name: name.into(), description: note(about, &[]), fields, triggers: vec![] };
+    let t =
+        |r#type, name: &str, about: &str, fields: Vec<WebhookField>| WebhookType { r#type, name: name.into(), description: note(about, &[]), fields, triggers: vec![] };
     let only = |when, x: WebhookType| WebhookType { triggers: vec![when], ..x };
     let hook = || f("url", "webhook_address", "url", true);
     vec![
@@ -96,11 +98,7 @@ pub static WEBHOOK_TYPES: LazyLock<Vec<WebhookType>> = LazyLock::new(|| {
             "ntfy",
             "ntfy",
             "a_notification_on_your_phone_useful",
-            vec![
-                from("https://ntfy.sh/", f("url", "topic_address", "url", true)),
-                f("token", "token_optional", "password", false),
-                text("{{station.name}}: {{event}}"),
-            ],
+            vec![from("https://ntfy.sh/", f("url", "topic_address", "url", true)), f("token", "token_optional", "password", false), text("{{station.name}}: {{event}}")],
         ),
         t("groupme", "GroupMe", "posts_in_a_groupme_group", vec![f("bot_id", "bot_id", "text", true), text(&usual)]),
         t(
@@ -135,7 +133,12 @@ pub static WEBHOOK_TYPES: LazyLock<Vec<WebhookType>> = LazyLock::new(|| {
         ),
         only(
             "song_changed",
-            t("radiode", "radio.de", "tells_radio_de_and_radio", vec![f("broadcast", "station_name_on_radio_de", "text", true), f("api_key", "api_key", "password", true)]),
+            t(
+                "radiode",
+                "radio.de",
+                "tells_radio_de_and_radio",
+                vec![f("broadcast", "station_name_on_radio_de", "text", true), f("api_key", "api_key", "password", true)],
+            ),
         ),
         only(
             "periodic",
@@ -365,13 +368,7 @@ impl Call<'_> {
             }
             "tunein" => {
                 let (artist, title) = self.song();
-                let q = [
-                    ("partnerId", self.g("partner_id")),
-                    ("partnerKey", self.g("partner_key")),
-                    ("id", self.g("station_id")),
-                    ("title", title),
-                    ("artist", artist),
-                ];
+                let q = [("partnerId", self.g("partner_id")), ("partnerKey", self.g("partner_key")), ("id", self.g("station_id")), ("title", title), ("artist", artist)];
                 self.ask(Method::GET, &with("https://air.radiotime.com/Playing.ashx", &q), Sent::Nothing, None).await.map(drop)
             }
             "radiode" => {
@@ -490,7 +487,10 @@ mod tests {
         let song = crate::now::SongView { title: "One {{now.artist}}".into(), artist: "Two".into(), ..Default::default() };
         let mut np = NowPlaying { now: Some(song), ..Default::default() };
         np.station.name = "Radio".into();
-        assert_eq!(render("en", "{{ now.title }} / {{now.artist}} / {{station.name}} / {{what}} / {{next.text}}.", "", &np), "One {{now.artist}} / Two / Radio / {{what}} / .");
+        assert_eq!(
+            render("en", "{{ now.title }} / {{now.artist}} / {{station.name}} / {{what}} / {{next.text}}.", "", &np),
+            "One {{now.artist}} / Two / Radio / {{what}} / ."
+        );
         assert_ne!(render("en", "{{event}}", "silence", &np), "silence");
     }
 

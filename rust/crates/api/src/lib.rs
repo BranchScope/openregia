@@ -3,19 +3,24 @@
 mod account;
 mod auth;
 mod broadcast;
+mod clocks;
 mod crud;
 mod ctx;
 mod djs;
 mod events;
 mod games;
 mod gate;
+mod guests;
 mod images;
 mod integrations;
+mod keys;
 mod library;
 mod listen;
 mod listeners;
 mod media;
 mod outputs;
+mod pads;
+mod passkeys;
 mod playlists;
 mod podcasts;
 mod program;
@@ -28,10 +33,14 @@ mod settings;
 mod shifts;
 mod shows;
 mod stations;
+mod storages;
+mod studio;
+mod system;
 mod themes;
 mod upload;
 mod users;
 mod web;
+mod ws;
 
 pub use ctx::{Answer, Ctx};
 pub use gate::{Door, serve};
@@ -71,11 +80,11 @@ pub struct Fault {
     pub code: u16,
     pub why: Error,
     /// For the page, which does something about it.
-    pub tag: &'static str,
+    pub tag: std::borrow::Cow<'static, str>,
 }
 
 pub fn fault(code: u16, id: &str) -> Fault {
-    Fault { code, why: Error::Said(base::err(id, &[])), tag: "" }
+    Fault { code, why: Error::Said(base::err(id, &[])), tag: "".into() }
 }
 
 pub fn bad(id: &str) -> Fault {
@@ -85,12 +94,12 @@ pub fn bad(id: &str) -> Fault {
 /// What a command answers goes to who gave it, whatever it is.
 impl Fault {
     pub fn told(e: Error) -> Fault {
-        Fault { code: 400, why: e, tag: "" }
+        Fault { code: 400, why: e, tag: "".into() }
     }
 }
 
 pub fn bad_with(m: Message) -> Fault {
-    Fault { code: 400, why: Error::Said(m), tag: "" }
+    Fault { code: 400, why: Error::Said(m), tag: "".into() }
 }
 
 pub fn denied() -> Fault {
@@ -106,18 +115,18 @@ pub fn slow() -> Fault {
 }
 
 pub fn sign_in() -> Fault {
-    Fault { tag: "login", ..fault(401, "sign_in_to_continue") }
+    Fault { tag: "login".into(), ..fault(401, "sign_in_to_continue") }
 }
 
 impl From<Error> for Fault {
     fn from(e: Error) -> Fault {
         match e {
-            Error::Said(_) => Fault { code: 400, why: e, tag: "" },
+            Error::Said(_) => Fault { code: 400, why: e, tag: "".into() },
             Error::Taken => fault(409, "an_item_with_the_same_name"),
             Error::Refused(_) => bad("invalid_data"),
             e if e.is_missing() => missing(),
             Error::Store(store::Fail::Said(m)) => bad_with(m),
-            e => Fault { code: 500, why: e, tag: "" },
+            e => Fault { code: 500, why: e, tag: "".into() },
         }
     }
 }
@@ -194,6 +203,7 @@ pub struct Server {
     /// Which pages this program serves: whoever has others loads them again.
     build: String,
     pub limit: Limiter,
+    pub(crate) rooms: guests::Rooms,
 }
 
 const COOKIE: &str = "openregia_session";
@@ -254,6 +264,13 @@ impl Server {
             listeners::routes,
             games::routes,
             program::routes,
+            clocks::routes,
+            pads::routes,
+            keys::routes,
+            storages::routes,
+            system::routes,
+            studio::routes,
+            passkeys::routes,
         ] {
             f(&mut t);
         }
@@ -265,6 +282,7 @@ impl Server {
             table: t,
             page,
             limit: Limiter::default(),
+            rooms: Default::default(),
         })
     }
 
@@ -370,7 +388,7 @@ impl Server {
             let done = AssertUnwindSafe(me.serve(c, &access, h)).catch_unwind().await;
             match done {
                 Ok(r) => r.unwrap_or_else(|f| me.fail(f, &lang, &path)),
-                Err(_) => me.fail(Fault { code: 500, why: Error::Other("panic".into()), tag: "" }, &lang, &path),
+                Err(_) => me.fail(Fault { code: 500, why: Error::Other("panic".into()), tag: "".into() }, &lang, &path),
             }
         };
         if reads {
@@ -455,7 +473,7 @@ impl Server {
         let reads = matches!(c.method(), "GET" | "HEAD");
         let path = c.head.uri.path();
         if !reads && self.app.passive() && !path.starts_with("/api/auth") && !path.starts_with("/api/standby") {
-            return Err(Fault { tag: "standby", ..fault(409, "this_is_the_standby_server_make") });
+            return Err(Fault { tag: "standby".into(), ..fault(409, "this_is_the_standby_server_make") });
         }
         let (kind, action) = access.split_once(':').unwrap_or((access, ""));
         if kind == "public" {

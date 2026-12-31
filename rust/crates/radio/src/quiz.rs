@@ -365,7 +365,14 @@ mod tests {
 
     #[test]
     fn a_quiz_is_put_in_order() {
-        let mut q = Quiz { question: " Who? ".into(), choices: vec!["A one".into(), " ".into(), "B two".into()], answers: vec!["b two".into()], mode: "x".into(), minutes: -4, ..Default::default() };
+        let mut q = Quiz {
+            question: " Who? ".into(),
+            choices: vec!["A one".into(), " ".into(), "B two".into()],
+            answers: vec!["b two".into()],
+            mode: "x".into(),
+            minutes: -4,
+            ..Default::default()
+        };
         check_quiz(&mut q).unwrap();
         assert_eq!((&*q.question, q.choices.len(), &*q.mode, q.minutes), ("Who?", 2, "draw", 0));
         q.answers = vec!["C".into()];
