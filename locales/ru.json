@@ -3764,7 +3764,7 @@
   "artists": {
     "artists": "Исполнители",
     "add_an_artist": "Добавить исполнителя",
-    "write_a_name_and_press_enter": "Введи имя и нажми Enter. У трека их может быть сколько угодно.",
+    "write_a_name_and_press_enter": "Введи имя и нажми Enter. У трека их может быть сколько угодно. Те, что идут после «feat.» в названии, добавляются сами.",
     "how_people_read_them": "Как это читается",
     "for_example_name_feat_name": "Например: {one} feat. {other}",
     "remove_name": "Убрать {name}",

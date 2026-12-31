@@ -22,3 +22,16 @@ With **Mix the tracks like a DJ** on, OpenRegia finds the speed and the key of e
 - The limits on repeated songs and artists stay the same. The more music there is in the playlist, the better the choice.
 - Each track is measured once, one at a time and with the lowest priority: a few seconds each.
 - If crossfades are off, in the **Audio** page, there is no mix.
+
+## Tracks with more than one artist
+
+_Since version 1.9.1 the guests in the title count too._ OpenRegia keeps the artists of a track one by one. Each of them counts in the charts of **Statistics**, is found by the searches, and is seen by the limit on repeated artists.
+
+They come from the file. If it already lists its artists one by one, that list counts. Otherwise OpenRegia looks at how they are written:
+
+- in the artist: `Mina, Celentano`, `Mina; Celentano`, `Mina feat. Celentano`;
+- in the title: `Acqua (feat. Mina, Celentano & Battisti)`, `Acqua ft. Mina`, `Acqua (with Mina)`.
+
+A comma separates two artists, except in well-known names such as *Tyler, The Creator* and *Earth, Wind & Fire*. An "&" in the artist doesn't, because it's often part of the name of a band. What people read on air doesn't change.
+
+If one is wrong, open the track in **Music** and fix its **Artists**: what you write there stays.

@@ -3721,7 +3721,7 @@
   "artists": {
     "artists": "Artisti",
     "add_an_artist": "Aggiungi un artista",
-    "write_a_name_and_press_enter": "Scrivi un nome e premi Invio. Un brano può averne quanti vuoi.",
+    "write_a_name_and_press_enter": "Scrivi un nome e premi Invio. Un brano può averne quanti vuoi. Quelli dopo un “feat.” nel titolo si aggiungono da soli.",
     "how_people_read_them": "Come li legge chi ascolta",
     "for_example_name_feat_name": "Per esempio: {one} feat. {other}",
     "remove_name": "Togli {name}",

@@ -3722,7 +3722,7 @@
   "artists": {
     "artists": "Artiesten",
     "add_an_artist": "Artiest toevoegen",
-    "write_a_name_and_press_enter": "Typ een naam en druk op Enter. Een nummer kan er zoveel hebben als je wilt.",
+    "write_a_name_and_press_enter": "Typ een naam en druk op Enter. Een nummer kan er zoveel hebben als je wilt. Namen na een ‘feat.’ in de titel komen er vanzelf bij.",
     "how_people_read_them": "Zo lees je ze",
     "for_example_name_feat_name": "Bijvoorbeeld: {one} feat. {other}",
     "remove_name": "{name} verwijderen",

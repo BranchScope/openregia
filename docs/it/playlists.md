@@ -22,3 +22,16 @@ Con **Mixa i brani come un DJ** acceso, OpenRegia trova la velocità e la tonali
 - I limiti sulle ripetizioni di brani e artisti restano gli stessi. Più musica c'è nella playlist, migliore è la scelta.
 - Ogni brano si misura una volta sola, uno alla volta e con la priorità più bassa: qualche secondo l'uno.
 - Se le dissolvenze sono spente, nella pagina **Audio**, il mix non c'è.
+
+## Brani con più artisti
+
+_Dalla versione 1.9.1 contano anche gli ospiti scritti nel titolo._ OpenRegia tiene gli artisti di un brano uno per uno. Ognuno conta nelle classifiche delle **Statistiche**, si trova con la ricerca e viene visto dal limite sugli artisti ripetuti.
+
+Li legge dal file. Se il file li elenca già uno per uno, vale quell'elenco. Altrimenti OpenRegia guarda come sono scritti:
+
+- nell'artista: `Mina, Celentano`, `Mina; Celentano`, `Mina feat. Celentano`;
+- nel titolo: `Acqua (feat. Mina, Celentano & Battisti)`, `Acqua ft. Mina`, `Acqua (con Mina)`.
+
+Una virgola separa due artisti, tranne nei nomi molto conosciuti come *Tyler, The Creator* ed *Earth, Wind & Fire*. Una "&" nell'artista no, perché spesso fa parte del nome di un gruppo. Quello che si legge in onda non cambia.
+
+Se uno è sbagliato, apri il brano in **Musica** e correggi i suoi **Artisti**: quello che scrivi lì resta.

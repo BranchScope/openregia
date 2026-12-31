@@ -3764,7 +3764,7 @@
   "artists": {
     "artists": "Artiști",
     "add_an_artist": "Adaugă un artist",
-    "write_a_name_and_press_enter": "Scrie un nume și apasă Enter. O piesă poate avea oricâți vrei.",
+    "write_a_name_and_press_enter": "Scrie un nume și apasă Enter. O piesă poate avea oricâți vrei. Cei de după un „feat.” din titlu se adaugă singuri.",
     "how_people_read_them": "Cum se citesc",
     "for_example_name_feat_name": "De exemplu: {one} feat. {other}",
     "remove_name": "Elimină {name}",

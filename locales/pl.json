@@ -3764,7 +3764,7 @@
   "artists": {
     "artists": "Wykonawcy",
     "add_an_artist": "Dodaj wykonawcę",
-    "write_a_name_and_press_enter": "Wpisz nazwę i naciśnij Enter. Utwór może mieć ich dowolnie wielu.",
+    "write_a_name_and_press_enter": "Wpisz nazwę i naciśnij Enter. Utwór może mieć ich dowolnie wielu. Ci po „feat.” w tytule dodają się sami.",
     "how_people_read_them": "Jak się to czyta",
     "for_example_name_feat_name": "Na przykład: {one} feat. {other}",
     "remove_name": "Usuń {name}",

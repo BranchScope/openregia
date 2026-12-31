@@ -3764,7 +3764,7 @@
   "artists": {
     "artists": "Виконавці",
     "add_an_artist": "Додати виконавця",
-    "write_a_name_and_press_enter": "Введи ім'я та натисни Enter. Трек може мати їх скільки завгодно.",
+    "write_a_name_and_press_enter": "Введи ім'я та натисни Enter. Трек може мати їх скільки завгодно. Ті, що йдуть після «feat.» у назві, додаються самі.",
     "how_people_read_them": "Як це читається",
     "for_example_name_feat_name": "Наприклад: {one} feat. {other}",
     "remove_name": "Прибрати {name}",

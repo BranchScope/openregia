@@ -3721,7 +3721,7 @@
   "artists": {
     "artists": "Artists",
     "add_an_artist": "Add an artist",
-    "write_a_name_and_press_enter": "Write a name and press Enter. A track can have as many as you like.",
+    "write_a_name_and_press_enter": "Write a name and press Enter. A track can have as many as you like. Those after a “feat.” in the title are added by themselves.",
     "how_people_read_them": "How people read them",
     "for_example_name_feat_name": "For example: {one} feat. {other}",
     "remove_name": "Remove {name}",

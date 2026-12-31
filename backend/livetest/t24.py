@@ -25,7 +25,15 @@ tag=frame("TIT2",b"\x03Two in an MP3")+frame("TPE1",b"\x03Mina\x00Celentano")+fr
 open("/tmp/two.mp3","wb").write(b"ID3\x04\x00\x00"+bytes([(n>>21)&127,(n>>14)&127,(n>>7)&127,n&127])+tag+open("/tmp/bare.mp3","rb").read()); upload("/tmp/two.mp3","two.mp3")
 x=song("Two in an MP3"); check("MP3 with a list inside",x and x["artists"]==["Mina","Adriano Celentano","Lucio Battisti"],x)
 
+def made(name,title,artist,*more):
+    ff("-f","lavfi","-i",f"sine=f={330+len(name)}:d=20","-metadata","title="+title,"-metadata","artist="+artist,*more,"/tmp/"+name); upload("/tmp/"+name,name); return song(title)
+y=made("a.flac","Acqua (feat. Celentano, Battisti & Tyler, The Creator) [Live]","Mina"); check("the guests in the title",y and y["artist"]=="Mina" and y["artists"]==["Mina","Celentano","Battisti","Tyler, The Creator"],y)
+z=made("b.mp3","Fuoco","Mina, Celentano"); check("a comma between two artists",z and z["artists"]==["Mina","Celentano"] and z["artist"]=="Mina, Celentano",z)
+w=made("cc.flac","Terra","Black Bird, White Bird","-metadata","ARTISTS=Black Bird, White Bird"); check("the list of the file counts more",w and w["artists"]==["Black Bird, White Bird"],w)
+
 print("== written by hand")
+r=c.put(f"{S}/media/{z['id']}",{"title":"Fuoco (ft. Battisti)"}); check("a guest in a new title",r.get("media",r)["artists"]==["Mina","Celentano","Battisti"],r)
+r=c.put(f"{S}/media/{y['id']}",{"artists":["Mina"],"artist":"Mina"}); check("taken off by hand",r.get("media",r)["artists"]==["Mina"],r); r=c.put(f"{S}/media/{y['id']}",{"genre":"Pop"}); check("and it stays off",r.get("media",r)["artists"]==["Mina"],r)
 def put(id,b): r=c.put(f"{S}/media/{id}",b); return r.get("media",r)
 r=put(g["id"],{"artists":["Mina","Celentano","AC/DC"]}); check("only the list",r["artist"]=="Mina, Celentano, AC/DC",r)
 r=put(g["id"],{"artists":["Mina","Celentano","AC/DC"],"artist":"Mina con Celentano e gli AC/DC"}); check("the list and the line",len(r["artists"])==3 and r["artist"]=="Mina con Celentano e gli AC/DC",r)
@@ -40,5 +48,5 @@ c.post(f"{S}/media/{x['id']}/queue?when=now"); now=lambda: (c.get("/api/public/d
 check("on air with all of them",wait(lambda: now().get("artists")==["Mina","Adriano Celentano","Lucio Battisti"],25),now())
 r=c.get(S+"/reports/artists?sort=plays&limit=200"); names={a["name"]:a for a in r["rows"]}; check("each one counts",all(n in names for n in ("Mina","Adriano Celentano","Lucio Battisti")),list(names)[:20])
 r=c.get(S+"/reports/artists?format=csv"); check("the chart as a CSV",b"Lucio Battisti" in (r if isinstance(r,bytes) else str(r).encode()),str(r)[:200])
-for i in (m,g,x): c.delete(f"{S}/media/{i['id']}")
+for i in (m,g,x,y,z,w): c.delete(f"{S}/media/{i['id']}")
 print("---",bad[0],"ok,",bad[1],"failed")

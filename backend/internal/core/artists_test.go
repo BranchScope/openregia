@@ -140,6 +140,7 @@ func TestCreditTags(t *testing.T) {
 		{map[string]string{"artist": "Mina, Celentano", "artists": "Mina, Celentano"}, model.Media{}, "Mina, Celentano", []string{"Mina, Celentano"}},
 		{map[string]string{"artist": "Mina & Celentano", "title": "Acqua (feat. Celentano)"}, model.Media{}, "Mina & Celentano", []string{"Mina & Celentano"}},
 		{map[string]string{"artist": "Mina", "title": "Acqua (feat. Celentano)"}, model.Media{Title: "Acqua (feat. Celentano)", Artist: "Mina", Artists: []string{"Mina"}}, "Mina", []string{"Mina"}},
+		{map[string]string{"artist": "Mina", "artists": "Mina", "title": "Acqua (feat. Celentano)"}, model.Media{Title: "Acqua (feat. Celentano)", Artist: "Mina", Artists: []string{"Mina"}}, "Mina", []string{"Mina"}},
 		{map[string]string{"artist": "Mina", "title": "Acqua (feat. Celentano)"}, model.Media{Title: "Acqua", Artist: "Mina", Artists: []string{"Mina"}}, "Mina", []string{"Mina", "Celentano"}},
 	} {
 		m := x.was

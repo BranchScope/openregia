@@ -214,7 +214,7 @@ func creditTags(t map[string]string, title string, m *model.Media) {
 	if strings.ContainsAny(line, ";\x00") {
 		line = strings.Join(cleanArtists(between.Split(line, -1)), ", ")
 	}
-	if line == m.Artist && len(m.Artists) > 0 && (len(m.Artists) > len(found) || t["artists"] == "") {
+	if line == m.Artist && len(m.Artists) > 0 && (len(m.Artists) > len(found) || t["artists"] == "" || slices.Equal(m.Artists, found)) {
 		found, same = m.Artists, title == m.Title // some files cannot keep the list: the one written here stays
 	}
 	if !same {

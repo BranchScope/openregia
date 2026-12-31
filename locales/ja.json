@@ -3680,7 +3680,7 @@
   "artists": {
     "artists": "アーティスト",
     "add_an_artist": "アーティストを追加",
-    "write_a_name_and_press_enter": "名前を書いて Enter を押します。1 曲に何人でも入れられます。",
+    "write_a_name_and_press_enter": "名前を書いて Enter を押します。1 曲に何人でも入れられます。タイトルの「feat.」の後の名前は自動で追加されます。",
     "how_people_read_them": "表示のしかた",
     "for_example_name_feat_name": "例: {one} feat. {other}",
     "remove_name": "{name} を外す",

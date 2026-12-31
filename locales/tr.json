@@ -3722,7 +3722,7 @@
   "artists": {
     "artists": "Sanatçılar",
     "add_an_artist": "Sanatçı ekle",
-    "write_a_name_and_press_enter": "Bir ad yaz ve Enter'a bas. Bir parçada istediğin kadar olabilir.",
+    "write_a_name_and_press_enter": "Bir ad yaz ve Enter'a bas. Bir parçada istediğin kadar olabilir. Başlıkta “feat.” sonrasındakiler kendiliğinden eklenir.",
     "how_people_read_them": "Nasıl okunurlar",
     "for_example_name_feat_name": "Örneğin: {one} feat. {other}",
     "remove_name": "{name} adını kaldır",

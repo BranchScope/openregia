@@ -3722,7 +3722,7 @@
   "artists": {
     "artists": "Artistes",
     "add_an_artist": "Ajouter un artiste",
-    "write_a_name_and_press_enter": "Écris un nom et appuie sur Entrée. Un titre peut en avoir autant que tu veux.",
+    "write_a_name_and_press_enter": "Écris un nom et appuie sur Entrée. Un titre peut en avoir autant que tu veux. Ceux qui suivent un « feat. » dans le titre s'ajoutent tout seuls.",
     "how_people_read_them": "Comment on les lit",
     "for_example_name_feat_name": "Par exemple : {one} feat. {other}",
     "remove_name": "Retirer {name}",

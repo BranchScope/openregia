@@ -3680,7 +3680,7 @@
   "artists": {
     "artists": "艺人",
     "add_an_artist": "添加艺人",
-    "write_a_name_and_press_enter": "输入名字后按 Enter。一首曲目可以有任意多位艺人。",
+    "write_a_name_and_press_enter": "输入名字后按 Enter。一首曲目可以有任意多位艺人。标题中“feat.”后面的名字会自动加入。",
     "how_people_read_them": "显示方式",
     "for_example_name_feat_name": "例如：{one} feat. {other}",
     "remove_name": "移除 {name}",
