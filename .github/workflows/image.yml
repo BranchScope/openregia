@@ -20,32 +20,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       # Pushed without a name: people find the new images only at the end, when they are all there and signed.
       - id: main
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ inputs.version }}
-          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+        uses: ./.github/actions/push
+        with: { context: ., scope: buildkit, version: "${{ inputs.version }}" }
       - id: bots
-        uses: docker/build-push-action@v7
-        with:
-          context: ./bots
-          platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ inputs.version }}
-          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=bots
-          cache-to: type=gha,mode=max,scope=bots
+        uses: ./.github/actions/push
+        with: { context: ./bots, scope: bots, version: "${{ inputs.version }}" }
       - id: updater
-        uses: docker/build-push-action@v7
-        with:
-          context: ./updater
-          platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ inputs.version }}
-          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=updater
-          cache-to: type=gha,mode=max,scope=updater
+        uses: ./.github/actions/push
+        with: { context: ./updater, scope: updater, version: "${{ inputs.version }}" }
       # The carrier keeps the lives on air while OpenRegia is updated, so its image can't change at every version: it has a number of
       # its own, and is built when that number is new. When its code changes and the number doesn't, this stops here.
       - id: carrier

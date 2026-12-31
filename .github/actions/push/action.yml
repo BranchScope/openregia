@@ -1,0 +1,37 @@
+name: Push
+description: Builds an image for both kinds of processor and sends it without a name. The registry stumbles now and then, so it tries twice.
+inputs:
+  context: { description: The folder of the image, required: true }
+  scope: { description: The name of its cache, required: true }
+  version: { description: The version written inside, required: true }
+outputs:
+  digest:
+    description: What the image is called by its contents
+    value: ${{ steps.again.outputs.digest || steps.first.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - id: first
+      continue-on-error: true
+      uses: docker/build-push-action@v7
+      with:
+        context: ${{ inputs.context }}
+        platforms: linux/amd64,linux/arm64
+        build-args: VERSION=${{ inputs.version }}
+        outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
+        cache-from: type=gha,scope=${{ inputs.scope }}
+        cache-to: type=gha,mode=max,scope=${{ inputs.scope }}
+    - if: steps.first.outcome == 'failure'
+      shell: bash
+      run: sleep 30
+    - id: again
+      if: steps.first.outcome == 'failure'
+      uses: docker/build-push-action@v7
+      with:
+        context: ${{ inputs.context }}
+        platforms: linux/amd64,linux/arm64
+        build-args: VERSION=${{ inputs.version }}
+        outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
+        cache-from: type=gha,scope=${{ inputs.scope }}
+        cache-to: type=gha,mode=max,scope=${{ inputs.scope }}
