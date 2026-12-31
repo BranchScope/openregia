@@ -366,7 +366,7 @@ loop:
 		close(rec.in)
 		go func() {
 			if <-rec.done; !rec.lost {
-				e.saveRecording(sess, s, st, rec.f.Name(), liveExt(ctype))
+				_ = e.saveRecording(sess, s, rec.f.Name(), liveExt(ctype))
 			}
 		}()
 	}
@@ -403,28 +403,19 @@ func record(f *os.File) *recorder {
 	return r
 }
 
-func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st model.Station, tmp, ext string) {
+func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, tmp, ext string) error {
 	defer os.Remove(tmp)
 	fi, err := os.Stat(tmp)
 	if err != nil || fi.Size() < 16*1024 { // test connection: not worth a recording
-		return
+		return nil
 	}
-	d, err := e.app.Driver(st.RecordingsStorageID)
-	if err == nil {
-		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
-		if err = d.Put(p, tmp); err == nil {
-			sess.RecordingPath, sess.RecordingSize = p, fi.Size()
-			err = e.app.DB.Model(sess).Updates(map[string]any{"recording_path": p, "recording_size": fi.Size()}).Error
-		}
-	}
+	p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
+	err = e.app.keep(leftover{e.id, sess.ID, "recording", p}, tmp)
 	if err != nil {
 		slog.Error("recording not saved", "station", e.id, "err", err)
 		e.logf("Recording not saved: %v", err)
-		return
 	}
-	e.app.Bus.Publish(e.id, "live", nil, false)
-	e.app.publishLive(sess)
-	e.app.automate(e.id, "recording", nil, sess)
+	return err
 }
 
 func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {

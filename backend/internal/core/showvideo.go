@@ -92,20 +92,8 @@ func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer, st model.S
 		slog.Error("video of the show not finished", "station", e.id, "error", err, "said", short(string(b), 300))
 		return
 	}
-	fi, err := os.Stat(out)
-	if err != nil {
-		return
-	}
-	d, err := e.app.Driver(st.RecordingsStorageID)
-	if err == nil {
-		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+".mp4")
-		if err = d.Put(p, out); err == nil {
-			err = e.app.DB.Model(&model.LiveSession{}).Where("id = ?", sess.ID).Updates(map[string]any{"video_path": p, "video_size": fi.Size()}).Error
-		}
-	}
-	if err != nil {
+	p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+".mp4")
+	if err := e.app.keep(leftover{e.id, sess.ID, "video", p}, out); err != nil {
 		slog.Error("video of the show not saved", "station", e.id, "error", err)
-		return
 	}
-	e.app.Bus.Publish(e.id, "live", nil, false)
 }

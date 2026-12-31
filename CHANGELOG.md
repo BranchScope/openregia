@@ -2,6 +2,17 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.10.2
+
+**A recording is never lost, even when your storage doesn't answer**
+
+- 📼 If the recordings go to a storage on the internet, and it didn't answer at the end of a show, the recording was lost. The same for the video of the show and for the voices one by one. Now they [wait on the server](docs/storage.md#if-the-storage-stops-answering), and leave by themselves within two minutes of its return
+- 🔁 They also survive a restart or an update of the server while they are leaving: a long video takes a while
+- 🎙️ They are published by themselves in the podcast when they arrive, if the show wants so
+- 🔌 A guest's line that asked for too many places was refused, but it stayed open on the server. Now it is closed
+
+There is nothing to turn on.
+
 ## 1.10.1
 
 **A slow disk no longer stops the sound**

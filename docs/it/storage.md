@@ -62,6 +62,8 @@ I file si copiano mentre la stazione continua a suonare. Quando sono arrivati tu
 
 Un fornitore diverso per la seconda copia ti protegge anche da un problema con l'account, non solo da un disco rotto. Se invece si ferma tutto il server, vedi il [server di riserva](standby-server.md).
 
+Dalla versione 1.10.2 aspettano anche le registrazioni, i video delle dirette e le voci una per una: se l'archivio non risponde quando la diretta finisce restano sul server, nella cartella `waiting`, e partono da sole entro due minuti dal suo ritorno. Un riavvio non le tocca. Fino ad allora occupano spazio sul disco del server.
+
 ## Quanto spazio serve
 
 | Cosa | Spazio |

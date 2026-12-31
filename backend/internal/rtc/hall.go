@@ -266,12 +266,12 @@ func (x *Seat) Leave() {
 // Connect opens the line of a seat, in place of the one it had.
 func (x *Seat) Connect(offer string, l Layout, where []string) (string, error) {
 	h := x.h
+	if len(l.Voices) > 16 || len(l.Phones) > Phones || len(l.Calls) > Phones || len(l.Faces) > 16 {
+		return "", errors.New("too many places")
+	}
 	pc, err := h.s.room.NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
 		return "", err
-	}
-	if len(l.Voices) > 16 || len(l.Phones) > Phones || len(l.Calls) > Phones || len(l.Faces) > 16 {
-		return "", errors.New("too many places")
 	}
 	var slots []*slot
 	for _, g := range []struct {

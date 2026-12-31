@@ -62,6 +62,8 @@ The files are copied while the station keeps playing. When all of them have arri
 
 A different provider for the second copy also protects you from a problem with an account, not only with a disk. For the case where the whole server goes down, see the [standby server](standby-server.md).
 
+From version 1.10.2 the recordings, the videos of the shows and the voices one by one wait too: if the storage does not answer when the show ends, they stay on the server, in the folder `waiting`, and leave by themselves within two minutes of its return. A restart does not touch them. Until then they take space on the disk of the server.
+
 ## How much space you need
 
 | What | Space |

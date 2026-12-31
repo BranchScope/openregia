@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.10.1"
+var Version = "1.10.2"
 
 type Config struct {
 	DatabaseURL    string
@@ -140,6 +140,7 @@ type App struct {
 	moments   Moments
 	lines     lines
 	quick     quick
+	leaving   leaving
 	Started   time.Time
 	ctx       context.Context
 	stop      context.CancelFunc
