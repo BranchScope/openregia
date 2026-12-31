@@ -1,6 +1,6 @@
 # Ideas for version 1.10.0
 
-These thirteen come out together in 1.10.0, which is being built. They come from the list of 1.9.0, which brought the first one, video at 50 and 60 frames per second, and the search for new music. The first five are under the hood, the others are for whoever makes the radio and whoever listens to it. Further ahead: [1.11.0 and 2.0.0](ideas-2.0.md).
+These thirteen come out together in 1.10.0, which is being built. They come from the list of 1.9.0, which brought the first one, video at 50 and 60 frames per second, and the search for new music. The first five are under the hood, the others are for whoever makes the radio and whoever listens to it. Further ahead: [1.11.0](ideas-1.11.md) and [2.0.0](ideas-2.0.md).
 
 1. 🖥️ **Your computer encodes the video**: a small program uses your graphics card and sends the finished video back to the server. 1440p and 2160p no longer weigh on the server, and if the computer turns off, the server takes over again.
 2. 📥 **Coming in from OBS with SRT, RTMP and WHIP**: sound and video together, even from a mobile network. You direct in OBS, and the station sends it everywhere.
