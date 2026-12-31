@@ -31,6 +31,7 @@ static TLS: LazyLock<TlsConnector> = LazyLock::new(|| {
     let mut roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
     #[cfg(not(target_os = "macos"))]
     roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+    #[allow(deprecated)] // the others want a compiler for each system
     let ring = Arc::new(rustls::crypto::ring::default_provider());
     let c = rustls::ClientConfig::builder_with_provider(ring).with_safe_default_protocol_versions().expect("these versions are there");
     TlsConnector::from(Arc::new(c.with_root_certificates(roots).with_no_client_auth()))

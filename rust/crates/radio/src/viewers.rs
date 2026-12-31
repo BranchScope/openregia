@@ -408,7 +408,7 @@ impl App {
     async fn add_sample(&self, s: &ViewerSample) -> Result<()> {
         self.db
             .run(
-                "INSERT INTO viewer_samples (station_id, kind, ref_id, moment, platform, name, max, avg, samples) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1)
+                "INSERT INTO viewer_samples (station_id, kind, ref_id, moment, platform, name, max, avg, samples) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::float8, 1)
                  ON CONFLICT (station_id, kind, ref_id, moment) DO UPDATE SET max = GREATEST(viewer_samples.max, excluded.max), name = excluded.name,
                  avg = (viewer_samples.avg * viewer_samples.samples + excluded.avg) / (viewer_samples.samples + 1), samples = viewer_samples.samples + 1",
                 &[&s.station_id, &s.kind, &s.ref_id, &s.moment, &s.platform, &s.name, &s.max, &s.avg],

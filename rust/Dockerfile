@@ -53,6 +53,8 @@ WORKDIR /var/openregia
 
 # 5. Server
 FROM rust:1-slim-trixie AS server
+ARG VERSION
+ENV OPENREGIA_VERSION=${VERSION}
 RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make pkg-config
 WORKDIR /src
 COPY rust/Cargo.toml rust/Cargo.lock ./
@@ -60,7 +62,27 @@ COPY rust/crates ./crates
 RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
     cargo build --release --locked -p openregia && install -D target/release/openregia /out/openregia
 
-# 6. Final image
+# 6. The program for the computers of people, for every system: one compiler makes them all
+FROM --platform=$BUILDPLATFORM rust:1-slim-trixie AS cross
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl g++ make xz-utils \
+ && case $(uname -m) in \
+      x86_64) sum=3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a ;; \
+      aarch64) sum=a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795 ;; \
+    esac \
+ && curl -fsSL -o /zig.tar.xz "https://ziglang.org/download/0.17.1/zig-$(uname -m)-linux-0.17.1.tar.xz" && echo "$sum  /zig.tar.xz" | sha256sum -c - \
+ && mkdir /opt/zig && tar -xJf /zig.tar.xz -C /opt/zig --strip-components=1 && rm /zig.tar.xz && ln -s /opt/zig/zig /usr/local/bin/zig \
+ && cargo install --locked --version 0.25.1 cargo-zigbuild \
+ && rustup target add x86_64-pc-windows-gnu aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+
+FROM cross AS programs
+ARG VERSION
+ENV OPENREGIA_VERSION=${VERSION}
+WORKDIR /src
+COPY rust/programs.sh rust/Cargo.toml rust/Cargo.lock ./
+COPY rust/crates ./crates
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,id=programs,target=/src/target ./programs.sh /out
+
+# 7. Final image
 FROM base
 ARG VERSION
 USER root
@@ -69,6 +91,7 @@ USER openregia
 COPY --from=server /out/openregia /usr/local/bin/openregia
 COPY --from=web /src/frontend/dist /app/web
 COPY locales /app/locales
+COPY --from=programs /out /app/programs
 ENV CERT_DIR=/certs
 VOLUME /var/openregia
 LABEL org.opencontainers.image.title="OpenRegia" org.opencontainers.image.description="Self-hosted web radio management" org.opencontainers.image.source="https://github.com/BranchScope/openregia" org.opencontainers.image.licenses="AGPL-3.0-or-later"

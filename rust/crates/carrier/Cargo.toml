@@ -1,0 +1,16 @@
+[package]
+name = "carrier"
+description = "Keeps the lives connected to the platforms while OpenRegia is updated"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+signal-hook = "0.4"
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+video.workspace = true
+
+[lints]
+workspace = true
