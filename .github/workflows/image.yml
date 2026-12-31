@@ -18,30 +18,23 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Pushed without a name: people find the new images only at the end, when they are all there and signed.
       - id: main
         uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          push: true
           build-args: VERSION=${{ inputs.version }}
-          tags: ${{ inputs.tags }}
+          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      # What lives next to it, with the same version: openregia:bots-1.2.3 and openregia:updater-1.2.3
-      - id: beside
-        env:
-          TAGS: ${{ inputs.tags }}
-        run: |
-          for p in bots updater; do echo "$p<<END"; echo "$TAGS" | sed "s/openregia:/openregia:$p-/"; echo END; done >> "$GITHUB_OUTPUT"
       - id: bots
         uses: docker/build-push-action@v7
         with:
           context: ./bots
           platforms: linux/amd64,linux/arm64
-          push: true
           build-args: VERSION=${{ inputs.version }}
-          tags: ${{ steps.beside.outputs.bots }}
+          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=bots
           cache-to: type=gha,mode=max,scope=bots
       - id: updater
@@ -49,9 +42,8 @@ jobs:
         with:
           context: ./updater
           platforms: linux/amd64,linux/arm64
-          push: true
           build-args: VERSION=${{ inputs.version }}
-          tags: ${{ steps.beside.outputs.updater }}
+          outputs: type=image,name=ghcr.io/branchscope/openregia,push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=updater
           cache-to: type=gha,mode=max,scope=updater
       # The carrier keeps the lives on air while OpenRegia is updated, so its image can't change at every version: it has a number of
@@ -81,4 +73,18 @@ jobs:
       - env:
           DIGESTS: ${{ steps.main.outputs.digest }} ${{ steps.bots.outputs.digest }} ${{ steps.updater.outputs.digest }}
           CARRIER: ${{ steps.carrier.outputs.tag }}
-        run: for d in $DIGESTS $(docker buildx imagetools inspect "$CARRIER" --format '{{.Manifest.Digest}}'); do cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done
+        run: |
+          again() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; } # the registry stumbles now and then
+          for d in $DIGESTS $(docker buildx imagetools inspect "$CARRIER" --format '{{.Manifest.Digest}}'); do again cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done
+      # The names, with the same version for what lives next to it: openregia:1.2.3, openregia:bots-1.2.3 and openregia:updater-1.2.3.
+      # The main one comes last: whoever sees it finds the others too.
+      - env:
+          TAGS: ${{ inputs.tags }}
+          MAIN: ${{ steps.main.outputs.digest }}
+          BOTS: ${{ steps.bots.outputs.digest }}
+          UPDATER: ${{ steps.updater.outputs.digest }}
+        run: |
+          image=ghcr.io/branchscope/openregia
+          again() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }
+          for t in $TAGS; do again docker buildx imagetools create -t "$image:bots-${t##*:}" "$image@$BOTS"; again docker buildx imagetools create -t "$image:updater-${t##*:}" "$image@$UPDATER"; done
+          for t in $TAGS; do again docker buildx imagetools create -t "$t" "$image@$MAIN"; done
