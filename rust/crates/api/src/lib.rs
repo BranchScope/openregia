@@ -30,8 +30,10 @@ mod remote;
 mod reports;
 mod router;
 mod rules;
+mod rundowns;
 mod send;
 mod settings;
+mod shared;
 mod shifts;
 mod shows;
 mod stations;
@@ -276,6 +278,8 @@ impl Server {
             passkeys::routes,
             bots::routes,
             remote::routes,
+            shared::routes,
+            rundowns::routes,
         ] {
             f(&mut t);
         }

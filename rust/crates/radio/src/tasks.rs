@@ -17,10 +17,10 @@ struct Task {
     at: i64,
     name: &'static str,
     busy: Arc<AtomicBool>,
-    run: Box<dyn Fn(Arc<App>) -> BoxFuture<'static, ()> + Send + Sync>,
+    run: Box<dyn Fn(Arc<App>) -> BoxFuture<'static, Result<()>> + Send + Sync>,
 }
 
-fn task<R: Future<Output = ()> + Send + 'static>(every: i64, at: i64, name: &'static str, run: impl Fn(Arc<App>) -> R + Send + Sync + 'static) -> Task {
+fn task<R: Future<Output = Result<()>> + Send + 'static>(every: i64, at: i64, name: &'static str, run: impl Fn(Arc<App>) -> R + Send + Sync + 'static) -> Task {
     Task { every, at, name, busy: Default::default(), run: Box::new(move |a| run(a).boxed()) }
 }
 
@@ -31,49 +31,54 @@ impl Task {
         }
         let (busy, name, work) = (self.busy.clone(), self.name, (self.run)(a.clone()));
         tokio::spawn(async move {
-            if AssertUnwindSafe(work).catch_unwind().await.is_err() {
-                tracing::error!(name, "task interrupted");
+            match AssertUnwindSafe(work).catch_unwind().await {
+                Ok(r) => _ = r.noted(name),
+                Err(_) => tracing::error!(name, "task interrupted"),
             }
             busy.store(false, Ordering::Relaxed);
         });
     }
 }
 
-/// Runs as long as the program does.
-pub(crate) async fn keep(me: Weak<App>) {
-    let scan = task(0, 0, "scan", |a| async move { a.sync_all().await });
-    let relays = task(1, 0, "relay", |a| async move { drop(a.poll_relays().await.noted("the servers it sends to")) });
-    let tasks = [
-        task(1, 0, "statistics", |a| async move { a.sample_listeners().await.noted("statistics").unwrap_or_default() }),
-        task(1, 0, "phones", |a| async move { a.tend_phones().await }), // even on a standby server: there they have to be closed
+fn relays() -> Task {
+    task(1, 0, "the servers it sends to", |a| async move { a.poll_relays().await })
+}
+
+fn tasks() -> Vec<Task> {
+    vec![
+        task(1, 0, "statistics", |a| async move { a.sample_listeners().await }),
+        // Even on a standby server: there they have to be closed.
+        task(1, 0, "phones", |a| async move { Ok(a.tend_phones().await) }),
         task(1, 0, "integrations", |a| async move {
             for e in a.running() {
                 a.fire(e.id, "periodic", None).await;
             }
+            Ok(())
         }),
-        task(1, 0, "automations", |a| async move { drop(a.run_clocks().await.noted("the automations by the clock")) }),
-        task(1, 0, "alarms", |a| async move { drop(a.ring().await.noted("the alarms")) }),
-        task(1, 0, "shows", |a| async move {
-            a.alert_shows().await.noted("the alerts of the shows");
-            a.announce_shows().await.noted("the posters of the shows");
-        }),
-        task(1, 0, "chart", |a| async move { a.charts().await }),
-        task(1, 0, "shifts", |a| async move { a.shifts_near().await }),
-        task(1, 0, "backup", |a| async move { drop(a.scheduled_backup().await.noted("the backup of the day")) }),
-        task(1, 0, "news", |a| async move { a.prepare_news().await }),
-        task(10, 0, "waiting tracks", |a| async move { drop(a.requeue().await.noted("waiting tracks")) }),
-        task(10, 0, "podcast", |a| async move { a.sync_podcasts().await }),
-        task(10, 0, "playlists with rules", |a| async move { drop(a.sync_smarts().await.noted("playlists with rules")) }),
-        task(60, 35, "second copies", |a| async move { a.mirror_all().await }),
-        task(10, 6, "shows over a shaky line", |a| async move { a.clean_lines().await }),
-        task(60, 2, "updates", |a| async move { a.look_for_updates().await }),
-        task(60, 5, "cleanup", |a| async move {
-            {
-                a.clean_up().await.noted("cleanup");
-                a.clean_quizzes().await.noted("old quizzes");
-            }
-        }),
-    ];
+        task(1, 0, "the automations by the clock", |a| async move { a.run_clocks().await }),
+        task(1, 0, "the alarms", |a| async move { a.ring().await }),
+        task(1, 0, "the alerts of the shows", |a| async move { a.alert_shows().await }),
+        task(1, 0, "the posters of the shows", |a| async move { a.announce_shows().await }),
+        task(1, 0, "chart", |a| async move { Ok(a.charts().await) }),
+        task(1, 0, "shifts", |a| async move { Ok(a.shifts_near().await) }),
+        task(1, 0, "the backup of the day", |a| async move { a.scheduled_backup().await }),
+        task(1, 0, "news", |a| async move { Ok(a.prepare_news().await) }),
+        task(10, 0, "waiting tracks", |a| async move { a.requeue().await }),
+        task(10, 0, "podcast", |a| async move { Ok(a.sync_podcasts().await) }),
+        task(10, 0, "playlists with rules", |a| async move { a.sync_smarts().await }),
+        task(10, 0, "the shows of other radios", |a| async move { a.follow_shared().await }),
+        task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
+        task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
+        task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
+        task(60, 5, "cleanup", |a| async move { a.clean_up().await }),
+        task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),
+    ]
+}
+
+/// Runs as long as the program does.
+pub(crate) async fn keep(me: Weak<App>) {
+    let scan = task(0, 0, "scan", |a| async move { Ok(a.sync_all().await) });
+    let (relays, tasks) = (relays(), tasks());
     if let Some(a) = me.upgrade() {
         relays.go(&a);
         scan.go(&a);
@@ -81,7 +86,7 @@ pub(crate) async fn keep(me: Weak<App>) {
         let me = a.clone();
         tokio::spawn(async move { me.clean_lines().await });
     }
-    let quizzes = task(0, 0, "quizzes", |a| async move { a.end_quizzes().await });
+    let quizzes = task(0, 0, "quizzes", |a| async move { Ok(a.end_quizzes().await) });
     let who = me.clone();
     tokio::spawn(async move {
         let mut each = interval(Duration::from_secs(5));
@@ -115,6 +120,17 @@ pub fn listen_span(table: &str) -> String {
 }
 
 impl App {
+    /// Does once, one after the other, all that happens by itself: which of them fail, and why.
+    pub async fn do_everything(self: &Arc<Self>) -> Vec<String> {
+        let mut out = vec![];
+        for t in tasks().into_iter().chain([relays()]) {
+            if let Err(e) = (t.run)(self.clone()).await {
+                out.push(format!("{}: {e}", t.name));
+            }
+        }
+        out
+    }
+
     /// Looks at every storage with music in it.
     pub async fn sync_all(&self) {
         let l = self.db.all::<StorageLocation>("WHERE type = $1 AND id IN (SELECT media_storage_id FROM stations) ORDER BY id", &[&STORE_MEDIA]).await;
@@ -139,7 +155,7 @@ impl App {
         }
         all.push((0, all.iter().map(|x| x.1).sum()));
         for (station, n) in all {
-            let sql = "INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES ($1, 'hour', $2, $3, $3, $3, 1, 0)
+            let sql = "INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES ($1, 'hour', $2, $3::bigint, $3::bigint, $3::bigint::float8, 1, 0)
                 ON CONFLICT (station_id, period, moment) DO UPDATE SET min = LEAST(analytics.min, excluded.min), max = GREATEST(analytics.max, excluded.max),
                 avg = (analytics.avg * analytics.samples + excluded.avg) / (analytics.samples + 1), samples = analytics.samples + 1";
             self.db.run(sql, &[&station, &hour, &n]).await?;

@@ -366,7 +366,9 @@ impl Engine {
     /// The calls that are turned on.
     pub async fn calls(&self) -> std::sync::Arc<Vec<BotCall>> {
         self.calls
-            .get(crate::outgoing::LIVES_KEPT, || async { Ok(std::sync::Arc::new(self.app.db.all::<BotCall>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?)) })
+            .get(crate::outgoing::LIVES_KEPT, || async {
+                Ok(std::sync::Arc::new(self.app.db.all::<BotCall>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?))
+            })
             .await
     }
 

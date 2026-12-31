@@ -115,4 +115,3 @@ async fn give(c: Ctx) -> Answer {
     c.app.bus.tell(c.st.id, "shifts", &(), false);
     c.ok()
 }
-

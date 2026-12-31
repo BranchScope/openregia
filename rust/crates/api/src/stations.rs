@@ -121,6 +121,7 @@ async fn create(c: Ctx) -> Answer {
         history_items: 5,
         disconnect_ban: 60,
         branding: Branding { accent: "#e4572e".into(), ..Default::default() },
+        broadcast: BroadcastConfig::standard(),
         ..Default::default()
     };
     patch(&mut st, c.change().await?)?;

@@ -14,7 +14,8 @@ use std::time::Duration;
 
 /// A line may stay silent for this long before it counts as broken.
 const SILENCE: Duration = Duration::from_secs(20);
-const AGENT: &str = concat!("OpenRegia/", env!("CARGO_PKG_VERSION"));
+/// Many servers know that name, and the reports of 1.x have it.
+const AGENT: &str = concat!("OpenRegia/", env!("CARGO_PKG_VERSION"), " (like Liquidsoap)");
 
 fn sleep(stop: &AtomicBool, seconds: u64) {
     for _ in 0..seconds * 10 {

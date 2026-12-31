@@ -17,10 +17,6 @@ pub struct Hears {
 }
 
 impl App {
-    /// A show of ours that another radio takes: how it is counted, and whether it is on now.
-    pub async fn given_part(&self, _station: i64, _key: &str) -> Option<(String, bool)> {
-        None
-    }
     /// Where people find the second server.
     pub fn standby_address(&self) -> String {
         String::new()

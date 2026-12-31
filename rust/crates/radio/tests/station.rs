@@ -119,6 +119,8 @@ async fn a_station_from_its_birth_on() {
     assert_eq!((past.len(), past[0].ended_at.is_some(), past[2].ended_at), (3, true, None));
     assert_eq!(past[1].title, second);
 
+    assert_eq!(a.do_everything().await, [""; 0]);
+
     // The control goes away and comes back: nobody hears it.
     a.leave();
     hear(&mut one, 40_000);
