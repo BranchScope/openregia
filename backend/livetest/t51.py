@@ -22,8 +22,8 @@ yt=add(platform="youtube",name="YouTube",quality="1080"); tw=add(platform="twitc
 print("== a video for each"); check("three on air",wait(lambda: list(states().values()).count("on_air")==3,60),states()); time.sleep(6)
 check("each has its own size",[size(f"a{p}") for p in (1952,1951,1953)]==[(1920,1080),(1280,720),(854,480)],[size(f"a{p}") for p in (1952,1951,1953)])
 s=c.get(S+"/video")["shared"]; check("the page says what would be shared",len(s)==1 and s[0]["quality"]=="720" and s[0]["video"]==4500 and sorted(s[0]["lives"])==sorted([yt["id"],tw["id"]]),s)
-def busy(sec=10): # CPU of the whole server in that time
-    a=[c.get(S+"/transmission")["server"]["cpu"] for _ in range(sec) if not time.sleep(1)]; return sum(a)/len(a)
+def busy(sec=12): # CPU of the whole computer: the quietest seconds, because other programs run on it too
+    a=[c.get(S+"/transmission")["server"]["cpu"] for _ in range(sec) if not time.sleep(1)]; a=sorted(a)[:sec//3]; return sum(a)/len(a)
 one=busy()
 print("== one for both"); [p.kill() for p in srv]; time.sleep(1); srv=[take(p,f"b{p}") for p in (1951,1952,1953)]
 c.put(S+"/video",{"one_video":True}); time.sleep(3); check("all on air again",wait(lambda: list(states().values()).count("on_air")==3,90),states()); time.sleep(8)
