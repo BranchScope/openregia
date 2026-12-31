@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -17,6 +18,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/vault"
+	"openregia/internal/video"
 )
 
 // The calls of Telegram and Discord are the job of another program (the bots folder), in its own optional container.
@@ -78,6 +80,7 @@ type BotCallWork struct {
 	Video    bool   `json:"video"`
 	Quality  string `json:"quality"`
 	Volume   int    `json:"volume"`
+	Frames   int    `json:"frames"` // pictures a second
 	URL      string `json:"url"`
 	Fallback string `json:"fallback"`
 	VideoURL string `json:"video_url"`
@@ -195,6 +198,7 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/" + sound + "/" + token + "/" + strconv.Itoa(int(st.ID)),
 					Fallback: inside + localPath(listen)}
 				if x.Video {
+					x.Frames = cmp.Or(e.CallsPace(), video.FPS)
 					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
 				}
 				w.Calls = append(w.Calls, x)
@@ -215,14 +219,14 @@ func localPath(u string) string {
 }
 
 // botsVideo tells whether some call shows the video of the station, and the best quality they ask for.
-func (e *Engine) botsVideo() (quality string, on bool) {
+func (e *Engine) botsVideo() (quality, frames string, on bool) {
 	best := 0
 	for _, c := range e.Calls() {
 		if lines, _ := strconv.Atoi(c.Quality); c.Video && lines >= best {
-			quality, on, best = c.Quality, true, lines
+			quality, frames, on, best = c.Quality, c.Frames, true, lines
 		}
 	}
-	return quality, on
+	return quality, frames, on
 }
 
 // CheckBotAccount and CheckBotCall clean up what people write.
@@ -254,6 +258,7 @@ func CheckBotCall(c *model.BotCall) error {
 	if findQuality(c.Quality) == nil {
 		c.Quality = "1080"
 	}
+	c.Frames = CleanFrames(c.Frames)
 	return nil
 }
 

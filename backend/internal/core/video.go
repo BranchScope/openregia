@@ -40,11 +40,12 @@ type VideoPlatform struct {
 	Keys      string            `json:"keys,omitempty"`    // where to get them
 }
 
-// PlatformQuality is a quality that a platform takes, with the most it accepts for that size at 30 pictures a second.
+// PlatformQuality is a quality that a platform takes, with the most it accepts for that size.
 type PlatformQuality struct {
 	ID    string `json:"id"`    // lines of the picture, one of VideoQualities
-	Video int    `json:"video"` // kbps
+	Video int    `json:"video"` // kbps, at 30 pictures a second
 	Audio int    `json:"audio"`
+	Quick int    `json:"quick,omitempty"` // kbps, at 50 and 60. 0: it does not say that it takes them
 }
 
 // The numbers come from what each platform publishes (the links are next to them). Where it says nothing, from what it
@@ -52,34 +53,34 @@ type PlatformQuality struct {
 var VideoPlatforms = []VideoPlatform{
 	// https://support.google.com/youtube/answer/2853702
 	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Counts: "key", Keys: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", Link: "https://studio.youtube.com/channel/UC/livestreaming",
-		Qualities: []PlatformQuality{{"2160", 42000, 320}, {"1440", 21000, 320}, {"1080", 14000, 320}, {"720", 8000, 320}, {"480", 4000, 320}, {"360", 4000, 320}},
+		Qualities: []PlatformQuality{{"2160", 42000, 320, 50000}, {"1440", 21000, 320, 34000}, {"1080", 14000, 320, 17000}, {"720", 8000, 320, 8000}, {"480", 4000, 320, 0}, {"360", 4000, 320, 0}},
 		Help:      []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
 	// https://github.com/obsproject/obs-studio/blob/master/plugins/rtmp-services/data/services.json
 	{Type: "twitch", Name: "Twitch", Address: "rtmps://ingest.global-contribute.live-video.net:443/app", Shape: "horizontal", Quality: "720", Steady: true, Counts: "app", Keys: "https://dev.twitch.tv/console/apps/create", Link: "https://dashboard.twitch.tv/settings/stream",
-		Qualities: []PlatformQuality{{"1080", 6000, 320}, {"720", 4500, 320}, {"480", 2500, 192}, {"360", 1200, 128}},
+		Qualities: []PlatformQuality{{"1080", 6000, 320, 6000}, {"720", 4500, 320, 6000}, {"480", 2500, 192, 0}, {"360", 1200, 128, 0}},
 		Help:      []any{i18n.Note("open_the_twitch_dashboard_settings_stream"), i18n.Note("copy_the_main_stream_key")}},
 	// https://about.instagram.com/blog/tips-and-tricks/instagram-live-producer/
 	{Type: "instagram", Name: "Instagram", Shape: "vertical", Quality: "720", Steady: true, Rate: 44100, NewKey: true, Link: "https://www.instagram.com/",
-		Qualities: []PlatformQuality{{"1080", 6000, 256}, {"720", 6000, 256}, {"480", 3000, 256}, {"360", 2250, 256}},
+		Qualities: []PlatformQuality{{"1080", 6000, 256, 0}, {"720", 6000, 256, 6000}, {"480", 3000, 256, 0}, {"360", 2250, 256, 0}},
 		Help:      []any{i18n.Note("from_a_computer_open_instagram_and_choose_live"), i18n.Note("copy_the_address_and_the_key_from_instagram"), i18n.Note("when_the_preview_appears_press_go_live_there")}},
 	// https://developers.facebook.com/docs/live-video-api/reference
 	{Type: "facebook", Name: "Facebook", Address: "rtmps://live-api-s.facebook.com:443/rtmp", Shape: "horizontal", Quality: "720", Steady: true, Link: "https://www.facebook.com/live/producer",
-		Qualities: []PlatformQuality{{"1080", 6000, 256}, {"720", 4000, 256}, {"480", 2000, 256}, {"360", 1000, 192}},
+		Qualities: []PlatformQuality{{"1080", 6000, 256, 9000}, {"720", 4000, 256, 6000}, {"480", 2000, 256, 3000}, {"360", 1000, 192, 1500}},
 		Help:      []any{i18n.Note("open_facebook_live_producer_streaming_software"), i18n.Note("turn_on_the_persistent_key_and_copy_it")}},
 	// Whatever it receives, Telegram shows a live at 1280x720: a bigger picture only gets blurred on its servers. Its
 	// apps read 512 KB of every second, so picture and sound together stay under 4194 kbps.
 	{Type: "telegram", Name: "Telegram", Shape: "horizontal", Quality: "720", Seconds: true, Wide: true, Counts: "account", Link: "https://telegram.org/blog/live-streams-forwarding-next-channel",
-		Qualities: []PlatformQuality{{"720", 3700, 320}, {"480", 2000, 320}, {"360", 1000, 192}},
+		Qualities: []PlatformQuality{{"720", 3700, 320, 0}, {"480", 2000, 320, 0}, {"360", 1000, 192, 0}},
 		Help:      []any{i18n.Note("in_your_channel_or_group_start_a_live_stream"), i18n.Note("choose_stream_with_and_copy_address_and_key")}},
 	// https://help.kick.com/en/articles/7066931-how-to-stream-on-kick-com
 	{Type: "kick", Name: "Kick", Shape: "horizontal", Quality: "720", Steady: true, Counts: "app", Keys: "https://kick.com/settings/developer", Link: "https://dashboard.kick.com/channel/stream",
-		Qualities: []PlatformQuality{{"1080", 8000, 256}, {"720", 6000, 256}, {"480", 3000, 192}, {"360", 1500, 128}},
+		Qualities: []PlatformQuality{{"1080", 8000, 256, 8000}, {"720", 6000, 256, 8000}, {"480", 3000, 192, 0}, {"360", 1500, 128, 0}},
 		Help:      []any{i18n.Note("open_the_kick_dashboard_and_copy_both")}},
 	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", NewKey: true, Link: "https://www.tiktok.com/",
-		Qualities: []PlatformQuality{{"1080", 4000, 256}, {"720", 4000, 256}, {"480", 2000, 192}, {"360", 1000, 128}},
+		Qualities: []PlatformQuality{{"1080", 4000, 256, 0}, {"720", 4000, 256, 0}, {"480", 2000, 192, 0}, {"360", 1000, 128, 0}},
 		Help:      []any{i18n.Note("tiktok_gives_a_key_only_to_some_accounts")}},
 	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720",
-		Qualities: []PlatformQuality{{"2160", 25000, 320}, {"1440", 12000, 320}, {"1080", 6000, 320}, {"720", 4000, 256}, {"480", 2000, 192}, {"360", 1000, 128}},
+		Qualities: []PlatformQuality{{"2160", 25000, 320, 35000}, {"1440", 12000, 320, 18000}, {"1080", 6000, 320, 9000}, {"720", 4000, 256, 6000}, {"480", 2000, 192, 3000}, {"360", 1000, 128, 1500}},
 		Help:      []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
 }
 
@@ -119,12 +120,16 @@ func findQuality(id string) *VideoQuality {
 func PageQuality(id string) bool { q := findQuality(id); return q != nil && q.H <= 1080 }
 
 // lightQuality is the same for the public page and for the calls, so one encoder can serve them both.
-func lightQuality(id string) video.Quality {
+func lightQuality(id string, frames int) video.Quality {
 	q := findQuality(id)
 	if q == nil {
 		q = findQuality("720")
 	}
-	return video.Quality{Size: q.size("horizontal"), Video: q.Light, Audio: q.Audio, Seconds: true}
+	x := video.Quality{Size: q.size("horizontal"), Video: q.Light, Audio: q.Audio, Seconds: true, Frames: frames}
+	if frames > 0 {
+		x.Video += x.Video / 4
+	}
+	return x
 }
 
 func (q *VideoQuality) size(shape string) video.Size {
@@ -144,8 +149,8 @@ func (p *VideoPlatform) takes(id string) *PlatformQuality {
 	return nil
 }
 
-// quality is what to send to the platform.
-func (p *VideoPlatform) quality(id, shape string) video.Quality {
+// quality is what to send to the platform. frames is 0 for the usual 30 pictures a second.
+func (p *VideoPlatform) quality(id, shape string, frames int) video.Quality {
 	q := p.takes(id)
 	if q == nil {
 		q = p.takes(p.Quality)
@@ -153,7 +158,11 @@ func (p *VideoPlatform) quality(id, shape string) video.Quality {
 	if p.Wide {
 		shape = "horizontal"
 	}
-	return video.Quality{Size: findQuality(q.ID).size(shape), Video: q.Video, Audio: q.Audio, Seconds: p.Seconds, Steady: p.Steady, Rate: p.Rate}
+	x := video.Quality{Size: findQuality(q.ID).size(shape), Video: q.Video, Audio: q.Audio, Seconds: p.Seconds, Steady: p.Steady, Rate: p.Rate}
+	if frames > 0 && q.Quick > 0 {
+		x.Video, x.Frames = q.Quick, frames
+	}
+	return x
 }
 
 // SharedVideo is the one video that several platforms get, encoded once: the largest size that all of them take, no larger than
@@ -164,7 +173,9 @@ type SharedVideo struct {
 	Video   int    `json:"video"` // kbps
 	Audio   int    `json:"audio"`
 	Lives   []uint `json:"lives"`
+	Frames  string `json:"frames"`
 	encoded video.Quality
+	quick   video.Quality // with more pictures, if all of them take them and want them
 }
 
 // joins tells whether a live gets the shared video. Telegram stays apart unless it is asked: it takes so little that the
@@ -178,7 +189,7 @@ func joins(l *model.LiveVideo, p *VideoPlatform) bool {
 func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 	var out []*SharedVideo
 	for _, shape := range []string{"horizontal", "vertical"} {
-		x := &SharedVideo{Shape: shape}
+		x := &SharedVideo{Shape: shape, Frames: automatic}
 		var ps []*VideoPlatform
 		most := 0
 		for _, l := range lives {
@@ -191,6 +202,7 @@ func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 				most = h
 			}
 			ps, x.Lives = append(ps, p), append(x.Lives, l.ID)
+			x.Frames = fewest(x.Frames, l.Frames)
 		}
 		if len(ps) < 2 {
 			continue
@@ -200,14 +212,15 @@ func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 				continue
 			}
 			x.Quality = q.ID
-			x.encoded = ps[0].quality(q.ID, shape)
-			for _, p := range ps[1:] {
-				o := p.quality(q.ID, shape)
-				x.encoded.Video, x.encoded.Audio = min(x.encoded.Video, o.Video), min(x.encoded.Audio, o.Audio)
-				x.encoded.Seconds, x.encoded.Steady = x.encoded.Seconds || o.Seconds, x.encoded.Steady || o.Steady
-				x.encoded.Rate = max(x.encoded.Rate, o.Rate) // where one wants a rate, the others take it too
+			x.encoded = strictest(ps, q.ID, shape, 0)
+			if slices.ContainsFunc(ps, func(p *VideoPlatform) bool { return p.takes(q.ID).Quick == 0 }) {
+				x.Frames = ""
 			}
 			x.Video, x.Audio = x.encoded.Video, x.encoded.Audio
+			if x.Frames != "" {
+				x.quick = strictest(ps, q.ID, shape, quickest)
+				x.Video = x.quick.Video
+			}
 			out = append(out, x)
 			break
 		}
@@ -215,10 +228,39 @@ func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 	return out
 }
 
-// UsualQuality puts right a quality that the platform no longer takes.
+// strictest is a video that all of those platforms take.
+func strictest(ps []*VideoPlatform, id, shape string, frames int) video.Quality {
+	x := ps[0].quality(id, shape, frames)
+	for _, p := range ps[1:] {
+		o := p.quality(id, shape, frames)
+		x.Video, x.Audio = min(x.Video, o.Video), min(x.Audio, o.Audio)
+		x.Seconds, x.Steady = x.Seconds || o.Seconds, x.Steady || o.Steady
+		x.Rate = max(x.Rate, o.Rate) // where one wants a rate, the others take it too
+	}
+	return x
+}
+
+// fewest is the choice that asks for less, between two.
+func fewest(a, b string) string {
+	for _, x := range []string{"", "50", "60"} {
+		if a == x || b == x {
+			return x
+		}
+	}
+	return automatic
+}
+
+// UsualQuality puts right what the platform no longer takes.
 func UsualQuality(v *model.LiveVideo) {
-	if p := videoPlatform(v.Platform); p != nil && p.takes(v.Quality) == nil {
+	p := videoPlatform(v.Platform)
+	if p == nil {
+		return
+	}
+	if p.takes(v.Quality) == nil {
 		v.Quality = p.Quality
+	}
+	if v.Frames = CleanFrames(v.Frames); p.takes(v.Quality).Quick == 0 {
+		v.Frames = ""
 	}
 }
 
@@ -272,14 +314,31 @@ const (
 func (e *Engine) VideoDir() string      { return e.dir("video") }
 func (e *Engine) CallsVideoDir() string { return e.dir("calls") }
 
+// videoOutputs are the places that must get the video now. With vmu held.
 func (e *Engine) videoOutputs() []video.Output {
 	st := e.Station()
 	out := []video.Output{}
 	shared := map[uint]video.Quality{}
+	used := map[string]int{} // what automatic decided, only for who is still there
+	pace := func(id, choice string) int {
+		n := e.pace(id, choice)
+		if choice == automatic {
+			used[id] = n
+		}
+		return n
+	}
 	if st.Video.OneVideo {
 		for _, x := range SharedVideos(e.allLives()) {
+			if !slices.ContainsFunc(e.Lives(), func(l model.LiveVideo) bool { return slices.Contains(x.Lives, l.ID) }) {
+				continue
+			}
+			q := x.encoded
+			if n := pace("shared-"+x.Shape, x.Frames); n > 0 {
+				q = x.quick
+				q.Frames = n
+			}
 			for _, id := range x.Lives {
-				shared[id] = x.encoded
+				shared[id] = q
 			}
 		}
 	}
@@ -294,19 +353,21 @@ func (e *Engine) videoOutputs() []video.Output {
 		}
 		q, ok := shared[l.ID]
 		if !ok {
-			q = p.quality(l.Quality, l.Shape)
+			UsualQuality(&l)
+			q = p.quality(l.Quality, l.Shape, pace(strconv.Itoa(int(l.ID)), l.Frames))
 		}
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: q, URL: u, Secret: l.Key})
 	}
 	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
-		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
+		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality, pace(pageVideo, st.Video.PageFrames)), Dir: e.VideoDir()})
 	}
 	if f := e.show; f != nil {
 		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
 	}
-	if q, calls := e.botsVideo(); calls {
-		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q), Dir: e.CallsVideoDir(), Opus: true})
+	if q, frames, calls := e.botsVideo(); calls {
+		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q, pace(callsVideo, frames)), Dir: e.CallsVideoDir(), Opus: true})
 	}
+	e.paces.got = used
 	return out
 }
 
@@ -366,6 +427,7 @@ func (e *Engine) syncVideo() {
 	}
 	if v := e.video.Load(); v != nil {
 		v.Set(want, watched)
+		e.keepUp(v)
 	}
 	if here := st.Video.OnDevice() && e.pageHere(&st); here != e.pageSent {
 		e.pageSent = here

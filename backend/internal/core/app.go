@@ -32,7 +32,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.8.3"
+var Version = "1.9.0"
 
 type Config struct {
 	DatabaseURL    string
@@ -114,6 +114,7 @@ type App struct {
 	posters  posters
 	kick     kickKey
 	clips    clips
+	find     finder
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
 
@@ -232,6 +233,7 @@ func New(cfg Config) (*App, error) {
 	}
 	a.Geo = NewGeo(a.Path("geo"))
 	a.Jobs = newJobs(a)
+	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
 	if err := a.openKeys(); err != nil {
 		return nil, fmt.Errorf("keys: %w", err)
@@ -302,6 +304,8 @@ func (a *App) Start() {
 		a.Engine(id)
 	}
 	a.Jobs.Start()
+	go a.runFinder()
+	go a.runHelper()
 	carry.Hello()
 	go a.runScheduler()
 	go a.watchVitals()

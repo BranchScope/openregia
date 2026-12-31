@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { BotAccount, BotCall } from '@/lib/types'
 import { Button, Empty, Field, FormDialog, Input, Loading, Menu, NumberInput, Panel, Select, Switch, Table, Tag, confirm, useAction } from '@/ui'
 import { BotsOff } from '@/ui/bots'
+import { Frames } from '@/ui/frames'
 
 type Kind = BotAccount['kind']
 const NAMES: Record<Kind, string> = { telegram: 'Telegram', discord: 'Discord' }
@@ -313,6 +314,7 @@ function CallForm({ c, b, onClose, again }: { c: Partial<BotCall>; b: BotAccount
               </Select>
             </Field>
           )}
+          {f.video && <Frames value={f.frames} onChange={(frames) => setF({ ...f, frames })} />}
           {f.video && Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
         </>
       )}

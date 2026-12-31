@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
+  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -433,6 +433,7 @@ export function SystemShell() {
             { to: '/system', label: t('settings'), icon: <Settings />, show: has('settings'), end: true },
             { to: '/system/users', label: t('users_and_roles'), icon: <Users />, show: has('users') },
             { to: '/system/storage', label: t('storage'), icon: <Database />, show: has('storage') },
+            { to: '/system/sources', label: t('sources_of_music'), icon: <Search />, show: has('settings') },
             { to: '/system/backups', label: t('backups'), icon: <Archive />, show: has('backups') },
             { to: '/system/standby', label: t('standby_server'), icon: <LifeBuoy />, show: me.user.is_admin },
             { to: '/system/fields', label: t('custom_fields'), icon: <Tags />, show: has('custom_fields') },

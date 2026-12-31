@@ -230,7 +230,7 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		if !ok {
 			return
 		}
-		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, video.FPS
+		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
 		v.Outputs = append(v.Outputs, p)
 	}

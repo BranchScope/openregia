@@ -83,7 +83,7 @@ func (broken) At(int, int) color.Color { panic("broken cover") }
 func TestCaught(t *testing.T) {
 	good := &shown{card: Card{Title: "One", Started: time.Now()}}
 	bad := &shown{card: Card{Title: "Two", Started: time.Now(), Cover: broken{image.NewRGBA(image.Rect(0, 0, 9, 9))}}}
-	p := painter{size: Size{640, 360}}
+	p := painter{size: Size{640, 360}, fps: FPS}
 	defer p.close()
 	for i, s := range []*shown{bad, bad, good, good, bad} { // it goes on with what it had, or with black
 		p.layOut(s, false)

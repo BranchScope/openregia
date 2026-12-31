@@ -9,8 +9,8 @@ import (
 
 const (
 	Rate    = 48000           // samples per second, in stereo
-	FPS     = 30              // frames per second of every video
-	PerTick = Rate / FPS * 2  // samples that go with one frame
+	FPS     = 30              // steps of the clock in a second, and pictures too, unless a video wants more: see Quality.Frames
+	PerTick = Rate / FPS * 2  // samples that go with one step
 	reserve = Rate * 2        // one second, kept aside against small hiccups
 	most    = Rate * 2 * 3    // beyond three seconds the oldest sound is dropped
 	past    = 6 * Rate / slow // sound already used, to find the point of a video
@@ -73,6 +73,7 @@ func init() {
 
 // meter turns the sound into the height of the bars.
 type meter struct {
+	quick  bool // it is read at every step, not every second one: the bars must fall as fast
 	last   [window]float64
 	levels [Bands]float32
 	work   [window]complex128
@@ -91,6 +92,10 @@ func (m *meter) measure() [Bands]float32 {
 		m.work[i] = complex(v*fade[i], 0)
 	}
 	fourier.Transform(m.work[:])
+	rise, fall := 0.7, 0.055
+	if m.quick {
+		rise, fall = 1-math.Sqrt(1-rise), fall/2
+	}
 	for b := range Bands {
 		p := 0.0
 		for i := bands[b]; i < bands[b+1]; i++ {
@@ -99,9 +104,9 @@ func (m *meter) measure() [Bands]float32 {
 		db := 10*math.Log10(p/(window/4*window/4)+1e-18) + 5*float64(b)/Bands*3 // high notes carry less energy
 		v := float32(min(max((db+58)/54, 0), 1))
 		if old := m.levels[b]; v < old {
-			v = max(v, old-0.055)
+			v = max(v, old-float32(fall))
 		} else {
-			v = old + (v-old)*0.7
+			v = old + (v-old)*float32(rise)
 		}
 		m.levels[b] = v
 	}

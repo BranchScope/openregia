@@ -224,7 +224,7 @@ const held = 10 * time.Minute
 
 // carry hands the video to who keeps the connection with the platform: see package carry.
 func (p *push) carry(ctx context.Context, x *encoder) string {
-	l, err := carry.Open(carry.Order{ID: p.out.ID, To: p.out.URL, Hold: int(held.Seconds()), FPS: FPS, Rate: x.q.rate()})
+	l, err := carry.Open(carry.Order{ID: p.out.ID, To: p.out.URL, Hold: int(held.Seconds()), FPS: x.q.fps(), Rate: x.q.rate()})
 	if err != nil {
 		return err.Error()
 	}
@@ -327,11 +327,11 @@ func (q Quality) still(ctx context.Context, f *frame) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := max(q.gop(), 2*FPS)
+	n := 2 * q.fps()
 	go func() {
 		defer s.sound.Close()
 		silence := make([]byte, 4*PerTick/2)
-		for range n + FPS/2 { // some more, so that the last pieces are not cut short
+		for range 2*FPS + FPS/2 { // some more, so that the last pieces are not cut short
 			if _, err := s.sound.Write(silence); err != nil {
 				return
 			}
@@ -340,7 +340,7 @@ func (q Quality) still(ctx context.Context, f *frame) ([]byte, error) {
 	go func() {
 		defer s.pictures.Close()
 		if !q.Steady {
-			_, _ = s.pictures.Write(ivfOpening(q.Size))
+			_, _ = s.pictures.Write(ivfOpening(q.Size, q.fps()))
 		}
 		for i := range n {
 			if !q.Steady {

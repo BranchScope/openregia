@@ -92,10 +92,12 @@ type VideoConfig struct {
 	Lyrics       bool               `json:"lyrics"`        // scrolling lyrics, for the tracks that have them
 	LyricsOnline bool               `json:"lyrics_online"` // look for the missing ones on LRCLIB
 	PageQuality  string             `json:"page_quality"`
+	PageFrames   string             `json:"page_frames"` // pictures a second, as in LiveVideo
 	Layouts      map[string][]Piece `json:"layouts"`     // where the pieces go: wide, tall, wide_lyrics and tall_lyrics, only those that were changed
 	PageServer   bool               `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
 	KeepShows    bool               `json:"keep_shows"`  // the video of the live shows stays next to their recording
 	ShowQuality  string             `json:"show_quality"`
+	ShowFrames   string             `json:"show_frames"`
 	OneVideo     bool               `json:"one_video"` // the platforms get the same video, encoded once
 }
 

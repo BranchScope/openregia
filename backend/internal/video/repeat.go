@@ -8,12 +8,13 @@ import (
 	"openregia/internal/flv"
 )
 
-// The picture of a card changes 15 times per second, and the platforms want 30. Encoding each one twice would cost as
+// The picture of a card changes 15 times per second, and the platforms want 30: half of them, at any speed. Encoding each one twice would cost as
 // much as encoding two of them, so the encoder receives only those that changed. In between goes a picture written here,
 // which says "the same as before" for every square of the image: a few bytes, and no work for anybody.
 
 // repeats knows which pictures the encoder did not receive, and puts them back in the stream that comes out of it.
 type repeats struct {
+	fps     int
 	mu      sync.Mutex
 	missing map[int64]bool // by their number
 
@@ -75,12 +76,13 @@ func (r *repeats) pass(tag flv.Tag, out func(flv.Tag)) {
 	if !r.begun {
 		r.begun, r.base = true, at
 	}
-	n := int64(math.Round(float64(at-r.base)*FPS/1000)) + 1
+	fps := float64(r.fps)
+	n := int64(math.Round(float64(at-r.base)*fps/1000)) + 1
 	if !r.skipped(n) || !r.h264.ok {
 		return
 	}
 	if p := r.h264.repeat(tag[16 : len(tag)-4]); p != nil {
-		r.at = r.base + int64(math.Round(float64(n)*1000/FPS))
+		r.at = r.base + int64(math.Round(float64(n)*1000/fps))
 		r.next = newTag(0x27, 1, r.at, p)
 	}
 }

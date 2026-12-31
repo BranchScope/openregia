@@ -143,7 +143,7 @@ class Account:
 
 
 class Call:
-    KEYS = ("place", "video", "quality", "volume", "url", "video_url")
+    KEYS = ("place", "video", "quality", "frames", "volume", "url", "video_url")
 
     def __init__(self, account: Account, settings: dict):
         self.account, self.settings = account, settings

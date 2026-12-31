@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
+import { Search, ArrowDown, ArrowUp, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -9,7 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Browse, Folder as Dir, Media, Playlist } from '@/lib/types'
 import { filesFromDrop, uploadFiles } from '@/lib/upload'
-import { Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { mediaTitle } from '@/ui/song-picker'
@@ -100,6 +100,9 @@ export function MusicPage() {
               <Button icon={<FolderPlus className="size-4" />} onClick={() => setModal('folder')}>
                 {t('new_folder')}
               </Button>
+              <LinkButton to={s.link('music/find')} icon={<Search className="size-4" />}>
+                {t('find_music')}
+              </LinkButton>
               <FilePick className={btn('primary')} accept={AUDIO} multiple onFiles={(f) => upload(f.map((file) => ({ file, dir: '' })))}>
                 <Upload className="size-4" />
               {t('upload_tracks')}

@@ -12,6 +12,7 @@ type LiveVideo struct {
 	Key       string `gorm:"serializer:secret" json:"key"`
 	Shape     string `json:"shape"`    // horizontal, vertical
 	Quality   string `json:"quality"`  // 2160 to 360
+	Frames    string `json:"frames"`   // pictures a second: 50, 60, auto; empty: 30
 	Together  string `json:"together"` // with the station's one video for several platforms: yes, no; empty: as usual for the platform
 	IsEnabled bool   `json:"is_enabled"`
 

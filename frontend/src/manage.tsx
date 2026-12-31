@@ -34,6 +34,7 @@ const Stations = page(() => import('./pages/stations'), 'Stations')
 const Overview = page(() => import('./pages/overview'), 'Overview')
 const QueuePage = page(() => import('./pages/queue'), 'QueuePage')
 const MusicPage = page(() => import('./pages/music'), 'MusicPage')
+const FindPage = page(() => import('./pages/find'), 'FindPage')
 const playlists = () => import('./pages/playlists')
 const PlaylistsPage = page(playlists, 'PlaylistsPage')
 const PlaylistPage = page(playlists, 'PlaylistPage')
@@ -56,6 +57,7 @@ const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
+const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
 const IntegrationsPage = page(() => import('./pages/integrations'), 'IntegrationsPage')
 const AudioPage = page(() => import('./pages/audio'), 'AudioPage')
@@ -201,6 +203,7 @@ export function Manage() {
           <Route index element={<Overview />} />
           <Route path="queue" element={<QueuePage />} />
           <Route path="music" element={<MusicPage />} />
+          <Route path="music/find" element={<FindPage />} />
           <Route path="playlists" element={<PlaylistsPage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />
@@ -243,6 +246,7 @@ export function Manage() {
           <Route path="/system" element={<SystemPage />} />
           <Route path="/system/users" element={<UsersPage />} />
           <Route path="/system/storage" element={<StoragePage />} />
+          <Route path="/system/sources" element={<SourcesPage />} />
           <Route path="/system/backups" element={<BackupPage />} />
           <Route path="/system/standby" element={<StandbyPage />} />
           <Route path="/system/fields" element={<FieldsPage />} />

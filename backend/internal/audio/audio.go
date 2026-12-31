@@ -416,6 +416,14 @@ func WriteTags(src, dst string, tags map[string]string, art string) error {
 	return nil
 }
 
+// Rewrap moves the sound of a file into another kind of file, without compressing it again.
+func Rewrap(src, dst string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+	_, _, err := run(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, In(src), []string{"-vn", "-map", "0:a:0", "-c", "copy", arg(dst)})...)
+	return err
+}
+
 // Codec returns ffmpeg arguments, extension and MIME type for a live format.
 func Codec(format string, bitrate int) (args []string, ext, mime string) {
 	b := strconv.Itoa(max(bitrate, 32)) + "k"

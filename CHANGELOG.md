@@ -2,6 +2,17 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.9.0
+
+**New music from a search, and smoother video**
+
+- 🔎 [Find music](docs/find-music.md), in **Music**: look for songs you don't have yet, tick them, and they land in your library with title, artists, album and cover
+- 🟢 Paste the [link of a Spotify playlist](docs/find-music.md#a-whole-playlist-from-spotify), an album or a song: OpenRegia reads the names and finds each one in your source. When it is not sure, it asks
+- 🎚️ [You choose where it looks](docs/find-music.md#the-sources), in **System > Sources of music**: YouTube Music, Jamendo, or your own music servers, as many as you like. Off until you add one, because the rights to the music are up to you
+- 🏠 If YouTube doesn't answer your server, [a computer at home takes the songs](docs/find-music.md#when-youtube-doesnt-answer-your-server) and sends them over
+- 🎞️ [Video at 50 and 60 frames per second](docs/live-video.md#50-or-60-frames-per-second): on YouTube, Twitch, Facebook, Kick, Instagram and in the Telegram calls, where they take it. Bars, lyrics and videos move more smoothly
+- 🔋 With **Automatic** it is 60 while the processor has room, and 30 otherwise. Whoever changes nothing stays at 30, at the same cost as before
+
 ## 1.8.3
 
 **The Telegram calls at the best they can sound**

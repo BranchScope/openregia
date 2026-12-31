@@ -7,6 +7,7 @@ import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Frames } from '@/ui/frames'
 
 const shapes = () => [
   { value: 'horizontal' as const, label: t('horizontal') },
@@ -14,13 +15,13 @@ const shapes = () => [
 ]
 
 /** What a platform, or the public page, really gets with this quality: null when it cannot be used there. */
-const weight = (q: VideoQuality, p?: VideoPlatform) => {
+const weight = (q: VideoQuality, frames?: string, p?: VideoPlatform) => {
   const x = p?.qualities.find((y) => y.id === q.id)
-  return p ? (x ? x.video + x.audio : null) : Number(q.id) > 1080 ? null : q.light + q.audio
+  return p ? (x ? ((frames && x.quick) || x.video) + x.audio : null) : Number(q.id) > 1080 ? null : q.light * (frames ? 1.25 : 1) + q.audio
 }
-const options = (list: VideoQuality[], p?: VideoPlatform) =>
+const options = (list: VideoQuality[], frames?: string, p?: VideoPlatform) =>
   list.flatMap((q) => {
-    const w = weight(q, p)
+    const w = weight(q, frames, p)
     return w ? <option key={q.id} value={q.id}>{`${q.id}p, ${dec(w / 1000)} Mbit/s`}</option> : []
   })
 
@@ -199,11 +200,12 @@ export function Lives() {
             <>
               <Field label={t('quality')} className="max-w-72">
                 <Select value={info.settings.page_quality || '720'} disabled={!can} onChange={(e) => void set({ page_quality: e.target.value })}>
-                  {options(info.qualities)}
+                  {options(info.qualities, info.settings.page_frames)}
                 </Select>
               </Field>
+              <Frames value={info.settings.page_frames} disabled={!can} onChange={(page_frames) => void set({ page_frames })} />
               <p className="text-note text-muted">
-                {t('with_100_people_watching_the_server_sends', { n: int(Math.round(((q) => (q ? (weight(q) ?? 0) / 10 : 0))(info.qualities.find((q) => q.id === (info.settings.page_quality || '720'))))) })}
+                {t('with_100_people_watching_the_server_sends', { n: int(Math.round(((q) => (q ? (weight(q, info.settings.page_frames) ?? 0) / 10 : 0))(info.qualities.find((q) => q.id === (info.settings.page_quality || '720'))))) })}
               </p>
             </>
           )}
@@ -217,10 +219,11 @@ export function Lives() {
             <>
               <Field label={t('quality')} className="max-w-72">
                 <Select value={info.settings.show_quality || '720'} disabled={!can} onChange={(e) => void set({ show_quality: e.target.value })}>
-                  {options(info.qualities)}
+                  {options(info.qualities, info.settings.show_frames)}
                 </Select>
               </Field>
-              <p className="text-note text-muted">{t('an_hour_weighs_gb_if_the_show', { gb: dec(((q) => (q ? ((q.light + q.audio) * 3600) / 8e6 : 0))(info.qualities.find((q) => q.id === (info.settings.show_quality || '720')))) })}</p>
+              <Frames value={info.settings.show_frames} disabled={!can} onChange={(show_frames) => void set({ show_frames })} />
+              <p className="text-note text-muted">{t('an_hour_weighs_gb_if_the_show', { gb: dec(((q) => (q ? ((weight(q, info.settings.show_frames) ?? 0) * 3600) / 8e6 : 0))(info.qualities.find((q) => q.id === (info.settings.show_quality || '720')))) })}</p>
             </>
           )}
         </div>
@@ -252,7 +255,7 @@ export function Lives() {
 
 function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean }) {
   const s = useStation()
-  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
+  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
   return (
     <FormDialog
@@ -294,9 +297,10 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('quality')}>
           <Select value={f.quality} onChange={(e) => put({ quality: e.target.value })}>
-            {options(qualities, p)}
+            {options(qualities, f.frames, p)}
           </Select>
         </Field>
+        {p.qualities.some((q) => q.id === f.quality && q.quick) && <Frames value={f.frames} onChange={(frames) => put({ frames })} />}
         {!p.wide && (
           <div className="grid content-start justify-items-start gap-1.5">
             <p className="text-sm font-semibold">{t('shape')}</p>

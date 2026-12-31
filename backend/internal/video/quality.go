@@ -1,6 +1,9 @@
 package video
 
-import "runtime"
+import (
+	"cmp"
+	"runtime"
+)
 
 // threads is as many as the picture needs: every one of them costs a little more work.
 func (s Size) threads() int {
@@ -21,15 +24,19 @@ type Quality struct {
 	Seconds bool // every second stands on its own: see gop
 	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
 	Rate    int  // of the sound. 0: the one it already has
+	Frames  int  // pictures per second. 0: as many as FPS
 }
+
+// fps is how many pictures it has in a second.
+func (q Quality) fps() int { return cmp.Or(q.Frames, FPS) }
 
 // gop is the distance between two complete pictures, in frames. Telegram, the calls and the public page hand the
 // video out in pieces of one second.
 func (q Quality) gop() int {
 	if q.Seconds {
-		return FPS
+		return q.fps()
 	}
-	return 2 * FPS
+	return 2 * q.fps()
 }
 
 // burst is how much the encoder may send at once, in kbits. Where every second travels on its own, one that weighs

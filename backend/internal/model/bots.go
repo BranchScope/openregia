@@ -41,6 +41,7 @@ type BotCall struct {
 	Title     string `json:"title"`
 	Video     bool   `json:"video"`
 	Quality   string `json:"quality"`
+	Frames    string `json:"frames"` // of the video, as in LiveVideo
 	Volume    int    `json:"volume"` // percent
 	IsEnabled bool   `json:"is_enabled"`
 	Asked     bool   `json:"asked"` // from there, with a command: it waits for a yes

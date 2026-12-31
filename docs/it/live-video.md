@@ -39,7 +39,7 @@ Puoi scegliere qualsiasi qualità, da 360p fino alla migliore che la piattaforma
 | TikTok | non accetta | non accetta | 4 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 | Un altro indirizzo | 25 Mbit/s | 12 Mbit/s | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 
-L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, che si fermano lì, e su Kick e TikTok. Le immagini sono 30 al secondo ovunque.
+L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, che si fermano lì, e su Kick e TikTok. I fotogrammi sono 30 al secondo, oppure [50 o 60](#50-o-60-fotogrammi-al-secondo) se vuoi.
 
 - **YouTube, Instagram e Facebook** pubblicano questi numeri. YouTube riceve di meno quando l'immagine si muove poco.
 - **Twitch, Instagram, Facebook e Kick** ricevono sempre lo stesso peso, secondo dopo secondo, perché è così che lavorano meglio.
@@ -47,6 +47,25 @@ L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, c
 - **Telegram** mostra ogni diretta a 1280x720, qualunque cosa riceva, e deforma quelle verticali. Le sue app leggono solo i primi 512 KB di ogni secondo, e quello che non ci sta va perso, audio compreso: la musica sembra rallentare. Per questo OpenRegia resta sempre sotto quella misura.
 
 Quasi tutte le piattaforme comprimono di nuovo la diretta per chi guarda. Quello che mandi è il meglio da cui possono partire, non quello che arriva su un telefono.
+
+### 50 o 60 fotogrammi al secondo
+
+Dalla versione 1.9.0, nella finestra di ogni diretta c'è **Fotogrammi al secondo**: 30, 50, 60 o **Automatico**. Con più fotogrammi le barre, i testi che scorrono e i video dei brani si muovono più fluidi. Una copertina ferma resta uguale.
+
+| Immagine a 50 o 60 | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| YouTube | 50 Mbit/s | 34 Mbit/s | 17 Mbit/s | 8 Mbit/s | solo 30 | solo 30 |
+| Twitch | non accettata | non accettata | 6 Mbit/s | 6 Mbit/s | solo 30 | solo 30 |
+| Instagram | non accettata | non accettata | solo 30 | 6 Mbit/s | solo 30 | solo 30 |
+| Facebook | non accettata | non accettata | 9 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1,5 Mbit/s |
+| Kick | non accettata | non accettata | 8 Mbit/s | 8 Mbit/s | solo 30 | solo 30 |
+| Un altro indirizzo | 35 Mbit/s | 18 Mbit/s | 9 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1,5 Mbit/s |
+
+- **Telegram e TikTok** non dicono di accettarne più di 30, quindi lì la scelta non c'è.
+- **50** serve a chi lavora con telecamere e video fatti in Europa, che spesso ne hanno 25 o 50. Per tutto il resto scegli 60.
+- **Automatico** decide quando il video parte: 60 se negli ultimi minuti il processore è stato occupato per meno di metà, altrimenti 30. Se non riesce a stare al passo torna a 30 da solo.
+- **Con un solo video per più piattaforme**, i fotogrammi sono quelli che tutte accettano.
+- Le [chiamate](calls.md) su Telegram, il video che il tuo server fa per la pagina pubblica e il video di tutta la diretta hanno la stessa scelta. Quando il video lo disegna il dispositivo di chi guarda, segue già il suo schermo: 60 su quasi tutti i telefoni, 120 su alcuni.
 
 ### Un video per più piattaforme
 
@@ -152,7 +171,7 @@ L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove tro
 
 ## Cosa serve al server
 
-Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una, a meno che non [ne condividano uno](#un-video-per-più-piattaforme). Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
+Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. A [60 fotogrammi al secondo](#50-o-60-fotogrammi-al-secondo) sono il 15%, il 25%, il 40% e il 78%, e a 50 un po' meno. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono: un film che riempie l'immagine in 2160p a 60 tiene occupati quasi quattro core. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una, a meno che non [ne condividano uno](#un-video-per-più-piattaforme). Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità e gli stessi fotogrammi.
 
 | Qualità | Pagina pubblica e chiamate |
 |---|---|
@@ -162,6 +181,8 @@ Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p i
 | 720p | 3,3 Mbit/s |
 | 480p | 1,6 Mbit/s |
 | 360p | 0,9 Mbit/s |
+
+A 50 o 60 fotogrammi questi numeri crescono di un quarto.
 
 Se il processore non ce la fa, la pagina te lo dice. Su un server virtuale controlla che si veda il processore vero: con uno generico, spesso chiamato "QEMU Virtual CPU", lo stesso video costa circa sei volte tanto. Se il fornitore lo permette, imposta il tipo di processore su `host`.
 

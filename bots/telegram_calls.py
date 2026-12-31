@@ -287,7 +287,7 @@ class TelegramAccount(Account):
         call.gone = False
         sound = AudioParameters(RATE, CHANNELS, BITRATE)
         if s["video"] and s["video_url"]:  # its sound comes along, in time with the picture, which is sent as it is
-            size = VideoParameters(*SIZES.get(s["quality"], SIZES["1080"]), 30, adjust_by_height=False)
+            size = VideoParameters(*SIZES.get(s["quality"], SIZES["1080"]), s.get("frames") or 30, adjust_by_height=False)
             try:
                 url = await self.api.together(s["video_url"])
             except aiohttp.ClientError:

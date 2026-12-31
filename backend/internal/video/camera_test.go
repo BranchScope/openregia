@@ -56,7 +56,7 @@ func TestCamera(t *testing.T) {
 			c.compare(air[:(n-late)*cameraRate/FPS], n)
 			time.Sleep(150 * time.Millisecond)
 		}
-		at, x := c.moment(n)
+		at, x := c.moment(n, 0)
 		on := x.On
 		if _, ok := c.Lag(); !ok {
 			continue // still a guess
@@ -118,12 +118,12 @@ func TestCameraGuess(t *testing.T) {
 	c := NewCamera(2, nil)
 	defer c.Close()
 	c.Show(Turn{At: 0, On: true})
-	if _, x := c.moment(0); x.On {
+	if _, x := c.moment(0, 0); x.On {
 		t.Fatal("seen before anything arrived")
 	}
 	quiet := func(seconds float64) { c.hear(c.base+int64(len(c.heard)), make([]float32, int(seconds*cameraRate))) }
 	quiet(5)
-	at, x := c.moment(1000 * FPS)
+	at, x := c.moment(1000*FPS, 0)
 	on := x.On
 	if !on || math.Abs(at-3) > 0.001 {
 		t.Fatal(at, on)
@@ -132,25 +132,25 @@ func TestCameraGuess(t *testing.T) {
 		if i%FPS == 0 {
 			quiet(1)
 		}
-		if at, _ = c.moment(1000*FPS + i); math.Abs(at-3-float64(i)/FPS) > 0.001 {
+		if at, _ = c.moment(1000*FPS+i, 0); math.Abs(at-3-float64(i)/FPS) > 0.001 {
 			t.Fatal("it jumped", i, at)
 		}
 	}
 	for i := int64(1); i <= 4*FPS; i++ { // the connection stops: nothing to go back to
-		at, _ = c.moment(1010*FPS + i)
+		at, _ = c.moment(1010*FPS+i, 0)
 	}
 	if math.Abs(at-17) > 0.001 {
 		t.Fatal(at)
 	}
 	quiet(4) // what was missing arrives all together
-	if at, x = c.moment(1015 * FPS); !x.On || math.Abs(at-17) > 1.1 {
+	if at, x = c.moment(1015*FPS, 0); !x.On || math.Abs(at-17) > 1.1 {
 		t.Fatal(at, on)
 	}
 	silent := NewCamera(2, nil) // a browser that sends no sound at all
 	defer silent.Close()
 	silent.Show(Turn{At: 7, On: true})
 	silent.takes = []*take{{at: 7, born: time.Now().Add(-5 * time.Second), more: make(chan struct{})}}
-	if at, x = silent.moment(50); !x.On || math.Abs(at-10) > 0.1 {
+	if at, x = silent.moment(50, 0); !x.On || math.Abs(at-10) > 0.1 {
 		t.Fatal(at, on)
 	}
 }

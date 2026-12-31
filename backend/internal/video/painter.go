@@ -10,6 +10,7 @@ import (
 // painter draws the frames of one encoder.
 type painter struct {
 	size Size
+	fps  int
 	show *shown
 	now  *scene
 	wait chan *scene // the next scene, while it is being laid out
@@ -24,7 +25,7 @@ type painter struct {
 	held *frame    // the last one, while the scene changes
 }
 
-const fadeFrames = 14
+const fadeFrames = 14 // steps
 
 // calm tells whether nothing in the picture moves faster than the bars, which change every second frame.
 func (p *painter) calm(t *tick) bool {
@@ -43,7 +44,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 			p.film.close()
 			p.film = nil
 			if c != nil && !c.mute {
-				p.film = newFilm(ctx, c, p.box(), t.n)
+				p.film = newFilm(ctx, c, p.box(), t, p.fps)
 			}
 		}
 		changed = old == nil || old.version != t.show.version
@@ -51,7 +52,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 	var pic *frame
 	if p.film != nil {
 		var end bool
-		if pic, end = p.film.at(t.n); end {
+		if pic, end = p.film.at(t.picture(p.fps)); end {
 			p.film.close()
 			p.film, pic = nil, nil
 		}
@@ -109,14 +110,14 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
 	}
 	p.cut(faces, turn)
-	f := p.now.render(elapsed, t.position(), t.levels, pic, func(f *frame) {
+	f := p.now.render(elapsed, t.position(), t.bars(p.fps), pic, func(f *frame) {
 		for _, x := range p.cuts {
 			x.draw(f, faces)
 		}
 	})
 	if p.fade > 0 {
 		p.fade--
-		p.mix.mix(f, p.was, 256*p.fade/fadeFrames)
+		p.mix.mix(f, p.was, 256*p.fade/(fadeFrames*p.fps/FPS))
 		return p.mix
 	}
 	return f
@@ -128,7 +129,7 @@ func (p *painter) change() {
 		p.was, p.mix = newFrame(p.size.W, p.size.H), newFrame(p.size.W, p.size.H)
 	}
 	copy(p.was.pix, p.now.stage.pix)
-	p.fade = fadeFrames
+	p.fade = fadeFrames * p.fps / FPS
 }
 
 // cut gets ready to put each face in its place, when they are not where they were.
@@ -182,7 +183,7 @@ func (p *painter) filmed(ctx context.Context, t *tick) (*frame, Turn) {
 	if p.lens == nil {
 		p.lens = newLens(t.camera, p.box())
 	}
-	at, turn := t.camera.moment(t.n)
+	at, turn := t.camera.moment(t.n, t.after)
 	pic := p.lens.picture(ctx, at) // also when nobody sees it: opening a recording takes a while
 	if !turn.On {
 		return nil, turn

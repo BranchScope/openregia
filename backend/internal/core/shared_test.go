@@ -28,6 +28,14 @@ func TestSharedVideo(t *testing.T) {
 	if x = SharedVideos(all); x[0].Quality != "480" || x[0].Video != 2000 {
 		t.Errorf("nobody gets more than what was chosen: %+v", x[0])
 	}
+	all[3].Quality = "1080"
+	all[0].Frames, all[1].Frames, all[2].Frames, all[3].Frames = "60", "auto", "auto", "60"
+	if x = SharedVideos(all); x[0].Frames != "60" || x[0].Video != 6000 || x[0].quick.Frames != 60 {
+		t.Errorf("all of them take 60 pictures a second: %+v", x[0])
+	}
+	if all[2].Frames = ""; SharedVideos(all)[0].Frames != "" {
+		t.Error("one of them wants the usual pictures, and so it is for all")
+	}
 	all[1].Together, all[2].Together, all[3].Together = "no", "no", "no"
 	if x = SharedVideos(all); len(x) != 0 {
 		t.Errorf("one alone does not share: %+v", x[0])

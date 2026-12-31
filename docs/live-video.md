@@ -39,7 +39,7 @@ You can choose any quality from 360p up to the best the platform accepts. OpenRe
 | TikTok | not accepted | not accepted | 4 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 | Another address | 25 Mbit/s | 12 Mbit/s | 6 Mbit/s | 4 Mbit/s | 2 Mbit/s | 1 Mbit/s |
 
-The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebook, which stop there, and on Kick and TikTok. The picture has 30 frames a second everywhere.
+The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebook, which stop there, and on Kick and TikTok. The picture has 30 frames a second, or [50 or 60](#50-or-60-frames-per-second) if you want.
 
 - **YouTube, Instagram and Facebook** publish these numbers. YouTube gets less than that while the picture hardly moves.
 - **Twitch, Instagram, Facebook and Kick** always get the same weight, second after second, because that is what they work best with.
@@ -47,6 +47,25 @@ The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebo
 - **Telegram** shows every live at 1280x720, whatever it receives, and stretches the vertical ones. Its apps read only the first 512 KB of every second, and what does not fit is lost, sound included: the music seems to slow down. That is why OpenRegia always stays under that size.
 
 Almost every platform compresses the live again for whoever watches. What you send is the best they can start from, not what arrives on a phone.
+
+### 50 or 60 frames per second
+
+From version 1.9.0, in the window of each live there is **Frames per second**: 30, 50, 60 or **Automatic**. With more frames the bars, the lyrics that scroll and the videos of the tracks move more smoothly. A cover that stays still looks the same.
+
+| Picture at 50 or 60 | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| YouTube | 50 Mbit/s | 34 Mbit/s | 17 Mbit/s | 8 Mbit/s | 30 only | 30 only |
+| Twitch | not accepted | not accepted | 6 Mbit/s | 6 Mbit/s | 30 only | 30 only |
+| Instagram | not accepted | not accepted | 30 only | 6 Mbit/s | 30 only | 30 only |
+| Facebook | not accepted | not accepted | 9 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1.5 Mbit/s |
+| Kick | not accepted | not accepted | 8 Mbit/s | 8 Mbit/s | 30 only | 30 only |
+| Another address | 35 Mbit/s | 18 Mbit/s | 9 Mbit/s | 6 Mbit/s | 3 Mbit/s | 1.5 Mbit/s |
+
+- **Telegram and TikTok** do not say that they take more than 30, so there the choice is missing.
+- **50** is for whoever works with cameras and videos made in Europe, which often have 25 or 50. For everything else choose 60.
+- **Automatic** decides when the video starts: 60 if the processor has been less than half busy in the last minutes, 30 otherwise. If it cannot keep up it goes back to 30 by itself.
+- **With one video for several platforms**, the frames are those that all of them accept.
+- The [calls](calls.md) on Telegram, the video that your server makes for the public page and the video of a whole show have the same choice. When the device of whoever watches draws the video, it already follows its own screen: 60 on most phones, 120 on some.
 
 ### One video for several platforms
 
@@ -152,7 +171,7 @@ The address of the station is in the top corner, so people know where to find yo
 
 ## What the server needs
 
-On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one, unless they [share one](#one-video-for-several-platforms). The calls and the video the server makes for the public page share the same picture when they have the same quality.
+On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. At [60 frames per second](#50-or-60-frames-per-second) it is 15%, 25%, 40% and 78%, and at 50 a little less. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on: a film that fills the picture in 2160p at 60 keeps almost four cores busy. Each platform gets a video made for its own limits, so count each one, unless they [share one](#one-video-for-several-platforms). The calls and the video the server makes for the public page share the same picture when they have the same quality and the same frames.
 
 | Quality | Public page and calls |
 |---|---|
@@ -162,6 +181,8 @@ On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 144
 | 720p | 3.3 Mbit/s |
 | 480p | 1.6 Mbit/s |
 | 360p | 0.9 Mbit/s |
+
+At 50 or 60 frames these numbers grow by a quarter.
 
 If the processor cannot keep up, the page tells you. On a virtual server, check that it sees the real processor: with a generic one, often called "QEMU Virtual CPU", the same video costs about six times as much. Where the provider lets you choose, set the type of the processor to `host`.
 

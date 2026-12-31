@@ -93,6 +93,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **[Playlist che si riempiono da sole](docs/it/playlists.md)** con le regole che scrivi, e un mix che unisce i brani a tempo, come un DJ.
 - **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
+- **[Cerca musica](docs/it/find-music.md)**: cerchi i brani che ti mancano, uno per uno o dal link di una playlist di Spotify, e li metti nella libreria. Le fonti le scegli tu, e finché non lo fai OpenRegia non chiede niente a nessuno.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
 - **[Lo studio](docs/it/studio.md)**: pulsanti dei jingle per mouse, tastiera e MIDI, una voce da radio senza il rumore della stanza, messaggi vocali degli ascoltatori, e turni che i DJ si possono scambiare.
 - **Ospiti**: chi inviti entra nel programma dal suo browser, con un link e senza installare niente, da qualunque rete.

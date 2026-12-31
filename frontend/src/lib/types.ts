@@ -375,6 +375,8 @@ export interface LiveVideo {
   key: string
   shape: 'horizontal' | 'vertical'
   quality: string
+  /** Pictures a second: 50, 60, auto. Empty is 30. */
+  frames?: string
   /** With the one video of the station: empty, as usual for the platform. */
   together: '' | 'yes' | 'no'
   is_enabled: boolean
@@ -407,6 +409,7 @@ export interface BotCall {
   title: string
   video: boolean
   quality: string
+  frames?: string
   volume: number
   is_enabled: boolean
   asked: boolean
@@ -424,8 +427,8 @@ export interface VideoPlatform {
   help: string[]
   link: string
   new_key: boolean
-  /** What it takes, best first, in kbit/s. */
-  qualities: { id: string; video: number; audio: number }[]
+  /** What it takes, best first, in kbit/s. quick is the one with 50 or 60 pictures a second, if it takes them. */
+  qualities: { id: string; video: number; audio: number; quick?: number }[]
   /** Only horizontal. */
   wide?: boolean
   /** It has rules of its own, and usually stays out of the shared video. */
@@ -444,8 +447,8 @@ export interface VideoQuality {
 }
 export interface VideoInfo {
   /** What the platforms get when they share one video. */
-  shared: { quality: string; shape: 'horizontal' | 'vertical'; video: number; audio: number; lives: number[] }[] | null
-  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; keep_shows: boolean; show_quality: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
+  shared: { quality: string; shape: 'horizontal' | 'vertical'; video: number; audio: number; lives: number[]; frames: string }[] | null
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; page_frames?: string; keep_shows: boolean; show_quality: string; show_frames?: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
   late: number
@@ -995,4 +998,52 @@ export interface Piece {
   size?: number
   align?: string
   text?: string
+}
+export interface MusicSource {
+  id: number
+  kind: 'youtube' | 'jamendo' | 'subsonic' | 'helping'
+  name: string
+  address: string
+  user: string
+  /** Only the code for the computer that helps: the others never leave the server. */
+  password: string
+  is_enabled: boolean
+  /** Another computer takes the songs. */
+  away: boolean
+  seen: string | null
+}
+export interface FoundSong {
+  id: string
+  title: string
+  artists: string[] | null
+  album: string
+  seconds: number
+  cover: string
+  explicit: boolean
+  kind?: string
+  kbps?: number
+  license?: string
+  /** It is in the library already. */
+  media_id?: number
+}
+export interface FoundList {
+  kind: string
+  name: string
+  cover: string
+  /** There are more, but the page does not show them. */
+  cut: boolean
+  songs: FoundSong[]
+}
+export interface SongMatch {
+  found: FoundSong[]
+  sure: boolean
+  error?: string
+}
+export interface Fetch {
+  id: number
+  title: string
+  artists: string[] | null
+  status: 'waiting' | 'taking' | 'ready' | 'error'
+  error: string
+  media_id: number | null
 }

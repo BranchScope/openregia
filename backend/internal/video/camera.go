@@ -364,13 +364,13 @@ func energy(s []float32) float64 {
 }
 
 // moment tells what the camera filmed for frame n, and whether and where it must be seen.
-func (c *Camera) moment(n int64) (at float64, t Turn) {
+func (c *Camera) moment(n int64, after float64) (at float64, t Turn) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed || !c.found && !c.guess(float64(n)/FPS) {
 		return 0, Turn{}
 	}
-	at = float64(n)/FPS + c.lag
+	at = float64(n)/FPS + after + c.lag
 	c.seen = at
 	return at, c.turn(at)
 }

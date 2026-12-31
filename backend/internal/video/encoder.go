@@ -43,7 +43,7 @@ type heard struct {
 	base  int64 // the time of picture 0, in milliseconds. -1: it has not come out yet
 }
 
-// since gives the samples from the picture of that moment on.
+// since gives the samples from that moment on. It is where a second begins, so a step begins there too.
 func (p *heard) since(at int64) ([][]byte, bool) {
 	n := int64(math.Round(float64(at-p.base)*FPS/1000)) - p.first
 	if n < 0 || n > int64(len(p.pcm)) {
@@ -201,7 +201,7 @@ func (x *encoder) encode(outer context.Context) error {
 	}
 	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
 	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
-	var same repeats
+	same := repeats{fps: x.q.fps()}
 	go x.split(ctx, frames, pcm, now)
 	go func() {
 		defer s.sound.Close()
@@ -266,33 +266,37 @@ func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []by
 
 // draw makes the pictures and sends them to the encoder, except those that would be the same as the one before.
 func (x *encoder) draw(ctx context.Context, frames <-chan tick, same *repeats, to io.Writer) {
-	p := painter{size: x.q.Size}
+	fps := int64(x.q.fps())
+	p := painter{size: x.q.Size, fps: int(fps)}
 	defer p.close()
 	if !x.q.Steady {
-		if _, err := to.Write(ivfOpening(x.q.Size)); err != nil {
+		if _, err := to.Write(ivfOpening(x.q.Size, int(fps))); err != nil {
 			return
 		}
 	}
 	var f *frame
-	n := int64(-1)
-	for t := range frames {
-		n++
-		calm := n%2 == 1 && p.calm(&t)
-		if calm && !x.q.Steady {
-			same.skip(n)
-			continue
-		}
-		if !calm {
-			f = p.paint(ctx, &t)
-		}
-		if !x.q.Steady {
-			if _, err := to.Write(ivfHeading(len(f.pix), n)); err != nil {
+	step, n := int64(0), int64(0)
+	for now := range frames {
+		for ; n*FPS < (step+1)*fps; n++ { // the pictures that begin in this step
+			t := now.later(float64(n)/float64(fps) - float64(step)/FPS)
+			calm := n%2 == 1 && p.calm(&t)
+			if calm && !x.q.Steady {
+				same.skip(n)
+				continue
+			}
+			if !calm {
+				f = p.paint(ctx, &t)
+			}
+			if !x.q.Steady {
+				if _, err := to.Write(ivfHeading(len(f.pix), n)); err != nil {
+					return
+				}
+			}
+			if _, err := to.Write(f.pix); err != nil {
 				return
 			}
 		}
-		if _, err := to.Write(f.pix); err != nil {
-			return
-		}
+		step++
 	}
 }
 

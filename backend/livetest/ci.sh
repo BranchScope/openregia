@@ -24,7 +24,7 @@ docker run -d --name "$N-carrier" --network "$NET" -v "$N-carrier:/carrier" --re
 port=(); [ -n "${L:-}" ] || port=(-p 127.0.0.1:18090:8080)
 T=openregia-ci-tool # the pretend services of the tests: the same name in every network
 docker run -d --init --user 100:101 --name "$N-app" --network "$NET" --network-alias openregia --network-alias openregia-ci-app ${port[@]+"${port[@]}"} \
-  -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
+  -e FIND_PROGRAM_URL=http://openregia-ci-tool:9158/ -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
   -e SETUP_CODE=off -v openregia-ci-bin:/app -v "$N-data:/var/openregia" -v "$N-bots:/bots" -v "$N-updates:/updates" -v "$N-carrier:/carrier:ro" \
   -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales \
   -e LRCLIB_URL=http://$T:9099 -e PUSH_HOSTS=http://$T:9101 -e RELEASES_URL=http://$T:9102/ -e TELEGRAM_API=http://$T:9103 \

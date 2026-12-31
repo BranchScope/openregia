@@ -38,8 +38,8 @@ func TestRepeats(t *testing.T) {
 			t.Fatal(len(pics))
 		}
 		var in bytes.Buffer
-		in.Write(ivfOpening(s))
-		var r repeats
+		in.Write(ivfOpening(s, FPS))
+		r := repeats{fps: FPS}
 		var want []int
 		for n := range total {
 			if n%2 == 1 && n/FPS != 2 {

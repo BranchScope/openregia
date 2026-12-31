@@ -38,8 +38,9 @@ func (e *Engine) filmShow(sess *model.LiveSession) {
 		slog.Warn("video of the show not kept: the disk is almost full", "station", e.id)
 		return
 	}
-	f := &filming{sess: sess, quality: lightQuality(st.Video.ShowQuality), file: e.app.Path("tmp", "show-"+utoa(sess.ID)+"-"+Token(4)+".mkv")}
+	f := &filming{sess: sess, file: e.app.Path("tmp", "show-"+utoa(sess.ID)+"-"+Token(4)+".mkv")}
 	e.vmu.Lock()
+	f.quality = lightQuality(st.Video.ShowQuality, e.pace(showVideo, st.Video.ShowFrames))
 	var best video.Quality
 	for _, o := range e.videoOutputs() { // one that is already being made
 		if o.URL != "" && !o.Quality.Size.Vertical() && o.Quality.Video > best.Video {

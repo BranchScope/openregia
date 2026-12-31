@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"math"
 	"os/exec"
 	"reflect"
 	"runtime/debug"
@@ -323,7 +324,9 @@ type tick struct {
 	n      int64
 	pcm    []byte
 	levels *[Bands]float32
-	at     time.Time // the moment of the broadcast shown in this frame
+	smooth [2]*[Bands]float32 // where the bars were one step ago and where they are now, for the videos with more pictures
+	after  float64            // seconds from the beginning of the step, for the same videos
+	at     time.Time          // the moment of the broadcast shown in this frame
 	show   *shown
 	camera *Camera
 }
@@ -345,10 +348,35 @@ type located struct {
 	mute bool // no picture: see Clip.Sound
 }
 
+// later is a moment inside the same step.
+func (t tick) later(after float64) tick {
+	t.after = after
+	t.at = t.at.Add(time.Duration(after * float64(time.Second)))
+	return t
+}
+
+// picture is the number of the picture of this moment, in a video with so many of them in a second.
+func (t *tick) picture(fps int) int64 {
+	return int64(math.Floor((float64(t.n)/FPS+t.after)*float64(fps) + 0.01))
+}
+
+// bars is how high they are at this moment. With more pictures they move at every one of them.
+func (t *tick) bars(fps int) *[Bands]float32 {
+	from, to := t.smooth[0], t.smooth[1]
+	if fps <= FPS || from == nil {
+		return t.levels
+	}
+	var now [Bands]float32
+	for i := range now {
+		now[i] = from[i] + (to[i]-from[i])*float32(t.after*FPS)
+	}
+	return &now
+}
+
 // position tells how far into its file the track is, in this frame.
 func (t *tick) position() float64 {
 	if l := t.show.clip; l != nil {
-		return l.at + float64(t.n-l.n)/FPS
+		return l.at + float64(t.n-l.n)/FPS + t.after
 	}
 	return t.at.Sub(t.show.card.Started).Seconds() + t.show.start
 }
@@ -371,7 +399,7 @@ func (e *Engine) work(ctx context.Context) {
 	defer caught()
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	j, m := &jar{}, &meter{}
+	j, m, quick := &jar{}, &meter{}, &meter{quick: true}
 	go e.follow(ctx, j)
 	start := time.Now()
 	pcm := make([]int16, PerTick)
@@ -379,6 +407,7 @@ func (e *Engine) work(ctx context.Context) {
 	var thin slower
 	var show *shown
 	var levels *[Bands]float32
+	var smooth [2]*[Bands]float32
 	found := make(chan *located, 1)
 	var next time.Time // when to look for the position of the video
 	tries := 0
@@ -417,12 +446,19 @@ func (e *Engine) work(ctx context.Context) {
 		}
 		clip, camera := e.clip, e.camera
 		list := make([]*encoder, 0, len(e.encoders))
+		more := false
 		for _, x := range e.encoders {
 			if !x.asleep.Load() {
 				list = append(list, x)
+				more = more || x.q.fps() > FPS
 			}
 		}
 		e.mu.Unlock()
+		if more {
+			quick.add(pcm)
+			v := quick.measure()
+			smooth[0], smooth[1] = smooth[1], &v
+		}
 		if camera != nil && n%(FPS/2) == 0 {
 			camera.compare(heard, n)
 		}
@@ -451,7 +487,7 @@ func (e *Engine) work(ctx context.Context) {
 			}
 		default:
 		}
-		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
+		t := tick{n: n, pcm: make([]byte, 2*len(pcm)), levels: levels, smooth: smooth, at: time.Now().Add(-time.Duration(late * float64(time.Second))), show: show, camera: camera}
 		if n%(FPS/2) == 0 {
 			if camera != nil {
 				camera.place(n, t.at)

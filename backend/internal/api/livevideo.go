@@ -92,6 +92,7 @@ func editVideo(c *Ctx) error {
 	if !core.PageQuality(st.Video.ShowQuality) {
 		st.Video.ShowQuality = "720"
 	}
+	st.Video.PageFrames, st.Video.ShowFrames = core.CleanFrames(st.Video.PageFrames), core.CleanFrames(st.Video.ShowFrames)
 	if err := c.DB.Model(st).Select("video").Updates(st).Error; err != nil {
 		return err
 	}

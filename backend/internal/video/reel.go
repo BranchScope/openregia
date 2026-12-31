@@ -128,7 +128,7 @@ func (s Script) Same(o Script) bool { return s.n == o.n }
 
 // place tells the devices to which moment of the broadcast the camera belongs: at is the one shown in frame n.
 func (c *Camera) place(n int64, at time.Time) {
-	c.moment(n) // it may have to guess
+	c.moment(n, 0) // it may have to guess
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.closed || !c.found && c.last < 0 {

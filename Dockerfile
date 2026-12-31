@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG VERSION=1.8.3
+ARG VERSION=1.9.0
 
 # 1. Interface
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web
@@ -50,7 +50,7 @@ FROM savonet/liquidsoap:v2.4.7 AS base
 USER root
 # The postgresql-client version must match the database in docker-compose.yml.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fonts-dejavu-core fonts-droid-fallback fonts-nanum postgresql-client-17 tzdata \
+ && apt-get install -y --no-install-recommends ca-certificates curl ffmpeg fonts-dejavu-core fonts-droid-fallback fonts-nanum postgresql-client-17 quickjs tzdata \
  && rm -rf /var/lib/apt/lists/* \
  && find /usr/share/fonts/truetype/nanum -type f ! -name NanumGothic.ttf ! -name NanumGothicBold.ttf -delete \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \

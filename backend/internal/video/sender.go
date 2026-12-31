@@ -32,11 +32,12 @@ func (q Quality) ffmpeg(ownSound bool) []string {
 	kbps := func(n int) string { return strconv.Itoa(n) + "k" }
 	gop := strconv.Itoa(q.gop())
 	// Looking half a second ahead gives the quality of a slower preset for the price of this one.
-	x264 := "rc-lookahead=10:mbtree=1"
+	ahead := func(pictures int) string { return strconv.Itoa(pictures * q.fps() / FPS) }
+	x264 := "rc-lookahead=" + ahead(10) + ":mbtree=1"
 	pictures := []string{"-f", "ivf"} // every picture says when it goes: see repeats
 	if q.Steady {                     // the same weight all the time, so every picture must go through the encoder
-		x264 = "rc-lookahead=15:mbtree=1:nal-hrd=cbr:force-cfr=1"
-		pictures = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(FPS)}
+		x264 = "rc-lookahead=" + ahead(15) + ":mbtree=1:nal-hrd=cbr:force-cfr=1"
+		pictures = []string{"-f", "rawvideo", "-pix_fmt", "yuv420p", "-video_size", size, "-framerate", strconv.Itoa(q.fps())}
 	}
 	sound := []string{"-probesize", "32", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2"}
 	made := []string{"-c:a", "aac", "-b:a", kbps(q.Audio), "-ar", strconv.Itoa(q.rate())}
@@ -55,7 +56,7 @@ func (q Quality) ffmpeg(ownSound bool) []string {
 	add("-i", "pipe:3")
 	add("-map", "0:v", "-map", "1:a")
 	add("-vf", "setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709") // what it already is: otherwise ffmpeg converts it
-	add("-fps_mode", "passthrough", "-enc_time_base:v", "1:"+strconv.Itoa(FPS), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/FPS)+")")
+	add("-fps_mode", "passthrough", "-enc_time_base:v", "1:"+strconv.Itoa(q.fps()), "-force_key_frames", "expr:gte(t,n_forced*"+strconv.Itoa(q.gop()/q.fps())+")")
 	add("-c:v", "libx264", "-preset", "superfast", "-x264-params", x264, "-bf", "0", "-profile:v", "high", "-threads", strconv.Itoa(q.Size.threads()))
 	add("-g", gop, "-keyint_min", gop, "-sc_threshold", "0", "-b:v", kbps(q.Video), "-maxrate", kbps(q.Video), "-bufsize", kbps(q.burst()))
 	add("-pix_fmt", "yuv420p", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709")
@@ -141,11 +142,11 @@ func roomy(p io.Writer) {
 }
 
 // ivfOpening is the beginning of a stream of plain pictures, each with its own time.
-func ivfOpening(s Size) []byte {
+func ivfOpening(s Size, fps int) []byte {
 	b := []byte("DKIF\x00\x00\x20\x00I420")
 	b = binary.LittleEndian.AppendUint16(b, uint16(s.W))
 	b = binary.LittleEndian.AppendUint16(b, uint16(s.H))
-	b = binary.LittleEndian.AppendUint32(b, FPS)
+	b = binary.LittleEndian.AppendUint32(b, uint32(fps))
 	b = binary.LittleEndian.AppendUint32(b, 1)
 	return binary.LittleEndian.AppendUint64(b, 0)
 }

@@ -34,7 +34,7 @@ func TestCuts(t *testing.T) {
 		}
 		plain := append([]byte{}, s.render(20, 20, &levels, nil, nil).pix...)
 		for _, x := range []Turn{turn, onCover} {
-			p := painter{size: size, now: s}
+			p := painter{size: size, fps: FPS, now: s}
 			p.cut(filmed, x)
 			if len(p.cuts) != 2 || p.fade == 0 {
 				t.Fatal(size, len(p.cuts), p.fade)
