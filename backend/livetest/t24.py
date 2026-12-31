@@ -40,7 +40,7 @@ r=put(g["id"],{"artists":["Mina","Celentano","AC/DC"],"artist":"Mina con Celenta
 r=put(g["id"],{"artist":"Mina & Celentano"}); check("only the line",r["artists"]==["Mina & Celentano"],r)
 r=put(g["id"],{"artists":["Mina"," celentano ","CELENTANO",""]}); check("no doubles, no blanks",r["artists"]==["Mina","celentano"],r)
 r=c.post(S+"/media/batch",{"do":"edit","ids":[g["id"]],"fields":{"artist":"Mina ft. Celentano"}}); check("accepted",r.get("done")==1,r); r=c.get(f"{S}/media/{g['id']}"); check("many tracks at once",r["artists"]==["Mina","Celentano"],r)
-r=c.get(S+"/media?q=Battisti"); check("found by the third one",[f["title"] for f in r["files"]]==["Two in an MP3"],r)
+r=c.get(S+"/media?q=Lucio%20Battisti"); check("found by the third one",[f["title"] for f in r["files"]]==["Two in an MP3"],r)
 csv=c.get(S+"/media/export"); csv=csv.decode() if isinstance(csv,bytes) else str(csv); check("in the CSV","Mina; Adriano Celentano; Lucio Battisti" in csv,csv[:300])
 
 print("== on air and in the charts")
