@@ -11,12 +11,23 @@ _Dalla versione 1.9.0._ In **Musica > Cerca musica** cerchi i brani che la tua s
 ## Cercare un brano
 
 1. Scrivi un titolo, meglio con l'artista, e premi **Cerca**.
-2. Spunta i brani che vuoi. Quelli che hai già dicono **Nella tua libreria**. Ogni pagina ne mostra venti: **Successivi** porta agli altri, e le spunte che hai messo restano.
+2. Spunta i brani che vuoi. Quelli che hai già dicono **Nella tua libreria**. **Successivi** ne porta altri, e le spunte che hai messo restano.
 3. Scegli la cartella e, se vuoi, una playlist. Poi premi il pulsante in fondo.
 
 Arrivano uno alla volta, con titolo, artisti, album e copertina. Puoi chiudere la pagina: la lista è lì quando torni.
 
 Hai cambiato idea? La **X** accanto a un brano lo toglie dalla lista, anche mentre sta arrivando. **Ferma e svuota** lo fa per tutti. Quello che è già in libreria ci resta. Se scegli un brano che hai già, non viene preso di nuovo: finisce solo nella playlist che hai indicato.
+
+## Ordine e filtri
+
+_Dalla versione 1.9.1._ Sopra i brani scegli:
+
+- **Brani per pagina**: da 5 a 100. Il browser se lo ricorda, e si ricorda anche l'ordine.
+- **Ordina per**: titolo, artista, album, durata o qualità. La freccia accanto inverte l'ordine.
+- **Qualità**: solo da 192, 256 o 320 kbit/s in su, oppure solo file senza perdita. C'è quando la fonte dichiara la qualità dei brani. YouTube Music non lo fa.
+- **Solo quelli che non hai**.
+
+Le fonti danno i brani venti alla volta, quindi ordine e filtri lavorano su quelli trovati finora. Girando le pagine ne arrivano altri, che vanno al loro posto. **Prendi** prende solo i brani spuntati che passano i filtri.
 
 ## Una playlist intera da Spotify
 

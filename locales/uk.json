@@ -3557,7 +3557,18 @@
     "requests_need_your_yes": "Ніщо не потрапляє до черги саме: кожне замовлення ви схвалюєте в розділі «Повідомлення і замовлення» або в Студії.",
     "manage_sources": "Керувати джерелами",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Зупинити завантаження «{title}»"
+    "stop_taking_title": "Зупинити завантаження «{title}»",
+    "songs_per_page": "Треків на сторінці",
+    "sort_songs_by": "Сортувати за",
+    "as_they_come": "Як надійшли",
+    "turn_the_order_around": "Зворотний порядок",
+    "any_quality": "Будь-яка якість",
+    "at_least_n_kbit_s": "Щонайменше {n} кбіт/с",
+    "lossless_only": "Лише без втрат",
+    "only_songs_you_do_not_have": "Лише ті, яких у тебе немає",
+    "among_the_songs_found_so_far": "Порядок і фільтри діють на вже знайдені треки ({n}). Нові надходять, коли гортаєш сторінки.",
+    "no_song_passes_the_filters": "Жоден трек не проходить ці фільтри",
+    "look_for_more_songs": "Шукати ще"
   },
   "bots": {
     "calls_tab": "Дзвінки",

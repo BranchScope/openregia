@@ -3473,7 +3473,18 @@
     "requests_need_your_yes": "自動でキューに入るものはありません。「メッセージとリクエスト」またはスタジオで一件ずつ承認します。",
     "manage_sources": "ソースを管理",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "{title}の取得を中止"
+    "stop_taking_title": "{title}の取得を中止",
+    "songs_per_page": "1 ページの曲数",
+    "sort_songs_by": "並べ替え",
+    "as_they_come": "届いた順",
+    "turn_the_order_around": "順序を逆にする",
+    "any_quality": "すべての音質",
+    "at_least_n_kbit_s": "{n} kbit/s 以上",
+    "lossless_only": "ロスレスのみ",
+    "only_songs_you_do_not_have": "持っていない曲だけ",
+    "among_the_songs_found_so_far": "これまでに見つかった {n} 曲の中で並べ替えと絞り込みをしています。ページを進めると増えます。",
+    "no_song_passes_the_filters": "この条件に合う曲はありません",
+    "look_for_more_songs": "もっと探す"
   },
   "bots": {
     "calls_tab": "通話",

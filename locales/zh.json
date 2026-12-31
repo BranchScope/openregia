@@ -3473,7 +3473,18 @@
     "requests_need_your_yes": "没有什么会自动加入队列：你在“留言与点歌”或直播间里逐一批准。",
     "manage_sources": "管理来源",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "停止获取 {title}"
+    "stop_taking_title": "停止获取 {title}",
+    "songs_per_page": "每页歌曲数",
+    "sort_songs_by": "排序方式",
+    "as_they_come": "按到达顺序",
+    "turn_the_order_around": "反转顺序",
+    "any_quality": "任意音质",
+    "at_least_n_kbit_s": "至少 {n} kbit/s",
+    "lossless_only": "仅无损",
+    "only_songs_you_do_not_have": "只看你没有的",
+    "among_the_songs_found_so_far": "在目前找到的 {n} 首歌曲中排序和筛选。翻页时会有更多。",
+    "no_song_passes_the_filters": "没有歌曲符合这些筛选条件",
+    "look_for_more_songs": "继续查找"
   },
   "bots": {
     "calls_tab": "通话",

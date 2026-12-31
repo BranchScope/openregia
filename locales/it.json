@@ -3514,7 +3514,18 @@
     "requests_need_your_yes": "Niente entra in coda da solo: approvi ogni richiesta in Messaggi e richieste, o nello Studio.",
     "manage_sources": "Gestisci le fonti",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Non prendere più {title}"
+    "stop_taking_title": "Non prendere più {title}",
+    "songs_per_page": "Brani per pagina",
+    "sort_songs_by": "Ordina per",
+    "as_they_come": "Come arrivano",
+    "turn_the_order_around": "Inverti l'ordine",
+    "any_quality": "Qualsiasi qualità",
+    "at_least_n_kbit_s": "Almeno {n} kbit/s",
+    "lossless_only": "Solo senza perdita",
+    "only_songs_you_do_not_have": "Solo quelli che non hai",
+    "among_the_songs_found_so_far": "In ordine e filtrati fra i {n} brani trovati finora. Ne arrivano altri girando le pagine.",
+    "no_song_passes_the_filters": "Nessun brano passa questi filtri",
+    "look_for_more_songs": "Cercane altri"
   },
   "bots": {
     "calls_tab": "Chiamate",

@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Hiçbir şey kuyruğa kendiliğinden girmez: her isteği Mesajlar ve istekler bölümünde ya da Stüdyoda onaylarsın.",
     "manage_sources": "Kaynakları yönet",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "{title} indirmesini durdur"
+    "stop_taking_title": "{title} indirmesini durdur",
+    "songs_per_page": "Sayfadaki parça sayısı",
+    "sort_songs_by": "Sırala",
+    "as_they_come": "Geldikleri gibi",
+    "turn_the_order_around": "Sırayı ters çevir",
+    "any_quality": "Her kalite",
+    "at_least_n_kbit_s": "En az {n} kbit/s",
+    "lossless_only": "Yalnızca kayıpsız",
+    "only_songs_you_do_not_have": "Yalnızca sende olmayanlar",
+    "among_the_songs_found_so_far": "Şu ana kadar bulunan {n} parça arasında sıralandı ve süzüldü. Sayfaları çevirdikçe yenileri gelir.",
+    "no_song_passes_the_filters": "Bu filtrelerden geçen parça yok",
+    "look_for_more_songs": "Daha fazla ara"
   },
   "bots": {
     "calls_tab": "Aramalar",

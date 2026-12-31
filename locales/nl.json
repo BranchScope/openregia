@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Niets komt vanzelf in de wachtrij: je keurt elk verzoek goed in Berichten en verzoeken, of in de Studio.",
     "manage_sources": "Bronnen beheren",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "{title} niet meer ophalen"
+    "stop_taking_title": "{title} niet meer ophalen",
+    "songs_per_page": "Nummers per pagina",
+    "sort_songs_by": "Sorteren op",
+    "as_they_come": "Zoals ze komen",
+    "turn_the_order_around": "Volgorde omkeren",
+    "any_quality": "Elke kwaliteit",
+    "at_least_n_kbit_s": "Minstens {n} kbit/s",
+    "lossless_only": "Alleen zonder verlies",
+    "only_songs_you_do_not_have": "Alleen wat je nog niet hebt",
+    "among_the_songs_found_so_far": "Gesorteerd en gefilterd binnen de {n} nummers die tot nu toe zijn gevonden. Bij het bladeren komen er meer.",
+    "no_song_passes_the_filters": "Geen nummer voldoet aan deze filters",
+    "look_for_more_songs": "Meer zoeken"
   },
   "bots": {
     "calls_tab": "Gesprekken",

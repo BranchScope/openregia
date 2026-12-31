@@ -13,7 +13,8 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🧹 A request that nobody answers for a day no longer stops that person from asking again
 - 🎞️ The [video in the Telegram calls](docs/calls.md) no longer stops for a moment every second. It was there at 30 pictures per second too, and at 50 and 60 it showed more. The station made the video evenly: it was the call that sent the heaviest picture of each second too slowly
 - 👥 The artists after a "feat." in the title [join the track by themselves](docs/playlists.md#tracks-with-more-than-one-artist), one by one, also when commas separate them. The music you already have is read again once, at the update. When a file already lists its artists, that list counts
-- 📄 [Find music](docs/find-music.md) shows twenty songs per page and goes on as far as the source does. **Manage sources**, at the top, opens the sources
+- 📄 [Find music](docs/find-music.md) is in pages now, from 5 to 100 songs each, and goes on as far as the source does. **Manage sources**, at the top, opens the sources
+- 🔀 There you also [sort and filter the songs](docs/find-music.md#sorting-and-filters): by title, artist, album, length or quality, from a quality up, or only the ones you don't have
 - ⏹️ **Stop and clear**, and the **X** next to a song, now also stop the song that is arriving. The next one starts at once
 - ♻️ A song you already have isn't downloaded a second time: it only goes in the playlist you picked
 

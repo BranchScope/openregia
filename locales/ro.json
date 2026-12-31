@@ -3557,7 +3557,18 @@
     "requests_need_your_yes": "Nimic nu intră singur în coadă: aprobi fiecare cerere în Mesaje și cereri sau în Studio.",
     "manage_sources": "Gestionează sursele",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Nu mai lua {title}"
+    "stop_taking_title": "Nu mai lua {title}",
+    "songs_per_page": "Piese pe pagină",
+    "sort_songs_by": "Sortează după",
+    "as_they_come": "Cum vin",
+    "turn_the_order_around": "Inversează ordinea",
+    "any_quality": "Orice calitate",
+    "at_least_n_kbit_s": "Cel puțin {n} kbit/s",
+    "lossless_only": "Doar fără pierderi",
+    "only_songs_you_do_not_have": "Doar cele pe care nu le ai",
+    "among_the_songs_found_so_far": "Sortate și filtrate printre cele {n} piese găsite până acum. Mai vin altele când schimbi pagina.",
+    "no_song_passes_the_filters": "Nicio piesă nu trece de aceste filtre",
+    "look_for_more_songs": "Caută mai multe"
   },
   "bots": {
     "calls_tab": "Apeluri",

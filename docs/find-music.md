@@ -11,12 +11,23 @@ It is off until the administrator adds a source, in **System > Sources of music*
 ## Looking for a song
 
 1. Write a title, better with the artist, and press **Search**.
-2. Tick the songs you want. The ones you already have say **In your library**. There are twenty in a page: **Next** brings the others, and what you ticked stays ticked.
+2. Tick the songs you want. The ones you already have say **In your library**. **Next** brings more of them, and what you ticked stays ticked.
 3. Choose the folder and, if you like, a playlist. Then press the button at the bottom.
 
 They arrive one at a time, with their title, artists, album and cover. You can close the page: the list is there when you come back.
 
 Changed your mind? The **X** next to a song takes it off the list, also while it is arriving. **Stop and clear** does it for all of them. What is in the library already stays there. If you choose a song that you already have, it isn't taken again: it only goes in the playlist you picked.
+
+## Sorting and filters
+
+_Since version 1.9.1._ Above the songs you choose:
+
+- **Songs per page**: from 5 to 100. Your browser remembers it, and the order too.
+- **Sort by**: title, artist, album, length or quality. The arrow next to it turns the order around.
+- **Quality**: only from 192, 256 or 320 kbit/s up, or only lossless files. It's there when the source says the quality of its songs. YouTube Music doesn't.
+- **Only the ones you don't have**.
+
+Sources give their songs twenty at a time, so the order and the filters work on those found so far. As you turn the pages, more come and take their place. **Take** only takes the ticked songs that pass the filters.
 
 ## A whole playlist from Spotify
 

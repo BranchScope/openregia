@@ -3514,7 +3514,18 @@
     "requests_need_your_yes": "Nothing joins the queue by itself: you approve each request in Messages and requests, or in the Studio.",
     "manage_sources": "Manage sources",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Stop taking {title}"
+    "stop_taking_title": "Stop taking {title}",
+    "songs_per_page": "Songs per page",
+    "sort_songs_by": "Sort by",
+    "as_they_come": "As they come",
+    "turn_the_order_around": "Turn the order around",
+    "any_quality": "Any quality",
+    "at_least_n_kbit_s": "At least {n} kbit/s",
+    "lossless_only": "Lossless only",
+    "only_songs_you_do_not_have": "Only the ones you don't have",
+    "among_the_songs_found_so_far": "Sorted and filtered among the {n} songs found so far. More come as you turn the pages.",
+    "no_song_passes_the_filters": "No song passes these filters",
+    "look_for_more_songs": "Look for more"
   },
   "bots": {
     "calls_tab": "Calls",

@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Gnente va in coa da solo: te aprovi ogni richiesta in Messagi e richieste, o in Studio.",
     "manage_sources": "Gestissi le fonti",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "No sta pì tor {title}"
+    "stop_taking_title": "No sta pì tor {title}",
+    "songs_per_page": "Tochi par pagina",
+    "sort_songs_by": "Meti in ordine par",
+    "as_they_come": "Come che i riva",
+    "turn_the_order_around": "Volta l'ordine",
+    "any_quality": "Qualsiasi qualità",
+    "at_least_n_kbit_s": "Almanco {n} kbit/s",
+    "lossless_only": "Solo sensa perdita",
+    "only_songs_you_do_not_have": "Solo quei che no te ghe",
+    "among_the_songs_found_so_far": "In ordine e filtrai tra i {n} tochi catai fin desso. Ghe ne riva altri voltando le pagine.",
+    "no_song_passes_the_filters": "Nissun toco passa sti filtri",
+    "look_for_more_songs": "Sercane altri"
   },
   "bots": {
     "calls_tab": "Ciamade",

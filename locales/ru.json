@@ -3557,7 +3557,18 @@
     "requests_need_your_yes": "Ничто не попадает в очередь само: каждую заявку вы одобряете в разделе «Сообщения и заявки» или в Студии.",
     "manage_sources": "Управлять источниками",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Остановить загрузку «{title}»"
+    "stop_taking_title": "Остановить загрузку «{title}»",
+    "songs_per_page": "Треков на странице",
+    "sort_songs_by": "Сортировать по",
+    "as_they_come": "Как пришли",
+    "turn_the_order_around": "Обратный порядок",
+    "any_quality": "Любое качество",
+    "at_least_n_kbit_s": "Не меньше {n} кбит/с",
+    "lossless_only": "Только без потерь",
+    "only_songs_you_do_not_have": "Только те, которых у тебя нет",
+    "among_the_songs_found_so_far": "Порядок и фильтры действуют на уже найденные треки ({n}). Новые приходят, когда листаешь страницы.",
+    "no_song_passes_the_filters": "Ни один трек не проходит эти фильтры",
+    "look_for_more_songs": "Искать ещё"
   },
   "bots": {
     "calls_tab": "Звонки",

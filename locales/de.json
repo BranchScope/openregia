@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Nichts kommt von allein in die Warteschlange: Du genehmigst jeden Wunsch unter Nachrichten und Wünsche oder im Studio.",
     "manage_sources": "Quellen verwalten",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "{title} nicht mehr laden"
+    "stop_taking_title": "{title} nicht mehr laden",
+    "songs_per_page": "Titel pro Seite",
+    "sort_songs_by": "Sortieren nach",
+    "as_they_come": "Wie sie kommen",
+    "turn_the_order_around": "Reihenfolge umkehren",
+    "any_quality": "Jede Qualität",
+    "at_least_n_kbit_s": "Mindestens {n} kbit/s",
+    "lossless_only": "Nur verlustfrei",
+    "only_songs_you_do_not_have": "Nur die, die du nicht hast",
+    "among_the_songs_found_so_far": "Sortiert und gefiltert unter den {n} bisher gefundenen Titeln. Beim Blättern kommen weitere dazu.",
+    "no_song_passes_the_filters": "Kein Titel passt zu diesen Filtern",
+    "look_for_more_songs": "Weitere suchen"
   },
   "bots": {
     "calls_tab": "Anrufe",

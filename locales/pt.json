@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Nada entra na fila sozinho: você aprova cada pedido em Mensagens e pedidos, ou no Estúdio.",
     "manage_sources": "Gerenciar as fontes",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Parar de baixar {title}"
+    "stop_taking_title": "Parar de baixar {title}",
+    "songs_per_page": "Músicas por página",
+    "sort_songs_by": "Ordenar por",
+    "as_they_come": "Como chegam",
+    "turn_the_order_around": "Inverter a ordem",
+    "any_quality": "Qualquer qualidade",
+    "at_least_n_kbit_s": "Pelo menos {n} kbit/s",
+    "lossless_only": "Só sem perdas",
+    "only_songs_you_do_not_have": "Só as que você não tem",
+    "among_the_songs_found_so_far": "Em ordem e filtradas entre as {n} músicas encontradas até agora. Chegam mais conforme você muda de página.",
+    "no_song_passes_the_filters": "Nenhuma música passa por esses filtros",
+    "look_for_more_songs": "Procurar mais"
   },
   "bots": {
     "calls_tab": "Chamadas",

@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Niente trase int''a fila 'a sulo: appruove ogni richiesta int'a Mmasciate e richieste, o int''o Studio.",
     "manage_sources": "Gestisce 'e fonte",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Nun piglià cchiù {title}"
+    "stop_taking_title": "Nun piglià cchiù {title}",
+    "songs_per_page": "Brane pe paggena",
+    "sort_songs_by": "Miette 'n ordine pe",
+    "as_they_come": "Comme arrivano",
+    "turn_the_order_around": "Avota l'ordine",
+    "any_quality": "Qualunque qualità",
+    "at_least_n_kbit_s": "Almeno {n} kbit/s",
+    "lossless_only": "Sulo senza perdita",
+    "only_songs_you_do_not_have": "Sulo chille ca nun tiene",
+    "among_the_songs_found_so_far": "'N ordine e filtrate 'mmiez'ê {n} brane truvate fino a mo. N'arrivano ate quanno gire 'e ppaggene.",
+    "no_song_passes_the_filters": "Nisciunu brano passa sti filtre",
+    "look_for_more_songs": "Trovane ate"
   },
   "bots": {
     "calls_tab": "Chiammate",

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, ExternalLink, RotateCcw, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { ArrowDownNarrowWide, ArrowUpNarrowWide, Download, ExternalLink, RotateCcw, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, qs } from '@/lib/api'
 import { clock } from '@/lib/format'
@@ -18,7 +18,45 @@ interface Row {
   on: boolean
 }
 const BATCH = 5
-const SHOWN = 20 // songs in a page
+
+/** How the songs are shown. The browser remembers it. */
+interface View {
+  per: number // songs in a page
+  by: '' | 'title' | 'artist' | 'album' | 'length' | 'quality'
+  down: boolean
+  least: number // kbit/s. 1000: only without loss
+  fresh: boolean // only those that are not in the library
+}
+const PER = [5, 10, 20, 50, 100]
+const SORTS = { '': 'as_they_come', title: 'title', artist: 'artist', album: 'album', length: 'length', quality: 'quality' } as const
+const KEY = 'openregia-find'
+const readView = (): View => {
+  const v: View = { per: 20, by: '', down: false, least: 0, fresh: false }
+  try {
+    const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<View>
+    // The filters start open: a song that is missing for a choice of last month would be a mystery.
+    if (PER.includes(kept.per!)) v.per = kept.per!
+    if (kept.by && kept.by in SORTS) Object.assign(v, { by: kept.by, down: !!kept.down })
+  } catch {
+    /* as it comes */
+  }
+  return v
+}
+const LOSSLESS = /^(flac|alac|wav|aiff?|ape|wv|tta)$/i
+/** What the source says about the file, as a number that grows with the quality. */
+const quality = (r: Row) => {
+  const x = r.found?.[r.pick]
+  return x ? (LOSSLESS.test(x.kind ?? '') ? 1000 : 0) + Math.min(x.kbps ?? 0, 990) : -1
+}
+const passes = (r: Row, v: View) => !(v.fresh && r.want.media_id) && (!v.least || quality(r) >= v.least)
+const words = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true })
+const ORDER: Record<Exclude<View['by'], ''>, (a: Row, b: Row) => number> = {
+  title: (a, b) => words(a.want.title, b.want.title),
+  artist: (a, b) => words(by(a.want), by(b.want)),
+  album: (a, b) => words(a.want.album, b.want.album),
+  length: (a, b) => a.want.seconds - b.want.seconds,
+  quality: (a, b) => quality(a) - quality(b),
+}
 const isLink = (q: string) => /^(https?:\/\/)?open\.spotify\.com\/|^spotify:/i.test(q.trim())
 const by = (s: Pick<FoundSong, 'artists'>) => (s.artists ?? []).join(', ')
 
@@ -40,6 +78,7 @@ export function FindPage() {
   const [next, setNext] = useState('') // the word that asks the source for more songs
   const [offset, setOffset] = useState(0)
   const [seen, setSeen] = useState(0) // the same, among the songs taken
+  const [view, setView] = useState(readView)
   const top = useRef<HTMLDivElement>(null)
   const { run, busy } = useAction()
   const turn = useRef(0) // a new search leaves the old one behind
@@ -72,12 +111,24 @@ export function FindPage() {
     const l = await api.get<{ songs: FoundSong[]; next: string }>(`${s.base}/find/songs${qs({ ...asked.current, page })}`)
     return { songs: l.songs.map((x): Row => ({ want: x, found: [x], pick: 0, sure: true, on: false })), next: l.next }
   }
+  const show = (v: Partial<View>) => {
+    const next = { ...view, ...v }
+    setView(next)
+    setOffset(0)
+    setSeen(0)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+    } catch {
+      /* private browsing: it is forgotten */
+    }
+  }
   /** Another page of songs. The source is asked only for those that nobody has seen yet. */
   const turnTo = async (o: number) => {
     const mine = turn.current
     let all = rows ?? []
     let more = next
-    for (let i = 0; i < 4 && more && all.length < o + SHOWN; i++) {
+    const enough = () => all.filter((r) => passes(r, view)).length
+    for (let i = 0; i < 6 && more && enough() < o + view.per; i++) {
       const l = await some(more)
       if (mine !== turn.current) return
       const known = new Set(all.map((r) => r.want.id))
@@ -87,7 +138,7 @@ export function FindPage() {
     // What was ticked while the answer was on its way stays.
     setRows((r) => r && [...r, ...all.slice(r.length)])
     setNext(more)
-    if (o < all.length) setOffset(o)
+    if (o < enough()) setOffset(o)
     top.current?.scrollIntoView({ block: 'start' })
   }
 
@@ -131,9 +182,14 @@ export function FindPage() {
   }
   const put = (i: number, v: Partial<Row>) => setRows((r) => r && r.map((x, n) => (n === i ? { ...x, ...v } : x)))
   const looking = rows?.filter((r) => !r.found).length ?? 0
-  const chosen = rows?.filter((r) => r.on && r.found?.length) ?? []
-  const able = rows?.filter((r) => r.found?.length) ?? []
-  const page2 = Math.min(seen, Math.max(0, Math.ceil(songs.length / SHOWN) - 1) * SHOWN) // the list gets shorter by itself
+  // What is on the page, each with its place in the list as it came.
+  const shown = (rows ?? []).map((r, i) => ({ r, i })).filter((x) => passes(x.r, view))
+  if (view.by) shown.sort((a, b) => ORDER[view.by as keyof typeof ORDER](a.r, b.r) * (view.down ? -1 : 1) || a.i - b.i)
+  const chosen = shown.map((x) => x.r).filter((r) => r.on && r.found?.length) // what a filter hides is not taken
+  const able = shown.map((x) => x.r).filter((r) => r.found?.length)
+  const told = rows?.some((r) => quality(r) > 0) // some sources say nothing about it
+  const start = Math.min(offset, Math.max(0, Math.ceil(shown.length / view.per) - 1) * view.per)
+  const page2 = Math.min(seen, Math.max(0, Math.ceil(songs.length / view.per) - 1) * view.per) // the list gets shorter by itself
 
   return (
     <Page title={t('find_music')} intro={t('look_for_songs_you_do_not_have')} actions={settings && <LinkButton to="/system/sources" icon={<SlidersHorizontal className="size-4" />}>{t('manage_sources')}</LinkButton>}>
@@ -171,7 +227,7 @@ export function FindPage() {
         <Panel
           flush
           title={list ? list.name : t('songs_found')}
-          actions={able.length > 0 && <Checkbox label={t('choose_them_all')} checked={able.every((r) => r.on)} mixed={able.some((r) => r.on)} onChange={(on) => setRows(rows.map((r) => ({ ...r, on: on && !!r.found?.length && !r.want.media_id })))} />}
+          actions={able.length > 0 && <Checkbox label={t('choose_them_all')} checked={able.every((r) => r.on)} mixed={able.some((r) => r.on)} onChange={(on) => setRows(rows.map((r) => (able.includes(r) ? { ...r, on: on && !r.want.media_id } : r)))} />}
         >
           {list?.cut && <Notice tone="lamp">{t('spotify_shows_only_the_first_songs', { n: rows.length })}</Notice>}
           {list && looking > 0 && (
@@ -184,14 +240,64 @@ export function FindPage() {
               {stop}
             </Notice>
           )}
-          {!rows.length ? <Empty title={t('nothing_found')}>{t('try_with_other_words')}</Empty> : (
+          {(rows.length > PER[0] || !!next) && (
+            <div className="flex flex-wrap items-end gap-3 border-b border-line/60 px-4 pb-4 sm:px-5">
+              <Field label={t('songs_per_page')}>
+                <Select value={view.per} onChange={(e) => show({ per: Number(e.target.value) })}>
+                  {PER.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <div className="flex items-end gap-1">
+                <Field label={t('sort_songs_by')}>
+                  <Select value={view.by} onChange={(e) => show({ by: e.target.value as View['by'], down: e.target.value === 'quality' })}>
+                    {(Object.keys(SORTS) as View['by'][]).filter((k) => k !== 'quality' || told || view.by === k).map((k) => (
+                      <option key={k} value={k}>
+                        {t(SORTS[k])}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                {view.by && (
+                  <IconButton label={t('turn_the_order_around')} onClick={() => show({ down: !view.down })}>
+                    {view.down ? <ArrowDownNarrowWide className="size-4" /> : <ArrowUpNarrowWide className="size-4" />}
+                  </IconButton>
+                )}
+              </div>
+              {(told || view.least > 0) && (
+                <Field label={t('quality')}>
+                  <Select value={view.least} onChange={(e) => show({ least: Number(e.target.value) })}>
+                    <option value={0}>{t('any_quality')}</option>
+                    {[192, 256, 320].map((n) => (
+                      <option key={n} value={n}>
+                        {t('at_least_n_kbit_s', { n })}
+                      </option>
+                    ))}
+                    <option value={1000}>{t('lossless_only')}</option>
+                  </Select>
+                </Field>
+              )}
+              <div className="flex min-h-10 items-center">
+                <Checkbox label={t('only_songs_you_do_not_have')} checked={view.fresh} onChange={(fresh) => show({ fresh })} />
+              </div>
+              {!!next && (view.by || view.least > 0 || view.fresh) && <p className="basis-full text-note text-muted">{t('among_the_songs_found_so_far', { n: rows.length })}</p>}
+            </div>
+          )}
+          {!rows.length ? (
+            <Empty title={t('nothing_found')}>{t('try_with_other_words')}</Empty>
+          ) : !shown.length ? (
+            <Empty title={t('no_song_passes_the_filters')} action={next ? <Button busy={busy === 'page'} onClick={() => void run('page', () => turnTo(0))}>{t('look_for_more_songs')}</Button> : undefined} />
+          ) : (
             <ul className="divide-y divide-line/60">
-              {rows.slice(offset, offset + SHOWN).map((r, i) => (
-                <SongRow key={offset + i} r={r} asked={!!list} onChange={(v) => put(offset + i, v)} />
+              {shown.slice(start, start + view.per).map(({ r, i }) => (
+                <SongRow key={i} r={r} asked={!!list} onChange={(v) => put(i, v)} />
               ))}
             </ul>
           )}
-          <Pager total={rows.length} more={!!next} busy={busy === 'page'} limit={SHOWN} offset={offset} onChange={(o) => void run('page', () => turnTo(o))} />
+          <Pager total={shown.length} more={!!next && shown.length > 0} busy={busy === 'page'} limit={view.per} offset={start} onChange={(o) => void run('page', () => turnTo(o))} />
           {chosen.length > 0 && <Take key={list?.name ?? ''} name={list?.kind === 'track' ? '' : (list?.name ?? '')} source={from.id} songs={chosen.map((r) => ({ ...r.found![r.pick], cover: r.found![r.pick].cover || r.want.cover, album: r.found![r.pick].album || r.want.album }))} done={() => (setRows(null), setList(null), setQ(''), void state.refetch())} />}
         </Panel>
       )}
@@ -215,7 +321,7 @@ export function FindPage() {
           }
         >
           <ul className="divide-y divide-line/60">
-            {songs.slice(page2, page2 + SHOWN).map((x) => (
+            {songs.slice(page2, page2 + view.per).map((x) => (
               <li key={x.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{x.title}</p>
@@ -229,7 +335,7 @@ export function FindPage() {
               </li>
             ))}
           </ul>
-          <Pager total={songs.length} limit={SHOWN} offset={page2} onChange={setSeen} />
+          <Pager total={songs.length} limit={view.per} offset={page2} onChange={setSeen} />
         </Panel>
       )}
       <p className="max-w-[70ch] text-note text-muted">{t('take_only_music_you_may_use')}</p>

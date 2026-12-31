@@ -3515,7 +3515,18 @@
     "requests_need_your_yes": "Nudde trase jìnd'a la file da sule: appruove ogne richieste jìnd'a Messagge e richieste, o jìnd'o Studie.",
     "manage_sources": "Gestisce le fonte",
     "songs_from_to": "{from}–{to}",
-    "stop_taking_title": "Non pigghiànne cchiù {title}"
+    "stop_taking_title": "Non pigghiànne cchiù {title}",
+    "songs_per_page": "Brane pe paggene",
+    "sort_songs_by": "Mitte 'n ordine pe",
+    "as_they_come": "Come arrivene",
+    "turn_the_order_around": "Avolte l'ordine",
+    "any_quality": "Qualunque qualità",
+    "at_least_n_kbit_s": "Almene {n} kbit/s",
+    "lossless_only": "Sole senza perdite",
+    "only_songs_you_do_not_have": "Sole chidde ca non tine",
+    "among_the_songs_found_so_far": "'N ordine e filtrate 'mmenze a le {n} brane acchiate fine a mo. N'arrivene alte quanne avolte le paggene.",
+    "no_song_passes_the_filters": "Nisciune brane passe sti filtre",
+    "look_for_more_songs": "Iacchiene alte"
   },
   "bots": {
     "calls_tab": "Chiamate",
