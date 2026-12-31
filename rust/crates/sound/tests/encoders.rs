@@ -44,8 +44,7 @@ fn encoded(codec: Codec, kbps: u32, pcm: &[[i16; 2]]) -> Vec<u8> {
     for b in pcm.chunks(441) {
         e.encode(b, &mut out).unwrap();
     }
-    std::thread::sleep(std::time::Duration::from_millis(300)); // the program of AAC answers when it can
-    e.encode(&[], &mut out).unwrap();
+    e.settle(&mut out);
     out.into_iter().flat_map(|p| p.data).collect()
 }
 
@@ -115,4 +114,26 @@ fn a_packet_for_each_page_in_calls() {
     let pages: usize =
         out.iter().filter(|p| !p.head).map(|p| std::iter::successors(Some(&p.data[..]), |r| ogg::page(r).map(|n| &r[n..]).filter(|r| !r.is_empty())).count()).sum();
     assert!((95..=100).contains(&pages), "{pages} pages for two seconds");
+}
+
+#[test]
+fn aac_leaves_nothing_behind() {
+    for (codec, each) in [(Codec::Aac, 1024), (Codec::AacPlus, 2048)] {
+        let mut e = encoder(codec, 64).unwrap();
+        let mut frames = 0;
+        for turn in 1..=5 {
+            let mut out = vec![];
+            for b in tone(1)[..32 * 1024].chunks(882) {
+                e.encode(b, &mut out).unwrap();
+            }
+            e.settle(&mut out);
+            let mut data: Vec<u8> = out.into_iter().flat_map(|p| p.data).collect();
+            while !data.is_empty() {
+                let long = (data[3] as usize & 3) << 11 | (data[4] as usize) << 3 | data[5] as usize >> 5;
+                data.drain(..long);
+                frames += 1;
+            }
+            assert_eq!(frames, turn * 32 * 1024 / each, "{codec:?}");
+        }
+    }
 }

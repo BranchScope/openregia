@@ -5,13 +5,22 @@ use crate::{RATE, bytes_of, tied};
 use std::io::{BufReader, Read, Write};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
 
 pub const PROGRAM: &str = "/opt/aac/aac";
+/// For the frames of the samples it already has. A computer under strain gets them at the next turn.
+const PATIENCE: Duration = Duration::from_millis(200);
 
 pub struct Aac {
     program: Child,
     samples: Option<ChildStdin>,
     frames: Receiver<Vec<u8>>,
+    /// Samples of a frame.
+    each: u64,
+    fed: u64,
+    came: u64,
+    /// Frames that the program holds back.
+    held: u64,
 }
 
 impl Aac {
@@ -35,7 +44,7 @@ impl Aac {
                 }
             })
             .map_err(|e| e.to_string())?;
-        Ok(Aac { program, samples, frames })
+        Ok(Aac { program, samples, frames, each: if plus { 2048 } else { 1024 }, fed: 0, came: 0, held: 0 })
     }
 
     /// Hands over the last frames. Only a simulation needs them: a station never ends.
@@ -72,8 +81,25 @@ impl Encoder for Aac {
     fn encode(&mut self, pcm: &[[i16; 2]], out: &mut Vec<Piece>) -> Result<(), String> {
         let samples = self.samples.as_mut().ok_or("it is over")?;
         samples.write_all(bytes_of(pcm)).map_err(|e| format!("{PROGRAM}: {e}"))?;
-        piece(false, self.frames.try_iter().flatten().collect(), out);
+        let l: Vec<_> = self.frames.try_iter().collect();
+        self.came += l.len() as u64;
+        self.held = self.held.min((self.fed / self.each).saturating_sub(self.came)); // it was only late
+        self.fed += pcm.len() as u64;
+        piece(false, l.into_iter().flatten().collect(), out);
         Ok(())
+    }
+
+    fn settle(&mut self, out: &mut Vec<Piece>) {
+        let due = self.fed / self.each;
+        while self.came + self.held < due {
+            match self.frames.recv_timeout(PATIENCE) {
+                Ok(f) => {
+                    self.came += 1;
+                    piece(false, f, out);
+                }
+                Err(_) => self.held = due.saturating_sub(self.came), // from now on nobody waits for these
+            }
+        }
     }
 }
 

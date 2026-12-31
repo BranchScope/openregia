@@ -65,6 +65,9 @@ pub struct Piece {
 pub trait Encoder: Send {
     fn encode(&mut self, pcm: &[[i16; 2]], out: &mut Vec<Piece>) -> Result<(), String>;
 
+    /// Waits for what is still being encoded, if this one works on its own: before a pause, so that nothing stays behind until the next turn.
+    fn settle(&mut self, _out: &mut Vec<Piece>) {}
+
     /// From here on another track plays. Only the formats that carry titles do something.
     fn title(&mut self, _names: &Names, _out: &mut Vec<Piece>) -> Result<(), String> {
         Ok(())

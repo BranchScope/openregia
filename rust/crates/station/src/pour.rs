@@ -62,6 +62,7 @@ pub fn pour(master: &Master, codec: Codec, kbps: u32, from: i64, step: i64, stop
             next = b.till();
             e.encode(&b.pcm[skip..], &mut out)?;
         }
+        e.settle(&mut out);
         debug_assert_eq!(next, last.till());
         data.extend(out.drain(..).flat_map(|p| p.data));
         let mut at = 0;
