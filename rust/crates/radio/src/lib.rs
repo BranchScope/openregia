@@ -1,9 +1,12 @@
 //! What a radio does: its stations, what goes on air and when, who listens, and everything around them.
 #![allow(dead_code)] // while it is being written
 
+mod advice;
 mod agent;
 mod artists;
+mod asked;
 mod auth;
+pub mod automations;
 mod backup;
 mod bots;
 mod branding;
@@ -11,10 +14,13 @@ mod bus;
 mod chart;
 mod checkup;
 mod config;
+mod credits;
 mod demo;
 pub mod engine;
 mod error;
 mod geo;
+pub mod gifts;
+pub mod goal;
 mod handover;
 mod health;
 pub mod https;
@@ -37,25 +43,32 @@ pub mod podcast;
 mod process;
 mod proxy;
 mod quality;
+pub mod push;
 pub mod queue;
+pub mod quiz;
 mod queue_edit;
 pub mod relays;
 mod rotation;
 mod settings;
 mod shared;
 mod shifts;
+mod shows;
 mod smart;
 mod stations;
 mod tasks;
+pub mod telegram;
 mod text;
 mod timetable;
 mod transmission;
 mod updates;
 pub mod voice;
+pub mod webhooks;
 pub mod xml;
 
+pub use advice::{Advice, Tip};
 pub use agent::{Agent, agent};
 pub use artists::{clean_credit, credit, split_artists};
+pub use asked::REQUESTABLE;
 pub use auth::*;
 pub use backup::{Asker, BackupFile, is_backup, open_backup, restore};
 pub use branding::BRANDS;
@@ -69,8 +82,9 @@ pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
 pub use machine::{Load, cores, disk, memory};
 pub use mail::address;
-pub use outgoing::Line;
+pub use outgoing::{Away, Line};
 pub use proxy::near;
+pub use quality::{QUALITIES, apply_quality};
 pub use settings::Settings;
 pub use shifts::Turn;
 pub use smart::check_smart;
@@ -78,6 +92,7 @@ pub use stations::valid_short_name;
 pub use tasks::listen_span;
 pub use text::*;
 pub use transmission::{Pictures, Transmission};
+pub use vault::locked;
 pub use updates::{Release, Updates, newer};
 
 use arc_swap::ArcSwap;
@@ -119,6 +134,11 @@ pub struct App {
     pub(crate) converting: tokio::sync::Mutex<()>, // the sounds that people send, one at a time
     pub(crate) backing_up: tokio::sync::Mutex<()>,
     moments: moments::Moments,
+    posters: shows::Posters,
+    push: push::Push,
+    telegram: telegram::Telegram,
+    autos: automations::Automations,
+    lookups: credits::Lookups,
     me: Weak<App>,
     fresh: tokio::sync::Notify, // everything has to begin again
     /// Needed to use a server that has no administrator yet. Empty: not needed.
@@ -189,6 +209,11 @@ impl App {
             converting: Default::default(),
             backing_up: Default::default(),
             moments: Default::default(),
+            posters: Default::default(),
+            push: Default::default(),
+            telegram: Default::default(),
+            autos: Default::default(),
+            lookups: Default::default(),
             me: me.clone(),
             fresh: Default::default(),
             setup_code: match &*cfg.setup_code {

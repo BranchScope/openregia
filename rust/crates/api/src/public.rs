@@ -43,6 +43,14 @@ pub fn routes(r: &mut Table) {
     r.public("GET", "/picture/{id}", "picture_of_a_theme", true, images::picture);
     r.public("GET", "/streamer-art/{id}", "dj_photo", true, images::streamer);
     r.public("GET", "/manifest.webmanifest", "manifest_to_install_the_page", true, manifest);
+    r.public("GET", "/schedule", "schedule_for_the_week", false, |c| async move {
+        let zone = c.zone();
+        let today = Time::now().at(&zone).date();
+        let day = |n: i64| schedule::moment(today.checked_add(jiff::Span::new().days(n)).unwrap_or(today), 0, &zone);
+        let l = crate::stations::calendar(&c, day(0), day(7), false).await?;
+        c.json(&crate::shows::named(&c, l).await?)
+    });
+    r.public("GET", "/next-vote", "the_vote_for_the_next_track", true, |c| async move { c.json(&c.engine().next_vote()) });
     r.public("GET", "/past", "tracks_you_can_go_back_to", true, |c| async move { c.json(&*c.engine().past_songs().await) });
 }
 
@@ -91,8 +99,17 @@ async fn title(c: Ctx) -> Answer {
 }
 
 async fn events(c: Ctx) -> Answer {
-    let mut h = Hello::default();
-    h.say("nowplaying", &c.engine().now_playing().await);
+    let (e, mut h) = (c.engine(), Hello::default());
+    h.say("nowplaying", &e.now_playing().await);
+    if let Some(b) = e.next_vote() {
+        h.say("next-vote", &b);
+    }
+    if let Some(q) = e.public_quiz().await {
+        h.say("quiz", &q);
+    }
+    if let Some(g) = e.public_goal().await {
+        h.say("goal", &g);
+    }
     tell(&c, c.st.id, |n| n.public, h)
 }
 

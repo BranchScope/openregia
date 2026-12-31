@@ -83,7 +83,7 @@ async fn overview(c: Ctx) -> Answer {
     let on_air = e.deck.lock().await.now.clone();
     c.json(&json!({
         "station": view(&c.st, &e), "status": e.status(), "nowplaying": e.now_playing().await, "on_air": on_air,
-        "live": e.live().map(|l| l.view()), "listeners": n.total, "unique": n.unique, "mounts": per, "elsewhere": e.elsewhere(),
+        "live": e.live().map(|l| l.view()), "listeners": n.total, "unique": n.unique, "mounts": per, "elsewhere": c.elsewhere(),
     }))
 }
 

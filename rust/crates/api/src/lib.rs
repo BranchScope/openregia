@@ -5,20 +5,28 @@ mod auth;
 mod broadcast;
 mod crud;
 mod ctx;
+mod djs;
 mod events;
+mod games;
 mod gate;
 mod images;
+mod integrations;
 mod library;
 mod listen;
+mod listeners;
 mod media;
+mod outputs;
 mod playlists;
 mod podcasts;
+mod program;
 mod public;
+mod reports;
 mod router;
 mod rules;
 mod send;
 mod settings;
 mod shifts;
+mod shows;
 mod stations;
 mod themes;
 mod upload;
@@ -238,6 +246,14 @@ impl Server {
             stations::routes,
             broadcast::routes,
             shifts::routes,
+            djs::routes,
+            outputs::routes,
+            integrations::routes,
+            shows::routes,
+            reports::routes,
+            listeners::routes,
+            games::routes,
+            program::routes,
         ] {
             f(&mut t);
         }

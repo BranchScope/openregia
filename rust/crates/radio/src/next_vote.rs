@@ -66,7 +66,7 @@ pub fn check_next_vote(c: &mut NextVote) {
 }
 
 /// The number written in a comment, when it is a vote.
-fn chat_vote(text: &str) -> Option<usize> {
+pub(crate) fn chat_vote(text: &str) -> Option<usize> {
     static VOTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[#!]?\s*([1-4])\x{fe0f}?\x{20e3}?[.!]*$").unwrap());
     VOTE.captures(text.trim())?[1].parse().ok()
 }

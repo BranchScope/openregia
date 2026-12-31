@@ -363,3 +363,8 @@ impl Far for Sftp {
         self.folders(&s, &self.at(p)).await
     }
 }
+
+/// Reads a line such as "ssh-ed25519 AAAA… name".
+pub fn public_key(line: &str) -> Option<keys::PublicKey> {
+    keys::PublicKey::from_openssh(line).ok()
+}

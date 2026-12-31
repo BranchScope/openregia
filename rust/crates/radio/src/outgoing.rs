@@ -1,11 +1,9 @@
 //! What leaves for the outside when something happens. To be written: webhooks, automations, Telegram, notices.
 
 use crate::engine::Engine;
-use crate::now::NowPlaying;
 use crate::{App, Result, other};
 use data::LiveSession;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// A connection of any kind.
 pub trait Line: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + Unpin + 'static {}
@@ -73,19 +71,31 @@ impl App {
         self.db.delete::<data::Clip>(c.id).await?;
         Ok(())
     }
+    /// To be written with the rest of the video: the poster is only the picture, for now.
+    pub(crate) async fn draw_poster(&self, st: &data::Station, sh: &data::Show, _shape: &str, _when: &str) -> Result<Vec<u8>> {
+        let _ = st;
+        Ok(tokio::fs::read(self.show_art(sh.id)).await.unwrap_or_default())
+    }
     pub(crate) async fn tend_phones(&self) {}
-    pub(crate) async fn fire(&self, _station: i64, _trigger: &str, _np: Option<Arc<NowPlaying>>) {}
-    pub(crate) async fn tell(&self, _station: i64, _action: &str, _text: impl Fn(&str) -> String + Send + 'static) {}
-    pub(crate) async fn automate(&self, _station: i64, _trigger: &str, _np: Option<Arc<NowPlaying>>, _s: Option<&LiveSession>) {}
-    pub(crate) async fn publish_live(&self, _s: &LiveSession) {}
-    pub(crate) async fn alert_live(&self, _station: i64, _streamer: i64) {}
-    pub fn telegram_name(&self) -> String {
-        String::new()
+}
+
+/// Where the station is on air right now, besides its own addresses.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Away {
+    /// live, call
+    pub kind: &'static str,
+    pub platform: String,
+    pub name: String,
+    pub viewers: Option<i64>,
+    /// Why the viewers are not known.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub why: String,
+}
+
+impl crate::App {
+    pub fn elsewhere(&self, _station: i64) -> Vec<Away> {
+        vec![]
     }
-    pub fn has_telegram(&self) -> bool {
-        false
-    }
-    pub(crate) async fn tell_dj(&self, _c: &data::DjChat, _text: &str) {}
 }
 
 impl Engine {
@@ -95,10 +105,6 @@ impl Engine {
     }
     pub(crate) fn air_video(&self) -> crate::Pictures {
         Default::default()
-    }
-    /// Where the station is on air right now, besides its own addresses.
-    pub fn elsewhere(&self) -> Vec<serde_json::Value> {
-        vec![]
     }
     pub(crate) async fn check_platforms(&self) -> Vec<crate::Check> {
         vec![]

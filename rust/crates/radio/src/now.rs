@@ -91,7 +91,7 @@ pub struct NowPlaying {
     pub station: StationView,
     /// The one about to start, only in the notices to the integrations.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub show: Option<serde_json::Value>,
+    pub show: Option<Box<crate::webhooks::ShowSoon>>,
     pub online: bool,
     pub listen_url: String,
     pub hls_url: String,
@@ -240,7 +240,7 @@ impl Engine {
         Ok(out)
     }
 
-    fn was(&self, st: &Station, h: &SongHistory, covers: &HashMap<i64, Cover>, play: &HashMap<i64, String>) -> SongView {
+    pub(crate) fn was(&self, st: &Station, h: &SongHistory, covers: &HashMap<i64, Cover>, play: &HashMap<i64, String>) -> SongView {
         let id = h.media_id.unwrap_or(0);
         SongView {
             song_id: h.song_id.clone(),

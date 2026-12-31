@@ -13,6 +13,8 @@ pub enum Error {
     Said(Message),
     /// There is no such thing.
     Missing,
+    /// Whoever was at the other end does not want to hear from us any more.
+    Gone,
     /// The database does not want two of these.
     Taken,
     Store(Fail),
@@ -117,6 +119,7 @@ impl fmt::Display for Error {
         match self {
             Error::Said(m) => write!(f, "{}", m.say("en")),
             Error::Missing => write!(f, "record not found"),
+            Error::Gone => write!(f, "the chat was closed"),
             Error::Taken => write!(f, "duplicated key not allowed"),
             Error::Store(e) => write!(f, "{}", e.say("en")),
             Error::Network(_) => write!(f, "{}", self.say("en")),

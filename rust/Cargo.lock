@@ -3000,6 +3000,7 @@ dependencies = [
  "argon2 0.5.3",
  "async-compression",
  "async-trait",
+ "aws-lc-rs",
  "base",
  "base64 0.22.1",
  "bytes",

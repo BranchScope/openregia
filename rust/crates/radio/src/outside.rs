@@ -71,7 +71,7 @@ pub struct Clients {
     /// The same, for answers that take their time.
     pub patient: reqwest::Client,
     /// For the addresses that people write. No limit of time.
-    far: reqwest::Client,
+    pub(crate) far: reqwest::Client,
     /// The same, for an address of this computer that is open to everybody.
     here: reqwest::Client,
     doors: [u16; 3],
@@ -228,7 +228,7 @@ impl App {
 }
 
 /// A file that is not whole goes away by itself.
-struct Part(std::path::PathBuf);
+pub(crate) struct Part(pub std::path::PathBuf);
 
 impl Drop for Part {
     fn drop(&mut self) {

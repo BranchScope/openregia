@@ -151,7 +151,7 @@ impl App {
                 }
                 self.use_settings(s);
                 self.look_for_locked().await;
-                Ok(())
+                self.load_telegram().await
             }
             None => self.save_settings(Settings { secret: token(24), ..Settings::default() }).await,
         }

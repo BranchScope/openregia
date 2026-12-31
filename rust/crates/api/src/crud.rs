@@ -83,7 +83,7 @@ async fn get<T: Resource>(c: Ctx) -> Answer {
     c.json(&shown(&c, v).await?)
 }
 
-async fn shown<T: Resource>(c: &Ctx, v: T) -> Result<T, Fault> {
+pub async fn shown<T: Resource>(c: &Ctx, v: T) -> Result<T, Fault> {
     let mut l = [v];
     T::show(c, &mut l).await?;
     let [v] = l;

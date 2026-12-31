@@ -39,13 +39,17 @@ impl App {
 
     pub(crate) async fn djs(&self, station: i64) -> Result<Vec<Streamer>> {
         let mut l: Vec<Streamer> = self.db.all("WHERE station_id = $1 AND is_active ORDER BY id", &[&station]).await?;
+        self.with_hours(&mut l).await?;
+        Ok(l)
+    }
+
+    /// Adds to some DJs the times when they can go live.
+    pub async fn with_hours(&self, l: &mut [Streamer]) -> Result<()> {
         let ids: Vec<i64> = l.iter().map(|d| d.id).collect();
         for s in self.db.all::<ScheduleItem>("WHERE streamer_id = ANY($1) ORDER BY id", &[&ids]).await? {
-            if let Some(d) = l.iter_mut().find(|d| Some(d.id) == s.streamer_id) {
-                d.schedule.push(s);
-            }
+            l.iter_mut().filter(|d| Some(d.id) == s.streamer_id).for_each(|d| d.schedule.push(s.clone()));
         }
-        Ok(l)
+        Ok(())
     }
 
     /// The shifts of a DJ, or of everybody with 0, with the changes in place.

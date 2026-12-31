@@ -51,6 +51,12 @@ pub(crate) async fn keep(me: Weak<App>) {
                 a.fire(e.id, "periodic", None).await;
             }
         }),
+        task(1, 0, "automations", |a| async move { drop(a.run_clocks().await.noted("the automations by the clock")) }),
+        task(1, 0, "alarms", |a| async move { drop(a.ring().await.noted("the alarms")) }),
+        task(1, 0, "shows", |a| async move {
+            a.alert_shows().await.noted("the alerts of the shows");
+            a.announce_shows().await.noted("the posters of the shows");
+        }),
         task(1, 0, "chart", |a| async move { a.charts().await }),
         task(1, 0, "shifts", |a| async move { a.shifts_near().await }),
         task(1, 0, "backup", |a| async move { drop(a.scheduled_backup().await.noted("the backup of the day")) }),

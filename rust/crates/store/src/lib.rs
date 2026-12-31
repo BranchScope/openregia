@@ -11,6 +11,7 @@ mod sftp;
 mod trial;
 
 pub use local::Local;
+pub use sftp::public_key;
 
 use async_trait::async_trait;
 use base::{Message, err};
