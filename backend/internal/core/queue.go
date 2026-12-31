@@ -30,7 +30,9 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 }
 
 func (d dbItems) Reset(pl *model.Playlist, at time.Time) {
-	d.db.Exec(`UPDATE playlist_media SET pending = true, shuffle_pos = floor(random()*2000000000)::int WHERE playlist_id = ?`, pl.ID)
+	if d.db.Exec(`UPDATE playlist_media SET pending = true, shuffle_pos = floor(random()*2000000000)::int WHERE playlist_id = ?`, pl.ID).RowsAffected == 0 {
+		return // no music in there: a station that has nothing to play asks again every moment
+	}
 	d.db.Model(&model.Playlist{}).Where("id = ?", pl.ID).Update("queue_reset_at", at)
 }
 
@@ -120,7 +122,7 @@ func (e *Engine) fill() {
 	at := e.currentEnd()
 	unsent := 0
 	for i := range rows {
-		if rows[i].PlayAt.Sub(at).Abs() > 100*time.Millisecond {
+		if rows[i].PlayAt.Sub(at).Abs() > time.Second { // people read it to the second
 			rows[i].PlayAt = at
 			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", rows[i].ID).UpdateColumn("play_at", at)
 		}
@@ -245,7 +247,7 @@ func (e *Engine) nextRequest(at time.Time) *model.SongRequest {
 		return nil
 	}
 	var r model.SongRequest
-	err := e.app.DB.Preload("Media").Where("station_id = ? AND played_at IS NULL AND created_at <= ? AND id NOT IN (SELECT request_id FROM queue_items WHERE request_id IS NOT NULL)",
+	err := e.app.DB.Preload("Media").Where("station_id = ? AND played_at IS NULL AND created_at <= ? AND NOT EXISTS (SELECT 1 FROM queue_items q WHERE q.request_id = song_requests.id)",
 		e.id, at.Add(-time.Duration(e.st.Load().RequestDelay)*time.Minute)).Order("id").First(&r).Error
 	if err != nil || r.Media == nil {
 		return nil

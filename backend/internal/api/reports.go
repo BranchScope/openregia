@@ -103,8 +103,10 @@ func mapReport(c *Ctx) error {
 		Country string  `json:"country"`
 		N       int     `json:"n"`
 	}
-	c.DB.Raw(`SELECT round(lat::numeric,1)::float8 AS lat, round(lon::numeric,1)::float8 AS lon, max(city) AS city, max(country) AS country, count(DISTINCT hash) AS n FROM listeners
-		WHERE station_id = ? AND started_at < ? AND coalesce(ended_at, now()) > ? AND (lat <> 0 OR lon <> 0) GROUP BY 1, 2 ORDER BY n DESC LIMIT 1000`, c.Station.ID, to, from).Scan(&out)
+	c.DB.Raw(`SELECT lat, lon, max(city) AS city, max(country) AS country, count(*) AS n FROM
+		(SELECT round(lat::numeric,1)::float8 AS lat, round(lon::numeric,1)::float8 AS lon, hash, max(city) AS city, max(country) AS country FROM listeners l
+			WHERE station_id = ? AND `+core.ListenSpan("l")+` && tstzrange(?, ?) AND (lat <> 0 OR lon <> 0) GROUP BY 1, 2, 3) x
+		GROUP BY 1, 2 ORDER BY n DESC, lat, lon LIMIT 1000`, c.Station.ID, from, to).Scan(&out)
 	return c.JSON(out)
 }
 
@@ -262,7 +264,7 @@ func royalties(c *Ctx) error {
 	var rows []royaltyRow
 	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,'') AS label, coalesce(m.composer,'') AS composer, coalesce(m.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
 			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays,
-			(SELECT count(*) FROM listeners l WHERE l.station_id = h.station_id AND l.device <> 'bot' AND l.started_at < coalesce(h.ended_at, now()) AND coalesce(l.ended_at, now()) > h.started_at) AS audience
+			(SELECT count(*) FROM listeners l WHERE l.station_id = h.station_id AND l.device <> 'bot' AND `+core.ListenSpan("l")+` && tstzrange(h.started_at, coalesce(h.ended_at, now()))) AS audience
 		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
 		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at`, c.Station.ID, from, to).Scan(&rows).Error
 	if err != nil {

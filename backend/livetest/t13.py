@@ -21,7 +21,8 @@ d=total(b)-total(a); check("listening time of the tracks (75 s)",68<=d<=82,d)
 d=total(p)-total(pa); check("listening time of the playlists (75 s)",68<=d<=82,d)
 check("tracks sorted by listening",[x["seconds"] for x in b]==sorted([x["seconds"] for x in b],reverse=True) and b[0]["pos"]==1,b[:2])
 check("playlists sorted by listening",[x["seconds"] for x in p]==sorted([x["seconds"] for x in p],reverse=True),p)
-check("the demo music comes from the General rotation",p[0]["name"]=="General rotation" and p[0]["people"]>=3,p[:1])
+was={x["key"]:x["seconds"] for x in pa}; top=max(p,key=lambda x: x["seconds"]-was.get(x["key"],0)) # what other tests played before does not count
+check("the demo music comes from the General rotation",top["name"]=="General rotation" and top["people"]>=3,top)
 k=next(x["key"] for x in p if x["name"]=="General rotation"); f=songs("&playlist="+k); check("filter by playlist",abs(total(f)-next(x["seconds"] for x in p if x["key"]==k))<1,(total(f),p))
 o=c.get(f"{R}/overview?{q}")["summary"]; check("consistent summary",o["seconds"]>=total(b)-1 and o["unique"]>=3,(o,total(b)))
 for s in ("people","plays","gain","loss","votes"):

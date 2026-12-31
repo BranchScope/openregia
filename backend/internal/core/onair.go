@@ -120,7 +120,8 @@ func (e *Engine) goOn(qid uint) {
 	}
 	e.endSong()
 	o.StartedAt = o.StartedAt.Add(time.Since(e.pausedAt))
-	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Update("ended_at", nil)
+	// As if it had started later: otherwise the time of the show would count for the track too, and be listened to twice.
+	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Updates(map[string]any{"started_at": o.StartedAt, "ended_at": nil, "listen_seconds": nil})
 	e.held, e.paused, e.now = 0, nil, o
 	if !o.Jingle {
 		e.visible = o

@@ -62,7 +62,7 @@ type SongHistory struct {
 type SongRequest struct {
 	ID        uint       `gorm:"primaryKey" json:"id"`
 	StationID uint       `gorm:"index" json:"station_id"`
-	MediaID   uint       `json:"media_id"`
+	MediaID   uint       `gorm:"index" json:"media_id"`
 	IPHash    string     `gorm:"index" json:"-"`
 	Name      string     `json:"name"`
 	Message   string     `json:"message"`

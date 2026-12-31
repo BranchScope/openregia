@@ -72,7 +72,14 @@ one() { # one test, with what it needs around it
       try "$1.py"; docker rm -f "$N-voice" >/dev/null ;;
     t53) # an update, then a crash, with the lives on
       try t53.py open; docker stop -t 40 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
-      docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end ;;
+      docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end
+      sql53() { docker exec "$N-db" psql -qtAU openregia -c "$1"; } # the power goes away for three hours while somebody listens
+      docker kill "$N-app" >/dev/null; sql53 "DELETE FROM vitals; INSERT INTO vitals (moment, samples, cpu, cpu_max, stolen, memory, late, holes, silent, dropped) VALUES (now() - interval '3 hours', 1, 0, 0, 0, 0, 0, 0, 0, 0);
+        INSERT INTO listeners (station_id, hash, device, started_at) VALUES (1, 'power-cut', 'desktop', now() - interval '3 hours 10 minutes')"
+      docker start "$N-app" >/dev/null; healthy; a=$(sql53 "SELECT round(extract(epoch FROM ended_at - started_at) / 60) FROM listeners WHERE hash = 'power-cut'"); sql53 "DELETE FROM listeners WHERE hash = 'power-cut'"
+      if [ "$a" = 20 ]; then echo "  ok  hours without power are not listening"; else echo "  FAIL  hours without power are not listening ($a minutes)"; fi
+      docker stop -t 20 "$N-app" "$N-db" >/dev/null; docker start "$N-app" >/dev/null; sleep 5; docker start "$N-db" >/dev/null; a=$SECONDS; healthy; a=$((SECONDS - a)) # the computer turns on, and the database is the last one ready
+      if [ "$a" -lt 15 ]; then echo "  ok  it waits for a database that starts later"; else echo "  FAIL  it waits for a database that starts later ($a s)"; fi ;;
     t52) # the sound stops three times
       try t52.py; for _ in 1 2 3; do docker exec "$N-app" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = liquidsoap ] && kill -STOP "${p#/proc/}" && sleep 2.5 && kill -CONT "${p#/proc/}"; done'; sleep 4; done; try t52.py holes ;;
     t57) # a month of listening, made up

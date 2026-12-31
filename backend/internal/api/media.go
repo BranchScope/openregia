@@ -98,11 +98,11 @@ func browseMedia(c *Ctx) error {
 	}
 	switch filter {
 	case "no-playlist":
-		q = q.Where("id NOT IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.station_id = ?)", c.Station.ID)
+		q = q.Where("NOT EXISTS (SELECT 1 FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE pm.media_id = media.id AND p.station_id = ?)", c.Station.ID)
 	case "duplicates":
 		q = q.Where("song_id IN (SELECT song_id FROM media WHERE storage_id = ? GROUP BY song_id HAVING count(*) > 1)", sid)
 	case "never-played":
-		q = q.Where("id NOT IN (SELECT media_id FROM song_histories WHERE station_id = ? AND media_id IS NOT NULL)", c.Station.ID)
+		q = q.Where("NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = media.id AND h.station_id = ?)", c.Station.ID)
 	case "no-cover":
 		q = q.Where("art_at = 0")
 	case "no-artist":
@@ -110,8 +110,7 @@ func browseMedia(c *Ctx) error {
 	}
 	var total int64
 	var length float64
-	q.Session(&gorm.Session{}).Count(&total)
-	q.Session(&gorm.Session{}).Select("coalesce(sum(length),0)").Scan(&length)
+	_ = q.Session(&gorm.Session{}).Select("count(*), coalesce(sum(length),0)").Row().Scan(&total, &length)
 	sort := mediaSorts[c.Q("sort")]
 	if sort == "" {
 		sort = "path"

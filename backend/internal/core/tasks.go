@@ -152,12 +152,12 @@ func (a *App) sampleListeners() {
 
 func (a *App) uniques(hour time.Time) {
 	a.DB.Exec(`UPDATE analytics x SET unique_listeners = coalesce((SELECT count(DISTINCT l.hash) FROM listeners l
-		WHERE (x.station_id = 0 OR l.station_id = x.station_id) AND l.started_at < x.moment + interval '1 hour' AND coalesce(l.ended_at, now()) >= x.moment), 0)
+		WHERE (x.station_id = 0 OR l.station_id = x.station_id) AND `+ListenSpan("l")+` && tstzrange(x.moment, x.moment + interval '1 hour')), 0)
 		WHERE x.period = 'hour' AND x.moment = ?`, hour)
 }
 
 func (a *App) cleanup() {
-	a.DB.Exec("DELETE FROM track_lyrics WHERE media_id NOT IN (SELECT id FROM media)")
+	a.DB.Exec("DELETE FROM track_lyrics t WHERE NOT EXISTS (SELECT 1 FROM media m WHERE m.id = t.media_id)")
 	s := a.Settings()
 	now := time.Now()
 	a.DB.Where("expires_at < ?", now).Delete(&model.Session{})

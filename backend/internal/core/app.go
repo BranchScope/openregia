@@ -19,6 +19,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -30,7 +32,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.8.1"
+var Version = "1.8.2"
 
 type Config struct {
 	DatabaseURL    string
@@ -144,9 +146,19 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	}
 	// ParameterizedQueries: the query ends up in the logs, never the values (passwords, keys, IP addresses).
 	lg := logger.New(slogWriter{}, logger.Config{SlowThreshold: 2 * time.Second, LogLevel: logger.Warn, IgnoreRecordNotFoundError: true, ParameterizedQueries: true})
+	at, err := pgx.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		return nil, nil, fmt.Errorf("the address of the database is wrong: %w", err)
+	}
+	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
+	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
+	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
+		_, err := c.Exec(ctx, "SET jit = off; SET random_page_cost = 1.1")
+		return err
+	})
 	var db *gorm.DB
-	for i := 0; i < 40; i++ { // the database may take a while to start
-		if db, err = gorm.Open(postgres.Open(cfg.DatabaseURL), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
+	for i := 0; i < 40; i++ { // the database may take a while to start. New connections every time: after a failure the old ones are closed for good
+		if db, err = gorm.Open(postgres.New(postgres.Config{Conn: stdlib.OpenDB(*at, ours)}), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
 			break
 		}
 		time.Sleep(time.Second)
@@ -179,7 +191,7 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_todo ON song_histories (id) WHERE listen_seconds IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
-		`CREATE INDEX IF NOT EXISTS idx_media_search ON media USING gin (to_tsvector('simple', coalesce(title,'')||' '||coalesce(artist,'')||' '||coalesce(album,'')))`,
+		`DROP INDEX IF EXISTS idx_media_search`, // up to 1.8.1: no search ever used it
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
 		`UPDATE stations SET broadcast = broadcast || jsonb_build_object('listen_buffer', 2, 'dj_buffer', CASE WHEN broadcast->>'dj_buffer' = '4' THEN 1 ELSE coalesce((broadcast->>'dj_buffer')::float, 1) END)
@@ -268,10 +280,18 @@ func (a *App) seed() error {
 
 // closeOpen ends what a sudden stop, or a copy of the main server, left open.
 func (a *App) closeOpen() {
-	now := time.Now()
-	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
-	a.DB.Model(&model.LiveSession{}).Where("ended_at IS NULL").Update("ended_at", now)
-	a.DB.Model(&model.SongHistory{}).Where("ended_at IS NULL").Update("ended_at", now)
+	end := time.Now()
+	// After a power cut the computer may come back hours later, and nobody was listening in the meantime.
+	var last *time.Time
+	a.DB.Model(&model.Vital{}).Select("max(moment)").Scan(&last)
+	if last != nil { // a row is written when its five minutes are over: the server was on for another five, at most
+		if at := last.Add(2 * vitalBucket); at.Before(end) {
+			end = at
+		}
+	}
+	for _, m := range []any{&model.Listener{}, &model.LiveSession{}, &model.SongHistory{}} {
+		a.DB.Model(m).Where("ended_at IS NULL").Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
+	}
 	a.DB.Model(&model.QueueItem{}).Where("sent").Updates(map[string]any{"sent": false})
 }
 

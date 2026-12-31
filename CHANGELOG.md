@@ -2,6 +2,20 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.8.2
+
+**Statistics that open at once, even after years on air**
+
+We filled a trial station with 50,000 tracks and a year of listening, 1.5 million listens, and timed every page of the control panel.
+
+- ⚡ **Statistics** over a long time are much faster. The playlists of a month: from 1.9 seconds to 0.1. Where and how people listened in a year: from 10 seconds to 3
+- 📄 The **Royalty report**, in **Statistics**: a month is ready in half a second. On a big station it never finished
+- 🎵 The **Never played** filter in **Music** answers right away in a library with a long history: before, it kept you waiting for minutes
+- 🎙️ A track that a live show interrupts, and that then goes on, no longer counts the time of the show as its own: in **Statistics**, in the history and in the **Royalty report**
+- 🔌 After a power cut, the hours with the server off no longer count as listening
+- 🔋 Counting the different listeners of the last hour, every 10 minutes, now takes a thousandth of the time on a station with many years behind it
+- 💤 A playlist without music no longer asks the database for its tracks again and again, and the times of the queue are written only when they change by a second or more
+
 ## 1.8.1
 
 **A closer look at security**

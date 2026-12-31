@@ -84,19 +84,36 @@ func (e *Engine) Advice() *Advice {
 		var rows []aired
 		// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of
 		// a track was hearing the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
+		var lost []struct {
+			ID       uint
+			N, Burst int
+		}
+		since := now.AddDate(0, 0, -adviceDays)
 		err := e.app.DB.Raw(`WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
 				WHERE l.station_id = ? AND l.ended_at >= ? AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
 					SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
-						AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at)),
-			during AS (SELECT h.id, count(*) AS n, max(g.same) AS burst FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
-				WHERE station_id = ? AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id)
-			SELECT h.id, h.song_id, h.media_id, h.playlist_id, h.streamer_id, h.campaign_id, h.announce_id, h.visible, h.title, h.artist, coalesce(m.genre, '') AS genre, coalesce(p.name, '') AS playlist,
-				h.started_at, extract(epoch FROM h.ended_at - h.started_at) / 60 AS minutes, (h.listeners_start + h.listeners_end) / 2.0 AS heads, coalesce(d.n, 0) AS "left", coalesce(d.burst, 0) AS burst
-			FROM song_histories h LEFT JOIN during d ON d.id = h.id LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
-			WHERE h.station_id = ? AND h.started_at >= ? AND h.ended_at IS NOT NULL ORDER BY h.started_at`,
-			e.id, now.AddDate(0, 0, -adviceDays), e.id, e.id, now.AddDate(0, 0, -adviceDays)).Scan(&rows).Error
+						AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
+			SELECT h.id, count(*) AS n, max(g.same) AS burst FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
+				WHERE station_id = ? AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id`, e.id, since, e.id).Scan(&lost).Error
 		if err != nil {
 			return a, err
+		}
+		err = e.app.DB.Raw(`SELECT h.id, h.song_id, h.media_id, h.playlist_id, h.streamer_id, h.campaign_id, h.announce_id, h.visible, h.title, h.artist, coalesce(m.genre, '') AS genre, coalesce(p.name, '') AS playlist,
+				h.started_at, extract(epoch FROM h.ended_at - h.started_at) / 60 AS minutes, (h.listeners_start + h.listeners_end) / 2.0 AS heads
+			FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
+			WHERE h.station_id = ? AND h.started_at >= ? AND h.ended_at IS NOT NULL ORDER BY h.started_at`,
+			e.id, since).Scan(&rows).Error
+		if err != nil {
+			return a, err
+		}
+		at := make(map[uint]*aired, len(rows))
+		for i := range rows {
+			at[rows[i].ID] = &rows[i]
+		}
+		for _, l := range lost {
+			if r := at[l.ID]; r != nil {
+				r.Left, r.Burst = l.N, l.Burst
+			}
 		}
 		a.Left, a.Tips = advise(rows, e.Loc())
 		if a.Left >= adviceLeast {
