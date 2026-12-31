@@ -38,7 +38,7 @@ jobs:
           cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/
           tar -czf openregia-install.tar.gz openregia
           zip -qr openregia-install.zip openregia
-      - uses: sigstore/cosign-installer@v4
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - run: for f in openregia-install.tar.gz openregia-install.zip; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - run: |
           node .github/announce.mjs notes "${GITHUB_REF_NAME#v}" > notes.md # from CHANGELOG.md
