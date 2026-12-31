@@ -51,6 +51,7 @@ func (a *App) runScheduler() {
 		{1, 0, guard("viewers", a.sampleViewers)},
 		{1, 0, guard("alerts", shows)},
 		{1, 0, relays},
+		{1, 0, a.TendPhones}, // even on a standby server: there they have to be closed
 		{1, 0, guard("backup", a.scheduledBackup)},
 		{1, 0, guard("integrations", a.firePeriodic)},
 		{10, 0, guard("waiting tracks", a.Jobs.requeue)},
@@ -58,6 +59,7 @@ func (a *App) runScheduler() {
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
 		{60, 2, guard("updates", a.checkUpdates)},
+		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes() })},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
@@ -176,7 +178,7 @@ func (a *App) cleanup() {
 		st := e.Station()
 		if d := st.Broadcast.RecordingsKeepDays; d > 0 {
 			var old []model.LiveSession
-			a.DB.Where("station_id = ? AND (recording_path <> '' OR video_path <> '') AND started_at < ?", st.ID, now.AddDate(0, 0, -d)).Find(&old)
+			a.DB.Where("station_id = ? AND (recording_path <> '' OR video_path <> '' OR voices_path <> '') AND started_at < ?", st.ID, now.AddDate(0, 0, -d)).Find(&old)
 			for _, o := range old {
 				_ = a.DeleteRecording(&st, &o)
 			}
@@ -200,6 +202,9 @@ func (a *App) cleanup() {
 
 func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	if err := a.DeleteShowVideo(st, s); err != nil {
+		return err
+	}
+	if err := a.DropVoices(st, s); err != nil {
 		return err
 	}
 	if s.RecordingPath == "" {

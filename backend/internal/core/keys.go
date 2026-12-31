@@ -233,6 +233,8 @@ func (a *App) lookForLocked() { a.Keys.locked.Store(len(a.LockedSecrets()) > 0) 
 var lockable = map[string]struct{ name, station, off string }{
 	"live_videos":       {"name", "station_id", "is_enabled = false"},
 	"bot_accounts":      {"kind", "station_id", "is_enabled = false"},
+	"phone_lines":       {"number", "station_id", "is_enabled = false"},
+	"gift_doors":        {"''", "station_id", ""},
 	"webhooks":          {"name", "station_id", "is_enabled = false"},
 	"relays":            {"display_name", "station_id", ""},
 	"storage_locations": {"name", "0", ""},

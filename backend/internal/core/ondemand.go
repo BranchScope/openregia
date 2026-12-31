@@ -30,16 +30,16 @@ func (e *Engine) lazy(st *model.Station, format string) *stream.Lazy {
 // syncHLS prepares the automatic quality for when somebody asks for it. nil: Liquidsoap makes it all the time.
 func (e *Engine) syncHLS(st *model.Station) {
 	var want *stream.HLS
-	if st.IsEnabled && st.EnableHLS && st.Broadcast.EncodeOnDemand {
+	if st.IsEnabled && st.OwnHLS() {
 		var qs []model.HlsStream
 		e.app.DB.Where("station_id = ?", e.id).Order("bitrate").Find(&qs)
-		want = &stream.HLS{Lazy: e.lazy(st, "aac"), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName}
+		want = &stream.HLS{Lazy: e.lazy(st, "aac"), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay}
 		for _, q := range qs {
 			want.Qualities = append(want.Qualities, stream.Quality{Name: q.Name, Kbps: q.Bitrate})
 		}
 	}
 	old := e.hls.Load()
-	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && slices.Equal(old.Qualities, want.Qualities) {
+	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && slices.Equal(old.Qualities, want.Qualities) {
 		return // whoever listens is left alone
 	}
 	e.hls.Store(want)
@@ -55,9 +55,9 @@ func (e *Engine) syncHLS(st *model.Station) {
 	}
 }
 
-// lazyHLS is the automatic quality made on demand, if this is how the station is running.
+// lazyHLS is the automatic quality made here, if this is how the station is running.
 func (e *Engine) lazyHLS() *stream.HLS {
-	if !e.demand.Load() {
+	if !e.ownHLS.Load() {
 		return nil
 	}
 	return e.hls.Load()

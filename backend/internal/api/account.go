@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/boombuler/barcode"
+	"github.com/boombuler/barcode/qr"
 	"github.com/pquerna/otp/totp"
 
 	"openregia/internal/core"
@@ -21,6 +23,7 @@ func (s *Server) accountRoutes() {
 	s.handle("PUT", "/api/me", "user", "edit_the_profile", s.editMe)
 	s.handle("POST", "/api/me/password", "user", "change_the_password", s.changePassword)
 	s.handle("POST", "/api/me/2fa/begin", "user", "prepare_two_step_verification", beginTwoFactor)
+	s.handle("POST", "/api/qr", "user", "an_image_with_the_link", linkPicture)
 	s.handle("POST", "/api/me/2fa/enable", "user", "turn_on_two_step_verification", enableTwoFactor)
 	s.handle("POST", "/api/me/2fa/disable", "user", "turn_off_two_step_verification", s.disableTwoFactor)
 	s.handle("GET", "/api/me/passkeys", "user", "my_passkeys", listPasskeys)
@@ -161,6 +164,30 @@ func beginTwoFactor(c *Ctx) error {
 	var b bytes.Buffer
 	_ = png.Encode(&b, img)
 	return c.JSON(map[string]string{"secret": k.Secret(), "qr": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())})
+}
+
+// linkPicture draws a link for the camera of a phone.
+func linkPicture(c *Ctx) error {
+	var in struct {
+		Text string `json:"text"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if in.Text == "" || len(in.Text) > 1000 {
+		return bad("the_text_is_too_long")
+	}
+	code, err := qr.Encode(in.Text, qr.M, qr.Auto)
+	if err != nil {
+		return err
+	}
+	side := code.Bounds().Dx()
+	if code, err = barcode.Scale(code, side*6, side*6); err != nil {
+		return err
+	}
+	var b bytes.Buffer
+	_ = png.Encode(&b, code)
+	return c.JSON(map[string]string{"image": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())})
 }
 
 func enableTwoFactor(c *Ctx) error {

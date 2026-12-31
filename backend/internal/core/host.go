@@ -45,10 +45,12 @@ func (e *Engine) HostWords(h *model.HostConfig, turn int, was, next *hostSong, a
 	}
 	song := func(s *hostSong) bool { return s != nil && s.Title != "" && s.Artist != "" }
 	name := e.st.Load().Name
+	say := func(s string) string { return named(h.Voice, sayable(s), false) }
+	stress := func(s string) string { return named(h.Voice, sayable(s), true) }
 	var out []string
 	before, after := h.Before && song(was), h.After && song(next)
 	if before && (!after || turn%3 != 2) {
-		out = append(out, way("before", "title", sayable(was.Title), "artist", sayable(was.Artist)))
+		out = append(out, way("before", "title", say(was.Title), "artist", say(was.Artist)))
 	}
 	// one thing more, never the same twice in a row
 	var more []string
@@ -71,9 +73,9 @@ func (e *Engine) HostWords(h *model.HostConfig, turn int, was, next *hostSong, a
 	}
 	switch {
 	case after && before && turn%3 == 2:
-		out = append([]string{way("both", "title", sayable(was.Title), "artist", sayable(was.Artist), "next_title", sayable(next.Title), "next_artist", sayable(next.Artist))}, out...)
+		out = append([]string{way("both", "title", say(was.Title), "artist", say(was.Artist), "next_title", stress(next.Title), "next_artist", say(next.Artist))}, out...)
 	case after:
-		out = append(out, way("after", "title", sayable(next.Title), "artist", sayable(next.Artist)))
+		out = append(out, way("after", "title", stress(next.Title), "artist", say(next.Artist)))
 	}
 	return strings.Join(out, " ")
 }
@@ -109,9 +111,9 @@ func (e *Engine) hostBreak(q *model.QueueItem) (*model.Media, string, error) {
 	})
 	h := e.st.Load().Host
 	text := e.HostWords(&h, e.hostTurn, was, next, q.PlayAt)
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), speakIn)
 	defer cancel()
-	file, err := e.app.Speak(ctx, h.Voice, text, h.Speed)
+	file, err := e.speak(ctx, h.Voice, text, h.Speed)
 	if err != nil {
 		return nil, "", err
 	}

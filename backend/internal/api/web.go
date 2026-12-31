@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"html"
 	"mime"
@@ -41,12 +42,17 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	if seg[0] == "" && s.app.Settings().MainHome {
 		st = s.app.MainStation()
 	}
-	if st != nil && st.EnablePublicPage { // preview shown when the link is shared
+	desk := len(seg) == 2 && seg[1] == "dj"         // it can be installed on a phone, as the page of the station can
+	if st != nil && (st.EnablePublicPage || desk) { // preview shown when the link is shared
 		desc := st.Description
 		if desc == "" {
 			desc = s.app.T("listen_to_station_online", "station", st.Name)
 		}
 		name, img, manifest := st.Name, s.app.URL("/api/public/"+st.ShortName+"/art/default"), "/api/public/"+st.ShortName+"/manifest.webmanifest"
+		if desk {
+			name, desc = s.app.T("studio_of_name", "name", st.Name), s.app.T("broadcast_from_your_browser_without_installing")
+			manifest += "?dj=1"
+		}
 		if len(seg) == 3 && seg[1] == "show" {
 			var sh model.Show
 			if id, err := strconv.Atoi(seg[2]); err == nil && s.app.DB.Where("station_id = ? AND is_enabled", st.ID).First(&sh, id).Error == nil {
@@ -60,6 +66,12 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
 			w.Header().Set("Content-Security-Policy", pageRules(anyScript, s.app.Secure(r), strings.Contains(p, "/embed")))
 			b = bytes.Replace(b, []byte("</head>"), []byte(`<meta name="openregia-own-code" content="yes"></head>`), 1)
+		}
+		if st.EnablePublicPage && st.IsEnabled && !desk {
+			// what the page would ask first: see first.ts. It comes before the script of index.html, which reads it. Go writes < as \u003c, so nothing in it can close the tag
+			if first, err := json.Marshal(map[string]any{"/status": aboutUs(s.app), "/public/" + st.ShortName: stationPage(s.app, st)}); err == nil {
+				b = bytes.Replace(b, []byte("<head>"), append(append([]byte(`<head><script type="application/json" id="openregia-first">`), first...), `</script>`...), 1)
+			}
 		}
 	} else {
 		b = titleTag.ReplaceAllLiteral(b, []byte("<title>"+html.EscapeString(s.app.Settings().InstanceName)+"</title>"))

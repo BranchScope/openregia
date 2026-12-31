@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"io"
@@ -24,7 +25,7 @@ import (
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
-func (s *Server) sse(c *Ctx, station uint, onlyPublic bool, hello func(send func(string, any))) error {
+func (s *Server) sse(c *Ctx, station uint, may func(core.Event) bool, hello func(send func(string, any))) error {
 	fl := http.NewResponseController(c.W)
 	h := c.W.Header()
 	h.Set("Content-Type", "text/event-stream")
@@ -57,7 +58,7 @@ func (s *Server) sse(c *Ctx, station uint, onlyPublic bool, hello func(send func
 				return nil
 			}
 		case e := <-ch:
-			if e.Station != station || (onlyPublic && !e.Public) {
+			if e.Station != station || !may(e) {
 				continue
 			}
 			if write(e.Type, e.Data) != nil {
@@ -100,24 +101,25 @@ func (s *Server) studioRoutes() {
 }
 
 func (s *Server) stationEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, false, func(send func(string, any)) {
+	return s.sse(c, c.Station.ID, func(core.Event) bool { return true }, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 	})
 }
 
 func (s *Server) studioLive(c *Ctx) error {
-	u := c.User
-	return s.webDJ(c, func(helloMsg) (*model.Streamer, error) {
-		// People with an account broadcast with a DJ profile created just for them.
-		name := "studio-" + itoa(u.ID)
-		var d model.Streamer
-		err := c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error
-		if err != nil {
-			d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: cmp.Or(u.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
-			err = c.App.DB.Create(&d).Error
-		}
-		return &d, err
-	})
+	return s.webDJ(c, func(helloMsg) (*model.Streamer, error) { return c.studioDJ() })
+}
+
+// studioDJ is who people with an account broadcast as: a DJ profile created just for them.
+func (c *Ctx) studioDJ() (*model.Streamer, error) {
+	name := "studio-" + itoa(c.User.ID)
+	var d model.Streamer
+	err := c.App.DB.Where("station_id = ? AND username = ?", c.Station.ID, name).First(&d).Error
+	if err != nil {
+		d = model.Streamer{StationID: c.Station.ID, Username: name, DisplayName: cmp.Or(c.User.Name, "Studio"), Comments: "Created by the browser studio", PasswordHash: core.HashPassword(core.Token(24)), IsActive: true}
+		err = c.App.DB.Create(&d).Error
+	}
+	return &d, err
 }
 
 func (s *Server) djLive(c *Ctx) error {
@@ -283,6 +285,10 @@ type helloMsg struct {
 	Title    string
 	After    string // what follows the live show: resume or next. Empty: as the station prefers
 	Again    bool   // the connection dropped: this one takes its place
+	Line     string // the show has numbered pieces, and does not end with the connection: see core.Line
+	Held     float64
+	Late     bool  // only what is missing from the recording
+	Total    int64 // with stop: how many pieces the show is made of
 }
 
 // dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
@@ -304,6 +310,115 @@ func (s *Server) liveDJ(c *Ctx) func(helloMsg) (*model.Streamer, error) {
 	return func(m helloMsg) (*model.Streamer, error) { return s.dj(c, c.App.AuthStreamer, m.User, m.Password) }
 }
 
+// fromDesk does what the host asks during the show.
+func fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engine, d *model.Streamer, m helloMsg) {
+	l := e.Live()
+	if l == nil || l.StreamerID != d.ID {
+		return
+	}
+	switch m.Type {
+	case "title":
+		t := strings.TrimSpace(m.Title)
+		if m.Artist != "" && t != "" {
+			t = m.Artist + " - " + t
+		}
+		e.SetLiveTitle(l, t)
+	case "after":
+		_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
+	}
+}
+
+// lineDJ is webDJ for a line that drops: see core.Line. A binary message is a piece: its number, whether a new recording begins
+// with it, and the sound.
+func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *model.Streamer, hi helloMsg) error {
+	refuse := func(err error) error {
+		_ = tell(ctx, ws, map[string]string{"type": "error", "message": i18n.Error(c.Lang(), err)})
+		ws.Close(websocket.StatusPolicyViolation, "")
+		return nil
+	}
+	e := c.App.Engine(c.Station.ID)
+	l, err := e.Line(d, hi.Line, hi.Held, hi.Late)
+	if errors.Is(err, core.ErrLineGone) {
+		_ = tell(ctx, ws, map[string]string{"type": "gone"})
+		ws.Close(websocket.StatusNormalClosure, "")
+		return nil
+	}
+	if err != nil {
+		return refuse(err)
+	}
+	conn, have, fresh := l.Join(hi.After)
+	defer l.Leave(conn)
+	if tell(ctx, ws, map[string]any{"type": "go", "have": have, "fresh": fresh && !hi.Late}) != nil {
+		return nil
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if !hi.Late {
+		go func() { // it goes on after this connection: the next one finds it on air
+			_ = l.Air(func(x *core.Live) {
+				s.rooms.onAir(d.ID)
+				after := "resume"
+				if !x.Resumes() {
+					after = "next"
+				}
+				_ = tell(ctx, ws, map[string]string{"type": "ready", "after": after})
+			})
+			s.rooms.offAir(d.ID)
+		}()
+	}
+	go func() {
+		t := time.NewTicker(700 * time.Millisecond)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+			x := l.State()
+			if x.Error != nil && !hi.Late {
+				_ = refuse(x.Error)
+				return
+			}
+			if tell(ctx, ws, struct {
+				Type string `json:"type"`
+				core.LineState
+			}{"state", x}) != nil {
+				cancel()
+				return
+			}
+		}
+	}()
+	for {
+		typ, b, err := ws.Read(ctx)
+		if err != nil {
+			return nil
+		}
+		if typ == websocket.MessageBinary {
+			if len(b) < 6 {
+				continue
+			}
+			_, again, err := l.Take(conn, int64(binary.BigEndian.Uint32(b)), b[4]&1 != 0, b[5:])
+			if err != nil {
+				return refuse(err)
+			}
+			if again && !hi.Late {
+				_ = tell(ctx, ws, map[string]string{"type": "fresh"})
+			}
+			continue
+		}
+		var m helloMsg
+		if json.Unmarshal(b, &m) != nil {
+			continue
+		}
+		if m.Type == "stop" {
+			l.Over(m.Total)
+			continue
+		}
+		fromDesk(ctx, ws, e, d, m)
+	}
+}
+
 // webDJ receives the audio of microphone and decks from the browser. The first message
 // carries the credentials, so they never end up in the address or in the logs.
 func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) error {
@@ -314,6 +429,9 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 		return nil
 	}
 	defer ws.CloseNow()
+	if hi.Line != "" {
+		return s.lineDJ(ctx, c, ws, d, hi)
+	}
 	say := func(typ, msg string) error { return tell(ctx, ws, map[string]string{"type": typ, "message": msg}) }
 	e := c.App.Engine(c.Station.ID)
 	pr, pw := io.Pipe()
@@ -334,23 +452,11 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 			if json.Unmarshal(b, &m) != nil {
 				continue
 			}
-			switch m.Type {
-			case "title":
-				if l := e.Live(); l != nil {
-					t := strings.TrimSpace(m.Title)
-					if m.Artist != "" && t != "" {
-						t = m.Artist + " - " + t
-					}
-					e.SetLiveTitle(l, t)
-				}
-			case "after":
-				if l := e.Live(); l != nil && l.StreamerID == d.ID {
-					_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
-				}
-			case "stop":
+			if m.Type == "stop" {
 				pw.Close()
 				return
 			}
+			fromDesk(ctx, ws, e, d, m)
 		}
 	}()
 	if hi.Again {
@@ -359,12 +465,14 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 	var live *core.Live
 	err := e.GoLiveBrowser(ctx, d, hi.After, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
 		live = l
+		s.rooms.onAir(d.ID)
 		after := "resume"
 		if !l.Resumes() {
 			after = "next"
 		}
 		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 	})
+	s.rooms.offAir(d.ID)
 	if err != nil {
 		_ = say("error", i18n.Error(c.Lang(), err))
 		ws.Close(websocket.StatusPolicyViolation, "")

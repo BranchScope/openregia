@@ -5,31 +5,42 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha1"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
+	"log/slog"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
 
 	"openregia/internal/core"
 	"openregia/internal/i18n"
+	"openregia/internal/model"
+	"openregia/internal/phone"
+	"openregia/internal/rtc"
 )
 
-// Guests of a live show. The sound goes straight from browser to browser: here pass only the few messages that let the
-// two sides find each other. Whoever hosts gives out a link, and the mixing happens on the host's desk. When the two
-// networks do not meet the sound passes here too, as binary messages that nobody opens on the way.
+// Guests of a live show. Each one has a line with this server, which passes on what the others send without opening it:
+// see rtc.Hall. Whoever hosts gives out a link, and the mixing happens on the host's desk. When that line does not work
+// the sound goes straight from browser to browser, and here pass only the few messages that let the two sides find each
+// other. When the two networks do not meet either, it comes here again, as binary messages.
 
 const (
 	maxGuests = 6
-	roomLasts = 12 * time.Hour // the same link works again when the host comes back
-	seatID    = 16             // letters: sound to and from the host begins with those of the guest
-	soundMax  = 120 << 10      // bytes a second in one direction: twice what plain samples take
+	roomLasts = 12 * time.Hour   // the same link works again when the host comes back
+	awayLasts = 25 * time.Second // a connection that drops may come back: until then nobody loses their place
+	seatID    = 16               // letters: sound to and from the host begins with those of the guest
+	soundMax  = 120 << 10        // bytes a second in one direction: twice what plain samples take
 )
 
 type rooms struct {
+	app  *core.App
 	mu   sync.Mutex
 	host map[string]*room // by who hosts
 	link map[string]*room // by the secret of the link
@@ -38,16 +49,44 @@ type rooms struct {
 type room struct {
 	token   string
 	station uint
-	owner   string
+	owner   string // who hosts
+	name    string
+	dj      uint // the DJ they are live as
 	host    *seat
-	guests  map[string]*seat
+	hall    *rtc.Hall // nil when this server cannot do it
+	desk    *rtc.Seat
+	guests  map[string]*person
 	left    time.Time // when the host went away
+	chair   bool      // another host may sit beside this one
+	deaf    bool      // it does not take phone calls
+	linked  map[string]bool
+	tape    *rtc.Tape       // while each one is recorded
+	desc    json.RawMessage // how the desk is now, for who sits beside
 }
 
-type seat struct {
+// person is a guest, or who sits beside the host. They stay the same person when their connection drops for a moment.
+type person struct {
 	id, name string
-	out      chan packet
-	leave    context.CancelFunc
+	key      string // proves that it is them, when they come back
+	beside   bool
+	phone    bool
+	number   string               // of who is on the phone
+	seat     atomic.Pointer[seat] // nil while they are away
+	line     *rtc.Seat
+	gone     *time.Timer
+	hangUp   func()
+}
+
+func (g *person) send(m roomMsg) {
+	if s := g.seat.Load(); s != nil {
+		s.send(m)
+	}
+}
+
+// seat is one of the connections.
+type seat struct {
+	out   chan packet
+	leave context.CancelFunc
 }
 
 type packet struct {
@@ -78,6 +117,12 @@ type roomMsg struct {
 	Station  string          `json:"station,omitempty"`
 	Message  string          `json:"message,omitempty"`
 	On       bool            `json:"on,omitempty"`
+	Key      string          `json:"key,omitempty"`
+	Beside   bool            `json:"beside,omitempty"`
+	Phone    bool            `json:"phone,omitempty"`
+	Hall     bool            `json:"hall,omitempty"`   // the line with the server can be tried
+	Voices   bool            `json:"voices,omitempty"` // each one is recorded on its own
+	N        int             `json:"n,omitempty"`
 	ICE      []iceServer     `json:"ice,omitempty"`
 }
 
@@ -97,7 +142,7 @@ func (p *seat) send(m roomMsg) {
 }
 
 // enter gives the room of a host, the same as before if it has not been too long.
-func (r *rooms) enter(owner string, station uint, host *seat, renew bool) (x *room, token string) {
+func (r *rooms) enter(owner, name string, station, dj uint, host *seat, renew bool) (x *room, token string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.host == nil {
@@ -110,37 +155,117 @@ func (r *rooms) enter(owner string, station uint, host *seat, renew bool) (x *ro
 		}
 	}
 	if x = r.host[owner]; x == nil {
-		x = &room{token: core.Token(16), station: station, owner: owner, guests: map[string]*seat{}}
+		x = &room{token: core.Token(16), station: station, owner: owner, guests: map[string]*person{}, linked: map[string]bool{}}
+		if r.app.RTC != nil {
+			x.hall = r.app.RTC.NewHall()
+		}
 		r.host[owner], r.link[x.token] = x, x
 	}
+	x.name, x.dj = name, dj
 	if x.host != nil && x.host != host {
 		x.host.send(roomMsg{Type: "moved"}) // the studio has been opened somewhere else
 		x.host.leave()
 	}
 	x.host = host
+	if x.hall != nil && x.desk == nil {
+		x.desk = x.hall.Sit("host", name, rtc.Desk, r.told(x, func() *seat { return x.host }))
+	}
 	if renew { // the old link stops working, whoever is in stays out
 		delete(r.link, x.token)
 		x.token = core.Token(16)
 		r.link[x.token] = x
-		for id, g := range x.guests {
+		for _, g := range x.guests {
+			if g.beside || g.phone {
+				continue
+			}
 			g.send(roomMsg{Type: "out"})
-			g.leave()
-			delete(x.guests, id)
+			r.drop(x, g)
 		}
 	}
 	return x, x.token
 }
 
-func (r *rooms) list(x *room) (l []*seat) {
+// drop frees the place of a guest. With r.mu held.
+func (r *rooms) drop(x *room, g *person) {
+	if x.guests[g.id] != g {
+		return
+	}
+	delete(x.guests, g.id)
+	delete(x.linked, g.id)
+	if g.gone != nil {
+		g.gone.Stop()
+	}
+	if s := g.seat.Load(); s != nil {
+		s.leave()
+	}
+	if g.line != nil {
+		go g.line.Leave()
+	}
+	if g.hangUp != nil {
+		go g.hangUp()
+	}
+	if x.host != nil {
+		x.host.send(roomMsg{Type: "gone", ID: g.id})
+	}
+}
+
+// told writes to somebody what changes in their line, and to the host who can be heard through the server.
+func (r *rooms) told(x *room, who func() *seat) func(rtc.Event) {
+	return func(e rtc.Event) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if s := who(); s != nil && e.Slots != nil {
+			b, _ := json.Marshal(e.Slots)
+			s.send(roomMsg{Type: "slots", Data: b, On: e.Line})
+		}
+		r.link1(x, false)
+	}
+}
+
+// link1 tells the host which guests are reached through the server. With r.mu held.
+func (r *rooms) link1(x *room, again bool) {
+	if x.desk == nil || x.host == nil {
+		return
+	}
+	up := x.desk.Up()
+	for id, g := range x.guests {
+		now := up && g.line != nil && g.line.Up()
+		if now != x.linked[id] || again && now {
+			x.linked[id] = now
+			x.host.send(roomMsg{Type: "linked", ID: id, On: now})
+		}
+	}
+}
+
+// openLine opens the line of somebody with this server.
+func (s *Server) openLine(c *Ctx, line *rtc.Seat, to *seat, m roomMsg) {
+	var in struct {
+		SDP    string     `json:"sdp"`
+		Layout rtc.Layout `json:"layout"`
+	}
+	if line == nil || json.Unmarshal(m.Data, &in) != nil || in.SDP == "" {
+		return
+	}
+	sdp, err := line.Connect(in.SDP, in.Layout, s.app.Here(c.R.Context(), c.R.Host))
+	if err != nil {
+		slog.Info("line of a guest not opened", "station", c.Station.ID, "err", err)
+		return
+	}
+	b, _ := json.Marshal(map[string]string{"sdp": sdp})
+	to.send(roomMsg{Type: "line", Data: b})
+}
+
+func (r *rooms) list(x *room) (l []*person) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, g := range x.guests {
 		l = append(l, g)
 	}
+	slices.SortFunc(l, func(a, b *person) int { return strings.Compare(a.id, b.id) })
 	return l
 }
 
-func (r *rooms) guest(x *room, id string) *seat {
+func (r *rooms) guest(x *room, id string) *person {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return x.guests[id]
@@ -183,7 +308,7 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 	ws.SetReadLimit(256 << 10)
 	ctx, cancel := context.WithCancel(context.WithoutCancel(c.R.Context()))
 	defer cancel()
-	p := &seat{id: core.Token(seatID * 3 / 4), out: make(chan packet, 256), leave: cancel}
+	p := &seat{out: make(chan packet, 256), leave: cancel}
 	write := func(m packet) error {
 		w, done := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer done()
@@ -256,24 +381,79 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 }
 
 // hosting is the side of the desk.
-func (s *Server) hosting(c *Ctx, who func(roomMsg) (string, error)) {
+func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, error)) {
 	var x *room
 	var me *seat
+	var side *person // who sits beside another host
 	s.talk(c, func(m roomMsg, p *seat) error {
-		owner, err := who(m)
+		d, owner, err := who(m)
 		if err != nil {
 			return err
 		}
 		me = p
+		name := cmp.Or(d.DisplayName, d.Username)
+		if m.Beside {
+			x, side, err = s.sitBeside(c, m, owner, name, p)
+			return err
+		}
 		var token string
-		x, token = s.rooms.enter(owner, c.Station.ID, p, m.On)
-		me.send(roomMsg{Type: "room", Token: token, ICE: s.ice("host")})
+		x, token = s.rooms.enter(owner, name, c.Station.ID, d.ID, p, m.On)
+		me.send(roomMsg{Type: "room", Token: token, ICE: s.ice("host"), Hall: x.hall != nil, Voices: c.App.Engine(c.Station.ID).Station().Broadcast.RecordVoices})
 		for _, g := range s.rooms.list(x) { // still here from before
-			me.send(roomMsg{Type: "guest", ID: g.id, Name: g.name})
+			me.send(roomMsg{Type: "guest", ID: g.id, Name: g.name, Beside: g.beside, Phone: g.phone, On: g.number != ""})
 			g.send(roomMsg{Type: "host", On: true})
 		}
+		if x.desk != nil {
+			x.desk.Again()
+		}
+		s.rooms.onAir(d.ID)
+		s.rooms.mu.Lock()
+		s.rooms.phone(x)
+		s.rooms.link1(x, true)
+		s.rooms.mu.Unlock()
 		return nil
 	}, func(m roomMsg) {
+		if side != nil {
+			s.fromBeside(c, x, side, m)
+			return
+		}
+		switch m.Type {
+		case "line":
+			s.openLine(c, x.desk, me, m)
+			return
+		case "desk": // how the desk is now: who sits beside sees the same
+			s.rooms.mu.Lock()
+			x.desc = m.Data
+			for _, g := range x.guests {
+				if g.beside {
+					g.send(roomMsg{Type: "desk", Data: m.Data})
+				}
+			}
+			s.rooms.mu.Unlock()
+			return
+		case "chair":
+			s.rooms.mu.Lock()
+			x.chair = m.On
+			for _, g := range x.guests {
+				if g.beside && !m.On {
+					g.send(roomMsg{Type: "out"})
+					s.rooms.drop(x, g)
+				}
+			}
+			s.rooms.mu.Unlock()
+			return
+		case "calls":
+			s.rooms.mu.Lock()
+			x.deaf = !m.On
+			s.rooms.phone(x)
+			s.rooms.mu.Unlock()
+			return
+		case "dial":
+			if x.desk != nil {
+				x.desk.Dial(m.N, m.ID)
+			}
+			return
+		}
 		g := s.rooms.guest(x, m.ID)
 		if g == nil {
 			return
@@ -283,52 +463,284 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (string, error)) {
 			g.send(roomMsg{Type: "signal", Data: m.Data})
 		case "air":
 			g.send(roomMsg{Type: "air", On: m.On})
+		case "block":
+			if g.number != "" {
+				if err := c.App.BlockNumber(x.station, g.number); err != nil {
+					slog.Warn("a number was not blocked", "err", err)
+				}
+			}
+			fallthrough
 		case "out":
 			g.send(roomMsg{Type: "out"})
-			g.leave()
+			s.rooms.mu.Lock()
+			s.rooms.drop(x, g)
+			s.rooms.mu.Unlock()
 		}
 	}, func(b []byte) {
-		if len(b) <= seatID {
+		if len(b) <= seatID || side != nil {
 			return
 		}
 		if g := s.rooms.guest(x, string(b[:seatID])); g != nil {
-			g.sound(b[seatID:])
+			if to := g.seat.Load(); to != nil {
+				to.sound(b[seatID:])
+			}
 		}
 	})
 	if x == nil {
+		return
+	}
+	if side != nil {
+		s.rooms.away(x, side, me)
 		return
 	}
 	s.rooms.mu.Lock()
 	gone := x.host == me
 	if gone {
 		x.host, x.left = nil, time.Now()
+		time.AfterFunc(awayLasts, func() { // the voices go on for a while: they may be only a few seconds away
+			s.rooms.mu.Lock()
+			defer s.rooms.mu.Unlock()
+			if x.host != nil || time.Since(x.left) < awayLasts-time.Second {
+				return
+			}
+			if x.desk != nil {
+				go x.desk.Leave()
+				x.desk = nil
+			}
+			for _, g := range x.guests {
+				if g.phone {
+					s.rooms.drop(x, g)
+					continue
+				}
+				g.send(roomMsg{Type: "host"})
+			}
+		})
 	}
 	s.rooms.mu.Unlock()
-	if gone {
-		for _, g := range s.rooms.list(x) {
-			g.send(roomMsg{Type: "host"})
+}
+
+// away keeps the place of somebody for a while.
+func (r *rooms) away(x *room, g *person, was *seat) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if g.seat.Load() != was || x.guests[g.id] != g {
+		return
+	}
+	g.seat.Store(nil)
+	g.gone = time.AfterFunc(awayLasts, func() {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if g.seat.Load() == nil {
+			r.drop(x, g)
+		}
+	})
+}
+
+// onAir begins to write each voice on its own, if the station wants it and the room of this DJ is open.
+func (r *rooms) onAir(dj uint) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.host {
+		e := r.app.Engine(x.station)
+		l := e.Live()
+		if x.dj != dj || x.hall == nil || x.tape != nil || l == nil || l.StreamerID != dj || !e.Station().Broadcast.RecordVoices {
+			continue
+		}
+		if dir, err := os.MkdirTemp(r.app.Path("tmp"), "voices-"); err == nil {
+			x.tape = x.hall.Record(dir, l.Started, l.SessionID)
+		}
+	}
+}
+
+func (r *rooms) offAir(dj uint) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.host {
+		if x.dj == dj && x.tape != nil {
+			t, h, e := x.tape, x.hall, r.app.Engine(x.station)
+			x.tape = nil
+			go func() { e.KeepVoices(t.Session, t.Dir, h.Stop(t)) }()
+		}
+	}
+}
+
+// come gives a place in a room: the one they had, if they are back. With r.mu held.
+func (r *rooms) come(x *room, m roomMsg, p *seat, name string, beside bool) (*person, error) {
+	if g := x.guests[m.ID]; g != nil && m.Key != "" && subtle.ConstantTimeCompare([]byte(m.Key), []byte(g.key)) == 1 {
+		if g.gone != nil {
+			g.gone.Stop()
+		}
+		if was := g.seat.Swap(p); was != nil {
+			was.leave()
+		}
+		return g, nil
+	}
+	n := 0
+	for _, g := range x.guests {
+		if g.beside == beside {
+			n++
+		}
+	}
+	if beside && n > 0 {
+		return nil, bad("somebody_is_already_beside_them")
+	}
+	if n >= maxGuests {
+		return nil, bad("the_studio_is_full")
+	}
+	g := &person{id: core.Token(seatID * 3 / 4), key: core.Token(18), name: name, beside: beside}
+	g.seat.Store(p)
+	role := rtc.Guest
+	if beside {
+		role = rtc.Desk
+	}
+	if x.hall != nil {
+		g.line = x.hall.Sit(g.id, name, role, r.told(x, g.seat.Load))
+	}
+	x.guests[g.id] = g
+	if x.host != nil {
+		x.host.send(roomMsg{Type: "guest", ID: g.id, Name: g.name, Beside: beside})
+	}
+	return g, nil
+}
+
+// sitBeside gives somebody who can host the same desk as another host.
+func (s *Server) sitBeside(c *Ctx, m roomMsg, owner, name string, p *seat) (*room, *person, error) {
+	s.rooms.mu.Lock()
+	defer s.rooms.mu.Unlock()
+	var x *room
+	for _, y := range s.rooms.host {
+		if y.station == c.Station.ID && y.owner != owner && y.host != nil && y.chair && (x == nil || y.dj > x.dj) {
+			x = y
+		}
+	}
+	if x == nil {
+		return nil, nil, bad("no_host_keeps_a_chair_free")
+	}
+	g, err := s.rooms.come(x, m, p, name, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	p.send(roomMsg{Type: "beside", ID: g.id, Key: g.key, Name: x.name, Hall: x.hall != nil})
+	if x.desc != nil {
+		p.send(roomMsg{Type: "desk", Data: x.desc})
+	}
+	x.host.send(roomMsg{Type: "tell"}) // how the desk is right now
+	if g.line != nil {
+		go g.line.Again()
+	}
+	return x, g, nil
+}
+
+func (s *Server) fromBeside(c *Ctx, x *room, g *person, m roomMsg) {
+	switch m.Type {
+	case "line":
+		if to := g.seat.Load(); to != nil {
+			s.openLine(c, g.line, to, m)
+		}
+	case "do", "signal":
+		if h := s.rooms.hostOf(x); h != nil {
+			h.send(roomMsg{Type: m.Type, ID: g.id, Data: m.Data})
+		}
+	}
+}
+
+// ring gives a place to who calls the number of the station, with the host who is on air or with the last one who came. Without
+// a host the phone is busy.
+func (r *rooms) ring(station uint, c *phone.Call) bool {
+	r.mu.Lock()
+	var x *room
+	live := r.app.Engine(station).Live()
+	for _, y := range r.host {
+		if y.station == station && y.host != nil && !y.deaf && y.desk != nil && y.desk.Up() && (x == nil || live != nil && y.dj == live.StreamerID) {
+			x = y
+		}
+	}
+	n := 0
+	if x != nil {
+		for _, g := range x.guests {
+			if g.phone {
+				n++
+			}
+		}
+	}
+	if x == nil || n >= rtc.Phones {
+		r.mu.Unlock()
+		return false
+	}
+	g := &person{id: core.Token(seatID * 3 / 4), name: strings.TrimSpace(c.Name + " " + c.Number), phone: true, number: c.Number, hangUp: c.Hangup}
+	x.guests[g.id] = g
+	r.mu.Unlock()
+
+	line, say := x.hall.Call(g.id, cmp.Or(c.Name, "phone"), c.Say) // the number stays out of the names of the recordings
+	c.Hear(say)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if x.guests[g.id] != g || x.host == nil {
+		delete(x.guests, g.id)
+		go line.Leave()
+		return false
+	}
+	g.line = line
+	x.host.send(roomMsg{Type: "guest", ID: g.id, Name: g.name, Phone: true, On: g.number != ""})
+	r.link1(x, false)
+	go func() {
+		<-c.Done()
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.drop(x, g)
+	}()
+	return true
+}
+
+// phone tells a host which number brings people here, and whether it works. With r.mu held.
+func (r *rooms) phone(x *room) {
+	if x.host == nil {
+		return
+	}
+	var p model.PhoneLine
+	m := roomMsg{Type: "phone", On: !x.deaf}
+	if r.app.DB.Where("station_id = ? AND is_enabled", x.station).First(&p).Error == nil && x.hall != nil {
+		m.Phone, m.Name = true, cmp.Or(p.Number, p.User)
+		m.Hall = r.app.PhoneState(x.station).Up
+	}
+	x.host.send(m)
+}
+
+func (r *rooms) phones(station uint) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, x := range r.host {
+		if x.station == station {
+			r.phone(x)
 		}
 	}
 }
 
 func (s *Server) guestRoutes() {
+	s.rooms.app = s.app
+	s.app.Phones.Ring, s.app.Phones.Tell = s.rooms.ring, s.rooms.phones
+	s.handle("GET", station+"/phone", "station:streamers", "phone_number_of_the_station", showPhone)
+	s.handle("PUT", station+"/phone", "station:streamers", "change_the_phone_number_of_the_station", s.savePhone)
 	s.handle("GET", station+"/studio/room", "station:studio", "guests_of_the_live_show_websocket", s.studioRoom)
 	s.handle("GET", "/api/public/{station}/studio/room", "public", "guests_of_the_live_show_with_dj", s.djRoom)
 	s.handle("GET", "/api/public/{station}/guest", "public", "join_a_live_show_as_a_guest", s.guestRoom)
 }
 
 func (s *Server) studioRoom(c *Ctx) error {
-	s.hosting(c, func(roomMsg) (string, error) { return "user-" + itoa(c.Station.ID) + "-" + itoa(c.User.ID), nil })
+	s.hosting(c, func(roomMsg) (*model.Streamer, string, error) {
+		d, err := c.studioDJ()
+		return d, "user-" + itoa(c.Station.ID) + "-" + itoa(c.User.ID), err
+	})
 	return nil
 }
 
 func (s *Server) djRoom(c *Ctx) error {
-	s.hosting(c, func(m roomMsg) (string, error) {
+	s.hosting(c, func(m roomMsg) (*model.Streamer, string, error) {
 		d, err := s.dj(c, c.App.AuthStreamer, m.User, m.Password)
 		if err != nil {
-			return "", err
+			return nil, "", err
 		}
-		return "dj-" + itoa(c.Station.ID) + "-" + itoa(d.ID), nil
+		return d, "dj-" + itoa(c.Station.ID) + "-" + itoa(d.ID), nil
 	})
 	return nil
 }
@@ -339,53 +751,48 @@ func (s *Server) guestRoom(c *Ctx) error {
 		return errSlow
 	}
 	var x *room
-	var me *seat
+	var me *person
+	var mine *seat
 	s.talk(c, func(m roomMsg, p *seat) error {
-		p.name = strings.TrimSpace(m.Name)
-		if r := []rune(p.name); len(r) > 40 {
-			p.name = string(r[:40])
+		name := strings.TrimSpace(m.Name)
+		if r := []rune(name); len(r) > 40 {
+			name = string(r[:40])
 		}
-		if p.name == "" {
+		if name == "" {
 			return bad("write_your_name")
 		}
 		s.rooms.mu.Lock()
+		defer s.rooms.mu.Unlock()
 		y := s.rooms.link[m.Token]
-		full := y != nil && len(y.guests) >= maxGuests
-		if y != nil && y.station == st.ID && !full {
-			x, me = y, p
-			x.guests[p.id] = p
-		}
-		s.rooms.mu.Unlock()
-		if full {
-			return bad("the_studio_is_full")
-		}
-		if x == nil {
+		if y == nil || y.station != st.ID {
 			return bad("this_invitation_is_no_longer_valid")
 		}
-		host := s.rooms.hostOf(x)
-		p.send(roomMsg{Type: "in", Station: st.Name, On: host != nil, ICE: s.ice("guest")})
-		if host != nil {
-			host.send(roomMsg{Type: "guest", ID: p.id, Name: p.name})
+		g, err := s.rooms.come(y, m, p, name, false)
+		if err != nil {
+			return err
+		}
+		x, me, mine = y, g, p
+		p.send(roomMsg{Type: "in", ID: g.id, Key: g.key, Station: st.Name, On: x.host != nil, ICE: s.ice("guest"), Hall: x.hall != nil})
+		if g.line != nil {
+			go g.line.Again()
 		}
 		return nil
 	}, func(m roomMsg) {
-		if h := s.rooms.hostOf(x); h != nil && m.Type == "signal" {
-			h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+		switch h := s.rooms.hostOf(x); m.Type {
+		case "line":
+			s.openLine(c, me.line, mine, m)
+		case "signal":
+			if h != nil {
+				h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+			}
 		}
 	}, func(b []byte) {
 		if h := s.rooms.hostOf(x); h != nil && len(b) <= soundMax/10 {
 			h.sound(append([]byte(me.id), b...))
 		}
 	})
-	if x == nil {
-		return nil
-	}
-	s.rooms.mu.Lock()
-	delete(x.guests, me.id)
-	h := x.host
-	s.rooms.mu.Unlock()
-	if h != nil {
-		h.send(roomMsg{Type: "gone", ID: me.id})
+	if x != nil {
+		s.rooms.away(x, me, mine)
 	}
 	return nil
 }

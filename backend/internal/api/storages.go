@@ -30,7 +30,30 @@ func (s *Server) storageRoutes() {
 	s.handle("POST", "/api/backups", "global:backups", "create_a_backup", createBackup)
 
 	s.handle("GET", "/api/backups/download", "super", "download_a_backup", downloadBackup)
+	s.handle("GET", "/api/backups/continuous", "global:backups", "how_the_continuous_backup_is_doing", func(c *Ctx) error {
+		return c.JSON(map[string]any{"state": c.App.MomentsState(), "work": c.App.MomentsWork()})
+	})
+	s.handle("GET", "/api/backups/moments", "super", "moments_one_can_go_back_to", func(c *Ctx) error {
+		l, err := c.App.Timelines(uint(c.QInt("storage", 0, 1<<30)))
+		if err != nil {
+			return bad("the_storage_cant_be_reached_error", "error", core.Explain(err))
+		}
+		return c.JSON(l)
+	})
+	s.handle("POST", "/api/backups/moments", "super", "go_back_to_a_moment", goBack)
 	s.handle("DELETE", "/api/backups", "global:backups", "delete_a_backup", deleteBackup)
+}
+
+func goBack(c *Ctx) error {
+	var in core.Back
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	in.Who = c.User
+	if err := c.App.GoBack(in); err != nil {
+		return err
+	}
+	return c.JSON(c.App.MomentsWork())
 }
 
 func listStorage(c *Ctx) error {
@@ -83,7 +106,7 @@ func saveStorage(c *Ctx, l *model.StorageLocation) error {
 		if !storage.Under(l.Path, root) || l.Path == root {
 			return bad("the_path_must_be_inside_folder", "folder", root)
 		}
-		for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "messages", "openregia.log", "standby.json"} {
+		for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "messages", "continuous", "openregia.log", "standby.json"} {
 			if storage.Under(l.Path, path.Join(root, d)) {
 				return bad("this_folder_is_reserved_for_openregia")
 			}

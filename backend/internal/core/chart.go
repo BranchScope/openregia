@@ -172,7 +172,7 @@ func (e *Engine) ChartWords(c *model.ChartConfig, rows []model.ChartRow) []strin
 		case r.Was < r.Place:
 			id = i18n.Key("chart_voice_down")
 		}
-		out = append(out, i18n.T(lang, id, "n", r.Place, "was", r.Was, "title", r.Title, "artist", cmp.Or(r.Artist, r.Title)))
+		out = append(out, i18n.T(lang, id, "n", r.Place, "was", r.Was, "title", named(c.Voice, r.Title, r.Place == 1), "artist", named(c.Voice, cmp.Or(r.Artist, r.Title), false)))
 	}
 	return out
 }
@@ -196,7 +196,7 @@ func (e *Engine) AirChart(w *model.ChartWeek) error {
 		ctx, cancel := context.WithTimeout(e.app.ctx, 10*time.Minute)
 		defer cancel()
 		for i, text := range e.ChartWords(&c, rows) {
-			if _, err := e.app.Speak(ctx, c.Voice, text, c.Speed); err != nil {
+			if _, err := e.speak(ctx, c.Voice, text, c.Speed); err != nil {
 				slog.Warn("the voice of the chart", "station", e.id, "err", err)
 				clear(says)
 				break
@@ -241,9 +241,9 @@ func (e *Engine) AirChartLater(w *model.ChartWeek) {
 
 // says prepares a text waiting in the queue.
 func (e *Engine) says(q *model.QueueItem) (*model.Media, string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), speakIn)
 	defer cancel()
-	file, err := e.app.Speak(ctx, q.Says.Voice, q.Says.Text, q.Says.Speed)
+	file, err := e.speak(ctx, q.Says.Voice, q.Says.Text, q.Says.Speed)
 	if err != nil {
 		return nil, "", err
 	}

@@ -11,3 +11,4 @@ PyNaCl==1.6.2
 aiohttp>=3.13,<4
 # The synthetic voice of the announcements
 piper-tts==1.9.3
+num2words==0.5.14

@@ -39,12 +39,14 @@ type Engine struct {
 	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
 
 	plan      kept[[]*model.Playlist]
+	clocks    kept[[]*model.Clock]
 	lives     kept[[]model.LiveVideo]
 	opus      stream.Opus // the sound of the calls
 	calls     kept[[]model.BotCall]
+	computers kept[int64] // how many are registered to make the videos
 	relays    kept[[]model.Relay]
 	hls       atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
-	demand    atomic.Bool                // the running configuration leaves the encoding to us: see ondemand.go
+	ownHLS    atomic.Bool                // the automatic quality is made here, as Liquidsoap is running now
 	songs     kept[airing]
 	pastSongs kept[[]SongView]
 	past      atomic.Pointer[keeping]
@@ -59,6 +61,7 @@ type Engine struct {
 	dirtyAt  time.Time
 	schedKey string
 	fired    map[uint]time.Time
+	struck   time.Time // the last moment of the clock that came on the dot
 	remoteOn uint
 	held     uint   // track interrupted by the live show: it must not count as on air again
 	paused   *OnAir // the same track, when it goes on after the live show
@@ -86,6 +89,7 @@ type Engine struct {
 	paces     paces         // guarded by vmu
 	camera    *video.Camera // of the host, while they are live from the browser
 	delay     float64       // of the last camera that was in step with its sound: see video.Camera
+	delayHeld float64       // with how much reserve
 	pageSent  bool          // people know that the video of the public page comes from here: see pageHere
 	whole     bool          // while this camera is on, somebody needs the whole video from here: see Watch
 	filmed    time.Time     // when the last camera went away
@@ -97,6 +101,7 @@ type Engine struct {
 	watchedAt atomic.Int64 // when the last one left, in milliseconds
 
 	quiz     quiz
+	goals    goals
 	card     card    // what the video shows over the picture. See cards.go
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
@@ -332,7 +337,8 @@ func (e *Engine) spawn() error { // with pmu held
 	if e.logw == nil {
 		e.logw = &rotating{path: e.LogPath(), max: 8 << 20}
 	}
-	e.demand.Store(e.Current().Broadcast.EncodeOnDemand)
+	now := e.Current()
+	e.ownHLS.Store(now.OwnHLS())
 	cmd := exec.Command("liquidsoap", e.ConfigPath())
 	cmd.Dir = e.dir()
 	cmd.Stdout, cmd.Stderr = e.logw, e.logw

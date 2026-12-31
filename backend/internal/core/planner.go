@@ -22,6 +22,7 @@ type plItem struct {
 	Artists []string `gorm:"serializer:json"`
 	BPM     float64  `gorm:"column:bpm"`
 	Key     string   `gorm:"column:music_key"`
+	Length  float64
 }
 
 // who plays the track, one by one.
@@ -63,6 +64,7 @@ type pick struct {
 	Campaign *model.Campaign
 	Announce *model.Announcement
 	Host     bool
+	Slot     *model.ClockSlot // the moment of the clock that asked for it
 }
 
 // planner chooses what to put on air at a given instant. It does not touch the database:
@@ -83,6 +85,7 @@ type planner struct {
 	adsGap   time.Duration // between two of the same sector
 	announce []*model.Announcement
 	host     *model.HostConfig // nil when it cannot talk
+	clocks   []*model.Clock
 }
 
 func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
@@ -140,8 +143,19 @@ func (p *planner) next(at time.Time) []pick {
 	if p.starved == nil {
 		p.starved = map[uint]bool{}
 	}
+	now, on, _ := p.clockSlots(at)
+	if now != nil {
+		if out := p.fromSlot(now, at); len(out) > 0 {
+			return out
+		}
+	}
 	if k := p.special(at); k != nil {
 		return []pick{*k}
+	}
+	if on != nil {
+		if out := p.fromSlot(on, at); len(out) > 0 {
+			return out
+		}
 	}
 	inGroup := map[uint]bool{}
 	for _, pl := range p.pls {
@@ -278,6 +292,9 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 		}
 	}
 	list = p.byTaste(pl, list)
+	if room := p.room(at); room > 0 && pl.Order != model.OrderSequential && !pl.IsJingle {
+		list = fits(list, room)
+	}
 	for {
 		it, why := p.choose(pl, list, at)
 		k := pick{Playlist: pl, Item: it, Log: []string{why}}

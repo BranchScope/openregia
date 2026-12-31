@@ -55,10 +55,12 @@ var voiceList = sync.OnceValues(func() (string, []Voice) {
 })
 
 type speech struct {
-	mu     sync.Mutex
-	seq    int
-	jobs   map[int]*speechJob
-	voices sync.Mutex // one download at a time
+	mu      sync.Mutex
+	seq     int
+	jobs    map[int]*speechJob
+	voices  sync.Mutex // one download at a time
+	natural naturals
+	came    chan struct{} // somebody has just asked for a text
 }
 
 type speechJob struct {
@@ -67,6 +69,9 @@ type speechJob struct {
 	Key   string  `json:"key"`
 	Text  string  `json:"text"`
 	Speed float64 `json:"speed"`
+	Lang  string  `json:"lang,omitempty"` // of a natural voice, with its name and its mood
+	Name  string  `json:"name,omitempty"`
+	Tone  string  `json:"tone,omitempty"`
 	done  chan error
 	to    string
 }
@@ -83,6 +88,9 @@ func (a *App) Voices() []Voice {
 }
 
 func FindVoice(key string) (Voice, bool) {
+	if lang, name, _, ok := naturalVoice(key); ok {
+		return Voice{Key: key, Lang: lang, Name: name, Size: naturalFiles().size, License: naturalLicense}, true
+	}
 	_, l := voiceList()
 	if i := slices.IndexFunc(l, func(v Voice) bool { return v.Key == key }); i >= 0 {
 		return l[i], true
@@ -94,6 +102,9 @@ func (a *App) voicePath(key string) string { return a.Path("voices", key+".onnx"
 
 // VoiceFile gives the container of the voice one of the files of a voice.
 func (a *App) VoiceFile(name string) (string, bool) {
+	if n, ok := strings.CutPrefix(name, "st3_"); ok {
+		return a.naturalFilePath(n)
+	}
 	key, _, _ := strings.Cut(name, ".onnx")
 	if _, ok := FindVoice(key); !ok || (name != key+".onnx" && name != key+".onnx.json") {
 		return "", false
@@ -106,6 +117,9 @@ func (a *App) PrepareVoice(ctx context.Context, key string) error {
 	v, ok := FindVoice(key)
 	if !ok {
 		return i18n.Err("choose_a_voice")
+	}
+	if _, _, _, ok := naturalVoice(key); ok {
+		return a.prepareNatural(ctx)
 	}
 	a.speech.voices.Lock()
 	defer a.speech.voices.Unlock()
@@ -122,6 +136,9 @@ func (a *App) PrepareVoice(ctx context.Context, key string) error {
 	return nil
 }
 
+// speakIn is how long the queue waits for a voice. It asks when the track before has just started, so there is time.
+const speakIn = 25 * time.Second
+
 // Speak reads a text aloud into a WAV file. The same text is read only once.
 func (a *App) Speak(ctx context.Context, key, text string, speed float64) (string, error) {
 	if text = strings.TrimSpace(text); text == "" {
@@ -129,6 +146,10 @@ func (a *App) Speak(ctx context.Context, key, text string, speed float64) (strin
 	}
 	if speed < 0.5 || speed > 2 {
 		speed = 1
+	}
+	lang, name, tone, natural := naturalVoice(key)
+	if !natural {
+		text = Plain(text)
 	}
 	id := sha256.Sum256([]byte(fmt.Sprintf("%s|%.2f|%s", key, speed, text)))
 	to := a.Path("cache", "speech", hex.EncodeToString(id[:12])+".wav")
@@ -153,8 +174,12 @@ func (a *App) Speak(ctx context.Context, key, text string, speed float64) (strin
 	if s.jobs == nil {
 		s.jobs = map[int]*speechJob{}
 	}
-	j := &speechJob{ID: s.seq, Key: key, Text: text, Speed: speed, done: make(chan error, 1), to: to}
+	j := &speechJob{ID: s.seq, Key: key, Text: text, Speed: speed, Lang: lang, Name: name, Tone: tone, done: make(chan error, 1), to: to}
 	s.jobs[j.ID] = j
+	if s.came != nil {
+		close(s.came)
+		s.came = nil
+	}
 	s.mu.Unlock()
 	defer func() { s.mu.Lock(); delete(s.jobs, j.ID); s.mu.Unlock() }()
 	select {
@@ -175,6 +200,33 @@ func (a *App) cleanSpeech() {
 	}
 }
 
+// AwaitSpeech returns as soon as somebody asks for a text, and in any case after t: the voice begins at once.
+func (a *App) AwaitSpeech(ctx context.Context, t time.Duration) {
+	s := &a.speech
+	s.mu.Lock()
+	if s.came == nil {
+		s.came = make(chan struct{})
+	}
+	came := s.came
+	s.mu.Unlock()
+	select {
+	case <-came:
+		time.Sleep(20 * time.Millisecond) // the others that come with it
+	case <-time.After(t):
+	case <-ctx.Done():
+	}
+}
+
+// NaturalSoon is where the natural voices are, if one of them is about to speak somewhere. Empty: nobody needs them.
+func (a *App) NaturalSoon() string {
+	if !a.naturalReady() || !slices.ContainsFunc(a.Engines(), (*Engine).voiceSoon) {
+		return ""
+	}
+	a.bots.mu.Lock()
+	defer a.bots.mu.Unlock()
+	return inside + "/api/bots/voice/" + a.bots.token + "/st3_"
+}
+
 // SpeechWork is what the voice has to read now.
 func (a *App) SpeechWork() []*speechJob {
 	a.bots.mu.Lock()
@@ -185,6 +237,9 @@ func (a *App) SpeechWork() []*speechJob {
 	out := []*speechJob{}
 	for _, j := range a.speech.jobs {
 		j.Voice = inside + "/api/bots/voice/" + token + "/" + url.PathEscape(j.Key)
+		if j.Name != "" {
+			j.Voice = inside + "/api/bots/voice/" + token + "/st3_"
+		}
 		out = append(out, j)
 	}
 	return out
@@ -204,6 +259,9 @@ func (a *App) Spoken(id int, sound io.Reader, wrong string) error {
 		default:
 		}
 		return err
+	}
+	if wrong == "memory" {
+		return finish(i18n.Err("the_natural_voices_need_memory"))
 	}
 	if wrong != "" {
 		return finish(errors.New(wrong))
@@ -232,7 +290,7 @@ func (e *Engine) Announce(ctx context.Context, n *model.Announcement, at time.Ti
 	if strings.Contains(n.Text, "{news}") {
 		file, err = e.bulletin(ctx, n, parts)
 	} else {
-		file, err = e.app.Speak(ctx, n.Voice, text, n.Speed)
+		file, err = e.speak(ctx, n.Voice, text, n.Speed)
 	}
 	return
 }
@@ -245,7 +303,8 @@ func (e *Engine) PlayAnnouncement(ctx context.Context, n *model.Announcement, no
 	if _, _, err := e.Announce(ctx, n, time.Now()); err != nil {
 		return err
 	}
-	q := &model.QueueItem{AnnounceID: &n.ID, Title: n.Name, Duration: 8, IsJingle: true, Log: []string{i18n.Note("chosen_by_hand_next_track")}}
+	q := announceItem(n)
+	q.Log = []string{i18n.Note("chosen_by_hand_next_track")}
 	if now {
 		q.Log = []string{i18n.Note("chosen_by_hand_right_away")}
 	}
@@ -478,7 +537,7 @@ func (e *Engine) announcement(q *model.QueueItem) (*model.Media, string, error) 
 	if err := e.app.DB.First(&n, *q.AnnounceID).Error; err != nil {
 		return nil, "", err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), speakIn)
 	defer cancel()
 	_, file, err := e.Announce(ctx, &n, q.PlayAt)
 	if err != nil {

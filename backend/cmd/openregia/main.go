@@ -22,6 +22,7 @@ import (
 
 	"openregia/internal/api"
 	"openregia/internal/core"
+	"openregia/internal/gate"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
@@ -34,6 +35,7 @@ const usage = `OpenRegia %s
   openregia reset-password <email>        change the password and turn off two-step verification
   openregia backup [--media]              create a backup in /var/openregia/backups
   openregia restore <file>                restore a backup (with the server stopped)
+  openregia restore "2026-12-31 09:42"    go back to a moment of the continuous backup (with the server stopped)
   openregia recovery-code                 make a new code that opens the secrets if the key gets lost
   openregia unlock                        open the secrets with a recovery code, a password or a key
   openregia decrypt <file> <to>           turn an encrypted backup into a normal .tar.gz
@@ -61,12 +63,20 @@ func main() {
 			break
 		}
 		cfg := core.LoadConfig()
-		f := os.Args[2]
-		if _, e := os.Stat(f); e != nil {
-			f = filepath.Join(cfg.DataDir, "backups", filepath.Base(f))
-		}
 		who := opener()
-		if err = core.Restore(cfg, f, who); err == nil {
+		if at, e := time.ParseInLocation("2006-01-02 15:04", os.Args[2], time.Local); e == nil { // a moment of the continuous backup
+			var got time.Time
+			if got, err = core.RestoreMoment(cfg, at.Add(59*time.Second), who); err == nil {
+				fmt.Println("Everything is as it was on", got.Local().Format("2006-01-02 15:04:05"))
+			}
+		} else {
+			f := os.Args[2]
+			if _, e := os.Stat(f); e != nil {
+				f = filepath.Join(cfg.DataDir, "backups", filepath.Base(f))
+			}
+			err = core.Restore(cfg, f, who)
+		}
+		if err == nil {
 			err = unlock(who.Typed)
 		}
 		if err == nil {
@@ -181,7 +191,11 @@ func serve() error {
 	}
 	ss := app.StreamServer()
 	ss.ErrorLog = quiet
-	run("streaming", ss, stream.IceListener{Listener: l, Secure: app.StreamTLS()})
+	calls := gate.NewQueue(l.Addr())
+	run("streaming", ss, stream.IceListener{Listener: l, Secure: app.StreamTLS(), Video: app.ServeRTMP, Rtc: calls.Put})
+	if err := app.OpenDoor(cfg.StreamAddr, calls); err != nil {
+		slog.Warn("SRT and WebRTC not available", "err", err)
+	}
 	if l, err := listen("shoutcast", cfg.ShoutAddr); err == nil {
 		go app.ServeShoutcast(l)
 	} else {
@@ -200,9 +214,12 @@ func serve() error {
 	app.Start()
 	slog.Info("OpenRegia is ready", "version", core.Version)
 
+	again := false
 	select {
 	case <-ctx.Done():
 	case err = <-fatal:
+	case <-app.Again():
+		again = true
 	}
 	slog.Info("shutting down")
 	stopped := make(chan struct{})
@@ -218,6 +235,13 @@ func serve() error {
 		if s.Shutdown(sctx) != nil {
 			s.Close()
 		}
+	}
+	if again { // the same program from the beginning, in the same place: whoever looks after it notices nothing
+		self, err := os.Executable()
+		if err == nil {
+			err = syscall.Exec(self, os.Args, os.Environ())
+		}
+		return err
 	}
 	return err
 }

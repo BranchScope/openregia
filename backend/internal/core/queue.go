@@ -24,7 +24,7 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 		order, where = "random()", "pm.playlist_id = ?"
 	}
 	var out []plItem
-	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key FROM playlist_media pm JOIN media m ON m.id = pm.media_id
+	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length FROM playlist_media pm JOIN media m ON m.id = pm.media_id
 		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, pl.ID, limit).Scan(&out)
 	return out
 }
@@ -151,7 +151,13 @@ func (e *Engine) fill() {
 		unsent++
 	}
 	for guard := 0; unsent < want && guard < 40; guard++ {
-		if r := e.nextRequest(at); r != nil {
+		r := e.nextRequest(at)
+		var picks []pick
+		if r == nil || pl.clockFirst(r.Media.Length, at) {
+			pl.starved = nil
+			picks = pl.next(at)
+		}
+		if len(picks) == 0 && r != nil {
 			q := e.itemFor(r.Media, nil)
 			q.RequestID = &r.ID
 			q.Manual = true
@@ -160,8 +166,6 @@ func (e *Engine) fill() {
 			pl.remember(&model.Playlist{}, plItem{SongID: r.Media.SongID, Artist: r.Media.Artist, Artists: r.Media.Artists}, q.PlayAt)
 			continue
 		}
-		pl.starved = nil
-		picks := pl.next(at)
 		if len(picks) == 0 {
 			return
 		}
@@ -172,7 +176,7 @@ func (e *Engine) fill() {
 		for _, k := range picks {
 			var q *model.QueueItem
 			if k.Announce != nil {
-				q = &model.QueueItem{AnnounceID: &k.Announce.ID, Title: k.Announce.Name, Duration: 8, IsJingle: true}
+				q = announceItem(k.Announce)
 			} else if k.Host {
 				q = &model.QueueItem{Host: true, Title: e.app.T("automatic_host"), Duration: 7, IsJingle: true}
 			} else if k.Playlist.Source == model.SourceRemote {

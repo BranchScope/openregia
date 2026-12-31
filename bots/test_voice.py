@@ -1,0 +1,82 @@
+"""What the voice does with a text before and after reading it. It needs no files of the voice."""
+import asyncio
+import pathlib
+import tempfile
+
+import numpy as np
+
+import voice
+from natural import RATE, STRESS, addresses, capitals, find, marks, numbers, pieces, put, stress, stretch, trim
+
+
+def said(t, lang):
+    return capitals(numbers(addresses(t, lang), lang))
+
+
+for lang, text, want in (
+    ("it", "Sono le 15 e 5, 21 gradi.", "Sono le quindici e cinque, ventuno gradi."),
+    ("it", "Costa 12,50 € e -3 gradi", "Costa dodici virgola cinque zero euro e meno tre gradi"),
+    ("it", "Il 45% del 1.250", "Il quarantacinque per cento del milleduecentocinquanta"),
+    ("it", "Scrivi a ciao@radio.it", "Scrivi a ciao chiocciola radio punto it"),
+    ("en", "It's 3:05 PM, 1,250 people", "It's 3:05 PM, one thousand, two hundred and fifty people"),
+    ("en", "Visit https://radio.example.com/ now", "Visit radio dot example dot com now"),
+    ("it", "RADIO ROMA e RTL", "Radio Roma e RTL"),
+):
+    got = said(text, lang)
+    assert got == want or lang == "it" and got == want.replace("cinque zero", "cinquanta") or got == want.replace(" cinque zero", " cinque"), (got, want)
+
+assert pieces("Uno. Due. " + "tre " * 100) and all(len(p) <= 221 for p in pieces("Uno. Due. " + "tre " * 100))
+assert STRESS.search("dillo *adesso* qui")[1] == "adesso" and not STRESS.search("2 * 3 * 4")
+
+assert marks("E ora *[en: Time Signal]*, *di chi* sai [en: The Band]!") == ("E ora Time Signal, di chi sai The Band!", [(6, "Time Signal", "en", True), (19, "di chi", None, True), (30, "The Band", "en", False)])
+assert marks("niente") == ("niente", []) and marks("[en: ] *!*") == ("  !", []) and marks("*il [en: Best Of] vero*")[1] == [(0, "il", None, True), (3, "Best Of", "en", True), (11, "vero", None, True)]
+
+# A word is found where it is, and what replaces it or stresses it leaves the rest alone
+t = np.arange(RATE) / RATE
+tone = lambda f, s: (0.3 * np.sin(2 * np.pi * f * t[: int(RATE * s)])).astype(np.float32)  # noqa: E731
+word = np.concatenate([tone(700, 0.2), tone(1800, 0.2)])
+whole = np.concatenate([tone(300, 0.5), word, tone(450, 0.6)])
+a, b = find(whole, word, 0.47)
+assert abs(a - 0.5 * RATE) < 0.05 * RATE and abs(b - 0.9 * RATE) < 0.05 * RATE, (a / RATE, b / RATE)
+other = put(whole, a, b, tone(1000, 0.7))
+assert abs(len(other) - (len(whole) - (b - a) + 0.7 * RATE)) < 0.05 * RATE and np.abs(np.diff(other)).max() < 0.12
+strong = stress(whole, a, b)
+assert len(strong) > len(whole) and np.abs(strong).max() < 0.5 and np.allclose(strong[: a - 2000], whole[: a - 2000])
+assert abs(len(trim(stretch(tone(500, 0.5), 1.2))) / RATE - 0.6) < 0.07
+
+# The process: it answers, says what went wrong, starts again after a crash, and goes away when nobody needs it
+fake = '''import json, struct, sys, os
+for line in sys.stdin:
+    j = json.loads(line)
+    if j.get("text") == "die": os._exit(9)
+    good, a = (0, b"memory") if j.get("text") == "no" else (1, j.get("text", "").encode())
+    sys.stdout.buffer.write(struct.pack("<BI", good, len(a)) + a); sys.stdout.flush()
+'''
+
+
+async def process():
+    with tempfile.TemporaryDirectory() as d:
+        (pathlib.Path(d) / "reader.py").write_text(fake)
+        voice.__file__ = d + "/voice.py"
+        r = voice.Reader()
+        assert await r.ask({"text": "ciao"}) == b"ciao"
+        first = r.p.pid
+        for bad in ("no", "die"):
+            try:
+                await r.ask({"text": bad})
+                raise AssertionError(bad)
+            except voice.Wrong as e:
+                assert str(e) == "memory"
+        assert await r.ask({"text": "again"}) == b"again" and r.p.pid != first
+        await r.rest("")
+        assert r.p
+        r.used -= 1000
+        await r.rest("http://somewhere/")
+        assert r.p
+        r.used -= 1000
+        await r.rest("")
+        assert r.p is None
+
+
+asyncio.run(process())
+print("ok")

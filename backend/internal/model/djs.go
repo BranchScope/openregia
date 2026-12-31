@@ -37,6 +37,8 @@ type LiveSession struct {
 	Cuts          []audio.Cut `gorm:"serializer:json;type:jsonb" json:"-"`
 	VideoPath     string      `json:"video_path"`
 	VideoSize     int64       `json:"video_size"`
+	VoicesPath    string      `json:"voices_path"` // each person on their own, in one archive
+	VoicesSize    int64       `json:"voices_size"`
 	Client        string      `json:"client"`
 	EpisodeID     *uint       `json:"episode_id"` // the episode made out of the recording
 	Streamer      *Streamer   `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`

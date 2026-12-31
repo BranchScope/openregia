@@ -24,6 +24,7 @@ type filming struct {
 	sess    *model.LiveSession
 	quality video.Quality
 	file    string
+	closing bool // somebody is already putting it in the storage
 }
 
 const roomLeft = 3 << 30 // bytes: below this the music needs the disk more
@@ -59,8 +60,12 @@ func (e *Engine) filmShow(sess *model.LiveSession) {
 func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer, st model.Station) {
 	e.vmu.Lock()
 	f := e.show
+	mine := f != nil && f.sess.ID == sess.ID && !f.closing
+	if mine {
+		f.closing = true
+	}
 	e.vmu.Unlock()
-	if f == nil || f.sess.ID != sess.ID {
+	if !mine {
 		return
 	}
 	time.Sleep(9 * time.Second)

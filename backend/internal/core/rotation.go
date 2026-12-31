@@ -19,7 +19,7 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 	if b.VotesWeight > 0 && e.st.Load().EnableVotes {
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
-	p.ads = e.campaigns()
+	p.ads, p.clocks = e.campaigns(), e.clocksNow()
 	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&p.announce)
 	if slices.ContainsFunc(pls, func(p *model.Playlist) bool { return p.Mix }) && len(p.recent) > 0 {
 		e.rememberTempo(p)
@@ -159,7 +159,7 @@ func (p *planner) special(at time.Time) *pick {
 	local := at.In(p.loc)
 	for _, a := range p.announce {
 		o, ok := hoursAt(a.StartTime, a.EndTime, a.Days, "", "", local)
-		if !ok {
+		if !ok || p.clockSays(a.ID, local) {
 			continue
 		}
 		due := time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), a.Minute, 0, 0, p.loc)

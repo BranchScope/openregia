@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"openregia/internal/core"
 	"openregia/internal/i18n"
@@ -155,9 +156,13 @@ func (s *Server) botsSync(c *Ctx) error {
 	}
 	var in struct {
 		Accounts map[string]*core.BotReport `json:"accounts"`
+		Wait     float64                    `json:"wait"` // seconds it can stay here, if nobody needs the voice
 	}
 	if err := c.Bind(&in); err != nil {
 		return err
+	}
+	if in.Wait > 0 {
+		c.App.AwaitSpeech(c.R.Context(), time.Duration(min(in.Wait, 5)*float64(time.Second)))
 	}
 	m := map[uint]*core.BotReport{}
 	for k, r := range in.Accounts {
@@ -165,7 +170,7 @@ func (s *Server) botsSync(c *Ctx) error {
 			m[uint(id)] = r
 		}
 	}
-	return c.JSON(map[string]any{"accounts": c.App.SyncBots(m), "speech": c.App.SpeechWork()})
+	return c.JSON(map[string]any{"accounts": c.App.SyncBots(m), "speech": c.App.SpeechWork(), "natural": c.App.NaturalSoon()})
 }
 
 func (s *Server) botsSpoke(c *Ctx) error {

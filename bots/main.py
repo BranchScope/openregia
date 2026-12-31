@@ -7,6 +7,7 @@ import asyncio
 import logging
 import os
 import sys
+import time
 
 import aiohttp
 
@@ -28,8 +29,9 @@ async def main() -> None:
         api = Api(http, os.environ.get("OPENREGIA_URL", "http://openregia:8080"), os.environ.get("BOTS_DIR", "/bots") + "/token")
         voices, reachable = Voices(api), None
         while True:
+            asked = time.monotonic()
             try:
-                work = await api.post("/api/bots/sync", {"accounts": {k: a.state() for k, a in accounts.items()}})
+                work = await api.post("/api/bots/sync", {"accounts": {k: a.state() for k, a in accounts.items()}, "wait": 2})
             except Exception as e:  # OpenRegia is restarting: calls go on as they are
                 if reachable is not False:
                     log.warning("OpenRegia does not answer: %s", str(e) or type(e).__name__)
@@ -39,7 +41,7 @@ async def main() -> None:
             if not reachable:
                 log.info("connected to OpenRegia")
             reachable = True
-            voices.take(work.get("speech", []))
+            voices.take(work.get("speech", []), work.get("natural", ""))
             wanted = {str(a["id"]): a for a in work["accounts"]}
             for key in list(accounts):
                 if key not in wanted or accounts[key].outdated(wanted[key]):
@@ -48,7 +50,8 @@ async def main() -> None:
                 if key not in accounts:
                     accounts[key] = KINDS[settings["kind"]](api, settings)
                 accounts[key].update(settings)
-            await asyncio.sleep(2)
+            # OpenRegia has already waited, up to two seconds, and answers sooner only when there is something to read
+            await asyncio.sleep(0.1 if work.get("speech") or time.monotonic() - asked > 1 else 2)
 
 
 if __name__ == "__main__":

@@ -93,6 +93,7 @@ type AirPicture struct {
 	Kbps    int    `json:"kbps"`    // measured
 	Peak    int    `json:"peak"`    // KB of the heaviest second in the last minute
 	Times   int64  `json:"times"`   // connections opened
+	By      string `json:"by"`      // the computer that makes it. Empty: the server
 }
 
 type AirServer struct {
@@ -224,7 +225,10 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 	}
 	var lives []model.LiveVideo
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&lives)
-	flows := x.Flows()
+	flows, by := x.Flows(), map[video.Quality]string{}
+	for _, c := range x.Encoders() {
+		by[c.Quality] = c.By
+	}
 	add := func(id string, p AirPicture) {
 		f, ok := flows[id]
 		if !ok {
@@ -232,6 +236,7 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		}
 		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
+		p.By = by[f.Quality]
 		v.Outputs = append(v.Outputs, p)
 	}
 	for _, l := range lives {

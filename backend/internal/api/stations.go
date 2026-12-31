@@ -210,6 +210,7 @@ func editStation(c *Ctx) error {
 		return &Error{400, err, ""}
 	}
 	core.CheckChart(&st.Chart, old.Chart)
+	st.Pronunciations = core.CheckPronunciations(st.Pronunciations)
 	if core.CheckNextVote(&st.NextVote); st.NextVote.PlaylistID > 0 && c.DB.Where("station_id = ?", st.ID).First(&model.Playlist{}, st.NextVote.PlaylistID).Error != nil {
 		st.NextVote.PlaylistID = 0
 	}
