@@ -12,6 +12,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
 use tokio::sync::Mutex;
 use tokio::time::timeout;
 use tokio_tungstenite::WebSocketStream;
@@ -21,13 +22,15 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Role, WebSocketConfig};
 
 type Line = WebSocketStream<TokioIo<Upgraded>>;
+/// The way out. Nothing in it: the connection is closed.
+type Way = Arc<Mutex<Option<SplitSink<Line, Message>>>>;
 
 /// What they say.
-pub struct Ear(SplitStream<Line>);
+pub struct Ear(Option<SplitStream<Line>>, Way);
 
 /// What they are told.
 #[derive(Clone)]
-pub struct Mouth(Arc<Mutex<SplitSink<Line, Message>>>);
+pub struct Mouth(Way);
 
 pub enum Said {
     Text(Bytes),
@@ -60,7 +63,8 @@ where
         let Ok(line) = up.await else { return };
         let limits = WebSocketConfig::default().max_message_size(Some(most)).max_frame_size(Some(most));
         let (to, from) = WebSocketStream::from_raw_socket(TokioIo::new(line), Role::Server, Some(limits)).await.split();
-        talk(c, Ear(from), Mouth(Arc::new(Mutex::new(to)))).await;
+        let to = Arc::new(Mutex::new(Some(to)));
+        talk(c, Ear(Some(from), to.clone()), Mouth(to)).await;
     });
     let mut r = Response::new(empty());
     *r.status_mut() = StatusCode::SWITCHING_PROTOCOLS;
@@ -83,12 +87,24 @@ impl Ear {
 
     /// The same, for who has to know that they are still there: they may answer without saying anything.
     pub async fn sign(&mut self) -> Option<Option<Said>> {
-        Some(match self.0.next().await?.ok()? {
+        Some(match self.0.as_mut()?.next().await?.ok()? {
             Message::Text(t) => Some(Said::Text(t.into())),
             Message::Binary(b) => Some(Said::Sound(b)),
-            Message::Close(_) => return None,
+            Message::Close(_) => {
+                let _ = timeout(Duration::from_secs(1), self.goodbye()).await;
+                return None;
+            }
             _ => None,
         })
+    }
+
+    /// Answers their goodbye and lets go of the line at once: they wait for it, and what is left to do here may take a while.
+    async fn goodbye(&mut self) {
+        let Some(mut from) = self.0.take() else { return };
+        let _ = from.next().await; // sends the answer
+        if let Some(mut line) = self.1.lock().await.take().and_then(|to| to.reunite(from).ok()) {
+            let _ = line.get_mut().shutdown().await;
+        }
     }
 
     /// The first message, which says who they are: so passwords are neither in the address nor in the logs.
@@ -102,7 +118,13 @@ impl Ear {
 
 impl Mouth {
     async fn put(&self, m: Message) -> bool {
-        timeout(Duration::from_secs(10), async { self.0.lock().await.send(m).await }).await.is_ok_and(|r| r.is_ok())
+        let send = async {
+            match self.0.lock().await.as_mut() {
+                Some(to) => to.send(m).await.is_ok(),
+                None => false,
+            }
+        };
+        timeout(Duration::from_secs(10), send).await.unwrap_or(false)
     }
 
     /// False: they cannot be reached any more.

@@ -382,11 +382,12 @@ impl App {
         self.watch_main(!playing.is_empty());
         self.start_bots();
         self.start_jobs();
-        tokio::spawn(tasks::keep(self.me.clone()));
-        tokio::spawn(find::run(self.me.clone()));
-        tokio::spawn(self.arc().run_moments());
-        tokio::spawn(self.arc().watch_vitals());
-        tokio::spawn(self.arc().keep_certificate());
+        let (a, b, c, d, e) = (self.me.clone(), self.me.clone(), self.arc(), self.arc(), self.arc());
+        tasks::always("the tasks", move || tasks::keep(a.clone()));
+        tasks::always("the search for music", move || find::run(b.clone()));
+        tasks::always("the moments of the database", move || c.clone().run_moments());
+        tasks::always("the state of the server", move || d.clone().watch_vitals());
+        tasks::always("the certificate", move || e.clone().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
         let me = self.arc();
         tokio::spawn(async move { me.tend_phones().await });

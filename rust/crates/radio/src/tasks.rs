@@ -24,6 +24,16 @@ fn task<R: Future<Output = Result<()>> + Send + 'static>(every: i64, at: i64, na
     Task { every, at, name, busy: Default::default(), run: Box::new(move |a| run(a).boxed()) }
 }
 
+/// Something that goes on for as long as the server: an unexpected error interrupts it, and then it begins again.
+pub(crate) fn always<R: Future<Output = ()> + Send + 'static>(name: &'static str, work: impl Fn() -> R + Send + 'static) {
+    tokio::spawn(async move {
+        while AssertUnwindSafe(work()).catch_unwind().await.is_err() {
+            tracing::error!(name, "interrupted, it begins again");
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    });
+}
+
 impl Task {
     fn go(&self, a: &Arc<App>) {
         // The main server takes care of it. The phones have to be closed even there.

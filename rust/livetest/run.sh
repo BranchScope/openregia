@@ -15,7 +15,7 @@ for f in "$here"/../../backend/livetest/*; do
 		-e 's/1809\([03]\)/1819\1/g' -e 's/)" = liquidsoap \]/)" = station ]/' \
 		-e 's/\(inspect\|-t\|-w \/tmp\) openregia-ci-tool/\1 omega-tool/' \
 		-e "s|W=\$(cd [^;]*pwd))|W=$ROOT|" -e "s|cd ../.. && (pwd -W 2>/dev/null .. pwd)|echo $ROOT|" -e "s|\.\./\.\./bots|$ROOT/bots|" \
-		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" -e 's|--target base -t|-f "$W/rust/Dockerfile" --target base -t|' \
+		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" -e 's|--target base -t|-f "$W/rust/Dockerfile" --target base -t|' -e 's|$W/carrier/Dockerfile|$W/rust/carrier.Dockerfile|' \
 		-e 's|docker run -d --init --user|docker run -d --cpus "${APP_CPUS:-3}" --memory 3g --init --user|' "$f" > "$work/scripts/${f##*/}" ;;
 	caller) ;;
 	*) cp -r "$f" "$work/scripts/" ;;

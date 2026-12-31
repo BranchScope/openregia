@@ -258,7 +258,8 @@ fn stereo(samples: &[f32], sides: usize, out: &mut Vec<Frame>) {
     const M: f32 = std::f32::consts::FRAC_1_SQRT_2;
     match sides {
         0 => {}
-        1 => out.extend(samples.iter().map(|&v| [v, v])),
+        // From both sides it is twice as loud as from one: this way it is as loud as its measure says.
+        1 => out.extend(samples.iter().map(|&v| [v * M, v * M])),
         2 => out.extend(samples.chunks_exact(2).map(|s| [s[0], s[1]])),
         _ => {
             let total = 1.0 / (1.0 + M + if sides > 4 { M } else { 0.0 }); // never louder than the limit

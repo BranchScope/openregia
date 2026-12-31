@@ -16,7 +16,7 @@ for s in "$@"; do
 	esac
 	# The Macs want a signature, which the linker puts: touching the program afterwards would break it.
 	case $s in darwin-*) strip=none ;; *) strip=symbols ;; esac
-	CARGO_PROFILE_RELEASE_STRIP=$strip CARGO_PROFILE_RELEASE_LTO=fat CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+	CARGO_PROFILE_RELEASE_STRIP=$strip CARGO_PROFILE_RELEASE_LTO=${CARGO_PROFILE_RELEASE_LTO:-fat} CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
 		cargo zigbuild --release --locked -p helper --target "$t"
 	gzip -9 -n <"${CARGO_TARGET_DIR:-target}/$t/release/openregia-video$end" >"$to/openregia-video-$s.gz"
 done

@@ -28,6 +28,7 @@ fn bad(e: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Error {
 }
 
 static TLS: LazyLock<TlsConnector> = LazyLock::new(|| {
+    #[allow(unused_mut)]
     let mut roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
     #[cfg(not(target_os = "macos"))]
     roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);

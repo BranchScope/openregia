@@ -74,7 +74,7 @@ impl Engine {
     /// Adds the tempo to the latest plays, for the playlists that mix.
     pub(crate) async fn remember_tempo(&self, p: &mut Planner) -> Result<()> {
         let songs: Vec<String> = p.recent.iter().take(12).filter(|h| !h.jingle && !h.song.is_empty()).map(|h| h.song.clone()).collect();
-        let sql = "SELECT song_id, bpm, music_key FROM media WHERE storage_id = $1 AND song_id = ANY($2) AND bpm > 0";
+        let sql = "SELECT song_id, bpm::float8, music_key FROM media WHERE storage_id = $1 AND song_id = ANY($2) AND bpm > 0";
         let rows = self.app.db.rows(sql, &[&self.st().media_storage_id, &songs]).await?;
         for h in p.recent.iter_mut().take(12) {
             if let Some(r) = rows.iter().find(|r| r.get::<_, &str>(0) == h.song) {

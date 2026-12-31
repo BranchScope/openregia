@@ -497,7 +497,7 @@ impl Engine {
     /// Looks after the station for as long as it exists.
     pub(crate) fn run(self: &Arc<Self>) {
         let me = self.clone();
-        tokio::spawn(async move { me.look_after().await });
+        crate::tasks::always("a station", move || me.clone().look_after());
         let me = self.clone();
         tokio::spawn(async move {
             let mut every = tokio::time::interval(Duration::from_secs(1));
