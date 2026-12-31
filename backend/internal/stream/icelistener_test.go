@@ -26,7 +26,7 @@ func TestIceListener(t *testing.T) {
 		fmt.Fprintf(w, "%s %s %s", r.Method, r.URL.Path, b)
 	})}
 	go func() {
-		_ = srv.Serve(IceListener{ln, &tls.Config{Certificates: with.TLS.Certificates, NextProtos: []string{"http/1.1"}, MinVersion: tls.VersionTLS12}})
+		_ = srv.Serve(IceListener{Listener: ln, Secure: &tls.Config{Certificates: with.TLS.Certificates, NextProtos: []string{"http/1.1"}, MinVersion: tls.VersionTLS12}})
 	}()
 	defer srv.Close()
 	at := ln.Addr().String()

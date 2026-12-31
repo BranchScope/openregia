@@ -135,7 +135,7 @@ end
 openregia_api_ok = ref(true)
 
 def openregia_next() =
-  uri = openregia_post("next", "{}")
+  uri = openregia_post(timeout=40., "next", "{}") # a voice, or a file from another storage, may take its time
   if uri == "" then
     null
   else
@@ -400,7 +400,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		}
 	}
-	if p.Station.EnableHLS && len(p.HLS) > 0 && !c.EncodeOnDemand {
+	if p.Station.EnableHLS && len(p.HLS) > 0 && !p.Station.OwnHLS() {
 		var s []string
 		for _, h := range p.HLS {
 			s = append(s, fmt.Sprintf("(%s, %s)", Q(h.Name), aac(h.Bitrate)))

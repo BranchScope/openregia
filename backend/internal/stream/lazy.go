@@ -69,6 +69,35 @@ func frame(b []byte) (size, samples int) {
 	return size, samples
 }
 
+// frameSize measures an MP3 or AAC frame of any rate from its first bytes, for the streams that come from elsewhere. 0: there are
+// not enough of them. Below zero: this is not a frame.
+func frameSize(b []byte) int {
+	if len(b) < 7 {
+		return 0
+	}
+	if b[0] == 0xFF && b[1]&0xF6 == 0xF0 { // AAC
+		if n := int(b[3]&3)<<11 | int(b[4])<<3 | int(b[5])>>5; n >= 7 && b[2]>>2&15 < 13 {
+			return n
+		}
+		return -1
+	}
+	version, rate := b[1]>>3&3, int(b[2]>>2&3)
+	if b[0] != 0xFF || b[1]&0xE6 != 0xE2 || version == 1 || rate == 3 {
+		return -1
+	}
+	kbps, k := [...]int{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0}, 144000
+	hz := [...]int{44100, 48000, 32000}[rate]
+	if version != 3 { // MPEG 2, and 2.5
+		kbps, k = [...]int{0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0}, 72000
+		hz /= map[byte]int{2: 2, 0: 4}[version]
+	}
+	n := kbps[b[2]>>4]
+	if n == 0 {
+		return -1
+	}
+	return k*n/hz + int(b[2]>>1&1)
+}
+
 // follow hands over the sound of the master from a moment on: first what is set aside, then what arrives. The channel closes if
 // whoever reads it falls behind.
 func (m *Mount) follow(from int64) (<-chan *chunk, func()) {

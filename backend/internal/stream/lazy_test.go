@@ -10,7 +10,10 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -240,10 +243,10 @@ func TestOnDemandHLS(t *testing.T) {
 	time.Sleep(12 * time.Second)
 	for round := range 2 {
 		began := time.Now()
-		if !strings.Contains(string(x.File("live.m3u8")), "high.m3u8") {
+		if !strings.Contains(string(x.File(t.Context(), "live.m3u8", nil)), "high.m3u8") {
 			t.Fatal("no list of the qualities")
 		}
-		list := string(x.File("high.m3u8"))
+		list := string(x.File(t.Context(), "high.m3u8", nil))
 		took := time.Since(began)
 		if took > time.Second {
 			t.Errorf("the first list takes %v", took)
@@ -264,15 +267,15 @@ func TestOnDemandHLS(t *testing.T) {
 		}
 		for range 5 { // as a player does
 			time.Sleep(time.Second)
-			for _, f := range files(string(x.File("high.m3u8"))) {
+			for _, f := range files(string(x.File(t.Context(), "high.m3u8", nil))) {
 				if f > all[len(all)-1] {
 					all = append(all, f)
 				}
 			}
 		}
 		for i, f := range all {
-			p := x.File(f)
-			if p == nil || i == 1 && x.File(strings.Replace(f, "high", "low", 1)) == nil {
+			p := x.File(t.Context(), f, nil)
+			if p == nil || i == 1 && x.File(t.Context(), strings.Replace(f, "high", "low", 1), nil) == nil {
 				t.Fatalf("%s is not there, in both qualities", f)
 			}
 			sound = append(sound, p[10+int(p[8])<<7+int(p[9]):]...)
@@ -293,5 +296,70 @@ func TestOnDemandHLS(t *testing.T) {
 		if _, asleep := x.Kbps("high"); !asleep {
 			t.Error("nobody listens, and it goes on")
 		}
+	}
+}
+
+// With a short delay each piece is given out in bits, and a player that asks for the next one gets it as soon as it is there.
+func TestLowDelay(t *testing.T) {
+	h := NewHub()
+	h.Sync(1, map[string]int{"s/.master": 1411})
+	x := &HLS{Lazy: &Lazy{Format: "aac", Encode: Encode, Master: func() *Mount { return h.Mount("s/.master") }}, Seconds: 4, List: 6, Low: true, Qualities: []Quality{{"low", 128}, {"high", 256}}}
+	defer x.Stop()
+	h.Mount("s/.master").Keep(x.Reserve())
+	b := onAir(t, h)
+	time.Sleep(20 * time.Second)
+	ask := func(name, q string) string {
+		v, _ := url.ParseQuery(q)
+		return string(x.File(t.Context(), name, v))
+	}
+	if !strings.Contains(ask("live.m3u8", ""), "high.m3u8") {
+		t.Fatal("no list of the qualities")
+	}
+	list := ask("high.m3u8", "")
+	hint := regexp.MustCompile(`PRELOAD-HINT:TYPE=PART,URI="(high_(\d+)\.(\d+)\.m4s)"`)
+	hold := regexp.MustCompile(`PART-HOLD-BACK=([\d.]+)`).FindStringSubmatch(list)
+	m := hint.FindStringSubmatch(list)
+	if m == nil || hold == nil {
+		t.Fatal(list)
+	}
+	back, _ := strconv.ParseFloat(hold[1], 64)
+	if ask("high_"+m[2]+".99.m4s", "") != "" || ask("high_9999999999999.0.m4s", "") != "" || ask("other_1.0.m4s", "") != "" {
+		t.Error("something that does not exist is there")
+	}
+	// It plays what is hinted, from there on. Each bit must arrive right after its last sample is on air.
+	n, _ := strconv.ParseInt(m[2], 10, 64)
+	k, _ := strconv.Atoi(m[3])
+	per := int(x.frames() / bitFrames)
+	sound := []byte(ask("high_init.mp4", ""))
+	if len(sound) < 300 || ask("low_init.mp4", "") == "" {
+		t.Fatal("nothing to begin with")
+	}
+	worst := 0.0
+	for i := range 14 {
+		before := ask("high.m3u8", fmt.Sprintf("_HLS_msn=%d&_HLS_part=%d", n, k))
+		if !strings.Contains(before, fmt.Sprintf("high_%d.%d.m4s", n, k)) {
+			t.Fatalf("%d.%d is not in the list that was waited for:\n%s", n, k, before)
+		}
+		p := ask(fmt.Sprintf("high_%d.%d.m4s", n, k), "")
+		if p == "" {
+			t.Fatalf("no %d.%d", n, k)
+		}
+		end := (n*x.frames() + int64(k+1)*bitFrames) * 1024
+		if late := float64(b.first+b.sent.Load()-end) / masterRate; i > 1 { // the first ones may be there already
+			worst = max(worst, late)
+		}
+		sound = append(sound, p...)
+		if k++; k == per {
+			n, k = n+1, 0
+		}
+	}
+	at, db := b.place(t, decode(t, sound))
+	whole := ask(fmt.Sprintf("high_%d.m4s", n-1), "")
+	if whole == "" || ask(fmt.Sprintf("high_%d.0.m4s", n-1), "") != whole[:len(ask(fmt.Sprintf("high_%d.0.m4s", n-1), ""))] {
+		t.Error("a whole piece is not made of its bits")
+	}
+	t.Logf("from %.2f s, worst %.1f dB; a bit is there at most %.2f s after its sound, a player stays %.2f s behind", float64(at)/masterRate, db, worst, back)
+	if db < 6 || worst > 0.3 || back+worst > 3 {
+		t.Error("too late, or not what went on air")
 	}
 }
