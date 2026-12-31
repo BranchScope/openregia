@@ -2,7 +2,10 @@ package video
 
 import (
 	"bufio"
+	"bytes"
+	"cmp"
 	"context"
+	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -12,6 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"openregia/internal/carry"
+	"openregia/internal/flv"
 	"openregia/internal/rate"
 )
 
@@ -23,6 +28,7 @@ type push struct {
 	sent  rate.Meter
 	times atomic.Int64
 	gone  chan struct{} // closed once it left
+	hold  atomic.Bool   // it leaves because OpenRegia is about to start again: see carry
 
 	mu sync.Mutex
 	st State
@@ -51,6 +57,15 @@ func (p *push) set(s Status, err string) {
 	defer p.mu.Unlock()
 	if p.st.Status != s || p.st.Error != err {
 		p.st = State{Status: s, Error: err, Since: time.Now()}
+	}
+}
+
+// onAir is set by the platform, and may have begun before this program did.
+func (p *push) onAir(since time.Time) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st.Status != OnAir {
+		p.st = State{Status: OnAir, Since: since}
 	}
 }
 
@@ -93,6 +108,9 @@ func (p *push) run(ctx context.Context, x *encoder) {
 const vanished = 12 * time.Second
 
 func (p *push) send(ctx context.Context, x *encoder) string {
+	if p.out.URL != "" {
+		return p.carry(ctx, x)
+	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
@@ -105,14 +123,12 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 		defer os.RemoveAll(p.out.Dir)
 		args = append(args, "-f", "hls", "-hls_time", "1", "-hls_list_size", "12", "-hls_delete_threshold", "6", "-hls_flags", "delete_segments+independent_segments+omit_endlist+temp_file",
 			"-hls_segment_filename", p.out.Dir+"/video"+strconv.FormatInt(time.Now().Unix(), 36)+"_%d.ts", p.out.Dir+"/video.m3u8")
-	} else if p.out.File != "" {
+	} else {
 		to := p.out.File
 		if fi, err := os.Stat(to); err == nil && fi.Size() > 0 { // the encoder started again: what is already there is not touched
 			return "stopped"
 		}
 		args = append(args, "-f", "matroska", to)
-	} else {
-		args = append(args, "-rw_timeout", "20000000", "-flvflags", "no_duration_filesize", "-f", "flv", p.out.URL)
 	}
 	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 	var said tail
@@ -125,7 +141,6 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	if err != nil {
 		return err.Error()
 	}
-	// The end of the input makes ffmpeg tell the platform that the stream is over. Killing it does not.
 	cmd.Cancel, cmd.WaitDelay = in.Close, 4*time.Second
 	if err := cmd.Start(); err != nil {
 		return err.Error()
@@ -168,4 +183,147 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 		return err.Error()
 	}
 	return "closed"
+}
+
+// held is how long a platform sees the card before the live ends, when OpenRegia does not come back.
+const held = 10 * time.Minute
+
+// carry hands the video to who keeps the connection with the platform: see package carry.
+func (p *push) carry(ctx context.Context, x *encoder) string {
+	l, err := carry.Open(carry.Order{ID: p.out.ID, To: p.out.URL, Hold: int(held.Seconds()), FPS: FPS, Rate: x.q.rate()})
+	if err != nil {
+		return err.Error()
+	}
+	defer l.Leave()
+	p.times.Add(1)
+	over, stop := context.WithCancel(ctx)
+	defer stop()
+	said := make(chan string, 1)
+	go func() {
+		defer stop()
+		for e := range l.Events {
+			if e.OnAir {
+				p.onAir(e.Since)
+			}
+			if e.Closed {
+				said <- cmp.Or(e.Said, "closed")
+				return
+			}
+		}
+		said <- "closed"
+	}()
+	go p.refreshCard(over, x, l)
+	for over.Err() == nil { // again when the encoder starts over: the platform does not notice
+		if err := feed(over, x, l); err != nil {
+			break
+		}
+	}
+	if ctx.Err() != nil {
+		if l.Apart && p.hold.Load() {
+			return ""
+		}
+		_ = l.Bye()
+	}
+	select {
+	case s := <-said:
+		return s
+	case <-time.After(6 * time.Second):
+		return "closed"
+	}
+}
+
+// feed gives the video of an encoder to a line, until one of the two ends.
+func feed(ctx context.Context, x *encoder, l *carry.Line) error {
+	pieces, leave := x.join()
+	defer leave()
+	first := true
+	for {
+		select {
+		case b, ok := <-pieces:
+			if !ok {
+				return nil
+			}
+			var err error
+			if first {
+				err, first = l.Start(b[len(flv.Opening):]), false
+			} else {
+				err = l.Piece(b)
+			}
+			if err != nil {
+				return err
+			}
+		case <-ctx.Done():
+			return nil
+		}
+	}
+}
+
+// refreshCard keeps ready what the platform shows while OpenRegia is away, with the look the video has now.
+func (p *push) refreshCard(ctx context.Context, x *encoder, l *carry.Line) {
+	defer caught()
+	made := -1
+	for wait := 2 * time.Second; ; wait = time.Minute {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
+		look, card, n := x.away()
+		if n == made || card.Title == "" {
+			continue
+		}
+		look.Bars, card.Started = false, time.Now()
+		b, err := x.q.still(ctx, preview(x.q.Size, look, card))
+		if err != nil {
+			p.log.Warn("the card for the updates could not be made", "err", err)
+			continue
+		}
+		if l.Card(b) != nil {
+			return
+		}
+		made = n
+	}
+}
+
+// still makes a couple of seconds of video out of one picture, with silence.
+func (q Quality) still(ctx context.Context, f *frame) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	s, err := startSender(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	n := max(q.gop(), 2*FPS)
+	go func() {
+		defer s.sound.Close()
+		silence := make([]byte, 4*PerTick/2)
+		for range n + FPS/2 { // some more, so that the last pieces are not cut short
+			if _, err := s.sound.Write(silence); err != nil {
+				return
+			}
+		}
+	}()
+	go func() {
+		defer s.pictures.Close()
+		if !q.Steady {
+			_, _ = s.pictures.Write(ivfOpening(q.Size))
+		}
+		for i := range n {
+			if !q.Steady {
+				_, _ = s.pictures.Write(ivfHeading(len(f.pix), int64(i)))
+			}
+			if _, err := s.pictures.Write(f.pix); err != nil {
+				return
+			}
+		}
+	}()
+	var out bytes.Buffer
+	r := bufio.NewReaderSize(s.video, 1<<16)
+	if _, err := r.Discard(len(flv.Opening)); err == nil {
+		_, _ = io.Copy(&out, r)
+	}
+	if err := s.wait(); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }

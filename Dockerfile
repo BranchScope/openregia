@@ -55,7 +55,7 @@ RUN apt-get update \
  && find /usr/share/fonts/truetype/nanum -type f ! -name NanumGothic.ttf ! -name NanumGothicBold.ttf -delete \
  && install -d -o liquidsoap -g liquidsoap /var/openregia \
  && install -d -m 0700 -o liquidsoap -g liquidsoap /certs /bots /keys \
- && install -d -o liquidsoap -g liquidsoap /updates
+ && install -d -o liquidsoap -g liquidsoap /updates /carrier
 COPY --from=speech /out /opt/whisper
 COPY --from=aac /out /opt/aac
 USER liquidsoap

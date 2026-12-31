@@ -54,8 +54,31 @@ jobs:
           tags: ${{ steps.beside.outputs.updater }}
           cache-from: type=gha,scope=updater
           cache-to: type=gha,mode=max,scope=updater
+      # The carrier keeps the lives on air while OpenRegia is updated, so its image can't change at every version: it has a number of
+      # its own, and is built when that number is new. When its code changes and the number doesn't, this stops here.
+      - id: carrier
+        run: |
+          image=ghcr.io/branchscope/openregia
+          n=$(sed -n 's/^const Protocol = //p' backend/internal/carry/wire.go)
+          grep -q "openregia:carrier-$n\$" docker-compose.yml || { echo "docker-compose.yml asks for another carrier"; exit 1; }
+          code=$(git ls-files -s -- carrier backend/cmd/carrier backend/internal/carry backend/internal/flv ':!*_test.go' | sha256sum | cut -c1-12)
+          there() { docker buildx imagetools inspect "$image:$1" >/dev/null 2>&1; }
+          if ! there "carrier-$n"; then echo "missing=1" >> "$GITHUB_OUTPUT"
+          elif ! there "carrier-$n-$code"; then echo "The carrier changed: raise Protocol in backend/internal/carry/wire.go"; exit 1; fi
+          echo "tag=$image:carrier-$n" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
+      - if: steps.carrier.outputs.missing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: carrier/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.carrier.outputs.tag }}
+            ${{ steps.carrier.outputs.tag }}-${{ steps.carrier.outputs.code }}
       # Signed without a key that could be stolen: GitHub vouches for this workflow, and openregia.sh refuses anything else.
       - uses: sigstore/cosign-installer@v4
       - env:
           DIGESTS: ${{ steps.main.outputs.digest }} ${{ steps.bots.outputs.digest }} ${{ steps.updater.outputs.digest }}
-        run: for d in $DIGESTS; do cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done
+          CARRIER: ${{ steps.carrier.outputs.tag }}
+        run: for d in $DIGESTS $(docker buildx imagetools inspect "$CARRIER" --format '{{.Manifest.Digest}}'); do cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done

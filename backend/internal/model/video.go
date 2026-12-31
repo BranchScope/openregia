@@ -10,8 +10,9 @@ type LiveVideo struct {
 	Platform  string `json:"platform"`
 	Address   string `gorm:"serializer:secret" json:"address"` // only when the platform gives a different one to everybody
 	Key       string `gorm:"serializer:secret" json:"key"`
-	Shape     string `json:"shape"`   // horizontal, vertical
-	Quality   string `json:"quality"` // 2160 to 360
+	Shape     string `json:"shape"`    // horizontal, vertical
+	Quality   string `json:"quality"`  // 2160 to 360
+	Together  string `json:"together"` // with the station's one video for several platforms: yes, no; empty: as usual for the platform
 	IsEnabled bool   `json:"is_enabled"`
 
 	// What it takes to ask the platform how many people are watching. Optional.

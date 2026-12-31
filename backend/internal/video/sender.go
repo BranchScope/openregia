@@ -9,18 +9,16 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
+
+	"openregia/internal/audio"
 )
 
-// aacProgram makes the sound of the video: see sound/aac.c. At 320 kbps the encoder of ffmpeg takes as much of the
-// processor as the picture.
-const aacProgram = "/opt/aac/aac"
-
-// aacDelay is how late the sound comes out of it, in samples.
+// aacDelay is how late the sound comes out of audio.AAC, in samples.
 const aacDelay = 2048
 
 // ownSound tells whether that program is there. Without it, ffmpeg makes the sound too.
 func ownSound() bool {
-	_, err := os.Stat(aacProgram)
+	_, err := os.Stat(audio.AAC)
 	return err == nil
 }
 
@@ -99,7 +97,7 @@ func startSender(ctx context.Context, q Quality) (*sender, error) {
 	cmd.ExtraFiles = []*os.File{out}
 	s.pictures, s.sound, s.programs = pictures, in, []*exec.Cmd{cmd}
 	if own {
-		aac := nice(ctx, aacProgram, strconv.Itoa(Rate), strconv.Itoa(q.Audio), strconv.Itoa(q.rate()))
+		aac := nice(ctx, audio.AAC, strconv.Itoa(Rate), strconv.Itoa(q.Audio), strconv.Itoa(q.rate()))
 		aac.Stdout, aac.Stderr = in, &s.said
 		if s.sound, err = aac.StdinPipe(); err == nil {
 			err = aac.Start()

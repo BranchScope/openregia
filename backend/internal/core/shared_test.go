@@ -1,0 +1,35 @@
+package core
+
+import (
+	"testing"
+
+	"openregia/internal/model"
+	"openregia/internal/video"
+)
+
+func TestSharedVideo(t *testing.T) {
+	live := func(id uint, platform, quality, shape, together string) model.LiveVideo {
+		return model.LiveVideo{ID: id, Platform: platform, Quality: quality, Shape: shape, Together: together}
+	}
+	all := []model.LiveVideo{live(1, "youtube", "2160", "horizontal", ""), live(2, "twitch", "1080", "horizontal", ""), live(3, "facebook", "1080", "horizontal", ""), live(4, "kick", "1080", "horizontal", ""), live(5, "telegram", "720", "horizontal", ""), live(6, "tiktok", "720", "vertical", "")}
+	x := SharedVideos(all)
+	if len(x) != 1 || len(x[0].Lives) != 4 {
+		t.Fatalf("four get the same, Telegram and the vertical one stay apart: %+v", x)
+	}
+	if want := (video.Quality{Size: video.Size{W: 1920, H: 1080}, Video: 6000, Audio: 256, Steady: true, Rate: 44100}); x[0].encoded != want {
+		t.Errorf("%+v, not %+v", x[0].encoded, want)
+	}
+	all[4].Together = "yes"
+	if x = SharedVideos(all); len(x[0].Lives) != 5 || x[0].Quality != "720" || x[0].Video != 3700 || !x[0].encoded.Seconds {
+		t.Errorf("with Telegram: %+v", x[0])
+	}
+	all[4].Together = ""
+	all[3].Quality = "480"
+	if x = SharedVideos(all); x[0].Quality != "480" || x[0].Video != 2000 {
+		t.Errorf("nobody gets more than what was chosen: %+v", x[0])
+	}
+	all[1].Together, all[2].Together, all[3].Together = "no", "no", "no"
+	if x = SharedVideos(all); len(x) != 0 {
+		t.Errorf("one alone does not share: %+v", x[0])
+	}
+}

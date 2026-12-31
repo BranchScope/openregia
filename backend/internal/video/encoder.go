@@ -10,11 +10,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"openregia/internal/flv"
 	"openregia/internal/rate"
 )
 
 type encoder struct {
 	q     Quality
+	away  func() (Look, Card, int)
 	ticks chan tick
 	stop  context.CancelFunc
 	late  atomic.Int64
@@ -149,9 +151,9 @@ func (x *encoder) encode(outer context.Context) error {
 	clear(x.head)
 	x.mu.Unlock()
 	r := bufio.NewReaderSize(s.video, 1<<16)
-	if _, err := r.Discard(len(opening)); err == nil {
+	if _, err := r.Discard(len(flv.Opening)); err == nil {
 		for {
-			tag, err := readTag(r)
+			tag, err := flv.Read(r)
 			if err != nil {
 				break
 			}
@@ -224,44 +226,23 @@ func (x *encoder) draw(ctx context.Context, frames <-chan tick, same *repeats, t
 // The video travels as FLV, which is what RTMP carries: the first thing every platform reads is then complete. It used
 // to be an MPEG transport stream, where the format of the sound is known only at the first piece of sound: ffmpeg opened
 // the RTMP stream without it, Telegram took 44.1 kHz for granted, and played 48 kHz sound slowed down.
-const opening = "FLV\x01\x05\x00\x00\x00\x09\x00\x00\x00\x00" // sound and pictures
-
-const (
-	soundTag   = 8
-	pictureTag = 9
-	factsTag   = 18
-)
-
-// readTag reads one piece of sound or one picture: 11 bytes of heading, the content, and 4 bytes with its length.
-func readTag(r io.Reader) ([]byte, error) {
-	var h [11]byte
-	if _, err := io.ReadFull(r, h[:]); err != nil {
-		return nil, err
-	}
-	tag := make([]byte, 11+int(h[1])<<16+int(h[2])<<8+int(h[3])+4)
-	copy(tag, h[:])
-	_, err := io.ReadFull(r, tag[11:])
-	return tag, err
-}
-
+//
 // share hands out a piece of the stream. Whoever just joined starts from the first complete picture.
-func (x *encoder) share(b []byte) {
+func (x *encoder) share(b flv.Tag) {
 	x.sent.Add(len(b))
 	x.mu.Lock()
 	defer x.mu.Unlock()
-	kind := b[0] & 0x1f
-	setup := kind == factsTag || (kind == soundTag || kind == pictureTag) && len(b) > 16 && b[12] == 0
-	if setup {
-		x.head[kind] = b
+	if b.Setup() {
+		x.head[b.Kind()] = b
 	}
-	start := kind == pictureTag && !setup && b[11]>>4 == 1
+	start := b.Whole()
 	for ch, going := range x.out {
 		p := b
 		if !going {
-			if !start || x.head[soundTag] == nil || x.head[pictureTag] == nil {
+			if !start || x.head[flv.Sound] == nil || x.head[flv.Picture] == nil {
 				continue
 			}
-			p = slices.Concat([]byte(opening), x.head[factsTag], x.head[pictureTag], x.head[soundTag], b)
+			p = slices.Concat([]byte(flv.Opening), x.head[flv.Facts], x.head[flv.Picture], x.head[flv.Sound], b)
 			x.out[ch] = true
 		}
 		select {

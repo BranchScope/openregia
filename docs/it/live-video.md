@@ -48,6 +48,27 @@ L'audio parte in stereo fino a 320 kbit/s, oppure 256 su Instagram e Facebook, c
 
 Quasi tutte le piattaforme comprimono di nuovo la diretta per chi guarda. Quello che mandi è il meglio da cui possono partire, non quello che arriva su un telefono.
 
+### Un video per più piattaforme
+
+Dalla versione 1.8.0. Di solito ogni piattaforma riceve un video fatto per i suoi limiti, e il server ne codifica uno per ciascuna. Con **Manda lo stesso video a tutte le piattaforme**, in **Integrazioni > Diretta video**, ne codifica uno solo e lo manda a tutte: YouTube, Twitch, Facebook e Kick insieme pesano sul processore come una diretta sola.
+
+- **La qualità** è la più alta che tutte accettano, e mai più alta della più bassa che hai scelto. Con YouTube, Twitch, Facebook e Kick a 1080p è 1080p a 6 Mbit/s. YouTube da solo ne prenderebbe 14: se ci tieni, lascialo a parte.
+- **Chi partecipa** lo decidi tu: ogni diretta ha un interruttore nella sua finestra. Telegram resta a parte finché non lo accendi, perché accetta al massimo 720p a 3,7 Mbit/s e le altre scenderebbero a tanto.
+- **Orizzontali e verticali** non si mescolano: sono due immagini diverse.
+- Contano anche le dirette spente. Così accenderne o spegnerne una non interrompe mai le altre.
+
+La banda resta la stessa: ogni piattaforma riceve comunque la sua copia.
+
+### Gli aggiornamenti non interrompono le dirette
+
+Dalla versione 1.8.0 le connessioni con le piattaforme le tiene un piccolo programma a parte, il **carrier**, installato accanto a OpenRegia. Non c'è niente da accendere.
+
+- Mentre OpenRegia si aggiorna, si riavvia o si riprende da un guasto, le piattaforme continuano a ricevere la diretta: un cartello con i colori della tua stazione dice **Torniamo subito**, oppure le parole che hai scelto in **Impostazioni > Aspetto**. Nel frattempo non c'è suono. Poi la diretta va avanti, sulla stessa connessione e con lo stesso orologio: i player di chi guarda non devono ripartire.
+- Il cartello resta al massimo dieci minuti. Se OpenRegia non è ancora tornato, la diretta si chiude come si deve.
+- Un aggiornamento non tocca il carrier. Viene sostituito solo quando cambia lui: le novità di quella versione lo dicono, e quella volta le dirette ripartono.
+- Le chiavi di trasmissione arrivano al carrier quando una diretta comincia, e restano nella sua memoria. Non scrive niente sul disco, e dalla rete nessuno può raggiungerlo.
+- `./openregia.sh stop`, spegnere il computer, spegnere una diretta e cambiarne la qualità chiudono comunque la diretta, o la fanno ripartire.
+
 ## Brani con il video
 
 Carica un file MP4, MKV, MOV o WebM insieme alla musica. La radio ne suona l'audio come per qualsiasi brano e la diretta mostra le immagini, a tempo con la musica, con il titolo in una striscia in basso. Anche i video possono stare su un [archivio esterno](storage.md).
@@ -131,7 +152,7 @@ L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove tro
 
 ## Cosa serve al server
 
-Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una. Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
+Con un processore recente, una diretta a 720p usa circa l'8% di un core, 1080p il 13%, 1440p il 20% e 2160p il 39%, con la copertina e le barre. Prima della versione 1.7.1 era circa la metà in più. Una telecamera o il video di un brano chiedono di più finché ci sono. Ogni piattaforma riceve un video fatto per i suoi limiti, quindi contale una per una, a meno che non [ne condividano uno](#un-video-per-più-piattaforme). Le chiamate e il video che il server crea per la pagina pubblica sono lo stesso video quando hanno la stessa qualità.
 
 | Qualità | Pagina pubblica e chiamate |
 |---|---|

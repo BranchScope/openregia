@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"openregia/internal/flv"
 )
 
 // A platform keeps waiting for a stream that vanished: the next one on the same key would find its place taken. So
@@ -26,14 +28,14 @@ func TestGoodbye(t *testing.T) {
 		"-c:a", "aac", "-flvflags", "no_duration_filesize", "-f", "flv", film).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, b)
 	}
-	x := &encoder{log: slog.Default(), out: map[chan []byte]bool{}, head: map[byte][]byte{}}
+	x := &encoder{log: slog.Default(), away: func() (Look, Card, int) { return Look{}, Card{}, 0 }, out: map[chan []byte]bool{}, head: map[byte][]byte{}}
 	go func() {
 		f, _ := os.Open(film)
 		defer f.Close()
 		r, from := bufio.NewReader(f), time.Now()
-		_, _ = r.Discard(len(opening))
+		_, _ = r.Discard(len(flv.Opening))
 		for {
-			tag, err := readTag(r)
+			tag, err := flv.Read(r)
 			if err != nil {
 				return
 			}

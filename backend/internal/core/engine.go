@@ -22,6 +22,7 @@ import (
 	"openregia/internal/liq"
 	"openregia/internal/model"
 	"openregia/internal/storage"
+	"openregia/internal/stream"
 	"openregia/internal/video"
 )
 
@@ -41,6 +42,8 @@ type Engine struct {
 	lives  kept[[]model.LiveVideo]
 	calls  kept[[]model.BotCall]
 	relays kept[[]model.Relay]
+	hls    atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
+	demand atomic.Bool                // the running configuration leaves the encoding to us: see ondemand.go
 	songs  kept[airing]
 	crowd  crowd
 
@@ -167,7 +170,8 @@ func (e *Engine) Reload() {
 		}
 		want[st.ShortName+"/"+masterMount] = 1411
 	}
-	e.app.Hub.Sync(e.id, want)
+	e.app.Hub.Sync(e.id, want, e.onDemand(&st, mounts))
+	e.syncHLS(&st)
 	e.app.syncRelayMounts(&st, mounts)
 }
 
@@ -314,6 +318,7 @@ func (e *Engine) spawn() error { // with pmu held
 	if e.logw == nil {
 		e.logw = &rotating{path: e.LogPath(), max: 8 << 20}
 	}
+	e.demand.Store(e.Current().Broadcast.EncodeOnDemand)
 	cmd := exec.Command("liquidsoap", e.ConfigPath())
 	cmd.Dir = e.dir()
 	cmd.Stdout, cmd.Stderr = e.logw, e.logw
@@ -409,9 +414,10 @@ func (e *Engine) Restart() error {
 	return e.Start()
 }
 
-func (e *Engine) shutdown() {
+// shutdown ends a station that is being deleted, or that comes back when OpenRegia starts again.
+func (e *Engine) shutdown(back bool) {
 	e.once.Do(func() { close(e.quit) })
-	e.stopVideo()
+	e.stopVideo(back)
 	e.StopProc()
 }
 

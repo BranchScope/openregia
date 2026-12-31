@@ -35,7 +35,7 @@ services:
     image: ghcr.io/branchscope/openregia:${OPENREGIA_VERSION:-latest}
     init: true
     restart: unless-stopped
-    depends_on: [db] # it waits by itself until the database answers
+    depends_on: [db, carrier] # it waits by itself until the database answers
     environment:
       DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}@db:5432/openregia?sslmode=disable
       TZ: ${TZ:-UTC}
@@ -58,11 +58,25 @@ services:
       - certs:/certs
       - bots:/bots
       - updates:/updates
+      - carrier:/carrier:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ulimits:
       nofile: 65536
     stop_grace_period: 40s
+    logging: *logs
+
+  carrier: # keeps the lives connected to the platforms while OpenRegia is updated. It has a number of its own: an update leaves it alone
+    image: ghcr.io/branchscope/openregia:carrier-1
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - carrier:/carrier # where the two meet: nobody else can get there
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 15s
     logging: *logs
 
   bots: # optional: plays the station in the calls of Telegram and Discord. Turn it on with ./openregia.sh bots on
@@ -112,3 +126,4 @@ volumes:
   certs:
   bots:
   updates:
+  carrier:

@@ -29,6 +29,8 @@ export function bytes(n: number): string {
   return `${v.toLocaleString(locale, { maximumFractionDigits: v < 10 && i > 1 ? 1 : 0 })} ${u[i]}`
 }
 
+/** "a, b and c" */
+export const listed = (l: string[]) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(l)
 export const int = (n: number) => Math.round(n).toLocaleString(locale)
 export const dec = (n: number, d = 1) => n.toLocaleString(locale, { maximumFractionDigits: d })
 

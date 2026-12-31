@@ -70,7 +70,9 @@ var liveVideos = resource[model.LiveVideo]{
 
 func getVideo(c *Ctx) error {
 	states, late := c.App.Engine(c.Station.ID).VideoStates()
-	return c.JSON(map[string]any{"settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})
+	var lives []model.LiveVideo
+	c.DB.Where("station_id = ?", c.Station.ID).Order("id").Find(&lives)
+	return c.JSON(map[string]any{"shared": core.SharedVideos(lives), "settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})
 }
 
 func editVideo(c *Ctx) error {

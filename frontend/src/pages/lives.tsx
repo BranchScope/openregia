@@ -3,7 +3,7 @@ import { ExternalLink, LayoutGrid, MoreVertical, Pencil, Plus, Trash2, Video } f
 import { useState } from 'react'
 import { plural, rich, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { ago, dec, int } from '@/lib/format'
+import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
@@ -40,6 +40,11 @@ export function Lives() {
   const platform = (x: string) => info.platforms.find((p) => p.type === x)
   const song = s.overview?.nowplaying
   const picture = `/api${s.base}/video/preview?shape=${shape}&v=${encodeURIComponent((song?.now?.text ?? '') + JSON.stringify(info.settings))}`
+  const sharing = (l: LiveVideo) => (info.settings.one_video ? info.shared?.find((x) => x.lives.includes(l.id)) : undefined)
+  const oneVideo = async (on: boolean) => {
+    if (list.some((l) => l.status === 'on_air') && !(await confirm({ title: on ? t('send_one_video_to_every_platform') : t('a_video_for_each_platform'), body: t('the_lives_on_air_stop_for_a_moment'), action: t('go_on') }))) return
+    void set({ one_video: on })
+  }
   const set = (v: Partial<VideoInfo['settings']>) => run('set', () => api.put(s.base + '/video', v).then(again))
   return (
     <>
@@ -67,7 +72,8 @@ export function Lives() {
                   {platform(l.platform)?.name !== l.name && <p className="text-note text-muted">{platform(l.platform)?.name}</p>}
                 </td>
                 <td className="text-muted max-md:hidden">
-                  {l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
+                  {sharing(l)?.quality ?? l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
+                  {sharing(l) && <p className="text-note">{t('shared_video')}</p>}
                 </td>
                 <td>
                   {l.status === 'on_air' ? (
@@ -125,6 +131,26 @@ export function Lives() {
             ))}
           <p>{t('openregia_keeps_trying_by_itself')}</p>
         </Notice>
+      )}
+      {list.length > 1 && (
+        <Panel title={t('one_video_for_several_platforms')}>
+          <div className="grid max-w-[72ch] gap-3">
+            <Switch label={t('send_one_video_to_every_platform')} help={t('the_server_encodes_it_once')} checked={info.settings.one_video} disabled={!can} onChange={(v) => void oneVideo(v)} />
+            {info.settings.one_video &&
+              (info.shared?.length ? (
+                info.shared.map((x) => (
+                  <p key={x.shape} className="text-sm">
+                    {t('names_get_the_same_video', {
+                      names: listed(x.lives.map((id) => list.find((l) => l.id === id)?.name ?? '')),
+                      quality: `${x.quality}p, ${x.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}, ${dec((x.video + x.audio) / 1000)} Mbit/s`,
+                    })}
+                  </p>
+                ))
+              ) : (
+                <p className="text-sm text-muted">{t('at_least_two_platforms_with_the_same_shape')}</p>
+              ))}
+          </div>
+        </Panel>
       )}
       {info.late > 60 && <Notice tone="lamp">{t('the_processor_cannot_keep_up')}</Notice>}
 
@@ -219,14 +245,14 @@ export function Lives() {
         </ul>
         <p className="mt-4 text-note text-muted">{t('your_music_licenses_may_not_cover')}</p>
       </Dialog>
-      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} />}
+      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} shared={info.settings.one_video} />}
     </>
   )
 }
 
-function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown }) {
+function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean }) {
   const s = useStation()
-  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
+  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
   return (
     <FormDialog
@@ -278,6 +304,14 @@ function LiveForm({ l, p, qualities, onClose, again }: { l: Partial<LiveVideo>; 
           </div>
         )}
       </div>
+      {shared && (
+        <Switch
+          label={t('the_same_video_as_the_other_platforms')}
+          help={p.type === 'telegram' ? t('telegram_takes_little_and_lowers_the_others') : t('the_quality_is_the_one_everybody_accepts')}
+          checked={f.together ? f.together === 'yes' : !p.seconds}
+          onChange={(v) => put({ together: v ? 'yes' : 'no' })}
+        />
+      )}
       {p.type === 'telegram' && <p className="text-note text-muted">{t('telegram_shows_every_live_at_720p')}</p>}
       {Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
       <fieldset className="grid gap-3 rounded-ctl border border-line p-3">

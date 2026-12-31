@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"maps"
 	"os/exec"
+	"reflect"
 	"runtime/debug"
 	"slices"
 	"strconv"
@@ -63,7 +64,9 @@ type Engine struct {
 	card     Card
 	clip     *Clip
 	camera   *Camera
-	version  int // grows when look, card or clip change
+	version  int  // grows when look, card or clip change
+	pause    Card // what the platforms show while OpenRegia is away
+	looks    int  // grows when the look or that card change
 	outputs  map[string]*push
 	leaving  map[string]*push // the last one that was closed, by output
 	encoders map[Quality]*encoder
@@ -76,8 +79,27 @@ type Engine struct {
 func (e *Engine) Show(l Look, c Card, clip *Clip) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if !reflect.DeepEqual(l, e.look) {
+		e.looks++
+	}
 	e.look, e.card, e.clip = l, c, clip
 	e.version++
+}
+
+// Pause sets the card that the platforms show while OpenRegia is started again.
+func (e *Engine) Pause(c Card) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.pause.Title != c.Title || e.pause.Artist != c.Artist {
+		e.pause = c
+		e.looks++
+	}
+}
+
+func (e *Engine) away() (Look, Card, int) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.look, e.pause, e.looks
 }
 
 // Film shows a camera in the video, or no longer with nil.
@@ -127,6 +149,16 @@ func (e *Engine) Set(want []Output, watched bool) {
 		e.cancel()
 		e.cancel, e.song = nil, Song{}
 	}
+}
+
+// Leave ends everything here, while the platforms keep the card that says it is coming back.
+func (e *Engine) Leave() {
+	e.mu.Lock()
+	for _, p := range e.outputs {
+		p.hold.Store(true)
+	}
+	e.mu.Unlock()
+	e.Close()
 }
 
 // Close ends everything, and gives every platform the time to hear it.
@@ -463,7 +495,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, away: e.away, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	x.asleep.Store(true)
 	go x.run(ctx)
 	return x

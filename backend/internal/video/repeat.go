@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"math"
 	"sync"
+
+	"openregia/internal/flv"
 )
 
 // The picture of a card changes 15 times per second, and the platforms want 30. Encoding each one twice would cost as
@@ -54,8 +56,8 @@ func tagTime(tag []byte) int64 {
 }
 
 // pass hands over a piece of the stream, and the repeated pictures that go before it.
-func (r *repeats) pass(tag []byte, out func([]byte)) {
-	picture := tag[0]&0x1f == pictureTag && len(tag) > 11+5+4
+func (r *repeats) pass(tag flv.Tag, out func(flv.Tag)) {
+	picture := tag.Kind() == flv.Picture && len(tag) > 11+5+4
 	if picture && tag[12] == 0 {
 		r.h264 = readSetup(tag[16 : len(tag)-4])
 		out(tag)
@@ -87,7 +89,7 @@ func (r *repeats) pass(tag []byte, out func([]byte)) {
 func newTag(kind, packet byte, at int64, data []byte) []byte {
 	n := 5 + len(data)
 	b := make([]byte, 0, 11+n+4)
-	b = append(b, pictureTag, byte(n>>16), byte(n>>8), byte(n), byte(at>>16), byte(at>>8), byte(at), byte(at>>24), 0, 0, 0)
+	b = append(b, flv.Picture, byte(n>>16), byte(n>>8), byte(n), byte(at>>16), byte(at>>8), byte(at), byte(at>>24), 0, 0, 0)
 	b = append(b, kind, packet, 0, 0, 0)
 	b = append(b, data...)
 	return binary.BigEndian.AppendUint32(b, uint32(11+n))

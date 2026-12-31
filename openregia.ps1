@@ -314,7 +314,7 @@ switch ($Command) {
   'update' { Update-Radio }
   'start' { Assert-Docker; docker compose up -d --wait; Show-Address }
   'stop' { Assert-Docker; docker compose stop }
-  'restart' { Assert-Docker; docker compose restart; Show-Address }
+  'restart' { Assert-Docker; docker compose restart @(docker compose ps --services | Where-Object { $_ -ne 'carrier' }); Show-Address } # the carrier keeps the lives on air
   'status' { Assert-Docker; docker compose ps }
   'logs' { Assert-Docker; docker compose logs -f --tail 100 }
   'backup' { Assert-Docker; Backup-Radio }

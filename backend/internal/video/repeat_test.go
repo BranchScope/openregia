@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"openregia/internal/flv"
 )
 
 // The added pictures must be real ones for whoever reads the stream: ffmpeg is asked to complain about anything.
@@ -54,34 +56,34 @@ func TestRepeats(t *testing.T) {
 		cmd.Stdin = &in
 		var said bytes.Buffer
 		cmd.Stderr = &said
-		flv, err := cmd.Output()
+		film, err := cmd.Output()
 		if err != nil {
 			t.Fatal(err, said.String())
 		}
-		film := filepath.Join(dir, "film.flv")
-		out := bytes.NewBuffer(append([]byte{}, flv[:len(opening)]...))
+		to := filepath.Join(dir, "film.flv")
+		out := bytes.NewBuffer(append([]byte{}, film[:len(flv.Opening)]...))
 		passed := 0
-		for in := bufio.NewReader(bytes.NewReader(flv[len(opening):])); ; {
-			tag, err := readTag(in)
+		for in := bufio.NewReader(bytes.NewReader(film[len(flv.Opening):])); ; {
+			tag, err := flv.Read(in)
 			if err == io.EOF {
 				break
 			} else if err != nil {
 				t.Fatal(err)
 			}
-			r.pass(tag, func(b []byte) {
-				if b[0] == pictureTag {
+			r.pass(tag, func(b flv.Tag) {
+				if b[0] == flv.Picture {
 					passed++
 				}
 				out.Write(b)
 			})
 		}
-		_ = os.WriteFile(film, out.Bytes(), 0o600)
-		t.Log(s, "pictures", passed-1, "weight", len(flv), out.Len())
+		_ = os.WriteFile(to, out.Bytes(), 0o600)
+		t.Log(s, "pictures", passed-1, "weight", len(film), out.Len())
 
-		if said := run("ffmpeg", "-v", "warning", "-err_detect", "explode", "-xerror", "-i", film, "-map", "0:v", "-fps_mode", "passthrough", "-f", "null", "-"); strings.TrimSpace(said) != "" {
+		if said := run("ffmpeg", "-v", "warning", "-err_detect", "explode", "-xerror", "-i", to, "-map", "0:v", "-fps_mode", "passthrough", "-f", "null", "-"); strings.TrimSpace(said) != "" {
 			t.Errorf("%v: a player complains: %s", s, said)
 		}
-		times := strings.Fields(run("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time", "-of", "csv=p=0", film))
+		times := strings.Fields(run("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time", "-of", "csv=p=0", to))
 		if len(times) < total-1 {
 			t.Errorf("%v: %d pictures instead of %d", s, len(times), total)
 		}
@@ -92,7 +94,7 @@ func TestRepeats(t *testing.T) {
 			}
 		}
 		// Each added picture is the one before it, dot by dot.
-		seen, err := exec.Command("ffmpeg", "-v", "error", "-i", film, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "pipe:1").Output()
+		seen, err := exec.Command("ffmpeg", "-v", "error", "-i", to, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "yuv420p", "pipe:1").Output()
 		if err != nil {
 			t.Fatal(err)
 		}

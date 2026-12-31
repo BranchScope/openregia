@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"openregia/internal/flv"
 )
 
 // The whole path with real programs: a sound plays, and the video ends up in a folder. Needs ffmpeg.
@@ -83,18 +85,18 @@ func TestEngine(t *testing.T) {
 		t.Error(err)
 	} else {
 		r, first := bufio.NewReader(f), map[byte][]byte{}
-		_, _ = r.Discard(len(opening))
+		_, _ = r.Discard(len(flv.Opening))
 		for range 20 {
-			if tag, err := readTag(r); err == nil && first[tag[0]] == nil {
+			if tag, err := flv.Read(r); err == nil && first[tag[0]] == nil {
 				first[tag[0]] = tag
 			}
 		}
 		_ = f.Close()
-		s := first[soundTag] // AAC-LC, 48 kHz, stereo
+		s := first[flv.Sound] // AAC-LC, 48 kHz, stereo
 		if len(s) < 19 || s[12] != 0 || s[13] != 0x11 || s[14] != 0x90 {
 			t.Errorf("the sound does not begin with its format: % x", s)
 		}
-		if v := first[pictureTag]; len(v) < 30 || v[12] != 0 {
+		if v := first[flv.Picture]; len(v) < 30 || v[12] != 0 {
 			t.Errorf("the pictures do not begin with their format: % x", v)
 		}
 	}

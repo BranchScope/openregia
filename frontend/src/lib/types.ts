@@ -45,6 +45,7 @@ export interface Broadcast {
   duplicate_window: number
   dj_buffer: number
   listen_buffer: number
+  encode_on_demand: boolean
   dj_timeout: number
   after_live?: '' | 'next'
   record_streams: boolean
@@ -266,7 +267,7 @@ export interface Transmission {
     live: { name: string; client: string; kbps: number } | null
   }
   station: { rate: number; processing: string; level: boolean; target: number; crossfade: number; custom: boolean }
-  audio: { kind: 'mount' | 'hls' | 'relay'; name: string; format: string; bitrate: number; rate: number; online: boolean; kbps: number; out: number; listeners: number }[]
+  audio: { kind: 'mount' | 'hls' | 'relay'; name: string; format: string; bitrate: number; rate: number; online: boolean; asleep: boolean; kbps: number; out: number; listeners: number }[]
   hls: { listeners: number; out: number }
   video: {
     device: boolean
@@ -301,6 +302,8 @@ export interface LiveVideo {
   key: string
   shape: 'horizontal' | 'vertical'
   quality: string
+  /** With the one video of the station: empty, as usual for the platform. */
+  together: '' | 'yes' | 'no'
   is_enabled: boolean
   /** Only to ask the platform how many people are watching. */
   channel: string
@@ -352,6 +355,8 @@ export interface VideoPlatform {
   qualities: { id: string; video: number; audio: number }[]
   /** Only horizontal. */
   wide?: boolean
+  /** It has rules of its own, and usually stays out of the shared video. */
+  seconds?: boolean
   /** What it takes to know how many people watch: missing when the platform does not tell. */
   counts?: 'account' | 'app' | 'key'
   /** Where to get the keys for it. */
@@ -365,7 +370,9 @@ export interface VideoQuality {
   audio: number
 }
 export interface VideoInfo {
-  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; keep_shows: boolean; show_quality: string; lyrics: boolean; lyrics_online: boolean }
+  /** What the platforms get when they share one video. */
+  shared: { quality: string; shape: 'horizontal' | 'vertical'; video: number; audio: number; lives: number[] }[] | null
+  settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; keep_shows: boolean; show_quality: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
   late: number

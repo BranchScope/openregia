@@ -3,6 +3,9 @@ services:
   openregia:
     build: .
     image: openregia:local
+  carrier:
+    build: { context: ., dockerfile: carrier/Dockerfile }
+    image: openregia-carrier:local
   bots:
     build: ./bots
     image: openregia-bots:local

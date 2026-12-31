@@ -156,6 +156,65 @@ func (p *VideoPlatform) quality(id, shape string) video.Quality {
 	return video.Quality{Size: findQuality(q.ID).size(shape), Video: q.Video, Audio: q.Audio, Seconds: p.Seconds, Steady: p.Steady, Rate: p.Rate}
 }
 
+// SharedVideo is the one video that several platforms get, encoded once: the largest size that all of them take, no larger than
+// the smallest that was chosen, with the weight of the strictest.
+type SharedVideo struct {
+	Quality string `json:"quality"`
+	Shape   string `json:"shape"`
+	Video   int    `json:"video"` // kbps
+	Audio   int    `json:"audio"`
+	Lives   []uint `json:"lives"`
+	encoded video.Quality
+}
+
+// joins tells whether a live gets the shared video. Telegram stays apart unless it is asked: it takes so little that the
+// others would lose too much.
+func joins(l *model.LiveVideo, p *VideoPlatform) bool {
+	return l.Together == "yes" || l.Together == "" && !p.Seconds
+}
+
+// SharedVideos are the videos that more than one live gets, one for each shape. They count also the lives that are off: turning
+// one on must not change, and so interrupt, the others.
+func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
+	var out []*SharedVideo
+	for _, shape := range []string{"horizontal", "vertical"} {
+		x := &SharedVideo{Shape: shape}
+		var ps []*VideoPlatform
+		most := 0
+		for _, l := range lives {
+			p := videoPlatform(l.Platform)
+			if p == nil || !joins(&l, p) || (l.Shape == "vertical" && !p.Wide) != (shape == "vertical") {
+				continue
+			}
+			UsualQuality(&l)
+			if h := findQuality(l.Quality).H; most == 0 || h < most {
+				most = h
+			}
+			ps, x.Lives = append(ps, p), append(x.Lives, l.ID)
+		}
+		if len(ps) < 2 {
+			continue
+		}
+		for _, q := range VideoQualities { // from the largest
+			if q.H > most || slices.ContainsFunc(ps, func(p *VideoPlatform) bool { return p.takes(q.ID) == nil }) {
+				continue
+			}
+			x.Quality = q.ID
+			x.encoded = ps[0].quality(q.ID, shape)
+			for _, p := range ps[1:] {
+				o := p.quality(q.ID, shape)
+				x.encoded.Video, x.encoded.Audio = min(x.encoded.Video, o.Video), min(x.encoded.Audio, o.Audio)
+				x.encoded.Seconds, x.encoded.Steady = x.encoded.Seconds || o.Seconds, x.encoded.Steady || o.Steady
+				x.encoded.Rate = max(x.encoded.Rate, o.Rate) // where one wants a rate, the others take it too
+			}
+			x.Video, x.Audio = x.encoded.Video, x.encoded.Audio
+			out = append(out, x)
+			break
+		}
+	}
+	return out
+}
+
 // UsualQuality puts right a quality that the platform no longer takes.
 func UsualQuality(v *model.LiveVideo) {
 	if p := videoPlatform(v.Platform); p != nil && p.takes(v.Quality) == nil {
@@ -192,6 +251,9 @@ func CheckLiveVideo(v *model.LiveVideo) error {
 	if strings.ContainsAny(v.Channel+v.AppID+v.AppSecret, " \t\r\n\"'<>/") {
 		return i18n.Err("the_key_contains_characters_that_cannot_be_there")
 	}
+	if v.Together != "yes" && v.Together != "no" {
+		v.Together = ""
+	}
 	if v.Shape != "vertical" || p.Wide {
 		v.Shape = "horizontal"
 	}
@@ -213,6 +275,14 @@ func (e *Engine) CallsVideoDir() string { return e.dir("calls") }
 func (e *Engine) videoOutputs() []video.Output {
 	st := e.Station()
 	out := []video.Output{}
+	shared := map[uint]video.Quality{}
+	if st.Video.OneVideo {
+		for _, x := range SharedVideos(e.allLives()) {
+			for _, id := range x.Lives {
+				shared[id] = x.encoded
+			}
+		}
+	}
 	for _, l := range e.Lives() {
 		p := videoPlatform(l.Platform)
 		if p == nil {
@@ -222,7 +292,11 @@ func (e *Engine) videoOutputs() []video.Output {
 		if l.Key != "" {
 			u += "/" + l.Key
 		}
-		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: p.quality(l.Quality, l.Shape), URL: u, Secret: l.Key})
+		q, ok := shared[l.ID]
+		if !ok {
+			q = p.quality(l.Quality, l.Shape)
+		}
+		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: q, URL: u, Secret: l.Key})
 	}
 	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
 		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality), Dir: e.VideoDir()})
@@ -240,8 +314,12 @@ const livesKept = 30 * time.Second
 
 // Lives are the live videos that are turned on.
 func (e *Engine) Lives() []model.LiveVideo {
+	return slices.DeleteFunc(slices.Clone(e.allLives()), func(v model.LiveVideo) bool { return !v.IsEnabled })
+}
+
+func (e *Engine) allLives() []model.LiveVideo {
 	return e.lives.get(livesKept, func() (l []model.LiveVideo, err error) {
-		err = e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+		err = e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&l).Error
 		return slices.DeleteFunc(l, func(v model.LiveVideo) bool { // without its key it cannot start: the panel says so
 			return vault.Locked(v.Key) || vault.Locked(v.AppSecret) || vault.Locked(v.Address)
 		}), err
@@ -353,10 +431,13 @@ func (e *Engine) Encoding() bool {
 	return v != nil && len(v.Encoders()) > 0
 }
 
-func (e *Engine) stopVideo() {
+// stopVideo ends the video. The lives stay on air with a card when OpenRegia is about to start again.
+func (e *Engine) stopVideo(back bool) {
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
-	if v := e.video.Load(); v != nil {
+	if v := e.video.Load(); v != nil && back {
+		v.Leave()
+	} else if v != nil {
 		v.Close()
 	}
 }
@@ -528,6 +609,8 @@ func (e *Engine) showVideo(wait time.Duration) {
 		l, c, clip := e.VideoScene()
 		time.Sleep(wait)
 		v.Show(l, c, clip)
+		st := e.Station()
+		v.Pause(video.Card{Title: cmp.Or(st.Branding.OfflineMsg, e.app.T("well_be_right_back"))})
 	})
 }
 

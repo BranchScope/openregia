@@ -248,7 +248,9 @@ func (s *scene) fit(m *frame) *frame {
 }
 
 // Preview draws the video as it is now, with the bars at a standstill.
-func Preview(size Size, l Look, c Card) image.Image {
+func Preview(size Size, l Look, c Card) image.Image { return preview(size, l, c).image() }
+
+func preview(size Size, l Look, c Card) *frame {
 	s := newScene(size, &l, c, false)
 	var v [Bands]float32
 	for i := range v {
@@ -257,7 +259,7 @@ func Preview(size Size, l Look, c Card) image.Image {
 	}
 	at := math.Trunc(time.Since(c.Started).Seconds()/blink) * blink // while the light is bright
 	if !l.Bars {
-		return s.render(at, at, nil, nil, nil).image()
+		return s.render(at, at, nil, nil, nil)
 	}
-	return s.render(at, at, &v, nil, nil).image()
+	return s.render(at, at, &v, nil, nil)
 }

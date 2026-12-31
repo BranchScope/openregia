@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"openregia/internal/audio"
+	"openregia/internal/flv"
 )
 
 // The devices that draw the video by themselves receive the camera alone, as soon as it is filmed, and show each
@@ -196,12 +197,12 @@ func (c *Camera) rollOne(t *take) {
 	go t.copy(c.ctx, in)
 	defer func() { _ = cmd.Wait() }()
 	r := bufio.NewReaderSize(out, 1<<16)
-	if _, err := r.Discard(len(opening)); err != nil {
+	if _, err := r.Discard(len(flv.Opening)); err != nil {
 		return
 	}
 	var setup []byte
 	for {
-		tag, err := readTag(r)
+		tag, err := flv.Read(r)
 		if err != nil {
 			return
 		}
@@ -220,7 +221,7 @@ func (c *Camera) rollOne(t *take) {
 
 // shotIn reads a picture out of a piece of FLV.
 func shotIn(tag []byte, from float64) (Shot, bool) {
-	if tag[0]&0x1f != pictureTag || len(tag) < 11+5+4+1 || tag[12] > 1 {
+	if tag[0]&0x1f != flv.Picture || len(tag) < 11+5+4+1 || tag[12] > 1 {
 		return Shot{}, false
 	}
 	ms := binary.BigEndian.Uint32([]byte{tag[7], tag[4], tag[5], tag[6]})

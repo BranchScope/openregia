@@ -8,11 +8,11 @@ export MSYS_NO_PATHCONV=1
 here=$(cd "$(dirname "$0")" && pwd); W=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd)); N=openregia-ci${L:-} NET=openregia-test${L:-}
 if [ "${1:-}" != start ]; then
   docker run --rm -v "$W/backend:/src" -v openregia-gomod:/go/pkg/mod -v openregia-gocache:/root/.cache/go-build -v openregia-ci-bin:/out -w /src golang:trixie go build ${RACE:+-race} -o /out/openregia ./cmd/openregia || exit 1
-  docker build -q --target base -t openregia-base "$W" >/dev/null || exit 1
+  docker build -q --target base -t openregia-base "$W" >/dev/null && docker build -q -f "$W/carrier/Dockerfile" -t openregia-carrier "$W" >/dev/null || exit 1
   [ "${1:-}" = build ] && exit 0
 fi
 docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null || exit 1
-docker rm -f "$N-app" >/dev/null 2>&1
+docker rm -f "$N-app" "$N-carrier" >/dev/null 2>&1
 own() { docker run --rm --user 0 $(for v in "$@"; do echo "-v $N-$v:/d/$v"; done) --entrypoint chown openregia-base 100:101 $(for v in "$@"; do echo "/d/$v"; done); }
 if [ "${1:-}" != keep ]; then
   (umask 077; head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$here/.pass${L:-}") # password of the test administrator: admin@example.test
@@ -20,11 +20,12 @@ if [ "${1:-}" != keep ]; then
   docker run -d --name "$N-db" --network "$NET" --network-alias openregia-ci-db -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
 fi
 own data bots updates # what is shared with the program, the bots and the updater
+docker run -d --name "$N-carrier" --network "$NET" -v "$N-carrier:/carrier" --read-only openregia-carrier >/dev/null || exit 1
 port=(); [ -n "${L:-}" ] || port=(-p 127.0.0.1:18090:8080)
 T=openregia-ci-tool # the pretend services of the tests: the same name in every network
 docker run -d --init --user 100:101 --name "$N-app" --network "$NET" --network-alias openregia --network-alias openregia-ci-app ${port[@]+"${port[@]}"} \
   -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' \
-  -e SETUP_CODE=off -v openregia-ci-bin:/app -v "$N-data:/var/openregia" -v "$N-bots:/bots" -v "$N-updates:/updates" \
+  -e SETUP_CODE=off -v openregia-ci-bin:/app -v "$N-data:/var/openregia" -v "$N-bots:/bots" -v "$N-updates:/updates" -v "$N-carrier:/carrier:ro" \
   -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales \
   -e LRCLIB_URL=http://$T:9099 -e PUSH_HOSTS=http://$T:9101 -e RELEASES_URL=http://$T:9102/ -e TELEGRAM_API=http://$T:9103 \
   -e LIVE_ADDRESSES="twitch=rtmp://$T:1951/live youtube=rtmp://$T:1952/live facebook=rtmp://$T:1953/live" -e SPEECH_URL=http://$T:9109/ \

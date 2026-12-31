@@ -48,6 +48,27 @@ The sound goes out in stereo at up to 320 kbit/s, or 256 on Instagram and Facebo
 
 Almost every platform compresses the live again for whoever watches. What you send is the best they can start from, not what arrives on a phone.
 
+### One video for several platforms
+
+From version 1.8.0. Each platform normally gets a video made for its own limits, and the server encodes one for each. With **Send the same video to every platform**, in **Integrations > Live video**, it encodes a single one and sends it to all of them: YouTube, Twitch, Facebook and Kick together weigh on the processor as one live.
+
+- **The quality** is the highest that all of them accept, and never higher than the lowest you chose. With YouTube, Twitch, Facebook and Kick at 1080p it is 1080p at 6 Mbit/s. YouTube alone would take 14: leave it apart if that matters to you.
+- **Who takes part** is up to you: every live has a switch in its window. Telegram stays apart unless you turn it on, because it takes at most 720p at 3.7 Mbit/s and the others would go down to that.
+- **Horizontal and vertical** lives do not mix: they are two different pictures.
+- The lives that are off count too. This way turning one on or off never interrupts the others.
+
+The bandwidth stays the same: every platform still gets its own copy.
+
+### Updates do not interrupt the lives
+
+From version 1.8.0 the connections with the platforms are held by a small program of its own, the **carrier**, installed next to OpenRegia. There is nothing to turn on.
+
+- While OpenRegia is updated, restarted or repairing itself, the platforms keep receiving the live: a card in the colors of your station says **We'll be right back**, or your own words from **Settings > Appearance**. There is no sound in the meantime. Then the live goes on, on the same connection and with the same clock, so the players of the people watching have nothing to start again.
+- The card stays for ten minutes at most. If OpenRegia is not back by then, the live ends properly.
+- An update leaves the carrier alone. It is replaced only when the carrier itself changes: the news of that version say so, and that time the lives start again.
+- The stream keys reach the carrier when a live starts, and stay in its memory. It writes nothing on the disk, and nobody can reach it from the network.
+- `./openregia.sh stop`, turning the computer off, turning a live off and changing its quality still end the live, or start it again.
+
 ## Tracks with a video
 
 Upload an MP4, MKV, MOV or WebM file with your music. The radio plays its sound like any other track, and the live video shows its picture, in time with the music, with the title in a strip at the bottom. Videos can also stay on an [external storage](storage.md).
@@ -131,7 +152,7 @@ The address of the station is in the top corner, so people know where to find yo
 
 ## What the server needs
 
-On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one. The calls and the video the server makes for the public page share the same picture when they have the same quality.
+On a recent processor, one live at 720p takes about 8% of a core, 1080p 13%, 1440p 20% and 2160p 39%, with the cover and the bars. Before version 1.7.1 it was about half as much again. A camera or the video of a track asks for more while it is on. Each platform gets a video made for its own limits, so count each one, unless they [share one](#one-video-for-several-platforms). The calls and the video the server makes for the public page share the same picture when they have the same quality.
 
 | Quality | Public page and calls |
 |---|---|
