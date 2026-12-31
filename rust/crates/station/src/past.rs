@@ -1,0 +1,156 @@
+//! What an address sent in the last minutes. It stays on the disk, so that whoever listens can go back.
+
+use crate::mount::{Chunk, GRACE, Mount, REST, thread};
+use std::collections::VecDeque;
+use std::fs::File;
+use std::io::Write;
+use std::os::unix::fs::FileExt;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::{Duration, Instant};
+
+/// A second or so of sound, inside one of the files.
+#[derive(Clone)]
+pub struct Part {
+    /// In milliseconds.
+    pub from: i64,
+    pub till: i64,
+    pub title: String,
+    file: Arc<PathBuf>,
+    at: u64,
+    size: usize,
+}
+
+pub struct Past {
+    pub want: wire::Past,
+    list: Mutex<List>,
+    more: Condvar,
+    stop: AtomicBool,
+}
+
+#[derive(Default)]
+struct List {
+    parts: VecDeque<Part>,
+    first: u64, // the number of the first of them, counting from the beginning
+}
+
+const PART: i64 = 1000;
+const FILE: Duration = Duration::from_secs(60);
+
+impl Past {
+    /// Starts to keep the last minutes. While it does, the address never sleeps.
+    pub fn start(want: wire::Past, mount: Arc<Mount>) -> Result<Arc<Past>, String> {
+        let _ = std::fs::remove_dir_all(&want.folder); // of the last time: nobody knows any longer when it was
+        std::fs::create_dir_all(&want.folder).map_err(|e| e.to_string())?;
+        let p = Arc::new(Past { want, list: Mutex::default(), more: Condvar::new(), stop: AtomicBool::new(false) });
+        let me = p.clone();
+        thread("past", 256, move || {
+            crate::limits::background(5);
+            mount.users.fetch_add(1, Ordering::Relaxed);
+            while !me.stop.load(Ordering::Relaxed) {
+                if let Err(e) = me.record(&mount) {
+                    tracing::warn!(mount = mount.name, err = %e, "the last minutes of a station cannot be kept");
+                    std::thread::sleep(Duration::from_secs(1));
+                }
+            }
+            mount.users.fetch_sub(1, Ordering::Relaxed);
+            let _ = std::fs::remove_dir_all(&me.want.folder);
+        });
+        Ok(p)
+    }
+
+    pub fn close(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+        self.more.notify_all();
+    }
+
+    pub fn closed(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+    }
+
+    /// The oldest moment one can go back to, in milliseconds.
+    pub fn since(&self) -> Option<i64> {
+        self.list.lock().unwrap().parts.front().map(|p| p.from)
+    }
+
+    fn record(&self, mount: &Arc<Mount>) -> std::io::Result<()> {
+        let mut next = mount.wake(0.0).next;
+        let mut file: Option<(File, Arc<PathBuf>, Instant, u64)> = None;
+        let mut data: Vec<u8> = vec![];
+        let (mut from, mut till, mut title) = (0, 0, String::new());
+        let mut woken = Instant::now();
+        while !self.stop.load(Ordering::Relaxed) {
+            if woken.elapsed() > REST / 2 {
+                mount.wake(0.0);
+                woken = Instant::now();
+            }
+            let (first, new) = mount.wait(next, Duration::from_secs(1));
+            next = first + new.len() as u64;
+            for c in new {
+                let starts = c.at - (c.long * 1000.0) as i64;
+                if !data.is_empty() && (starts - from >= PART || c.shown.text != title) {
+                    if file.as_ref().is_none_or(|f| f.2.elapsed() > FILE) {
+                        let path = Path::new(&self.want.folder).join(format!("{from}.part"));
+                        file = Some((File::create(&path)?, Arc::new(path), Instant::now(), 0));
+                    }
+                    let (f, path, _, at) = file.as_mut().unwrap();
+                    f.write_all(&data)?;
+                    self.add(Part { from, till, title: title.clone(), file: path.clone(), at: *at, size: data.len() });
+                    *at += data.len() as u64;
+                    data.clear();
+                }
+                if data.is_empty() {
+                    (from, title) = (starts, c.shown.text.clone());
+                }
+                till = c.at;
+                data.extend_from_slice(&c.data);
+            }
+        }
+        Ok(())
+    }
+
+    fn add(&self, p: Part) {
+        let mut l = self.list.lock().unwrap();
+        let limit = p.till - (self.want.seconds * 1000.0) as i64 - FILE.as_millis() as i64 / 2; // a little more than promised: who is at the very beginning stays there
+        l.parts.push_back(p);
+        let mut old: Vec<Arc<PathBuf>> = vec![];
+        while l.parts[0].from < limit {
+            old.push(l.parts.pop_front().unwrap().file);
+            l.first += 1;
+        }
+        let kept = l.parts[0].file.clone();
+        drop(l);
+        self.more.notify_all();
+        old.dedup();
+        for f in old.iter().filter(|f| **f != kept) {
+            let _ = std::fs::remove_file(&**f);
+        }
+    }
+
+    /// The number of the part with a moment of the broadcast, or of the first after it.
+    pub fn find(&self, at: i64) -> u64 {
+        let l = self.list.lock().unwrap();
+        l.first + l.parts.partition_point(|p| p.till < at) as u64
+    }
+
+    /// A part, waiting for it if it has not come yet. None: it is too old, or it does not come.
+    pub fn get(&self, n: u64) -> Option<Part> {
+        let l = self.list.lock().unwrap();
+        let (l, _) = self.more.wait_timeout_while(l, GRACE, |l| n >= l.first + l.parts.len() as u64 && !self.closed()).unwrap();
+        l.parts.get(n.checked_sub(l.first)? as usize).cloned()
+    }
+}
+
+impl Part {
+    pub fn read(&self) -> std::io::Result<Vec<u8>> {
+        let mut b = vec![0; self.size];
+        File::open(&*self.file)?.read_exact_at(&mut b, self.at)?;
+        Ok(b)
+    }
+}
+
+/// When its first sample was on air, in milliseconds.
+pub fn began(c: &Chunk) -> i64 {
+    c.at - (c.long * 1000.0) as i64
+}

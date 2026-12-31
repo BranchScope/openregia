@@ -1,0 +1,50 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0-dev"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+base = { path = "crates/base" }
+base64 = "0.22"
+bytes = "1"
+data = { path = "crates/data" }
+jiff = "1"
+postgres-types = { version = "0.2", features = ["derive", "with-serde_json-1"] }
+record = { path = "crates/record" }
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "charset", "http2", "form", "gzip", "json", "multipart", "stream", "socks"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sound = { path = "crates/sound" }
+station = { path = "crates/station" }
+store = { path = "crates/store" }
+wire = { path = "crates/wire" }
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+vault = { path = "crates/vault" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "unwind" # an error in one request must not end the process
+strip = "debuginfo"
+
+[profile.dev]
+opt-level = 1 # the engine is tested on hours of sound
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[workspace.lints.clippy]
+chunks_exact_to_as_chunks = "allow"
+should_implement_trait = "allow"
+type_complexity = "allow"
+too_many_arguments = "allow"

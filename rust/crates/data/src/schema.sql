@@ -1,0 +1,1118 @@
+-- The whole database. What a version adds goes here, and nothing is ever taken away: see schema.rs.
+CREATE TABLE alarms (
+    id bigserial,
+    station_id bigint,
+    endpoint text,
+    key text,
+    auth text,
+    locale text,
+    clock bigint,
+    days jsonb,
+    timezone text,
+    rang timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE analytics (
+    id bigserial,
+    station_id bigint,
+    period text,
+    moment timestamp with time zone,
+    min bigint,
+    max bigint,
+    avg numeric,
+    unique_listeners bigint,
+    samples bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE announcements (
+    id bigserial,
+    station_id bigint,
+    name text,
+    minute bigint,
+    days jsonb,
+    start_time bigint,
+    end_time bigint,
+    voice text,
+    speed numeric,
+    text text,
+    city text,
+    lat numeric,
+    lon numeric,
+    cities jsonb,
+    is_enabled boolean,
+    feeds jsonb,
+    news_count bigint,
+    news_more boolean,
+    intro_id bigint,
+    bed_id bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE api_keys (
+    id text NOT NULL,
+    user_id bigint,
+    hash text,
+    comment text,
+    created_at timestamp with time zone,
+    last_used timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE audit_logs (
+    id bigserial,
+    created_at timestamp with time zone,
+    user_id bigint,
+    user_name text,
+    operation text,
+    class text,
+    target_id text,
+    target text,
+    station_id bigint,
+    changes jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE automations (
+    id bigserial,
+    station_id bigint,
+    name text,
+    is_enabled boolean,
+    trigger text,
+    listeners bigint,
+    clock bigint,
+    days jsonb,
+    pause bigint,
+    "then" jsonb,
+    last_run timestamp with time zone,
+    last_error text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE bot_accounts (
+    id bigserial,
+    station_id bigint,
+    kind text,
+    token text,
+    api_id bigint,
+    api_hash text,
+    session text,
+    is_enabled boolean,
+    open boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE bot_calls (
+    id bigserial,
+    station_id bigint,
+    account_id bigint,
+    place text,
+    title text,
+    video boolean,
+    quality text,
+    frames text,
+    volume bigint,
+    is_enabled boolean,
+    asked boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE campaigns (
+    id bigserial,
+    station_id bigint,
+    name text,
+    sector text,
+    start_date text,
+    end_date text,
+    days jsonb,
+    start_time bigint,
+    end_time bigint,
+    per_day bigint,
+    spots jsonb,
+    notes text,
+    is_enabled boolean,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE chart_weeks (
+    id bigserial,
+    station_id bigint,
+    made_at timestamp with time zone,
+    aired_at timestamp with time zone,
+    rows jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE clips (
+    id bigserial,
+    station_id bigint,
+    session_id bigint,
+    title text,
+    from_sec numeric,
+    to_sec numeric,
+    shape text,
+    status text,
+    progress numeric,
+    error text,
+    size bigint,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE clocks (
+    id bigserial,
+    station_id bigint,
+    name text,
+    color text,
+    slots jsonb,
+    hours jsonb,
+    is_enabled boolean,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE computers (
+    id bigserial,
+    station_id bigint,
+    name text,
+    upload bigint,
+    is_enabled boolean,
+    key_hash text,
+    key text,
+    system text,
+    card text,
+    codec text,
+    seen_at timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE custom_fields (
+    id bigserial,
+    name text,
+    short_name text,
+    auto_tag text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE dj_chats (
+    id bigserial,
+    station_id bigint,
+    streamer_id bigint,
+    chat_id bigint,
+    locale text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE episodes (
+    id bigserial,
+    podcast_id bigint,
+    guid text,
+    title text,
+    link text,
+    description text,
+    season bigint,
+    number bigint,
+    explicit boolean,
+    publish_at timestamp with time zone,
+    created_at timestamp with time zone,
+    media_path text,
+    media_name text,
+    mime text,
+    size bigint,
+    length numeric,
+    media_id bigint,
+    art_at bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE feeds (
+    id bigserial,
+    station_id bigint,
+    streamer_id bigint,
+    key text,
+    key_hash text,
+    bare boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE fetches (
+    id bigserial,
+    station_id bigint,
+    source_id bigint,
+    ref text,
+    title text,
+    artists jsonb,
+    album text,
+    cover text,
+    seconds numeric,
+    folder text,
+    playlist_id bigint,
+    mp3 boolean,
+    status text,
+    error text,
+    media_id bigint,
+    created_at timestamp with time zone,
+    taken_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE gift_doors (
+    id bigserial,
+    station_id bigint,
+    key_hash text,
+    key text,
+    kofi text,
+    stripe text,
+    coffee text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE gifts (
+    id bigserial,
+    station_id bigint,
+    goal_id bigint,
+    service text,
+    ref text,
+    name text,
+    text text,
+    amount bigint,
+    currency text,
+    counts bigint,
+    shown boolean,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE given_shows (
+    id bigserial,
+    station_id bigint,
+    show_id bigint,
+    key text,
+    hash text,
+    partner text,
+    page text,
+    listeners bigint,
+    on_air boolean,
+    seen_at timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE goals (
+    id bigserial,
+    station_id bigint,
+    title text,
+    target bigint,
+    currency text,
+    before bigint,
+    link text,
+    page boolean,
+    video text,
+    thanks boolean,
+    amounts boolean,
+    ask boolean,
+    is_enabled boolean,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE hls_streams (
+    id bigserial,
+    station_id bigint,
+    name text,
+    format text,
+    bitrate bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE listeners (
+    id bigserial,
+    station_id bigint,
+    mount text,
+    kind text,
+    ip text,
+    hash text,
+    user_agent text,
+    client text,
+    os text,
+    device text,
+    country text,
+    region text,
+    city text,
+    lat numeric,
+    lon numeric,
+    started_at timestamp with time zone,
+    ended_at timestamp with time zone,
+    bytes bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE live_sessions (
+    id bigserial,
+    station_id bigint,
+    streamer_id bigint,
+    started_at timestamp with time zone,
+    ended_at timestamp with time zone,
+    recording_path text,
+    recording_size bigint,
+    edited_path text,
+    edited_size bigint,
+    edited_length numeric,
+    cuts jsonb,
+    video_path text,
+    video_size bigint,
+    voices_path text,
+    voices_size bigint,
+    client text,
+    episode_id bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE live_videos (
+    id bigserial,
+    station_id bigint,
+    name text,
+    platform text,
+    address text,
+    key text,
+    shape text,
+    quality text,
+    frames text,
+    together text,
+    is_enabled boolean,
+    channel text,
+    app_id text,
+    app_secret text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE login_tokens (
+    id bigserial,
+    user_id bigint,
+    hash text,
+    expires_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE media (
+    id bigserial,
+    storage_id bigint,
+    unique_id text,
+    song_id text,
+    path text,
+    title text,
+    artist text,
+    artists jsonb,
+    album text,
+    genre text,
+    lyrics text,
+    isrc text,
+    year text,
+    label text,
+    composer text,
+    length numeric,
+    size bigint,
+    mtime bigint,
+    uploaded_at timestamp with time zone,
+    art_at bigint,
+    has_video boolean,
+    amplify numeric,
+    cue_in numeric,
+    cue_out numeric,
+    fade_in numeric,
+    fade_out numeric,
+    start_next numeric,
+    loudness numeric,
+    true_peak numeric,
+    auto_cue_in numeric,
+    auto_cue_out numeric,
+    analyzed boolean,
+    bpm numeric,
+    music_key text,
+    beats jsonb,
+    measured boolean,
+    custom jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE mounts (
+    id bigserial,
+    station_id bigint,
+    name text,
+    display_name text,
+    is_default boolean,
+    is_visible boolean,
+    format text,
+    bitrate bigint,
+    relay_url text,
+    custom_url text,
+    intro_path text,
+    max_listener_hours bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE music_sources (
+    id bigserial,
+    kind text,
+    name text,
+    address text,
+    username text,
+    password text,
+    is_enabled boolean,
+    away boolean DEFAULT false NOT NULL,
+    PRIMARY KEY (id)
+);
+CREATE TABLE pads (
+    id bigserial,
+    station_id bigint,
+    media_id bigint,
+    label text,
+    color text,
+    mode text,
+    volume numeric,
+    duck boolean,
+    midi bigint,
+    "position" bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE passkeys (
+    id bigserial,
+    user_id bigint,
+    name text,
+    cred_id bytea,
+    data bytea,
+    created_at timestamp with time zone,
+    last_used timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE phone_lines (
+    id bigserial,
+    station_id bigint,
+    is_enabled boolean,
+    number text,
+    server text,
+    transport text,
+    username text,
+    login text,
+    password text,
+    blocked jsonb,
+    refuse_anon boolean DEFAULT false NOT NULL,
+    PRIMARY KEY (id)
+);
+CREATE TABLE playlist_folders (
+    id bigserial,
+    playlist_id bigint,
+    path text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE playlist_media (
+    id bigserial,
+    playlist_id bigint,
+    media_id bigint,
+    "position" bigint,
+    shuffle_pos bigint,
+    pending boolean,
+    from_folder boolean,
+    from_rules boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE playlists (
+    id bigserial,
+    station_id bigint,
+    name text,
+    description text,
+    color text,
+    is_enabled boolean,
+    type text,
+    source text,
+    play_order text,
+    weight bigint,
+    per_songs bigint,
+    per_minutes bigint,
+    per_hour_minute bigint,
+    is_jingle boolean,
+    avoid_duplicates boolean,
+    interrupt boolean,
+    in_requests boolean,
+    in_on_demand boolean,
+    remote_url text,
+    remote_type text,
+    remote_buffer numeric,
+    members jsonb,
+    mix boolean,
+    smart jsonb,
+    queue_reset_at timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE podcasts (
+    id bigserial,
+    station_id bigint,
+    storage_id bigint,
+    guid text,
+    title text,
+    link text,
+    description text,
+    language text,
+    author text,
+    email text,
+    categories jsonb,
+    explicit boolean,
+    is_enabled boolean,
+    source text,
+    playlist_id bigint,
+    auto_publish boolean,
+    allow_download boolean,
+    art_at bigint,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE push_subs (
+    id bigserial,
+    station_id bigint,
+    endpoint text,
+    key text,
+    auth text,
+    shows jsonb,
+    locale text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE queue_items (
+    id bigserial,
+    station_id bigint,
+    "position" bigint,
+    media_id bigint,
+    playlist_id bigint,
+    request_id bigint,
+    campaign_id bigint,
+    announce_id bigint,
+    message_id bigint,
+    host boolean,
+    says jsonb,
+    uri text,
+    song_id text,
+    title text,
+    artist text,
+    album text,
+    duration numeric,
+    manual boolean,
+    is_jingle boolean,
+    sent boolean,
+    play_at timestamp with time zone,
+    created_at timestamp with time zone,
+    log jsonb,
+    block text,
+    sent_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE quiz_answers (
+    id bigserial,
+    quiz_id bigint,
+    who text,
+    name text,
+    contact text,
+    text text,
+    "right" boolean,
+    place text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE quizzes (
+    id bigserial,
+    station_id bigint,
+    question text,
+    choices jsonb,
+    answers jsonb,
+    prize text,
+    mode text,
+    minutes bigint,
+    contact boolean,
+    chat boolean,
+    video boolean,
+    status text,
+    opened_at timestamp with time zone,
+    closes_at timestamp with time zone,
+    closed_at timestamp with time zone,
+    winner_id bigint,
+    passed jsonb,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE relays (
+    id bigserial,
+    station_id bigint,
+    display_name text,
+    type text,
+    url text,
+    mount text,
+    admin_user text,
+    admin_password text,
+    is_visible boolean,
+    enable_autodj boolean,
+    source_host text,
+    source_port bigint,
+    source_mount text,
+    source_user text,
+    source_password text,
+    format text,
+    bitrate bigint,
+    is_public boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE role_permissions (
+    id bigserial,
+    role_id bigint,
+    station_id bigint,
+    actions jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE roles (
+    id bigserial,
+    name text NOT NULL,
+    is_super boolean,
+    global jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE rundowns (
+    id bigserial,
+    station_id bigint,
+    name text,
+    show_id bigint,
+    starts_at timestamp with time zone,
+    items jsonb,
+    key text,
+    started_at timestamp with time zone,
+    item bigint,
+    since timestamp with time zone,
+    created_at timestamp with time zone,
+    updated_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE schedule_items (
+    id bigserial,
+    playlist_id bigint,
+    streamer_id bigint,
+    start_time bigint,
+    end_time bigint,
+    start_date text,
+    end_date text,
+    days jsonb,
+    loop_once boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE sessions (
+    id text NOT NULL,
+    user_id bigint,
+    two_fa_ok boolean,
+    ip text,
+    user_agent text,
+    created_at timestamp with time zone,
+    last_seen timestamp with time zone,
+    expires_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE setting_rows (
+    key text NOT NULL,
+    value jsonb,
+    PRIMARY KEY (key)
+);
+CREATE TABLE sftp_users (
+    id bigserial,
+    station_id bigint,
+    username text,
+    password_hash text,
+    public_keys text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE shifts (
+    id bigserial,
+    station_id bigint,
+    streamer_id bigint,
+    start timestamp with time zone,
+    until timestamp with time zone,
+    note text,
+    taken_by bigint,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE shows (
+    id bigserial,
+    station_id bigint,
+    name text,
+    text text,
+    hosts jsonb,
+    playlists jsonb,
+    streamers jsonb,
+    podcast_id bigint,
+    auto_publish boolean,
+    alerts boolean,
+    is_enabled boolean,
+    art_at bigint,
+    created_at timestamp with time zone,
+    alerted_at timestamp with time zone,
+    announce bigint,
+    announced_for timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE song_histories (
+    id bigserial,
+    station_id bigint,
+    started_at timestamp with time zone,
+    ended_at timestamp with time zone,
+    song_id text,
+    media_id bigint,
+    playlist_id bigint,
+    streamer_id bigint,
+    request_id bigint,
+    campaign_id bigint,
+    announce_id bigint,
+    host boolean,
+    relayed text,
+    title text,
+    artist text,
+    album text,
+    duration numeric,
+    listeners_start bigint,
+    listeners_end bigint,
+    unique_listeners bigint,
+    delta bigint,
+    visible boolean,
+    listen_seconds numeric,
+    PRIMARY KEY (id)
+);
+CREATE TABLE song_requests (
+    id bigserial,
+    station_id bigint,
+    media_id bigint,
+    ip_hash text,
+    name text,
+    message text,
+    approved boolean,
+    accepted boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone,
+    played_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE song_votes (
+    id bigserial,
+    station_id bigint,
+    song_id text,
+    ip_hash text,
+    value bigint,
+    title text,
+    artist text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE stations (
+    id bigserial,
+    uuid uuid DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    short_name text NOT NULL,
+    description text,
+    genre text,
+    url text,
+    timezone text DEFAULT 'Europe/Rome'::text,
+    is_enabled boolean,
+    created_at timestamp with time zone,
+    enable_public_page boolean,
+    enable_requests boolean,
+    request_delay bigint,
+    request_threshold bigint,
+    enable_streamers boolean,
+    disconnect_ban bigint,
+    enable_on_demand boolean,
+    enable_on_demand_download boolean,
+    back_minutes bigint,
+    enable_hls boolean,
+    enable_votes boolean,
+    dedications boolean,
+    hide_days boolean,
+    enable_messages boolean,
+    enable_voice_messages boolean,
+    transcribe_messages boolean,
+    history_items bigint,
+    max_listeners bigint,
+    broadcast jsonb,
+    branding jsonb,
+    access jsonb,
+    recommend jsonb,
+    video jsonb,
+    next_vote jsonb,
+    host jsonb,
+    chart jsonb,
+    pronunciations jsonb,
+    media_storage_id bigint,
+    recordings_storage_id bigint,
+    podcasts_storage_id bigint,
+    fallback_path text,
+    api_secret text,
+    harbor_pass text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE storage_locations (
+    id bigserial,
+    type text,
+    name text,
+    adapter text DEFAULT 'local'::text,
+    path text,
+    quota_bytes bigint,
+    used_bytes bigint,
+    s3_endpoint text,
+    s3_region text,
+    s3_bucket text,
+    s3_access_key text,
+    s3_secret_key text,
+    s3_path_style boolean,
+    sftp_host text,
+    sftp_port bigint,
+    sftp_user text,
+    sftp_password text,
+    sftp_key text,
+    sftp_host_key text,
+    move_to bigint,
+    mirror_id bigint,
+    mirror_at timestamp with time zone,
+    mirror_error text,
+    PRIMARY KEY (id)
+);
+CREATE TABLE streamers (
+    id bigserial,
+    station_id bigint,
+    username text,
+    password_hash text,
+    display_name text,
+    comments text,
+    is_active boolean,
+    enforce_schedule boolean,
+    blocked_until timestamp with time zone,
+    art_at bigint,
+    remind_minutes bigint DEFAULT 60 NOT NULL,
+    reminded_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE studio_messages (
+    id bigserial,
+    station_id bigint,
+    name text,
+    text text,
+    is_read boolean,
+    ip_hash text,
+    created_at timestamp with time zone,
+    length numeric,
+    writing boolean,
+    aired_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE taken_shows (
+    id bigserial,
+    station_id bigint,
+    link text,
+    name text,
+    text text,
+    "from" text,
+    page text,
+    stream text,
+    times jsonb,
+    is_enabled boolean,
+    error text,
+    checked_at timestamp with time zone,
+    aired_at timestamp with time zone,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE telegram_chats (
+    id bigserial,
+    chat_id bigint,
+    user_id bigint,
+    station_id bigint,
+    name text,
+    locale text,
+    alerts boolean,
+    menu bigint DEFAULT 0 NOT NULL,
+    menu_at bigint DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE track_lyrics (
+    media_id bigserial,
+    song_id text,
+    text text,
+    checked_at timestamp with time zone,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE unprocessable_media (
+    id bigserial,
+    storage_id bigint,
+    path text,
+    mtime bigint,
+    error text,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE user_roles (
+    user_id bigint NOT NULL,
+    role_id bigint NOT NULL,
+    PRIMARY KEY (user_id, role_id)
+);
+CREATE TABLE users (
+    id bigserial,
+    email text NOT NULL,
+    name text,
+    password_hash text,
+    locale text,
+    theme text DEFAULT 'system'::text,
+    totp_secret text,
+    recovery_codes jsonb,
+    created_at timestamp with time zone,
+    updated_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE viewer_samples (
+    id bigserial,
+    station_id bigint,
+    kind text,
+    ref_id bigint,
+    moment timestamp with time zone,
+    platform text,
+    name text,
+    max bigint,
+    avg numeric,
+    samples bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE vitals (
+    moment timestamp with time zone NOT NULL,
+    samples bigint,
+    cpu numeric,
+    cpu_max numeric,
+    stolen numeric,
+    memory numeric,
+    late bigint,
+    holes bigint,
+    silent numeric,
+    dropped bigint,
+    PRIMARY KEY (moment)
+);
+CREATE TABLE webhooks (
+    id bigserial,
+    station_id bigint,
+    name text,
+    type text,
+    is_enabled boolean,
+    triggers jsonb,
+    config jsonb,
+    last_sent timestamp with time zone,
+    last_error text,
+    PRIMARY KEY (id)
+);
+CREATE INDEX idx_alarms_endpoint ON alarms (endpoint);
+CREATE INDEX idx_alarms_station_id ON alarms (station_id);
+CREATE UNIQUE INDEX idx_an ON analytics (station_id, period, moment);
+CREATE INDEX idx_announcements_station_id ON announcements (station_id);
+CREATE INDEX idx_api_keys_user_id ON api_keys (user_id);
+CREATE INDEX idx_audit_logs_created_at ON audit_logs (created_at);
+CREATE INDEX idx_audit_logs_station_id ON audit_logs (station_id);
+CREATE INDEX idx_automations_station_id ON automations (station_id);
+CREATE INDEX idx_bot_accounts_station_id ON bot_accounts (station_id);
+CREATE INDEX idx_bot_calls_account_id ON bot_calls (account_id);
+CREATE INDEX idx_bot_calls_station_id ON bot_calls (station_id);
+CREATE INDEX idx_campaigns_station_id ON campaigns (station_id);
+CREATE INDEX idx_chart_weeks_station_id ON chart_weeks (station_id);
+CREATE INDEX idx_clips_session_id ON clips (session_id);
+CREATE INDEX idx_clips_station_id ON clips (station_id);
+CREATE INDEX idx_clocks_station_id ON clocks (station_id);
+CREATE UNIQUE INDEX idx_computers_key_hash ON computers (key_hash);
+CREATE INDEX idx_computers_station_id ON computers (station_id);
+CREATE UNIQUE INDEX idx_custom_fields_short_name ON custom_fields (short_name);
+CREATE INDEX idx_dj_chats_chat_id ON dj_chats (chat_id);
+CREATE INDEX idx_dj_chats_station_id ON dj_chats (station_id);
+CREATE INDEX idx_dj_chats_streamer_id ON dj_chats (streamer_id);
+CREATE INDEX idx_episodes_media_id ON episodes (media_id);
+CREATE INDEX idx_episodes_podcast_id ON episodes (podcast_id);
+CREATE UNIQUE INDEX idx_feeds_key_hash ON feeds (key_hash);
+CREATE INDEX idx_feeds_station_id ON feeds (station_id);
+CREATE UNIQUE INDEX idx_feeds_streamer_id ON feeds (streamer_id);
+CREATE INDEX idx_fetches_station_id ON fetches (station_id);
+CREATE INDEX idx_fetches_status ON fetches (status);
+CREATE UNIQUE INDEX idx_gift_doors_key_hash ON gift_doors (key_hash);
+CREATE UNIQUE INDEX idx_gift_doors_station_id ON gift_doors (station_id);
+CREATE UNIQUE INDEX idx_gift_ref ON gifts (station_id, service, ref);
+CREATE INDEX idx_gifts_goal_id ON gifts (goal_id);
+CREATE INDEX idx_gifts_station_id ON gifts (station_id);
+CREATE UNIQUE INDEX idx_given_shows_hash ON given_shows (hash);
+CREATE INDEX idx_given_shows_show_id ON given_shows (show_id);
+CREATE INDEX idx_given_shows_station_id ON given_shows (station_id);
+CREATE INDEX idx_goals_station_id ON goals (station_id);
+CREATE INDEX idx_hist ON song_histories (station_id, started_at);
+CREATE INDEX idx_hist_todo ON song_histories (id) WHERE (listen_seconds IS NULL);
+CREATE INDEX idx_hls_streams_station_id ON hls_streams (station_id);
+CREATE INDEX idx_listeners_ended_at ON listeners (ended_at);
+CREATE INDEX idx_listeners_hash ON listeners (hash);
+CREATE INDEX idx_listeners_open ON listeners (station_id) WHERE (ended_at IS NULL);
+CREATE INDEX idx_listeners_span ON listeners USING gist (tstzrange(started_at,
+CASE
+    WHEN (ended_at > started_at) THEN ended_at
+    WHEN (ended_at IS NOT NULL) THEN started_at
+    ELSE NULL::timestamp with time zone
+END));
+CREATE INDEX idx_live_sessions_station_id ON live_sessions (station_id);
+CREATE INDEX idx_live_sessions_streamer_id ON live_sessions (streamer_id);
+CREATE INDEX idx_live_videos_station_id ON live_videos (station_id);
+CREATE UNIQUE INDEX idx_login_tokens_hash ON login_tokens (hash);
+CREATE INDEX idx_login_tokens_user_id ON login_tokens (user_id);
+CREATE INDEX idx_lst ON listeners (station_id, started_at);
+CREATE UNIQUE INDEX idx_media_path ON media (storage_id, path);
+CREATE INDEX idx_media_song_id ON media (song_id);
+CREATE UNIQUE INDEX idx_media_unique_id ON media (unique_id);
+CREATE INDEX idx_mounts_station_id ON mounts (station_id);
+CREATE INDEX idx_pads_media_id ON pads (media_id);
+CREATE INDEX idx_pads_station_id ON pads (station_id);
+CREATE UNIQUE INDEX idx_passkeys_cred_id ON passkeys (cred_id);
+CREATE INDEX idx_passkeys_user_id ON passkeys (user_id);
+CREATE UNIQUE INDEX idx_phone_lines_station_id ON phone_lines (station_id);
+CREATE UNIQUE INDEX idx_pl_media ON playlist_media (playlist_id, media_id);
+CREATE INDEX idx_playlist_folders_playlist_id ON playlist_folders (playlist_id);
+CREATE INDEX idx_playlist_media_media_id ON playlist_media (media_id);
+CREATE INDEX idx_playlists_station_id ON playlists (station_id);
+CREATE INDEX idx_podcasts_station_id ON podcasts (station_id);
+CREATE UNIQUE INDEX idx_push ON push_subs (station_id, endpoint);
+CREATE INDEX idx_queue_items_campaign_id ON queue_items (campaign_id);
+CREATE INDEX idx_queue_items_media_id ON queue_items (media_id);
+CREATE INDEX idx_queue_items_playlist_id ON queue_items (playlist_id);
+CREATE INDEX idx_queue_items_station_id ON queue_items (station_id);
+CREATE UNIQUE INDEX idx_quiz_who ON quiz_answers (quiz_id, who);
+CREATE INDEX idx_quizzes_station_id ON quizzes (station_id);
+CREATE INDEX idx_quizzes_status ON quizzes (status);
+CREATE INDEX idx_relays_station_id ON relays (station_id);
+CREATE INDEX idx_requests_open ON song_requests (station_id) WHERE (played_at IS NULL);
+CREATE INDEX idx_role_permissions_role_id ON role_permissions (role_id);
+CREATE INDEX idx_role_permissions_station_id ON role_permissions (station_id);
+CREATE INDEX idx_rundowns_key ON rundowns (key);
+CREATE INDEX idx_rundowns_station_id ON rundowns (station_id);
+CREATE INDEX idx_schedule_items_playlist_id ON schedule_items (playlist_id);
+CREATE INDEX idx_schedule_items_streamer_id ON schedule_items (streamer_id);
+CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);
+CREATE INDEX idx_sessions_user_id ON sessions (user_id);
+CREATE INDEX idx_sftp_users_station_id ON sftp_users (station_id);
+CREATE UNIQUE INDEX idx_sftp_users_username ON sftp_users (username);
+CREATE INDEX idx_shifts_start ON shifts (start);
+CREATE INDEX idx_shifts_station_id ON shifts (station_id);
+CREATE INDEX idx_shifts_streamer_id ON shifts (streamer_id);
+CREATE INDEX idx_shifts_taken_by ON shifts (taken_by);
+CREATE INDEX idx_shows_station_id ON shows (station_id);
+CREATE INDEX idx_song_histories_campaign_id ON song_histories (campaign_id);
+CREATE INDEX idx_song_histories_media_id ON song_histories (media_id);
+CREATE INDEX idx_song_histories_playlist_id ON song_histories (playlist_id);
+CREATE INDEX idx_song_histories_song_id ON song_histories (song_id);
+CREATE INDEX idx_song_requests_ip_hash ON song_requests (ip_hash);
+CREATE INDEX idx_song_requests_media_id ON song_requests (media_id);
+CREATE INDEX idx_song_requests_station_id ON song_requests (station_id);
+CREATE UNIQUE INDEX idx_stations_short_name ON stations (short_name);
+CREATE UNIQUE INDEX idx_stations_uuid ON stations (uuid);
+CREATE INDEX idx_storage_locations_type ON storage_locations (type);
+CREATE UNIQUE INDEX idx_streamer ON streamers (station_id, username);
+CREATE INDEX idx_studio_messages_created_at ON studio_messages (created_at);
+CREATE INDEX idx_studio_messages_station_id ON studio_messages (station_id);
+CREATE INDEX idx_taken_shows_station_id ON taken_shows (station_id);
+CREATE UNIQUE INDEX idx_telegram_chats_chat_id ON telegram_chats (chat_id);
+CREATE INDEX idx_telegram_chats_user_id ON telegram_chats (user_id);
+CREATE UNIQUE INDEX idx_unproc ON unprocessable_media (storage_id, path);
+CREATE UNIQUE INDEX idx_users_email ON users (email);
+CREATE UNIQUE INDEX idx_viewers ON viewer_samples (station_id, kind, ref_id, moment);
+CREATE UNIQUE INDEX idx_vote ON song_votes (station_id, song_id, ip_hash);
+CREATE INDEX idx_webhooks_station_id ON webhooks (station_id);
+ALTER TABLE api_keys ADD CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
+ALTER TABLE episodes ADD CONSTRAINT fk_episodes_podcast FOREIGN KEY (podcast_id) REFERENCES podcasts(id) ON DELETE CASCADE;
+ALTER TABLE given_shows ADD CONSTRAINT fk_given_shows_show FOREIGN KEY (show_id) REFERENCES shows(id) ON DELETE CASCADE;
+ALTER TABLE live_sessions ADD CONSTRAINT fk_live_sessions_streamer FOREIGN KEY (streamer_id) REFERENCES streamers(id) ON DELETE CASCADE;
+ALTER TABLE pads ADD CONSTRAINT fk_pads_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE playlist_folders ADD CONSTRAINT fk_playlists_folders FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE;
+ALTER TABLE playlist_media ADD CONSTRAINT fk_playlist_media_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE playlist_media ADD CONSTRAINT fk_playlist_media_playlist FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE;
+ALTER TABLE queue_items ADD CONSTRAINT fk_queue_items_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE queue_items ADD CONSTRAINT fk_queue_items_playlist FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE;
+ALTER TABLE quiz_answers ADD CONSTRAINT fk_quiz_answers_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE;
+ALTER TABLE role_permissions ADD CONSTRAINT fk_roles_permissions FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE;
+ALTER TABLE schedule_items ADD CONSTRAINT fk_playlists_schedule FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE;
+ALTER TABLE schedule_items ADD CONSTRAINT fk_streamers_schedule FOREIGN KEY (streamer_id) REFERENCES streamers(id) ON DELETE CASCADE;
+ALTER TABLE song_requests ADD CONSTRAINT fk_song_requests_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE user_roles ADD CONSTRAINT fk_user_roles_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE;
+ALTER TABLE user_roles ADD CONSTRAINT fk_user_roles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;

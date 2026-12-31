@@ -1,0 +1,50 @@
+//! Every entity saved in the database, with the names that 1.x gave to tables, columns and fields.
+
+mod air;
+mod books;
+mod games;
+mod listeners;
+mod media;
+mod people;
+mod playlist;
+mod shows;
+mod station;
+mod streams;
+mod video;
+
+pub use air::*;
+pub use books::*;
+pub use games::*;
+pub use listeners::*;
+pub use media::*;
+pub use people::*;
+pub use playlist::*;
+pub use shows::*;
+pub use station::*;
+pub use streams::*;
+pub use video::*;
+
+use crate::{Column, Record};
+use base::Time;
+use record::{record, shape};
+use std::collections::BTreeMap;
+
+fn is_none<T>(v: &Option<T>) -> bool {
+    v.is_none()
+}
+
+/// The columns of every table.
+pub fn tables() -> Vec<(&'static str, &'static [Column])> {
+    macro_rules! all {
+        ($($t:ident)*) => { vec![$(($t::TABLE, $t::COLUMNS)),*] };
+    }
+    all![
+        User Role RolePermission Session ApiKey Passkey LoginToken SettingRow AuditLog
+        StorageLocation Station Mount HlsStream Relay
+        Media TrackLyrics UnprocessableMedia CustomField Playlist PlaylistMedia PlaylistFolder
+        Clock Rundown Goal Gift GiftDoor Computer Streamer Feed PhoneLine ScheduleItem LiveSession QueueItem SongHistory SongRequest
+        SongVote Campaign Announcement StudioMessage Pad Shift DjChat Automation Alarm
+        Listener Analytics Webhook LiveVideo ViewerSample ChartWeek GivenShow TakenShow Quiz QuizAnswer BotAccount BotCall SftpUser
+        Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch
+    ]
+}
