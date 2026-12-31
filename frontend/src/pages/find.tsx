@@ -28,7 +28,7 @@ interface View {
   fresh: boolean // only those that are not in the library
 }
 const PER = [5, 10, 20, 50, 100]
-const SORTS = { '': 'as_they_come', title: 'title', artist: 'artist', album: 'album', length: 'length', quality: 'quality' } as const
+const sorts = (): [View['by'], string][] => [['', t('as_they_come')], ['title', t('title')], ['artist', t('artist')], ['album', t('album')], ['length', t('length')], ['quality', t('quality')]]
 const KEY = 'openregia-find'
 const readView = (): View => {
   const v: View = { per: 20, by: '', down: false, least: 0, fresh: false }
@@ -36,7 +36,7 @@ const readView = (): View => {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<View>
     // The filters start open: a song that is missing for a choice of last month would be a mystery.
     if (PER.includes(kept.per!)) v.per = kept.per!
-    if (kept.by && kept.by in SORTS) Object.assign(v, { by: kept.by, down: !!kept.down })
+    if (kept.by && kept.by in ORDER) Object.assign(v, { by: kept.by, down: !!kept.down })
   } catch {
     /* as it comes */
   }
@@ -254,9 +254,9 @@ export function FindPage() {
               <div className="flex items-end gap-1">
                 <Field label={t('sort_songs_by')}>
                   <Select value={view.by} onChange={(e) => show({ by: e.target.value as View['by'], down: e.target.value === 'quality' })}>
-                    {(Object.keys(SORTS) as View['by'][]).filter((k) => k !== 'quality' || told || view.by === k).map((k) => (
+                    {sorts().filter(([k]) => k !== 'quality' || told || view.by === k).map(([k, name]) => (
                       <option key={k} value={k}>
-                        {t(SORTS[k])}
+                        {name}
                       </option>
                     ))}
                   </Select>
