@@ -1189,7 +1189,8 @@ mod tests {
         }
         while next().await.body[..] != turn(&[0x80, 0], A) {}
         // They hang up.
-        c.send(&c.letter("BYE", "one", r.get("To").unwrap()), c.client.lock().unwrap().clone().unwrap().1).await;
+        let desk = c.client.lock().unwrap().clone().unwrap().1;
+        c.send(&c.letter("BYE", "one", r.get("To").unwrap()), desk).await;
         timeout(2 * SECOND, call.done()).await.expect("it goes on after they hung up");
         // We hang up.
         assert_eq!(Media::read(&c.call("two", "0 8", port).await.body).unwrap().law, MU, "the first form they like");

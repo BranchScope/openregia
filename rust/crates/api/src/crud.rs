@@ -96,7 +96,7 @@ async fn create<T: Resource>(c: Ctx) -> Answer {
     patch(&mut v, c.change().await?)?;
     v.set_station(c.st.id);
     save(&c, None, &mut v).await?;
-    c.audit("create", T::CLASS, v.number(), &v.name(), Default::default()).await;
+    c.audit("create", T::CLASS, v.row_id(), &v.name(), Default::default()).await;
     T::after(&c, None, Some(&v)).await;
     c.created(&shown(&c, v).await?)
 }
@@ -108,7 +108,7 @@ async fn edit<T: Resource>(c: Ctx) -> Answer {
     save(&c, Some(&old), &mut v).await?;
     let mut changes = diff(&before, &to_map(&v));
     changes.retain(|k, _| !T::DERIVED.contains(&&**k));
-    c.audit("update", T::CLASS, v.number(), &v.name(), changes).await;
+    c.audit("update", T::CLASS, v.row_id(), &v.name(), changes).await;
     T::after(&c, Some(&old), Some(&v)).await;
     c.json(&shown(&c, v).await?)
 }
@@ -116,11 +116,11 @@ async fn edit<T: Resource>(c: Ctx) -> Answer {
 async fn remove<T: Resource>(c: Ctx) -> Answer {
     let v = find::<T>(&c).await?;
     let then = T::leaving(&c, &v).await;
-    c.app.db.delete::<T>(v.number()).await?;
+    c.app.db.delete::<T>(v.row_id()).await?;
     if let Some(f) = then {
         f.await;
     }
-    c.audit("delete", T::CLASS, v.number(), &v.name(), Default::default()).await;
+    c.audit("delete", T::CLASS, v.row_id(), &v.name(), Default::default()).await;
     T::after(&c, Some(&v), None).await;
     c.ok()
 }

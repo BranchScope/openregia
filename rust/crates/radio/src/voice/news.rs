@@ -226,7 +226,7 @@ impl Engine {
         let m: Media = self.app.db.one("WHERE storage_id = $1 AND id = $2", &[&self.st().media_storage_id, &id?]).await.ok()??;
         let d = self.app.driver(m.storage_id).await.ok()?;
         let file = timeout(Duration::from_secs(8), d.local(&m.path)).await.ok()?.ok()?;
-        Some(Under { file: file.into(), gain: m.loudness.map_or(0.0, |l| (-16.0 - l).clamp(-24.0, 12.0)) })
+        Some(Under { file, gain: m.loudness.map_or(0.0, |l| (-16.0 - l).clamp(-24.0, 12.0)) })
     }
 }
 

@@ -116,7 +116,7 @@ async fn order(c: Ctx) -> Answer {
 
 async fn sound(c: Ctx) -> Answer {
     let (st, id, until) = (&c.st, c.id("id"), c.piece("until").to_string());
-    if until.parse::<i64>().unwrap_or(0) < Time::now().unix() || !same(&c.piece("sign"), &sign(st, id, &until)) {
+    if until.parse::<i64>().unwrap_or(0) < Time::now().unix() || !same(c.piece("sign"), &sign(st, id, &until)) {
         return Err(missing());
     }
     let p: Pad = c.app.db.one("WHERE station_id = $1 AND id = $2", &[&st.id, &id]).await?.ok_or_else(missing)?;

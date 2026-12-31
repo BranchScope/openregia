@@ -6,7 +6,6 @@ use crate::{Noted, other};
 use base::i18n::t;
 use data::{BroadcastConfig, Media, QueueItem, Time};
 use sound::Track;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wire::Order;
@@ -103,7 +102,7 @@ impl Engine {
         let mut get = tokio::spawn(async move { d.local(&path).await });
         let most = FETCH.min(limit.saturating_duration_since(Instant::now()));
         match tokio::time::timeout(most, &mut get).await {
-            Ok(Ok(Ok(p))) => Ok((Some(m), PathBuf::from(p).to_string_lossy().into_owned())),
+            Ok(Ok(Ok(p))) => Ok((Some(m), p.to_string_lossy().into_owned())),
             Ok(Ok(Err(e))) => Err(Some(e.into())),
             Ok(Err(e)) => Err(Some(other(e))),
             Err(_) => Err(None),

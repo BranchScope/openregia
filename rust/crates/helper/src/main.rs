@@ -305,15 +305,13 @@ impl Program {
         self.fonts(&w.fonts).await;
         (self.said, self.served) = (String::new(), true);
         tell("pc_ready", &[("station", &w.station)]);
-        let mut s = self.settings.lock().unwrap();
-        if !s.asked && somebody() {
-            s.asked = true;
+        let ask = somebody() && !std::mem::replace(&mut self.settings.lock().unwrap().asked, true);
+        if ask {
             let (home, s) = (self.home.clone(), self.settings.clone());
             std::thread::spawn(move || offer(&home, &s));
         } else {
             tell("pc_keep_open", &[]);
         }
-        drop(s);
         let why = self.make(ws).await;
         Ok(if why == "busy" { self.wait("pc_another_one", &w.station) } else { End::Lost(why) })
     }

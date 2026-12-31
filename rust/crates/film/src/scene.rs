@@ -189,7 +189,7 @@ impl Scene {
                 let all = f.area();
                 f.copy_from(clip, all);
                 if !self.bare && (elapsed < 9.0 || self.length > 30.0 && self.length - elapsed < 7.0) {
-                    let (x, y) = (f.w / 20 & !1, (f.h - strip.h - f.h / 12) & !1);
+                    let (x, y) = ((f.w / 20) & !1, (f.h - strip.h - f.h / 12) & !1);
                     f.paste(strip, area(x, y, x + strip.w, y + strip.h), (0, 0));
                 }
             }

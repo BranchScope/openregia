@@ -216,7 +216,7 @@ impl App {
         if id == 0 {
             return Ok(false);
         }
-        self.into_playlist(f, id).await?;
+        self.join_playlist(f, id).await?;
         self.db.run("UPDATE fetches SET status = 'ready', error = '', media_id = $2 WHERE id = $1", &[&f.id, &id]).await?;
         self.tell_find(f.station_id);
         Ok(true)
@@ -226,7 +226,7 @@ impl App {
         self.bus.tell(station, "find", &(), false);
     }
 
-    async fn into_playlist(&self, f: &Fetch, media: i64) -> Result<()> {
+    async fn join_playlist(&self, f: &Fetch, media: i64) -> Result<()> {
         let Some(p) = f.playlist_id else { return Ok(()) };
         if let Some(p) = self.db.one::<Playlist>("WHERE station_id = $1 AND source = 'songs' AND id = $2", &[&f.station_id, &p]).await? {
             self.add_to_playlist(p.id, &[media], false).await?;
@@ -325,7 +325,7 @@ impl App {
         if m.art_at == 0 && !f.cover.is_empty() {
             self.cover_from(&mut m, &f.cover).await;
         }
-        self.into_playlist(f, m.id).await?;
+        self.join_playlist(f, m.id).await?;
         Ok(m)
     }
 

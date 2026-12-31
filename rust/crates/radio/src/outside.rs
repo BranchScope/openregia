@@ -288,6 +288,6 @@ mod tests {
         }
         // A name that leads here.
         let e = c.far.get(format!("http://localhost.:{}/", at.port())).send().await.unwrap_err();
-        assert!(Error::from(e).say("en") != "");
+        assert!(!Error::from(e).say("en").is_empty());
     }
 }

@@ -106,7 +106,7 @@ impl Planner {
     }
 
     /// Plays what a moment of the clock asks for.
-    pub(crate) async fn from_slot(&mut self, s: &ClockSlot, at: Time) -> Vec<Pick> {
+    pub(crate) async fn picks_of_slot(&mut self, s: &ClockSlot, at: Time) -> Vec<Pick> {
         let why = note("clock_of_the_radio_at_minute", &[("minute", &s.at)]);
         if s.r#do == ANNOUNCEMENT {
             let a = self.announce.iter().find(|a| a.id == s.announce_id).cloned();

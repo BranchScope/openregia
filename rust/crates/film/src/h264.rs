@@ -143,7 +143,9 @@ impl Stream {
         sps.ue()?;
         if profile == 100 {
             let colors = sps.ue()?;
-            (sps.ue()?, sps.ue()?, sps.u(1)?);
+            sps.ue()?;
+            sps.ue()?;
+            sps.u(1)?;
             if colors != 1 || sps.u(1)? != 0 {
                 return None;
             }
@@ -154,7 +156,8 @@ impl Stream {
         if sps.ue()? != 2 || bits > 16 {
             return None; // they are not shown as they come
         }
-        (sps.ue()?, sps.u(1)?);
+        sps.ue()?;
+        sps.u(1)?;
         let squares = (sps.ue()? as usize + 1) * (sps.ue()? as usize + 1);
         let whole = sps.u(1)? == 1;
         // The last of the three is the arithmetic coding.
@@ -163,11 +166,13 @@ impl Stream {
         }
         pps.u(1)?;
         let groups = pps.ue()?;
-        (pps.ue()?, pps.ue()?);
+        pps.ue()?;
+        pps.ue()?;
         let weights = pps.u(1)? == 1;
         pps.u(2)?;
         let quality = 26 + pps.se()?;
-        (pps.se()?, pps.se()?);
+        pps.se()?;
+        pps.se()?;
         let filter = pps.u(1)? == 1;
         pps.u(1)?;
         (whole && groups == 0 && pps.u(1)? == 0).then_some(Stream { bits, squares, quality, weights, filter })
@@ -183,7 +188,9 @@ impl Stream {
                 continue;
             }
             let mut r = Bits::new(&unit[1..unit.len().min(24)]);
-            (r.ue()?, r.ue()?, r.ue()?);
+            r.ue()?;
+            r.ue()?;
+            r.ue()?;
             let number = r.u(self.bits)?;
             let mut w = Pen::default();
             w.ue(0); // from the first square

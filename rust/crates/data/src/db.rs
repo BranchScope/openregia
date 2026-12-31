@@ -95,7 +95,7 @@ pub trait Record: Sized + Send + Sync {
     fn adopt(&mut self, fresh: Self);
     fn stamp(&mut self, new: bool, now: Time);
     /// Its number. 0: it is new, or it has none.
-    fn number(&self) -> i64;
+    fn row_id(&self) -> i64;
     fn set_station(&mut self, id: i64);
     /// What is worked out each time and never saved, as it is called in JSON.
     const DERIVED: &'static [&'static str];

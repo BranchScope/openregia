@@ -193,7 +193,7 @@ const TABLES: [&str; 10] = [
     "station_hls_streams",
 ];
 
-fn until<'a>(s: &'a str, end: char) -> &'a str {
+fn until(s: &str, end: char) -> &str {
     s.split(end).next().unwrap_or_default()
 }
 

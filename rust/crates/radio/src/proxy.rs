@@ -72,7 +72,7 @@ fn visitor(h: &HeaderMap, peer: IpAddr, ours: bool, theirs: bool) -> IpAddr {
 }
 
 impl App {
-    async fn from_front(&self, peer: IpAddr) -> bool {
+    async fn is_front(&self, peer: IpAddr) -> bool {
         if self.cfg.proxy.is_empty() {
             return false;
         }
@@ -93,7 +93,7 @@ impl App {
     /// or if the administrator declared another proxy in front. Cloudflare is recognized by itself: whoever calls from its networks tells the
     /// truth about who is behind.
     pub async fn who_calls(&self, peer: SocketAddr, h: &HeaderMap, tls: bool) -> (String, bool) {
-        let (ours, theirs) = (self.from_front(peer.ip()).await, self.settings().trust_proxy);
+        let (ours, theirs) = (self.is_front(peer.ip()).await, self.settings().trust_proxy);
         let secure = tls || (ours || theirs) && h.get("x-forwarded-proto").is_some_and(|v| v == "https");
         (visitor(h, peer.ip(), ours, theirs).to_string(), secure)
     }
@@ -108,7 +108,9 @@ mod tests {
         let peer: IpAddr = "172.18.0.5".parse().unwrap();
         let with = |l: &[(&'static str, &str)]| {
             let mut h = HeaderMap::new();
-            l.iter().for_each(|(k, v)| drop(h.append(*k, v.parse().unwrap())));
+            for (k, v) in l {
+                h.append(*k, v.parse().unwrap());
+            }
             h
         };
         let near = with(&[("x-real-ip", "203.0.113.9"), ("cf-connecting-ip", "198.51.100.1"), ("x-forwarded-for", "9.9.9.9, 203.0.113.9")]);

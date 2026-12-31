@@ -199,7 +199,10 @@ fn a_station_from_beginning_to_end() {
     let (a, b) = (p.tone(500, 8), p.tone(1000, 8));
     let mut c = Control::new(&p, vec![track(1, a, "One"), track(2, b, "Two")]);
     c.wait("hello", |n| match n {
-        News::Hello { on, since, .. } => Some(assert!(!on && since == 0)),
+        News::Hello { on, since, .. } => {
+            assert!(!on && since == 0);
+            Some(())
+        }
         _ => None,
     });
     c.order(Order::Config(Box::new(config(&p))));

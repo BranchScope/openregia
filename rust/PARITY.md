@@ -1,43 +1,109 @@
 # What 2.0 does of what 1.x does
 
-One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, and `backend/livetest/`
-runs unmodified against this server.
+One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.10.3.
 
 State: **yes** (there, and proved), **written** (there, not proved against the real thing yet), **no**.
+
+Proofs called t1 to t71 are the live tests of 1.x in [`backend/livetest`](../backend/livetest): `rust/livetest/run.sh` runs them, unmodified,
+against this server. The others are the tests of the crate they name (`rust/test.sh`), or `rust/livetest/migrate` for the move from 1.x.
 
 ## Foundations
 
 | Function | State | Proof |
 |---|---|---|
-| Levels, rates, Fourier, FLV | yes | `base` unit tests, the ones of 1.x |
-| Texts in every language, plurals, times | yes | `base::i18n` |
-| Weekly schedule, across midnight and daylight saving | yes | `base::schedule`, the ones of 1.x |
-| The tables of 1.10, read and written | yes | `data::schema`: every column of a database made by 1.10 has its field; `data/tests/database.rs` |
-| An older database is brought up to date | written | `data/tests/database.rs` on a made-up old one. The real ones from 1.0 on: not tried yet |
-| Secrets sealed with the key of 1.x, recovery code, password | written | `vault/tests/vault.rs`. A key made by 1.x: not tried yet |
-| Encrypted backups (age, post-quantum) | written | the same |
-| Storage: this disk, S3, SFTP, second copy, local copies | yes | `store` unit tests, `store/tests/real.rs` with OpenSSH and SeaweedFS |
-| Trial mode: a remote storage is only read | yes | `store::tests::a_trial_never_writes_far_away` |
+| The addresses of the API, their permissions and descriptions | yes | `/api/openapi.json` of 1.10.2 and of this server, compared: the same 459 |
+| Levels, rates, Fourier, FLV | yes | `base` |
+| Texts in every language, plurals, times | yes | `base::i18n`, t15, `scripts/locales.mjs` reads the Rust code too |
+| Weekly schedule, across midnight and daylight saving | yes | `base::schedule` |
+| The tables of 1.10, read and written | yes | `data::schema`, `data/tests/database.rs` |
+| A database of any version is brought up to date | yes | `livetest/migrate/run.sh`, from 1.0.0 on |
+| A backup before the first start on a radio of 1.x | yes | the same |
+| Back to the version of before | yes | the same: directly from 1.8 on, with that backup before |
+| The update with `openregia.sh` and with the button | written | `livetest/migrate/script.sh` |
+| Secrets sealed with the key of 1.x, recovery code, password | yes | `vault`, t49, `livetest/migrate/run.sh` |
+| Encrypted backups (age, post-quantum) | yes | `vault`, t49 |
+| Storage: this disk, S3, SFTP, second copy, local copies | yes | `store`, `store/tests/real.rs` with OpenSSH and SeaweedFS, t7, t8, t9, t17 |
+| Trial mode: nothing leaves, a remote storage is only read | yes | `store::tests::a_trial_never_writes_far_away`, `radio` |
+| The log, on a disk that stops | written | `openregia::log` |
 
 ## Sound engine
 
 | Function | State | Proof |
 |---|---|---|
 | Crossfade: normal, smart, none; lengths of a single track | yes | `sound/tests/station.rs`, to the sample |
-| Cue points, gain, fades, jingles, words over the music, beat mixing | yes | the same |
-| Live shows: they interrupt, and the track goes on or not | yes | the same |
+| Cue points, gain, fades, jingles, words over the music, beat mixing | yes | the same, t39, t47 |
+| Live shows: they interrupt, and the track goes on or not | yes | the same, t9, t44 |
 | Skip, empty station, tracks that cannot be played | yes | the same |
-| Compression, limiter, silence detection | yes | `sound::dynamics`, `sound::silence` |
-| Stereo Tool | no | |
+| Compression, limiter, silence detection | yes | `sound::dynamics`, `sound::silence`, t23 |
+| Loudness measured and evened out | yes | `sound::level`, t23 |
+| Stereo Tool | written | needs a license to be tried |
 | MP3, AAC, Ogg Vorbis, Opus, FLAC | yes | `sound/tests/encoders.rs`: encoded, decoded, compared with the original |
+| Liquidsoap code of the radio | no | it does not run: the text stays, and the station says so |
 | The sound next to the one of Liquidsoap, same schedule | no | |
 
-## Everything else
+## On air
 
 | Function | State | Proof |
 |---|---|---|
-| Station process: addresses, listeners, HLS, past, relays | written | unit tests of `station`; the process has not been tried as a whole |
-| Control process: stations, queue, schedule, live, media | no | |
-| API and pages | no | |
-| Video, clips, find music | no | |
-| Bots | no | the Python ones of 1.x |
+| A station of its own process, which goes on when the control process stops | written | `radio/tests/station.rs` |
+| Listening: ICY, Icecast and Shoutcast addresses, the first second, one person on two connections | yes | `station`, t7, t9, t68 |
+| HLS, AAC only while somebody listens, automatic quality, pieces in bits | yes | t50, t63 |
+| Going back while listening | yes | t54 |
+| How soon a command is heard | yes | t14 |
+| Queue, AutoDJ, reasons for each choice, rules on repetition | yes | t1, t2, t3, t24, `radio::plan` |
+| Playlists: weights, times, once per hour, interrupting, from a folder, with rules | yes | t3, t9, t47 |
+| Clock of the radio, dress rehearsal, rundown and prompter | yes | t60 |
+| Jingle buttons, shifts, alarms, automations, next song voted | yes | t47 |
+| Sponsors, announcements, automatic host, news, natural voices | yes | t25, t48, t69 |
+| Links recorded between one track and the next | yes | t39 |
+| Relays towards other servers, music from another radio | yes | t7 |
+| Requests, votes, messages, dedications, listening on demand | yes | t12, t55 |
+| Weekly chart, quizzes, goals, gifts, page of each day | yes | t55, t67 |
+| Shows: page, alerts on the phone, episodes, shared with another radio | yes | t27, t56 |
+| Podcasts and their feeds | yes | t7, t27 |
+
+## Live
+
+| Function | State | Proof |
+|---|---|---|
+| DJs with their programs (Icecast, Shoutcast) and from the browser | yes | t4, t9 |
+| A line that drops, two hosts, the place kept | yes | t62, t65 |
+| Guests, their voices one by one, the messages | yes | t29 |
+| The phone number of the station | yes | t66 |
+| Recordings; they wait when the storage does not answer; a recording edited after | yes | t71, t42 |
+| A slow disk does not stop the sound | written | `station::live`, `radio::quick` |
+| OBS and the like: RTMP, SRT, WHIP | yes | t61 |
+
+## Video
+
+| Function | State | Proof |
+|---|---|---|
+| Live video on the platforms and on the page | yes | t19, t28, t51, t59 |
+| Its arrangement, the lyrics, the comments | yes | t21, t40, t41 |
+| Cameras: studio, voice over a track, two hosts, the stage | yes | t43, t44, t45 |
+| Films of the tracks, the video of a show | yes | t19, t47 |
+| An update does not interrupt the lives | yes | t53 |
+| The computer of the radio makes the video | yes | t59, t61, t70 |
+| Short videos with the words | yes | t42 |
+| Posters | yes | t38 |
+| Viewers elsewhere | yes | t26 |
+
+## The house
+
+| Function | State | Proof |
+|---|---|---|
+| Accounts, roles, keys of the API, two steps, passkeys | yes | t6, t46 |
+| Library: upload, details, folders, CSV, duplicates, artists | yes | t2, t10, t24 |
+| SFTP of the station | yes | t7 |
+| Music from outside, and for other OpenRegia | yes | t58 |
+| Statistics, reports, the lists of the collecting societies, credits, advice | yes | t13, t26, t36, t57 |
+| Check-up, what the server is doing, Prometheus | yes | t37, t52 |
+| Backups, and the continuous one | yes | t11, t49, t64 |
+| Standby server | yes | t18 |
+| Moving from AzuraCast | yes | t35 |
+| Remote control on Telegram | yes | t34 |
+| Certificates by themselves (ACME) | written | `radio::https`; a real authority: not tried yet |
+| Mail | written | `radio::mail`; a real server: not tried yet |
+| The database stops, wrong requests, hostile files | yes | t30, t33, t46 |
+| Bots: calls of Telegram and Discord, voices | written | t20, with the Python program of 1.x |
+| Bots in Rust | no | |

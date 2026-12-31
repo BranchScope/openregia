@@ -26,7 +26,7 @@ impl Quick {
 
     fn within(root: &Path, data: &Path, memory: u64) -> Quick {
         const TMPFS: i64 = 0x0102_1994;
-        let Some(fs) = rustix::fs::statfs(root).ok().filter(|s| s.f_type as i64 == TMPFS) else { return Quick::default() };
+        let Some(fs) = rustix::fs::statfs(root).ok().filter(|s| s.f_type == TMPFS) else { return Quick::default() };
         let mut h = DefaultHasher::new();
         data.hash(&mut h);
         let dir = root.join(format!("openregia-{:x}", h.finish() as u32));
@@ -34,7 +34,7 @@ impl Quick {
         if std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).is_err() {
             return Quick::default();
         }
-        let room = fs.f_blocks as u64 * fs.f_bsize as u64 / 5 * 4;
+        let room = fs.f_blocks * fs.f_bsize as u64 / 5 * 4;
         Quick { dir: Some(dir), room: if memory > 0 { room.min(memory / 8) } else { room }, taken: Mutex::default() }
     }
 

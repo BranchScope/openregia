@@ -127,9 +127,7 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             if c.none {
                 derived.push(json.clone());
             }
-            merge.push(if option.is_some() {
-                quote! { if let Some(v) = from.remove(#json) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
-            } else if sql(plain).is_some() {
+            merge.push(if option.is_some() || sql(plain).is_some() {
                 quote! { if let Some(v) = from.remove(#json) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
             } else {
                 quote! { if let Some(v) = from.remove(#json) { ::data::merge(&mut self.#id, v).map_err(|e| ::data::bad(#json, e))?; } }
@@ -210,7 +208,7 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             const KEY: usize = #key;
             const DERIVED: &'static [&'static str] = &[#(#derived),*];
 
-            fn number(&self) -> i64 {
+            fn row_id(&self) -> i64 {
                 #number
             }
 

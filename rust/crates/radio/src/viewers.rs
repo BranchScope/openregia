@@ -393,7 +393,7 @@ impl App {
             }
             if !rows.is_empty() {
                 // Everybody together, for the peak: the busiest moment of each place is not the same for all.
-                let total: i64 = rows.iter().map(|r| r.max).sum::<i64>() + self.hub.count(e.id).total as i64;
+                let total: i64 = rows.iter().map(|r| r.max).sum::<i64>() + self.hub.count(e.id).total;
                 rows.push(sample(e.id, "all", 0, span, "", "", total));
             }
             for r in &rows {

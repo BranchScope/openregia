@@ -386,7 +386,9 @@ impl Line {
         let gap = after(n, self.top);
         if gap > 0 {
             let now = Instant::now();
-            (0..gap as u32).for_each(|i| drop(self.asked.insert(next(self.top, i), now)));
+            for i in 0..gap as u32 {
+                self.asked.insert(next(self.top, i), now);
+            }
             self.lost(&[(self.top, next(n, u32::MAX))]);
         }
         if gap >= 0 {

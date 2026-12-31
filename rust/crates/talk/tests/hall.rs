@@ -241,7 +241,7 @@ async fn voices_meet() {
     let to = dialed.clone();
     let (tel, say) = h.call("tel", "Someone", Arc::new(move |p: Packet| *to.lock().unwrap() = p.body[0]));
     let talks = tokio::spawn(async move {
-        for n in 0u32.. {
+        for n in 0..=u32::MAX {
             say(Packet { kind: law::MU, seq: n as u16, ts: n * 160, ssrc: 9, body: Arc::from([0x33u8; 160]), ..Default::default() });
             tokio::time::sleep(Duration::from_millis(20)).await;
         }

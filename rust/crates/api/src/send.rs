@@ -165,7 +165,7 @@ pub fn kind_of(name: &str) -> Option<&'static str> {
 
 /// How a browser is told to save a file, with its name in every alphabet.
 pub fn save_as(name: &str) -> String {
-    let ascii: String = name.chars().map(|c| if c < ' ' || c > '~' || c == '"' || c == '\\' { '_' } else { c }).collect();
+    let ascii: String = name.chars().map(|c| if !(' '..='~').contains(&c) || c == '"' || c == '\\' { '_' } else { c }).collect();
     const PLAIN: percent_encoding::AsciiSet = percent_encoding::NON_ALPHANUMERIC
         .remove(b'-')
         .remove(b'_')

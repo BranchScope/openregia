@@ -571,7 +571,7 @@ mod tests {
             let at = c.moment(1000 * FPS + i, 0.0).0;
             assert!((at - 3.0 - i as f64 / FPS as f64).abs() < 0.001, "it jumped: {i} {at}");
         }
-        let at = (1..=4 * FPS).map(|i| c.moment(1010 * FPS + i, 0.0).0).last().unwrap();
+        let at = (1..=4 * FPS).fold(0.0, |_, i| c.moment(1010 * FPS + i, 0.0).0);
         assert!((at - 17.0).abs() < 0.001, "the connection stops: nothing to go back to: {at}");
         quiet(4); // what was missing arrives all together
         let (at, x) = c.moment(1015 * FPS, 0.0);

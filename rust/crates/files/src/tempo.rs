@@ -134,9 +134,9 @@ fn beat_period(on: &[f64]) -> f64 {
     }
     let top = |r: std::ops::RangeInclusive<usize>| score[r].iter().copied().fold(f64::MIN, f64::max);
     let (mut best, mut most) = (0, 0.0);
-    for lag in lo..=hi {
+    for (lag, &own) in score.iter().enumerate().take(hi + 1).skip(lo) {
         let d = (60.0 / (lag as f64 * STEP) / 122.0).log2();
-        let v = (score[lag] + 0.5 * top(2 * lag - 1..=2 * lag + 1) + 0.25 * top(4 * lag - 2..=4 * lag + 1)) * (-0.5 * d * d / (0.65 * 0.65)).exp();
+        let v = (own + 0.5 * top(2 * lag - 1..=2 * lag + 1) + 0.25 * top(4 * lag - 2..=4 * lag + 1)) * (-0.5 * d * d / (0.65 * 0.65)).exp();
         if v > most {
             (best, most) = (lag, v);
         }

@@ -70,7 +70,7 @@ impl Quality {
 pub fn threads(s: Size) -> usize {
     match s.w * s.h {
         ..=921_600 => 2,
-        ..=2_073_600 => 4,
+        921_601..=2_073_600 => 4,
         _ => std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(4, 12),
     }
 }
@@ -80,7 +80,7 @@ pub fn across(s: Size, y: i32) -> Area {
     if !s.tall() {
         return area(0, 0, s.w, s.h);
     }
-    let h = s.w * 9 / 16 & !1;
+    let h = (s.w * 9 / 16) & !1;
     let y = y.clamp(0, s.h - h) & !1;
     area(0, y, s.w, y + h)
 }

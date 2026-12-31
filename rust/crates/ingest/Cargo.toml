@@ -9,7 +9,6 @@ publish.workspace = true
 aws-lc-rs = { version = "1", default-features = false }
 base.workspace = true
 bytes.workspace = true
-files.workspace = true
 percent-encoding = "2"
 rand = "0.9"
 sound.workspace = true

@@ -47,8 +47,6 @@ const TLS: u8 = 0x16;
 const RTMP: u8 = 0x03;
 const STUN: u8 = 0x00; // the length of a message, which is short
 
-/// The passwords of the DJs: from the same place no more than a few a minute.
-
 /// Takes care of whoever comes to a port, until the program ends.
 pub async fn serve(s: Arc<Server>, l: TcpListener, d: Door) {
     let tls = match d {

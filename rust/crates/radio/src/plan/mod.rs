@@ -199,7 +199,7 @@ impl Planner {
     pub async fn next(&mut self, at: Time) -> Vec<Pick> {
         let (now, on) = self.clock_slots(at);
         if let Some(s) = now {
-            let out = self.from_slot(&s, at).await;
+            let out = self.picks_of_slot(&s, at).await;
             if !out.is_empty() {
                 return out;
             }
@@ -208,7 +208,7 @@ impl Planner {
             return vec![k];
         }
         if let Some(s) = on {
-            let out = self.from_slot(&s, at).await;
+            let out = self.picks_of_slot(&s, at).await;
             if !out.is_empty() {
                 return out;
             }
@@ -270,14 +270,14 @@ impl Planner {
     pub async fn from_playlist(&mut self, id: i64, at: Time) -> Vec<Pick> {
         let Some(pl) = self.playlist(id).cloned() else { return vec![] };
         if pl.source != kind::GROUP {
-            return self.from_one(&pl, at).await;
+            return self.picks_of(&pl, at).await;
         }
         let mut out = vec![];
         for m in &pl.members {
             for _ in 0..m.count.max(1) {
                 // Read again every time: its round may have begun again.
                 let Some(sub) = self.playlist(m.playlist_id).filter(|p| p.is_enabled && p.source != kind::GROUP).cloned() else { break };
-                let mut got = self.from_one(&sub, at).await;
+                let mut got = self.picks_of(&sub, at).await;
                 let Some(first) = got.first_mut() else { break };
                 first.log.push(note("block_of_the_lineup_name", &[("name", &pl.name)]));
                 self.remember(sub.id, sub.is_jingle, &first.item, at);
@@ -291,7 +291,7 @@ impl Planner {
         out
     }
 
-    async fn from_one(&mut self, pl: &Playlist, at: Time) -> Vec<Pick> {
+    async fn picks_of(&mut self, pl: &Playlist, at: Time) -> Vec<Pick> {
         if pl.source == kind::REMOTE {
             return vec![Pick { playlist: pl.id, jingle: pl.is_jingle, log: vec![note("remote_list", &[])], ..Default::default() }];
         }

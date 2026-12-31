@@ -275,7 +275,7 @@ mod tests {
         // It is the same film that ffmpeg makes of it.
         let dir = tempfile::tempdir().unwrap();
         let f = dir.path().join("x.flv");
-        std::fs::write(&f, [&base::flv::OPENING[..], &l.iter().flat_map(|t| t.0.to_vec()).collect::<Vec<_>>()].concat()).unwrap();
+        std::fs::write(&f, [base::flv::OPENING, &l.iter().flat_map(|t| t.0.to_vec()).collect::<Vec<_>>()].concat()).unwrap();
         let o = Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(&f).args(["-map", "0:v", "-f", "framemd5", "-"]).output().unwrap();
         let said = String::from_utf8_lossy(&o.stderr);
         assert!(o.status.success() && said.is_empty(), "{said}");

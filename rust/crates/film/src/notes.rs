@@ -64,7 +64,7 @@ pub fn poll(size: Size, p: &Poll, back: Rgb, sing: bool, clip: bool) -> Note {
         m.write(&title, &title.cut(&r.title, to - from - px(12.0)), from, y + px(37.0), ink);
         m.write(&artist, &artist.cut(&r.artist, to - from - px(12.0)), from, y + px(66.0), blend(back, ink, 0.75));
     }
-    over(&m, (size.w - w) / 2 & !1, (bottom - m.h) & !1)
+    over(&m, ((size.w - w) / 2) & !1, (bottom - m.h) & !1)
 }
 
 /// The goal goes from one side to the other: under the bars in a horizontal video, over them in a vertical one.
@@ -114,5 +114,5 @@ pub fn comment(size: Size, c: &Comment, back: Rgb, sing: bool, clip: bool) -> No
         y += step as i32;
         m.write(&f, &r, px(28.0), y, ink);
     }
-    over(&m, (size.w - m.w) / 2 & !1, (bottom - m.h) & !1)
+    over(&m, ((size.w - m.w) / 2) & !1, (bottom - m.h) & !1)
 }

@@ -279,7 +279,7 @@ impl Work<'_> {
             picks = match what {
                 Cut::Nothing => vec![],
                 Cut::Playlist(id) => self.p.from_playlist(id, at).await,
-                Cut::Slot(s) => self.p.from_slot(&s, at).await,
+                Cut::Slot(s) => self.p.picks_of_slot(&s, at).await,
             };
             cut = self.next_cut(at.plus(1.0));
         }
