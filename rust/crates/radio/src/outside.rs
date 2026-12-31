@@ -128,7 +128,20 @@ fn literal(u: &Url) -> Option<IpAddr> {
     }
 }
 
+/// TLS with the certificates everybody trusts.
+pub fn connector() -> Result<tokio_rustls::TlsConnector> {
+    let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
+    let ring = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let c = rustls::ClientConfig::builder_with_provider(ring).with_safe_default_protocol_versions().map_err(crate::other)?;
+    Ok(tokio_rustls::TlsConnector::from(Arc::new(c.with_root_certificates(roots).with_no_client_auth())))
+}
+
 impl App {
+    /// Before anything leaves for the outside: a trial keeps it all to itself.
+    pub fn may_leave(&self) -> Result<()> {
+        if self.cfg.trial { Err(said!("a_trial_sends_nothing_outside")) } else { Ok(()) }
+    }
+
     /// The same for the addresses that other programs will call (the process of a station, ffmpeg): when they are saved, and when they
     /// are used. A name that is not found is accepted: that server may be off.
     pub async fn check_address(&self, address: &str) -> Result<()> {

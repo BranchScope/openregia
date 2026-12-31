@@ -1,6 +1,6 @@
 //! Titles inside the sound, as Shoutcast invented them: every 16,000 bytes, a block that says what is playing.
 
-pub const EVERY: usize = 16000;
+pub const EVERY: usize = wire::ICY_EVERY;
 
 pub struct Icy {
     pub left: usize, // bytes of sound before the next block

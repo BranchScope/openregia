@@ -1,0 +1,206 @@
+//! What happens by itself, minute after minute.
+
+use crate::{App, Error, Noted, Result};
+use data::{LiveSession, STORE_MEDIA, Station, StorageLocation, Time};
+use futures_util::FutureExt;
+use futures_util::future::BoxFuture;
+use std::panic::AssertUnwindSafe;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Weak};
+use std::time::Duration;
+use tokio::time::{MissedTickBehavior, interval};
+
+/// Something that is never done twice at the same time: if the last one is not over, this one is skipped.
+struct Task {
+    /// Minutes.
+    every: i64,
+    at: i64,
+    name: &'static str,
+    busy: Arc<AtomicBool>,
+    run: Box<dyn Fn(Arc<App>) -> BoxFuture<'static, ()> + Send + Sync>,
+}
+
+fn task<R: Future<Output = ()> + Send + 'static>(every: i64, at: i64, name: &'static str, run: impl Fn(Arc<App>) -> R + Send + Sync + 'static) -> Task {
+    Task { every, at, name, busy: Default::default(), run: Box::new(move |a| run(a).boxed()) }
+}
+
+impl Task {
+    fn go(&self, a: &Arc<App>) {
+        if self.busy.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let (busy, name, work) = (self.busy.clone(), self.name, (self.run)(a.clone()));
+        tokio::spawn(async move {
+            if AssertUnwindSafe(work).catch_unwind().await.is_err() {
+                tracing::error!(name, "task interrupted");
+            }
+            busy.store(false, Ordering::Relaxed);
+        });
+    }
+}
+
+/// Runs as long as the program does.
+pub(crate) async fn keep(me: Weak<App>) {
+    let scan = task(0, 0, "scan", |a| async move { a.sync_all().await });
+    let relays = task(1, 0, "relay", |a| async move { drop(a.poll_relays().await.noted("the servers it sends to")) });
+    let tasks = [
+        task(1, 0, "statistics", |a| async move { a.sample_listeners().await.noted("statistics").unwrap_or_default() }),
+        task(1, 0, "phones", |a| async move { a.tend_phones().await }), // even on a standby server: there they have to be closed
+        task(1, 0, "integrations", |a| async move {
+            for e in a.running() {
+                a.fire(e.id, "periodic", None).await;
+            }
+        }),
+        task(10, 0, "waiting tracks", |a| async move { drop(a.requeue().await.noted("waiting tracks")) }),
+        task(10, 0, "podcast", |a| async move { a.sync_podcasts().await }),
+        task(10, 0, "playlists with rules", |a| async move { drop(a.sync_smarts().await.noted("playlists with rules")) }),
+        task(60, 2, "updates", |a| async move { a.look_for_updates().await }),
+        task(60, 5, "cleanup", |a| async move { a.clean_up().await.noted("cleanup").unwrap_or_default() }),
+    ];
+    if let Some(a) = me.upgrade() {
+        relays.go(&a);
+        scan.go(&a);
+    }
+    let mut minute = interval(Duration::from_secs(60));
+    minute.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    minute.tick().await;
+    for n in 1i64.. {
+        minute.tick().await;
+        let Some(a) = me.upgrade() else { return };
+        relays.go(&a);
+        for t in tasks.iter().filter(|t| n % t.every == t.at) {
+            t.go(&a);
+        }
+        if n % a.settings().sync_minutes.max(1) == 0 {
+            scan.go(&a);
+        }
+    }
+}
+
+/// While somebody was listening, as the database writes it.
+pub fn listen_span(table: &str) -> String {
+    let t = table;
+    format!("tstzrange({t}.started_at, CASE WHEN {t}.ended_at > {t}.started_at THEN {t}.ended_at WHEN {t}.ended_at IS NOT NULL THEN {t}.started_at END)")
+}
+
+impl App {
+    /// Looks at every storage with music in it.
+    pub async fn sync_all(&self) {
+        let l = self.db.all::<StorageLocation>("WHERE type = $1 AND id IN (SELECT media_storage_id FROM stations) ORDER BY id", &[&STORE_MEDIA]).await;
+        for l in l.noted("storages").unwrap_or_default() {
+            match self.sync_storage(l.id, false).await {
+                Ok(r) if r.added + r.updated + r.moved + r.removed > 0 => {
+                    tracing::info!(storage = l.id, r.added, r.updated, r.moved, r.removed, r.failed, "scan finished")
+                }
+                Err(e) if !matches!(&e, Error::Said(m) if m.id == "a_scan_is_already_running") => tracing::warn!(storage = l.id, err = %e, "scan failed"),
+                _ => {}
+            }
+        }
+    }
+
+    /// Writes down every minute how many people are listening, for the charts.
+    async fn sample_listeners(&self) -> Result<()> {
+        let now = Time::now();
+        let hour = Time::from_unix(now.unix().div_euclid(3600) * 3600);
+        let mut all = vec![];
+        for e in self.engines().iter().filter(|e| e.st().is_enabled) {
+            all.push((e.id, self.hub.count(e.id).total));
+        }
+        all.push((0, all.iter().map(|x| x.1).sum()));
+        for (station, n) in all {
+            let sql = "INSERT INTO analytics (station_id, period, moment, min, max, avg, samples, unique_listeners) VALUES ($1, 'hour', $2, $3, $3, $3, 1, 0)
+                ON CONFLICT (station_id, period, moment) DO UPDATE SET min = LEAST(analytics.min, excluded.min), max = GREATEST(analytics.max, excluded.max),
+                avg = (analytics.avg * analytics.samples + excluded.avg) / (analytics.samples + 1), samples = analytics.samples + 1";
+            self.db.run(sql, &[&station, &hour, &n]).await?;
+        }
+        let minute = now.unix().div_euclid(60) % 60;
+        if minute % 10 == 0 {
+            self.uniques(hour).await?;
+        }
+        if minute == 0 {
+            self.uniques(hour.plus(-3600.0)).await?;
+        }
+        Ok(())
+    }
+
+    async fn uniques(&self, hour: Time) -> Result<()> {
+        let sql = format!(
+            "UPDATE analytics x SET unique_listeners = coalesce((SELECT count(DISTINCT l.hash) FROM listeners l
+                WHERE (x.station_id = 0 OR l.station_id = x.station_id) AND {} && tstzrange(x.moment, x.moment + interval '1 hour')), 0)
+                WHERE x.period = 'hour' AND x.moment = $1",
+            listen_span("l")
+        );
+        self.db.run(&sql, &[&hour]).await?;
+        Ok(())
+    }
+
+    async fn clean_up(&self) -> Result<()> {
+        let (db, s, now) = (&self.db, self.settings(), Time::now());
+        db.run("DELETE FROM track_lyrics t WHERE NOT EXISTS (SELECT 1 FROM media m WHERE m.id = t.media_id)", &[]).await?;
+        db.run("DELETE FROM sessions WHERE expires_at < now()", &[]).await?;
+        db.run("DELETE FROM login_tokens WHERE expires_at < now()", &[]).await?;
+        if s.history_days > 0 {
+            db.run("DELETE FROM song_histories WHERE started_at < $1", &[&now.days(-s.history_days)]).await?;
+        }
+        if s.listener_days > 0 {
+            db.run("DELETE FROM listeners WHERE started_at < $1 AND ended_at IS NOT NULL", &[&now.days(-s.listener_days)]).await?;
+        }
+        db.run("DELETE FROM viewer_samples WHERE moment < now() - interval '2 years'", &[]).await?;
+        for m in db.all::<data::StudioMessage>("WHERE created_at < $1", &[&now.days(-30)]).await? {
+            self.drop_message(&m).await.noted("an old message");
+        }
+        db.run("DELETE FROM shifts WHERE until < now() - interval '2 months'", &[]).await?;
+        db.run("DELETE FROM audit_logs WHERE created_at < now() - interval '12 months'", &[]).await?;
+        for e in self.engines() {
+            let st = e.st();
+            let days = st.broadcast.recordings_keep_days;
+            if days > 0 {
+                let old = "WHERE station_id = $1 AND (recording_path <> '' OR video_path <> '' OR voices_path <> '') AND started_at < $2";
+                for mut l in db.all::<LiveSession>(old, &[&st.id, &now.days(-days)]).await? {
+                    self.delete_recording(&st, &mut l).await.noted("an old recording");
+                }
+            }
+        }
+        // Uploads abandoned halfway.
+        let mut l = tokio::fs::read_dir(self.path("uploads")).await?;
+        while let Ok(Some(x)) = l.next_entry().await {
+            let old = x.metadata().await.and_then(|m| m.modified()).is_ok_and(|t| Time::from(t).ago() > 86400.0);
+            if old {
+                let _ = tokio::fs::remove_dir_all(x.path()).await;
+            }
+        }
+        if s.geo_auto {
+            let old = tokio::fs::metadata(&self.geo.path).await.and_then(|m| m.modified()).map_or(true, |t| Time::from(t).ago() > 32.0 * 86400.0);
+            if old && let Err(e) = self.download_geo().await {
+                tracing::warn!(err = %e, "geolocation update");
+            }
+        }
+        Ok(())
+    }
+
+    /// Deletes what was kept of a show: sound, video, voices.
+    pub async fn delete_recording(&self, st: &Station, s: &mut LiveSession) -> Result<()> {
+        self.delete_show_video(st, s).await?;
+        self.drop_voices(st, s).await?;
+        if s.recording_path.is_empty() {
+            return Ok(());
+        }
+        self.forget_edit(st, s).await?;
+        self.driver(st.recordings_storage_id).await?.delete(&s.recording_path).await?;
+        let _ = tokio::fs::remove_file(self.transcript_path(s.id)).await; // the short videos made from it stay
+        (s.recording_path, s.recording_size) = Default::default();
+        self.db.update(s, &["recording_path", "recording_size"]).await?;
+        Ok(())
+    }
+
+    /// Deletes only the video of a show.
+    pub async fn delete_show_video(&self, st: &Station, s: &mut LiveSession) -> Result<()> {
+        if s.video_path.is_empty() {
+            return Ok(());
+        }
+        self.driver(st.recordings_storage_id).await?.delete(&s.video_path).await?;
+        (s.video_path, s.video_size) = Default::default();
+        self.db.update(s, &["video_path", "video_size"]).await?;
+        Ok(())
+    }
+}

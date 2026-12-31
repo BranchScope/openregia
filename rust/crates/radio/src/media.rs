@@ -50,6 +50,11 @@ impl Jobs {
     pub fn pending(&self) -> usize {
         waiting(&self.analyze)
     }
+
+    /// Looks at a track again, when its turn comes.
+    pub fn analyze(&self, id: i64) {
+        let _ = self.analyze.try_send(id); // when there are too many, the periodic check takes care of it
+    }
 }
 
 /// How many things at a time, on this computer.
@@ -286,7 +291,7 @@ impl App {
             self.relink_folders(storage, &[(m.id, m.path.clone())]).await?;
         }
         if !m.analyzed {
-            let _ = self.jobs.analyze.try_send(m.id); // when there are too many, the periodic check takes care of it
+            self.jobs.analyze(m.id);
         }
         Ok(m)
     }
@@ -585,7 +590,7 @@ impl App {
         Ok(())
     }
 
-    pub(crate) async fn measure_missing(&self) -> Result<()> {
+    pub async fn measure_missing(&self) -> Result<()> {
         if waiting(&self.jobs.measure) == 0 {
             for id in self.db.list::<i64>(&format!("SELECT m.id FROM media m WHERE {NEEDS_TEMPO} LIMIT 5000"), &[]).await? {
                 let _ = self.jobs.measure.try_send(id);

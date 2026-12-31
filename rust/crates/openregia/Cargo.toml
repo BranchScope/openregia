@@ -1,0 +1,23 @@
+[package]
+name = "openregia"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+api = { path = "../api" }
+base.workspace = true
+data.workspace = true
+jiff.workspace = true
+radio = { path = "../radio" }
+rustix = { version = "1", features = ["fs", "process", "stdio", "termios"] }
+serde_json.workspace = true
+signal-hook = "0.4"
+station.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["registry", "std"] }
+
+[lints]
+workspace = true

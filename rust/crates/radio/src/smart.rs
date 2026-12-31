@@ -1,7 +1,7 @@
 //! Playlists that fill by themselves: a few rules on what the tracks are, and on how they are doing.
 
 use crate::{App, Noted, Result, like, refuse, song_text};
-use data::{Playlist, PlaylistMedia, SmartRules, Station, kind};
+use data::{Playlist, PlaylistFolder, PlaylistMedia, ScheduleItem, SmartRules, Station, kind};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -138,6 +138,18 @@ impl App {
         let mut args: Vec<&(dyn data::ToSql + Sync)> = vec![&station, &storage];
         args.extend(texts.iter().map(|t| t as &(dyn data::ToSql + Sync)));
         Ok(self.db.list(&sql, &args).await?)
+    }
+
+    /// Reads the hours and the folders of some playlists.
+    pub async fn with_schedule(&self, l: &mut [Playlist]) -> Result<()> {
+        let ids: Vec<i64> = l.iter().map(|p| p.id).collect();
+        for s in self.db.all::<ScheduleItem>("WHERE playlist_id = ANY($1) ORDER BY id", &[&ids]).await? {
+            l.iter_mut().filter(|p| Some(p.id) == s.playlist_id).for_each(|p| p.schedule.push(s.clone()));
+        }
+        for f in self.db.all::<PlaylistFolder>("WHERE playlist_id = ANY($1) ORDER BY id", &[&ids]).await? {
+            l.iter_mut().filter(|p| p.id == f.playlist_id).for_each(|p| p.folders.push(f.clone()));
+        }
+        Ok(())
     }
 
     /// Tells how many tracks follow some rules, with a few of them.

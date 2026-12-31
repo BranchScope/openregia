@@ -76,6 +76,11 @@ pub trait Record: Sized + Send + Sync {
     /// Takes what the database has chosen.
     fn adopt(&mut self, fresh: Self);
     fn stamp(&mut self, new: bool, now: Time);
+    /// Its number. 0: it is new, or it has none.
+    fn number(&self) -> i64;
+    fn set_station(&mut self, id: i64);
+    /// What is worked out each time and never saved, as it is called in JSON.
+    const DERIVED: &'static [&'static str];
     /// Takes what a request changes. What it does not mention stays as it was.
     fn merge(&mut self, from: &mut Map) -> Result<(), String>;
 }

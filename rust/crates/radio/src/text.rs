@@ -104,6 +104,14 @@ pub fn text_of(b: &[u8]) -> String {
     String::from_utf8_lossy(b).replace('\u{FFFD}', "")
 }
 
+/// The same, from programs so old that they write a byte for each letter.
+pub fn old_text(b: &[u8]) -> String {
+    match std::str::from_utf8(b) {
+        Ok(s) => s.into(),
+        Err(_) => encoding_rs::WINDOWS_1252.decode_without_bom_handling(b).0.into_owned(),
+    }
+}
+
 pub fn song_text(artist: &str, title: &str) -> String {
     match (artist.is_empty(), title.is_empty()) {
         (false, false) => format!("{artist} - {title}"),
@@ -120,6 +128,27 @@ pub fn either<'a>(a: &'a str, b: &'a str) -> &'a str {
 /// A text for `LIKE`: what the person typed, letter by letter.
 pub fn like(s: &str) -> String {
     s.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+}
+
+/// A number in few letters.
+pub fn base36(mut n: u64) -> String {
+    let mut out = vec![];
+    loop {
+        out.push(b"0123456789abcdefghijklmnopqrstuvwxyz"[(n % 36) as usize]);
+        n /= 36;
+        if n == 0 {
+            break;
+        }
+    }
+    out.reverse();
+    out.iter().map(|b| *b as char).collect()
+}
+
+/// What somebody wrote, on one line and not too long.
+pub fn brief(s: &str, most: usize) -> String {
+    let s: String = s.chars().filter(|c| !c.is_control() || *c == '\n').collect();
+    let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    s.chars().take(most).collect()
 }
 
 /// The last lines of a file.

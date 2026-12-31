@@ -1,0 +1,334 @@
+//! The certificate of the domain: asked for as soon as there is one, without waiting for the first visit. nginx sits in front and reads
+//! the finished files; this server uses the same ones on its own ports.
+
+use crate::{App, Noted, Result, other};
+use arc_swap::ArcSwapOption;
+use base::{Time, note};
+use instant_acme::{Account, AccountCredentials, AuthorizationStatus, ChallengeType, Identifier, LetsEncrypt, NewAccount, NewOrder, OrderStatus, RetryPolicy};
+use rustls::pki_types::pem::PemObject;
+use rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use rustls::server::{ClientHello, ResolvesServerCert};
+use rustls::sign::CertifiedKey;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use url::Url;
+
+pub const PROBE: &str = "/.well-known/acme-challenge/openregia";
+const CHALLENGE: &str = "/.well-known/acme-challenge/";
+const RENEW: f64 = 30.0 * 86400.0; // before it expires
+
+/// How the certificate is doing.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct Cert {
+    pub domain: String,
+    pub expires: Option<Time>,
+    pub error: String,
+}
+
+pub struct Https {
+    cert: ArcSwapOption<Cert>,
+    key: Arc<Shown>,
+    answers: Mutex<HashMap<String, String>>, // to the questions of who issues the certificates
+    /// Secret answer: whoever gives it when the domain is called is this server.
+    probe: String,
+}
+
+/// The certificate shown to whoever comes in with TLS.
+#[derive(Debug, Default)]
+struct Shown(ArcSwapOption<(String, Arc<CertifiedKey>)>);
+
+impl ResolvesServerCert for Shown {
+    fn resolve(&self, h: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
+        let c = self.0.load_full()?;
+        h.server_name().is_none_or(|n| n.eq_ignore_ascii_case(&c.0)).then(|| c.1.clone())
+    }
+}
+
+impl Default for Https {
+    fn default() -> Https {
+        Https { cert: Default::default(), key: Default::default(), answers: Default::default(), probe: crate::token(16) }
+    }
+}
+
+/// The attempts for a domain.
+#[derive(Default)]
+struct Try {
+    domain: String,
+    next: Time, // next check
+    ask: Time,  // who issues the certificates is left alone until then
+    fails: u32,
+    here: bool, // at the last check the domain led here
+}
+
+/// Provisional addresses, used before having a domain.
+pub fn temporary(address: &str) -> bool {
+    if address.is_empty() {
+        return true;
+    }
+    Url::parse(address).is_ok_and(|u| u.scheme() == "http" && u.host().is_some_and(|h| !matches!(h, url::Host::Domain(d) if d != "localhost")))
+}
+
+impl App {
+    /// The first letters of the secret answer: enough to tell one server from another.
+    pub fn who(&self) -> &str {
+        &self.https.probe[..8]
+    }
+
+    pub fn cert(&self) -> Option<Arc<Cert>> {
+        self.https.cert.load_full()
+    }
+
+    /// The domain has a valid certificate, so people can be sent there.
+    pub fn cert_ready(&self) -> bool {
+        self.cert().is_some_and(|c| c.error.is_empty() && c.domain == self.settings().https_domain)
+    }
+
+    /// Answers at /.well-known/acme-challenge/.
+    pub fn acme_answer(&self, path: &str) -> Option<String> {
+        if path == PROBE {
+            return Some(self.https.probe.clone());
+        }
+        self.https.answers.lock().unwrap().get(path.strip_prefix(CHALLENGE)?).cloned()
+    }
+
+    /// For the ports of this server that speak TLS.
+    pub fn tls(&self, only_http1: bool) -> Result<Arc<rustls::ServerConfig>> {
+        let ring = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let mut c = rustls::ServerConfig::builder_with_provider(ring)
+            .with_safe_default_protocol_versions()
+            .map_err(other)?
+            .with_no_client_auth()
+            .with_cert_resolver(self.https.key.clone());
+        // Many programs and radio receivers do not go beyond this.
+        c.alpn_protocols = if only_http1 { vec![b"http/1.1".to_vec()] } else { vec![b"h2".to_vec(), b"http/1.1".to_vec()] };
+        Ok(Arc::new(c))
+    }
+
+    fn cert_file(&self, domain: &str) -> PathBuf {
+        self.cfg.certs.join(domain)
+    }
+
+    /// Reads the certificate kept on the disk: the key, then the chain, in one file.
+    async fn use_cert(&self, domain: &str) -> Result<Time> {
+        let pem = tokio::fs::read(self.cert_file(domain)).await?;
+        let key = PrivateKeyDer::from_pem_slice(&pem).map_err(other)?;
+        let chain: Vec<_> = CertificateDer::pem_slice_iter(&pem).collect::<Result<_, _>>().map_err(other)?;
+        let first = chain.first().ok_or_else(|| other("no certificate"))?;
+        let until = expiry(first).ok_or_else(|| other("a certificate that cannot be read"))?;
+        let key = rustls::crypto::aws_lc_rs::sign::any_supported_type(&key).map_err(other)?;
+        self.https.key.0.store(Some(Arc::new((domain.into(), Arc::new(CertifiedKey::new(chain, key))))));
+        Ok(until)
+    }
+
+    pub(crate) async fn keep_certificate(self: Arc<Self>) {
+        let mut t = Try::default();
+        loop {
+            let d = self.settings().https_domain.clone();
+            if d != t.domain {
+                t = Try { domain: d.clone(), ..Default::default() };
+                self.https.cert.store(None);
+            }
+            if !d.is_empty() && Time::now() > t.next {
+                let c = self.obtain(&mut t).await;
+                let old = self.cert();
+                if !c.error.is_empty() && old.as_ref().is_none_or(|o| o.error != c.error) {
+                    tracing::warn!(domain = d, reason = c.error, "HTTPS certificate not obtained");
+                } else if c.error.is_empty() && old.is_none_or(|o| !o.error.is_empty()) {
+                    tracing::info!(domain = d, "HTTPS certificate ready");
+                }
+                self.https.cert.store(Some(Arc::new(c)));
+            }
+            let s = self.settings();
+            if self.cert_ready() && s.setup_done && temporary(&s.base_url) {
+                // Until now the links used the IP address.
+                self.update_settings(|s| {
+                    s.base_url = format!("https://{d}");
+                    Ok(())
+                })
+                .await
+                .noted("the address of this server");
+            }
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
+    }
+
+    async fn obtain(&self, t: &mut Try) -> Cert {
+        let now = Time::now();
+        t.next = now.plus(60.0);
+        let fail = |e: String| Cert { domain: t.domain.clone(), error: e, ..Default::default() };
+        let have = self.use_cert(&t.domain).await.ok().filter(|u| *u > now);
+        if let Some(until) = have.filter(|u| u.since(now) > RENEW) {
+            t.next = now.plus(3600.0);
+            return Cert { domain: t.domain.clone(), expires: Some(until), ..Default::default() };
+        }
+        if have.is_none() {
+            // Never had one: first see where the domain leads.
+            if tokio::net::lookup_host((&*t.domain, 80)).await.is_err() {
+                t.here = false;
+                return fail(note("the_domain_doesnt_exist_yet", &[]));
+            }
+            let here = self.points_here(&t.domain).await;
+            if here && !t.here {
+                (t.ask, t.fails) = (Time::default(), 0); // it has just arrived here: request it right away
+            }
+            t.here = here;
+        }
+        let still = || have.map(|u| Cert { domain: t.domain.clone(), expires: Some(u), ..Default::default() });
+        if now < t.ask {
+            return still().or_else(|| self.cert().map(|c| (*c).clone())).unwrap_or_default();
+        }
+        match self.ask_certificate(&t.domain).await {
+            Ok(until) => {
+                (t.fails, t.next) = (0, now.plus(3600.0));
+                Cert { domain: t.domain.clone(), expires: Some(until), ..Default::default() }
+            }
+            Err(e) => {
+                tracing::debug!(err = %e, "acme");
+                if let Some(c) = still() {
+                    t.ask = now.plus(3600.0); // the old one is still good
+                    return c;
+                }
+                // Those who insist are blocked: after each error the wait gets longer, up to two hours.
+                t.ask = now.plus((600.0 * (1 << t.fails.min(4)) as f64).min(7200.0));
+                t.fails += 1;
+                let fail = |e: String| Cert { domain: t.domain.clone(), error: e, ..Default::default() };
+                if e.to_string().contains("rateLimited") {
+                    t.ask = now.plus(7200.0);
+                    return fail(note("lets_encrypt_has_received_too_many", &[]));
+                }
+                if !t.here {
+                    return fail(note("the_domain_doesnt_lead", &[]));
+                }
+                fail(note("the_domain_leads_here_but_lets", &[("domain", &t.domain)]))
+            }
+        }
+    }
+
+    /// Calls the domain as a visitor would, and checks whether this server answers.
+    async fn points_here(&self, domain: &str) -> bool {
+        let ask = async {
+            let r = self.http.near.get(format!("http://{domain}{PROBE}")).timeout(Duration::from_secs(10)).send().await?;
+            crate::outside::body(r, 64).await
+        };
+        ask.await.is_ok_and(|b| b == self.https.probe.as_bytes())
+    }
+
+    async fn acme(&self) -> Result<Account> {
+        let at = self.cfg.certs.join("acme_account.json");
+        if let Ok(b) = tokio::fs::read(&at).await {
+            let c: AccountCredentials = serde_json::from_slice(&b)?;
+            return Account::builder().map_err(other)?.from_credentials(c).await.map_err(other);
+        }
+        let directory = if self.cfg.acme.is_empty() { LetsEncrypt::Production.url().to_string() } else { self.cfg.acme.clone() };
+        let new = NewAccount { contact: &[], terms_of_service_agreed: true, only_return_existing: false };
+        let (a, c) = Account::builder().map_err(other)?.create(&new, directory, None).await.map_err(other)?;
+        write_private(&at, &serde_json::to_vec(&c)?).await?;
+        Ok(a)
+    }
+
+    async fn ask_certificate(&self, domain: &str) -> Result<Time> {
+        if self.cfg.trial {
+            return Err(other("a trial asks for no certificates"));
+        }
+        let account = self.acme().await?;
+        let mut order = account.new_order(&NewOrder::new(&[Identifier::Dns(domain.into())])).await.map_err(other)?;
+        let mut tokens = vec![];
+        let done = async {
+            let mut all = order.authorizations();
+            while let Some(a) = all.next().await {
+                let mut a = a.map_err(other)?;
+                if a.status == AuthorizationStatus::Valid {
+                    continue;
+                }
+                let mut c = a.challenge(ChallengeType::Http01).ok_or_else(|| other("no question that can be answered"))?;
+                tokens.push(c.token.clone());
+                self.https.answers.lock().unwrap().insert(c.token.clone(), c.key_authorization().as_str().into());
+                c.set_ready().await.map_err(other)?;
+            }
+            let how = RetryPolicy::default();
+            if order.poll_ready(&how).await.map_err(other)? != OrderStatus::Ready {
+                return Err(other("the domain was not confirmed"));
+            }
+            let key = order.finalize().await.map_err(other)?;
+            let chain = order.poll_certificate(&how).await.map_err(other)?;
+            write_private(&self.cert_file(domain), format!("{key}{chain}").as_bytes()).await
+        }
+        .await;
+        self.https.answers.lock().unwrap().retain(|k, _| !tokens.contains(k));
+        done?;
+        self.use_cert(domain).await
+    }
+}
+
+/// Whoever reads it sees either the old file or the new one, and nobody else reads it.
+async fn write_private(to: &std::path::Path, b: &[u8]) -> Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
+    if let Some(d) = to.parent() {
+        tokio::fs::create_dir_all(d).await?;
+    }
+    let tmp = to.with_extension("new");
+    let _ = tokio::fs::remove_file(&tmp).await;
+    let mut o = std::fs::OpenOptions::new();
+    let f = o.create_new(true).write(true).mode(0o600).open(&tmp)?;
+    let mut f = tokio::fs::File::from_std(f);
+    tokio::io::AsyncWriteExt::write_all(&mut f, b).await?;
+    f.sync_all().await?;
+    Ok(tokio::fs::rename(&tmp, to).await?)
+}
+
+/// When a certificate stops being good: the second of the two dates written in it.
+fn expiry(cert: &[u8]) -> Option<Time> {
+    // SEQUENCE { SEQUENCE { [0] version?, serial, algorithm, issuer, SEQUENCE { from, until }, ...
+    fn next(b: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+        let (kind, mut long, mut at) = (*b.first()?, *b.get(1)? as usize, 2);
+        if long & 0x80 != 0 {
+            let n = long & 0x7f;
+            long = b.get(2..2 + n)?.iter().fold(0, |l, x| l << 8 | *x as usize);
+            at += n;
+        }
+        Some((kind, b.get(at..at + long)?, b.get(at + long..)?))
+    }
+    let (_, body, _) = next(next(cert)?.1)?;
+    let (kind, _, mut rest) = next(body)?;
+    if kind == 0xa0 {
+        rest = next(rest)?.2; // the serial number
+    }
+    for _ in 0..2 {
+        rest = next(rest)?.2;
+    }
+    let (kind, until, _) = next(next(next(rest)?.1)?.2)?;
+    let s = std::str::from_utf8(until).ok()?;
+    let s = if kind == 0x17 { format!("{}{s}", if s < "50" { "20" } else { "19" }) } else { s.to_string() };
+    let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i8>().ok();
+    let day = jiff::civil::date(s.get(..4)?.parse().ok()?, n(4..6)?, n(6..8)?).at(n(8..10)?, n(10..12)?, n(12..14)?, 0);
+    Some(Time::from(&day.in_tz("UTC").ok()?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn addresses_from_before_the_domain() {
+        for (a, is) in [
+            ("", true),
+            ("http://203.0.113.5:8090", true),
+            ("http://localhost:8080", true),
+            ("http://[::1]", true),
+            ("https://203.0.113.5", false),
+            ("http://radio.example", false),
+        ] {
+            assert_eq!(temporary(a), is, "{a}");
+        }
+    }
+
+    #[test]
+    fn the_end_of_a_certificate() {
+        let k = rcgen::KeyPair::generate().unwrap();
+        let mut p = rcgen::CertificateParams::new(vec!["radio.example".into()]).unwrap();
+        p.not_after = rcgen::date_time_ymd(2031, 5, 17);
+        assert_eq!(expiry(p.self_signed(&k).unwrap().der()).unwrap().utc().strftime("%Y-%m-%d").to_string(), "2031-05-17");
+    }
+}

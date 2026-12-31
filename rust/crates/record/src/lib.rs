@@ -116,6 +116,7 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
     let (mut select, mut columns) = (vec![], vec![]);
     let (mut read, mut write, mut empty, mut adopt, mut merge, mut stamp) = (vec![], vec![], vec![], vec![], vec![], vec![]);
     let mut key = None;
+    let (mut derived, mut number, mut station) = (vec![], quote! { 0 }, quote! {});
     for f in item.fields.iter_mut() {
         let c = column(f)?;
         let id = f.ident.clone().unwrap();
@@ -123,6 +124,9 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
         let option = inner(&f.ty);
         let plain = option.unwrap_or(&f.ty);
         if let Some(json) = json_name(&field, &f.attrs)? {
+            if c.none {
+                derived.push(json.clone());
+            }
             merge.push(if option.is_some() {
                 quote! { if let Some(v) = from.remove(#json) { self.#id = ::data::loose(v).map_err(|e| ::data::bad(#json, e))?; } }
             } else if sql(plain).is_some() {
@@ -155,6 +159,12 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             _ => "",
         };
         let is_key = c.key || field == "id";
+        if is_key && kind == "bigint" {
+            number = quote! { self.#id };
+        }
+        if field == "station_id" && kind == "bigint" && option.is_none() {
+            station = quote! { self.#id = _id; };
+        }
         let (secret, auto) = (c.secret, c.auto || is_key && kind == "bigint");
         columns.push(quote! { ::data::Column { name: #name, sql: #kind, cast: #cast, secret: #secret } });
         read.push(match (c.json, c.secret) {
@@ -198,6 +208,15 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             const SELECT: &'static str = #select;
             const COLUMNS: &'static [::data::Column] = &[#(#columns),*];
             const KEY: usize = #key;
+            const DERIVED: &'static [&'static str] = &[#(#derived),*];
+
+            fn number(&self) -> i64 {
+                #number
+            }
+
+            fn set_station(&mut self, _id: i64) {
+                #station
+            }
 
             fn read(row: &::data::Row, vault: &::data::Vault) -> Result<Self, ::data::Error> {
                 Ok(#me { #(#read,)* #rest })

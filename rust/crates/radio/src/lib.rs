@@ -11,17 +11,21 @@ pub mod engine;
 mod error;
 mod geo;
 mod handover;
+pub mod https;
 pub mod hub;
 mod kept;
 mod keys;
 pub mod live;
+mod mail;
 pub mod media;
 pub mod now;
 mod onair;
 mod outgoing;
 pub mod outside;
 mod plan;
+pub mod podcast;
 mod process;
+mod proxy;
 mod quality;
 pub mod queue;
 mod queue_edit;
@@ -31,19 +35,29 @@ mod settings;
 mod shared;
 mod smart;
 mod stations;
+mod tasks;
 mod text;
 mod timetable;
+mod updates;
 
 pub use agent::{Agent, agent};
+pub use artists::{clean_credit, credit, split_artists};
 pub use auth::*;
+pub use branding::BRANDS;
 pub use bus::{Bus, News};
 pub use config::{Config, env};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
 pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
+pub use mail::address;
+pub use outgoing::Line;
+pub use proxy::near;
 pub use settings::Settings;
+pub use smart::check_smart;
+pub use tasks::listen_span;
 pub use text::*;
+pub use updates::{Release, Updates, newer};
 
 use arc_swap::ArcSwap;
 use data::{Db, Role, StorageLocation, Time};
@@ -65,6 +79,8 @@ pub struct App {
     pub http: outside::Clients,
     pub relays: relays::Relays,
     pub jobs: media::Jobs,
+    front: tokio::sync::Mutex<proxy::Front>,
+    https: https::Https,
     syncing: Mutex<HashSet<i64>>, // the storages being looked at
     smart_soon: AtomicU64,
     smarts: tokio::sync::Mutex<()>,
@@ -75,7 +91,11 @@ pub struct App {
     keys: keys::Keys,
     secrets_new: watch::Sender<u64>,
     engines: RwLock<BTreeMap<i64, Arc<Engine>>>,
+    known: updates::Known,
     me: Weak<App>,
+    fresh: tokio::sync::Notify, // everything has to begin again
+    /// Needed to use a server that has no administrator yet. Empty: not needed.
+    pub setup_code: String,
 }
 
 const FOLDERS: [&str; 18] = [
@@ -119,6 +139,8 @@ impl App {
             hub: hub::Hub::default(),
             relays: relays::Relays::default(),
             jobs: media::Jobs::default(),
+            front: Default::default(),
+            https: Default::default(),
             syncing: Default::default(),
             smart_soon: Default::default(),
             smarts: Default::default(),
@@ -129,7 +151,14 @@ impl App {
             keys: keys::Keys::default(),
             secrets_new: watch::Sender::new(0),
             engines: RwLock::default(),
+            known: Default::default(),
             me: me.clone(),
+            fresh: Default::default(),
+            setup_code: match &*cfg.setup_code {
+                "off" => String::new(),
+                "" => hash_token(&token(16))[..16].to_string(), // installed by hand: whoever gets here first must not become its administrator
+                c => c.into(),
+            },
             cfg,
         });
         Ok(a)
@@ -157,6 +186,9 @@ impl App {
             .await?;
         }
         a.seed().await?;
+        if a.cfg.setup_code.is_empty() && !a.settings().setup_done {
+            tracing::warn!(setup_code = a.setup_code, "OpenRegia has no administrator yet: this code is needed to create one");
+        }
         Ok(a)
     }
 
@@ -172,6 +204,15 @@ impl App {
             self.db.insert(&mut l).await?;
         }
         Ok(())
+    }
+
+    /// Waits until somebody wants the whole program to begin again.
+    pub async fn again(&self) {
+        self.fresh.notified().await;
+    }
+
+    pub fn start_again(&self) {
+        self.fresh.notify_one();
     }
 
     pub(crate) fn arc(&self) -> Arc<App> {
@@ -216,6 +257,8 @@ impl App {
         }
         self.close_open(&playing, &present).await?;
         self.start_jobs();
+        tokio::spawn(tasks::keep(self.me.clone()));
+        tokio::spawn(self.arc().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
         for e in self.engines() {
             e.run();
@@ -246,4 +289,16 @@ impl App {
         futures_util::future::join_all(all).await;
         let _ = tokio::time::timeout(Duration::from_secs(2), self.db.run("UPDATE listeners SET ended_at = now() WHERE ended_at IS NULL", &[])).await;
     }
+}
+
+/// Ends the stations that are playing, when nobody else can.
+pub async fn end_stations(cfg: &Config) {
+    let mut all = vec![];
+    for f in std::fs::read_dir(cfg.data.join("stations")).into_iter().flatten().flatten() {
+        if let Ok((p, mut news)) = process::Process::find(&f.path()) {
+            p.order(&wire::Order::Bye);
+            all.push(async move { while news.recv().await.is_some() {} });
+        }
+    }
+    let _ = tokio::time::timeout(Duration::from_secs(10), futures_util::future::join_all(all)).await;
 }

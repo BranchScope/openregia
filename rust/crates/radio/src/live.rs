@@ -86,6 +86,8 @@ pub struct Coming {
     pub socket: OwnedFd,
     /// What the DJ has already sent.
     pub head: Vec<u8>,
+    /// What to tell them once they are accepted.
+    pub hello: Vec<u8>,
     pub held: f64,
     /// A show that was broken off and goes on as the same show.
     pub session: Option<LiveSession>,
@@ -322,7 +324,8 @@ impl Engine {
         };
         let given = !taken && {
             self.order(&Order::Resume(resume));
-            self.process().is_some_and(|p| p.give(&Order::Live(show), c.head, c.socket))
+            let said = c.hello.is_empty() || rustix::io::write(&c.socket, &c.hello).is_ok_and(|n| n == c.hello.len());
+            said && self.process().is_some_and(|p| p.give(&Order::Live(show), c.head, c.socket))
         };
         if !given {
             if new {

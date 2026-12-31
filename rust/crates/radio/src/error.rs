@@ -17,6 +17,8 @@ pub enum Error {
     Taken,
     Store(Fail),
     Network(Network),
+    /// The database turned a value down: too big a number, letters that do not exist, something that is not there.
+    Refused(String),
     Other(String),
 }
 
@@ -118,7 +120,7 @@ impl fmt::Display for Error {
             Error::Taken => write!(f, "duplicated key not allowed"),
             Error::Store(e) => write!(f, "{}", e.say("en")),
             Error::Network(_) => write!(f, "{}", self.say("en")),
-            Error::Other(s) => write!(f, "{s}"),
+            Error::Refused(s) | Error::Other(s) => write!(f, "{s}"),
         }
     }
 }
@@ -135,6 +137,7 @@ impl From<data::Error> for Error {
     fn from(e: data::Error) -> Error {
         match e {
             data::Error::Taken(_) => Error::Taken,
+            data::Error::Db(d) if d.code().is_some_and(|c| c.code().starts_with("22") || c.code().starts_with("23")) => Error::Refused(data::Error::Db(d).to_string()),
             e => Error::Other(e.to_string()),
         }
     }

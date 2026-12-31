@@ -46,6 +46,14 @@ pub fn token(n: usize) -> String {
     BASE64_URL_SAFE_NO_PAD.encode(b)
 }
 
+/// An identifier that nobody else has.
+pub fn uuid() -> String {
+    let mut b = vault::random::<16>();
+    (b[6], b[8]) = (b[6] & 15 | 64, b[8] & 63 | 128);
+    let h = hex::encode(b);
+    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+}
+
 pub fn hash_token(t: &str) -> String {
     hex::encode(Sha256::digest(t))
 }

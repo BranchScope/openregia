@@ -5,7 +5,7 @@ use crate::plan::{Pick, Planner, Played, Shelf, Track};
 use crate::{App, Noted, Result, token};
 use async_trait::async_trait;
 use base::note;
-use data::{BroadcastConfig, Media, Playlist, QueueItem, ScheduleItem, SongHistory, SongRequest, Time, kind};
+use data::{BroadcastConfig, Media, Playlist, QueueItem, SongHistory, SongRequest, Time, kind};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -78,25 +78,11 @@ pub fn is_voice(p: &str) -> bool {
     p.strip_prefix(VOICES).or_else(|| p.strip_prefix("Voci")).is_some_and(|r| r.starts_with('/'))
 }
 
-impl App {
-    /// Fills in the times of some playlists.
-    pub async fn with_schedules(&self, mut pls: Vec<Playlist>) -> Result<Vec<Playlist>> {
-        let ids: Vec<i64> = pls.iter().map(|p| p.id).collect();
-        if !ids.is_empty() {
-            for s in self.db.all::<ScheduleItem>("WHERE playlist_id = ANY($1) ORDER BY id", &[&ids]).await? {
-                if let Some(p) = pls.iter_mut().find(|p| Some(p.id) == s.playlist_id) {
-                    p.schedule.push(s);
-                }
-            }
-        }
-        Ok(pls)
-    }
-}
-
 impl Engine {
     pub(crate) async fn read_playlists(&self) -> Result<Vec<Playlist>> {
-        let l = self.app.db.all("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?;
-        self.app.with_schedules(l).await
+        let mut l = self.app.db.all("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?;
+        self.app.with_schedule(&mut l).await?;
+        Ok(l)
     }
 
     /// The queue: what the station already has comes first.
