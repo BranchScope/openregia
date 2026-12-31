@@ -72,7 +72,7 @@ impl Calls {
     fn encode(&self, st: &Station, turn: u64) {
         let from = st.master.place() - frames(RESERVE) as i64;
         let stop = AtomicBool::new(false);
-        let result = Opus::for_calls().and_then(|e| {
+        let result = Opus::for_calls(sound::RATE).and_then(|e| {
             pour_ogg(&st.master, Box::new(e), from, 1, false, &stop, &mut |p, _| {
                 let mut s = self.state.lock().unwrap();
                 if s.turn != turn || s.users == 0 && s.left.is_some_and(|l| l.elapsed() > REST) {

@@ -1,6 +1,6 @@
 //! Turns the sound of a station into what travels: MP3, AAC, Ogg.
 
-mod aac;
+pub mod aac;
 mod flac;
 mod mp3;
 pub mod ogg;

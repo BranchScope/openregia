@@ -1,0 +1,25 @@
+[package]
+name = "video"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+base.workspace = true
+bytes.workspace = true
+files.workspace = true
+film.workspace = true
+libc = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+sound.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+image = { version = "0.25", default-features = false }
+tempfile = "3"
+
+[lints]
+workspace = true

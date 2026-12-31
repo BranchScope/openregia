@@ -8,7 +8,7 @@ mod json;
 pub mod model;
 mod schema;
 
-pub use base::Time;
+pub use base::{Piece, Time};
 pub use db::{Column, Db, Error, Record, Tx, Value};
 pub use filter::Filter;
 pub use json::{bad, loose, merge, read_json, read_sealed, write_sealed};

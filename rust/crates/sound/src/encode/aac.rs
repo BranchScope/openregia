@@ -16,12 +16,11 @@ pub struct Aac {
 
 impl Aac {
     pub fn new(kbps: u32, plus: bool) -> Result<Aac, String> {
-        let mut c = Command::new(PROGRAM);
-        c.args([RATE.to_string(), kbps.to_string()]);
+        let mut c = program(RATE, kbps, RATE);
         if plus {
-            c.args([RATE.to_string(), "plus".into()]);
+            c.arg("plus");
         }
-        let mut program = tied(&mut c).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e| format!("{PROGRAM}: {e}"))?;
+        let mut program = tied(&mut c).stderr(Stdio::null()).spawn().map_err(|e| format!("{PROGRAM}: {e}"))?;
         let (samples, sound) = (program.stdin.take(), program.stdout.take().unwrap());
         let (tx, frames) = channel();
         std::thread::Builder::new()
@@ -46,8 +45,18 @@ impl Aac {
     }
 }
 
+/// The encoder, ready to start: samples come in at a rate, and frames go out at another.
+pub fn program(from: usize, kbps: u32, to: usize) -> Command {
+    let mut c = Command::new(PROGRAM);
+    c.args([from.to_string(), kbps.to_string(), to.to_string()]).stdin(Stdio::piped()).stdout(Stdio::piped());
+    c
+}
+
+/// Samples between a sound and its place in the frames.
+pub const DELAY: i64 = 2048;
+
 /// Reads an ADTS frame: its header says how long it is.
-fn frame(r: &mut impl Read) -> std::io::Result<Vec<u8>> {
+pub fn frame(r: &mut impl Read) -> std::io::Result<Vec<u8>> {
     let mut f = vec![0u8; 7];
     r.read_exact(&mut f)?;
     let long = (f[3] as usize & 3) << 11 | (f[4] as usize) << 3 | f[5] as usize >> 5;

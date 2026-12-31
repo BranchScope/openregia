@@ -108,7 +108,7 @@ fn a_new_title_does_not_break_the_sound() {
 
 #[test]
 fn a_packet_for_each_page_in_calls() {
-    let (mut e, mut out) = (Opus::for_calls().unwrap(), vec![]);
+    let (mut e, mut out) = (Opus::for_calls(sound::RATE).unwrap(), vec![]);
     for b in tone(2).chunks(441) {
         sound::encode::Encoder::encode(&mut e, b, &mut out).unwrap();
     }

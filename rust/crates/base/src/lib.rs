@@ -4,9 +4,11 @@ pub mod flv;
 pub mod fourier;
 pub mod i18n;
 pub mod level;
+mod piece;
 pub mod rate;
 pub mod schedule;
 pub mod time;
 
 pub use i18n::{Message, err, note};
+pub use piece::Piece;
 pub use time::Time;

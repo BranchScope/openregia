@@ -12,7 +12,7 @@ const PACKET: usize = OPUS / 50;
 pub struct Opus {
     settings: Settings,
     it: opus::Encoder,
-    rate: Resampler,
+    rate: Option<Resampler>, // None when the sound has the right one already
     waiting: Vec<Frame>, // less than a packet
     pages: Pages,
     held: usize, // packets in the page
@@ -32,20 +32,20 @@ struct Settings {
 
 impl Opus {
     pub fn new(kbps: u32) -> Result<Opus, String> {
-        Self::with(Settings { kbps, steady: false, complexity: 8, packets: 5 })
+        Self::with(RATE, Settings { kbps, steady: false, complexity: 8, packets: 5 })
     }
 
-    /// The best that Opus can do, a packet for each page: calls send it as it is.
-    pub fn for_calls() -> Result<Opus, String> {
-        Self::with(Settings { kbps: 510, steady: true, complexity: 10, packets: 1 })
+    /// The best that Opus can do, a packet for each page: calls send it as it is. `from` is the rate of the sound that comes.
+    pub fn for_calls(from: usize) -> Result<Opus, String> {
+        Self::with(from, Settings { kbps: 510, steady: true, complexity: 10, packets: 1 })
     }
 
-    fn with(settings: Settings) -> Result<Opus, String> {
+    fn with(from: usize, settings: Settings) -> Result<Opus, String> {
         let (it, delay) = start(settings).map_err(|e| e.to_string())?;
         Ok(Opus {
             settings,
             it,
-            rate: Resampler::new(RATE, OPUS),
+            rate: (from != OPUS).then(|| Resampler::new(from, OPUS)),
             waiting: vec![],
             pages: Pages::default(),
             held: 0,
@@ -112,7 +112,10 @@ impl Encoder for Opus {
             self.head(out);
         }
         let sound: Vec<Frame> = pcm.iter().map(|f| f.map(|v| v as f32 / 32768.0)).collect();
-        self.rate.push(&sound, &mut self.waiting);
+        match &mut self.rate {
+            Some(r) => r.push(&sound, &mut self.waiting),
+            None => self.waiting.extend_from_slice(&sound),
+        }
         let mut data = vec![];
         self.sound(&mut data)?;
         piece(false, data, out);
@@ -142,7 +145,7 @@ impl Encoder for Opus {
         }
         self.pages.close(true, &mut data);
         piece(false, data, out);
-        let mut new = Self::with(Settings { packets, ..self.settings })?;
+        let mut new = Self::with(RATE, Settings { packets, ..self.settings })?;
         new.names = std::mem::take(&mut self.names);
         std::mem::swap(&mut new.rate, &mut self.rate);
         new.head(out);
