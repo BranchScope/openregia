@@ -1,33 +1,32 @@
-# Dopo la 1.10.0: la 1.11.0 e la 2.0.0
+# La versione 2.0.0
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. La 1.11.0 è una versione normale e può arrivare subito dopo la 1.10.0. La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove.
+La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima usciranno ancora altre versioni: la [1.10.0](ideas.md) e la [1.11.0](ideas-1.11.md) restano come sono. Qui sotto ci sono due elenchi separati: quello che nella 2.0.0 c'è già, e quello che aspetta un sì.
 
-## 1.11.0: più solida, e più comoda ogni giorno
+## Già decise
 
-1. 🔁 **Aggiornare senza che chi ascolta se ne accorga**: dalla 1.8.0 le dirette video restano collegate durante un aggiornamento. Qui tocca a chi ascolta: la musica continua, nessuno viene staccato.
-2. ↩️ **Annulla, per ogni cosa**: ogni modifica nel gestionale si può riportare indietro, anche il giorno dopo. Vedi chi ha cambiato che cosa, com'era prima, e lo rimetti con un clic.
-3. 🧪 **Backup che si provano da soli**: una volta alla settimana OpenRegia riapre l'ultimo backup in un angolo, controlla che ci sia tutto e te lo dice. Un backup mai provato è solo una speranza.
-4. 📊 **Quanto regge il tuo server?**: un pulsante finge cento, cinquecento, mille ascoltatori e ti dice dove si ferma: processore, rete o disco.
-5. 🧬 **Libreria senza doppioni**: riconosce lo stesso brano dal suono, anche con nomi diversi. Tieni la copia migliore, e le playlist si aggiornano da sole.
-6. 🎚️ **Registrazioni che suonano bene da sole**: via il fruscio e l'eco, tutte le voci allo stesso volume, la musica più bassa sotto chi parla. Il server lo fa quando ha tempo libero, e l'originale resta.
-7. 📍 **Una pubblicità per ogni zona**: chi ascolta da Milano sente lo sponsor di Milano, chi ascolta da Napoli il suo. I pezzi si preparano una volta sola e si attaccano al volo, senza codificare di nuovo.
-8. 📡 **HEVC e AV1 verso YouTube**: la stessa qualità con circa metà della banda (stima). Li codifica la scheda video del tuo PC, quindi vengono dopo il programma per il PC della 1.10.0.
-9. 📬 **Il mese in una pagina**: ascolti, brani, momenti migliori e che cosa provare il mese dopo. Arriva da sola a te e a chi ti sponsorizza.
-10. 🔊 **Casse e televisori**: Chromecast e AirPlay dalla tua pagina, e una skill da pubblicare per Alexa con il nome della radio.
+1. 🦀 **OpenRegia riscritta in Rust**: tutto il server, con le stesse pagine e gli stessi indirizzi di oggi. Meno processore, meno memoria, e nessuna pausa mentre va in onda. Chi ha una 1.x passa alla 2.0.0 con un aggiornamento normale: stazioni, musica e impostazioni restano, e si può tornare indietro.
+2. ⚙️ **Un motore audio nostro**: prende il posto di Liquidsoap. Niente più «serve un riavvio», passaggi precisi al singolo campione, e una giornata intera simulata in pochi secondi.
+3. 🧱 **Ogni stazione nel suo recinto**: un processo ciascuna, con un tetto di processore, memoria e banda. Se una si guasta, le altre non se ne accorgono, e il gestionale si riavvia senza fermare nessuno.
+4. 🧩 **Estensioni**: piccoli programmi scritti da chiunque, in Go, Rust o TypeScript. Ognuno vede solo quello che gli concedi, e se sbaglia non può fermare la radio né leggere le chiavi.
+5. 📺 **OpenRegia TV**: un canale di video tuoi, con palinsesto, sigle e pubblicità, giorno e notte. Ogni video si prepara una volta sola, poi in onda costa pochissimo.
+6. 🔑 **Accessi e API su misura**: si entra anche con Google, Keycloak o Authentik. Le chiavi API hanno permessi e scadenza, così un programma può leggere i brani e nient'altro.
+7. 👥 **Ospita gli amici**: dai una stazione a chi vuoi, con limiti di spazio, ascoltatori e qualità, e con il suo indirizzo.
+8. 🌍 **Più server, una radio**: un secondo server in un altro paese distribuisce l'ascolto e prende il comando se il primo si spegne. Serve un altro server, anche piccolo.
+9. 🚗 **L'app della tua radio**: con il tuo nome e la tua icona, per Android e iPhone, con Android Auto e CarPlay. Per iPhone serve l'abbonamento sviluppatori di Apple, a pagamento.
+10. 🧰 **Bottega della comunità**: temi, disposizioni del video, jingle liberi e automazioni fatti da altri, da installare con un clic.
+11. 🎒 **Radio nello zaino**: OpenRegia su un Raspberry Pi 5, per una festa o una piazza. Trasmette in zona anche senza internet, e quando torna la rete manda tutto al server.
 
-## 2.0.0: fondamenta nuove
+## Da approvare
 
-1. ⚙️ **Un motore audio nostro**: prende il posto di Liquidsoap. Niente più «serve un riavvio», passaggi precisi al singolo campione, e una giornata intera simulata in pochi secondi. Per una versione girano tutti e due, a confronto.
-2. 🧱 **Ogni stazione nel suo recinto**: un processo ciascuna, con un tetto di processore, memoria e banda. Se una si guasta, le altre non se ne accorgono, e il gestionale si riavvia senza fermare nessuno.
-3. 🧩 **Estensioni**: piccoli programmi scritti da chiunque, in Go, Rust o TypeScript. Ognuno vede solo quello che gli concedi, e se sbaglia non può fermare la radio né leggere le chiavi.
-4. 📺 **OpenRegia TV**: un canale di video tuoi, con palinsesto, sigle e pubblicità, giorno e notte. Ogni video si prepara una volta sola, poi in onda costa pochissimo.
-5. 🔑 **Accessi e API su misura**: si entra anche con Google, Keycloak o Authentik. Le chiavi API hanno permessi e scadenza, così un programma può leggere i brani e nient'altro.
-6. 👥 **Ospita gli amici**: dai una stazione a chi vuoi, con limiti di spazio, ascoltatori e qualità, e con il suo indirizzo.
-7. 🌍 **Più server, una radio**: un secondo server in un altro paese distribuisce l'ascolto e prende il comando se il primo si spegne. Serve un altro server, anche piccolo.
-8. 🚗 **L'app della tua radio**: con il tuo nome e la tua icona, per Android e iPhone, con Android Auto e CarPlay. Per iPhone serve l'abbonamento sviluppatori di Apple, a pagamento.
-9. 🧰 **Bottega della comunità**: temi, disposizioni del video, jingle liberi e automazioni fatti da altri, da installare con un clic.
-10. 🎒 **Radio nello zaino**: OpenRegia su un Raspberry Pi 5, per una festa o una piazza. Trasmette in zona anche senza internet, e quando torna la rete manda tutto al server.
+Idee nuove: nessuna entra nella 2.0.0 senza un sì. Hanno una lettera, così basta rispondere, per esempio, «A, C e F».
 
-## Il mio consiglio
-
-Prima la 1.11.0. I punti 1, 3 e 4 servono comunque alla 2.0.0: aggiornare senza stacchi, backup sicuri e limiti misurati sono la rete di sicurezza per cambiare il motore. Nella 2.0.0 comincerei dai punti 1 e 2, perché TV, estensioni e stazioni degli amici ci si appoggiano sopra.
+- 📦 **A. Un file solo, senza Docker**: un unico programma per Windows, macOS e Linux, che si installa con un doppio clic. Chi usa Docker continua come adesso.
+- ⚡ **B. Ascolto sotto il secondo**: nella 1.10.0 il ritardo scende a circa 3 secondi. Qui diventa quasi nullo, per quiz, telefonate ed eventi dal vivo. Costa più processore per ogni ascoltatore, quindi si accende solo quando serve.
+- 🔍 **C. Scatola nera**: gli ultimi 15 minuti di suono, coda, decisioni e rete restano sempre da parte. Se qualcosa si inceppa, un pulsante fa vedere dove e perché. Occupa sempre lo stesso spazio, poche centinaia di MB (stima).
+- 🎛️ **D. I tuoi effetti in onda**: compressori, equalizzatori e voci dei programmi musicali (plugin CLAP e VST3), dentro la catena del suono. Se un effetto si blocca, il suono passa senza.
+- 🤖 **E. Comandare la radio a parole**: «metti più anni 80 il venerdì sera». Un assistente come Claude si collega al gestionale con i permessi che gli dai, e chiede conferma prima di cambiare qualcosa.
+- 🐘 **F. Una rete di radio**: le stazioni si seguono da Mastodon e simili, con un elenco comune fatto dalle radio stesse. Nessuna azienda in mezzo.
+- 📡 **G. La radio via etere**: un piccolo computer accanto al trasmettitore riceve la stazione, manda titolo e artista sul display delle autoradio, e se manca internet suona da solo. Servono il trasmettitore e le autorizzazioni.
+- 💬 **H. Sottotitoli e traduzione in diretta**: le parole di chi parla, sulla pagina e nel video, anche in un'altra lingua. Li calcola la scheda video del tuo PC, non il server.
+- 🎤 **I. Voce e base separate**: da ogni brano escono la voce e la musica, per sfumare senza due voci insieme, parlare sopra la base o fare un karaoke. Si calcola una volta sola, sul tuo PC.
+- 🧪 **J. La prossima versione, accanto a quella di adesso**: un pulsante la avvia con una copia dei tuoi dati. La provi con calma, e quando ti convince passi con un clic.
