@@ -471,6 +471,8 @@ mod tests {
         let mut out = vec![];
         only_sql(&mut out, from.as_bytes()).unwrap();
         let s = String::from_utf8(out).unwrap();
+        assert!(s.contains(CLEAR));
+        let s = s.replace(CLEAR, "clear");
         let l: Vec<&str> = s.lines().collect();
         assert!(l[0].starts_with("\\restrict ") && l[0] != "\\restrict abc" && l[2] == "SELECT 1;", "{}", l[0]);
         // What tries to get out stays behind the lock, where psql refuses it.

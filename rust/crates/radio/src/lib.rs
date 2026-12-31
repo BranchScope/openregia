@@ -330,7 +330,8 @@ impl App {
     /// The first time that this version opens a radio of a version with another first number, it makes a backup before touching anything.
     async fn save_before(cfg: &Config, db: &Db) -> Result<()> {
         let first = |v: &str| v.split('.').next().unwrap_or_default().to_string();
-        if !db.value::<bool>("SELECT to_regclass('setting_rows') IS NOT NULL AND EXISTS (SELECT 1 FROM setting_rows)", &[]).await?
+        if !db.value::<bool>("SELECT to_regclass('setting_rows') IS NOT NULL", &[]).await?
+            || !db.value::<bool>("SELECT EXISTS (SELECT 1 FROM setting_rows)", &[]).await?
             || db.setting::<String>(OPENED_BY).await?.is_some_and(|v| first(&v) == first(VERSION))
         {
             return Ok(());

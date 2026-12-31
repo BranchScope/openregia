@@ -55,6 +55,8 @@ const VANISHED: Duration = Duration::from_secs(12);
 /// How long a platform sees the card before the live ends, when OpenRegia does not come back.
 const HELD: i64 = 600;
 const POLL: Duration = Duration::from_millis(250);
+/// How soon a live is handed over once OpenRegia leaves: until then the platform receives nothing.
+const SOON: Duration = Duration::from_millis(20);
 
 pub struct Push {
     pub out: Output,
@@ -230,7 +232,7 @@ impl Push {
             let (slow, sent) = (&slow, &self.sent);
             s.spawn(move || {
                 loop {
-                    match join.pieces.recv_timeout(POLL) {
+                    match join.pieces.recv_timeout(SOON) {
                         Ok(b) if input.write_all(&b).is_ok() => sent.add(b.len()),
                         Err(RecvTimeoutError::Timeout) if !self.over() => {}
                         Err(RecvTimeoutError::Disconnected) => return slow.store(true, Relaxed),

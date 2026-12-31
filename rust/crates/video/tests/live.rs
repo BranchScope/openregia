@@ -27,6 +27,12 @@ fn run(args: &[&str]) -> String {
     said
 }
 
+/// These tests follow the clock, and encode for real: one at a time.
+fn one() -> std::sync::MutexGuard<'static, ()> {
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    ONE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn wait(what: &str, seconds: u64, f: impl Fn() -> bool) {
     let at = Instant::now();
     while !f() {
@@ -72,6 +78,7 @@ fn card(title: &str) -> Card {
 
 #[test]
 fn a_station_seen_everywhere() {
+    let _one = one();
     let dir = tempfile::tempdir().unwrap();
     let at = |n: &str| dir.path().join(n);
     let path = |n: &str| at(n).to_str().unwrap().to_string();
@@ -181,6 +188,7 @@ fn in_time(dir: &Path, clip: &str, all: &str) {
 /// again, the video leaves by itself.
 #[test]
 fn rests_while_nobody_wants_it() {
+    let _one = one();
     let addr = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
     let e = Engine::new(Box::new(|| None));
     let url = format!("rtmp://{addr}/live/key");
@@ -207,6 +215,7 @@ struct Visit {
 /// must say so, and only then the next one may come in.
 #[test]
 fn says_goodbye() {
+    let _one = one();
     let e = Engine::new(Box::new(|| None));
     // The platform is ffmpeg. In between, someone writes down when each visitor comes, what it says and when it leaves.
     let door = TcpListener::bind("127.0.0.1:0").unwrap();
@@ -387,10 +396,12 @@ fn far(q: Quality) {
 
 #[test]
 fn far_away() {
+    let _one = one();
     far(Quality { video: 1200, audio: 128, ..quality(640, 360) });
 }
 
 #[test]
 fn far_away_with_more_pictures() {
+    let _one = one();
     far(Quality { video: 1500, audio: 128, seconds: false, frames: 60, rate: 44100, steady: true, ..quality(640, 360) });
 }
