@@ -264,3 +264,21 @@ pub struct ClockSlot {
     /// On the dot, even in the middle of a track.
     pub sharp: bool,
 }
+
+impl base::schedule::Slot for ScheduleItem {
+    fn start_time(&self) -> i64 {
+        self.start_time
+    }
+    fn end_time(&self) -> i64 {
+        self.end_time
+    }
+    fn start_date(&self) -> &str {
+        &self.start_date
+    }
+    fn end_date(&self) -> &str {
+        &self.end_date
+    }
+    fn days(&self) -> &[i64] {
+        &self.days
+    }
+}

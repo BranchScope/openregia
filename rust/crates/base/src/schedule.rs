@@ -14,13 +14,13 @@ pub const POINT_WINDOW: f64 = 15.0 * 60.0;
 /// What a slot says about when it is on.
 pub trait Slot {
     /// HHMM.
-    fn start_time(&self) -> i32;
-    fn end_time(&self) -> i32;
+    fn start_time(&self) -> i64;
+    fn end_time(&self) -> i64;
     /// YYYY-MM-DD, or empty.
     fn start_date(&self) -> &str;
     fn end_date(&self) -> &str;
     /// 1 = Monday … 7 = Sunday. Empty: every day.
-    fn days(&self) -> &[i32];
+    fn days(&self) -> &[i64];
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -37,14 +37,14 @@ impl Occurrence {
 }
 
 /// The moment of a time of day. An hour that the clock skips moves forward, as a clock on the wall would.
-pub fn moment(day: Date, hhmm: i32, zone: &TimeZone) -> Time {
+pub fn moment(day: Date, hhmm: i64, zone: &TimeZone) -> Time {
     let t = day.at((hhmm / 100).clamp(0, 23) as i8, (hhmm % 100).clamp(0, 59) as i8, 0, 0);
     zone.to_ambiguous_zoned_datetime(t).compatible().map(|z| Time::from(&z)).unwrap_or_default()
 }
 
 /// 1 = Monday … 7 = Sunday.
-pub fn weekday(day: Date) -> i32 {
-    day.weekday().to_monday_one_offset() as i32
+pub fn weekday(day: Date) -> i64 {
+    day.weekday().to_monday_one_offset() as i64
 }
 
 pub fn key(day: Date) -> String {
@@ -110,12 +110,12 @@ mod tests {
     use jiff::civil::DateTime;
 
     #[derive(Default)]
-    struct It(i32, i32, &'static str, &'static str, &'static [i32]);
+    struct It(i64, i64, &'static str, &'static str, &'static [i64]);
     impl Slot for It {
-        fn start_time(&self) -> i32 {
+        fn start_time(&self) -> i64 {
             self.0
         }
-        fn end_time(&self) -> i32 {
+        fn end_time(&self) -> i64 {
             self.1
         }
         fn start_date(&self) -> &str {
@@ -124,7 +124,7 @@ mod tests {
         fn end_date(&self) -> &str {
             self.3
         }
-        fn days(&self) -> &[i32] {
+        fn days(&self) -> &[i64] {
             self.4
         }
     }

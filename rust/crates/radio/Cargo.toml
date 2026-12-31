@@ -1,0 +1,51 @@
+[package]
+name = "radio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+arc-swap = "1"
+argon2 = "0.5"
+async-trait = "0.1"
+base.workspace = true
+base64.workspace = true
+bytes.workspace = true
+data.workspace = true
+files.workspace = true
+flate2 = "1"
+futures-util = "0.3"
+hex = "0.4"
+ipnet = "2"
+jiff.workspace = true
+maxminddb = "0.35"
+md-5 = "0.11"
+percent-encoding = "2"
+rand = "0.9"
+regex = "1"
+reqwest.workspace = true
+rustix = { version = "1", features = ["fs", "net", "process"] }
+rustls = "0.23"
+serde.workspace = true
+serde_json.workspace = true
+sha1 = "0.11"
+sha2 = "0.11"
+sound.workspace = true
+station.workspace = true
+store.workspace = true
+tokio.workspace = true
+tokio-rustls = "0.26"
+tokio-util = { version = "0.7", features = ["io"] }
+tracing.workspace = true
+unicode-normalization = "0.1"
+url = "2"
+vault.workspace = true
+webpki-roots = "1"
+wire.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true
