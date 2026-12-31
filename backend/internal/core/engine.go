@@ -40,6 +40,7 @@ type Engine struct {
 
 	plan      kept[[]*model.Playlist]
 	lives     kept[[]model.LiveVideo]
+	opus      stream.Opus // the sound of the calls
 	calls     kept[[]model.BotCall]
 	relays    kept[[]model.Relay]
 	hls       atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
@@ -133,6 +134,7 @@ type OnAir struct {
 func newEngine(a *App, id uint) *Engine {
 	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{})}
 	e.st.Store(&model.Station{ID: id})
+	e.opus.Master = e.master
 	e.Reload()
 	return e
 }

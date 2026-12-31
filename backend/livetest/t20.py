@@ -35,7 +35,9 @@ x=c.get(S+"/calls"); check("strangers can't fill the list",sum(1 for k in x if k
 c.put(f"{S}/bots/{T}",{"open":True}); t=cmd(command="play",place="-1008000000000",title="Open"); x=[k for k in c.get(S+"/calls") if k["title"]=="Open"]; check("open to everyone, if one wants","is coming" in t and x and x[0]["is_enabled"],t); c.delete(f"{S}/calls/{x[0]['id']}"); r=c.put(f"{S}/bots/{T}",{"open":False}); check("the secrets survive that",c.status==200 and sync()["telegram"]["token"]==BOT,r)
 check("/play",cmd(command="play",place=G,title="Friends")=="Demo Radio is coming to the call."); w=sync()["telegram"]["calls"]; check("the call is there",len(w)==1 and w[0]["place"]==G and not w[0]["video"],w)
 u=urllib.parse.urlparse(w[0]["fallback"]); check("the inside address leads to the station",u.hostname=="openregia" and u.path.startswith("/listen/demo/"),w)
-q=urllib.parse.urlparse(w[0]["url"]).path; x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",f"http://{HOST}:8080{q}"],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("the sound comes as it leaves the station",x["codec_name"]=="pcm_s16le" and x["sample_rate"]=="44100" and x["channels"]==2,x)
+q=urllib.parse.urlparse(w[0]["url"]).path; x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",f"http://{HOST}:8080{q}"],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("the sound comes ready to be sent",x["codec_name"]=="opus" and x["sample_rate"]=="48000" and x["channels"]==2,x)
+def sizes(url,sec): r=subprocess.run(["ffmpeg","-v","error","-t",str(sec),"-i",url,"-map","0:a","-c","copy","-f","framecrc","-"],capture_output=True,text=True,timeout=40).stdout.splitlines(); return [int(l.split(",")[4]) for l in r if l[:1] not in "#"]
+z=sizes(f"http://{HOST}:8080{q}",4); check("at the most Opus can hold",len(z)>150 and set(z)=={1275},(len(z),set(z)))
 y=C(); y.get(q.replace(TOKEN,"x"*64)); check("only with the secret",y.status==404,y.status)
 K=str(w[0]["id"]); R={"status":"ready","name":"@demo_bot","user":"Radio","places":[{"id":G,"title":"Friends","kind":"group"}]}
 sync(**{T:{**R,"calls":{K:{"status":"on_air","since":int(time.time())}}}}); x=c.get(S+"/calls")[0]; check("on air, seen in the panel",x["status"]=="on_air" and x["title"]=="Friends" and x["since"],x)
@@ -49,9 +51,11 @@ check("the video is there for the call",c2.status==200 and b"#EXTM3U" in v,c2.st
 time.sleep(8); v=c2.get(p).decode(); n=int(re.search(r"SEQUENCE:(\d+)",v)[1])+v.count("#EXTINF")-4; f=c2.get(f"{p}?from={n}").decode(); check("the call can start from a fixed piece",f"SEQUENCE:{n}\n" in f and 3<=f.count("#EXTINF")<=6,f)
 first=lambda k: float(subprocess.run(["ffprobe","-v","error","-live_start_index","0","-select_streams",k,"-show_entries","packet=pts_time","-read_intervals","%+#1","-of","csv=p=0",f"http://{HOST}:8080{p}?from={n}"],capture_output=True,text=True,timeout=40).stdout.split()[0].strip(","))
 a=first("a:0"); time.sleep(3); b=first("v:0"); check("sound and picture start together",abs(a-b)<0.1,(a,b))
+z=sizes(f"http://{HOST}:8080{p}?from={n}",4); check("the sound of the video is not encoded twice either",len(z)>150 and set(z)=={1275},(len(z),set(z)))
 C().get("/hls/demo/video.m3u8"); y=C(); y.get("/hls/demo/video.m3u8"); check("but not for the public",y.status==404,y.status); y.get(p.replace(TOKEN,"x"*64)); check("nor without the secret",y.status==404,y.status)
 check("somebody closes the call: we do not insist",cmd(command="closed",place=G)=="" and sync()["telegram"]["calls"]==[]); check("/stop",cmd(command="stop",place=G)!="")
 r=c.post(S+"/calls",{"account_id":int(D),"place":"abc"}); check("a place must be chosen",c.status==400,r); r=c.post(S+"/calls",{"account_id":int(D),"place":"112233445566","title":"Lounge","video":True,"volume":80}); w=sync()["discord"]["calls"][0]; check("on Discord there is no video",w["video"] is False and w["volume"]==80,w)
+x=json.loads(subprocess.run(["ffprobe","-v","error","-show_streams","-of","json",f"http://{HOST}:8080{urllib.parse.urlparse(w['url']).path}"],capture_output=True,text=True,timeout=40).stdout)["streams"][0]; check("Discord gets the sound as it leaves the station",x["codec_name"]=="pcm_s16le" and x["sample_rate"]=="44100" and x["channels"]==2,x)
 c.post(S+"/calls",{"account_id":int(D),"place":"112233445566"}); check("the same place only once",c.status==400,c.status)
 c.post(S+"/calls",{"account_id":999,"place":"1"}); check("not with the account of others",c.status>=400,c.status)
 

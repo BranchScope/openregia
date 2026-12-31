@@ -2,6 +2,15 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.8.3
+
+**The Telegram calls at the best they can sound**
+
+- 🎧 The sound of the [Telegram calls](docs/calls.md#what-it-costs-the-server) leaves at a steady 510 kbit/s, the most they allow, and the bot passes it on as it is
+- 📺 With the video on, the sound used to be compressed twice: once for the video, once for the call. Now it is once, and it stays in time with the picture
+- 🔋 One preparation serves all the Telegram calls of a station, and it rests when there are none
+- 🤖 The bots use the newest version of the library that takes them into the calls
+
 ## 1.8.2
 
 **Statistics that open at once, even after years on air**

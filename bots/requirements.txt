@@ -2,8 +2,8 @@
 pyrogrammod==2.4.1
 tgcrypto-pyrofork==1.2.8
 # 4.0 is a release candidate, but 3.x sends the sound in mono at 32 kbit/s and encodes the video a second time
-py-tgcalls==4.0.0rc1
-ntgcalls==4.0.0rc4
+py-tgcalls==4.0.0rc2
+ntgcalls==4.0.0rc6
 # Discord: voice channels, with the end-to-end encryption that Discord requires
 discord.py==2.7.1
 davey==0.2.2

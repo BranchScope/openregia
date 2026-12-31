@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"math"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -25,18 +26,52 @@ type encoder struct {
 	asleep atomic.Bool // changes with mu held
 	wake   chan struct{}
 
-	mu   sync.Mutex
-	sent rate.Meter
-	out  map[chan []byte]bool // true once it received its first complete picture
-	head map[byte][]byte      // what a receiver must know before anything else, by type of tag
+	mu    sync.Mutex
+	sent  rate.Meter
+	out   map[chan []byte]*receiver
+	head  map[byte][]byte // what a receiver must know before anything else, by type of tag
+	heard *heard
 }
+
+// heard are the samples of the last pictures of a run, for who wants a sound made on its own.
+type heard struct {
+	pcm   [][]byte
+	first int64 // the number of the oldest
+	base  int64 // the time of picture 0, in milliseconds. -1: it has not come out yet
+}
+
+// since gives the samples from the picture of that moment on.
+func (p *heard) since(at int64) ([][]byte, bool) {
+	n := int64(math.Round(float64(at-p.base)*FPS/1000)) - p.first
+	if n < 0 || n > int64(len(p.pcm)) {
+		return nil, false // it never happens: the encoder holds less than what is kept
+	}
+	return p.pcm[n:], true
+}
+
+type receiver struct {
+	going bool        // it received its first complete picture
+	pcm   chan []byte // where the samples that go with the pictures end up, for who does not take the sound that comes along
+}
+
+// remembered is how many pictures the samples are kept for: many more than those inside the encoder.
+const remembered = 4 * FPS
 
 func (x *encoder) close() { x.stop() }
 
-func (x *encoder) join() (chan []byte, func()) {
+func (x *encoder) join() (chan []byte, func()) { return x.receive(&receiver{}) }
+
+// joinPlain gives the pictures alone, and the samples from the first of them on.
+func (x *encoder) joinPlain() (pictures, pcm chan []byte, leave func()) {
+	r := &receiver{pcm: make(chan []byte, 20*FPS)}
+	pictures, leave = x.receive(r)
+	return pictures, r.pcm, leave
+}
+
+func (x *encoder) receive(r *receiver) (chan []byte, func()) {
 	ch := make(chan []byte, 1536) // 20 seconds, for a network that stops and starts again
 	x.mu.Lock()
-	x.out[ch] = false
+	x.out[ch] = r
 	x.mu.Unlock()
 	select {
 	case x.wake <- struct{}{}:
@@ -44,11 +79,42 @@ func (x *encoder) join() (chan []byte, func()) {
 	}
 	return ch, func() {
 		x.mu.Lock()
-		if _, ok := x.out[ch]; ok {
-			delete(x.out, ch)
-			close(ch)
-		}
+		x.drop(ch)
 		x.mu.Unlock()
+	}
+}
+
+// drop sends a receiver away. With mu held.
+func (x *encoder) drop(ch chan []byte) {
+	r := x.out[ch]
+	if r == nil {
+		return
+	}
+	delete(x.out, ch)
+	close(ch)
+	if r.pcm != nil {
+		close(r.pcm)
+	}
+}
+
+// remember sets aside the samples of a picture, and hands them to who wants them plain.
+func (x *encoder) remember(p *heard, pcm []byte) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if p != x.heard {
+		return // another run has begun
+	}
+	if p.pcm = append(p.pcm, pcm); len(p.pcm) > remembered {
+		p.pcm, p.first = p.pcm[1:], p.first+1
+	}
+	for ch, r := range x.out {
+		if r.pcm != nil && r.going {
+			select {
+			case r.pcm <- pcm:
+			default:
+				x.drop(ch)
+			}
+		}
 	}
 }
 
@@ -63,8 +129,7 @@ func (x *encoder) run(ctx context.Context) {
 		}
 		x.mu.Lock() // whoever was receiving starts over with the new encoder
 		for ch := range x.out {
-			delete(x.out, ch)
-			close(ch)
+			x.drop(ch)
 		}
 		x.mu.Unlock()
 		select {
@@ -123,6 +188,10 @@ func (x *encoder) encode(outer context.Context) error {
 	ctx, cancel := context.WithCancel(outer)
 	defer cancel()
 	go x.doze(ctx, cancel)
+	now := &heard{base: -1}
+	x.mu.Lock()
+	x.heard = now
+	x.mu.Unlock()
 	s, err := startSender(ctx, x.q)
 	if err != nil {
 		return err
@@ -130,7 +199,7 @@ func (x *encoder) encode(outer context.Context) error {
 	// Sound and pictures travel on their own: while it starts, ffmpeg wants a lot of one without taking the other.
 	pcm, frames := make(chan []byte, 4*FPS), make(chan tick, 2*FPS)
 	var same repeats
-	go x.split(ctx, frames, pcm)
+	go x.split(ctx, frames, pcm, now)
 	go func() {
 		defer s.sound.Close()
 		for b := range pcm {
@@ -169,7 +238,7 @@ func (x *encoder) encode(outer context.Context) error {
 }
 
 // split hands the sound and the pictures to who takes care of each.
-func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []byte) {
+func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []byte, now *heard) {
 	defer close(pcm)
 	defer close(frames)
 	for {
@@ -184,6 +253,7 @@ func (x *encoder) split(ctx context.Context, frames chan<- tick, pcm chan<- []by
 			}
 			select {
 			case pcm <- t.pcm:
+				x.remember(now, t.pcm)
 			case <-ctx.Done():
 				return
 			}
@@ -236,20 +306,36 @@ func (x *encoder) share(b flv.Tag) {
 		x.head[b.Kind()] = b
 	}
 	start := b.Whole()
-	for ch, going := range x.out {
+	if start && x.heard != nil && x.heard.base < 0 {
+		x.heard.base = b.At()
+	}
+	for ch, r := range x.out {
 		p := b
-		if !going {
+		if r.pcm != nil && b.Kind() == flv.Sound {
+			continue
+		}
+		if !r.going {
 			if !start || x.head[flv.Sound] == nil || x.head[flv.Picture] == nil {
 				continue
 			}
-			p = slices.Concat([]byte(flv.Opening), x.head[flv.Facts], x.head[flv.Picture], x.head[flv.Sound], b)
-			x.out[ch] = true
+			if r.pcm == nil {
+				p = slices.Concat([]byte(flv.Opening), x.head[flv.Facts], x.head[flv.Picture], x.head[flv.Sound], b)
+			} else {
+				pcm, ok := x.heard.since(b.At())
+				if !ok {
+					continue
+				}
+				for _, s := range pcm {
+					r.pcm <- s
+				}
+				p = slices.Concat([]byte(flv.Silent), x.head[flv.Facts], x.head[flv.Picture], b)
+			}
+			r.going = true
 		}
 		select {
 		case ch <- p:
 		default: // the platform takes it too slowly: better to start over than to send broken pictures
-			delete(x.out, ch)
-			close(ch)
+			x.drop(ch)
 		}
 	}
 }

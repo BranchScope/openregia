@@ -305,7 +305,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
 	}
 	if q, calls := e.botsVideo(); calls {
-		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q), Dir: e.CallsVideoDir()})
+		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q), Dir: e.CallsVideoDir(), Opus: true})
 	}
 	return out
 }

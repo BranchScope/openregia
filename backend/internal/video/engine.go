@@ -27,6 +27,7 @@ type Output struct {
 	URL     string // rtmp:// or rtmps://, key included
 	Dir     string // or a folder, for HLS
 	File    string // or a file. When it exists already the rest goes in another one
+	Opus    bool   // the calls want this sound: they send it as it is
 	Secret  string // hidden from messages
 }
 
@@ -495,7 +496,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, away: e.away, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]bool{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, away: e.away, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	x.asleep.Store(true)
 	go x.run(ctx)
 	return x

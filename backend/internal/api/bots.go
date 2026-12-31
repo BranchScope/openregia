@@ -31,14 +31,17 @@ func (s *Server) botRoutes() {
 		http.ServeFile(w, r, p)
 	})
 	s.handle("POST", "/api/bots/command", "public", "for_the_program_of_the_bots", s.botsCommand)
-	s.mux.HandleFunc("GET /api/bots/sound/{token}/{station}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
-		if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {
-			http.NotFound(w, r)
-			return
-		}
-		s.app.ServeBotsSound(w, r, uint(id))
-	})
+	for format, serve := range map[string]func(http.ResponseWriter, *http.Request, uint){"sound": s.app.ServeBotsSound, "opus": s.app.ServeBotsOpus} {
+		s.mux.HandleFunc("GET /api/bots/"+format+"/{token}/{station}", func(w http.ResponseWriter, r *http.Request) {
+			id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
+			if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			serve(w, r, uint(id))
+		})
+	}
 	s.mux.HandleFunc("GET /api/bots/video/{token}/{station}/{file}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseUint(r.PathValue("station"), 10, 32)
 		if err != nil || !s.app.BotsAllowed(r.PathValue("token")) {

@@ -326,7 +326,8 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 	a.serveHLS(w, r, st, dir, file)
 }
 
-// ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file.
+// ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file. Discord
+// gets it this way, because every channel has a quality of its own.
 func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uint) {
 	m := a.Engine(station).master()
 	if m == nil {
@@ -336,11 +337,27 @@ func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uin
 	ch, stop := m.TapFrom(2)
 	defer stop()
 	w.Header().Set("Content-Type", stream.Master)
-	w.Header().Set("Cache-Control", "no-store")
-	fl := http.NewResponseController(w)
 	if _, err := w.Write(stream.MasterHead()); err != nil {
 		return
 	}
+	pass(w, r, ch)
+}
+
+// ServeBotsOpus hands the same sound already encoded, for the calls that can send it as it is.
+func (a *App) ServeBotsOpus(w http.ResponseWriter, r *http.Request, station uint) {
+	ch, stop, err := a.Engine(station).opus.Join()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer stop()
+	w.Header().Set("Content-Type", "audio/ogg")
+	pass(w, r, ch)
+}
+
+// pass writes a sound that never ends, as long as it comes and somebody takes it.
+func pass(w http.ResponseWriter, r *http.Request, ch <-chan []byte) {
+	fl := http.NewResponseController(w)
 	for {
 		select {
 		case b, ok := <-ch:

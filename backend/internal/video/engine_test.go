@@ -62,11 +62,15 @@ func TestEngine(t *testing.T) {
 	e.Show(Look{Station: "Test"}, Card{Title: "Track", Started: started, Length: 60}, &Clip{Path: clip, Started: started, Length: 60})
 	out := filepath.Join(dir, "hls")
 	q := Quality{Size: Size{640, 360}, Video: 700, Audio: 96, Seconds: true}
-	e.Set([]Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}}, true)
-	time.Sleep(28 * time.Second)
+	outputs := []Output{{ID: "page", Quality: q, Dir: out}, {ID: "nobody", Quality: q, URL: "rtmp://127.0.0.1:9/live/secret", Secret: "secret"}, {ID: "platform", Quality: q, URL: filepath.Join(dir, "sent.flv")}}
+	e.Set(outputs, true)
+	time.Sleep(7300 * time.Millisecond)
+	calls := filepath.Join(dir, "calls") // somebody calls while the encoder is already at work
+	e.Set(append(outputs, Output{ID: "calls", Quality: q, Dir: calls, Opus: true}), true)
+	time.Sleep(20700 * time.Millisecond)
 	st := e.States()
-	if st["page"].Status != OnAir {
-		t.Errorf("page: %+v", st["page"])
+	if st["page"].Status != OnAir || st["calls"].Status != OnAir {
+		t.Errorf("page: %+v, calls: %+v", st["page"], st["calls"])
 	}
 	if s := st["nobody"]; s.Status != Failed || s.Error == "" || strings.Contains(s.Error, "secret") {
 		t.Errorf("nobody: %+v", s)
@@ -100,25 +104,39 @@ func TestEngine(t *testing.T) {
 			t.Errorf("the pictures do not begin with their format: % x", v)
 		}
 	}
-	// Brightness of each frame, and the sound, from the segments.
-	list, _ := filepath.Glob(out + "/*.ts")
-	if len(list) < 5 {
-		t.Fatalf("%d segments", len(list))
-	}
-	all := filepath.Join(dir, "all.ts")
-	f, _ := os.Create(all)
-	for i := range 100 {
-		for _, p := range list {
-			if strings.HasSuffix(p, "_"+itoa(i)+".ts") {
-				b, _ := os.ReadFile(p)
-				_, _ = f.Write(b)
+	var all []string
+	for _, from := range []string{out, calls} {
+		list, _ := filepath.Glob(from + "/*.ts")
+		if len(list) < 5 {
+			t.Fatalf("%d segments", len(list))
+		}
+		f, _ := os.Create(from + ".ts")
+		for i := range 100 {
+			for _, p := range list {
+				if strings.HasSuffix(p, "_"+itoa(i)+".ts") {
+					b, _ := os.ReadFile(p)
+					_, _ = f.Write(b)
+				}
 			}
 		}
+		_ = f.Close()
+		all = append(all, from+".ts")
 	}
-	_ = f.Close()
 	e.Set(nil, false)
-	told := run("ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,sample_rate", "-of", "csv=p=0", all)
-	t.Log(strings.Fields(told))
+	for i, codec := range []string{"aac", "opus"} {
+		told := run("ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,r_frame_rate,sample_rate", "-of", "csv=p=0", all[i])
+		t.Log(strings.Fields(told))
+		if !strings.Contains(told, codec) {
+			t.Errorf("the sound is not %s", codec)
+		}
+		inTime(t, run, clip, all[i])
+	}
+}
+
+// inTime looks at the brightness of each picture, and at the sound: what they show and what they say must go together.
+func inTime(t *testing.T, run func(...string) string, clip, all string) {
+	t.Helper()
+	dir := filepath.Dir(all)
 	// Where the picture turns white must be where second 20 of the sound is heard.
 	white := run("ffmpeg", "-hide_banner", "-nostats", "-i", all, "-map", "0:v", "-vf", "crop=600:200:20:20,blackdetect=d=0.3:pix_th=0.2", "-f", "null", "-")
 	t.Log(white[strings.Index(white, "black_start"):])

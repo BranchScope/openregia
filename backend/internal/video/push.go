@@ -18,6 +18,7 @@ import (
 	"openregia/internal/carry"
 	"openregia/internal/flv"
 	"openregia/internal/rate"
+	"openregia/internal/stream"
 )
 
 // push sends the video to one platform, and tries again when the connection breaks.
@@ -114,7 +115,13 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
-		"-f", "flv", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy"}
+		"-f", "flv", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0"}
+	if p.out.Opus {
+		args = append(args, "-thread_queue_size", "1024", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(Rate), "-ac", "2", "-i", "pipe:3", "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy")
+		args = append(args, stream.OpusArgs()...)
+	} else {
+		args = append(args, "-map", "0:v:0", "-map", "0:a:0", "-c", "copy")
+	}
 	if p.out.Dir != "" {
 		_ = os.RemoveAll(p.out.Dir)
 		if err := os.MkdirAll(p.out.Dir, 0o755); err != nil {
@@ -142,11 +149,38 @@ func (p *push) send(ctx context.Context, x *encoder) string {
 		return err.Error()
 	}
 	cmd.Cancel, cmd.WaitDelay = in.Close, 4*time.Second
+	var sound *os.File
+	if p.out.Opus {
+		out, in, err := os.Pipe()
+		if err != nil {
+			return err.Error()
+		}
+		defer out.Close()
+		cmd.ExtraFiles, sound = []*os.File{out}, in
+	}
 	if err := cmd.Start(); err != nil {
+		if sound != nil {
+			_ = sound.Close()
+		}
 		return err.Error()
 	}
 	p.times.Add(1)
-	feed, leave := x.join()
+	var feed, pcm chan []byte
+	var leave func()
+	if sound == nil {
+		feed, leave = x.join()
+	} else {
+		feed, pcm, leave = x.joinPlain()
+		go func() {
+			defer sound.Close()
+			for b := range pcm {
+				if _, err := sound.Write(b); err != nil {
+					cancel()
+					return
+				}
+			}
+		}()
+	}
 	defer leave()
 	slow := atomic.Bool{}
 	go func() {

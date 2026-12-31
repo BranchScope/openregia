@@ -184,11 +184,15 @@ func (a *App) SyncBots(reports map[uint]*BotReport) []BotWork {
 					listen, best = m.URL, r
 				}
 			}
+			sound := "sound"
+			if b.Kind == "telegram" { // it takes the sound already encoded
+				sound = "opus"
+			}
 			for _, c := range e.Calls() {
 				if c.AccountID != b.ID {
 					continue
 				}
-				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/sound/" + token + "/" + strconv.Itoa(int(st.ID)),
+				x := BotCallWork{ID: c.ID, Place: c.Place, Video: c.Video && b.Kind == "telegram", Quality: c.Quality, Volume: c.Volume, URL: inside + "/api/bots/" + sound + "/" + token + "/" + strconv.Itoa(int(st.ID)),
 					Fallback: inside + localPath(listen)}
 				if x.Video {
 					x.VideoURL = inside + "/api/bots/video/" + token + "/" + strconv.Itoa(int(st.ID)) + "/video.m3u8"
