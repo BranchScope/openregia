@@ -23,6 +23,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"openregia/internal/carry"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
@@ -99,6 +100,7 @@ type App struct {
 	relays   relayStats
 	load     serverLoad
 	https    httpsState
+	vitals   vitals
 	proxy    frontProxy
 	bots     bots
 	upd      updates
@@ -280,7 +282,9 @@ func (a *App) Start() {
 		a.Engine(id)
 	}
 	a.Jobs.Start()
+	carry.Hello()
 	go a.runScheduler()
+	go a.watchVitals()
 	go a.keepCertificate()
 	if s := a.standby.Load(); s != nil {
 		go a.runStandby(s)
@@ -291,7 +295,7 @@ func (a *App) Stop() {
 	a.stop()
 	var wg sync.WaitGroup
 	for _, e := range a.Engines() {
-		wg.Go(e.shutdown)
+		wg.Go(func() { e.shutdown(true) })
 	}
 	wg.Wait()
 	now := time.Now()
@@ -336,7 +340,7 @@ func (a *App) dropEngine(id uint) {
 	delete(a.engines, id)
 	a.emu.Unlock()
 	if e != nil {
-		e.shutdown()
+		e.shutdown(false)
 	}
 	a.Hub.Sync(id, nil)
 }

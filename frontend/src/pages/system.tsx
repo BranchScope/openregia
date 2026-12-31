@@ -9,6 +9,7 @@ import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
 import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { KeyPanel, useKeys } from './keys'
+import { Prometheus, ServerHistory, Warnings, WhoWorks, type Warning, type Work } from './server'
 import { LogText, SaveBar } from './settings'
 
 export interface Settings {
@@ -759,6 +760,8 @@ interface Sys {
   net_in: number
   net_out: number
   analysis_pending: number
+  work: Work
+  warnings: Warning[] | null
   started_at: string
   stations: { id: number; uuid: string; name: string; listeners: number; status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string } }[]
 }
@@ -771,6 +774,7 @@ export function StatusPage() {
   if (!s) return <Loading rows={8} />
   return (
     <Page title={t('server_status')} intro={rich('openregia_version_running_for_duration_free', { version: s.version, duration: span((Date.now() - +new Date(s.started_at)) / 1000), a: (x) => <a className="font-semibold text-brand-ink hover:underline" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">{x}</a> })}>
+      <Warnings list={s.warnings} />
       <div className="grid gap-x-8 gap-y-5 border-y border-line py-5 sm:grid-cols-3">
         {(
           [
@@ -812,6 +816,9 @@ export function StatusPage() {
           ))}
         </Table>
       </Panel>
+      <WhoWorks work={s.work} cpus={s.cpus} />
+      <ServerHistory />
+      <Prometheus />
       {log.data && (
         <Panel flush title={t('openregias_log')}>
           <LogText text={log.data.text} follow />

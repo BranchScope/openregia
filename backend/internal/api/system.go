@@ -1,6 +1,8 @@
 package api
 
 import (
+	"io"
+
 	psnet "github.com/shirou/gopsutil/v4/net"
 
 	"runtime"
@@ -27,6 +29,21 @@ func (s *Server) systemRoutes() {
 	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
 	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
+	s.handle("GET", "/api/system/history", "user", "how_the_server_did_in_the_last_days", func(c *Ctx) error {
+		if !seesServer(c) {
+			return errDenied
+		}
+		days, _ := strconv.Atoi(c.Q("days"))
+		return c.JSON(c.App.Vitals(days))
+	})
+	s.handle("GET", "/api/metrics", "user", "the_state_of_the_server_for_prometheus", func(c *Ctx) error {
+		if !seesServer(c) {
+			return errDenied
+		}
+		c.W.Header().Set("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
+		_, err := io.WriteString(c.W, c.App.Metrics())
+		return err
+	})
 }
 
 func moveFromAzuraCast(c *Ctx) error {
@@ -72,8 +89,12 @@ func systemLog(c *Ctx) error {
 	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
 }
 
+func seesServer(c *Ctx) bool {
+	return core.CanGlobal(c.User, "logs") || core.CanGlobal(c.User, "settings")
+}
+
 func systemStatus(c *Ctx) error {
-	if len(core.GlobalActions) > 0 && !core.CanGlobal(c.User, "logs") && !core.CanGlobal(c.User, "settings") {
+	if !seesServer(c) {
 		return errDenied
 	}
 	pc, _ := cpu.Percent(200*time.Millisecond, false)
@@ -81,7 +102,8 @@ func systemStatus(c *Ctx) error {
 	du, _ := disk.Usage(c.App.Cfg.DataDir)
 	la, _ := load.Avg()
 	in, out := network.speed()
-	res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": in, "net_out": out, "analysis_pending": c.App.Jobs.Pending()}
+	res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": in, "net_out": out, "analysis_pending": c.App.Jobs.Pending(),
+		"work": c.App.Work(), "warnings": c.App.Warnings()}
 	if len(pc) > 0 {
 		res["cpu"] = pc[0]
 	}

@@ -18,6 +18,34 @@ Some home routers do not let a computer reach itself through its public address.
 
 Whether a stream key is right can only be seen by going live. The check-up tells you that the platform answers, not that it will take the key.
 
+## What the server is doing
+
+**System > Server status**, from version 1.8.0, shows more than how full the server is:
+
+- **Who is using the processor**: mixing the programming, live video, sound encoded for listeners, jobs that can wait, and everything else on the machine.
+- **How the server did** in the last day or in the last seven: processor, memory, lost frames of the live video and holes in the sound. A hole is counted when the sound of a station stops for a second or more.
+- **Taken by the provider**: on a rented server the processor is often shared with other customers. When they need it, yours waits, and the sound or a live can stop for a moment even if your server looks almost idle.
+
+When something is about to be heard, a warning appears at the top of the page and reaches the [Telegram remote control](remote-control.md), if you use it: processor above 90% for five minutes, memory above 93%, more than ten seconds of video lost in five minutes, three holes in the sound in ten minutes, more than 10% of the processor taken by the provider, disk almost full. Each warning arrives once, and again only if the problem comes back after a quarter of an hour of calm.
+
+OpenRegia looks every ten seconds and writes one row every five minutes. It keeps them for seven days.
+
+### Prometheus and Grafana
+
+If you already use them, the same numbers are at `/api/metrics`. Create an API key under **Account > API keys**, with a user who may see the server, and add this to `prometheus.yml`:
+
+```yaml
+scrape_configs:
+  - job_name: openregia
+    scheme: https
+    metrics_path: /api/metrics
+    authorization: { credentials: "your API key" }
+    static_configs:
+      - targets: ["radio.example.com"]
+```
+
+Every name starts with `openregia_`: for example `openregia_station_listeners`, `openregia_sound_holes_total`, `openregia_video_frames_late_total` and `openregia_machine_cpu_stolen_seconds_total`.
+
 ## Updates
 
 **System > Updates** says whether there is a new version and what changes in it. Once a day OpenRegia reads the public list on GitHub, and tells it nothing about your radio. You can turn this off on the same page.
@@ -30,7 +58,7 @@ On the server, in the OpenRegia folder:
 ./openregia.sh update
 ```
 
-It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute.
+It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute. The [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air, with a card that says you will be right back.
 
 Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
 
