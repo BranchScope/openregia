@@ -1,6 +1,6 @@
 # Diretta video
 
-La tua stazione può essere anche una diretta video, su YouTube, Twitch, Instagram, Facebook, Telegram, Kick, TikTok e qualsiasi servizio che accetti RTMP. OpenRegia disegna il video da solo: il brano in onda con la copertina, l'artista, l'avanzamento, cosa arriva dopo e le barre che si muovono con la musica. Non c'è niente da installare e nessun computer da lasciare acceso.
+La tua stazione può essere anche una diretta video, su YouTube, Twitch, Instagram, Facebook, Telegram, Kick, TikTok e qualsiasi servizio che accetti RTMP. OpenRegia disegna il video da solo: il brano in onda con la copertina, l'artista, l'avanzamento, cosa arriva dopo e le barre che si muovono con la musica. Non c'è niente da installare e nessun computer da lasciare acceso. Se però ne hai uno con una scheda grafica, [il lavoro pesante può farlo lui](#creato-dal-tuo-computer) al posto del server.
 
 Trovi tutto in **Integrazioni > Diretta video**.
 
@@ -168,6 +168,41 @@ Le chiavi si mettono nella diretta stessa, in **Conta chi guarda**. Senza, la di
 ## L'indirizzo nel video
 
 L'indirizzo della stazione sta nell'angolo in alto, così chi guarda sa dove trovarti. Per toglierlo spegni **Mostra l'indirizzo della stazione in alto**.
+
+## Creato dal tuo computer
+
+_Dalla versione 1.10.0._ Disegnare e codificare il video è il lavoro più pesante per il tuo server. Può farlo un tuo computer con una scheda grafica, e al server resta l'audio. È in **Integrazioni > Diretta video > Crea i video sul tuo computer**.
+
+1. Premi **Aggiungi un computer** e dagli un nome. Se sai quanto può inviare la sua linea, scrivilo: quello che non ci sta lo fa il server.
+2. La finestra ti chiede che computer è e ti dà il suo programma, per Windows, Mac o Linux. Aprilo lì. Appena si collega la pagina te lo dice, e con quale scheda codifica.
+3. Tutto qui. Le dirette accese passano a quel computer da sole, senza interrompersi.
+
+**Se il computer si spegne o perde la linea, continua il server** in un secondo o due: chi guarda non vede salti, e le piattaforme non si accorgono di niente. Quando il computer torna, riprende lui il video.
+
+| Due dirette, 1080p a 60 e 720p a 30, e la pagina | Create dal server | Create dal computer |
+|---|---|---|
+| Processore del server | 64% di un core | 24% di un core |
+| Memoria del server | 766 MB | 342 MB |
+| Processore del computer | niente | 32% di un core |
+| Il suo codificatore video | niente | 30% |
+| Dal server al computer | niente | 0,3 Mbit/s |
+
+Il computer aveva una NVIDIA RTX 5070 Ti. Da lì al server partono i video finiti, quindi alla sua linea serve in upload quello che ricevono le piattaforme: la pagina dice quanto, per quello che è acceso. Poi il server manda ognuno alla sua piattaforma, come sempre.
+
+**Cosa usa.** Le schede NVIDIA, Intel e AMD, e il codificatore dei Mac. Se non c'è niente di tutto questo usa il processore. Le immagini sono le stesse che farebbe il server: stesso aspetto, commenti, testi, telecamere, e i video dei brani, che legge dal server mentre vanno in onda.
+
+**Su Windows** la prima volta si ferma con una finestra blu, perché Windows non conosce ancora questo programma: premi "Ulteriori informazioni", poi "Esegui comunque". Scarica anche [FFmpeg](https://ffmpeg.org), che codifica i video, dal suo progetto su GitHub, circa 200 MB, e controlla che sia il file giusto. **Su Mac e Linux** FFmpeg lo installi tu: la finestra ti dà il comando.
+
+**Buono a sapersi**
+
+- Lascia aperta la sua finestra. La prima volta ti chiede se partire da solo quando accendi il computer.
+- Quando il server si aggiorna, il programma si aggiorna da solo prendendo la versione nuova dal server.
+- Nel programma c'è una chiave: chi ha quel file può prendere il posto del tuo computer. Se finisce nelle mani sbagliate, **Dagli una nuova chiave** chiude quella vecchia. La chiave non apre il gestionale, e il programma non riceve mai le chiavi delle piattaforme.
+- Puoi aggiungere fino a cinque computer. Ne lavora uno alla volta, e un altro prende il suo posto quando se ne va.
+- Con un computer collegato, i fotogrammi al secondo in **Automatico** sono 60.
+- Crea tutti i video in diretta della stazione: quelli per le piattaforme, per la pagina pubblica, per le chiamate Telegram, e quello che [conservi di tutta la diretta](#il-video-di-tutta-la-diretta).
+
+Finora è stato provato con una scheda NVIDIA, con il programma per Linux. Quelli per Windows e Mac nascono dallo stesso codice e sono stati compilati, ma non ancora aperti su un computer vero. Se li provi, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues).
 
 ## Cosa serve al server
 

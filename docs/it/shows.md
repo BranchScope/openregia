@@ -94,11 +94,15 @@ Ognuno nella chiamata ha il suo riquadro, e il primo è il tuo. Mostra la sua te
 - Il link vale per tutto il programma, e anche se chiudi la pagina e ci torni. **Crea un nuovo link** lascia fuori chi aveva quello vecchio.
 - Le cuffie fanno la differenza: senza, il browser dell'ospite toglie l'eco e con l'eco se ne va un po' di voce.
 
-### Se un ospite non riesce a collegarsi
+### Come viaggiano le voci
 
-La voce va direttamente dal browser dell'ospite al tuo, quindi non aspetta il server e non usa la sua banda. Alcune reti non lo permettono, spesso quelle degli uffici e di certi operatori mobili. Quando succede, la voce passa da sola per il tuo server, nella stessa connessione della pagina: non c'è niente da installare né da impostare. Arriva un po' più tardi, e la telecamera di quell'ospite resta spenta.
+Dalla versione 1.10.0 ogni ospite ha una linea sola, con il tuo server, che passa voci e telecamere agli altri senza aprirle. Un ospite manda la sua voce una volta, quanti che siate, quindi sei ospiti chiedono a un telefono quanto uno. Il server usa la banda che occupano voci e telecamere, e quasi niente processore.
 
-Se hai già un ponte come [coturn](https://github.com/coturn/coturn), scrivi il suo indirizzo in **Sistema > Impostazioni > Ospiti delle dirette**. I browser lo usano prima di passare dal server, e funziona anche la telecamera.
+**Se un ospite cade, tiene il suo posto.** Torna da solo come la stessa persona, con lo stesso nome e lo stesso volume, e in onda se lo era. Chi non torna entro 25 secondi esce dalla chiamata.
+
+La linea passa dalla porta 8000, con UDP o con TCP, quello che la rete lascia passare. Se non funziona, per esempio perché quella porta è chiusa, i browser si parlano direttamente, e se non riescono nemmeno così la voce passa nella connessione della pagina. Succede tutto da solo. In quest'ultimo caso arriva un po' più tardi, e la telecamera di quell'ospite resta spenta. Per dare alla linea il meglio, [apri la porta anche per UDP](going-live.md#da-obs-e-altri-programmi-video).
+
+Se hai già un ponte come [coturn](https://github.com/coturn/coturn), scrivi il suo indirizzo in **Sistema > Impostazioni > Ospiti delle dirette**. I browser lo usano quando si parlano direttamente.
 
 Per trovarsi, i browser chiedono a un server esterno il proprio indirizzo su internet. È quello di Cloudflare, se non ne scrivi un altro, o `none` per farne a meno. L'audio non ci passa.
 

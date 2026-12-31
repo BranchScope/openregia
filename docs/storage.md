@@ -14,6 +14,40 @@ Everything here is under **System > Storage**.
 
 OpenRegia writes and deletes a small test file before it saves a new storage, so you find out right away if something is wrong. The first time it connects over SFTP it shows the fingerprint of the server and asks you to confirm it.
 
+## Step by step: a Hetzner Storage Box
+
+A Storage Box is space for rent, at a fixed price each month: the music stays there and your server only plays it. The same steps are in OpenRegia, under **System > Storage > How to rent a Hetzner Storage Box**, with a button that fills in the form for you.
+
+**1. Create the box.** Sign in to [Hetzner's console](https://console.hetzner.com/projects), open a project, choose **Storage Boxes** and then **Create Storage Box**.
+
+| On Hetzner's page | What to choose |
+|---|---|
+| Location | The one nearest to your server |
+| Type | BX11, the smallest, is enough to begin: you can make it bigger later |
+| Access | Password. Choose a long one, only for this, and keep it |
+| Additional settings | Turn on **External Reachability**. You can do without it only if your server is at Hetzner too. Leave the others off: SSH Support is not needed |
+| Name | Any name you like |
+
+**2. Write it in OpenRegia.** Under **System > Storage** press **New storage**:
+
+| In OpenRegia | What to write |
+|---|---|
+| Contains | Music |
+| Where | Another computer over SFTP |
+| Folder in the storage | `openregia/music`, without a slash at the beginning |
+| Server | The one on the page of the box, like `u123456.your-storagebox.de` |
+| Port | `22` |
+| User | The one on the page of the box, like `u123456` |
+| Password or private key | The password you chose |
+
+**3. Try it.** Press **Test and create**. The first time OpenRegia shows the fingerprint of the server and asks you to confirm it.
+
+**4. Move the music you already have**, as explained below.
+
+For the backups, do the second step again with **Backup** in place of the music and another folder, such as `openregia/backup`: the box is the same.
+
+If it does not connect, check that **External Reachability** is on, that the port is 22, and that the password has no spaces at the ends. A box just created may need a few minutes. With another provider it works the same way, if it offers SFTP.
+
 ## Moving a library that is already on air
 
 1. Add the new storage.

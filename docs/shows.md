@@ -94,11 +94,15 @@ Everybody in the call has a card, and yours is the first one. It shows their cam
 - The link works for the whole show, and again if you close the page and come back. **Make a new link** leaves out everyone who had the old one.
 - Headphones make a difference: without them the browser of the guest removes the echo, and some of the voice goes with it.
 
-### When a guest cannot connect
+### How the voices travel
 
-The voice goes straight from the browser of the guest to yours, so it does not wait for the server and does not use its bandwidth. Some networks do not allow it, often those of offices and of some phone carriers. When that happens the voice passes through your server by itself, in the same connection as the page: there is nothing to install and nothing to set. It arrives a little later, and the camera of that guest stays off.
+From version 1.10.0 every guest has one line, with your server, which passes the voices and the cameras on without opening them. A guest sends their voice once, however many you are, so six guests ask no more of a phone than one. The server spends as much bandwidth as the voices and the cameras take, and almost no processor.
 
-If you already have a relay such as [coturn](https://github.com/coturn/coturn), write its address under **System > Settings > Guests of the live shows**. The browsers use it before passing through the server, and the camera works too.
+**If a guest drops, they keep their place.** They come back by themselves as the same person, with the same name and volume, and on air if they were. Whoever does not come back within 25 seconds leaves the call.
+
+The line goes through port 8000, over UDP or TCP, whichever the network lets through. If it does not work, because that port is closed for example, the browsers talk directly with each other, and if they cannot do that either, the voice passes through the connection of the page. All of it happens by itself. In this last case it arrives a little later, and the camera of that guest stays off. To give the line its best, [open the port for UDP too](going-live.md#from-obs-and-other-video-programs).
+
+If you already have a relay such as [coturn](https://github.com/coturn/coturn), write its address under **System > Settings > Guests of the live shows**. The browsers use it when they talk directly with each other.
 
 To find each other, the browsers ask an outside server for their own address on the internet. It is the one of Cloudflare unless you write another, or `none` to do without. No sound goes through it.
 

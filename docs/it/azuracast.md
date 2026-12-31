@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Go e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.9.0 con AzuraCast 0.24.5, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.10.0 con AzuraCast 0.24.5, com'erano a dicembre 2026. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -10,13 +10,21 @@ Questa pagina confronta OpenRegia 1.9.0 con AzuraCast 0.24.5, com'erano a dicemb
 |---|---|---|
 | [Diretta video](live-video.md) su YouTube, Twitch, Telegram, Instagram e altri | Sì, disegnata da OpenRegia, con i testi e i video dei tuoi brani | Con un progetto a parte |
 | Diretta video sulla pagina pubblica | Sì, la disegna il dispositivo di chi guarda | No |
+| [La diretta video creata dal tuo computer](live-video.md#creato-dal-tuo-computer) | Un piccolo programma usa la sua scheda grafica, e se si spegne riprende il server | No |
 | [Chiamate su Telegram e Discord](calls.md) | Un bot ci suona la stazione | No |
 | Quante persone ti seguono altrove | Telegram, YouTube, Twitch, Kick, Discord | No |
-| [Ospiti in diretta](shows.md#ospiti-in-diretta) | Dal loro browser, con un link | No |
+| [Ospiti in diretta](shows.md#ospiti-in-diretta) | Dal loro browser, con un link, o da un numero di telefono (beta) | No |
+| [Uno studio per due](going-live.md#due-conduttori-con-la-stessa-regia) | Due conduttori in due posti con la stessa regia | No |
+| [Andare in diretta da OBS](going-live.md#da-obs-e-altri-programmi-video) | Il suono in radio e le immagini nella diretta video, con RTMP, SRT o WHIP | Solo il suono, da programmi che trasmettono verso Icecast o Shoutcast |
+| [Andare in diretta dal telefono](going-live.md#dal-telefono-con-una-linea-che-va-e-viene) | La registrazione non ha buchi se cade la linea | Dalla pagina dei DJ |
+| [Titoli, immagini e il tuo schermo](going-live.md#titoli-immagini-e-il-tuo-schermo-nel-video) nella diretta video | Sì, li mette insieme il tuo browser | No |
+| [Scaletta e gobbo](going-live.md#la-scaletta-e-il-gobbo) | Sì, con il gobbo sul telefono | No |
 | [Telecamere](shows.md#telecamere) di chi conduce e degli ospiti nel video | Sì, dove le vuoi tu | No |
 | [Programmi](shows.md) | Una pagina per ognuno, puntate passate, avvisi sul telefono | Palinsesto sulla pagina pubblica |
 | [Sponsor](between-the-songs.md#sponsor) | Tante volte al giorno, concorrenti lontani, resoconto da consegnare | Con playlist da preparare a mano |
-| [Annunci](between-the-songs.md#annunci) | Una voce dice l'ora, il meteo o il tuo testo | No |
+| [Orologio della radio](clock.md#lorologio) | Un'ora tipo disegnata su una ruota | Playlist a un certo minuto di ogni ora |
+| [Prova generale](clock.md#la-prova-generale) | Che cosa andrebbe in onda un altro giorno, con le cose da sistemare | I brani in coda |
+| [Annunci](between-the-songs.md#annunci) | Una voce naturale dice l'ora, il meteo o il tuo testo, con i nomi stranieri nella loro lingua | No |
 | [Voce tra due brani](between-the-songs.md#la-tua-voce-tra-due-brani), registrata prima | Sì, sentendo la fine dell'uno e l'inizio dell'altro | No |
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
 | [Montare una registrazione dalle parole](shows.md#montare-una-registrazione-dalle-parole) | Cancelli una frase, e sparisce anche dal suono | No |
@@ -30,12 +38,14 @@ Questa pagina confronta OpenRegia 1.9.0 con AzuraCast 0.24.5, com'erano a dicemb
 | [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
 | [Automazioni](automations.md) | Quando succede una cosa, ne fa un'altra anche nella stazione | Webhook verso altri servizi |
 | Voti di chi ascolta | Possono far tornare prima un brano, o [scegliere il prossimo](between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano) | No |
+| [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
 | [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
 | [Statistiche che danno consigli](statistics.md) | Che cosa fa andare via o restare la gente, e che cosa farci | I brani che fanno guadagnare e perdere più ascoltatori |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
+| [Tornare a un certo minuto](backups.md#tornare-indietro) | Sì, con il backup continuo | All'ora di un backup |
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
 | [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
 | [Chiavi e password](encryption.md) degli altri servizi | Cifrate nel database e nei backup, con un codice di recupero | Scritte come sono |
@@ -70,14 +80,14 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.9.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.10.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 2,7% | 6,8% |
-| Processore, 500 ascoltatori | 12,8% | 16,6% |
-| Memoria, nessuno in ascolto | 199 MB | 850 MB |
-| Memoria, 500 ascoltatori | 245 MB | 896 MB |
-| Dall'avvio alla prima canzone | 6,1 s | 11,4 s |
-| Da scaricare, tutto compreso | 542 MB | 861 MB |
+| Processore, nessuno in ascolto | 2,7% | 6,9% |
+| Processore, 500 ascoltatori | 12,6% | 16,9% |
+| Memoria, nessuno in ascolto | 199 MB | 846 MB |
+| Memoria, 500 ascoltatori | 252 MB | 878 MB |
+| Dall'avvio alla prima canzone | 4,2 s | 11,4 s |
+| Da scaricare, tutto compreso | 564 MB | 861 MB |
 
 Misurato il 31 dicembre 2026. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
 

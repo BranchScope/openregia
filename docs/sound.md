@@ -53,6 +53,27 @@ From version 1.8.0 a quality can rest when nobody is listening to it. The switch
 
 How much it saves depends on how many qualities you have. On a desktop processor each MP3 takes between 0.4% and 0.9% of a core, and each AAC between 0.2% and 0.4%. With one station it is little. With twenty stations of four qualities each, mostly with nobody listening, it is about half a core.
 
+## How soon it starts, and how far behind it is
+
+**From the tap to the first sound.** Whoever connects receives the last seconds of the station at once, as a reserve for the small hiccups of the line, and then the live sound. You choose how many under **Audio > Live shows and delay > Reserve for listeners**: 2 to begin with. From version 1.10.0 nobody gets less than 40 KB, because many browsers wait for that much before they make a sound, and Apple devices get at least five seconds, because Safari wants them.
+
+Before 1.10.0 up to half of the starts of an MP3 in Chrome took more than four seconds. The first piece could begin in the middle of a frame, and then the browser waited for 256 KB before it trusted the stream. Now it always begins with a whole frame:
+
+| From the request to the first sound, MP3 at 320 kbit/s, 24 starts | Before | From 1.10.0 |
+|---|---|---|
+| Half of the starts within | 4347 ms | 28 ms |
+| The slowest | 4705 ms | 69 ms |
+| Half of the starts within, on a simulated 4G line | not measured | 250 ms |
+
+**About three seconds behind.** The automatic quality (HLS) is usually heard 12 to 16 seconds after the live moment, because it travels in pieces of several seconds. From version 1.10.0, with **Audio > Live shows and delay > About three seconds behind**, it travels in pieces of three quarters of a second, and quizzes, votes and comments arrive in time.
+
+- The public page uses it by itself when the listener chooses the automatic quality. Programs that don't know the short pieces, such as VLC, play the same address as before, with the usual delay.
+- Each listener makes two small requests every 0.74 seconds, so it asks a little more of the server, and more of weak networks. Whoever has a bad line falls back a little by themselves.
+- iPhones and iPads need HTTPS with HTTP/2, which OpenRegia turns on with [your domain](../README.md#your-domain-and-https). Without it they stay at the usual delay. This part follows Apple's rules, but it hasn't been tried on a real iPhone yet.
+- MP3 and the other direct addresses are behind by their reserve, usually 2 to 5 seconds, and don't need any of this.
+
+It is off to begin with, and only shows when the automatic quality is on.
+
 ## AAC, for HLS and live video
 
 HLS and the video platforms want AAC. From version 1.7.1 OpenRegia makes it with the encoder that Fraunhofer wrote for Android, in a small program of its own. At the same bitrate the noise it leaves is further below the music: by 2 dB at 320 kbit/s, by 5 dB at 128 kbit/s. It also takes about a seventh of the processor that the usual encoder of FFmpeg takes.

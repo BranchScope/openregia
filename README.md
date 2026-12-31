@@ -64,11 +64,12 @@ With **Always send visitors to HTTPS**, in **System > Settings**, whoever came o
 | Port | Used for |
 |---|---|
 | 80, 443 | Management, public pages and listening |
-| 8000 | Direct listening, and DJs with BUTT, Mixxx and other Icecast software |
+| 8000 | Direct listening, DJs with BUTT, Mixxx and other Icecast software, [OBS](docs/going-live.md#from-obs-and-other-video-programs) |
+| 8000 UDP | OBS with SRT. Better sound and pictures for guests and phone calls on a bad line |
 | 8001 | DJs with Shoutcast v1 software |
 | 2022 | SFTP, to upload a lot of music at once |
 
-Listeners only need 80 and 443. To change a port, edit `.env` and run `./openregia.sh start`.
+Listeners only need 80 and 443. Until version 1.9 port 8000 was only TCP: if you have a firewall, open it for UDP too when you need it. To change a port, edit `.env` and run `./openregia.sh start`.
 
 ## Day to day
 
@@ -92,17 +93,20 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 - **AutoDJ**: playlists that shuffle, play in order, or run every few songs, every few minutes or at an exact minute; blocks, jingles, remote streams, and a weekly calendar. Every song in the queue tells you why it was picked.
 - **[Playlists that fill themselves](docs/playlists.md)** from the rules you write, and a mix that joins the tracks on the beat, like a DJ.
+- **[The clock of the radio](docs/clock.md)**: draw a typical hour once and the station does it by itself, on time. A dress rehearsal shows what would go on air tonight, with the gaps and the repeats to fix.
 - **Music library**: drag and drop or SFTP, folders linked to playlists, tag editing, start and end points on the waveform, duplicates, M3U and CSV import and export. Loudness is leveled to EBU R128 and silence is trimmed without touching your files.
 - **[Find music](docs/find-music.md)**: look for the songs you are missing, one by one or from the link of a Spotify playlist, and put them in the library. You choose the sources, and until you do OpenRegia asks nothing of anybody.
 - **Live**: a studio in the browser with two decks and a microphone, or BUTT, Mixxx and Shoutcast software. DJ accounts with their own hours, and one recording per session.
 - **[The studio](docs/studio.md)**: jingle buttons for mouse, keyboard and MIDI, a radio voice without the noise of the room, voice messages from listeners, and shifts the DJs can swap.
-- **Guests**: whoever you invite joins the show from their own browser, with a link and nothing to install, whatever network they are on.
+- **[Going live from anywhere](docs/going-live.md)**: from OBS with your own scenes, from a phone on a line that drops, or two hosts in two cities with the same desk. With a rundown minute by minute, a prompter on the phone, titles and your screen in the video, and phone calls from listeners (beta).
+- **[Guests](docs/shows.md#guests-of-a-live-show)**: whoever you invite joins the show from their own browser, with a link and nothing to install, whatever network they are on.
 - **[Shows](docs/shows.md)**: a page for each one with hosts, times and past episodes, an alert on the phone when it starts, and a poster that goes out by itself before.
 - **[Short videos](docs/shows.md#short-videos-for-social-media)**: the best moments of a recorded show, with the words written on them, ready for social media. The words are recognized on your server.
 - **[Your voice between two songs](docs/between-the-songs.md#your-voice-between-two-songs)**, recorded from the computer or the phone, hearing how one ends and the other starts.
 - **[Sponsors and announcements](docs/between-the-songs.md)**: recordings spread over the day with a report to hand over, and a synthetic voice that says the time, the weather, the news or what you write. It can also introduce the tracks when nobody is there.
 - **Listeners**: a public page with player, [song requests](docs/listeners.md#song-requests) that wait for your yes, votes, [a choice of the next track](docs/between-the-songs.md#listeners-choose-the-next-track), an [alarm clock](docs/shows.md#alarm-clock), messages to the studio, a list of tracks to play again (off until you turn it on), podcasts with RSS, and players to embed in your site.
 - **[Quizzes, dedications and a weekly chart](docs/listeners.md)**: questions with a prize, answered from the page or in the comments of your lives; a few words with a request, shown to everybody after your yes; and the tracks people liked most, broadcast as a show if you want. Whoever heard a song yesterday around three finds out what it was.
+- **[Goals and thanks](docs/goals.md)**: what you need money for, how far you are, and a thank-you by name to who gives on Ko-fi, PayPal, Stripe or Buy Me a Coffee. The money never passes from here.
 - **[Shows in common](docs/shows.md#shows-in-common-with-other-radios)**: two stations with OpenRegia broadcast the same show. At the right time yours moves over to the other, then goes back to its music without a hole.
 - **[Editing from the words](docs/shows.md#editing-a-recording-from-its-words)**: take a sentence out of the text of a recording, and it disappears from the sound.
 - **[Themes](docs/themes.md)**: six ready-made looks for the public page, and an editor to make your own by dragging blocks around, with your texts, pictures and buttons.
@@ -117,7 +121,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 
 ![The live video: cover, title, scrolling lyrics and bars that move with the music](docs/img/live-video.webp)
 
-- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about an eighth of a processor core; on your own page the devices of whoever watches draw it, so the server has almost nothing to do. Tracks can have their own video, or lyrics that scroll in time with the music. During a show it can show the host and the guests, and the comments of every platform, and you can keep the whole show as a video. You place each piece where you want it.
+- **[Live video](docs/live-video.md)**: the station goes live on YouTube, Twitch, Instagram, Facebook, Telegram and more, horizontal or vertical. OpenRegia draws the picture by itself and uses about an eighth of a processor core, or [a computer of yours](docs/live-video.md#made-by-your-computer) with a graphics card does it for the server; on your own page the devices of whoever watches draw it, so the server has almost nothing to do. Tracks can have their own video, or lyrics that scroll in time with the music. During a show it can show the host and the guests, and the comments of every platform, and you can keep the whole show as a video. You place each piece where you want it.
 - **[The sound as it is in your files](docs/sound.md)**: nothing is compressed on the way except once, at the end, by each address. A window shows administrators what is going out right now, measured: levels, bitrates, listeners, every video and the server.
 - **[Remote control on Telegram](docs/remote-control.md)**: skip a track, turn a live on, read the messages or go on air with a voice message, from your phone.
 - **[Telegram and Discord calls](docs/calls.md)**: a bot plays the station in the voice chat of your group or in a voice channel, with a command. On Telegram with the video too.
@@ -130,7 +134,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start.
 - **[Moving from AzuraCast](docs/azuracast.md#moving-your-stations-here)** with its backup file: stations, music, playlists, schedule and DJs.
 - **[Encrypted keys and passwords](docs/encryption.md)**, in the database and in the backups, with a recovery code that opens them again if the server gets lost. Every version is signed, and an update refuses one that is not.
-- Scheduled backups, on the server or elsewhere, encrypted as a whole if you like.
+- **[Backups](docs/backups.md)** every day or at every change, on the server or elsewhere, encrypted if you like: you can go back to how it was yesterday at 9:42.
 - Restarting a station or changing its settings does not disconnect listeners.
 - A documented REST API, under **My account > API docs**.
 
