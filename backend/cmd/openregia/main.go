@@ -3,6 +3,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -101,14 +102,52 @@ func main() {
 	}
 }
 
-// logFile writes to a file too, so the logs can be read from the management area.
+// logFile writes to a file too, so the logs can be read from the management area. Nobody waits for the disk: neither does the sound.
 type logFile struct {
 	path string
 	f    *os.File
 	size int64
+	in   chan []byte
+	done chan struct{}
+}
+
+func openLog(path string) *logFile {
+	l := &logFile{path: path, in: make(chan []byte, 1024), done: make(chan struct{})}
+	go func() {
+		defer close(l.done)
+		for b := range l.in {
+			if b == nil {
+				return
+			}
+			l.write(b)
+		}
+	}()
+	return l
+}
+
+// finish writes what is left, unless the disk does not answer.
+func (l *logFile) finish() {
+	wait := time.After(2 * time.Second)
+	select {
+	case l.in <- nil:
+	case <-wait:
+		return
+	}
+	select {
+	case <-l.done:
+	case <-wait:
+	}
 }
 
 func (l *logFile) Write(b []byte) (int, error) {
+	select {
+	case l.in <- bytes.Clone(b):
+	default: // the standard output has it
+	}
+	return len(b), nil
+}
+
+func (l *logFile) write(b []byte) {
 	if l.f == nil || l.size > 5<<20 {
 		if l.f != nil {
 			l.f.Close()
@@ -116,7 +155,7 @@ func (l *logFile) Write(b []byte) (int, error) {
 		}
 		f, err := os.OpenFile(l.path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
-			return len(b), nil // a full disk must not stop the radio
+			return // a full disk must not stop the radio
 		}
 		l.f, l.size = f, 0
 		if fi, err := f.Stat(); err == nil {
@@ -125,13 +164,14 @@ func (l *logFile) Write(b []byte) (int, error) {
 	}
 	n, _ := l.f.Write(b)
 	l.size += int64(n)
-	return len(b), nil
 }
 
 func serve() error {
 	cfg := core.LoadConfig()
 	_ = os.MkdirAll(cfg.DataDir, 0o755)
-	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(os.Stdout, &logFile{path: filepath.Join(cfg.DataDir, "openregia.log")}), nil)))
+	log := openLog(filepath.Join(cfg.DataDir, "openregia.log"))
+	defer log.finish()
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(os.Stdout, log), nil)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 

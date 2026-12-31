@@ -30,6 +30,12 @@ Quando qualcosa sta per farsi sentire, in cima alla pagina compare un avviso, ch
 
 OpenRegia guarda ogni dieci secondi e scrive una riga ogni cinque minuti. Le conserva per sette giorni.
 
+### Quando il disco si blocca
+
+Anche il disco di un server a noleggio è spesso condiviso, e a volte non risponde per qualche secondo. Dalla versione 1.10.1 la stazione va avanti da sola: i pezzi della qualità automatica e del video stanno in memoria, ogni brano viene letto prima del suo turno e una registrazione aspetta senza fermare il DJ.
+
+Se il server ha poca memoria, i pezzi che non ci stanno restano sul disco, come prima.
+
 ### Prometheus e Grafana
 
 Se li usi già, gli stessi numeri sono in `/api/metrics`. Crea una chiave API in **Il mio account > Chiavi API**, con un utente che può vedere il server, e aggiungi questo a `prometheus.yml`:

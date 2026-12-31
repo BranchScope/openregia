@@ -30,6 +30,12 @@ When something is about to be heard, a warning appears at the top of the page an
 
 OpenRegia looks every ten seconds and writes one row every five minutes. It keeps them for seven days.
 
+### When the disk stops
+
+The disk of a rented server is often shared too, and sometimes it does not answer for a few seconds. From version 1.10.1 the station goes on by itself: the pieces of the automatic quality and of the video are kept in memory, each track is read before its turn, and a recording waits without stopping the DJ.
+
+If the server has little memory, the pieces that do not fit stay on the disk, as before.
+
 ### Prometheus and Grafana
 
 If you already use them, the same numbers are at `/api/metrics`. Create an API key under **My account > API keys**, with a user who may see the server, and add this to `prometheus.yml`:

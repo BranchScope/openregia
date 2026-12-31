@@ -2,6 +2,16 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.10.1
+
+**A slow disk no longer stops the sound**
+
+- 💽 On a rented server the disk can stop answering for some seconds, because other customers use it too. The program that mixes the sound was also writing on it, so the station went silent until the disk came back. Now the last pieces of the sound and of the video [stay in memory](docs/upkeep.md#when-the-disk-stops), and each track is read before its turn. In our trial we stopped the disk for 8 seconds: before, the station was silent for 8.2 seconds; now nobody hears anything
+- 🔴 The same goes for a live show that is being recorded: the DJ no longer waits for the disk
+- 📝 And for the logs of the program
+
+There is nothing to turn on. It takes a few megabytes of memory for the sound, and up to 40 for a video at 1080p.
+
 ## 1.10.0
 
 **Your computer makes the video, OBS comes in, and the show has a clock, a rundown and a video desk**

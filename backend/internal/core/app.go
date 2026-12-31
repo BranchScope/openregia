@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.10.0"
+var Version = "1.10.1"
 
 type Config struct {
 	DatabaseURL    string
@@ -139,6 +139,7 @@ type App struct {
 	lyrics    lyricsDesk
 	moments   Moments
 	lines     lines
+	quick     quick
 	Started   time.Time
 	ctx       context.Context
 	stop      context.CancelFunc
@@ -260,6 +261,7 @@ func New(cfg Config) (*App, error) {
 	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
 	a.moments.again = make(chan struct{})
+	a.quick.open(quickRoot, cfg.DataDir)
 	if err := a.openKeys(); err != nil {
 		return nil, fmt.Errorf("keys: %w", err)
 	}
@@ -396,6 +398,7 @@ func (a *App) dropEngine(id uint) {
 	a.emu.Unlock()
 	if e != nil {
 		e.shutdown(false)
+		a.quick.free(e.dir())
 		if k := e.past.Swap(nil); k != nil {
 			k.past.Close(k.mount)
 		}

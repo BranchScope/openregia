@@ -148,7 +148,6 @@ func newEngine(a *App, id uint) *Engine {
 func (e *Engine) dir(parts ...string) string {
 	return e.app.Path(append([]string{"stations", strconv.FormatUint(uint64(e.id), 10)}, parts...)...)
 }
-func (e *Engine) HLSDir() string     { return e.dir("hls") }
 func (e *Engine) LogPath() string    { return e.dir("liquidsoap.log") }
 func (e *Engine) ConfigPath() string { return e.dir("liquidsoap.liq") }
 func (e *Engine) socket() string     { return e.dir("ls.sock") }
@@ -326,7 +325,8 @@ func (e *Engine) spawn() error { // with pmu held
 	if err := os.MkdirAll(e.dir(), 0o755); err != nil {
 		return err
 	}
-	os.RemoveAll(e.HLSDir()) // segments of renamed or deleted streams do not stay on disk
+	os.RemoveAll(e.HLSDir()) // the pieces of renamed or deleted streams do not stay
+	e.quickHLS()
 	_ = os.MkdirAll(e.HLSDir(), 0o755)
 	os.Remove(e.socket())
 	e.writeEmergency()
