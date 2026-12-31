@@ -14,8 +14,10 @@ for ((i = 0; i < JOBS; i++)); do
   echo "file '$tmp/$i.mkv'" >>"$tmp/list"
 done
 for w in "${waits[@]}"; do wait "$w"; done
-ffmpeg -v error -y -i "/showcase/voice/$lang.mp3" -ac 1 -ar 22050 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 "$tmp/voice.wav"
-node /showcase/music.mjs "$tmp/scenes.json" "$tmp/music.wav" "$tmp/voice.wav"
+for say in "$lang" "$lang-natural"; do
+  ffmpeg -v error -y -i "/showcase/voice/$say.mp3" -ac 1 -ar 44100 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 "$tmp/$say.wav"
+done
+node /showcase/music.mjs "$tmp/scenes.json" "$tmp/music.wav" "voice=1.2=$tmp/$lang.wav" "natural=0.7=$tmp/$lang-natural.wav"
 ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list" -i "$tmp/music.wav" -c:v libx264 -preset slower -crf "${CRF:-27}" -tune animation -pix_fmt yuv420p \
   -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 112k -shortest -movflags +faststart "/out/$lang-$shape.mp4"
 if [ "$shape" = post ]; then
