@@ -8,7 +8,7 @@ import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
-import type { Ballot, Block as BlockData, Look, NowPlaying, PublicQuiz, Theme } from '@/lib/types'
+import type { Ballot, Block as BlockData, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
 import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
@@ -17,6 +17,7 @@ import { useExtras, useLive, usePub, useSources } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
+import { Goal } from './goal'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
 import { usePast } from './past'
@@ -25,7 +26,7 @@ import type { Hero } from './player'
 import { films } from './film'
 import { Stage } from './stage'
 import { Wake } from './alarm'
-import { LOOKS, dress, startingBlocks, useFont } from './themes'
+import { LOOKS, dress, startingBlocks, useFont, FONTS } from './themes'
 
 export function Missing() {
   return (
@@ -50,13 +51,19 @@ export const FILES = {
 type Player = { h: Hero; video?: ReactNode }
 /** If it does not arrive the station can still be heard, with the classic one. */
 const player = (load: () => Promise<any>) => later<Player>(() => load().catch(() => ({ default: Classic })))
-const PLAYERS: Record<Look, ComponentType<Player>> = {
+const PLAYERS: Record<Look, ComponentType<Player> & { get?: () => Promise<unknown> }> = {
   classic: Classic,
   dial: player(FILES.dial),
   poster: player(FILES.poster),
   cassette: player(FILES.cassette),
   sky: player(FILES.sky),
   sleeve: player(FILES.sleeve),
+}
+
+/** Brings the player and the letters of a theme before the page is shown. */
+export const bring = (theme: Theme | Look) => {
+  const x = dress(theme, '', false)
+  return Promise.all([PLAYERS[x.look].get?.(), FONTS[x.font].load()])
 }
 
 export interface PageData {
@@ -70,6 +77,8 @@ export interface PageData {
   clock: number
   ballot?: Ballot | null
   quiz?: PublicQuiz | null
+  goal?: PublicGoal | null
+  thanks?: Thanks | null
   list: Source[]
   src?: Source
   pick: (id: string) => void
@@ -82,7 +91,7 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
   const [list, src, pick] = useSources(live?.np)
   const seen = usePast(short, live ?? undefined)
-  return { error: q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, list, src, pick, rec } : undefined }
+  return { error: q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, thanks: live.thanks, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
@@ -278,6 +287,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </figure>
                 )}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
+                {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
                 {arrange ? (
                   arrange(blocks)
@@ -291,7 +301,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </div>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} />
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} />
             </>
           )}
         </div>

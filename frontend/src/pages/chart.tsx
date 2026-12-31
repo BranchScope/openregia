@@ -170,7 +170,7 @@ function ChartForm({ c, onClose }: { c: ChartConfig; onClose: () => void }) {
               <Segmented
                 label={t('who_presents_it')}
                 value={f.v.voice ? 'voice' : 'none'}
-                onChange={(x) => f.set('voice', x === 'none' ? '' : (firstVoice(voices?.voices ?? [])?.key ?? ''))}
+                onChange={(x) => f.set('voice', x === 'none' ? '' : firstVoice(voices))}
                 options={[
                   { value: 'none', label: t('only_the_tracks') },
                   { value: 'voice', label: t('a_synthetic_voice') },

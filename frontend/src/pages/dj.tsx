@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { Clapperboard, Smartphone } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { useInstall } from '@/lib/install'
 import type { NowPlaying } from '@/lib/types'
-import { Field, Input } from '@/ui'
+import { Button, Field, Input } from '@/ui'
 import { Console } from '@/ui/console'
+import { FeedDialog } from '@/ui/feed'
 import { Preferences } from '@/ui/preferences'
 import { MyShifts } from '@/ui/shifts'
 
@@ -13,6 +16,8 @@ import { MyShifts } from '@/ui/shifts'
 export function PublicDj() {
   const short = useParams().station!
   const q = useQuery({ queryKey: ['pub', short, 'np'], queryFn: () => api.get<NowPlaying>(`/public/${short}/nowplaying`), refetchInterval: 10_000 })
+  const [obs, setObs] = useState(false)
+  const install = useInstall()
   const cred = useRef({ user: '', password: '' })
   useEffect(() => void (document.title = t('dj_studio')), [])
   return (
@@ -30,6 +35,17 @@ export function PublicDj() {
           <Input type="password" autoComplete="current-password" onChange={(e) => (cred.current.password = e.target.value)} />
         </Field>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button icon={<Clapperboard className="size-4" />} onClick={() => setObs(true)}>
+          {t('come_in_from_obs')}
+        </Button>
+        {install && (
+          <Button icon={<Smartphone className="size-4" />} onClick={install}>
+            {t('keep_it_as_an_app')}
+          </Button>
+        )}
+      </div>
+      {obs && <FeedDialog id="dj" load={() => api.post(`/public/${short}/studio/feed`, cred.current)} change={(o) => api.post(`/public/${short}/studio/feed`, { ...cred.current, ...o })} onClose={() => setObs(false)} />}
       <MyShifts short={short} creds={() => cred.current} />
       <Console short={short} url={`${location.origin}/api/public/${short}/studio/live`} room={{ url: `${location.origin}/api/public/${short}/studio/room`, link: `${location.origin}/${short}/guest` }} creds={() => cred.current} />
       <Preferences className="border-t border-line pt-3 text-muted" />

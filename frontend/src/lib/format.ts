@@ -34,6 +34,9 @@ export const listed = (l: string[]) => new Intl.ListFormat(locale, { type: 'conj
 export const int = (n: number) => Math.round(n).toLocaleString(locale)
 export const dec = (n: number, d = 1) => n.toLocaleString(locale, { maximumFractionDigits: d })
 
+/** A sum written in cents, as people read it. */
+export const money = (cents: number, currency: string) => (cents / 100).toLocaleString(locale, { style: 'currency', currency, minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: cents % 100 ? 2 : 0 })
+
 type T = string | number | Date
 /** 2:30 PM or 14:30, as people write it in the reader's country. */
 const h12 = !!new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12

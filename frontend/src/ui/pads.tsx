@@ -5,7 +5,8 @@ import { api } from '@/lib/api'
 import { clock } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { connectMidi, midiSupported, midiWanted, onMidi } from '@/lib/midi'
-import type { Mixer, Pad } from '@/lib/mixer'
+import type { Pad, Table } from '@/lib/mixer'
+import { known } from './guests'
 import { useStation } from '@/lib/station'
 import { inkOn } from '@/public/color'
 import { Button, Checkbox, Field, FormDialog, IconButton, Input, Panel, Select, confirm, cx, toast, useAction, useForm } from '.'
@@ -20,7 +21,7 @@ const busyTyping = () => {
   return !!el && (el.isContentEditable || el.matches('textarea, select, input:not([type=range]):not([type=checkbox]):not([type=radio])'))
 }
 
-type Desk = { mixer: () => Mixer; m: Mixer | null }
+type Desk = { mixer: () => Table; m: Table | null }
 
 /** The jingles of whoever has an account: they can also be changed. */
 export function StationPads(desk: Desk) {
@@ -90,7 +91,7 @@ function PadGrid({ mixer, m, pads, arrange, actions }: Desk & { pads: Pad[]; arr
   const now = useRef({ pads, arrange: !!arrange })
   now.current = { pads, arrange: !!arrange }
   const [midi, setMidi] = useState(false)
-  useEffect(() => m?.prepare(pads), [m, pads])
+  useEffect(() => (m?.prepare(pads), void (known.pads = pads)), [m, pads])
   useEffect(() => {
     const at = (e: KeyboardEvent) => {
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(e.code)
@@ -183,7 +184,7 @@ function PadGrid({ mixer, m, pads, arrange, actions }: Desk & { pads: Pad[]; arr
   )
 }
 
-function PadButton({ p, m, letter, onDown, onUp }: { p: Pad; m: Mixer | null; letter?: string; onDown: () => void; onUp: () => void }) {
+function PadButton({ p, m, letter, onDown, onUp }: { p: Pad; m: Table | null; letter?: string; onDown: () => void; onUp: () => void }) {
   const on = !!m?.isPlaying(p.id)
   const left = useRef<HTMLSpanElement>(null)
   useEffect(() => {

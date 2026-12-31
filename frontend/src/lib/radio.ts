@@ -13,6 +13,8 @@ export interface Source {
   id: string
   url: string
   hls?: boolean
+  /** The pieces of HLS arrive in bits: three seconds behind instead of twelve. */
+  low?: boolean
   /** The shortest possible delay, for whoever is in the control room. */
   tight?: boolean
 }
@@ -98,10 +100,13 @@ class RadioPlayer {
     }
   }
   /** How far into this connection the live stream is, and roughly how many seconds behind the studio. */
-  heard() {
+  heard(): { tag: string; time: number; behind: number; at?: number } | null {
     if (this.s.state !== 'on' || this.s.file) return null
     const { currentTime: time, buffered: b, seekable: k } = this.el
     if (this.from) return { tag: this.tag, time, behind: 0 } // the moment comes from the tag
+    const at = this.hls ? (this.hls.playingDate as Date | null) : this.src?.hls && (this.el as any).getStartDate?.()
+    const date = at ? +at + (this.hls ? 0 : time * 1000) : NaN // it is written in the playlist
+    if (date > 1e12) return { tag: '', time, behind: 0, at: date }
     const end = this.hls ? (this.hls.liveSyncPosition ?? time) : this.src?.hls && k.length ? k.end(k.length - 1) : b.length ? b.end(b.length - 1) : time
     return { tag: this.tag, time, behind: Math.max(0, Math.min(30, end - time)) + (this.src?.hls ? 6 : 0.5) }
   }
@@ -170,10 +175,12 @@ class RadioPlayer {
       this.el.src = `${this.where(this.from.url)}?from=${Math.round(this.from.at)}&tag=${this.tag}`
       return this.start()
     }
-    if (s.hls && !this.el.canPlayType('application/vnd.apple.mpegurl')) {
+    // Chrome plays these lists by itself too, but not in bits: only Apple's devices do.
+    const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !(s.low && 'MediaSource' in window && !('getStartDate' in this.el))
+    if (s.hls && !alone) {
       const { default: Hls } = await import('hls.js/light')
       if (this.src !== s || !this.want) return
-      const h = new Hls({ liveSyncDurationCount: 2 })
+      const h = new Hls(s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
       h.loadSource(this.where(s.url))
       h.attachMedia(this.el)

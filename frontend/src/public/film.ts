@@ -15,6 +15,7 @@ interface Shot {
 export interface Turn {
   at: number
   on: boolean
+  bare?: boolean // the picture as it comes, without writing over it
   spot?: 'cover' | 'free'
   cuts?: Cut[]
 }

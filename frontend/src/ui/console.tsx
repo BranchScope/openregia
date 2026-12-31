@@ -3,20 +3,24 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
 import { useAwake, useStay } from '@/lib/awake'
-import { clock, songLabel } from '@/lib/format'
-import { Mixer, desk, mixerSupported } from '@/lib/mixer'
-import type { DeckTrack } from '@/lib/mixer'
+import { clock, dateTime, songLabel } from '@/lib/format'
+import { leftBehind, sendLeft } from '@/lib/line'
+import { Mixer, desk, lineHeld, mixerSupported } from '@/lib/mixer'
+import type { DeckTrack, Table } from '@/lib/mixer'
+import { Beside } from '@/lib/beside'
+import type { Room } from '@/lib/guests'
 import { useNow } from '@/lib/station'
 import { Camera, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { Guests } from './guests'
 import { DjPads, StationPads } from './pads'
+import { StagePanel } from './stage'
 import { tones, voiceSettings } from '@/lib/voice'
 import type { Tone } from '@/lib/voice'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. */
-export function Console({ url, creds, library, room, after, short }: { url: string; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room, after, short, phone }: { url: string; phone?: () => void; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -51,18 +55,38 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
     },
     [],
   )
-  const m = mx.current
+  // Who sits beside another host works on that desk. Only the microphone is here.
+  const beside = useRef<Beside | null>(null)
+  const sit = () => {
+    if (!beside.current) {
+      beside.current = new Beside(mixer(), room!.url, creds)
+      beside.current.onchange = draw
+    }
+    beside.current.sit()
+  }
+  useEffect(() => () => (beside.current?.close(), void (beside.current = null)), [])
+  const call = useRef<Room | null>(null)
+  const far = beside.current?.sitting === 'in' ? beside.current : null
+  const own = mx.current
+  const m: Table | null = far ?? own
+  const table = far ? () => far : mixer
   const live = m?.state === 'live'
   const onAir = !!m?.onAir
+  const left = own?.left ?? 0
   useAwake(onAir)
-  useStay(onAir)
+  useStay(onAir || left > 0)
   const mic = async (on: boolean, id = dev) => {
     try {
-      await mixer().setMic(on, id)
+      if (far) await far.mic(on, id)
+      else await mixer().setMic(on, id)
       setDevs((await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput'))
     } catch (e: any) {
       toast(e.message, 'error')
     }
+  }
+  const goLive = () => {
+    const c = creds?.() ?? { user: '', password: '' }
+    void mixer().live(url, c.user, c.password)
   }
   if (!mixerSupported())
     return (
@@ -73,17 +97,19 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
   return (
     <div className="grid gap-5">
       {m?.state === 'error' && <Notice tone="lamp">{m.error}</Notice>}
+      {left > 0 && <Notice tone="amber">{t('keep_this_page_open_n_seconds', { n: left })}</Notice>}
+      {!onAir && !left && <LeftBehind url={url} creds={creds} />}
       <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', onAir ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
         <div className="grid gap-3">
           <p role={live ? undefined : 'status'} className="wide text-2xl font-extrabold">
             {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}
           </p>
-          <Meter get={ready ? () => mx.current?.level('out') ?? 0 : undefined} label={t('output')} />
+          <Meter key={far ? 'far' : 'near'} get={ready ? () => (far ?? mx.current)?.level('out') ?? 0 : undefined} label={t('output')} />
           <form
             className="flex max-w-lg gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              mixer().name(title)
+              table().name(title)
               toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'))
             }}
           >
@@ -95,21 +121,36 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
               type="checkbox"
               className="size-4 accent-white"
               checked={m?.resumes ?? after !== 'next'}
-              onChange={(e) => mixer().resume(e.target.checked)}
+              onChange={(e) => table().resume(e.target.checked)}
             />
             {t('afterwards_the_interrupted_track_goes_on')}
           </label>
+          {live && m?.line ? (
+            <p role="status" className="max-w-[60ch] text-sm leading-snug">
+              {!m.line.on ? t('the_line_is_gone_go_on_talking', { n: m.line.waiting }) : !m.line.air ? t('listeners_hear_you_in_a_moment') : m.line.waiting > 3 ? t('n_seconds_are_still_leaving', { n: m.line.waiting }) : t('a_short_drop_goes_unheard')}
+            </p>
+          ) : (
+            !onAir &&
+            !far && (
+              <label className="grid w-fit max-w-full gap-1 text-sm">
+                {t('the_line_of_this_device')}
+                <select className="max-w-full rounded-ctl border border-white/25 bg-[#1b1f22] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-white" value={own?.held ?? lineHeld()} onChange={(e) => mixer().setHeld(+e.target.value)}>
+                  <option value={0}>{t('steady_listeners_hear_you_at_once')}</option>
+                  <option value={4}>{t('it_may_drop_n_seconds', { n: 4 })}</option>
+                  <option value={10}>{t('it_drops_often_n_seconds', { n: 10 })}</option>
+                </select>
+              </label>
+            )
+          )}
         </div>
         <button
           type="button"
           disabled={m?.state === 'connecting'}
           onClick={() => {
             const x = mixer()
-            if (onAir) x.stop()
-            else {
-              const c = creds?.() ?? { user: '', password: '' }
-              void x.live(url, c.user, c.password)
-            }
+            if (far) onAir ? far.stop() : far.live()
+            else if (onAir) x.stop()
+            else goLive()
           }}
           className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', onAir ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
         >
@@ -117,16 +158,16 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
         </button>
       </section>
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
-        <Deck k="a" name={t('deck_a')} mixer={mixer} m={m} library={library} now={now} />
-        <Deck k="b" name={t('deck_b')} mixer={mixer} m={m} library={library} now={now} />
+        <Deck k="a" name={t('deck_a')} mixer={table} m={m} library={library} now={now} near={!far} />
+        <Deck k="b" name={t('deck_b')} mixer={table} m={m} library={library} now={now} near={!far} />
         <Panel title={t('microphone')}>
           <div className="grid gap-4">
-            <button type="button" aria-pressed={!!m?.micOn} onClick={() => void mic(!m?.micOn)} className={cx('flex min-h-16 items-center justify-center gap-3 rounded-panel text-base font-bold transition', m?.micOn ? 'bg-[#c9281e] text-white' : 'bg-sunken hover:bg-line')}>
-              {m?.micOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
-              {m?.micOn ? t('microphone_open') : t('open_the_microphone')}
+            <button type="button" aria-pressed={!!own?.micOn} onClick={() => void mic(!own?.micOn)} className={cx('flex min-h-16 items-center justify-center gap-3 rounded-panel text-base font-bold transition', own?.micOn ? 'bg-[#c9281e] text-white' : 'bg-sunken hover:bg-line')}>
+              {own?.micOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}
+              {own?.micOn ? t('microphone_open') : t('open_the_microphone')}
             </button>
             <Meter get={ready ? () => mx.current?.level('mic') ?? 0 : undefined} label={t('microphone_level')} />
-            <Fader value={m?.vol.mic ?? 1} max={2} label={t('microphone_volume')} onChange={(v) => mixer().setVol('mic', v)} />
+            <Fader value={own?.vol.mic ?? 1} max={2} label={t('microphone_volume')} onChange={(v) => mixer().setVol('mic', v)} />
             {devs.length > 1 && (
               <Field label={t('input')}>
                 <Select
@@ -146,17 +187,52 @@ export function Console({ url, creds, library, room, after, short }: { url: stri
                 </Select>
               </Field>
             )}
-            <VoiceTone mixer={mixer} m={m} dev={dev} />
-            <Checkbox checked={m?.even ?? handheld()} onChange={(v) => mixer().setEven(v)} label={t('level_my_voice')} />
-            <Checkbox checked={m?.duck ?? true} onChange={(v) => mixer().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
+            <VoiceTone mixer={mixer} m={own} dev={dev} />
+            <Checkbox checked={own?.even ?? handheld()} onChange={(v) => mixer().setEven(v)} label={t('level_my_voice')} />
+            <Checkbox checked={m?.duck ?? true} onChange={(v) => table().setDuck(v)} label={t('lower_the_music_when_i_talk')} />
             <p className="text-note leading-snug text-muted">{t('use_headphones_from_speakers_the_music')}</p>
           </div>
         </Panel>
       </div>
-      {creds ? short && <DjPads short={short} creds={creds} mixer={mixer} m={m} /> : <StationPads mixer={mixer} m={m} />}
-      {room && <Guests {...room} creds={creds} mixer={mixer} m={m} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
-      <CameraPanel camera={camera} c={cam.current} m={m} short={short} title={title} />
+      {creds ? short && <DjPads short={short} creds={creds} mixer={table} m={m} /> : <StationPads mixer={table} m={m} />}
+      {room && <Guests {...room} phone={phone} room={call} beside={beside.current} sit={sit} creds={creds} mixer={mixer} m={own} live={live} far={far} golive={() => goLive()} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
+      {!far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}
+      {!far && <StagePanel camera={camera} c={cam.current} live={live} short={short} />}
     </div>
+  )
+}
+
+/** A show whose page was closed before all of it had left: the rest is still on this device, and its recording waits for it. */
+function LeftBehind({ url, creds }: { url: string; creds?: () => { user: string; password: string } }) {
+  const [when, setWhen] = useState<number[]>([])
+  const [busy, setBusy] = useState(-1)
+  const look = useCallback(() => void leftBehind(url, creds ? undefined : '').then((l) => setWhen(l.map((x) => x.at))), []) // eslint-disable-line
+  useEffect(look, [look])
+  if (!when.length) return null
+  return (
+    <Notice tone="amber">
+      <div className="flex flex-wrap items-center gap-3">
+        <span>{busy > 0 ? t('keep_this_page_open_n_seconds', { n: busy }) : t('part_of_the_show_of_day_is_here', { day: dateTime(when[0]) })}</span>
+        <Button
+          small
+          busy={busy >= 0}
+          onClick={() => {
+            setBusy(0)
+            let said = ''
+            void sendLeft(url, creds?.() ?? { user: '', password: '' }, (n, why) => {
+              setBusy(n)
+              said = why ?? said
+            }).finally(() => {
+              setBusy(-1)
+              look()
+              if (said) toast(said, 'error')
+            })
+          }}
+        >
+          {t('send_what_is_missing')}
+        </Button>
+      </div>
+    </Notice>
   )
 }
 
@@ -233,40 +309,12 @@ export function Meter({ get, label }: { get?: () => number; label: string }) {
   )
 }
 
-function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string; mixer: () => Mixer; m: Mixer | null; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode; now: number }) {
-  const [list, setList] = useState<DeckTrack[]>([])
-  const [cur, setCur] = useState<DeckTrack | null>(null)
-  const [auto, setAuto] = useState(true)
+function Deck({ k, name, mixer, m, library, now, near }: { k: 'a' | 'b'; name: string; mixer: () => Table; m: Table | null; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode; now: number; near: boolean }) {
   const [pick, setPick] = useState(false)
-  const st = useRef({ list, cur, auto })
-  st.current = { list, cur, auto }
-  const el = m?.decks[k]
-  const playing = !!el && !el.paused && !!cur
-  const load = (track: DeckTrack | null, play: boolean) => {
-    const x = mixer()
-    x.load(k, track)
-    setCur(track)
-    if (track && play) {
-      void x.decks[k].play()
-      x.title(track.artist, track.title)
-    }
-  }
-  const next = (play: boolean) => {
-    const [track, ...rest] = st.current.list
-    setList(rest)
-    load(track ?? null, play)
-  }
-  useEffect(() => {
-    if (!m) return
-    const old = m.onended
-    m.onended = (d) => (d === k ? next(st.current.auto) : old(d))
-  }, [m]) // eslint-disable-line
-  const add = (track: DeckTrack) => {
-    if (!st.current.cur) load(track, false)
-    else setList((l) => [...l, track])
-  }
-  const len = el && isFinite(el.duration) ? el.duration : (cur?.length ?? 0)
-  const at = useMemo(() => el?.currentTime ?? 0, [now, el, cur]) // eslint-disable-line
+  const { list, cur, auto } = m?.deck[k] ?? { list: [], cur: null, auto: true }
+  const playing = !!m?.plays(k)
+  const len = m?.len(k) ?? 0
+  const at = useMemo(() => m?.at(k) ?? 0, [now, m, cur, playing, m?.deck[k]]) // eslint-disable-line
   return (
     <Panel title={name} actions={<span className="num text-sm text-muted">{cur ? `-${clock(Math.max(0, len - at))}` : ''}</span>}>
       <div className="grid gap-4">
@@ -274,37 +322,26 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
           <p className="truncate font-bold">{cur?.title ?? t('no_track')}</p>
           <p className="truncate text-sm text-muted">{cur ? cur.artist || t('unknown_artist') : t('add_tracks_from_your_music')}</p>
         </div>
-        <input type="range" aria-label={t('position_in_name', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => el && (el.currentTime = Number(e.target.value))} className="w-full accent-(--c-brand)" />
+        <input type="range" aria-label={t('position_in_name', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => m?.seek(k, Number(e.target.value))} className="w-full accent-(--c-brand)" />
         <div className="flex items-center gap-2">
-          <Button
-            variant={playing ? 'soft' : 'primary'}
-            disabled={!cur}
-            icon={playing ? <Pause className="size-4" /> : <Play className="size-4" />}
-            onClick={() => {
-              if (playing) el!.pause()
-              else if (cur) {
-                void mixer().decks[k].play()
-                mixer().title(cur.artist, cur.title)
-              }
-            }}
-          >
+          <Button variant={playing ? 'soft' : 'primary'} disabled={!cur} icon={playing ? <Pause className="size-4" /> : <Play className="size-4" />} onClick={() => (playing ? m!.pause(k) : mixer().play(k))}>
             {playing ? t('pause') : t('play_deck')}
           </Button>
-          <IconButton label={t('go_to_the_next_one')} disabled={!cur} onClick={() => next(playing)}>
+          <IconButton label={t('go_to_the_next_one')} disabled={!cur} onClick={() => m!.next(k)}>
             <SkipForward className="size-4" />
           </IconButton>
           <div className="flex-1">
             <Fader value={m?.vol[k] ?? 1} label={t('volume_of_name', { name })} onChange={(v) => mixer().setVol(k, v)} />
           </div>
         </div>
-        <Checkbox checked={auto} onChange={setAuto} label={t('play_the_next_track_automatically')} />
+        <Checkbox checked={auto} onChange={(v) => mixer().setAuto(k, v)} label={t('play_the_next_track_automatically')} />
         {list.length > 0 && (
           <ol className="max-h-52 overflow-y-auto border-t border-line">
             {list.map((track, i) => (
               <li key={track.id + i} className="flex items-center gap-2 border-b border-line/60 py-1.5 text-sm">
                 <span className="num w-5 text-muted">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate">{songLabel(track)}</span>
-                <IconButton label={t('remove_title', { title: track.title })} className="size-8" onClick={() => setList(list.filter((_, j) => j !== i))}>
+                <IconButton label={t('remove_title', { title: track.title })} className="size-8" onClick={() => m!.drop(k, i)}>
                   <Trash2 className="size-4" />
                 </IconButton>
               </li>
@@ -317,24 +354,26 @@ function Deck({ k, name, mixer, m, library, now }: { k: 'a' | 'b'; name: string;
               {t('from_your_music')}
             </Button>
           )}
-          <FilePick
-            className="inline-flex min-h-8 items-center gap-2 rounded-ctl border border-line px-2.5 text-note font-semibold hover:bg-sunken"
-            accept="audio/*"
-            multiple
-            onFiles={(fs) =>
-              fs.forEach((f) => {
-                const n = f.name.replace(/\.[^.]+$/, '')
-                const [a, ...rest] = n.split(' - ')
-                add({ id: f.name + f.size, src: URL.createObjectURL(f), title: rest.length ? rest.join(' - ') : n, artist: rest.length ? a : '' })
-              })
-            }
-          >
-            <FolderOpen className="size-4" />
-            {t('from_your_computer')}
-          </FilePick>
+          {near && ( // the desk of somebody else cannot open a file that is here
+            <FilePick
+              className="inline-flex min-h-8 items-center gap-2 rounded-ctl border border-line px-2.5 text-note font-semibold hover:bg-sunken"
+              accept="audio/*"
+              multiple
+              onFiles={(fs) =>
+                fs.forEach((f) => {
+                  const n = f.name.replace(/\.[^.]+$/, '')
+                  const [a, ...rest] = n.split(' - ')
+                  mixer().add(k, { id: f.name + f.size, src: URL.createObjectURL(f), title: rest.length ? rest.join(' - ') : n, artist: rest.length ? a : '' })
+                })
+              }
+            >
+              <FolderOpen className="size-4" />
+              {t('from_your_computer')}
+            </FilePick>
+          )}
         </div>
       </div>
-      {pick && library?.(add, () => setPick(false))}
+      {pick && library?.((track) => mixer().add(k, track), () => setPick(false))}
     </Panel>
   )
 }

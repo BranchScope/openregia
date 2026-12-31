@@ -431,7 +431,8 @@ function LiveAndDelay({ f }: { f: Form }) {
     <Sections>
       <Section title={t('live_shows')}>
         <Switch {...b.flag('record_streams')} label={t('record_all_live_shows')} />
-        {v.record_streams && (
+        <Switch {...b.flag('record_voices')} label={t('record_each_voice_on_its_own')} help={t('record_each_voice_help')} />
+        {(v.record_streams || v.record_voices) && (
           <Field label={t('keep_recordings_for')} help={t('n0_forever')} className="max-w-64">
             <NumberInput unit={t('days_lowercase')} {...b.num('recordings_keep_days')} />
           </Field>
@@ -469,6 +470,7 @@ function LiveAndDelay({ f }: { f: Form }) {
               <NumberInput {...b.num('hls_segments')} />
             </Field>
           </div>
+          <Switch {...b.flag('low_delay')} label={t('about_three_seconds_behind')} help={t('about_three_seconds_behind_help')} />
         </Section>
       )}
       <Section title={t('silence_and_emergencies')}>

@@ -1,22 +1,30 @@
 import { t } from '@/lib/i18n'
 import type { Side } from './camera'
+import { Hall } from './hall'
 import { loudest } from './meter'
 import type { Mixer } from './mixer'
 import { type Ends, ends, Tunnel } from './tunnel'
 
-// Guests of a live show. The sound goes straight between the browser of the host and those of the guests (WebRTC);
-// the server only passes the few messages with which they find each other. The host always makes the offers. If the two
-// networks don't meet within PATIENCE, the sound goes through the server: see tunnel.ts.
+// Guests of a live show. Each one has a line with the server, which gives everybody the voices of the others: see hall.ts.
+// Where that does not work within PATIENCE, the sound goes straight between the browser of the host and that of the guest,
+// and the server only passes the few messages with which they find each other: then the host makes the offers. If the two
+// networks don't meet either, the sound goes through the server in another way: see tunnel.ts.
 
 const PATIENCE = 7000
 const CROWDED = 48 << 10 // bytes waiting to leave: with more than this, new sound is thrown away instead of arriving late
+const FACE = 1_500_000 // bits a second for a camera
 const ID = 16 // the first bytes of every packet between server and host: whose voice it is
 
 interface Msg {
   type: string
+  key?: string
+  beside?: boolean
+  phone?: boolean
+  hall?: boolean
+  voices?: boolean
   id?: string
   name?: string
-  data?: { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null; tunnel?: Ends; camera?: boolean }
+  data?: { do?: string; sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit | null; tunnel?: Ends; camera?: boolean }
   token?: string
   station?: string
   message?: string
@@ -35,7 +43,7 @@ const studio = (sdp: string, stereo: boolean) => {
   return line.test(sdp) ? sdp.replace(line, `a=fmtp:${n} ${want}`) : sdp.replace(new RegExp(`(a=rtpmap:${n} [^\r\n]*)`), `$1\r\na=fmtp:${n} ${want}`)
 }
 /** Sets the description of this side. A browser that refuses the changes keeps its own. */
-async function settle(pc: RTCPeerConnection, d: RTCSessionDescriptionInit, stereo: boolean) {
+export async function settle(pc: RTCPeerConnection, d: RTCSessionDescriptionInit, stereo: boolean) {
   try {
     await pc.setLocalDescription({ type: d.type, sdp: studio(d.sdp!, stereo) })
   } catch {
@@ -70,12 +78,26 @@ export interface Guest {
   state: 'connecting' | 'in' | 'failed'
   on: boolean
   vol: number
-  far: boolean // through the server
+  far: boolean // only the voice, through the server
   camera: boolean
+  beside: boolean // sits at the desk of the host, from another place
+  phone: boolean
+  known: boolean // their number can be blocked
+}
+
+/** The call as the desk sees it. It is the same for who sits beside the host: see beside.ts. */
+export interface Call {
+  readonly token: string
+  readonly guests: Guest[]
+  setGuest(id: string, o: { on?: boolean; vol?: number }): void
+  move(id: string, by: number): void
+  remove(id: string): void
+  video(id: string): MediaStream | undefined
+  loud(id: string): number
 }
 
 /** The host's side: who is in the studio, and the wires between them and the desk. */
-export class Room {
+export class Room implements Call {
   state: 'off' | 'connecting' | 'open' | 'error' = 'off'
   error = ''
   token = ''
@@ -89,6 +111,19 @@ export class Room {
   private lines = new Map<string, Line>()
   private tunnels = new Map<string, Tunnel>()
   private mixes = new Map<string, MediaStream>()
+  private hall?: Hall
+  private direct = new Set<string>() // who is not reached through the server
+  private waiting = new Map<string, number>()
+  private voices = new Map<string, MediaStream>() // from the server
+  chair = false // another host may sit beside, from another place
+  /** The number that brings people here, if the station has one. */
+  phone: { number: string; works: boolean } | null = null
+  answers = true
+  private chosen = false // here: until then it stays as it was left
+  /** What who sits beside asks to do, and how the desk is now: see beside.ts. */
+  onask = (_id: string, _what: any) => {}
+  describe?: () => unknown
+  private described = 0
   private retry = 0
   private timer = 0
 
@@ -140,9 +175,32 @@ export class Room {
         this.ice = m.ice ?? []
         this.token = m.token!
         this.set('open')
+        if (!m.hall) this.shut()
+        else if (this.hall) this.hall.check()
+        else this.build(!!m.voices)
+        if (this.chair) this.send({ type: 'chair', on: true })
+        if (this.chosen) this.send({ type: 'calls', on: this.answers })
         break
       case 'guest':
-        await this.welcome(m.id!, m.name!)
+        await this.arrive(m)
+        break
+      case 'phone':
+        this.phone = m.phone ? { number: m.name!, works: !!m.hall } : null
+        this.answers = !!m.on
+        this.onchange()
+        break
+      case 'linked':
+        this.link(m.id!, !!m.on)
+        break
+      case 'line':
+      case 'slots':
+        this.hall?.hear(m)
+        break
+      case 'do':
+        this.onask(m.id!, m.data)
+        break
+      case 'tell':
+        this.say()
         break
       case 'gone':
         this.forget(m.id!)
@@ -156,18 +214,102 @@ export class Room {
       }
     }
   }
-  private async welcome(id: string, name: string) {
+  /** Whether who calls the number of the station ends up here. */
+  answer(on: boolean) {
+    this.answers = on
+    this.chosen = true
+    this.send({ type: 'calls', on })
+    this.onchange()
+  }
+  /** Who calls from there finds the phone busy, from now on. */
+  block(id: string) {
+    this.send({ type: 'block', id })
+    this.forget(id)
+  }
+  /** The line with the server, for everybody who can use it. */
+  private build(voices: boolean) {
+    const h = new Hall((m) => this.send(m as Msg), this.mixer.together.getAudioTracks()[0], voices ? this.mixer.alone.getAudioTracks()[0] : null, true)
+    this.hall = h
+    h.onvoice = (id, v) => {
+      if (v) this.voices.set(id, v)
+      else this.voices.delete(id)
+      if (v && this.guests.some((g) => g.id === id) && !this.direct.has(id)) this.plug(id, v)
+    }
+    h.onface = (id, v) => {
+      if (this.direct.has(id)) return
+      if (v) this.films.set(id, v)
+      else this.films.delete(id)
+      this.film(id)
+    }
+    void h.open()
+  }
+  private shut() {
+    this.hall?.close()
+    this.hall = undefined
+  }
+  private plug(id: string, voice: MediaStream) {
+    this.mixer.plug(id, voice)
+    this.apply(id)
+  }
+  /** Somebody came in. The server says when their line works: if it takes too long, there are other ways. */
+  private async arrive(m: Msg) {
+    const id = m.id!
+    if (this.guests.some((g) => g.id === id)) return
+    this.guests = [...this.guests, { id, name: m.name || t('hidden_number'), state: 'connecting', on: false, vol: 1, far: false, camera: false, beside: !!m.beside, phone: !!m.phone, known: !!m.phone && !!m.on }]
+    await this.mixer.ctx.resume()
+    if (!this.hall && !m.beside && !m.phone) return this.welcome(id)
+    const mix = this.mixer.guest(id)
+    this.mixes.set(id, mix)
+    if (m.phone) this.hall?.dial(id, mix.getAudioTracks()[0])
+    const v = this.voices.get(id)
+    if (v) this.plug(id, v)
+    this.wait(id)
+    this.onchange()
+  }
+  private wait(id: string) {
+    clearTimeout(this.waiting.get(id))
+    const g = this.guests.find((x) => x.id === id)
+    if (!g || g.beside || g.phone) return // without the server there is no other way for them
+    this.waiting.set(
+      id,
+      window.setTimeout(() => void this.welcome(id), PATIENCE),
+    )
+  }
+  private link(id: string, on: boolean) {
+    if (!this.guests.some((g) => g.id === id)) return
+    if (on) {
+      clearTimeout(this.waiting.get(id))
+      if (this.direct.delete(id)) {
+        this.lines.get(id)?.pc.close()
+        this.lines.delete(id)
+        this.tunnels.get(id)?.close()
+        this.tunnels.delete(id)
+        this.change(id, { far: false })
+        const v = this.voices.get(id)
+        if (v) this.plug(id, v)
+      }
+      this.mixer.link(id, true)
+      this.mark(id, 'in')
+    } else if (!this.direct.has(id)) {
+      this.mixer.link(id, false)
+      this.mark(id, 'connecting')
+      this.wait(id)
+    }
+  }
+  /** Straight to the browser of the guest. */
+  private async welcome(id: string) {
     const was = this.guests.find((g) => g.id === id)
+    if (!was) return
+    this.direct.add(id)
     this.lines.get(id)?.pc.close()
     this.tunnels.get(id)?.close()
-    if (!was) this.guests = [...this.guests, { id, name, state: 'connecting', on: false, vol: 1, far: false, camera: false }]
     await this.mixer.ctx.resume()
     const pc = new RTCPeerConnection({ iceServers: this.ice, bundlePolicy: 'max-bundle' })
     const l = new Line(pc, (data) => this.send({ type: 'signal', id, data }))
     this.lines.set(id, l)
     const mix = this.mixer.guest(id)
     this.mixes.set(id, mix)
-    if (was?.far) return this.around(id) // it was needed a moment ago
+    if (was.far) return this.around(id) // it was needed a moment ago
     pc.addTransceiver(mix.getAudioTracks()[0], { direction: 'sendrecv', streams: [mix] })
     pc.addTransceiver('video', { direction: 'recvonly' }) // there even if they never turn on a camera: nothing to agree on later
     pc.ontrack = (e) => {
@@ -246,6 +388,24 @@ export class Room {
     this.guests = this.guests.map((g) => (g.id === id ? { ...g, ...o } : g))
     this.onchange()
   }
+  /** Keeps a chair free for another host, or takes it back. */
+  offer(on: boolean) {
+    this.chair = on
+    if (this.state === 'open') this.send({ type: 'chair', on })
+    else if (on) this.open()
+    this.onchange()
+  }
+  /** Tells who sits beside how the desk is, a moment after it changed. */
+  say(after = 0) {
+    if (this.described || !this.guests.some((g) => g.beside)) return
+    this.described = window.setTimeout(() => {
+      this.described = 0
+      if (this.describe) this.send({ type: 'desk', data: this.describe() as Msg['data'] })
+    }, after)
+  }
+  loud(id: string) {
+    return this.mixer.guestLevel(id)
+  }
   private apply(id: string) {
     const g = this.guests.find((x) => x.id === id)
     if (g) this.mixer.setGuest(id, g.on, g.vol)
@@ -278,6 +438,11 @@ export class Room {
     this.forget(id)
   }
   private forget(id: string) {
+    clearTimeout(this.waiting.get(id))
+    this.waiting.delete(id)
+    this.direct.delete(id)
+    const mix = this.mixes.get(id)
+    if (mix) this.hall?.hang(mix.getAudioTracks()[0])
     this.films.delete(id)
     this.film(id, false)
     this.lines.get(id)?.pc.close()
@@ -302,6 +467,7 @@ export class Room {
     const ws = this.ws
     this.ws = undefined
     ws?.close()
+    this.shut()
     this.clear()
     this.set('off')
   }
@@ -326,6 +492,9 @@ export class Visit {
   private ws?: WebSocket
   private retry = 0
   private timer = 0
+  private hall?: Hall
+  private heard = new Map<string, HTMLAudioElement>()
+  private me: { id?: string; key?: string } = {} // to be the same person after the connection drops
 
   constructor(private url: string) {
     this.sound.autoplay = true
@@ -352,7 +521,7 @@ export class Visit {
     this.ws = ws
     let last = ''
     ws.binaryType = 'arraybuffer'
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, name }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, name, ...this.me }))
     ws.onmessage = (e) => {
       if (typeof e.data !== 'string') return this.tunnel?.hear(new Uint8Array(e.data as ArrayBuffer))
       const m = JSON.parse(e.data) as Msg
@@ -377,8 +546,16 @@ export class Visit {
     switch (m.type) {
       case 'in':
         this.retry = 0
-        this.wire(m.ice ?? [])
-        this.set('waiting')
+        if (this.me.id !== m.id) this.wire(m.ice ?? [])
+        this.me = { id: m.id, key: m.key }
+        if (!m.hall) this.leave()
+        else if (this.hall) this.hall.check()
+        else this.join()
+        this.set(this.hall?.up && m.on ? 'in' : 'waiting')
+        break
+      case 'line':
+      case 'slots':
+        this.hall?.hear(m)
         break
       case 'host': // it came back with a new desk, or went away
         if (!m.on) {
@@ -413,6 +590,34 @@ export class Visit {
         await this.line?.ice(m.data?.ice)
       }
     }
+  }
+  /** The line with the server: the voices of the host and of the other guests arrive each on its own. */
+  private join() {
+    const h = new Hall((m) => this.ws?.readyState === 1 && this.ws.send(JSON.stringify(m)), this.mic!.getAudioTracks()[0], null, false)
+    this.hall = h
+    h.onvoice = (id, v) => {
+      this.heard.get(id)?.pause()
+      this.heard.delete(id)
+      if (v) {
+        const el = Object.assign(new Audio(), { autoplay: true, srcObject: v })
+        this.heard.set(id, el)
+        void el.play().catch(() => undefined)
+      }
+      // The voices come in one way at a time.
+      const here = this.heard.has('host')
+      for (const el of this.heard.values()) el.muted = !here
+      if (here) {
+        this.fill()
+        this.sound.srcObject = null
+      }
+      if (id === 'host') this.set(v ? 'in' : 'waiting')
+    }
+    if (this.camera) void h.film(this.camera.getVideoTracks()[0], FACE)
+    void h.open()
+  }
+  private leave() {
+    this.hall?.close()
+    this.hall = undefined
   }
   /** The host asks to go through the server. */
   private async dig(other: Ends) {
@@ -449,7 +654,7 @@ export class Visit {
       void this.sound.play().catch(() => undefined)
     }
     pc.onconnectionstatechange = () => {
-      if (this.line?.pc !== pc) return
+      if (this.line?.pc !== pc || this.hall?.up) return
       if (pc.connectionState === 'connected') this.set('in')
       else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') this.set('waiting') // the host tries another way
     }
@@ -467,6 +672,7 @@ export class Visit {
     } finally {
       const x = this.line?.pc.getTransceivers().find((o) => o.receiver.track.kind === 'video')
       if (x) await this.aim(x.sender)
+      await this.hall?.film(this.camera?.getVideoTracks()[0] ?? null, FACE)
       this.send({ camera: !!this.camera })
       this.onchange()
     }
@@ -475,7 +681,7 @@ export class Visit {
     await s.replaceTrack(this.camera?.getVideoTracks()[0] ?? null)
     const p = s.getParameters()
     if (!this.camera || !p.encodings?.length) return
-    p.encodings[0].maxBitrate = 1_500_000
+    p.encodings[0].maxBitrate = FACE
     await s.setParameters(p).catch(() => undefined)
   }
   /** Only the voice goes through the server. */
@@ -501,6 +707,8 @@ export class Visit {
     this.ws = undefined
     ws?.close()
     this.fill()
+    this.leave()
+    this.me = {}
     this.line?.pc.close()
     this.line = undefined
     this.mic?.getTracks().forEach((x) => x.stop())

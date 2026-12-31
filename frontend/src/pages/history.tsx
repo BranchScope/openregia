@@ -6,7 +6,7 @@ import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { dateTime, hour } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import { Checkbox, Empty, Loading, Page, Pager, Panel, SearchInput, Table, Tag, btn, cx } from '@/ui'
+import { Album, Checkbox, Empty, Loading, Page, Pager, Panel, SearchInput, Table, Tag, btn, cx } from '@/ui'
 import { usePeriod } from '@/ui/period'
 
 interface Row {
@@ -59,13 +59,17 @@ export function HistoryPage() {
         ) : !q.data.rows.length ? (
           <Empty title={t('nothing_in_this_period')}>{text ? t('no_track_matches_your_search') : t('the_station_didnt_broadcast_on_these')}</Empty>
         ) : (
-          <Table head={[t('time'), t('track'), { label: t('from'), className: 'max-md:hidden' }, { label: t('listeners'), className: 'text-right' }, { label: t('change'), className: 'text-right' }]}>
+          <Table head={[t('time'), t('track'), { label: t('album'), className: 'max-lg:hidden' }, { label: t('from'), className: 'max-md:hidden' }, { label: t('listeners'), className: 'text-right' }, { label: t('change'), className: 'text-right' }]}>
             {q.data.rows.map((r) => (
               <tr key={r.id} className={cx(!r.visible && 'text-muted')}>
                 <td className="num whitespace-nowrap text-muted">{p.from === p.to ? hour(r.started_at, tz) : dateTime(r.started_at, tz)}</td>
                 <td>
                   <p className="font-semibold">{r.title || t('untitled')}</p>
                   <p className="text-note text-muted">{r.artist}</p>
+                  <Album name={r.album} className="mt-0.5 lg:hidden" />
+                </td>
+                <td className="max-w-64 max-lg:hidden">
+                  <Album name={r.album} />
                 </td>
                 <td className="max-md:hidden">{r.request_id ? <Tag tone="brand">{t('request')}</Tag> : r.streamer ? <Tag tone="lamp">{r.streamer}</Tag> : r.playlist}</td>
                 <td className="num text-right">{r.listeners_start}</td>

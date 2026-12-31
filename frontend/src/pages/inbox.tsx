@@ -6,7 +6,7 @@ import { api, qs } from '@/lib/api'
 import { ago, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { SongRequest } from '@/lib/types'
-import { Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Table, Tag, useAction } from '@/ui'
+import { Album, Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Table, Tag, useAction } from '@/ui'
 import { Dedications } from '@/ui/dedications'
 import { mediaTitle } from '@/ui/song-picker'
 import { Messages } from './studio'
@@ -63,6 +63,7 @@ function Requests() {
               <td>
                 <p className="font-semibold">{r.media ? mediaTitle(r.media) : t('deleted_track')}</p>
                 <p className="text-note text-muted">{r.media?.artist}</p>
+                <Album name={r.media?.album} className="mt-0.5" />
               </td>
               <td className="max-w-80">
                 <p>{r.name || t('anonymous')}</p>

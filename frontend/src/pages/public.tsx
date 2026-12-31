@@ -19,6 +19,8 @@ import { colors, dress, useFont } from '@/public/themes'
 import { Art, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 
+export { bring } from '@/public/page'
+
 // ---------------------------------------------------------------- station page
 
 /** The page of the station in the address, or of the main station when it is the home page. */

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound } from 'lucide-react'
+import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Trash2, Upload, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { rich, t } from '@/lib/i18n'
@@ -10,6 +10,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { LiveSession, Streamer } from '@/lib/types'
 import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
+import { FeedDialog } from '@/ui/feed'
 import { Shifts, remindTimes } from '@/ui/shifts'
 
 export function DjsPage() {
@@ -19,6 +20,7 @@ export function DjsPage() {
   const { run } = useAction()
   const q = useQuery({ queryKey: [s.id, 'streamers'], queryFn: () => api.get<Streamer[]>(s.base + '/streamers') })
   const [edit, setEdit] = useState<Partial<Streamer> | null>(null)
+  const [obs, setObs] = useState(0)
   const can = s.can('streamers')
   const again = () => {
     for (const k of ['streamers', 'calendar', 'health']) void qc.invalidateQueries({ queryKey: [s.id, k] })
@@ -88,6 +90,7 @@ export function DjsPage() {
                         icon={<MoreVertical className="size-4" />}
                         items={[
                           { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(d) },
+                          { label: t('come_in_from_obs'), icon: <Clapperboard />, onClick: () => setObs(d.id) },
                           {
                             label: t('delete'),
                             icon: <Trash2 />,
@@ -109,6 +112,7 @@ export function DjsPage() {
       <Shifts djs={q.data ?? []} />
       <Connect />
       {s.can('reports') && <Recordings />}
+      {obs > 0 && <FeedDialog id={'dj' + obs} load={() => api.get(`${s.base}/streamers/${obs}/feed`)} change={(o) => api.post(`${s.base}/streamers/${obs}/feed`, o)} onClose={() => setObs(0)} />}
       {edit && <DjForm d={edit} onClose={() => setEdit(null)} again={again} />}
     </Page>
   )
@@ -264,6 +268,14 @@ function Recordings() {
                     )
                   ) : (
                     <span className="text-muted">{t('no')}</span>
+                  )}
+                  {l.voices_path && can && (
+                    <span className="flex items-center gap-1">
+                      <IconButton label={t('the_voices_one_by_one')} onClick={() => (location.href = `/api${s.base}/broadcasts/${l.id}/voices`)}>
+                        <Users className="size-4" />
+                      </IconButton>
+                      <span className="num text-note text-muted">{bytes(l.voices_size)}</span>
+                    </span>
                   )}
                 </td>
                 <td>

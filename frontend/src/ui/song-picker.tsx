@@ -5,7 +5,7 @@ import { api, qs } from '@/lib/api'
 import { clock } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Browse, Media } from '@/lib/types'
-import { Button, Dialog, SearchInput, toast } from '.'
+import { Album, Button, Dialog, SearchInput, toast } from '.'
 
 export const mediaTitle = (m: Media) => m.title || m.path.split('/').pop()!
 
@@ -24,6 +24,10 @@ export function SongPicker({ title, onClose, actions, closeAfter }: { title: str
             <div className="min-w-0 flex-1 basis-48">
               <p className="truncate text-sm font-semibold">{mediaTitle(m)}</p>
               <p className="truncate text-note text-muted">{m.artist || t('unknown_artist')}</p>
+              <Album name={m.album} className="mt-0.5 sm:hidden" />
+            </div>
+            <div className="w-[30%] max-sm:hidden">
+              <Album name={m.album} />
             </div>
             <span className="num text-note text-muted">{clock(m.length)}</span>
             <span className="flex gap-1.5">

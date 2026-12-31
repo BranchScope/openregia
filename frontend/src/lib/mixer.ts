@@ -1,6 +1,8 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import { handheld } from './camera'
+import { Line, PIECE } from './line'
+import type { LineView } from './line'
 import { loudest } from './meter'
 import { VoiceChain } from './voice'
 import type { VoiceSettings } from './voice'
@@ -17,6 +19,48 @@ export interface DeckTrack {
   length?: number
 }
 export type Channel = 'mic' | 'a' | 'b'
+export type Side = 'a' | 'b'
+/** What is on a deck, and what comes after it. */
+export interface DeckState {
+  list: DeckTrack[]
+  cur: DeckTrack | null
+  auto: boolean
+}
+/** What the desk shows and does. It is the same for who sits beside the host, in another city: see beside.ts. */
+export interface Table {
+  readonly state: MixState
+  readonly error: string
+  readonly since: number
+  readonly onAir: boolean
+  readonly resumes?: boolean
+  /** Only with a line that may drop: see line.ts. */
+  readonly line?: LineView
+  readonly duck: boolean
+  readonly vol: Record<Channel, number>
+  readonly deck: Record<Side, DeckState>
+  at(k: Side): number
+  len(k: Side): number
+  plays(k: Side): boolean
+  add(k: Side, track: DeckTrack): void
+  next(k: Side): void
+  play(k: Side): void
+  pause(k: Side): void
+  seek(k: Side, at: number): void
+  setAuto(k: Side, on: boolean): void
+  drop(k: Side, i: number): void
+  setVol(c: Channel, v: number): void
+  setDuck(on: boolean): void
+  level(c: Channel | 'out'): number
+  prepare(pads: Pad[]): void
+  press(p: Pad): Promise<void>
+  release(p: Pad): void
+  hush(): void
+  isPlaying(id?: number): boolean
+  padLeft(id: number): number
+  name(title: string): void
+  resume(on: boolean): void
+  stop(): void
+}
 
 /** A button that plays a jingle or an effect. */
 export interface Pad {
@@ -47,10 +91,16 @@ const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
 
+/** The seconds of reserve that this device was given. Phones have some from the start: their line is the one that drops. */
+export function lineHeld() {
+  const v = localStorage.getItem('regia-line')
+  return v === null ? (handheld() ? 4 : 0) : Math.min(20, Math.max(0, +v || 0))
+}
+
 /** The desk open in this page, for what is outside of it. */
 export const desk: { mixer: Mixer | null } = { mixer: null }
 
-export class Mixer {
+export class Mixer implements Table {
   ctx = new AudioContext({ latencyHint: 'interactive' })
   state: MixState = 'idle'
   error = ''
@@ -63,7 +113,7 @@ export class Mixer {
   talk = false
   vol: Record<Channel, number> = { mic: 1, a: 1, b: 1 }
   onchange = () => {}
-  onended = (_deck: 'a' | 'b') => {}
+  readonly deck: Record<Side, DeckState> = { a: { list: [], cur: null, auto: true }, b: { list: [], cur: null, auto: true } }
 
   private bus = this.ctx.createGain() // everything that goes on air
   private music = this.ctx.createGain() // the decks, lowered while someone talks
@@ -71,9 +121,11 @@ export class Mixer {
   private meters: Record<Channel | 'out', AnalyserNode>
   private limiter = this.ctx.createDynamicsCompressor()
   private dest = this.ctx.createMediaStreamDestination()
-  readonly decks: Record<'a' | 'b', HTMLAudioElement>
+  private players: Record<Side, HTMLAudioElement>
+  private crowd?: MediaStreamAudioDestinationNode // see together
+  private lone?: MediaStreamAudioDestinationNode // see alone
   private mics = this.ctx.createGain() // the microphone as guests hear it
-  private guests = new Map<string, { minus: MediaStreamAudioDestinationNode; gain: GainNode; others: GainNode; meter: AnalyserNode; on: boolean; source?: AudioNode; el?: HTMLAudioElement }>()
+  private guests = new Map<string, { minus: MediaStreamAudioDestinationNode; gain: GainNode; others: GainNode; meter: AnalyserNode; on: boolean; linked: boolean; source?: AudioNode; el?: HTMLAudioElement }>()
   private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode; split: ChannelSplitterNode }
   private sides: { gain: GainNode; meter: AnalyserNode }[] = [] // left and right of the microphone
   private voice = this.ctx.createGain() // the microphone in the center, at the right volume
@@ -81,6 +133,7 @@ export class Mixer {
   private fx = this.ctx.createGain() // jingles and effects of the buttons
   private sounds = new Map<number, Promise<AudioBuffer>>()
   private playing = new Map<number, Playing>()
+  private shared?: MediaStreamAudioSourceNode // see bring
   private lift = 1
   private heard = 0 // how loud the voice was lately
   private listen = 0
@@ -91,6 +144,11 @@ export class Mixer {
   private retry = 0
   private rec?: MediaRecorder
   private ws?: WebSocket
+  private wire?: Line
+  private turn = Promise.resolve() // pieces of the recording, in order
+  private leaving = 0 // seconds of the last show that are still here
+  /** Seconds of reserve before the listeners hear, for a line that drops. 0: a steady one, with nothing in between. */
+  held = lineHeld()
 
   constructor() {
     // A phone call or another app stops the sound: come back as soon as it is allowed.
@@ -106,17 +164,17 @@ export class Mixer {
     this.limiter.ratio.value = 20
     this.limiter.attack.value = 0.003
     this.limiter.release.value = 0.1
-    const deck = (k: 'a' | 'b') => {
+    const deck = (k: Side) => {
       const el = new Audio()
       el.preload = 'auto'
       this.ctx.createMediaElementSource(el).connect(this.gains[k])
       this.gains[k].connect(this.music)
       this.gains[k].connect(this.meters[k])
-      el.addEventListener('ended', () => this.onended(k))
+      el.addEventListener('ended', () => this.next(k, this.deck[k].auto))
       for (const e of ['play', 'pause', 'loadedmetadata']) el.addEventListener(e, () => this.onchange())
       return el
     }
-    this.decks = { a: deck('a'), b: deck('b') }
+    this.players = { a: deck('a'), b: deck('b') }
     this.sides = [1, 0].map((v) => {
       const gain = g()
       gain.gain.value = v
@@ -210,6 +268,13 @@ export class Mixer {
   setEven(v: boolean) {
     this.even = v
     this.onchange()
+  }
+
+  /** The sound of what the host shows in the video, for instance a clip in another tab. The host hears it there already. */
+  bring(stream: MediaStream | null) {
+    this.shared?.disconnect()
+    this.shared = stream ? this.ctx.createMediaStreamSource(stream) : undefined
+    this.shared?.connect(this.bus)
   }
 
   async setTalk(on: boolean, deviceId?: string) {
@@ -338,7 +403,32 @@ export class Mixer {
     return 1 - (p.loop ? at % 1 : Math.min(1, at))
   }
 
-  // ---- guests. Each one gets everything except their own voice, or it would come back to them as an echo.
+  // ---- guests. Those who are reached through the server all get the same sound, and the server adds the others to it.
+  /** What is sent to them: everything except their voices. */
+  get together(): MediaStream {
+    if (!this.crowd) {
+      this.crowd = this.ctx.createMediaStreamDestination()
+      for (const n of [this.music, this.mics, this.fx]) n.connect(this.crowd)
+      for (const g of this.guests.values()) if (!g.linked) g.others.connect(this.crowd)
+    }
+    return this.crowd.stream
+  }
+  /** The voice of the host, without anything else. */
+  get alone(): MediaStream {
+    if (!this.lone) {
+      this.lone = this.ctx.createMediaStreamDestination()
+      this.mics.connect(this.lone)
+    }
+    return this.lone.stream
+  }
+  /** Whether the server gives the voice of a guest to the others, or it must be mixed here. */
+  link(id: string, on: boolean) {
+    const g = this.guests.get(id)
+    if (!g || g.linked === on) return
+    g.linked = on
+    if (this.crowd) on ? g.others.disconnect(this.crowd) : g.others.connect(this.crowd)
+  }
+  // Each of the other guests gets everything except their own voice, or it would come back to them as an echo.
   guest(id: string): MediaStream {
     this.dropGuest(id)
     const minus = this.ctx.createMediaStreamDestination()
@@ -355,7 +445,8 @@ export class Mixer {
       g.others.connect(minus)
       others.connect(g.minus)
     }
-    this.guests.set(id, { minus, gain, others, meter, on: false })
+    if (this.crowd) others.connect(this.crowd)
+    this.guests.set(id, { minus, gain, others, meter, on: false, linked: false })
     return minus.stream
   }
   /** The voice of a guest has arrived. */
@@ -363,6 +454,7 @@ export class Mixer {
     const g = this.guests.get(id)
     if (!g) return
     g.source?.disconnect()
+    g.el?.pause()
     // Chrome gives silence to the desk unless something else is playing the same voice, even if muted.
     g.el = Object.assign(new Audio(), { muted: true, srcObject: stream })
     void g.el.play().catch(() => undefined)
@@ -400,8 +492,54 @@ export class Mixer {
     const g = this.guests.get(id)
     return g ? loudest(g.meter) : 0
   }
-  load(k: 'a' | 'b', track: DeckTrack | null) {
-    const el = this.decks[k]
+
+  // ---- the decks
+  at(k: Side) {
+    return this.players[k].currentTime
+  }
+  len(k: Side) {
+    const n = this.players[k].duration
+    return isFinite(n) ? n : (this.deck[k].cur?.length ?? 0)
+  }
+  plays(k: Side) {
+    return !!this.deck[k].cur && !this.players[k].paused
+  }
+  add(k: Side, track: DeckTrack) {
+    if (this.deck[k].cur) this.deck[k].list = [...this.deck[k].list, track]
+    else this.load(k, track)
+    this.onchange()
+  }
+  next(k: Side, play = this.plays(k)) {
+    const [track, ...rest] = this.deck[k].list
+    this.deck[k].list = rest
+    this.load(k, track ?? null)
+    if (track && play) this.play(k)
+    this.onchange()
+  }
+  play(k: Side) {
+    const x = this.deck[k].cur
+    if (!x) return
+    void this.players[k].play().catch(() => undefined)
+    this.title(x.artist, x.title)
+  }
+  pause(k: Side) {
+    this.players[k].pause()
+  }
+  seek(k: Side, at: number) {
+    this.players[k].currentTime = at
+    this.onchange()
+  }
+  setAuto(k: Side, on: boolean) {
+    this.deck[k].auto = on
+    this.onchange()
+  }
+  drop(k: Side, i: number) {
+    this.deck[k].list = this.deck[k].list.filter((_, j) => j !== i)
+    this.onchange()
+  }
+  private load(k: Side, track: DeckTrack | null) {
+    const el = this.players[k]
+    this.deck[k].cur = track
     if (track) el.src = track.src
     else {
       el.pause()
@@ -415,7 +553,7 @@ export class Mixer {
   resume(on: boolean) {
     this.resumes = on
     this.onchange()
-    if (this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'after', after: on ? 'resume' : 'next' }))
+    this.say({ type: 'after', after: on ? 'resume' : 'next' })
   }
   async live(url: string, user = '', password = '') {
     await this.ctx.resume()
@@ -423,8 +561,122 @@ export class Mixer {
     this.said = { artist: '', title: this.named }
     this.rate = 256_000
     this.set('connecting')
-    this.dial(url, user, password)
+    if (this.held > 0) this.overLine(url, user, password)
+    else this.dial(url, user, password)
   }
+  private say(m: object) {
+    if (this.state !== 'live') return
+    if (this.wire) this.wire.say(m)
+    else if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m))
+  }
+
+  // ---- over a line that drops
+  get line() {
+    return this.wire?.view
+  }
+  /** Seconds of the show that ended that have still to leave: the page has to stay open. */
+  get left() {
+    return this.leaving
+  }
+  setHeld(v: number) {
+    this.held = v
+    localStorage.setItem('regia-line', String(v))
+    this.onchange()
+  }
+  private overLine(url: string, user: string, password: string) {
+    const l = new Line(url, { user, password, held: this.held, after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' })
+    this.wire = l
+    let calm = 0
+    l.onchange = () => {
+      if (this.wire !== l) {
+        this.leaving = l.view.waiting
+        return this.onchange()
+      }
+      // The line is up, and still cannot carry it all: it has to weigh less.
+      if (l.view.on && l.view.waiting > 12 && Date.now() - calm > 15_000 && this.rate > 64_000) {
+        calm = Date.now()
+        this.rate = Math.max(64_000, this.rate / 2)
+        this.tape(l)
+      }
+      if (!l.view.on) calm = Date.now()
+      this.onchange()
+    }
+    l.onfresh = () => this.tape(l)
+    l.onopen = () => {
+      if (this.wire !== l) return
+      if (this.state === 'connecting') {
+        this.set('live')
+        this.tape(l)
+        this.since = Date.now()
+      }
+      this.tell()
+    }
+    l.onword = (m) => {
+      if (this.wire !== l) return
+      if (m.type === 'ready') {
+        this.resumes ??= m.after !== 'next'
+        this.tell()
+        this.onchange()
+      }
+      if (m.type === 'after') this.back(m.back)
+    }
+    l.onend = (why) => {
+      if (this.wire !== l) return void (l.close(), (this.leaving = 0), this.onchange())
+      this.wire = undefined
+      this.untape()
+      if (why) l.close()
+      else l.finish()
+      this.set('error', why || t('the_live_show_was_closed'))
+    }
+    l.ondone = () => {
+      this.leaving = 0
+      this.onchange()
+    }
+    l.start().catch(() => l.onend(t('the_server_didnt_answer_try_again')))
+  }
+  /** Begins to record for the line, or begins again: what the recorder before this one still has to say comes first. */
+  private tape(l: Line) {
+    const type = mime()
+    if (!type) return l.onend(t('this_browser_cant_record_audio'))
+    const old = this.rec
+    let first = true
+    let ready = old?.state !== 'recording'
+    let early: Blob[] = []
+    const give = (b: Blob) => {
+      this.turn = this.turn.then(async () => {
+        const data = await b.arrayBuffer()
+        l.push(first, data)
+        first = false
+      })
+    }
+    const rec = new MediaRecorder(this.dest.stream, { mimeType: type, audioBitsPerSecond: Math.min(this.rate, 192_000) })
+    rec.ondataavailable = (e) => {
+      if (!e.data.size) return
+      if (ready) give(e.data)
+      else early.push(e.data)
+    }
+    rec.start(PIECE)
+    this.rec = rec
+    if (ready || !old) return
+    old.addEventListener('stop', () => {
+      ready = true
+      early.forEach(give)
+      early = []
+    })
+    old.stop()
+  }
+  private untape() {
+    if (this.rec?.state === 'recording') this.rec.stop()
+    this.rec = undefined
+  }
+  private back(comes: boolean) {
+    if (!this.resumes || comes) return
+    this.resumes = false
+    this.onchange()
+    toast(t('that_track_is_gone_a_new'))
+  }
+
+  // ---- over a steady one
   private dial(url: string, user: string, password: string, tries = 0) {
     const ws = new WebSocket(url.replace(/^http/, 'ws'))
     this.ws = ws
@@ -453,11 +705,7 @@ export class Mixer {
       }
       if (m.type === 'error') refused = m.message
       if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
-      if (m.type === 'after' && this.resumes && !m.back) {
-        this.resumes = false
-        this.onchange()
-        toast(t('that_track_is_gone_a_new'))
-      }
+      if (m.type === 'after') this.back(m.back)
     }
     ws.onclose = over
   }
@@ -502,9 +750,20 @@ export class Mixer {
     this.tell()
   }
   private tell() {
-    if (this.said.title && this.ws?.readyState === 1 && this.state === 'live') this.ws.send(JSON.stringify({ type: 'title', ...this.said }))
+    if (this.said.title) this.say({ type: 'title', ...this.said })
   }
   stop() {
+    const l = this.wire
+    if (l) {
+      const rec = this.rec
+      this.wire = this.rec = undefined
+      const end = () => void this.turn.then(() => l.finish()) // after its last piece
+      if (rec?.state === 'recording') {
+        rec.addEventListener('stop', end)
+        rec.stop()
+      } else end()
+      return this.set('idle')
+    }
     const ws = this.hang()
     if (ws?.readyState === 1) {
       ws.send(JSON.stringify({ type: 'stop' }))

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ListPlus, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug } from 'lucide-react'
+import { Clapperboard, ListPlus, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -11,9 +11,13 @@ import { useMessages, useStation } from '@/lib/station'
 import type { Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
+import { FeedDialog } from '@/ui/feed'
+import { PhoneDialog } from '@/ui/phone'
 import { Dedications, RequestsToApprove } from '@/ui/dedications'
+import { RundownPanel } from '@/ui/rundown'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
+import { StudioGoal } from './goals'
 import { StudioQuizzes } from './quizzes'
 
 export function StudioPage() {
@@ -21,22 +25,30 @@ export function StudioPage() {
   const o = s.overview
   const st = useQuery({ queryKey: [s.id, 'station'], queryFn: () => api.get<Station>(s.base) }).data
   const [voice, setVoice] = useState(false)
+  const [obs, setObs] = useState(false)
+  const [phone, setPhone] = useState(false)
   return (
     <Page
       wide
       title={t('studio')}
       intro={t('go_live_from_your_browser')}
       actions={
-        s.can('media') && (
-          <Button icon={<Mic className="size-4" />} onClick={() => setVoice(true)}>
-            {t('record_a_voice_clip')}
+        <>
+          <Button icon={<Clapperboard className="size-4" />} onClick={() => setObs(true)}>
+            {t('come_in_from_obs')}
           </Button>
-        )
+          {s.can('media') && (
+            <Button icon={<Mic className="size-4" />} onClick={() => setVoice(true)}>
+              {t('record_a_voice_clip')}
+            </Button>
+          )}
+        </>
       }
     >
       {o && !o.status.running && <Notice tone="amber">{t('the_station_is_off_turn')}</Notice>}
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
+          phone={s.can('streamers') ? () => setPhone(true) : undefined}
           url={`${location.origin}/api${s.base}/studio/live`}
           short={o?.station.short_name}
           after={st?.broadcast.after_live}
@@ -50,14 +62,18 @@ export function StudioPage() {
           )}
         />
         <div className="grid content-start gap-5">
+          <RundownPanel />
           <LiveChat />
           <StudioQuizzes />
+          <StudioGoal />
           <RequestsToApprove />
           <Dedications />
           <Messages compact />
         </div>
       </div>
       {voice && <VoiceDialog onClose={() => setVoice(false)} />}
+      {phone && <PhoneDialog base={s.base} onClose={() => setPhone(false)} />}
+      {obs && <FeedDialog id="mine" load={() => api.get(s.base + '/studio/feed')} change={(o) => api.post(s.base + '/studio/feed', o)} onClose={() => setObs(false)} />}
     </Page>
   )
 }

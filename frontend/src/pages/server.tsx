@@ -99,7 +99,7 @@ export function ServerHistory() {
         />
       }
     >
-      <div className="mb-3 overflow-x-auto">
+      <div className="relative mb-3 overflow-x-auto">
         <Segmented label={t('what_to_show')} value={what} onChange={setWhat} options={measures} />
       </div>
       {q.isLoading ? <Loading /> : <AreaChart whole={what === 'late'} unit={unit} axis={unit === '%' ? '%' : undefined} points={rows.map((r) => ({ label: label(r), title: dateTime(r.moment), value: r[what], extra: extra(r) }))} />}

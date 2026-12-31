@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
+import { first } from '@/lib/first'
 import { remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
-import type { Ballot, Look, NowPlaying, PublicQuiz, Theme } from '@/lib/types'
+import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
 
@@ -42,6 +43,7 @@ export interface Pub {
   podcasts: number
   shows: number
   djs: boolean
+  synthetic?: boolean
   recommends: boolean
 }
 export interface Row {
@@ -55,7 +57,7 @@ export interface Row {
 
 export function usePub(short: string) {
   const [, radio] = useRadio()
-  const q = useQuery({ queryKey: ['pub', short], enabled: !!short, queryFn: () => api.get<Pub>(`/public/${short}`), staleTime: 60_000 })
+  const q = useQuery({ queryKey: ['pub', short], enabled: !!short, queryFn: () => api.get<Pub>(`/public/${short}`), staleTime: 60_000, ...first<Pub>(`/public/${short}`, true) })
   useEffect(() => {
     if (q.data) radio.standby = q.data.standby
   }, [q.data]) // eslint-disable-line
@@ -67,11 +69,18 @@ export function useLive(short: string, first?: NowPlaying) {
   const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
   const [ballot, setBallot] = useState<Ballot | null>(null)
   const [quiz, setQuiz] = useState<PublicQuiz | null>(null)
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz }) : undefined), [short])
+  const [goal, setGoal] = useState<PublicGoal | null>(null)
+  const [thanks, setThanks] = useState<Thanks | null>(null)
+  useEffect(() => {
+    if (!thanks) return
+    const timer = setTimeout(() => setThanks(null), 12_000)
+    return () => clearTimeout(timer)
+  }, [thanks])
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, thanks: setThanks }) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it
-  return now && shown && { ...now, np: shown, ballot, quiz }
+  return now && shown && { ...now, np: shown, ballot, quiz, goal, thanks }
 }
 
 const opened = location.pathname
@@ -101,12 +110,12 @@ export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id:
   const [id, setId] = useState(() => remember.read('openregia-quality', ''))
   const list = useMemo(() => {
     const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url) }))
-    if (np?.hls_url) l.push({ id: 'hls', url: here(np.hls_url), hls: true })
+    if (np?.hls_url) l.push({ id: 'hls', url: here(np.hls_url), hls: true, low: np.low_delay })
     return l
-  }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url]) // eslint-disable-line
+  }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay]) // eslint-disable-line
   return [
     list,
-    list.find((x) => x.id === id) ?? list[0],
+    list.find((x) => x.id === id) ?? list.find((x) => x.low) ?? list[0],
     (v) => {
       remember.write('openregia-quality', v)
       setId(v)
