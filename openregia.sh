@@ -279,7 +279,7 @@ main() {
     update) shift; cmd_update "$@" ;;
     start) need_docker; dc up -d --wait; finish ;;
     stop) need_docker; dc stop ;;
-    restart) need_docker; dc restart $(dc ps --services | grep -v '^carrier$'); finish ;; # the carrier keeps the lives on air
+    restart) need_docker; dc ps --services | grep -vx carrier | xargs $DOCKER compose restart; finish ;; # the carrier keeps the lives on air
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;
     backup) need_docker; shift; cmd_backup "$@" ;;
