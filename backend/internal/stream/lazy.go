@@ -1,0 +1,322 @@
+package stream
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"sync"
+	"time"
+)
+
+// Sound encoded only when somebody listens. The master, which is not encoded, is always there: the first listener of an
+// address starts its encoder, which goes through the last seconds of the master in an instant and then keeps up with it.
+// So whoever arrives finds the same reserve, and is as far from the live moment as if the encoder had never stopped.
+
+// Encoder starts a program that reads samples (see Master) and writes a format. It ends with the context.
+type Encoder func(ctx context.Context, format string, kbps int) (in io.WriteCloser, out io.ReadCloser, err error)
+
+// Lazy is how an address that sleeps gets its sound.
+type Lazy struct {
+	Format string // mp3, aac, aacplus: what is made of frames that stand on their own
+	Encode Encoder
+	Master func() *Mount
+	// Reserve is how many seconds of the past the encoder starts from: what a listener usually gets.
+	Reserve float64
+}
+
+// LazyFormats tells the content type of what can be encoded on demand. An Ogg stream carries the titles inside, and has to
+// begin again at every track: those stay on.
+var LazyFormats = map[string]string{"mp3": "audio/mpeg", "aac": "audio/aac", "aacplus": "audio/aacp"}
+
+const (
+	masterRate  = 44100
+	masterBlock = 4 // bytes of a sample, for both sides
+	// preroll frames are encoded and thrown away: the first ones of an encoder start from silence.
+	preroll = 4
+)
+
+// Rest is how long the encoder goes on after the last listener.
+var Rest = 2 * time.Minute
+
+// frame measures the MP3 or AAC frame at the beginning of b: its bytes, and how many samples of the master it lasts.
+// 0: there is not enough of it yet. Below zero: this is not a frame.
+func frame(b []byte) (size, samples int) {
+	if len(b) < 7 {
+		return 0, 0
+	}
+	if b[0] != 0xFF {
+		return -1, 0
+	}
+	if b[1]&0xF6 == 0xF0 { // AAC
+		rate := [...]int{96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350, 0, 0, 0}[b[2]>>2&15]
+		if size = int(b[3]&3)<<11 | int(b[4])<<3 | int(b[5])>>5; size < 7 || rate == 0 {
+			return -1, 0
+		}
+		samples = 1024 * masterRate / rate
+	} else if b[1]&0xFE == 0xFA { // MP3
+		kbps := [...]int{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0}[b[2]>>4]
+		if kbps == 0 || b[2]>>2&3 != 0 {
+			return -1, 0
+		}
+		size, samples = 144000*kbps/masterRate+int(b[2]>>1&1), 1152
+	} else {
+		return -1, 0
+	}
+	if len(b) < size {
+		return 0, 0
+	}
+	return size, samples
+}
+
+// follow hands over the sound of the master from a moment on: first what is set aside, then what arrives. The channel closes if
+// whoever reads it falls behind.
+func (m *Mount) follow(from int64) (<-chan *chunk, func()) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	i := len(m.ring)
+	for i > 0 && m.ring[i-1].till > from {
+		i--
+	}
+	ch := make(chan *chunk, len(m.ring)-i+tapBuffer)
+	for _, c := range m.ring[i:] {
+		ch <- c
+	}
+	if m.followers == nil {
+		m.followers = map[chan *chunk]struct{}{}
+	}
+	m.followers[ch] = struct{}{}
+	return ch, func() {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		if _, ok := m.followers[ch]; ok {
+			delete(m.followers, ch)
+			close(ch)
+		}
+	}
+}
+
+// begins is the place of the first sample of a chunk of the master.
+func (c *chunk) begins() int64 { return c.till - int64(len(c.data)/masterBlock) }
+
+// position is that of the sound that has not come yet.
+func (m *Mount) position() int64 { m.mu.Lock(); defer m.mu.Unlock(); return m.pos }
+
+// oldest is that of the first sample still set aside.
+func (m *Mount) oldest() int64 {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if len(m.ring) == 0 {
+		return m.pos
+	}
+	return m.ring[0].begins()
+}
+
+// place says where a frame belongs: the position of its first sample, when its last one was ready, and what was playing.
+type place struct {
+	pos   int64
+	at    time.Time
+	title string
+}
+
+var errBehind = errors.New("the encoder does not keep up")
+
+// pour encodes the master from a moment on, and hands over every frame with its place until each says no.
+func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byte, samples int, p place) bool) error {
+	master := l.Master()
+	if master == nil {
+		return errors.New("there is no sound")
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	in, out, err := l.Encode(ctx, l.Format, kbps)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	// How long a frame lasts is known only once one is out: what is fed before "from" is enough for the longest.
+	const longest = 2048
+	start := from - preroll*longest
+	sound, stop := master.follow(start)
+	defer stop()
+
+	type mark struct {
+		fed  int64 // samples given to the encoder up to the end of this chunk
+		from *chunk
+	}
+	var mu sync.Mutex
+	var marks []mark
+	fed, begun := int64(0), false
+	behind := make(chan struct{})
+	go func() {
+		defer in.Close()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case c, ok := <-sound:
+				if !ok {
+					close(behind)
+					cancel()
+					return
+				}
+				d := c.data
+				if skip := start - c.begins(); skip > 0 && !begun {
+					d = d[min(int(skip)*masterBlock, len(d)):]
+				}
+				begun = begun || len(d) > 0
+				mu.Lock()
+				fed += int64(len(d) / masterBlock)
+				marks = append(marks, mark{fed, c})
+				mu.Unlock()
+				if _, err := in.Write(d); err != nil {
+					return
+				}
+			}
+		}
+	}()
+
+	buf, n := make([]byte, 0, 16384), int64(0) // n: samples of the frames that came out
+	read := make([]byte, 8192)
+	for {
+		k, err := out.Read(read)
+		buf = append(buf, read[:k]...)
+		for {
+			size, samples := frame(buf)
+			if size == 0 {
+				break
+			}
+			if size < 0 { // it never happens with our encoders
+				buf = buf[1:]
+				continue
+			}
+			b := append([]byte(nil), buf[:size]...)
+			buf = buf[size:]
+			mu.Lock()
+			for len(marks) > 1 && marks[0].fed < n+int64(samples) {
+				marks = marks[1:]
+			}
+			m := marks[0]
+			mu.Unlock()
+			p := place{pos: m.from.till - (m.fed - n), at: m.from.at, title: m.from.title}
+			n += int64(samples)
+			if p.pos < from-int64(samples)/2 { // the ones before the beginning
+				continue
+			}
+			if !each(b, samples, p) {
+				return nil
+			}
+		}
+		if err != nil {
+			select {
+			case <-behind:
+				return errBehind
+			default:
+			}
+			return err
+		}
+	}
+}
+
+// ---------------------------------------------------------------- an address
+
+// kind is the content type of what a listener gets.
+func (m *Mount) kind() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.lazy != nil && m.src == nil {
+		return LazyFormats[m.lazy.Format]
+	}
+	return m.ctype
+}
+
+// wake makes sure that the encoder of an address is on, and tells from where in the broadcast somebody who wants these seconds
+// of the past has to listen. 0: the address is always on.
+func (m *Mount) wake(sec float64) int64 {
+	start := int64(1)
+	if x := m.sleeper(); x != nil { // before the lock: it goes through the list of the mounts
+		start = max(x.position()-int64((sec+pieceLength)*masterRate), 1) // as much as an address that is always on would give
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.lazy == nil || m.src != nil && !m.awake { // or a station not restarted yet still sends it already encoded
+		return 0
+	}
+	m.quiet = time.Now()
+	if m.awake {
+		return start
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.awake = true
+	m.ctype = LazyFormats[m.lazy.Format]
+	m.src = &source{cancel, time.Now()}
+	m.ring, m.ringSize = nil, 0
+	go m.encode(ctx, m.src, start-int64(max(m.lazy.Reserve-sec, 0)*masterRate))
+	return start
+}
+
+// asleep turns the encoder off if nobody has been there for a while.
+func (m *Mount) asleep(s *source) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.src != s {
+		return true
+	}
+	if len(m.clients) > 0 || len(m.taps) > 0 {
+		m.quiet = time.Now()
+	}
+	if time.Since(m.quiet) < Rest {
+		return false
+	}
+	m.sleep()
+	return true
+}
+
+func (m *Mount) sleep() { // with mu held
+	m.src.close() // the encoder ends
+	m.src, m.awake, m.ring, m.ringSize = nil, false, nil, 0
+}
+
+func (m *Mount) encode(ctx context.Context, s *source, next int64) {
+	m.mu.Lock()
+	l, kbps := m.lazy, m.Bitrate
+	m.mu.Unlock()
+	go func() {
+		t := time.NewTicker(Rest / 10)
+		defer t.Stop()
+		for range t.C {
+			if m.asleep(s) {
+				return
+			}
+		}
+	}()
+	var piece []byte
+	lasts := 0
+	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
+		began := time.Now()
+		err := l.pour(ctx, kbps, next, func(b []byte, samples int, p place) bool {
+			next = p.pos + int64(samples)
+			piece, lasts = append(piece, b...), lasts+samples
+			if float64(lasts) < pieceLength*masterRate {
+				return true
+			}
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			ok := m.send(s, &chunk{data: piece, title: p.title, at: p.at, till: next}, false)
+			piece, lasts = nil, 0
+			return ok
+		})
+		if ctx.Err() != nil {
+			return
+		}
+		if time.Since(began) > time.Minute {
+			wait = 100 * time.Millisecond
+		}
+		slog.Warn("the encoder of an address stopped: starting it again", "mount", m.Key, "err", err)
+		select { // from where it was: who listens hears nothing of this
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return
+		}
+	}
+}

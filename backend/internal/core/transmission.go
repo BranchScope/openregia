@@ -61,8 +61,9 @@ type AirAudio struct {
 	Bitrate   int    `json:"bitrate"` // kbps, planned
 	Rate      int    `json:"rate"`
 	Online    bool   `json:"online"`
-	Kbps      int    `json:"kbps"` // measured
-	Out       int    `json:"out"`  // kbps, to all the listeners together
+	Asleep    bool   `json:"asleep"` // it is encoded when somebody listens, and nobody does
+	Kbps      int    `json:"kbps"`   // measured
+	Out       int    `json:"out"`    // kbps, to all the listeners together
 	Listeners int    `json:"listeners"`
 }
 
@@ -158,7 +159,7 @@ func (e *Engine) Transmission() Transmission {
 		}
 		if h := hub.Mount(st.ShortName + "/" + m.Name); h != nil {
 			f := h.Flow()
-			x.Online, x.Kbps, x.Out = f.Online, f.In.Kbps, f.Out.Kbps
+			x.Online, x.Asleep, x.Kbps, x.Out = f.Online, f.Asleep, f.In.Kbps, f.Out.Kbps
 		}
 		t.Audio = append(t.Audio, x)
 	}
@@ -168,8 +169,12 @@ func (e *Engine) Transmission() Transmission {
 		t.HLS.Out = hub.HLSOut(st.ID).Kbps
 		for _, v := range vs {
 			x := AirAudio{Kind: "hls", Name: v.Name, Format: v.Format, Bitrate: v.Bitrate, Rate: 44100}
-			x.Kbps = hlsKbps(e.HLSDir(), v.Name)
-			x.Online = x.Kbps > 0 && status.Running
+			if h := e.lazyHLS(); h != nil {
+				x.Kbps, x.Asleep = h.Kbps(v.Name)
+			} else {
+				x.Kbps = hlsKbps(e.HLSDir(), v.Name)
+			}
+			x.Online = (x.Kbps > 0 || x.Asleep) && status.Running
 			t.HLS.Listeners += per[v.Name].Total
 			t.Audio = append(t.Audio, x)
 		}

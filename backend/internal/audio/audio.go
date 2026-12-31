@@ -22,6 +22,10 @@ import (
 	"openregia/internal/i18n"
 )
 
+// AAC is the program that makes AAC sound: see sound/aac.c. At 320 kbps the encoder of ffmpeg takes as much of the processor as
+// the picture of a video.
+const AAC = "/opt/aac/aac"
+
 var Extensions = map[string]string{
 	".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".mp4": "audio/mp4", ".aac": "audio/aac", ".ogg": "audio/ogg", ".oga": "audio/ogg",
 	".opus": "audio/ogg", ".flac": "audio/flac", ".wav": "audio/wav", ".aif": "audio/aiff", ".aiff": "audio/aiff", ".wma": "audio/x-ms-wma",

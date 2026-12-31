@@ -137,11 +137,24 @@ func receiveAudio(c *Ctx, dst, format string, bitrate int) error {
 
 func chooseQuality(c *Ctx) error {
 	var in struct {
-		Set string `json:"set"`
-		HLS *bool  `json:"hls"`
+		Set      string `json:"set"`
+		HLS      *bool  `json:"hls"`
+		OnDemand *bool  `json:"on_demand"`
 	}
 	if err := c.Bind(&in); err != nil {
 		return err
+	}
+	if in.OnDemand != nil {
+		b := c.Station.Broadcast
+		b.EncodeOnDemand = *in.OnDemand
+		if err := c.DB.Model(&model.Station{}).Where("id = ?", c.Station.ID).Select("Broadcast").Updates(&model.Station{Broadcast: b}).Error; err != nil {
+			return err
+		}
+		c.Audit("update", "station", c.Station.ID, c.Station.Name, map[string]any{"encode_on_demand": []any{c.Station.Broadcast.EncodeOnDemand, b.EncodeOnDemand}})
+		if in.Set == "" && in.HLS == nil {
+			reloadStation(c)
+			return c.OK()
+		}
 	}
 	set, ok := core.QualitySets[in.Set]
 	if in.Set != "" && !ok || in.Set == "" && in.HLS == nil {

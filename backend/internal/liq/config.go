@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"openregia/internal/model"
+	"openregia/internal/stream"
 	"openregia/internal/vault"
 )
 
@@ -80,6 +81,11 @@ func aac(bitrate int) string {
 		highest = "19000"
 	}
 	return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bandwidth=%s, bitrate=%d, afterburner=true, aot="mpeg4_aac_lc", transmux="adts", sbr_mode=false)`, highest, bitrate)
+}
+
+// OnDemand tells whether a stream is encoded only while somebody listens: then it is not made here (see internal/stream).
+func OnDemand(st *model.Station, m *model.Mount) bool {
+	return st.Broadcast.EncodeOnDemand && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -340,15 +346,15 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	// ---------------------------------------------- outputs
 	w("\n# ------------------------------------------------- outputs")
 	for _, m := range p.Mounts {
-		if m.RelayURL != "" {
+		if m.RelayURL != "" || OnDemand(p.Station, &m) {
 			continue
 		}
 		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
 			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus")
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
-	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, send_icy_metadata=false, public=false, radio)`,
-		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"))
+	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
+		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand)
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
@@ -372,7 +378,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		}
 	}
-	if p.Station.EnableHLS && len(p.HLS) > 0 {
+	if p.Station.EnableHLS && len(p.HLS) > 0 && !c.EncodeOnDemand {
 		var s []string
 		for _, h := range p.HLS {
 			s = append(s, fmt.Sprintf("(%s, %s)", Q(h.Name), aac(h.Bitrate)))

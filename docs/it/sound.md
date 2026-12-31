@@ -42,6 +42,17 @@ Un DJ con un programma come BUTT o Mixxx manda un flusso già compresso: anche l
 
 La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima, quindi lo comprimono una volta sola.
 
+## Codificato solo mentre qualcuno ascolta
+
+Dalla versione 1.8.0 una qualità può riposare quando nessuno la ascolta. L'interruttore è in **Audio > Qualità**, sotto **Quando il suono viene codificato**. È spento finché non lo accendi, e vale dal riavvio della stazione.
+
+- MP3, AAC e la qualità automatica (HLS) riposano dopo due minuti senza ascoltatori. Il primo che arriva le risveglia. Opus, Ogg Vorbis e FLAC sono sempre codificati.
+- **Nessuno sente la differenza.** OpenRegia tiene sempre da parte gli ultimi secondi della stazione così come li mixa, prima di comprimerli. Chi arriva riceve subito quei secondi codificati, poi il suono in diretta. Il primo pezzo di un MP3 arriva dopo circa 50 ms, quello di un AAC dopo circa 5 ms. La distanza dal momento della diretta resta la stessa.
+- Se un codificatore si ferma da solo, riparte dal punto esatto a cui era arrivato: non resta nessun buco.
+- La diretta video, le chiamate e le registrazioni non dipendono da questa scelta: prendono il suono prima che venga compresso.
+
+Quanto fa risparmiare dipende da quante qualità hai. Su un processore da PC fisso ogni MP3 usa tra lo 0,4% e lo 0,9% di un core, e ogni AAC tra lo 0,2% e lo 0,4%. Con una stazione sola è poco. Con venti stazioni da quattro qualità ciascuna, quasi tutte senza ascoltatori, è circa mezzo core.
+
 ## AAC, per HLS e diretta video
 
 HLS e le piattaforme video vogliono l'AAC. Dalla versione 1.7.1 OpenRegia lo crea con il codificatore scritto dal Fraunhofer per Android, in un piccolo programma tutto suo. A parità di bitrate il rumore che lascia sta più in basso rispetto alla musica: di 2 dB a 320 kbit/s, di 5 dB a 128 kbit/s. Usa anche circa un settimo del processore che chiede il codificatore solito di FFmpeg.

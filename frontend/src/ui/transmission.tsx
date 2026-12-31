@@ -200,7 +200,7 @@ function Verdict({ d }: { d: Transmission }) {
 function AudioOut({ d }: { d: Transmission }) {
   const hls = d.audio.filter((a) => a.kind === 'hls')
   const rows = d.audio.filter((a) => a.kind !== 'hls')
-  const measured = (a: Transmission['audio'][number]) => (a.kind === 'relay' ? '–' : a.online ? kbps(a.kbps) : <Tag tone="lamp">{t('off_station_state')}</Tag>)
+  const measured = (a: Transmission['audio'][number]) => (a.kind === 'relay' ? '–' : a.online && a.asleep ? <Tag>{t('it_rests_nobody_listens')}</Tag> : a.online ? kbps(a.kbps) : <Tag tone="lamp">{t('off_station_state')}</Tag>)
   const type = (a: Transmission['audio'][number]) => `${format(a.format)}${a.format === 'flac' ? '' : ` ${a.bitrate}`}, ${khz(a.rate)}`
   return (
     <section className="grid content-start gap-2 in-data-dense:gap-0.5">

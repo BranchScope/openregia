@@ -42,6 +42,17 @@ A DJ on a program such as BUTT or Mixxx sends its own compressed stream: choose 
 
 Live video, Telegram and Discord take the sound of the station before any address compresses it, so they compress it only once.
 
+## Encoded only while somebody listens
+
+From version 1.8.0 a quality can rest when nobody is listening to it. The switch is in **Audio > Quality**, under **When the sound is encoded**. It is off until you turn it on, and it takes effect when the station restarts.
+
+- MP3, AAC and the automatic quality (HLS) rest after two minutes without listeners. The first person who arrives wakes them up. Opus, Ogg Vorbis and FLAC are always encoded.
+- **Nobody hears the difference.** OpenRegia always keeps the last seconds of the station as it mixes them, before any compression. Whoever arrives gets those seconds encoded at once, then the live sound. The first piece of an MP3 arrives after about 50 ms, and an AAC one after about 5 ms. The distance from the live moment stays the same.
+- If an encoder stops by itself it starts again from the exact point it had reached, so there is no hole.
+- The live video, the calls and the recordings do not depend on this: they take the sound before it is compressed.
+
+How much it saves depends on how many qualities you have. On a desktop processor each MP3 takes between 0.4% and 0.9% of a core, and each AAC between 0.2% and 0.4%. With one station it is little. With twenty stations of four qualities each, mostly with nobody listening, it is about half a core.
+
 ## AAC, for HLS and live video
 
 HLS and the video platforms want AAC. From version 1.7.1 OpenRegia makes it with the encoder that Fraunhofer wrote for Android, in a small program of its own. At the same bitrate the noise it leaves is further below the music: by 2 dB at 320 kbit/s, by 5 dB at 128 kbit/s. It also takes about a seventh of the processor that the usual encoder of FFmpeg takes.

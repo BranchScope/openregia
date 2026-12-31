@@ -205,6 +205,19 @@ function Quality() {
       </Panel>
 
       {can && (
+        <Panel title={t('when_the_sound_is_encoded')}>
+          <div className="max-w-[72ch]">
+            <Switch
+              checked={!!st.broadcast.encode_on_demand}
+              onChange={(on) => void run('demand', () => api.post(s.base + '/quality', { on_demand: on }).then(again))}
+              label={t('only_while_somebody_listens')}
+              help={t('each_quality_rests_when_nobody')}
+            />
+          </div>
+        </Panel>
+      )}
+
+      {can && (
         <Panel title={t('ready_made_sets')}>
           <p className="-mt-1 mb-4 max-w-[68ch] text-sm text-muted">{t('one_click_sets_the_main_address')}</p>
           <ul className="grid gap-3 lg:grid-cols-3">

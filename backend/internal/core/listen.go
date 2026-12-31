@@ -290,6 +290,15 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		return
 	}
 	e := a.Engine(st.ID)
+	if h := e.lazyHLS(); h != nil && !watch {
+		if b := h.File(file); b == nil {
+			http.NotFound(w, r)
+		} else if a.countHLS(w, r, st, file, int64(len(b))) {
+			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+			_, _ = w.Write(b)
+		}
+		return
+	}
 	dir := e.HLSDir()
 	if watch {
 		dir = e.VideoDir()
@@ -380,6 +389,13 @@ func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		http.NotFound(w, r)
 		return
 	}
+	if a.countHLS(w, r, st, file, fi.Size()) {
+		http.ServeFile(w, r, p)
+	}
+}
+
+// countHLS describes the file that is about to go out, and remembers who listens. false: they may not.
+func (a *App) countHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file string, size int64) bool {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Type", hlsTypes[path.Ext(file)])
 	if strings.HasSuffix(file, ".m3u8") {
@@ -390,12 +406,12 @@ func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		if i := strings.LastIndex(file, "_"); i > 0 {
 			name = file[:i]
 		}
-		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), fi.Size()); err != nil {
+		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), size); err != nil {
 			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
-			return
+			return false
 		}
 	}
-	http.ServeFile(w, r, p)
+	return true
 }
 
 // ---------------------------------------------------------------- streaming port

@@ -92,6 +92,7 @@ type VideoConfig struct {
 	PageServer   bool               `json:"page_server"` // the server sends the video of the public page, instead of letting each device draw it
 	KeepShows    bool               `json:"keep_shows"`  // the video of the live shows stays next to their recording
 	ShowQuality  string             `json:"show_quality"`
+	OneVideo     bool               `json:"one_video"` // the platforms get the same video, encoded once
 }
 
 // Piece is one of the things in the live video, measured on a picture of 1280 x 720 points, or 720 x 1280.
@@ -117,6 +118,7 @@ type BroadcastConfig struct {
 	DuplicateWindow    int     `json:"duplicate_window"` // minutes
 	DJBuffer           float64 `json:"dj_buffer"`        // seconds of reserve on the DJ's connection
 	ListenBuffer       float64 `json:"listen_buffer"`    // seconds of reserve sent to whoever connects
+	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams      bool    `json:"record_streams"`
 	LiveMessage        string  `json:"live_message"`

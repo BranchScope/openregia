@@ -43,6 +43,7 @@ type chunk struct {
 	data  []byte
 	title string
 	at    time.Time
+	till  int64 // where it ends in the broadcast, in samples; 0 if nobody counts them
 }
 
 type Client struct {
@@ -96,6 +97,15 @@ type Mount struct {
 	taps     map[chan []byte]struct{}
 	lastData time.Time
 	in, out  rate.Meter
+
+	keep      float64                  // seconds set aside, when MaxBurst is not enough
+	pos       int64                    // of the master: the samples of the broadcast up to now
+	sounded   time.Time                // the last sound of the master, whoever sent it
+	followers map[chan *chunk]struct{} // who encodes the master
+	lazy      *Lazy                    // nil: always on
+	leaving   bool                     // from now on it is always on, once its sound arrives
+	awake     bool
+	quiet     time.Time // the last time somebody was there
 }
 
 // Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
@@ -124,6 +134,8 @@ type Hub struct {
 	hlsOut sync.Map // station -> *rate.Meter
 	nextID atomic.Uint64
 
+	holes, silent, dropped atomic.Int64 // see Trouble
+
 	changes atomic.Uint64 // goes up every time somebody comes or goes
 	counted sync.Map      // station -> *count, good until then
 
@@ -146,7 +158,7 @@ func Hash(ip, ua string) string {
 
 // Sync brings the mounts of a station in line with the configuration. Whoever listens to a
 // mount that still exists is left alone.
-func (h *Hub) Sync(stationID uint, want map[string]int) {
+func (h *Hub) Sync(stationID uint, want map[string]int, lazy ...map[string]*Lazy) {
 	h.mu.Lock()
 	var gone []*Mount
 	for k, m := range h.mounts {
@@ -160,11 +172,13 @@ func (h *Hub) Sync(stationID uint, want map[string]int) {
 	for k, br := range want {
 		if m, ok := h.mounts[k]; ok {
 			m.mu.Lock()
+			changed := m.Bitrate != br
 			m.Bitrate = br
 			m.StationID = stationID
+			m.setLazy(lazyOf(lazy, k), changed)
 			m.mu.Unlock()
 		} else {
-			h.mounts[k] = &Mount{hub: h, StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}}
+			h.mounts[k] = &Mount{hub: h, StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}, lazy: lazyOf(lazy, k)}
 		}
 	}
 	h.mu.Unlock()
@@ -180,6 +194,30 @@ func (h *Hub) Sync(stationID uint, want map[string]int) {
 		m.mu.Unlock()
 	}
 }
+
+func lazyOf(l []map[string]*Lazy, k string) *Lazy {
+	if len(l) == 0 {
+		return nil
+	}
+	return l[0][k]
+}
+
+func (m *Mount) setLazy(l *Lazy, changed bool) { // with mu held
+	if l == nil { // it goes on as it is until the sound arrives already encoded: see Publish
+		m.leaving = m.lazy != nil
+		return
+	}
+	if m.awake && (changed || l.Format != m.lazy.Format) {
+		m.sleep()
+		if len(m.clients) > 0 {
+			go m.wake(0) // with the new settings
+		}
+	}
+	m.lazy, m.leaving = l, false
+}
+
+// Keep sets aside more seconds than usual.
+func (m *Mount) Keep(sec float64) { m.mu.Lock(); m.keep = sec; m.mu.Unlock() }
 
 func (h *Hub) Mount(key string) *Mount {
 	h.mu.RLock()
@@ -267,7 +305,11 @@ func (h *Hub) count(stationID uint) (Counts, map[string]Counts) {
 
 // ---------------------------------------------------------------- sources
 
+// Online tells whether there is sound, or there would be as soon as somebody listens.
 func (m *Mount) Online() bool {
+	if x := m.sleeper(); x != nil {
+		return x.Online()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.src != nil && time.Since(m.lastData) < 15*time.Second
@@ -279,6 +321,7 @@ func (m *Mount) Tap() (sound <-chan []byte, stop func()) { return m.TapFrom(0) }
 
 // TapFrom starts with the last seconds that went out.
 func (m *Mount) TapFrom(sec float64) (sound <-chan []byte, stop func()) {
+	m.wake(sec)
 	ch := make(chan []byte, tapBuffer)
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -313,7 +356,15 @@ func (m *Mount) SetTitle(t string) {
 	m.mu.Unlock()
 }
 
-func (m *Mount) Title() string { m.mu.Lock(); defer m.mu.Unlock(); return m.title }
+// Title is what is playing, also while the address sleeps.
+func (m *Mount) Title() string {
+	if x := m.sleeper(); x != nil {
+		m = x
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.title
+}
 
 func isOgg(ct string) bool { return strings.Contains(ct, "ogg") || strings.Contains(ct, "opus") }
 
@@ -325,8 +376,14 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 	if m.src != nil {
 		m.src.close()
 	}
-	m.src, m.ctype, m.lastData = s, ctype, time.Now()
+	m.src, m.ctype, m.lastData, m.awake = s, ctype, time.Now(), false
+	if m.leaving {
+		m.lazy, m.leaving = nil, false
+	}
 	m.ring, m.ringSize = nil, 0
+	if ctype == Master { // it never goes back: the pieces of the automatic quality take their numbers from here
+		m.pos = max(m.pos, time.Now().UnixMilli()*masterRate/1000)
+	}
 	if !isOgg(ctype) {
 		m.head = nil
 	}
@@ -335,6 +392,9 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 		m.mu.Lock()
 		if m.src == s {
 			m.src = nil
+			if m.lazy != nil && len(m.clients) > 0 { // the station restarted, and leaves this address to whoever listens
+				go m.wake(0)
+			}
 		}
 		m.mu.Unlock()
 	}()
@@ -379,17 +439,38 @@ func (m *Mount) piece() int {
 func (m *Mount) push(s *source, d []byte, header bool) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.send(s, &chunk{data: d, title: m.title, at: time.Now()}, header)
+}
+
+func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 	if m.src != s {
 		return false
 	}
+	d := c.data
 	m.lastData = time.Now()
 	m.in.Add(len(d))
 	m.out.Add(len(d) * len(m.clients))
-	c := &chunk{data: d, title: m.title, at: m.lastData}
+	if m.ctype == Master {
+		if gap := m.lastData.Sub(m.sounded); gap >= time.Second && gap < SourceGrace && !m.sounded.IsZero() { // longer than that, the station was off
+			m.hub.holes.Add(1)
+			m.hub.silent.Add(int64(gap))
+		}
+		m.sounded = m.lastData
+		m.pos += int64(len(d) / masterBlock)
+		c.till = m.pos
+		for f := range m.followers {
+			select {
+			case f <- c:
+			default:
+				delete(m.followers, f)
+				close(f)
+			}
+		}
+	}
 	if !header { // whoever joins gets the headers of an Ogg stream separately
 		m.ring = append(m.ring, c)
 		m.ringSize += len(d)
-		for limit := m.bytes(MaxBurst); m.ringSize-len(m.ring[0].data) > limit; m.ring = m.ring[1:] {
+		for limit := m.bytes(max(MaxBurst, m.keep)); m.ringSize-len(m.ring[0].data) > limit; m.ring = m.ring[1:] {
 			m.ringSize -= len(m.ring[0].data)
 			m.ring[0] = nil
 		}
@@ -408,6 +489,7 @@ func (m *Mount) push(s *source, d []byte, header bool) bool {
 		default: // too slow: better to have it reconnect than to eat up memory
 			delete(m.clients, cl)
 			m.hub.changes.Add(1)
+			m.hub.dropped.Add(1)
 			cl.Kick()
 		}
 	}
@@ -551,11 +633,15 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 			return
 		}
 	}
-	m.mu.Lock()
-	ct := m.ctype
-	online := m.src != nil
-	m.mu.Unlock()
-	if ct == "" || (!online && time.Since(m.last()) > SourceGrace) {
+	from := m // who the sound comes from
+	if x := m.sleeper(); x != nil {
+		from = x
+	}
+	from.mu.Lock()
+	online := from.src != nil
+	from.mu.Unlock()
+	ct := m.kind()
+	if ct == "" || (!online && time.Since(from.last()) > SourceGrace) {
 		w.Header().Set("Retry-After", "5")
 		http.Error(w, i18n.T(i18n.Lang(r), "the_station_isnt_broadcasting"), http.StatusServiceUnavailable)
 		return
@@ -608,17 +694,24 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		// The intro uses the client already registered: it joins the mount only afterwards.
 		return
 	}
+	start := m.wake(meta.Burst)
 	m.mu.Lock()
 	burst := m.tail(meta.Burst)
+	if start > 0 { // its encoder may still be catching up: the rest of the reserve comes in a moment
+		burst = slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool { return b.till <= start })
+	}
 	head := m.head
 	m.clients[c] = struct{}{}
 	h.changes.Add(1)
 	rate := float64(max(m.Bitrate, 64) * 125)
-	first := time.Now()
-	if len(burst) > 0 { // a piece arrives when its last sample is ready
-		first = burst[0].at.Add(-time.Duration(float64(len(burst[0].data)) / rate * float64(time.Second)))
+	begins := func(b *chunk) { // a piece arrives when its last sample is ready
+		c.from.Store(b.at.Add(-time.Duration(float64(len(b.data)+len(meta.Intro)) / rate * float64(time.Second))).UnixMilli())
 	}
-	c.from.Store(first.Add(-time.Duration(float64(len(meta.Intro)) / rate * float64(time.Second))).UnixMilli())
+	if len(burst) > 0 {
+		begins(burst[0])
+	} else {
+		c.from.Store(time.Now().UnixMilli())
+	}
 	m.mu.Unlock()
 	if isOgg(ct) && len(head) > 0 && !send(head, "") {
 		return
@@ -643,9 +736,16 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	}
 	idle := time.NewTimer(SourceGrace)
 	defer idle.Stop()
-	for {
+	for heard := len(burst) > 0; ; {
 		select {
 		case b := <-c.ch:
+			if b.till > 0 && b.till <= start { // older than the reserve that was asked
+				continue
+			}
+			if !heard { // the encoder has just started: this is its first piece, and comes from before
+				begins(b)
+				heard = true
+			}
 			if !send(b.data, b.title) || rc.Flush() != nil {
 				return
 			}
@@ -662,9 +762,16 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	}
 }
 
+// Trouble tells how many times the sound of a station stopped for a second or more, how long in all, and how many listeners were
+// disconnected because their connection could not keep up.
+func (h *Hub) Trouble() (holes int64, silent time.Duration, dropped int64) {
+	return h.holes.Load(), time.Duration(h.silent.Load()), h.dropped.Load()
+}
+
 // Flow is how an address is doing right now.
 type Flow struct {
 	Online bool         `json:"online"`
+	Asleep bool         `json:"asleep"` // nobody listens: it starts with the first one
 	Since  *time.Time   `json:"since"`
 	In     rate.Reading `json:"in"`  // what the encoder produces
 	Out    rate.Reading `json:"out"` // what goes to the listeners
@@ -674,6 +781,7 @@ func (m *Mount) Flow() Flow {
 	f := Flow{Online: m.Online(), In: m.in.Read(), Out: m.out.Read()}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	f.Asleep = m.lazy != nil && m.src == nil
 	if m.src != nil {
 		at := m.src.since
 		f.Since = &at
@@ -697,6 +805,20 @@ func (h *Hub) Heard(station uint, tag string) (time.Time, bool) {
 		m.mu.Unlock()
 	}
 	return time.Time{}, false
+}
+
+// sleeper returns the master of an address that is encoded on demand, or nil.
+func (m *Mount) sleeper() *Mount {
+	m.mu.Lock()
+	l, already := m.lazy, m.src != nil && !m.awake
+	m.mu.Unlock()
+	if l == nil || already {
+		return nil
+	}
+	if x := l.Master(); x != nil {
+		return x
+	}
+	return &Mount{} // it never had any sound
 }
 
 func (m *Mount) last() time.Time { m.mu.Lock(); defer m.mu.Unlock(); return m.lastData }

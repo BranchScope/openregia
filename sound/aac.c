@@ -1,8 +1,9 @@
-// aac turns plain sound into AAC while it arrives: the sound of the live video.
+// aac turns plain sound into AAC while it arrives: for the live video, and for the addresses encoded when somebody listens.
 //
-//   aac <samples per second> <kbps> [<samples per second of the result>]
+//   aac <samples per second> <kbps> [<samples per second of the result> [plus]]
 //
-// It reads 16 bit stereo from its input, and writes ADTS to its output.
+// It reads 16 bit stereo from its input, and writes ADTS to its output. "plus" is AAC+, made for few bits: half of the
+// spectrum is written, and the rest is described.
 //
 // It does what "ffmpeg -c:a aac" does, with the encoder that Fraunhofer wrote for Android: the result is closer to the
 // original, and at 320 kbps it takes a fifth of the processor. It is a program of its own because of the license of the
@@ -107,17 +108,18 @@ static int next(INT_PCM *pcm, int samples) {
 }
 
 int main(int argc, char **argv) {
-	if (argc != 3 && argc != 4) die("say how many samples per second, and how many kbps");
+	if (argc < 3 || argc > 5) die("say how many samples per second, and how many kbps");
 	UINT from = (UINT)atoi(argv[1]), kbps = (UINT)atoi(argv[2]), rate = argc > 3 ? (UINT)atoi(argv[3]) : from;
 	if (from < 8000 || rate < 8000) die("these settings are not possible");
+	int plus = argc > 4;
 	if (rate != from) prepare((int)from, (int)rate);
 
 	HANDLE_AACENCODER enc;
 	if (aacEncOpen(&enc, 0, CHANNELS) != AACENC_OK) die("the encoder does not start");
 	// Left alone, the library throws away everything above 17 kHz, however many bits it may use.
-	UINT highest = kbps >= 256 ? 20000 : kbps >= 160 ? 19000 : 0;
+	UINT highest = plus ? 0 : kbps >= 256 ? 20000 : kbps >= 160 ? 19000 : 0;
 	struct { AACENC_PARAM what; UINT value; } settings[] = {
-		{AACENC_AOT, 2}, {AACENC_SAMPLERATE, rate}, {AACENC_CHANNELMODE, MODE_2}, {AACENC_CHANNELORDER, 1},
+		{AACENC_AOT, plus ? 5 : 2}, {AACENC_SAMPLERATE, rate}, {AACENC_CHANNELMODE, MODE_2}, {AACENC_CHANNELORDER, 1},
 		{AACENC_BITRATE, kbps * 1000}, {AACENC_TRANSMUX, TT_MP4_ADTS}, {AACENC_AFTERBURNER, 1}, {AACENC_BANDWIDTH, highest},
 	};
 	for (size_t i = 0; i < sizeof settings / sizeof *settings; i++)
