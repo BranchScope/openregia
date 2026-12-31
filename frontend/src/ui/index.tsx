@@ -718,18 +718,20 @@ export const Table = ({ head, children, className }: { head: (ReactNode | { labe
   </div>
 )
 
-export function Pager({ total, limit, offset, onChange }: { total: number; limit: number; offset: number; onChange: (o: number) => void }) {
-  if (total <= limit) return null
+/** With more, there are others after the total: nobody knows yet how many. */
+export function Pager({ total, limit, offset, more, busy, onChange }: { total: number; limit: number; offset: number; more?: boolean; busy?: boolean; onChange: (o: number) => void }) {
+  if (total <= limit && !more) return null
+  const to = Math.min(offset + limit, total)
   return (
     <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
       <span className="num">
-        {t('from_to_to_of_total', { from: offset + 1, to: Math.min(offset + limit, total), total: total.toLocaleString(locale) })}
+        {more ? t('songs_from_to', { from: offset + 1, to }) : t('from_to_to_of_total', { from: offset + 1, to, total: total.toLocaleString(locale) })}
       </span>
       <div className="flex gap-2">
-        <Button small disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - limit))}>
+        <Button small disabled={offset === 0 || busy} onClick={() => onChange(Math.max(0, offset - limit))}>
           {t('previous')}
         </Button>
-        <Button small disabled={offset + limit >= total} onClick={() => onChange(offset + limit)}>
+        <Button small busy={busy} disabled={offset + limit >= total && !more} onClick={() => onChange(offset + limit)}>
           {t('next_page')}
         </Button>
       </div>

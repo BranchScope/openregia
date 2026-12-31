@@ -3470,7 +3470,10 @@
     "requests_to_approve": "承認待ちのリクエスト",
     "request_sent_the_station_decides": "リクエストを送りました：局が承認すると「{title}」が流れます。",
     "this_track_is_already_requested": "この曲はすでにリクエストされています",
-    "requests_need_your_yes": "自動でキューに入るものはありません。「メッセージとリクエスト」またはスタジオで一件ずつ承認します。"
+    "requests_need_your_yes": "自動でキューに入るものはありません。「メッセージとリクエスト」またはスタジオで一件ずつ承認します。",
+    "manage_sources": "ソースを管理",
+    "songs_from_to": "{from}–{to}",
+    "stop_taking_title": "{title}の取得を中止"
   },
   "bots": {
     "calls_tab": "通話",

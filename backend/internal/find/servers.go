@@ -18,7 +18,9 @@ import (
 
 // Source is a place where songs can be searched and taken from.
 type Source interface {
-	Search(ctx context.Context, query string) ([]Song, error)
+	// Search gives some songs, and the word that asks for those that follow. The first ones have no word, and after the
+	// last ones there is none.
+	Search(ctx context.Context, query, page string) (songs []Song, next string, err error)
 	// Fetch saves the file of a song in a folder, as it is, and tells where.
 	Fetch(ctx context.Context, id, dir string) (string, error)
 }
@@ -26,7 +28,22 @@ type Source interface {
 const (
 	shown   = 20
 	FileMax = 300 << 20 // the largest file that is taken
+	deepest = 1000      // nobody looks further than this
 )
+
+// from is the word of who counts the songs: how many were seen already.
+func from(page string) int {
+	n, _ := strconv.Atoi(page)
+	return min(max(n, 0), deepest)
+}
+
+// after is the word for the songs that follow, when this many came.
+func after(page string, came int) string {
+	if n := from(page) + shown; came >= shown && n < deepest {
+		return strconv.Itoa(n)
+	}
+	return ""
+}
 
 // ---------------------------------------------------------------- servers with the OpenSubsonic interface
 
@@ -69,10 +86,10 @@ func (s Subsonic) Hello(ctx context.Context) error {
 	return err
 }
 
-func (s Subsonic) Search(ctx context.Context, query string) ([]Song, error) {
-	n, err := s.answer(ctx, "search3", url.Values{"query": {query}, "songCount": {strconv.Itoa(shown)}, "albumCount": {"0"}, "artistCount": {"0"}})
+func (s Subsonic) Search(ctx context.Context, query, page string) ([]Song, string, error) {
+	n, err := s.answer(ctx, "search3", url.Values{"query": {query}, "songCount": {strconv.Itoa(shown)}, "songOffset": {strconv.Itoa(from(page))}, "albumCount": {"0"}, "artistCount": {"0"}})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	out := []Song{}
 	for _, x := range n.at("searchResult3", "song").list() {
@@ -85,7 +102,7 @@ func (s Subsonic) Search(ctx context.Context, query string) ([]Song, error) {
 		}
 		out = append(out, o)
 	}
-	return out, nil
+	return out, after(page, len(out)), nil
 }
 
 func (s Subsonic) Fetch(ctx context.Context, id, dir string) (string, error) {
@@ -124,10 +141,10 @@ func (j Jamendo) Hello(ctx context.Context) error {
 	return err
 }
 
-func (j Jamendo) Search(ctx context.Context, query string) ([]Song, error) {
-	l, err := j.ask(ctx, url.Values{"search": {query}, "limit": {strconv.Itoa(shown)}, "imagesize": {"600"}})
+func (j Jamendo) Search(ctx context.Context, query, page string) ([]Song, string, error) {
+	l, err := j.ask(ctx, url.Values{"search": {query}, "limit": {strconv.Itoa(shown)}, "offset": {strconv.Itoa(from(page))}, "imagesize": {"600"}})
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	out := []Song{}
 	for _, x := range l {
@@ -136,7 +153,7 @@ func (j Jamendo) Search(ctx context.Context, query string) ([]Song, error) {
 		}
 		out = append(out, Song{ID: x.at("id").text(), Title: x.at("name").text(), Artists: []string{x.at("artist_name").text()}, Album: x.at("album_name").text(), Seconds: x.at("duration").num(), Cover: x.at("image").text(), Kind: "FLAC", License: x.at("license_ccurl").text()})
 	}
-	return out, nil
+	return out, after(page, len(l)), nil
 }
 
 func (j Jamendo) Fetch(ctx context.Context, id, dir string) (string, error) {

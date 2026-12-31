@@ -20,6 +20,8 @@ import (
 	"sync"
 	"time"
 
+	"gorm.io/gorm/clause"
+
 	"openregia/internal/audio"
 	"openregia/internal/find"
 	"openregia/internal/i18n"
@@ -51,6 +53,7 @@ type finder struct {
 	mu      sync.Mutex
 	bell    chan struct{} // closed when there is something new to do
 	seen    map[uint]time.Time
+	doing   map[uint]context.CancelFunc // the songs that this computer is taking
 }
 
 // ring wakes up whoever waits for work.
@@ -107,7 +110,7 @@ func (a *App) TrySource(ctx context.Context, m *model.MusicSource) error {
 				return outsideErr(err)
 			}
 		}
-		_, err := s.Search(ctx, "radio")
+		_, _, err := s.Search(ctx, "radio", "")
 		return outsideErr(err)
 	}
 }
@@ -150,9 +153,9 @@ func (a *App) FindSource(id uint) (*model.MusicSource, error) {
 	return &m, err
 }
 
-func (a *App) SearchMusic(ctx context.Context, m *model.MusicSource, query string) ([]find.Song, error) {
-	l, err := a.source(m).Search(ctx, query)
-	return l, outsideErr(err)
+func (a *App) SearchMusic(ctx context.Context, m *model.MusicSource, query, page string) (songs []find.Song, next string, err error) {
+	songs, next, err = a.source(m).Search(ctx, query, page)
+	return songs, next, outsideErr(err)
 }
 
 // SongsOf reads what is in a link.
@@ -175,12 +178,12 @@ func (a *App) MatchMusic(ctx context.Context, m *model.MusicSource, want find.So
 	if len(want.Artists) > 0 {
 		who = " " + want.Artists[0]
 	}
-	l, err := a.source(m).Search(ctx, want.Title+who)
+	l, _, err := a.source(m).Search(ctx, want.Title+who, "")
 	best, sure := find.Best(want, l)
 	// Many servers want every word they are asked for, and "Remastered 2011" is not on every copy.
 	if short := find.Plain(want.Title); err == nil && sure < find.Enough && short != want.Title {
 		var more []find.Song
-		more, err = a.source(m).Search(ctx, short+who)
+		more, _, err = a.source(m).Search(ctx, short+who, "")
 		for _, x := range more {
 			if !slices.ContainsFunc(l, func(y find.Song) bool { return x.ID == y.ID }) {
 				l = append(l, x)
@@ -253,6 +256,54 @@ func (a *App) nextFetch(away bool, only uint) *model.Fetch {
 	return &f
 }
 
+// owned closes a song that the library has already: a second copy would be of no use, but the playlist gets it.
+func (a *App) owned(f *model.Fetch) bool {
+	var st model.Station
+	if a.DB.First(&st, f.StationID).Error != nil {
+		return false
+	}
+	id := a.Owned(st.MediaStorageID, []find.Song{{Title: f.Title, Artists: f.Artists, Seconds: f.Seconds}})[0]
+	if id == 0 {
+		return false
+	}
+	a.intoPlaylist(f, id)
+	a.DB.Model(&model.Fetch{}).Where("id = ?", f.ID).Updates(map[string]any{"status": fetchReady, "error": "", "media_id": id})
+	a.Bus.Publish(f.StationID, "find", nil, false)
+	return true
+}
+
+func (a *App) intoPlaylist(f *model.Fetch, media uint) {
+	var p model.Playlist
+	if f.PlaylistID != nil && a.DB.Where("station_id = ? AND source = ?", f.StationID, model.SourceSongs).First(&p, *f.PlaylistID).Error == nil {
+		a.AddToPlaylist(p.ID, []uint{media}, false)
+		a.Engine(f.StationID).MarkDirty()
+	}
+}
+
+// DropFetches takes songs off the list: one, all, or only those that are over. The one that is arriving stops too.
+func (a *App) DropFetches(station, only uint, over bool) error {
+	q := a.DB.Where("station_id = ?", station)
+	if only != 0 {
+		q = q.Where("id = ?", only)
+	}
+	if over {
+		q = q.Where("status IN ?", []string{fetchReady, fetchError})
+	}
+	var gone []model.Fetch
+	if err := q.Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).Delete(&gone).Error; err != nil {
+		return err
+	}
+	a.find.mu.Lock()
+	for _, f := range gone {
+		if stop := a.find.doing[f.ID]; stop != nil {
+			stop()
+		}
+	}
+	a.find.mu.Unlock()
+	a.Bus.Publish(station, "find", nil, false)
+	return nil
+}
+
 func (a *App) runFinder() {
 	a.DB.Model(&model.Fetch{}).Where("status = ?", fetchTaking).Update("status", fetchWaiting) // the server stopped halfway
 	for {
@@ -278,6 +329,20 @@ func (a *App) runFinder() {
 func (a *App) take(f *model.Fetch) {
 	ctx, cancel := context.WithTimeout(a.ctx, fetchTime)
 	defer cancel()
+	a.find.mu.Lock()
+	if a.find.doing == nil {
+		a.find.doing = map[uint]context.CancelFunc{}
+	}
+	a.find.doing[f.ID] = cancel
+	a.find.mu.Unlock()
+	defer func() {
+		a.find.mu.Lock()
+		delete(a.find.doing, f.ID)
+		a.find.mu.Unlock()
+	}()
+	if a.owned(f) {
+		return
+	}
 	m, err := a.FindSource(f.SourceID)
 	if err != nil {
 		a.fetched(f, "", i18n.Err("this_source_is_off"))
@@ -302,6 +367,9 @@ func (a *App) take(f *model.Fetch) {
 // fetched closes a song: it goes in the library, or the reason why it cannot is written down.
 func (a *App) fetched(f *model.Fetch, file string, err error) {
 	if a.ctx.Err() != nil { // the server is stopping: it starts again from here
+		return
+	}
+	if a.DB.Select("id").Limit(1).Find(&model.Fetch{}, f.ID).RowsAffected == 0 { // somebody changed their mind while it was arriving
 		return
 	}
 	refused := errors.Is(err, find.ErrRefused)
@@ -369,13 +437,7 @@ func (a *App) keepFetch(f *model.Fetch, file string) (*model.Media, error) {
 	if m.ArtAt == 0 && f.Cover != "" {
 		a.coverFrom(m, f.Cover)
 	}
-	if f.PlaylistID != nil {
-		var p model.Playlist
-		if a.DB.Where("station_id = ? AND source = ?", st.ID, model.SourceSongs).First(&p, *f.PlaylistID).Error == nil {
-			a.AddToPlaylist(p.ID, []uint{m.ID}, false)
-			a.Engine(st.ID).MarkDirty()
-		}
-	}
+	a.intoPlaylist(f, m.ID)
 	return m, nil
 }
 
@@ -428,8 +490,10 @@ func (a *App) WorkFor(ctx context.Context, m *model.MusicSource, wait time.Durat
 		a.find.mu.Unlock()
 		bell := a.find.wait()
 		if wait > 0 {
-			if f := a.nextFetch(true, m.ID); f != nil {
-				return &Errand{f.ID, f.Ref}
+			for f := a.nextFetch(true, m.ID); f != nil; f = a.nextFetch(true, m.ID) {
+				if !a.owned(f) {
+					return &Errand{f.ID, f.Ref}
+				}
 			}
 		}
 		select {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -21,51 +22,68 @@ var (
 	youtubeMemory memory
 )
 
+// pageWord is what the word for the next songs looks like. It travels through the browser, so it is looked at again.
+var pageWord = regexp.MustCompile(`^[A-Za-z0-9_%=-]*$`)
+
 // YouTube searches the songs of YouTube Music, the way its own page does: there is no official way to ask.
-func YouTube(ctx context.Context, query string) ([]Song, error) {
-	if l, ok := youtubeMemory.get(query); ok {
-		return l, nil
+func YouTube(ctx context.Context, query, page string) ([]Song, string, error) {
+	if len(page) > 4000 || !pageWord.MatchString(page) {
+		return []Song{}, "", nil
+	}
+	key := query
+	if page != "" {
+		key = "\x00" + page
+	}
+	if l, next, ok := youtubeMemory.get(key); ok {
+		return l, next, nil
 	}
 	if err := youtubeGate.enter(ctx); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	l, err := askYouTube(ctx, query)
+	l, next, err := askYouTube(ctx, query, page)
 	if errors.Is(err, ErrSlow) {
 		youtubeGate.close()
 	} else if err == nil {
-		youtubeMemory.put(query, l)
+		youtubeMemory.put(key, l, next)
 	}
-	return l, err
+	return l, next, err
 }
 
-func askYouTube(ctx context.Context, query string) ([]Song, error) {
+func askYouTube(ctx context.Context, query, page string) ([]Song, string, error) {
 	version := "1." + time.Now().AddDate(0, 0, -7).Format("20060102") + ".01.00"
-	body, err := json.Marshal(map[string]any{
-		"context": map[string]any{"client": map[string]string{"hl": "en", "clientName": "WEB_REMIX", "clientVersion": version}},
-		"query":   query, "params": onlySongs,
-	})
-	if err != nil {
-		return nil, err
+	ask, to := map[string]any{"context": map[string]any{"client": map[string]string{"hl": "en", "clientName": "WEB_REMIX", "clientVersion": version}}}, youtubeSearch
+	if page == "" {
+		ask["query"], ask["params"] = query, onlySongs
+	} else {
+		page = url.QueryEscape(page)
+		to += "&type=next&ctoken=" + page + "&continuation=" + page
 	}
-	b, err := read(ctx, client, "POST", youtubeSearch, bytes.NewReader(body), map[string]string{"Content-Type": "application/json"})
+	body, err := json.Marshal(ask)
+	if err != nil {
+		return nil, "", err
+	}
+	b, err := read(ctx, client, "POST", to, bytes.NewReader(body), map[string]string{"Content-Type": "application/json"})
 	if errors.Is(err, errForbidden) { // there is nothing to be let into: it is how this one says "not so fast"
-		return nil, ErrSlow
+		return nil, "", ErrSlow
 	}
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	return youtubeSongs(b)
 }
 
 var coverSize = regexp.MustCompile(`=w\d+-h\d+`)
 
-func youtubeSongs(b []byte) ([]Song, error) {
+func youtubeSongs(b []byte) (songs []Song, next string, err error) {
 	n, err := parse(b)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	if n.at("contents").v == nil {
-		return nil, ErrChanged
+	if n.at("contents").v == nil && n.at("continuationContents").v == nil {
+		return nil, "", ErrChanged
+	}
+	if l := n.all("nextContinuationData"); len(l) > 0 {
+		next = l[0].at("continuation").text()
 	}
 	out := []Song{}
 	for _, row := range n.all("musicResponsiveListItemRenderer") {
@@ -98,7 +116,7 @@ func youtubeSongs(b []byte) ([]Song, error) {
 			out = append(out, s)
 		}
 	}
-	return out, nil
+	return out, next, nil
 }
 
 // clock reads "5:21" and "1:02:03". 0: it is something else.

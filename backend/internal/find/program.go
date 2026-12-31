@@ -128,8 +128,8 @@ func sumOf(path string) string {
 // YouTubeMusic is the source: the search is ours, the file comes with the program.
 type YouTubeMusic struct{ Program *Program }
 
-func (y YouTubeMusic) Search(ctx context.Context, query string) ([]Song, error) {
-	return YouTube(ctx, query)
+func (y YouTubeMusic) Search(ctx context.Context, query, page string) ([]Song, string, error) {
+	return YouTube(ctx, query, page)
 }
 
 func (y YouTubeMusic) Fetch(ctx context.Context, id, dir string) (string, error) {

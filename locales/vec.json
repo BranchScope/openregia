@@ -3512,7 +3512,10 @@
     "requests_to_approve": "Richieste da aprovar",
     "request_sent_the_station_decides": "Richiesta mandà: “{title}” el va in onda se la radio la dise de sì.",
     "this_track_is_already_requested": "Qualchedun gà zà domandà sto toco",
-    "requests_need_your_yes": "Gnente va in coa da solo: te aprovi ogni richiesta in Messagi e richieste, o in Studio."
+    "requests_need_your_yes": "Gnente va in coa da solo: te aprovi ogni richiesta in Messagi e richieste, o in Studio.",
+    "manage_sources": "Gestissi le fonti",
+    "songs_from_to": "{from}–{to}",
+    "stop_taking_title": "No sta pì tor {title}"
   },
   "bots": {
     "calls_tab": "Ciamade",

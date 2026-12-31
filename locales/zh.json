@@ -3470,7 +3470,10 @@
     "requests_to_approve": "待批准的点歌",
     "request_sent_the_station_decides": "点歌已发送：电台同意后会播放“{title}”。",
     "this_track_is_already_requested": "已经有人点了这首歌",
-    "requests_need_your_yes": "没有什么会自动加入队列：你在“留言与点歌”或直播间里逐一批准。"
+    "requests_need_your_yes": "没有什么会自动加入队列：你在“留言与点歌”或直播间里逐一批准。",
+    "manage_sources": "管理来源",
+    "songs_from_to": "{from}–{to}",
+    "stop_taking_title": "停止获取 {title}"
   },
   "bots": {
     "calls_tab": "通话",

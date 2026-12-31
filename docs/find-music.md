@@ -2,7 +2,7 @@
 
 _From version 1.9.0._ In **Music > Find music** you look for songs that your station doesn't have yet, and put them in its library without leaving the control panel.
 
-It is off until the administrator adds a source, in **System > Sources of music**. Until then OpenRegia asks nothing of anybody.
+It is off until the administrator adds a source, in **System > Sources of music**. Until then OpenRegia asks nothing of anybody. Afterwards the administrator finds **Manage sources** at the top of the page too.
 
 > Take only music you have the right to use. A license to broadcast doesn't always cover the copy of a file, and the terms of some services don't allow downloads. Whoever runs the station is responsible for it.
 
@@ -11,10 +11,12 @@ It is off until the administrator adds a source, in **System > Sources of music*
 ## Looking for a song
 
 1. Write a title, better with the artist, and press **Search**.
-2. Tick the songs you want. The ones you already have say **In your library**.
+2. Tick the songs you want. The ones you already have say **In your library**. There are twenty in a page: **Next** brings the others, and what you ticked stays ticked.
 3. Choose the folder and, if you like, a playlist. Then press the button at the bottom.
 
 They arrive one at a time, with their title, artists, album and cover. You can close the page: the list is there when you come back.
+
+Changed your mind? The **X** next to a song takes it off the list, also while it is arriving. **Stop and clear** does it for all of them. What is in the library already stays there. If you choose a song that you already have, it isn't taken again: it only goes in the playlist you picked.
 
 ## A whole playlist from Spotify
 

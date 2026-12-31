@@ -2,7 +2,7 @@
 
 _Dalla versione 1.9.0._ In **Musica > Cerca musica** cerchi i brani che la tua stazione non ha ancora e li metti nella libreria senza uscire dal pannello.
 
-È spento finché l'amministratore non aggiunge una fonte, in **Sistema > Fonti di musica**. Fino ad allora OpenRegia non chiede niente a nessuno.
+È spento finché l'amministratore non aggiunge una fonte, in **Sistema > Fonti di musica**. Fino ad allora OpenRegia non chiede niente a nessuno. Dopo, l'amministratore trova anche **Gestisci le fonti** in cima alla pagina.
 
 > Prendi solo musica che hai il diritto di usare. Una licenza per trasmettere non sempre copre la copia di un file, e le condizioni di alcuni servizi non permettono di scaricare. Ne risponde chi gestisce la stazione.
 
@@ -11,10 +11,12 @@ _Dalla versione 1.9.0._ In **Musica > Cerca musica** cerchi i brani che la tua s
 ## Cercare un brano
 
 1. Scrivi un titolo, meglio con l'artista, e premi **Cerca**.
-2. Spunta i brani che vuoi. Quelli che hai già dicono **Nella tua libreria**.
+2. Spunta i brani che vuoi. Quelli che hai già dicono **Nella tua libreria**. Ogni pagina ne mostra venti: **Successivi** porta agli altri, e le spunte che hai messo restano.
 3. Scegli la cartella e, se vuoi, una playlist. Poi premi il pulsante in fondo.
 
 Arrivano uno alla volta, con titolo, artisti, album e copertina. Puoi chiudere la pagina: la lista è lì quando torni.
+
+Hai cambiato idea? La **X** accanto a un brano lo toglie dalla lista, anche mentre sta arrivando. **Ferma e svuota** lo fa per tutti. Quello che è già in libreria ci resta. Se scegli un brano che hai già, non viene preso di nuovo: finisce solo nella playlist che hai indicato.
 
 ## Una playlist intera da Spotify
 

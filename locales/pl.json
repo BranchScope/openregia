@@ -3554,7 +3554,10 @@
     "requests_to_approve": "Prośby do zatwierdzenia",
     "request_sent_the_station_decides": "Prośba wysłana: „{title}” zabrzmi, jeśli radio się zgodzi.",
     "this_track_is_already_requested": "Ktoś już poprosił o ten utwór",
-    "requests_need_your_yes": "Nic nie trafia do kolejki samo: każdą prośbę zatwierdzasz w Wiadomościach i prośbach albo w Studiu."
+    "requests_need_your_yes": "Nic nie trafia do kolejki samo: każdą prośbę zatwierdzasz w Wiadomościach i prośbach albo w Studiu.",
+    "manage_sources": "Zarządzaj źródłami",
+    "songs_from_to": "{from}–{to}",
+    "stop_taking_title": "Przestań pobierać {title}"
   },
   "bots": {
     "calls_tab": "Rozmowy",

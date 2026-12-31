@@ -22,7 +22,7 @@ case "$last" in
 esac
 ffmpeg -v error -f lavfi -i sine=600:d=15 -c:a libopus -b:a 128k -f webm "$(echo "$out" | sed 's/%(ext)s/webm/')"
 """
-songs=[{"id":"s1","title":"Blue Harbor","artist":"Lina Rossi","album":"Night Boats","duration":14,"suffix":"flac","bitRate":800},{"id":"s2","title":"Blue Harbor (Live)","artist":"Lina Rossi","album":"On Stage","duration":61,"suffix":"mp3","bitRate":320},{"id":"gone","title":"Lost Song","artist":"Nobody","album":"","duration":30,"suffix":"mp3","bitRate":128}]
+songs=[{"id":"s1","title":"Blue Harbor","artist":"Lina Rossi","album":"Night Boats","duration":14,"suffix":"flac","bitRate":800},{"id":"s2","title":"Blue Harbor (Live)","artist":"Lina Rossi","album":"On Stage","duration":61,"suffix":"mp3","bitRate":320},{"id":"gone","title":"Lost Song","artist":"Nobody","album":"","duration":30,"suffix":"mp3","bitRate":128}]+[{"id":f"n{i}","title":f"Number {i}","artist":"Counting","album":"","duration":14,"suffix":"flac","bitRate":800} for i in range(47)]
 class H(http.server.BaseHTTPRequestHandler):
     seen=[]
     def log_message(s,*a): pass
@@ -34,8 +34,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if u.path=="/yt-dlp_linux": return s.out(PROGRAM,"application/octet-stream")
         ok=q.get("u")=="dj" and q.get("t")==hashlib.md5((KEY+q.get("s","")).encode()).hexdigest()
         r={"subsonic-response":{"status":"ok","version":"1.16.1"} if ok else {"status":"failed","error":{"code":40,"message":"Wrong username or password"}}}
-        if ok and u.path.endswith("search3.view"): w=q["query"].lower().split(); r["subsonic-response"]["searchResult3"]={"song":[x for x in songs if all(y in (x["title"]+" "+x["artist"]).lower() for y in w)]}
-        if ok and u.path.endswith("download.view"): return s.out(FLAC,"audio/flac") if q["id"]=="s1" else s.out(b"no","text/plain",404)
+        if ok and u.path.endswith("search3.view"): w=q["query"].lower().split(); r["subsonic-response"]["searchResult3"]={"song":[x for x in songs if all(y in (x["title"]+" "+x["artist"]).lower() for y in w)][int(q.get("songOffset",0)):][:int(q["songCount"])]}
+        if ok and u.path.endswith("download.view"):
+            if q["id"]=="n40": time.sleep(25)
+            return s.out(FLAC,"audio/flac") if q["id"][0] in "sn" else s.out(b"no","text/plain",404)
         s.out(json.dumps(r).encode(),"application/json")
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",PORT),H).serve_forever,daemon=True).start()
 for x in c.get("/api/music-sources"): c.delete(f"/api/music-sources/{x['id']}")
@@ -54,9 +56,23 @@ r=c.post("/api/music-sources",{"kind":"subsonic","address":"http://127.0.0.1:601
 d=C(); d.get(F); check("whoever is not signed in sees nothing",d.status==401,d.status)
 
 print("== looking for songs")
-l=c.get(f"{F}/songs?q=blue harbor&source={src}"); check("found",[x["id"] for x in l]==["s1","s2"] and l[0]["kind"]=="FLAC" and l[0]["media_id"]==0,l)
+l=c.get(f"{F}/songs?q=blue harbor&source={src}")["songs"]; check("found",[x["id"] for x in l]==["s1","s2"] and l[0]["kind"]=="FLAC" and l[0]["media_id"]==0,l)
 want=[{"title":"Blue Harbor - Remastered","artists":["Lina Rossi"],"seconds":14},{"title":"Blue Harbor","artists":["Somebody Else"],"seconds":200},{"title":"Never Made","artists":["Lina Rossi"],"seconds":100}]
 m=c.post(F+"/match",{"source":src,"songs":want}); check("the right one, for sure",m[0]["sure"] and m[0]["found"][0]["id"]=="s1",m[0]); check("a doubt is said",not m[1]["sure"],m[1]); check("and what is missing too",m[2]["found"]==[] and not m[2]["sure"],m[2])
+
+r=c.get(f"{F}/songs?q=counting&source={src}"); ids=[x["id"] for x in r["songs"]]; pages=1
+while r["next"] and pages<9: r=c.get(f"{F}/songs?q=counting&source={src}&page={U.quote(r['next'])}"); ids+=[x["id"] for x in r["songs"]]; pages+=1
+check("a page at a time, up to the last song",pages==3 and ids==[f"n{i}" for i in range(47)],(pages,ids)); r=c.get(f"{F}/songs?q=counting&source={src}&page=../-5"); check("a strange page is the first one",[x["id"] for x in r["songs"]][:1]==["n0"],r)
+
+print("== changing one's mind")
+N=lambda i: {"id":f"n{i}","title":f"Number {i}","artists":["Counting"],"seconds":14}
+c.post(F,{"source":src,"folder":"New","songs":[N(40),N(41)]}); check("the slow one is arriving",wait(lambda: song("Number 40").get("status")=="taking",10),state()["songs"]); at=time.time(); i=song("Number 40")["id"]
+c.delete(f"{F}/{i}"); check("it goes off the list at once",song("Number 40")=={} and c.status==200,state()["songs"]); wait(lambda: song("Number 41").get("status")=="ready",15); check("and the next one does not wait for it",song("Number 41").get("status")=="ready" and time.time()-at<12,(time.time()-at,state()["songs"]))
+c.post(F,{"source":src,"folder":"New","songs":[N(40),N(42),N(43)]}); wait(lambda: song("Number 40").get("status")=="taking",10); c.delete(F+"?all=1"); r=state(); check("stop and clear leaves nothing",r["songs"]==[] and r["left"]==0,r)
+c.post(F,{"source":src,"folder":"New","songs":[N(44)]}); check("then it starts again",wait(lambda: song("Number 44").get("status")=="ready",15),state()["songs"]); time.sleep(3)
+r=[x["path"] for x in c.get(S+"/media?folder=New&limit=200")["files"]]; check("what was stopped never arrives",not any(f"Number {i}" in " ".join(r) for i in (40,42,43)),r); c.delete(F+"/0"); check("no number, no song",c.status==404,c.status)
+p=c.post(S+"/playlists",{"name":"Twice"}); c.post(F,{"source":src,"folder":"Again","playlist_id":p["id"],"songs":[N(44)]}); wait(lambda: state()["left"]==0,15)
+r=c.get(f"{S}/media?playlist={p['id']}")["files"]; check("a song of the library goes in the playlist without a second copy",len(r)==1 and r[0]["path"].startswith("New/"),r); c.delete(f"{S}/playlists/{p['id']}"); c.delete(F+"?all=1")
 
 print("== into the library")
 p=c.post(S+"/playlists",{"name":"From outside"}); check("a playlist",c.status==201,p)
@@ -64,7 +80,7 @@ r=c.post(F,{"source":src,"folder":"New/Found","playlist_id":p["id"],"songs":[{**
 wait(lambda: state()["left"]==0); x=song("Blue Harbor"); check("arrived",x.get("status")=="ready" and x.get("media_id"),x); y=song("Lost Song"); check("the other one says why not",y.get("status")=="error" and y.get("error"),y)
 b=c.get(S+"/media/"+str(x.get("media_id") or 0)); check("in the folder, as it was",b.get("path")=="New/Found/Lina Rossi - Blue Harbor.flac" and b.get("size",0)>=len(FLAC)*.9,b); check("with its artists and its album",b.get("artists")==["Lina Rossi","The Quays"] and b.get("album")=="Night Boats",b); check("and its cover",b.get("art_updated_at",0)>0,b)
 r=c.get(f"{S}/media?playlist={p['id']}"); check("and in the playlist",len(r["files"])==1,r)
-l=c.get(f"{F}/songs?q=blue harbor&source={src}"); check("now the search says that it is there",l[0]["media_id"]==x["media_id"] and l[1]["media_id"]==0,[z["media_id"] for z in l])
+l=c.get(f"{F}/songs?q=blue harbor&source={src}")["songs"]; check("now the search says that it is there",l[0]["media_id"]==x["media_id"] and l[1]["media_id"]==0,[z["media_id"] for z in l])
 c.post(F+"/again"); wait(lambda: state()["left"]==0); check("trying again",song("Lost Song").get("status")=="error")
 
 print("== a computer at home")

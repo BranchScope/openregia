@@ -206,17 +206,17 @@ func (c *Ctx) hits(songs []find.Song) []hit {
 func findSongs(c *Ctx) error {
 	q := strings.TrimSpace(c.Q("q"))
 	if q == "" {
-		return c.JSON([]hit{})
+		return c.JSON(map[string]any{"songs": []hit{}, "next": ""})
 	}
 	m, err := c.App.FindSource(uint(c.QInt("source", 0, 1<<30)))
 	if err != nil {
 		return err
 	}
-	l, err := c.App.SearchMusic(c.R.Context(), m, core.Clip(q, 200))
+	l, next, err := c.App.SearchMusic(c.R.Context(), m, core.Clip(q, 200), c.Q("page"))
 	if err != nil {
 		return err
 	}
-	return c.JSON(c.hits(l))
+	return c.JSON(map[string]any{"songs": c.hits(l), "next": next})
 }
 
 func songsOfLink(c *Ctx) error {
@@ -308,21 +308,19 @@ func takeAgain(c *Ctx) error {
 	return c.OK()
 }
 
-func clearFetches(c *Ctx) error { // also what still waits, if asked
-	q := c.DB.Where("station_id = ?", c.Station.ID)
-	if c.Q("all") == "1" {
-		q = q.Where("status <> 'taking'")
-	} else {
-		q = q.Where("status IN ('ready', 'error')")
-	}
-	if err := q.Delete(&model.Fetch{}).Error; err != nil {
+func clearFetches(c *Ctx) error { // also what waits or is arriving, if asked
+	if err := c.App.DropFetches(c.Station.ID, 0, c.Q("all") != "1"); err != nil {
 		return err
 	}
 	return c.OK()
 }
 
 func dropFetch(c *Ctx) error {
-	if err := c.DB.Where("station_id = ? AND status <> 'taking'", c.Station.ID).Delete(&model.Fetch{}, c.ID("id")).Error; err != nil {
+	id := c.ID("id")
+	if id == 0 { // to the function it means all of them
+		return errNotFound
+	}
+	if err := c.App.DropFetches(c.Station.ID, id, false); err != nil {
 		return err
 	}
 	return c.OK()

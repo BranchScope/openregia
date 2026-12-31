@@ -69,6 +69,7 @@ type memory struct {
 
 type remembered struct {
 	songs []Song
+	next  string
 	at    time.Time
 }
 
@@ -77,18 +78,18 @@ const (
 	memoryFor  = 6 * time.Hour
 )
 
-func (m *memory) get(query string) ([]Song, bool) {
+func (m *memory) get(query string) ([]Song, string, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	x, ok := m.m[query]
-	return append([]Song{}, x.songs...), ok && time.Since(x.at) < memoryFor
+	return append([]Song{}, x.songs...), x.next, ok && time.Since(x.at) < memoryFor
 }
 
-func (m *memory) put(query string, songs []Song) {
+func (m *memory) put(query string, songs []Song, next string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.m == nil || len(m.m) >= memoryMost {
 		m.m = map[string]remembered{}
 	}
-	m.m[query] = remembered{append([]Song{}, songs...), time.Now()}
+	m.m[query] = remembered{append([]Song{}, songs...), next, time.Now()}
 }

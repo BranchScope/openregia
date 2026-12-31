@@ -3554,7 +3554,10 @@
     "requests_to_approve": "Cereri de aprobat",
     "request_sent_the_station_decides": "Cerere trimisă: „{title}” va fi difuzată dacă radioul spune da.",
     "this_track_is_already_requested": "Cineva a cerut deja această piesă",
-    "requests_need_your_yes": "Nimic nu intră singur în coadă: aprobi fiecare cerere în Mesaje și cereri sau în Studio."
+    "requests_need_your_yes": "Nimic nu intră singur în coadă: aprobi fiecare cerere în Mesaje și cereri sau în Studio.",
+    "manage_sources": "Gestionează sursele",
+    "songs_from_to": "{from}–{to}",
+    "stop_taking_title": "Nu mai lua {title}"
   },
   "bots": {
     "calls_tab": "Apeluri",

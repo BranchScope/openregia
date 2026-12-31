@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, ExternalLink, RotateCcw, Search, Trash2, X } from 'lucide-react'
+import { Download, ExternalLink, RotateCcw, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, qs } from '@/lib/api'
 import { clock } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useMe, useStation } from '@/lib/station'
 import type { Fetch, FoundList, FoundSong, SongMatch } from '@/lib/types'
-import { Art, Button, Checkbox, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Notice, Page, Panel, Select, Tag, cx, toast, useAction } from '@/ui'
+import { Art, Button, Checkbox, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Notice, Page, Pager, Panel, Select, Tag, cx, toast, useAction } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 
 /** A song that is wanted, and what the source has for it. */
@@ -18,6 +18,7 @@ interface Row {
   on: boolean
 }
 const BATCH = 5
+const SHOWN = 20 // songs in a page
 const isLink = (q: string) => /^(https?:\/\/)?open\.spotify\.com\/|^spotify:/i.test(q.trim())
 const by = (s: Pick<FoundSong, 'artists'>) => (s.artists ?? []).join(', ')
 
@@ -36,8 +37,13 @@ export function FindPage() {
   const [list, setList] = useState<Omit<FoundList, 'songs'> | null>(null)
   const [rows, setRows] = useState<Row[] | null>(null)
   const [stop, setStop] = useState('') // why the search of a list ended before its time
+  const [next, setNext] = useState('') // the word that asks the source for more songs
+  const [offset, setOffset] = useState(0)
+  const [seen, setSeen] = useState(0) // the same, among the songs taken
+  const top = useRef<HTMLDivElement>(null)
   const { run, busy } = useAction()
   const turn = useRef(0) // a new search leaves the old one behind
+  const asked = useRef({ q: '', source: 0 }) // what the songs on the page were looked for with
   const left = state.data?.left ?? 0
   const was = useRef(0)
   useEffect(() => {
@@ -49,17 +55,41 @@ export function FindPage() {
   if (state.error) return <ErrorBox error={state.error} />
   if (!state.data) return <Loading rows={8} />
   const { sources, songs } = state.data
+  const settings = me?.global.includes('settings')
   const from = sources.find((x) => x.id === source) ?? sources[0]
   if (!from)
     return (
       <Page title={t('find_music')} intro={t('look_for_songs_you_do_not_have')}>
         <Panel>
-          <Empty title={t('no_source_is_on_yet')} icon={<Search />} action={me?.global.includes('settings') ? <LinkButton to="/system/sources" variant="primary">{t('choose_the_sources')}</LinkButton> : undefined}>
+          <Empty title={t('no_source_is_on_yet')} icon={<Search />} action={settings ? <LinkButton to="/system/sources" variant="primary">{t('choose_the_sources')}</LinkButton> : undefined}>
             {t('the_administrator_turns_on_the_sources')}
           </Empty>
         </Panel>
       </Page>
     )
+
+  const some = async (page: string) => {
+    const l = await api.get<{ songs: FoundSong[]; next: string }>(`${s.base}/find/songs${qs({ ...asked.current, page })}`)
+    return { songs: l.songs.map((x): Row => ({ want: x, found: [x], pick: 0, sure: true, on: false })), next: l.next }
+  }
+  /** Another page of songs. The source is asked only for those that nobody has seen yet. */
+  const turnTo = async (o: number) => {
+    const mine = turn.current
+    let all = rows ?? []
+    let more = next
+    for (let i = 0; i < 4 && more && all.length < o + SHOWN; i++) {
+      const l = await some(more)
+      if (mine !== turn.current) return
+      const known = new Set(all.map((r) => r.want.id))
+      all = [...all, ...l.songs.filter((r) => !known.has(r.want.id))]
+      more = l.next
+    }
+    // What was ticked while the answer was on its way stays.
+    setRows((r) => r && [...r, ...all.slice(r.length)])
+    setNext(more)
+    if (o < all.length) setOffset(o)
+    top.current?.scrollIntoView({ block: 'start' })
+  }
 
   const look = async () => {
     const mine = ++turn.current
@@ -68,9 +98,15 @@ export function FindPage() {
     setRows(null)
     setList(null)
     setStop('')
+    setNext('')
+    setOffset(0)
+    asked.current = { q: text, source: from.id }
     if (!isLink(text)) {
-      const l = await api.get<FoundSong[]>(`${s.base}/find/songs${qs({ q: text, source: from.id })}`)
-      if (mine === turn.current) setRows(l.map((x) => ({ want: x, found: [x], pick: 0, sure: true, on: false })))
+      const l = await some('')
+      if (mine === turn.current) {
+        setRows(l.songs)
+        setNext(l.next)
+      }
       return
     }
     const l = await api.get<FoundList>(`${s.base}/find/link${qs({ url: text })}`)
@@ -97,9 +133,10 @@ export function FindPage() {
   const looking = rows?.filter((r) => !r.found).length ?? 0
   const chosen = rows?.filter((r) => r.on && r.found?.length) ?? []
   const able = rows?.filter((r) => r.found?.length) ?? []
+  const page2 = Math.min(seen, Math.max(0, Math.ceil(songs.length / SHOWN) - 1) * SHOWN) // the list gets shorter by itself
 
   return (
-    <Page title={t('find_music')} intro={t('look_for_songs_you_do_not_have')}>
+    <Page title={t('find_music')} intro={t('look_for_songs_you_do_not_have')} actions={settings && <LinkButton to="/system/sources" icon={<SlidersHorizontal className="size-4" />}>{t('manage_sources')}</LinkButton>}>
       <Panel>
         <form
           className="flex flex-wrap items-end gap-3"
@@ -129,6 +166,7 @@ export function FindPage() {
         <p className="mt-3 text-note text-muted">{t('spotify_only_gives_the_list')}</p>
       </Panel>
 
+      <div ref={top} className="scroll-mt-20 empty:hidden">
       {rows && (
         <Panel
           flush
@@ -148,14 +186,16 @@ export function FindPage() {
           )}
           {!rows.length ? <Empty title={t('nothing_found')}>{t('try_with_other_words')}</Empty> : (
             <ul className="divide-y divide-line/60">
-              {rows.map((r, i) => (
-                <SongRow key={i} r={r} asked={!!list} onChange={(v) => put(i, v)} />
+              {rows.slice(offset, offset + SHOWN).map((r, i) => (
+                <SongRow key={offset + i} r={r} asked={!!list} onChange={(v) => put(offset + i, v)} />
               ))}
             </ul>
           )}
+          <Pager total={rows.length} more={!!next} busy={busy === 'page'} limit={SHOWN} offset={offset} onChange={(o) => void run('page', () => turnTo(o))} />
           {chosen.length > 0 && <Take key={list?.name ?? ''} name={list?.kind === 'track' ? '' : (list?.name ?? '')} source={from.id} songs={chosen.map((r) => ({ ...r.found![r.pick], cover: r.found![r.pick].cover || r.want.cover, album: r.found![r.pick].album || r.want.album }))} done={() => (setRows(null), setList(null), setQ(''), void state.refetch())} />}
         </Panel>
       )}
+      </div>
 
       {songs.length > 0 && (
         <Panel
@@ -175,7 +215,7 @@ export function FindPage() {
           }
         >
           <ul className="divide-y divide-line/60">
-            {songs.map((x) => (
+            {songs.slice(page2, page2 + SHOWN).map((x) => (
               <li key={x.id} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{x.title}</p>
@@ -183,14 +223,13 @@ export function FindPage() {
                   {x.error && <p className="text-note font-semibold">{x.error}</p>}
                 </div>
                 {x.status === 'ready' ? <Tag tone="brand">{t('in_your_library')}</Tag> : x.status === 'error' ? <Tag tone="amber">{t('not_taken')}</Tag> : x.status === 'taking' ? <Tag tone="lamp">{t('arriving')}</Tag> : <Tag>{t('waiting')}</Tag>}
-                {x.status !== 'taking' && (
-                  <IconButton label={t('remove_title', { title: x.title })} onClick={() => void run('drop', () => api.del(`${s.base}/find/${x.id}`).then(() => state.refetch()))}>
-                    <X className="size-4" />
-                  </IconButton>
-                )}
+                <IconButton label={t(x.status === 'taking' ? 'stop_taking_title' : 'remove_title', { title: x.title })} onClick={() => void run('drop', () => api.del(`${s.base}/find/${x.id}`).then(() => state.refetch()))}>
+                  <X className="size-4" />
+                </IconButton>
               </li>
             ))}
           </ul>
+          <Pager total={songs.length} limit={SHOWN} offset={page2} onChange={setSeen} />
         </Panel>
       )}
       <p className="max-w-[70ch] text-note text-muted">{t('take_only_music_you_may_use')}</p>

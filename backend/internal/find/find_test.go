@@ -30,7 +30,7 @@ const answer = `{"contents":{"tabs":[{"x":{"contents":[
 {"musicResponsiveListItemRenderer":{"flexColumns":[]}}]}}]}}`
 
 func TestYouTubeSongs(t *testing.T) {
-	l, err := youtubeSongs([]byte(answer))
+	l, _, err := youtubeSongs([]byte(answer))
 	if err != nil || len(l) != 2 {
 		t.Fatalf("%+v %v", l, err)
 	}
@@ -41,7 +41,14 @@ func TestYouTubeSongs(t *testing.T) {
 	if !slices.Equal(b.Artists, []string{"Somebody"}) || b.Seconds != 3723 {
 		t.Errorf("%+v", b)
 	}
-	if _, err := youtubeSongs([]byte(`{"error":{}}`)); err == nil {
+	more, next, err := youtubeSongs([]byte(`{"continuationContents":{"musicShelfContinuation":{"contents":[],"continuations":[{"nextContinuationData":{"continuation":"Ab-_%3D"}}]}}}`))
+	if err != nil || len(more) != 0 || next != "Ab-_%3D" {
+		t.Error("the word for the next songs", more, next, err)
+	}
+	if l, next, err := YouTube(t.Context(), "x", "a b&key=1"); len(l) != 0 || next != "" || err != nil {
+		t.Error("a word that is not one of theirs is not sent", l, next, err)
+	}
+	if _, _, err := youtubeSongs([]byte(`{"error":{}}`)); err == nil {
 		t.Error("an answer of another shape is not an empty list")
 	}
 }
@@ -110,7 +117,7 @@ func TestOutside(t *testing.T) {
 	t.Log(l.Name, len(l.Songs))
 	sure := 0
 	for _, s := range l.Songs[:10] {
-		found, err := YouTube(context.Background(), s.Title+" "+s.Artists[0])
+		found, _, err := YouTube(context.Background(), s.Title+" "+s.Artists[0], "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -146,13 +153,13 @@ func TestGate(t *testing.T) {
 		t.Error("shut", err)
 	}
 	var m memory
-	m.put("a", []Song{{ID: "1"}})
-	l, ok := m.get("a")
+	m.put("a", []Song{{ID: "1"}}, "more")
+	l, next, ok := m.get("a")
 	l[0].ID = "2"
-	if again, _ := m.get("a"); !ok || again[0].ID != "1" {
+	if again, _, _ := m.get("a"); !ok || next != "more" || again[0].ID != "1" {
 		t.Error("what is remembered must not change", again)
 	}
-	if _, ok := m.get("b"); ok {
+	if _, _, ok := m.get("b"); ok {
 		t.Error("never asked")
 	}
 }
@@ -164,9 +171,14 @@ func TestFetchOutside(t *testing.T) {
 	}
 	y := YouTubeMusic{Program: &Program{Dir: t.TempDir()}}
 	want := Song{Title: "Carefree", Artists: []string{"Kevin MacLeod"}, Seconds: 205}
-	l, err := y.Search(context.Background(), "Carefree Kevin MacLeod")
+	l, _, err := y.Search(context.Background(), "Carefree Kevin MacLeod", "")
 	if err != nil {
 		t.Fatal(err)
+	}
+	one, next, err := y.Search(context.Background(), "Kevin MacLeod", "")
+	two, _, again := y.Search(context.Background(), "Kevin MacLeod", next)
+	if err != nil || again != nil || next == "" || len(two) < 10 || one[0].ID == two[0].ID {
+		t.Error("the second page", len(one), len(two), next == "", err, again)
 	}
 	i, sure := Best(want, l)
 	if i < 0 {
