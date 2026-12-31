@@ -140,6 +140,15 @@ impl From<data::Error> for Error {
     }
 }
 
+impl From<files::Fail> for Error {
+    fn from(f: files::Fail) -> Error {
+        match f {
+            files::Fail::Said(m) => Error::Said(m),
+            files::Fail::Other(s) => Error::Other(s),
+        }
+    }
+}
+
 impl From<Fail> for Error {
     fn from(f: Fail) -> Error {
         match f {

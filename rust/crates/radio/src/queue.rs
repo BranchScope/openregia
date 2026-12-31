@@ -1,0 +1,356 @@
+//! The queue of a station, and how it fills up.
+
+use crate::engine::{Deck, Engine, OnAir};
+use crate::plan::{Pick, Planner, Played, Shelf, Track};
+use crate::{App, Noted, Result, token};
+use async_trait::async_trait;
+use base::note;
+use data::{BroadcastConfig, Media, Playlist, QueueItem, ScheduleItem, SongHistory, SongRequest, Time, kind};
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+/// Connects the planner to the database.
+pub struct Shelves(pub Arc<App>);
+
+#[async_trait]
+impl Shelf for Shelves {
+    async fn left(&self, pl: &Playlist, limit: i64) -> Vec<Track> {
+        let (pending, order) = match &*pl.order {
+            kind::SEQUENTIAL => ("AND pm.pending", "pm.position, pm.id"),
+            kind::RANDOM => ("", "random()"),
+            _ => ("AND pm.pending", "pm.shuffle_pos, pm.id"),
+        };
+        let sql = format!(
+            "SELECT pm.id, m.id, m.song_id, m.title, m.artist, m.artists, m.bpm::float8, m.music_key, m.length::float8 FROM playlist_media pm JOIN media m ON m.id = pm.media_id
+			WHERE pm.playlist_id = $1 {pending} AND m.length > 0 ORDER BY {order} LIMIT $2"
+        );
+        let rows = self.0.db.rows(&sql, &[&pl.id, &limit]).await.noted("the tracks of a playlist").unwrap_or_default();
+        rows.iter()
+            .map(|r| Track {
+                row: r.get(0),
+                media: r.get(1),
+                song: r.get(2),
+                title: r.get(3),
+                artist: r.get(4),
+                artists: r.get::<_, Option<serde_json::Value>>(5).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default(),
+                bpm: r.get::<_, Option<f64>>(6).unwrap_or_default(),
+                key: r.get::<_, Option<String>>(7).unwrap_or_default(),
+                length: r.get(8),
+            })
+            .collect()
+    }
+
+    async fn again(&self, pl: &Playlist, at: Time) {
+        let sql = "UPDATE playlist_media SET pending = true, shuffle_pos = floor(random()*2000000000)::int WHERE playlist_id = $1";
+        // Without music in there, a station that has nothing to play asks again every moment.
+        if self.0.db.run(sql, &[&pl.id]).await.noted("a new round").unwrap_or(0) > 0 {
+            self.0.db.run("UPDATE playlists SET queue_reset_at = $2 WHERE id = $1", &[&pl.id, &at]).await.noted("a new round");
+        }
+    }
+
+    async fn pass(&self, _: &Playlist, it: &Track) {
+        self.0.db.run("UPDATE playlist_media SET pending = false WHERE id = $1", &[&it.row]).await.noted("a track that was passed");
+    }
+}
+
+/// The real start and end of a track: what people chose first, then what was measured.
+pub fn cues(m: &Media, b: &BroadcastConfig) -> (f64, f64) {
+    let (mut from, mut to) = (0.0, m.length);
+    if b.auto_cue
+        && let (Some(i), Some(o)) = (m.auto_cue_in, m.auto_cue_out)
+        && o > i
+    {
+        (from, to) = (i, o);
+    }
+    if let Some(i) = m.cue_in.filter(|i| *i >= 0.0 && *i < m.length) {
+        from = i;
+    }
+    if let Some(o) = m.cue_out.filter(|o| *o > from && *o <= m.length) {
+        to = o;
+    }
+    if to <= from { (0.0, m.length) } else { (from, to) }
+}
+
+pub const VOICES: &str = "Voice clips";
+
+/// Tells whether a file is one of those recorded from the control panel. "Voci" was the folder of version 1.0.
+pub fn is_voice(p: &str) -> bool {
+    p.strip_prefix(VOICES).or_else(|| p.strip_prefix("Voci")).is_some_and(|r| r.starts_with('/'))
+}
+
+impl App {
+    /// Fills in the times of some playlists.
+    pub async fn with_schedules(&self, mut pls: Vec<Playlist>) -> Result<Vec<Playlist>> {
+        let ids: Vec<i64> = pls.iter().map(|p| p.id).collect();
+        if !ids.is_empty() {
+            for s in self.db.all::<ScheduleItem>("WHERE playlist_id = ANY($1) ORDER BY id", &[&ids]).await? {
+                if let Some(p) = pls.iter_mut().find(|p| Some(p.id) == s.playlist_id) {
+                    p.schedule.push(s);
+                }
+            }
+        }
+        Ok(pls)
+    }
+}
+
+impl Engine {
+    pub(crate) async fn read_playlists(&self) -> Result<Vec<Playlist>> {
+        let l = self.app.db.all("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?;
+        self.app.with_schedules(l).await
+    }
+
+    /// The queue: what the station already has comes first.
+    pub(crate) async fn rows(&self) -> Vec<QueueItem> {
+        self.app.db.all("WHERE station_id = $1 ORDER BY sent DESC, position, id", &[&self.id]).await.noted("the queue cannot be read").unwrap_or_default()
+    }
+
+    /// What has played in the last day, and what is about to. The latest comes first.
+    async fn recent(&self, queue: &[QueueItem]) -> Vec<Played> {
+        let since = Time::now().plus(-26.0 * 3600.0);
+        let sql = "WHERE station_id = $1 AND started_at > $2 ORDER BY started_at DESC LIMIT 600";
+        let past: Vec<SongHistory> = self.app.db.all(sql, &[&self.id, &since]).await.noted("what has played").unwrap_or_default();
+        let ids: Vec<i64> = past.iter().filter_map(|h| h.media_id).chain(queue.iter().filter_map(|q| q.media_id)).collect();
+        let many = self.app.together(&ids).await;
+        let who = |id: Option<i64>, line: &str| id.and_then(|id| many.get(&id)).cloned().unwrap_or_else(|| vec![line.to_string()]);
+        let next = queue.iter().rev().map(|q| Played {
+            playlist: q.playlist_id.unwrap_or(0),
+            song: q.song_id.clone(),
+            artists: who(q.media_id, &q.artist),
+            at: q.play_at,
+            jingle: q.is_jingle,
+            campaign: q.campaign_id.unwrap_or(0),
+            announce: q.announce_id.unwrap_or(0),
+            host: q.host,
+            ..Default::default()
+        });
+        next.chain(past.iter().map(|h| Played {
+            playlist: h.playlist_id.unwrap_or(0),
+            song: h.song_id.clone(),
+            artists: who(h.media_id, &h.artist),
+            at: h.started_at,
+            jingle: !h.visible,
+            campaign: h.campaign_id.unwrap_or(0),
+            announce: h.announce_id.unwrap_or(0),
+            host: h.host,
+            ..Default::default()
+        }))
+        .collect()
+    }
+
+    /// The next listener's request, when it has waited long enough.
+    async fn next_request(&self, at: Time) -> Option<(SongRequest, Media)> {
+        let st = self.st();
+        if !st.enable_requests {
+            return None;
+        }
+        let before = at.plus(-60.0 * st.request_delay as f64);
+        let sql = "WHERE station_id = $1 AND accepted AND played_at IS NULL AND created_at <= $2
+			AND NOT EXISTS (SELECT 1 FROM queue_items q WHERE q.request_id = song_requests.id) ORDER BY id";
+        let r: SongRequest = self.app.db.one(sql, &[&self.id, &before]).await.noted("the requests").flatten()?;
+        let m = self.app.db.get::<Media>(r.media_id).await.noted("a requested track").flatten()?;
+        Some((r, m))
+    }
+
+    /// Gathers all that is needed to choose the next tracks.
+    pub(crate) async fn planner(&self, pls: Vec<Playlist>, queue: &[QueueItem]) -> Planner {
+        let st = self.st();
+        let b = &st.broadcast;
+        let mixes = pls.iter().any(|p| p.mix);
+        let mut p = Planner::new(pls, Box::new(Shelves(self.app.clone())), self.zone());
+        p.recent = self.recent(queue).await.into();
+        p.apart = 60.0 * b.duplicate_window as f64;
+        p.ads_gap = 60.0 * b.ads_gap as f64;
+        if b.votes_weight > 0 && st.enable_votes {
+            p.weight = b.votes_weight.min(100) as f64 / 100.0;
+            p.votes = self.app.opinions(self.id).await.noted("the votes").unwrap_or_default();
+        }
+        p.ads = self.campaigns().await.noted("the campaigns").unwrap_or_default();
+        p.clocks = (*self.clocks_now().await).clone();
+        p.announce = self.app.db.all("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await.noted("the announcements").unwrap_or_default();
+        if mixes && !p.recent.is_empty() {
+            self.remember_tempo(&mut p).await.noted("the tempo of what has played");
+        }
+        if st.host.enabled && self.app.bots_on() {
+            p.host = Some(st.host.clone());
+        }
+        p
+    }
+
+    /// Brings the queue to the wanted length and works out again when each track will play.
+    pub(crate) async fn fill(&self, d: &mut Deck) {
+        if let Err(e) = self.try_fill(d).await {
+            tracing::warn!(station = self.id, err = %e, "the queue is not filled");
+        }
+        self.songs.forget();
+    }
+
+    async fn try_fill(&self, d: &mut Deck) -> Result<()> {
+        let (st, app) = (self.st(), &self.app);
+        let over = self.overlap();
+        let mut rows = self.rows().await;
+        let mut at = d.current_end();
+        let mut unsent = 0;
+        for r in &mut rows {
+            if r.play_at.since(at).abs() > 1.0 {
+                // People read it to the second.
+                r.play_at = at;
+                app.db.run("UPDATE queue_items SET play_at = $2 WHERE id = $1", &[&r.id, &at]).await?;
+            }
+            at = at.plus(r.duration - over);
+            unsent += !r.sent as i64;
+        }
+        let want = st.broadcast.queue_length.max(1);
+        if unsent >= want {
+            return Ok(());
+        }
+        let mut pl = self.planner(self.read_playlists().await?, &rows).await;
+        let mut position = rows.last().map_or(0, |r| r.position);
+        for _ in 0..40 {
+            if unsent >= want {
+                break;
+            }
+            let request = self.next_request(at).await;
+            let picks = match &request {
+                Some((_, m)) if !pl.clock_first(m.length, at) => vec![],
+                _ => {
+                    pl.starved.clear();
+                    pl.next(at).await
+                }
+            };
+            let mut add: Vec<(QueueItem, Option<Pick>)> = vec![];
+            if picks.is_empty() {
+                let Some((r, m)) = request else { break };
+                let q = QueueItem { request_id: Some(r.id), manual: true, log: vec![note("a_listeners_request", &[])], ..self.item_for(&m, None) };
+                let it = Track { song: m.song_id, artist: m.artist, artists: m.artists, ..Default::default() };
+                add.push((q, Some(Pick { item: it, ..Default::default() })));
+            }
+            let block = if picks.len() > 1 { token(6) } else { String::new() };
+            for k in picks {
+                let Some(mut q) = self.item_of(&k, &mut pl).await? else { continue };
+                q.log.clone_from(&k.log);
+                q.block.clone_from(&block);
+                add.push((q, Some(k)));
+            }
+            for (mut q, k) in add {
+                position += 1;
+                (q.station_id, q.position, q.play_at) = (self.id, position, at.max(Time::now()));
+                app.db.insert(&mut q).await?;
+                at = at.plus(q.duration - over);
+                unsent += 1;
+                if let Some(k) = k {
+                    pl.remember(k.playlist, k.jingle, &k.item, q.play_at);
+                    if let Some(l) = pl.recent.front_mut() {
+                        (l.campaign, l.announce, l.host) = (q.campaign_id.unwrap_or(0), q.announce_id.unwrap_or(0), q.host);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// What the planner chose, as an item of the queue.
+    async fn item_of(&self, k: &Pick, pl: &mut Planner) -> Result<Option<QueueItem>> {
+        let app = &self.app;
+        if let Some(a) = &k.announce {
+            return Ok(Some(announce_item(a)));
+        }
+        if k.host {
+            return Ok(Some(QueueItem { host: true, title: app.t("automatic_host", &[]), duration: 7.0, is_jingle: true, ..Default::default() }));
+        }
+        let from = pl.playlist(k.playlist).cloned();
+        if let Some(p) = from.as_ref().filter(|p| p.source == kind::REMOTE) {
+            return Ok(match app.pick_remote(p).await {
+                Ok(uri) => Some(QueueItem { playlist_id: Some(p.id), uri, title: p.name.clone(), ..Default::default() }),
+                Err(e) => {
+                    tracing::warn!(playlist = p.name, err = %e, "remote list can't be read");
+                    pl.pls.retain(|x| x.id != p.id);
+                    None
+                }
+            });
+        }
+        let Some(m) = app.db.get::<Media>(k.item.media).await? else { return Ok(None) };
+        let mut q = self.item_for(&m, from.as_ref());
+        q.is_jingle |= k.jingle;
+        if let Some(c) = &k.campaign {
+            (q.playlist_id, q.campaign_id) = (None, Some(c.id));
+            if q.artist.is_empty() {
+                q.artist.clone_from(&c.name);
+            }
+        } else if k.again {
+            app.db.run("UPDATE playlist_media SET shuffle_pos = floor(random()*2000000000)::int WHERE id = $1", &[&k.item.row]).await?;
+        } else if from.is_some_and(|p| p.order != kind::RANDOM) {
+            app.db.run("UPDATE playlist_media SET pending = false WHERE id = $1", &[&k.item.row]).await?;
+        }
+        Ok(Some(q))
+    }
+
+    pub(crate) fn item_for(&self, m: &Media, pl: Option<&Playlist>) -> QueueItem {
+        let (from, to) = cues(m, &self.st().broadcast);
+        QueueItem {
+            media_id: Some(m.id),
+            song_id: m.song_id.clone(),
+            title: m.title.clone(),
+            artist: m.artist.clone(),
+            album: m.album.clone(),
+            duration: to - from,
+            playlist_id: pl.map(|p| p.id),
+            is_jingle: pl.is_some_and(|p| p.is_jingle || is_voice(&m.path) && to - from < 120.0), // a few words are not a track, a long talk is
+            ..Default::default()
+        }
+    }
+
+    /// Puts a track taken out of the queue back among those still to be played.
+    pub(crate) async fn restore(&self, q: &QueueItem) {
+        if let (Some(p), Some(m)) = (q.playlist_id, q.media_id) {
+            self.app.db.run("UPDATE playlist_media SET pending = true WHERE playlist_id = $1 AND media_id = $2", &[&p, &m]).await.noted("a track goes back");
+        }
+        self.app.db.delete::<QueueItem>(q.id).await.noted("a track goes back");
+    }
+
+    /// Takes the automatic choices out of the queue. What people chose, and the lineups that have already begun, stay. True: the station
+    /// had one of them ready.
+    pub(crate) async fn clear_auto(&self, d: &Deck, sent_too: bool) -> bool {
+        let mut recalled = false;
+        for q in self.rows().await {
+            if q.sent && !sent_too {
+                continue;
+            }
+            let keep = q.manual || !q.block.is_empty() && q.block == d.block;
+            recalled |= q.sent;
+            if !keep {
+                self.restore(&q).await;
+            } else if q.sent {
+                self.app.db.run("UPDATE queue_items SET sent = false WHERE id = $1", &[&q.id]).await.noted("a track goes back");
+            }
+        }
+        recalled
+    }
+
+    /// Seconds that two tracks play together.
+    pub(crate) fn overlap(&self) -> f64 {
+        let st = self.st();
+        if st.broadcast.crossfade_type == "none" { 0.0 } else { st.broadcast.crossfade_seconds }
+    }
+}
+
+impl Deck {
+    /// When the track on air should end.
+    pub fn current_end(&self) -> Time {
+        let now = Time::now();
+        self.now.as_ref().filter(|c| c.duration > 0.0).map(|c: &OnAir| c.started_at.plus(c.duration)).filter(|e| *e > now).unwrap_or(now)
+    }
+}
+
+pub fn announce_item(a: &data::Announcement) -> QueueItem {
+    QueueItem { announce_id: Some(a.id), title: a.name.clone(), duration: 8.0, is_jingle: true, ..Default::default() }
+}
+
+/// Only the ids that are there.
+pub fn ids<T>(l: &[T], id: impl Fn(&T) -> Option<i64>) -> Vec<i64> {
+    l.iter().filter_map(id).collect::<HashSet<_>>().into_iter().collect()
+}
+
+/// By id.
+pub fn by_id<T>(l: Vec<T>, id: impl Fn(&T) -> i64) -> HashMap<i64, T> {
+    l.into_iter().map(|x| (id(&x), x)).collect()
+}

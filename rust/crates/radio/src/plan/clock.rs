@@ -34,7 +34,7 @@ pub fn minute_before(at: Time, minute: i64, zone: &TimeZone) -> Time {
 }
 
 /// An hour that has a clock. When two of them ask for the same hour, the first one wins.
-fn clock_at(clocks: &[Clock], local: &ZonedDateTime) -> Option<(Clock, Time)> {
+pub fn clock_at(clocks: &[Clock], local: &ZonedDateTime) -> Option<(Clock, Time)> {
     let n = (schedule::weekday(local.date()) - 1) * 24 + local.hour() as i64;
     clocks.iter().find(|c| c.is_enabled && c.hours.contains(&n)).map(|c| (c.clone(), hour_of(local)))
 }

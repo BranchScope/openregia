@@ -35,6 +35,10 @@ pub struct Config {
     pub cloudflare: String,
     /// A trial: nothing leaves this computer, and what is far away is only read.
     pub trial: bool,
+    /// How to start the process of a station: a program and its first words.
+    pub station: Vec<String>,
+    /// No sound at all: only for the tests.
+    pub no_stations: bool,
     /// Megabytes that the process of a station may take. 0: no limit.
     pub station_memory: u64,
 }
@@ -70,6 +74,8 @@ impl Config {
             srt: "127.0.0.1:6011".into(),
             cloudflare: trim("CLOUDFLARE_API"),
             trial: matches!(&*trim("OPENREGIA_TRIAL").to_lowercase(), "1" | "on" | "yes" | "true"),
+            station: vec![std::env::current_exe().map_or_else(|_| "openregia".into(), |p| p.to_string_lossy().into_owned()), "station".into()],
+            no_stations: false,
             station_memory: env("STATION_MEMORY_MB", "1024").parse().unwrap_or(1024),
             data,
         }

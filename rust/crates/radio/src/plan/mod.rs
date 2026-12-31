@@ -7,7 +7,8 @@ mod clock;
 mod mix;
 mod special;
 
-pub use mix::{Mix, plan_mix, tempo_gap};
+pub use clock::{clock_at, sharp};
+pub use mix::{Mix, plan_mix};
 pub use special::Ads;
 
 use async_trait::async_trait;

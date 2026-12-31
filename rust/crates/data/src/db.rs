@@ -243,8 +243,11 @@ macro_rules! questions {
             Ok(())
         }
 
-        /// Writes everything it has.
+        /// Writes everything it has. A new one is added.
         pub async fn save<T: Record>(&self, r: &mut T) -> Result<(), Error> {
+            if r.chosen_there(T::KEY) {
+                return self.insert(r).await;
+            }
             let all: Vec<_> = T::COLUMNS.iter().map(|c| c.name).collect();
             self.update(r, &all).await
         }

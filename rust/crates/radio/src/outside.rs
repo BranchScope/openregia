@@ -1,0 +1,216 @@
+//! The addresses people write in the settings of a station (integrations, relays, remote lists) are called from here, where doors are
+//! open that nobody outside sees and, at many providers, there is a service that hands out the keys of the server. Those are refused,
+//! even when a name or a redirect leads there. The local network isn't: many keep a server in it.
+
+use crate::{App, Config, Result, refuse, said};
+use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
+use url::Url;
+
+/// Of this computer, or of a network of its own.
+pub fn local(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(a) => a.is_private() || a.is_loopback(),
+        IpAddr::V6(a) => a.is_loopback() || a.is_unique_local(),
+    }
+}
+
+pub fn off_limits(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(a) => a.is_loopback() || a.is_multicast() || a.is_link_local() || a.is_broadcast() || a.octets()[0] == 0,
+        // The last one is where Amazon keeps those keys.
+        IpAddr::V6(a) => {
+            a.is_loopback() || a.is_unspecified() || a.is_multicast() || a.is_unicast_link_local() || a == Ipv6Addr::new(0xfd00, 0xec2, 0, 0, 0, 0, 0, 0x254)
+        }
+    }
+}
+
+/// The ports of this computer that everyone can reach anyway: a station can take the stream of another.
+fn open_doors(cfg: &Config) -> [u16; 3] {
+    [&cfg.http, &cfg.https, &cfg.stream].map(|a| Config::port(a))
+}
+
+fn allowed(doors: &[u16], ip: IpAddr, port: u16) -> bool {
+    !off_limits(ip) || ip.to_canonical().is_loopback() && doors.contains(&port)
+}
+
+fn port_of(u: &Url) -> u16 {
+    u.port_or_known_default().unwrap_or(match u.scheme() {
+        "rtmp" => 1935,
+        "rtmps" => 443,
+        _ => 0,
+    })
+}
+
+/// Finds the addresses of a name, and leaves out those where nobody may go. The port is not known here: the ones that depend on it are
+/// checked before (see `Far`).
+struct Careful;
+
+impl Resolve for Careful {
+    fn resolve(&self, name: Name) -> Resolving {
+        Box::pin(async move {
+            let all: Vec<SocketAddr> = tokio::net::lookup_host((name.as_str(), 0)).await?.collect();
+            let good: Vec<SocketAddr> = all.into_iter().filter(|a| !off_limits(a.ip())).collect();
+            if good.is_empty() {
+                return Err(Box::new(base::err("this_address_leads_inside_the_server", &[])) as _);
+            }
+            Ok(Box::new(good.into_iter()) as Addrs)
+        })
+    }
+}
+
+/// How the server speaks with the rest of the world.
+pub struct Clients {
+    /// For what OpenRegia itself asks: news of its own, forecasts, platforms.
+    pub near: reqwest::Client,
+    /// The same, for answers that take their time.
+    pub patient: reqwest::Client,
+    /// For the addresses that people write. No limit of time.
+    far: reqwest::Client,
+    /// The same, for an address of this computer that is open to everybody.
+    here: reqwest::Client,
+    doors: [u16; 3],
+}
+
+impl Clients {
+    pub fn new(cfg: &Config) -> Result<Clients> {
+        let base = || {
+            let b = reqwest::Client::builder()
+                .user_agent(format!("OpenRegia/{}", crate::VERSION))
+                .connect_timeout(Duration::from_secs(15))
+                .pool_idle_timeout(Duration::from_secs(90));
+            // In a trial nothing leaves: whatever tries finds a door that is closed.
+            if cfg.trial { reqwest::Proxy::all("http://127.0.0.1:9").map(|p| b.proxy(p)) } else { Ok(b) }
+        };
+        let doors = open_doors(cfg);
+        // A redirect goes only where a person could have sent us.
+        let follow = reqwest::redirect::Policy::custom(move |a| {
+            if a.previous().len() > 9 {
+                return a.error("too many redirects");
+            }
+            match literal(a.url()) {
+                Some(ip) if !allowed(&doors, ip, port_of(a.url())) => a.error(base::err("this_address_leads_inside_the_server", &[])),
+                _ => a.follow(),
+            }
+        });
+        Ok(Clients {
+            near: base()?.timeout(Duration::from_secs(20)).build()?,
+            patient: base()?.build()?,
+            far: base()?.dns_resolver(Arc::new(Careful)).redirect(follow).build()?,
+            here: base()?.redirect(reqwest::redirect::Policy::none()).build()?,
+            doors,
+        })
+    }
+
+    /// Asks an address that people wrote. The check is on the address in use, not on the one written.
+    pub async fn far(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
+        let u = Url::parse(address).ok().filter(|u| u.has_host()).ok_or_else(|| said!("invalid_address"))?;
+        let port = port_of(&u);
+        if let Some(ip) = literal(&u)
+            && !allowed(&self.doors, ip, port)
+        {
+            refuse!("this_address_leads_inside_the_server");
+        }
+        let here = self.doors.contains(&port) && u.host_str().is_some_and(|h| matches!(h, "localhost" | "[::1]") || h.starts_with("127."));
+        Ok(if here { &self.here } else { &self.far }.request(method, u))
+    }
+}
+
+/// The address, when it is written as a number.
+fn literal(u: &Url) -> Option<IpAddr> {
+    match u.host()? {
+        url::Host::Ipv4(a) => Some(a.into()),
+        url::Host::Ipv6(a) => Some(a.into()),
+        url::Host::Domain(d) if d.eq_ignore_ascii_case("localhost") => Some(IpAddr::from([127, 0, 0, 1])),
+        _ => None,
+    }
+}
+
+impl App {
+    /// The same for the addresses that other programs will call (the process of a station, ffmpeg): when they are saved, and when they
+    /// are used. A name that is not found is accepted: that server may be off.
+    pub async fn check_address(&self, address: &str) -> Result<()> {
+        let u = Url::parse(address).ok().filter(|u| u.has_host()).ok_or_else(|| said!("invalid_address"))?;
+        let (doors, port) = (open_doors(&self.cfg), port_of(&u));
+        let ips: Vec<IpAddr> = match literal(&u) {
+            Some(ip) => vec![ip],
+            None => {
+                let name = u.host_str().unwrap_or_default().to_string();
+                let found = tokio::time::timeout(Duration::from_secs(3), tokio::net::lookup_host((name, 0))).await;
+                found.ok().and_then(|r| r.ok()).map(|l| l.map(|a| a.ip()).collect()).unwrap_or_default()
+            }
+        };
+        match ips.into_iter().all(|ip| allowed(&doors, ip, port)) {
+            true => Ok(()),
+            false => Err(said!("this_address_leads_inside_the_server")),
+        }
+    }
+
+    /// Asks an address that people wrote.
+    pub async fn far(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
+        self.http.far(method, address).await
+    }
+
+    /// The same, and reads all of the answer: at most so many bytes, in twenty seconds.
+    pub async fn fetch(&self, address: &str, most: usize) -> Result<Vec<u8>> {
+        let r = self.far(reqwest::Method::GET, address).await?.timeout(Duration::from_secs(20)).send().await?;
+        body(r, most).await
+    }
+}
+
+/// Reads at most so many bytes of an answer.
+pub async fn body(mut r: reqwest::Response, most: usize) -> Result<Vec<u8>> {
+    let mut out = vec![];
+    while let Some(b) = r.chunk().await? {
+        out.extend_from_slice(&b);
+        if out.len() >= most {
+            out.truncate(most);
+            break;
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Error;
+
+    #[test]
+    fn where_nobody_may_go() {
+        for (ip, off) in [
+            ("127.0.0.1", true),
+            ("::1", true),
+            ("::ffff:127.0.0.1", true),
+            ("169.254.169.254", true),
+            ("fe80::1", true),
+            ("fd00:ec2::254", true),
+            ("0.0.0.0", true),
+            ("255.255.255.255", true),
+            ("224.0.0.1", true),
+            ("192.168.1.10", false),
+            ("10.0.0.2", false),
+            ("8.8.8.8", false),
+            ("2606:4700::1111", false),
+        ] {
+            assert_eq!(off_limits(ip.parse().unwrap()), off, "{ip}");
+        }
+        assert!(allowed(&[8000], "127.0.0.1".parse().unwrap(), 8000) && !allowed(&[8000], "127.0.0.1".parse().unwrap(), 6010));
+        assert!(!allowed(&[80], "169.254.169.254".parse().unwrap(), 80));
+    }
+
+    #[tokio::test]
+    async fn a_client_that_stays_outside() {
+        let door = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = door.local_addr().unwrap();
+        let c = Clients::new(&Config::default()).unwrap();
+        for a in [format!("http://{at}/"), format!("http://localhost:{}/", at.port()), "http://169.254.169.254/latest".into(), "nothing".into()] {
+            assert!(matches!(c.far(reqwest::Method::GET, &a).await, Err(Error::Said(_))), "{a}");
+        }
+        // A name that leads here.
+        let e = c.far.get(format!("http://localhost.:{}/", at.port())).send().await.unwrap_err();
+        assert!(Error::from(e).say("en") != "");
+    }
+}

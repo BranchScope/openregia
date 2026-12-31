@@ -5,7 +5,7 @@ mod cut;
 mod demo;
 mod id3;
 mod input;
-mod tempo;
+pub mod tempo;
 
 pub use cut::{Cut, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};
