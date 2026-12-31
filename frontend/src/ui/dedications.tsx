@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { useStation } from '@/lib/station'
 import type { SongRequest } from '@/lib/types'
-import { Button, Panel, useAction } from '.'
+import { Album, Button, Panel, useAction } from '.'
 import { mediaTitle } from './song-picker'
 
 /** The tracks that listeners asked for, next to the desk: none joins the queue without a yes. */
@@ -24,7 +24,9 @@ export function RequestsToApprove() {
           <li key={r.id} className="grid gap-2 border-b border-line/60 px-5 py-3 last:border-0">
             <div>
               <p className="font-semibold break-words">{r.media ? mediaTitle(r.media) : t('deleted_track')}</p>
-              <p className="text-note text-muted">{[r.media?.artist, r.name || t('anonymous')].filter(Boolean).join(', ')}</p>
+              {r.media?.artist && <p className="text-note text-muted">{r.media.artist}</p>}
+              <Album name={r.media?.album} />
+              <p className="text-note text-muted">{r.name ? t('asked_by_name', { name: r.name }) : t('anonymous')}</p>
               {r.message && <p className="text-note break-words text-muted">{t('quoted_text', { text: r.message })}</p>}
             </div>
             <div className="flex flex-wrap gap-2">

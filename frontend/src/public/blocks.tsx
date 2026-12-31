@@ -501,7 +501,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
   )
 }
 
-export function Foot({ b, np, short, djs, home }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean }) {
+export function Foot({ b, np, short, djs, home, synthetic }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean }) {
   const link = 'font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = /^https?:\/\//.test(b.privacy.trim())
@@ -557,6 +557,7 @@ export function Foot({ b, np, short, djs, home }: { b: Brand; np: NowPlaying; sh
           <p className="mt-2 max-w-[70ch] whitespace-pre-line text-muted">{b.privacy}</p>
         </details>
       )}
+      {synthetic && <p className="text-muted">{t('some_voices_are_synthetic')}</p>}
       <Preferences className="text-muted" />
     </footer>
   )

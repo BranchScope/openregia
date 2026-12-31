@@ -1,17 +1,23 @@
-import { ArrowDown, ArrowUp, Link2, Mic, MicOff, Radio, RefreshCw, Share, UserPlus, Video, VideoOff, Volume2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, Link2, Mic, MicOff, Phone, PhoneOff, Radio, RefreshCw, Share, UserPlus, Video, VideoOff, Volume2, X } from 'lucide-react'
 import type { Camera } from '@/lib/camera'
-import { useEffect, useReducer, useRef } from 'react'
+import { useEffect, useReducer } from 'react'
 import type { ReactNode } from 'react'
 import { t } from '@/lib/i18n'
+import { describe, obey } from '@/lib/beside'
+import type { Beside } from '@/lib/beside'
 import { Room, guestsSupported } from '@/lib/guests'
-import type { Guest } from '@/lib/guests'
-import type { Mixer } from '@/lib/mixer'
+import type { Call, Guest } from '@/lib/guests'
+import type { Mixer, Pad } from '@/lib/mixer'
 import { Shot } from './camera'
 import { Meter } from './console'
+import { BesidePanel } from './beside'
 import { Button, Checkbox, CopyText, IconButton, Notice, Panel, Tag, confirm, cx, toast } from '.'
 
 const state = (g: Guest) =>
-  g.state === 'failed' ? t('the_two_networks_dont_meet') : g.state === 'connecting' ? t('connecting') : g.on ? t('listeners_hear_them') : t('they_hear_the_show_listeners_dont')
+  g.beside && g.state === 'in' ? t('sits_beside_you') : g.state === 'failed' ? t('the_two_networks_dont_meet') : g.state === 'connecting' ? t('connecting') : g.on ? t('listeners_hear_them') : g.phone ? t('on_the_phone_waiting') : t('they_hear_the_show_listeners_dont')
+
+/** The buttons with the jingles there are: the panel that draws them says it. */
+export const known: { pads: Pad[] } = { pads: [] }
 
 const letters = (name: string) =>
   name
@@ -22,11 +28,11 @@ const letters = (name: string) =>
     .toUpperCase()
 
 /** One person in the call: what their camera shows, and what the host can do with them. */
-function Person({ name, note, stream, on, wrong, tools, children }: { name: string; note: string; stream?: MediaStream; on: boolean; wrong?: boolean; tools?: ReactNode; children: ReactNode }) {
+function Person({ name, note, stream, phone, on, wrong, tools, children }: { name: string; note: string; phone?: boolean; stream?: MediaStream; on: boolean; wrong?: boolean; tools?: ReactNode; children: ReactNode }) {
   return (
     <li className={cx('grid content-start overflow-hidden rounded-panel border-2', on ? 'border-[#c9281e]' : 'border-line')}>
       <div className="relative aspect-video bg-[#1c2a2e] text-white">
-        {stream ? <Shot stream={stream} /> : <span className="grid size-full place-items-center text-3xl font-extrabold opacity-60">{letters(name)}</span>}
+        {stream ? <Shot stream={stream} /> : <span className="grid size-full place-items-center text-3xl font-extrabold opacity-60">{phone ? <Phone className="size-10" aria-hidden /> : letters(name)}</span>}
         {on && (
           <span className="absolute top-2 left-2">
             <Tag tone="lamp">{t('on_air')}</Tag>
@@ -55,13 +61,19 @@ const Big = ({ on, disabled, onClick, icon, children }: { on: boolean; disabled?
 )
 
 /** The call with the people who join the live show from a link: the host decides who the listeners hear and see. */
-export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera: () => Camera; c: Camera | null; mic: (on: boolean) => void; url: string; link: string; creds?: () => { user: string; password: string }; mixer: () => Mixer; m: Mixer | null }) {
+export function Guests({ url, link, creds, mixer, m, live, far, golive, room, beside, sit, camera, c, mic, phone }: { phone?: () => void; room: { current: Room | null }; beside: Beside | null; sit: () => void; live: boolean; far: Beside | null; golive: () => void; camera: () => Camera; c: Camera | null; mic: (on: boolean) => void; url: string; link: string; creds?: () => { user: string; password: string }; mixer: () => Mixer; m: Mixer | null }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
-  const ref = useRef<Room | null>(null)
+  const ref = room
   useEffect(() => () => (ref.current?.close(), void (ref.current = null)), [])
   useEffect(() => ref.current?.tell(), [m?.state])
-  const r = ref.current
-  const open = (renew = false) => {
+  useEffect(() => ref.current?.say(120)) // whatever changed here changes there too
+  useEffect(() => {
+    const id = setInterval(() => ref.current?.say(), 5000) // the clocks of two computers drift apart
+    return () => clearInterval(id)
+  }, [])
+  const r: Call | null = far ?? ref.current
+  const near = ref.current
+  const make = () => {
     if (!ref.current) {
       ref.current = new Room(mixer(), url, creds)
       ref.current.onchange = draw
@@ -69,22 +81,28 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
         camera().face(g.id, g.name, video)
         camera().air(g.id, g.on)
       }
+      ref.current.describe = () => describe(mixer(), ref.current!, known.pads)
+      ref.current.onask = (id, what) => {
+        obey(mixer(), ref.current!, id, what, golive)
+        for (const g of ref.current!.guests) camera().air(g.id, g.on)
+      }
     }
-    ref.current.open(renew)
+    return ref.current
   }
+  const open = (renew = false) => make().open(renew)
   if (!guestsSupported()) return null
-  const on = r?.state === 'open' || !!r?.guests.length
+  const on = far ? !!far.token : near?.state === 'open' || !!near?.guests.length
   const address = r?.token ? `${link}#${r.token}` : ''
   const people = r?.guests ?? []
   const ready = people.filter((g) => g.state === 'in')
   const heard = people.filter((g) => g.on).length + (m?.micOn ? 1 : 0)
   const air = (g: Guest, v: boolean) => {
-    ref.current?.setGuest(g.id, { on: v })
-    camera().air(g.id, v)
+    r?.setGuest(g.id, { on: v })
+    if (!far) camera().air(g.id, v)
   }
   const move = (id: string, by: number) => {
-    ref.current?.move(id, by)
-    camera().order(ref.current?.guests.map((g) => g.id) ?? [])
+    r?.move(id, by)
+    if (!far) camera().order(ref.current?.guests.map((g) => g.id) ?? [])
   }
   /** Who is filmed can be kept out of the video, and still be heard. */
   const seen = (id: string, filmed: boolean) => (
@@ -93,24 +111,35 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
     </Button>
   )
   return (
+    <>
+    <BesidePanel b={beside} sit={sit} room={near} offer={(v) => make().offer(v)} live={live} />
     <Panel
       title={t('the_call_with_your_guests')}
       actions={
-        on ? (
+        <>
+        {phone && !far && (
+          <Button small icon={<Phone className="size-4" />} onClick={phone}>
+            {t('phone_line')} ({t('beta').toLowerCase()})
+          </Button>
+        )}
+        {on ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted">{t('people_in_the_call', { n: people.length + 1, air: heard })}</span>
-            <Button small icon={<X className="size-4" />} onClick={() => ref.current?.close()}>
-              {t('close_to_guests')}
-            </Button>
+            {!far && (
+              <Button small icon={<X className="size-4" />} onClick={() => ref.current?.close()}>
+                {t('close_to_guests')}
+              </Button>
+            )}
           </div>
         ) : (
-          <Button small variant="primary" busy={r?.state === 'connecting'} icon={<UserPlus className="size-4" />} onClick={() => open()}>
+          <Button small variant="primary" busy={near?.state === 'connecting'} icon={<UserPlus className="size-4" />} onClick={() => open()}>
             {t('invite_a_guest')}
           </Button>
-        )
+        )}
+        </>
       }
     >
-      {r?.state === 'error' && <Notice tone="lamp">{r.error}</Notice>}
+      {!far && near?.state === 'error' && <Notice tone="lamp">{near.error}</Notice>}
       <div className="grid gap-5">
         {!on ? (
           <ol className="grid max-w-[68ch] list-decimal gap-1.5 pl-5 text-sm text-muted">
@@ -131,7 +160,7 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
                   {t('share')}
                 </Button>
               )}
-              <Button
+              {!far && <Button
                 small
                 icon={<RefreshCw className="size-4" />}
                 onClick={async () => {
@@ -139,12 +168,21 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
                 }}
               >
                 {t('make_a_new_link')}
-              </Button>
+              </Button>}
             </div>
           </div>
         )}
         {on && (
           <>
+            {!far && near?.phone && (
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <p className={cx('flex items-center gap-2 text-sm font-semibold', !near.phone.works && 'text-lamp')}>
+                  <Phone className="size-4" />
+                  {t(near.phone.works ? 'who_calls_number_ends_up_here' : 'the_number_is_not_working', { number: near.phone.number })}
+                </p>
+                <Checkbox checked={near.answers} onChange={(v) => near.answer(v)} label={t('answer_the_phone')} />
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <Checkbox
                 checked={!!m?.talk}
@@ -162,7 +200,7 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
               )}
             </div>
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <Person name={t('you')} note={m?.micOn ? t('listeners_hear_you') : m?.talk ? t('only_the_guests_hear_you') : t('your_microphone_is_closed')} stream={c?.everybody.find((f) => !f.id)?.stream} on={!!m?.micOn && m.state === 'live'}>
+              <Person name={t('you')} note={m?.micOn ? t('listeners_hear_you') : m?.talk ? t('only_the_guests_hear_you') : t('your_microphone_is_closed')} stream={c?.everybody.find((f) => !f.id)?.stream} on={!!m?.micOn && live}>
                 <Meter get={() => m?.level('mic') ?? 0} label={t('microphone_level')} />
                 <div className="flex flex-wrap gap-2">{c?.on ? seen('', true) : null}</div>
                 <Big on={!!m?.micOn} onClick={() => mic(!m?.micOn)} icon={m?.micOn ? <MicOff className="size-4.5" /> : <Mic className="size-4.5" />}>
@@ -175,8 +213,9 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
                   name={g.name}
                   note={state(g)}
                   wrong={g.state === 'failed'}
-                  stream={g.camera ? ref.current?.video(g.id) : undefined}
-                  on={g.on && m?.state === 'live'}
+                  phone={g.phone}
+                  stream={g.camera ? r?.video(g.id) : undefined}
+                  on={g.on && live}
                   tools={
                     <>
                       {people.length > 1 && (
@@ -189,18 +228,28 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
                           </IconButton>
                         </>
                       )}
-                      <IconButton label={t('remove_name', { name: g.name })} onClick={() => ref.current?.remove(g.id)}>
-                        <X className="size-4" />
+                      {!far && g.known && (
+                        <IconButton
+                          label={t('block_this_number')}
+                          onClick={async () => {
+                            if (await confirm({ title: t('block_name', { name: g.name }), body: t('block_number_explained'), action: t('block_this_number') })) near?.block(g.id)
+                          }}
+                        >
+                          <Ban className="size-4" />
+                        </IconButton>
+                      )}
+                      <IconButton label={g.phone ? t('hang_up') : t('remove_name', { name: g.name })} onClick={() => r?.remove(g.id)}>
+                        {g.phone ? <PhoneOff className="size-4" /> : <X className="size-4" />}
                       </IconButton>
                     </>
                   }
                 >
-                  <Meter get={() => m?.guestLevel(g.id) ?? 0} label={t('level_of_name', { name: g.name })} />
+                  <Meter get={() => r?.loud(g.id) ?? 0} label={t('level_of_name', { name: g.name })} />
                   <label className="flex items-center gap-3 text-muted">
                     <Volume2 className="size-4 shrink-0" />
-                    <input type="range" aria-label={t('volume_of_name', { name: g.name })} min={0} max={2} step={0.01} value={g.vol} onChange={(e) => ref.current?.setGuest(g.id, { vol: Number(e.target.value) })} className="w-full accent-(--c-brand)" />
+                    <input type="range" aria-label={t('volume_of_name', { name: g.name })} min={0} max={2} step={0.01} value={g.vol} onChange={(e) => r?.setGuest(g.id, { vol: Number(e.target.value) })} className="w-full accent-(--c-brand)" />
                   </label>
-                  <div className="flex flex-wrap gap-2">{seen(g.id, g.camera)}</div>
+                  {!far && !g.phone && <div className="flex flex-wrap gap-2">{seen(g.id, g.camera)}</div>}
                   <Big on={g.on} disabled={g.state !== 'in'} onClick={() => air(g, !g.on)} icon={g.on ? <MicOff className="size-4.5" /> : <Mic className="size-4.5" />}>
                     {g.on ? t('take_off_air') : t('put_on_air')}
                   </Big>
@@ -212,5 +261,6 @@ export function Guests({ url, link, creds, mixer, m, camera, c, mic }: { camera:
         )}
       </div>
     </Panel>
+    </>
   )
 }

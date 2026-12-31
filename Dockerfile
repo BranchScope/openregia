@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG VERSION=1.9.1
+ARG VERSION=1.10.0
 
 # 1. Interface
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web
@@ -20,6 +20,10 @@ COPY backend/internal ./internal
 ARG VERSION
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X openregia/internal/core.Version=${VERSION}" -o /out/openregia ./cmd/openregia
+# The program that makes the videos on somebody's computer: see backend/cmd/video
+RUN mkdir /out/programs && for s in windows-amd64 darwin-arm64 darwin-amd64 linux-amd64 linux-arm64; do \
+      CGO_ENABLED=0 GOOS=${s%-*} GOARCH=${s#*-} go build -trimpath -ldflags "-s -w -X main.Version=${VERSION}" -o /tmp/p ./cmd/video && gzip -9 -n < /tmp/p > /out/programs/openregia-video-$s.gz || exit 1; \
+    done
 
 # 3. Speech recognition (whisper.cpp), for the words of the short videos: it uses whatever the processor offers
 FROM --platform=$BUILDPLATFORM golang:1.27-trixie AS speech
@@ -70,12 +74,13 @@ USER root
 RUN echo "${VERSION}" > /dev/null && apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/cache/debconf/*-old
 USER liquidsoap
 COPY --from=server /out/openregia /usr/local/bin/openregia
+COPY --from=server /out/programs /app/programs
 COPY --from=web /src/frontend/dist /app/web
 COPY locales /app/locales
 ENV CERT_DIR=/certs
 VOLUME /var/openregia
 LABEL org.opencontainers.image.title="OpenRegia" org.opencontainers.image.description="Self-hosted web radio management" org.opencontainers.image.source="https://github.com/BranchScope/openregia" org.opencontainers.image.licenses="AGPL-3.0-or-later"
-EXPOSE 8080 8443 8000 8001 2022
+EXPOSE 8080 8443 8000 8000/udp 8001 2022
 # Each check is a new process: often while it starts, then once a minute.
 HEALTHCHECK --interval=60s --start-interval=2s --start-period=90s --timeout=6s --retries=3 CMD ["openregia", "healthcheck"]
 ENTRYPOINT ["openregia"]

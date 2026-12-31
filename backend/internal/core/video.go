@@ -7,6 +7,7 @@ import (
 	_ "image/jpeg" // covers
 	_ "image/png"
 	"log/slog"
+	"math"
 	"net/url"
 	"os"
 	"slices"
@@ -119,7 +120,7 @@ func findQuality(id string) *VideoQuality {
 // for every person who watches.
 func PageQuality(id string) bool { q := findQuality(id); return q != nil && q.H <= 1080 }
 
-// lightQuality is the same for the public page and for the calls, so one encoder can serve them both.
+// lightQuality is for what goes straight to whoever watches: the public page and the calls.
 func lightQuality(id string, frames int) video.Quality {
 	q := findQuality(id)
 	if q == nil {
@@ -365,7 +366,15 @@ func (e *Engine) videoOutputs() []video.Output {
 		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
 	}
 	if q, frames, calls := e.botsVideo(); calls {
-		out = append(out, video.Output{ID: callsVideo, Quality: lightQuality(q, pace(callsVideo, frames)), Dir: e.CallsVideoDir(), Opus: true})
+		mine := lightQuality(q, pace(callsVideo, frames))
+		same := mine
+		mine.Even = true
+		for i := range out { // one encoder is enough for the page and the calls
+			if out[i].Quality == same {
+				out[i].Quality = mine
+			}
+		}
+		out = append(out, video.Output{ID: callsVideo, Quality: mine, Dir: e.CallsVideoDir(), Opus: true})
 	}
 	e.paces.got = used
 	return out
@@ -398,6 +407,7 @@ func (e *Engine) Calls() []model.BotCall {
 func (e *Engine) SyncVideo() {
 	e.lives.forget()
 	e.calls.forget()
+	e.computers.forget()
 	e.syncVideo()
 }
 
@@ -420,12 +430,13 @@ func (e *Engine) syncVideo() {
 	if e.Running() {
 		e.videoOff = time.Now()
 	}
-	if (len(want) > 0 || watched) && e.video.Load() == nil {
-		e.video.Store(&video.Engine{Listen: e.videoSound, Log: slog.With("station", e.id)})
-		e.video.Load().Film(e.camera)
-		e.RefreshVideo()
+	if len(want) > 0 || watched {
+		e.withVideo()
 	}
 	if v := e.video.Load(); v != nil {
+		v.Expect(e.computers.get(livesKept, func() (n int64, err error) {
+			return n, e.app.DB.Model(&model.Computer{}).Where("station_id = ? AND is_enabled", e.id).Count(&n).Error
+		}) > 0)
 		v.Set(want, watched)
 		e.keepUp(v)
 	}
@@ -435,12 +446,29 @@ func (e *Engine) syncVideo() {
 	}
 }
 
+// withVideo starts what makes the videos, if it is not there yet. With vmu held.
+func (e *Engine) withVideo() *video.Engine {
+	if e.video.Load() == nil {
+		e.video.Store(&video.Engine{Listen: e.videoSound, Log: slog.With("station", e.id)})
+		e.video.Load().Film(e.camera)
+		e.RefreshVideo()
+	}
+	return e.video.Load()
+}
+
 // NewCamera is ready to receive what a host films.
 func (e *Engine) NewCamera(again func()) *video.Camera {
 	st := e.Station()
+	held := 0.0
+	if l := e.Live(); l != nil {
+		held = l.Held
+	}
 	e.vmu.Lock()
 	defer e.vmu.Unlock()
-	return video.NewCamera(cmp.Or(e.delay, max(st.Broadcast.DJBuffer, 0.5)+video.UsualDelay), again)
+	if math.Abs(e.delayHeld-held) > 0.1 {
+		e.delay, e.delayHeld = 0, held // the last camera was measured with another reserve
+	}
+	return video.NewCamera(cmp.Or(e.delay, max(st.Broadcast.DJBuffer, 0.5)+video.UsualDelay+held), again)
 }
 
 // Film puts the camera of the host in the video. With nil it takes away the one it had, unless another took its place.
@@ -657,7 +685,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if c.Cover == nil && st.Branding.DefaultArt != "" {
 		c.Cover = openImage(a.BrandPath(&st, "default_art"))
 	}
-	c.Comment, c.Poll = e.Comment(), e.Poll()
+	c.Comment, c.Poll, c.Goal = e.Comment(), e.Poll(), e.GoalBar(time.Now())
 	return l, c, clip
 }
 

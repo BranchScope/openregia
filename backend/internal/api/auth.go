@@ -60,16 +60,22 @@ func (s *Server) authRoutes() {
 }
 
 func installationStatus(c *Ctx) error {
-	st, home := c.App.Settings(), ""
-	if m := c.App.MainStation(); st.MainHome && m != nil {
+	st := aboutUs(c.App)
+	if c.User != nil && core.IsSuper(c.User) {
+		st["update"] = c.App.UpdateReady()
+	}
+	st["needs_2fa"] = c.Session != nil && !c.Session.TwoFAOk
+	return c.JSON(st)
+}
+
+// aboutUs is what anybody may know of this installation.
+func aboutUs(a *core.App) map[string]any {
+	st, home := a.Settings(), ""
+	if m := a.MainStation(); st.MainHome && m != nil {
 		home = m.ShortName
 	}
-	news := ""
-	if c.User != nil && core.IsSuper(c.User) {
-		news = c.App.UpdateReady()
-	}
-	return c.JSON(map[string]any{"setup_done": st.SetupDone, "home_station": home, "main_station": st.MainStationID, "name": st.InstanceName, "version": core.Version, "update": news, "instance": c.App.InstanceID(), "standby": c.App.StandbyState() != nil, "locale": st.Locale, "public_home": st.PublicHome, "mail": c.App.MailReady(), "custom_css": st.CustomCSS,
-		"setup_code": !st.SetupDone && c.App.Cfg.SetupCode != "", "needs_2fa": c.Session != nil && !c.Session.TwoFAOk})
+	return map[string]any{"setup_done": st.SetupDone, "home_station": home, "main_station": st.MainStationID, "name": st.InstanceName, "version": core.Version, "update": "", "instance": a.InstanceID(), "standby": a.StandbyState() != nil, "locale": st.Locale, "public_home": st.PublicHome, "mail": a.MailReady(), "custom_css": st.CustomCSS,
+		"setup_code": !st.SetupDone && a.Cfg.SetupCode != "", "needs_2fa": false}
 }
 
 func (s *Server) setup(c *Ctx) error {

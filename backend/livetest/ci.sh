@@ -7,7 +7,7 @@
 export MSYS_NO_PATHCONV=1
 here=$(cd "$(dirname "$0")" && pwd); W=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd)); N=openregia-ci${L:-} NET=openregia-test${L:-}
 if [ "${1:-}" != start ]; then
-  docker run --rm -v "$W/backend:/src" -v openregia-gomod:/go/pkg/mod -v openregia-gocache:/root/.cache/go-build -v openregia-ci-bin:/out -w /src golang:trixie go build ${RACE:+-race} -o /out/openregia ./cmd/openregia || exit 1
+  docker run --rm -v "$W/backend:/src" -v openregia-gomod:/go/pkg/mod -v openregia-gocache:/root/.cache/go-build -v openregia-ci-bin:/out -w /src golang:trixie sh livetest/build.sh ${RACE:+-race} || exit 1
   docker build -q --target base -t openregia-base "$W" >/dev/null && docker build -q -f "$W/carrier/Dockerfile" -t openregia-carrier "$W" >/dev/null || exit 1
   [ "${1:-}" = build ] && exit 0
 fi

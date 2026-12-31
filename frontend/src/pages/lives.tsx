@@ -7,6 +7,7 @@ import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Computers } from '@/ui/computers'
 import { Frames } from '@/ui/frames'
 
 const shapes = () => [
@@ -42,6 +43,8 @@ export function Lives() {
   const song = s.overview?.nowplaying
   const picture = `/api${s.base}/video/preview?shape=${shape}&v=${encodeURIComponent((song?.now?.text ?? '') + JSON.stringify(info.settings))}`
   const sharing = (l: LiveVideo) => (info.settings.one_video ? info.shared?.find((x) => x.lives.includes(l.id)) : undefined)
+  const needed = (l: LiveVideo) => sharing(l)?.video ?? weight(info.qualities.find((q) => q.id === l.quality)!, l.frames, platform(l.platform)) ?? 0
+  const needs = [...new Map(list.filter((l) => l.is_enabled).map((l) => [sharing(l)?.shape ?? l.id, needed(l)])).values()].reduce((a, b) => a + b, 0)
   const oneVideo = async (on: boolean) => {
     if (list.some((l) => l.status === 'on_air') && !(await confirm({ title: on ? t('send_one_video_to_every_platform') : t('a_video_for_each_platform'), body: t('the_lives_on_air_stop_for_a_moment'), action: t('go_on') }))) return
     void set({ one_video: on })
@@ -153,6 +156,7 @@ export function Lives() {
           </div>
         </Panel>
       )}
+      <Computers needs={needs} />
       {info.late > 60 && <Notice tone="lamp">{t('the_processor_cannot_keep_up')}</Notice>}
 
       <Panel title={t('what_people_see')} actions={<Segmented label={t('shape')} value={shape} onChange={setShape} options={shapes()} />}>

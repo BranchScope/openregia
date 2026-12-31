@@ -30,11 +30,12 @@ import (
 	"openregia/internal/carry"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/rtc"
 	"openregia/internal/storage"
 	"openregia/internal/stream"
 )
 
-var Version = "1.9.1"
+var Version = "1.10.0"
 
 type Config struct {
 	DatabaseURL    string
@@ -57,6 +58,8 @@ type Config struct {
 	Proxy          string // name of the nginx installed together with OpenRegia
 	SetupCode      string // needed to create the first administrator
 	HarborBase     int
+	SRTAddr        string // inside this computer
+	PublicIP       string // where browsers find this server, when it cannot tell by itself
 	DisableEngines bool
 	CloudflareAPI  string // only for the tests
 }
@@ -75,7 +78,7 @@ func LoadConfig() Config {
 		DataDir:     data, WebDir: env("WEB_DIR", "/app/web"), LocalesDir: env("LOCALES_DIR", "/app/locales"),
 		HTTPAddr: env("HTTP_ADDR", ":8080"), HTTPSAddr: env("HTTPS_ADDR", ":8443"),
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
-		InternalAddr: "127.0.0.1:6010",
+		InternalAddr: "127.0.0.1:6010", SRTAddr: "127.0.0.1:6011", PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
@@ -95,7 +98,9 @@ type App struct {
 	Bus     *Bus
 	Geo     *Geo
 	Jobs    *Jobs
+	Phones  Phones
 	HTTP    *http.Client
+	RTC     *rtc.Server // nil when its port could not be opened
 
 	settings atomic.Pointer[Settings]
 	writing  sync.Mutex // the settings, one change at a time
@@ -132,6 +137,8 @@ type App struct {
 	farOff    *http.Client // the same, for streams that never end
 	weathers  weathers
 	lyrics    lyricsDesk
+	moments   Moments
+	lines     lines
 	Started   time.Time
 	ctx       context.Context
 	stop      context.CancelFunc
@@ -149,17 +156,10 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	}
 	// ParameterizedQueries: the query ends up in the logs, never the values (passwords, keys, IP addresses).
 	lg := logger.New(slogWriter{}, logger.Config{SlowThreshold: 2 * time.Second, LogLevel: logger.Warn, IgnoreRecordNotFoundError: true, ParameterizedQueries: true})
-	at, err := pgx.ParseConfig(cfg.DatabaseURL)
+	at, err := pgxConfig(cfg.DatabaseURL)
 	if err != nil {
-		return nil, nil, fmt.Errorf("the address of the database is wrong: %w", err)
+		return nil, nil, err
 	}
-	// When the whole computer turns off the database may leave first, and looking for a name that is not there takes eight seconds.
-	at.LookupFunc = func(ctx context.Context, host string) ([]string, error) {
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		defer cancel()
-		return net.DefaultResolver.LookupHost(ctx, host)
-	}
-	at.ConnectTimeout = cmp.Or(at.ConnectTimeout, 5*time.Second)
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
 	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
@@ -182,6 +182,21 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 		s.SetConnMaxLifetime(30 * time.Minute)
 	}
 	return db, keys, nil
+}
+
+func pgxConfig(address string) (*pgx.ConnConfig, error) {
+	at, err := pgx.ParseConfig(address)
+	if err != nil {
+		return nil, fmt.Errorf("the address of the database is wrong: %w", err)
+	}
+	// When the whole computer turns off the database may leave first, and looking for a name that is not there takes eight seconds.
+	at.LookupFunc = func(ctx context.Context, host string) ([]string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		return net.DefaultResolver.LookupHost(ctx, host)
+	}
+	at.ConnectTimeout = cmp.Or(at.ConnectTimeout, 5*time.Second)
+	return at, nil
 }
 
 type slogWriter struct{}
@@ -244,6 +259,7 @@ func New(cfg Config) (*App, error) {
 	a.Jobs = newJobs(a)
 	a.find.program.Dir = a.Path("find")
 	a.relays.m = map[uint]relayStat{}
+	a.moments.again = make(chan struct{})
 	if err := a.openKeys(); err != nil {
 		return nil, fmt.Errorf("keys: %w", err)
 	}
@@ -320,6 +336,8 @@ func (a *App) Start() {
 	go a.runScheduler()
 	go a.watchVitals()
 	go a.keepCertificate()
+	go a.runMoments()
+	go a.TendPhones()
 	if s := a.standby.Load(); s != nil {
 		go a.runStandby(s)
 	}
@@ -328,6 +346,7 @@ func (a *App) Start() {
 func (a *App) Stop() {
 	a.stop()
 	var wg sync.WaitGroup
+	wg.Go(a.TendPhones)
 	for _, e := range a.Engines() {
 		wg.Go(func() { e.shutdown(true) })
 	}
@@ -426,7 +445,12 @@ type Settings struct {
 	BackupStorageID uint       `json:"backup_storage_id"`
 	BackupEncrypt   bool       `json:"backup_encrypt"` // the whole file, not only the secrets
 	BackupLast      *time.Time `json:"backup_last"`
-	BackupLastError string     `json:"backup_last_error"`
+	// Every change leaves for the storage as it happens: see moments.go.
+	BackupContinuous        bool   `json:"backup_continuous"`
+	BackupContinuousStorage uint   `json:"backup_continuous_storage"` // 0: the first one for backups
+	BackupContinuousDays    int    `json:"backup_continuous_days"`    // how far back one can go
+	BackupContinuousID      string `json:"backup_continuous_id"`
+	BackupLastError         string `json:"backup_last_error"`
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
@@ -439,9 +463,17 @@ func (s *Settings) secrets() map[string]*string {
 // DefaultStun tells a browser what address it has on the internet: free, and no sound passes through it.
 const DefaultStun = "stun:stun.cloudflare.com:3478"
 
+// StunServer is the one that tells this server its address from outside. Empty when nobody must be asked.
+func (a *App) StunServer() string {
+	if u := strings.Fields(cmp.Or(a.Settings().StunURL, DefaultStun)); len(u) > 0 && u[0] != "none" {
+		return u[0]
+	}
+	return ""
+}
+
 func defaultSettings() *Settings {
 	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
-		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, Secret: Token(24)}
+		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, Secret: Token(24)}
 }
 
 // SetupCodeOK checks the code needed to use a server that has no administrator yet.

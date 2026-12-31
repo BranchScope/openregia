@@ -30,12 +30,26 @@ The voice works in the extra container, the same one of the [Telegram and Discor
 
 If [the button for the updates](upkeep.md#with-a-button) is on, the **Announcements** page and the window of a new announcement have a **Turn it on from here** button too. The command is still the better way: there you see what is going on.
 
-The text never leaves your server. The first time, each voice downloads about 60 MB.
+The text never leaves your server. The first time, a simple voice downloads about 60 MB, and the natural ones about 400 MB, once for all of them.
 
-- The voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.
+- The simple voices are those of [Piper](https://github.com/OHF-Voice/piper1-gpl), with the license written next to each one. OpenRegia offers only voices whose license allows a station to use them.
 - The weather comes from [MET Norway](https://api.met.no), CC BY 4.0, and covers the whole world.
 - If the forecast is missing, the sentences about the weather are left out and the rest is said.
 - The cities come from [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia asks only when you look for a city.
+
+### Natural voices
+
+From version 1.10.0, **Voice** has two groups: **Natural** and **Simple**. The natural ones sound like a person, and each of the ten speaks 13 languages: Italian, English, German, Spanish, French, Portuguese, Polish, Dutch, Romanian, Russian, Ukrainian, Turkish and Japanese. New announcements start with a natural voice. What you already have stays as it is until you change it: **Change the voices**, at the top of the **Announcements** page, does it everywhere in one go.
+
+- **Foreign titles and names** are read in their own language by the [automatic host](#automatic-host) and by the [weekly chart](listeners.md#weekly-chart). It is automatic: an Italian voice says "Another Brick in the Wall" in English, and an English one says "La donna cannone" in Italian.
+- **How it reads**: calmly, normally or with energy.
+- **Give emphasis**: select some words in the text and press the button, or write a star on each side: `Tonight, *for the first time*, live from the square`.
+- **Read them in**: for words of another language in a text of yours. They end up as `[it: Buon anno]`, with the two letters of the language.
+- **Teach it how to say a word**: when a voice gets a name wrong, write the name and how it sounds. It applies to every voice of the station, and **Hear** plays it right away. People still read the real name.
+
+What they ask of the server: about 1 GB of memory while they read, given back after two minutes of silence, and one or two processor cores for less time than the sentence lasts. With little memory OpenRegia says so and starts with a simple voice.
+
+The natural voices are [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) by Supertone, under the OpenRAIL-M license. A station may use them, also to earn money, but not to deceive: whoever listens has to be able to know that the voice is not a person. That is why, when one is in use, the bottom of the public page says that some voices are made by a computer.
 
 ## News
 
@@ -56,6 +70,7 @@ From version 1.7.0, in the **Announcements** page, **A voice talks between the t
 - **Over the beginning of the track** lets the last words go over the music that is starting.
 - **Right now it would say** shows the words, and **Have it talk now** tries it on air.
 - It stays quiet during live shows and next to jingles and announcements. The sentences change each time, and it speaks the language of its voice.
+- With a [natural voice](#natural-voices) it says titles and names in their own language, and stresses the title that is coming.
 
 News and host use the same voice as the announcements, so they need the extra container too.
 

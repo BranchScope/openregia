@@ -1,6 +1,6 @@
 # Live video
 
-Your station can also be a live video, on YouTube, Twitch, Instagram, Facebook, Telegram, Kick, TikTok and any service that accepts RTMP. OpenRegia draws the picture by itself: the track on air with its cover, the artist, the progress, what comes next, and bars that move with the music. There is nothing to install and no computer to leave on.
+Your station can also be a live video, on YouTube, Twitch, Instagram, Facebook, Telegram, Kick, TikTok and any service that accepts RTMP. OpenRegia draws the picture by itself: the track on air with its cover, the artist, the progress, what comes next, and bars that move with the music. There is nothing to install and no computer to leave on. If you have one with a graphics card, though, [it can do the heavy work](#made-by-your-computer) in place of the server.
 
 Everything here is under **Integrations > Live video**.
 
@@ -168,6 +168,41 @@ The keys go in the live itself, under **Count who's watching**. Without them the
 ## The address in the picture
 
 The address of the station is in the top corner, so people know where to find you. To take it away turn off **Show the address of the station at the top**.
+
+## Made by your computer
+
+_From version 1.10.0._ Drawing and encoding the video is the heaviest work your server does. A computer of yours with a graphics card can do it instead, and the server is left with the sound. It is under **Integrations > Live video > Make the videos on your computer**.
+
+1. Press **Add a computer** and give it a name. If you know how much its line can send, write it: what does not fit is made by the server.
+2. The window asks which computer it is and gives you its program, for Windows, Mac or Linux. Open it there. As soon as it connects the page says so, and which card it encodes with.
+3. That's all. The lives that are on move to that computer by themselves, without a break.
+
+**If the computer goes off or loses its line, the server takes over** within a second or two: whoever watches sees no jump, and the platforms notice nothing. When the computer comes back it takes the video again.
+
+| Two lives, 1080p at 60 and 720p at 30, and the page | Made by the server | Made by the computer |
+|---|---|---|
+| Processor of the server | 64% of a core | 24% of a core |
+| Memory of the server | 766 MB | 342 MB |
+| Processor of the computer | none | 32% of a core |
+| Its video encoder | none | 30% |
+| From the server to the computer | none | 0.3 Mbit/s |
+
+The computer had an NVIDIA RTX 5070 Ti. From there to the server go the finished videos, so its line needs in upload what the platforms receive: the page says how much, for what is on. The server then sends each one to its platform, as always.
+
+**What it uses.** NVIDIA, Intel and AMD cards, and the encoder of Macs. Without any of them it uses the processor. The pictures are the same that the server would make: same look, comments, lyrics, cameras, and the videos of the tracks, which it reads from the server while they play.
+
+**On Windows** the first time it stops with a blue window, because Windows does not know this program yet: press "More info", then "Run anyway". It also downloads [FFmpeg](https://ffmpeg.org), which encodes the videos, from its project on GitHub, about 200 MB, and checks that it is the right file. **On Mac and Linux** you install FFmpeg yourself: the window gives you the command.
+
+**Good to know**
+
+- Leave its window open. The first time it asks whether to start by itself when you turn on the computer.
+- When the server is updated, the program updates itself from the server.
+- The program has a key in it: whoever has that file can take the place of your computer. If it ends up in the wrong hands, **Give it a new key** closes the old one. The key does not open the control panel, and the program never receives your stream keys.
+- You can add up to five computers. One works at a time, and another takes its place when it leaves.
+- With a computer connected, **Automatic** frames per second means 60.
+- It makes every live video of the station: the ones for the platforms, for the public page, for the Telegram calls, and the one you [keep of a whole show](#the-video-of-a-whole-show).
+
+So far it has been tried with an NVIDIA card, with the program for Linux. The ones for Windows and Mac come from the same code and have been built, but not run on a real computer yet. If you try them, [tell us how it went](https://github.com/BranchScope/openregia/issues).
 
 ## What the server needs
 

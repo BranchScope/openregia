@@ -250,6 +250,7 @@ function VideoOut({ d }: { d: Transmission }) {
             <Cell k={t('planned')} v={`${int(o.picture)} + ${kbps(o.sound)}`} />
             <Cell k={t('measured')} v={flow(o.kbps)} />
             <Cell k={t('heaviest_second')} v={`${int(o.peak)} KB`} />
+            {o.by && <Cell k={t('made_by')} v={o.by} />}
           </dl>
           {(o.error || o.times > 1) && (
             <p className={cx('text-note lg:in-data-dense:col-span-2', o.status === 'on_air' ? 'text-muted' : 'text-lamp')}>

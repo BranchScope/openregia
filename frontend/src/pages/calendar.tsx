@@ -8,7 +8,7 @@ import { addDays, date, hour, hourMark, hourRange, isoDay } from '@/lib/format'
 import { useScale } from '@/lib/size'
 import { useNow, useStation } from '@/lib/station'
 import type { CalItem, Playlist, Slot } from '@/lib/types'
-import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, cx, useNarrow } from '@/ui'
+import { Button, ErrorBox, Field, FormDialog, IconButton, Page, Select, Tabs, cx, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm } from '@/ui/playlist-form'
 import { ScheduleEditor, newSlot } from '@/ui/schedule-editor'
@@ -47,6 +47,20 @@ function layout(items: { it: CalItem; top: number; bottom: number }[]): Box[] {
   }
   flush()
   return out
+}
+
+/** The schedule has three sides: when, what in an hour, and how it would sound. */
+export function ScheduleTabs() {
+  const s = useStation()
+  return (
+    <Tabs
+      items={[
+        { to: s.link('schedule'), label: t('calendar'), end: true },
+        { to: s.link('schedule/clock'), label: t('clock_of_the_radio') },
+        { to: s.link('schedule/rehearsal'), label: t('dress_rehearsal') },
+      ]}
+    />
+  )
 }
 
 export function CalendarPage() {
@@ -106,6 +120,7 @@ export function CalendarPage() {
         )
       }
     >
+      <ScheduleTabs />
       <div className="flex flex-wrap items-center gap-2">
         <IconButton label={t('previous_week')} onClick={() => setWeek(addDays(week, -7))}>
           <ChevronLeft className="size-5" />

@@ -202,7 +202,7 @@ func (a *App) Backups() []BackupFile {
 			continue
 		}
 		_ = d.Walk(a.ctx, func(i storage.Info) error {
-			if !i.Dir && IsBackup(i.Path) {
+			if !i.Dir && IsBackup(i.Path) && !storage.Under(i.Path, momentsDir) {
 				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
 			}
 			return nil
@@ -335,6 +335,7 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 func onlySQL(to io.Writer, from io.Reader) error {
 	w, r := bufio.NewWriter(to), bufio.NewReaderSize(from, 1<<16)
 	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
+	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;") // of the continuous backup: it would stay on the tables this backup does not know
 	for begins := true; ; {
 		b, err := r.ReadSlice('\n')
 		if !(begins && (bytes.HasPrefix(b, []byte("\\restrict ")) || bytes.HasPrefix(b, []byte("\\unrestrict ")))) {
@@ -350,6 +351,16 @@ func onlySQL(to io.Writer, from io.Reader) error {
 			return err
 		}
 	}
+}
+
+// save writes what only the program may read.
+func save(file string, from io.Reader) error {
+	out, err := os.OpenFile(file, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, from)
+	return errors.Join(err, out.Close())
 }
 
 // Restore brings database and files back to the state of the backup. The server must be restarted right after.
@@ -375,7 +386,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 	}
 	defer root.Close()
 	tr := tar.NewReader(gz)
-	done := false
+	done, changes := false, ""
 	for {
 		h, err := tr.Next()
 		if err == io.EOF {
@@ -388,6 +399,15 @@ func Restore(cfg Config, file string, who *Asker) error {
 			continue
 		}
 		name := filepath.ToSlash(filepath.Clean(h.Name))
+		if name == "changes.jsonl" { // what came after the copy: see moments.go
+			changes = filepath.Join(cfg.DataDir, "restore.jsonl")
+			_ = os.Remove(changes)
+			defer os.Remove(changes)
+			if err := save(changes, tr); err != nil {
+				return err
+			}
+			continue
+		}
 		if name == "database.sql" {
 			tmp := filepath.Join(cfg.DataDir, "restore.sql")
 			_ = os.Remove(tmp)
@@ -430,5 +450,8 @@ func Restore(cfg Config, file string, who *Asker) error {
 	if !done {
 		return i18n.Err("the_database_is_missing")
 	}
-	return nil
+	if err := applyChanges(cfg, changes); err != nil {
+		return i18n.Err("restoring_the_database_failed_error", "error", err)
+	}
+	return os.RemoveAll(filepath.Join(cfg.DataDir, momentsDir)) // the continuous backup starts again from a new copy
 }

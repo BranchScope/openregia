@@ -12,6 +12,7 @@ import (
 
 func (s *Server) videoRoutes() {
 	register(s, liveVideos)
+	s.computerRoutes()
 	s.handle("GET", station+"/video", "station:view", "live_video_settings_and_state", getVideo)
 	s.handle("PUT", station+"/video", "station:webhooks", "change_the_live_video", editVideo)
 	s.handle("GET", station+"/video/layouts", "station:view", "where_the_pieces_of_the_live_video_are", videoLayouts)

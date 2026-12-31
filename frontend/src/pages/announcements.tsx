@@ -1,17 +1,17 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ListPlus, MapPin, MessageSquareQuote, MoreVertical, Pencil, Play, Plus, Rss, Trash2, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { lang, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Announcement, Place } from '@/lib/types'
-import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 import { BotsOff } from '@/ui/bots'
 import { HostPanel } from '@/ui/host'
 import { MediaField } from '@/ui/media-field'
 import { DayButtons, slotText } from '@/ui/schedule-editor'
-import { VoicePick, firstVoice, useVoices } from '@/ui/voice-pick'
+import { Listen, NaturalOffer, VoiceMarks, VoicePick, firstVoice, useVoices, voiceName } from '@/ui/voice-pick'
 
 const EMPTY: Partial<Announcement> = { name: '', minute: 0, days: [], start_time: 0, end_time: 0, voice: '', speed: 1, text: '', city: '', lat: 0, lon: 0, cities: [], feeds: [], news_count: 3, news_more: false, is_enabled: true }
 const WEATHER = /\{(degrees|sky)\}/
@@ -65,6 +65,7 @@ export function AnnouncementsPage() {
       {voices && !voices.on && (
         <BotsOff text={t('the_voice_lives_in_the_bots_container')} />
       )}
+      {q.data && <NaturalOffer list={q.data} again={again} />}
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
       {!q.data ? (
         <Loading />
@@ -89,7 +90,7 @@ export function AnnouncementsPage() {
                   {said ? <p className="max-w-[70ch] text-sm leading-relaxed">{said[x.id] || (NEWS(x) ? t('there_is_no_news_right_now') : t('nothing_without_the_weather'))}</p> : <p className="text-sm">…</p>}
                   <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted [&_svg]:size-3.5">
                     <span className="flex items-center gap-1.5">
-                      <Volume2 /> {voices?.voices.find((v) => v.key === x.voice)?.name}
+                      <Volume2 /> {voiceName(x.voice, voices?.voices)}
                     </span>
                     {WEATHER.test(x.text) && (
                       <span className="flex items-center gap-1.5">
@@ -139,6 +140,10 @@ export function AnnouncementsPage() {
           Piper
         </a>
         ,{' '}
+        <a className="underline" href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noreferrer">
+          Supertonic
+        </a>
+        ,{' '}
         <a className="underline" href="https://www.met.no/en" target="_blank" rel="noreferrer">
           MET Norway
         </a>
@@ -164,11 +169,10 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
   const voices = useVoices().data
   const f = useForm(x)
   const area = useRef<HTMLTextAreaElement>(null)
-  const list = voices?.voices ?? []
   useEffect(() => {
-    if (f.v.voice || !list.length) return
-    f.setV((o) => ({ ...o, voice: firstVoice(list).key, text: o.text || t('announcement_starting_text') }))
-  }, [list.length]) // eslint-disable-line
+    if (f.v.voice || !voices) return
+    f.setV((o) => ({ ...o, voice: firstVoice(voices), text: o.text || t('announcement_starting_text') }))
+  }, [!!voices]) // eslint-disable-line
   const put = (word: string) => {
     const e = area.current
     const v = f.v.text ?? ''
@@ -210,6 +214,7 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
             </button>
           ))}
         </div>
+        <VoiceMarks voice={f.v.voice} area={area} value={f.v.text ?? ''} onChange={(v) => f.set('text', v)} />
       </div>
       {weather && <Cities value={f.v.cities ?? []} onChange={(l) => f.setV((o) => ({ ...o, cities: l, city: l[0]?.name ?? '', lat: l[0]?.lat ?? 0, lon: l[0]?.lon ?? 0 }))} />}
       {NEWS(f.v) && (
@@ -304,43 +309,6 @@ function Feeds({ value, onChange }: { value: string[]; onChange: (l: string[]) =
         </div>
       )}
       <p className="text-note leading-snug text-muted">{t('almost_every_news_site_has_one')}</p>
-    </div>
-  )
-}
-
-/** Hears it as it would be now, before it goes on air. */
-function Listen({ body, off }: { body: Partial<Announcement>; off: boolean }) {
-  const s = useStation()
-  const [url, setUrl] = useState('')
-  const [busy, setBusy] = useState(false)
-  useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url])
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        className={btn('soft')}
-        disabled={off || busy}
-        onClick={async () => {
-          setBusy(true)
-          try {
-            const r = await fetch(`/api${s.base}/announcements/listen`, { method: 'POST', headers: { 'X-OpenRegia': '1', 'X-Language': lang, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-            if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || t('something_went_wrong'))
-            setUrl(URL.createObjectURL(await r.blob()))
-          } catch (e: any) {
-            toast(e.message, 'error')
-          }
-          setBusy(false)
-        }}
-      >
-        <Volume2 className="size-4" />
-        {busy ? t('the_voice_is_reading') : t('hear_how_it_sounds')}
-      </button>
-      {url && <audio src={url} controls autoPlay className="h-10 max-w-full" />}
-      {off && (
-        <div className="w-full">
-          <BotsOff text={t('you_cannot_hear_it_yet')} />
-        </div>
-      )}
     </div>
   )
 }

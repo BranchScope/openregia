@@ -66,6 +66,8 @@ func (s *Server) publicRoutes() {
 	pub("GET", "/next-vote", "the_vote_for_the_next_track", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).NextVote()) })
 	pub("POST", "/next-vote", "vote_for_the_next_track", false, s.voteNext)
 
+	pub("GET", "/goal", "what_the_station_needs_money_for", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).PublicGoal()) })
+	pub("POST", "/gifts/{service}/{key}", "a_service_tells_about_a_gift", true, s.giftArrives)
 	pub("GET", "/quiz", "the_quiz_that_is_open", true, publicQuiz)
 	pub("POST", "/quiz/{id}", "answer_a_quiz", false, s.answerQuiz)
 	pub("GET", "/chart", "the_last_weekly_chart", true, publicChart)
@@ -94,16 +96,18 @@ func publicStations(c *Ctx) error {
 	return c.JSON(out)
 }
 
-func publicStation(c *Ctx) error {
-	st := c.Station
+func publicStation(c *Ctx) error { return c.JSON(stationPage(c.App, c.Station)) }
+
+// stationPage is what the page of a station needs to begin.
+func stationPage(a *core.App, st *model.Station) map[string]any {
 	var pods, od, shows int64
-	c.DB.Model(&model.Show{}).Where("station_id = ? AND is_enabled", st.ID).Count(&shows)
-	c.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
+	a.DB.Model(&model.Show{}).Where("station_id = ? AND is_enabled", st.ID).Count(&shows)
+	a.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
 	if st.EnableOnDemand {
-		c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
+		a.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 	}
-	return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
-		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
+	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
+		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink}
 }
 
 func recommendedStations(c *Ctx) error {
@@ -130,13 +134,16 @@ func nowPlayingText(c *Ctx) error {
 }
 
 func (s *Server) publicEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, true, func(send func(string, any)) {
+	return s.sse(c, c.Station.ID, func(e core.Event) bool { return e.Public }, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
 			send("next-vote", b)
 		}
 		if q := core.QuizView(c.App.Engine(c.Station.ID).Quiz()); q != nil {
 			send("quiz", q)
+		}
+		if g := c.App.Engine(c.Station.ID).PublicGoal(); g != nil {
+			send("goal", g)
 		}
 	})
 }
@@ -161,12 +168,21 @@ func manifest(c *Ctx) error {
 	if st.Branding.Logo != "" {
 		typ = "image/png"
 	}
-	start := "/" + st.ShortName
+	name, start := st.Name, "/"+st.ShortName
+	if c.Q("dj") != "" { // the studio of its DJs: an app of its own
+		name, start = "DJ "+st.Name, start+"/dj"
+		return c.JSON(app(name, start, start, icon, typ, st))
+	}
 	if id, err := strconv.Atoi(c.Q("show")); err == nil && id > 0 { // installed from the page of a show, to get its alerts on iPhone
 		start += "/show/" + strconv.Itoa(id)
 	}
-	return c.JSON(map[string]any{"name": st.Name, "short_name": st.Name, "id": "/" + st.ShortName, "start_url": start, "scope": "/" + st.ShortName, "display": "standalone", "background_color": "#ffffff", "theme_color": cmp.Or(st.Branding.Accent, "#e4572e"),
-		"icons": []any{map[string]string{"src": icon, "sizes": "any", "type": typ, "purpose": "any"}}})
+	return c.JSON(app(name, start, "/"+st.ShortName, icon, typ, st))
+}
+
+// app describes a page that can be installed. base is what makes it different from the others, and where it ends.
+func app(name, start, base, icon, typ string, st *model.Station) map[string]any {
+	return map[string]any{"name": name, "short_name": name, "id": base, "start_url": start, "scope": base, "display": "standalone", "background_color": "#ffffff", "theme_color": cmp.Or(st.Branding.Accent, "#e4572e"),
+		"icons": []any{map[string]string{"src": icon, "sizes": "any", "type": typ, "purpose": "any"}}}
 }
 
 func publicSchedule(c *Ctx) error {

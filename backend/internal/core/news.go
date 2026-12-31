@@ -252,13 +252,14 @@ func (e *Engine) bulletin(ctx context.Context, n *model.Announcement, parts []st
 	if len(parts) == 0 {
 		return "", i18n.Err("there_is_no_news_right_now")
 	}
-	files := []string{}
-	for _, p := range parts {
-		f, err := e.app.Speak(ctx, n.Voice, p, n.Speed)
-		if err != nil {
-			return "", err
-		}
-		files = append(files, f)
+	files, wrong := make([]string, len(parts)), make([]error, len(parts))
+	var wait sync.WaitGroup
+	for i, p := range parts { // asked all together: the voice goes from one to the next without waiting
+		wait.Go(func() { files[i], wrong[i] = e.speak(ctx, n.Voice, p, n.Speed) })
+	}
+	wait.Wait()
+	if err := cmp.Or(wrong...); err != nil {
+		return "", err
 	}
 	intro, bed := e.under(n.IntroID), e.under(n.BedID)
 	id := sha256.Sum256([]byte(fmt.Sprint("news 1|", strings.Join(files, "|"), "|", intro, "|", bed)))

@@ -4,16 +4,21 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/tls"
+	"io"
 	"net"
 	"sync"
+	"time"
 )
 
 // IceListener makes the oldest encoders understandable to net/http: they write "SOURCE /point ICE/1.0"
 // instead of "HTTP/1.0". Only the first line of the connection is corrected. With Secure the same port speaks HTTPS too:
-// who calls says it with the first byte.
+// who calls says it with the first byte. The same goes for a video program, which speaks RTMP, and for a browser that
+// cannot use UDP.
 type IceListener struct {
 	net.Listener
 	Secure *tls.Config
+	Video  func(net.Conn)
+	Rtc    func(net.Conn)
 }
 
 func (l IceListener) Accept() (net.Conn, error) {
@@ -21,26 +26,41 @@ func (l IceListener) Accept() (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &iceConn{Conn: c, secure: l.Secure}, nil
+	return &iceConn{Conn: c, l: l}, nil
 }
 
 type iceConn struct {
 	net.Conn
-	secure *tls.Config
-	once   sync.Once
-	r      *bufio.Reader
-	pre    []byte
+	l     IceListener
+	once  sync.Once
+	r     *bufio.Reader
+	pre   []byte
+	taken bool // it went to somebody else: for the web server it is over
 }
 
-const tlsHello = 0x16 // how every TLS connection begins, and no HTTP request
+// How a connection begins when it is not an HTTP request.
+const (
+	tlsHello  = 0x16
+	rtmpHello = 0x03
+	rtcHello  = 0x00 // the length of a STUN message, which is short
+)
 
 // begin looks at how the connection starts. Nobody writes before having read a request, so Conn can still change here.
 func (c *iceConn) begin() {
 	c.r = bufio.NewReaderSize(c.Conn, 8192)
-	if c.secure != nil {
-		if b, err := c.r.Peek(1); err == nil && b[0] == tlsHello {
-			c.Conn = tls.Server(&readAhead{c.Conn, c.r}, c.secure)
-			c.r = bufio.NewReaderSize(c.Conn, 8192)
+	first, err := c.r.Peek(1)
+	if err == nil && first[0] == tlsHello && c.l.Secure != nil {
+		c.Conn = tls.Server(&readAhead{c.Conn, c.r}, c.l.Secure)
+		c.r = bufio.NewReaderSize(c.Conn, 8192)
+		first, err = c.r.Peek(1)
+	}
+	if err == nil {
+		to := map[byte]func(net.Conn){rtmpHello: c.l.Video, rtcHello: c.l.Rtc}[first[0]]
+		if to != nil {
+			c.taken = true
+			_ = c.SetDeadline(time.Time{})
+			go to(&readAhead{c.Conn, c.r})
+			return
 		}
 	}
 	line, err := c.r.ReadSlice('\n')
@@ -52,12 +72,22 @@ func (c *iceConn) begin() {
 
 func (c *iceConn) Read(p []byte) (int, error) {
 	c.once.Do(c.begin)
+	if c.taken {
+		return 0, io.EOF
+	}
 	if len(c.pre) > 0 {
 		n := copy(p, c.pre)
 		c.pre = c.pre[n:]
 		return n, nil
 	}
 	return c.r.Read(p)
+}
+
+func (c *iceConn) Close() error {
+	if c.taken {
+		return nil
+	}
+	return c.Conn.Close()
 }
 
 // readAhead is a connection whose first bytes have already been read.

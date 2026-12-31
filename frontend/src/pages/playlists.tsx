@@ -10,7 +10,7 @@ import { api } from '@/lib/api'
 import { clock, songLabel, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Playlist, PlaylistSong } from '@/lib/types'
-import { Art, Button, Dialog, Empty, ErrorBox, Field, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Panel, SearchInput, Segmented, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Album, Art, Button, Dialog, Empty, ErrorBox, Field, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Panel, SearchInput, Segmented, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
 import { mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, whenText } from '@/ui/playlist-form'
@@ -367,26 +367,30 @@ export function PlaylistPage() {
 function SongRow({ x, n, drag, dim, short, sel, onSel, remove, link }: { link?: () => void; x: PlaylistSong; n: number; drag: boolean; dim: boolean; short: string; sel: boolean; onSel?: () => void; remove?: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: x.id, disabled: !drag })
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
+    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0 max-sm:gap-2 max-sm:px-3', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
       {onSel && <input type="checkbox" aria-label={t('select_title', { title: x.title })} className="size-4.25 accent-(--c-brand)" checked={sel} onChange={onSel} />}
       {drag ? (
         <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: x.title })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />
         </button>
       ) : null}
-      <span className="num w-8 text-right text-note text-muted">{n}</span>
+      <span className="num w-8 text-right text-note text-muted max-sm:w-5">{n}</span>
       <Art src={mediaArt(short, x)} className="size-9 rounded-[4px]" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold">{x.title || x.path.split('/').pop()}</p>
         <p className="truncate text-note text-muted">{x.artist || t('unknown_artist')}</p>
+        <Album name={x.album} className="mt-0.5 lg:hidden" />
+      </div>
+      <div className="w-[26%] max-lg:hidden">
+        <Album name={x.album} />
       </div>
       {x.from_folder && (
-        <span title={t('comes_from_a_linked_folder')}>
+        <span className="max-sm:hidden" title={t('comes_from_a_linked_folder')}>
           <Folder className="size-4 text-muted" />
         </span>
       )}
       {x.from_rules && (
-        <span title={t('the_rules_chose_it')}>
+        <span className="max-sm:hidden" title={t('the_rules_chose_it')}>
           <Sparkles className="size-4 text-muted" />
         </span>
       )}

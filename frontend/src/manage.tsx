@@ -14,7 +14,7 @@ import { TransmissionPage } from './ui/transmission'
 
 // Each page is a file of its own, so the first load stays light.
 const pages = new Set<() => Promise<any>>()
-const page = <P = object,>(load: () => Promise<any>, name: string) => {
+const page = <P extends object = object,>(load: () => Promise<any>, name: string) => {
   pages.add(load)
   return later<P>(load, name)
 }
@@ -42,6 +42,7 @@ const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
+const GoalsPage = page(() => import('./pages/goals'), 'GoalsPage')
 const QuizzesPage = page(() => import('./pages/quizzes'), 'QuizzesPage')
 const ChartPage = page(() => import('./pages/chart'), 'ChartPage')
 const ListenersPage = page(() => import('./pages/listeners'), 'ListenersPage')
@@ -54,6 +55,10 @@ const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
 const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
+const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
+const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
+const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
+const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
@@ -207,9 +212,14 @@ export function Manage() {
           <Route path="playlists" element={<PlaylistsPage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />
+          <Route path="schedule/clock" element={<ClocksPage />} />
+          <Route path="schedule/rehearsal" element={<RehearsalPage />} />
+          <Route path="rundowns" element={<RundownsPage />} />
+          <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="studio" element={<StudioPage />} />
           <Route path="djs" element={<DjsPage />} />
           <Route path="inbox" element={<InboxPage />} />
+          <Route path="goals" element={<GoalsPage />} />
           <Route path="quizzes" element={<QuizzesPage />} />
           <Route path="chart" element={<ChartPage />} />
           <Route path="listeners" element={<ListenersPage />} />

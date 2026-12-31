@@ -30,6 +30,7 @@ func checkSettings(c *Ctx, old, n *core.Settings) error {
 		n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
 	}
 	n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
+	n.BackupContinuousID, n.BackupContinuousDays = old.BackupContinuousID, min(max(n.BackupContinuousDays, 1), 90)
 	if n.SMTPPassword == "" {
 		n.SMTPPassword = old.SMTPPassword
 	}

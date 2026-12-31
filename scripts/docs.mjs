@@ -55,7 +55,7 @@ const words = (lang) => {
 const text = (s) => s.replace(/<[^>]+>/g, '').replace(/[.:,]$/, '').trim()
 const en = words('en'), it = words('it'), ids = new Map()
 for (const [k, v] of Object.entries(en)) ids.set(text(v), [...(ids.get(text(v)) ?? []), k])
-const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS'] // buttons of Telegram, Discord and Cloudflare
+const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS', 'Storage Boxes', 'External Reachability'] // buttons of Telegram, Discord, Cloudflare and Hetzner
 for (const f of list('docs')) {
   const italian = existsSync(join(root, 'docs/it', f)) ? read('docs/it/' + f).toLowerCase() : ''
   for (const [, before, bold] of bare(read('docs/' + f)).matchAll(/(\w+(?: the)?)? ?\*\*([^*\n]+)\*\*/g))

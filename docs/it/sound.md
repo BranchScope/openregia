@@ -53,6 +53,27 @@ Dalla versione 1.8.0 una qualità può riposare quando nessuno la ascolta. L'int
 
 Quanto fa risparmiare dipende da quante qualità hai. Su un processore da PC fisso ogni MP3 usa tra lo 0,4% e lo 0,9% di un core, e ogni AAC tra lo 0,2% e lo 0,4%. Con una stazione sola è poco. Con venti stazioni da quattro qualità ciascuna, quasi tutte senza ascoltatori, è circa mezzo core.
 
+## Quanto ci mette a partire, e quanto è in ritardo
+
+**Dal tocco al primo suono.** Chi si collega riceve subito gli ultimi secondi della stazione, come riserva per i piccoli singhiozzi della linea, e poi il suono in diretta. Quanti lo scegli in **Audio > Dirette e ritardo > Riserva per chi ascolta**: all'inizio 2. Dalla versione 1.10.0 nessuno riceve meno di 40 KB, perché molti browser aspettano di averli prima di suonare, e i dispositivi Apple ricevono almeno cinque secondi, perché li vuole Safari.
+
+Prima della 1.10.0 fino a metà degli avvii di un MP3 su Chrome impiegava più di quattro secondi. Il primo pezzo poteva cominciare a metà di un fotogramma, e allora il browser aspettava 256 KB prima di fidarsi. Ora comincia sempre da un fotogramma intero:
+
+| Dalla richiesta al primo suono, MP3 a 320 kbit/s, 24 avvii | Prima | Dalla 1.10.0 |
+|---|---|---|
+| Metà degli avvii entro | 4347 ms | 28 ms |
+| Il più lento | 4705 ms | 69 ms |
+| Metà degli avvii entro, su una linea 4G simulata | non misurato | 250 ms |
+
+**Circa tre secondi di ritardo.** La qualità automatica (HLS) di solito si sente da 12 a 16 secondi dopo, perché viaggia in pezzi di diversi secondi. Dalla versione 1.10.0, con **Audio > Dirette e ritardo > Circa tre secondi di ritardo**, viaggia in pezzi di tre quarti di secondo, e quiz, voti e commenti arrivano in tempo.
+
+- La pagina pubblica la usa da sola quando chi ascolta sceglie la qualità automatica. I programmi che non conoscono i pezzi corti, come VLC, suonano lo stesso indirizzo come prima, con il ritardo di sempre.
+- Ogni ascoltatore fa due piccole richieste ogni 0,74 secondi, quindi chiede qualcosa in più al server, e di più alle reti deboli. Chi ha una linea cattiva resta un po' più indietro da solo.
+- A iPhone e iPad serve HTTPS con HTTP/2, che OpenRegia accende con [il tuo dominio](../../README.it.md#dominio-e-https). Senza, restano al ritardo di sempre. Questa parte segue le regole di Apple, ma non è ancora stata provata su un iPhone vero.
+- L'MP3 e gli altri indirizzi diretti sono in ritardo della loro riserva, di solito da 2 a 5 secondi, e non hanno bisogno di niente di tutto questo.
+
+All'inizio è spento, e compare solo quando la qualità automatica è accesa.
+
 ## AAC, per HLS e diretta video
 
 HLS e le piattaforme video vogliono l'AAC. Dalla versione 1.7.1 OpenRegia lo crea con il codificatore scritto dal Fraunhofer per Android, in un piccolo programma tutto suo. A parità di bitrate il rumore che lascia sta più in basso rispetto alla musica: di 2 dB a 320 kbit/s, di 5 dB a 128 kbit/s. Usa anche circa un settimo del processore che chiede il codificatore solito di FFmpeg.

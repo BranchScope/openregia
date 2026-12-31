@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"strconv"
+	"strings"
 
 	"filippo.io/age"
 	"golang.org/x/crypto/chacha20poly1305"
@@ -45,10 +46,14 @@ func (w Way) Wrap(fileKey []byte) ([]*age.Stanza, error) {
 	return s, err
 }
 
-// secret opens a backup with what a person types: a code or a password.
-type secret string
+// secret opens a backup with what a person types: a code or a password. Checking a password takes a while, on purpose: many files
+// made with the same one ask for it once.
+type secret struct {
+	typed string
+	seen  map[string][]byte
+}
 
-func (s secret) Unwrap(l []*age.Stanza) ([]byte, error) {
+func (s *secret) Unwrap(l []*age.Stanza) ([]byte, error) {
 	e := base64.RawStdEncoding
 	for _, x := range l {
 		kind := Code
@@ -67,9 +72,13 @@ func (s secret) Unwrap(l []*age.Stanza) ([]byte, error) {
 		if errors.Join(err1, err2, err3, err4) != nil {
 			continue
 		}
-		o, ok := (&Box{Salt: salt, Time: uint32(t), Memory: uint32(m)}).opener(kind, string(s))
+		which := x.Type + strings.Join(x.Args[:3], " ")
+		o, ok := s.seen[which]
 		if !ok {
-			continue
+			if o, ok = (&Box{Salt: salt, Time: uint32(t), Memory: uint32(m)}).opener(kind, s.typed); !ok {
+				continue
+			}
+			s.seen[which] = o
 		}
 		a, err := chacha20poly1305.New(derive(o, own, "backup", chacha20poly1305.KeySize))
 		if err != nil {
@@ -92,9 +101,10 @@ func (v *Vault) Encrypt(w io.Writer, ways ...Way) (io.WriteCloser, error) {
 	return age.Encrypt(w, to...)
 }
 
-// Decrypt opens a backup with one of the keys, or with a code or a password typed by a person. What it reads is
-// whole and unchanged up to the end, or the reading stops with an error.
-func Decrypt(r io.Reader, keys []*Key, typed string) (io.Reader, error) {
+// Opener opens backups with one of the keys, or with a code or a password typed by a person.
+type Opener struct{ with []age.Identity }
+
+func NewOpener(keys []*Key, typed string) *Opener {
 	var with []age.Identity
 	for _, k := range keys {
 		with = append(with, k.identity)
@@ -103,18 +113,28 @@ func Decrypt(r io.Reader, keys []*Key, typed string) (io.Reader, error) {
 		if k, err := ParseKey(typed); err == nil {
 			with = append(with, k.identity)
 		} else {
-			with = append(with, secret(typed))
+			with = append(with, &secret{typed, map[string][]byte{}})
 		}
 	}
-	if len(with) == 0 {
+	return &Opener{with}
+}
+
+// Open opens a backup. What it reads is whole and unchanged up to the end, or the reading stops with an error.
+func (o *Opener) Open(r io.Reader) (io.Reader, error) {
+	if len(o.with) == 0 {
 		return nil, ErrWrong
 	}
-	out, err := age.Decrypt(r, with...)
+	out, err := age.Decrypt(r, o.with...)
 	var none *age.NoIdentityMatchError
 	if errors.As(err, &none) {
 		return nil, ErrWrong
 	}
 	return out, err
+}
+
+// Decrypt opens one backup: see Opener.
+func Decrypt(r io.Reader, keys []*Key, typed string) (io.Reader, error) {
+	return NewOpener(keys, typed).Open(r)
 }
 
 // Encrypted recognizes the start of an encrypted backup.

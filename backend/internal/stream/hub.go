@@ -65,6 +65,83 @@ type Client struct {
 	kickOnce sync.Once
 	lastSeen atomic.Int64
 	ready    chan struct{} // closed when RecordID is set
+
+	first *Client     // the connection this one belongs with: see group
+	many  atomic.Bool // others belong with this one
+}
+
+// group is somebody with more than one connection. For one tap Safari opens the address twice, on iPhones and on Macs, and keeps
+// both: they are one listener.
+type group struct {
+	first *Client
+	n     int
+}
+
+// who is the listener a connection belongs to.
+func (c *Client) who() *Client {
+	if c.first != nil {
+		return c.first
+	}
+	return c
+}
+
+// join puts a connection with the others of the same tap. It tells whether it is the first.
+func (h *Hub) join(c *Client) (key string, first bool) {
+	if c.Tag == "" {
+		return "", true
+	}
+	key = c.Mount + "|" + c.IP + "|" + c.Tag
+	h.groupMu.Lock()
+	defer h.groupMu.Unlock()
+	if g := h.groups[key]; g != nil {
+		g.n++
+		c.first = g.first
+		g.first.many.Store(true)
+		return key, false
+	}
+	if h.groups == nil {
+		h.groups = map[string]*group{}
+	}
+	h.groups[key] = &group{c, 1}
+	return key, true
+}
+
+// leave takes a connection away. It tells whether it was the last.
+func (h *Hub) leave(key string) (last bool) {
+	if key == "" {
+		return true
+	}
+	h.groupMu.Lock()
+	defer h.groupMu.Unlock()
+	g := h.groups[key]
+	if g.n--; g.n > 0 {
+		return false
+	}
+	delete(h.groups, key)
+	return true
+}
+
+// Drop sends a listener away, with all their connections.
+func (h *Hub) Drop(station uint, id uint64) (found bool) {
+	for _, m := range h.stationMounts(station) {
+		m.mu.Lock()
+		for c := range m.clients {
+			if c.who().ID == id {
+				c.Kick()
+				found = true
+			}
+		}
+		m.mu.Unlock()
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for _, c := range h.hls {
+		if c.StationID == station && c.ID == id {
+			c.Kick()
+			found = true
+		}
+	}
+	return found
 }
 
 func (c *Client) Kick() { c.kickOnce.Do(func() { close(c.kick) }) }
@@ -140,6 +217,9 @@ type Hub struct {
 
 	changes atomic.Uint64 // goes up every time somebody comes or goes
 	counted sync.Map      // station -> *count, good until then
+
+	groupMu sync.Mutex
+	groups  map[string]*group
 
 	OnConnect    func(*Client)
 	OnDisconnect func(*Client)
@@ -244,10 +324,17 @@ func (h *Hub) Clients(stationID uint) []*Client {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 	var out []*Client
+	seen := map[*Client]bool{}
 	for _, m := range h.mounts {
 		if stationID == 0 || m.StationID == stationID {
 			m.mu.Lock()
 			for c := range m.clients {
+				if c = c.who(); c.many.Load() {
+					if seen[c] {
+						continue
+					}
+					seen[c] = true
+				}
 				out = append(out, c)
 			}
 			m.mu.Unlock()
@@ -609,6 +696,25 @@ type Meta struct {
 	Part func() (from, to time.Time)
 }
 
+// Reserve is how many seconds a player needs to start at once, never less than those the station chose. Browsers read blocks of
+// 32 KB, and with less than one they wait for the rest at the pace of the music: at 64 kbps that is four seconds. Apple's player
+// wants more, or it waits by itself.
+func (m *Mount) Reserve(chosen float64, userAgent string) float64 {
+	most := chosen
+	if !isOgg(m.kind()) {
+		most = max(most, float64(40<<10)/float64(m.bytes(1)))
+	}
+	if apple(userAgent) {
+		most = max(most, 5)
+	}
+	return min(most, max(MaxBurst, chosen))
+}
+
+func apple(ua string) bool {
+	return strings.Contains(ua, "AppleCoreMedia") || strings.Contains(ua, "iPhone") || strings.Contains(ua, "iPad") ||
+		strings.Contains(ua, "Macintosh") && strings.Contains(ua, "Safari/") && !strings.Contains(ua, "Chrome/")
+}
+
 // bytes converts seconds of audio to bytes, at the quality of the mount.
 func (m *Mount) bytes(sec float64) int { return int(float64(max(m.Bitrate, 64)*125) * sec) }
 
@@ -622,15 +728,44 @@ func (m *Mount) tail(sec float64) []*chunk { // with mu held
 	return slices.Clone(m.ring[i:])
 }
 
-// syncOffset finds the start of the first MP3/AAC frame, so the player does not start in
-// the middle of a frame.
+// aligned joins the first pieces, and cuts them where the first MP3 or AAC frame begins. The bytes that open a frame turn up by
+// chance in the middle of one too: a browser that starts from there does not understand what it is reading, and waits for 256 KB
+// more before it plays, which is six seconds at 320 kbps and sixteen at 128. So each frame must lead to the next.
+func aligned(first []*chunk) []byte {
+	var b []byte
+	for _, c := range first {
+		b = append(b, c.data...)
+	}
+	return b[syncOffset(b):]
+}
+
+// syncOffset finds the first frame.
 func syncOffset(b []byte) int {
-	for i := 0; i+1 < len(b); i++ {
-		if b[i] == 0xFF && b[i+1]&0xE0 == 0xE0 {
+	const row = 4 // frames, one after the other
+	best, most := 0, 0
+	for i := 0; i+1 < len(b) && i < 16<<10; i++ {
+		if b[i] != 0xFF || b[i+1]&0xE0 != 0xE0 {
+			continue
+		}
+		n, at := 0, i
+		for n < row && at < len(b) {
+			size := frameSize(b[at:])
+			if size <= 0 {
+				if size < 0 {
+					n = 0
+				}
+				break
+			}
+			n, at = n+1, at+size
+		}
+		if n == row {
 			return i
 		}
+		if n > most { // there is not enough of it to be sure
+			best, most = i, n
+		}
 	}
-	return 0
+	return best
 }
 
 // visit is a listener who has just come in.
@@ -690,7 +825,8 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
 	c.Tag = meta.Tag
-	if h.OnConnect != nil {
+	key, first := h.join(c)
+	if first && h.OnConnect != nil {
 		h.OnConnect(c)
 	}
 	leave := func() {
@@ -698,14 +834,14 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 		delete(m.clients, c)
 		m.mu.Unlock()
 		h.changes.Add(1)
-		if h.OnDisconnect != nil {
-			h.OnDisconnect(c)
+		if h.leave(key) && h.OnDisconnect != nil {
+			h.OnDisconnect(c.who())
 		}
 	}
 	send := func(b []byte, title string) bool {
 		out.title = title
 		n, err := out.Write(b)
-		c.Bytes.Add(int64(n))
+		c.who().Bytes.Add(int64(n))
 		return err == nil
 	}
 	return &visit{c, ct, rc, send, leave}
@@ -758,12 +894,14 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	if isOgg(ct) && len(head) > 0 && !send(head, "") {
 		return
 	}
-	for i, b := range burst {
-		d := b.data
-		if i == 0 && !isOgg(ct) {
-			d = d[syncOffset(d):]
+	if n := min(len(burst), 4); n > 0 && !isOgg(ct) {
+		if !send(aligned(burst[:n]), burst[n-1].title) {
+			return
 		}
-		if !send(d, b.title) {
+		burst = burst[n:]
+	}
+	for _, b := range burst {
+		if !send(b.data, b.title) {
 			return
 		}
 	}

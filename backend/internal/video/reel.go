@@ -115,6 +115,7 @@ type Turn struct {
 	On   bool    `json:"on"`
 	Spot string  `json:"spot,omitempty"`
 	Cuts []Cut   `json:"cuts,omitempty"`
+	Bare bool    `json:"bare,omitempty"` // the picture as it comes, without writing who is on air over it
 }
 
 func (c *Camera) Script() Script {

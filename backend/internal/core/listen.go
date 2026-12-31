@@ -174,13 +174,7 @@ func (a *App) LiveListeners(station uint) []*model.Listener {
 }
 
 func (a *App) KickListener(station uint, id uint64) bool {
-	for _, c := range a.Hub.Clients(station) {
-		if c.ID == id {
-			c.Kick()
-			return true
-		}
-	}
-	return false
+	return a.Hub.Drop(station, id)
 }
 
 // ---------------------------------------------------------------- listening
@@ -246,6 +240,8 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
 	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
 		meta.Burst = min(v, stream.MaxBurst)
+	} else {
+		meta.Burst = hub.Reserve(meta.Burst, r.UserAgent())
 	}
 	if ms, err := strconv.ParseInt(r.URL.Query().Get("from"), 10, 64); err == nil && ms > 0 && st.BackMinutes > 0 {
 		meta.From = time.UnixMilli(ms)
@@ -310,7 +306,7 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 	}
 	e := a.Engine(st.ID)
 	if h := e.lazyHLS(); h != nil && !watch {
-		if b := h.File(file); b == nil {
+		if b := h.File(r.Context(), file, r.URL.Query()); b == nil {
 			http.NotFound(w, r)
 		} else if a.countHLS(w, r, st, file, int64(len(b))) {
 			w.Header().Set("Content-Length", strconv.Itoa(len(b)))

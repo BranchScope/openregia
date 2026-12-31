@@ -110,6 +110,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
 	}
 	p.cut(faces, turn)
+	p.now.bare = turn.Bare
 	f := p.now.render(elapsed, t.position(), t.bars(p.fps), pic, func(f *frame) {
 		for _, x := range p.cuts {
 			x.draw(f, faces)
@@ -181,7 +182,7 @@ func (p *painter) filmed(ctx context.Context, t *tick) (*frame, Turn) {
 		return nil, Turn{}
 	}
 	if p.lens == nil {
-		p.lens = newLens(t.camera, p.box())
+		p.lens = newLens(t.camera, p.box(), p.fps)
 	}
 	at, turn := t.camera.moment(t.n, t.after)
 	pic := p.lens.picture(ctx, at) // also when nobody sees it: opening a recording takes a while

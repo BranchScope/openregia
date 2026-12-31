@@ -2,10 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from './api'
+import { first } from './first'
 import { listen } from './events'
 import type { Me, NowPlaying, Overview, Status, StudioMessage } from './types'
 
-export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000 })
+export const useStatus = () => useQuery({ queryKey: ['status'], queryFn: () => api.get<Status>('/status'), staleTime: 60_000, ...first<Status>('/status') })
 /** The page on GitHub that tells what a version changes. */
 export const releaseOf = (version: string) => `https://github.com/BranchScope/openregia/releases/tag/v${version}`
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api.get<Me>('/me'), staleTime: 30_000, retry: false })
@@ -57,6 +58,8 @@ export function StationProvider({ station, children }: { station: Me['stations']
         chat: () => again('chat'),
         clips: () => again('clips'),
         automations: () => again('automations'),
+        rundown: () => again('rundowns'),
+        gifts: () => again('goals', 'gifts'),
         shifts: () => again('shifts', 'calendar'),
       },
       () => qc.invalidateQueries({ queryKey: [id] }),

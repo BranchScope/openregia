@@ -2,6 +2,44 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.10.0
+
+**Your computer makes the video, OBS comes in, and the show has a clock, a rundown and a video desk**
+
+All of it is optional, and nothing you have changes by itself.
+
+**Behind the scenes**
+
+- 🖥️ [Your computer makes the live video](docs/live-video.md#made-by-your-computer): a small program uses its graphics card, and the server is left with the sound. In our trial the server went from 64% of a core to 24%. If the computer goes off, the server takes over within a second or two. In **Integrations > Live video**
+- 📥 [Come in from OBS](docs/going-live.md#from-obs-and-other-video-programs), with RTMP, SRT or WHIP: you direct there, and the station sends sound and pictures everywhere. Each DJ has a key of their own. In the **Studio**
+- ⚡ [About three seconds behind](docs/sound.md#how-soon-it-starts-and-how-far-behind-it-is), instead of 12 to 16, with the automatic quality. In **Audio > Live shows and delay**
+- ⏱️ [Continuous backup](docs/backups.md#continuous-backup): every change leaves for your storage within half a minute, and you can go back to any minute of the last days. In **System > Backups**
+- 🔌 [Guests who don't drop](docs/shows.md#how-the-voices-travel): their voices go through the server, so routers and mobile networks no longer get in the way. If you want, [each voice is recorded on its own](docs/going-live.md#the-voices-one-by-one) too
+
+**For who makes the radio**
+
+- 📱 [On air from the phone](docs/going-live.md#from-your-phone-on-a-line-that-comes-and-goes): it stays on the Home Screen like an app. When the line drops for a few seconds nobody hears it, and the recording has no gaps
+- 📝 [Rundown and prompter](docs/going-live.md#the-rundown-and-the-prompter): the show minute by minute, and the phone that scrolls the text and says whether you are early or late. In **Live shows > Rundowns**
+- 🕐 [The clock of the radio](docs/clock.md#the-clock): draw a typical hour on a wheel, the station ID at :00, a hit at :02, the news at :30. In **Schedule > Clock**
+- 🔮 [Dress rehearsal](docs/clock.md#the-dress-rehearsal): what would go on air on Saturday night, with the gaps, the repeats and the overlaps. In **Schedule > Dress rehearsal**
+- 🎬 [The video desk](docs/going-live.md#titles-pictures-and-your-screen-in-the-video): titles, pictures and your screen in the live video, put together by your browser. In the **Studio**
+- 🎧 [A studio for two](docs/going-live.md#two-hosts-with-the-same-desk): two hosts in two cities, with the same decks and the same guests. In the **Studio**
+- ☎️ [Phone calls](docs/going-live.md#phone-calls-experimental), **beta**: who calls your number waits among the guests until you put them on air. It is experimental: we tried it with a phone exchange of our own, not with a real provider yet. You need a VoIP number. In the **Studio > Phone line**
+- 💶 [Goals and thanks](docs/goals.md): a bar for the new microphone, on the page and in the video, and the name of who gives, after you have checked it. With Ko-fi, PayPal, Stripe and Buy Me a Coffee. In **Live shows > Goals and thanks**
+- 🗣️ [Natural voices](docs/between-the-songs.md#natural-voices) for announcements, automatic host and chart. They say English titles in English and Italian ones in Italian, give emphasis to the words you choose, and learn how to say a name. In **Announcements > Change the voices**
+
+**For who listens**
+
+- ▶️ The player [starts at once](docs/sound.md#how-soon-it-starts-and-how-far-behind-it-is). In Chrome half of the starts took more than four seconds: now they take 28 thousandths of a second. The public page opens sooner too
+- 💿 The album has a place and an icon of its own in every list of tracks, and no longer looks like one more artist
+
+**And also**
+
+- 📦 A [step by step guide to a Hetzner Storage Box](docs/storage.md#step-by-step-a-hetzner-storage-box), in the docs and in **System > Storage**, which fills in the form for you
+- 📏 In the window of what goes out, the measured speed of the lives on the platforms was always 0. Now it is there
+- 🖼️ Since 1.9.1, once a second, what stands still in the video of the public page and of the Telegram live flickered a little. Now it is as steady as before
+- 🔓 WHIP, guests and phone calls work better with port 8000 open for UDP too. If it isn't, guests and WHIP go over TCP
+
 ## 1.9.1
 
 **Song requests wait for your yes, and smooth video in the Telegram calls**

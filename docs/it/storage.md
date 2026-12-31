@@ -14,6 +14,40 @@ Trovi tutto in **Sistema > Archivi**.
 
 Prima di salvare un nuovo archivio OpenRegia ci scrive e cancella un piccolo file di prova, così scopri subito se qualcosa non va. La prima volta che si collega via SFTP mostra l'impronta del server e ti chiede di confermarla.
 
+## Passo per passo: una Storage Box di Hetzner
+
+Una Storage Box è spazio in affitto, a prezzo fisso ogni mese: la musica sta lì e il tuo server la suona e basta. Gli stessi passi li trovi in OpenRegia, in **Sistema > Archivi > Come affittare una Storage Box di Hetzner**, con un pulsante che compila il modulo per te.
+
+**1. Crea la box.** Entra nella [console di Hetzner](https://console.hetzner.com/projects), apri un progetto, scegli **Storage Boxes** e poi **Create Storage Box**.
+
+| Nella pagina di Hetzner | Cosa scegliere |
+|---|---|
+| Location | Quella più vicina al tuo server |
+| Type | BX11, la più piccola, basta per cominciare: puoi ingrandirla dopo |
+| Access | Password. Scegline una lunga, solo per questo, e tienila da parte |
+| Additional settings | Accendi **External Reachability**. Puoi farne a meno solo se anche il tuo server è di Hetzner. Lascia spente le altre: SSH Support non serve |
+| Name | Un nome a piacere |
+
+**2. Scrivila in OpenRegia.** In **Sistema > Archivi** premi **Nuovo archivio**:
+
+| In OpenRegia | Cosa scrivere |
+|---|---|
+| Contiene | Musica |
+| Dove | Altro computer via SFTP |
+| Cartella nell'archivio | `openregia/music`, senza barra all'inizio |
+| Server | Quello scritto nella pagina della box, come `u123456.your-storagebox.de` |
+| Porta | `22` |
+| Utente | Quello scritto nella pagina della box, come `u123456` |
+| Password o chiave privata | La password che hai scelto |
+
+**3. Provala.** Premi **Prova e crea**. La prima volta OpenRegia mostra l'impronta del server e ti chiede di confermarla.
+
+**4. Sposta la musica che hai già**, come spiegato qui sotto.
+
+Per i backup rifai il secondo passo con **Backup** al posto della musica e un'altra cartella, per esempio `openregia/backup`: la box è la stessa.
+
+Se non si collega, controlla che **External Reachability** sia accesa, che la porta sia 22 e che la password non abbia spazi in fondo o all'inizio. A una box appena creata può servire qualche minuto. Con un altro fornitore funziona allo stesso modo, se offre SFTP.
+
 ## Spostare una libreria già in onda
 
 1. Aggiungi il nuovo archivio.

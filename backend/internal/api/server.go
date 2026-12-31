@@ -134,7 +134,7 @@ func (s *Server) identify(c *Ctx) error {
 		return nil
 	}
 	key := c.R.Header.Get("X-API-Key")
-	if v, ok := strings.CutPrefix(c.R.Header.Get("Authorization"), "Bearer "); ok && key == "" {
+	if v, ok := strings.CutPrefix(c.R.Header.Get("Authorization"), "Bearer "); ok && key == "" && !strings.Contains(c.R.URL.Path, "/whip") { // there it is the one of the DJ
 		key = v
 	}
 	if key != "" {
@@ -248,6 +248,8 @@ func New(app *core.App) *Server {
 	s.djRoutes()
 	s.mediaRoutes()
 	s.playlistRoutes()
+	s.clockRoutes()
+	s.rundownRoutes()
 	s.reportRoutes()
 	s.studioRoutes()
 	s.padRoutes()
@@ -257,6 +259,7 @@ func New(app *core.App) *Server {
 	s.podcastRoutes()
 	s.programRoutes()
 	s.gameRoutes()
+	s.goalRoutes()
 	s.sharedRoutes()
 	s.showRoutes()
 	s.guestRoutes()

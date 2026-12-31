@@ -33,14 +33,15 @@ type Station struct {
 	HistoryItems           int  `json:"history_items"`
 	MaxListeners           int  `json:"max_listeners"`
 
-	Broadcast BroadcastConfig `gorm:"serializer:json;type:jsonb" json:"broadcast"`
-	Branding  Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
-	Access    AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
-	Recommend Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
-	Video     VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
-	NextVote  NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
-	Host      HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
-	Chart     ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
+	Broadcast      BroadcastConfig `gorm:"serializer:json;type:jsonb" json:"broadcast"`
+	Branding       Branding        `gorm:"serializer:json;type:jsonb" json:"branding"`
+	Access         AccessRules     `gorm:"serializer:json;type:jsonb" json:"access"`
+	Recommend      Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
+	Video          VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
+	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
+	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
+	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
+	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
 	RecordingsStorageID uint `json:"recordings_storage_id"`
@@ -52,6 +53,12 @@ type Station struct {
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`
+}
+
+// Pronunciation is how the synthetic voices say a word that they get wrong.
+type Pronunciation struct {
+	Word string `json:"word"`
+	Say  string `json:"say"`
 }
 
 // NextVote lets the listeners choose the next track among some.
@@ -127,6 +134,7 @@ type BroadcastConfig struct {
 	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams      bool    `json:"record_streams"`
+	RecordVoices       bool    `json:"record_voices"` // the host and each guest also on their own
 	LiveMessage        string  `json:"live_message"`
 	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
 	Processing         string  `json:"processing"` // none, soft, radio, voice, stereotool
@@ -141,6 +149,7 @@ type BroadcastConfig struct {
 	WriteTags          bool    `json:"write_tags"`
 	HLSSegment         float64 `json:"hls_segment"`
 	HLSSegments        int     `json:"hls_segments"`
+	LowDelay           bool    `json:"low_delay"` // the automatic quality is heard about three seconds after the live moment
 	CustomTop          string  `json:"custom_top"`
 	CustomBeforeFade   string  `json:"custom_before_fade"`
 	CustomBeforeLive   string  `json:"custom_before_live"`
@@ -165,4 +174,9 @@ type AccessRules struct {
 	AllowedIPs      []string `json:"allowed_ips"`
 	BannedCountries []string `json:"banned_countries"`
 	BannedAgents    []string `json:"banned_agents"`
+}
+
+// OwnHLS tells whether the automatic quality is made here, piece by piece (see internal/stream), and not by Liquidsoap.
+func (s *Station) OwnHLS() bool {
+	return s.EnableHLS && (s.Broadcast.EncodeOnDemand || s.Broadcast.LowDelay)
 }

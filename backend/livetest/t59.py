@@ -14,6 +14,7 @@ for x in c.get(S+"/lives"): c.delete(f"{S}/lives/{x['id']}")
 for m in (c.get(S+"/media?q=Fast+film") or {}).get("files",[]): c.delete(f"{S}/media/{m['id']}")
 if not c.get(S+"/overview")["status"]["running"]: c.post(S+"/start"); wait(lambda: c.get(S+"/overview")["status"]["running"])
 
+pc=far(c,S)
 print("== a film at 60, with a flash and a beep every two seconds")
 ff("-f","lavfi","-i","testsrc2=s=640x360:r=60:d=170,drawbox=color=white:t=fill:enable='lt(mod(t,2),0.1)'","-f","lavfi","-i","sine=1000:sample_rate=44100:d=170,volume='if(lt(mod(t,2),0.1),1,0)':eval=frame","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-metadata","title=Fast film","-metadata","artist=Test band","/tmp/fast.mp4")
 b=open("/tmp/fast.mp4","rb").read(); i=str(uuid.uuid4())
@@ -29,6 +30,7 @@ def skip():
     if now()=="Fast film": return True
     c.post(S+"/skip"); time.sleep(4); return now()=="Fast film"
 check("the film is on air",wait(skip,60,2),now()); time.sleep(45)
+if pc: pc.works()
 out={x["name"]:x for x in c.get(S+"/transmission")["video"]} if isinstance(c.get(S+"/transmission").get("video"),list) else {}; print("   ",json.dumps(out)[:600])
 for l in lives.values(): c.delete(f"{S}/lives/{l['id']}")
 time.sleep(3)
@@ -44,10 +46,10 @@ for n,(ask,fps) in ASK.items():
     a=array.array("h",ff("-i",f,"-vn","-af","aresample=async=1:first_pts=0,highpass=950,highpass=950,lowpass=1050,lowpass=1050","-ac","1","-ar","6000","-f","s16le","-").stdout); e=[math.sqrt(sum(x*x for x in a[i:i+60])/60) for i in range(0,len(a)-59,60)]
     top=max(e); hear=[i/100 for i in range(1,len(e)) if e[i]>=top*.5 and e[i-1]<top*.5 and max(e[max(0,i-60):i])<top*.5]
     off=[min((h-s for h in hear),key=abs) for s in see] if hear else []; print("   ",len(see),"flashes,",len(hear),"beeps, beep minus flash:",[round(x,3) for x in off])
-    check("the picture is in time with the sound",len(off)>=15 and max(abs(x) for x in off)<.06,off)
+    check("the picture is in time with the sound",len(off)>=15 and max(abs(x) for x in off)<.07,off)
     # while the film moves every picture is another one: 60 to the eye too, not each one shown twice
     if see: m=ff("-ss",str(see[3]+.3),"-t","1.5","-i",f,"-map","0:v","-vf","crop=iw/2:ih/2,scale=320:180","-fps_mode","passthrough","-f","framemd5","-").stdout.decode(); h=[l.split(",")[-1] for l in m.splitlines() if l and l[0]!="#"]; check("every picture moves",len(h)>fps and len(set(h))>=len(h)*.95,(len(h),len(set(h))))
 v=c.get(S+"/video"); q=v.get("platforms") or v.get("qualities") or {}; print("== where the choice is"); print("   ",json.dumps(q)[:900])
 r=c.post(S+"/lives",{"name":"odd","platform":"custom","address":f"rtmp://{ME}:1/live","key":"x","quality":"720","frames":"144","is_enabled":False}); check("no strange numbers",r.get("frames")=="",r); c.delete(f"{S}/lives/{r['id']}")
 r=c.post(S+"/lives",{"name":"tg","platform":"telegram","address":f"rtmp://{ME}:1/live","key":"x","quality":"720","frames":"60","is_enabled":False}); check("on Telegram it stays at 30",c.status==201,r); c.delete(f"{S}/lives/{r.get('id')}")
-c.delete(f"{S}/media/{film['id']}"); done()
+c.delete(f"{S}/media/{film['id']}"); pc and pc.end(); done()

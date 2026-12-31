@@ -8,7 +8,7 @@ import (
 )
 
 // A video has 30 pictures a second. Whoever makes the radio can ask for 50 or 60 where the place takes them, or leave it on
-// automatic: 60 while the processor has room for them, 30 otherwise.
+// automatic: 60 while the processor has room for them or a computer makes the video, 30 otherwise.
 const (
 	automatic = "auto"
 	quickest  = 60
@@ -40,7 +40,7 @@ func (e *Engine) pace(id, choice string) int {
 	case automatic:
 		n, ok := e.paces.got[id]
 		if !ok {
-			if e.app.room() {
+			if v := e.video.Load(); v != nil && v.Helper() != nil || e.app.room() {
 				n = quickest
 			}
 			if e.paces.got == nil {

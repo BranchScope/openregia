@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { clock, hourSec, songLabel } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { QueueItem } from '@/lib/types'
-import { Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, useAction } from '@/ui'
+import { Album, Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, useAction } from '@/ui'
 import { usePlaylists, useQueue } from '@/ui/tape'
 import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 import { SongPicker } from '@/ui/song-picker'
@@ -142,18 +142,21 @@ function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
         <p className="truncate text-note text-muted">
           <span className="num mr-2 sm:hidden">{hourSec(x.play_at, tz)}</span>
           {x.artist}
-          {x.artist && x.source ? ', ' : ''}
-          {x.source && t('from_source', { source: x.source })}
+          {x.source && <span className={x.artist ? 'ml-3' : ''}>{t('from_source', { source: x.source })}</span>}
         </p>
+        <Album name={x.album} className="mt-0.5 lg:hidden" />
       </div>
-      <span className="flex gap-1.5 max-sm:hidden">
+      <div className="w-[24%] max-lg:hidden">
+        <Album name={x.album} />
+      </div>
+      <span className="flex flex-wrap gap-1.5 max-sm:hidden lg:w-32 lg:shrink-0 lg:justify-end">
         {x.sent && <Tag tone="ok" title={t('already_loaded_by_the_audio_engine')}>{t('ready')}</Tag>}
         {x.request_id && <Tag tone="brand">{t('request')}</Tag>}
         {x.manual && !x.request_id && <Tag>{t('added_by_hand')}</Tag>}
         {x.is_jingle && <Tag>{t('jingle')}</Tag>}
       </span>
       <span className="num w-12 shrink-0 text-right text-sm text-muted max-sm:hidden">{clock(x.duration)}</span>
-      <span className="flex">
+      <span className="flex lg:w-30 lg:shrink-0 lg:justify-end">
         {link && (
           <IconButton label={t('record_a_link_after_title', { title: x.title })} onClick={link}>
             <Mic className="size-4" />

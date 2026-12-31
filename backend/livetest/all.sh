@@ -6,8 +6,8 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59)
-alone=" t37 t38 t43 t44 t45 t51 t53 t59 " # they measure video frame by frame: nothing else may run meanwhile
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70)
+alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
@@ -66,10 +66,12 @@ one() { # one test, with what it needs around it
       { echo "without: $(run49 '' "$f" | tail -1)"; echo "wrong: $(run49 'AAAA-BBBB' "$f" | tail -1)"; echo "damaged: $(run49 "$p" bad.tar.gz.age | tail -1)"; echo "hostile: $(run49 '' hostile.tar.gz | tail -1)"; echo "left: $($key 'ls /d')" | tr '\n' ' '; echo; } | tee -a /dev/stderr | docker exec -i "$N-tool" sh -c 'cat > /tmp/restores'
       docker start "$N-app" >/dev/null; healthy; try t49.py untouched; docker stop -t 20 "$N-app" >/dev/null
       run49 "$p" "$f" || echo "--- 0 ok, 1 failed"; docker start "$N-app" >/dev/null; healthy; try t49.py restored ;;
-    t25|t48) # the synthetic voice lives with the bots
-      docker image inspect openregia-bots:local >/dev/null 2>&1 || docker build -q -t openregia-bots:local ../../bots >/dev/null
-      docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:local >/dev/null
-      try "$1.py"; docker rm -f "$N-voice" >/dev/null ;;
+    t25|t48|t69) # the synthetic voice lives with the bots; the natural ones are 400 MB, downloaded once for all the runs
+      local keep="docker run --rm --user 0 -v $N-data:/d -v openregia-ci-voices:/v --entrypoint sh openregia-base -c"
+      docker build -q -t openregia-bots:test ../../bots >/dev/null
+      [ "$1" = t69 ] && $keep 'mkdir -p /d/voices /v/st3 && cp -r /v/st3 /d/voices/ && chown -R 100:101 /d/voices'
+      docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
+      try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
     t53) # an update, then a crash, with the lives on
       try t53.py open; docker stop -t 40 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
       docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end
@@ -88,6 +90,7 @@ one() { # one test, with what it needs around it
       try t57.py advice ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
+    t59|t61) try "$1.py"; try "$1.py" far ;; # made by the server, then by a computer somewhere else
     *) try "$1.py" ;;
   esac
 }

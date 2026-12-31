@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Mic, RefreshCw, Settings2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { fromHhmm, hhmm } from '@/lib/format'
@@ -8,7 +8,7 @@ import { useStation } from '@/lib/station'
 import type { Host, Station } from '@/lib/types'
 import { Button, Checkbox, Field, FormDialog, Input, NumberInput, Panel, Switch, Textarea, useAction, useForm } from '.'
 import { DayButtons } from './schedule-editor'
-import { VoicePick, firstVoice, useVoices } from './voice-pick'
+import { Listen, VoiceMarks, VoicePick, firstVoice, useVoices } from './voice-pick'
 
 /** The synthetic voice that talks between the tracks, when nobody is in the studio. */
 export function HostPanel() {
@@ -51,10 +51,11 @@ export function HostPanel() {
 }
 
 /** What it would say now: each time in a different way. */
-function Example({ h }: { h: Host }) {
+function Example({ h, hear }: { h: Host; hear?: boolean }) {
   const s = useStation()
   const [turn, setTurn] = useState(0)
-  const q = useQuery({ queryKey: [s.id, 'host-words', turn, h], retry: false, placeholderData: (x) => x, queryFn: () => api.get<{ text: string }>(`${s.base}/host/words${qs({ host: JSON.stringify(h), turn })}`) })
+  const on = useVoices().data?.on
+  const q = useQuery({ queryKey: [s.id, 'host-words', turn, h], retry: false, placeholderData: (x) => x, queryFn: () => api.get<{ text: string; say: string }>(`${s.base}/host/words${qs({ host: JSON.stringify(h), turn })}`) })
   return (
     <div className="grid w-full gap-1">
       <p className="text-note text-muted">{t('right_now_it_would_say')}</p>
@@ -62,6 +63,7 @@ function Example({ h }: { h: Host }) {
       <button type="button" className="inline-flex min-h-8 items-center gap-1.5 justify-self-start text-note font-semibold underline underline-offset-4" onClick={() => setTurn(turn + 1)}>
         <RefreshCw className="size-3.5" /> {t('another_way')}
       </button>
+      {hear && q.data && <Listen off={!on} body={{ voice: h.voice, speed: h.speed, text: q.data.say }} />}
     </div>
   )
 }
@@ -69,10 +71,11 @@ function Example({ h }: { h: Host }) {
 function HostForm({ h, onClose, onSave }: { h: Host; onClose: () => void; onSave: (h: Partial<Host>) => Promise<unknown> }) {
   const f = useForm<Host>({ ...h, enabled: true, every: h.every || 4, speed: h.speed || 1, days: h.days ?? [], lines: h.lines ?? [], ...(!h.voice && { before: true, after: true, station: true }) })
   const [lines, setLines] = useState((h.lines ?? []).join('\n'))
-  const voices = useVoices().data?.voices ?? []
+  const voices = useVoices().data
+  const area = useRef<HTMLTextAreaElement>(null)
   useEffect(() => {
-    if (!f.v.voice && voices.length) f.set('voice', firstVoice(voices).key)
-  }, [voices.length]) // eslint-disable-line
+    if (!f.v.voice && voices) f.set('voice', firstVoice(voices))
+  }, [!!voices]) // eslint-disable-line
   const all = f.v.start_time === f.v.end_time
   const v = { ...f.v, lines: lines.split('\n').filter((x) => x.trim()) }
   return (
@@ -104,9 +107,10 @@ function HostForm({ h, onClose, onSave }: { h: Host; onClose: () => void; onSave
         <Checkbox {...f.flag('clock')} label={t('the_time')} />
       </fieldset>
       <Field label={t('your_own_sentences')} help={t('one_on_each_line_it_says_one')}>
-        <Textarea rows={4} value={lines} onChange={(e) => setLines(e.target.value)} placeholder={t('write_to_us_from_our_page')} />
+        <Textarea ref={area} rows={4} value={lines} onChange={(e) => setLines(e.target.value)} placeholder={t('write_to_us_from_our_page')} />
       </Field>
-      <Example h={v} />
+      <VoiceMarks voice={f.v.voice} area={area} value={lines} onChange={setLines} />
+      <Example h={v} hear />
       <div className="grid gap-3">
         <span className="text-sm font-semibold">{t('when')}</span>
         <Switch checked={all} onChange={(x) => f.setV((o) => ({ ...o, start_time: x ? 0 : 700, end_time: x ? 0 : 2300 }))} label={t('at_any_time_of_the_day')} />

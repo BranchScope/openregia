@@ -35,7 +35,9 @@ type Live struct {
 	Started    time.Time
 	Bytes      atomic.Int64
 	Recording  bool
+	Held       float64     // seconds of reserve before it goes on air: see Line
 	cut        atomic.Bool // see CanReturn
+	shut       atomic.Bool // somebody closed it: see closedByOthers
 
 	mu     sync.Mutex
 	title  string
@@ -103,6 +105,9 @@ func (e *Engine) isLive() bool { return e.Live() != nil }
 // CanReturn tells whether the live show was cut by the audio engine, not by a person: the studio connects again by itself.
 func (l *Live) CanReturn() bool { return l.cut.Load() }
 
+// closedByOthers tells whether it ended because somebody here wanted so.
+func (l *Live) closedByOthers() bool { return l.shut.Load() }
+
 // LeaveLive closes the connection that a DJ has lost and is about to open again: it may look alive for a while.
 func (e *Engine) LeaveLive(streamer uint) {
 	if l := e.Live(); l != nil && l.StreamerID == streamer {
@@ -114,6 +119,7 @@ func (e *Engine) LeaveLive(streamer uint) {
 func (e *Engine) cutLive() {
 	if l := e.Live(); l != nil {
 		l.cut.Store(true)
+		l.shut.Store(true)
 		l.close()
 	}
 }
@@ -127,6 +133,7 @@ func (e *Engine) KickLive(ban time.Duration) bool {
 	if ban > 0 {
 		e.app.DB.Model(&model.Streamer{}).Where("id = ?", l.StreamerID).Update("blocked_until", time.Now().Add(ban))
 	}
+	l.shut.Store(true)
 	l.close()
 	return true
 }
@@ -199,6 +206,11 @@ func liveExt(ct string) string {
 //
 // after is what follows: "resume", "next", or nothing to do as the station prefers.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
+	return e.goLive(nil, s, ctype, client, after, r, closeFn, ready)
+}
+
+// goLive is the same. With a line, the recording is made by it, and a show that was broken off goes on as the same show.
+func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	if !e.Running() {
 		return i18n.Err("the_station_is_off")
 	}
@@ -243,11 +255,22 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Rea
 	}
 	defer hb.Close()
 
-	sess := &model.LiveSession{StationID: e.id, StreamerID: s.ID, StartedAt: l.Started, Client: client}
-	e.app.DB.Create(sess)
+	sess := line.session()
+	goesOn := sess != nil
+	if goesOn {
+		l.Started = sess.StartedAt
+		e.app.DB.Model(sess).Update("ended_at", nil)
+	} else {
+		if line != nil {
+			l.Started = line.first
+		}
+		sess = &model.LiveSession{StationID: e.id, StreamerID: s.ID, StartedAt: l.Started, Client: client}
+		e.app.DB.Create(sess)
+		line.began(sess)
+	}
 	l.SessionID = sess.ID
 	var rec *os.File
-	if l.Recording {
+	if l.Recording && line == nil {
 		if rec, err = os.CreateTemp(e.app.Path("tmp"), "rec-*."+liveExt(ctype)); err != nil {
 			slog.Error("recording not started", "err", err)
 			l.Recording = false
@@ -256,8 +279,10 @@ func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Rea
 	e.logf("Live: %s connected (%s)", l.Name, client)
 	e.SetLiveTitle(l, "")
 	go e.app.Fire(e.id, "live_connect", nil)
-	go e.safely(func() { e.filmShow(sess) })
-	go e.alertLive(s.ID)
+	if !goesOn {
+		go e.safely(func() { e.filmShow(sess) })
+		go e.alertLive(s.ID)
+	}
 	if ready != nil {
 		if err = ready(l); err != nil {
 			l.close()
@@ -333,7 +358,9 @@ loop:
 	}
 	now := time.Now()
 	e.app.DB.Model(sess).Update("ended_at", now)
-	go e.safely(func() { e.keepShow(sess, s, st) })
+	if line == nil || line.over() {
+		go e.safely(func() { e.keepShow(sess, s, st) })
+	}
 	e.logf("Live: %s %s", l.Name, reason)
 	e.app.Bus.Publish(e.id, "live", nil, false)
 	e.publish()

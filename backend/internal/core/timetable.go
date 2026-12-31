@@ -16,9 +16,10 @@ import (
 
 // moment is what the schedule says about this second.
 type moment struct {
-	slots string          // the time slots that are on, to notice when one starts or ends
-	cut   *model.Playlist // its time has just come, and it does not wait for the end of the track
-	relay *model.Playlist // a stream from outside, which takes the place of the music
+	slots string           // the time slots that are on, to notice when one starts or ends
+	cut   *model.Playlist  // its time has just come, and it does not wait for the end of the track
+	relay *model.Playlist  // a stream from outside, which takes the place of the music
+	slot  *model.ClockSlot // a moment of the clock that comes on the dot
 }
 
 const (
@@ -30,6 +31,7 @@ const (
 // MarkDirty signals that playlists or times have changed: the queue will be recalculated.
 func (e *Engine) MarkDirty() {
 	e.plan.forget()
+	e.clocks.forget()
 	e.mu.Lock()
 	e.dirtyAt = time.Now()
 	e.mu.Unlock()
@@ -67,6 +69,12 @@ func (e *Engine) moment(now time.Time) (m moment) {
 			m.cut = pl
 		}
 	}
+	if h, ok := clockAt(e.clocksNow(), local); ok {
+		on = append(on, fmt.Sprintf("clock %d@%d", h.ID, h.start.Unix()))
+		if m.cut == nil && m.relay == nil {
+			m.slot = e.sharp(local)
+		}
+	}
 	sort.Strings(on)
 	m.slots = strings.Join(on, ",") + " " // never empty: empty means that nobody has looked yet
 	return m
@@ -83,7 +91,8 @@ func (e *Engine) tick() {
 		now := time.Now()
 		if !e.dirtyAt.IsZero() && now.Sub(e.dirtyAt) > planSettle {
 			e.dirtyAt, changed = time.Time{}, true
-			e.plan.forget() // somebody may have looked while the change was being written
+			e.plan.forget()
+			e.clocks.forget() // somebody may have looked while the change was being written
 		}
 		m := e.moment(now)
 		changed = changed || e.schedKey != "" && m.slots != e.schedKey
@@ -95,6 +104,8 @@ func (e *Engine) tick() {
 		switch {
 		case m.cut != nil:
 			first, refresh = e.interruption(m.cut, now)
+		case m.slot != nil:
+			first, refresh = e.strike(m.slot, now)
 		case changed:
 			refresh = e.recalc(false)
 		}

@@ -7,8 +7,6 @@ import (
 	"os/exec"
 	"slices"
 	"strconv"
-
-	"openregia/internal/audio"
 )
 
 // film reads the video of a track, already at the right size, and gives the picture for each frame of the broadcast.
@@ -26,7 +24,7 @@ func newFilm(ctx context.Context, c *located, box image.Rectangle, t *tick, fps 
 	f := &film{from: t.picture(fps) + int64(2*fps), pics: make(chan *frame, 6), cancel: cancel} // two seconds to open the file
 	at := c.at + float64(f.from)/float64(fps) - float64(c.n)/FPS
 	w, h := strconv.Itoa(box.Dx()), strconv.Itoa(box.Dy())
-	cmd := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "5", "ffmpeg", "-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64)}, audio.In(c.path), []string{"-map", "0:v:0", "-an", "-sn",
+	cmd := gentle(ctx, 5, FFmpeg, slices.Concat([]string{"-v", "error", "-threads", "2", "-ss", strconv.FormatFloat(at, 'f', 3, 64)}, filmsFrom(c.path), []string{"-map", "0:v:0", "-an", "-sn",
 		"-vf", "fps=" + strconv.Itoa(fps) + ",scale=" + w + ":" + h + ":force_original_aspect_ratio=decrease:force_divisible_by=2:out_color_matrix=bt709:out_range=tv,pad=" + w + ":" + h + ":(ow-iw)/2:(oh-ih)/2,setsar=1",
 		"-pix_fmt", "yuv420p", "-f", "rawvideo", "pipe:1"})...)
 	f.read(ctx, cmd, box, nil)

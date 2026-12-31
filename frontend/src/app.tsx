@@ -1,11 +1,14 @@
 import { Suspense, useEffect, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { first } from './lib/first'
 import { fresh } from './lib/fresh'
 import { allTexts } from './lib/i18n'
 import { later } from './lib/later'
 import { paintSize } from './lib/size'
 import { useStatus } from './lib/station'
+import type { Status } from './lib/types'
 import { inPanel, ownCode } from './lib/where'
+import type { Pub } from './public/data'
 
 const pub = () => import('./pages/public')
 const PublicHome = later(pub, 'PublicHome')
@@ -16,8 +19,17 @@ const PublicDay = later(() => import('./public/day'), 'PublicDay')
 const EmbedPage = later(pub, 'EmbedPage')
 // These say much more than the others: their texts come first.
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
+const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
 const Manage = later(() => allTexts().then(() => import('./manage')), 'Manage')
+
+/** Brings what a listener is about to see, so that the first thing shown is the page and not an empty one. */
+export async function bring() {
+  const m = await PublicStation.get().then(pub)
+  const [, short, more] = location.pathname.split('/')
+  const pubs = first<Pub>(`/public/${short || first<Status>('/status').initialData()?.home_station}`).initialData()
+  if (pubs && !more) await m.bring(pubs.theme)
+}
 
 /** The root shows the public home page if enabled, otherwise the management area. */
 function Home() {
@@ -58,6 +70,7 @@ export function App() {
         <Route path="/:station/embed" element={<EmbedPage />} />
         <Route path="/:station/dj" element={<PublicDj />} />
         <Route path="/:station/guest" element={<GuestPage />} />
+        <Route path="/:station/prompter" element={<PrompterPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
         <Route path="/:station/songs" element={<PublicDay />} />

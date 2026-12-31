@@ -212,7 +212,7 @@ var announcements = resource[model.Announcement]{
 }
 
 func listVoices(c *Ctx) error {
-	return c.JSON(map[string]any{"on": c.App.BotsOn(), "voices": c.App.Voices()})
+	return c.JSON(map[string]any{"on": c.App.BotsOn(), "voices": c.App.Voices(), "natural": c.App.NaturalVoices()})
 }
 
 func (s *Server) findPlaces(c *Ctx) error {
@@ -252,7 +252,8 @@ func hostWords(c *Ctx) error {
 		return &Error{400, err, ""}
 	}
 	turn, _ := strconv.Atoi(c.Q("turn"))
-	return c.JSON(map[string]string{"text": c.App.Engine(c.Station.ID).HostExample(&h, max(turn, 0))})
+	say := c.App.Engine(c.Station.ID).HostExample(&h, max(turn, 0))
+	return c.JSON(map[string]string{"text": core.Plain(say), "say": say})
 }
 
 func hostPlay(c *Ctx) error {
@@ -272,7 +273,7 @@ func announcementsNow(c *Ctx) error {
 	defer cancel()
 	out := map[uint]string{}
 	for i := range l {
-		out[l[i].ID] = c.App.Engine(c.Station.ID).Words(ctx, &l[i], time.Now())
+		out[l[i].ID] = core.Plain(c.App.Engine(c.Station.ID).Words(ctx, &l[i], time.Now()))
 	}
 	return c.JSON(out)
 }

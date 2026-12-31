@@ -51,6 +51,7 @@ class Follower {
   now(): number | null {
     const h = radio().heard()
     if (!h) return null
+    if (h.at) return h.at
     if (h.tag && this.from?.tag === h.tag) return this.from.at + h.time * 1000
     if (h.tag && this.asking !== h.tag) void this.ask(h.tag)
     return Date.now() + this.skew - h.behind * 1000
@@ -151,6 +152,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const reels = useRef<Film[]>([])
   const [look, setLook] = useState<Look | null>(null)
   const [filmed, setFilmed] = useState(false) // the camera takes the whole video right now
+  const [bare, setBare] = useState(false) // and nothing is written over it
   const [able, setAble] = useState(films.ok)
   const [seen, setSeen] = useState(!document.hidden)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -160,6 +162,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const [lines, setLines] = useState<Song['lyrics']>([])
   const [comment, setComment] = useState<{ author: string; text: string } | null>(null)
   const [poll, setPoll] = useState<PollView | null>(null)
+  const [goal, setGoal] = useState<GoalView | null>(null)
 
   const tall = size.h > size.w
   useEffect(() => {
@@ -176,6 +179,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
       song: (x: Song) => f.addSong(x),
       comment: setComment,
       poll: setPoll,
+      goal: setGoal,
       camera: (x: { id: number }) => {
         if (films.ok && !reels.current.some((y) => y.id === x.id)) reels.current.push(new Film(h.short, x.id, () => f.now() ?? Date.now() + f.skew - 8000, () => setAble(false)))
       },
@@ -249,6 +253,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         lens.current.style.opacity = turn && !turn.spot ? '1' : '0'
         e.style.opacity = turn?.spot ? '1' : '0'
         setFilmed(!!turn && !turn.spot)
+        setBare(!!turn?.bare)
         const [old] = reels.current
         if (old.ended(at)) reels.current.splice(0, 1)[0].close()
       }
@@ -325,7 +330,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         <div className="absolute top-1/2 left-1/2 -translate-1/2" style={{ width: px(area.w), height: px(area.h) }}>
           {look && pieces && (
             <Scene
-              pieces={pieces}
+              pieces={goal && !poll && !comment ? standing(pieces, tall) : pieces}
               d={{
                 station: look.name,
                 tagline: look.tagline,
@@ -345,7 +350,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
           )}
           <canvas ref={lens} className="absolute inset-x-0 w-full opacity-0 transition-opacity duration-300" style={place} />
           <canvas ref={faces} className="absolute inset-0 size-full opacity-0 transition-opacity duration-300" />
-          {filmed && !tall && head.elapsed < 9 && ( // who it is, for the first seconds
+          {filmed && !bare && !tall && head.elapsed < 9 && ( // who it is, for the first seconds
             <div className="absolute font-bold" style={{ left: '5%', bottom: '8%', maxWidth: '75%', background: h.x.accent, color: inkOn(h.x.accent), padding: `${px(12)} ${px(24)}` }}>
               <p className="truncate" style={{ fontSize: px(30) }}>{title}</p>
               {song?.artist && <p className="truncate font-medium" style={{ fontSize: px(24) }}>{song.artist}</p>}
@@ -362,6 +367,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
             </p>
           </div>
         )}
+        {goal && !poll && !comment && <GoalStrip g={goal} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} middle={size.h / 2} />}
         {poll && !comment && <PollCard p={poll} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} />}
         <button className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-black/35 text-white transition hover:bg-black/60" style={{ marginTop: big ? 'env(safe-area-inset-top)' : undefined }} aria-label={big ? t('leave_full_screen') : t('full_screen')} title={big ? t('leave_full_screen') : t('full_screen')} onClick={enlarge}>
           {big ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
@@ -379,6 +385,43 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
           {t('back_to_audio_only')}
         </button>
       </div>
+    </div>
+  )
+}
+
+interface GoalView {
+  title: string
+  left: string
+  sum: string
+  share: number
+}
+// Where the goal goes, as in newGoal in backend/internal/video/notes.go: under the bars, or over them when the video stands up.
+const STRIP = { wide: { top: 664, height: 56 }, tall: { top: 1092, height: 60 } }
+/** The bars make room for the goal. */
+function standing(pieces: Piece[], tall: boolean) {
+  const r = STRIP[tall ? 'tall' : 'wide']
+  return pieces.map((p) => {
+    if (p.id !== 'bars' || p.y >= r.top + r.height || p.y + p.h <= r.top) return p
+    const y = r.top + r.height < p.y + p.h ? r.top + r.height : p.y
+    return { ...p, y, h: Math.max(0, (r.top + r.height < p.y + p.h ? p.y + p.h : r.top) - y) }
+  })
+}
+function GoalStrip({ g, tall, px, back, ink, middle }: { g: GoalView; tall: boolean; px: (n: number) => string; back: string; ink: string; middle: number }) {
+  const r = STRIP[tall ? 'tall' : 'wide']
+  const shade = `color-mix(in srgb, ${ink} 24%, ${back})`
+  return (
+    <div role="status" className="absolute inset-x-0 flex items-center font-bold" style={{ top: `calc(${middle}px + ${r.top - CANVAS[tall ? 'tall' : 'wide'].h / 2} * var(--u))`, height: px(r.height), padding: `0 ${px(64)}`, gap: px(28), color: ink, background: `linear-gradient(${shade} 0 0) 0 0 / ${g.share * 100}% 100% no-repeat ${back}`, transition: 'background-size .6s' }}>
+      <span className="min-w-0 flex-1 truncate" style={{ fontSize: px(26) }}>
+        {g.title}
+      </span>
+      {!tall && (
+        <span className="num shrink-0 font-medium opacity-75" style={{ fontSize: px(22) }}>
+          {g.sum}
+        </span>
+      )}
+      <span className="num shrink-0" style={{ fontSize: px(26) }}>
+        {g.left}
+      </span>
     </div>
   )
 }

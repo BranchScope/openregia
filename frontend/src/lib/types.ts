@@ -48,7 +48,7 @@ export interface Broadcast {
   encode_on_demand: boolean
   dj_timeout: number
   after_live?: '' | 'next'
-  record_streams: boolean
+  record_streams: boolean; record_voices: boolean
   live_message: string
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'stereotool'
   stereo_tool_library: string
@@ -62,6 +62,7 @@ export interface Broadcast {
   write_tags: boolean
   hls_segment: number
   hls_segments: number
+  low_delay: boolean
   custom_top: string
   custom_before_fade: string
   custom_before_live: string
@@ -155,6 +156,7 @@ export interface Station {
   dedications: boolean
   hide_days: boolean
   host: Host
+  pronunciations: Pronunciation[] | null
   history_items: number
   max_listeners: number
   broadcast: Broadcast
@@ -219,6 +221,50 @@ export interface Ballot {
   total: number
   winner: number
   open: boolean
+}
+/** What the station needs money for. The amounts are in cents. */
+export interface Goal {
+  id: number
+  title: string
+  target: number
+  currency: string
+  before: number
+  link: string
+  page: boolean
+  video: '' | 'always' | 'sometimes'
+  thanks: boolean
+  amounts: boolean
+  ask: boolean
+  is_enabled: boolean
+  got: number
+  gifts: number
+  others: number
+}
+export interface Gift {
+  id: number
+  goal_id: number
+  service: string
+  name: string
+  text: string
+  amount: number
+  currency: string
+  counts: number
+  shown: boolean
+  created_at: string
+}
+export interface PublicGoal {
+  id: number
+  title: string
+  target: number
+  got: number
+  currency: string
+  link: string
+  names: string[]
+}
+export interface Thanks {
+  name: string
+  amount: number
+  currency: string
 }
 /** What the listeners know about a quiz. */
 export interface PublicQuiz {
@@ -344,7 +390,7 @@ export interface Transmission {
     device: boolean
     watchers: number
     late: number
-    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; picture: number; sound: number; kbps: number; peak: number; times: number }[]
+    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; picture: number; sound: number; kbps: number; peak: number; times: number; by: string }[]
   }
   server: { cpu: number; cores: number; memory: number; total: number; in: number; out: number }
 }
@@ -353,6 +399,7 @@ export interface NowPlaying {
   online: boolean
   listen_url: string
   hls_url: string
+  low_delay?: boolean
   /** When people can watch the station: the address of a video, or it is drawn right here. */
   video_url?: string
   video_on_device?: boolean
@@ -786,6 +833,19 @@ export interface Announcement {
   bed_id: number | null
   is_enabled: boolean
 }
+/** Ten people who all speak every language, and share the same files. */
+export interface NaturalVoices {
+  langs: string[]
+  size: number
+  license: string
+  ready: boolean
+  progress: number | null
+  fits: boolean
+}
+export interface Pronunciation {
+  word: string
+  say: string
+}
 export interface Voice {
   key: string
   lang: string
@@ -822,6 +882,8 @@ export interface LiveSession {
   recording_size: number
   video_path: string
   video_size: number
+  voices_path: string
+  voices_size: number
   client: string
   streamer?: Streamer
 }
@@ -1048,4 +1110,75 @@ export interface Fetch {
   status: 'waiting' | 'taking' | 'ready' | 'error'
   error: string
   media_id: number | null
+}
+
+/** A moment of the hour. With count 0 it goes on until the next one that does. */
+export interface ClockSlot {
+  at: number
+  do: 'playlist' | 'announcement' | 'rotation'
+  playlist_id: number
+  announce_id: number
+  count: number
+  sharp: boolean
+}
+export interface RadioClock {
+  id: number
+  name: string
+  color: string
+  slots: ClockSlot[]
+  /** Hours of the week: 0 is Monday at midnight. */
+  hours: number[]
+  is_enabled: boolean
+}
+export interface Rehearsed {
+  at: string
+  seconds: number
+  kind: 'track' | 'jingle' | 'announcement' | 'sponsor' | 'host' | 'relay' | 'live' | 'shared' | 'silence'
+  title: string
+  artist: string
+  playlist: string
+  media_id: number
+  cut: boolean
+}
+export interface Rehearsal {
+  from: string
+  to: string
+  items: Rehearsed[]
+  remarks: { at: string; kind: string; count: number; text: string }[]
+}
+export interface RundownItem {
+  kind: 'talk' | 'track' | 'guest' | 'jingle' | 'break'
+  title: string
+  text: string
+  seconds: number
+  media_id: number
+  took: number
+}
+export interface Rundown {
+  id: number
+  name: string
+  show_id: number | null
+  starts_at: string | null
+  items: RundownItem[]
+  key: string
+  started_at: string | null
+  since: string | null
+  index: number
+}
+
+/** A computer that draws and encodes the live videos in place of the server. */
+export interface Computer {
+  id: number
+  name: string
+  upload: number
+  is_enabled: boolean
+  system: string
+  card: string
+  codec: string
+  seen_at: string | null
+  online: boolean
+  works: number
+  up: number
+  down: number
+  makes: string[]
 }

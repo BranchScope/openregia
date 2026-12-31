@@ -9,7 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Browse, Folder as Dir, Media, Playlist } from '@/lib/types'
 import { filesFromDrop, uploadFiles } from '@/lib/upload'
-import { Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { Album, Art, Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, SearchInput, Select, Tag, Textarea, btn, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { usePlaylists } from '@/ui/tape'
 import { mediaTitle } from '@/ui/song-picker'
@@ -319,7 +319,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
   }
   const queue = (m: Media, when: string, ok: string) => run('q', () => api.post(`${s.base}/media/${m.id}/queue?when=${when}`), ok)
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-left text-sm [&_td]:px-3 [&_td]:py-1.5 [&_th]:px-3 [&_th]:py-2.5">
         <thead>
           <tr className="border-b border-line text-note text-muted">
@@ -408,8 +408,11 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                     {m.artist || t('unknown_artist')}
                     {flat && m.path.includes('/') && <span className="narrow"> in {m.path.slice(0, m.path.lastIndexOf('/'))}</span>}
                   </span>
+                  <Album name={m.album} className="mt-0.5 xl:hidden" />
                 </td>
-                <td className="max-w-48 truncate text-muted max-xl:hidden">{m.album}</td>
+                <td className="max-w-56 max-xl:hidden">
+                  <Album name={m.album} />
+                </td>
                 <td className="max-lg:hidden">
                   <Chips refs={m.playlists} />
                 </td>

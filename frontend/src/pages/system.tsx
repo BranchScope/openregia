@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Archive, ArrowRightLeft, CircleOff, Copy, Download, MapPin, MoreVertical, Pencil, Plus, RefreshCw, Send, Trash2, Upload } from 'lucide-react'
+import { Archive, ArrowRightLeft, BookOpen, CircleOff, Copy, Download, MapPin, MoreVertical, Pencil, Plus, RefreshCw, Send, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LANGUAGES, plural, rich, t } from '@/lib/i18n'
@@ -9,8 +9,10 @@ import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
 import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { KeyPanel, useKeys } from './keys'
+import { Continuous, GoBack } from './moments'
 import { Prometheus, ServerHistory, Warnings, WhoWorks, type Warning, type Work } from './server'
 import { LogText, SaveBar } from './settings'
+import { StorageGuide } from './storage-guide'
 
 export interface Settings {
   instance_name: string
@@ -48,6 +50,9 @@ export interface Settings {
   backup_keep: number
   backup_storage_id: number
   backup_encrypt: boolean
+  backup_continuous: boolean
+  backup_continuous_storage: number
+  backup_continuous_days: number
   backup_last: string | null
   backup_last_error: string
   geo: { installed: boolean; type?: string; built_at?: string }
@@ -279,6 +284,7 @@ export function StoragePage() {
   const q = useQuery({ queryKey: ['storage'], queryFn: () => api.get<StorageLocation[]>('/storage'), refetchInterval: (x) => (x.state.data?.some((l) => l.transfer && !l.transfer.error) ? 2000 : false) })
   const [edit, setEdit] = useState<Partial<StorageLocation> | null>(null)
   const [copy, setCopy] = useState<{ l: StorageLocation; kind: 'move' | 'mirror' } | null>(null)
+  const [guide, setGuide] = useState(false)
   const name = (id: number) => q.data?.find((x) => x.id === id)?.name ?? ''
   const mirrorOf = (id: number) => q.data?.find((x) => x.mirror_id === id)
   const remove = async (l: StorageLocation) => {
@@ -293,9 +299,14 @@ export function StoragePage() {
       title={t('storage')}
       intro={t('where_files_live_on_this_server')}
       actions={
-        <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
-          {t('new_storage')}
-        </Button>
+        <>
+          <Button icon={<BookOpen className="size-4" />} onClick={() => setGuide(true)}>
+            {t('guide_hetzner_storage_box')}
+          </Button>
+          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
+            {t('new_storage')}
+          </Button>
+        </>
       }
     >
       {q.error && <ErrorBox error={q.error} />}
@@ -345,6 +356,15 @@ export function StoragePage() {
         )}
       </Panel>
       {edit && <StorageForm l={edit} onClose={() => setEdit(null)} again={again} />}
+      {guide && (
+        <StorageGuide
+          onClose={() => setGuide(false)}
+          fill={(l) => {
+            setGuide(false)
+            setEdit(l)
+          }}
+        />
+      )}
       {copy && (
         <CopyForm
           {...copy}
@@ -425,6 +445,7 @@ function CopyForm({ l, kind, choices, onClose, create, again }: { l: StorageLoca
 function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClose: () => void; again: () => void }) {
   const f = useForm<Partial<StorageLocation> & { secret_key?: string; password?: string }>({ type: 'media', name: '', adapter: 'local', path: '', quota_bytes: 0, s3_endpoint: '', s3_region: '', s3_bucket: '', s3_access_key: '', s3_path_style: false, sftp_host: '', sftp_port: 22, sftp_user: '', ...l })
   const a = f.v.adapter
+  const [guide, setGuide] = useState(false)
   const save = async (key?: string): Promise<unknown> => {
     const v = key ? { ...f.v, sftp_host_key: key } : f.v
     try {
@@ -497,6 +518,11 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
         )}
         {a === 'sftp' && (
           <>
+            {!l.id && (
+              <Button small className="justify-self-start sm:col-span-2" icon={<BookOpen className="size-4" />} onClick={() => setGuide(true)}>
+                {t('guide_hetzner_storage_box')}
+              </Button>
+            )}
             <Field label={t('server')}>
               <Input required placeholder="u123456.your-storagebox.de" {...f.text('sftp_host')} />
             </Field>
@@ -514,6 +540,15 @@ function StorageForm({ l, onClose, again }: { l: Partial<StorageLocation>; onClo
         )}
       </div>
       <p className="text-note text-muted">{t('before_saving_a_small_test_file')}</p>
+      {guide && (
+        <StorageGuide
+          onClose={() => setGuide(false)}
+          fill={(v) => {
+            setGuide(false)
+            f.setV((o) => ({ ...o, ...v, name: o.name || v.name, type: o.type, path: o.path || (o.type === 'media' ? v.path : `openregia/${o.type}`) }))
+          }}
+        />
+      )}
     </FormDialog>
   )
 }
@@ -589,6 +624,7 @@ export function BackupPage() {
           </Table>
         )}
       </Panel>
+      {me.user.is_admin && stores.data && <GoBack stores={stores.data} />}
       <Section title={t('restore')} intro={t('restoring_replaces_everything_thats_there_now')}>
         <p className="text-sm">{t('open_a_terminal_in_the_openregia')}</p>
         <CopyText text="docker compose stop openregia" />
@@ -671,6 +707,7 @@ function BackupSettings({ stores }: { stores: StorageLocation[] }) {
         )}
         <Switch {...f.flag('backup_encrypt')} disabled={!recoverable && !f.v.backup_encrypt} label={t('encrypt_the_whole_backup')} help={recoverable ? t('without_the_key_the_code_or_the_password') : t('first_make_a_recovery_code_below')} />
       </Section>
+      <Continuous f={f} stores={stores} />
       {f.bar}
     </>
   )

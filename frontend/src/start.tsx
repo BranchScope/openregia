@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
-import { App } from './app'
+import { App, bring } from './app'
 import { ApiError } from './lib/api'
+import './lib/back'
+import { inPanel } from './lib/where'
 import { Overlays } from './ui'
 
 const qc = new QueryClient({
@@ -14,6 +16,8 @@ qc.getQueryCache().subscribe((ev) => {
   const e = ev.query.state.error
   if (ev.type === 'updated' && ev.action.type === 'error' && e instanceof ApiError && e.status === 401 && e.code === 'login' && ev.query.queryKey[0] !== 'me') void qc.invalidateQueries({ queryKey: ['me'] })
 })
+
+if (!inPanel()) await bring().catch(() => {}) // the page asks again by itself
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

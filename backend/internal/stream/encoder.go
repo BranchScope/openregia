@@ -5,7 +5,6 @@ import (
 	"io"
 	"os/exec"
 	"strconv"
-	"syscall"
 
 	"openregia/internal/audio"
 )
@@ -38,7 +37,7 @@ func Encode(ctx context.Context, format string, kbps int) (io.WriteCloser, io.Re
 		cmd = exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-fflags", "+nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0",
 			"-c:a", "libmp3lame", "-b:a", strconv.Itoa(kbps)+"k", "-compression_level", effort, "-write_xing", "0", "-id3v2_version", "0", "-flush_packets", "1", "-f", "mp3", "pipe:1")
 	}
-	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	together(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, nil, err

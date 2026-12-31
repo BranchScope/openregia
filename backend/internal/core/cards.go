@@ -9,8 +9,8 @@ import (
 	"openregia/internal/video"
 )
 
-// What the video shows over the picture, one thing at a time: a comment chosen by whoever is live, the question of a quiz,
-// the words of who asked for the track.
+// What the video shows over the picture, one thing at a time: a comment chosen by whoever is live, thanks to who gave something,
+// the question of a quiz, the words of who asked for the track.
 
 const dedicationShown = 25 * time.Second
 
@@ -18,6 +18,7 @@ type card struct {
 	mu sync.Mutex
 
 	sent  *video.Comment
+	bar   *video.Goal // sent
 	shown *video.Comment
 }
 
@@ -31,9 +32,13 @@ type Dedication struct {
 func (e *Engine) Comment() *video.Comment {
 	c := e.chosen()
 	if c == nil {
-		if c = e.quizCard(time.Now()); c == nil {
-			c = e.dedicationCard()
-		}
+		c = e.thanksCard(time.Now())
+	}
+	if c == nil {
+		c = e.quizCard(time.Now())
+	}
+	if c == nil {
+		c = e.dedicationCard()
 	}
 	k := &e.card
 	k.mu.Lock()
@@ -52,10 +57,10 @@ func (a *App) freshCards() {
 		if e.video.Load() == nil {
 			continue
 		}
-		c := e.Comment()
+		c, g := e.Comment(), e.GoalBar(time.Now())
 		e.card.mu.Lock()
-		same := c == e.card.sent
-		e.card.sent = c
+		same := c == e.card.sent && g == e.card.bar
+		e.card.sent, e.card.bar = c, g
 		e.card.mu.Unlock()
 		if !same {
 			e.RefreshVideo()

@@ -24,10 +24,12 @@ func (s *Server) djRoutes() {
 
 	s.handle("GET", station+"/broadcasts/{id}/audio", "station:streamers", "listen_to_or_download_the_recording", recordingAudio)
 	s.handle("GET", station+"/broadcasts/{id}/video", "station:streamers", "watch_or_download_the_video_of_a_live_show", recordingVideo)
+	s.handle("GET", station+"/broadcasts/{id}/voices", "station:streamers", "download_each_voice_of_a_live_show", recordingVoices)
 	s.handle("DELETE", station+"/broadcasts/{id}/video", "station:streamers", "delete_the_video_of_a_live_show", deleteRecordingVideo)
 	s.handle("DELETE", station+"/broadcasts/{id}", "station:streamers", "delete_the_live_show", deleteLiveSession)
 	s.handle("GET", station+"/connection", "station:view", "details_to_connect_a_dj_program", connectionDetails)
 	register(s, sftpUsers)
+	s.feedRoutes()
 }
 
 var streamers = resource[model.Streamer]{
@@ -37,6 +39,7 @@ var streamers = resource[model.Streamer]{
 	leaving: func(c *Ctx, d *model.Streamer) func() {
 		c.DB.Where("streamer_id = ? OR taken_by = ?", d.ID, d.ID).Delete(&model.Shift{})
 		c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{})
+		c.DB.Where("streamer_id = ?", d.ID).Delete(&model.Feed{})
 		return func() {}
 	},
 	check: func(c *Ctx, old, d *model.Streamer) error {
@@ -127,6 +130,19 @@ func recordingVideo(c *Ctx) error {
 	}
 	c.W.Header().Set("Content-Type", "video/mp4")
 	return serveFile(c, d, l.VideoPath, strings.ReplaceAll(l.VideoPath, "/", "_"), c.Q("download") == "1")
+}
+
+func recordingVoices(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil || l.VoicesPath == "" {
+		return errNotFound
+	}
+	d, err := c.App.Driver(c.Station.RecordingsStorageID)
+	if err != nil {
+		return err
+	}
+	c.W.Header().Set("Content-Type", "application/zip")
+	return serveFile(c, d, l.VoicesPath, strings.ReplaceAll(l.VoicesPath, "/", "_"), true)
 }
 
 func deleteRecordingVideo(c *Ctx) error {

@@ -1,6 +1,7 @@
 import type { Mixer } from './mixer'
 import { FILMED, cell, cuts, remember, remembered } from './places'
 import type { Plan, Rect } from './places'
+import { Stage } from './stage'
 
 // The camera of the host, and those of the guests who are on air, become one picture. It leaves with the same sound that
 // goes on air: the server compares the two and shows each picture together with its words.
@@ -51,6 +52,8 @@ export class Camera {
   plan: Plan = remembered()
   readonly canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
   private pen = this.canvas.getContext('2d', { alpha: false })!
+  /** Pictures, titles and the screen of the computer. */
+  readonly stage = new Stage(this.canvas, () => (this.run(), this.sync(), this.onchange()), (s) => this.mixer.bring(s))
   private own?: Face
   private guests = new Map<string, Face>()
   private kept = new Set<string>() // who must not be seen, also when they turn their camera off and on
@@ -97,9 +100,9 @@ export class Camera {
     this.sync()
     this.onchange()
   }
-  /** The picture is drawn while there is a camera: that of the host, or of a guest. */
+  /** The picture is drawn while there is something in it: a camera, of the host or of a guest, or what the host shows. */
   private run() {
-    const want = !!this.own || this.guests.size > 0
+    const want = !!this.own || this.guests.size > 0 || !!this.stage?.active
     if (want === !!this.clock) return
     if (!want) {
       this.clock!.terminate()
@@ -126,6 +129,7 @@ export class Camera {
   }
   /** The page is closing. */
   close() {
+    this.stage.close()
     for (const id of [...this.guests.keys()]) this.face(id, '', null)
     this.turnOff()
     this.leave()
@@ -189,9 +193,9 @@ export class Camera {
 
   /** Called whenever something changes on the desk. */
   sync() {
-    if (this.clock && this.mixer.state === 'live') this.enter()
+    if (this.clock && this.mixer.state === 'live' && this.mixer.line?.air !== false) this.enter()
     else return this.leave()
-    const want = this.faces.length > 0 && (this.mode === 'always' || (this.mode === 'voice' && this.mixer.voices()))
+    const want = this.stage.active || this.faces.length > 0 && (this.mode === 'always' || (this.mode === 'voice' && this.mixer.voices()))
     if (want) {
       clearTimeout(this.hide)
       this.hide = 0
@@ -200,7 +204,7 @@ export class Camera {
     else this.show(this.visible) // perhaps in another place
   }
   private show(on: boolean) {
-    const list = cuts(this.plan, this.faces.length)
+    const list = this.stage.active ? [] : cuts(this.plan, this.faces.length) // what the host shows takes the whole video
     const spot = !list.length ? '' : this.plan.spot === 'cover' ? 'cover' : 'free'
     const key = JSON.stringify([on, spot, list])
     if (this.told === key || this.ws?.readyState !== 1) return
@@ -221,25 +225,30 @@ export class Camera {
       this.parts = faces.map((_, i) => list[i]?.src ?? cell(i, faces.length))
       this.sync()
     }
-    const alone = this.plan.spot === 'full'
+    const st = this.stage
+    const alone = st.active || this.plan.spot === 'full'
     const p = this.pen
     p.fillStyle = '#101416'
     p.fillRect(0, 0, W, H)
-    faces.forEach((f, i) => {
-      const [x, y, w, h] = this.parts[i].map((v, j) => v * (j % 2 ? H : W))
+    const face = (f: Face, at: Rect) => {
+      const [x, y, w, h] = at.map((v, j) => v * (j % 2 ? H : W))
       const k = Math.max(w / f.el.videoWidth, h / f.el.videoHeight)
       const sw = w / k
       const sh = h / k
       p.drawImage(f.el, (f.el.videoWidth - sw) / 2, (f.el.videoHeight - sh) / 2, sw, sh, x, y, w, h)
       if (!f.name) return
-      const s = alone ? 1 : Math.max(1, (Math.min(w, h * 1.4) * 0.075) / 26) // it gets smaller with the face
+      const s = alone ? Math.max(0.6, Math.min(1, w / 480)) : Math.max(1, (Math.min(w, h * 1.4) * 0.075) / 26) // it gets smaller with the face
       p.font = `600 ${26 * s}px "Archivo Variable", Archivo, sans-serif`
       const long = Math.min(p.measureText(f.name).width, w - 72 * s)
       p.fillStyle = 'rgba(0,0,0,.6)'
       p.fillRect(x + 20 * s, y + h - 64 * s, long + 32 * s, 44 * s)
       p.fillStyle = '#fff'
       p.fillText(f.name, x + 36 * s, y + h - 33 * s, long)
-    })
+    }
+    const all = () => faces.forEach((f, i) => face(f, st.active ? cell(i, faces.length) : this.parts[i]))
+    if (st.active) st.draw(p, this.mode === 'never' ? [] : faces, face, all)
+    else all()
+    st.fade(p)
     if (this.rec && this.ws && this.ws.bufferedAmount > this.rate / 4) this.slower() // two seconds are waiting: the network can't keep up
   }
 

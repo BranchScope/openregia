@@ -30,12 +30,26 @@ La voce lavora nel contenitore aggiuntivo, lo stesso delle [chiamate Telegram e 
 
 Se è acceso [il pulsante per gli aggiornamenti](upkeep.md#con-un-pulsante), anche la pagina **Annunci** e la finestra di un nuovo annuncio hanno un pulsante **Accendilo da qui**. Il comando resta la strada migliore: lì vedi cosa succede.
 
-Il testo non esce mai dal tuo server. La prima volta ogni voce scarica circa 60 MB.
+Il testo non esce mai dal tuo server. La prima volta una voce semplice scarica circa 60 MB, e quelle naturali circa 400 MB, una volta sola per tutte.
 
-- Le voci sono quelle di [Piper](https://github.com/OHF-Voice/piper1-gpl), con la licenza scritta accanto a ognuna. OpenRegia propone solo voci che una stazione può usare.
+- Le voci semplici sono quelle di [Piper](https://github.com/OHF-Voice/piper1-gpl), con la licenza scritta accanto a ognuna. OpenRegia propone solo voci che una stazione può usare.
 - Il meteo viene da [MET Norway](https://api.met.no), CC BY 4.0, e copre tutto il mondo.
 - Se le previsioni mancano, le frasi sul meteo vengono saltate e il resto viene detto.
 - Le città vengono da [OpenStreetMap](https://www.openstreetmap.org/copyright), ODbL. OpenRegia chiede solo quando cerchi una città.
+
+### Voci naturali
+
+Dalla versione 1.10.0, **Voce** ha due gruppi: **Naturali** e **Semplici**. Quelle naturali sembrano una persona, e ognuna delle dieci parla 13 lingue: italiano, inglese, tedesco, spagnolo, francese, portoghese, polacco, olandese, rumeno, russo, ucraino, turco e giapponese. Gli annunci nuovi partono con una voce naturale. Quelli che hai già restano come sono finché non li cambi: **Cambia le voci**, in cima alla pagina **Annunci**, lo fa ovunque in una volta.
+
+- **Titoli e nomi stranieri** vengono letti nella loro lingua dallo [speaker automatico](#speaker-automatico) e dalla [classifica della settimana](listeners.md#classifica-della-settimana). Fa tutto da solo: una voce italiana dice "Another Brick in the Wall" in inglese, e una inglese dice "La donna cannone" in italiano.
+- **Come legge**: con calma, normale o con energia.
+- **Dai enfasi**: seleziona delle parole nel testo e premi il pulsante, oppure scrivi un asterisco per lato: `Stasera, *per la prima volta*, in diretta dalla piazza`.
+- **Leggile in**: per le parole di un'altra lingua in un testo tuo. Diventano `[en: Happy new year]`, con le due lettere della lingua.
+- **Insegnale a dire una parola**: quando una voce sbaglia un nome, scrivi il nome e come si pronuncia. Vale per tutte le voci della stazione, e **Ascolta** te lo fa sentire subito. Le persone continuano a leggere il nome vero.
+
+Che cosa chiedono al server: circa 1 GB di memoria mentre leggono, restituito dopo due minuti di silenzio, e uno o due core del processore per meno tempo di quanto dura la frase. Se la memoria è poca, OpenRegia lo dice e parte con una voce semplice.
+
+Le voci naturali sono [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) di Supertone, con licenza OpenRAIL-M. Una stazione può usarle, anche per guadagnare, ma non per ingannare: chi ascolta deve poter sapere che la voce non è una persona. Per questo, quando ne usi una, in fondo alla pagina pubblica c'è scritto che alcune voci sono fatte da un computer.
 
 ## Notizie
 
@@ -56,6 +70,7 @@ Dalla versione 1.7.0, nella pagina **Annunci**, **Una voce parla tra un brano e 
 - **Sopra l'inizio del brano** lascia andare le ultime parole sulla musica che comincia.
 - **Adesso direbbe** mostra le parole, e **Fallo parlare ora** lo prova in onda.
 - Sta zitto durante le dirette e vicino a jingle e annunci. Le frasi cambiano ogni volta, e parla la lingua della sua voce.
+- Con una [voce naturale](#voci-naturali) dice titoli e nomi nella loro lingua, e dà enfasi al titolo che sta per arrivare.
 
 Notizie e speaker usano la stessa voce degli annunci, quindi serve anche a loro il contenitore aggiuntivo.
 

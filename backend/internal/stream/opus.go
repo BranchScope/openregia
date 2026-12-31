@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"strconv"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -91,7 +90,7 @@ func (o *Opus) run(ctx context.Context, cancel func(), m *Mount) {
 func (o *Opus) encode(ctx context.Context, cancel func(), m *Mount) error {
 	args := []string{"-v", "error", "-fflags", "+nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-af", OpusFilter}
 	cmd := exec.CommandContext(ctx, "ffmpeg", append(append(args, OpusArgs()...), "-page_duration", "20000", "-flush_packets", "1", "-f", "ogg", "pipe:1")...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	together(cmd)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err

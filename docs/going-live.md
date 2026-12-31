@@ -1,0 +1,105 @@
+# Going live: OBS, your phone, two hosts and phone calls
+
+_From version 1.10.0._ The microphone of the **Studio** is one way to go on air. Here are the others, and what helps you while you talk. Everything is under **Live shows** in the menu, and nothing is on until you use it.
+
+## The rundown and the prompter
+
+Under **Rundowns** you write what happens in the show: talk, tracks, jingles, guests, breaks, each with how long it lasts. The page adds up the times and tells you at what time each item begins.
+
+![A rundown with four items and their times, and next to it the same rundown on a phone, as a prompter with big white words on black](img/rundown.webp)
+
+1. Press **New rundown** and add the first thing you will do. For something you say, write the text too: OpenRegia tells you how long it takes to read.
+2. Save, then point the camera of your phone at the code of **The prompter on the phone**. The phone shows the text of the item you are at, large, and what comes next.
+3. When the show starts press **Start the show**, on the phone or on the computer. From then on it says whether you are on time, early or late.
+
+- The text can scroll by itself, slower or faster, and be larger or smaller. **Mirror** turns it around for a prompter with a glass.
+- With a track in the rundown there is **Play it next**, which puts it in the queue.
+- The times are only written beside each item: nothing starts by itself.
+- Whoever has the link of the prompter sees that rundown and moves it on, and nothing else. **Change the link** closes the old one.
+
+## From your phone, on a line that comes and goes
+
+Go live from the phone as from the computer: the **Studio** for those who manage the station, `your-domain/station/dj` for the DJs. On the phone choose **Keep it as an app** and it stays on the Home Screen, without the bars of the browser.
+
+**The line of this device**, in the box where you go live, says how much reserve listeners have when your line drops:
+
+| Choice | When |
+|---|---|
+| Steady: listeners hear you at once | At home, with a cable or good Wi-Fi |
+| It may drop: 4 seconds of reserve | The usual choice on phones |
+| It drops often: 10 seconds of reserve | On a train, in the middle of a crowd |
+
+If the line drops for less than the reserve, nobody hears it. If it drops for longer, people hear the music of the station, then you again. Go on talking: the phone keeps what you say and sends it when the line is back, so **nothing is missing from the recording**. If you close the page too early, the next time it says that part of a show is still on that phone, and **Send what is missing** sends it.
+
+The page has to stay in front: phones stop the microphone of a page that you leave.
+
+## From OBS and other video programs
+
+You direct in OBS, with your scenes and your cameras, and the station sends it everywhere: the sound on the radio, the pictures in the [live video](live-video.md). In the **Studio** press **Come in from OBS**: the window gives you what to copy, for three ways of sending.
+
+| Way | Where in OBS | When |
+|---|---|---|
+| RTMP | Settings, Stream, service "Custom", with server and key | It works everywhere: start from here |
+| SRT | Settings, Stream, service "Custom", only the server | A line that loses pieces, such as a phone used as a modem |
+| WHIP | Settings, Stream, service "WHIP", in OBS 30 or later | The shortest delay, under half a second |
+
+- You are live as soon as the program starts to send, and the show ends when it stops.
+- Each DJ has a key of their own, in the window of the DJ and on their page of the studio, and goes on air with their own name. **Make a new key** disconnects whoever has the old one.
+- **The picture as it is** leaves out the name of who is on air, if you already write it in OBS.
+- Sound and pictures stay together: in our tests they were less than a tenth of a second apart, in all three ways.
+
+All three come in through port 8000, the one of the direct listening. SRT needs it open for **UDP** too. WHIP, [guests](shows.md#guests-of-a-live-show) and phone calls do without, over TCP, but with UDP they stand a bad line better:
+
+```
+sudo ufw allow 8000/udp
+```
+
+If the server is behind a router, forward port 8000 UDP as well. If it has an internal address that it cannot recognize by itself, write the public one in the `.env` file as `PUBLIC_IP=`, then run `./openregia.sh restart`.
+
+## Two hosts with the same desk
+
+Two people in two cities can host the same show, with the same decks, jingles, volumes and guests.
+
+1. The first one goes to the **Studio** and turns on **Keep a chair free for another host**, under **Studio for two**.
+2. The second one opens the **Studio** from their computer and presses **Sit beside the host**.
+
+What one presses happens on the desk of both. Each speaks from their own microphone, and both hear the show. The second one needs an account that can use the Studio. If their line drops, the show goes on and they can sit down again.
+
+## Titles, pictures and your screen in the video
+
+**Open the video desk**, in the **Studio**, puts more than the cameras in the live video:
+
+- **Your screen**, or one window of it. Chrome, Edge, Firefox and Safari can do it on a computer, phones cannot.
+- **Pictures**, one at a time: a cover, a poster, a photo of the guest.
+- **Titles**, with a name and a second line, for a few seconds or until you take them away.
+
+Cameras can stay small in a corner, beside the picture, or hidden. The window shows how it looks, and nobody sees it until you go live. It is all put together by your browser: the server does nothing more than for a camera.
+
+## The voices one by one
+
+With **Audio > Live shows and delay > Record each voice on its own too**, the recording comes with one more file for each voice: the host and every guest, all beginning at the same instant. You find them under **DJs and recordings**, next to the recording, to mix the show again in a program such as Audacity or Reaper. It is off to begin with, because it takes more room on the disk.
+
+## Phone calls, experimental
+
+> **This is a beta.** It has been tried with a phone company made for the tests, not yet with real providers. Before you say a number on air, call it yourself. If something is wrong, turn it off: the rest of the show does not depend on it. If you try it, [tell us how it went](https://github.com/BranchScope/openregia/issues), with the name of the provider.
+
+Whoever calls the number of the station ends up among the guests. They hear the show and wait until you press **Put on air**, like everybody else in the call.
+
+**What you need**
+
+- **A VoIP number.** Phone providers rent them by the month: ask for one with a "SIP account" or "SIP trunk with registration". The price of the number and of the calls is theirs.
+- **Port 8000 reachable** from the browser of whoever hosts, better if for UDP too, as for OBS above: the sound of the call passes from there. Nothing has to be opened towards the phone provider, because it is the server that calls it, like a desk phone does.
+
+**How to turn it on**
+
+1. In the **Studio**, in the box of the guests, press **Phone line**.
+2. Copy what the provider gave you: server, username and password. UDP works nearly everywhere. Choose TCP or TLS if the provider asks for it.
+3. Turn on **Answer the calls to this number** and wait for **The number works**. Then call it.
+
+**Good to know**
+
+- Calls are answered only while somebody is in the Studio with the call of the guests open. Otherwise the number is busy.
+- There are up to three calls at a time. The fourth one finds it busy.
+- You see who is calling. **Block this number** sends them away for good, and **Refuse who hides their number** does it for whoever does not show it.
+- A phone sounds like a phone: its sound stops at 3.4 kHz.
+- The password of the number is kept [encrypted](encryption.md), and the numbers of who calls are not saved, except the ones you block.

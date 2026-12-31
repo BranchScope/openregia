@@ -3,7 +3,7 @@
 // 120 beats per minute: a bar lasts two seconds, and so every scene begins on the first beat of one.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const [scenesFile, out, voiceFile] = process.argv.slice(2)
+const [scenesFile, out, ...voices] = process.argv.slice(2) // voices: scene=seconds=file
 const { starts, length } = JSON.parse(readFileSync(scenesFile, 'utf8'))
 const SR = 44100, BAR = 2, BEAT = 0.5
 const N = Math.ceil((length + 0.5) * SR), bars = Math.round(length / BAR)
@@ -46,7 +46,7 @@ const kicks = []
 for (let b = 0; b < bars; b++) {
   const t = b * BAR, left = bars - b
   const end = left <= 4, last = left <= 2
-  const calm = b < at('install') || (b >= at('voice') && b < at('voice') + 3) || last
+  const calm = b < at('install') || (starts.voice != null && b >= at('voice') && b < at('voice') + 3) || last
   const full = b >= at('studio') && !calm
   const c = (end ? finale[4 - left] : chords[b % 4]) ?? chords[0], root = end ? [41, 43, 48, 48][4 - left] : roots[b % 4]
   if (!(last && left === 1)) for (const [i, m] of c.entries()) put(soft, t, last ? 4 : BAR + 0.5, 0.17, (i - 1.5) / 2.2, pad(m))
@@ -87,9 +87,10 @@ if (starts.standby != null) for (const c of [0, 1]) {
     y += (mix[c][i] - y) * a; z += (y - z) * a; mix[c][i] += (z * 0.8 - mix[c][i]) * k }
 }
 
-// The voice, with the music that steps back.
-if (voiceFile && starts.voice != null) {
-  const w = readFileSync(voiceFile), rate = w.readUInt32LE(24), data = w.indexOf('data') + 8, n = (w.length - data) / 2, from = Math.round((starts.voice + 1.2) * SR), len = Math.round((n / rate) * SR)
+// The voices, with the music that steps back.
+for (const [scene, later, file] of voices.map((x) => x.split('='))) {
+  if (starts[scene] == null) continue
+  const w = readFileSync(file), rate = w.readUInt32LE(24), data = w.indexOf('data') + 8, n = (w.length - data) / 2, from = Math.round((starts[scene] + Number(later)) * SR), len = Math.round((n / rate) * SR)
   for (let i = -SR; i < len + SR && from + i < N; i++) {
     const k = Math.min(1, Math.max(0, (i + SR * 0.5) / (SR * 0.4)), Math.max(0, (len + SR * 0.6 - i) / (SR * 0.5)))
     let v = 0

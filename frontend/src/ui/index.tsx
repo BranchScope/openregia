@@ -1,4 +1,4 @@
-import { X, Search, Check, Copy, Loader2, Inbox } from 'lucide-react'
+import { X, Search, Check, Disc3, Copy, Loader2, Inbox } from 'lucide-react'
 import { Children, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
@@ -699,7 +699,7 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
 }
 
 export const Table = ({ head, children, className }: { head: (ReactNode | { label: ReactNode; className: string })[]; children: ReactNode; className?: string }) => (
-  <div className="overflow-x-auto">
+  <div className="relative overflow-x-auto">
     <table className={cx('w-full border-collapse text-left text-sm', className)}>
       <thead>
         <tr className="border-b border-line text-note text-muted">
@@ -780,3 +780,12 @@ export function Art({ src, className, name }: { src?: string; className?: string
   useEffect(() => setBad(false), [src])
   return src && !bad ? <img src={here(src)} alt="" loading="lazy" onError={() => setBad(true)} className={cx('shrink-0 bg-sunken object-cover', className)} /> : <div className={cx('grid shrink-0 place-items-center bg-sunken text-note font-bold text-muted', className)}>{name && initials(name)}</div>
 }
+
+/** The album of a track, with its icon and a place of its own: next to the artists it would look like one of them. */
+export const Album = ({ name, className }: { name?: string; className?: string }) =>
+  name ? (
+    <span className={cx('flex min-w-0 items-center gap-1.5 text-note text-muted', className)} title={t('album') + ': ' + name}>
+      <Disc3 className="size-3.5 shrink-0" aria-label={t('album')} />
+      <span className="truncate">{name}</span>
+    </span>
+  ) : null

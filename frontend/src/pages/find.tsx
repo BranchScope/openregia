@@ -6,7 +6,7 @@ import { clock } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import { useMe, useStation } from '@/lib/station'
 import type { Fetch, FoundList, FoundSong, SongMatch } from '@/lib/types'
-import { Art, Button, Checkbox, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Notice, Page, Pager, Panel, Select, Tag, cx, toast, useAction } from '@/ui'
+import { Album, Art, Button, Checkbox, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Notice, Page, Pager, Panel, Select, Tag, cx, toast, useAction } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 
 /** A song that is wanted, and what the source has for it. */
@@ -346,34 +346,41 @@ export function FindPage() {
 function SongRow({ r, asked, onChange }: { r: Row; asked: boolean; onChange: (v: Partial<Row>) => void }) {
   const x = r.found?.[r.pick]
   const kind = x && [x.kind, x.kbps && `${x.kbps} kbit/s`].filter(Boolean).join(' ')
+  const tag = r.want.media_id ? <Tag tone="brand">{t('in_your_library')}</Tag> : r.found && !x && <Tag>{t('nothing_found')}</Tag>
   return (
     <li className={cx('flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5', r.found && !x && 'opacity-60')}>
       <Checkbox label={<span className="sr-only">{t('choose_title', { title: r.want.title })}</span>} checked={r.on && !!x} disabled={!x} onChange={(on) => onChange({ on })} />
       <Art src={x?.cover || r.want.cover || undefined} className="size-10 shrink-0 rounded" />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold">{r.want.title}</p>
-        <p className="truncate text-note text-muted">{[by(r.want), r.want.album].filter(Boolean).join(', ')}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate font-semibold">{r.want.title}</p>
+          {tag && <span className="shrink-0 max-sm:hidden">{tag}</span>}
+        </div>
+        <p className="truncate text-note text-muted">{by(r.want)}</p>
+        <Album name={r.want.album} className="mt-0.5 sm:hidden" />
+        {tag && <div className="mt-1 sm:hidden">{tag}</div>}
         {asked && r.found && !r.sure && x && (
           <label className="mt-1.5 flex max-w-md items-center gap-2 text-note">
             <span className="shrink-0 font-semibold text-lamp-ink">{t('is_it_this_one')}</span>
             <Select className="min-w-0" value={r.pick} onChange={(e) => onChange({ pick: Number(e.target.value), on: true })}>
               {r.found.map((y, n) => (
                 <option key={y.id} value={n}>
-                  {[y.title, by(y), y.seconds ? clock(y.seconds) : ''].filter(Boolean).join(', ')}
+                  {[y.title, by(y)].filter(Boolean).join(' – ') + (y.seconds ? ` (${clock(y.seconds)})` : '')}
                 </option>
               ))}
             </Select>
           </label>
         )}
       </div>
-      {!!r.want.media_id && <Tag tone="brand">{t('in_your_library')}</Tag>}
-      {r.found && !x && <Tag>{t('nothing_found')}</Tag>}
+      <div className="w-[30%] max-sm:hidden">
+        <Album name={r.want.album} />
+      </div>
       {x?.license && (
         <a href={x.license} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-note underline">
           {t('license')} <ExternalLink className="size-3" />
         </a>
       )}
-      {kind && <span className="hidden text-note text-muted sm:inline">{kind}</span>}
+      {kind && <span className="hidden w-28 text-right text-note text-muted sm:inline">{kind}</span>}
       <span className="w-10 shrink-0 text-right text-note text-muted tabular-nums">{r.want.seconds ? clock(r.want.seconds) : ''}</span>
     </li>
   )

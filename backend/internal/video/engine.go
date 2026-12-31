@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"openregia/internal/audio"
@@ -76,6 +77,8 @@ type Engine struct {
 	beats    beats
 	cancel   context.CancelFunc
 	done     chan struct{}
+	far      *Far // the computer that makes the videos, if there is one
+	expects  atomic.Bool
 }
 
 func (e *Engine) Show(l Look, c Card, clip *Clip) {
@@ -227,7 +230,8 @@ func (e *Engine) Flows() map[string]Flow {
 type EncoderFlow struct {
 	Quality Quality      `json:"-"`
 	Sent    rate.Reading `json:"sent"`
-	Late    int64        `json:"late"` // frames skipped because the processor could not keep up
+	Late    int64        `json:"late"`         // frames skipped because the processor could not keep up
+	By      string       `json:"by,omitempty"` // the computer that makes it, when it is not this server
 }
 
 func (e *Engine) Encoders() []EncoderFlow {
@@ -238,7 +242,11 @@ func (e *Engine) Encoders() []EncoderFlow {
 		if x.asleep.Load() {
 			continue
 		}
-		out = append(out, EncoderFlow{Quality: q, Sent: x.sent.Read(), Late: x.late.Load()})
+		f := EncoderFlow{Quality: q, Sent: x.sent.Read(), Late: x.late.Load()}
+		if by := x.by.Load(); by != nil {
+			f.By = by.Name
+		}
+		out = append(out, f)
 	}
 	slices.SortFunc(out, func(a, b EncoderFlow) int { return b.Quality.Video - a.Quality.Video })
 	return out
@@ -532,7 +540,7 @@ func locate(ctx context.Context, c *Clip, piece []float32, n int64, guess float6
 
 func (e *Engine) newEncoder(q Quality) *encoder {
 	ctx, cancel := context.WithCancel(context.Background())
-	x := &encoder{q: q, away: e.away, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
+	x := &encoder{q: q, away: e.away, helper: e.Helper, expects: &e.expects, ticks: make(chan tick, FPS/2), stop: cancel, log: e.Log, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}, wake: make(chan struct{}, 1)}
 	x.asleep.Store(true)
 	go x.run(ctx)
 	return x
