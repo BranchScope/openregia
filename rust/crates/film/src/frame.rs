@@ -18,6 +18,15 @@ pub fn to_yuv([r, g, b]: [i32; 3]) -> [u8; 3] {
     ]
 }
 
+/// Compresses a picture: three bytes for each point.
+pub fn jpeg(rgb: &[u8], w: u32, h: u32, quality: u8) -> Vec<u8> {
+    let mut out = vec![];
+    let how = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+    // It can fail only while writing, and there is always memory.
+    let _ = image::ImageEncoder::write_image(how, rgb, w, h, image::ExtendedColorType::Rgb8);
+    out
+}
+
 impl Frame {
     pub fn new(w: i32, h: i32) -> Frame {
         let n = (w * h) as usize;
@@ -97,11 +106,7 @@ impl Frame {
     }
 
     pub fn jpeg(&self, quality: u8) -> Vec<u8> {
-        let mut out = vec![];
-        let how = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
-        // It can fail only while writing, and there is always memory.
-        let _ = image::ImageEncoder::write_image(how, &self.rgb(), self.w as u32, self.h as u32, image::ExtendedColorType::Rgb8);
-        out
+        jpeg(&self.rgb(), self.w as u32, self.h as u32, quality)
     }
 
     /// Takes an area from a frame of the same size.

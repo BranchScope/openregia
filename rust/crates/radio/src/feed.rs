@@ -4,7 +4,7 @@
 use crate::engine::Engine;
 use crate::live::Coming;
 use crate::live::dj_name;
-use crate::{App, Error, Limiter, Line, Result, hash_token, net_of, refuse, said, token};
+use crate::{App, Error, Limiter, Result, hash_token, net_of, refuse, said, token};
 use bytes::Bytes;
 use data::{Feed, Streamer};
 use film::{Camera, Turn};
@@ -16,6 +16,10 @@ use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
+
+/// A connection of any kind.
+pub trait Line: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + Unpin + 'static {}
+impl<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + Unpin + 'static> Line for T {}
 
 /// What DJs try, whichever way they come in.
 pub static DJS: LazyLock<Limiter> = LazyLock::new(Limiter::default);

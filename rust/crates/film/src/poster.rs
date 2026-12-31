@@ -93,6 +93,12 @@ impl Poster {
         }
         m.image()
     }
+
+    /// The same, as a file.
+    pub fn jpeg(&self, size: Size) -> Vec<u8> {
+        let m = self.draw(size);
+        crate::frame::jpeg(&m, m.width(), m.height(), 90)
+    }
 }
 
 #[cfg(test)]

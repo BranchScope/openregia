@@ -236,7 +236,11 @@ impl App {
     /// Deletes what was kept of a show: sound, video, voices.
     pub async fn delete_recording(&self, st: &Station, s: &mut LiveSession) -> Result<()> {
         self.delete_show_video(st, s).await?;
-        self.drop_voices(st, s).await?;
+        if !s.voices_path.is_empty() {
+            self.driver(st.recordings_storage_id).await?.delete(&s.voices_path).await?;
+            (s.voices_path, s.voices_size) = Default::default();
+            self.db.update(s, &["voices_path", "voices_size"]).await?;
+        }
         if s.recording_path.is_empty() {
             return Ok(());
         }

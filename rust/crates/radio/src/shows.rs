@@ -234,11 +234,18 @@ impl App {
             Some(t) => when_it_is(lang, &t.at(&e.zone()), &now.at(&e.zone())),
             None => st.name.clone(),
         };
-        let key = format!("{:?}", (sh.id, shape, &when, &sh.name, &sh.hosts, sh.art_at, &st.name, &st.branding.accent));
+        let (address, accent) = (self.address_of(&st), film::color(&st.branding.accent));
+        let key = format!("{:?}", (sh.id, shape, &when, &sh.name, &sh.hosts, sh.art_at, &st.name, accent, &address));
         if let Some(b) = self.posters.0.lock().unwrap().get(&key) {
             return Ok(b.clone());
         }
-        let b = Arc::new(self.draw_poster(&st, sh, shape, &when).await?);
+        let (art, size) = (self.show_art(sh.id), film::poster_size(shape).unwrap_or(film::Size::new(1080, 1080)));
+        let mut p = film::Poster { when, name: sh.name.clone(), hosts: sh.hosts.join(", "), station: st.name.clone(), address, accent, picture: None };
+        let draw = move || {
+            p.picture = film::open(&art);
+            p.jpeg(size)
+        };
+        let b = Arc::new(tokio::task::spawn_blocking(draw).await.map_err(crate::other)?);
         let mut done = self.posters.0.lock().unwrap();
         if done.len() > 60 {
             done.clear();
