@@ -195,6 +195,8 @@ pub enum Question {
     Status,
     Present,
     Mounts,
+    /// Which moment of the broadcast the player with this tag heard first, in milliseconds. 0: it is not there.
+    Heard(String),
     /// A playlist or a piece of the automatic quality. The answer is in the bytes; if there are none, there is no such file.
     File {
         name: String,

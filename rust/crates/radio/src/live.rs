@@ -348,6 +348,10 @@ impl Engine {
                 me.app.alert_live(me.id, l2.streamer).await;
             }
         });
+        if new {
+            let me = self.clone();
+            tokio::spawn(async move { me.film_show(session.id).await });
+        }
         Ok(l)
     }
 
@@ -383,6 +387,8 @@ impl Engine {
         });
         *self.live.lock().unwrap() = Some(l.clone());
         self.watch_long(&l);
+        let me = self.clone();
+        tokio::spawn(async move { me.film_show(l.session).await });
     }
 
     pub(crate) fn live_bytes(&self, id: i64, bytes: u64) {
@@ -418,6 +424,14 @@ impl Engine {
         ));
         self.app.bus.tell(self.id, "live", &(), false);
         self.publish().await;
+        if !self.show_goes_on(id) {
+            let me = self.clone();
+            tokio::spawn(async move {
+                if let Some(s) = me.app.db.get::<LiveSession>(id).await.noted("the show that has ended").flatten() {
+                    me.keep_show(&s).await;
+                }
+            });
+        }
         let me = self.clone();
         tokio::spawn(async move {
             me.app.fire(me.id, "live_disconnect", None).await;

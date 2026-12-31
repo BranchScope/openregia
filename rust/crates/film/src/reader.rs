@@ -22,11 +22,7 @@ pub struct Film {
 /// Turns pictures into the size and the colors of the video.
 fn shape(area: Area, fps: i64, start: &str, whole: bool) -> String {
     let (w, h) = (area.w(), area.h());
-    let (way, rest) = if whole {
-        ("decrease:force_divisible_by=2", format!("pad={w}:{h}:(ow-iw)/2:(oh-ih)/2"))
-    } else {
-        ("increase", format!("crop={w}:{h}"))
-    };
+    let (way, rest) = if whole { ("decrease:force_divisible_by=2", format!("pad={w}:{h}:(ow-iw)/2:(oh-ih)/2")) } else { ("increase", format!("crop={w}:{h}")) };
     format!("fps={fps}{start},scale={w}:{h}:force_original_aspect_ratio={way}:out_color_matrix=bt709:out_range=tv,{rest},setsar=1")
 }
 

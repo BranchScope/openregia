@@ -82,6 +82,28 @@ impl Frame {
         }
     }
 
+    /// The picture in colors that anything can show.
+    pub fn rgb(&self) -> Vec<u8> {
+        let [(luma, w), (us, half), (vs, _)] = self.planes();
+        let mut out = Vec::with_capacity(luma.len() * 3);
+        for (y, row) in luma.chunks_exact(w).enumerate() {
+            for (x, l) in row.iter().enumerate() {
+                let i = y / 2 * half + x / 2;
+                let (l, u, v) = ((*l as i32 - 16) * 76309, us[i] as i32 - 128, vs[i] as i32 - 128);
+                out.extend([l + 117489 * v, l - 13975 * u - 34925 * v, l + 138438 * u].map(|c| ((c + 32768) >> 16).clamp(0, 255) as u8));
+            }
+        }
+        out
+    }
+
+    pub fn jpeg(&self, quality: u8) -> Vec<u8> {
+        let mut out = vec![];
+        let how = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
+        // It can fail only while writing, and there is always memory.
+        let _ = image::ImageEncoder::write_image(how, &self.rgb(), self.w as u32, self.h as u32, image::ExtendedColorType::Rgb8);
+        out
+    }
+
     /// Takes an area from a frame of the same size.
     pub fn copy_from(&mut self, o: &Frame, r: Area) {
         let r = self.even(r);

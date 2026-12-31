@@ -209,8 +209,8 @@ struct Line {
     shift: i64,          // from the time of the source to that of the platform
     last: i64,           // the last picture sent, and the last piece of sound
     last_sound: i64,
-    lag: f64,    // how late a picture leaves, usually: the time of the platform must neither slow down nor run
-    fed: Instant, // the last piece from the source that went on air
+    lag: f64,      // how late a picture leaves, usually: the time of the platform must neither slow down nor run
+    fed: Instant,  // the last piece from the source that went on air
     resting: bool, // the card is on air
     drawn: i64,    // how many of its pictures were sent, from which moment
     from: i64,

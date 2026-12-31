@@ -3,9 +3,9 @@
 use crate::carry;
 use crate::encoder::Encoder;
 use crate::engine::{Output, To};
+use base::Time;
 use base::flv::{self, SOUND, Tag};
 use base::rate::Meter;
-use base::Time;
 use film::program::{Said, Stop, thread};
 use film::{RATE, preview};
 use serde::Serialize;
@@ -28,6 +28,16 @@ pub enum Status {
     OnAir,
     #[serde(rename = "error")]
     Failed,
+}
+
+impl Status {
+    pub fn name(self) -> &'static str {
+        match self {
+            Status::Connecting => "connecting",
+            Status::OnAir => "on_air",
+            Status::Failed => "error",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -61,14 +71,7 @@ impl Push {
     /// Starts sending, once what was there before has left.
     pub fn new(out: Output, x: Arc<Encoder>, before: Option<Arc<Push>>) -> Arc<Push> {
         let st = State { status: Status::Connecting, error: String::new(), since: Time::now() };
-        let p = Arc::new(Push {
-            out,
-            sent: Meter::default(),
-            times: AtomicI64::new(0),
-            hold: AtomicBool::new(false),
-            st: Mutex::new(st),
-            over: Default::default(),
-        });
+        let p = Arc::new(Push { out, sent: Meter::default(), times: AtomicI64::new(0), hold: AtomicBool::new(false), st: Mutex::new(st), over: Default::default() });
         let it = p.clone();
         thread("video-push", move || {
             struct Gone(Arc<Push>);
@@ -193,7 +196,11 @@ impl Push {
             // SAFETY: both may be called between fork and exec.
             unsafe {
                 c.pre_exec(move || {
-                    if fd == 3 { libc::fcntl(3, libc::F_SETFD, 0) } else { libc::dup2(fd, 3) };
+                    if fd == 3 {
+                        libc::fcntl(3, libc::F_SETFD, 0)
+                    } else {
+                        libc::dup2(fd, 3)
+                    };
                     Ok(())
                 });
             }

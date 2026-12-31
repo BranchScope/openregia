@@ -51,7 +51,7 @@ pub fn routes(r: &mut Table) {
     });
     r.on("GET", "/api/metrics", "user", "the_state_of_the_server_for_prometheus", |c| async move {
         c.sees_server()?;
-        c.text("text/plain; version=0.0.4; charset=utf-8", c.app.metrics())
+        c.text("text/plain; version=0.0.4; charset=utf-8", c.app.metrics().await)
     });
 }
 

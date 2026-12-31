@@ -13,12 +13,15 @@ mod bots;
 mod branding;
 mod bus;
 mod chart;
+mod chat;
 mod checkup;
+mod computers;
 mod config;
 mod credits;
 mod demo;
 pub mod engine;
 mod error;
+mod films;
 mod geo;
 pub mod gifts;
 pub mod goal;
@@ -30,6 +33,7 @@ mod kept;
 mod keys;
 mod line;
 pub mod live;
+mod lives;
 mod machine;
 mod mail;
 pub mod media;
@@ -42,6 +46,7 @@ mod outgoing;
 pub mod outside;
 mod phone;
 pub mod plan;
+pub mod platforms;
 pub mod podcast;
 mod process;
 mod proxy;
@@ -54,6 +59,7 @@ mod rehearsal;
 pub mod relays;
 mod rotation;
 mod rundown;
+mod scene;
 mod settings;
 mod shared;
 mod shifts;
@@ -68,6 +74,7 @@ mod timetable;
 mod transfer;
 mod transmission;
 mod updates;
+mod viewers;
 mod vitals;
 pub mod voice;
 pub mod webhooks;
@@ -83,6 +90,8 @@ pub use bots::{BotReport, BotStep, check_bot_account, check_bot_call};
 pub use branding::BRANDS;
 pub use bus::{Bus, News};
 pub use chart::check_chart;
+pub use chat::{ChatMessage, ChatSource};
+pub use computers::{SYSTEMS, computer_program, new_computer_key};
 pub use config::{Config, env};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
@@ -91,10 +100,11 @@ pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
 pub use line::{Line as ShakyLine, LineState};
 pub use live::{Coming, Live};
+pub use lives::Watching;
 pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
 pub use moments::{Back, restore_moment};
-pub use outgoing::{Away, Line};
+pub use outgoing::Line;
 pub use phone::{Studio, numbers};
 pub use proxy::near;
 pub use quality::{QUALITIES, apply_quality};
@@ -110,6 +120,7 @@ pub use transfer::Transfer;
 pub use transmission::{Pictures, Transmission};
 pub use updates::{Release, Updates, newer};
 pub use vault::locked;
+pub use viewers::Away;
 pub use vitals::{Warning, Work};
 
 use arc_swap::ArcSwap;
@@ -120,7 +131,11 @@ use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::time::Duration;
 use tokio::sync::watch;
 
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// A build may be given another name than the one in Cargo.toml.
+pub const VERSION: &str = match option_env!("OPENREGIA_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 pub struct App {
     pub cfg: Config,
@@ -164,6 +179,9 @@ pub struct App {
     /// None when its port could not be opened.
     pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
     vitals: vitals::Vitals,
+    pub(crate) viewers: viewers::Viewers,
+    kick: chat::Kick,
+    pub(crate) lyrics: scene::Lyrics,
     me: Weak<App>,
     fresh: tokio::sync::Notify, // everything has to begin again
     /// Needed to use a server that has no administrator yet. Empty: not needed.
@@ -206,6 +224,7 @@ impl App {
 
     async fn with(cfg: Config, db: Db) -> Result<Arc<App>> {
         let http = outside::Clients::new(&cfg)?;
+        let viewers = viewers::Viewers::new(http.near.clone());
         let a = Arc::new_cyclic(|me| App {
             store: store::Stores::new(cfg.data.join("cache"), cfg.trial.then(|| cfg.data.join("trial"))),
             geo: geo::Geo::new(cfg.data.join("geo")),
@@ -246,6 +265,9 @@ impl App {
             standby: Default::default(),
             rtc: Default::default(),
             vitals: Default::default(),
+            viewers,
+            kick: Default::default(),
+            lyrics: Default::default(),
             me: me.clone(),
             fresh: Default::default(),
             setup_code: match &*cfg.setup_code {
@@ -378,10 +400,9 @@ impl App {
     }
 
     /// Leaves the stations alone, and goes away: they go on playing until somebody comes back for them.
-    pub fn leave(&self) {
-        for e in self.engines() {
-            e.leave();
-        }
+    pub async fn leave(&self) {
+        let all = self.engines().into_iter().map(|e| async move { e.leave().await });
+        futures_util::future::join_all(all).await;
     }
 
     /// Everything stops, stations included.

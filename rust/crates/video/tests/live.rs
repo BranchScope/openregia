@@ -1,7 +1,7 @@
 //! The whole path with real programs: a sound plays, and the video ends up in a folder, in the calls and at a platform.
 
-use base::flv::{self, PICTURE, SOUND, Tag};
 use base::Time;
+use base::flv::{self, PICTURE, SOUND, Tag};
 use bytes::Bytes;
 use film::far::{Far, Hello, There, Work};
 use film::matching::find;
@@ -78,8 +78,24 @@ fn a_station_seen_everywhere() {
     // A track with a video of its own: the picture is black, then white from second 20. The sound changes all the time.
     let clip = path("clip.mp4");
     run(&[
-        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=640x360:r=25:d=20[a];color=white:s=640x360:r=25:d=40[b];[a][b]concat", "-f", "lavfi", "-i",
-        "anoisesrc=d=60:c=pink:r=44100:a=0.6,tremolo=f=0.7:d=0.9,lowpass=2500", "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", &clip,
+        "ffmpeg",
+        "-v",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        "color=black:s=640x360:r=25:d=20[a];color=white:s=640x360:r=25:d=40[b];[a][b]concat",
+        "-f",
+        "lavfi",
+        "-i",
+        "anoisesrc=d=60:c=pink:r=44100:a=0.6,tremolo=f=0.7:d=0.9,lowpass=2500",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-c:a",
+        "aac",
+        &clip,
     ]);
     run(&["ffmpeg", "-v", "error", "-i", &clip, "-vn", "-af", "volume=0.5", "-f", "s16le", "-ac", "2", "-ar", "44100", &path("sound.raw")]);
     let e = station(std::fs::read(at("sound.raw")).unwrap());
@@ -208,7 +224,8 @@ fn says_goodbye() {
             std::thread::spawn(move || {
                 let addr = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
                 let url = format!("rtmp://{addr}/live/key");
-                let mut host = Command::new("ffmpeg").args(["-v", "quiet", "-listen", "1", "-i", &url, "-c", "copy", "-f", "null", "-"]).stdin(Stdio::null()).spawn().unwrap();
+                let mut host =
+                    Command::new("ffmpeg").args(["-v", "quiet", "-listen", "1", "-i", &url, "-c", "copy", "-f", "null", "-"]).stdin(Stdio::null()).spawn().unwrap();
                 let mut far = (0..100).find_map(|_| TcpStream::connect(addr).inspect_err(|_| sleep(50)).ok()).unwrap();
                 let (mut back, mut to) = (far.try_clone().unwrap(), c.try_clone().unwrap());
                 std::thread::spawn(move || std::io::copy(&mut back, &mut to));
@@ -253,11 +270,16 @@ fn connect(e: &Arc<Engine>, rt: &tokio::runtime::Runtime) -> Cable {
     let (to_far, mut from_server) = tokio::sync::mpsc::channel::<Bytes>(2048);
     let (to_server, mut from_far) = tokio::sync::mpsc::channel::<Bytes>(1024);
     let far = Far::new(Hello { name: "Studio".into(), ..Default::default() }, to_far);
-    let mut there = There::new("libx264", to_server, |s| s.into(), |w| match w {
-        Work::Begins(q) => println!("the computer begins {:?}", q.size),
-        Work::Ends(q) => println!("the computer ends {:?}", q.size),
-        Work::Failed(why) => println!("the computer failed: {why}"),
-    });
+    let mut there = There::new(
+        "libx264",
+        to_server,
+        |s| s.into(),
+        |w| match w {
+            Work::Begins(q) => println!("the computer begins {:?}", q.size),
+            Work::Ends(q) => println!("the computer ends {:?}", q.size),
+            Work::Failed(why) => println!("the computer failed: {why}"),
+        },
+    );
     let (deaf, made) = (Arc::new(AtomicBool::new(false)), there.made.clone());
     let (mut over, d) = (far.over(), deaf.clone());
     rt.spawn(async move {
@@ -355,7 +377,8 @@ fn far(q: Quality) {
     let apart = picture.unwrap() - sound.unwrap();
     assert!(apart.abs() <= 60, "sound and pictures end {apart} ms apart");
     let file = dir.path().join("b.flv");
-    let o = Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(&file).args(["-map", "0:v", "-map", "0:a", "-f", "null", "-progress", "pipe:1", "-"]).output().unwrap();
+    let o =
+        Command::new("ffmpeg").args(["-v", "error", "-i"]).arg(&file).args(["-map", "0:v", "-map", "0:a", "-f", "null", "-progress", "pipe:1", "-"]).output().unwrap();
     let (out, said) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
     assert!(said.is_empty(), "it cannot be read: {said}");
     assert!(out.contains("drop_frames=0") && out.contains(&format!("frame={count}\n")), "{count} pictures arrived, and not all of them can be seen: {out}");

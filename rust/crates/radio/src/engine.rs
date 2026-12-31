@@ -55,6 +55,8 @@ pub struct Engine {
     pub(crate) voting: Mutex<crate::next_vote::Voting>,
     pub(crate) asked: tokio::sync::Mutex<crate::quiz::Asked>,
     pub(crate) goals: Mutex<crate::goal::Goals>,
+    pub(crate) screen: crate::lives::Screen,
+    pub(crate) chat: crate::chat::Chat,
     pub(crate) advised: Kept<Arc<crate::Advice>>,
     pub(crate) probed: crate::transmission::Probed,
     pub(crate) host_turn: std::sync::atomic::AtomicUsize,
@@ -161,7 +163,7 @@ impl App {
     pub(crate) async fn drop_engine(&self, id: i64) {
         let e = self.engines.write().unwrap().remove(&id);
         if let Some(e) = e {
-            e.end().await;
+            e.end(false).await;
         }
     }
 }
@@ -194,6 +196,8 @@ impl Engine {
             voting: Default::default(),
             asked: Default::default(),
             goals: Default::default(),
+            screen: Default::default(),
+            chat: Default::default(),
             advised: Default::default(),
             probed: Default::default(),
             host_turn: Default::default(),
@@ -468,25 +472,26 @@ impl Engine {
         Ok(s)
     }
 
-    /// The station is being deleted.
-    async fn end(self: &Arc<Self>) {
+    /// The station is being deleted, or it comes back when OpenRegia starts again.
+    async fn end(self: &Arc<Self>, back: bool) {
         self.gone.store(true, Ordering::Relaxed);
-        self.stop().await;
+        tokio::join!(self.stop(), self.stop_video(back));
         self.order(&Order::Bye);
         self.changed.notify_one();
     }
 
-    pub(crate) fn leave(&self) {
+    pub(crate) async fn leave(&self) {
         self.gone.store(true, Ordering::Relaxed);
         if let Some(p) = &*self.process.load() {
             p.close();
         }
         self.changed.notify_one();
+        self.stop_video(true).await;
     }
 
     /// Everything stops: the whole server is being turned off.
     pub(crate) async fn shut(self: &Arc<Self>) {
-        self.end().await;
+        self.end(true).await;
     }
 
     /// Looks after the station for as long as it exists.
@@ -516,6 +521,9 @@ impl Engine {
                 self.write_emergency().await.noted("the emergency list");
                 process::trim_log(&self.folder());
             }
+        }
+        if n % 3 == 0 {
+            self.tend_video().await;
         }
     }
 
@@ -769,6 +777,7 @@ impl Engine {
         self.songs.forget();
         let np = Arc::new(self.now_playing().await);
         self.app.bus.tell(self.id, "nowplaying", &*np, true);
+        self.show_video(Duration::from_secs(1));
         np
     }
 }

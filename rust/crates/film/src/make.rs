@@ -7,8 +7,8 @@ use crate::painter::Painter;
 use crate::program::{Said, Stop, ffmpeg, roomy, thread};
 use crate::quality::{Quality, threads};
 use crate::{Bars, FPS};
-use base::flv::{self, Tag};
 use base::Time;
+use base::flv::{self, Tag};
 use std::io::{BufReader, Read, Write};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -139,7 +139,13 @@ fn encoder(q: &Quality, codec: &str, light: bool) -> Vec<String> {
         }
         _ => {
             // Looking half a second ahead gives the quality of a slower preset for the price of this one.
-            let n = if q.steady { 15 } else if light { 5 } else { 10 };
+            let n = if q.steady {
+                15
+            } else if light {
+                5
+            } else {
+                10
+            };
             ahead = format!("rc-lookahead={}:mbtree=1{}", n * fps / FPS, if q.steady { ":nal-hrd=cbr:force-cfr=1" } else { "" });
             vec!["-preset", if light { "ultrafast" } else { "superfast" }, "-x264-params", &ahead, "-sc_threshold", "0"]
         }
@@ -233,7 +239,10 @@ pub fn make(q: Quality, codec: &str, light: bool, first: i64, ticks: Receiver<Ti
     let (mine, it) = (same.clone(), stop.clone());
     thread("video-draw", move || {
         // The encoder hears that the pictures are over also when drawing one of them went wrong.
-        if let Err(e) = draw(&q, ticks, first, &mine, input) && !it.stopped() && e.kind() != std::io::ErrorKind::BrokenPipe {
+        if let Err(e) = draw(&q, ticks, first, &mine, input)
+            && !it.stopped()
+            && e.kind() != std::io::ErrorKind::BrokenPipe
+        {
             tracing::error!("the pictures of a video did not reach the encoder: {e}");
         }
     });

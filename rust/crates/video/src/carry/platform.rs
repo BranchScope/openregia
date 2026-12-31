@@ -68,7 +68,10 @@ pub fn connect(to: &str, news: Sender<News>) -> std::io::Result<Box<dyn Platform
         follow(progress, || drop(news.send(News::OnAir)));
         let end = it.wait();
         let mut why = said.text();
-        if why.is_empty() && let Ok(s) = end && !s.success() {
+        if why.is_empty()
+            && let Ok(s) = end
+            && !s.success()
+        {
             why = format!("ffmpeg: {s}");
         }
         let _ = tx.send(why.clone());

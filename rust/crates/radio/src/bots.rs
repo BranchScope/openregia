@@ -41,7 +41,7 @@ pub struct BotReport {
     session: String,
     login_seq: i64,
     login_error: String,
-    calls: HashMap<String, CallReport>,
+    pub(crate) calls: HashMap<String, CallReport>,
     /// Comments written where the lives are.
     messages: Vec<BotMessage>,
     /// People in the lives of these chats, -1 when there is no live.
@@ -366,7 +366,7 @@ impl Engine {
     /// The calls that are turned on.
     pub async fn calls(&self) -> std::sync::Arc<Vec<BotCall>> {
         self.calls
-            .get(crate::outgoing::LIVES_KEPT, || async {
+            .get(crate::lives::LIVES_KEPT, || async {
                 Ok(std::sync::Arc::new(self.app.db.all::<BotCall>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await?))
             })
             .await
@@ -392,6 +392,9 @@ pub(crate) fn sound_rank(format: &str, bitrate: i64) -> i64 {
 }
 
 fn local_path(u: &str) -> String {
+    if u.starts_with('/') {
+        return u.into(); // the radio has no public address yet
+    }
     url::Url::parse(u).map_or("/".into(), |u| u[url::Position::BeforePath..url::Position::AfterQuery].into())
 }
 
@@ -417,10 +420,10 @@ pub fn check_bot_call(c: &mut BotCall) -> Result<()> {
     if !(1..=200).contains(&c.volume) {
         c.volume = 100;
     }
-    if !crate::outgoing::is_video_quality(&c.quality) {
+    if crate::platforms::quality(&c.quality).is_none() {
         c.quality = "1080".into();
     }
-    c.frames = crate::outgoing::clean_frames(&c.frames).into();
+    c.frames = crate::platforms::clean_frames(&c.frames).into();
     Ok(())
 }
 

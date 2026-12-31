@@ -85,9 +85,33 @@ pub struct Pictures {
     pub device: bool,
     /// There.
     pub watchers: i64,
-    pub outputs: Vec<serde_json::Value>,
+    pub outputs: Vec<Shown>,
     /// Frames skipped because the processor could not keep up.
     pub late: i64,
+}
+
+#[derive(Serialize)]
+pub struct Shown {
+    #[serde(flatten)]
+    pub state: video::State,
+    /// Of the live; empty for the public page and the calls.
+    pub name: String,
+    pub page: bool,
+    pub calls: bool,
+    pub w: i32,
+    pub h: i32,
+    pub fps: u32,
+    /// kbps, planned.
+    pub picture: u32,
+    pub sound: u32,
+    /// Measured.
+    pub kbps: i64,
+    /// KB of the heaviest second in the last minute.
+    pub peak: i64,
+    /// Connections opened.
+    pub times: i64,
+    /// The computer that makes it. Empty: the server.
+    pub by: String,
 }
 
 /// The format of the file on air.
@@ -101,8 +125,10 @@ impl Engine {
         let per = hub.per_mount(self.id);
         let here = |name: &str| per.get(name).map_or(0, |c: &Counts| c.total);
         let mut audio = vec![];
+        // What the hub knows is only what has changed for who listens.
+        let now = self.ask::<Vec<wire::MountState>>(&Question::Mounts).await.map_or(vec![], |a| a.0);
         for m in self.mounts().iter() {
-            let s = hub.mount(self.id, &m.name).unwrap_or_default();
+            let s = now.iter().find(|s| s.name == m.name).cloned().unwrap_or_default();
             audio.push(Audio {
                 kind: "mount",
                 name: either(&m.display_name, &m.name).into(),
@@ -164,7 +190,7 @@ impl Engine {
             },
             audio,
             hls,
-            video: self.air_video(),
+            video: self.air_video().await?,
             server: self.app.machine.load(),
         })
     }
@@ -246,10 +272,16 @@ impl Engine {
 
     /// The sound of the station, for another part of this program.
     pub fn tap(&self, what: Tap, past: f64) -> Option<tokio::net::UnixStream> {
-        let (mine, theirs) = wire::socket_pair().noted("no connection to the station")?;
-        self.process()?.give(&Order::Tap { what, past }, vec![], theirs);
+        let mine = self.plug(what, past)?;
         mine.set_nonblocking(true).ok()?;
         tokio::net::UnixStream::from_std(mine).ok()
+    }
+
+    /// The same, for who waits for it.
+    pub(crate) fn plug(&self, what: Tap, past: f64) -> Option<std::os::unix::net::UnixStream> {
+        let (mine, theirs) = wire::socket_pair().noted("no connection to the station")?;
+        self.process()?.give(&Order::Tap { what, past }, vec![], theirs);
+        Some(mine)
     }
 }
 

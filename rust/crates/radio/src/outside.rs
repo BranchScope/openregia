@@ -83,6 +83,7 @@ impl Clients {
             let b = reqwest::Client::builder()
                 .user_agent(format!("OpenRegia/{}", crate::VERSION))
                 .tls_info(true)
+                .http1_title_case_headers() // there are servers that want them so
                 .connect_timeout(Duration::from_secs(15))
                 .pool_idle_timeout(Duration::from_secs(90));
             // In a trial nothing leaves: whatever tries finds a door that is closed.

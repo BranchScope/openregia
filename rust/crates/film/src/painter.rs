@@ -337,7 +337,13 @@ mod tests {
             ("long", card("Live with Mary", long, "多摩川の音楽隊 & Friends", 3754.0)),
             ("lyrics", sung.clone()),
             ("empty", Card { title: "We'll be right back".into(), ..Default::default() }),
-            ("comment", Card { comment: comment("Anna from Lyon", "This song always takes me back to that summer on the lake. Thank you for playing it tonight!"), ..plain.clone() }),
+            (
+                "comment",
+                Card {
+                    comment: comment("Anna from Lyon", "This song always takes me back to that summer on the lake. Thank you for playing it tonight!"),
+                    ..plain.clone()
+                },
+            ),
             ("comment-lyrics", Card { comment: comment("多摩川", "Ciao!"), ..sung }),
             ("poll", Card { poll: Some(poll), ..plain.clone() }),
             ("goal", Card { goal: Some(goal), ..plain.clone() }),

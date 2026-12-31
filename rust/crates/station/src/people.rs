@@ -13,6 +13,8 @@ pub struct Person {
     pub since: i64,
     pub bytes: AtomicU64,
     pub heard: AtomicI64,
+    /// Milliseconds of the file they heard first.
+    pub before: AtomicI64,
     pub record: AtomicI64,
     pub sent_away: AtomicBool,
     socket: OwnedFd,
@@ -28,6 +30,7 @@ impl People {
             since: base::Time::now().millis(),
             bytes: AtomicU64::new(0),
             heard: AtomicI64::new(0),
+            before: AtomicI64::new(0),
             record: AtomicI64::new(0),
             sent_away: AtomicBool::new(false),
             socket: socket.try_clone()?,
@@ -51,6 +54,13 @@ impl People {
 
     pub fn recorded(&self, id: u64, record: i64) -> bool {
         self.0.lock().unwrap().get(&id).map(|p| p.record.store(record, Ordering::Relaxed)).is_some()
+    }
+
+    /// Which moment of the broadcast the player with this tag heard first, in milliseconds. The others follow from there.
+    pub fn heard(&self, tag: &str) -> i64 {
+        let all = self.0.lock().unwrap();
+        let p = all.values().find(|p| !tag.is_empty() && p.visitor.tag == tag && p.heard.load(Ordering::Relaxed) > 0);
+        p.map_or(0, |p| p.heard.load(Ordering::Relaxed) - p.before.load(Ordering::Relaxed))
     }
 
     pub fn present(&self) -> Vec<Present> {
@@ -78,6 +88,7 @@ impl Person {
             since: 0,
             bytes: AtomicU64::new(0),
             heard: AtomicI64::new(0),
+            before: AtomicI64::new(0),
             record: AtomicI64::new(0),
             sent_away: AtomicBool::new(false),
             socket,

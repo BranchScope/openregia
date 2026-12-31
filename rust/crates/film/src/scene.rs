@@ -22,15 +22,15 @@ pub struct Scene {
     pub(crate) length: f64,
     pub(crate) bars: Area, // empty without bars
     pub(crate) count: usize,
-    pub(crate) track: Area,       // progress line
-    pub(crate) time: (i32, i32),  // where the elapsed time is written
+    pub(crate) track: Area,      // progress line
+    pub(crate) time: (i32, i32), // where the elapsed time is written
     pub(crate) small: Option<Face>,
-    pub(crate) line: Rgb,         // of the progress
+    pub(crate) line: Rgb, // of the progress
     pub(crate) patch: Area,
-    pub(crate) clip: Area,        // where the video of the track goes
-    pub(crate) art: Area,         // where the cover is
-    strip: Option<Frame>,         // title shown for a while over a full screen video
-    stamp: String,                // elapsed time already drawn
+    pub(crate) clip: Area, // where the video of the track goes
+    pub(crate) art: Area,  // where the cover is
+    strip: Option<Frame>,  // title shown for a while over a full screen video
+    stamp: String,         // elapsed time already drawn
     pub(crate) sheet: Option<Sheet>,
     pub(crate) words: Area,
     pub(crate) letters: f64,

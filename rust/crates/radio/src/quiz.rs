@@ -2,6 +2,7 @@
 
 use crate::{App, Engine, Result, one_line, refuse, short};
 use data::{Quiz, QuizAnswer, Time};
+use film::Comment;
 use serde::Serialize;
 use std::sync::Arc;
 use unicode_normalization::UnicodeNormalization;
@@ -74,13 +75,6 @@ pub fn check_quiz(q: &mut Quiz) -> Result<()> {
         refuse!("the_answer_is_not_among_the_choices");
     }
     Ok(())
-}
-
-/// A text to show over the video.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct Card {
-    pub author: String,
-    pub text: String,
 }
 
 impl Engine {
@@ -219,7 +213,7 @@ impl Engine {
     }
 
     /// How the video shows it. The question stays for a while, then comes back every minute: it covers a part of the picture.
-    pub(crate) async fn quiz_card(&self, now: Time) -> Option<Card> {
+    pub(crate) async fn quiz_card(&self, now: Time) -> Option<Comment> {
         let q = self.quiz().await.filter(|q| q.video)?;
         if q.status == "open" {
             let since = now.since(q.opened_at?);
@@ -228,13 +222,13 @@ impl Engine {
             }
             let label = if q.chat { "quiz_answer_in_the_comments" } else { "quiz_answer_on_the_page" };
             let choices: String = q.choices.iter().enumerate().map(|(i, c)| format!("  {}. {c}", i + 1)).collect();
-            return Some(Card { author: self.app.t(label, &[]), text: q.question + &choices });
+            return Some(Comment { author: self.app.t(label, &[]), text: q.question + &choices });
         }
         let end = match &q.winner {
             Some(w) => self.app.t("name_wins", &[("name", w.name.clone())]),
             None => self.app.t("nobody_guessed_it", &[]),
         };
-        Some(Card { text: q.answers.first().map(|a| format!("{a}. ")).unwrap_or_default() + &end, author: q.question })
+        Some(Comment { text: q.answers.first().map(|a| format!("{a}. ")).unwrap_or_default() + &end, author: q.question })
     }
 }
 

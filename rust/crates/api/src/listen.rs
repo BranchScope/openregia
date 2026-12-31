@@ -223,7 +223,7 @@ impl Server {
         let Some(st) = self.station_by_name(station).filter(|_| good) else { return send::not_found() };
         let e = self.app.engine(st.id);
         let mut r = if file.starts_with("video") {
-            let Some(folder) = e.watch() else { return send::not_found() };
+            let Some(folder) = e.page_video() else { return send::not_found() };
             send::file(&h.headers, &folder.join(file), kind).await.unwrap_or_else(|_| send::not_found())
         } else {
             if !st.enable_hls {

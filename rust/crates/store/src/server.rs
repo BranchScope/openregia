@@ -136,6 +136,17 @@ impl<D: Door> russh::server::Handler for Guest<D> {
         }
     }
 
+    /// Files, and nothing else. Whoever asks must be told, or it waits forever.
+    async fn exec_request(&mut self, id: ChannelId, _: &[u8], s: &mut Session) -> Result<(), russh::Error> {
+        self.channels.remove(&id);
+        s.channel_failure(id)?;
+        s.close(id)
+    }
+
+    async fn shell_request(&mut self, id: ChannelId, s: &mut Session) -> Result<(), russh::Error> {
+        self.exec_request(id, &[], s).await
+    }
+
     async fn channel_close(&mut self, id: ChannelId, _: &mut Session) -> Result<(), russh::Error> {
         self.channels.remove(&id);
         Ok(())

@@ -140,12 +140,14 @@ dependencies = [
 name = "api"
 version = "2.0.0-dev"
 dependencies = [
+ "async-compression",
  "aws-lc-rs",
  "base",
  "base64 0.22.1",
  "bytes",
  "data",
  "files",
+ "film",
  "futures-util",
  "hex",
  "hmac",
@@ -175,6 +177,7 @@ dependencies = [
  "tracing",
  "url",
  "vault",
+ "video",
  "wire",
 ]
 
@@ -3167,6 +3170,7 @@ dependencies = [
  "data",
  "encoding_rs",
  "files",
+ "film",
  "flate2",
  "futures-util",
  "hex",
@@ -3176,6 +3180,7 @@ dependencies = [
  "instant-acme",
  "ipnet",
  "jiff",
+ "libc",
  "maxminddb",
  "md-5 0.11.0",
  "percent-encoding",
@@ -3203,6 +3208,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "vault",
+ "video",
  "webpki-roots",
  "wire",
  "zip",

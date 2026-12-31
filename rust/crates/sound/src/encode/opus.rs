@@ -13,7 +13,7 @@ pub struct Opus {
     settings: Settings,
     it: opus::Encoder,
     rate: Option<Resampler>, // None when the sound has the right one already
-    waiting: Vec<Frame>, // less than a packet
+    waiting: Vec<Frame>,     // less than a packet
     pages: Pages,
     held: usize, // packets in the page
     done: u64,   // samples encoded in this stream

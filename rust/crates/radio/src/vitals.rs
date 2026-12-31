@@ -158,6 +158,21 @@ fn stat(p: &Path) -> Option<(String, i64, f64, i64)> {
     Some((name.into(), n(1)? as i64, (n(11)? + n(12)?) / TICKS, n(16)? as i64))
 }
 
+/// The same, down to the nanosecond: what a quiet server does in a few seconds is less than the hundredth that `stat` counts in.
+fn exactly(id: i64) -> Option<f64> {
+    let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    let clock = (!(id as i32) << 3) | 2; // of a process: CPUCLOCK_SCHED
+    // SAFETY: it only writes in t.
+    let ok = unsafe { libc::clock_gettime(clock, &mut t) } == 0;
+    ok.then_some(t.tv_sec as f64 + t.tv_nsec as f64 / 1e9)
+}
+
+/// The same for a thread.
+fn thread_exactly(p: &Path) -> Option<f64> {
+    let s = std::fs::read_to_string(p.join("schedstat")).ok()?;
+    Some(s.split_whitespace().next()?.parse::<f64>().ok()? / 1e9)
+}
+
 /// What a thread of a station does.
 fn thread_part(name: &str) -> Part {
     if matches!(name, "encoder" | "quality" | "calls" | "aac") { Part::Sound } else { Part::Radio }
@@ -193,12 +208,12 @@ fn programs() -> HashMap<i64, Program> {
     for (id, parent, seconds, nice, args, path) in all {
         if !stations.contains(&id) {
             let args: Vec<&str> = args.split('\0').collect();
-            out.insert(id, Program { part: program_part(&args, stations.contains(&parent), nice), seconds });
+            out.insert(id, Program { part: program_part(&args, stations.contains(&parent), nice), seconds: exactly(id).unwrap_or(seconds) });
             continue;
         }
         for t in std::fs::read_dir(path.join("task")).into_iter().flatten().flatten() {
             if let (Some(tid), Some((name, _, seconds, _))) = (t.file_name().to_str().and_then(|n| n.parse().ok()), stat(&t.path())) {
-                out.insert(tid, Program { part: thread_part(&name), seconds });
+                out.insert(tid, Program { part: thread_part(&name), seconds: thread_exactly(&t.path()).unwrap_or(seconds) });
             }
         }
     }
@@ -259,6 +274,20 @@ fn troubles(last: &[Vital], free: u64, total: u64) -> Vec<Warning> {
         say("disk", note("n_gb_free_on_the_disk", &[("free", &gb(free)), ("total", &gb(total))]), "when_the_disk_is_full_everything_stops");
     }
     out
+}
+
+impl Vitals {
+    /// How busy the processor was lately, in percent, or since the computer was turned on.
+    pub(crate) fn busy(&self, lately: Duration) -> f64 {
+        let v = self.0.lock().unwrap();
+        let n = (lately.as_secs() / EVERY.as_secs()) as usize;
+        let last = &v.last[v.last.len().saturating_sub(n)..];
+        if last.is_empty() {
+            let m = Machine::now();
+            return if m.total > 0.0 { m.busy / m.total * 100.0 } else { 100.0 };
+        }
+        last.iter().map(|x| x.cpu).sum::<f64>() / last.len() as f64
+    }
 }
 
 impl App {
@@ -429,7 +458,7 @@ impl App {
     // ------------------------------------------------------------ for Prometheus
 
     /// The state of the server, the way Prometheus reads it.
-    pub fn metrics(&self) -> String {
+    pub async fn metrics(&self) -> String {
         let mut b = String::new();
         let head = |b: &mut String, name: &str, kind: &str, help: &str| {
             let _ = writeln!(b, "# HELP openregia_{name} {help}\n# TYPE openregia_{name} {kind}");
@@ -482,7 +511,7 @@ impl App {
         each("video_frames_late_total", "counter", "Frames of the video skipped because the processor could not keep up.", &|e| e.video_late() as f64);
         head(&mut b, "live_video_on_air", "gauge", "1 when a platform is receiving the live video.");
         for e in &all {
-            for (id, platform, on) in e.lives_on_air() {
+            for (id, platform, on) in e.lives_on_air().await {
                 let _ = writeln!(b, "openregia_live_video_on_air{{station={},platform={},live=\"{id}\"}} {}", label(&e.st().short_name), label(&platform), yes(on));
             }
         }

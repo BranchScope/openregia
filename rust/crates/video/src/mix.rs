@@ -138,17 +138,17 @@ struct Mix<'a> {
     told: bool, // how to read the video
     makers: u64,
     now: Option<Maker>,
-    next: Option<Maker>,        // the computer, while it gets in step
-    last: i64,                  // the number of the last picture that left
-    waiting: VecDeque<Tag>,     // sound of pictures that are not here yet
-    turn: Option<i64>,          // from this picture on the computer takes over
-    held: Vec<(i64, Tag)>,      // pictures of now from the turn on, in case the computer lets us down
-    ahead: Vec<(i64, Tag)>,     // pictures of next from the turn on
-    since: Instant,             // when everything before the turn had left
-    again: Instant,             // not before this the computer is asked again
-    left: Option<Arc<Far>>,     // the one that went away
-    falls: u32,                 // how many times one did
-    empty: Option<Instant>,     // since when nobody receives
+    next: Option<Maker>,    // the computer, while it gets in step
+    last: i64,              // the number of the last picture that left
+    waiting: VecDeque<Tag>, // sound of pictures that are not here yet
+    turn: Option<i64>,      // from this picture on the computer takes over
+    held: Vec<(i64, Tag)>,  // pictures of now from the turn on, in case the computer lets us down
+    ahead: Vec<(i64, Tag)>, // pictures of next from the turn on
+    since: Instant,         // when everything before the turn had left
+    again: Instant,         // not before this the computer is asked again
+    left: Option<Arc<Far>>, // the one that went away
+    falls: u32,             // how many times one did
+    empty: Option<Instant>, // since when nobody receives
 }
 
 impl<'a> Mix<'a> {

@@ -1,5 +1,5 @@
-use base::Piece;
 use super::*;
+use base::Piece;
 
 #[record("stations")]
 pub struct Station {

@@ -8,7 +8,7 @@ mod jar;
 mod mix;
 mod pieces;
 mod push;
-mod stage;
+pub mod stage;
 
 pub use engine::{Clip, EncoderFlow, Engine, Flow, Output, To};
 pub use film::program::Stop;

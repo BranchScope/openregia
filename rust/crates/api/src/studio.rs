@@ -4,6 +4,7 @@ use crate::ws::{self, Ear, Mouth, Said};
 use crate::{Answer, Ctx, Fault, Table, bad, denied, send};
 use base::{Time, i18n, note};
 use data::{SongRequest, Streamer, StudioMessage};
+use film::Turn;
 use radio::media::free_name;
 use radio::{Coming, Engine, Error, Live, VOICES, can_station, safe_name, song_id};
 use serde::Deserialize;
@@ -11,6 +12,7 @@ use serde_json::{Map, json};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
+use tokio::time::Instant;
 
 /// What the page of the studio says.
 #[derive(Clone, Default, Deserialize)]
@@ -40,6 +42,11 @@ pub fn routes(t: &mut Table) {
     let p = "/api/public/{station}";
     t.on("GET", &format!("{s}/studio/live"), "station:studio", "live_from_the_browser_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, false)) });
     t.on("GET", &format!("{p}/studio/live"), "public", "live_from_the_browser_with_dj", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, true)) });
+    t.on("GET", &format!("{s}/studio/camera"), "station:studio", "camera_of_the_host_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| camera(c, e, m, false)) });
+    t.on("GET", &format!("{p}/studio/camera"), "public", "camera_of_the_dj_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| camera(c, e, m, true)) });
+    t.on("GET", &format!("{s}/chat"), "station:studio", "comments_of_the_lives", chat);
+    t.on("POST", &format!("{s}/chat/show"), "station:studio", "show_a_comment_in_the_video", show_comment);
+    t.on("POST", "/api/kick", "public", "comments_of_the_lives", kick);
     t.on("GET", &format!("{s}/messages"), "station:studio", "messages_from_listeners", messages);
     t.on("POST", &format!("{s}/messages/read"), "station:studio", "mark_as_read", read);
     t.on("DELETE", &format!("{s}/messages/{{id}}"), "station:studio", "delete_a_message", delete);
@@ -341,4 +348,125 @@ async fn over_line(c: &Ctx, mut from: Ear, to: &Mouth, d: &Streamer, hi: Hello) 
     };
     l.leave_conn(conn);
     done
+}
+
+// ---------------------------------------------------------------- the camera
+
+/// What the page says of its camera.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Shot {
+    #[serde(rename = "type")]
+    what: String,
+    kind: String,
+    #[serde(flatten)]
+    turn: Turn,
+}
+
+/// Receives what the host films while they are live from the browser: the recordings of the browser, one after the other, and when they
+/// must be seen. See `film::camera`.
+async fn camera(c: Ctx, mut from: Ear, to: Mouth, with_password: bool) {
+    let d = if with_password {
+        let Some((d, _)) = door(&c, &mut from, &to, true).await else { return };
+        Some(d)
+    } else {
+        let Some(_) = from.first::<Hello>().await.filter(|h| h.what == "hello") else { return };
+        let name = format!("studio-{}", c.me().id);
+        c.app.db.one::<Streamer>("WHERE station_id = $1 AND username = $2", &[&c.st.id, &name]).await.ok().flatten()
+    };
+    let e = c.engine();
+    let mine = |d: &Streamer| e.live().is_some_and(|l| l.streamer == d.id);
+    let Some(d) = d.filter(mine) else { return refuse(&c, &to, &radio::said!("go_live_before_the_camera")).await };
+    let (again, asked) = tokio::sync::watch::channel(0u64);
+    let cam = e.new_camera(move || again.send_modify(|n| *n += 1));
+    e.film(Some(cam.clone()), None).await;
+    let (came, mut size, mut kind) = (Instant::now(), 0, String::new());
+    let hears = async {
+        let mut begun = false;
+        while let Some(m) = from.next().await {
+            match m {
+                Said::Sound(b) if begun => {
+                    size += b.len();
+                    cam.write(b);
+                }
+                Said::Text(b) => {
+                    let Ok(m) = serde_json::from_slice::<Shot>(&b) else { continue };
+                    if !(0.0..=1e7).contains(&m.turn.at) {
+                        continue;
+                    }
+                    match &*m.what {
+                        "start" => {
+                            begun = true;
+                            kind = radio::clip(&m.kind, 60).into();
+                            cam.start(m.turn.at);
+                        }
+                        "show" => cam.show(m.turn),
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+    };
+    let tells = async {
+        let mut asked = asked;
+        let mut tick = tokio::time::interval(Duration::from_secs(1));
+        loop {
+            tokio::select! {
+                r = asked.changed() => {
+                    if r.is_err() || !to.tell(&json!({"type": "again"})).await {
+                        return;
+                    }
+                }
+                _ = tick.tick() => {
+                    if !mine(&d) {
+                        return;
+                    }
+                    e.sync_video().await; // the public page may be waiting for it
+                    let (lag, (sound, pictures, _)) = (cam.lag(), cam.report());
+                    let pictures = if e.encoding() { pictures } else { -1 }; // nobody asked for them yet
+                    let how = json!({"type": "state", "video": e.filming(), "found": lag.is_some(), "lag": lag.unwrap_or(0.0), "sound": sound, "pictures": pictures});
+                    if !to.tell(&how).await {
+                        return;
+                    }
+                }
+            }
+        }
+    };
+    tokio::select! {
+        _ = hears => {}
+        _ = tells => {}
+    }
+    let took = came.elapsed().as_secs_f64();
+    e.film_ends(&cam).await;
+    // The only way to know what a phone really sent.
+    let (sound, pictures, said) = cam.report();
+    let (seconds, delay) = ((took * 10.0).round() / 10.0, (cam.delay() * 100.0).round() / 100.0);
+    tracing::info!(station = c.st.id, seconds, kb = size >> 10, kind, sound, pictures, matched = cam.lag().is_some(), delay, said, "camera");
+    to.close(false).await;
+}
+
+// ---------------------------------------------------------------- the comments of the lives
+
+async fn chat(c: Ctx) -> Answer {
+    let (list, sources, shown) = c.engine().chat();
+    c.json(&json!({"messages": list, "sources": sources, "shown": shown}))
+}
+
+async fn show_comment(c: Ctx) -> Answer {
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct In {
+        id: String,
+    }
+    c.engine().show_comment(&c.json_in::<In>().await?.id).await?;
+    c.ok()
+}
+
+/// What Kick tells: only what it signed counts.
+async fn kick(c: Ctx) -> Answer {
+    let said = |n: &str| c.header(&format!("kick-event-{n}")).to_string();
+    let b = c.bytes(1 << 18).await?;
+    let known = said("type") == "chat.message.sent" && c.app.kick_event(&said("message-id"), &said("message-timestamp"), &said("signature"), &b).await.is_ok();
+    Ok(crate::plain(if known { 200 } else { 400 }, ""))
 }

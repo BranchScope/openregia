@@ -22,6 +22,10 @@ impl Check {
     pub fn new(level: &'static str, title: String, detail: String, link: &str, text: &str) -> Check {
         Check { level, title, detail, link: link.into(), link_text: if text.is_empty() { String::new() } else { note(text, &[]) } }
     }
+
+    pub(crate) fn ok(title: String) -> Check {
+        Check::new("ok", title, String::new(), "", "")
+    }
 }
 
 const DAYS: [&str; 7] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];

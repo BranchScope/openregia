@@ -107,8 +107,8 @@ impl Hls {
         let long = self.frames() * 1024;
         let mut number = number;
         let mut wait = Duration::from_millis(100);
-        // With bits, it wakes up for each of them; otherwise four times a second is more than enough.
-        let step = if self.want.low { BIT * 1024 / 2 } else { RATE as i64 / 2 };
+        // With bits, it wakes up at the end of each of them.
+        let step = if self.want.low { BIT * 1024 } else { RATE as i64 / 2 };
         while !stop.load(Ordering::Relaxed) {
             let began = Instant::now();
             let mut count = 0;

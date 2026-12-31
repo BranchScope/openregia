@@ -5,6 +5,7 @@ mod auth;
 mod bots;
 mod broadcast;
 mod clocks;
+mod computers;
 mod crud;
 mod ctx;
 mod djs;
@@ -18,6 +19,7 @@ mod keys;
 mod library;
 mod listen;
 mod listeners;
+mod livevideo;
 mod media;
 mod outputs;
 mod pads;
@@ -38,6 +40,7 @@ mod sftp;
 mod shared;
 mod shifts;
 mod shows;
+mod stage;
 mod standby;
 mod stations;
 mod storages;
@@ -211,6 +214,7 @@ pub struct Server {
     /// Which pages this program serves: whoever has others loads them again.
     build: String,
     pub limit: Limiter,
+    near: computers::Near,
     pub(crate) rooms: Arc<guests::Rooms>,
     pub(crate) remote: remote::Remote,
 }
@@ -280,6 +284,9 @@ impl Server {
             storages::routes,
             system::routes,
             studio::routes,
+            livevideo::routes,
+            computers::routes,
+            stage::routes,
             passkeys::routes,
             bots::routes,
             remote::routes,
@@ -298,6 +305,7 @@ impl Server {
             table: t,
             page,
             limit: Limiter::default(),
+            near: Default::default(),
             remote: Default::default(),
         })
     }

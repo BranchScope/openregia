@@ -466,6 +466,7 @@ impl Station {
                 to.answer(id, &s, vec![]);
             }
             Question::Present => drop(to.answer(id, &self.people.present(), vec![])),
+            Question::Heard(tag) => drop(to.answer(id, &self.people.heard(&tag), vec![])),
             Question::Mounts => {
                 let title = self.shown.lock().unwrap().text.clone();
                 let l: Vec<_> = self.mounts.read().unwrap().iter().map(|m| m.state(&title)).collect();

@@ -85,7 +85,7 @@ async fn serve(cfg: Config) -> Result<bool> {
     tracing::info!("shutting down");
     match end {
         End::Alone => {
-            app.leave();
+            let _ = tokio::time::timeout(Duration::from_secs(5), app.leave()).await;
             Ok(true)
         }
         _ => {

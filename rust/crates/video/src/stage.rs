@@ -6,7 +6,7 @@ use base::Time;
 use film::bars::{Meter, WINDOW};
 use film::{BANDS, Line, RATE};
 use std::collections::VecDeque;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tokio::sync::watch;
 
 /// Beats, like the bars of the video.
@@ -29,7 +29,7 @@ pub struct Song {
     pub at: Time,
     /// ...the track was this many seconds into its file.
     pub position: f64,
-    pub lyrics: Vec<Line>,
+    pub lyrics: Arc<Vec<Line>>,
 }
 
 /// Measures the sound as soon as it arrives, without the reserve that the video keeps.

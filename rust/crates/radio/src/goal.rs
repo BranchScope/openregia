@@ -1,9 +1,9 @@
 //! What the station needs money for, and thanks to who gives it. One goal at a time. No money passes from here.
 
 use crate::gifts::{self, Gave};
-use crate::quiz::Card;
 use crate::{App, Engine, Result, clip, hash_token, one_line, refuse, token};
 use data::{Gift, GiftDoor, Goal, Time};
+use film::Comment;
 use serde::Serialize;
 use std::sync::Arc;
 
@@ -47,15 +47,6 @@ pub struct PublicGoal {
     pub link: String,
     /// The last ones who gave.
     pub names: Vec<String>,
-}
-
-/// The goal as the video shows it.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct Bar {
-    pub title: String,
-    pub share: f64,
-    pub sum: String,
-    pub left: String,
 }
 
 fn is_currency(s: &str) -> bool {
@@ -239,7 +230,7 @@ impl Engine {
     }
 
     /// Who to thank right now, in the video.
-    pub(crate) fn thanks_card(&self, now: Time) -> Option<Card> {
+    pub(crate) fn thanks_card(&self, now: Time) -> Option<Comment> {
         let z = self.goals.lock().unwrap();
         z.goal.as_ref().filter(|g| !g.video.is_empty())?;
         let t = z.thanks.iter().find(|t| (0.0..SHOWN).contains(&now.since(t.from)))?;
@@ -252,17 +243,17 @@ impl Engine {
             how += "_amount";
             args.push(("amount", money(t.amount, &t.currency, &self.app.settings().locale)));
         }
-        Some(Card { author: t.title.clone(), text: self.app.t(&how, &args) })
+        Some(Comment { author: t.title.clone(), text: self.app.t(&how, &args) })
     }
 
-    pub(crate) async fn goal_bar(&self, now: Time) -> Option<Bar> {
+    pub async fn goal_bar(&self, now: Time) -> Option<film::Goal> {
         let g = self.goal().await.ok()?.0.filter(|g| !g.video.is_empty() && g.target > 0)?;
         let thanked = || self.goals.lock().unwrap().thanks.iter().any(|t| (0.0..SHOWN + FOR as f64 / 1000.0).contains(&now.since(t.from)));
         if g.video == "sometimes" && now.millis() % EVERY >= FOR && !thanked() {
             return None;
         }
         let say = |n: i64| money(n, &g.currency, &self.app.settings().locale);
-        Some(Bar {
+        Some(film::Goal {
             share: (g.got as f64 / g.target as f64).min(1.0),
             sum: format!("{} / {}", say(g.got), say(g.target)),
             left: if g.got < g.target { self.app.t("amount_to_go", &[("amount", say(g.target - g.got))]) } else { self.app.t("goal_reached", &[]) },

@@ -75,20 +75,27 @@ impl Ear {
     /// None: they are gone.
     pub async fn next(&mut self) -> Option<Said> {
         loop {
-            match self.0.next().await?.ok()? {
-                Message::Text(t) => return Some(Said::Text(t.into())),
-                Message::Binary(b) => return Some(Said::Sound(b)),
-                Message::Close(_) => return None,
-                _ => {}
+            if let Some(said) = self.sign().await? {
+                return Some(said);
             }
         }
+    }
+
+    /// The same, for who has to know that they are still there: they may answer without saying anything.
+    pub async fn sign(&mut self) -> Option<Option<Said>> {
+        Some(match self.0.next().await?.ok()? {
+            Message::Text(t) => Some(Said::Text(t.into())),
+            Message::Binary(b) => Some(Said::Sound(b)),
+            Message::Close(_) => return None,
+            _ => None,
+        })
     }
 
     /// The first message, which says who they are: so passwords are neither in the address nor in the logs.
     pub async fn first<T: DeserializeOwned>(&mut self) -> Option<T> {
         match timeout(Duration::from_secs(15), self.next()).await.ok()?? {
             Said::Text(b) => serde_json::from_slice(&b).ok(),
-            Said::Sound(_) => None,
+            _ => None,
         }
     }
 }
@@ -118,7 +125,15 @@ impl Mouth {
 
     /// Says goodbye. `refused`: they cannot come in.
     pub async fn close(&self, refused: bool) {
-        let code = if refused { CloseCode::Policy } else { CloseCode::Normal };
-        self.put(Message::Close(Some(CloseFrame { code, reason: "".into() }))).await;
+        self.bye(if refused { CloseCode::Policy } else { CloseCode::Normal }, "").await;
+    }
+
+    /// Says goodbye, and why.
+    pub async fn close_saying(&self, why: &'static str) {
+        self.bye(CloseCode::Normal, why).await;
+    }
+
+    async fn bye(&self, code: CloseCode, why: &'static str) {
+        self.put(Message::Close(Some(CloseFrame { code, reason: why.into() }))).await;
     }
 }

@@ -120,7 +120,7 @@ fn question(r: &SmartRules) -> (String, Vec<String>) {
         });
     }
     let mut sql = String::from(
-        "SELECT m.id FROM media m WHERE $1 = $1 AND m.storage_id = $2 AND m.length > 0 AND m.path NOT LIKE 'Voice clips/%' AND m.path NOT LIKE 'Voci/%'
+        "SELECT m.id FROM media m WHERE $1::bigint = $1 AND m.storage_id = $2 AND m.length > 0 AND m.path NOT LIKE 'Voice clips/%' AND m.path NOT LIKE 'Voci/%'
 		AND NOT EXISTS (SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = m.id AND jp.station_id = $1 AND jp.is_jingle)",
     );
     if !rules.is_empty() {

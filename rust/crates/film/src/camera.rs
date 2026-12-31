@@ -56,12 +56,12 @@ struct State {
     busy: bool,
     asked: Option<Instant>,
     closed: bool,
-    sound: bool,  // some was found in the recordings
-    count: i64,   // pictures shown
-    over: f64,    // when the host turned it off, 0 before that
+    sound: bool,        // some was found in the recordings
+    count: i64,         // pictures shown
+    over: f64,          // when the host turned it off, 0 before that
     zero: Option<Time>, // see Script
-    behind: f64,  // how late the video is, compared with the broadcast
-    news: u64,    // grows when the script changes
+    behind: f64,        // how late the video is, compared with the broadcast
+    news: u64,          // grows when the script changes
 }
 
 /// One recording: a WebM or MP4 stream, as it comes.

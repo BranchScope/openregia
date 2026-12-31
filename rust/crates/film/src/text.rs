@@ -31,7 +31,8 @@ pub fn system_fonts() -> Vec<&'static str> {
     l
 }
 
-fn folder() -> PathBuf {
+/// Where they are.
+pub fn folder() -> PathBuf {
     FOLDER.get().cloned().unwrap_or_else(|| "/usr/share/fonts/truetype".into())
 }
 

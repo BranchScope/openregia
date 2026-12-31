@@ -47,14 +47,14 @@ impl Marks {
     }
 }
 
-/// Encodes frame by frame, `step` samples at a time. It goes on until `each` answers no, or `stop` is true.
+/// Encodes frame by frame. It wakes up when the broadcast gets to a multiple of `step`, so what ends there leaves at once. It goes on until `each` answers no, or `stop` is true.
 pub fn pour(master: &Master, codec: Codec, kbps: u32, from: i64, step: i64, stop: &AtomicBool, each: &mut dyn FnMut(&[u8], Place) -> bool) -> Result<(), String> {
     let mut e = encoder(codec, kbps)?;
     let mut next = (from - PREROLL * LONGEST).max(0);
     let mut marks = Marks::default();
     let (mut out, mut data) = (vec![], Vec::with_capacity(8192));
     while !stop.load(Ordering::Relaxed) {
-        let blocks = master.read(next, next + step, Duration::from_secs(2));
+        let blocks = master.read(next, (next / step + 1) * step, Duration::from_secs(2));
         let Some(last) = blocks.last() else { continue };
         for b in &blocks {
             let skip = (next - b.from).clamp(0, b.pcm.len() as i64) as usize;

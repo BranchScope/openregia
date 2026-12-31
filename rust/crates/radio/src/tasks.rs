@@ -48,6 +48,7 @@ fn relays() -> Task {
 fn tasks() -> Vec<Task> {
     vec![
         task(1, 0, "statistics", |a| async move { a.sample_listeners().await }),
+        task(1, 0, "viewers", |a| async move { Ok(a.sample_viewers().await) }),
         task(1, 0, "phones", |a| async move { Ok(a.tend_phones().await) }),
         task(1, 0, "integrations", |a| async move {
             for e in a.running() {
@@ -88,7 +89,12 @@ pub(crate) async fn keep(me: Weak<App>) {
         let me = a.clone();
         tokio::spawn(async move { me.clean_lines().await });
     }
-    let quizzes = task(0, 0, "quizzes", |a| async move { Ok(a.end_quizzes().await) });
+    let quizzes = task(0, 0, "quizzes", |a| async move {
+        a.end_quizzes().await;
+        a.fresh_cards().await;
+        Ok(())
+    });
+    let chats = task(0, 0, "chat", |a| async move { Ok(a.follow_chats().await) });
     let who = me.clone();
     tokio::spawn(async move {
         let mut each = interval(Duration::from_secs(5));
@@ -97,6 +103,7 @@ pub(crate) async fn keep(me: Weak<App>) {
             each.tick().await;
             let Some(a) = who.upgrade() else { return };
             quizzes.go(&a);
+            chats.go(&a);
         }
     });
     let mut minute = interval(Duration::from_secs(60));

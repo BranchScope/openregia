@@ -29,6 +29,7 @@ pub fn routes(r: &mut Table) {
     r.on("POST", "/api/bots/speech/{id}", "public", mine, spoke);
     r.on("POST", "/api/bots/command", "public", mine, command);
     r.on("GET", "/api/bots/voice/{token}/{file}", "public", mine, voice);
+    r.on("GET", "/api/bots/video/{token}/{station_id}/{file}", "public", mine, video);
     r.on("GET", "/api/bots/sound/{token}/{station_id}", "public", mine, |c| sound(c, Tap::Samples));
     r.on("GET", "/api/bots/opus/{token}/{station_id}", "public", mine, |c| sound(c, Tap::Calls));
 }
@@ -226,4 +227,55 @@ async fn sound(c: Ctx, what: Tap) -> Answer {
     h.insert(CONTENT_TYPE, HeaderValue::from_static(if wav { "audio/wav" } else { "audio/ogg" }));
     h.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
     Ok(r)
+}
+
+/// The video for the calls, in pieces.
+async fn video(c: Ctx) -> Answer {
+    inside(&c)?;
+    let file = c.piece("file");
+    let kind = match radio::ext(file) {
+        ".m3u8" => "application/vnd.apple.mpegurl",
+        ".mp4" => "video/mp4",
+        ".m4s" => "video/iso.segment",
+        ".ts" => "video/mp2t",
+        ".aac" => "audio/aac",
+        _ => return Err(missing()),
+    };
+    if file.starts_with('.') || !file.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b)) {
+        return Err(missing());
+    }
+    let p = c.app.engine(c.id("station_id")).calls_folder().join(file);
+    let Some(from) = c.q("from").parse::<i64>().ok().filter(|_| file.ends_with(".m3u8")) else {
+        return send::file(&c.head.headers, &p, kind).await.map_err(|_| missing());
+    };
+    // A call reads sound and picture on their own: this way both start from the same piece.
+    let list = tokio::fs::read_to_string(p).await.map_err(|_| missing())?;
+    c.set(CACHE_CONTROL, "no-cache");
+    c.text(kind, list_from(&list, from))
+}
+
+/// Drops the pieces of a playlist that come before a number.
+fn list_from(list: &str, from: i64) -> String {
+    const FIRST: &str = "#EXT-X-MEDIA-SEQUENCE:";
+    let Some((head, rest)) = list.split_once("#EXTINF:") else { return list.into() };
+    let Some(first) = head.split_once(FIRST).and_then(|(_, n)| n.lines().next()?.trim().parse::<i64>().ok()) else { return list.into() };
+    let pieces: Vec<&str> = rest.split("#EXTINF:").collect();
+    let drop = (from - first).clamp(0, pieces.len() as i64 - 1);
+    let head = head.replacen(&format!("{FIRST}{first}"), &format!("{FIRST}{}", first + drop), 1);
+    format!("{head}#EXTINF:{}", pieces[drop as usize..].join("#EXTINF:"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::list_from;
+
+    #[test]
+    fn a_playlist_from_a_piece() {
+        let list = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:7\n#EXTINF:2,\na7.ts\n#EXTINF:2,\na8.ts\n#EXTINF:2,\na9.ts\n";
+        let of = |n: i64, rest: &str| format!("#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:{n}\n{rest}");
+        assert_eq!(list_from(list, 3), list);
+        assert_eq!(list_from(list, 8), of(8, "#EXTINF:2,\na8.ts\n#EXTINF:2,\na9.ts\n"));
+        assert_eq!(list_from(list, 50), of(9, "#EXTINF:2,\na9.ts\n"), "one is always left");
+        assert_eq!(list_from("#EXTM3U\n", 3), "#EXTM3U\n");
+    }
 }

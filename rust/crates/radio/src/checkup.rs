@@ -20,10 +20,6 @@ pub struct Group {
 
 type Job<'a> = BoxFuture<'a, Vec<Check>>;
 
-fn ok(title: String) -> Check {
-    Check::new("ok", title, String::new(), "", "")
-}
-
 fn plain(id: &str) -> String {
     note(id, &[])
 }
@@ -38,7 +34,7 @@ async fn together(l: Vec<Job<'_>>) -> Vec<Check> {
 }
 
 /// Opens a connection and closes it.
-async fn knock(host: &str, port: u16, seconds: u64) -> Result<()> {
+pub(crate) async fn knock(host: &str, port: u16, seconds: u64) -> Result<()> {
     match timeout(Duration::from_secs(seconds), TcpStream::connect((host, port))).await {
         Ok(Ok(_)) => Ok(()),
         Ok(Err(e)) => Err(Error::from_net(&e, host)),
@@ -51,7 +47,7 @@ impl Engine {
     pub async fn check_up(&self, server: bool) -> Result<Vec<Group>> {
         let mut plan = self.health().await?;
         if plan.is_empty() {
-            plan.push(ok(plain("music_programming_and_broadcasting_have_no")));
+            plan.push(Check::ok(plain("music_programming_and_broadcasting_have_no")));
         }
         let most = Duration::from_secs(40);
         let within = async |f: Job<'_>| timeout(most, f).await.unwrap_or_default();
@@ -89,7 +85,7 @@ impl Engine {
                 let open = knock(&host, port.parse().unwrap_or(0), 6).await.is_ok();
                 let args: [(&str, &dyn std::fmt::Display); 2] = [("port", &port), ("name", &name)];
                 vec![match open {
-                    true => ok(note("port_port_is_open", &args)),
+                    true => Check::ok(note("port_port_is_open", &args)),
                     false => Check::new("warning", note("port_port_is_closed", &args), plain("open_it_where_the_server_is"), "", ""),
                 }]
             }
@@ -113,7 +109,7 @@ async fn hear(u: String, name: String) -> Check {
     match lufs {
         l if !l.is_finite() || l < -60.0 => Check::new("error", note("name_is_silent", &n), nothing, "queue", "check_the_queue"),
         l if l < -28.0 => Check::new("warning", note("name_is_very_quiet", &n), volume, "audio/sound", "open_the_settings"),
-        _ => Check { detail: volume, ..ok(note("name_can_be_heard", &n)) },
+        _ => Check { detail: volume, ..Check::ok(note("name_can_be_heard", &n)) },
     }
 }
 
@@ -134,10 +130,10 @@ impl App {
                 settings,
             )];
         }
-        let mut out = vec![ok(note("address_leads_here", &[("address", &base)]))];
+        let mut out = vec![Check::ok(note("address_leads_here", &[("address", &base)]))];
         if let Some(end) = r.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| crate::https::expiry(t.peer_certificate()?)) {
             let title = note("certificate_valid_until", &[("date", &end.at(&jiff::tz::TimeZone::system()).strftime("%Y-%m-%d"))]);
-            out.push(if -end.ago() < 10.0 * 86400.0 { Check::new("warning", title, String::new(), "/system", settings) } else { ok(title) });
+            out.push(if -end.ago() < 10.0 * 86400.0 { Check::new("warning", title, String::new(), "/system", settings) } else { Check::ok(title) });
         } else if !secure {
             out.push(Check::new("warning", plain("visitors_arrive_without_https"), plain("browsers_then_block_microphone_and_notifications"), "/system", settings));
         }
@@ -153,7 +149,7 @@ impl App {
                 Ok(_) if t.elapsed().as_millis() > 300 => {
                     vec![Check::new("warning", note("name_answers_slowly", &[("name", &name), ("ms", &t.elapsed().as_millis())]), String::new(), "", "")]
                 }
-                Ok(_) => vec![ok(note("name_answers", &[("name", &name)]))],
+                Ok(_) => vec![Check::ok(note("name_answers", &[("name", &name)]))],
             }
         };
         let machine = async { self.check_machine() };
@@ -178,17 +174,17 @@ impl App {
             out.push(match free {
                 n if n < 1_000_000_000 => bad("error"),
                 n if n < 4_000_000_000 || n < total / 20 => bad("warning"),
-                _ => ok(title),
+                _ => Check::ok(title),
             });
         }
         let m = machine::memory();
         if let (Some(free), Some(total)) = (m.get("MemAvailable"), m.get("MemTotal")) {
             let title = note("n_gb_free_of_memory", &[("free", &gb(*free)), ("total", &gb(*total))]);
-            out.push(if *free < 300_000_000 { Check::new("warning", title, small(), "", "") } else { ok(title) });
+            out.push(if *free < 300_000_000 { Check::new("warning", title, small(), "", "") } else { Check::ok(title) });
         }
         let percent = (machine::waiting()[1] / machine::cores() as f64 * 100.0) as i64;
         let title = note("the_processor_works_at_percent", &[("percent", &percent)]);
-        out.push(if percent > 90 { Check::new("warning", title, small(), "", "") } else { ok(title) });
+        out.push(if percent > 90 { Check::new("warning", title, small(), "", "") } else { Check::ok(title) });
         out
     }
 
@@ -200,7 +196,7 @@ impl App {
             Ok(r) => r,
             Err(e) => return vec![Check::new("warning", plain("the_server_cant_reach_the_internet"), Error::from_net(&e, &page).pack(), "", "")],
         };
-        let mut out = vec![ok(plain("the_server_reaches_the_internet"))];
+        let mut out = vec![Check::ok(plain("the_server_reaches_the_internet"))];
         let date = r.headers().get("date").and_then(|v| v.to_str().ok()).and_then(|v| jiff::fmt::rfc2822::parse(v).ok());
         if let Some(d) = date {
             let off = Time::from(&d).ago().abs();
@@ -219,7 +215,7 @@ impl App {
         } else if !self.recoverable().await {
             Check::new("warning", plain("there_is_no_recovery_code"), plain("without_one_a_lost_server_loses_its_keys"), page, "backups")
         } else {
-            ok(plain("keys_and_passwords_are_sealed"))
+            Check::ok(plain("keys_and_passwords_are_sealed"))
         }]
     }
 
@@ -228,7 +224,7 @@ impl App {
         let bad = |title| vec![Check::new("warning", title, plain("without_one_a_broken_disk_loses_everything"), "/system/backups", "backups")];
         let Some(b) = l.first() else { return bad(plain("no_backups_yet")) };
         let last = note("last_backup_when", &[("when", &b.created_at.at(&jiff::tz::TimeZone::system()).strftime("%Y-%m-%d"))]);
-        if b.created_at.ago() > 8.0 * 86400.0 { bad(last) } else { vec![ok(last)] }
+        if b.created_at.ago() > 8.0 * 86400.0 { bad(last) } else { vec![Check::ok(last)] }
     }
 
     async fn check_stores(&self) -> Vec<Check> {
@@ -239,7 +235,7 @@ impl App {
             }
         }
         if out.is_empty() {
-            out.push(ok(plain("files_can_be_written_and_read")));
+            out.push(Check::ok(plain("files_can_be_written_and_read")));
         }
         out
     }
@@ -272,7 +268,7 @@ impl App {
             return vec![Check::new("info", plain("no_email_server"), plain("without_it_forgotten_passwords_cant_be_recovered"), "/system", page)];
         }
         vec![match knock(&s.smtp_host, s.smtp_port as u16, 8).await {
-            Ok(()) => ok(note("name_answers", &[("name", &s.smtp_host)])),
+            Ok(()) => Check::ok(note("name_answers", &[("name", &s.smtp_host)])),
             Err(e) => Check::new("warning", note("the_email_server_cant_be_reached", &[("error", &e.pack())]), String::new(), "/system", page),
         }]
     }

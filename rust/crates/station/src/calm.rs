@@ -117,6 +117,7 @@ pub fn receive(st: &Arc<Station>, socket: OwnedFd, person: Arc<Person>, mount: A
 fn intro(g: &mut Guest, mount: &Mount) -> Result<(), ()> {
     let Ok(sound) = std::fs::read(&g.person.visitor.intro) else { return Ok(()) };
     let second = mount.want().kbps.max(64) as usize * 125;
+    g.person.before.store((sound.len() * 1000 / second) as i64, Ordering::Relaxed);
     let mut rest = &sound[..];
     let mut n = (second as f64 * g.person.visitor.burst.max(1.0)) as usize;
     while !rest.is_empty() {

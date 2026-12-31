@@ -183,6 +183,13 @@ impl Engine {
     }
 }
 
+impl Engine {
+    /// Whether a show may come back on air: its browser is still sending it.
+    pub(crate) fn show_goes_on(&self, session: i64) -> bool {
+        self.app.lines.lock().unwrap().values().any(|l| l.e.id == self.id && l.s.lock().unwrap().now.session == session && !l.is_over())
+    }
+}
+
 impl Line {
     fn new(id: &str, held: f64, e: Arc<Engine>, dj: Streamer, dir: PathBuf, now: Kept, ended: bool) -> Line {
         let s = State {
@@ -297,6 +304,12 @@ impl Line {
         self.told();
     }
 
+    /// Whether nothing else of it goes on air.
+    fn is_over(&self) -> bool {
+        let s = self.s.lock().unwrap();
+        s.ended || s.now.total > 0 && s.now.have >= s.now.total
+    }
+
     /// Ends a show that nobody is sending anymore. What is missing can still arrive.
     fn leave(&self) {
         let live = {
@@ -351,6 +364,7 @@ impl Line {
             s.airing = true;
         }
         while self.enough().await {
+            self.back_on_air().await;
             let went = self.once(&ready).await;
             let mut s = self.s.lock().unwrap();
             s.live = None;
@@ -363,6 +377,20 @@ impl Line {
             if s.ended {
                 return;
             }
+        }
+    }
+
+    /// A station that starts again takes a moment: a show that was on air waits for it.
+    async fn back_on_air(&self) {
+        for _ in 0..100 {
+            let waits = {
+                let s = self.s.lock().unwrap();
+                s.now.session > 0 && !s.ended
+            };
+            if !waits || self.e.running() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
     }
 

@@ -11,7 +11,9 @@ base.workspace = true
 base64.workspace = true
 bytes.workspace = true
 data.workspace = true
+async-compression = { version = "0.4", features = ["tokio", "gzip"] }
 files.workspace = true
+film.workspace = true
 futures-util = "0.3"
 hex = "0.4"
 http = "1"
@@ -39,6 +41,7 @@ tokio-util = { version = "0.7", features = ["io", "rt"] }
 tracing.workspace = true
 url = "2"
 vault.workspace = true
+video.workspace = true
 wire.workspace = true
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 talk = { version = "2.0.0-dev", path = "../talk" }

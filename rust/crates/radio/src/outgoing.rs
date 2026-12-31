@@ -1,6 +1,5 @@
 //! What leaves for the outside when something happens. To be written: webhooks, automations, Telegram, notices.
 
-use crate::engine::Engine;
 use crate::{App, Result, other};
 use data::LiveSession;
 use std::path::PathBuf;
@@ -55,95 +54,5 @@ impl App {
     pub(crate) async fn draw_poster(&self, st: &data::Station, sh: &data::Show, _shape: &str, _when: &str) -> Result<Vec<u8>> {
         let _ = st;
         Ok(tokio::fs::read(self.show_art(sh.id)).await.unwrap_or_default())
-    }
-}
-
-/// Where the station is on air right now, besides its own addresses.
-#[derive(Clone, Debug, serde::Serialize)]
-pub struct Away {
-    /// live, call
-    pub kind: &'static str,
-    pub platform: String,
-    pub name: String,
-    pub viewers: Option<i64>,
-    /// Why the viewers are not known.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub why: String,
-}
-
-impl crate::App {
-    pub fn elsewhere(&self, _station: i64) -> Vec<Away> {
-        vec![]
-    }
-}
-
-impl Engine {
-    /// Where the video of the public page is, if people can watch it.
-    pub fn watch(&self) -> Option<PathBuf> {
-        None
-    }
-    pub(crate) fn air_video(&self) -> crate::Pictures {
-        Default::default()
-    }
-    pub(crate) async fn check_platforms(&self) -> Vec<crate::Check> {
-        vec![]
-    }
-    pub(crate) fn refresh_video(&self) {}
-    pub(crate) fn page_here(&self) -> bool {
-        false
-    }
-}
-
-impl Engine {
-    /// Frames of the video skipped because the processor could not keep up.
-    pub fn video_late(&self) -> i64 {
-        0
-    }
-    /// The lives of the station: number, platform, and whether the platform is receiving.
-    pub(crate) fn lives_on_air(&self) -> Vec<(i64, String, bool)> {
-        vec![]
-    }
-}
-
-impl Engine {
-    /// Ends the video of a show, and keeps it.
-    pub(crate) async fn keep_show(&self, _s: &LiveSession) {}
-}
-
-pub(crate) const LIVES_KEPT: std::time::Duration = std::time::Duration::from_secs(30);
-
-/// The qualities of a video, by their lines.
-const VIDEO_QUALITIES: [&str; 6] = ["2160", "1440", "1080", "720", "480", "360"];
-
-pub(crate) fn is_video_quality(id: &str) -> bool {
-    VIDEO_QUALITIES.contains(&id)
-}
-
-/// Puts right the pictures a second that people chose.
-pub(crate) fn clean_frames(choice: &str) -> &str {
-    if ["50", "60", "auto"].contains(&choice) { choice } else { "" }
-}
-
-impl App {
-    /// How many people watch one of the lives or of the calls, and why it is not known.
-    pub fn watching(&self, _kind: &str, _id: i64) -> (Option<i64>, String) {
-        (None, String::new())
-    }
-    /// Takes the comments that the account of a station has read.
-    pub(crate) async fn bot_chat(&self, _account: i64, _l: &[crate::bots::BotMessage]) -> Result<()> {
-        Ok(())
-    }
-}
-
-impl Engine {
-    /// Applies a change to the lives, to the calls or to the settings of the video.
-    pub async fn sync_video(&self) {
-        self.calls.forget();
-    }
-    pub(crate) async fn calls_pace(&self) -> i64 {
-        30
-    }
-    pub(crate) async fn telegram_lives(&self) -> Vec<String> {
-        vec![]
     }
 }

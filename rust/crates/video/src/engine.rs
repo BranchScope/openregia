@@ -468,7 +468,10 @@ impl Works {
                     c.place(n, t.at);
                 }
                 let card = &t.show.card;
-                *self.song.lock().unwrap() = Some(Song { started: card.started, at: t.at, position: t.position(), lyrics: card.lyrics.clone() });
+                let mut song = self.song.lock().unwrap();
+                let same = song.take().map(|s| s.lyrics).filter(|l| **l == card.lyrics);
+                let lyrics = same.unwrap_or_else(|| Arc::new(card.lyrics.clone()));
+                *song = Some(Song { started: card.started, at: t.at, position: t.position(), lyrics });
             }
             let pcm: Pcm = Arc::new(pcm);
             list.iter().for_each(|x| x.moment(t.clone(), pcm.clone()));

@@ -2,8 +2,8 @@
 
 use crate::area::{Picture, Rgb};
 use crate::lyrics::Line;
-use base::Time;
 use base::Piece;
+use base::Time;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
