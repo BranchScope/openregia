@@ -3,7 +3,7 @@
 //   node .github/announce.mjs                posts on Telegram the releases that are not there yet, oldest first, and
 //                                            brings the older posts up to date with what the changelog says now
 //   node .github/announce.mjs channel        gives the channel its picture and its description, from .github/channel
-//   node .github/announce.mjs ideas          sends the ideas for the next version to the owner of the channel, in private
+//   node .github/announce.mjs ideas [FILE…]  sends the ideas for the next versions to the owner of the channel, in private
 // Each release remembers its post: the link to it stays at the end of its notes. The channel shows what is in
 // docs/releases/<version>/channel, in the order of the names, or else the pictures of the changelog. Once a version is out, its pictures and videos stay as they are.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -149,13 +149,16 @@ async function channel() {
 }
 
 /** The ideas go to whoever owns the channel, who decides. Nothing about them ends up in the log. */
-async function ideas() {
+async function ideas(files) {
   const owner = (await telegram('getChatAdministrators', { chat_id: '@' + CHANNEL })).find((x) => x.status === 'creator')?.user
   if (owner?.username?.toLowerCase() !== repo.split('/')[0].toLowerCase()) return console.log('::warning::The channel and the repository have owners of different names: nothing sent.')
-  const parts = [''] // a message holds 4096 characters
-  for (const x of (await alive(forTelegram(readFileSync('docs/it/ideas.md', 'utf8').replaceAll('\r', ''), 'main'))).split('\n\n')) {
-    if (visible(parts.at(-1) + x) > 3800) parts.push('')
-    parts[parts.length - 1] += (parts.at(-1) && '\n\n') + x
+  const parts = []
+  for (const f of files) {
+    parts.push('') // a message holds 4096 characters
+    for (const x of (await alive(forTelegram(readFileSync(f, 'utf8').replaceAll('\r', ''), 'main'))).split('\n\n')) {
+      if (visible(parts.at(-1) + x) > 3800) parts.push('')
+      parts[parts.length - 1] += (parts.at(-1) && '\n\n') + x
+    }
   }
   try {
     for (const text of parts) await telegram('sendMessage', { chat_id: owner.id, parse_mode: 'HTML', text, link_preview_options: { is_disabled: true } })
@@ -168,7 +171,7 @@ async function ideas() {
 
 if (process.argv[2] === 'notes') console.log(notes(process.argv[3]))
 else if (!BOT_TOKEN) console.log('::notice::No BOT_TOKEN among the secrets of the repository: nothing goes to Telegram.')
-else if (process.argv[2] === 'ideas') await ideas()
+else if (process.argv[2] === 'ideas') await ideas(process.argv.length > 3 ? process.argv.slice(3) : ['docs/it/ideas.md'])
 else if (process.argv[2] === 'channel') await channel()
 else {
   const known = versions(), posts = [], fixes = []

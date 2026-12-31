@@ -1,9 +1,9 @@
-# The ideas for the next version, sent in private to the owner of t.me/openregia, who chooses among them.
+# The ideas for the next versions, sent in private to the owner of t.me/openregia, who chooses among them.
 name: Ideas
 on:
   push:
     branches: [main]
-    paths: [docs/it/ideas.md, .github/workflows/ideas.yml]
+    paths: ['docs/it/ideas*.md']
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: node .github/announce.mjs ideas
+        with:
+          fetch-depth: 50
+      # Only the lists that changed: the others were read already.
+      - run: |
+          changed=$(git diff --name-only --diff-filter=AM "$BEFORE" HEAD -- 'docs/it/ideas*.md' 2>/dev/null || true)
+          node .github/announce.mjs ideas ${changed:-docs/it/ideas.md}
         env:
+          BEFORE: ${{ github.event.before }}
           BOT_TOKEN: ${{ secrets.BOT_TOKEN || secrets.TELEGRAM_BOT_TOKEN }}
