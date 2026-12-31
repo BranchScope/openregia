@@ -61,6 +61,23 @@ func (s *Server) rundownRoutes() {
 	})
 }
 
+// whereItIs finds the item that is on air after somebody has moved, added or removed the others.
+func whereItIs(old *model.Rundown, items []model.RundownItem) int {
+	if old.StartedAt == nil || old.Index >= len(old.Items) {
+		return max(min(old.Index, len(items)-1), 0)
+	}
+	now, best := old.Items[old.Index], -1
+	for i, x := range items {
+		if x.Kind == now.Kind && x.Title == now.Title && (best < 0 || max(i-old.Index, old.Index-i) < max(best-old.Index, old.Index-best)) {
+			best = i
+		}
+	}
+	if best < 0 { // it has another title, or it is gone
+		best = min(old.Index, len(items)-1)
+	}
+	return max(best, 0)
+}
+
 func promptedBy(c *Ctx) (*model.Rundown, error) {
 	key := c.R.PathValue("key")
 	if len(key) < 16 {
@@ -116,7 +133,7 @@ var rundowns = resource[model.Rundown]{
 		if old == nil {
 			m.Key, m.StartedAt, m.Index, m.Since = core.Token(18), nil, 0, nil
 		} else { // where the show is does not change by writing
-			m.Key, m.StartedAt, m.Index, m.Since, m.CreatedAt = old.Key, old.StartedAt, min(old.Index, max(len(m.Items)-1, 0)), old.Since, old.CreatedAt
+			m.Key, m.StartedAt, m.Index, m.Since, m.CreatedAt = old.Key, old.StartedAt, whereItIs(old, m.Items), old.Since, old.CreatedAt
 		}
 		m.UpdatedAt = time.Now()
 		return nil

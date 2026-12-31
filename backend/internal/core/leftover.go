@@ -29,7 +29,20 @@ type leftover struct {
 // leaving are the ones on their way.
 type leaving struct {
 	sync.Mutex
-	now map[leftover]bool
+	now    map[leftover]bool
+	failed map[leftover]time.Time // since when
+}
+
+// stuck counts those the storage has not wanted for a few minutes. One that is taking a long time to go up is fine.
+func (l *leaving) stuck(now time.Time) (n int) {
+	l.Lock()
+	defer l.Unlock()
+	for _, t := range l.failed {
+		if now.Sub(t) > 5*time.Minute {
+			n++
+		}
+	}
+	return n
 }
 
 const waitingDir = "waiting"
@@ -61,13 +74,18 @@ func (a *App) send(x leftover) (left bool, err error) {
 		return false, nil
 	}
 	if a.leaving.now == nil {
-		a.leaving.now = map[leftover]bool{}
+		a.leaving.now, a.leaving.failed = map[leftover]bool{}, map[leftover]time.Time{}
 	}
 	a.leaving.now[x] = true
 	a.leaving.Unlock()
 	defer func() {
 		a.leaving.Lock()
 		delete(a.leaving.now, x)
+		if err == nil {
+			delete(a.leaving.failed, x)
+		} else if a.leaving.failed[x].IsZero() {
+			a.leaving.failed[x] = time.Now()
+		}
 		a.leaving.Unlock()
 	}()
 	list := a.waiting()[x]

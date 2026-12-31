@@ -1,4 +1,4 @@
-# When the storage of the recordings does not answer at the end of a show, what the show leaves behind waits, and leaves later.
+# 1.10.2: when the storage of the recordings does not answer at the end of a show, what the show leaves behind waits, and leaves later.
 from lib import *
 import hashlib, http.server, re, socket, threading, time
 c=admin(); S="/api/stations/1"; ME=socket.gethostbyname(socket.gethostname())

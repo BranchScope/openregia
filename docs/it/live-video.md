@@ -202,7 +202,7 @@ Il computer aveva una NVIDIA RTX 5070 Ti. Da lì al server partono i video finit
 - Con un computer collegato, i fotogrammi al secondo in **Automatico** sono 60.
 - Crea tutti i video in diretta della stazione: quelli per le piattaforme, per la pagina pubblica, per le chiamate Telegram, e quello che [conservi di tutta la diretta](#il-video-di-tutta-la-diretta).
 
-Finora è stato provato con una scheda NVIDIA, con il programma per Linux. Quelli per Windows e Mac nascono dallo stesso codice e sono stati compilati, ma non ancora aperti su un computer vero. Se li provi, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues).
+Finora è stato provato con una scheda NVIDIA, con il programma per Linux. Quello per Windows è stato aperto con Wine, che fa le veci di Windows su Linux: scarica FFmpeg, fa il video, parte con il computer e si aggiorna da solo. Su un Windows vero non è ancora stato provato. Quello per Mac nasce dallo stesso codice ed è stato compilato, ma non aperto. Se li provi, [raccontaci com'è andata](https://github.com/BranchScope/openregia/issues).
 
 ## Cosa serve al server
 
