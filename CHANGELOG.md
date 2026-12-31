@@ -4,7 +4,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 
 ## 1.10.3
 
-**Warnings that say what happened, and the Windows program tried for real**
+**Warnings that say what happened, and the first trial of the Windows program**
 
 - 🌡️ "The sound stopped 3 times in ten minutes" used to send you to the logs. Now the [warning](docs/upkeep.md#what-the-server-is-doing) says why, when the server knows: the disk did not answer, and for how many seconds, or the processor had too much to do. You find it in **System > Server status** and in the Telegram remote control
 - 🖥️ When the provider takes part of the processor, the warning also says what you can do in the meantime, if the server is making the live video: let your computer make it, in **Integrations > Live video**
