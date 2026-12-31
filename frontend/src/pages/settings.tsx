@@ -71,7 +71,7 @@ export function useStationForm() {
       flag: (n: keyof Station[K]) => ({ checked: !!o[n], onChange: (x: boolean) => set(n, x as any) }),
     }
   }
-  return { ...f, ready, sub, now, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => f.setV(JSON.parse(saved.current))} /> }
+  return { ...f, ready, stored: q.data, sub, now, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => f.setV(JSON.parse(saved.current))} /> }
 }
 
 const zones: string[] = (() => {

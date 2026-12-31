@@ -405,7 +405,7 @@ impl Engine {
     pub(crate) fn want(&self) {
         let mut a = self.air.lock().unwrap();
         a.want = true;
-        a.error = if has_code(&self.st().broadcast) { note("on_air_without_your_liquidsoap_code", &[]) } else { String::new() };
+        a.error = if has_code(&self.st().broadcast) { note("on_air_and_your_liquidsoap_code_is_kept", &[]) } else { String::new() };
         self.changed.notify_one();
     }
 

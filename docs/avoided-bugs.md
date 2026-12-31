@@ -8,7 +8,7 @@ Each one has an automatic test in `backend/livetest` or among the backend tests.
 
 | Report | Problem | In OpenRegia | Test |
 |---|---|---|---|
-| [8747](https://github.com/AzuraCast/AzuraCast/issues/8747), [8774](https://github.com/AzuraCast/AzuraCast/issues/8774) | The queue on screen and the audio drift apart after skips, "play now" and restarts | There is a single queue, kept by the server; Liquidsoap asks for one track at a time | t2, t5 |
+| [8747](https://github.com/AzuraCast/AzuraCast/issues/8747), [8774](https://github.com/AzuraCast/AzuraCast/issues/8774) | The queue on screen and the audio drift apart after skips, "play now" and restarts | There is a single queue, kept by the server; the sound engine is given one track at a time | t2, t5 |
 | [7554](https://github.com/AzuraCast/AzuraCast/issues/7554), [7928](https://github.com/AzuraCast/AzuraCast/issues/7928) | Playlists that must interrupt start late or go back to the old track | The break goes to the top of the queue and the track fades: on air about 3 seconds after the set time | t9 |
 | [8054](https://github.com/AzuraCast/AzuraCast/issues/8054) | The DJ still looks live after disconnecting | The status is that of the actual connection | t3, t9 |
 | [7599](https://github.com/AzuraCast/AzuraCast/issues/7599) | Two back-to-back DJs end up in the same recording | Every connection has its own session and its own file | t3 |

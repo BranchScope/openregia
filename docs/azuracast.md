@@ -1,6 +1,6 @@
 # OpenRegia and AzuraCast
 
-[AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
+[AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Rust and React, and contains none of AzuraCast's code, text or artwork.
 
 This page compares OpenRegia 1.10.0 with AzuraCast 0.24.5, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
@@ -65,13 +65,13 @@ Stations, music, playlists, schedule, sound qualities and DJs come over from a b
 
 At the end OpenRegia tells you what it moved and what needs a look. The stations you already have here stay as they are.
 
-What does not come over: the people who sign in to the control panel, integrations, podcasts, recordings and past statistics. Your own Liquidsoap code is not moved either, because the two programs use it in different points: copy into **Audio** the parts you still need. Playlists made of other playlists arrive empty and off.
+What does not come over: the people who sign in to the control panel, integrations, podcasts, recordings and past statistics. Your own Liquidsoap code is not moved either, because OpenRegia has a sound engine of its own. Playlists made of other playlists arrive empty and off.
 
 Before pointing your domain here, let the two servers play together for a day. When you are ready, change the address of the domain: the listeners follow.
 
 ## What AzuraCast has and OpenRegia does not
 
-- Plugins. (Your own code inside the Liquidsoap configuration works in both.)
+- Plugins, and your own code inside the configuration of Liquidsoap.
 - Music on Dropbox, and podcasts that follow a playlist.
 - Icecast and Shoutcast as separate servers, for those who need them.
 - Many more years on the air, and a much larger community.
@@ -95,7 +95,7 @@ Measured on December 31, 2026. The time to the first song is the middle one of t
 
 This comparison was useful to us too. In the first round 500 listeners cost OpenRegia 50% of a core, much more than AzuraCast: the sound left in too many tiny pieces. We fixed it.
 
-Most of the difference comes from how they are made. AzuraCast puts about ten services in one container: PHP, MariaDB, a cache, Icecast, nginx, an SFTP server and others. In OpenRegia one Go program does the work of most of them: it keeps the queue and is itself the streaming server.
+Most of the difference comes from how they are made. AzuraCast puts about ten services in one container: PHP, MariaDB, a cache, Icecast, nginx, an SFTP server and others. In OpenRegia one program does the work of most of them: it keeps the queue, mixes the sound and is itself the streaming server.
 
 ### Try it yourself
 

@@ -1725,14 +1725,11 @@
     "emergency_track_uploaded": "应急曲目已上传",
     "upload_a_file": "上传文件",
     "liquidsoap_code": "Liquidsoap 代码",
-    "for_those_who_know_liquidsoap_blocks": "适合了解 <a>Liquidsoap</a> 的人:添加到生成配置中的代码块。如果某个代码块有错误,电台会继续使用之前的版本并通知你。",
     "at_the_beginning": "开头",
     "before_the_crossfades": "交叉淡化之前",
     "before_live_shows": "直播之前",
     "before_the_output": "输出之前",
     "at_the_end_code_position": "结尾",
-    "the_saved_configuration_is_valid": "已保存的配置有效",
-    "check_the_saved_configuration": "检查已保存的配置",
     "add_a_server": "添加服务器",
     "if_you_have_icecast_or_shoutcast": "如果你有 Icecast 或 Shoutcast 主机,OpenRegia 也可以在那里播出,并把那里的听众计入你的听众。",
     "type": "类型",
@@ -3971,10 +3968,10 @@
     "connected_with_card": "已连接。编码方式:{card}",
     "made_by": "制作者",
     "delete_computer_question": "删除“{name}”?",
-    "no_show_chosen": "无",
     "computer_makes_n_videos": {
       "other": "正在制作 {n} 个视频:{list}"
-    }
+    },
+    "no_show_chosen": "无"
   },
   "bots": {
     "calls_tab": "通话",
@@ -4161,7 +4158,6 @@
     "silence": "静音",
     "the_sound_reaches_its_maximum": "声音达到最高电平并被削波:请降低曲目的目标音量。",
     "name_changes_the_sound_of_the_files": "“{name}”会改变文件的声音。想听到原样,请选择<a>{none}</a>。",
-    "your_own_code_may_change_the_sound": "你自己的 Liquidsoap 代码可能会改变文件的声音。",
     "only_the_volume_changes": "从文件到播出,只有<a>音量</a>发生变化。之后每个地址按自己的格式压缩一次。",
     "nothing_changes_the_sound": "从文件到播出,声音没有任何改变。之后每个地址按自己的格式压缩一次。",
     "measured": "实测",
@@ -4500,8 +4496,10 @@
     "building_playlists_and_schedule": "正在创建播放列表和节目表",
     "keep_this_page_open": "请保持此页面打开",
     "tracks_that_were_not_in_the_backup_n": "备份中没有的曲目：{n}。请上传后加入播放列表。",
-    "your_liquidsoap_code_was_not_moved": "你自己的 Liquidsoap 代码未迁移：如仍需要，请复制到“音频”中。",
+    "your_liquidsoap_code_was_not_moved": "你自己的 Liquidsoap 代码未迁移：OpenRegia 有自己的声音引擎，不会运行它。",
     "a_trial_sends_nothing_outside": "这是试用副本：不会向外发送任何内容。",
+    "on_air_and_your_liquidsoap_code_is_kept": "正在播出，但未使用你的 Liquidsoap 代码：此版本有自己的引擎，不会运行它。代码仍保存在“音频”中：清空那里的输入框，此提示就会消失。",
+    "liquidsoap_code_from_before": "此版本有自己的声音引擎，不会运行这段为 1.x 引擎编写的代码。它保留在这里，方便你复制或退回旧版本。不再需要时，清空输入框即可。",
     "your_liquidsoap_code_does_not_run": "你自己的 Liquidsoap 代码在此版本中无法运行，但会原样保留。清空“音频”中的输入框即可不使用它继续。",
     "the_sound_engine_stopped_on_its_own_after": "音频引擎在 {duration} 后自行停止",
     "djs_who_need_a_new_password_n": "需要新密码的 DJ：{n}。",

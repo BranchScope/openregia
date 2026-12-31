@@ -23,7 +23,7 @@ Upload music, build the schedule, go live from the browser and see what people a
 
 OpenRegia is a free, self-hosted web radio management suite. One command installs everything a station needs: the AutoDJ, the streaming server, the live studio, public pages and statistics. One server can run several stations.
 
-It is inspired by [AzuraCast](https://www.azuracast.com), which showed how friendly a self-hosted radio can be. OpenRegia starts from the same idea with a new engine, written in Go and React, and takes it further: [what is different](docs/azuracast.md).
+It is inspired by [AzuraCast](https://www.azuracast.com), which showed how friendly a self-hosted radio can be. OpenRegia starts from the same idea with a new engine, written in Rust and React, and takes it further: [what is different](docs/azuracast.md).
 
 The interface speaks **17 languages** and follows the browser of each person: Chinese, Dutch, English, French, German, Italian, Japanese, Polish, Portuguese, Romanian, Russian, Spanish, Turkish, Ukrainian, and even Barese, Neapolitan and Venetian. Every translation is [a single, readable file](CONTRIBUTING.md#translations), so adding or correcting yours is easy.
 
@@ -159,7 +159,7 @@ Create the account under **DJs and recordings**: the page shows the details to c
 
 ## What is inside
 
-One Go process keeps the queue, the listeners and the DJs, and is itself the streaming server. [Liquidsoap](https://www.liquidsoap.info) handles the audio, one process per station, and asks Go for the next song. [PostgreSQL](https://www.postgresql.org) stores the data, [nginx](https://nginx.org) sits in front, and the interface is React with Tailwind CSS. It all runs in three Docker containers.
+It is all written in Rust, sound engine included. Every station is a process of its own, which mixes the music, encodes it and gives it to the listeners. Another process keeps the queues, the DJs and the control panel: if it starts again, the stations play on. [PostgreSQL](https://www.postgresql.org) stores the data, [nginx](https://nginx.org) sits in front, and the interface is React with Tailwind CSS. It all runs in three Docker containers.
 
 What changed in every version: [CHANGELOG.md](CHANGELOG.md). What the public bug reports of AzuraCast taught us: [docs/avoided-bugs.md](docs/avoided-bugs.md). Ideas for the future: [docs/ideas.md](docs/ideas.md).
 
@@ -178,4 +178,4 @@ Found a bug or missing something? [Open an issue](https://github.com/BranchScope
 
 OpenRegia is free software under the [GNU AGPL v3](LICENSE) or later. You can use it, change it and make money with your radio. If you offer a modified version to others over a network, you must share your changes under the same license.
 
-The ready-made images also contain programs by other people, each with its own license: Liquidsoap, FFmpeg, PostgreSQL, nginx, whisper.cpp and the AAC encoder of Fraunhofer (its [license](https://github.com/mstorsjo/fdk-aac/blob/v2.0.3/NOTICE) is in `/opt/aac` too).
+The ready-made images also contain programs by other people, each with its own license: FFmpeg, PostgreSQL, nginx, whisper.cpp and the AAC encoder of Fraunhofer (its [license](https://github.com/mstorsjo/fdk-aac/blob/v2.0.3/NOTICE) is in `/opt/aac` too).

@@ -8,7 +8,7 @@ Ognuno ha una prova automatica in `backend/livetest` o fra le prove del backend.
 
 | Segnalazione | Problema | In OpenRegia | Prova |
 |---|---|---|---|
-| [8747](https://github.com/AzuraCast/AzuraCast/issues/8747), [8774](https://github.com/AzuraCast/AzuraCast/issues/8774) | La coda sullo schermo e l'audio si separano dopo salti, «in onda adesso» e riavvii | C'è una sola coda, tenuta dal server; Liquidsoap chiede un brano alla volta | t2, t5 |
+| [8747](https://github.com/AzuraCast/AzuraCast/issues/8747), [8774](https://github.com/AzuraCast/AzuraCast/issues/8774) | La coda sullo schermo e l'audio si separano dopo salti, «in onda adesso» e riavvii | C'è una sola coda, tenuta dal server; il motore audio riceve un brano alla volta | t2, t5 |
 | [7554](https://github.com/AzuraCast/AzuraCast/issues/7554), [7928](https://github.com/AzuraCast/AzuraCast/issues/7928) | Le playlist che devono interrompere partono in ritardo o tornano al brano di prima | L'interruzione va in cima alla coda e il brano sfuma: in onda circa 3 secondi dopo l'ora stabilita | t9 |
 | [8054](https://github.com/AzuraCast/AzuraCast/issues/8054) | Il DJ sembra ancora in diretta dopo essersi scollegato | Lo stato è quello della connessione reale | t3, t9 |
 | [7599](https://github.com/AzuraCast/AzuraCast/issues/7599) | Due DJ uno dopo l'altro finiscono nella stessa registrazione | Ogni connessione ha la sua sessione e il suo file | t3 |

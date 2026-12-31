@@ -1760,14 +1760,11 @@
     "emergency_track_uploaded": "Noodnummer geüpload",
     "upload_a_file": "Bestand uploaden",
     "liquidsoap_code": "Liquidsoap-code",
-    "for_those_who_know_liquidsoap_blocks": "Voor wie <a>Liquidsoap</a> kent: blokken die aan de gegenereerde configuratie worden toegevoegd. Zit er een fout in een blok, dan gaat de zender verder met de vorige versie en krijg je bericht.",
     "at_the_beginning": "Aan het begin",
     "before_the_crossfades": "Voor de crossfades",
     "before_live_shows": "Voor de live-uitzendingen",
     "before_the_output": "Voor de uitgang",
     "at_the_end_code_position": "Aan het einde",
-    "the_saved_configuration_is_valid": "De opgeslagen configuratie is geldig",
-    "check_the_saved_configuration": "Opgeslagen configuratie controleren",
     "add_a_server": "Server toevoegen",
     "if_you_have_icecast_or_shoutcast": "Heb je Icecast- of Shoutcast-hosting, dan kan OpenRegia ook daarheen uitzenden en die luisteraars bij de jouwe optellen.",
     "type": "Type",
@@ -4019,11 +4016,11 @@
     "connected_with_card": "Verbonden. Hij codeert met: {card}",
     "made_by": "Gemaakt door",
     "delete_computer_question": "\"{name}\" verwijderen?",
-    "no_show_chosen": "Geen",
     "computer_makes_n_videos": {
       "one": "Hij maakt een video: {list}",
       "other": "Hij maakt {n} video's: {list}"
-    }
+    },
+    "no_show_chosen": "Geen"
   },
   "bots": {
     "calls_tab": "Gesprekken",
@@ -4210,7 +4207,6 @@
     "silence": "Stilte",
     "the_sound_reaches_its_maximum": "Het geluid bereikt het maximum en wordt afgekapt: verlaag het doelvolume van de nummers.",
     "name_changes_the_sound_of_the_files": "“{name}” verandert het geluid van je bestanden. Kies <a>{none}</a> om ze te horen zoals ze zijn.",
-    "your_own_code_may_change_the_sound": "Je eigen Liquidsoap-code kan het geluid van de bestanden veranderen.",
     "only_the_volume_changes": "Tussen het bestand en wat eruit gaat verandert alleen het <a>volume</a>. Daarna comprimeert elk adres het geluid één keer, in zijn eigen formaat.",
     "nothing_changes_the_sound": "Tussen het bestand en wat eruit gaat verandert niets het geluid. Daarna comprimeert elk adres het één keer, in zijn eigen formaat.",
     "measured": "Gemeten",
@@ -4554,8 +4550,10 @@
     "building_playlists_and_schedule": "Afspeellijsten en schema worden gemaakt",
     "keep_this_page_open": "houd deze pagina open",
     "tracks_that_were_not_in_the_backup_n": "Nummers die niet in de back-up zaten: {n}. Upload ze en zet ze in de afspeellijsten.",
-    "your_liquidsoap_code_was_not_moved": "Je eigen Liquidsoap-code is niet overgezet: kopieer die naar Audio als je hem nog nodig hebt.",
+    "your_liquidsoap_code_was_not_moved": "Je eigen Liquidsoap-code is niet overgezet: OpenRegia heeft een eigen geluidsengine en voert die niet uit.",
     "a_trial_sends_nothing_outside": "Dit is een proefkopie: er gaat niets naar buiten.",
+    "on_air_and_your_liquidsoap_code_is_kept": "In de lucht zonder je Liquidsoap-code: deze versie heeft een eigen engine en voert die niet uit. De code blijft bewaard bij Audio: maak de vakken daar leeg en deze melding verdwijnt.",
+    "liquidsoap_code_from_before": "Deze versie heeft een eigen geluidsengine en voert deze code, geschreven voor die van 1.x, niet uit. Hij blijft hier staan als je hem wilt kopiëren of terug wilt. Heb je hem niet meer nodig, maak dan de vakken leeg.",
     "your_liquidsoap_code_does_not_run": "je eigen Liquidsoap-code werkt niet in deze versie en blijft bewaard zoals hij is. Maak het vak bij Audio leeg om zonder verder te gaan.",
     "the_sound_engine_stopped_on_its_own_after": "De audio-engine stopte uit zichzelf na {duration}",
     "djs_who_need_a_new_password_n": "Dj's die een nieuw wachtwoord nodig hebben: {n}.",

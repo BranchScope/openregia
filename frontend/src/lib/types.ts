@@ -383,7 +383,7 @@ export interface Transmission {
     gain: number
     live: { name: string; client: string; kbps: number } | null
   }
-  station: { rate: number; processing: string; level: boolean; target: number; crossfade: number; custom: boolean }
+  station: { rate: number; processing: string; level: boolean; target: number; crossfade: number; }
   audio: { kind: 'mount' | 'hls' | 'relay'; name: string; format: string; bitrate: number; rate: number; online: boolean; asleep: boolean; kbps: number; out: number; listeners: number }[]
   hls: { listeners: number; out: number }
   video: {

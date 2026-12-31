@@ -193,7 +193,6 @@ function Verdict({ d }: { d: Transmission }) {
   )
   if (!d.running) return null
   if (st.processing !== 'none') return <Notice tone="amber">{rich('name_changes_the_sound_of_the_files', { name: processing(st.processing), none: t('no_processing'), a: audio })}</Notice>
-  if (st.custom) return <Notice tone="amber">{t('your_own_code_may_change_the_sound')}</Notice>
   return <Notice tone="ok">{d.source.gain ? rich('only_the_volume_changes', { a: audio }) : t('nothing_changes_the_sound')}</Notice>
 }
 

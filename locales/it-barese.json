@@ -1760,14 +1760,11 @@
     "emergency_track_uploaded": "Pezze d'emergenze carecate",
     "upload_a_file": "Careche nu file",
     "liquidsoap_code": "Codece Liquidsoap",
-    "for_those_who_know_liquidsoap_blocks": "Pe ci canosce <a>Liquidsoap</a>: blocche aggiunde a la configurazione generate. Ce nu blocche tene n'errore, la stazione va nnande che la versione de prime e t'avvise.",
     "at_the_beginning": "A l'accumenze",
     "before_the_crossfades": "Prime de le dissolvenze",
     "before_live_shows": "Prime de le dirette",
     "before_the_output": "Prime de l'uscite",
     "at_the_end_code_position": "A la fine",
-    "the_saved_configuration_is_valid": "La configurazione stipate vole bbone",
-    "check_the_saved_configuration": "Controlle la configurazione stipate",
     "add_a_server": "Aggiunge nu server",
     "if_you_have_icecast_or_shoutcast": "Ce tine n'hosting Icecast o Shoutcast, OpenRegia pote trasmette pure addà e aggiunge a le tu ci sende da do.",
     "type": "Tipe",
@@ -4019,11 +4016,11 @@
     "connected_with_card": "",
     "made_by": "U fasce",
     "delete_computer_question": "Scangillà \"{name}\"?",
-    "no_show_chosen": "Nesciune",
     "computer_makes_n_videos": {
       "one": "",
       "other": ""
-    }
+    },
+    "no_show_chosen": "Nesciune"
   },
   "bots": {
     "calls_tab": "Chiamate",
@@ -4210,7 +4207,6 @@
     "silence": "Silenzie",
     "the_sound_reaches_its_maximum": "U sune arrive o massime e se tagghie: acale u volume de riferimende de le canzune.",
     "name_changes_the_sound_of_the_files": "“{name}” cange u sune de le file tu. Pe sendìrle com’a sonde, scigghie <a>{none}</a>.",
-    "your_own_code_may_change_the_sound": "U codice Liquidsoap tu pote cangià u sune de le file.",
     "only_the_volume_changes": "Da u file a ci’ jesse cange sole u <a>volume</a>. Po’ ogne indirizze stringe u sune na volde sole, jind’o formate su.",
     "nothing_changes_the_sound": "Da u file a ci’ jesse nudde cange u sune. Po’ ogne indirizze u stringe na volde sole, jind’o formate su.",
     "measured": "Mesurate",
@@ -4554,8 +4550,10 @@
     "building_playlists_and_schedule": "Stogghe a preparà playlist e orarie",
     "keep_this_page_open": "tìne aperte cussa pàgene",
     "tracks_that_were_not_in_the_backup_n": "Pezze ca non stàvene jind'o backup: {n}. Càrechele, pò mìttele jind'a le playlist.",
-    "your_liquidsoap_code_was_not_moved": "U codece Liquidsoap tù non z'ha spustate: cópiele jind'a Audio ce te serve angore.",
+    "your_liquidsoap_code_was_not_moved": "U codece Liquidsoap tù non z'ha spustate: OpenRegia tène nu motòre audio sù e non u fasce scì.",
     "a_trial_sends_nothing_outside": "Chessa jè na copie de prove: da ddò non jèsse nudde.",
+    "on_air_and_your_liquidsoap_code_is_kept": "In onda senza u codece Liquidsoap tù: sta versione tène nu motòre sù e non u fasce scì. Rremàne salvate jind'a Audio: svacande le riquadre e st'avvise se ne vè.",
+    "liquidsoap_code_from_before": "Sta versione tène nu motòre audio sù e non fasce scì stu codece, scritte pe chidde d'a 1.x. Rremàne ddò ce u vuè copià, o turnà ndrete. Quanne non te serve cchiù, svacande le riquadre.",
     "your_liquidsoap_code_does_not_run": "u codece Liquidsoap tù non funziòne jind'a sta versione, e rremàne salvate accome stà. Svacande u riquadre jind'a Audio pe scì nnànze senza.",
     "the_sound_engine_stopped_on_its_own_after": "U motore du suone z'ha fermate da sule dope {duration}",
     "djs_who_need_a_new_password_n": "DJ ca vonne na password nova: {n}.",

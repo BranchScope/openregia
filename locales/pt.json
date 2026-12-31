@@ -1760,14 +1760,11 @@
     "emergency_track_uploaded": "Faixa de emergência enviada",
     "upload_a_file": "Enviar um arquivo",
     "liquidsoap_code": "Código Liquidsoap",
-    "for_those_who_know_liquidsoap_blocks": "Para quem conhece <a>Liquidsoap</a>: blocos acrescentados à configuração gerada. Se um bloco tiver um erro, a estação segue com a versão anterior e avisa você.",
     "at_the_beginning": "No início",
     "before_the_crossfades": "Antes das transições",
     "before_live_shows": "Antes dos programas ao vivo",
     "before_the_output": "Antes da saída",
     "at_the_end_code_position": "No fim",
-    "the_saved_configuration_is_valid": "A configuração salva é válida",
-    "check_the_saved_configuration": "Verificar a configuração salva",
     "add_a_server": "Adicionar um servidor",
     "if_you_have_icecast_or_shoutcast": "Se você tem hospedagem Icecast ou Shoutcast, o OpenRegia pode transmitir para lá também e somar os ouvintes dela aos seus.",
     "type": "Tipo",
@@ -4019,11 +4016,11 @@
     "connected_with_card": "Conectado. Ele codifica com: {card}",
     "made_by": "Feito por",
     "delete_computer_question": "Apagar “{name}”?",
-    "no_show_chosen": "Nenhum",
     "computer_makes_n_videos": {
       "one": "Ele faz um vídeo: {list}",
       "other": "Ele faz {n} vídeos: {list}"
-    }
+    },
+    "no_show_chosen": "Nenhum"
   },
   "bots": {
     "calls_tab": "Chamadas",
@@ -4210,7 +4207,6 @@
     "silence": "Silêncio",
     "the_sound_reaches_its_maximum": "O som chega ao nível máximo e é cortado: baixe o volume de referência das faixas.",
     "name_changes_the_sound_of_the_files": "“{name}” muda o som dos seus arquivos. Para ouvi-los como são, escolha <a>{none}</a>.",
-    "your_own_code_may_change_the_sound": "O seu próprio código Liquidsoap pode mudar o som dos arquivos.",
     "only_the_volume_changes": "Entre o arquivo e o que sai só muda o <a>volume</a>. Depois, cada endereço comprime o som uma vez, no seu formato.",
     "nothing_changes_the_sound": "Entre o arquivo e o que sai nada muda o som. Depois, cada endereço o comprime uma vez, no seu formato.",
     "measured": "Medido",
@@ -4554,8 +4550,10 @@
     "building_playlists_and_schedule": "A preparar playlists e horários",
     "keep_this_page_open": "mantém esta página aberta",
     "tracks_that_were_not_in_the_backup_n": "Faixas que não estavam na cópia: {n}. Envia-as e põe-nas nas playlists.",
-    "your_liquidsoap_code_was_not_moved": "O teu código Liquidsoap não passou: copia-o para Áudio se ainda precisares.",
+    "your_liquidsoap_code_was_not_moved": "O teu código Liquidsoap não passou: o OpenRegia tem um motor de som próprio e não o executa.",
     "a_trial_sends_nothing_outside": "Esta é uma cópia de teste: nada sai daqui.",
+    "on_air_and_your_liquidsoap_code_is_kept": "No ar sem o teu código Liquidsoap: esta versão tem um motor próprio e não o executa. Fica guardado em Áudio: esvazia as caixas e este aviso desaparece.",
+    "liquidsoap_code_from_before": "Esta versão tem um motor de som próprio e não executa este código, escrito para o da 1.x. Fica aqui caso queiras copiá-lo ou voltar atrás. Quando já não precisares dele, esvazia as caixas.",
     "your_liquidsoap_code_does_not_run": "o teu código Liquidsoap não funciona nesta versão e fica guardado tal como está. Esvazia a caixa em Áudio para continuar sem ele.",
     "the_sound_engine_stopped_on_its_own_after": "O motor de áudio parou sozinho depois de {duration}",
     "djs_who_need_a_new_password_n": "DJ que precisam de nova palavra-passe: {n}.",

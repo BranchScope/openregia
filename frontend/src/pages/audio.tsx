@@ -3,7 +3,7 @@ import { MoreVertical, Pencil, Plus, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Navigate, useParams } from 'react-router'
-import { locale, rich, t } from '@/lib/i18n'
+import { locale, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { int } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
@@ -11,19 +11,23 @@ import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
 import { useStationForm } from './settings'
 
+/** What a station of 1.x may have written for Liquidsoap. */
+const CODE = ['custom_top', 'custom_before_fade', 'custom_before_live', 'custom_before_output', 'custom_bottom'] as const
+
 /** Everything about how the station sounds and is delivered, in one place. */
 export function AudioPage() {
   const { view = 'quality' } = useParams()
   const s = useStation()
   const f = useStationForm()
-  const admin = !!useMe().data?.user.is_admin // these settings run code on the server
+  const admin = !!useMe().data?.user.is_admin // this setting runs a program of the owner on the server
+  const code = !f.stored || CODE.some((k) => f.stored?.broadcast[k]?.trim())
   const profile = s.can('profile')
   const tabs = [
     { id: 'quality', label: t('quality_and_addresses'), show: true },
     { id: 'sound', label: t('sound'), show: profile },
     { id: 'live', label: t('live_shows_and_delay'), show: profile },
     { id: 'servers', label: t('external_servers'), show: true },
-    { id: 'advanced', label: t('advanced'), show: profile && admin },
+    { id: 'advanced', label: t('advanced'), show: profile && admin && code },
   ].filter((x) => x.show)
   if (!tabs.some((x) => x.id === view)) return <Navigate to={s.link('audio')} replace />
   return (
@@ -506,27 +510,12 @@ function Fallback({ path, done }: { path: string; done: () => void }) {
   )
 }
 
-/** For people who know Liquidsoap. */
+/** The code of a station for Liquidsoap, the engine of 1.x: it is kept, not run. */
 function Advanced({ f }: { f: Form }) {
-  const s = useStation()
-  const { run, busy } = useAction()
   const b = f.sub('broadcast')
   const v = b.v as Broadcast
   return (
-    <Section
-      title={t('liquidsoap_code')}
-      intro={
-        <>
-          {rich('for_those_who_know_liquidsoap_blocks', {
-            a: (x) => (
-              <a className="underline" href="https://www.liquidsoap.info/doc-2.4.0/" target="_blank" rel="noreferrer">
-                {x}
-              </a>
-            ),
-          })}
-        </>
-      }
-    >
+    <Section title={t('liquidsoap_code')} intro={t('liquidsoap_code_from_before')}>
       {(
         [
           ['custom_top', t('at_the_beginning')],
@@ -540,9 +529,6 @@ function Advanced({ f }: { f: Form }) {
           <Textarea rows={v[k] ? 5 : 2} spellCheck={false} className="font-[ui-monospace,Consolas,monospace] text-note" {...b.text(k)} />
         </Field>
       ))}
-      <Button className="justify-self-start" busy={busy === 'check'} onClick={() => run('check', () => api.post(s.base + '/check'), t('the_saved_configuration_is_valid'))}>
-        {t('check_the_saved_configuration')}
-      </Button>
     </Section>
   )
 }
