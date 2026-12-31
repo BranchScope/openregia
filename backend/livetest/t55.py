@@ -29,7 +29,7 @@ w=[x for x in c.get(S+"/reports/requests") if x["message"]]; check("somebody has
 v.put(f"{S}/reports/requests/{I}",{"approved":True}); check("not anybody",v.status in(401,403),v.status)
 c.put(f"{S}/reports/requests/{I}",{"approved":True}); check("approved",c.status==200 and c.get(S+"/reports/requests")[0]["approved"] is True)
 c.put(f"{S}/reports/requests/999999",{"approved":True}); check("only what is there",c.status==400,c.status)
-check("it is in the queue",wait(lambda: any(x["request_id"]==I for x in rows()),30),[x["title"] for x in rows()])
+c.post(f"{S}/reports/requests/{I}/accept",{}); check("it is in the queue",wait(lambda: any(x["request_id"]==I for x in rows()),30),[x["title"] for x in rows()])
 for _ in range(4):
     n=np()["now"]
     if n and n["title"]==ask["title"] and n["is_request"]: break

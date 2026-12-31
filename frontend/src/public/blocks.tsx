@@ -260,7 +260,7 @@ export function Requests({ short, everybody }: { short: string; everybody?: bool
     try {
       await api.post(`/public/${short}/requests`, { id: pick!.id, name, message })
       remember.write('openregia-name', name)
-      setMsg({ ok: true, text: t('request_sent_title_will_play', { title: pick!.title }) })
+      setMsg({ ok: true, text: t('request_sent_the_station_decides', { title: pick!.title }) })
       setPick(null)
       setMessage('')
     } catch (e) {

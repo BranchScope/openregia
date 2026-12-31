@@ -91,6 +91,17 @@ func (e *Engine) dedicationOf(request uint) *Dedication {
 	return &Dedication{From: r.Name, Text: r.Message}
 }
 
+// AcceptRequest lets a track that a listener asked for join the queue. Without it, it never does.
+func (e *Engine) AcceptRequest(id uint) error {
+	r := e.app.DB.Model(&model.SongRequest{}).Where("station_id = ? AND id = ? AND played_at IS NULL", e.id, id).Update("accepted", true)
+	if r.Error != nil {
+		return r.Error
+	}
+	e.MarkDirty()
+	e.app.Bus.Publish(e.id, "request", nil, false)
+	return nil
+}
+
 // ApproveDedication decides whether everybody can read what came with a request.
 func (e *Engine) ApproveDedication(id uint, yes bool) error {
 	r := e.app.DB.Model(&model.SongRequest{}).Where("station_id = ? AND id = ? AND message <> ''", e.id, id).Update("approved", yes)

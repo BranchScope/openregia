@@ -66,7 +66,8 @@ type SongRequest struct {
 	IPHash    string     `gorm:"index" json:"-"`
 	Name      string     `json:"name"`
 	Message   string     `json:"message"`
-	Approved  *bool      `json:"approved"` // everybody can read the message. nil: nobody decided yet
+	Approved  *bool      `json:"approved"`                               // everybody can read the message. nil: nobody decided yet
+	Accepted  bool       `gorm:"not null;default:false" json:"accepted"` // somebody of the station said yes: only then it joins the queue
 	CreatedAt time.Time  `json:"created_at"`
 	PlayedAt  *time.Time `json:"played_at"`
 	Media     *Media     `gorm:"constraint:OnDelete:CASCADE" json:"media"`

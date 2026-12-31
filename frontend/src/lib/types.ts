@@ -941,6 +941,8 @@ export interface SongRequest {
   message: string
   /** Whether everybody can read the message. Null: nobody decided yet. */
   approved: boolean | null
+  /** Somebody of the station said yes to the track: only then it joins the queue. */
+  accepted: boolean
   created_at: string
   played_at: string | null
   media: Media | null

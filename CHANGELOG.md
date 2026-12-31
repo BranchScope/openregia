@@ -2,6 +2,16 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.9.1
+
+**Song requests wait for your yes**
+
+- ✋ A track that a listener asks for no longer joins the queue by itself. It waits in **Live shows > Messages and requests** and in the **Studio**, with two buttons: **Approve** and **Reject**. [How requests work](docs/listeners.md#song-requests)
+- 🔔 The number next to **Messages and requests** in the menu also counts the requests that wait for an answer
+- 🔁 Requests that were already in the queue go back to waiting when you update
+- 💬 Whoever asks reads that the station decides, instead of a promise that the track will play
+- 🧹 A request that nobody answers for a day no longer stops that person from asking again
+
 ## 1.9.0
 
 **New music from a search, and smoother video**

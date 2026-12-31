@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageSquare, X } from 'lucide-react'
+import { Check, MessageSquare, X } from 'lucide-react'
 import { useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
@@ -30,9 +30,10 @@ export function InboxPage() {
 function Requests() {
   const s = useStation()
   const qc = useQueryClient()
-  const { run } = useAction()
+  const { run, busy } = useAction()
   const [tab, setTab] = useState<'wait' | 'played'>('wait')
   const q = useQuery({ queryKey: [s.id, 'requests', tab], queryFn: () => api.get<SongRequest[]>(`${s.base}/reports/requests${qs({ status: tab === 'played' ? 'played' : '' })}`) })
+  const again = () => qc.invalidateQueries({ queryKey: [s.id, 'requests'] })
   return (
     <Panel
       title={t('requested_tracks')}
@@ -53,7 +54,7 @@ function Requests() {
         <Loading />
       ) : !q.data.length ? (
         <Empty title={tab === 'wait' ? t('no_requests_waiting') : t('no_requests_played')} icon={<MessageSquare />}>
-          {s.overview?.station.enable_requests ? t('requests_join_the_queue_automatically_within') : t('requests_are_turned_off')}
+          {s.overview?.station.enable_requests ? t('requests_wait_for_your_yes') : t('requests_are_turned_off')}
         </Empty>
       ) : (
         <Table head={[t('track'), t('from_whom'), tab === 'wait' ? t('when') : t('played_when'), '']}>
@@ -66,14 +67,22 @@ function Requests() {
               <td className="max-w-80">
                 <p>{r.name || t('anonymous')}</p>
                 {r.message && <p className="text-note text-muted">{t('quoted_text', { text: r.message })}</p>}
+                {tab === 'wait' && r.accepted && <Tag tone="ok">{t('approved_in_the_queue')}</Tag>}
                 {r.message && r.approved && <Tag tone="ok">{t('for_everybody')}</Tag>}
               </td>
               <td className="whitespace-nowrap text-muted">{r.played_at ? dateTime(r.played_at) : ago(r.created_at)}</td>
               <td className="text-right">
                 {tab === 'wait' && s.can('broadcast') && (
-                  <Button small variant="plain" icon={<X className="size-4" />} onClick={() => void run('x', () => api.del(`${s.base}/reports/requests/${r.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'requests'] })), t('request_rejected'))}>
-                    {t('reject')}
-                  </Button>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {!r.accepted && (
+                      <Button small variant="primary" busy={busy === `yes${r.id}`} icon={<Check className="size-4" />} onClick={() => void run(`yes${r.id}`, () => api.post(`${s.base}/reports/requests/${r.id}/accept`).then(again), t('request_approved'))}>
+                        {t('approve')}
+                      </Button>
+                    )}
+                    <Button small busy={busy === `no${r.id}`} icon={<X className="size-4" />} onClick={() => void run(`no${r.id}`, () => api.del(`${s.base}/reports/requests/${r.id}`).then(again), t('request_rejected'))}>
+                      {t('reject')}
+                    </Button>
+                  </div>
                 )}
               </td>
             </tr>

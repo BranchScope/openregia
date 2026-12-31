@@ -247,7 +247,7 @@ func (e *Engine) nextRequest(at time.Time) *model.SongRequest {
 		return nil
 	}
 	var r model.SongRequest
-	err := e.app.DB.Preload("Media").Where("station_id = ? AND played_at IS NULL AND created_at <= ? AND NOT EXISTS (SELECT 1 FROM queue_items q WHERE q.request_id = song_requests.id)",
+	err := e.app.DB.Preload("Media").Where("station_id = ? AND accepted AND played_at IS NULL AND created_at <= ? AND NOT EXISTS (SELECT 1 FROM queue_items q WHERE q.request_id = song_requests.id)",
 		e.id, at.Add(-time.Duration(e.st.Load().RequestDelay)*time.Minute)).Order("id").First(&r).Error
 	if err != nil || r.Media == nil {
 		return nil

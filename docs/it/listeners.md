@@ -1,16 +1,25 @@
 # Cosa possono fare gli ascoltatori
 
-Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica può fare le cose di questa pagina. Ognuna ha il suo interruttore, quasi tutti in **Impostazioni > Cosa possono fare gli ascoltatori**. Sono arrivate tutte con la versione 1.8.0.
+Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica può fare le cose di questa pagina. Ognuna ha il suo interruttore, quasi tutti in **Impostazioni > Cosa possono fare gli ascoltatori**. Sono arrivate con la versione 1.8.0, tranne le richieste, che ci sono sempre state.
 
 ![La pagina pubblica durante un quiz: la domanda, le tre scelte e il premio, sotto il lettore](../img/it/listeners.webp)
 
 | Cosa | Dove si accende | All'inizio |
 |---|---|---|
+| [Richieste dei brani](#richieste-dei-brani) | Impostazioni | Spento |
 | [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
 | [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
 | [Quiz e premi](#quiz-e-premi) | Dirette > Quiz | Quando fai una domanda |
+
+## Richieste dei brani
+
+Con **Richiedere un brano** le persone cercano una canzone sulla tua pagina pubblica e la chiedono, con il loro nome e due parole se vogliono.
+
+**Niente entra in coda da solo.** Dalla versione 1.9.1 ogni richiesta aspetta il tuo sì, in due posti: in **Dirette > Messaggi e richieste**, dove il numero accanto al nome della pagina ti dice che qualcuno ha chiesto qualcosa, e nello **Studio**, accanto alla console. **Approva** mette il brano in coda, **Rifiuta** butta via la richiesta. Una richiesta a cui nessuno risponde non va mai in onda, nemmeno dopo un riavvio.
+
+**Attesa minima** è il tempo minimo tra la richiesta e il brano. **Non ripetere entro** rifiuta un brano appena passato. Ogni persona può avere una sola richiesta in attesa: se nessuno le risponde, dopo un giorno può chiedere di nuovo.
 
 ## Tornare indietro
 

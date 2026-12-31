@@ -86,10 +86,12 @@ func (s *Server) requestSong(c *Ctx) error {
 		return bad("this_track_cant_be_requested")
 	}
 	var n int64
-	if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND played_at IS NULL AND media_id = ?", st.ID, m.ID).Count(&n); n > 0 {
-		return bad("this_track_has_already_been_requested")
+	// One that nobody answered for a day does not stand in the way of the others.
+	old := time.Now().Add(-24 * time.Hour)
+	if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND played_at IS NULL AND (accepted OR created_at > ?) AND media_id = ?", st.ID, old, m.ID).Count(&n); n > 0 {
+		return bad("this_track_is_already_requested")
 	}
-	if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND ip_hash = ? AND (played_at IS NULL OR created_at > ?)", st.ID, c.IPHash(), time.Now().Add(-5*time.Minute)).Count(&n); n > 0 {
+	if c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND ip_hash = ? AND (played_at IS NULL AND (accepted OR created_at > ?) OR created_at > ?)", st.ID, c.IPHash(), old, time.Now().Add(-5*time.Minute)).Count(&n); n > 0 {
 		return bad("you_already_have_a_pending_request")
 	}
 	if st.RequestThreshold > 0 {

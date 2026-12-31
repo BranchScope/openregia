@@ -11,7 +11,7 @@ import { useMessages, useStation } from '@/lib/station'
 import type { Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
-import { Dedications } from '@/ui/dedications'
+import { Dedications, RequestsToApprove } from '@/ui/dedications'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { StudioQuizzes } from './quizzes'
@@ -52,6 +52,7 @@ export function StudioPage() {
         <div className="grid content-start gap-5">
           <LiveChat />
           <StudioQuizzes />
+          <RequestsToApprove />
           <Dedications />
           <Messages compact />
         </div>

@@ -7,6 +7,41 @@ import type { SongRequest } from '@/lib/types'
 import { Button, Panel, useAction } from '.'
 import { mediaTitle } from './song-picker'
 
+/** The tracks that listeners asked for, next to the desk: none joins the queue without a yes. */
+export function RequestsToApprove() {
+  const s = useStation()
+  const qc = useQueryClient()
+  const { run, busy } = useAction()
+  const on = !!s.overview?.station.enable_requests && s.can('broadcast')
+  const q = useQuery({ queryKey: [s.id, 'requests', 'wait'], enabled: on, queryFn: () => api.get<SongRequest[]>(`${s.base}/reports/requests`) })
+  const list = on ? q.data?.filter((r) => !r.accepted) : []
+  if (!list?.length) return null
+  const again = () => qc.invalidateQueries({ queryKey: [s.id, 'requests'] })
+  return (
+    <Panel title={t('requests_to_approve')} flush>
+      <ul>
+        {list.map((r) => (
+          <li key={r.id} className="grid gap-2 border-b border-line/60 px-5 py-3 last:border-0">
+            <div>
+              <p className="font-semibold break-words">{r.media ? mediaTitle(r.media) : t('deleted_track')}</p>
+              <p className="text-note text-muted">{[r.media?.artist, r.name || t('anonymous')].filter(Boolean).join(', ')}</p>
+              {r.message && <p className="text-note break-words text-muted">{t('quoted_text', { text: r.message })}</p>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button small variant="primary" busy={busy === `yes${r.id}`} icon={<Check className="size-4" />} onClick={() => void run(`yes${r.id}`, () => api.post(`${s.base}/reports/requests/${r.id}/accept`).then(again), t('request_approved'))}>
+                {t('approve')}
+              </Button>
+              <Button small busy={busy === `no${r.id}`} icon={<X className="size-4" />} onClick={() => void run(`no${r.id}`, () => api.del(`${s.base}/reports/requests/${r.id}`).then(again), t('request_rejected'))}>
+                {t('reject')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
 /** What came with the requests and waits for a yes, before everybody can read it on the page and in the video. */
 export function Dedications() {
   const s = useStation()

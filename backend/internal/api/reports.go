@@ -30,6 +30,7 @@ func (s *Server) reportRoutes() {
 	// ------------------------------------------------ likes and requests
 	s.handle("GET", base+"/votes", "station:reports", "how_much_tracks_are_liked", votesReport)
 	s.handle("GET", base+"/requests", "station:view", "listener_requests", listRequests)
+	s.handle("POST", base+"/requests/{id}/accept", "station:broadcast", "approve_a_request", acceptRequest)
 	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "reject_a_request", rejectRequest)
 
 	// ------------------------------------------------ royalties
@@ -174,6 +175,23 @@ func listRequests(c *Ctx) error {
 	return c.JSON(out)
 }
 
+func acceptRequest(c *Ctx) error {
+	id := c.ID("id")
+	var r model.SongRequest
+	if c.DB.Preload("Media").Where("station_id = ? AND id = ? AND played_at IS NULL", c.Station.ID, id).First(&r).Error != nil {
+		return errNotFound
+	}
+	if err := c.App.Engine(c.Station.ID).AcceptRequest(id); err != nil {
+		return err
+	}
+	title := ""
+	if r.Media != nil {
+		title = songLine(r.Media)
+	}
+	c.Audit("update", "request", id, title, nil)
+	return c.OK()
+}
+
 func rejectRequest(c *Ctx) error {
 	id := c.ID("id")
 	r := c.DB.Where("station_id = ? AND id = ? AND played_at IS NULL", c.Station.ID, id).Delete(&model.SongRequest{})
@@ -184,6 +202,7 @@ func rejectRequest(c *Ctx) error {
 	if c.DB.Where("station_id = ? AND request_id = ?", c.Station.ID, id).First(&q).Error == nil {
 		_ = c.App.Engine(c.Station.ID).QueueRemove(q.ID)
 	}
+	c.App.Bus.Publish(c.Station.ID, "request", nil, false)
 	return c.OK()
 }
 

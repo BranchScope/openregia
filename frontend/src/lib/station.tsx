@@ -52,7 +52,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         live: () => again('overview', 'broadcasts'),
         silence: () => again('overview', 'health'),
         media: () => again('media', 'health', 'playlists'),
-        request: () => again('requests'),
+        request: () => (again('requests'), again('messages')),
         message: () => again('messages'),
         chat: () => again('chat'),
         clips: () => again('clips'),
@@ -82,5 +82,5 @@ export function useNow(ms = 1000) {
 
 export function useMessages() {
   const s = useStation()
-  return useQuery({ queryKey: [s.id, 'messages'], enabled: s.can('studio'), queryFn: () => api.get<{ rows: StudioMessage[]; unread: number }>(s.base + '/messages') })
+  return useQuery({ queryKey: [s.id, 'messages'], enabled: s.can('studio'), queryFn: () => api.get<{ rows: StudioMessage[]; unread: number; asked: number }>(s.base + '/messages') })
 }

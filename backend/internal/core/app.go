@@ -34,7 +34,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.9.0"
+var Version = "1.9.1"
 
 type Config struct {
 	DatabaseURL    string
@@ -303,6 +303,8 @@ func (a *App) closeOpen() {
 		a.DB.Model(m).Where("ended_at IS NULL").Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
 	}
 	a.DB.Model(&model.QueueItem{}).Where("sent").Updates(map[string]any{"sent": false})
+	// Before 1.9.1 requests joined the queue by themselves: these go back to wait for a yes.
+	a.DB.Exec(`DELETE FROM queue_items q USING song_requests r WHERE q.request_id = r.id AND NOT r.accepted AND r.played_at IS NULL`)
 }
 
 func (a *App) Start() {

@@ -144,7 +144,9 @@ func listMessages(c *Ctx) error {
 	c.DB.Where("station_id = ?", c.Station.ID).Order("id DESC").Limit(200).Find(&out)
 	var unread int64
 	c.DB.Model(&model.StudioMessage{}).Where("station_id = ? AND NOT is_read", c.Station.ID).Count(&unread)
-	return c.JSON(map[string]any{"rows": out, "unread": unread})
+	var asked int64
+	c.DB.Model(&model.SongRequest{}).Where("station_id = ? AND NOT accepted AND played_at IS NULL", c.Station.ID).Count(&asked)
+	return c.JSON(map[string]any{"rows": out, "unread": unread, "asked": asked})
 }
 
 func readMessages(c *Ctx) error {

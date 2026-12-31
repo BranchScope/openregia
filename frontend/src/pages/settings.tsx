@@ -125,7 +125,7 @@ export function SettingsPage() {
         </Section>
         <Section title={t('what_listeners_can_do')}>
           <Switch {...f.flag('enable_public_page')} label={t('public_page')} help={t('the_player_the_schedule_and_everything')} />
-          <Switch {...f.flag('enable_requests')} label={t('request_a_track')} />
+          <Switch {...f.flag('enable_requests')} label={t('request_a_track')} help={t('requests_need_your_yes')} />
           {f.v.enable_requests && (
             <div className="grid gap-4 border-l-2 border-line pl-5 sm:grid-cols-2">
               <Field label={t('minimum_wait')} help={t('time_between_the_request')}>

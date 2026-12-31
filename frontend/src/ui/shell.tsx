@@ -348,7 +348,8 @@ function RestartNotice() {
 export function StationShell() {
   const s = useStation()
   const [open, setOpen] = useState(false)
-  const unread = useMessages().data?.unread
+  const mail = useMessages().data
+  const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
   const st = s.overview?.station
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">

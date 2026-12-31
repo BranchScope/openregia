@@ -16,6 +16,8 @@ a.post(P+"/requests",{"id":w["id"]}); check("the same one twice: no",a.status==4
 o=next(x for x in L if x["title"]!=w["title"]); a.post(P+"/requests",{"id":o["id"]}); check("too many in a row: no",a.status==400,a.status)
 check("unknown: no",a.post(P+"/requests",{"id":"nothere"}) and a.status in (400,404),a.status)
 check("the studio sees it","Anna <b>" in json.dumps(c.get(S+"/reports/requests")),c.get(S+"/reports/requests"))
+R=lambda: next(x for x in c.get(S+"/reports/requests") if x["name"]=="Anna <b>"); time.sleep(6); check("it waits for a yes",not R()["accepted"] and not any(x["request_id"] for x in c.get(S+"/queue")),R()); check("the menu says that somebody asked",c.get(S+"/messages")["asked"]>=1)
+a.post(f"{S}/reports/requests/{R()['id']}/accept",{}); check("a listener cannot say it",a.status in (401,403) and not R()["accepted"],a.status); c.post(f"{S}/reports/requests/{R()['id']}/accept",{}); check("the station says yes",c.status==200 and R()["accepted"],c.status); c.post(f"{S}/reports/requests/999999/accept",{}); check("only to what is there",c.status==404,c.status)
 check("it enters the queue",wait(lambda:any(x["request_id"] for x in c.get(S+"/queue")),20),[x["title"] for x in c.get(S+"/queue")])
 for i in range(8):
     if now().get("is_request"): break

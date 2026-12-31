@@ -1,16 +1,25 @@
 # What listeners can do
 
-Besides listening, voting and asking for a track, whoever opens your public page can do the things on this page. Each one has its switch, almost all under **Settings > What listeners can do**. All of them arrived with version 1.8.0.
+Besides listening, voting and asking for a track, whoever opens your public page can do the things on this page. Each one has its switch, almost all under **Settings > What listeners can do**. They arrived with version 1.8.0, except the requests, which have always been there.
 
 ![The public page during a quiz: the question, the three choices and the prize, under the player](img/listeners.webp)
 
 | What | Where you turn it on | To begin with |
 |---|---|---|
+| [Song requests](#song-requests) | Settings | Off |
 | [Going back](#going-back) | Settings | Off |
 | [What song was that?](#what-song-was-that) | Settings | On |
 | [Dedications](#dedications) | Settings, with the requests | Off |
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
 | [Quizzes and prizes](#quizzes-and-prizes) | Live shows > Quizzes | When you ask a question |
+
+## Song requests
+
+With **Request a track** people look for a song on your public page and ask for it, with their name and a few words if they like.
+
+**Nothing joins the queue by itself.** Since version 1.9.1 every request waits for your yes, in two places: under **Live shows > Messages and requests**, where the number next to the name of the page tells you that somebody asked, and in the **Studio**, next to the desk. **Approve** puts the track in the queue, **Reject** throws the request away. A request that nobody answers never goes on air, not even after a restart.
+
+**Minimum wait** is the least time between the request and the track. **Don't repeat within** refuses a track that has just played. A person can have one request waiting at a time: if nobody answers it, after a day they can ask again.
 
 ## Going back
 
