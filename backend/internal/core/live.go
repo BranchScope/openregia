@@ -269,11 +269,13 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		line.began(sess)
 	}
 	l.SessionID = sess.ID
-	var rec *os.File
+	var rec *recorder
 	if l.Recording && line == nil {
-		if rec, err = os.CreateTemp(e.app.Path("tmp"), "rec-*."+liveExt(ctype)); err != nil {
+		if f, err := os.CreateTemp(e.app.Path("tmp"), "rec-*."+liveExt(ctype)); err != nil {
 			slog.Error("recording not started", "err", err)
 			l.Recording = false
+		} else {
+			rec = record(f)
 		}
 	}
 	e.logf("Live: %s connected (%s)", l.Name, client)
@@ -322,12 +324,7 @@ loop:
 			idle.Reset(timeout)
 			l.Bytes.Add(int64(len(b)))
 			if rec != nil {
-				if _, err := rec.Write(b); err != nil {
-					slog.Error("recording interrupted", "err", err)
-					rec.Close()
-					os.Remove(rec.Name())
-					rec = nil
-				}
+				rec.in <- b
 			}
 			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
 			if _, err := hb.Write(b); err != nil {
@@ -366,34 +363,59 @@ loop:
 	e.publish()
 	go e.app.Fire(e.id, "live_disconnect", nil)
 	if rec != nil {
-		rec.Close()
-		go e.saveRecording(sess, s, st, rec.Name(), liveExt(ctype))
+		close(rec.in)
+		go func() {
+			if <-rec.done; !rec.lost {
+				_ = e.saveRecording(sess, s, rec.f.Name(), liveExt(ctype))
+			}
+		}()
 	}
 	return nil
 }
 
-func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, st model.Station, tmp, ext string) {
+// recorder writes a show on the disk without making it wait: a disk may stop for a few seconds, and whoever is live must not notice.
+type recorder struct {
+	f    *os.File
+	in   chan []byte
+	done chan struct{}
+	lost bool // to be read after done
+}
+
+func record(f *os.File) *recorder {
+	r := &recorder{f: f, in: make(chan []byte, 2048), done: make(chan struct{})}
+	go func() {
+		defer close(r.done)
+		for b := range r.in {
+			if r.lost {
+				continue
+			}
+			if _, err := f.Write(b); err != nil {
+				slog.Error("recording interrupted", "err", err)
+				r.lost = true
+				f.Close()
+				os.Remove(f.Name())
+			}
+		}
+		if !r.lost {
+			f.Close()
+		}
+	}()
+	return r
+}
+
+func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, tmp, ext string) error {
 	defer os.Remove(tmp)
 	fi, err := os.Stat(tmp)
 	if err != nil || fi.Size() < 16*1024 { // test connection: not worth a recording
-		return
+		return nil
 	}
-	d, err := e.app.Driver(st.RecordingsStorageID)
-	if err == nil {
-		p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
-		if err = d.Put(p, tmp); err == nil {
-			sess.RecordingPath, sess.RecordingSize = p, fi.Size()
-			err = e.app.DB.Model(sess).Updates(map[string]any{"recording_path": p, "recording_size": fi.Size()}).Error
-		}
-	}
+	p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
+	err = e.app.keep(leftover{e.id, sess.ID, "recording", p}, tmp)
 	if err != nil {
 		slog.Error("recording not saved", "station", e.id, "err", err)
 		e.logf("Recording not saved: %v", err)
-		return
 	}
-	e.app.Bus.Publish(e.id, "live", nil, false)
-	e.app.publishLive(sess)
-	e.app.automate(e.id, "recording", nil, sess)
+	return err
 }
 
 func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {

@@ -50,6 +50,7 @@ type vitals struct {
 		late                map[uint]int64  // by station
 		holes, drop         int64
 		silent              time.Duration
+		stuck               float64
 	}
 	told map[string]time.Time // when each warning was given
 	well map[string]time.Time // the last time it was not needed
@@ -93,6 +94,7 @@ func (a *App) look() {
 		}
 	}
 	holes, silent, drop := a.Hub.Trouble()
+	stuck := diskWaits()
 	if m, err := mem.VirtualMemory(); err == nil {
 		s.Memory = m.UsedPercent
 	}
@@ -102,6 +104,7 @@ func (a *App) look() {
 		s.CPUMax = s.CPU
 		s.Stolen = (stolen - v.since.stolen) / (total - v.since.total) * 100
 		s.Holes, s.Silent, s.Dropped = holes-v.since.holes, (silent - v.since.silent).Seconds(), drop-v.since.drop
+		s.Stuck = max(stuck-v.since.stuck, 0)
 		for id, n := range late {
 			if was := v.since.late[id]; n >= was {
 				s.Late += n - was
@@ -122,7 +125,7 @@ func (a *App) look() {
 		v.now = addVital(v.now, s)
 	}
 	v.since.at, v.since.busy, v.since.stolen, v.since.total, v.since.late = now, busy, stolen, total, late
-	v.since.holes, v.since.silent, v.since.drop = holes, silent, drop
+	v.since.holes, v.since.silent, v.since.drop, v.since.stuck = holes, silent, drop, stuck
 	v.since.procs = map[int]float64{}
 	for id, p := range procs {
 		v.since.procs[id] = p.seconds
@@ -204,6 +207,15 @@ func machineTime() (busy, stolen, total float64) {
 	x := t[0]
 	total = x.User + x.Nice + x.System + x.Idle + x.Iowait + x.Irq + x.Softirq + x.Steal
 	return total - x.Idle - x.Iowait - x.Steal, x.Steal, total
+}
+
+// diskWaits tells for how many seconds somebody has been waiting for the disk, since the machine is on. 0: this system does not say.
+func diskWaits() float64 {
+	b, _ := os.ReadFile("/proc/pressure/io")
+	_, s, _ := strings.Cut(string(b), "total=")
+	s, _, _ = strings.Cut(s, "\n")
+	us, _ := strconv.ParseFloat(s, 64)
+	return us / 1e6
 }
 
 // ourPrograms reads how long each program next to this one has worked.
@@ -290,7 +302,11 @@ func (v *vitals) troubles(free, total uint64) (out []Warning) {
 			use, memory, stolen, late = use+x.CPU/float64(len(recent)), memory+x.Memory/float64(len(recent)), stolen+x.Stolen/float64(len(recent)), late+x.Late
 		}
 		if stolen > 10 {
-			out = append(out, Warning{"stolen", i18n.Note("the_provider_takes_percent_of_the_processor", "percent", int(stolen)), i18n.Note("write_to_the_provider_or_change_server")})
+			advice := i18n.Note("write_to_the_provider_or_change_server")
+			if v.work.Video > 50 { // half a core: it can go somewhere else
+				advice = i18n.Note("write_to_the_provider_or_make_the_video_elsewhere")
+			}
+			out = append(out, Warning{"stolen", i18n.Note("the_provider_takes_percent_of_the_processor", "percent", int(stolen)), advice})
 		}
 		if use+stolen > 90 {
 			out = append(out, Warning{"cpu", i18n.Note("the_processor_has_been_at_percent", "percent", int(use)), i18n.Note("lower_the_quality_of_the_video_or_get_a_bigger_server")})
@@ -302,17 +318,42 @@ func (v *vitals) troubles(free, total uint64) (out []Warning) {
 			out = append(out, Warning{"late", i18n.Note("the_video_lost_n_frames", "n", late), i18n.Note("lower_the_quality_of_the_video_or_get_a_bigger_server")})
 		}
 	}
-	var holes int64
-	for _, x := range v.last {
-		holes += x.Holes
-	}
-	if holes >= 3 {
-		out = append(out, Warning{"holes", i18n.Note("the_sound_stopped_n_times", "n", holes), i18n.Note("look_at_the_logs_of_the_station")})
+	if n, why := whyHoles(v.last); n >= 3 {
+		out = append(out, Warning{"holes", i18n.Note("the_sound_stopped_n_times", "n", n), why})
 	}
 	if total > 0 && (free < 1e9 || free < total/50) {
 		out = append(out, Warning{"disk", i18n.Note("n_gb_free_on_the_disk", "free", gb(free), "total", gb(total)), i18n.Note("when_the_disk_is_full_everything_stops")})
 	}
 	return out
+}
+
+// whyHoles counts how many times the sound stopped, and says what the server was going through in those moments.
+func whyHoles(l []model.Vital) (holes int64, why string) {
+	var disk, busy int64
+	stuck := 0.0
+	for i, x := range l {
+		if x.Holes == 0 {
+			continue
+		}
+		holes += x.Holes
+		wait := x.Stuck
+		if i > 0 { // the hole is counted when it ends
+			wait += l[i-1].Stuck
+		}
+		if wait >= 1 {
+			disk += x.Holes
+			stuck = max(stuck, wait)
+		} else if x.CPU+x.Stolen > 85 || x.Stolen > 10 {
+			busy += x.Holes
+		}
+	}
+	switch {
+	case disk*2 > holes:
+		return holes, i18n.Note("the_disk_of_the_server_did_not_answer", "seconds", int(stuck+.5))
+	case busy*2 > holes:
+		return holes, i18n.Note("the_processor_had_too_much_to_do")
+	}
+	return holes, i18n.Note("look_at_the_logs_of_the_station")
 }
 
 // Warnings are the ones to show now.
@@ -321,9 +362,14 @@ func (a *App) Warnings() []Warning {
 	if d, err := disk.Usage(a.Cfg.DataDir); err == nil {
 		free, total = d.Free, d.Total
 	}
+	stay := a.leaving.stuck(time.Now())
 	a.vitals.mu.Lock()
 	defer a.vitals.mu.Unlock()
-	return a.vitals.troubles(free, total)
+	out := a.vitals.troubles(free, total)
+	if stay > 0 {
+		out = append(out, Warning{"waiting", i18n.Note("the_storage_of_the_recordings_does_not_answer", "n", stay), i18n.Note("the_files_are_safe_and_leave_by_themselves")})
+	}
+	return out
 }
 
 // warnVitals writes to who looks after the server: once, and again only if it comes back after a quarter of an hour of calm.

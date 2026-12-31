@@ -578,10 +578,9 @@ func (l *Line) watch() {
 		}
 		l.save()
 		l.mu.Unlock()
-		if err := l.finish(); err != nil {
+		if err := l.finish(); err != nil { // the pieces stay: cleanLines tries again
 			slog.Error("recording not saved", "station", l.e.id, "err", err)
-		}
-		if whole {
+		} else if whole {
 			_ = os.RemoveAll(l.dir)
 		}
 		return
@@ -601,6 +600,9 @@ func (l *Line) finish() error {
 	st := l.e.Station()
 	go l.e.safely(func() { l.e.keepShow(&sess, l.dj, st) }) // if the show ended during a break, nobody else did it
 	if !now.Keep || now.Saved >= now.Have {
+		return nil
+	}
+	if now.Saved > 0 && sess.RecordingPath == "" && !a.waits(sess.ID, "recording") { // somebody has deleted it in the meantime
 		return nil
 	}
 	out := a.Path("tmp", "rec-"+Token(8)+".mp3")
@@ -631,21 +633,9 @@ func (l *Line) finish() error {
 		os.Remove(out)
 		return err
 	}
-	if now.Saved == 0 {
-		l.e.saveRecording(&sess, l.dj, st, out, "mp3")
-	} else { // what was missing has come later: it takes the place of the one before
-		defer os.Remove(out)
-		d, err := a.Driver(st.RecordingsStorageID)
-		if err == nil && sess.RecordingPath != "" {
-			err = d.Put(sess.RecordingPath, out)
-		}
-		if err != nil {
-			return err
-		}
-		if fi, err := os.Stat(out); err == nil {
-			a.DB.Model(&sess).Update("recording_size", fi.Size())
-		}
-		a.Bus.Publish(l.e.id, "live", nil, false)
+	// What was missing may have come later: then it takes the place of the one before.
+	if err := l.e.saveRecording(&sess, l.dj, out, "mp3"); err != nil {
+		return err
 	}
 	l.mu.Lock()
 	l.now.Saved = now.Have

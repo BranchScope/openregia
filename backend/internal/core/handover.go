@@ -79,6 +79,7 @@ func (e *Engine) next() string {
 			}
 		})
 		if uri != "" {
+			go readAhead(file)
 			go e.safely(e.warm)
 			return uri
 		}

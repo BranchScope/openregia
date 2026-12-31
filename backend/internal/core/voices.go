@@ -31,27 +31,11 @@ func (e *Engine) KeepVoices(session uint, dir string, list []rtc.Voice) {
 	tmp := filepath.Join(dir, "voices.zip")
 	err := zipVoices(tmp, base, list)
 	if err == nil {
-		var fi os.FileInfo
-		if fi, err = os.Stat(tmp); err == nil {
-			err = e.storeVoices(&l, path.Join(SafeName(who), base+"_voices.zip"), tmp, fi.Size())
-		}
+		err = e.app.keep(leftover{e.id, l.ID, "voices", path.Join(SafeName(who), base+"_voices.zip")}, tmp)
 	}
 	if err != nil {
 		slog.Error("voices of the show not saved", "station", e.id, "error", err)
-		return
 	}
-	e.app.Bus.Publish(e.id, "live", nil, false)
-}
-
-func (e *Engine) storeVoices(l *model.LiveSession, to, file string, size int64) error {
-	d, err := e.app.Driver(e.Station().RecordingsStorageID)
-	if err != nil {
-		return err
-	}
-	if err := d.Put(to, file); err != nil {
-		return err
-	}
-	return e.app.DB.Model(l).Updates(map[string]any{"voices_path": to, "voices_size": size}).Error
 }
 
 func zipVoices(to, base string, list []rtc.Voice) error {

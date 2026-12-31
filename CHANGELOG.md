@@ -2,6 +2,37 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.10.3
+
+**Warnings that say what happened, and the Windows program tried for real**
+
+- 🌡️ "The sound stopped 3 times in ten minutes" used to send you to the logs. Now the [warning](docs/upkeep.md#what-the-server-is-doing) says why, when the server knows: the disk did not answer, and for how many seconds, or the processor had too much to do. You find it in **System > Server status** and in the Telegram remote control
+- 🖥️ When the provider takes part of the processor, the warning also says what you can do in the meantime, if the server is making the live video: let your computer make it, in **Integrations > Live video**
+- 📼 A new warning: the storage of the recordings has not answered for more than five minutes. It says how many files are waiting
+- 🪟 The [program for Windows](docs/live-video.md#made-by-your-computer) that makes the live video had been built but never opened. We ran it under Wine, which stands in for Windows on Linux: it gets FFmpeg by itself, connects, makes the video, starts with the computer and updates itself. There was nothing to fix. It is still to be tried on a computer with real Windows
+- 📝 If you add or move an item of the [rundown](docs/going-live.md#the-rundown-and-the-prompter) during the show, the item on air stays on air. Before, the one next to it could take its place
+
+## 1.10.2
+
+**A recording is never lost, even when your storage doesn't answer**
+
+- 📼 If the recordings go to a storage on the internet, and it didn't answer at the end of a show, the recording was lost. The same for the video of the show and for the voices one by one. Now they [wait on the server](docs/storage.md#if-the-storage-stops-answering), and leave by themselves within two minutes of its return
+- 🔁 They also survive a restart or an update of the server while they are leaving: a long video takes a while
+- 🎙️ They are published by themselves in the podcast when they arrive, if the show wants so
+- 🔌 A guest's line that asked for too many places was refused, but it stayed open on the server. Now it is closed
+
+There is nothing to turn on.
+
+## 1.10.1
+
+**A slow disk no longer stops the sound**
+
+- 💽 On a rented server the disk can stop answering for some seconds, because other customers use it too. The program that mixes the sound was also writing on it, so the station went silent until the disk came back. Now the last pieces of the sound and of the video [stay in memory](docs/upkeep.md#when-the-disk-stops), and each track is read before its turn. In our trial we stopped the disk for 8 seconds: before, the station was silent for 8.2 seconds; now nobody hears anything
+- 🔴 The same goes for a live show that is being recorded: the DJ no longer waits for the disk
+- 📝 And for the logs of the program
+
+There is nothing to turn on. It takes a few megabytes of memory for the sound, and up to 40 for a video at 1080p.
+
 ## 1.10.0
 
 **Your computer makes the video, OBS comes in, and the show has a clock, a rundown and a video desk**

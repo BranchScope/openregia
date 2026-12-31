@@ -202,7 +202,7 @@ The computer had an NVIDIA RTX 5070 Ti. From there to the server go the finished
 - With a computer connected, **Automatic** frames per second means 60.
 - It makes every live video of the station: the ones for the platforms, for the public page, for the Telegram calls, and the one you [keep of a whole show](#the-video-of-a-whole-show).
 
-So far it has been tried with an NVIDIA card, with the program for Linux. The ones for Windows and Mac come from the same code and have been built, but not run on a real computer yet. If you try them, [tell us how it went](https://github.com/BranchScope/openregia/issues).
+So far it has been tried with an NVIDIA card, with the program for Linux. The one for Windows has been run under Wine, which stands in for Windows on Linux: it gets FFmpeg, makes the video, starts with the computer and updates itself. It has not been tried on real Windows yet. The one for Mac comes from the same code and has been built, but not run. If you try them, [tell us how it went](https://github.com/BranchScope/openregia/issues).
 
 ## What the server needs
 

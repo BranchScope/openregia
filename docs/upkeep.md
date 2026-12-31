@@ -26,9 +26,15 @@ Whether a stream key is right can only be seen by going live. The check-up tells
 - **How the server did** in the last day or in the last seven: processor, memory, lost frames of the live video and holes in the sound. A hole is counted when the sound of a station stops for a second or more.
 - **Taken by the provider**: on a rented server the processor is often shared with other customers. When they need it, yours waits, and the sound or a live can stop for a moment even if your server looks almost idle.
 
-When something is about to be heard, a warning appears at the top of the page and reaches the [Telegram remote control](remote-control.md), if you use it: processor above 90% for five minutes, memory above 93%, more than ten seconds of video lost in five minutes, three holes in the sound in ten minutes, more than 10% of the processor taken by the provider, disk almost full. Each warning arrives once, and again only if the problem comes back after a quarter of an hour of calm.
+When something is about to be heard, a warning appears at the top of the page and reaches the [Telegram remote control](remote-control.md), if you use it: processor above 90% for five minutes, memory above 93%, more than ten seconds of video lost in five minutes, three holes in the sound in ten minutes, more than 10% of the processor taken by the provider, disk almost full, a storage of the recordings that has not answered for five minutes. When the sound stops, from version 1.10.3 the warning also says why, if the server knows: the disk did not answer, or the processor had too much to do. Each warning arrives once, and again only if the problem comes back after a quarter of an hour of calm.
 
 OpenRegia looks every ten seconds and writes one row every five minutes. It keeps them for seven days.
+
+### When the disk stops
+
+The disk of a rented server is often shared too, and sometimes it does not answer for a few seconds. From version 1.10.1 the station goes on by itself: the pieces of the automatic quality and of the video are kept in memory, each track is read before its turn, and a recording waits without stopping the DJ.
+
+If the server has little memory, the pieces that do not fit stay on the disk, as before.
 
 ### Prometheus and Grafana
 

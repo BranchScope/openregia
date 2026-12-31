@@ -312,9 +312,6 @@ const (
 	callsVideo = "calls" // the one of the calls
 )
 
-func (e *Engine) VideoDir() string      { return e.dir("video") }
-func (e *Engine) CallsVideoDir() string { return e.dir("calls") }
-
 // videoOutputs are the places that must get the video now. With vmu held.
 func (e *Engine) videoOutputs() []video.Output {
 	st := e.Station()
@@ -360,7 +357,8 @@ func (e *Engine) videoOutputs() []video.Output {
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: q, URL: u, Secret: l.Key})
 	}
 	if st.EnablePublicPage && (st.Video.FromServer() || e.whole && e.watched(&st)) {
-		out = append(out, video.Output{ID: pageVideo, Quality: lightQuality(st.Video.PageQuality, pace(pageVideo, st.Video.PageFrames)), Dir: e.VideoDir()})
+		q := lightQuality(st.Video.PageQuality, pace(pageVideo, st.Video.PageFrames))
+		out = append(out, video.Output{ID: pageVideo, Quality: q, Dir: e.quickVideo("video", q)})
 	}
 	if f := e.show; f != nil {
 		out = append(out, video.Output{ID: showVideo, Quality: f.quality, File: f.file})
@@ -374,7 +372,7 @@ func (e *Engine) videoOutputs() []video.Output {
 				out[i].Quality = mine
 			}
 		}
-		out = append(out, video.Output{ID: callsVideo, Quality: mine, Dir: e.CallsVideoDir(), Opus: true})
+		out = append(out, video.Output{ID: callsVideo, Quality: mine, Dir: e.quickVideo("calls", mine), Opus: true})
 	}
 	e.paces.got = used
 	return out
@@ -529,6 +527,8 @@ func (e *Engine) stopVideo(back bool) {
 		v.Leave()
 	} else if v != nil {
 		v.Close()
+		e.app.quick.free(e.dir("video"))
+		e.app.quick.free(e.dir("calls"))
 	}
 }
 

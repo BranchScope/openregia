@@ -34,6 +34,7 @@ services:
   openregia:
     image: ghcr.io/branchscope/openregia:${OPENREGIA_VERSION:-latest}
     init: true
+    shm_size: 512m # at most: the last pieces of the sound and of the video stay in memory, so that a slow disk does not stop them
     restart: unless-stopped
     depends_on: [db, carrier] # it waits by itself until the database answers
     environment:
