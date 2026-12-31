@@ -9,7 +9,7 @@ Ideas, not promises: none of this exists yet. 1.10.0 is an ordinary version and 
 3. 🧪 **Backups that test themselves**: once a week OpenRegia opens the last backup in a corner, checks that everything is there and tells you. A backup never tried is only a hope.
 4. 📊 **How much can your server take?**: a button pretends to be a hundred, five hundred, a thousand listeners and tells you where it stops: processor, network or disk.
 5. 🧬 **A library without doubles**: it recognizes the same track from its sound, even under different names. You keep the best copy, and the playlists follow.
-6. 🎙️ **Your voice between two tracks**: you hear the end of one and the start of the next, record what you want to say and place it in the middle. A show that sounds live, prepared in twenty minutes from the phone.
+6. 🎚️ **Recordings that sound good by themselves**: hiss and echo go away, every voice is as loud as the others, the music goes down under who speaks. The server does it when it has time to spare, and the original stays.
 7. 📍 **An ad for each area**: who listens from Milan hears the sponsor from Milan, who listens from Naples hears another. The pieces are prepared once and joined on the fly, without encoding again.
 8. 📡 **HEVC and AV1 to YouTube**: the same quality with about half the bandwidth (an estimate). The graphics card of your PC encodes them, so they come after the PC program of 1.9.0.
 9. 📬 **The month on one page**: listeners, tracks, best moments and what to try next month. It reaches you and your sponsors by itself.
