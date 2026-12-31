@@ -95,6 +95,6 @@ Le versioni prima della 1.8 non sanno leggere i segreti cifrati. Per tornare ind
 | Backup cifrato | Il formato age v1. Un file tagliato o modificato viene rifiutato prima di toccare qualsiasi cosa. |
 | Firme | Sigstore, senza una chiave privata che si possa rubare. |
 
-Gli algoritmi vengono dal progetto Go e da [age](https://github.com/FiloSottile/age), non da noi. Il codice che li mette insieme è in [`backend/internal/vault`](../../backend/internal/vault).
+Gli algoritmi vengono da [RustCrypto](https://github.com/RustCrypto) e da [age](https://github.com/str4d/rage), non da noi. Il codice che li mette insieme è in [`rust/crates/vault`](../../rust/crates/vault).
 
 Le impostazioni `KEY_DIR` (la cartella della chiave) e `RECOVERY_CODE` (per un ripristino senza nessuno alla tastiera) sono variabili d'ambiente, per chi installa senza `openregia.sh`. Senza `KEY_DIR` la chiave è nella cartella `secret` dei dati.

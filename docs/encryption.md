@@ -95,6 +95,6 @@ Versions before 1.8 cannot read encrypted secrets. To go back, install the old v
 | Encrypted backup | The age v1 format. A file that was cut or changed is refused before anything is touched. |
 | Signatures | Sigstore, without a private key that could be stolen. |
 
-The algorithms come from the Go project and from [age](https://github.com/FiloSottile/age), not from us. The code that puts them together is in [`backend/internal/vault`](../backend/internal/vault).
+The algorithms come from [RustCrypto](https://github.com/RustCrypto) and from [age](https://github.com/str4d/rage), not from us. The code that puts them together is in [`rust/crates/vault`](../rust/crates/vault).
 
 The settings `KEY_DIR` (the folder of the key) and `RECOVERY_CODE` (for a restore without a person at the keyboard) are environment variables, for those who install without `openregia.sh`. Without `KEY_DIR` the key is in the folder `secret` of the data.

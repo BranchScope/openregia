@@ -2,6 +2,7 @@
 # The live tests of backend/livetest, as they are, against the Rust server.
 #   ./run.sh              every test            ./run.sh t4 t9        only these
 #   LANES=2 ./run.sh      how many copies at the same time
+#   READY=1 ./run.sh      the programs and the images are there already
 #   ./run.sh -- COMMAND   one of the scripts of that folder: "ci.sh", "tool.sh t4.py", "all.sh"
 # The scripts are taken from there each time, with other names for the containers and with the program built here.
 set -e
@@ -15,7 +16,8 @@ for f in "$here"/../../backend/livetest/*; do
 		-e 's/1809\([03]\)/1819\1/g' -e 's/)" = liquidsoap \]/)" = station ]/' \
 		-e 's/\(inspect\|-t\|-w \/tmp\) openregia-ci-tool/\1 omega-tool/' \
 		-e "s|W=\$(cd [^;]*pwd))|W=$ROOT|" -e "s|cd ../.. && (pwd -W 2>/dev/null .. pwd)|echo $ROOT|" -e "s|\.\./\.\./bots|$ROOT/bots|" \
-		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" -e 's|--target base -t|-f "$W/rust/Dockerfile" --target base -t|' -e 's|$W/carrier/Dockerfile|$W/rust/carrier.Dockerfile|' \
+		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" \
+		-e 's/^bash ci\.sh build || exit 1/[ -n "$READY" ] || &/' \
 		-e 's|docker run -d --init --user|docker run -d --cpus "${APP_CPUS:-3}" --memory 3g --init --user|' "$f" > "$work/scripts/${f##*/}" ;;
 	caller) ;;
 	*) cp -r "$f" "$work/scripts/" ;;

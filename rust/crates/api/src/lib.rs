@@ -202,7 +202,13 @@ impl Table {
             p if p.starts_with("/api/me") || p.starts_with("/api/auth") => "my_account",
             _ => "system",
         };
-        self.routes.push(Route { method, path: path.into(), access: access.into(), summary: note(summary, &[]), group: note(group, &[]) });
+        self.routes.push(Route {
+            method,
+            path: path.into(),
+            access: access.into(),
+            summary: if summary.is_empty() { String::new() } else { note(summary, &[]) },
+            group: note(group, &[]),
+        });
         self.router.add(method, path, (access.into(), Arc::new(move |c| h(c).boxed())));
     }
 }

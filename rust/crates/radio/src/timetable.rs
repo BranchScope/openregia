@@ -175,7 +175,7 @@ impl Engine {
 
     /// Makes the automatic choices again. The track that the station already has is taken back only if there is time to prepare another one.
     pub(crate) async fn recalc(&self, d: &mut Deck, force: bool) -> bool {
-        let left = d.current_end().since(Time::now()) - self.overlap();
+        let left = self.next_start(d).since(Time::now());
         let recalled = self.clear_auto(d, force || left > 10.0).await;
         self.fill(d).await;
         recalled

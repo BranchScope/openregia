@@ -30,15 +30,16 @@ jobs:
         with: { context: ./updater, scope: updater, version: "${{ inputs.version }}" }
       # The carrier keeps the lives on air while OpenRegia is updated, so its image can't change at every version: it has a number of
       # its own, and is built when that number is new. When its code changes and the number doesn't, this stops here.
+      # Number 1 is the one of 1.x: it speaks the same language as ours, and leaving it there keeps the lives on air during the update to 2.0.
       - id: carrier
         run: |
           image=ghcr.io/branchscope/openregia
-          n=$(sed -n 's/^const Protocol = //p' backend/internal/carry/wire.go)
-          grep -q "openregia:carrier-$n\$" docker-compose.yml || { echo "docker-compose.yml asks for another carrier"; exit 1; }
-          code=$(git ls-files -s -- carrier backend/cmd/carrier backend/internal/carry backend/internal/flv ':!*_test.go' | sha256sum | cut -c1-12)
+          n=$(sed -n 's/.*openregia:carrier-\([0-9]*\)$/\1/p' docker-compose.yml)
+          [ ! -f backend/internal/carry/wire.go ] || grep -q "^const Protocol = $n\$" backend/internal/carry/wire.go || { echo "docker-compose.yml asks for another carrier"; exit 1; }
+          code=$(git ls-files -s -- carrier backend/cmd/carrier backend/internal/carry backend/internal/flv rust/crates/carrier rust/crates/video/src/carry ':!*_test.go' | sha256sum | cut -c1-12)
           there() { docker buildx imagetools inspect "$image:$1" >/dev/null 2>&1; }
           if ! there "carrier-$n"; then echo "missing=1" >> "$GITHUB_OUTPUT"
-          elif ! there "carrier-$n-$code"; then echo "The carrier changed: raise Protocol in backend/internal/carry/wire.go"; exit 1; fi
+          elif ! { [ "$n" = 1 ] && [ -d rust ]; } && ! there "carrier-$n-$code"; then echo "The carrier changed: raise its number in docker-compose.yml"; exit 1; fi
           echo "tag=$image:carrier-$n" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
       - if: steps.carrier.outputs.missing
         uses: docker/build-push-action@v7

@@ -351,7 +351,7 @@ impl App {
         let words = t.phrases.into_iter().flat_map(|p| p.words).filter(|w| w.from >= c.from - 0.05 && w.to <= c.to + 0.3);
         v.words = words.map(|w| Word { from: w.from - from, to: w.to - from, ..w }).collect();
         let host = serde_json::json!([l.streamer_id]);
-        if let Some(sh) = self.db.one::<Show>("WHERE station_id = $1 AND streamers @> $2 ORDER BY id LIMIT 1", &[&c.station_id, &host]).await? {
+        if let Some(sh) = self.db.one::<Show>("WHERE station_id = $1 AND streamers @> $2 ORDER BY id", &[&c.station_id, &host]).await? {
             v.show = sh.name;
             v.cover = tokio::task::spawn_blocking({
                 let p = self.show_art(sh.id);

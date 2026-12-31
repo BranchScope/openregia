@@ -203,7 +203,7 @@ impl Engine {
         (p.luck, p.shelf) = (StdRng::seed_from_u64(seed), Box::new(Copy(d.clone())));
         let blocks = self.blocks(now, to).await?;
         let mut r = Work { e: self, p, d, blocks, out: Rehearsal { from, to, items: vec![], remarks: vec![] } };
-        let mut at = self.deck.lock().await.current_end();
+        let mut at = self.next_start(&*self.deck.lock().await);
         for q in rows {
             // Already in the queue: these are certain.
             let playlist = q.playlist_id.and_then(|id| r.p.playlist(id)).map(|p| p.name.clone()).unwrap_or_default();

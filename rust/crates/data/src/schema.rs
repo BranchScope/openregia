@@ -92,10 +92,10 @@ const DATA: &[&str] = &[
     "UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)",
 ];
 
-/// Brings the database up to date. It answers how many things were missing.
-pub async fn upgrade(db: &Db) -> Result<usize, Error> {
-    let tx = db.begin().await?;
-    tx.script("SELECT pg_advisory_xact_lock(7236421)").await?; // two servers at once must not do the same work
+type There = (HashMap<String, HashMap<String, String>>, HashSet<String>);
+
+/// The tables with their columns, and the names of everything else.
+async fn there(tx: &crate::Tx) -> Result<There, Error> {
     let mut tables: HashMap<String, HashMap<String, String>> = HashMap::new();
     for r in tx
         .rows(
@@ -116,6 +116,21 @@ pub async fn upgrade(db: &Db) -> Result<usize, Error> {
         .await?
         .into_iter()
         .collect();
+    Ok((tables, names))
+}
+
+/// How many things an upgrade would add or change.
+pub async fn missing(db: &Db) -> Result<usize, Error> {
+    let (tables, names) = there(&db.begin().await?).await?;
+    let (first, last) = changes(&parse(SCHEMA), &tables, &names);
+    Ok(first.len() + last.len())
+}
+
+/// Brings the database up to date. It answers how many things were missing.
+pub async fn upgrade(db: &Db) -> Result<usize, Error> {
+    let tx = db.begin().await?;
+    tx.script("SELECT pg_advisory_xact_lock(7236421)").await?; // two servers at once must not do the same work
+    let (tables, names) = there(&tx).await?;
     // Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
     let replays = tables.get("podcasts").is_some_and(|t| !t.contains_key("allow_download"));
     let fresh = !tables.contains_key("stations");

@@ -6,12 +6,30 @@ use std::fmt;
 use std::str::FromStr;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio_postgres::NoTls;
 use tokio_postgres::error::SqlState;
-use tokio_postgres::types::{FromSqlOwned, ToSql};
-use tokio_postgres::{NoTls, Row};
+use tokio_postgres::row::RowIndex;
+use tokio_postgres::types::{FromSql, FromSqlOwned, ToSql};
 
 pub type Value = Box<dyn ToSql + Sync + Send>;
 pub type Args<'a> = &'a [&'a (dyn ToSql + Sync)];
+
+/// A row of an answer.
+pub struct Row(tokio_postgres::Row);
+
+impl Row {
+    /// What is in a column. Null is worth nothing, zero or no: the columns that a new version adds to an old database are empty.
+    pub fn get<'a, I: RowIndex + fmt::Display, V: FromSql<'a> + Default>(&'a self, column: I) -> V {
+        self.0.get::<_, Option<V>>(column).unwrap_or_default()
+    }
+}
+
+impl std::ops::Deref for Row {
+    type Target = tokio_postgres::Row;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
 
 #[derive(Debug)]
 pub enum Error {
@@ -180,7 +198,7 @@ macro_rules! questions {
         pub async fn rows(&self, sql: &str, args: Args<'_>) -> Result<Vec<Row>, Error> {
             let c = self.client().await?;
             let s = c.prepare_cached(sql).await?;
-            Ok(c.query(&s, args).await?)
+            Ok(c.query(&s, args).await?.into_iter().map(Row).collect())
         }
 
         /// Changes something, and says how many rows.
@@ -196,8 +214,8 @@ macro_rules! questions {
         }
 
         /// The first column of every row.
-        pub async fn list<V: FromSqlOwned>(&self, sql: &str, args: Args<'_>) -> Result<Vec<V>, Error> {
-            self.rows(sql, args).await?.iter().map(|r| Ok(r.try_get(0)?)).collect()
+        pub async fn list<V: FromSqlOwned + Default>(&self, sql: &str, args: Args<'_>) -> Result<Vec<V>, Error> {
+            self.rows(sql, args).await?.iter().map(|r| Ok(r.try_get::<_, Option<V>>(0)?.unwrap_or_default())).collect()
         }
 
         /// The first column of the first row. Empty if there is none, or if it is null.

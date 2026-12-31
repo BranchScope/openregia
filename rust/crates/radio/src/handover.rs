@@ -148,7 +148,7 @@ impl Engine {
                 t.talk = (x.to - s).min(30.0);
             }
         } else if q.is_jingle || q.duration < 15.0 {
-            t.cross = Some(b.crossfade_seconds.min(0.6)); // a jingle must not be eaten by the crossfade
+            t.cross = Some(b.crossfade_seconds.min(0.6)); // as in `laps`
         }
         t.gain = gain(m, b);
         t

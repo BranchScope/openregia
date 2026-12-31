@@ -196,6 +196,9 @@ pub struct App {
     pub setup_code: String,
 }
 
+/// The last version that used the database. Those of 1.x do not write it.
+const OPENED_BY: &str = "opened_by";
+
 const FOLDERS: [&str; 18] = [
     "stations",
     "art/media",
@@ -223,17 +226,16 @@ impl App {
         base::i18n::load(&cfg.locales);
         let vault = keys::open(&cfg.keys, &cfg.data)?;
         let db = Db::open(&cfg.database, vault).await?;
-        let a = App::with(cfg, db).await?;
-        if a.db.value::<bool>("SELECT to_regclass('public.settings') IS NOT NULL", &[]).await? {
+        let a = App::with(cfg, db, quick::Quick::default())?; // the memory belongs to the server
+        if a.db.value::<bool>("SELECT to_regclass('setting_rows') IS NOT NULL", &[]).await? {
             a.load_settings().await?;
         }
         Ok(a)
     }
 
-    async fn with(cfg: Config, db: Db) -> Result<Arc<App>> {
+    fn with(cfg: Config, db: Db, quick: quick::Quick) -> Result<Arc<App>> {
         let http = outside::Clients::new(&cfg)?;
         let viewers = viewers::Viewers::new(http.near.clone());
-        let quick = quick::Quick::open(&cfg.data);
         let a = Arc::new_cyclic(|me| App {
             store: store::Stores::new(cfg.data.join("cache"), cfg.trial.then(|| cfg.data.join("trial"))),
             geo: geo::Geo::new(cfg.data.join("geo")),
@@ -301,8 +303,10 @@ impl App {
         base::i18n::load(&cfg.locales);
         let vault = keys::open(&cfg.keys, &cfg.data)?;
         let db = Db::open(&cfg.database, vault).await?;
+        App::save_before(&cfg, &db).await?;
         data::upgrade(&db).await.map_err(|e| other(format!("database upgrade: {e}")))?;
-        let a = App::with(cfg, db).await?;
+        let quick = quick::Quick::open(&cfg.data);
+        let a = App::with(cfg, db, quick)?;
         a.fill_artists().await?;
         a.open_keys().await?;
         a.load_settings().await?;
@@ -315,11 +319,30 @@ impl App {
             .await?;
         }
         a.seed().await?;
+        a.db.put_setting(OPENED_BY, VERSION).await?;
         a.load_standby();
         if a.cfg.setup_code.is_empty() && !a.settings().setup_done {
             tracing::warn!(setup_code = a.setup_code, "OpenRegia has no administrator yet: this code is needed to create one");
         }
         Ok(a)
+    }
+
+    /// The first time that this version opens a radio of a version with another first number, it makes a backup before touching anything.
+    async fn save_before(cfg: &Config, db: &Db) -> Result<()> {
+        let first = |v: &str| v.split('.').next().unwrap_or_default().to_string();
+        if !db.value::<bool>("SELECT to_regclass('setting_rows') IS NOT NULL AND EXISTS (SELECT 1 FROM setting_rows)", &[]).await?
+            || db.setting::<String>(OPENED_BY).await?.is_some_and(|v| first(&v) == first(VERSION))
+        {
+            return Ok(());
+        }
+        let made = async { App::attach(cfg.clone()).await?.backup_before().await };
+        match made.await {
+            Ok(name) => tracing::info!(file = name, "a backup from before this version: it stays among the others until somebody deletes it"),
+            // Nothing that is there changes: only what is missing would be added.
+            Err(e) if data::missing(db).await? == 0 => tracing::error!(err = %e, "the backup from before this version was not made"),
+            Err(e) => return Err(other(format!("the backup from before this version was not made, so nothing was changed: {e}"))),
+        }
+        Ok(())
     }
 
     /// Creates the role of the administrators and a place for the backups, the first time.

@@ -4,7 +4,7 @@
 use crate::engine::Engine;
 use crate::leftover::{Kind, Leftover};
 use crate::lives::SHOW;
-use crate::{Noted, Result, other, safe_name, token};
+use crate::{App, Noted, Result, other, safe_name, token};
 use data::{LiveSession, Streamer};
 use film::{Camera, Quality};
 use std::path::PathBuf;
@@ -106,6 +106,7 @@ impl Engine {
             let mut s = self.screen.s.lock().unwrap();
             let Some(f) = s.show.as_mut().filter(|f| f.session == show.id && !f.closing) else { return };
             f.closing = true;
+            self.app.leaving.filing(show.id);
         }
         sleep(Duration::from_secs(9)).await;
         self.screen.s.lock().unwrap().show.take_if(|f| f.session == show.id);
@@ -113,8 +114,17 @@ impl Engine {
         if let Some(v) = self.video() {
             let _ = tokio::task::spawn_blocking(move || v.wait(SHOW)).await;
         }
-        let files = self.show_files(show.id).await;
-        if let Err(e) = self.store_show(show.id, &files).await {
+        self.put_show(show.id).await;
+        self.app.leaving.filed(show.id);
+    }
+
+    /// Makes one video of the files of a show, and forgets them.
+    async fn put_show(&self, session: i64) {
+        let files = self.show_files(session).await;
+        if files.is_empty() {
+            return;
+        }
+        if let Err(e) = self.store_show(session, &files).await {
             tracing::error!(station = self.id, err = %e, "video of the show not saved");
         }
         for f in files {
@@ -168,14 +178,20 @@ impl Engine {
         let to = format!("{}/{}.mp4", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
         self.app.keep(Leftover { station: self.id, session, kind: Kind::Video, to }, &out.0).await
     }
+}
 
-    /// The files of a show that ended while this program was not there.
-    pub(crate) async fn forgotten_show(self: &Arc<Self>, show: &LiveSession) {
-        let files = self.show_files(show.id).await;
-        if !files.is_empty() {
-            self.store_show(show.id, &files).await.noted("the video of a show that is over");
-            for f in files {
-                let _ = tokio::fs::remove_file(f).await;
+impl App {
+    /// The videos of the shows that ended while this program was starting again: nobody else would look for them.
+    pub(crate) async fn forgotten_shows(&self) {
+        let quiet = |f: &std::fs::DirEntry| f.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().unwrap_or_default() > Duration::from_secs(120));
+        let of = |f: std::fs::DirEntry| f.file_name().to_string_lossy().strip_prefix("show-").filter(|n| n.ends_with(".mkv"))?.split('-').next()?.parse().ok();
+        let shows: std::collections::BTreeSet<i64> = std::fs::read_dir(self.path("tmp")).into_iter().flatten().flatten().filter(quiet).filter_map(of).collect();
+        for id in shows {
+            let Some(Some(s)) = self.db.get::<LiveSession>(id).await.noted("a show that is over") else { continue };
+            if s.ended_at.is_some_and(|t| t.ago() > 120.0) && self.leaving.filing(id) {
+                tracing::info!(station = s.station_id, show = id, "the video of a show was left behind");
+                self.engine(s.station_id).put_show(id).await;
+                self.leaving.filed(id);
             }
         }
     }

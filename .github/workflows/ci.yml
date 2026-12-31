@@ -1,35 +1,49 @@
 name: Checks
 on:
   push:
-    branches: [main]
+    branches: [main, v2]
   pull_request:
+  workflow_dispatch:
+  workflow_call: # the release checks the very commit it is about to publish
+    inputs:
+      ref: { type: string, required: true }
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: checks-${{ github.event_name }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/v2' }}
 
 jobs:
-  backend:
+  # The same file serves 1.x, whose server is in Go, and 2.0, in Rust: each job looks at what is there.
+  server:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ inputs.ref }}" }
+      - name: The Rust code, next to a real database and a real storage
+        if: hashFiles('rust/Cargo.toml') != ''
+        run: CPUS=4 MEMORY=14g bash rust/test.sh
       - uses: actions/setup-go@v7
+        if: hashFiles('rust/Cargo.toml') == ''
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - run: go vet ./...
-      - run: go test -race ./...
+      - name: The Go code
+        if: hashFiles('rust/Cargo.toml') == ''
+        working-directory: backend
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          go test -race ./...
 
   interface:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ inputs.ref }}" }
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -46,13 +60,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ inputs.ref }}" }
       - name: Liquidsoap accepts every configuration we generate
+        if: hashFiles('rust/Cargo.toml') == '' # 2.0 has a sound engine of its own
         run: bash check-liq.sh
 
   install:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with: { ref: "${{ inputs.ref }}" }
       - name: The install script is clean
         run: shellcheck -S warning openregia.sh updater/run.sh
       - name: Install as a user would
@@ -87,8 +104,8 @@ jobs:
 
   # The main branch produces the "edge" image, for those who want to try what is new early.
   image:
-    if: github.event_name == 'push'
-    needs: [backend, interface, audio, install]
+    if: github.ref == 'refs/heads/main' && !inputs.ref
+    needs: [server, interface, audio, install]
     uses: ./.github/workflows/image.yml
     permissions: { contents: read, packages: write, id-token: write }
     with:

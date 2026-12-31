@@ -509,7 +509,7 @@ impl App {
         let mut bell = self.finder.bell.subscribe();
         let m = match self.passive() {
             true => None,
-            false => self.db.one::<MusicSource>("WHERE is_enabled AND kind = $1 ORDER BY id LIMIT 1", &[&HELPING]).await?,
+            false => self.db.one::<MusicSource>("WHERE is_enabled AND kind = $1 ORDER BY id", &[&HELPING]).await?,
         };
         let Some(m) = m else {
             let _ = timeout(LOOK_AGAIN, bell.changed()).await;

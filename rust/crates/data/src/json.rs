@@ -1,10 +1,10 @@
 //! JSON as people and the database of 1.x write it: what is missing or null is empty, and what is not mentioned stays as it was.
 
+use crate::Row;
 use crate::{Error, Vault};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
-use tokio_postgres::Row;
 
 /// Takes away everything that is null: it reads like something that is not there.
 fn without_nulls(v: &mut Value) {

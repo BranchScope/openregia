@@ -79,3 +79,20 @@ To update from the control panel, run this once on the server:
 From then on the page has a button that does the same things, and shows them step by step. On Windows the command is `.\openregia.ps1 updates on`.
 
 The button needs a small extra container that is allowed to use Docker, which on a server means being allowed to do everything. For this reason it is off until you ask for it, nobody can reach it from the network, and OpenRegia can only ask it for two things: to install a version that is on GitHub, and to turn the container of the [voice](between-the-songs.md#announcements) and of the [calls](calls.md) on or off. To remove it: `./openregia.sh updates off`.
+
+### Going back from 2.0 to 1.x
+
+2.0 opens a 1.x installation as it is. It adds what is missing and takes nothing away, so you can go back whenever you like, and what you changed meanwhile stays:
+
+```bash
+./openregia.sh update 1.10.3
+```
+
+The first time it starts, 2.0 also makes a backup before touching anything. It is called `before-2-` followed by the date, you find it in **System > Backups**, and it stays there until you delete it.
+
+You need that backup only to go back to a version before 1.8, which can't read the [encrypted secrets](encryption.md). Download it first, then:
+
+```bash
+./openregia.sh update 1.7.1
+./openregia.sh restore before-2-2027-01-31_09-42-00.tar.gz
+```

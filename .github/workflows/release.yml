@@ -1,14 +1,17 @@
 # To publish a new version: git tag v1.2.3 && git push origin v1.2.3
+# Started by hand it does the same for a tag that is already there: gh workflow run release.yml --ref v1.2.3
 name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   number:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}

@@ -1,7 +1,7 @@
 //! The studio in the browser: going live from it, what listeners write and say, and the clips recorded in it.
 
 use crate::ws::{self, Ear, Mouth, Said};
-use crate::{Answer, Ctx, Fault, Table, bad, denied, send};
+use crate::{Answer, Ctx, Fault, Table, bad, denied, events, send};
 use base::{Time, i18n, note};
 use data::{SongRequest, Streamer, StudioMessage};
 use film::Turn;
@@ -40,13 +40,18 @@ pub struct Hello {
 pub fn routes(t: &mut Table) {
     let s = "/api/stations/{station}";
     let p = "/api/public/{station}";
+    t.on("GET", &format!("{s}/events"), "station:view", "real_time_updates_sse", |c| async move {
+        let mut h = events::Hello::default();
+        h.say("nowplaying", &c.engine().now_playing().await);
+        events::tell(&c, c.st.id, |_| true, h)
+    });
     t.on("GET", &format!("{s}/studio/live"), "station:studio", "live_from_the_browser_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, false)) });
     t.on("GET", &format!("{p}/studio/live"), "public", "live_from_the_browser_with_dj", |c| async { ws::open(c, 4 << 20, |c, e, m| live(c, e, m, true)) });
     t.on("GET", &format!("{s}/studio/camera"), "station:studio", "camera_of_the_host_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| camera(c, e, m, false)) });
     t.on("GET", &format!("{p}/studio/camera"), "public", "camera_of_the_dj_websocket", |c| async { ws::open(c, 4 << 20, |c, e, m| camera(c, e, m, true)) });
     t.on("GET", &format!("{s}/chat"), "station:studio", "comments_of_the_lives", chat);
     t.on("POST", &format!("{s}/chat/show"), "station:studio", "show_a_comment_in_the_video", show_comment);
-    t.on("POST", "/api/kick", "public", "comments_of_the_lives", kick);
+    t.on("POST", "/api/kick", "public", "", kick);
     t.on("GET", &format!("{s}/messages"), "station:studio", "messages_from_listeners", messages);
     t.on("POST", &format!("{s}/messages/read"), "station:studio", "mark_as_read", read);
     t.on("DELETE", &format!("{s}/messages/{{id}}"), "station:studio", "delete_a_message", delete);

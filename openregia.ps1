@@ -45,7 +45,7 @@ Every version is signed: -Unsigned installs one even if its signature can't be c
 '@
 }
 
-$FromSource = (Test-Path Dockerfile) -and (Test-Path backend)
+$FromSource = (Test-Path Dockerfile) -and (Test-Path frontend)
 $EnvFile = Join-Path (Get-Location) '.env'
 
 function Get-Setting($key) {

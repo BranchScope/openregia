@@ -37,7 +37,7 @@ Every version is signed: --unsigned installs one even if its signature can't be 
 
 DOCKER=docker SAVED='' UNSIGNED='' CHECKED=''
 COSIGN=ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d # v3.1.7: it checks the signatures
-from_source() { [ -f Dockerfile ] && [ -d backend ]; }
+from_source() { [ -f Dockerfile ] && [ -d frontend ]; }
 get() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
 put() { # writes KEY=value to .env, replacing the one already there
   local t; t=$(umask 077; mktemp ./.env.XXXXXX)

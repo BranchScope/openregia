@@ -1,6 +1,6 @@
 //! The backups: an archive with the database, the pictures and, on request, all the music.
 
-use crate::{App, Config, Error, Noted, Result, hash_token, other, refuse, said, token};
+use crate::{App, Config, Error, Noted, Result, VERSION, hash_token, other, refuse, said, token};
 use data::{STORE_BACKUP, StorageLocation, Time};
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
@@ -151,10 +151,12 @@ pub(crate) fn add_folder(a: &mut Archive, from: &Path, name: &str) -> std::io::R
 
 /// Copies the database into a file.
 pub(crate) async fn dump(cfg: &Config, to: &Path) -> Result<()> {
-    drop(secret_file(to)?);
+    let mut f = secret_file(to)?;
+    writeln!(f, "{CLEAR}")?; // whichever version restores it
     let mut c = tokio::process::Command::new("nice");
-    c.args(["-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f"]).arg(to).envs(database(cfg)?).kill_on_drop(true);
-    let out = tokio::time::timeout(Duration::from_secs(3600), c.output()).await.map_err(|_| Error::Network(crate::Network::Late))??;
+    c.args(["-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges"]).envs(database(cfg)?).kill_on_drop(true);
+    let c = c.stdout(f).stderr(std::process::Stdio::piped()).spawn()?;
+    let out = tokio::time::timeout(Duration::from_secs(3600), c.wait_with_output()).await.map_err(|_| Error::Network(crate::Network::Late))??;
     if !out.status.success() {
         let said = String::from_utf8_lossy(&out.stderr).trim().to_string();
         refuse!("copying_the_database_failed_error", "error" = said);
@@ -182,6 +184,15 @@ impl App {
     /// and then copies it out of the container.
     pub async fn backup_here(&self, media: bool) -> Result<String> {
         let (name, tmp) = self.archive(media, self.settings().backup_encrypt).await?;
+        tokio::fs::create_dir_all(self.path("backups")).await?;
+        tokio::fs::rename(&tmp, self.path("backups").join(&name)).await?;
+        Ok(name)
+    }
+
+    /// The one made before a new version touches anything. With another name than the others, it is not deleted to make room for them.
+    pub(crate) async fn backup_before(&self) -> Result<String> {
+        let (name, tmp) = self.archive(false, self.settings().backup_encrypt).await?;
+        let name = name.replacen(&format!("{PREFIX}data-"), &format!("before-{}-", VERSION.split('.').next().unwrap_or_default()), 1);
         tokio::fs::create_dir_all(self.path("backups")).await?;
         tokio::fs::rename(&tmp, self.path("backups").join(&name)).await?;
         Ok(name)
@@ -324,13 +335,19 @@ pub(crate) fn check(cfg: &Config, file: &Path, who: &mut Asker) -> Result<()> {
     Ok(())
 }
 
+/// What comes before the content of a database: everything that is there goes. A version after the one of the backup may have added tables
+/// that hold on to the others, and the function of the continuous backup would stay on them.
+const CLEAR: &str = "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;
+DO $$ DECLARE t text; BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', t); END LOOP;
+END $$;";
+
 /// Copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay closed behind a key
 /// that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
 fn only_sql(to: impl Write, from: impl Read) -> std::io::Result<()> {
     let (mut w, mut r) = (BufWriter::new(to), BufReader::with_capacity(1 << 16, from));
     writeln!(w, "\\restrict {}", hash_token(&token(24)))?;
-    // Of the continuous backup: it would stay on the tables this backup does not know.
-    writeln!(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;")?;
+    writeln!(w, "{CLEAR}")?;
     let mut line = vec![];
     while r.read_until(b'\n', &mut line)? > 0 {
         if !line.starts_with(b"\\restrict ") && !line.starts_with(b"\\unrestrict ") {

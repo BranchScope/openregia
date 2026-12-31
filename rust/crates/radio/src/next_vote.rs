@@ -109,7 +109,7 @@ impl Engine {
         }
         let (now, end) = {
             let d = self.deck.lock().await;
-            (d.now.clone(), d.current_end().plus(-self.overlap()))
+            (d.now.clone(), self.next_start(&d))
         };
         let left = -end.ago();
         let quiet = now.as_ref().is_none_or(|n| n.is_live) || self.is_live();

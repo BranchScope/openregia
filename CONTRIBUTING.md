@@ -4,7 +4,7 @@ Issues and pull requests are welcome, in English or Italian. Code, comments, com
 
 ## Run it from the code
 
-You only need Docker and Git: Go and Node run inside containers. On Windows use Git Bash.
+You only need Docker and Git: Rust and Node run inside containers. On Windows use Git Bash.
 
 ```sh
 git clone https://github.com/BranchScope/openregia && cd openregia
@@ -13,22 +13,24 @@ bash openregia.sh install    # builds the image from the code
 
 | Command | What it does |
 |---|---|
-| `./dev.sh go test ./...` | Backend tests |
+| `./rust/test.sh` | Every check of the server: style, lints and tests, next to a real database |
+| `./rust/dev.sh cargo test -p sound` | One part alone |
 | `./fe.sh npm run build` | Type check and build of the interface |
 | `./fe.sh npm run locales` | Checks the translations |
 | `FE_ARGS="-p 5173:5173" ./fe.sh npm run dev` | Interface with live reload on <http://localhost:5173> |
-| `./check-liq.sh` | Has Liquidsoap validate every audio configuration we generate |
-| `bash backend/livetest/all.sh` | Tests on a real, throwaway instance: listening, live shows, delays, SFTP, S3, email, permissions, languages, backups. It runs several copies at once, as many as your computer can take, and prints only what fails. About 20 minutes on 16 threads |
+| `LANES=4 ./rust/livetest/run.sh` | Tests on a real, throwaway instance: listening, live shows, delays, SFTP, S3, email, permissions, languages, backups. It runs several copies at once and prints only what fails |
+| `./rust/livetest/migrate/run.sh` | From the versions of 1.x to this one, and back |
 
 ```
-backend/cmd/openregia    start-up and commands
-backend/internal/core    stations, queue, AutoDJ, live shows, statistics, backups
-backend/internal/model   what is in the database
-backend/internal/api     REST API
-backend/internal/video   the picture of the live videos
-backend/internal/stream  streaming server (replaces Icecast)
-backend/internal/liq     Liquidsoap configuration
-backend/internal/i18n    translations on the server
+rust/crates/openregia    start-up and commands
+rust/crates/station      the process of a station: what is on air, and who listens
+rust/crates/sound        the sound engine: mixing, crossfades, loudness, encoders
+rust/crates/radio        stations, queue, AutoDJ, live shows, statistics, backups
+rust/crates/data         what is in the database
+rust/crates/api          REST API
+rust/crates/video, film  the live videos, and their picture
+rust/crates/base         times, texts and translations
+backend/livetest         the tests on a real instance
 sound                    the program that makes AAC, for the live videos
 bots                     calls of Telegram and Discord, synthetic voice (optional container)
 updater                  the "Update" button of the control panel (optional container)

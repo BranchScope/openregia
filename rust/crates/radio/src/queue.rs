@@ -175,9 +175,8 @@ impl Engine {
 
     async fn try_fill(&self, d: &mut Deck) -> Result<()> {
         let (st, app) = (self.st(), &self.app);
-        let over = self.overlap();
         let mut rows = self.rows().await;
-        let mut at = d.current_end();
+        let mut at = self.next_start(d);
         let mut unsent = 0;
         for r in &mut rows {
             if r.play_at.since(at).abs() > 1.0 {
@@ -185,7 +184,7 @@ impl Engine {
                 r.play_at = at;
                 app.db.run("UPDATE queue_items SET play_at = $2 WHERE id = $1", &[&r.id, &at]).await?;
             }
-            at = at.plus(r.duration - over);
+            at = at.plus(r.duration - self.laps(r.is_jingle, r.duration));
             unsent += !r.sent as i64;
         }
         let want = st.broadcast.queue_length.max(1);
@@ -224,7 +223,7 @@ impl Engine {
                 position += 1;
                 (q.station_id, q.position, q.play_at) = (self.id, position, at.max(Time::now()));
                 app.db.insert(&mut q).await?;
-                at = at.plus(q.duration - over);
+                at = at.plus(q.duration - self.laps(q.is_jingle, q.duration));
                 unsent += 1;
                 if let Some(k) = k {
                     pl.remember(k.playlist, k.jingle, &k.item, q.play_at);
@@ -319,6 +318,20 @@ impl Engine {
     pub(crate) fn overlap(&self) -> f64 {
         let st = self.st();
         if st.broadcast.crossfade_type == "none" { 0.0 } else { st.broadcast.crossfade_seconds }
+    }
+
+    /// How long the end of a track is heard together with the next one: a jingle and what is short must not be eaten by the crossfade.
+    pub(crate) fn laps(&self, jingle: bool, seconds: f64) -> f64 {
+        if jingle || seconds < 15.0 { self.overlap().min(0.6) } else { self.overlap() }
+    }
+
+    /// When what comes after the track on air should begin.
+    pub(crate) fn next_start(&self, d: &Deck) -> Time {
+        let (now, end) = (Time::now(), d.current_end());
+        match &d.now {
+            Some(c) if end > now => end.plus(-self.laps(c.is_jingle, c.duration)).max(now),
+            _ => end,
+        }
     }
 }
 

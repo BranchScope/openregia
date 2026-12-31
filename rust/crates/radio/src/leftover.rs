@@ -36,9 +36,20 @@ struct Going {
     now: HashSet<Leftover>,
     /// Since when.
     failed: HashMap<Leftover, Instant>,
+    /// The shows whose video is being put together.
+    films: HashSet<i64>,
 }
 
 impl Leaving {
+    /// False: somebody is doing it already.
+    pub(crate) fn filing(&self, session: i64) -> bool {
+        self.0.lock().unwrap().films.insert(session)
+    }
+
+    pub(crate) fn filed(&self, session: i64) {
+        self.0.lock().unwrap().films.remove(&session);
+    }
+
     /// Those that the storage has not wanted for a few minutes. One that is taking a long time to go up is fine.
     pub(crate) fn stuck(&self) -> usize {
         self.0.lock().unwrap().failed.values().filter(|t| t.elapsed() > Duration::from_secs(300)).count()
@@ -152,6 +163,7 @@ impl App {
 
     /// Tries again.
     pub(crate) async fn send_waiting(&self) {
+        self.forgotten_shows().await;
         let mut list: Vec<(Leftover, Vec<PathBuf>)> = waiting(&self.path(FOLDER)).into_iter().collect();
         list.sort_by(|a, b| a.1[0].cmp(&b.1[0]));
         let mut closed = HashSet::new(); // the stations whose storage still does not answer

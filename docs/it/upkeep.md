@@ -79,3 +79,20 @@ Per aggiornare dal pannello di controllo, esegui questo una volta sul server:
 Da quel momento la pagina ha un pulsante che fa le stesse cose e le mostra un passo alla volta. Su Windows il comando è `.\openregia.ps1 updates on`.
 
 Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto due cose: installare una versione che sta su GitHub, e accendere o spegnere il contenitore della [voce](between-the-songs.md#annunci) e delle [chiamate](calls.md). Per toglierlo: `./openregia.sh updates off`.
+
+### Tornare dalla 2.0 alla 1.x
+
+La 2.0 apre un'installazione della 1.x così com'è. Aggiunge quello che manca e non toglie niente, quindi puoi tornare indietro quando vuoi, e quello che hai cambiato nel frattempo resta:
+
+```bash
+./openregia.sh update 1.10.3
+```
+
+La prima volta che parte, la 2.0 fa anche un backup prima di toccare qualunque cosa. Si chiama `before-2-` seguito dalla data, lo trovi in **Sistema > Backup**, e resta lì finché non lo cancelli tu.
+
+Quel backup serve solo per tornare a una versione prima della 1.8, che non sa leggere i [segreti cifrati](encryption.md). Scaricalo prima, poi:
+
+```bash
+./openregia.sh update 1.7.1
+./openregia.sh restore before-2-2027-01-31_09-42-00.tar.gz
+```

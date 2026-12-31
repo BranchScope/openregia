@@ -28,10 +28,10 @@ pub fn routes(r: &mut Table) {
     r.on("POST", "/api/bots/sync", "public", mine, sync);
     r.on("POST", "/api/bots/speech/{id}", "public", mine, spoke);
     r.on("POST", "/api/bots/command", "public", mine, command);
-    r.on("GET", "/api/bots/voice/{token}/{file}", "public", mine, voice);
-    r.on("GET", "/api/bots/video/{token}/{station_id}/{file}", "public", mine, video);
-    r.on("GET", "/api/bots/sound/{token}/{station_id}", "public", mine, |c| sound(c, Tap::Samples));
-    r.on("GET", "/api/bots/opus/{token}/{station_id}", "public", mine, |c| sound(c, Tap::Calls));
+    r.on("GET", "/api/bots/voice/{token}/{file}", "public", "", voice);
+    r.on("GET", "/api/bots/video/{token}/{station_id}/{file}", "public", "", video);
+    r.on("GET", "/api/bots/sound/{token}/{station_id}", "public", "", |c| sound(c, Tap::Samples));
+    r.on("GET", "/api/bots/opus/{token}/{station_id}", "public", "", |c| sound(c, Tap::Calls));
 }
 
 impl Resource for BotAccount {

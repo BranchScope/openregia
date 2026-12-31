@@ -5,7 +5,7 @@ use crate::{App, Noted, Result, refuse, said, token};
 use data::{Column, Time, Tx, Vault};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -214,7 +214,13 @@ impl App {
     pub async fn locked_secrets(&self) -> Vec<LockedSecret> {
         let mut out: Vec<LockedSecret> = vec![];
         let known: Vec<String> = self.vault().keys().iter().map(|k| k.id.clone()).collect();
+        // A database that was not brought up to date yet has fewer.
+        let there = "SELECT table_name || '.' || column_name FROM information_schema.columns WHERE table_schema = 'public'";
+        let there: HashSet<String> = self.db.list(there, &[]).await.noted("the columns").unwrap_or_default().into_iter().collect();
         for (table, c) in sealed() {
+            if !there.contains(&format!("{table}.{}", c.name)) {
+                continue;
+            }
             let Some((name, station, _)) = lockable(table) else { continue };
             let t = text(c);
             let sql = format!(

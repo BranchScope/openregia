@@ -1,14 +1,14 @@
-# The carrier keeps the lives connected to the platforms while OpenRegia is updated: backend/internal/carry.
-# Its image has a number of its own, carry.Protocol, and is built again only when that changes: an update of OpenRegia then
-# leaves it running. Build it from the root of the repository: docker build -f carrier/Dockerfile .
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS program
+# syntax=docker/dockerfile:1
+# The carrier keeps the lives connected to the platforms while OpenRegia is updated: crates/video/src/carry.
+# Its image has a number of its own, carry::PROTOCOL, and is built again only when that changes: an update of OpenRegia then
+# leaves it running. Build it from the top folder: docker build -f carrier/Dockerfile .
+FROM rust:1-alpine AS program
+RUN apk add --no-cache build-base cmake
 WORKDIR /src
-COPY backend/go.mod backend/go.sum ./
-COPY backend/cmd/carrier cmd/carrier
-COPY backend/internal/carry internal/carry
-COPY backend/internal/flv internal/flv
-ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /carrier ./cmd/carrier
+COPY rust/Cargo.toml rust/Cargo.lock ./
+COPY rust/crates ./crates
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
+    cargo build --release --locked -p carrier && strip -o /carrier target/release/carrier
 
 # FFmpeg with nothing but what it takes to send a video over RTMP: the same version OpenRegia uses, in 5 MB instead of 500.
 FROM alpine:3.25 AS ffmpeg

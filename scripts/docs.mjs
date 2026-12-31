@@ -68,7 +68,8 @@ for (const f of list('docs')) {
 }
 
 // The comparison with AzuraCast: measured again at every version with news.
-const version = read('backend/internal/core/app.go').match(/Version = "(\d+\.\d+)\.\d+"/)[1]
+const go = 'backend/internal/core/app.go' // until 2.0 is out, what people have is 1.x
+const version = existsSync(join(root, go)) ? read(go).match(/Version = "(\d+\.\d+)\.\d+"/)[1] : read('rust/Cargo.toml').match(/^version = "(\d+\.\d+)\.\d+/m)[1]
 for (const f of ['docs/azuracast.md', 'docs/it/azuracast.md'])
   for (const [, v] of read(f).matchAll(/(?:compares|confronta|\|) OpenRegia (\d+\.\d+)\.\d+/g)) if (v !== version) bad.push(`${f} still talks about ${v}: measure ${version} and update it`)
 

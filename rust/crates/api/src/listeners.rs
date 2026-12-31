@@ -1,7 +1,7 @@
 //! What listeners do from the public page: requests, votes, messages.
 
 use crate::{Answer, Ctx, Fault, Table, bad, missing, slow};
-use data::{Media, SongHistory, SongRequest, SongVote, StudioMessage, Time};
+use data::{Media, SongHistory, SongRequest, StudioMessage, Time};
 use radio::now::REPLAYABLE;
 use radio::{REQUESTABLE, clip, ext, safe_name, song_text};
 use serde::Deserialize;
@@ -117,22 +117,13 @@ async fn vote(c: Ctx) -> Answer {
     // Only what aired recently can be voted.
     let sql = "WHERE station_id = $1 AND song_id = $2 AND song_id <> '' AND started_at > $3 ORDER BY id DESC";
     let h: SongHistory = db.one(sql, &[&c.st.id, &i.song_id, &Time::now().plus(-3.0 * 3600.0)]).await?.ok_or_else(|| bad("this_track_is_no_longer"))?;
-    db.run("DELETE FROM song_votes WHERE station_id = $1 AND song_id = $2 AND ip_hash = $3", &[&c.st.id, &i.song_id, &who]).await?;
-    if i.value != 0 {
-        let mut v = SongVote {
-            station_id: c.st.id,
-            song_id: i.song_id.clone(),
-            ip_hash: who,
-            value: i.value.signum(),
-            title: h.title,
-            artist: h.artist,
-            created_at: Time::now(),
-            ..Default::default()
-        };
-        match db.insert(&mut v).await {
-            Err(data::Error::Taken(_)) => {} // twice at the same moment
-            r => r?,
-        }
+    if i.value == 0 {
+        db.run("DELETE FROM song_votes WHERE station_id = $1 AND song_id = $2 AND ip_hash = $3", &[&c.st.id, &i.song_id, &who]).await?;
+    } else {
+        // In one step: whoever counts them meanwhile always finds it.
+        let sql = "INSERT INTO song_votes (station_id, song_id, ip_hash, value, title, artist, created_at) VALUES ($1, $2, $3, $4, $5, $6, now())
+            ON CONFLICT (station_id, song_id, ip_hash) DO UPDATE SET value = excluded.value, created_at = excluded.created_at";
+        db.run(sql, &[&c.st.id, &i.song_id, &who, &i.value.signum(), &h.title, &h.artist]).await?;
     }
     let sum: i64 = db.value("SELECT coalesce(sum(value), 0)::bigint FROM song_votes WHERE station_id = $1 AND song_id = $2", &[&c.st.id, &i.song_id]).await?;
     c.json(&json!({"votes": sum}))

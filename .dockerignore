@@ -1,8 +1,4 @@
 *
-!backend/cmd
-!backend/internal
-!backend/go.mod
-!backend/go.sum
 !frontend
 frontend/node_modules
 frontend/dist

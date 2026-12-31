@@ -154,7 +154,8 @@ impl Server {
 pub fn openapi(c: &Ctx) -> Answer {
     static PIECE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\{([a-z_]+)(\.\.\.)?\}").unwrap());
     let mut paths = Map::new();
-    for r in &c.s.table.routes {
+    // Those without a description are for our own programs, and for platforms.
+    for r in c.s.table.routes.iter().filter(|r| !r.summary.is_empty()) {
         let pieces = PIECE.captures_iter(&r.path).map(|m| json!({"name": &m[1], "in": "path", "required": true, "schema": {"type": "string"}}));
         let mut op = json!({"summary": r.summary, "tags": [r.group], "parameters": pieces.collect::<Vec<_>>(), "description": format!("Access: {}", r.access),
             "responses": {"200": {"description": "OK"}, "default": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}}});

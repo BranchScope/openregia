@@ -1,0 +1,115 @@
+# OpenRegia 2.0 with one click: Actions > Release 2.0 > Run workflow.
+# It puts together main and v2, checks the result in every way we have, and only then main moves, the version gets its tag, and the
+# usual Release publishes it. If anything is red it stops there: main, the tags, the images and the releases stay as they were.
+name: Release 2.0
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: The number of the version, required: true, default: "2.0.0" }
+
+permissions:
+  contents: read
+
+concurrency: # two clicks are one
+  group: two
+
+env:
+  BRANCH: candidate-${{ inputs.version }}
+
+jobs:
+  candidate: # what would be published, on a branch that goes away at the end
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    outputs:
+      commit: ${{ steps.make.outputs.commit }}
+      main: ${{ steps.make.outputs.main }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+      - id: make
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ $VERSION =~ ^2\.[0-9]+\.[0-9]+$ ]] || { echo "$VERSION is not a version of 2"; exit 1; }
+          ! git rev-parse -q --verify "refs/tags/v$VERSION" || { echo "v$VERSION is out already"; exit 1; }
+          git merge-base --is-ancestor HEAD origin/v2 || { echo "main has something that v2 does not: merge it into v2 first"; exit 1; }
+          git diff --quiet HEAD origin/v2 -- .github/workflows || { echo "the workflows of main and v2 are not the same, and GitHub lets nobody but a person change them: put those of v2 on main first"; exit 1; }
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          echo "main=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git merge --no-ff --no-commit origin/v2
+          bash rust/ready.sh "$VERSION"
+          test -n "$(node .github/announce.mjs notes "$VERSION")"
+          git commit -m "OpenRegia $VERSION: the server and the sound engine are in Rust"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+
+  checks:
+    needs: candidate
+    uses: ./.github/workflows/ci.yml
+    permissions: { contents: read, packages: write, id-token: write } # they ask for these, and use them only on main
+    with: { ref: "${{ needs.candidate.outputs.commit }}" }
+
+  live: # with the move from 1.x and back
+    needs: candidate
+    uses: ./.github/workflows/live.yml
+    with: { ref: "${{ needs.candidate.outputs.commit }}" }
+
+  images: # for both kinds of processor, without sending them anywhere: the release will find them ready in the cache
+    needs: candidate
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { context: ., scope: buildkit }
+          - { context: ./bots, scope: bots }
+          - { context: ./updater, scope: updater }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.candidate.outputs.commit }}" }
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ inputs.version }}
+          outputs: type=cacheonly
+          cache-from: type=gha,scope=${{ matrix.scope }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.scope }}
+
+  publish:
+    needs: [candidate, checks, live, images]
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ needs.candidate.outputs.commit }}", fetch-depth: 0 }
+      - name: main moves, with its tag
+        env:
+          MAIN: ${{ needs.candidate.outputs.main }}
+        run: |
+          [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$MAIN" ] || { echo "main changed meanwhile: merge it into v2 and start again"; exit 1; }
+          git push --atomic origin "HEAD:refs/heads/main" "HEAD:refs/tags/$TAG"
+      - name: The usual release, for this tag
+        run: |
+          gh workflow run release.yml --ref "$TAG"
+          for _ in $(seq 1 30); do sleep 4; id=$(gh run list --workflow release.yml --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty'); [ -z "$id" ] || break; done
+          gh run watch "$id" --exit-status --interval 30 >/dev/null
+      - name: What a push to main starts, and one made from here does not
+        run: |
+          gh workflow run ci.yml --ref main
+          gh workflow run announce.yml --ref main
+
+  tidy:
+    needs: [candidate, checks, live, images, publish]
+    if: always() && needs.candidate.outputs.commit
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - run: git push origin --delete "$BRANCH"
