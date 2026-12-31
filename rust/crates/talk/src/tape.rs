@@ -180,19 +180,7 @@ impl Form for Opus {
     }
 
     fn length(&self, b: &[u8]) -> i64 {
-        let Some(c) = b.first() else { return 960 };
-        // Tenths of a millisecond: the first byte says it.
-        let one = match c >> 3 {
-            k @ 0..12 => [100, 200, 400, 600][k as usize & 3],
-            k @ 12..16 => [100, 200][k as usize & 1],
-            k => [25, 50, 100, 200][k as usize & 3],
-        };
-        let n = match c & 3 {
-            0 => 1,
-            1 | 2 => 2,
-            _ => b.get(1).map_or(1, |n| (n & 63) as i64),
-        };
-        n * one * 48 / 10
+        sound::encode::opus::samples(b) as i64
     }
 
     fn write(&mut self, b: Option<&[u8]>) {

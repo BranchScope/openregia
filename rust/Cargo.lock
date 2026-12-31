@@ -1943,6 +1943,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ingest"
+version = "2.0.0-dev"
+dependencies = [
+ "aws-lc-rs",
+ "base",
+ "bytes",
+ "files",
+ "percent-encoding",
+ "rand 0.9.5",
+ "sound",
+ "talk",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "inout"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3177,6 +3195,7 @@ dependencies = [
  "hmac",
  "html-escape",
  "http",
+ "ingest",
  "instant-acme",
  "ipnet",
  "jiff",

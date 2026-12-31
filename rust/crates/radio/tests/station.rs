@@ -122,7 +122,7 @@ async fn a_station_from_its_birth_on() {
     assert_eq!(a.do_everything().await, [""; 0]);
 
     // The control goes away and comes back: nobody hears it.
-    a.leave();
+    a.leave().await;
     hear(&mut one, 40_000);
     let a = App::open(cfg.clone()).await.unwrap();
     a.start().await.unwrap();

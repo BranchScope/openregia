@@ -58,15 +58,8 @@ impl Opus {
 
     fn head(&mut self, out: &mut Vec<Piece>) {
         self.begun = true;
-        let mut head = b"OpusHead\x01\x02".to_vec();
-        head.extend_from_slice(&(self.delay as u16).to_le_bytes());
-        head.extend_from_slice(&(RATE as u32).to_le_bytes());
-        head.extend_from_slice(&[0; 3]);
         let mut data = vec![];
-        self.pages.packet(&head, 0, &mut data);
-        self.pages.close(false, &mut data);
-        self.pages.packet(&[b"OpusTags".as_slice(), &comments(&self.names)].concat(), 0, &mut data);
-        self.pages.close(false, &mut data);
+        opening(&mut self.pages, self.delay as u16, &self.names, &mut data);
         piece(true, data, out);
     }
 
@@ -152,4 +145,32 @@ impl Encoder for Opus {
         *self = new;
         Ok(())
     }
+}
+
+/// How a stream begins. `delay` is how many samples at the beginning are not to be heard.
+pub fn opening(p: &mut Pages, delay: u16, names: &Names, out: &mut Vec<u8>) {
+    let mut head = b"OpusHead\x01\x02".to_vec();
+    head.extend_from_slice(&delay.to_le_bytes());
+    head.extend_from_slice(&48000u32.to_le_bytes());
+    head.extend_from_slice(&[0; 3]);
+    p.packet(&head, 0, out);
+    p.close(false, out);
+    p.packet(&[b"OpusTags".as_slice(), &comments(names)].concat(), 0, out);
+    p.close(false, out);
+}
+
+/// How long the sound of a packet is, in samples at 48 kHz.
+pub fn samples(packet: &[u8]) -> u64 {
+    let Some(h) = packet.first() else { return 0 };
+    let one = match h >> 3 {
+        k @ 0..12 => [480, 960, 1920, 2880][k as usize % 4],
+        k @ 12..16 => [480, 960][k as usize % 2],
+        k => 120 << (k % 4),
+    };
+    let n = match h & 3 {
+        0 => 1,
+        1 | 2 => 2,
+        _ => packet.get(1).map_or(0, |n| (n & 0x3f) as u64),
+    };
+    one * n
 }

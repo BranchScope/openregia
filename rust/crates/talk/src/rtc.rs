@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use str0m::change::SdpOffer;
 use str0m::format::{Codec, FormatParams};
@@ -30,11 +30,15 @@ pub struct Server {
     doors: Arc<Doors>,
 }
 
+/// Receives what is not for WebRTC.
+type Stranger = Box<dyn Fn(&[u8], SocketAddr) + Send + Sync>;
+
 /// Which session what arrives is for: the first letter says a name, the others are recognized by where they come from.
 #[derive(Default)]
 struct Doors {
     names: Mutex<HashMap<String, Line>>,
     from: Mutex<HashMap<(bool, SocketAddr), (String, Line)>>,
+    others: OnceLock<Stranger>,
 }
 
 impl Doors {
@@ -68,6 +72,14 @@ fn asked(b: &[u8]) -> Option<&str> {
         at += 4 + n.next_multiple_of(4);
     }
     None
+}
+
+/// An address as this kind of socket wants it.
+fn written(to: SocketAddr, v6: bool) -> SocketAddr {
+    match to {
+        SocketAddr::V4(a) if v6 => SocketAddr::new(a.ip().to_ipv6_mapped().into(), a.port()),
+        a => a,
+    }
 }
 
 /// What a session does with what happens in its connection.
@@ -154,10 +166,25 @@ impl Server {
                 let from = SocketAddr::new(from.ip().to_canonical(), from.port());
                 if let Some(l) = doors.find(false, from, &b[..n]) {
                     let _ = l.0.try_send(In::Packet { tcp: false, from, body: b[..n].to_vec() });
+                } else if let Some(f) = doors.others.get() {
+                    f(&b[..n], from);
                 }
             }
         });
         s
+    }
+
+    /// Hands over the packets that belong to no session: the same port is used by SRT too.
+    pub fn strangers(&self, f: impl Fn(&[u8], SocketAddr) + Send + Sync + 'static) {
+        let _ = self.doors.others.set(Box::new(f));
+    }
+
+    /// Sends packets from this port.
+    pub fn sender(&self) -> impl Fn(&[u8], SocketAddr) + Send + Sync + 'static {
+        let (udp, v6) = (self.udp.clone(), self.udp.local_addr().is_ok_and(|a| a.is_ipv6()));
+        move |b, to| {
+            let _ = udp.try_send_to(b, written(to, v6));
+        }
     }
 
     /// Somebody who comes by TCP: every packet has its length in front (RFC 4571).
@@ -351,11 +378,7 @@ async fn run(mut rtc: Rtc, mut rx: mpsc::Receiver<In>, udp: Arc<UdpSocket>, plac
                 Ok(Output::Timeout(t)) => break t,
                 Ok(Output::Transmit(t)) => match t.proto {
                     Protocol::Udp => {
-                        let to = match t.destination {
-                            SocketAddr::V4(a) if v6 => SocketAddr::new(a.ip().to_ipv6_mapped().into(), a.port()),
-                            a => a,
-                        };
-                        let _ = udp.try_send_to(&t.contents, to);
+                        let _ = udp.try_send_to(&t.contents, written(t.destination, v6));
                     }
                     _ => {
                         if let Some(w) = wires.get(&t.destination) {

@@ -16,7 +16,6 @@ pub struct Hears {
 }
 
 impl App {
-    pub async fn rtmp(&self, _c: Box<dyn Line>, _peer: std::net::SocketAddr) {}
     /// Whether speech can be recognized here, and what is still to be downloaded for it.
     pub fn hears(&self) -> Hears {
         Hears::default()

@@ -122,7 +122,7 @@ impl App {
     }
 
     /// Opens the UDP side of the port of the DJs, for WebRTC and for SRT.
-    pub async fn open_door(&self) -> io::Result<()> {
+    pub async fn open_door(self: &Arc<Self>) -> io::Result<()> {
         let a = &self.cfg.stream;
         let udp = match a.starts_with(':') {
             true => match tokio::net::UdpSocket::bind(format!("[::]{a}")).await {
@@ -133,7 +133,9 @@ impl App {
         };
         let _ = (rustix::net::sockopt::set_socket_recv_buffer_size(&udp, 4 << 20), rustix::net::sockopt::set_socket_send_buffer_size(&udp, 4 << 20));
         let port = self.cfg.public_stream.parse().map_err(|_| io::Error::other("PUBLIC_STREAM_PORT is not a port"))?;
-        let _ = self.rtc.set(talk::rtc::Server::new(udp, port, &self.cfg.public_ip));
+        let r = talk::rtc::Server::new(udp, port, &self.cfg.public_ip);
+        self.open_srt(&r);
+        let _ = self.rtc.set(r);
         Ok(())
     }
 

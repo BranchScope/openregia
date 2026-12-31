@@ -21,6 +21,7 @@ mod credits;
 mod demo;
 pub mod engine;
 mod error;
+pub mod feed;
 mod films;
 mod geo;
 pub mod gifts;

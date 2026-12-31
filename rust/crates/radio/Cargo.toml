@@ -27,6 +27,7 @@ html-escape = "0.2"
 hmac = "0.13"
 http = "1"
 instant-acme = { version = "0.8", default-features = false, features = ["aws-lc-rs", "hyper-rustls", "rcgen"] }
+ingest = { path = "../ingest" }
 ipnet = "2"
 jiff.workspace = true
 maxminddb = { version = "0.35", features = ["mmap"] }

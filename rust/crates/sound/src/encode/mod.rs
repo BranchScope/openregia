@@ -4,7 +4,7 @@ pub mod aac;
 mod flac;
 mod mp3;
 pub mod ogg;
-mod opus;
+pub mod opus;
 mod vorbis;
 
 pub use aac::Aac;

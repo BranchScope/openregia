@@ -10,6 +10,7 @@ mod crud;
 mod ctx;
 mod djs;
 mod events;
+mod feeds;
 mod games;
 mod gate;
 mod guests;
@@ -284,6 +285,7 @@ impl Server {
             storages::routes,
             system::routes,
             studio::routes,
+            feeds::routes,
             livevideo::routes,
             computers::routes,
             stage::routes,

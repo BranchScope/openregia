@@ -14,13 +14,14 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto;
+use radio::feed::DJS;
 use radio::live::{Coming, client_name};
-use radio::{Limiter, Line, one_line, song_text};
+use radio::{Line, one_line, song_text};
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::os::fd::OwnedFd;
 use std::pin::Pin;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadBuf};
@@ -47,7 +48,6 @@ const RTMP: u8 = 0x03;
 const STUN: u8 = 0x00; // the length of a message, which is short
 
 /// The passwords of the DJs: from the same place no more than a few a minute.
-static DJS: LazyLock<Limiter> = LazyLock::new(Limiter::default);
 
 /// Takes care of whoever comes to a port, until the program ends.
 pub async fn serve(s: Arc<Server>, l: TcpListener, d: Door) {
