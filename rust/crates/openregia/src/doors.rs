@@ -3,7 +3,7 @@
 use crate::Result;
 use radio::Config;
 use rustix::io::{FdFlags, fcntl_setfd};
-use std::net::{SocketAddr, TcpListener};
+use std::net::TcpListener;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 
 const NAME: &str = "OPENREGIA_DOORS";
@@ -48,8 +48,4 @@ pub fn take(name: &str, address: &str) -> std::io::Result<TcpListener> {
     fcntl_setfd(&l, FdFlags::CLOEXEC)?;
     l.set_nonblocking(true)?;
     Ok(l)
-}
-
-pub fn port(a: &TcpListener) -> Option<SocketAddr> {
-    a.local_addr().ok()
 }

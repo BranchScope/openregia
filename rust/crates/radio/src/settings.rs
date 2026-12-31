@@ -129,8 +129,11 @@ impl Settings {
 
     /// Who tells this server its address from outside. Empty when nobody must be asked.
     pub fn stun(&self) -> &str {
-        let all = if self.stun_url.is_empty() { STUN } else { &self.stun_url };
-        all.split_whitespace().next().filter(|u| *u != "none").unwrap_or_default()
+        self.stun_all().split_whitespace().next().filter(|u| *u != "none").unwrap_or_default()
+    }
+
+    pub fn stun_all(&self) -> &str {
+        if self.stun_url.is_empty() { STUN } else { &self.stun_url }
     }
 
     pub fn mail_ready(&self) -> bool {

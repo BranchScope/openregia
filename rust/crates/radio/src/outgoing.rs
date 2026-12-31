@@ -17,29 +17,13 @@ pub struct Hears {
 }
 
 impl App {
-    /// Where people find the second server.
-    pub fn standby_address(&self) -> String {
-        String::new()
-    }
     pub async fn rtmp(&self, _c: Box<dyn Line>, _peer: std::net::SocketAddr) {}
-    pub async fn rtc_line(&self, _c: tokio::net::TcpStream, _peer: std::net::SocketAddr) {}
     /// Whether speech can be recognized here, and what is still to be downloaded for it.
     pub fn hears(&self) -> Hears {
         Hears::default()
     }
     pub(crate) async fn words_of(&self, _p: &std::path::Path) -> Result<String> {
         Err(other("not here yet"))
-    }
-    pub fn passive(&self) -> bool {
-        false
-    }
-    /// Tells this installation from the others, without saying anything of it.
-    pub fn instance_id(&self) -> String {
-        crate::hash_token(&format!("instance {}", self.settings().secret))[..16].into()
-    }
-    /// What the second server knows of itself, if this is one.
-    pub fn standby(&self) -> Option<serde_json::Value> {
-        None
     }
     pub async fn drop_voices(&self, st: &data::Station, s: &mut LiveSession) -> Result<()> {
         if s.voices_path.is_empty() {
@@ -72,7 +56,6 @@ impl App {
         let _ = st;
         Ok(tokio::fs::read(self.show_art(sh.id)).await.unwrap_or_default())
     }
-    pub(crate) async fn tend_phones(&self) {}
 }
 
 /// Where the station is on air right now, besides its own addresses.

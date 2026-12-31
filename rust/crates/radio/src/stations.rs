@@ -116,6 +116,7 @@ impl App {
             .await?;
         }
         let _ = tokio::fs::remove_dir_all(self.path("stations").join(id.to_string())).await;
+        self.tend_phones().await;
         self.drop_branding(&st).await;
         for s in HashSet::from([st.media_storage_id, st.recordings_storage_id, st.podcasts_storage_id]) {
             let used = db.count::<Station>("WHERE $1 IN (media_storage_id, recordings_storage_id, podcasts_storage_id)", &[&s]).await? > 0;

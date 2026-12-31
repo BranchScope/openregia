@@ -211,7 +211,7 @@ impl App {
         if self.passive() || self.may_leave().is_err() {
             return Ok(vec![]);
         }
-        let second = self.standby().is_some();
+        let second = self.is_standby();
         let mut work = vec![];
         for b in self.db.all::<BotAccount>("WHERE is_enabled ORDER BY id", &[]).await? {
             // Telegram signs an account out if it connects from two servers at the same time.

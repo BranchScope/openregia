@@ -22,6 +22,7 @@ mod media;
 mod outputs;
 mod pads;
 mod passkeys;
+mod phone;
 mod playlists;
 mod podcasts;
 mod program;
@@ -33,9 +34,11 @@ mod rules;
 mod rundowns;
 mod send;
 mod settings;
+mod sftp;
 mod shared;
 mod shifts;
 mod shows;
+mod standby;
 mod stations;
 mod storages;
 mod studio;
@@ -48,6 +51,7 @@ mod ws;
 
 pub use ctx::{Answer, Ctx};
 pub use gate::{Door, serve};
+pub use sftp::sftp;
 
 use base::{Message, i18n, note};
 use bytes::Bytes;
@@ -207,7 +211,7 @@ pub struct Server {
     /// Which pages this program serves: whoever has others loads them again.
     build: String,
     pub limit: Limiter,
-    pub(crate) rooms: guests::Rooms,
+    pub(crate) rooms: Arc<guests::Rooms>,
     pub(crate) remote: remote::Remote,
 }
 
@@ -258,6 +262,7 @@ impl Server {
             media::routes,
             playlists::routes,
             podcasts::routes,
+            standby::routes,
             stations::routes,
             broadcast::routes,
             shifts::routes,
@@ -280,6 +285,7 @@ impl Server {
             remote::routes,
             shared::routes,
             rundowns::routes,
+            guests::routes,
         ] {
             f(&mut t);
         }
@@ -287,11 +293,11 @@ impl Server {
             scripts: rules::own_scripts(&page),
             // The names of the files in it change with what they contain.
             build: format!("{}-{}", radio::VERSION, &radio::hash_token(&page)[..8]),
+            rooms: guests::Rooms::new(app.clone()),
             app,
             table: t,
             page,
             limit: Limiter::default(),
-            rooms: Default::default(),
             remote: Default::default(),
         })
     }

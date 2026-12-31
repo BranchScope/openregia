@@ -191,7 +191,7 @@ impl Server {
         let end = format!("/listen/{}/{}", st.short_name, percent_encoding::utf8_percent_encode(&m.name, &PIECE));
         // Players go to the second address when the first one does not answer.
         let all: Vec<String> =
-            [own.trim_end_matches('/').to_string(), self.app.standby_address()].into_iter().filter(|a| !a.is_empty()).map(|a| format!("{a}{end}")).collect();
+            [own.trim_end_matches('/').to_string(), self.app.standby_address().await].into_iter().filter(|a| !a.is_empty()).map(|a| format!("{a}{end}")).collect();
         let title = line(&st.name);
         let (kind, text) = if name.ends_with(".pls") {
             let mut s = format!("[playlist]\nNumberOfEntries={}\n", all.len());

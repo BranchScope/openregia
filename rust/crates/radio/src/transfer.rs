@@ -25,7 +25,7 @@ pub struct Transfer {
 #[derive(Default)]
 pub(crate) struct Transfers(Mutex<HashMap<i64, (Transfer, Option<AbortHandle>)>>);
 
-type Files = HashMap<String, Info>;
+pub(crate) type Files = HashMap<String, Info>;
 
 fn index(l: Vec<Info>) -> Files {
     l.into_iter().map(|i| (i.path.clone(), i)).collect()
@@ -42,7 +42,7 @@ fn stale(from: &Info, to: Option<&Info>) -> bool {
 
 /// The files of the copy that were deleted from the original. If they are many it tells none: a disk that was not mounted, or a deletion
 /// by mistake, must not empty the copy.
-fn gone(from: &Files, to: &Files) -> Vec<String> {
+pub(crate) fn gone(from: &Files, to: &Files) -> Vec<String> {
     let copies: Vec<&Info> = to.values().filter(|i| !i.dir).collect();
     let mut out: Vec<String> = copies.iter().filter(|i| !from.contains_key(&i.path)).map(|i| i.path.clone()).collect();
     if out.len() > 20 && out.len() * 10 > copies.len() || from.is_empty() {
@@ -105,7 +105,7 @@ impl App {
     }
 
     /// Copies what is missing or changed from one storage to the other. Tells how many files it copied, and what there is in the two.
-    async fn copy_all(&self, id: i64, src: &Drive, dst: &Drive) -> Result<(usize, Files, Files)> {
+    pub(crate) async fn copy_all(&self, id: i64, src: &Drive, dst: &Drive) -> Result<(usize, Files, Files)> {
         let from = index(src.walk().await.map_err(|e| said!("the_storage_cant_be_read_nothing", "error" = Error::from(e).pack()))?);
         let to = index(dst.walk().await.map_err(|e| said!("the_other_storage_cant_be_read", "error" = Error::from(e).pack()))?);
         let mut todo: Vec<&Info> = vec![];

@@ -52,6 +52,8 @@ url = "2"
 vault.workspace = true
 webpki-roots = "1"
 wire.workspace = true
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+talk = { version = "2.0.0-dev", path = "../talk" }
 
 [dev-dependencies]
 rcgen = "0.14"

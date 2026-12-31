@@ -39,6 +39,7 @@ pub mod now;
 mod onair;
 mod outgoing;
 pub mod outside;
+mod phone;
 pub mod plan;
 pub mod podcast;
 mod process;
@@ -57,6 +58,7 @@ mod shared;
 mod shifts;
 mod shows;
 mod smart;
+pub mod standby;
 mod stations;
 mod tasks;
 pub mod telegram;
@@ -92,6 +94,7 @@ pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
 pub use moments::Back;
 pub use outgoing::{Away, Line};
+pub use phone::{Studio, numbers};
 pub use proxy::near;
 pub use quality::{QUALITIES, apply_quality};
 pub use queue::VOICES;
@@ -154,6 +157,10 @@ pub struct App {
     lookups: credits::Lookups,
     moving: transfer::Transfers,
     lines: line::Lines,
+    phones: phone::Phones,
+    pub(crate) standby: standby::Standby,
+    /// None when its port could not be opened.
+    pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
     vitals: vitals::Vitals,
     me: Weak<App>,
     fresh: tokio::sync::Notify, // everything has to begin again
@@ -232,6 +239,9 @@ impl App {
             lookups: Default::default(),
             moving: Default::default(),
             lines: Default::default(),
+            phones: Default::default(),
+            standby: Default::default(),
+            rtc: Default::default(),
             vitals: Default::default(),
             me: me.clone(),
             fresh: Default::default(),
@@ -267,6 +277,7 @@ impl App {
             .await?;
         }
         a.seed().await?;
+        a.load_standby();
         if a.cfg.setup_code.is_empty() && !a.settings().setup_done {
             tracing::warn!(setup_code = a.setup_code, "OpenRegia has no administrator yet: this code is needed to create one");
         }
@@ -302,7 +313,7 @@ impl App {
 
     /// Ends what a sudden stop, or a copy of the main server, left open. The stations that are still playing are left alone, with those who
     /// listen to them.
-    async fn close_open(&self, playing: &[i64], present: &[i64]) -> Result<()> {
+    pub(crate) async fn close_open(&self, playing: &[i64], present: &[i64]) -> Result<()> {
         // After a power cut the computer may come back hours later, and nobody was listening in the meantime. A row of these is written
         // when its five minutes are over: the server was on for another five, at most.
         let last: Option<Time> = self.db.rows("SELECT max(moment) FROM vitals", &[]).await?.first().and_then(|r| r.get(0));
@@ -337,6 +348,7 @@ impl App {
             }
         }
         self.close_open(&playing, &present).await?;
+        self.watch_main(!playing.is_empty());
         self.start_bots();
         self.start_jobs();
         tokio::spawn(tasks::keep(self.me.clone()));
@@ -344,9 +356,11 @@ impl App {
         tokio::spawn(self.arc().watch_vitals());
         tokio::spawn(self.arc().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
+        let me = self.arc();
+        tokio::spawn(async move { me.tend_phones().await });
         for e in self.engines() {
             e.run();
-            if !playing.contains(&e.id) && e.st().is_enabled {
+            if !playing.contains(&e.id) && e.st().is_enabled && !self.passive() {
                 e.want();
             }
         }
@@ -370,6 +384,7 @@ impl App {
     /// Everything stops, stations included.
     pub async fn stop(&self) {
         self.keep_lines();
+        self.close_phones().await;
         self.keep_vital().await;
         let all = self.engines().into_iter().map(|e| async move { e.shut().await });
         futures_util::future::join_all(all).await;

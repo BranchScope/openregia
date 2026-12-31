@@ -83,8 +83,7 @@ fn check(old: &Settings, n: &mut Settings, all: bool, recoverable: bool) -> Resu
         valid_url(&n.base_url).map_err(|f| f.why)?;
     }
     n.https_domain = n.https_domain.trim().to_lowercase();
-    static DOMAIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$").unwrap());
-    if !n.https_domain.is_empty() && !DOMAIN.is_match(&n.https_domain) {
+    if !n.https_domain.is_empty() && !is_domain(&n.https_domain) {
         return Err(said!("only_write_the_domain_for_example"));
     }
     n.locale = i18n::matching(&n.locale).ok_or_else(|| said!("unknown_language"))?;
@@ -186,4 +185,9 @@ async fn activity(c: Ctx) -> Answer {
         a.target = note(&a.target, &[]); // up to 1.4 these were written without a mark
     }
     c.json(&json!({"total": total, "rows": l}))
+}
+
+pub fn is_domain(s: &str) -> bool {
+    static DOMAIN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$").unwrap());
+    DOMAIN.is_match(s)
 }

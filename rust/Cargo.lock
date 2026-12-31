@@ -161,6 +161,7 @@ dependencies = [
  "sha1",
  "sha2",
  "store",
+ "talk",
  "tokio",
  "tokio-rustls",
  "tokio-tungstenite",
@@ -610,6 +611,15 @@ name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+
+[[package]]
+name = "constant_time_eq"
+version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+dependencies = [
+ "rustversion",
+]
 
 [[package]]
 name = "cookie-factory"
@@ -3119,6 +3129,7 @@ dependencies = [
  "sound",
  "station",
  "store",
+ "talk",
  "tar",
  "tempfile",
  "tokio",
@@ -3131,6 +3142,7 @@ dependencies = [
  "vault",
  "webpki-roots",
  "wire",
+ "zip",
 ]
 
 [[package]]
@@ -4150,6 +4162,7 @@ dependencies = [
  "reqwest",
  "russh",
  "russh-sftp",
+ "rustix",
  "rusty-s3",
  "sha1",
  "tempfile",
@@ -4890,6 +4903,12 @@ checksum = "cb30dbbd9036155e74adad6812e9898d03ec374946234fbcebd5dfc7b9187b90"
 dependencies = [
  "rustc-hash",
 ]
+
+[[package]]
+name = "typed-path"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
 
 [[package]]
 name = "typenum"
@@ -5650,6 +5669,25 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.14",
+]
+
+[[package]]
+name = "zip"
+version = "9.10.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
+dependencies = [
+ "constant_time_eq",
+ "crc32fast",
+ "flate2",
+ "getrandom 0.4.4",
+ "indexmap",
+ "libc",
+ "memchr",
+ "nix",
+ "typed-path",
+ "windows-sys 0.101.0",
+ "zeroize",
 ]
 
 [[package]]

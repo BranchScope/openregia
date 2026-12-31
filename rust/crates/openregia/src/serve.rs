@@ -58,6 +58,21 @@ async fn serve(cfg: Config) -> Result<bool> {
             Err(e) => tracing::warn!(service = name, err = %e, "not available"),
         }
     }
+    if let Err(e) = app.open_door().await {
+        tracing::warn!(err = %e, "SRT and WebRTC not available");
+    }
+    match doors::take("sftp", &c.sftp).and_then(TcpListener::from_std) {
+        Ok(l) => {
+            tracing::info!(service = "sftp", address = %l.local_addr()?, "listening");
+            let s = s.clone();
+            tokio::spawn(async move {
+                if let Err(e) = api::sftp(s, l).await {
+                    tracing::warn!(service = "sftp", err = %e, "not available");
+                }
+            });
+        }
+        Err(e) => tracing::warn!(service = "sftp", err = %e, "not available"),
+    }
     app.start().await?;
     s.start();
     tracing::info!(version = radio::VERSION, "OpenRegia is ready");

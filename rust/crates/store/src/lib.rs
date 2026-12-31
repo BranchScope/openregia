@@ -7,10 +7,12 @@ mod cache;
 mod local;
 mod mirror;
 mod s3;
+mod server;
 mod sftp;
 mod trial;
 
 pub use local::Local;
+pub use server::{Door, PublicKey, Room, SftpServer};
 pub use sftp::public_key;
 
 use async_trait::async_trait;

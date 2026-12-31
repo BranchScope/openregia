@@ -26,7 +26,8 @@ fn task<R: Future<Output = Result<()>> + Send + 'static>(every: i64, at: i64, na
 
 impl Task {
     fn go(&self, a: &Arc<App>) {
-        if self.busy.swap(true, Ordering::Relaxed) {
+        // The main server takes care of it. The phones have to be closed even there.
+        if a.passive() && self.name != "phones" || self.busy.swap(true, Ordering::Relaxed) {
             return;
         }
         let (busy, name, work) = (self.busy.clone(), self.name, (self.run)(a.clone()));
@@ -47,7 +48,6 @@ fn relays() -> Task {
 fn tasks() -> Vec<Task> {
     vec![
         task(1, 0, "statistics", |a| async move { a.sample_listeners().await }),
-        // Even on a standby server: there they have to be closed.
         task(1, 0, "phones", |a| async move { Ok(a.tend_phones().await) }),
         task(1, 0, "integrations", |a| async move {
             for e in a.running() {
@@ -82,7 +82,9 @@ pub(crate) async fn keep(me: Weak<App>) {
     if let Some(a) = me.upgrade() {
         relays.go(&a);
         scan.go(&a);
-        a.resume_moves().await;
+        if !a.passive() {
+            a.resume_moves().await;
+        }
         let me = a.clone();
         tokio::spawn(async move { me.clean_lines().await });
     }

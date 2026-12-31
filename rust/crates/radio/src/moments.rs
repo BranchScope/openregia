@@ -718,7 +718,7 @@ impl App {
         }
     }
 
-    async fn engines_again(&self) -> Result<()> {
+    pub(crate) async fn engines_again(&self) -> Result<()> {
         for id in self.db.list::<i64>("SELECT id FROM stations WHERE is_enabled ORDER BY id", &[]).await? {
             let e = self.engine(id);
             e.reload().await?;

@@ -30,7 +30,7 @@ pub fn about(s: &Server) -> Value {
     let (a, st) = (&s.app, s.app.settings());
     let home = s.main_station().filter(|_| st.main_home).map(|m| m.short_name.clone()).unwrap_or_default();
     json!({"setup_done": st.setup_done, "home_station": home, "main_station": st.main_station_id, "name": st.instance_name, "version": radio::VERSION, "update": "",
-        "instance": a.instance_id(), "standby": a.standby(), "locale": st.locale, "public_home": st.public_home, "mail": st.mail_ready(), "custom_css": st.custom_css,
+        "instance": a.instance_id(), "standby": a.is_standby(), "locale": st.locale, "public_home": st.public_home, "mail": st.mail_ready(), "custom_css": st.custom_css,
         "setup_code": !st.setup_done && !a.setup_code.is_empty(), "needs_2fa": false})
 }
 
@@ -139,9 +139,20 @@ pub fn check_totp(user: i64, secret: &str, code: &str, now: i64) -> Result<(), &
     Err("wrong_code")
 }
 
+/// One first setup at a time.
+pub static SETUP: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// Whoever sets up a server without administrators must know its code.
+pub fn setup_code(c: &Ctx, code: &str) -> Result<(), Fault> {
+    let want = &c.app.setup_code;
+    if !want.is_empty() && !same(want, code.trim()) {
+        return Err(Fault { tag: "setup_code".into(), ..fault(403, "the_setup_code_isnt_right") });
+    }
+    Ok(())
+}
+
 async fn setup(c: Ctx) -> Answer {
-    static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let _one = ONE.lock().await;
+    let _one = SETUP.lock().await;
     let db = &c.app.db;
     if db.count::<User>("", &[]).await? > 0 {
         return Err(bad("the_first_setup_has_already_been"));
@@ -162,10 +173,7 @@ async fn setup(c: Ctx) -> Answer {
         code: String,
     }
     let i: In = c.json_in().await?;
-    let want = &c.app.setup_code;
-    if !want.is_empty() && !same(want, i.code.trim()) {
-        return Err(Fault { tag: "setup_code".into(), ..fault(403, "the_setup_code_isnt_right") });
-    }
+    setup_code(&c, &i.code)?;
     let email = email(&i.email)?;
     valid_password(&i.password)?;
     if !i.base_url.is_empty() {

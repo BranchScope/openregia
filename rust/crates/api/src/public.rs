@@ -83,7 +83,7 @@ pub async fn station_page(s: &Server, st: &Station) -> Result<Value, Fault> {
         let sql = format!("SELECT count(*) FROM media WHERE storage_id = $2 AND {}", radio::now::REPLAYABLE);
         replay = a.db.value(&sql, &[&st.id, &st.media_storage_id]).await?;
     }
-    Ok(json!({"standby": a.standby_address(), "nowplaying": e.now_playing().await, "branding": branding(st), "theme": themes::public(&st.branding),
+    Ok(json!({"standby": a.standby_address().await, "nowplaying": e.now_playing().await, "branding": branding(st), "theme": themes::public(&st.branding),
         "votes": st.enable_votes, "messages": st.enable_messages, "voice_messages": st.enable_messages && st.enable_voice_messages,
         "next_vote": st.next_vote.enabled, "dedications": st.dedications, "chart": st.chart.enabled, "days": !st.hide_days && st.history_items > 0,
         "requests": st.enable_requests, "on_demand": replay > 0, "on_demand_download": st.enable_on_demand_download, "podcasts": podcasts, "shows": shows,

@@ -56,7 +56,7 @@ pub fn routes(r: &mut Table) {
 impl Ctx {
     /// A standby server has the key of the main one, and works on it there.
     fn may_write(&self) -> Result<(), Fault> {
-        if self.app.standby().is_some() { Err(fault(409, "do_this_on_the_main_server")) } else { Ok(()) }
+        if self.app.is_standby() { Err(fault(409, "do_this_on_the_main_server")) } else { Ok(()) }
     }
 
     /// Lets an action pass only after the password of the account, and never with an API key.
