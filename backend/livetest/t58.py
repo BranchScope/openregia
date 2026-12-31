@@ -10,7 +10,7 @@ def wait(f,t=40,every=.5):
         if v: return v
         time.sleep(every)
 def mk(p,*a): subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i","sine=frequency=500:sample_rate=48000:duration=14",*a,p],check=True); return open(p,"rb").read()
-FLAC=mk("/tmp/a.flac","-metadata","title=Blue Harbor","-metadata","artist=Lina Rossi; The Quays","-metadata","album=Night Boats"); WEBM=mk("/tmp/b.webm","-c:a","libopus","-b:a","128k")
+FLAC=mk("/tmp/a.flac","-metadata","title=Blue Harbor","-metadata","artist=Lina Rossi; The Quays","-metadata","album=Night Boats"); PLAIN=mk("/tmp/c.flac"); WEBM=mk("/tmp/b.webm","-c:a","libopus","-b:a","128k")
 PNG=subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","color=red:s=300x300","-frames:v","1","-f","image2pipe","-c:v","png","-"],capture_output=True,check=True).stdout
 # In the place of yt-dlp (see FIND_PROGRAM_URL in ci.sh): it makes a sound, or complains the way the real one does.
 PROGRAM=rb"""#!/bin/sh
@@ -37,7 +37,7 @@ class H(http.server.BaseHTTPRequestHandler):
         if ok and u.path.endswith("search3.view"): w=q["query"].lower().split(); r["subsonic-response"]["searchResult3"]={"song":[x for x in songs if all(y in (x["title"]+" "+x["artist"]).lower() for y in w)][int(q.get("songOffset",0)):][:int(q["songCount"])]}
         if ok and u.path.endswith("download.view"):
             if q["id"]=="n40": time.sleep(25)
-            return s.out(FLAC,"audio/flac") if q["id"][0] in "sn" else s.out(b"no","text/plain",404)
+            return s.out(FLAC if q["id"]=="s1" else PLAIN,"audio/flac") if q["id"][0] in "sn" else s.out(b"no","text/plain",404)
         s.out(json.dumps(r).encode(),"application/json")
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",PORT),H).serve_forever,daemon=True).start()
 for x in c.get("/api/music-sources"): c.delete(f"/api/music-sources/{x['id']}")
@@ -72,7 +72,8 @@ c.post(F,{"source":src,"folder":"New","songs":[N(40),N(42),N(43)]}); wait(lambda
 c.post(F,{"source":src,"folder":"New","songs":[N(44)]}); check("then it starts again",wait(lambda: song("Number 44").get("status")=="ready",15),state()["songs"]); time.sleep(3)
 r=[x["path"] for x in c.get(S+"/media?folder=New&limit=200")["files"]]; check("what was stopped never arrives",not any(f"Number {i}" in " ".join(r) for i in (40,42,43)),r); c.delete(F+"/0"); check("no number, no song",c.status==404,c.status)
 p=c.post(S+"/playlists",{"name":"Twice"}); c.post(F,{"source":src,"folder":"Again","playlist_id":p["id"],"songs":[N(44)]}); wait(lambda: state()["left"]==0,15)
-r=c.get(f"{S}/media?playlist={p['id']}")["files"]; check("a song of the library goes in the playlist without a second copy",len(r)==1 and r[0]["path"].startswith("New/"),r); c.delete(f"{S}/playlists/{p['id']}"); c.delete(F+"?all=1")
+r=c.get(f"{S}/media?playlist={p['id']}")["files"]; check("a song of the library goes in the playlist without a second copy",len(r)==1 and r[0]["path"].startswith("New/"),r); c.delete(F+"?all=1")
+c.post(F,{"source":src,"folder":"Again","songs":[N(41)]}); wait(lambda: state()["left"]==0,15); r=song("Number 41"); check("also when the list was cleared",r.get("status")=="ready" and c.get(f"{S}/media/{r.get('media_id') or 0}").get("path","").startswith("New/"),r); c.delete(f"{S}/playlists/{p['id']}"); c.delete(F+"?all=1")
 
 print("== into the library")
 p=c.post(S+"/playlists",{"name":"From outside"}); check("a playlist",c.status==201,p)
@@ -107,4 +108,4 @@ r=song("What It Knows").get("error",""); check("the program knows nothing about 
 
 print("== cleaning up")
 c.delete(F+"?all=1"); check("an empty list",state()["songs"]==[]); [c.delete(f"/api/music-sources/{i}") for i in (src,yt)]; check("no sources",c.get("/api/music-sources")==[])
-c.delete(f"{S}/playlists/{p['id']}"); c.post(S+"/media/batch",{"do":"delete","dirs":["New","Home"]}); print("   cleaned",c.status); done()
+c.delete(f"{S}/playlists/{p['id']}"); c.post(S+"/media/batch",{"do":"delete","dirs":["New","Home","Again"]}); print("   cleaned",c.status); done()

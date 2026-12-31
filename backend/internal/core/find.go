@@ -262,7 +262,11 @@ func (a *App) owned(f *model.Fetch) bool {
 	if a.DB.First(&st, f.StationID).Error != nil {
 		return false
 	}
-	id := a.Owned(st.MediaStorageID, []find.Song{{Title: f.Title, Artists: f.Artists, Seconds: f.Seconds}})[0]
+	var id uint // the same song of the same place, or else one that is like it
+	a.DB.Raw("SELECT m.id FROM fetches f JOIN media m ON m.id = f.media_id WHERE f.source_id = ? AND f.ref = ? AND f.status = ? AND m.storage_id = ? ORDER BY f.id DESC LIMIT 1", f.SourceID, f.Ref, fetchReady, st.MediaStorageID).Scan(&id)
+	if id == 0 {
+		id = a.Owned(st.MediaStorageID, []find.Song{{Title: f.Title, Artists: f.Artists, Seconds: f.Seconds}})[0]
+	}
 	if id == 0 {
 		return false
 	}
