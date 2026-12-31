@@ -24,8 +24,8 @@ if [ "$shape" = post ]; then
   exit
 fi
 # The one that moves by itself in the README: no sound and fewer frames. AVIF makes it ten times lighter than a GIF. The still
-# picture is for whoever does not want movement, and for old browsers.
+# picture is for whoever does not want movement, and for old browsers. With the usual 35 frames of lag libaom 3 stops at the end of some videos.
 width=$([ "$shape" = tall ] && echo 720 || echo 1280)
-ffmpeg -v error -y -i "/out/$lang-$shape.mp4" -an -vf "fps=15,scale=$width:-2:flags=lanczos" -c:v libaom-av1 -crf "${AVIF_CRF:-38}" -cpu-used 6 -row-mt 1 -threads "$JOBS" "/out/$lang-$shape.avif"
+ffmpeg -v error -y -i "/out/$lang-$shape.mp4" -an -vf "fps=15,scale=$width:-2:flags=lanczos" -c:v libaom-av1 -crf "${AVIF_CRF:-38}" -cpu-used 6 -lag-in-frames 25 -row-mt 1 -threads "$JOBS" "/out/$lang-$shape.avif"
 ffmpeg -v error -y -ss 4 -i "/out/$lang-$shape.mp4" -frames:v 1 -vf "scale=$width:-2:flags=lanczos" -c:v libwebp -quality 85 "/out/$lang-$shape.webp"
 ls -l "/out/$lang-$shape".*
