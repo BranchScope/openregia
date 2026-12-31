@@ -3504,7 +3504,9 @@
       "one": "{n} nummer ophalen",
       "other": "{n} nummers ophalen"
     },
-    "it_asks_to_slow_down": "Het vraagt om rustiger aan te doen: dat gebeurt na veel zoekopdrachten achter elkaar. Probeer het over 15 minuten opnieuw."
+    "it_asks_to_slow_down": "Het vraagt om rustiger aan te doen: dat gebeurt na veel zoekopdrachten achter elkaar. Probeer het over 15 minuten opnieuw.",
+    "music_source": "Muziekbron",
+    "music_from_outside": "Muziek van buiten"
   },
   "bots": {
     "calls_tab": "Gesprekken",

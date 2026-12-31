@@ -3504,7 +3504,9 @@
       "one": "{n} parçayı al",
       "other": "{n} parçayı al"
     },
-    "it_asks_to_slow_down": "Yavaşlamamızı istiyor: art arda çok arama yapınca olur. 15 dakika sonra yeniden dene."
+    "it_asks_to_slow_down": "Yavaşlamamızı istiyor: art arda çok arama yapınca olur. 15 dakika sonra yeniden dene.",
+    "music_source": "Müzik kaynağı",
+    "music_from_outside": "Dışarıdan müzik"
   },
   "bots": {
     "calls_tab": "Aramalar",

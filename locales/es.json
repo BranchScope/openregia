@@ -3504,7 +3504,9 @@
       "one": "Traer {n} canción",
       "other": "Traer {n} canciones"
     },
-    "it_asks_to_slow_down": "Pide ir más despacio: pasa después de muchas búsquedas seguidas. Vuelve a intentarlo en 15 minutos."
+    "it_asks_to_slow_down": "Pide ir más despacio: pasa después de muchas búsquedas seguidas. Vuelve a intentarlo en 15 minutos.",
+    "music_source": "Fuente de música",
+    "music_from_outside": "Música de fuera"
   },
   "bots": {
     "calls_tab": "Llamadas",

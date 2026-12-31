@@ -3546,7 +3546,9 @@
       "few": "Pobierz {n} utwory",
       "many": "Pobierz {n} utworów"
     },
-    "it_asks_to_slow_down": "Prosi, żeby zwolnić: zdarza się to po wielu wyszukiwaniach z rzędu. Spróbuj ponownie za 15 minut."
+    "it_asks_to_slow_down": "Prosi, żeby zwolnić: zdarza się to po wielu wyszukiwaniach z rzędu. Spróbuj ponownie za 15 minut.",
+    "music_source": "Źródło muzyki",
+    "music_from_outside": "Muzyka z zewnątrz"
   },
   "bots": {
     "calls_tab": "Rozmowy",

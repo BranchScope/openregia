@@ -3504,7 +3504,9 @@
       "one": "Prendre {n} titre",
       "other": "Prendre {n} titres"
     },
-    "it_asks_to_slow_down": "On nous demande de ralentir : cela arrive après de nombreuses recherches à la suite. Réessayez dans 15 minutes."
+    "it_asks_to_slow_down": "On nous demande de ralentir : cela arrive après de nombreuses recherches à la suite. Réessayez dans 15 minutes.",
+    "music_source": "Source de musique",
+    "music_from_outside": "Musique de l’extérieur"
   },
   "bots": {
     "calls_tab": "Appels",

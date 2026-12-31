@@ -3504,7 +3504,9 @@
       "one": "",
       "other": ""
     },
-    "it_asks_to_slow_down": ""
+    "it_asks_to_slow_down": "",
+    "music_source": "",
+    "music_from_outside": ""
   },
   "bots": {
     "calls_tab": "Chiamate",

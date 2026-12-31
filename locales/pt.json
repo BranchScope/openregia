@@ -3504,7 +3504,9 @@
       "one": "Trazer {n} música",
       "other": "Trazer {n} músicas"
     },
-    "it_asks_to_slow_down": "Pede para ir mais devagar: acontece depois de muitas buscas seguidas. Tente de novo em 15 minutos."
+    "it_asks_to_slow_down": "Pede para ir mais devagar: acontece depois de muitas buscas seguidas. Tente de novo em 15 minutos.",
+    "music_source": "Fonte de música",
+    "music_from_outside": "Música de fora"
   },
   "bots": {
     "calls_tab": "Chamadas",

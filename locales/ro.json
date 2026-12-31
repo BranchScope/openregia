@@ -3546,7 +3546,9 @@
       "few": "Ia {n} piese",
       "other": "Ia {n} de piese"
     },
-    "it_asks_to_slow_down": "Cere să mergem mai încet: se întâmplă după multe căutări la rând. Încearcă din nou peste 15 minute."
+    "it_asks_to_slow_down": "Cere să mergem mai încet: se întâmplă după multe căutări la rând. Încearcă din nou peste 15 minute.",
+    "music_source": "Sursă de muzică",
+    "music_from_outside": "Muzică din afară"
   },
   "bots": {
     "calls_tab": "Apeluri",

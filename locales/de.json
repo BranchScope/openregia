@@ -3504,7 +3504,9 @@
       "one": "{n} Titel holen",
       "other": "{n} Titel holen"
     },
-    "it_asks_to_slow_down": "Es bittet um eine Pause: Das passiert nach vielen Suchen hintereinander. Versuche es in 15 Minuten noch einmal."
+    "it_asks_to_slow_down": "Es bittet um eine Pause: Das passiert nach vielen Suchen hintereinander. Versuche es in 15 Minuten noch einmal.",
+    "music_source": "Musikquelle",
+    "music_from_outside": "Musik von außen"
   },
   "bots": {
     "calls_tab": "Anrufe",

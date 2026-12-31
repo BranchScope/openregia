@@ -3503,7 +3503,9 @@
       "one": "Prendi {n} brano",
       "other": "Prendi {n} brani"
     },
-    "it_asks_to_slow_down": "Chiede di rallentare: succede dopo tante ricerche di fila. Riprova tra 15 minuti."
+    "it_asks_to_slow_down": "Chiede di rallentare: succede dopo tante ricerche di fila. Riprova tra 15 minuti.",
+    "music_source": "Fonte di musica",
+    "music_from_outside": "Musica da fuori"
   },
   "bots": {
     "calls_tab": "Chiamate",

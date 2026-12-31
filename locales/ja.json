@@ -3462,7 +3462,9 @@
     "take_n_songs": {
       "other": "{n}曲を取り込む"
     },
-    "it_asks_to_slow_down": "続けてたくさん検索したため、少し待つように求められています。15分後にもう一度試してください。"
+    "it_asks_to_slow_down": "続けてたくさん検索したため、少し待つように求められています。15分後にもう一度試してください。",
+    "music_source": "音楽の入手先",
+    "music_from_outside": "外部の音楽"
   },
   "bots": {
     "calls_tab": "通話",
