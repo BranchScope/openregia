@@ -33,6 +33,9 @@ type encoder struct {
 	heard *heard
 }
 
+// silent is how a stream with pictures alone begins.
+const silent = "FLV\x01\x01\x00\x00\x00\x09\x00\x00\x00\x00"
+
 // heard are the samples of the last pictures of a run, for who wants a sound made on its own.
 type heard struct {
 	pcm   [][]byte
@@ -328,7 +331,7 @@ func (x *encoder) share(b flv.Tag) {
 				for _, s := range pcm {
 					r.pcm <- s
 				}
-				p = slices.Concat([]byte(flv.Silent), x.head[flv.Facts], x.head[flv.Picture], b)
+				p = slices.Concat([]byte(silent), x.head[flv.Facts], x.head[flv.Picture], b)
 			}
 			r.going = true
 		}

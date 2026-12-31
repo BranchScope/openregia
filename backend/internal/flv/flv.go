@@ -6,9 +6,6 @@ import "io"
 // Opening is how a stream with sound and pictures begins.
 const Opening = "FLV\x01\x05\x00\x00\x00\x09\x00\x00\x00\x00"
 
-// Silent is how one with pictures alone begins.
-const Silent = "FLV\x01\x01\x00\x00\x00\x09\x00\x00\x00\x00"
-
 const (
 	Sound   = 8
 	Picture = 9
