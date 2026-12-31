@@ -80,6 +80,8 @@ jobs:
           for _ in $(seq 1 30); do docker compose logs bots | grep -q 'connected to OpenRegia' && exit 0; sleep 1; done; exit 1
       - name: The rules of the calls
         run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_discord.py
+      - name: The voice
+        run: docker run --rm -v "$PWD/bots:/t" -w /t --entrypoint python openregia-bots:local -B test_voice.py
       - if: failure()
         run: docker compose logs --tail 200
 

@@ -32,6 +32,7 @@ Usage: .\openregia.ps1 COMMAND
   logs                                  follow the logs (Ctrl+C to quit)
   backup [-Media]                       save a backup in .\backups (-Media: music too)
   restore FILE                          put everything back as it was in that backup
+  restore "2026-12-31 09:42"            go back to a moment of the continuous backup
   recovery-code                         make a new code that opens keys, passwords and
                                         encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
@@ -251,8 +252,22 @@ function Backup-Radio {
   Write-Host "Backup saved to $script:Saved"
 }
 
+function Restore-Moment {
+  Assert-Docker
+  if (-not (Confirm-Choice "Settings, playlists, schedule and statistics will go back to $Argument. Continue?")) { exit 1 }
+  $at = [datetime]::ParseExact($Argument, 'yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture).ToUniversalTime().ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture)
+  docker compose stop openregia
+  $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
+  docker compose run --rm $t -e RECOVERY_CODE -e TZ=UTC openregia restore $at # the time on the clock of this computer
+  $ok = $LASTEXITCODE -eq 0
+  docker compose up -d --wait
+  if (-not $ok) { Stop-Script 'Nothing was changed.' }
+  Show-Address
+}
+
 function Restore-Radio {
   if (-not $Argument) { Show-Usage; exit 1 }
+  if (-not (Test-Path $Argument) -and $Argument -match '^\d{4}-\d\d-\d\d \d\d:\d\d$') { Restore-Moment; return }
   if (-not (Test-Path $Argument)) { Stop-Script "File $Argument not found" }
   Assert-Docker
   $f = Get-Item $Argument

@@ -46,10 +46,12 @@ services:
       KEY_DIR: /keys # what opens the stream keys and passwords: away from the data and never in a backup
       # The ports as seen by people connecting from outside: they end up in the instructions for DJs and players.
       PUBLIC_STREAM_PORT: ${STREAM_PORT:-8000}
+      PUBLIC_IP: ${PUBLIC_IP:-}
       PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
       PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
     ports:
       - "${STREAM_PORT:-8000}:8000"
+      - "${STREAM_PORT:-8000}:8000/udp"
       - "${SHOUTCAST_PORT:-8001}:8001"
       - "${SFTP_PORT:-2022}:2022"
     volumes:

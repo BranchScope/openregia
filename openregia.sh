@@ -23,6 +23,7 @@ usage() {
   logs                                  follow the logs (Ctrl+C to quit)
   backup [--media]                      save a backup in ./backups (--media: music too)
   restore FILE                          put everything back as it was in that backup
+  restore '2026-12-31 09:42'            go back to a moment of the continuous backup
   recovery-code                         make a new code that opens keys, passwords and
                                         encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
@@ -232,12 +233,20 @@ cmd_backup() {
 
 cmd_restore() {
   local f=${1:-}; [ -n "$f" ] || { usage; exit 1; }
+  local ok=1 t=-T; [ ! -t 0 ] || t=-i # it may ask for the recovery code
+  if [ ! -f "$f" ] && [[ $f =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}$ ]]; then
+    ask "Settings, playlists, schedule and statistics will go back to $f. Continue?" || exit 1
+    dc stop openregia
+    dc run --rm "$t" -e RECOVERY_CODE openregia restore "$f" || ok=
+    dc up -d --wait
+    [ -n "$ok" ] || die "Nothing was changed."
+    finish; return
+  fi
   [ -f "$f" ] || die "File $f not found"
   ask "Everything here will be replaced by the contents of $(basename "$f"). Continue?" || exit 1
   local n; n=$(basename "$f")
   dc stop openregia
   dc run --rm -T --entrypoint sh openregia -c 'cat > "/var/openregia/backups/$1"' sh "$n" < "$f"
-  local ok=1 t=-T; [ ! -t 0 ] || t=-i # it may ask for the recovery code
   dc run --rm "$t" -e RECOVERY_CODE openregia restore "/var/openregia/backups/$n" || ok=
   dc run --rm -T --entrypoint rm openregia -f "/var/openregia/backups/$n"
   dc up -d --wait
