@@ -39,11 +39,11 @@ func (q Quality) gop() int {
 	return 2 * q.fps()
 }
 
-// burst is how much the encoder may send at once, in kbits. Where every second travels on its own, one that weighs
-// much more than the others arrives late.
+// burst is how much the encoder may send at once, in kbits. Where every second travels on its own, its complete picture
+// must stay light: in a call those behind it wait until it has gone through, and the video stops for a moment.
 func (q Quality) burst() int {
 	if q.Seconds {
-		return q.Video / 2
+		return q.Video / 8
 	}
 	return q.Video * 3 / 2
 }

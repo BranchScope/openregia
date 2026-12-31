@@ -205,6 +205,8 @@ func editMedia(c *Ctx) error {
 	_ = json.Unmarshal(b, &sent)
 	if core.CleanCredit(m); sent.Artist == nil || sent.Artists == nil || m.Artist == "" || len(m.Artists) == 0 {
 		core.Credit(&old, m)
+	} else if m.Title != old.Title && slices.Equal(m.Artists, old.Artists) { // the guests of a new title
+		core.Credit(&old, m)
 	}
 	if err := checkCues(m); err != nil {
 		return err

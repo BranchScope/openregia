@@ -20,6 +20,19 @@ GONE = ChatUpdate.Status.KICKED | ChatUpdate.Status.LEFT_GROUP | ChatUpdate.Stat
 WRONG_APP = (errors.ApiIdInvalid, errors.ApiIdPublishedFlood)
 
 
+class Picture(MediaStream):
+    """The video of the station, at the full speed of the connection.
+
+    The picture travels as it is, but the library sets how fast it may leave from the size it is told. Up to 1080p it
+    allows about 2.5 Mbit/s: the complete picture of every second is heavier than the others, so it left too slowly and
+    those behind it waited, a small freeze every second. Told the largest size, it allows what the video really needs.
+    """
+
+    async def check_stream(self):
+        await super().check_stream()
+        self._video_parameters.width, self._video_parameters.height = SIZES["2160"]
+
+
 class TelegramAccount(Account):
     KEYS = ("token", "api_id", "api_hash", "session")
 
@@ -292,7 +305,7 @@ class TelegramAccount(Account):
                 url = await self.api.together(s["video_url"])
             except aiohttp.ClientError:
                 raise Problem("the_station_cannot_be_heard") from None
-            stream = MediaStream(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
+            stream = Picture(url, sound, size, headers={"User-Agent": AGENT}, ffmpeg_parameters="-live_start_index 0")
         else:
             stream = MediaStream(await self.api.pick(s), sound, video_flags=MediaStream.Flags.IGNORE, headers={"User-Agent": AGENT})
         for invited in (False, True):

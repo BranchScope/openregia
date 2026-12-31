@@ -279,8 +279,9 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 		m = model.Media{StorageID: storageID, Path: p, UniqueID: strings.ToLower(HashToken(Token(16))[:24]), UploadedAt: time.Now(), Custom: map[string]string{}}
 	}
 	t := pr.Tags
-	m.Title = firstTag(t, "title")
-	creditTags(t, &m)
+	title := firstTag(t, "title")
+	creditTags(t, title, &m)
+	m.Title = title
 	m.Album, m.Genre = firstTag(t, "album"), firstTag(t, "genre")
 	m.ISRC = firstTag(t, "isrc", "tsrc")
 	m.Year = firstTag(t, "date", "year", "tyer")
@@ -299,6 +300,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 		} else {
 			m.Title = strings.ReplaceAll(name, "_", " ")
 		}
+		m.Artists = withGuests(m.Artists, m.Title)
 	}
 	if m.Custom == nil {
 		m.Custom = map[string]string{}
@@ -509,7 +511,7 @@ func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	tmp := a.Path("tmp", Token(8)+strings.ToLower(path.Ext(m.Path)))
 	defer os.Remove(tmp)
 	tags := map[string]string{"title": m.Title, "artist": m.Artist, "album": m.Album, "genre": m.Genre, "date": m.Year, "composer": m.Composer, "publisher": m.Label}
-	if len(m.Artists) > 1 {
+	if len(m.Artists) > 1 || len(m.Artists) == 1 && len(SplitArtists(m.Artist)) > 1 { // also a single one, when the line looks like more
 		tags["ARTISTS"] = strings.Join(m.Artists, ";")
 	}
 	if m.ISRC != "" {
