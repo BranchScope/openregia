@@ -4,6 +4,7 @@ mod account;
 mod auth;
 mod bots;
 mod broadcast;
+mod clips;
 mod clocks;
 mod computers;
 mod crud;
@@ -11,6 +12,7 @@ mod ctx;
 mod djs;
 mod events;
 mod feeds;
+mod find;
 mod games;
 mod gate;
 mod guests;
@@ -285,6 +287,8 @@ impl Server {
             storages::routes,
             system::routes,
             studio::routes,
+            clips::routes,
+            find::routes,
             feeds::routes,
             livevideo::routes,
             computers::routes,

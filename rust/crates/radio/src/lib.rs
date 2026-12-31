@@ -15,6 +15,7 @@ mod bus;
 mod chart;
 mod chat;
 mod checkup;
+pub mod clips;
 mod computers;
 mod config;
 mod credits;
@@ -23,6 +24,7 @@ pub mod engine;
 mod error;
 pub mod feed;
 mod films;
+pub mod find;
 mod geo;
 pub mod gifts;
 pub mod goal;
@@ -180,6 +182,8 @@ pub struct App {
     /// None when its port could not be opened.
     pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
     vitals: vitals::Vitals,
+    clips: clips::Clips,
+    pub(crate) finder: find::Finder,
     pub(crate) viewers: viewers::Viewers,
     kick: chat::Kick,
     pub(crate) lyrics: scene::Lyrics,
@@ -261,6 +265,8 @@ impl App {
             lookups: Default::default(),
             moving: Default::default(),
             lines: Default::default(),
+            clips: Default::default(),
+            finder: Default::default(),
             phones: Default::default(),
             mover: Default::default(),
             standby: Default::default(),
@@ -378,6 +384,7 @@ impl App {
         self.start_bots();
         self.start_jobs();
         tokio::spawn(tasks::keep(self.me.clone()));
+        tokio::spawn(find::run(self.me.clone()));
         tokio::spawn(self.arc().run_moments());
         tokio::spawn(self.arc().watch_vitals());
         tokio::spawn(self.arc().keep_certificate());

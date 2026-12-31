@@ -85,6 +85,7 @@ pub(crate) async fn keep(me: Weak<App>) {
         scan.go(&a);
         if !a.passive() {
             a.resume_moves().await;
+            a.resume_clips().await;
         }
         let me = a.clone();
         tokio::spawn(async move { me.clean_lines().await });
