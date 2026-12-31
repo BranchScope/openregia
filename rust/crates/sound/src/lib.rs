@@ -9,6 +9,7 @@ pub mod dynamics;
 pub mod encode;
 pub mod fade;
 pub mod fifo;
+pub mod level;
 pub mod line;
 pub mod mixer;
 pub mod resample;

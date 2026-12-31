@@ -4,20 +4,30 @@
 mod agent;
 mod artists;
 mod auth;
+mod backup;
+mod bots;
 mod branding;
 mod bus;
+mod chart;
+mod checkup;
 mod config;
+mod demo;
 pub mod engine;
 mod error;
 mod geo;
 mod handover;
+mod health;
 pub mod https;
 pub mod hub;
 mod kept;
 mod keys;
 pub mod live;
+mod machine;
 mod mail;
 pub mod media;
+pub mod messages;
+pub mod moments;
+pub mod next_vote;
 pub mod now;
 mod onair;
 mod outgoing;
@@ -33,30 +43,41 @@ pub mod relays;
 mod rotation;
 mod settings;
 mod shared;
+mod shifts;
 mod smart;
 mod stations;
 mod tasks;
 mod text;
 mod timetable;
+mod transmission;
 mod updates;
+pub mod voice;
+pub mod xml;
 
 pub use agent::{Agent, agent};
 pub use artists::{clean_credit, credit, split_artists};
 pub use auth::*;
+pub use backup::{Asker, BackupFile, is_backup, open_backup, restore};
 pub use branding::BRANDS;
 pub use bus::{Bus, News};
+pub use chart::check_chart;
 pub use config::{Config, env};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
+pub use health::Check;
 pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
+pub use machine::{Load, cores, disk, memory};
 pub use mail::address;
 pub use outgoing::Line;
 pub use proxy::near;
 pub use settings::Settings;
+pub use shifts::Turn;
 pub use smart::check_smart;
+pub use stations::valid_short_name;
 pub use tasks::listen_span;
 pub use text::*;
+pub use transmission::{Pictures, Transmission};
 pub use updates::{Release, Updates, newer};
 
 use arc_swap::ArcSwap;
@@ -92,6 +113,12 @@ pub struct App {
     secrets_new: watch::Sender<u64>,
     engines: RwLock<BTreeMap<i64, Arc<Engine>>>,
     known: updates::Known,
+    pub(crate) machine: machine::Machine,
+    speech: voice::Speech,
+    pub bots: bots::Bots,
+    pub(crate) converting: tokio::sync::Mutex<()>, // the sounds that people send, one at a time
+    pub(crate) backing_up: tokio::sync::Mutex<()>,
+    moments: moments::Moments,
     me: Weak<App>,
     fresh: tokio::sync::Notify, // everything has to begin again
     /// Needed to use a server that has no administrator yet. Empty: not needed.
@@ -125,7 +152,11 @@ impl App {
         base::i18n::load(&cfg.locales);
         let vault = keys::open(&cfg.keys, &cfg.data)?;
         let db = Db::open(&cfg.database, vault).await?;
-        App::with(cfg, db).await
+        let a = App::with(cfg, db).await?;
+        if a.db.value::<bool>("SELECT to_regclass('public.settings') IS NOT NULL", &[]).await? {
+            a.load_settings().await?;
+        }
+        Ok(a)
     }
 
     async fn with(cfg: Config, db: Db) -> Result<Arc<App>> {
@@ -152,6 +183,12 @@ impl App {
             secrets_new: watch::Sender::new(0),
             engines: RwLock::default(),
             known: Default::default(),
+            machine: Default::default(),
+            speech: Default::default(),
+            bots: Default::default(),
+            converting: Default::default(),
+            backing_up: Default::default(),
+            moments: Default::default(),
             me: me.clone(),
             fresh: Default::default(),
             setup_code: match &*cfg.setup_code {
@@ -256,8 +293,10 @@ impl App {
             }
         }
         self.close_open(&playing, &present).await?;
+        self.start_bots();
         self.start_jobs();
         tokio::spawn(tasks::keep(self.me.clone()));
+        tokio::spawn(self.arc().run_moments());
         tokio::spawn(self.arc().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
         for e in self.engines() {

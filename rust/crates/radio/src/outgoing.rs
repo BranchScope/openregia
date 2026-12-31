@@ -3,13 +3,20 @@
 use crate::engine::Engine;
 use crate::now::NowPlaying;
 use crate::{App, Result, other};
-use data::{LiveSession, Media, QueueItem, Streamer, Time};
+use data::LiveSession;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 /// A connection of any kind.
 pub trait Line: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + Unpin + 'static {}
 impl<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + Unpin + 'static> Line for T {}
+
+#[derive(Default)]
+pub struct Hears {
+    pub able: bool,
+    pub fast: i64,
+    pub precise: i64,
+}
 
 impl App {
     /// A show of ours that another radio takes: how it is counted, and whether it is on now.
@@ -22,6 +29,13 @@ impl App {
     }
     pub async fn rtmp(&self, _c: Box<dyn Line>, _peer: std::net::SocketAddr) {}
     pub async fn rtc_line(&self, _c: tokio::net::TcpStream, _peer: std::net::SocketAddr) {}
+    /// Whether speech can be recognized here, and what is still to be downloaded for it.
+    pub fn hears(&self) -> Hears {
+        Hears::default()
+    }
+    pub(crate) async fn words_of(&self, _p: &std::path::Path) -> Result<String> {
+        Err(other("not here yet"))
+    }
     pub fn passive(&self) -> bool {
         false
     }
@@ -32,9 +46,6 @@ impl App {
     /// What the second server knows of itself, if this is one.
     pub fn standby(&self) -> Option<serde_json::Value> {
         None
-    }
-    pub async fn create_demo(&self, _zone: &str) -> (Option<data::Station>, Option<crate::Error>) {
-        (None, Some(other("not here yet")))
     }
     pub async fn drop_voices(&self, st: &data::Station, s: &mut LiveSession) -> Result<()> {
         if s.voices_path.is_empty() {
@@ -62,22 +73,19 @@ impl App {
         self.db.delete::<data::Clip>(c.id).await?;
         Ok(())
     }
-    pub(crate) async fn drop_message(&self, m: &data::StudioMessage) -> Result<()> {
-        self.db.delete::<data::StudioMessage>(m.id).await?;
-        Ok(())
-    }
     pub(crate) async fn tend_phones(&self) {}
     pub(crate) async fn fire(&self, _station: i64, _trigger: &str, _np: Option<Arc<NowPlaying>>) {}
     pub(crate) async fn tell(&self, _station: i64, _action: &str, _text: impl Fn(&str) -> String + Send + 'static) {}
     pub(crate) async fn automate(&self, _station: i64, _trigger: &str, _np: Option<Arc<NowPlaying>>, _s: Option<&LiveSession>) {}
     pub(crate) async fn publish_live(&self, _s: &LiveSession) {}
     pub(crate) async fn alert_live(&self, _station: i64, _streamer: i64) {}
-    pub(crate) fn bots_on(&self) -> bool {
+    pub fn telegram_name(&self) -> String {
+        String::new()
+    }
+    pub fn has_telegram(&self) -> bool {
         false
     }
-    pub(crate) async fn on_shift(&self, station: i64, s: &Streamer, at: Time) -> Result<bool> {
-        Ok(base::schedule::active(&s.schedule, &at.at(&self.engine(station).zone())))
-    }
+    pub(crate) async fn tell_dj(&self, _c: &data::DjChat, _text: &str) {}
 }
 
 impl Engine {
@@ -85,14 +93,18 @@ impl Engine {
     pub fn watch(&self) -> Option<PathBuf> {
         None
     }
-    /// Tells whether some of its voices are made by a computer and sound like a person.
-    pub async fn synthetic(&self) -> bool {
-        false
+    pub(crate) fn air_video(&self) -> crate::Pictures {
+        Default::default()
     }
+    /// Where the station is on air right now, besides its own addresses.
+    pub fn elsewhere(&self) -> Vec<serde_json::Value> {
+        vec![]
+    }
+    pub(crate) async fn check_platforms(&self) -> Vec<crate::Check> {
+        vec![]
+    }
+    pub(crate) fn refresh_video(&self) {}
     pub(crate) fn page_here(&self) -> bool {
         false
-    }
-    pub(crate) async fn said(&self, _q: &QueueItem) -> Result<(Media, PathBuf)> {
-        Err(other("the voices are not here yet"))
     }
 }

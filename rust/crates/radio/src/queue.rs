@@ -91,7 +91,7 @@ impl Engine {
     }
 
     /// What has played in the last day, and what is about to. The latest comes first.
-    async fn recent(&self, queue: &[QueueItem]) -> Vec<Played> {
+    pub(crate) async fn recent(&self, queue: &[QueueItem]) -> Vec<Played> {
         let since = Time::now().plus(-26.0 * 3600.0);
         let sql = "WHERE station_id = $1 AND started_at > $2 ORDER BY started_at DESC LIMIT 600";
         let past: Vec<SongHistory> = self.app.db.all(sql, &[&self.id, &since]).await.noted("what has played").unwrap_or_default();

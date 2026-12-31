@@ -26,6 +26,10 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(|a| &**a).collect();
     let (command, rest) = args.split_first().map_or(("serve", &[][..]), |(c, r)| (*c, r));
+    // The processes are the same program: the name tells them apart in a list.
+    if let ("control" | "station", Ok(name)) = (command, std::ffi::CString::new(command)) {
+        let _ = rustix::thread::set_name(&name);
+    }
     let done = match (command, rest) {
         ("serve", _) => supervisor::run(),
         // These two are started by the program itself.

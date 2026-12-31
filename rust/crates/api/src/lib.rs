@@ -2,6 +2,7 @@
 
 mod account;
 mod auth;
+mod broadcast;
 mod crud;
 mod ctx;
 mod events;
@@ -17,6 +18,8 @@ mod router;
 mod rules;
 mod send;
 mod settings;
+mod shifts;
+mod stations;
 mod themes;
 mod upload;
 mod users;
@@ -69,6 +72,13 @@ pub fn fault(code: u16, id: &str) -> Fault {
 
 pub fn bad(id: &str) -> Fault {
     fault(400, id)
+}
+
+/// What a command answers goes to who gave it, whatever it is.
+impl Fault {
+    pub fn told(e: Error) -> Fault {
+        Fault { code: 400, why: e, tag: "" }
+    }
 }
 
 pub fn bad_with(m: Message) -> Fault {
@@ -216,7 +226,19 @@ impl Server {
         let mut t = Table::default();
         t.on("GET", "/api/routes", "user", "list_of_all_endpoints", |c| async move { c.json(&c.s.table.routes) });
         t.on("GET", "/api/openapi.json", "public", "openapi_description", |c| async move { web::openapi(&c) });
-        for f in [auth::routes, account::routes, users::routes, settings::routes, public::routes, media::routes, playlists::routes, podcasts::routes] {
+        for f in [
+            auth::routes,
+            account::routes,
+            users::routes,
+            settings::routes,
+            public::routes,
+            media::routes,
+            playlists::routes,
+            podcasts::routes,
+            stations::routes,
+            broadcast::routes,
+            shifts::routes,
+        ] {
             f(&mut t);
         }
         Arc::new(Server {

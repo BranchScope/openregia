@@ -126,6 +126,11 @@ impl Db {
         Ok(self.pool.get().await?)
     }
 
+    /// The tables are not the ones they were: whoever knew them is let go.
+    pub fn forget_connections(&self) {
+        self.pool.retain(|_, _| false);
+    }
+
     /// Begins several changes that happen together.
     pub async fn begin(&self) -> Result<Tx, Error> {
         let c = self.client().await?;

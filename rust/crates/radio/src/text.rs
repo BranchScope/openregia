@@ -81,6 +81,11 @@ pub fn clip(s: &str, n: usize) -> &str {
     &s[..s.floor_char_boundary(n)]
 }
 
+/// Keeps the first `n` letters of a text.
+pub fn short(s: &str, n: usize) -> String {
+    s.chars().take(n).collect()
+}
+
 /// Takes away what no text of ours can hold: control characters, except new lines and tabs.
 pub fn clean(s: &str) -> String {
     s.chars().filter(|c| !(*c < ' ' && !matches!(c, '\n' | '\r' | '\t') || *c == '\x7f')).collect()

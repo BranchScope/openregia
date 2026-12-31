@@ -279,7 +279,7 @@ async fn write_private(to: &std::path::Path, b: &[u8]) -> Result<()> {
 }
 
 /// When a certificate stops being good: the second of the two dates written in it.
-fn expiry(cert: &[u8]) -> Option<Time> {
+pub(crate) fn expiry(cert: &[u8]) -> Option<Time> {
     // SEQUENCE { SEQUENCE { [0] version?, serial, algorithm, issuer, SEQUENCE { from, until }, ...
     fn next(b: &[u8]) -> Option<(u8, &[u8], &[u8])> {
         let (kind, mut long, mut at) = (*b.first()?, *b.get(1)? as usize, 2);

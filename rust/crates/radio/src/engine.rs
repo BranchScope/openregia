@@ -50,6 +50,9 @@ pub struct Engine {
     air: Mutex<Air>,
     pub(crate) live: Mutex<Option<Arc<crate::live::Live>>>,
     pub(crate) sharing: Mutex<Sharing>,
+    pub(crate) voting: Mutex<crate::next_vote::Voting>,
+    pub(crate) probed: crate::transmission::Probed,
+    pub(crate) host_turn: std::sync::atomic::AtomicUsize,
     changed: Notify, // the process has to be looked after now
     gone: AtomicBool,
 }
@@ -181,6 +184,9 @@ impl Engine {
             air: Default::default(),
             live: Default::default(),
             sharing: Default::default(),
+            voting: Default::default(),
+            probed: Default::default(),
+            host_turn: Default::default(),
             changed: Notify::new(),
             gone: AtomicBool::new(false),
         })
@@ -422,11 +428,34 @@ impl Engine {
 
     /// Up to 1.x a change of the sound needed this. Now it only begins again from a new track.
     pub async fn restart(self: &Arc<Self>) -> Result<()> {
+        self.check_configuration().await?;
+        self.stop().await;
+        self.start().await
+    }
+
+    /// Says why the settings of the sound could not be used, if that is so.
+    pub async fn check_configuration(&self) -> Result<()> {
         if has_code(&self.st().broadcast) {
             refuse!("invalid_audio_configuration_error", "error" = self.app.t("your_liquidsoap_code_does_not_run", &[]));
         }
-        self.stop().await;
-        self.start().await
+        self.config().await.map(drop)
+    }
+
+    /// What the process of the sound was told, to be read by a person.
+    pub async fn configuration(&self) -> Result<String> {
+        let st = self.st();
+        let mut c = self.config().await?;
+        c.relays.iter_mut().for_each(|r| r.password = "••••••".into());
+        let mut s = serde_json::to_string_pretty(&c)?;
+        for (name, code) in ["top", "before_fade", "before_live", "before_output", "bottom"].iter().zip(st.broadcast.custom_code()) {
+            if !code.trim().is_empty() {
+                s += &format!("\n\n// {name}\n{code}");
+            }
+        }
+        for secret in [&st.api_secret, &st.harbor_pass].into_iter().filter(|s| !s.is_empty()) {
+            s = s.replace(&**secret, "••••••");
+        }
+        Ok(s)
     }
 
     /// The station is being deleted.
@@ -472,6 +501,7 @@ impl Engine {
         if self.running() {
             self.tick().await;
             self.share().await;
+            self.poll().await;
             if n % 600 == 599 {
                 self.write_emergency().await.noted("the emergency list");
                 process::trim_log(&self.folder());

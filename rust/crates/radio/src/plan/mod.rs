@@ -9,7 +9,7 @@ mod special;
 
 pub use clock::{clock_at, sharp};
 pub use mix::{Mix, plan_mix};
-pub use special::Ads;
+pub use special::{Ads, Hours};
 
 use async_trait::async_trait;
 use base::note;

@@ -11,7 +11,7 @@ base.workspace = true
 data.workspace = true
 jiff.workspace = true
 radio = { path = "../radio" }
-rustix = { version = "1", features = ["fs", "process", "stdio", "termios"] }
+rustix = { version = "1", features = ["fs", "process", "stdio", "termios", "thread"] }
 serde_json.workspace = true
 signal-hook = "0.4"
 station.workspace = true

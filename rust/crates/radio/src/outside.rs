@@ -3,10 +3,13 @@
 //! even when a name or a redirect leads there. The local network isn't: many keep a server in it.
 
 use crate::{App, Config, Result, refuse, said};
+use md5::Digest;
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use std::net::{IpAddr, Ipv6Addr, SocketAddr};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::io::AsyncWriteExt;
 use url::Url;
 
 /// Of this computer, or of a network of its own.
@@ -79,6 +82,7 @@ impl Clients {
         let base = || {
             let b = reqwest::Client::builder()
                 .user_agent(format!("OpenRegia/{}", crate::VERSION))
+                .tls_info(true)
                 .connect_timeout(Duration::from_secs(15))
                 .pool_idle_timeout(Duration::from_secs(90));
             // In a trial nothing leaves: whatever tries finds a door that is closed.
@@ -170,6 +174,65 @@ impl App {
     pub async fn fetch(&self, address: &str, most: usize) -> Result<Vec<u8>> {
         let r = self.far(reqwest::Method::GET, address).await?.timeout(Duration::from_secs(20)).send().await?;
         body(r, most).await
+    }
+}
+
+/// What a file has to be, for sure.
+pub enum Sum<'a> {
+    Md5(&'a str),
+    Sha1(&'a str),
+    Sha256(&'a str),
+}
+
+impl App {
+    /// Saves a public file, only if it is exactly the expected one. `told` hears how much has arrived.
+    pub async fn download(&self, from: &str, to: &Path, sum: Sum<'_>, largest: u64, told: &(dyn Fn(u64) + Send + Sync)) -> Result<()> {
+        let mut r = self.http.patient.get(from).send().await?.error_for_status()?;
+        let folder = to.parent().unwrap_or(Path::new("/"));
+        tokio::fs::create_dir_all(folder).await?;
+        let part = Part(folder.join(format!(".part-{}", crate::token(8))));
+        let mut f = tokio::fs::File::create(&part.0).await?;
+        let (mut md5, mut sha1, mut sha256, mut got) = (md5::Md5::new(), sha1::Sha1::new(), sha2::Sha256::new(), 0);
+        while let Some(b) = r.chunk().await? {
+            got += b.len() as u64;
+            if got > largest {
+                break;
+            }
+            match sum {
+                Sum::Md5(_) => md5.update(&b),
+                Sum::Sha1(_) => sha1.update(&b),
+                Sum::Sha256(_) => sha256.update(&b),
+            }
+            f.write_all(&b).await?;
+            told(got);
+        }
+        f.sync_all().await?;
+        let (is, want) = match sum {
+            Sum::Md5(w) => (hex::encode(md5.finalize()), w),
+            Sum::Sha1(w) => (hex::encode(sha1.finalize()), w),
+            Sum::Sha256(w) => (hex::encode(sha256.finalize()), w),
+        };
+        if is != want {
+            return Err(crate::other("wrong checksum"));
+        }
+        tokio::fs::rename(&part.0, to).await?;
+        Ok(())
+    }
+
+    /// Asks one of the services that OpenRegia uses.
+    pub async fn get_json(&self, from: &str, limit: Duration) -> Result<serde_json::Value> {
+        let name = format!("OpenRegia/{} (+https://github.com/BranchScope/openregia)", crate::VERSION);
+        let r = self.http.near.get(from).header("User-Agent", name).timeout(limit).send().await?.error_for_status()?;
+        serde_json::from_slice(&body(r, 8 << 20).await?).map_err(crate::other)
+    }
+}
+
+/// A file that is not whole goes away by itself.
+struct Part(std::path::PathBuf);
+
+impl Drop for Part {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
     }
 }
 

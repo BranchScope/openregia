@@ -51,6 +51,10 @@ pub(crate) async fn keep(me: Weak<App>) {
                 a.fire(e.id, "periodic", None).await;
             }
         }),
+        task(1, 0, "chart", |a| async move { a.charts().await }),
+        task(1, 0, "shifts", |a| async move { a.shifts_near().await }),
+        task(1, 0, "backup", |a| async move { drop(a.scheduled_backup().await.noted("the backup of the day")) }),
+        task(1, 0, "news", |a| async move { a.prepare_news().await }),
         task(10, 0, "waiting tracks", |a| async move { drop(a.requeue().await.noted("waiting tracks")) }),
         task(10, 0, "podcast", |a| async move { a.sync_podcasts().await }),
         task(10, 0, "playlists with rules", |a| async move { drop(a.sync_smarts().await.noted("playlists with rules")) }),
@@ -146,9 +150,7 @@ impl App {
             db.run("DELETE FROM listeners WHERE started_at < $1 AND ended_at IS NOT NULL", &[&now.days(-s.listener_days)]).await?;
         }
         db.run("DELETE FROM viewer_samples WHERE moment < now() - interval '2 years'", &[]).await?;
-        for m in db.all::<data::StudioMessage>("WHERE created_at < $1", &[&now.days(-30)]).await? {
-            self.drop_message(&m).await.noted("an old message");
-        }
+        self.clean_messages(now.days(-30)).await.noted("old messages");
         db.run("DELETE FROM shifts WHERE until < now() - interval '2 months'", &[]).await?;
         db.run("DELETE FROM audit_logs WHERE created_at < now() - interval '12 months'", &[]).await?;
         for e in self.engines() {

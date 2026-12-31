@@ -183,7 +183,7 @@ mod tests {
     fn letters_in_every_alphabet() {
         let l = letter("radio@b.example", "Radio Però", &["a@b.example".into()], "Ciao\r\nBcc: x", "Perché?\n");
         assert!(l.contains("From: =?utf-8?b?UmFkaW8gUGVyw7I=?= <radio@b.example>\r\n"), "{l}");
-        assert!(l.contains("Subject: Ciao Bcc: x\r\n") && l.ends_with("\r\n\r\nUGVyY2jDqT8K\r\n"), "{l}");
+        assert!(l.contains("Subject: Ciao  Bcc: x\r\n") && l.ends_with("\r\n\r\nUGVyY2jDqT8K\r\n"), "{l}");
         let long = word(&"è".repeat(60));
         assert!(long.split("\r\n ").all(|w| w.len() <= 75), "{long}");
     }
