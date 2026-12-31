@@ -34,7 +34,10 @@ fn main() -> ExitCode {
         ("serve", _) => supervisor::run(),
         // These two are started by the program itself.
         ("control", _) => serve::control(),
-        ("station", [folder, memory, ..]) => station::run(folder.as_ref(), memory.parse().unwrap_or(0)).map_err(Into::into),
+        ("station", [folder, memory, ..]) => {
+            log::station();
+            station::run(folder.as_ref(), memory.parse().unwrap_or(0)).map_err(Into::into)
+        }
         ("healthcheck", _) => commands::healthcheck(),
         _ => match commands::run(command, rest) {
             Some(done) => done,
@@ -44,6 +47,7 @@ fn main() -> ExitCode {
             }
         },
     };
+    log::finish();
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

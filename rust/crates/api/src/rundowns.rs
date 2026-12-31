@@ -3,7 +3,7 @@
 use crate::crud::{Resource, register};
 use crate::events::{Hello, tell};
 use crate::{Answer, Ctx, Fault, Table, bad, missing};
-use data::{Rundown, Show, Time};
+use data::{Rundown, RundownItem, Show, Time};
 use radio::token;
 use serde::Deserialize;
 
@@ -101,7 +101,7 @@ impl Resource for Rundown {
             // Where the show is does not change by writing.
             Some(o) => {
                 (m.key, m.started_at, m.since, m.created_at) = (o.key.clone(), o.started_at, o.since, o.created_at);
-                m.index = o.index.min(m.items.len() as i64 - 1).max(0);
+                m.index = where_it_is(o, &m.items);
             }
         }
         m.updated_at = Time::now();
@@ -112,5 +112,40 @@ impl Resource for Rundown {
         if let Some(m) = m {
             c.app.bus.tell(m.station_id, "rundown", m, false);
         }
+    }
+}
+
+/// Finds the item that is on air after somebody has moved, added or removed the others.
+fn where_it_is(old: &Rundown, items: &[RundownItem]) -> i64 {
+    let same = || {
+        let now = old.items.get(old.index as usize).filter(|_| old.started_at.is_some())?;
+        let near = items.iter().enumerate().filter(|(_, x)| x.kind == now.kind && x.title == now.title).map(|(i, _)| i as i64);
+        near.min_by_key(|i| (i - old.index).abs())
+    };
+    // With another title, or gone, the place is the one it had.
+    same().unwrap_or(old.index.min(items.len() as i64 - 1)).max(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_stays_on_air() {
+        let list = |s: &[&str]| s.iter().map(|t| RundownItem { kind: "talk".into(), title: (*t).into(), ..Default::default() }).collect::<Vec<_>>();
+        let mut old = Rundown { items: list(&["hello", "news", "guest", "bye"]), index: 2, started_at: Some(Time::now()), ..Default::default() };
+        for (items, want) in [
+            (&["hello", "news", "guest", "bye"][..], 2),
+            (&["hello", "weather", "news", "guest", "bye"], 3),
+            (&["guest", "bye"], 0),
+            (&["guest", "hello", "news", "guest", "bye"], 3),
+            (&["hello", "news", "the mayor", "bye"], 2),
+            (&["hello"], 0),
+            (&[], 0),
+        ] {
+            assert_eq!(where_it_is(&old, &list(items)), want, "{items:?}");
+        }
+        old.started_at = None;
+        assert_eq!(where_it_is(&old, &list(&["guest"])), 0, "the show has not begun");
     }
 }

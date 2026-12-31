@@ -1,11 +1,12 @@
 //! The live shows: who may go on air, what is on, and what is left of them.
 
 use crate::engine::{Engine, OnAir};
+use crate::leftover::{Kind, Leftover};
 use crate::queue::by_id;
 use crate::text::safe_name;
 use crate::{App, Noted, Result, check_password, hash_password, one_line, refuse, song_id};
 use base::i18n;
-use data::{LiveSession, ScheduleItem, Station, Streamer, Time};
+use data::{LiveSession, ScheduleItem, Streamer, Time};
 use serde::{Deserialize, Serialize};
 use sound::encode::Names;
 use std::os::fd::OwnedFd;
@@ -436,47 +437,33 @@ impl Engine {
         tokio::spawn(async move {
             me.app.fire(me.id, "live_disconnect", None).await;
             if recorded && !l.record.is_empty() {
-                me.save_recording(id, l.streamer, PathBuf::from(&l.record)).await;
+                let _ = me.save_recording(id, l.streamer, PathBuf::from(&l.record)).await; // it has said why
             }
         });
     }
 
     /// Moves the recording of a show to where the station keeps them.
-    pub(crate) async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) {
-        let st = self.st();
-        match self.try_save(&st, id, streamer, &tmp).await {
-            Ok(Some(s)) => {
-                self.app.bus.tell(self.id, "live", &(), false);
-                self.app.publish_live(&s).await;
-                self.app.automate(self.id, "recording", None, Some(&s)).await;
-            }
-            Ok(None) => {}
-            Err(e) => {
-                tracing::error!(station = self.id, err = %e, "recording not saved");
-                self.log(&format!("Recording not saved: {e}"));
-            }
+    pub(crate) async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) -> Result<()> {
+        let done = self.try_save(id, streamer, &tmp).await;
+        if let Err(e) = &done {
+            tracing::error!(station = self.id, err = %e, "recording not saved");
+            self.log(&format!("Recording not saved: {e}"));
         }
         let _ = tokio::fs::remove_file(&tmp).await;
+        done
     }
 
-    async fn try_save(&self, st: &Station, id: i64, streamer: i64, tmp: &std::path::Path) -> Result<Option<LiveSession>> {
-        let size = tokio::fs::metadata(tmp).await?.len();
-        if size < SMALLEST {
-            return Ok(None);
+    async fn try_save(&self, id: i64, streamer: i64, tmp: &std::path::Path) -> Result<()> {
+        if tokio::fs::metadata(tmp).await?.len() < SMALLEST {
+            return Ok(()); // a test connection: not worth a recording
         }
         let db = &self.app.db;
-        let (Some(mut s), Some(dj)) = (db.get::<LiveSession>(id).await?, db.get::<Streamer>(streamer).await?) else { return Ok(None) };
-        let made = self.mp3_of(tmp).await?;
-        let (tmp, size) = match &made {
-            Some(p) => (p.0.as_path(), tokio::fs::metadata(&p.0).await?.len()),
-            None => (tmp, size),
-        };
+        let (Some(s), Some(dj)) = (db.get::<LiveSession>(id).await?, db.get::<Streamer>(streamer).await?) else { return Ok(()) };
+        let made = self.mp3_of(tmp).await.noted("a recording stays as the browser sent it").flatten();
+        let tmp = made.as_ref().map_or(tmp, |p| &p.0);
         let ext = tmp.extension().unwrap_or_default().to_string_lossy();
-        let p = format!("{}/{}.{ext}", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
-        self.app.driver(st.recordings_storage_id).await?.put(&p, tmp).await?;
-        (s.recording_path, s.recording_size) = (p, size as i64);
-        db.update(&mut s, &["recording_path", "recording_size"]).await?;
-        Ok(Some(s))
+        let to = format!("{}/{}.{ext}", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
+        self.app.keep(Leftover { station: self.id, session: id, kind: Kind::Recording, to }, tmp).await
     }
 
     /// What a browser sends can be played only by browsers: it becomes a common file.

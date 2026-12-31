@@ -1,5 +1,6 @@
 //! The numbers that can be called, one for each station that has it, and the voices of a show kept one by one.
 
+use crate::leftover::{Kind, Leftover};
 use crate::text::{clip, one_line, safe_name};
 use crate::{App, Engine, Noted, Result, other, outside, said};
 use base::Time;
@@ -175,32 +176,24 @@ pub fn numbers(l: &[String]) -> Vec<String> {
 impl Engine {
     /// Stores what each person said during a show, one file each, in a single archive. The folder where they were written goes away.
     pub async fn keep_voices(&self, session: i64, dir: PathBuf, l: Vec<talk::tape::Voice>) {
-        let done = self.pack_voices(session, &dir, l).await;
-        let _ = tokio::fs::remove_dir_all(&dir).await;
-        match done {
-            Ok(true) => self.app.bus.tell(self.id, "live", &(), false),
-            Ok(false) => {}
-            Err(e) => tracing::error!(station = self.id, err = %e, "voices of the show not saved"),
+        if let Err(e) = self.pack_voices(session, &dir, l).await {
+            tracing::error!(station = self.id, err = %e, "voices of the show not saved");
         }
+        let _ = tokio::fs::remove_dir_all(&dir).await;
     }
 
-    async fn pack_voices(&self, session: i64, dir: &Path, l: Vec<talk::tape::Voice>) -> Result<bool> {
+    async fn pack_voices(&self, session: i64, dir: &Path, l: Vec<talk::tape::Voice>) -> Result<()> {
         let app = &self.app;
-        let Some(mut s) = app.db.get::<LiveSession>(session).await? else { return Ok(false) };
+        let Some(s) = app.db.get::<LiveSession>(session).await? else { return Ok(()) };
         if l.is_empty() || s.started_at.ago() < 10.0 {
-            return Ok(false);
+            return Ok(());
         }
         let who = app.db.get::<Streamer>(s.streamer_id).await?.map_or("show".into(), |d| safe_name(&d.username));
         let base = s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S").to_string();
         let (tmp, name) = (dir.join("voices.zip"), base.clone());
         let file = tmp.clone();
         tokio::task::spawn_blocking(move || pack(&file, &name, &l)).await.map_err(other)??;
-        let size = tokio::fs::metadata(&tmp).await?.len() as i64;
-        let to = format!("{who}/{base}_voices.zip");
-        app.driver(self.st().recordings_storage_id).await?.put(&to, &tmp).await?;
-        (s.voices_path, s.voices_size) = (to, size);
-        app.db.update(&mut s, &["voices_path", "voices_size"]).await?;
-        Ok(true)
+        app.keep(Leftover { station: self.id, session, kind: Kind::Voices, to: format!("{who}/{base}_voices.zip") }, &tmp).await
     }
 }
 

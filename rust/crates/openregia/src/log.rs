@@ -1,10 +1,12 @@
-//! What happens, on the screen and in a file that the management area shows.
+//! What happens, on the screen and in a file that the management area shows. Nobody waits for the disk: neither does the sound.
 
 use std::fmt::{Debug, Write as _};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::OnceLock;
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::time::{Duration, Instant};
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Metadata, Subscriber};
 use tracing_subscriber::layer::{Context, SubscriberExt};
@@ -35,7 +37,17 @@ impl Kept {
     }
 }
 
-struct Log(Mutex<Kept>);
+/// How the time is written: with its zone, or as the other lines of a station.
+struct Log(&'static str);
+
+enum Said {
+    Line(String),
+    /// Nothing else comes: it answers when all is written.
+    End(SyncSender<()>),
+}
+
+/// The way to the thread that writes.
+static WRITER: OnceLock<SyncSender<Said>> = OnceLock::new();
 
 /// name=value, with quotation marks only where they are needed.
 struct Line(String);
@@ -72,7 +84,11 @@ impl<S: Subscriber> Layer<S> for Log {
             Level::INFO => "INFO",
             _ => "DEBUG",
         };
-        let mut l = Line(format!("time={} level={level}", jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S%.3f%:z")));
+        let mut l = Line(if self.0.is_empty() {
+            format!("time={} level={level}", jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S%.3f%:z"))
+        } else {
+            format!("{} {level}", jiff::ZonedDateTime::now().strftime(self.0))
+        });
         // The message comes first.
         struct First<'a>(&'a mut Line, bool);
         impl Visit for First<'_> {
@@ -90,12 +106,55 @@ impl<S: Subscriber> Layer<S> for Log {
         e.record(&mut First(&mut l, true));
         e.record(&mut First(&mut l, false));
         l.0.push('\n');
-        let _ = std::io::stdout().write_all(l.0.as_bytes());
-        self.0.lock().unwrap().write(l.0.as_bytes());
+        if let Some(to) = WRITER.get() {
+            let _ = to.try_send(Said::Line(l.0)); // a disk that does not answer for a while makes some of them go lost
+        }
+    }
+}
+
+fn write(from: Receiver<Said>, mut file: Option<Kept>) {
+    for s in from {
+        match s {
+            Said::Line(l) => {
+                let _ = std::io::stdout().write_all(l.as_bytes());
+                if let Some(f) = &mut file {
+                    f.write(l.as_bytes());
+                }
+            }
+            Said::End(done) => _ = done.send(()),
+        }
+    }
+}
+
+fn begin(time: &'static str, file: Option<Kept>) {
+    let (to, from) = sync_channel(1024);
+    if WRITER.set(to).is_ok() && std::thread::Builder::new().name("log".into()).spawn(move || write(from, file)).is_ok() {
+        let _ = tracing::subscriber::set_global_default(registry().with(Log(time)));
     }
 }
 
 pub fn start(data: &Path) {
-    let k = Kept { path: data.join("openregia.log"), file: None };
-    let _ = tracing::subscriber::set_global_default(registry().with(Log(Mutex::new(k))));
+    begin("", Some(Kept { path: data.join("openregia.log"), file: None }));
+}
+
+/// What a station writes goes to its own log, next to what happens on air.
+pub fn station() {
+    begin("%Y/%m/%d %H:%M:%S", None);
+}
+
+/// Writes what is left, unless the disk does not answer.
+pub fn finish() {
+    let (done, wait) = sync_channel(1);
+    let until = Instant::now() + Duration::from_secs(2);
+    let mut end = Some(Said::End(done));
+    while let (Some(w), Some(e)) = (WRITER.get(), end.take()) {
+        match w.try_send(e) {
+            Err(std::sync::mpsc::TrySendError::Full(e)) if Instant::now() < until => {
+                end = Some(e);
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Ok(()) => _ = wait.recv_timeout(until.saturating_duration_since(Instant::now())),
+            _ => {}
+        }
+    }
 }

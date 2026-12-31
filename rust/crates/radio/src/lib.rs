@@ -34,6 +34,7 @@ pub mod https;
 pub mod hub;
 mod kept;
 mod keys;
+mod leftover;
 mod line;
 pub mod live;
 mod lives;
@@ -56,6 +57,7 @@ pub mod push;
 mod quality;
 pub mod queue;
 mod queue_edit;
+mod quick;
 pub mod quiz;
 mod rehearsal;
 pub mod relays;
@@ -97,6 +99,7 @@ pub use computers::{SYSTEMS, computer_program, new_computer_key};
 pub use config::{Config, env};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
+pub use feed::Line;
 pub use health::Check;
 pub use kept::Kept;
 pub use keys::{KeyState, LockedSecret};
@@ -106,7 +109,6 @@ pub use lives::Watching;
 pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
 pub use moments::{Back, restore_moment};
-pub use feed::Line;
 pub use phone::{Studio, numbers};
 pub use proxy::near;
 pub use quality::{QUALITIES, apply_quality};
@@ -181,6 +183,8 @@ pub struct App {
     /// None when its port could not be opened.
     pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
     vitals: vitals::Vitals,
+    leaving: leftover::Leaving,
+    quick: quick::Quick,
     clips: clips::Clips,
     pub(crate) finder: find::Finder,
     pub(crate) viewers: viewers::Viewers,
@@ -229,6 +233,7 @@ impl App {
     async fn with(cfg: Config, db: Db) -> Result<Arc<App>> {
         let http = outside::Clients::new(&cfg)?;
         let viewers = viewers::Viewers::new(http.near.clone());
+        let quick = quick::Quick::open(&cfg.data);
         let a = Arc::new_cyclic(|me| App {
             store: store::Stores::new(cfg.data.join("cache"), cfg.trial.then(|| cfg.data.join("trial"))),
             geo: geo::Geo::new(cfg.data.join("geo")),
@@ -271,6 +276,8 @@ impl App {
             standby: Default::default(),
             rtc: Default::default(),
             vitals: Default::default(),
+            leaving: Default::default(),
+            quick,
             viewers,
             kick: Default::default(),
             lyrics: Default::default(),

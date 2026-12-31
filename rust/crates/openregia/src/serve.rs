@@ -27,6 +27,7 @@ pub fn control() -> Result {
     let again = r.block_on(serve(cfg)).inspect_err(|e| tracing::error!(err = %e, "the server cannot start"))?;
     r.shutdown_timeout(Duration::from_secs(1));
     if again {
+        log::finish();
         std::process::exit(AGAIN);
     }
     Ok(())

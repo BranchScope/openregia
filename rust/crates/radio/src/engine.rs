@@ -164,6 +164,7 @@ impl App {
         let e = self.engines.write().unwrap().remove(&id);
         if let Some(e) = e {
             e.end(false).await;
+            self.quick.free(&e.folder());
         }
     }
 }

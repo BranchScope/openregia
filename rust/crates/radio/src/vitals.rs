@@ -46,14 +46,30 @@ pub struct Warning {
 #[derive(Default)]
 pub(crate) struct Vitals(Mutex<Seen>);
 
+/// What one look saw.
+#[derive(Clone, Debug, Default)]
+struct Look {
+    vital: Vital,
+    /// How long somebody waited for the disk, in seconds: only to explain a hole.
+    stuck: f64,
+}
+
+impl std::ops::Deref for Look {
+    type Target = Vital;
+    fn deref(&self) -> &Vital {
+        &self.vital
+    }
+}
+
 #[derive(Default)]
 struct Seen {
     now: Vital,
     /// One a look, the last ten minutes.
-    last: Vec<Vital>,
+    last: Vec<Look>,
     work: Work,
     at: Option<Instant>,
     machine: Machine,
+    stuck: f64,
     /// Seconds of each thread or program of ours.
     parts: HashMap<i64, f64>,
     /// What each station has said, and what they add up to.
@@ -114,6 +130,11 @@ impl Machine {
     fn now() -> Machine {
         Machine::read(&std::fs::read_to_string("/proc/stat").unwrap_or_default())
     }
+}
+
+/// For how many seconds somebody has been waiting for the disk, since the machine is on. 0: this system does not say.
+fn disk_waits(said: &str) -> f64 {
+    said.split_once("total=").and_then(|(_, n)| n.lines().next()?.trim().parse::<f64>().ok()).unwrap_or(0.0) / 1e6
 }
 
 fn mix(a: &Vital, b: &Vital) -> Vital {
@@ -244,36 +265,62 @@ fn gb(n: u64) -> String {
 }
 
 /// Looks at the last five minutes, and at the last ten for the sound.
-fn troubles(last: &[Vital], free: u64, total: u64) -> Vec<Warning> {
+fn troubles(last: &[Look], video: f64, free: u64, total: u64) -> Vec<Warning> {
     let mut out = vec![];
-    let mut say = |id, text, advice: &str| out.push(Warning { id, text, advice: note(advice, &[]) });
+    let say = |id, text, advice: &str| Warning { id, text, advice: note(advice, &[]) };
     let (bigger, five) = ("lower_the_quality_of_the_video_or_get_a_bigger_server", (ROW as u64 / EVERY.as_secs()) as usize);
     let recent = &last[last.len().saturating_sub(five)..];
     if recent.len() >= five - 2 {
-        let mean = |of: fn(&Vital) -> f64| recent.iter().map(of).sum::<f64>() / recent.len() as f64;
+        let mean = |of: fn(&Look) -> f64| recent.iter().map(of).sum::<f64>() / recent.len() as f64;
         let (used, full, stolen) = (mean(|x| x.cpu), mean(|x| x.memory), mean(|x| x.stolen));
         let late: i64 = recent.iter().map(|x| x.late).sum();
+        let elsewhere = "write_to_the_provider_or_make_the_video_elsewhere"; // it takes half a core: it can go somewhere else
         if stolen > 10.0 {
-            say("stolen", note("the_provider_takes_percent_of_the_processor", &[("percent", &(stolen as i64))]), "write_to_the_provider_or_change_server");
+            out.push(say(
+                "stolen",
+                note("the_provider_takes_percent_of_the_processor", &[("percent", &(stolen as i64))]),
+                if video > 50.0 { elsewhere } else { "write_to_the_provider_or_change_server" },
+            ));
         }
         if used + stolen > 90.0 {
-            say("cpu", note("the_processor_has_been_at_percent", &[("percent", &(used as i64))]), bigger);
+            out.push(say("cpu", note("the_processor_has_been_at_percent", &[("percent", &(used as i64))]), bigger));
         }
         if full > 93.0 {
-            say("memory", note("the_memory_is_almost_over", &[("percent", &(full as i64))]), bigger);
+            out.push(say("memory", note("the_memory_is_almost_over", &[("percent", &(full as i64))]), bigger));
         }
         if late > 300 {
-            say("late", note("the_video_lost_n_frames", &[("n", &late)]), bigger); // ten seconds of video
+            out.push(say("late", note("the_video_lost_n_frames", &[("n", &late)]), bigger)); // ten seconds of video
         }
     }
-    let holes: i64 = last.iter().map(|x| x.holes).sum();
+    let (holes, why) = why_holes(last);
     if holes >= 3 {
-        say("holes", note("the_sound_stopped_n_times", &[("n", &holes)]), "look_at_the_logs_of_the_station");
+        out.push(Warning { id: "holes", text: note("the_sound_stopped_n_times", &[("n", &holes)]), advice: why });
     }
     if total > 0 && (free < 1_000_000_000 || free < total / 50) {
-        say("disk", note("n_gb_free_on_the_disk", &[("free", &gb(free)), ("total", &gb(total))]), "when_the_disk_is_full_everything_stops");
+        out.push(say("disk", note("n_gb_free_on_the_disk", &[("free", &gb(free)), ("total", &gb(total))]), "when_the_disk_is_full_everything_stops"));
     }
     out
+}
+
+/// How many times the sound stopped, and what the server was going through in those moments.
+fn why_holes(l: &[Look]) -> (i64, String) {
+    let (mut holes, mut disk, mut busy, mut stuck) = (0, 0, 0, 0f64);
+    for (i, x) in l.iter().enumerate().filter(|(_, x)| x.holes > 0) {
+        holes += x.holes;
+        let wait = x.stuck + if i > 0 { l[i - 1].stuck } else { 0.0 }; // the hole is counted when it ends
+        if wait >= 1.0 {
+            disk += x.holes;
+            stuck = stuck.max(wait);
+        } else if x.cpu + x.stolen > 85.0 || x.stolen > 10.0 {
+            busy += x.holes;
+        }
+    }
+    let why = match () {
+        () if disk * 2 > holes => note("the_disk_of_the_server_did_not_answer", &[("seconds", &(stuck.round() as i64))]),
+        () if busy * 2 > holes => note("the_processor_had_too_much_to_do", &[]),
+        () => note("look_at_the_logs_of_the_station", &[]),
+    };
+    (holes, why)
 }
 
 impl Vitals {
@@ -309,7 +356,8 @@ impl App {
             Some((e.id, Trouble { holes: s.holes, silent: s.silent as f64 / 1000.0, dropped: s.dropped, late: e.video_late() }))
         });
         let said: HashMap<i64, Trouble> = futures_util::future::join_all(ask).await.into_iter().flatten().collect();
-        let Ok((parts, machine, m)) = tokio::task::spawn_blocking(|| (programs(), Machine::now(), memory())).await else { return };
+        let pressure = || disk_waits(&std::fs::read_to_string("/proc/pressure/io").unwrap_or_default());
+        let Ok((parts, machine, m, stuck)) = tokio::task::spawn_blocking(move || (programs(), Machine::now(), memory(), pressure())).await else { return };
         let of = |k: &str| m.get(k).copied().unwrap_or(0) as f64;
         let now = Time::now();
         let mut s = Vital { moment: Time::from_unix(now.unix() / ROW * ROW), samples: 1, ..Default::default() };
@@ -334,7 +382,8 @@ impl App {
                 (s.cpu_max, s.stolen) = (s.cpu, (machine.stolen - v.machine.stolen) / all * 100.0);
                 (s.holes, s.silent, s.dropped, s.late) = (new.holes, new.silent, new.dropped, new.late);
                 v.work = share(&parts, &v.parts, dt, s.cpu * cores() as f64);
-                v.last.push(s.clone());
+                let look = Look { vital: s.clone(), stuck: (stuck - v.stuck).max(0.0) };
+                v.last.push(look);
                 let old = v.last.len().saturating_sub((2 * ROW as u64 / EVERY.as_secs()) as usize);
                 v.last.drain(..old);
                 if v.now.samples > 0 && v.now.moment != s.moment {
@@ -342,7 +391,7 @@ impl App {
                 }
                 v.now = mix(&v.now, &s);
             }
-            (v.at, v.machine) = (Some(Instant::now()), machine);
+            (v.at, v.machine, v.stuck) = (Some(Instant::now()), machine, stuck);
             v.parts = parts.into_iter().map(|(id, p)| (id, p.seconds)).collect();
             over
         };
@@ -429,7 +478,19 @@ impl App {
     /// The ones to show now.
     pub fn warnings(&self) -> Vec<Warning> {
         let (free, total) = disk(&self.cfg.data).unwrap_or_default();
-        troubles(&self.vitals.0.lock().unwrap().last, free, total)
+        let mut out = {
+            let v = self.vitals.0.lock().unwrap();
+            troubles(&v.last, v.work.video, free, total)
+        };
+        let n = self.leaving.stuck();
+        if n > 0 {
+            out.push(Warning {
+                id: "waiting",
+                text: note("the_storage_of_the_recordings_does_not_answer", &[("n", &n)]),
+                advice: note("the_files_are_safe_and_leave_by_themselves", &[]),
+            });
+        }
+        out
     }
 
     /// Writes to who looks after the server: once, and again only if it comes back after a quarter of an hour of calm.
@@ -562,13 +623,34 @@ mod tests {
     #[test]
     fn when_to_worry() {
         let calm = Vital { cpu: 20.0, memory: 40.0, ..Default::default() };
-        let of = |v: &Vital, n: usize| troubles(&vec![v.clone(); n], 50 << 30, 100 << 30).iter().map(|w| w.id).collect::<Vec<_>>();
+        let of = |v: &Vital, n: usize| troubles(&vec![Look { vital: v.clone(), stuck: 0.0 }; n], 10.0, 50 << 30, 100 << 30).iter().map(|w| w.id).collect::<Vec<_>>();
         assert!(of(&calm, 60).is_empty());
         let hot = Vital { cpu: 85.0, stolen: 12.0, memory: 95.0, late: 20, holes: 1, ..Default::default() };
         assert_eq!(of(&hot, 60), ["stolen", "cpu", "memory", "late", "holes"]);
         assert_eq!(of(&hot, 5), ["holes"]); // it is too early to say
-        assert_eq!(troubles(&[], 900_000_000, 40 << 30)[0].id, "disk");
-        assert_eq!(troubles(&[], 0, 0), []);
+        assert_eq!(troubles(&[], 0.0, 900_000_000, 40 << 30)[0].id, "disk");
+        assert_eq!(troubles(&[], 0.0, 0, 0), []);
+    }
+
+    #[test]
+    fn why_it_stopped() {
+        let of = |holes, stuck, cpu, stolen| Look { vital: Vital { holes, cpu, stolen, ..Default::default() }, stuck };
+        let (calm, hole, slow) = (of(0, 0.0, 40.0, 3.0), of(1, 0.0, 40.0, 3.0), of(1, 7.3, 40.0, 3.0));
+        let (full, taken) = (of(1, 0.0, 92.0, 3.0), of(1, 0.0, 40.0, 22.0));
+        let before = of(0, 4.0, 40.0, 3.0); // the disk stopped at the end of a look, the sound came back in the next one
+        for (name, l, n, says) in [
+            ("nothing", vec![&calm, &calm], 0, ""),
+            ("the disk", vec![&calm, &slow, &calm, &slow, &calm, &hole], 3, "the_disk_of"),
+            ("the disk, a moment before", vec![&before, &hole, &calm, &before, &hole], 2, "the_disk_of"),
+            ("the processor", vec![&full, &calm, &taken, &calm, &hole], 3, "the_processor_had"),
+            ("something else", vec![&hole, &calm, &hole, &slow, &hole], 4, "look_at_the_logs"),
+            ("a disk that works hard hurts nobody", vec![&of(0, 9.0, 40.0, 3.0), &calm, &hole, &hole, &hole], 3, "look_at_the_logs"),
+        ] {
+            let (got, why) = why_holes(&l.into_iter().cloned().collect::<Vec<_>>());
+            assert!(got == n && why.contains(says), "{name}: {got}, {why}");
+        }
+        assert_eq!(disk_waits("some avg10=0.00 avg60=0.00 avg300=0.12 total=2500000\nfull avg10=0.00 total=7"), 2.5);
+        assert_eq!(disk_waits(""), 0.0);
     }
 
     #[test]

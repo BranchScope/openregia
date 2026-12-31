@@ -129,12 +129,18 @@ impl Engine {
     }
 
     pub(crate) fn video_folder(&self) -> PathBuf {
-        self.folder().join("video")
+        self.app.quick.at(&self.folder().join("video"))
     }
 
     /// Where the video of the calls is.
     pub fn calls_folder(&self) -> PathBuf {
-        self.folder().join("calls")
+        self.app.quick.at(&self.folder().join("calls"))
+    }
+
+    /// Finds a place for the pieces of a video: there are eighteen of them, of two seconds at most, and one is being made.
+    fn room_for(&self, name: &str, q: &Quality) -> PathBuf {
+        let kbps = (q.video + q.audio + 100) as u64;
+        self.app.quick.take(&self.folder().join(name), kbps * 125 * 2 * 20 * 5 / 4)
     }
 
     // ------------------------------------------------------------ who gets it
@@ -220,7 +226,7 @@ impl Engine {
         let to = |id: &str, quality, to| Output { id: id.into(), quality, to, secret: String::new() };
         if st.enable_public_page && (st.video.from_server() || s.whole && self.watched(st)) {
             let q = light(&st.video.page_quality, pace(PAGE, &st.video.page_frames));
-            out.push(to(PAGE, q, To::Page(self.video_folder())));
+            out.push(to(PAGE, q, To::Page(self.room_for("video", &q))));
         }
         if let Some(f) = &s.show {
             out.push(to(SHOW, f.quality, To::File(f.file.clone())));
@@ -230,7 +236,7 @@ impl Engine {
             let mine = Quality { even: true, ..same };
             // One encoder is enough for the page and the calls.
             out.iter_mut().filter(|o| o.quality == same).for_each(|o| o.quality = mine);
-            out.push(to(CALLS, mine, To::Calls(self.calls_folder())));
+            out.push(to(CALLS, mine, To::Calls(self.room_for("calls", &mine))));
         }
         s.paces.got = used;
         out
@@ -299,6 +305,9 @@ impl Engine {
     pub(crate) async fn stop_video(&self, back: bool) {
         if let Some(v) = self.video() {
             let _ = tokio::task::spawn_blocking(move || if back { v.leave() } else { v.close() }).await;
+            if !back {
+                self.app.quick.free(&self.folder());
+            }
         }
     }
 

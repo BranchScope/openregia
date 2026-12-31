@@ -4272,6 +4272,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sound",
+ "tempfile",
  "tracing",
  "url",
  "webpki-roots",

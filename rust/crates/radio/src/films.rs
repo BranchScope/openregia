@@ -2,6 +2,7 @@
 //! it costs nothing: the same pictures are written to a file too.
 
 use crate::engine::Engine;
+use crate::leftover::{Kind, Leftover};
 use crate::lives::SHOW;
 use crate::{Noted, Result, other, safe_name, token};
 use data::{LiveSession, Streamer};
@@ -142,7 +143,7 @@ impl Engine {
             size += tokio::fs::metadata(f).await?.len();
         }
         let db = &self.app.db;
-        let Some(mut s) = db.get::<LiveSession>(session).await?.filter(|_| size >= SMALLEST) else { return Ok(()) };
+        let Some(s) = db.get::<LiveSession>(session).await?.filter(|_| size >= SMALLEST) else { return Ok(()) };
         if s.ended_at.is_none() && s.started_at.ago() < 20.0 {
             return Ok(());
         }
@@ -164,13 +165,8 @@ impl Engine {
         if !done.status.success() {
             return Err(other(crate::clip(&String::from_utf8_lossy(&done.stderr), 300)));
         }
-        let size = tokio::fs::metadata(&out.0).await?.len() as i64;
-        let p = format!("{}/{}.mp4", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
-        self.app.driver(self.st().recordings_storage_id).await?.put(&p, &out.0).await?;
-        (s.video_path, s.video_size) = (p, size);
-        db.update(&mut s, &["video_path", "video_size"]).await?;
-        self.app.bus.tell(self.id, "live", &(), false);
-        Ok(())
+        let to = format!("{}/{}.mp4", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
+        self.app.keep(Leftover { station: self.id, session, kind: Kind::Video, to }, &out.0).await
     }
 
     /// The files of a show that ended while this program was not there.

@@ -74,6 +74,7 @@ fn tasks() -> Vec<Task> {
         task(1, 0, "shifts", |a| async move { Ok(a.shifts_near().await) }),
         task(1, 0, "the backup of the day", |a| async move { a.scheduled_backup().await }),
         task(1, 0, "news", |a| async move { Ok(a.prepare_news().await) }),
+        task(2, 1, "recordings that wait for the storage", |a| async move { Ok(a.send_waiting().await) }),
         task(10, 0, "waiting tracks", |a| async move { a.requeue().await }),
         task(10, 0, "podcast", |a| async move { Ok(a.sync_podcasts().await) }),
         task(10, 0, "playlists with rules", |a| async move { a.sync_smarts().await }),

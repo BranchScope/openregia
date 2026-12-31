@@ -177,7 +177,13 @@ async fn main() {
         stop(&format!("This encoder does not work here: {}", s.with))
     };
     say(&format!("Encoder: {card}"));
-    let system = if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "macOS" } else { "Linux" };
+    let system = if cfg!(windows) {
+        "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "Linux"
+    };
     let hello = Hello { protocol: far::PROTOCOL, version: VERSION.into(), system: system.into(), codec: codec.into(), card, ..Default::default() };
     let mut p = Program { home, settings: Arc::new(Mutex::new(s)), server, door, hello, said: String::new(), served: false };
     tokio::select! {

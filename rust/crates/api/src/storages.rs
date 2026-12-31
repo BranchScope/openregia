@@ -79,7 +79,7 @@ async fn list(c: Ctx) -> Answer {
 }
 
 /// Folders of OpenRegia: a storage cannot be in one of them.
-const RESERVED: [&str; 17] = [
+const RESERVED: [&str; 19] = [
     "stations",
     "art",
     "keys",
@@ -95,6 +95,8 @@ const RESERVED: [&str; 17] = [
     "clips",
     "messages",
     "continuous",
+    "waiting",
+    "lines",
     "openregia.log",
     "standby.json",
 ];

@@ -8,6 +8,7 @@
 //! show is made from these, at the end.
 
 use crate::engine::Engine;
+use crate::leftover::Kind;
 use crate::live::{Coming, Live};
 use crate::{App, Noted, Result, other, refuse};
 use base::note;
@@ -520,10 +521,8 @@ impl Line {
             }
         };
         self.e.app.lines.lock().unwrap().remove(&self.id);
-        if let Err(e) = self.finish().await {
-            tracing::error!(station = self.e.id, err = %e, "recording not saved");
-        }
-        if whole {
+        // The pieces of what could not be saved stay: later somebody tries again.
+        if self.finish().await.noted("the recording of a show over a shaky line").is_some() && whole {
             let _ = tokio::fs::remove_dir_all(&self.dir).await;
         }
     }
@@ -532,10 +531,13 @@ impl Line {
     async fn finish(&self) -> Result<()> {
         let now = self.s.lock().unwrap().now.clone();
         let app = &self.e.app;
-        let Some(mut show) = self.session().await else { return Ok(()) };
+        let Some(show) = self.session().await else { return Ok(()) };
         self.e.keep_show(&show).await; // if the show ended during a break, nobody else did it
         if !now.keep || now.saved >= now.have {
             return Ok(());
+        }
+        if now.saved > 0 && show.recording_path.is_empty() && !app.waits(show.id, Kind::Recording) {
+            return Ok(()); // somebody has deleted it in the meantime
         }
         let out = app.path("tmp").join(format!("rec-{}.mp3", crate::token(8)));
         let made = timeout(Duration::from_secs(2 * 3600), self.join_parts(&now, &out)).await.unwrap_or_else(|_| Err(other("it takes too long")));
@@ -543,24 +545,8 @@ impl Line {
             let _ = tokio::fs::remove_file(&out).await;
             return Err(e);
         }
-        if now.saved == 0 {
-            self.e.save_recording(show.id, self.dj.id, out).await;
-        } else {
-            // What was missing has come later: it takes the place of the one before.
-            let size = tokio::fs::metadata(&out).await?.len() as i64;
-            let put = async {
-                if !show.recording_path.is_empty() {
-                    app.driver(self.e.st().recordings_storage_id).await?.put(&show.recording_path, &out).await?;
-                }
-                Ok::<_, crate::Error>(())
-            }
-            .await;
-            let _ = tokio::fs::remove_file(&out).await;
-            put?;
-            show.recording_size = size;
-            app.db.update(&mut show, &["recording_size"]).await?;
-            app.bus.tell(self.e.id, "live", &(), false);
-        }
+        // What was missing may have come later: then it takes the place of the one before.
+        self.e.save_recording(show.id, self.dj.id, out).await?;
         let mut s = self.s.lock().unwrap();
         s.now.saved = now.have;
         self.save(&mut s);

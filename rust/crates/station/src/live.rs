@@ -10,7 +10,9 @@ use sound::line::{Arrival, line, pump};
 use std::fs::File;
 use std::io::{ErrorKind, Read, Write};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::Instant;
 use wire::{News, Show};
 
@@ -29,11 +31,49 @@ impl Live {
     }
 }
 
+/// Writes a show on the disk without making it wait: a disk may stop for a few seconds, and whoever is live must not notice.
+struct Record {
+    to: Option<SyncSender<Vec<u8>>>,
+    work: Option<JoinHandle<()>>,
+}
+
+impl Record {
+    fn start(mut f: File, path: String) -> std::io::Result<Record> {
+        let (to, from) = sync_channel::<Vec<u8>>(2048);
+        let work = std::thread::Builder::new().name("record".into()).stack_size(128 << 10).spawn(move || {
+            for b in from {
+                if let Err(e) = f.write_all(&b) {
+                    tracing::error!(err = %e, "the recording stopped");
+                    let _ = std::fs::remove_file(&path);
+                    return;
+                }
+            }
+        })?;
+        Ok(Record { to: Some(to), work: Some(work) })
+    }
+
+    fn write(&self, b: &[u8]) {
+        if let Some(to) = &self.to {
+            let _ = to.send(b.to_vec()); // it may have given up
+        }
+    }
+}
+
+impl Drop for Record {
+    /// Whoever asks for the file then finds it whole.
+    fn drop(&mut self) {
+        self.to = None;
+        if let Some(w) = self.work.take() {
+            let _ = w.join();
+        }
+    }
+}
+
 /// What comes from the DJ. Everything that is read is also kept, as it arrived.
 struct Arriving {
     first: std::io::Cursor<Vec<u8>>,
     socket: File,
-    record: Option<File>,
+    record: Option<Record>,
     live: Arc<Live>,
     tell: crate::Tell,
     told: Instant,
@@ -58,10 +98,8 @@ impl Read for Arriving {
             self.told = Instant::now();
             self.tell.note(News::LiveBytes { id: self.live.show.id, bytes: all });
         }
-        if let Some(Err(e)) = self.record.as_mut().map(|r| r.write_all(&b[..n])) {
-            tracing::error!(err = %e, "the recording stopped");
-            self.record = None;
-            let _ = std::fs::remove_file(&self.live.show.record);
+        if let Some(r) = &self.record {
+            r.write(&b[..n]);
         }
         Ok(n)
     }
@@ -71,7 +109,11 @@ impl Read for Arriving {
 pub fn receive(st: &Arc<Station>, show: Show, socket: OwnedFd, first: Vec<u8>) -> std::io::Result<Arc<Live>> {
     let _ = rustix::io::ioctl_fionbio(&socket, false);
     set_socket_timeout(&socket, Timeout::Recv, Some(base::time::seconds(show.patience.max(1.0))))?;
-    let record = if show.record.is_empty() { None } else { File::create(&show.record).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok() };
+    let record = if show.record.is_empty() {
+        None
+    } else {
+        File::create(&show.record).and_then(|f| Record::start(f, show.record.clone())).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok()
+    };
     let recorded = record.is_some();
     let live = Arc::new(Live { show, bytes: AtomicU64::new(0), sent_away: AtomicBool::new(false), silent: AtomicBool::new(false), socket: socket.try_clone()? });
     let reserve = st.config().live_reserve.max(0.5);
@@ -107,3 +149,22 @@ pub fn receive(st: &Arc<Station>, show: Show, socket: OwnedFd, first: Vec<u8>) -
 }
 
 pub type Current = Mutex<Option<Arc<Live>>>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_recording_does_not_wait() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("rec.mp3");
+        let r = Record::start(File::create(&path).unwrap(), path.display().to_string()).unwrap();
+        (0..5000).for_each(|_| r.write(b"12345678"));
+        drop(r);
+        assert_eq!(path.metadata().unwrap().len(), 40000);
+        let r = Record::start(File::open(&path).unwrap(), path.display().to_string()).unwrap(); // cannot be written
+        (0..5000).for_each(|_| r.write(b"x"));
+        drop(r);
+        assert!(!path.exists(), "nobody noticed");
+    }
+}

@@ -45,6 +45,10 @@ impl Engine {
             }
             match got {
                 Ok((m, file)) => {
+                    if m.is_some() {
+                        let file = file.clone();
+                        tokio::task::spawn_blocking(move || crate::quick::read_ahead(file));
+                    }
                     let track = self.track(&mut d, &mut q, m.as_ref(), file).await;
                     (q.sent, q.sent_at) = (true, Some(Time::now()));
                     db.run("UPDATE queue_items SET sent = true, sent_at = $2, duration = $3::float8 WHERE id = $1", &[&q.id, &q.sent_at, &q.duration])
