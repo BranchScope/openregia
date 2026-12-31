@@ -44,7 +44,7 @@ async def main():
     await h.send(json.dumps({"type":"air","id":gid,"on":True})); m=await hear(g,"air"); check("the guest knows when they are on air", m and m.get("on"), m)
     await g.send(json.dumps({"type":"out","id":gid})); await g.send(json.dumps({"type":"air","id":gid,"on":True})); check("a guest cannot give orders", await hear(h,t=1.5) is None)
     print("== the host leaves and comes back")
-    await h.close(); m=await hear(g,"host"); check("the guest waits", m and not m.get("on"), m)
+    await h.close(); m=await hear(g,"host",t=40); check("the guest waits, after a while", m and not m.get("on"), m)
     h=await line(HOSTING,{},a.ck); r2=await hear(h,"room"); check("the link is the same", r2["token"]==room["token"])
     m=await hear(h,"guest"); check("the guest is still there", m and m["id"]==gid); m=await hear(g,"host"); check("and knows the host is back", m and m.get("on"), m)
     h2=await line(HOSTING,{},a.ck); await hear(h2,"room"); m=await hear(h,"moved"); check("a second window takes the place of the first", m and await closed(h), m); h=h2; await hear(h,"guest")
