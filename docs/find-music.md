@@ -6,6 +6,8 @@ It is off until the administrator adds a source, in **System > Sources of music*
 
 > Take only music you have the right to use. A license to broadcast doesn't always cover the copy of a file, and the terms of some services don't allow downloads. Whoever runs the station is responsible for it.
 
+![The search page with a playlist: the songs with their covers, one that is in the library already and one with the question "Is it this one?"](img/find-music.webp)
+
 ## Looking for a song
 
 1. Write a title, better with the artist, and press **Search**.

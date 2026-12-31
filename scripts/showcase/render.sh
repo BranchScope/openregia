@@ -14,6 +14,6 @@ docker build -q -t openregia-showcase "$here" >/dev/null
 for lang in ${2:-en it}; do
   for shape in ${3:-wide tall}; do
     docker run --rm --network none --user 0 --shm-size 1g -v "$here:/showcase:ro" -v "$root/frontend/dist/assets:/fonts:ro" -v "$out:/out" \
-      -e JOBS="${JOBS:-4}" -e ONLY -e TAGLINE openregia-showcase bash /showcase/inside.sh "$lang" "$shape"
+      -e JOBS="${JOBS:-4}" -e ONLY -e TAGLINE -e FPS openregia-showcase bash /showcase/inside.sh "$lang" "$shape"
   done
 done

@@ -31,7 +31,7 @@ const beat = (i, t) => 0.18 + 0.82 * Math.abs(Math.sin(t * (2.1 + noise(i) * 2.4
 
 /** scene(name, seconds, html, build): build gets the tools to move what is inside, with times counted from its beginning. */
 function scene(id, seconds, html, build, center) {
-  if (only ? !only.includes(id) : ['tone', 'host', 'shifts', 'smart', 'mix', 'posters', 'look', 'auto', 'back', 'which', 'advice'].includes(id)) return // these are only for the news of their release
+  if (only ? !only.includes(id) : ['tone', 'host', 'shifts', 'smart', 'mix', 'posters', 'look', 'auto', 'back', 'which', 'advice', 'frames'].includes(id)) return // these are only for the news of their release
   const el = h(`<section id="${id}" class="scene ${center ? 'center' : ''}">${center ? '' : `<div class="words"><h1>${T[id].title}</h1><p>${T[id].text}</p></div>`}${html}</section>`)
   document.body.append(el)
   const s = { id, el, start: length, seconds, moves: [], ticks: [] }
@@ -413,6 +413,21 @@ scene('keys', 11, `<div class="stage" style="flex-direction:column;gap:40px"><di
   const plain = ['x7f2-q9kd-81mz-aa40', '7213:AAF-9dk2LmQx8r', 'MTk4.Gx2p.f8Kq0wZs']
   tick((t) => $$('.sec').forEach((e, i) => { const k = clamp((t - 2.5 - i * 0.7) / 0.7), n = Math.floor(k * 19), step = Math.floor(t * 14)
     e.textContent = [...plain[i]].map((c, j) => (j < n ? '•' : k > 0 && k < 1 ? SECRET[Math.floor(noise(i * 40 + j, step) * 34)] : c)).join('').slice(0, 19); $$('.lock')[i].style.background = k > 0.2 ? '#0f7a55' : '#c3cfcc' }))
+})
+
+scene('find', 11, `<div class="stage"><div class="card" style="width:${W}px;padding:40px 46px"><div class="row" style="gap:20px;border:4px solid #0d5c63;border-radius:22px;padding:24px 30px;font-size:36px;font-weight:600"><svg style="flex:none" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0d5c63" stroke-width="2.6" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg><span style="white-space:nowrap;overflow:hidden"><span class="typed"></span><i class="caret" style="display:inline-block;width:4px;height:38px;background:#e0352b;margin-left:3px;vertical-align:-6px"></i></span></div><div class="top row" style="justify-content:space-between;margin:30px 4px 6px"><b style="font:800 40px/1.1 Anybody;font-stretch:118%">${T.find.list}</b><b class="n" style="font-size:32px;color:#0f7a55;font-variant-numeric:tabular-nums"></b></div>${tracks.slice(0, 4).map((x) => `<div class="fr row" style="gap:26px;padding:18px 4px;border-top:2px solid #d5dedb"><span class="tk" style="flex:none;width:60px;height:60px;border-radius:16px;display:grid;place-items:center">${TICK}</span>${cover(x.k, 92)}<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:36px;white-space:nowrap">${x.title}</div><div style="font-size:28px;color:#53686b">${x.artist}</div></div><b class="st" style="font-size:28px;color:#0f7a55;white-space:nowrap"></b></div>`).join('')}</div></div>`, ({ enter, tick, $, $$ }) => {
+  enter('.stage > .card', 0.3); enter('.top', 3); enter('.fr', 3.2, { step: 0.3, from: 'translateX(120px)', dur: 0.5 })
+  const rows = $$('.fr').length
+  tick((t) => { $('.typed').textContent = T.find.ask.slice(0, Math.floor(clamp((t - 0.9) / 1.6) * T.find.ask.length)); $('.caret').style.opacity = t < 2.8 && (t * 2) % 1 < 0.6 ? 1 : 0
+    $$('.tk').forEach((e, i) => { const on = t > 3.8 + i * 0.3; e.style.background = on ? '#0d5c63' : '#d5dedb'; e.firstElementChild.style.opacity = on ? 1 : 0 })
+    let n = 0; $$('.st').forEach((e, i) => { const k = (t - 5.6 - i * 0.75) / 1.1; n += k >= 1; e.textContent = k >= 1 ? T.find.done : k > 0 ? `${Math.floor(k * 100)}%` : ''; e.style.color = k >= 1 ? '#0f7a55' : '#53686b' })
+    $('.n').textContent = t > 5.4 ? `${n} / ${rows}` : '' })
+})
+
+scene('frames', 10, `<div class="stage" style="flex-direction:column;gap:34px">${[30, 60].map((n) => `<div class="sc" style="position:relative;width:${W}px;height:${tall ? 370 : 360}px;border-radius:30px;overflow:hidden;background:${n > 30 ? '#0d5c63' : '#22384f'};box-shadow:0 34px 90px #0009"><div style="position:absolute;left:44px;right:44px;bottom:36px">${bars(tall ? 40 : 43, 14, 120, n > 30 ? '#8fd6c4' : '#f2a65a', 8)}</div><div class="run" style="position:absolute;left:0;top:34px">${cover(n > 30 ? 'coffee' : 'road', 130)}</div><div style="position:absolute;right:36px;top:30px;font:800 74px/1 Anybody;font-stretch:115%;text-align:right;text-shadow:0 4px 20px #0008">${n}<div style="font:700 26px/1.2 Archivo">${T.frames.unit}</div></div></div>`).join('')}<div class="row" style="gap:18px;justify-content:center;flex-wrap:wrap;width:${W}px">${['YouTube', 'Twitch', 'Facebook', 'Kick'].map((x) => `<span class="chip">${x}</span>`).join('')}</div></div>`, ({ enter, tick, $$ }) => {
+  enter('.sc', 0.3, { step: 0.25, from: 'scale(.9)' }); enter('.chip', 1.4, { step: 0.12, from: 'scale(.5)', dur: 0.4 })
+  const parts = $$('.sc').map((e, i) => [e.querySelector('.run'), dance([...e.querySelectorAll('.bars span')]), [30, 60][i]])
+  tick((t) => { for (const [run, bar, n] of parts) { const at = Math.floor(t * n + 1e-6) / n, x = (at * 0.42) % 2; run.style.transform = `translateX(${44 + (x > 1 ? 2 - x : x) * (W - 430)}px)`; bar(at) } })
 })
 
 scene('light', 8, `<div class="stage" style="flex-direction:column;gap:44px">${T.light.facts.map((x) => `<div class="fact card" style="width:${tall ? 900 : 940}px;padding:40px 50px;display:flex;align-items:center;gap:44px"><div class="big" data-n="${x[0]}" data-u="${x[1]}" style="font:800 120px/1 Anybody;font-stretch:115%;color:#0d5c63;width:${tall ? 400 : 420}px;white-space:nowrap"></div><div style="flex:1;font-size:36px;line-height:1.3;font-weight:600">${x[2]}</div></div>`).join('')}</div>`, ({ enter, tick, $$ }) => {

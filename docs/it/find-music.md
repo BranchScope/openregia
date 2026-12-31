@@ -6,6 +6,8 @@ _Dalla versione 1.9.0._ In **Musica > Cerca musica** cerchi i brani che la tua s
 
 > Prendi solo musica che hai il diritto di usare. Una licenza per trasmettere non sempre copre la copia di un file, e le condizioni di alcuni servizi non permettono di scaricare. Ne risponde chi gestisce la stazione.
 
+![La pagina di ricerca con una playlist: i brani con le copertine, uno che è già in libreria e uno con la domanda «È questo?»](../img/it/find-music.webp)
+
 ## Cercare un brano
 
 1. Scrivi un titolo, meglio con l'artista, e premi **Cerca**.

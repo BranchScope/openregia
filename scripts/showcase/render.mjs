@@ -8,7 +8,7 @@ import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import puppeteer from 'puppeteer-core'
 
-const FPS = 30
+const FPS = Number(process.env.FPS || 30)
 const here = process.env.SHOWCASE ?? '/showcase'
 const fonts = process.env.FONTS ?? '/fonts'
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }

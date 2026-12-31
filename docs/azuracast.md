@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.8.3 with AzuraCast 0.24.5, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.9.0 with AzuraCast 0.24.5, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -25,6 +25,7 @@ This page compares OpenRegia 1.8.3 with AzuraCast 0.24.5, both as they were in D
 | [Remote control](remote-control.md) on Telegram | Yes | No |
 | [Studio in the browser](studio.md) | Two decks, microphone, jingle buttons, sounds for your voice, voice messages from listeners | Two decks and a microphone |
 | [Playlists that fill themselves](playlists.md) | From rules on genre, year, plays, votes and more | From folders |
+| [Find music](find-music.md) you don't have yet | From a search or the link of a playlist, if you turn it on | No |
 | [Mix on the beat](playlists.md#mixing-like-a-dj) | Yes, with tracks that go well together | Crossfades by volume |
 | [Automatic host](between-the-songs.md#automatic-host) and [news](between-the-songs.md#news) | Yes | No |
 | [Automations](automations.md) | When something happens, do something in the station too | Webhooks to other services |
@@ -69,7 +70,7 @@ Before pointing your domain here, let the two servers play together for a day. W
 
 We measured both on the same computer, side by side, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
 
-| | OpenRegia 1.8.3 | AzuraCast 0.24.5 |
+| | OpenRegia 1.9.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
 | Processor, nobody listening | 2.7% | 7.1% |
 | Processor, 500 listeners | 14.0% | 21.6% |

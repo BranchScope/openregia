@@ -158,11 +158,11 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 		return err
 	})
 	var db *gorm.DB
-	for i := 0; i < 40; i++ { // the database may take a while to start. New connections every time: after a failure the old ones are closed for good
+	for range 200 { // the database may take a while to start. New connections every time: after a failure the old ones are closed for good
 		if db, err = gorm.Open(postgres.New(postgres.Config{Conn: stdlib.OpenDB(*at, ours)}), &gorm.Config{Logger: lg, TranslateError: true}); err == nil {
 			break
 		}
-		time.Sleep(time.Second)
+		time.Sleep(200 * time.Millisecond)
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("database not reachable: %w", err)

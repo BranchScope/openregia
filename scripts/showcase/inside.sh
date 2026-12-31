@@ -4,7 +4,7 @@ set -euo pipefail
 lang=$1 shape=$2 tmp=$(mktemp -d)
 draw() { node /s/render.mjs "$@"; }
 draw scenes "$lang" "$shape" "$tmp/scenes.json"
-frames=$(node -p "Math.round(require('$tmp/scenes.json').length * 30)")
+frames=$(node -p "Math.round(require('$tmp/scenes.json').length * ${FPS:-30})")
 step=$(((frames + JOBS - 1) / JOBS))
 waits=()
 for ((i = 0; i < JOBS; i++)); do
