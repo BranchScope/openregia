@@ -205,7 +205,13 @@ func serve() error {
 	case err = <-fatal:
 	}
 	slog.Info("shutting down")
-	app.Stop()
+	stopped := make(chan struct{})
+	go func() { app.Stop(); close(stopped) }()
+	select {
+	case <-stopped:
+	case <-time.After(15 * time.Second): // everything is saved while it happens: this is only a goodbye
+		slog.Warn("something did not stop in time")
+	}
 	sctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	for _, s := range servers {

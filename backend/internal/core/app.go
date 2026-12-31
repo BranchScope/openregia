@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -152,6 +153,13 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("the address of the database is wrong: %w", err)
 	}
+	// When the whole computer turns off the database may leave first, and looking for a name that is not there takes eight seconds.
+	at.LookupFunc = func(ctx context.Context, host string) ([]string, error) {
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		return net.DefaultResolver.LookupHost(ctx, host)
+	}
+	at.ConnectTimeout = cmp.Or(at.ConnectTimeout, 5*time.Second)
 	// Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the
 	// disks of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
 	ours := stdlib.OptionAfterConnect(func(ctx context.Context, c *pgx.Conn) error {
@@ -323,7 +331,9 @@ func (a *App) Stop() {
 	}
 	wg.Wait()
 	now := time.Now()
-	a.DB.Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second) // if the database is gone, closeOpen does it at the next start
+	defer cancel()
+	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
 }
 
 // Engines are the stations of this server, in order.

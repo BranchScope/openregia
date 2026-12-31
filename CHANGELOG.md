@@ -12,6 +12,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🏠 If YouTube doesn't answer your server, [a computer at home takes the songs](docs/find-music.md#when-youtube-doesnt-answer-your-server) and sends them over
 - 🎞️ [Video at 50 and 60 frames per second](docs/live-video.md#50-or-60-frames-per-second): on YouTube, Twitch, Facebook, Kick, Instagram and in the Telegram calls, where they take it. Bars, lyrics and videos move more smoothly
 - 🔋 With **Automatic** it is 60 while the processor has room, and 30 otherwise. Whoever changes nothing stays at 30, at the same cost as before
+- 🔌 When the whole computer turns off, OpenRegia stops in a few seconds even if the database is gone already
 
 ## 1.8.3
 
