@@ -1,6 +1,6 @@
-# Idee per la prossima versione
+# Idee per la versione 1.10.0
 
-La 1.9.0 ha portato la prima idea di questa lista, il video a 50 e 60 fotogrammi al secondo, e la ricerca di nuova musica. Queste tredici restano proposte. Le prime cinque sono sotto il cofano, le altre sono per chi fa la radio e per chi la ascolta. Più avanti: [la 1.10.0 e la 2.0.0](ideas-2.0.md).
+Queste tredici escono tutte insieme nella 1.10.0, che è in lavorazione. Venivano dalla lista della 1.9.0, uscita con la prima, il video a 50 e 60 fotogrammi al secondo, e con la ricerca di nuova musica. Le prime cinque sono sotto il cofano, le altre sono per chi fa la radio e per chi la ascolta. Più avanti: [la 1.11.0 e la 2.0.0](ideas-2.0.md).
 
 1. 🖥️ **Il video lo codifica il tuo PC**: un piccolo programma usa la tua scheda video e rimanda al server il video già pronto. Il 1440p e il 2160p non pesano più sul server, e se il PC si spegne riparte lui.
 2. 📥 **Entrare da OBS con SRT, RTMP e WHIP**: audio e video insieme, anche con una rete mobile. La regia la fai in OBS e la radio la manda ovunque.

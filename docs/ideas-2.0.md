@@ -1,8 +1,8 @@
-# After 1.9.0: 1.10.0 and 2.0.0
+# After 1.10.0: 1.11.0 and 2.0.0
 
-Ideas, not promises: none of this exists yet. 1.10.0 is an ordinary version and can come right after 1.9.0. 2.0.0 changes the foundations, so it takes more time and more tests.
+Ideas, not promises: none of this exists yet. 1.11.0 is an ordinary version and can come right after 1.10.0. 2.0.0 changes the foundations, so it takes more time and more tests.
 
-## 1.10.0: sturdier, and easier every day
+## 1.11.0: sturdier, and easier every day
 
 1. 🔁 **Updates that listeners do not notice**: since 1.8.0 the live videos stay connected during an update. Now it is the turn of who listens: the music goes on, nobody is dropped.
 2. ↩️ **Undo for everything**: every change in the control panel can be taken back, even the day after. You see who changed what, how it was before, and put it back with a click.
@@ -11,7 +11,7 @@ Ideas, not promises: none of this exists yet. 1.10.0 is an ordinary version and 
 5. 🧬 **A library without doubles**: it recognizes the same track from its sound, even under different names. You keep the best copy, and the playlists follow.
 6. 🎚️ **Recordings that sound good by themselves**: hiss and echo go away, every voice is as loud as the others, the music goes down under who speaks. The server does it when it has time to spare, and the original stays.
 7. 📍 **An ad for each area**: who listens from Milan hears the sponsor from Milan, who listens from Naples hears another. The pieces are prepared once and joined on the fly, without encoding again.
-8. 📡 **HEVC and AV1 to YouTube**: the same quality with about half the bandwidth (an estimate). The graphics card of your PC encodes them, so they come after the PC program of 1.9.0.
+8. 📡 **HEVC and AV1 to YouTube**: the same quality with about half the bandwidth (an estimate). The graphics card of your PC encodes them, so they come after the PC program of 1.10.0.
 9. 📬 **The month on one page**: listeners, tracks, best moments and what to try next month. It reaches you and your sponsors by itself.
 10. 🔊 **Speakers and TVs**: Chromecast and AirPlay from your page, and a skill to publish for Alexa with the name of the station.
 
@@ -30,4 +30,4 @@ Ideas, not promises: none of this exists yet. 1.10.0 is an ordinary version and 
 
 ## Our advice
 
-1.10.0 first. Points 1, 3 and 4 are needed by 2.0.0 anyway: updates without interruptions, safe backups and measured limits are the safety net for changing the engine. In 2.0.0 we would start from points 1 and 2, because the TV, the extensions and the stations of friends stand on them.
+1.11.0 first. Points 1, 3 and 4 are needed by 2.0.0 anyway: updates without interruptions, safe backups and measured limits are the safety net for changing the engine. In 2.0.0 we would start from points 1 and 2, because the TV, the extensions and the stations of friends stand on them.
