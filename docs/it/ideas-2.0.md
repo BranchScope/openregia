@@ -1,6 +1,6 @@
 # La versione 2.0.0
 
-La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima usciranno ancora altre versioni: la [1.10.0](ideas.md) e la [1.11.0](ideas-1.11.md) restano come sono. Qui sotto ci sono due elenchi separati: quello che nella 2.0.0 c'è già, e quello che aspetta un sì.
+La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima usciranno ancora altre versioni: la [1.11.0](ideas.md) resta com'è. Qui sotto ci sono due elenchi separati: quello che nella 2.0.0 c'è già, e quello che aspetta un sì.
 
 ## Già decise
 
@@ -21,7 +21,7 @@ La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima us
 Idee nuove: nessuna entra nella 2.0.0 senza un sì. Hanno una lettera, così basta rispondere, per esempio, «A, C e F».
 
 - 📦 **A. Un file solo, senza Docker**: un unico programma per Windows, macOS e Linux, che si installa con un doppio clic. Chi usa Docker continua come adesso.
-- ⚡ **B. Ascolto sotto il secondo**: nella 1.10.0 il ritardo scende a circa 3 secondi. Qui diventa quasi nullo, per quiz, telefonate ed eventi dal vivo. Costa più processore per ogni ascoltatore, quindi si accende solo quando serve.
+- ⚡ **B. Ascolto sotto il secondo**: dalla 1.10.0 il ritardo è di circa 3 secondi. Qui diventa quasi nullo, per quiz, telefonate ed eventi dal vivo. Costa più processore per ogni ascoltatore, quindi si accende solo quando serve.
 - 🔍 **C. Scatola nera**: gli ultimi 15 minuti di suono, coda, decisioni e rete restano sempre da parte. Se qualcosa si inceppa, un pulsante fa vedere dove e perché. Occupa sempre lo stesso spazio, poche centinaia di MB (stima).
 - 🎛️ **D. I tuoi effetti in onda**: compressori, equalizzatori e voci dei programmi musicali (plugin CLAP e VST3), dentro la catena del suono. Se un effetto si blocca, il suono passa senza.
 - 🤖 **E. Comandare la radio a parole**: «metti più anni 80 il venerdì sera». Un assistente come Claude si collega al gestionale con i permessi che gli dai, e chiede conferma prima di cambiare qualcosa.

@@ -1,6 +1,6 @@
 # Version 2.0.0
 
-2.0.0 changes the foundations, so it takes more time and more tests, and other versions come first: [1.10.0](ideas.md) and [1.11.0](ideas-1.11.md) stay as they are. Below are two separate lists: what is already part of 2.0.0, and what waits for a yes.
+2.0.0 changes the foundations, so it takes more time and more tests, and other versions come first: [1.11.0](ideas.md) stays as it is. Below are two separate lists: what is already part of 2.0.0, and what waits for a yes.
 
 ## Decided
 
@@ -21,7 +21,7 @@
 New ideas: none of them enters 2.0.0 without a yes. Each has a letter, so an answer can be as short as "A, C and F".
 
 - 📦 **A. A single file, without Docker**: one program for Windows, macOS and Linux, installed with a double click. Whoever uses Docker goes on as now.
-- ⚡ **B. Listening less than a second behind**: in 1.10.0 the delay goes down to about 3 seconds. Here it almost disappears, for quizzes, phone calls and live events. It costs more processor for every listener, so it is on only when needed.
+- ⚡ **B. Listening less than a second behind**: since 1.10.0 the delay is about 3 seconds. Here it almost disappears, for quizzes, phone calls and live events. It costs more processor for every listener, so it is on only when needed.
 - 🔍 **C. A black box**: the last 15 minutes of sound, queue, decisions and network are always kept aside. If something jams, a button shows where and why. It always takes the same space, a few hundred MB (estimate).
 - 🎛️ **D. Your own effects on air**: compressors, equalizers and voices from music software (CLAP and VST3 plugins), inside the sound chain. If an effect freezes, the sound goes on without it.
 - 🤖 **E. Running the station with words**: "more 80s on Friday night". An assistant such as Claude connects to the control panel with the permissions you give it, and asks before changing anything.
