@@ -11,8 +11,9 @@ type QueueItem struct {
 	RequestID  *uint      `json:"request_id"`
 	CampaignID *uint      `gorm:"index" json:"campaign_id"`
 	AnnounceID *uint      `json:"announce_id"`
-	MessageID  *uint      `json:"message_id"` // the voice of a listener
-	Host       bool       `json:"host"`       // the synthetic voice that presents the tracks
+	MessageID  *uint      `json:"message_id"`                             // the voice of a listener
+	Host       bool       `json:"host"`                                   // the synthetic voice that presents the tracks
+	Says       *Spoken    `gorm:"serializer:json;type:jsonb" json:"says"` // words for that voice, already written
 	URI        string     `json:"-"`
 	SongID     string     `json:"song_id"`
 	Title      string     `json:"title"`
@@ -45,6 +46,7 @@ type SongHistory struct {
 	CampaignID     *uint      `gorm:"index" json:"campaign_id"`
 	AnnounceID     *uint      `json:"announce_id"`
 	Host           bool       `json:"host"`
+	Relayed        string     `json:"relayed"` // the show and the radio it came from, when it is another one
 	Title          string     `json:"title"`
 	Artist         string     `json:"artist"`
 	Album          string     `json:"album"`
@@ -64,6 +66,7 @@ type SongRequest struct {
 	IPHash    string     `gorm:"index" json:"-"`
 	Name      string     `json:"name"`
 	Message   string     `json:"message"`
+	Approved  *bool      `json:"approved"` // everybody can read the message. nil: nobody decided yet
 	CreatedAt time.Time  `json:"created_at"`
 	PlayedAt  *time.Time `json:"played_at"`
 	Media     *Media     `gorm:"constraint:OnDelete:CASCADE" json:"media"`

@@ -25,6 +25,8 @@ type State = {
   volume: number
   sleepAt: number | null
   blocked: boolean
+  /** Listening to a moment that has already gone by. */
+  past: boolean
 }
 const read = (k: string, d: string) => {
   try {
@@ -59,7 +61,9 @@ class RadioPlayer {
   private native = !canFeed()
   /** Tells the server which connection this is: see heard. */
   private tag = ''
-  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false }
+  /** Where in the past this connection starts from, in milliseconds. */
+  private from: { url: string; at: number } | null = null
+  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false, past: false }
 
   constructor() {
     const e = this.el
@@ -97,8 +101,23 @@ class RadioPlayer {
   heard() {
     if (this.s.state !== 'on' || this.s.file) return null
     const { currentTime: time, buffered: b, seekable: k } = this.el
+    if (this.from) return { tag: this.tag, time, behind: 0 } // the moment comes from the tag
     const end = this.hls ? (this.hls.liveSyncPosition ?? time) : this.src?.hls && k.length ? k.end(k.length - 1) : b.length ? b.end(b.length - 1) : time
     return { tag: this.tag, time, behind: Math.max(0, Math.min(30, end - time)) + (this.src?.hls ? 6 : 0.5) }
+  }
+  /** The moment of the broadcast heard now, when it is not the live one. */
+  moment() {
+    return this.from && this.from.at + this.el.currentTime * 1000
+  }
+  /** Goes back to a moment of the broadcast. */
+  back(url: string, at: number) {
+    if (!this.src) return
+    this.want = true
+    this.tries = 0
+    clearTimeout(this.timer)
+    this.from = { url, at }
+    this.set({ file: null, time: 0, length: 0, past: true })
+    void this.connect()
   }
   subscribe = (f: () => void) => {
     this.subs.add(f)
@@ -117,6 +136,7 @@ class RadioPlayer {
     else if (Date.now() - this.seen.at > 12_000) this.dropped() // connected but silent: start again
   }
   private dropped() {
+    if (this.from) this.from = { ...this.from, at: this.moment()! } // it goes on from here
     clearTimeout(this.timer)
     this.set({ state: 'retry' })
     this.timer = window.setTimeout(() => this.connect(), Math.min(15_000, 800 * 2 ** this.tries++) * (0.75 + Math.random() / 2))
@@ -145,6 +165,11 @@ class RadioPlayer {
     this.seen = { t: -1, at: Date.now() }
     this.tag = ''
     this.set({ state: 'wait' })
+    if (this.from) {
+      this.tag = Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+      this.el.src = `${this.where(this.from.url)}?from=${Math.round(this.from.at)}&tag=${this.tag}`
+      return this.start()
+    }
     if (s.hls && !this.el.canPlayType('application/vnd.apple.mpegurl')) {
       const { default: Hls } = await import('hls.js/light')
       if (this.src !== s || !this.want) return
@@ -177,25 +202,27 @@ class RadioPlayer {
   }
   play(s: Source) {
     this.src = s
+    this.from = null
     this.want = true
     this.tries = 0
     this.el.volume = this.s.volume
-    this.set({ file: null, time: 0, length: 0 })
+    this.set({ file: null, time: 0, length: 0, past: false })
     void this.connect()
   }
   /** Changes quality without stopping if it is already playing. */
   source(s: Source) {
-    if (this.want && !this.s.file && this.src?.id !== s.id) this.play(s)
+    if (this.want && !this.s.file && !this.from && this.src?.id !== s.id) this.play(s)
     else this.src = s
   }
   playFile(f: Track) {
     if (this.s.file?.url === f.url) return this.s.state === 'on' ? this.el.pause() : this.resume()
     this.want = true
+    this.from = null
     this.clear()
     clearTimeout(this.timer)
     this.el.src = f.url
     this.el.volume = this.s.volume
-    this.set({ file: f, state: 'wait', time: 0, length: 0 })
+    this.set({ file: f, state: 'wait', time: 0, length: 0, past: false })
     this.info(f)
     this.start()
   }
@@ -212,9 +239,10 @@ class RadioPlayer {
   }
   stop() {
     this.want = false
+    this.from = null
     clearTimeout(this.timer)
     this.clear()
-    this.set({ state: 'off', file: null, sleepAt: null, time: 0, length: 0 })
+    this.set({ state: 'off', file: null, sleepAt: null, time: 0, length: 0, past: false })
   }
   volume(v: number) {
     this.el.volume = v

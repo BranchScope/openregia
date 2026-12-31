@@ -3,6 +3,7 @@ import { Art, cx } from '@/ui'
 import { Alarm } from '../alarm'
 import { onAir } from '../data'
 import { Masthead, Next, PlayButton, PlayerState, Progress, Quality, Sleep, Volume, Vote, Watch, artOf, titleOf } from '../player'
+import { GoBack } from '../past'
 import type { Hero } from '../player'
 
 /** The cover next to the title, on the color of the station. */
@@ -42,6 +43,7 @@ export default function Classic({ h, video }: { h: Hero; video?: React.ReactNode
               <Quality h={h} />
               <Sleep />
               <Alarm short={h.short} name={h.name} />
+              <GoBack h={h} />
               <Next h={h} />
             </div>
           </div>

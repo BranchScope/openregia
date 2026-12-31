@@ -80,9 +80,10 @@ type Listening struct {
 }
 
 type clips struct {
-	mu   sync.Mutex
-	now  map[uint]*Listening // recordings being listened to
-	turn sync.Mutex          // one thing at a time, or the music would suffer
+	mu    sync.Mutex
+	now   map[uint]*Listening // recordings being listened to
+	edits map[uint]*Listening // and those being edited
+	turn  sync.Mutex          // one thing at a time, or the music would suffer
 }
 
 // Hears says whether this installation can recognize speech, and what each way of doing it has to download first.
@@ -350,7 +351,50 @@ func readWhisper(r io.Reader) (*Transcript, error) {
 	t.Phrases = slices.DeleteFunc(t.Phrases, func(p Phrase) bool { // "[Music]", "(applause)", "♪"
 		return noise.MatchString(p.Text)
 	})
+	tighten(t)
 	return t, nil
+}
+
+// tighten corrects the sentences next to a song or a long silence: the recognizer stretches them over it, and whoever takes
+// the song out would leave a piece of it.
+func tighten(t *Transcript) {
+	const gap = 2
+	need := func(w video.Word) float64 { // to say it, slowly
+		n := float64(utf8.RuneCountInString(w.Text))
+		if cjk(w.Text) {
+			return 0.3 + 0.3*n
+		}
+		return 0.3 + 0.09*n
+	}
+	for i := range t.Phrases {
+		p := &t.Phrases[i]
+		before := i == 0 && p.From > gap || i > 0 && p.From-t.Phrases[i-1].To > gap
+		after := i+1 < len(t.Phrases) && t.Phrases[i+1].From-p.To > gap || i+1 == len(t.Phrases) && t.Length-p.To > gap
+		if before == after {
+			continue
+		}
+		w := p.Words
+		if before { // its end is right: from there backwards, until a word lasts what it should
+			to := p.To
+			for j := len(w) - 1; j >= 0; j-- {
+				w[j].To = to
+				w[j].From = max(w[j].From, to-need(w[j]))
+				to = w[j].From
+				if j > 0 && w[j-1].To < to-0.01 && w[j-1].To-w[j-1].From > 0.1 {
+					to = w[j-1].To
+				}
+			}
+			p.From = w[0].From
+			continue
+		}
+		from := p.From
+		for j := range w {
+			w[j].From = max(from, min(w[j].From, w[j].To))
+			w[j].To = min(w[j].To, w[j].From+need(w[j]))
+			from = w[j].To
+		}
+		p.To = w[len(w)-1].To
+	}
 }
 
 // A letter can be split between two tokens, and JSON does not carry half letters: those bytes travel as other signs, and

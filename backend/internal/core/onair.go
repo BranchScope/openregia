@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"strconv"
+	"strings"
 	"time"
 
 	"openregia/internal/model"
@@ -10,20 +11,13 @@ import (
 
 // feedback receives from Liquidsoap the metadata of what is really playing.
 func (e *Engine) feedback(body []byte) {
-	m := map[string]string{}
-	var pairs [][2]string
-	if json.Unmarshal(body, &pairs) == nil {
-		for _, p := range pairs {
-			m[p[0]] = p[1]
-		}
-	} else {
-		_ = json.Unmarshal(body, &m)
-	}
+	m := tags(body)
 	if e.isLive() { // during a live show the DJ is in charge
 		return
 	}
 	e.mu.Lock()
 	var o *OnAir
+	shared := false
 	if s := m["openregia_qid"]; s != "" {
 		n, _ := strconv.ParseUint(s, 10, 64)
 		qid := uint(n)
@@ -70,11 +64,17 @@ func (e *Engine) feedback(body []byte) {
 		e.app.DB.Delete(&model.QueueItem{}, qid)
 		if q.RequestID != nil {
 			e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
+			o.Dedication = e.dedicationOf(*q.RequestID)
 		}
 	} else {
 		if m["title"] == "" && m["artist"] == "" {
 			e.mu.Unlock()
 			return
+		}
+		if m["artist"] == "" { // that is how radios say what they play, all in one line
+			if a, t, ok := strings.Cut(m["title"], " - "); ok && strings.TrimSpace(a) != "" && strings.TrimSpace(t) != "" {
+				m["artist"], m["title"] = strings.TrimSpace(a), strings.TrimSpace(t)
+			}
 		}
 		if e.now != nil && e.now.QID == 0 && e.now.Title == m["title"] && e.now.Artist == m["artist"] {
 			e.mu.Unlock()
@@ -85,11 +85,29 @@ func (e *Engine) feedback(body []byte) {
 			id := e.remoteOn
 			o.PlaylistID = &id
 		}
+		shared = true
+	}
+	if t := e.sharedCalled(); shared && t != nil {
+		o.PlaylistName = t.Name + " (" + t.From + ")"
 	}
 	e.startSong(o)
 	e.fill()
 	e.mu.Unlock()
 	e.announceSong()
+}
+
+// tags reads what Liquidsoap knows about a track: a list of pairs, or an object.
+func tags(body []byte) map[string]string {
+	m := map[string]string{}
+	var pairs [][2]string
+	if json.Unmarshal(body, &pairs) == nil {
+		for _, p := range pairs {
+			m[p[0]] = p[1]
+		}
+	} else {
+		_ = json.Unmarshal(body, &m)
+	}
+	return m
 }
 
 // goOn puts back the track that a live show interrupted, from where it was. With 0 it does so only if nothing else is on.
@@ -133,6 +151,7 @@ func (e *Engine) startSong(o *OnAir) {
 	e.endSong()
 	o.StartedAt = time.Now()
 	c, _ := e.app.Hub.Count(e.id)
+	from := o.PlaylistName // of another radio
 	if o.PlaylistID != nil {
 		var p model.Playlist
 		if e.app.DB.Select("name").First(&p, *o.PlaylistID).Error == nil {
@@ -141,8 +160,11 @@ func (e *Engine) startSong(o *OnAir) {
 			o.PlaylistID = nil
 		}
 	}
+	if o.PlaylistID != nil { // its name is known
+		from = ""
+	}
 	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID, AnnounceID: o.AnnounceID, Host: o.Host,
-		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle}
+		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, Relayed: from, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle}
 	e.app.DB.Create(h)
 	o.HistoryID = h.ID
 	e.now = o

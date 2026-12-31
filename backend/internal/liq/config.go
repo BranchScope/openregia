@@ -11,6 +11,9 @@ import (
 	"openregia/internal/vault"
 )
 
+// SharedBuffer is how much of another radio is kept in reserve, in seconds. What people hear is that much late.
+const SharedBuffer = 8
+
 type Params struct {
 	Station    *model.Station
 	Mounts     []model.Mount
@@ -245,6 +248,25 @@ server.register(namespace="openregia", "%s_on", fun(_) -> begin %s.start() "OK" 
 server.register(namespace="openregia", "%s_off", fun(_) -> begin %s.stop() "OK" end)`,
 			Q(r.Name), n, n, F(max(r.RemoteBuffer, 5)), Q(r.RemoteURL), n, n, n, n)
 	}
+
+	// It is always there, off: this way a show can be added without starting the station again. It must not set the pace: when
+	// the line stops, so would the station.
+	names = append([]string{"shared"}, names...)
+	w(`
+# Shows of other radios
+openregia_shared_url = ref("")
+openregia_shared_open = ref(false)
+openregia_shared_since = ref(0.)
+shared_in = input.http(id="shared_in", start=false, self_sync={false}, new_track_on_metadata=false, max_buffer=%s, poll_delay=2., timeout=8., {openregia_shared_url()})
+shared_in.on_track(synchronous=true, fun(_) -> openregia_shared_since := time())
+shared_in.on_disconnect(synchronous=true, fun() -> openregia_shared_since := 0.)
+shared = source.available(id="shared", shared_in, {openregia_shared_open()})
+server.register(namespace="openregia", "shared_url", fun(u) -> begin openregia_shared_url := u "OK" end)
+server.register(namespace="openregia", "shared_playing", fun(_) -> string(if openregia_shared_since() > 0. then time() - openregia_shared_since() else 0. end))
+server.register(namespace="openregia", "shared_title", fun(_) -> json.stringify(compact=true, null.get(default=[], shared_in.last_metadata())))
+server.register(namespace="openregia", "shared_on", fun(_) -> begin openregia_shared_since := 0. openregia_shared_open := true shared_in.start() "OK" end)
+server.register(namespace="openregia", "shared_off", fun(_) -> begin openregia_shared_open := false "OK" end)
+server.register(namespace="openregia", "shared_stop", fun(_) -> begin openregia_shared_open := false shared_in.stop() "OK" end)`, F(SharedBuffer*2))
 
 	section(b, "before live shows", c.CustomBeforeLive)
 

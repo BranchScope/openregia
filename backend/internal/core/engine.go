@@ -38,14 +38,17 @@ type Engine struct {
 	zone    atomic.Pointer[time.Location]
 	refused atomic.Pointer[[]*regexp.Regexp] // players that may not listen
 
-	plan   kept[[]*model.Playlist]
-	lives  kept[[]model.LiveVideo]
-	calls  kept[[]model.BotCall]
-	relays kept[[]model.Relay]
-	hls    atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
-	demand atomic.Bool                // the running configuration leaves the encoding to us: see ondemand.go
-	songs  kept[airing]
-	crowd  crowd
+	plan      kept[[]*model.Playlist]
+	lives     kept[[]model.LiveVideo]
+	calls     kept[[]model.BotCall]
+	relays    kept[[]model.Relay]
+	hls       atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
+	demand    atomic.Bool                // the running configuration leaves the encoding to us: see ondemand.go
+	songs     kept[airing]
+	pastSongs kept[[]SongView]
+	past      atomic.Pointer[keeping]
+	pastMu    sync.Mutex
+	crowd     crowd
 
 	mu       sync.Mutex // queue, track on air and schedule
 	now      *OnAir
@@ -91,6 +94,11 @@ type Engine struct {
 	wholes    atomic.Int64 // those among them who cannot show a camera
 	watchedAt atomic.Int64 // when the last one left, in milliseconds
 
+	quiz     quiz
+	card     card    // what the video shows over the picture. See cards.go
+	sharing  sharing // the show of another radio
+	taken    kept[[]*model.TakenShow]
+	advice   kept[*Advice]
 	voting   voting           // for the next track
 	mixes    map[uint]mixPlan // by item of the queue: what was planned after it. See mixFor
 	hostTurn int              // how many times the automatic host talked: see HostWords
@@ -118,6 +126,8 @@ type OnAir struct {
 	Duration     float64   `json:"duration"`
 	Jingle       bool      `json:"is_jingle"`
 	Live         bool      `json:"is_live"`
+
+	Dedication *Dedication `json:"dedication"`
 }
 
 func newEngine(a *App, id uint) *Engine {
@@ -172,6 +182,7 @@ func (e *Engine) Reload() {
 	}
 	e.app.Hub.Sync(e.id, want, e.onDemand(&st, mounts))
 	e.syncHLS(&st)
+	e.syncPast(&st, mounts)
 	e.app.syncRelayMounts(&st, mounts)
 }
 
@@ -331,6 +342,7 @@ func (e *Engine) spawn() error { // with pmu held
 	e.on.Store(true)
 	e.mu.Lock()
 	e.schedKey, e.remoteOn = "", 0
+	e.sharedReset()
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).Update("sent", false)
 	e.mu.Unlock()
 	go e.wait(cmd, e.exited)
@@ -486,6 +498,7 @@ func (e *Engine) loop() {
 		case <-t.C:
 			if e.Running() {
 				e.safely(e.tick)
+				e.safely(e.share)
 				e.safely(e.poll)
 			}
 			if n%3 == 0 {

@@ -19,6 +19,8 @@ This page compares OpenRegia 1.7.1 with AzuraCast 0.24.4, both as they were in D
 | [Announcements](between-the-songs.md#announcements) | A voice says the time, the weather or your text | No |
 | [Voice between two songs](between-the-songs.md#your-voice-between-two-songs), recorded in advance | Yes, hearing the end of one and the start of the other | No |
 | [Short videos](shows.md#short-videos-for-social-media) from the recordings, with the words written | Yes, all on your server | No |
+| [Editing a recording from its words](shows.md#editing-a-recording-from-its-words) | Delete a sentence, and it leaves the sound too | No |
+| [Shows in common](shows.md#shows-in-common-with-other-radios) between two stations | One link: your station moves over when the show really begins, and comes back when it ends | A playlist that plays the address of a stream at fixed times |
 | [Posters](shows.md#posters) before each show | Yes, sent by themselves | No |
 | [Remote control](remote-control.md) on Telegram | Yes | No |
 | [Studio in the browser](studio.md) | Two decks, microphone, jingle buttons, sounds for your voice, voice messages from listeners | Two decks and a microphone |
@@ -27,10 +29,17 @@ This page compares OpenRegia 1.7.1 with AzuraCast 0.24.4, both as they were in D
 | [Automatic host](between-the-songs.md#automatic-host) and [news](between-the-songs.md#news) | Yes | No |
 | [Automations](automations.md) | When something happens, do something in the station too | Webhooks to other services |
 | Votes of the listeners | They can bring a track back sooner, or [choose the next one](between-the-songs.md#listeners-choose-the-next-track) | No |
+| [Quizzes, dedications and a weekly chart](listeners.md) | On the page, in the comments of the lives and on air | No |
+| ["What song was that?"](listeners.md#what-song-was-that) | A page for each day, that you can search | The last tracks |
+| [Going back](listeners.md#going-back) while listening | Yes, if the station turns it on | No |
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
+| [Statistics that give advice](statistics.md) | What makes people leave or stay, and what to do about it | The tracks that gain and lose the most listeners |
 | Stations that recommend each other | Yes, at the times you choose | List of the stations |
 | [Standby server](standby-server.md) | Goes on air by itself if the first one stops | No |
 | [Second copy of the music](storage.md) | Steps in if the first storage stops answering | No |
+| [Keys and passwords](encryption.md) of the other services | Encrypted in the database and in the backups, with a recovery code | Written as they are |
+| [Sound encoded only while somebody listens](sound.md#encoded-only-while-somebody-listens) | If you want, address by address | Always encoded |
+| [What the server is doing](upkeep.md#what-the-server-is-doing) | Now and in the last seven days, with warnings, and for Prometheus | Now, and for Prometheus |
 | [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
 | [Check-up](upkeep.md#check-up) | One button tries sound, domain, ports, platforms and server | State of the services, and logs |
 | Restarting a station | Nobody is disconnected | Listeners are disconnected |

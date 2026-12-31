@@ -14,6 +14,16 @@ Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni regist
 
 All'inizio l'opzione è spenta: per far riascoltare una registrazione, la musica che c'è dentro di solito richiede una licenza che una web radio non ha. Un programma di solo parlato non ha questo problema.
 
+### Montare una registrazione dalle parole
+
+Dalla versione 1.8.0. Nelle registrazioni di un programma premi **Monta dalle parole**: il server scrive quello che viene detto, poi lavori sul testo come in una lettera. Trascina su una frase, toglila, e sparisce anche dal suono.
+
+- **In un colpo solo** toglie le canzoni, accorcia le pause o elimina gli "ehm". Ogni taglio ha i bordi sfumati, così non si sente lo scatto.
+- Un doppio clic su una parola fa ascoltare da lì. Quello che togli resta solo barrato finché non premi **Crea la copia**.
+- **La registrazione resta com'è**: ottieni un secondo file, da scaricare o da mettere nella puntata, anche se è già pubblicata.
+
+Le parole vengono dallo stesso sistema dei video brevi, sul tuo server. Le canzoni vengono riconosciute come tali, ma i loro confini non sono sempre esatti all'istante: riascolta i passaggi prima di pubblicare.
+
 ### Video brevi per i social
 
 Tra le registrazioni di un programma premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.
@@ -23,6 +33,25 @@ Tra le registrazioni di un programma premi **Video brevi**. OpenRegia ascolta la
 - Capisce un centinaio di lingue, e scopre da solo di quale si tratta. I nomi propri a volte escono sbagliati: riascolta il pezzo prima di pubblicarlo.
 - I suggerimenti lasciano fuori le parti con la musica, perché le piattaforme spesso bloccano quella che non è tua. **Mostra anche le parti con la musica** le rimette, e a quel punto la scelta è tua.
 - I video restano anche se cancelli la registrazione.
+
+## Programmi in comune con altre radio
+
+Dalla versione 1.8.0 due radio con OpenRegia possono trasmettere lo stesso programma alla stessa ora, ovunque siano i loro server.
+
+1. Chi fa il programma apre **Programmi**, preme **Condividi un programma** e manda il link all'altra radio.
+2. L'altra radio preme **Aggiungi un programma di un'altra radio** e lo incolla.
+
+Basta così. Orari, nome e modifiche arrivano da soli, e il programma compare nel palinsesto di tutte e due.
+
+- **Il passaggio avviene quando il programma comincia davvero.** L'altra radio si collega mezzo minuto prima, senza farsi sentire, poi chiede ogni due secondi se il programma è iniziato. Se chi conduce è in ritardo, la sua musica continua finché non arriva. Se il programma va lungo resta collegata, fino a un quarto d'ora.
+- **È indietro di circa otto secondi**, una riserva che copre i piccoli singhiozzi della linea. Il passaggio ne tiene conto: nessuno sente cosa c'era prima sulla prima radio, né cosa viene dopo.
+- **Se la linea cade più a lungo**, la musica della seconda radio copre il buco e il programma torna appena può.
+- I titoli arrivano dalla prima radio, e la cronologia dice da dove viene ogni brano.
+- La prima radio vede chi prende il suo programma e quante persone lo ascoltano lì. **Smetti di condividere** lo interrompe subito.
+
+Un DJ che va in diretta sulla seconda radio ha sempre la precedenza. Ogni radio ha bisogno dei propri diritti per quello che va in onda, anche quando arriva da un'altra. I rapporti per le società di gestione comprendono anche questi brani.
+
+Il link è una chiave: chi lo ha può trasmettere quel programma, e nient'altro. Creane uno per ogni radio, così puoi toglierlo a una sola. Il primo server deve essere raggiungibile da internet all'indirizzo scritto in **Sistema > Impostazioni**.
 
 ## Locandine
 

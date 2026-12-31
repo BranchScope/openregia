@@ -19,6 +19,8 @@ Questa pagina confronta OpenRegia 1.7.1 con AzuraCast 0.24.4, com'erano a dicemb
 | [Annunci](between-the-songs.md#annunci) | Una voce dice l'ora, il meteo o il tuo testo | No |
 | [Voce tra due brani](between-the-songs.md#la-tua-voce-tra-due-brani), registrata prima | Sì, sentendo la fine dell'uno e l'inizio dell'altro | No |
 | [Video brevi](shows.md#video-brevi-per-i-social) dalle registrazioni, con le parole scritte | Sì, tutto sul tuo server | No |
+| [Montare una registrazione dalle parole](shows.md#montare-una-registrazione-dalle-parole) | Cancelli una frase, e sparisce anche dal suono | No |
+| [Programmi in comune](shows.md#programmi-in-comune-con-altre-radio) fra due stazioni | Un link: la tua passa sull'altra quando il programma comincia davvero, e torna quando finisce | Una playlist che trasmette l'indirizzo di uno stream a orari fissi |
 | [Locandine](shows.md#locandine) prima di ogni programma | Sì, partono da sole | No |
 | [Telecomando](remote-control.md) su Telegram | Sì | No |
 | [Studio nel browser](studio.md) | Due piatti, microfono, pulsanti dei jingle, suoni per la voce, messaggi vocali degli ascoltatori | Due piatti e un microfono |
@@ -27,10 +29,17 @@ Questa pagina confronta OpenRegia 1.7.1 con AzuraCast 0.24.4, com'erano a dicemb
 | [Speaker automatico](between-the-songs.md#speaker-automatico) e [notizie](between-the-songs.md#notizie) | Sì | No |
 | [Automazioni](automations.md) | Quando succede una cosa, ne fa un'altra anche nella stazione | Webhook verso altri servizi |
 | Voti di chi ascolta | Possono far tornare prima un brano, o [scegliere il prossimo](between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano) | No |
+| [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
+| [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
+| [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
+| [Statistiche che danno consigli](statistics.md) | Che cosa fa andare via o restare la gente, e che cosa farci | I brani che fanno guadagnare e perdere più ascoltatori |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
 | [Server di riserva](standby-server.md) | Va in onda da solo se il primo si ferma | No |
 | [Seconda copia della musica](storage.md) | Subentra se il primo archivio non risponde | No |
+| [Chiavi e password](encryption.md) degli altri servizi | Cifrate nel database e nei backup, con un codice di recupero | Scritte come sono |
+| [Suono codificato solo mentre qualcuno ascolta](sound.md#codificato-solo-mentre-qualcuno-ascolta) | Se vuoi, indirizzo per indirizzo | Sempre codificato |
+| [Cosa sta facendo il server](upkeep.md#cosa-sta-facendo-il-server) | Adesso e negli ultimi sette giorni, con gli avvisi, e per Prometheus | Adesso, e per Prometheus |
 | [Che cosa esce adesso](sound.md), misurato | Livelli, bitrate e video in una finestra | Registri di sistema |
 | [Check-up](upkeep.md#check-up) | Un pulsante prova suono, dominio, porte, piattaforme e server | Stato dei servizi, e i log |
 | Riavvio di una stazione | Nessuno viene scollegato | Gli ascoltatori vengono scollegati |

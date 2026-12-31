@@ -253,6 +253,8 @@ func New(app *core.App) *Server {
 	s.alarmRoutes()
 	s.podcastRoutes()
 	s.programRoutes()
+	s.gameRoutes()
+	s.sharedRoutes()
 	s.showRoutes()
 	s.guestRoutes()
 	s.remoteRoutes()

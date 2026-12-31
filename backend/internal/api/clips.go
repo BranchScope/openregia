@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode"
 
+	"openregia/internal/audio"
 	"openregia/internal/core"
 	"openregia/internal/model"
 )
@@ -20,6 +21,10 @@ func (s *Server) clipRoutes() {
 
 	s.handle("GET", rec+"/transcript", "station:podcasts", "what_is_said_in_a_recording", getTranscript)
 	s.handle("POST", rec+"/transcript", "station:podcasts", "write_down_what_is_said_in_a_recording", makeTranscript)
+	s.handle("GET", rec+"/edit", "station:podcasts", "the_edited_copy_of_a_recording", getEdit)
+	s.handle("PUT", rec+"/edit", "station:podcasts", "take_pieces_out_of_a_recording", editRecording)
+	s.handle("DELETE", rec+"/edit", "station:podcasts", "delete_the_edited_copy_of_a_recording", forgetEdit)
+	s.handle("POST", rec+"/edit/episode", "station:podcasts", "put_the_edited_copy_in_the_episode", editedEpisode)
 	s.handle("POST", rec+"/clips", "station:podcasts", "make_a_short_video", createClip)
 	s.handle("GET", base, "station:podcasts", "the_short_videos", listClips)
 
@@ -55,6 +60,72 @@ func makeTranscript(c *Ctx) error {
 	if err := c.App.ListenTo(l, in.Precise); err != nil {
 		return err
 	}
+	return c.OK()
+}
+
+func getEdit(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil {
+		return err
+	}
+	cuts := l.Cuts
+	if cuts == nil {
+		cuts = []audio.Cut{}
+	}
+	return c.JSON(map[string]any{"state": c.App.EditOf(l.ID), "cuts": cuts, "ready": l.EditedPath != "", "size": l.EditedSize, "length": l.EditedLength, "episode": l.EpisodeID})
+}
+
+func editedEpisode(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil {
+		return err
+	}
+	if l.EditedPath == "" || l.EpisodeID == nil {
+		return errNotFound
+	}
+	if err := c.App.ReplaceEpisode(c.Station, l); err != nil {
+		return err
+	}
+	c.Audit("edit", "episode", *l.EpisodeID, l.EditedPath, nil)
+	return c.OK()
+}
+
+func editRecording(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Cuts []audio.Cut `json:"cuts"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if in.Cuts = audio.TidyCuts(in.Cuts, 24*3600); len(in.Cuts) == 0 || len(in.Cuts) > 20_000 {
+		return bad("choose_what_to_take_out")
+	}
+	if l.EndedAt == nil {
+		return bad("wait_for_the_end_of_the_show")
+	}
+	if err := c.App.Edit(l, in.Cuts); err != nil {
+		return err
+	}
+	c.Audit("edit", "recording", l.ID, l.RecordingPath, nil)
+	return c.OK()
+}
+
+func forgetEdit(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil {
+		return err
+	}
+	if s := c.App.EditOf(l.ID).Status; s == "waiting" || s == "working" {
+		return bad("wait_until_the_file_is_ready")
+	}
+	if err := c.App.ForgetEdit(c.Station, l); err != nil {
+		return err
+	}
+	c.Audit("delete", "recording", l.ID, l.RecordingPath, nil)
 	return c.OK()
 }
 

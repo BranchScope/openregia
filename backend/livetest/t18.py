@@ -42,6 +42,7 @@ if phase=="join":
     print("== the copy"); y=admin(SPARE); check("same accounts",y.status==200,y.status)
     a={m["path"]:m["id"] for m in c.get(S+"/media?flat=1&limit=500")["files"]}; b={m["path"]:m["id"] for m in y.get(S+"/media?flat=1&limit=500")["files"]}; check("same music",a==b and len(a)>5,(len(a),len(b)))
     i=next(iter(b.values())); z=y.req("GET",S+f"/media/{i}/audio"); check("the files are really there",y.status in (200,206) and len(z)>10000,(y.status,len(z)))
+    k=y.get("/api/keys"); check("its secrets are open there too: the key came with the copy",y.status==200 and k["locked"]==[] and k["id"]==c.get("/api/keys")["id"],k); y.post("/api/keys/code",{"password":PW}); check("the recovery code is made on the main server",y.status==409,y.status)
     check("same playlists",[p["name"] for p in c.get(S+"/playlists")]==[p["name"] for p in y.get(S+"/playlists")])
     r=y.put(S,{"name":"Changed here"}); check("changes are refused here",y.status>=400 and "standby" in str(r).lower(),(y.status,r))
     check("it isn't on air",not C(SPARE).get("/api/public/demo/nowplaying").get("online") and not heard(SPARE)[0])

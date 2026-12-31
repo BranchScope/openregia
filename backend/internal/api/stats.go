@@ -282,6 +282,8 @@ func (s *Server) statsRoutes(base string) {
 	s.handle("GET", base+"/songs/{song}", "station:reports", "a_track_over_time_playlist", songReport)
 
 	s.handle("GET", base+"/playlists", "station:reports", "playlist_chart_format_csv", playlistChart)
+
+	s.handle("GET", base+"/advice", "station:reports", "advice_from_the_statistics", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Advice()) })
 }
 
 func listeningReport(c *Ctx) error {

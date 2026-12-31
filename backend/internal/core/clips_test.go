@@ -89,3 +89,26 @@ func TestBestMoments(t *testing.T) {
 		t.Fatal("the browser wants a list")
 	}
 }
+
+func TestTighten(t *testing.T) {
+	w := func(from, to float64, text string) video.Word { return video.Word{From: from, To: to, Text: text} }
+	x := &Transcript{Length: 60, Phrases: []Phrase{
+		{From: 1, To: 3, Words: []video.Word{w(1, 1.5, "after"), w(1.5, 3, "this.")}},            // the song begins under the last word
+		{From: 31, To: 34, Words: []video.Word{w(31, 31.05, "Welcome"), w(31, 34, "back!")}},     // it is under the first ones
+		{From: 34, To: 35, Words: []video.Word{w(34, 34.4, "We"), w(34.4, 35, "are")}},           // nothing around it
+		{From: 35, To: 36, Words: []video.Word{w(35, 35.4, "here,"), w(35.4, 36, "everybody.")}}, // right as it is
+	}}
+	tighten(x)
+	if p := x.Phrases[0]; p.From != 1 || p.To < 1.8 || p.To > 2.4 || p.Words[0].To != 1.5 {
+		t.Error("before the song", p)
+	}
+	if p := x.Phrases[1]; p.To != 34 || p.From < 32 || p.From != p.Words[0].From || p.Words[0].To != p.Words[1].From {
+		t.Error("after the song", p)
+	}
+	if p := x.Phrases[2]; p.From != 34 || p.To != 35 || p.Words[1].From != 34.4 {
+		t.Error("in the middle", p)
+	}
+	if p := x.Phrases[3]; p.From != 35 || p.To != 36 {
+		t.Error("the last one", p)
+	}
+}

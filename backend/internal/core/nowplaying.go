@@ -11,20 +11,21 @@ import (
 // What people are told about the station: the track on air, the next one, the last ones.
 
 type SongView struct {
-	SongID    string     `json:"song_id"`
-	Title     string     `json:"title"`
-	Artist    string     `json:"artist"`
-	Artists   []string   `json:"artists,omitempty"` // one by one, when they are more than one
-	Album     string     `json:"album"`
-	Text      string     `json:"text"`
-	Art       string     `json:"art"`
-	StartedAt *time.Time `json:"started_at,omitempty"`
-	Duration  float64    `json:"duration"`
-	Playlist  string     `json:"playlist,omitempty"`
-	Request   bool       `json:"is_request"`
-	MediaID   *uint      `json:"media_id,omitempty"`
-	Votes     int        `json:"votes"`
-	Play      string     `json:"play,omitempty"` // for the play button on a past track: empty unless the station allows it
+	SongID    string      `json:"song_id"`
+	Title     string      `json:"title"`
+	Artist    string      `json:"artist"`
+	Artists   []string    `json:"artists,omitempty"` // one by one, when they are more than one
+	Album     string      `json:"album"`
+	Text      string      `json:"text"`
+	Art       string      `json:"art"`
+	StartedAt *time.Time  `json:"started_at,omitempty"`
+	Duration  float64     `json:"duration"`
+	Playlist  string      `json:"playlist,omitempty"`
+	Request   bool        `json:"is_request"`
+	For       *Dedication `json:"dedication,omitempty"`
+	MediaID   *uint       `json:"media_id,omitempty"`
+	Votes     int         `json:"votes"`
+	Play      string      `json:"play,omitempty"` // for the play button on a past track: empty unless the station allows it
 }
 
 type MountView struct {
@@ -71,6 +72,7 @@ type NowPlaying struct {
 	Now     *SongView  `json:"now"`
 	Next    *SongView  `json:"next"`
 	History []SongView `json:"history"`
+	Back    *PastView  `json:"back,omitempty"` // how far back people can go
 	Time    time.Time  `json:"time"`
 }
 
@@ -99,7 +101,10 @@ type airing struct {
 }
 
 // SongsChanged says that what people see about the tracks is no longer true.
-func (e *Engine) SongsChanged() { e.songs.forget() }
+func (e *Engine) SongsChanged() {
+	e.songs.forget()
+	e.pastSongs.forget()
+}
 
 func (e *Engine) readSongs() (airing, error) {
 	a, st := e.app, e.st.Load()
@@ -147,7 +152,7 @@ func (e *Engine) readSongs() (airing, error) {
 	if cur != nil {
 		m := media[deref(cur.MediaID)]
 		s.now = view(m, cur.SongID, cur.Artist, cur.Title, cur.Album, cur.StartedAt, cur.Duration, cur.RequestID)
-		s.now.Playlist, s.now.MediaID = cur.PlaylistName, cur.MediaID
+		s.now.Playlist, s.now.MediaID, s.now.For = cur.PlaylistName, cur.MediaID, cur.Dedication
 		if m != nil && len(m.Artists) > 1 {
 			s.now.Artists = m.Artists
 		}
@@ -180,6 +185,7 @@ func (e *Engine) NowPlaying() *NowPlaying {
 		np.HLSURL = a.URL("/hls/" + st.ShortName + "/live.m3u8")
 	}
 	if np.Online {
+		np.Back = e.back(st)
 		np.VideoOnDevice = st.Video.OnDevice()
 		if e.pageHere(st) {
 			np.VideoURL = a.URL("/hls/" + st.ShortName + "/video.m3u8")

@@ -123,7 +123,7 @@ func timeline(c *Ctx) error {
 		Playlist string `json:"playlist"`
 		Streamer string `json:"streamer"`
 	}
-	sel := "h.*, coalesce(p.name,'') AS playlist, coalesce(nullif(d.display_name,''), d.username, '') AS streamer"
+	sel := "h.*, coalesce(p.name, h.relayed, '') AS playlist, coalesce(nullif(d.display_name,''), d.username, '') AS streamer"
 	if c.Q("format") == "csv" {
 		var rows []row
 		q.Select(sel).Order("h.started_at").Scan(&rows)

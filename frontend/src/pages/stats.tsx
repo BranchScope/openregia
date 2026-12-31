@@ -13,6 +13,7 @@ import { AreaChart, BarList, ChartPanel, Columns, Dumbbell, Heatmap, Spark, Spli
 import type { Layer } from '@/ui/charts'
 import { usePeriod } from '@/ui/period'
 import type { Period, PeriodWords } from '@/ui/period'
+import { AdviceView } from './advice'
 
 interface Count {
   name: string
@@ -170,7 +171,7 @@ export function StatsPage() {
       }
     >
       <div className="grid gap-4">
-        {picker}
+        {view !== 'advice' && picker}
         <Tabs
           items={[
             { to: to(''), label: t('trends'), end: true },
@@ -179,10 +180,11 @@ export function StatsPage() {
             { to: to('playlists'), label: t('playlists') },
             { to: to('audience'), label: t('audience') },
             { to: to('platforms'), label: t('platforms') },
+            { to: to('advice'), label: t('advice') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
     </Page>
   )
 }

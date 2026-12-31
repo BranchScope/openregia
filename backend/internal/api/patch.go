@@ -84,6 +84,17 @@ func toMap(v any) map[string]any {
 	return m
 }
 
+// derived names what is worked out each time and never saved, like how long a playlist is: who sends it back did not change it.
+func derived(t reflect.Type) (names []string) {
+	for i := range t.NumField() {
+		if f := t.Field(i); f.Tag.Get("gorm") == "-" {
+			name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
 var secretKey = regexp.MustCompile(`(?i)pass|secret|token|key|hash`)
 
 func diff(before, after map[string]any) map[string]any {

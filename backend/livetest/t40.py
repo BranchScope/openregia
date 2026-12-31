@@ -51,6 +51,10 @@ def deliver(body,sign,when=at):
     s=subprocess.run(["openssl","dgst","-sha256","-sign","/tmp/k.pem"],input=f"m1.{when}.{sign}".encode(),capture_output=True).stdout
     k=http.client.HTTPConnection(HOST,8080,timeout=20); k.request("POST","/api/kick",body,{"Kick-Event-Type":"chat.message.sent","Kick-Event-Message-Id":"m1","Kick-Event-Message-Timestamp":when,"Kick-Event-Signature":base64.b64encode(s).decode()}); return k.getresponse().status
 check("a forged comment is refused",deliver(body.replace("Hi","Ha"),body)==400); check("an old one too",deliver(body,body,"2026-01-01T00:00:00Z")==400); check("a real one is taken",deliver(body,body)==200 and any(m["author"]=="Kim" and m["place"]=="On Kick" for m in msgs()),msgs())
+# ---- a quiz answered in the comments
+z=c.post(S+"/quizzes",{"question":"Who sings Caruso?","answers":["Lucio Dalla"],"mode":"draw","minutes":0,"chat":True,"video":False}); c.post(f"{S}/quizzes/{z['id']}/open"); say("Bob","no idea, sorry","q1"); say("Carla","lucio dala!!","q2"); say("Carla","Lucio Dalla","q3"); say("Dan","it's Lucio Dalla I think","q4")
+ans=lambda: c.get(f"{S}/quizzes/{z['id']}/answers"); check("only the right comments take part, once each",wait(lambda: len(ans())==2,10) and [(a["name"],a["right"],a["place"]) for a in ans()]==[("Carla",True,"twitch"),("Dan",True,"twitch")],ans()); check("and stay comments",wait(lambda: any(m["text"]=="lucio dala!!" for m in msgs()),5))
+w=c.post(f"{S}/quizzes/{z['id']}/close")["winner"]; w2=c.post(f"{S}/quizzes/{z['id']}/again")["winner"]; check("a name, then the other one",{w["name"],w2["name"]}=={"Carla","Dan"},(w,w2)); c.delete(f"{S}/quizzes/{z['id']}")
 # ---- in the video
 m=next(x for x in msgs() if x["author"]=="Anna"); c.post(S+"/chat/show",{"id":"nothing"}); check("only what was written",c.status==400,c.status); c.post(S+"/chat/show",{"id":m["id"]}); check("shown",c.get(S+"/chat")["shown"]=={"author":"Anna","text":"Bella questa canzone!"},c.get(S+"/chat")["shown"])
 time.sleep(14); check("then it goes away by itself",c.get(S+"/chat")["shown"] is None); x=C(); x.get(S+"/chat"); check("not for everybody",x.status==401,x.status)

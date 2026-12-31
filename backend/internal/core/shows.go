@@ -123,23 +123,59 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 
 // episodeOf copies a recording into a podcast.
 func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {
+	title += ", " + l.StartedAt.In(a.Engine(st.ID).Loc()).Format("2006-01-02")
+	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: title, Description: about, PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
+	if err := a.DB.Create(e).Error; err != nil {
+		return nil, err
+	}
+	if err := a.episodeSound(st, p, l, e); err != nil {
+		a.DB.Delete(e)
+		return nil, err
+	}
+	return e, a.DB.Model(l).Update("episode_id", e.ID).Error
+}
+
+// ReplaceEpisode puts the edited copy of a recording in the episode already made from it.
+func (a *App) ReplaceEpisode(st *model.Station, l *model.LiveSession) error {
+	var e model.Episode
+	if err := a.DB.Preload("Podcast").First(&e, *l.EpisodeID).Error; err != nil {
+		return err
+	}
+	old, size := e.MediaPath, e.Size
+	if e.MediaID != nil {
+		old, size = "", 0 // it was in the library, and stays there
+	}
+	if err := a.episodeSound(st, e.Podcast, l, &e); err != nil {
+		return err
+	}
+	if old != "" && old != e.MediaPath {
+		if d, err := a.Driver(e.Podcast.StorageID); err == nil && d.Delete(old) == nil {
+			a.DB.Exec("UPDATE storage_locations SET used_bytes = greatest(used_bytes - ?, 0) WHERE id = ?", size, e.Podcast.StorageID)
+		}
+	}
+	return nil
+}
+
+// episodeSound fills an episode with a recording, or with its edited copy if there is one.
+func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSession, e *model.Episode) error {
 	from, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	to, err := a.Driver(p.StorageID)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	in, err := from.Open(l.RecordingPath)
+	file := cmp.Or(l.EditedPath, l.RecordingPath)
+	in, err := from.Open(file)
 	if err != nil {
-		return nil, i18n.Err("the_recording_is_no_longer_there")
+		return i18n.Err("the_recording_is_no_longer_there")
 	}
 	defer in.Close()
-	ext := strings.ToLower(path.Ext(l.RecordingPath))
+	ext := strings.ToLower(path.Ext(file))
 	tmp, err := os.CreateTemp(a.Path("tmp"), "episode-*"+ext)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer os.Remove(tmp.Name())
 	size, err := io.Copy(tmp, in)
@@ -147,29 +183,23 @@ func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSessio
 		err = e
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
 	info, err := audio.Probe(tmp.Name())
 	if err != nil {
-		return nil, i18n.Err("the_file_isnt_valid_audio")
-	}
-	day := l.StartedAt.In(a.Engine(st.ID).Loc())
-	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: title + ", " + day.Format("2006-01-02"), Description: about, PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
-	if err := a.DB.Create(e).Error; err != nil {
-		return nil, err
+		return i18n.Err("the_file_isnt_valid_audio")
 	}
 	dst := storage.Clean("podcast-" + utoa(p.ID) + "/" + utoa(e.ID) + "-" + strconv.FormatInt(time.Now().Unix(), 36) + ext)
 	if err := to.Put(dst, tmp.Name()); err != nil {
-		a.DB.Delete(e)
-		return nil, err
+		return err
 	}
-	name := SafeName(title+" "+day.Format("2006-01-02")) + ext
-	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length = dst, name, audio.Mime(name), size, info.Duration
-	if err := a.DB.Save(e).Error; err != nil {
-		return nil, err
+	name := SafeName(e.Title) + ext
+	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), size, info.Duration, nil
+	if err := a.DB.Omit("Podcast").Save(e).Error; err != nil {
+		return err
 	}
 	a.DB.Exec("UPDATE storage_locations SET used_bytes = used_bytes + ? WHERE id = ?", size, p.StorageID)
-	return e, a.DB.Model(l).Update("episode_id", e.ID).Error
+	return nil
 }
 
 // publishLive publishes a new recording by itself, for the shows that want so.

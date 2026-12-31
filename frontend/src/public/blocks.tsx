@@ -248,7 +248,7 @@ function useSearch(path: string) {
 }
 const bigBtn = 'min-h-10 rounded-ctl bg-brand px-4 text-sm font-semibold text-on-brand hover:brightness-95 disabled:opacity-50'
 
-export function Requests({ short }: { short: string }) {
+export function Requests({ short, everybody }: { short: string; everybody?: boolean }) {
   const s = useSearch(`/public/${short}/requests`)
   const [pick, setPick] = useState<Row | null>(null)
   const [name, setName] = useState(() => remember.read('openregia-name', ''))
@@ -294,7 +294,7 @@ export function Requests({ short }: { short: string }) {
           <Field label={t('your_name_optional')}>
             <Input maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label={t('a_dedication_optional')}>
+          <Field label={t('a_dedication_optional')} help={everybody && t('if_the_station_approves_it_everybody')}>
             <Input maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} />
           </Field>
           <div className="flex gap-2">

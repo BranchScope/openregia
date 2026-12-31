@@ -84,6 +84,7 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 		br.AfterLive = ""
 	}
 	br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
+	st.BackMinutes = int(clamp(float64(st.BackMinutes), 0, 60))
 	st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))
 	return nil
 }
@@ -208,6 +209,7 @@ func editStation(c *Ctx) error {
 	if err := core.CheckHost(&st.Host); err != nil {
 		return &Error{400, err, ""}
 	}
+	core.CheckChart(&st.Chart, old.Chart)
 	if core.CheckNextVote(&st.NextVote); st.NextVote.PlaylistID > 0 && c.DB.Where("station_id = ?", st.ID).First(&model.Playlist{}, st.NextVote.PlaylistID).Error != nil {
 		st.NextVote.PlaylistID = 0
 	}
@@ -314,7 +316,7 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0})
 		}
 	}
-	return out
+	return append(out, takenItems(c, from, to)...)
 }
 
 func (c *Ctx) setBrand(kind, v string) error {

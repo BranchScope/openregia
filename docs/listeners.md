@@ -1,0 +1,58 @@
+# What listeners can do
+
+Besides listening, voting and asking for a track, whoever opens your public page can do the things on this page. Each one has its switch, almost all under **Settings > What listeners can do**. All of them arrived with version 1.8.0.
+
+| What | Where you turn it on | To begin with |
+|---|---|---|
+| [Going back](#going-back) | Settings | Off |
+| [What song was that?](#what-song-was-that) | Settings | On |
+| [Dedications](#dedications) | Settings, with the requests | Off |
+| [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
+| [Quizzes and prizes](#quizzes-and-prizes) | Live shows > Quizzes | When you ask a question |
+
+## Going back
+
+Somebody comes in halfway through an interview, or wants to hear a track again. With **Go back while listening** the player shows a line for the last minutes: drag it, or press the title of a track, and the sound starts again from there. **Back to live** returns to the present.
+
+You choose how far back, up to one hour. The sound stays on your server only for that long, then it is overwritten: half an hour takes about 45 MB. Who listens to the past counts as a listener, like everybody else.
+
+It is off to begin with, for a reason: the usual music licenses for a web radio are for listening live, and going back may not be covered. Ask your collecting society before you turn it on. A station that only talks has no such problem.
+
+## What song was that?
+
+Under the last tracks on the public page there is a link, **What song was that?**. It opens a page for each day with everything that went on air and when, and a box where people write as they would say it:
+
+- `yesterday around three`, `Saturday at half past nine`, `an hour ago`, `December 29 at 21:30`: the page opens at that moment and marks the track.
+- anything else is looked for among titles and artists of the last three months.
+
+It understands the language of the page. Nobody can listen again from here: it is only a list.
+
+## Dedications
+
+Whoever asks for a track can add a few words. With **Dedications for everybody** they can be read by all while that track plays: at the top of the public page and in the [live video](live-video.md), with the name of whoever wrote them.
+
+**Nothing appears without your yes.** Each one waits under **Live shows > Messages and requests** and in the **Studio**, with two buttons: **Show it to everybody** and **Keep it private**. Without an answer it stays private. The form tells people that their words may become public.
+
+## Weekly chart
+
+Votes, requests and plays of seven days become a chart, under **Programming > Weekly chart**. Turn it on, choose how many tracks and when it closes. You decide how many points a vote, a request and a play are worth: to begin with 3, 3 and 1. With plays at 0 only people decide, and a track you play often gets nothing for it.
+
+- **On the page**: the last chart, with who goes up, who goes down and who is new. **How it stands now** is for you only.
+- **On air**: with **Broadcast it as a show** the chart goes out as soon as it closes, from the last place to the first. If a DJ is live it waits up to two hours, then gives up. Afterwards the usual music goes on.
+- **With a voice**: a synthetic voice can introduce each track and say where it was the week before. It needs the voices, which are turned on under **Programming > Announcements**.
+
+A person has one vote for each track, however many times they press the button.
+
+## Quizzes and prizes
+
+Prepare the questions under **Live shows > Quizzes**, then ask one with a button there or in the **Studio**. The question appears on the public page and comes back every minute in the live video.
+
+1. **How people answer**: they pick one of two to four choices, or write it. Accents, capital letters and small slips are forgiven: `beatels` is right, `1968` in place of `1969` is not.
+2. **Who wins**: the first who guesses, or a name drawn among the right answers. The draw uses the random numbers meant for security, so nobody can foresee it.
+3. **Where from**: the page, and if you want the [comments of your lives](live-video.md#comments-of-the-lives) too. There a comment with the right answer takes part by itself.
+
+When it closes the winner appears on the page and in the video. If they don't show up, press **Draw another one**: whoever has already won stays out.
+
+**Privacy.** Each person answers once. A phone number or an email is asked for only if you want it, only on the page, and only you see it. Names and contacts are deleted 30 days after the quiz closes.
+
+**The law.** In many countries giving prizes to those who guess or are drawn is a prize contest, with rules of its own, even when the prize is small. OpenRegia doesn't know them: ask first.

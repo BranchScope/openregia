@@ -14,6 +14,16 @@ If the recording of live shows is on, in the **Audio** page, every recording of 
 
 That option is off to begin with: to let people hear a recording again, the music inside usually needs a license that a web radio does not have. A show where people only talk has no such problem.
 
+### Editing a recording from its words
+
+From version 1.8.0. In the recordings of a show press **Edit from the words**: the server writes down what is said, then you work on the text as in a letter. Drag over a sentence, take it out, and it disappears from the sound too.
+
+- **All at once** takes out the songs, shortens the pauses or removes the "um". Every cut has a soft edge, so it doesn't click.
+- A double click on a word plays from there. What you take out is only crossed out until you press **Make the copy**.
+- **The recording stays as it is**: you get a second file, that you can download or put in the episode, even one that is already published.
+
+The words come from the same system as the short videos, on your server. Songs are recognized as such, but their edges are not always exact to the instant: listen to the passages before you publish.
+
 ### Short videos for social media
 
 In the recordings of a show press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.
@@ -23,6 +33,25 @@ In the recordings of a show press **Short videos**. OpenRegia listens to the rec
 - It understands about a hundred languages, and finds out by itself which one it is. Proper names sometimes come out wrong: listen to the piece before you share it.
 - The suggestions leave out the parts with music, because platforms often block music that is not yours. **Show the parts with music too** puts them back, and then the choice is yours.
 - Videos stay when you delete the recording.
+
+## Shows in common with other radios
+
+From version 1.8.0 two stations with OpenRegia can broadcast the same show at the same time, wherever their servers are.
+
+1. Whoever makes the show opens **Shows**, presses **Share a show** and sends the link to the other station.
+2. The other station presses **Add a show of another station** and pastes it.
+
+That's all. Times, name and later changes arrive by themselves, and the show appears in the schedule of both.
+
+- **It moves over when the show really begins.** The other station connects half a minute before, unheard, then asks every two seconds whether the show has started. If the host is late, its own music goes on until they arrive. If the show runs over, it stays, for up to a quarter of an hour.
+- **It is about eight seconds behind**, a reserve that covers the small hiccups of the line. The change takes this into account, so nobody hears what the first station had on before, nor what comes after.
+- **If the line drops for longer**, the music of the second station covers the hole, and the show comes back as soon as it can.
+- The titles come from the first station, and the history says where each track came from.
+- The first station sees who takes its show and how many people are hearing it there. **Stop sharing** ends it at once.
+
+A DJ who goes live on the second station always comes first. Each station needs its own rights for what goes on air, also when it comes from somebody else. Reports for collecting societies include these tracks.
+
+The link is a key: whoever has it can broadcast that show, and nothing else. Make one for each station, so that you can take back just one. The first server has to be reachable from the internet at the address written in **System > Settings**.
 
 ## Posters
 

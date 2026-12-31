@@ -103,6 +103,7 @@ func (e *Engine) AddChat(m ChatMessage) {
 		r.list = r.list[1:]
 	}
 	r.mu.Unlock()
+	e.quizFromChat(&m)
 	e.app.Bus.Publish(e.id, "chat", m, false)
 }
 
@@ -121,11 +122,11 @@ func (e *Engine) Chat() ([]ChatMessage, []ChatSource, *video.Comment) {
 	}
 	r.mu.Unlock()
 	slices.SortFunc(src, func(a, b ChatSource) int { return strings.Compare(a.Platform+a.Name, b.Platform+b.Name) })
-	return list, src, e.Comment()
+	return list, src, e.chosen()
 }
 
-// Comment is what the video is showing now, if anything.
-func (e *Engine) Comment() *video.Comment {
+// chosen is the comment that somebody of the station put in the video, while it stays there.
+func (e *Engine) chosen() *video.Comment {
 	e.chat.mu.Lock()
 	defer e.chat.mu.Unlock()
 	if time.Now().After(e.chat.until) {

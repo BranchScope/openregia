@@ -14,6 +14,7 @@ import { Alarm } from './alarm'
 import type { CoverColors } from './cover'
 import { onAir, say } from './data'
 import type { Brand } from './data'
+import { GoBack } from './past'
 import type { Dressed } from './themes'
 
 /** Before looking again for a station that has just restarted: not everybody at the same time. */
@@ -26,6 +27,8 @@ export interface Hero {
   b: Brand
   np: NowPlaying
   skew: number
+  /** How far the clock of the station is from the one of this device, in milliseconds. */
+  clock: number
   src?: Source
   many: boolean
   pick: (id: string) => void
@@ -266,6 +269,7 @@ export const Extras = ({ h, className, select = 'min-h-9 max-w-full rounded-ctl 
     <Quality h={h} select={select} />
     <Sleep select={select} />
     <Alarm short={h.short} name={h.name} />
+    <GoBack h={h} />
     <Next h={h} />
   </div>
 )

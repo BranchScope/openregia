@@ -594,6 +594,7 @@ export function BackupPage() {
         <CopyText text="docker compose stop openregia" />
         <CopyText text={`docker compose run --rm openregia restore /var/openregia/backups/${q.data?.[0]?.path ?? t('file_name_tar_gz')}`} />
         <CopyText text="docker compose up -d" />
+        <p className="text-sm text-muted">{t('restore_may_ask_for_the_code')}</p>
       </Section>
       {make && (
         <FormBackup

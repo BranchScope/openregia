@@ -102,12 +102,18 @@ func recordingAudio(c *Ctx) error {
 	if err != nil || l.RecordingPath == "" {
 		return errNotFound
 	}
+	file := l.RecordingPath
+	if c.Q("edited") == "1" {
+		if file = l.EditedPath; file == "" {
+			return errNotFound
+		}
+	}
 	d, err := c.App.Driver(c.Station.RecordingsStorageID)
 	if err != nil {
 		return err
 	}
-	c.W.Header().Set("Content-Type", audio.Mime(l.RecordingPath))
-	return serveFile(c, d, l.RecordingPath, strings.ReplaceAll(l.RecordingPath, "/", "_"), c.Q("download") == "1")
+	c.W.Header().Set("Content-Type", audio.Mime(file))
+	return serveFile(c, d, file, strings.ReplaceAll(file, "/", "_"), c.Q("download") == "1")
 }
 
 func recordingVideo(c *Ctx) error {

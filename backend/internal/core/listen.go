@@ -247,8 +247,24 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
 		meta.Burst = min(v, stream.MaxBurst)
 	}
-	if m.IntroPath != "" {
+	if ms, err := strconv.ParseInt(r.URL.Query().Get("from"), 10, 64); err == nil && ms > 0 && st.BackMinutes > 0 {
+		meta.From = time.UnixMilli(ms)
+	} else if m.IntroPath != "" && r.URL.Query().Get("show") == "" {
 		meta.Intro, _ = os.ReadFile(m.IntroPath)
+	}
+	if key := r.URL.Query().Get("show"); key != "" { // another radio takes a show from here: that and nothing else
+		g := a.Given(key)
+		if g == nil || g.StationID != st.ID {
+			http.Error(w, i18n.T(i18n.Lang(r), "stream_not_found"), http.StatusNotFound)
+			return
+		}
+		meta.Part = func() (from, to time.Time) { return a.sharedPart(key) }
+		if from, to := meta.Part(); from.IsZero() || !to.IsZero() {
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, i18n.T(i18n.Lang(r), "stream_not_active"), http.StatusServiceUnavailable)
+			return
+		}
+		meta.Tag = g.Tag()
 	}
 	a.Hub.Serve(w, r, hub, a.ClientIP(r), meta)
 }

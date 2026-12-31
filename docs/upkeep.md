@@ -32,7 +32,7 @@ OpenRegia looks every ten seconds and writes one row every five minutes. It keep
 
 ### Prometheus and Grafana
 
-If you already use them, the same numbers are at `/api/metrics`. Create an API key under **Account > API keys**, with a user who may see the server, and add this to `prometheus.yml`:
+If you already use them, the same numbers are at `/api/metrics`. Create an API key under **My account > API keys**, with a user who may see the server, and add this to `prometheus.yml`:
 
 ```yaml
 scrape_configs:

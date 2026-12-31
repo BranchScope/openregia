@@ -6,7 +6,7 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53)
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57)
 alone=" t37 t38 t43 t44 t45 t51 t53 " # they measure video frame by frame: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
@@ -74,6 +74,10 @@ one() { # one test, with what it needs around it
       docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end ;;
     t52) # the sound stops three times
       try t52.py; for _ in 1 2 3; do docker exec "$N-app" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = liquidsoap ] && kill -STOP "${p#/proc/}" && sleep 2.5 && kill -CONT "${p#/proc/}"; done'; sleep 4; done; try t52.py holes ;;
+    t57) # a month of listening, made up
+      a=$(try t57.py new); echo "$a"; read -r _ st pl sto <<< "$(echo "$a" | grep '^STATION ')"
+      docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v storage="$sto" < t57.sql
+      try t57.py advice ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
     *) try "$1.py" ;;

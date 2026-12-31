@@ -20,8 +20,9 @@ import (
 
 // Word is one word of what was said, with its times in seconds from the beginning of the video.
 type Word struct {
-	From, To float64
-	Text     string
+	From float64 `json:"from"`
+	To   float64 `json:"to"`
+	Text string  `json:"text"`
 }
 
 // Short is what a short video shows.

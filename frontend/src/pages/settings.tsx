@@ -134,6 +134,9 @@ export function SettingsPage() {
               <Field label={t('dont_repeat_within')} help={t('rejects_a_track_that_played_recently')}>
                 <NumberInput unit="min" {...f.num('request_threshold')} />
               </Field>
+              <div className="sm:col-span-2">
+                <Switch {...f.flag('dedications')} label={t('dedications_for_everybody')} help={t('the_words_of_whoever_asks_for')} />
+              </div>
             </div>
           )}
           <Switch {...f.flag('enable_votes')} label={t('vote_for_the_track_on_air')} help={t('like_or_dislike_once_per_track')} />
@@ -181,6 +184,17 @@ export function SettingsPage() {
               <Switch {...f.flag('enable_on_demand_download')} label={t('download_button_too')} />
             </div>
           )}
+          <Switch checked={!f.v.hide_days} onChange={(v) => f.set('hide_days', !v)} label={t('what_song_was_that')} help={t('a_page_for_each_day_with')} />
+          <Field label={t('go_back_while_listening')} help={t('whoever_listens_can_move_back')} className="max-w-2xl">
+            <Select className="max-w-64" value={f.v.back_minutes} onChange={(e) => f.set('back_minutes', Number(e.target.value))}>
+              <option value={0}>{t('no')}</option>
+              {[10, 20, 30].map((m) => (
+                <option key={m} value={m}>
+                  {t('up_to_n_minutes', { n: m })}
+                </option>
+              ))}
+            </Select>
+          </Field>
         </Section>
         <Section title={t('station_features')}>
           <Switch {...f.flag('enable_streamers')} label={t('dj_live_shows')} />

@@ -8,7 +8,7 @@ import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
-import type { Ballot, Block as BlockData, Look, NowPlaying, Theme } from '@/lib/types'
+import type { Ballot, Block as BlockData, Look, NowPlaying, PublicQuiz, Theme } from '@/lib/types'
 import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
 import type { OthersData } from './blocks'
@@ -17,6 +17,9 @@ import { useExtras, useLive, usePub, useSources } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
+import { Quiz } from './quiz'
+import { Chart } from './chart'
+import { usePast } from './past'
 import { Bar, Screen } from './player'
 import type { Hero } from './player'
 import { films } from './film'
@@ -61,8 +64,12 @@ export interface PageData {
   home: boolean
   pub: Pub
   np: NowPlaying
+  /** Between the clock of this device and the moment being heard, in milliseconds. */
   skew: number
+  /** The same, for what happens live. */
+  clock: number
   ballot?: Ballot | null
+  quiz?: PublicQuiz | null
   list: Source[]
   src?: Source
   pick: (id: string) => void
@@ -74,7 +81,8 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const live = useLive(short, q.data?.nowplaying)
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
   const [list, src, pick] = useSources(live?.np)
-  return { error: q.error, d: q.data && live ? { short, home, pub: q.data, np: live.np, skew: live.skew, ballot: live.ballot, list, src, pick, rec } : undefined }
+  const seen = usePast(short, live ?? undefined)
+  return { error: q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
@@ -95,6 +103,11 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
       return np.history.length ? (
         <Block title={x.title || t('recently_played')}>
           <History np={np} again={pub.on_demand} download={pub.on_demand_download} />
+          {pub.days && (
+            <Link to={`/${short}/songs`} className="min-h-9 justify-self-start text-sm font-semibold underline underline-offset-4">
+              {t('what_song_was_that')}
+            </Link>
+          )}
         </Block>
       ) : (
         empty
@@ -102,11 +115,13 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
     case 'requests':
       return pub.requests ? (
         <Block id="requests" title={x.title || t('request_a_song')}>
-          <Requests short={short} />
+          <Requests short={short} everybody={pub.dedications} />
         </Block>
       ) : (
         empty
       )
+    case 'chart':
+      return pub.chart ? <Chart short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
     case 'messages':
       return pub.messages ? (
         <Block id="messages" title={x.title || t('message_the_studio')}>
@@ -227,10 +242,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     b,
     np,
     skew: d.skew,
+    clock: d.clock,
     src: np.online ? d.src : undefined,
     many: d.list.length > 1,
     pick: d.pick,
-    votes: pub.votes,
+    votes: pub.votes && !r.past,
     main: rec?.main,
     watching: watch,
     watch: () => {
@@ -255,7 +271,14 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
           {ready && (
             <>
               <main className="mx-auto max-w-6xl px-5 py-10 @min-[40rem]:px-8">
-                {d.ballot && <NextVote short={short} b={d.ballot} skew={d.skew} />}
+                {np.now?.dedication && (
+                  <figure className="mb-12 grid gap-1 border-l-4 border-brand pl-5">
+                    <blockquote className="text-lg leading-relaxed text-balance break-words">{t('quoted_text', { text: np.now.dedication.text })}</blockquote>
+                    <figcaption className="text-sm text-muted">{np.now.dedication.from ? t('a_dedication_from_name', { name: np.now.dedication.from }) : t('a_dedication')}</figcaption>
+                  </figure>
+                )}
+                {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
+                {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
                 {arrange ? (
                   arrange(blocks)
                 ) : (

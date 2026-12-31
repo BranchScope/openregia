@@ -1,0 +1,58 @@
+# Cosa possono fare gli ascoltatori
+
+Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica può fare le cose di questa pagina. Ognuna ha il suo interruttore, quasi tutti in **Impostazioni > Cosa possono fare gli ascoltatori**. Sono arrivate tutte con la versione 1.8.0.
+
+| Cosa | Dove si accende | All'inizio |
+|---|---|---|
+| [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |
+| [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
+| [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
+| [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
+| [Quiz e premi](#quiz-e-premi) | Dirette > Quiz | Quando fai una domanda |
+
+## Tornare indietro
+
+Qualcuno arriva a metà di un'intervista, o vuole risentire un brano. Con **Tornare indietro durante l'ascolto** il lettore mostra una linea con gli ultimi minuti: basta trascinarla, o premere il titolo di un brano, e il suono riparte da lì. **Torna in diretta** riporta al presente.
+
+Scegli tu di quanto si può tornare indietro, fino a un'ora. Il suono resta sul tuo server solo per quel tempo, poi viene sovrascritto: mezz'ora occupa circa 45 MB. Chi ascolta il passato conta come ascoltatore, come tutti gli altri.
+
+All'inizio è spento, e per un motivo: le solite licenze musicali di una web radio valgono per l'ascolto in diretta, e tornare indietro potrebbe non essere compreso. Chiedi alla tua società di gestione prima di accenderlo. Una radio dove si parla soltanto non ha questo problema.
+
+## Che canzone era?
+
+Sotto gli ultimi brani della pagina pubblica c'è un link, **Che canzone era?**. Apre una pagina per ogni giorno con tutto quello che è andato in onda e quando, e una casella dove si scrive come si parla:
+
+- `ieri verso le tre`, `sabato alle nove e mezza`, `un'ora fa`, `29 dicembre alle 21:30`: la pagina si apre in quel momento e segna il brano.
+- tutto il resto viene cercato fra titoli e artisti degli ultimi tre mesi.
+
+Capisce la lingua della pagina. Da qui non si può riascoltare niente: è solo un elenco.
+
+## Dediche
+
+Chi chiede un brano può aggiungere due parole. Con **Dediche per tutti** le possono leggere tutti mentre quel brano è in onda: in cima alla pagina pubblica e nel [video in diretta](live-video.md), con il nome di chi le ha scritte.
+
+**Non compare niente senza il tuo sì.** Ognuna aspetta in **Dirette > Messaggi e richieste** e nello **Studio**, con due pulsanti: **Falla leggere a tutti** e **Tienila privata**. Senza una risposta resta privata. Il modulo avvisa che quelle parole possono diventare pubbliche.
+
+## Classifica della settimana
+
+Voti, richieste e passaggi di sette giorni diventano una classifica, in **Programmazione > Classifica della settimana**. Accendila, scegli quanti brani e quando si chiude. Decidi tu quanti punti valgono un voto, una richiesta e un passaggio: all'inizio 3, 3 e 1. Con i passaggi a 0 decidono solo le persone, e un brano che passi spesso non ci guadagna niente.
+
+- **Nella pagina**: l'ultima classifica, con chi sale, chi scende e chi è nuovo. **Come sta andando** la vedi solo tu.
+- **In onda**: con **Mandala in onda come un programma** la classifica parte appena si chiude, dall'ultimo posto al primo. Se c'è un DJ in diretta aspetta fino a due ore, poi rinuncia. Dopo riprende la musica di sempre.
+- **Con una voce**: una voce sintetica può presentare ogni brano e dire dov'era la settimana prima. Servono le voci, che si accendono in **Programmazione > Annunci**.
+
+Una persona ha un voto per ogni brano, anche se preme il pulsante più volte.
+
+## Quiz e premi
+
+Prepara le domande in **Dirette > Quiz**, poi falle con un pulsante da lì o dallo **Studio**. La domanda compare nella pagina pubblica e torna ogni minuto nel video in diretta.
+
+1. **Come si risponde**: scegliendo fra due, tre o quattro risposte, oppure scrivendo. Accenti, maiuscole e piccoli errori sono perdonati: `beatels` va bene, `1968` al posto di `1969` no.
+2. **Chi vince**: il primo che indovina, o un nome estratto fra le risposte giuste. L'estrazione usa i numeri casuali fatti per la sicurezza: nessuno può prevederla.
+3. **Da dove**: dalla pagina e, se vuoi, anche dai [commenti delle tue dirette](live-video.md#commenti-delle-dirette). Lì un commento con la risposta giusta partecipa da solo.
+
+Quando si chiude, chi ha vinto compare nella pagina e nel video. Se non si fa vivo, premi **Estrai un altro nome**: chi ha già vinto resta fuori.
+
+**Privacy.** Ognuno risponde una volta sola. Il telefono o l'email si chiedono solo se vuoi, solo nella pagina, e li vedi soltanto tu. Nomi e contatti vengono eliminati 30 giorni dopo la chiusura del quiz.
+
+**La legge.** In molti paesi dare premi a chi indovina o viene estratto è un concorso a premi, con le sue regole, anche se il premio è piccolo. In Italia di solito serve una comunicazione al ministero. OpenRegia queste regole non le conosce: informati prima.

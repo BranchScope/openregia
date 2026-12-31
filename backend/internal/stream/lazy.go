@@ -262,7 +262,7 @@ func (m *Mount) asleep(s *source) bool {
 	if m.src != s {
 		return true
 	}
-	if len(m.clients) > 0 || len(m.taps) > 0 {
+	if len(m.clients) > 0 || len(m.taps) > 0 || len(m.followers) > 0 {
 		m.quiet = time.Now()
 	}
 	if time.Since(m.quiet) < Rest {

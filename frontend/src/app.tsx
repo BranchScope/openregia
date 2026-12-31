@@ -12,6 +12,7 @@ const PublicHome = later(pub, 'PublicHome')
 const PublicStation = later<{ short?: string }>(pub, 'PublicStation')
 const PublicPodcast = later(pub, 'PublicPodcast')
 const PublicShow = later(pub, 'PublicShow')
+const PublicDay = later(() => import('./public/day'), 'PublicDay')
 const EmbedPage = later(pub, 'EmbedPage')
 // These say much more than the others: their texts come first.
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/:station/guest" element={<GuestPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
+        <Route path="/:station/songs" element={<PublicDay />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

@@ -114,7 +114,11 @@ func (r resource[T]) edit(c *Ctx) error {
 	if err := r.save(c, &old, v); err != nil {
 		return err
 	}
-	c.Audit("update", r.class, getID(v), r.name(v), diff(before, toMap(v)))
+	changes := diff(before, toMap(v))
+	for _, k := range derived(reflect.TypeOf(*v)) {
+		delete(changes, k)
+	}
+	c.Audit("update", r.class, getID(v), r.name(v), changes)
 	if r.after != nil {
 		r.after(c, &old, v)
 	}

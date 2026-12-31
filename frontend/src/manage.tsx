@@ -41,6 +41,8 @@ const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
+const QuizzesPage = page(() => import('./pages/quizzes'), 'QuizzesPage')
+const ChartPage = page(() => import('./pages/chart'), 'ChartPage')
 const ListenersPage = page(() => import('./pages/listeners'), 'ListenersPage')
 const StatsPage = page(() => import('./pages/stats'), 'StatsPage')
 const RoyaltiesPage = page(() => import('./pages/royalties'), 'RoyaltiesPage')
@@ -49,6 +51,7 @@ const HistoryPage = page(() => import('./pages/history'), 'HistoryPage')
 const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
+const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
@@ -204,6 +207,8 @@ export function Manage() {
           <Route path="studio" element={<StudioPage />} />
           <Route path="djs" element={<DjsPage />} />
           <Route path="inbox" element={<InboxPage />} />
+          <Route path="quizzes" element={<QuizzesPage />} />
+          <Route path="chart" element={<ChartPage />} />
           <Route path="listeners" element={<ListenersPage />} />
           <Route path="stats/:view?" element={<StatsPage />} />
           <Route path="history" element={<HistoryPage />} />
@@ -211,6 +216,7 @@ export function Manage() {
           <Route path="royalties" element={<RoyaltiesPage />} />
           <Route path="shows" element={<ShowsPage />} />
           <Route path="shows/recordings/:recording/videos" element={<ClipsPage />} />
+          <Route path="shows/recordings/:recording/words" element={<WordsPage />} />
           <Route path="sponsors" element={<SponsorsPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />

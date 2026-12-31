@@ -6,7 +6,8 @@ import { api, qs } from '@/lib/api'
 import { ago, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { SongRequest } from '@/lib/types'
-import { Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Table, useAction } from '@/ui'
+import { Button, Empty, LinkButton, Loading, Page, Panel, Segmented, Table, Tag, useAction } from '@/ui'
+import { Dedications } from '@/ui/dedications'
 import { mediaTitle } from '@/ui/song-picker'
 import { Messages } from './studio'
 
@@ -19,6 +20,7 @@ export function InboxPage() {
       intro={t('what_listeners_send_from_the_public')}
       actions={s.can('profile') && st && (!st.enable_messages || !st.enable_requests) && <LinkButton to={s.link('settings')}>{t('turn_on_messages_and_requests')}</LinkButton>}
     >
+      <Dedications />
       <Requests />
       {s.can('studio') && <Messages />}
     </Page>
@@ -63,7 +65,8 @@ function Requests() {
               </td>
               <td className="max-w-80">
                 <p>{r.name || t('anonymous')}</p>
-                {r.message && <p className="text-note text-muted">«{r.message}»</p>}
+                {r.message && <p className="text-note text-muted">{t('quoted_text', { text: r.message })}</p>}
+                {r.message && r.approved && <Tag tone="ok">{t('for_everybody')}</Tag>}
               </td>
               <td className="whitespace-nowrap text-muted">{r.played_at ? dateTime(r.played_at) : ago(r.created_at)}</td>
               <td className="text-right">

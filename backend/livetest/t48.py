@@ -48,4 +48,10 @@ r=c.post(S+"/announcements",N); check("without a site",c.status==400,(c.status,r
 w=c.get(S+"/announcements/now")[str(a["id"])]; print("  ",w); check("what it would say","ponte" in w and "Piove" in w and "Terza" not in w and "sindaco" in w and "<" not in w,w); check("the site is not asked every time",sum(h_=="/rss" for h_ in hits)<=2,hits)
 b=c.req("POST",S+"/announcements/listen",{**N,"feeds":[U+"/rss"],"intro_id":songs[0]["id"],"bed_id":songs[1]["id"]}); check("heard before it goes on air",c.status==200 and isinstance(b,bytes) and len(b)>50000,(c.status,str(b)[:200]))
 r=c.post(f"{S}/announcements/{a['id']}/play"); check("on air",c.status==200 and wait(lambda: any(x["title"]=="News" for x in line()),30),(c.status,r)); x=next((x for x in line() if x["title"]=="News"),{}); print("  ",{k:x.get(k) for k in("title","duration")})
-c.delete(f"{S}/announcements/{a['id']}"); done()
+c.delete(f"{S}/announcements/{a['id']}")
+
+print("== the weekly chart, presented")
+c.put(S,{"chart":{"enabled":True,"air":False,"size":3,"voice":V,"day":1,"time":0}}); r=c.post(S+"/chart/air"); check("asked",c.status==200,(c.status,r))
+q=wait(lambda: [x for x in rows() if x["block"].startswith("chart-")],60) or []; print("  ",[(x["title"],(x["says"] or {}).get("text")) for x in q]); W=c.get(S+"/chart")["weeks"][0]["rows"]
+check("a few words, then the track, down to the first",len(q)>=2*len(W)-1 and [bool(x["says"]) for x in q[-2*len(W):]]==[True,False]*len(W) and q[-1]["title"]==W[0]["title"] and W[0]["title"] in q[-2]["says"]["text"] and "numero uno" in q[-2]["says"]["text"],q)
+c.post(S+"/skip"); check("the voice goes on air",wait(lambda: any(x["title"].startswith(q[0]["title"].split(",")[0]) for x in line()[:4]),40),[x["title"] for x in line()[:4]]); c.put(S,{"chart":{"enabled":False}}); done()

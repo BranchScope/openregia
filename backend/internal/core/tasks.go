@@ -36,6 +36,7 @@ func (a *App) runScheduler() {
 	shows := func() { a.alertShows(); a.announceShows() }
 	music := guard("scan", a.SyncAll)
 	chats := guard("chat", a.followChats)
+	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
 	relays := guard("relay", a.pollRelays)
 	jobs := []struct {
 		every, at int // minutes
@@ -44,6 +45,7 @@ func (a *App) runScheduler() {
 		{1, 0, guard("statistics", statistics)},
 		{1, 0, guard("automations", a.runClocks)},
 		{1, 0, guard("alarms", a.ring)},
+		{1, 0, guard("chart", a.charts)},
 		{1, 0, guard("shifts", a.remindShifts)},
 		{1, 0, guard("news", a.prepareNews)},
 		{1, 0, guard("viewers", a.sampleViewers)},
@@ -53,9 +55,10 @@ func (a *App) runScheduler() {
 		{1, 0, guard("integrations", a.firePeriodic)},
 		{10, 0, guard("waiting tracks", a.Jobs.requeue)},
 		{10, 0, guard("podcast", a.SyncPodcasts)},
+		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
 		{60, 2, guard("updates", a.checkUpdates)},
-		{60, 5, guard("cleanup", a.cleanup)},
+		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes() })},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
 	a.autostart()
@@ -74,6 +77,7 @@ func (a *App) runScheduler() {
 			return
 		case <-often.C:
 			chats()
+			cards()
 		case <-minute.C:
 			for _, j := range jobs {
 				if n%j.every == j.at {
@@ -200,6 +204,9 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	}
 	if s.RecordingPath == "" {
 		return nil
+	}
+	if err := a.ForgetEdit(st, s); err != nil {
+		return err
 	}
 	d, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {

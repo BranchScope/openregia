@@ -30,7 +30,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.7.1"
+var Version = "1.8.0"
 
 type Config struct {
 	DatabaseURL    string
@@ -341,6 +341,9 @@ func (a *App) dropEngine(id uint) {
 	a.emu.Unlock()
 	if e != nil {
 		e.shutdown(false)
+		if k := e.past.Swap(nil); k != nil {
+			k.past.Close(k.mount)
+		}
 	}
 	a.Hub.Sync(id, nil)
 }

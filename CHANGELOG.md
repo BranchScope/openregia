@@ -2,6 +2,26 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.8.0
+
+**Your listeners take part, and your keys are safe**
+
+- ⏪ [Going back](docs/listeners.md#going-back): who listens on your page moves the cursor and hears the last minutes again, up to an hour. Off until you turn it on, because of the music licenses
+- 🔎 ["What song was that?"](docs/listeners.md#what-song-was-that): a page for each day with everything that went on air. People write "yesterday around three", in their language, and find it
+- 🎁 [Quizzes and prizes](docs/listeners.md#quizzes-and-prizes): ask a question on air, people answer on the page or in the comments of the lives, and OpenRegia finds who guessed first or draws a name
+- 🏆 [Weekly chart](docs/listeners.md#weekly-chart): votes, requests and plays become a chart on your page, and it can go on air by itself, with a voice that presents it
+- 💌 [Dedications](docs/listeners.md#dedications): the words that come with a request, on the page and in the video after your yes
+- 🤝 [Shows in common](docs/shows.md#shows-in-common-with-other-radios): share a show with another OpenRegia station with a link. At the right time it moves over to yours, then goes back to its own music
+- ✂️ [Editing a recording from its words](docs/shows.md#editing-a-recording-from-its-words): delete a sentence from the text and it leaves the sound too. Songs, long pauses and every "um" go away with one button
+- 🧭 [Statistics that give advice](docs/statistics.md): what makes people leave or stay, and what to do about it, only when it is not chance
+- 🔐 [Stream keys, tokens and passwords are encrypted](docs/encryption.md) in the database and in the backups. **Make your recovery code in System > Backups**: if the server is lost, it opens them again
+- 🔏 [Signed versions](docs/encryption.md#signed-versions): `openregia.sh` checks that every image was made by our repository, and refuses the others
+- 🔁 [Updates do not interrupt the lives](docs/live-video.md#updates-do-not-interrupt-the-lives) anymore: a small program keeps the platforms connected, with a "back in a moment" picture for those seconds. It works from the update after this one
+- 📡 [One video for several platforms](docs/live-video.md#one-video-for-several-platforms): four lives cost the server as much as one
+- 💤 [Sound encoded only while somebody listens](docs/sound.md#encoded-only-while-somebody-listens), if you want: less processor with many stations, and nobody waits longer
+- 📈 [What the server is doing](docs/upkeep.md#what-the-server-is-doing): who uses the processor, lost frames, holes in the sound, the last seven days and a warning in time. For Prometheus and Grafana too
+- 🌍 The interface is now translated from end to end in 14 languages
+
 ## 1.7.1
 
 **The same radio, for much less work**

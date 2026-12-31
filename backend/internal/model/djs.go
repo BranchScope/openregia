@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"openregia/internal/audio"
+)
 
 type Streamer struct {
 	ID              uint           `gorm:"primaryKey" json:"id"`
@@ -20,18 +24,22 @@ type Streamer struct {
 }
 
 type LiveSession struct {
-	ID            uint       `gorm:"primaryKey" json:"id"`
-	StationID     uint       `gorm:"index" json:"station_id"`
-	StreamerID    uint       `gorm:"index" json:"streamer_id"`
-	StartedAt     time.Time  `json:"started_at"`
-	EndedAt       *time.Time `json:"ended_at"`
-	RecordingPath string     `json:"recording_path"`
-	RecordingSize int64      `json:"recording_size"`
-	VideoPath     string     `json:"video_path"`
-	VideoSize     int64      `json:"video_size"`
-	Client        string     `json:"client"`
-	EpisodeID     *uint      `json:"episode_id"` // the episode made out of the recording
-	Streamer      *Streamer  `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+	ID            uint        `gorm:"primaryKey" json:"id"`
+	StationID     uint        `gorm:"index" json:"station_id"`
+	StreamerID    uint        `gorm:"index" json:"streamer_id"`
+	StartedAt     time.Time   `json:"started_at"`
+	EndedAt       *time.Time  `json:"ended_at"`
+	RecordingPath string      `json:"recording_path"`
+	RecordingSize int64       `json:"recording_size"`
+	EditedPath    string      `json:"edited_path"` // the copy without the pieces taken out
+	EditedSize    int64       `json:"edited_size"`
+	EditedLength  float64     `json:"edited_length"`
+	Cuts          []audio.Cut `gorm:"serializer:json;type:jsonb" json:"-"`
+	VideoPath     string      `json:"video_path"`
+	VideoSize     int64       `json:"video_size"`
+	Client        string      `json:"client"`
+	EpisodeID     *uint       `json:"episode_id"` // the episode made out of the recording
+	Streamer      *Streamer   `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
 }
 
 // Shift is a turn of a DJ that somebody else has to take, or took. The usual times of the week stay as they are.

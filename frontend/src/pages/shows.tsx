@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clapperboard, Download, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Clapperboard, Download, ExternalLink, ImageIcon, Megaphone, Mic2, MoreVertical, Pencil, Plus, Scissors, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { plural, rich, t } from '@/lib/i18n'
@@ -10,6 +10,7 @@ import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
 import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Names, Notice, Page, Panel, Segmented, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
 import { slotText } from '@/ui/schedule-editor'
 import { usePlaylists } from '@/ui/tape'
+import { SharedShows } from './shared'
 
 const EMPTY: Partial<ShowPage> = { name: '', text: '', hosts: [], playlists: [], streamers: [], podcast_id: null, auto_publish: false, alerts: true, announce: 0, is_enabled: true }
 
@@ -84,6 +85,7 @@ export function ShowsPage() {
           ))}
         </ul>
       )}
+      {q.data && <SharedShows shows={q.data} />}
       {edit && <ShowForm x={edit} onClose={() => setEdit(null)} onSaved={again} />}
       {poster && <Poster x={poster} onClose={() => setPoster(null)} />}
       {recordings && <Recordings x={recordings} onClose={() => setRecordings(null)} />}
@@ -232,9 +234,14 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                 </p>
               </div>
               {s.can('podcasts') && r.end && (
-                <LinkButton small to={s.link(`shows/recordings/${r.id}/videos`)} icon={<Clapperboard className="size-4" />}>
-                  {t('short_videos')}
-                </LinkButton>
+                <>
+                  <LinkButton small to={s.link(`shows/recordings/${r.id}/words`)} icon={<Scissors className="size-4" />}>
+                    {t('edit_from_the_words')}
+                  </LinkButton>
+                  <LinkButton small to={s.link(`shows/recordings/${r.id}/videos`)} icon={<Clapperboard className="size-4" />}>
+                    {t('short_videos')}
+                  </LinkButton>
+                </>
               )}
               {r.episode ? (
                 pod ? (

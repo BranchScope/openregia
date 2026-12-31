@@ -1,6 +1,6 @@
 """Short videos from the recordings: a DJ (a synthetic voice) talks, plays music and talks again. The words are recognized, the music is left out, the video has them."""
 from lib import *
-import http.server, threading, urllib.request
+import re, http.server, threading, urllib.request, math, cmath, array
 c=admin(); S="/api/stations/demo"; MODEL={"ggml-base-q5_1.bin":59707625,"ggml-small-q5_1.bin":190085487}
 def wait(f,t=60,every=1):
     e=time.time()+t
@@ -45,6 +45,22 @@ def ready(): x=c.get(R+"/transcript"); seen.add(x["state"]["status"]); return x 
 t=wait(ready,300,.2); x=t["transcript"]; check("then it works",x is not None,t["state"]); print("   ",round(time.time()-at),"s",seen)
 p=x["phrases"]; said=" ".join(y["text"] for y in p if not y["music"]).lower(); print("   ",[(round(y["from"],1),round(y["to"],1),"MUSIC" if y["music"] else "",y["text"]) for y in p]); check("the words are those",sum(w in said for w in("morning","weather","raining","neighbor","water","messages","garden","swimming pool","cat"))>=7,said); check("the language too",x["language"]=="en",x["language"])
 check("in order, with their times",all(a["to"]<=b["from"]+.3 for a,b in zip(p,p[1:])) and all(y["words"] for y in p)); best=x["best"]; b=[(p[m["from"]],p[m["to"]]) for m in best]; check("it suggests moments",best and all(14<=z["to"]-a["from"]<=62 for a,z in b) and not any(y["music"] for m in best for y in p[m["from"]:m["to"]+1]),best)
+
+print("== edited from the words")
+e=lambda: c.get(R+"/edit"); full=x["length"]; check("no copy yet",e()["ready"] is False and e()["cuts"]==[] and e()["state"]["status"]=="none",e())
+c.put(R+"/edit",{"cuts":[]}); check("nothing to take out",c.status==400,c.status); c.put(R+"/edit",{"cuts":[[0,full]]}); r=wait(lambda: (lambda y: y if y["state"]["status"]=="error" else None)(e()),60); check("nothing would be left: it says so",r["state"]["status"]=="error" and "left" in r["state"]["error"] and not r["ready"],r)
+line=next(y for y in p if "neighbor" in y["text"].lower()); after=next(y for y in p if y["from"]>=line["to"]-.01); talk=[y for y in p if not y["music"]]; i=max(range(1,len(talk)),key=lambda j: talk[j]["from"]-talk[j-1]["to"]); song=[talk[i-1]["to"],talk[i]["from"]]
+cuts=[[line["words"][0]["from"],after["from"]],song]; gone=sum(b-a for a,b in cuts); c.put(R+"/edit",{"cuts":cuts}); check("it starts",c.status==200,c.status); r=wait(lambda: (lambda y: y if y["ready"] or y["state"]["status"]=="error" else None)(e()),60); check("the copy is there, as long as it should be",r["ready"] and abs(r["length"]-(full-gone))<.6 and len(r["cuts"])==2,(r,full,gone))
+cut=c.get(R+"/audio?edited=1"); open("cut.mp3","wb").write(cut); o=c.get(R+"/audio"); check("the recording is whole",len(o)>len(cut)>1000,(len(o),len(cut))); print("   ","song",song,[(y["from"],y["to"],y["music"],y["words"][-1:]) for y in p if y["music"] or y["to"]>song[0]-2 and y["from"]<song[1]+2])
+
+def seconds(f): # how much of the three notes of the song there is in each second
+    a=array.array("h",subprocess.run(["ffmpeg","-v","error","-i",f,"-ac","1","-ar","4000","-f","s16le","-"],capture_output=True).stdout); note=lambda x,n: 2*abs(sum(v*cmath.exp(-2j*math.pi*n*i/4000) for i,v in enumerate(x)))/len(x)/32768
+    return [min(note(a[i:i+4000],n) for n in(220,277,330)) for i in range(0,len(a)-3999,4000)]
+tones=[round(max(-90,20*math.log10(max(1e-5,v))),1) for v in seconds("cut.mp3")]; print("   ",tones); check("the song is gone",sum(v>-26 for v in tones)<=2,tones)
+pub=c.post(f"{S}/shows/{sh['id']}/recordings/{rec}"); ep=lambda: next(y for y in c.get(f"{S}/podcasts/{pub['podcast']}/episodes") if y["id"]==pub["episode"]) if True else None
+check("the episode is the copy",c.status==200 and abs(ep()["length"]-r["length"])<.6,(c.status,pub))
+c.put(R+"/edit",{"cuts":[song]}); r2=wait(lambda: (lambda y: y if y["state"]["status"]=="none" and len(y["cuts"])==1 else None)(e()),60); c.post(R+"/edit/episode"); check("a new copy takes its place in the episode",c.status==200 and abs(ep()["length"]-r2["length"])<.6 and r2["length"]>r["length"],(c.status,ep(),r2))
+c.delete(R+"/edit"); check("the copy can go, the recording stays",c.status==200 and not e()["ready"] and len(c.get(R+"/audio"))==len(o)); c.get(R+"/audio?edited=1"); check("no copy, no file",c.status==404,c.status)
 
 print("== the video")
 a,z=b[0]; bad=c.post(R+"/clips",{"from":5,"to":500}); check("not too long",c.status==400,bad)

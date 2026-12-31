@@ -36,7 +36,7 @@ export function ClipsPage() {
 }
 
 /** Before anything else the server has to listen to the recording. */
-function Begin({ rec, d, again }: { rec: number; d: TranscriptState; again: () => void }) {
+export function Begin({ rec, d, again, intro = t('short_videos_intro'), action = t('find_the_best_moments') }: { rec: number; d: TranscriptState; again: () => void; intro?: string; action?: string }) {
   const s = useStation()
   const { busy, run } = useAction()
   const [way, setWay] = useState<'precise' | 'fast'>(d.prefer_precise ? 'precise' : 'fast')
@@ -65,7 +65,7 @@ function Begin({ rec, d, again }: { rec: number; d: TranscriptState; again: () =
   return (
     <Panel>
       <div className="grid max-w-2xl gap-5">
-        <p className="text-lg">{t('short_videos_intro')}</p>
+        <p className="text-lg">{intro}</p>
         {d.state.error && <ErrorBox error={new Error(d.state.error)} />}
         <Choice
           value={way}
@@ -91,7 +91,7 @@ function Begin({ rec, d, again }: { rec: number; d: TranscriptState; again: () =
               })
             }
           >
-            {t('find_the_best_moments')}
+            {action}
           </Button>
         </div>
       </div>

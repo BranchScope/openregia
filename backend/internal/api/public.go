@@ -59,11 +59,17 @@ func (s *Server) publicRoutes() {
 
 	pub("GET", "/requests", "tracks_that_can_be_requested", false, requestable)
 	pub("POST", "/requests", "request_a_track", false, s.requestSong)
+	pub("GET", "/past", "tracks_you_can_go_back_to", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).PastSongs()) })
 	pub("POST", "/vote", "vote_for_the_track_on_air_value", false, s.voteSong)
 	pub("POST", "/messages", "write_to_the_studio", false, s.writeMessage)
 	pub("POST", "/voice-message", "record_a_message_for_the_studio", false, s.sendVoice)
 	pub("GET", "/next-vote", "the_vote_for_the_next_track", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).NextVote()) })
 	pub("POST", "/next-vote", "vote_for_the_next_track", false, s.voteNext)
+
+	pub("GET", "/quiz", "the_quiz_that_is_open", true, publicQuiz)
+	pub("POST", "/quiz/{id}", "answer_a_quiz", false, s.answerQuiz)
+	pub("GET", "/chart", "the_last_weekly_chart", true, publicChart)
+	pub("GET", "/day", "what_went_on_air_in_a_day", false, s.publicDay)
 
 	// ------------------------------------------------ on demand
 	pub("GET", "/ondemand", "tracks_to_listen_to_on_demand", false, onDemand)
@@ -96,7 +102,7 @@ func publicStation(c *Ctx) error {
 	if st.EnableOnDemand {
 		c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Count(&od)
 	}
-	return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "requests": st.EnableRequests,
+	return c.JSON(map[string]any{"standby": c.App.StandbyAddress(), "nowplaying": c.App.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
 		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "recommends": st.Recommend.Enabled || st.Recommend.MainLink})
 }
 
@@ -128,6 +134,9 @@ func (s *Server) publicEvents(c *Ctx) error {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
 			send("next-vote", b)
+		}
+		if q := core.QuizView(c.App.Engine(c.Station.ID).Quiz()); q != nil {
+			send("quiz", q)
 		}
 	})
 }

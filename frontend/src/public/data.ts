@@ -5,7 +5,7 @@ import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { remember, useRadio } from '@/lib/radio'
 import type { Source } from '@/lib/radio'
-import type { Ballot, Look, NowPlaying, Theme } from '@/lib/types'
+import type { Ballot, Look, NowPlaying, PublicQuiz, Theme } from '@/lib/types'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
 
@@ -32,6 +32,9 @@ export interface Pub {
   messages: boolean
   voice_messages: boolean
   next_vote: boolean
+  dedications: boolean
+  chart: boolean
+  days: boolean
   requests: boolean
   on_demand: boolean
   on_demand_download: boolean
@@ -62,11 +65,12 @@ export function usePub(short: string) {
 export function useLive(short: string, first?: NowPlaying) {
   const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
   const [ballot, setBallot] = useState<Ballot | null>(null)
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot }) : undefined), [short])
+  const [quiz, setQuiz] = useState<PublicQuiz | null>(null)
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz }) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it
-  return now && shown && { ...now, np: shown, ballot }
+  return now && shown && { ...now, np: shown, ballot, quiz }
 }
 
 /** CSS and code added by the station. */

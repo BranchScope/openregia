@@ -38,7 +38,7 @@ export function Shifts({ djs }: { djs: Streamer[] }) {
               <p className="text-muted">
                 {x.name}
                 {x.for && ` (${t('in_place_of_name', { name: x.for })})`}
-                {x.note && ` «${x.note}»`}
+                {x.note && ` ${t('quoted_text', { text: x.note })}`}
               </p>
             </div>
             {!!x.asking && (
@@ -133,7 +133,7 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
                   <When x={x} tz={tz} />
                   <p className="text-muted">
                     {x.name}
-                    {x.note && ` «${x.note}»`}
+                    {x.note && ` ${t('quoted_text', { text: x.note })}`}
                   </p>
                 </div>
                 <Button small variant="primary" busy={busy === 't' + x.asking} onClick={() => void run('t' + x.asking, () => go('take', { id: x.asking }), t('the_shift_is_yours'))}>

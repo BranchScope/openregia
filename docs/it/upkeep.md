@@ -32,7 +32,7 @@ OpenRegia guarda ogni dieci secondi e scrive una riga ogni cinque minuti. Le con
 
 ### Prometheus e Grafana
 
-Se li usi già, gli stessi numeri sono in `/api/metrics`. Crea una chiave API in **Account > Chiavi API**, con un utente che può vedere il server, e aggiungi questo a `prometheus.yml`:
+Se li usi già, gli stessi numeri sono in `/api/metrics`. Crea una chiave API in **Il mio account > Chiavi API**, con un utente che può vedere il server, e aggiungi questo a `prometheus.yml`:
 
 ```yaml
 scrape_configs:

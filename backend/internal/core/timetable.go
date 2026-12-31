@@ -104,7 +104,7 @@ func (e *Engine) tick() {
 		e.switchRemote(from, to)
 	}
 	if len(first) > 0 {
-		if err := e.PlayFirst(first, !live && to == 0); err != nil {
+		if err := e.PlayFirst(first, !live && to == 0 && e.SharedOn() == nil); err != nil {
 			slog.Warn("interruption failed", "station", e.id, "err", err)
 		}
 	} else if refresh {

@@ -101,11 +101,13 @@ type Mount struct {
 	keep      float64                  // seconds set aside, when MaxBurst is not enough
 	pos       int64                    // of the master: the samples of the broadcast up to now
 	sounded   time.Time                // the last sound of the master, whoever sent it
-	followers map[chan *chunk]struct{} // who encodes the master
+	followers map[chan *chunk]struct{} // who encodes the master, or keeps the last minutes
 	lazy      *Lazy                    // nil: always on
 	leaving   bool                     // from now on it is always on, once its sound arrives
 	awake     bool
 	quiet     time.Time // the last time somebody was there
+
+	past atomic.Pointer[Past] // the last minutes, if one can go back
 }
 
 // Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
@@ -209,7 +211,7 @@ func (m *Mount) setLazy(l *Lazy, changed bool) { // with mu held
 	}
 	if m.awake && (changed || l.Format != m.lazy.Format) {
 		m.sleep()
-		if len(m.clients) > 0 {
+		if len(m.clients) > 0 || len(m.followers) > 0 {
 			go m.wake(0) // with the new settings
 		}
 	}
@@ -458,13 +460,13 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 		m.sounded = m.lastData
 		m.pos += int64(len(d) / masterBlock)
 		c.till = m.pos
-		for f := range m.followers {
-			select {
-			case f <- c:
-			default:
-				delete(m.followers, f)
-				close(f)
-			}
+	}
+	for f := range m.followers {
+		select {
+		case f <- c:
+		default:
+			delete(m.followers, f)
+			close(f)
 		}
 	}
 	if !header { // whoever joins gets the headers of an Ogg stream separately
@@ -484,6 +486,9 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 		}
 	}
 	for cl := range m.clients {
+		if cl.ch == nil { // listening to the past
+			continue
+		}
 		select {
 		case cl.ch <- c:
 		default: // too slow: better to have it reconnect than to eat up memory
@@ -598,6 +603,10 @@ type Meta struct {
 	// going and protect it from network gaps, but they are also the delay with which everything else is heard.
 	Burst float64
 	Tag   string
+	// From is the moment of the broadcast to start from. Zero is live.
+	From time.Time
+	// Part, when there is one, is all they receive: from a moment to another, zero until it comes. No beginning: it is over.
+	Part func() (from, to time.Time)
 }
 
 // bytes converts seconds of audio to bytes, at the quality of the mount.
@@ -624,13 +633,22 @@ func syncOffset(b []byte) int {
 	return 0
 }
 
-// Serve sends the audio to a listener for as long as they stay connected.
-func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string, meta Meta) {
+// visit is a listener who has just come in.
+type visit struct {
+	c     *Client
+	kind  string // of the sound
+	rc    *http.ResponseController
+	send  func(b []byte, title string) bool
+	leave func()
+}
+
+// welcome answers a listener and writes them down. nil: they may not stay, or only asked what there is.
+func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip string, meta Meta) *visit {
 	ua := r.UserAgent()
 	if h.Allow != nil {
 		if err := h.Allow(m.StationID, ip, ua); err != nil {
 			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
-			return
+			return nil
 		}
 	}
 	from := m // who the sound comes from
@@ -644,7 +662,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	if ct == "" || (!online && time.Since(from.last()) > SourceGrace) {
 		w.Header().Set("Retry-After", "5")
 		http.Error(w, i18n.T(i18n.Lang(r), "the_station_isnt_broadcasting"), http.StatusServiceUnavailable)
-		return
+		return nil
 	}
 	icy := r.Header.Get("Icy-MetaData") == "1" && !isOgg(ct)
 	hd := w.Header()
@@ -663,7 +681,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		hd["icy-metaint"] = []string{strconv.Itoa(metaInt)}
 	}
 	if r.Method == http.MethodHead {
-		return
+		return nil
 	}
 	hd.Set("Transfer-Encoding", "identity") // neither a length nor chunks, as every radio does: each piece leaves in one go
 	w.WriteHeader(http.StatusOK)
@@ -671,11 +689,11 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	out := &icyWriter{w: w, icy: icy, left: metaInt, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.ch, c.Tag = make(chan *chunk, clientBuffer), meta.Tag
+	c.Tag = meta.Tag
 	if h.OnConnect != nil {
 		h.OnConnect(c)
 	}
-	defer func() {
+	leave := func() {
 		m.mu.Lock()
 		delete(m.clients, c)
 		m.mu.Unlock()
@@ -683,13 +701,37 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		if h.OnDisconnect != nil {
 			h.OnDisconnect(c)
 		}
-	}()
+	}
 	send := func(b []byte, title string) bool {
 		out.title = title
 		n, err := out.Write(b)
 		c.Bytes.Add(int64(n))
 		return err == nil
 	}
+	return &visit{c, ct, rc, send, leave}
+}
+
+// Serve sends the audio to a listener for as long as they stay connected.
+func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string, meta Meta) {
+	v := h.welcome(w, r, m, ip, meta)
+	if v == nil {
+		return
+	}
+	defer v.leave()
+	if meta.Part != nil {
+		h.part(r.Context(), m, v, meta)
+		return
+	}
+	if p := m.past.Load(); p != nil && !meta.From.IsZero() {
+		m.mu.Lock()
+		m.clients[v.c] = struct{}{}
+		m.mu.Unlock()
+		h.changes.Add(1)
+		p.play(r.Context(), v, meta)
+		return
+	}
+	c, ct, rc, send := v.c, v.kind, v.rc, v.send
+	c.ch = make(chan *chunk, clientBuffer)
 	if len(meta.Intro) > 0 && !isOgg(ct) && !h.playIntro(r, c, send, meta.Intro, m.Bitrate, meta.Burst) {
 		// The intro uses the client already registered: it joins the mount only afterwards.
 		return

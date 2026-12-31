@@ -11,8 +11,10 @@ import { useMessages, useStation } from '@/lib/station'
 import type { Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
+import { Dedications } from '@/ui/dedications'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
+import { StudioQuizzes } from './quizzes'
 
 export function StudioPage() {
   const s = useStation()
@@ -49,6 +51,8 @@ export function StudioPage() {
         />
         <div className="grid content-start gap-5">
           <LiveChat />
+          <StudioQuizzes />
+          <Dedications />
           <Messages compact />
         </div>
       </div>
@@ -206,7 +210,7 @@ export function Messages({ compact }: { compact?: boolean }) {
                   <strong>{m.name || t('anonymous')}</strong> <span className="text-note text-muted">{ago(m.created_at)}</span>
                 </p>
                 {m.length > 0 && <Spoken m={m} />}
-                {m.text && <p className="text-sm leading-relaxed break-words">{m.length > 0 ? `«${m.text}»` : m.text}</p>}
+                {m.text && <p className="text-sm leading-relaxed break-words">{m.length > 0 ? t('quoted_text', { text: m.text }) : m.text}</p>}
               </div>
               <IconButton label={t('delete_the_message')} onClick={() => void api.del(`${s.base}/messages/${m.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'messages'] }))}>
                 <Trash2 className="size-4" />

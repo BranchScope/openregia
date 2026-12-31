@@ -90,6 +90,7 @@ export function CalendarPage() {
   const today = local(now, tz)
   const open = (it: CalItem) => {
     if (it.kind === 'streamer') nav(s.link('djs'))
+    else if (it.kind === 'shared') nav(s.link('shows'))
     else setEdit(pls.find((p) => p.id === it.id) ?? null)
   }
   return (
@@ -171,10 +172,10 @@ export function CalendarPage() {
                     </button>
                   ))}
                 {boxes.map((b) => {
-                  const c = b.it.kind === 'streamer' ? '#e0352b' : b.it.color || '#2f6f73'
+                  const c = b.it.kind === 'streamer' ? '#e0352b' : b.it.kind === 'shared' ? '#7a4fd0' : b.it.color || '#2f6f73'
                   return (
                     <button
-                      key={b.it.kind + b.it.item_id + b.top}
+                      key={b.it.kind + (b.it.item_id || b.it.id) + b.top}
                       type="button"
                       title={`${b.it.title}, ${b.it.point ? t('at_time', { time: hour(b.it.start, tz) }) : hourRange(b.it.start, b.it.end, tz)}${b.it.enabled ? '' : t('off_in_brackets')}`}
                       onClick={() => open(b.it)}

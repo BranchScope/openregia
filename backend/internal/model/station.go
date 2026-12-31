@@ -22,8 +22,11 @@ type Station struct {
 	DisconnectBan          int  `json:"disconnect_ban"` // seconds of block after being kicked out
 	EnableOnDemand         bool `json:"enable_on_demand"`
 	EnableOnDemandDownload bool `json:"enable_on_demand_download"`
+	BackMinutes            int  `json:"back_minutes"` // how far back people can go while listening. 0: they cannot
 	EnableHLS              bool `json:"enable_hls"`
 	EnableVotes            bool `json:"enable_votes"`
+	Dedications            bool `json:"dedications"` // the words of those who request a track, once approved, are for everybody
+	HideDays               bool `json:"hide_days"`   // no page with what went on air day by day
 	EnableMessages         bool `json:"enable_messages"`
 	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say
 	TranscribeMessages     bool `json:"transcribe_messages"`   // and the server writes it down
@@ -37,6 +40,7 @@ type Station struct {
 	Video     VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
 	NextVote  NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
 	Host      HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
+	Chart     ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
 	RecordingsStorageID uint `json:"recordings_storage_id"`

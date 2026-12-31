@@ -90,7 +90,7 @@ export interface Branding {
 }
 export type Look = 'classic' | 'dial' | 'poster' | 'cassette' | 'sky' | 'sleeve'
 export type FontId = 'archivo' | 'saira' | 'anybody' | 'shantell' | 'forum' | 'hanken'
-export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'messages' | 'podcasts' | 'shows' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
+export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'chart' | 'messages' | 'podcasts' | 'shows' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
 export interface Block {
   id: string
   kind: BlockKind
@@ -144,12 +144,16 @@ export interface Station {
   disconnect_ban: number
   enable_on_demand: boolean
   enable_on_demand_download: boolean
+  back_minutes: number
   enable_hls: boolean
   enable_votes: boolean
   enable_messages: boolean
   enable_voice_messages: boolean
   transcribe_messages: boolean
   next_vote: NextVote
+  chart: ChartConfig
+  dedications: boolean
+  hide_days: boolean
   host: Host
   history_items: number
   max_listeners: number
@@ -176,6 +180,8 @@ export interface Song {
   duration: number
   playlist?: string
   is_request: boolean
+  /** What whoever asked for it wrote, when everybody may read it. */
+  dedication?: { from: string; text: string }
   media_id?: number
   votes: number
   play?: string // past tracks only: the id to play it again, if the station allows it
@@ -213,6 +219,71 @@ export interface Ballot {
   total: number
   winner: number
   open: boolean
+}
+/** What the listeners know about a quiz. */
+export interface PublicQuiz {
+  id: number
+  question: string
+  choices: string[]
+  prize: string
+  mode: 'first' | 'draw'
+  contact: boolean
+  open: boolean
+  closes_at: string | null
+  answer: string
+  winner: string
+}
+export interface QuizAnswer {
+  id: number
+  name: string
+  contact: string
+  text: string
+  right: boolean
+  place: string
+  created_at: string
+}
+export interface Quiz {
+  id: number
+  question: string
+  choices: string[]
+  answers: string[]
+  prize: string
+  mode: 'first' | 'draw'
+  minutes: number
+  contact: boolean
+  chat: boolean
+  video: boolean
+  status: 'draft' | 'open' | 'closed'
+  opened_at: string | null
+  closes_at: string | null
+  closed_at: string | null
+  total: number
+  right: number
+  winner: QuizAnswer | null
+}
+export interface ChartRow {
+  place: number
+  was: number
+  weeks: number
+  title: string
+  artist: string
+  art: string
+  score: number
+  votes: number
+  requests: number
+  plays: number
+}
+export interface ChartConfig {
+  enabled: boolean
+  air: boolean
+  size: number
+  day: number
+  time: number
+  votes: number
+  requests: number
+  plays: number
+  voice: string
+  speed: number
 }
 export interface SmartRules {
   enabled: boolean
@@ -292,6 +363,8 @@ export interface NowPlaying {
   now: Song | null
   next: Song | null
   history: Song[]
+  /** How far back whoever listens can go. */
+  back?: { url: string; minutes: number; since: string }
   time: string
 }
 export interface LiveVideo {
@@ -558,7 +631,7 @@ export interface PlaylistSong {
   key: string
 }
 export interface CalItem {
-  kind: 'playlist' | 'streamer'
+  kind: 'playlist' | 'streamer' | 'shared'
   id: number
   item_id: number
   title: string
@@ -570,6 +643,30 @@ export interface CalItem {
   loop_once: boolean
   /** The show with a page of its own, on the public schedule. */
   show?: number
+}
+/** A show of this radio that another one broadcasts too. */
+export interface GivenShow {
+  id: number
+  show_id: number
+  name: string
+  link: string
+  partner: string
+  page: string
+  listeners: number
+  on_air: boolean
+  seen_at: string | null
+}
+/** A show of another radio that goes on air here. */
+export interface TakenShow {
+  id: number
+  name: string
+  text: string
+  from: string
+  page: string
+  times: { start: string; end: string }[]
+  is_enabled: boolean
+  error: string
+  on_air: boolean
 }
 /** A show as the control panel sees it. */
 export interface ShowPage {
@@ -603,6 +700,7 @@ export interface SpokenPhrase {
   to: number
   text: string
   music: boolean
+  words: { from: number; to: number; text: string }[]
 }
 export interface Transcript {
   language: string
@@ -618,6 +716,15 @@ export interface TranscriptState {
   precise: number
   prefer_precise: boolean
   recording: { id: number; start: string; end: string | null; host: string; here: boolean }
+}
+/** The copy of a recording without the pieces taken out. */
+export interface RecordingEdit {
+  state: { status: 'none' | 'waiting' | 'working' | 'error'; progress: number; error: string }
+  cuts: [number, number][]
+  ready: boolean
+  size: number
+  length: number
+  episode: number | null
 }
 /** A short video for social media. */
 export interface Clip {
@@ -829,6 +936,8 @@ export interface SongRequest {
   id: number
   name: string
   message: string
+  /** Whether everybody can read the message. Null: nobody decided yet. */
+  approved: boolean | null
   created_at: string
   played_at: string | null
   media: Media | null

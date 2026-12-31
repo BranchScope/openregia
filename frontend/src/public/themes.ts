@@ -66,6 +66,7 @@ const all: [BlockKind, boolean][] = [
   ['about', false],
   ['history', true],
   ['requests', true],
+  ['chart', false],
   ['messages', true],
   ['shows', false],
   ['podcasts', false],

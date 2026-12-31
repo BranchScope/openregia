@@ -32,7 +32,7 @@ const locate = (from: string, name: string) => {
   return p ? ['', '.ts', '.tsx', '/index.ts', '/index.tsx'].map((x) => p + x).find(isFile) : undefined
 }
 
-/** The files that come with some others. What is fetched later counts only inside the folder of the public page. */
+/** The files that come with some others. What is fetched later counts in the folder of the public page, and for the pages that do not wait for all the texts. */
 function together(roots: string[]) {
   const seen = new Set<string>()
   const visit = (file?: string) => {
@@ -40,7 +40,8 @@ function together(roots: string[]) {
     seen.add(file)
     const code = readFileSync(file, 'utf8')
     for (const m of code.matchAll(/^(?:import|export)\s(?!type\s)(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]/gm)) visit(locate(file, m[1]))
-    if (file.startsWith(join(src, 'public'))) for (const m of code.matchAll(/\bimport\(['"]([^'"]+)['"]\)/g)) visit(locate(file, m[1]))
+    const later = file.startsWith(join(src, 'public')) ? code : file === join(src, 'app.tsx') ? code.replace(/^.*allTexts\(\).*$/gm, '') : ''
+    for (const m of later.matchAll(/\bimport\(['"]([^'"]+)['"]\)/g)) visit(locate(file, m[1]))
   }
   roots.forEach((r) => visit(join(src, r)))
   return [...seen]
