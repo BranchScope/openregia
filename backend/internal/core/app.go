@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/subtle"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -284,10 +285,9 @@ func (a *App) seed() error {
 func (a *App) closeOpen() {
 	end := time.Now()
 	// After a power cut the computer may come back hours later, and nobody was listening in the meantime.
-	var last *time.Time
-	a.DB.Model(&model.Vital{}).Select("max(moment)").Scan(&last)
-	if last != nil { // a row is written when its five minutes are over: the server was on for another five, at most
-		if at := last.Add(2 * vitalBucket); at.Before(end) {
+	var last sql.NullTime
+	if err := a.DB.Model(&model.Vital{}).Select("max(moment)").Row().Scan(&last); err == nil && last.Valid { // a row is written when its five minutes are over: the server was on for another five, at most
+		if at := last.Time.Add(2 * vitalBucket); at.Before(end) {
 			end = at
 		}
 	}

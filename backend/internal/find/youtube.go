@@ -48,6 +48,9 @@ func askYouTube(ctx context.Context, query string) ([]Song, error) {
 		return nil, err
 	}
 	b, err := read(ctx, client, "POST", youtubeSearch, bytes.NewReader(body), map[string]string{"Content-Type": "application/json"})
+	if errors.Is(err, errForbidden) { // there is nothing to be let into: it is how this one says "not so fast"
+		return nil, ErrSlow
+	}
 	if err != nil {
 		return nil, err
 	}

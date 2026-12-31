@@ -52,6 +52,8 @@ var (
 	ErrLarge   = errors.New("this file is too large")
 	ErrRefused = errors.New("this address is not served") // it takes this computer for a program that collects everything
 	ErrSlow    = errors.New("too many questions in a row")
+
+	errForbidden = errors.New("403 Forbidden")
 )
 
 const answerMax = 8 << 20
@@ -73,8 +75,10 @@ func read(ctx context.Context, client *http.Client, method, url string, body io.
 	defer res.Body.Close()
 	switch res.StatusCode {
 	case http.StatusOK:
-	case http.StatusForbidden, http.StatusTooManyRequests:
-		return nil, errors.Join(ErrSlow, errors.New(res.Status))
+	case http.StatusForbidden:
+		return nil, errForbidden
+	case http.StatusTooManyRequests:
+		return nil, ErrSlow
 	default:
 		return nil, errors.New(res.Status)
 	}

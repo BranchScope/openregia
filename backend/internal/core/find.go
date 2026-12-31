@@ -461,7 +461,7 @@ func (a *App) WorkDone(m *model.MusicSource, id uint, reason, ext string, body i
 		a.fetched(&f, "", err)
 		return nil
 	}
-	if !audio.IsAudio("x" + ext) {
+	if ext = strings.ToLower(filepath.Ext("x" + ext)); !audio.IsAudio("x" + ext) { // only the end of the name: it could say to go elsewhere
 		return i18n.Err("the_file_isnt_valid_audio_or_its_damaged")
 	}
 	dir, err := os.MkdirTemp(a.Path("tmp"), "find-*")
@@ -469,7 +469,7 @@ func (a *App) WorkDone(m *model.MusicSource, id uint, reason, ext string, body i
 		return err
 	}
 	defer os.RemoveAll(dir)
-	to, err := os.Create(filepath.Join(dir, "song"+strings.ToLower(ext)))
+	to, err := os.Create(filepath.Join(dir, "song"+ext))
 	if err != nil {
 		return err
 	}
