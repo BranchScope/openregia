@@ -18,6 +18,8 @@ That option is off to begin with: to let people hear a recording again, the musi
 
 From version 1.8.0. In the recordings of a show press **Edit from the words**: the server writes down what is said, then you work on the text as in a letter. Drag over a sentence, take it out, and it disappears from the sound too.
 
+![Editing from the words: the text of a show, with every "um" crossed out, and the length of the edited copy on the side](img/words.webp)
+
 - **All at once** takes out the songs, shortens the pauses or removes the "um". Every cut has a soft edge, so it doesn't click.
 - A double click on a word plays from there. What you take out is only crossed out until you press **Make the copy**.
 - **The recording stays as it is**: you get a second file, that you can download or put in the episode, even one that is already published.
@@ -43,7 +45,7 @@ From version 1.8.0 two stations with OpenRegia can broadcast the same show at th
 
 That's all. Times, name and later changes arrive by themselves, and the show appears in the schedule of both.
 
-- **It moves over when the show really begins.** The other station connects half a minute before, unheard, then asks every two seconds whether the show has started. If the host is late, its own music goes on until they arrive. If the show runs over, it stays, for up to a quarter of an hour.
+- **It moves over when the show really begins.** From half a minute before, the other station asks every two seconds whether the show has started, and only then takes its sound. If the host is late, its own music goes on until they arrive. If the show runs over, it stays, for up to a quarter of an hour.
 - **It is about eight seconds behind**, a reserve that covers the small hiccups of the line. The change takes this into account, so nobody hears what the first station had on before, nor what comes after.
 - **If the line drops for longer**, the music of the second station covers the hole, and the show comes back as soon as it can.
 - The titles come from the first station, and the history says where each track came from.

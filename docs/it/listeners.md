@@ -2,6 +2,8 @@
 
 Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica può fare le cose di questa pagina. Ognuna ha il suo interruttore, quasi tutti in **Impostazioni > Cosa possono fare gli ascoltatori**. Sono arrivate tutte con la versione 1.8.0.
 
+![La pagina pubblica durante un quiz: la domanda, le tre scelte e il premio, sotto il lettore](../img/it/listeners.webp)
+
 | Cosa | Dove si accende | All'inizio |
 |---|---|---|
 | [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |

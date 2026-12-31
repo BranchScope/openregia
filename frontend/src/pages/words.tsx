@@ -324,8 +324,8 @@ const Paragraph = memo(function Paragraph({ items, a, b, off, from, to, now }: {
               key={i}
               data-i={i}
               className={cx(
-                'cursor-pointer box-decoration-clone py-0.5',
-                x.kind === 'word' ? 'px-[0.15em]' : 'mx-1 rounded-full border whitespace-nowrap border-dashed border-line px-2.5 text-sm text-muted',
+                'inline-block max-w-full cursor-pointer leading-normal break-words py-0.5',
+                x.kind === 'word' ? 'px-[0.15em]' : 'mx-1 rounded-full border border-dashed border-line px-2.5 text-sm text-muted',
                 cut && 'text-muted line-through decoration-2 opacity-60',
                 x.music && x.kind === 'word' && !cut && 'text-muted italic',
                 on ? 'bg-brand-soft' : 'hover:bg-sunken',

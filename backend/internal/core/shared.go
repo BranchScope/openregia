@@ -31,7 +31,7 @@ import (
 // later. If the other radio disappears, it comes back at once.
 
 const (
-	sharedEarly = 30 * time.Second // it starts asking before the show
+	sharedEarly = 30 * time.Second // it starts asking before the show, and the show may end this much before its time
 	sharedFade  = time.Second      // of the passage between two tracks, how much still belongs to the first one
 	sharedOver  = 15 * time.Minute // how long a show may go on after its time
 	sharedAsk   = 2 * time.Second
@@ -150,11 +150,17 @@ func (e *Engine) showSpan(sh *model.Show, now time.Time) (on bool, began, ended 
 		if q.Order("started_at").Limit(1).Find(&first).RowsAffected == 0 || q.Order("started_at DESC").Limit(1).Find(&last).RowsAffected == 0 {
 			continue
 		}
-		if now.Before(slot.End) || last.EndedAt == nil { // the last track plays to its end
+		if last.EndedAt == nil { // the last track plays to its end
+			return true, first.StartedAt, time.Time{}
+		}
+		// What comes after is chosen in advance, by how long things should last: it may start a little before its time.
+		over := e.app.DB.Where("station_id = ? AND started_at >= ? AND started_at >= ? AND started_at < ? AND visible AND campaign_id IS NULL AND announce_id IS NULL",
+			e.id, *last.EndedAt, slot.End.Add(-sharedEarly), slot.End).Limit(1).Find(&model.SongHistory{}).RowsAffected > 0
+		if !over && now.Before(slot.End) {
 			return true, first.StartedAt, time.Time{}
 		}
 		began, ended = first.StartedAt, *last.EndedAt
-		if slot.End.After(ended) {
+		if !over && slot.End.After(ended) {
 			ended = slot.End
 		}
 	}

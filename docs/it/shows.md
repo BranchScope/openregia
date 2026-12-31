@@ -18,6 +18,8 @@ All'inizio l'opzione è spenta: per far riascoltare una registrazione, la musica
 
 Dalla versione 1.8.0. Nelle registrazioni di un programma premi **Monta dalle parole**: il server scrive quello che viene detto, poi lavori sul testo come in una lettera. Trascina su una frase, toglila, e sparisce anche dal suono.
 
+![Il montaggio dal testo: le parole di un programma, con ogni «ehm» barrato, e di fianco la durata della copia montata](../img/it/words.webp)
+
 - **In un colpo solo** toglie le canzoni, accorcia le pause o elimina gli "ehm". Ogni taglio ha i bordi sfumati, così non si sente lo scatto.
 - Un doppio clic su una parola fa ascoltare da lì. Quello che togli resta solo barrato finché non premi **Crea la copia**.
 - **La registrazione resta com'è**: ottieni un secondo file, da scaricare o da mettere nella puntata, anche se è già pubblicata.
@@ -43,7 +45,7 @@ Dalla versione 1.8.0 due radio con OpenRegia possono trasmettere lo stesso progr
 
 Basta così. Orari, nome e modifiche arrivano da soli, e il programma compare nel palinsesto di tutte e due.
 
-- **Il passaggio avviene quando il programma comincia davvero.** L'altra radio si collega mezzo minuto prima, senza farsi sentire, poi chiede ogni due secondi se il programma è iniziato. Se chi conduce è in ritardo, la sua musica continua finché non arriva. Se il programma va lungo resta collegata, fino a un quarto d'ora.
+- **Il passaggio avviene quando il programma comincia davvero.** Da mezzo minuto prima l'altra radio chiede ogni due secondi se il programma è iniziato, e solo allora ne prende il suono. Se chi conduce è in ritardo, la sua musica continua finché non arriva. Se il programma va lungo resta collegata, fino a un quarto d'ora.
 - **È indietro di circa otto secondi**, una riserva che copre i piccoli singhiozzi della linea. Il passaggio ne tiene conto: nessuno sente cosa c'era prima sulla prima radio, né cosa viene dopo.
 - **Se la linea cade più a lungo**, la musica della seconda radio copre il buco e il programma torna appena può.
 - I titoli arrivano dalla prima radio, e la cronologia dice da dove viene ogni brano.

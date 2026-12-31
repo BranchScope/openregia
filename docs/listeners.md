@@ -2,6 +2,8 @@
 
 Besides listening, voting and asking for a track, whoever opens your public page can do the things on this page. Each one has its switch, almost all under **Settings > What listeners can do**. All of them arrived with version 1.8.0.
 
+![The public page during a quiz: the question, the three choices and the prize, under the player](img/listeners.webp)
+
 | What | Where you turn it on | To begin with |
 |---|---|---|
 | [Going back](#going-back) | Settings | Off |
