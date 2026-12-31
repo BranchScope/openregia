@@ -57,6 +57,8 @@ Fai puntare il dominio al server con un record DNS di tipo A, poi installa con `
 
 I browser concedono il microfono solo alle pagine sicure: per andare in diretta dal browser serve HTTPS (oppure `localhost`).
 
+Con **Porta sempre i visitatori su HTTPS**, in **Sistema > Impostazioni**, chi è entrato una volta con HTTPS da lì in poi ci va direttamente. Una vecchia radio da tavolo può non conoscere la cifratura di oggi: dalle l'indirizzo con la porta, come `http://radio.example.com:8000/listen/…`. Dalla versione 1.8.1 quella porta risponde anche con HTTPS.
+
 ### Porte
 
 | Porta | A cosa serve |

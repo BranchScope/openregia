@@ -23,6 +23,7 @@ import (
 
 type Server struct {
 	page   []byte // the application, as built
+	run    string // the scripts a browser may run inside it
 	build  string // which pages this program serves: whoever has others loads them again
 	app    *core.App
 	mux    *http.ServeMux
@@ -227,6 +228,7 @@ func (s *Server) station(ref string) (*model.Station, error) {
 func New(app *core.App) *Server {
 	s := &Server{app: app, mux: http.NewServeMux()}
 	s.page, _ = os.ReadFile(filepath.Join(app.Cfg.WebDir, "index.html"))
+	s.run = ownScripts(s.page)
 	s.build = core.Version + "-" + core.HashToken(string(s.page))[:8] // the names of the files in it change with what they contain
 	s.authRoutes()
 	s.accountRoutes()
@@ -288,19 +290,20 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	h.Set("Permissions-Policy", "geolocation=(), payment=(), usb=(), serial=(), browsing-topics=()")
 	p := r.URL.Path
 	embeddable := strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || strings.HasPrefix(p, "/assets/") || strings.Contains(p, "/embed")
-	if !embeddable { // the management area cannot be embedded in other sites; the players can
-		h.Set("Content-Security-Policy", "frame-ancestors 'self'")
-	}
-	if st := s.app.Settings(); st.ForceHTTPS && r.Host == st.HTTPSDomain && s.app.CertReady() && !s.app.Secure(r) {
-		http.Redirect(w, r, "https://"+st.HTTPSDomain+r.URL.RequestURI(), http.StatusPermanentRedirect)
+	if s.onlyHTTPS(w, r) {
 		return
 	}
 	if strings.HasPrefix(p, "/api/") || strings.HasPrefix(p, "/listen/") || strings.HasPrefix(p, "/hls/") || p == "/healthz" {
+		if !embeddable { // there are no pages in here: a file that claims to be one can neither run nor load anything
+			h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; frame-ancestors 'self'")
+		}
 		s.mux.ServeHTTP(w, r)
 		return
 	}
+	h.Set("Content-Security-Policy", pageRules(s.run, s.app.Secure(r), embeddable))
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return

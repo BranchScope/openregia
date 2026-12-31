@@ -57,6 +57,8 @@ Point your domain to the server with a DNS record of type A, then either install
 
 Browsers only allow the microphone on secure pages, so going live from the browser needs HTTPS (or `localhost`).
 
+With **Always send visitors to HTTPS**, in **System > Settings**, whoever came once over HTTPS goes there directly from then on. An old radio receiver may not know today's encryption: give it the address with the port, like `http://radio.example.com:8000/listen/…`. From version 1.8.1 that port answers over HTTPS too.
+
 ### Ports
 
 | Port | Used for |

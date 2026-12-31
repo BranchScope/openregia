@@ -2,9 +2,12 @@ package core
 
 import (
 	"archive/tar"
+	"bufio"
+	"bytes"
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/url"
@@ -327,6 +330,28 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 	return nil
 }
 
+// onlySQL copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay
+// closed behind a key that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
+func onlySQL(to io.Writer, from io.Reader) error {
+	w, r := bufio.NewWriter(to), bufio.NewReaderSize(from, 1<<16)
+	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
+	for begins := true; ; {
+		b, err := r.ReadSlice('\n')
+		if !(begins && (bytes.HasPrefix(b, []byte("\\restrict ")) || bytes.HasPrefix(b, []byte("\\unrestrict ")))) {
+			if _, err := w.Write(b); err != nil {
+				return err
+			}
+		}
+		begins = err == nil // a longer line comes in pieces
+		if err == io.EOF {
+			return w.Flush()
+		}
+		if err != nil && err != bufio.ErrBufferFull {
+			return err
+		}
+	}
+}
+
 // Restore brings database and files back to the state of the backup. The server must be restarted right after.
 func Restore(cfg Config, file string, who *Asker) error {
 	if fi, err := os.Stat(file); err == nil && fi.Size() < 4<<30 { // with all the music it would take too long
@@ -370,7 +395,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			if err != nil {
 				return err
 			}
-			_, err = io.Copy(out, tr)
+			err = onlySQL(out, tr)
 			out.Close()
 			defer os.Remove(tmp)
 			if err != nil {

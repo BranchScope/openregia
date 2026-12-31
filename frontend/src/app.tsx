@@ -5,7 +5,7 @@ import { allTexts } from './lib/i18n'
 import { later } from './lib/later'
 import { paintSize } from './lib/size'
 import { useStatus } from './lib/station'
-import { inPanel } from './lib/where'
+import { inPanel, ownCode } from './lib/where'
 
 const pub = () => import('./pages/public')
 const PublicHome = later(pub, 'PublicHome')
@@ -40,6 +40,10 @@ export function App() {
     document.head.append(el)
     return () => el.remove()
   }, [st?.custom_css])
+  if (inPanel(pathname) && ownCode()) { // the code added to a public page must not see who signs in
+    location.reload()
+    return null
+  }
   if (inPanel(pathname))
     return (
       <Suspense fallback={null}>

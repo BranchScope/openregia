@@ -72,6 +72,7 @@ if phase=="old":
 if phase=="untouched":
     r=dict(l.split(": ",1) for l in open("/tmp/restores").read().splitlines() if ": " in l); print("  ",r)
     check("without a code: refused, saying why","key that isn't on this server" in r.get("without",""),r); check("wrong code: the same","key that isn't on this server" in r.get("wrong",""),r); check("damaged: refused","damaged" in r.get("damaged",""),r)
+    check("a file that wants to start a program: refused, and it didn't","restricted" in r.get("hostile","") and "broken-in" not in r.get("left","broken-in"),r)
     check("and nothing was touched",c.get("/api/settings")["instance_name"]=="After the backup"); check("the radio is on air",c.get("/api/public/demo/nowplaying")["online"])
     k=c.get("/api/keys"); check("here everything is locked again",k["locked"],k); c.post("/api/keys/give-up",{"password":PW}); k=c.get("/api/keys"); check("who has no code starts over",c.status==200 and k["locked"]==[],k)
     h=next(w for w in c.get(S+"/webhooks") if w["id"]==d["hook"]); check("what needed them is off and empty",not h["config"].get("password") and not h["is_enabled"],h); check("the rest is there",len(c.get(S+"/playlists"))>0)

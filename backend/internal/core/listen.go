@@ -273,6 +273,9 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 	base := a.Settings().BaseURL
 	if base == "" {
 		base = "http://" + r.Host
+		if a.Secure(r) {
+			base = "https://" + r.Host
+		}
 	}
 	u := strings.TrimRight(base, "/") + "/listen/" + st.ShortName + "/" + url.PathEscape(m.Name)
 	all := []string{u}

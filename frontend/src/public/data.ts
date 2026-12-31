@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { remember, useRadio } from '@/lib/radio'
+import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
 import type { Ballot, Look, NowPlaying, PublicQuiz, Theme } from '@/lib/types'
 
@@ -73,6 +74,8 @@ export function useLive(short: string, first?: NowPlaying) {
   return now && shown && { ...now, np: shown, ballot, quiz }
 }
 
+const opened = location.pathname
+
 /** CSS and code added by the station. */
 export function useExtras(b?: Brand, js = true) {
   useEffect(() => {
@@ -83,6 +86,7 @@ export function useExtras(b?: Brand, js = true) {
       e.textContent = b.css
       els.push(e)
     }
+    if (b.js && js && !ownCode() && location.pathname !== opened) return location.reload() // this address may run it, the one we came from could not
     if (b.js && js) {
       const e = document.createElement('script')
       e.textContent = b.js

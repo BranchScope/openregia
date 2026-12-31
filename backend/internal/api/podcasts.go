@@ -266,7 +266,10 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 	}
 	base := s.app.Settings().BaseURL
 	if base == "" {
-		base = origin(r)
+		base = "http://" + r.Host
+		if s.app.Secure(r) {
+			base = "https://" + r.Host
+		}
 	}
 	b, err := s.app.PodcastFeed(st, &p, strings.TrimRight(base, "/"))
 	if err != nil {

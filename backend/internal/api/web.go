@@ -21,7 +21,7 @@ import (
 
 // web serves the frontend files; any other address opens the application.
 func (s *Server) web(w http.ResponseWriter, r *http.Request) {
-	p := path.Clean(r.URL.Path)
+	p := filepathOf(r.URL.Path)
 	if p != "/" {
 		if s.webFile(w, r, p) {
 			return
@@ -57,6 +57,10 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
 			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
+		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
+			w.Header().Set("Content-Security-Policy", pageRules(anyScript, s.app.Secure(r), strings.Contains(p, "/embed")))
+			b = bytes.Replace(b, []byte("</head>"), []byte(`<meta name="openregia-own-code" content="yes"></head>`), 1)
+		}
 	} else {
 		b = titleTag.ReplaceAllLiteral(b, []byte("<title>"+html.EscapeString(s.app.Settings().InstanceName)+"</title>"))
 	}
@@ -65,6 +69,9 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 }
+
+// filepathOf takes out of an address everything that would lead outside the folder of the pages.
+func filepathOf(p string) string { return path.Clean("/" + strings.ReplaceAll(p, "\\", "/")) }
 
 // webFile serves a file of the interface, if there is one at that address. The big ones are there already compressed (see
 // frontend/packed.ts), so that nobody has to do it again at every visit.

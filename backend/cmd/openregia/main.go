@@ -181,7 +181,7 @@ func serve() error {
 	}
 	ss := app.StreamServer()
 	ss.ErrorLog = quiet
-	run("streaming", ss, stream.IceListener{Listener: l})
+	run("streaming", ss, stream.IceListener{Listener: l, Secure: app.StreamTLS()})
 	if l, err := listen("shoutcast", cfg.ShoutAddr); err == nil {
 		go app.ServeShoutcast(l)
 	} else {

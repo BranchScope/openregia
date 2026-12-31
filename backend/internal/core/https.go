@@ -60,6 +60,13 @@ func (a *App) TLSConfig() *tls.Config {
 	return c
 }
 
+// StreamTLS is for the port of the streams, where many programs and radio receivers keep calling without HTTPS.
+func (a *App) StreamTLS() *tls.Config {
+	c := a.TLSConfig()
+	c.NextProtos = []string{"http/1.1"}
+	return c
+}
+
 // ACMEChallenge answers at /.well-known/acme-challenge/.
 func (a *App) ACMEChallenge(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == probePath {

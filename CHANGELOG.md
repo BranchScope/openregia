@@ -2,6 +2,20 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.8.1
+
+**A closer look at security**
+
+We read again every question OpenRegia asks its database, every file it opens and every page it shows. Nothing was found that let a stranger in. These are the doors we made thicker.
+
+- 🧱 Your browser now runs only the scripts made by OpenRegia, on every page. If words written by somebody else ever ended up in a page as code, they would stay words
+- 🧩 The code you add to a public page lives there and nowhere else: when you open the control panel from that page, it is gone
+- 🔒 With **Always send visitors to HTTPS** (System > Settings), browsers remember it and go there by themselves
+- 📻 The [port of the streams](README.md#your-domain-and-https) (8000) answers over HTTPS too
+- 🗝 Connections use only the ways of encrypting that stay closed even if one day somebody gets hold of the certificate, with a key exchange ready for the computers of tomorrow
+- 🗄 Restoring a backup reads data and nothing else: a file prepared by somebody with bad intentions is refused
+- 🎼 The files for players (.m3u and .pls) and the feeds of the podcasts give the HTTPS address when you open them over HTTPS
+
 ## 1.8.0
 
 **Your listeners take part, and your keys are safe**

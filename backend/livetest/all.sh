@@ -62,7 +62,8 @@ one() { # one test, with what it needs around it
       docker stop -t 20 "$N-app" >/dev/null; docker exec "$N-db" psql -qU openregia -c "UPDATE live_videos SET key = 'typed-by-an-old-version'" >/dev/null; docker start "$N-app" >/dev/null; healthy
       $db | docker exec -i "$N-tool" sh -c 'cat > /tmp/dump.sql'; try t49.py old
       docker stop -t 20 "$N-app" >/dev/null; $key 'rm -rf /d/secret; cp "/d/backups/$0" /d/backups/bad.tar.gz.age; printf XXXX | dd of=/d/backups/bad.tar.gz.age bs=1 seek=15000 conv=notrunc 2>/dev/null' "$f"
-      { echo "without: $(run49 '' "$f" | tail -1)"; echo "wrong: $(run49 'AAAA-BBBB' "$f" | tail -1)"; echo "damaged: $(run49 "$p" bad.tar.gz.age | tail -1)"; } | tee -a /dev/stderr | docker exec -i "$N-tool" sh -c 'cat > /tmp/restores'
+      $key 'cd /tmp && printf "%s\\n" "SELECT 1;" "\! touch /var/openregia/broken-in" > database.sql && tar czf /d/backups/hostile.tar.gz database.sql && chmod 644 /d/backups/hostile.tar.gz' # a stranger's file
+      { echo "without: $(run49 '' "$f" | tail -1)"; echo "wrong: $(run49 'AAAA-BBBB' "$f" | tail -1)"; echo "damaged: $(run49 "$p" bad.tar.gz.age | tail -1)"; echo "hostile: $(run49 '' hostile.tar.gz | tail -1)"; echo "left: $($key 'ls /d')" | tr '\n' ' '; echo; } | tee -a /dev/stderr | docker exec -i "$N-tool" sh -c 'cat > /tmp/restores'
       docker start "$N-app" >/dev/null; healthy; try t49.py untouched; docker stop -t 20 "$N-app" >/dev/null
       run49 "$p" "$f" || echo "--- 0 ok, 1 failed"; docker start "$N-app" >/dev/null; healthy; try t49.py restored ;;
     t25|t48) # the synthetic voice lives with the bots
