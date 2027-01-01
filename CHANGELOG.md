@@ -10,7 +10,7 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 - 🎚️ An Ogg address at 32 kbps, or an MP3 with a bitrate that does not exist, no longer stops the station. Now each format takes the closest bitrate it can have, and the page shows only those. The form is in **Station > Audio**
 - 👂 With the sound set by ear you can hear how two tracks go one into the other, in **Programming > Schedule > Transitions**. Before, it answered that the transition could not be prepared
 - 🔕 The sound set by ear works also with the alarm for silence turned off. Before, the changes were refused with an error hard to understand
-- 🎲 A new test starts stations with random settings, listens to every address and measures the sound
+- 🎲 We started hundreds of stations with settings and programming chosen at random, listened to every address and measured the sound: that is how we found these, and at the end none was silent
 
 ## 1.13.1
 
