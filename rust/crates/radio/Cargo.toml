@@ -38,6 +38,7 @@ regex = "1"
 reqwest.workspace = true
 rustix = { version = "1", features = ["fs", "net", "process", "system"] }
 rustls = "0.23"
+rustls-platform-verifier = "0.7"
 serde.workspace = true
 serde_json.workspace = true
 sha1 = "0.11"
@@ -54,7 +55,6 @@ unicode-normalization = "0.1"
 url = "2"
 vault.workspace = true
 video.workspace = true
-webpki-roots = "1"
 wire.workspace = true
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 talk = { version = "2.0.0-dev", path = "../talk" }

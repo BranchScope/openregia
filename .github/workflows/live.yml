@@ -3,7 +3,7 @@ name: Live tests
 on:
   push:
     branches: [v2]
-    paths: [rust/**, backend/livetest/**, .github/workflows/live.yml]
+    paths: [rust/**, .github/loud.sh, backend/livetest/**, .github/workflows/live.yml]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -28,7 +28,7 @@ jobs:
         with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci && npm run build
         working-directory: frontend
-      - run: bash rust/livetest/run.sh -- ci.sh build && docker build -q -t omega-tool backend/livetest
+      - run: bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh build && docker build -q -t omega-tool backend/livetest
       - run: |
           docker save omega-base omega-carrier omega-tool | zstd -T0 > images.tar.zst
           docker run --rm -v omega-ci-bin:/b --entrypoint tar omega-base -C /b -c . | zstd -T0 > programs.tar.zst
@@ -51,7 +51,7 @@ jobs:
       - run: bash rust/livetest/unpack.sh
       - run: |
           all=$(cd backend/livetest && ls t[0-9]*.py | sed 's/\.py$//' | grep -vx 't[12]' | sort -V; echo t9.restart)
-          READY=1 LANES=1 bash rust/livetest/run.sh $(echo "$all" | awk -v p=${{ matrix.part }} 'NR % 10 == p')
+          READY=1 LANES=1 bash .github/loud.sh bash rust/livetest/run.sh $(echo "$all" | awk -v p=${{ matrix.part }} 'NR % 10 == p')
       - if: always()
         uses: actions/upload-artifact@v7
         with: { name: "results-${{ matrix.part }}", path: rust/livetest/.work/scripts/.results, include-hidden-files: true, retention-days: 7 }
@@ -68,4 +68,4 @@ jobs:
       - uses: actions/download-artifact@v7
         with: { name: live }
       - run: bash rust/livetest/unpack.sh
-      - run: BIN=omega-ci-bin bash rust/livetest/migrate/run.sh ${{ matrix.from }}
+      - run: BIN=omega-ci-bin bash .github/loud.sh bash rust/livetest/migrate/run.sh ${{ matrix.from }}

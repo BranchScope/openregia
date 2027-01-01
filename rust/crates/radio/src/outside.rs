@@ -133,12 +133,12 @@ fn literal(u: &Url) -> Option<IpAddr> {
     }
 }
 
-/// TLS with the certificates everybody trusts.
+/// TLS with the authorities that this computer trusts.
 pub fn connector() -> Result<tokio_rustls::TlsConnector> {
-    let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
+    use rustls_platform_verifier::BuilderVerifierExt;
     let ring = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let c = rustls::ClientConfig::builder_with_provider(ring).with_safe_default_protocol_versions().map_err(crate::other)?;
-    Ok(tokio_rustls::TlsConnector::from(Arc::new(c.with_root_certificates(roots).with_no_client_auth())))
+    Ok(tokio_rustls::TlsConnector::from(Arc::new(c.with_platform_verifier().map_err(crate::other)?.with_no_client_auth())))
 }
 
 impl App {

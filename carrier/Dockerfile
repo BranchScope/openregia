@@ -7,7 +7,7 @@ RUN apk add --no-cache build-base cmake
 WORKDIR /src
 COPY rust/Cargo.toml rust/Cargo.lock ./
 COPY rust/crates ./crates
-RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
+RUN --mount=type=cache,id=carrier-registry,target=/usr/local/cargo/registry --mount=type=cache,id=carrier,target=/src/target \
     cargo build --release --locked -p carrier && strip -o /carrier target/release/carrier
 
 # FFmpeg with nothing but what it takes to send a video over RTMP: the same version OpenRegia uses, in 5 MB instead of 500.
