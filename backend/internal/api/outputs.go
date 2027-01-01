@@ -217,6 +217,7 @@ var hlsQualities = resource[model.HlsStream]{
 
 var relays = resource[model.Relay]{
 	path: "relays", perm: "relays", class: "relay", name: func(r *model.Relay) string { return cmp.Or(r.DisplayName, r.URL) },
+	after: func(c *Ctx, _, _ *model.Relay) { reloadStation(c) }, // one that gets our sound does not let the station sleep
 	defaults: func(_ *Ctx, r *model.Relay) {
 		r.Type, r.IsVisible, r.Format, r.Bitrate, r.SourcePort, r.AdminUser, r.SourceUser = "icecast", true, "mp3", 128, 8000, "admin", "source"
 	},
