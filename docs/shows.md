@@ -122,6 +122,25 @@ Everybody in the call has a card, and yours is the first one. It shows their cam
 - The link works for the whole show, and again if you close the page and come back. **Make a new link** leaves out everyone who had the old one.
 - Headphones make a difference: without them the browser of the guest removes the echo, and some of the voice goes with it.
 
+### What may be done with the recording
+
+From version 1.13.0. A guest who comes in to talk live may not want to be in a podcast forever. **DJs and recordings > Consent of the guests** asks them first. It is off to begin with.
+
+Turn on **Ask before they come in**, choose what to ask about (broadcasting the recording again, a podcast, short videos), and press **Save**. Leave out what you never do. From then on, whoever opens your invitation reads a text in their own language and says yes or no to each question. No answer is chosen for them, and without all the answers nobody comes in. A no is fine: they come in all the same. Going live is not a question, because it is what they come in for, and the button says so.
+
+- **The text can be yours**, in as many languages as you like. Who reads in a language where you wrote nothing finds your English text, if there is one, or the usual one of OpenRegia. The usual text is in English and Italian for now.
+- **While you are live**, the card of each guest says what they said no to.
+- **Before you publish**, the recording shows who said no and to what: in the list, in the window where you publish it, in **Edit from the words**, where you can take out what they say, and in **Short videos**. It is a warning: the choice stays yours. Only **Publish every recording by itself** stops, when a guest said no to the podcast or was not asked.
+- **On the phone** there is no page to read. Callers come in, and count as not asked until you ask them out loud and write the answer with **Write their answer**. For who is in the studio in person there is **Write an answer**.
+
+**Answers** keeps who answered, when, how, the text they read, the shows they were in, and the episodes and short videos made from them. **Download CSV** saves it all in a file. Nobody at the radio can turn a no into a yes: only the guest, by answering again.
+
+**When a guest changes their mind.** Once inside, they find a link to a page of their own, where they can read their answer and withdraw it, all of it or one part. Who has lost it can write to you, and you withdraw it for them. The recording shows it at once, and if you have [the bot on Telegram](remote-control.md) it tells you. What is already online stays there until you take it down.
+
+**What is kept**: the name they wrote, the time, the language, the text and the answers. No address, no email, and for who calls, not the number. It stays until you delete it, also when the recording is gone, because the episode may still be out. If somebody asks you to forget them, **Delete** does it at once and for good, except for the copies in your [backups](backups.md), which go away with them.
+
+This helps you to ask and to remember. It is not legal advice: the usual text may not be enough for your country or for what you do, and for minors you need their parents.
+
 ### How the voices travel
 
 From version 1.10.0 every guest has one line, with your server, which passes the voices and the cameras on without opening them. A guest sends their voice once, however many you are, so six guests ask no more of a phone than one. The server spends as much bandwidth as the voices and the cameras take, and almost no processor.

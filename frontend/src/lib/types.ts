@@ -175,6 +175,7 @@ export interface Station {
   fallback_path: string
   needs_restart: boolean
   is_running: boolean
+  asks_guests: boolean
 }
 
 export interface Song {
@@ -757,6 +758,15 @@ export interface ShowPage {
   art: string
   next: string | null
   followers: number
+}
+/** What a recording can become, that the guests are asked about. */
+export type Use = 'replay' | 'podcast' | 'clips'
+/** What a guest said no to. Waiting: nobody has asked them yet. */
+export interface Said {
+  id: number
+  name: string
+  no: Use[]
+  waiting: boolean
 }
 export interface ShowRecording {
   id: number

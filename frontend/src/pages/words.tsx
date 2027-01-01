@@ -12,6 +12,7 @@ import type { RecordingEdit, Transcript, TranscriptState } from '@/lib/types'
 import { beingWritten, cutsOf, hesitations, itemAt, itemsOf, offOf, pauses, songs, total } from '@/lib/words'
 import type { Item } from '@/lib/words'
 import { Button, ErrorBox, IconButton, LinkButton, Loading, Meter, Page, Panel, btn, confirm, cx, toast, useAction } from '@/ui'
+import { SaidNotice } from '@/ui/said'
 import { Begin } from './clips'
 import { Publish } from './recordings'
 
@@ -45,6 +46,7 @@ export function WordsPage() {
         </>
       }
     >
+      <SaidNotice show={rec} use="podcast" cut />
       {(q.error && !d) || (e.error && !e.data) ? (
         <ErrorBox error={q.error ?? e.error} />
       ) : !d || !e.data ? (

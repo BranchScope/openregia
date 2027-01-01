@@ -8,6 +8,7 @@ import { bytes, clock, dateTime, dayShort, hour, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Podcast, ShowPage, ShowRecording, Streamer } from '@/lib/types'
 import { Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Names, Notice, Page, Panel, Segmented, Select, Switch, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { SaidTags, saidLine, useSaid } from '@/ui/said'
 import { slotText } from '@/ui/schedule-editor'
 import { usePlaylists } from '@/ui/tape'
 import { SharedShows } from './shared'
@@ -212,6 +213,7 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
   const { busy, run } = useAction()
   const q = useQuery({ queryKey: [s.id, 'shows', x.id, 'recordings'], queryFn: () => api.get<ShowRecording[]>(`${s.base}/shows/${x.id}/recordings`) })
   const pod = x.podcast_id
+  const said = useSaid(q.data?.map((r) => r.id) ?? [])
   return (
     <Dialog open onClose={onClose} size="lg" title={t('recordings_of_name', { name: x.name })}>
       {q.error && !q.data ? (
@@ -232,6 +234,7 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                   {r.host}
                   {r.end && `, ${clock((Date.parse(r.end) - Date.parse(r.start)) / 1000)}`}, {bytes(r.size)}
                 </p>
+                <SaidTags list={said(r.id)} />
               </div>
               {s.can('podcasts') && r.end && (
                 <>
@@ -257,8 +260,10 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                   <button
                     className={btn('soft', true)}
                     disabled={!!busy}
-                    onClick={() =>
-                      run(
+                    onClick={async () => {
+                      const no = said(r.id, 'podcast')
+                      if (no.length && !(await confirm({ title: t('not_every_guest_agrees'), body: `${no.map(saidLine).join('. ')}. ${t('cut_them_out_first')}`, action: t('publish_all_the_same'), danger: true }))) return
+                      await run(
                         'r' + r.id,
                         async () => {
                           await api.post(`${s.base}/shows/${x.id}/recordings/${r.id}`)
@@ -266,7 +271,7 @@ function Recordings({ x, onClose }: { x: ShowPage; onClose: () => void }) {
                         },
                         t('episode_published'),
                       )
-                    }
+                    }}
                   >
                     {busy === 'r' + r.id ? t('publishing') : t('publish_as_an_episode')}
                   </button>

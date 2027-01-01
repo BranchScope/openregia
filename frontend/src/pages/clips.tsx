@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { Clip, SpokenPhrase, Transcript, TranscriptState } from '@/lib/types'
 import { beingWritten } from '@/lib/words'
 import { Button, Choice, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Page, Panel, Segmented, Switch, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
+import { SaidNotice } from '@/ui/said'
 
 /** Short videos made from the recording of a show: what was said becomes text, a piece is chosen, the server draws it. */
 export function ClipsPage() {
@@ -35,6 +36,7 @@ export function ClipsPage() {
         </>
       }
     >
+      <SaidNotice show={rec} use="clips" />
       {q.error && !d ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin at={'/broadcasts/' + rec} d={d} again={() => void q.refetch()} />}
       <Made rec={rec} />
     </Page>

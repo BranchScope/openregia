@@ -7,10 +7,11 @@ import { api } from '@/lib/api'
 import { useAwake, useStay } from '@/lib/awake'
 import { type Side, handheld } from '@/lib/camera'
 import { Visit, guestsSupported } from '@/lib/guests'
-import type { NowPlaying } from '@/lib/types'
-import { Art, Button, Checkbox, Field, Input, Notice, cx, toast } from '@/ui'
+import type { NowPlaying, Use } from '@/lib/types'
+import { Art, Button, Checkbox, ErrorBox, Field, Input, Loading, Notice, cx, toast } from '@/ui'
 import { Meter } from '@/ui/console'
 import { Preferences } from '@/ui/preferences'
+import { Questions } from '@/ui/questions'
 
 const NAME = 'openregia-guest'
 const known = () => {
@@ -18,6 +19,27 @@ const known = () => {
     return localStorage.getItem(NAME) ?? ''
   } catch {
     return '' // private browsing
+  }
+}
+
+interface Terms {
+  lang: string
+  text: string
+  live: string
+  uses: { id: Use; text: string }[]
+  read: string
+}
+interface Given {
+  read?: string
+  answers?: Partial<Record<Use, boolean>>
+  code?: string
+}
+/** The answer given from this browser the last time, and the page where it can be changed. */
+const given = (short: string): Given => {
+  try {
+    return JSON.parse(localStorage.getItem('openregia-answer-' + short) ?? '{}')
+  } catch {
+    return {}
   }
 }
 
@@ -31,6 +53,11 @@ export function GuestPage() {
   const ref = useRef<Visit | null>(null)
   const q = useQuery({ queryKey: ['pub', short, 'np'], queryFn: () => api.get<NowPlaying>(`/public/${short}/nowplaying`), refetchInterval: 15_000 })
   const station = q.data?.station.name ?? short
+  const ask = useQuery({ queryKey: ['pub', short, 'terms'], queryFn: () => api.get<{ on: boolean; terms?: Terms }>(`/public/${short}/guest/terms`), staleTime: Infinity, enabled: !!token })
+  const terms = ask.data?.terms
+  const [before, setBefore] = useState(() => given(short))
+  const [chosen, setAnswers] = useState<Given['answers']>()
+  const answers = chosen ?? (terms && before.read === terms.read ? before.answers : undefined) ?? {}
   useEffect(() => void (document.title = t('guest_of_name', { name: station })), [station])
   useEffect(() => () => ref.current?.close(), [])
   const v = ref.current
@@ -55,8 +82,23 @@ export function GuestPage() {
       ref.current = new Visit(`${location.origin}/api/public/${short}/guest`)
       ref.current.onchange = draw
     }
-    void ref.current.enter(token, name.trim(), phones)
+    if (terms)
+      ref.current.oncode = (code) => {
+        const g = { read: terms.read, answers, code }
+        setBefore(g)
+        try {
+          localStorage.setItem('openregia-answer-' + short, JSON.stringify(g))
+        } catch {
+          /* private browsing: the link on this page is all they have */
+        }
+      }
+    void ref.current.enter(token, name.trim(), phones, terms && { lang: terms.lang, read: terms.read, answers, code: before.code })
   }
+  // The station may have changed its text while they were reading.
+  const refused = v?.state === 'error'
+  useEffect(() => {
+    if (refused) void ask.refetch()
+  }, [refused])
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-6 px-5 py-8">
       <header className="flex items-center gap-4">
@@ -103,9 +145,22 @@ export function GuestPage() {
               {t('leave')}
             </button>
           </div>
+          {terms && before.code && (
+            <p className="text-sm text-white/80">
+              <a className="font-semibold text-white underline underline-offset-4" href={`/${short}/answer#${before.code}`} target="_blank" rel="noreferrer">
+                {t('what_you_answered')}
+              </a>
+              {': '}
+              {t('keep_this_page')}
+            </p>
+          )}
         </div>
       ) : v?.state === 'over' ? (
         <Notice>{t('the_host_has_closed_your_connection')}</Notice>
+      ) : ask.error && !ask.data ? (
+        <ErrorBox error={ask.error} retry={ask.refetch} />
+      ) : !ask.data ? (
+        <Loading />
       ) : (
         <form
           className="grid gap-5"
@@ -122,8 +177,17 @@ export function GuestPage() {
             <Checkbox checked={phones} onChange={setPhones} label={t('im_wearing_headphones')} />
             <p className="text-note text-muted">{t('without_headphones_the_echo_is_removed')}</p>
           </div>
+          {terms && (
+            <section aria-label={t('before_you_come_in')} className="grid gap-4 border-t border-line pt-5">
+              <h2 className="text-lg font-bold">{t('before_you_come_in')}</h2>
+              <p className="leading-relaxed whitespace-pre-line wrap-anywhere">{terms.text}</p>
+              <p className="leading-relaxed">{terms.live}</p>
+              <Questions list={terms.uses} value={answers} onChange={setAnswers} />
+              <p className="text-note text-muted">{t('what_is_kept_of_you', { name: station })}</p>
+            </section>
+          )}
           <Button type="submit" variant="primary" className="min-h-14 text-lg" busy={v?.state === 'connecting'} icon={<Mic className="size-5" />}>
-            {t('come_in')}
+            {t(terms ? 'agree_to_go_live' : 'come_in')}
           </Button>
         </form>
       )}

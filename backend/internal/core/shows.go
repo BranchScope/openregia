@@ -232,6 +232,10 @@ func (a *App) publishLive(l *model.LiveSession) {
 	var list []model.Show
 	a.DB.Where("station_id = ? AND is_enabled AND auto_publish AND streamers @> ?::jsonb", l.StationID, "["+utoa(l.StreamerID)+"]").Order("id").Limit(1).Find(&list)
 	for _, sh := range list {
+		if no := a.Against(l.StationID, l.ID, "podcast"); no > 0 {
+			slog.Info("recording not published by itself: not every guest agrees", "station", l.StationID, "recording", l.ID, "guests", no)
+			return
+		}
 		if _, err := a.ShowEpisode(&sh, l); err != nil {
 			slog.Error("recording not published", "station", l.StationID, "show", sh.ID, "err", err)
 		}

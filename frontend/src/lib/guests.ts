@@ -4,6 +4,7 @@ import { Hall } from './hall'
 import { loudest } from './meter'
 import type { Mixer } from './mixer'
 import { type Ends, ends, Tunnel } from './tunnel'
+import type { Said, Use } from './types'
 
 // Guests of a live show. Each one has a line with the server, which gives everybody the voices of the others: see hall.ts.
 // Where that does not work within PATIENCE, the sound goes straight between the browser of the host and that of the guest,
@@ -30,6 +31,15 @@ interface Msg {
   message?: string
   on?: boolean
   ice?: RTCIceServer[]
+  said?: Said
+  code?: string
+}
+/** What a guest answered, with the mark of the text they read. The code is that of an earlier answer. */
+export interface Consent {
+  lang: string
+  read: string
+  answers: Partial<Record<Use, boolean>>
+  code?: string
 }
 
 export const guestsSupported = () => typeof RTCPeerConnection !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
@@ -83,6 +93,7 @@ export interface Guest {
   beside: boolean // sits at the desk of the host, from another place
   phone: boolean
   known: boolean // their number can be blocked
+  said?: Said // what may be done with the recording, if the station asks
 }
 
 /** The call as the desk sees it. It is the same for who sits beside the host: see beside.ts. */
@@ -202,6 +213,10 @@ export class Room implements Call {
       case 'tell':
         this.say()
         break
+      case 'said':
+        this.guests = this.guests.map((g) => (g.id === m.id ? { ...g, said: m.said } : g))
+        this.onchange()
+        break
       case 'gone':
         this.forget(m.id!)
         break
@@ -255,7 +270,7 @@ export class Room implements Call {
   private async arrive(m: Msg) {
     const id = m.id!
     if (this.guests.some((g) => g.id === id)) return
-    this.guests = [...this.guests, { id, name: m.name || t('hidden_number'), state: 'connecting', on: false, vol: 1, far: false, camera: false, beside: !!m.beside, phone: !!m.phone, known: !!m.phone && !!m.on }]
+    this.guests = [...this.guests, { id, name: m.name || t('hidden_number'), state: 'connecting', on: false, vol: 1, far: false, camera: false, beside: !!m.beside, phone: !!m.phone, known: !!m.phone && !!m.on, said: m.said }]
     await this.mixer.ctx.resume()
     if (!this.hall && !m.beside && !m.phone) return this.welcome(id)
     const mix = this.mixer.guest(id)
@@ -483,6 +498,9 @@ export class Visit {
   camera?: MediaStream
   side: Side = 'user'
   onchange = () => {}
+  /** What opens the page with their answer, when the station asks for one. */
+  oncode = (_code: string) => {}
+  private consent?: Consent
   readonly sound = new Audio()
   private ctx?: AudioContext
   private meter?: AnalyserNode
@@ -502,7 +520,8 @@ export class Visit {
   constructor(private url: string) {
     this.sound.autoplay = true
   }
-  async enter(token: string, name: string, headphones: boolean) {
+  async enter(token: string, name: string, headphones: boolean, consent?: Consent) {
+    this.consent = consent
     this.set('connecting')
     this.close(false)
     // The page plays sound only after a tap: this one.
@@ -554,7 +573,7 @@ export class Visit {
     this.ws = ws
     let last = ''
     ws.binaryType = 'arraybuffer'
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, name, ...this.me }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', token, name, consent: this.consent, ...this.me }))
     ws.onmessage = (e) => {
       if (typeof e.data !== 'string') return this.tunnel?.hear(new Uint8Array(e.data as ArrayBuffer))
       const m = JSON.parse(e.data) as Msg
@@ -581,6 +600,10 @@ export class Visit {
         this.retry = 0
         if (this.me.id !== m.id) this.wire(m.ice ?? [])
         this.me = { id: m.id, key: m.key }
+        if (m.code && this.consent) {
+          this.consent.code = m.code
+          this.oncode(m.code)
+        }
         if (!m.hall) this.leave()
         else if (this.hall) this.hall.check()
         else this.join()

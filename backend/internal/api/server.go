@@ -296,6 +296,7 @@ func New(app *core.App) *Server {
 	s.sharedRoutes()
 	s.showRoutes()
 	s.guestRoutes()
+	s.consentRoutes()
 	s.remoteRoutes()
 	s.publicRoutes()
 	s.standbyRoutes()

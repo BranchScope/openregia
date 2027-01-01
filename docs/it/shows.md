@@ -122,6 +122,25 @@ Ognuno nella chiamata ha il suo riquadro, e il primo è il tuo. Mostra la sua te
 - Il link vale per tutto il programma, e anche se chiudi la pagina e ci torni. **Crea un nuovo link** lascia fuori chi aveva quello vecchio.
 - Le cuffie fanno la differenza: senza, il browser dell'ospite toglie l'eco e con l'eco se ne va un po' di voce.
 
+### Cosa si può fare della registrazione
+
+Dalla versione 1.13.0. Un ospite che viene a parlare in diretta magari non vuole restare per sempre in un podcast. **DJ e registrazioni > Consenso degli ospiti** glielo chiede prima. All'inizio è spento.
+
+Accendi **Chiedi prima che entrino**, scegli cosa chiedere (rimandare in onda la registrazione, un podcast, video brevi) e premi **Salva**. Togli quello che non fai mai. Da quel momento chi apre il tuo invito legge un testo nella sua lingua e risponde sì o no a ogni domanda. Nessuna risposta è già scelta, e senza tutte le risposte non entra nessuno. Un no va bene: si entra lo stesso. Andare in diretta non è una domanda, perché entrano per quello, e il pulsante lo dice.
+
+- **Il testo può essere il tuo**, in quante lingue vuoi. Chi legge in una lingua in cui non hai scritto niente trova il tuo testo in inglese, se c'è, o quello solito di OpenRegia. Il testo solito per ora è in inglese e in italiano.
+- **Mentre sei in diretta**, il riquadro di ogni ospite dice a cosa ha detto no.
+- **Prima di pubblicare**, la registrazione mostra chi ha detto no e a cosa: nell'elenco, nella finestra in cui la pubblichi, in **Monta dalle parole**, dove puoi togliere quello che dice, e in **Video brevi**. È un avviso: la scelta resta tua. Si ferma solo **Pubblica da sola ogni registrazione**, quando un ospite ha detto no al podcast o non gli è stato chiesto.
+- **Al telefono** non c'è una pagina da leggere. Chi chiama entra, e risulta non ancora chiesto finché non glielo chiedi a voce e scrivi la risposta con **Scrivi la sua risposta**. Per chi è in studio di persona c'è **Scrivi una risposta**.
+
+**Risposte** conserva chi ha risposto, quando, come, il testo che ha letto, le dirette in cui c'era, e le puntate e i video brevi che ne sono nati. **Scarica CSV** salva tutto in un file. Nessuno della radio può trasformare un no in un sì: può farlo solo l'ospite, rispondendo di nuovo.
+
+**Se un ospite cambia idea.** Una volta dentro trova il link a una pagina tutta sua, dove può rileggere la risposta e ritirarla, tutta o in parte. Chi l'ha persa può scriverti, e la ritiri tu. La registrazione lo mostra subito, e se hai [il bot su Telegram](remote-control.md) ti avvisa. Quello che è già online resta lì finché non lo togli.
+
+**Cosa resta**: il nome che ha scritto, l'ora, la lingua, il testo e le risposte. Nessun indirizzo, nessuna email e, per chi telefona, non il numero. Resta finché non lo cancelli, anche quando la registrazione non c'è più, perché la puntata può essere ancora fuori. Se qualcuno ti chiede di dimenticarlo, **Elimina** lo fa subito e per sempre, tranne che nelle copie dei tuoi [backup](backups.md), che se ne vanno insieme a loro.
+
+Questo ti aiuta a chiedere e a ricordare. Non è un parere legale: il testo solito può non bastare per il tuo Paese o per quello che fai, e per i minori servono i genitori.
+
 ### Come viaggiano le voci
 
 Dalla versione 1.10.0 ogni ospite ha una linea sola, con il tuo server, che passa voci e telecamere agli altri senza aprirle. Un ospite manda la sua voce una volta, quanti che siate, quindi sei ospiti chiedono a un telefono quanto uno. Il server usa la banda che occupano voci e telecamere, e quasi niente processore.

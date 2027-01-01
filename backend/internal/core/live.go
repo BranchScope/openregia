@@ -273,6 +273,9 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		line.began(sess)
 	}
 	l.SessionID = sess.ID
+	if e.app.Phones.Present != nil {
+		go e.app.Phones.Present(s.ID)
+	}
 	var rec *recorder
 	if l.Recording && line == nil {
 		if f, err := os.CreateTemp(e.app.Path("tmp"), fmt.Sprintf("rec-%d-*.%s", sess.ID, liveExt(ctype))); err != nil {

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Clapperboard, Download, MessageSquareQuote, MicOff, MoreVertical, Pause, Play, Podcast as PodcastIcon, Scissors, Sparkles, Trash2, Users } from 'lucide-react'
+import { AudioLines, Clapperboard, Download, MessageSquareQuote, MessageSquareWarning, MicOff, MoreVertical, Pause, Play, Podcast as PodcastIcon, Scissors, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -9,6 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { LiveSession, Podcast, ShowPage } from '@/lib/types'
 import { Button, Dialog, Empty, ErrorBox, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Pager, Panel, Select, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { SaidNotice, SaidTags, useSaid } from '@/ui/said'
 import { CleanDialog } from './cleaned'
 
 export interface PastShows {
@@ -32,6 +33,7 @@ export function Recordings() {
   const [clean, setClean] = useState<{ rec: number; title: string } | null>(null)
   const [film, setFilm] = useState<{ src: string; title: string } | null>(null)
   const [publish, setPublish] = useState<LiveSession | null>(null)
+  const said = useSaid(q.data?.rows.map((l) => l.id) ?? [])
   const can = s.can('streamers')
   const edits = s.can('podcasts')
   const tz = s.overview?.station.timezone
@@ -46,11 +48,18 @@ export function Recordings() {
         title={t('past_shows_and_recordings')}
         flush
         actions={
-          edits && (
-            <LinkButton small to={s.link('words')} icon={<MessageSquareQuote className="size-4" />}>
-              {t('search_the_words')}
-            </LinkButton>
-          )
+          <>
+            {edits && (
+              <LinkButton small to={s.link('words')} icon={<MessageSquareQuote className="size-4" />}>
+                {t('search_the_words')}
+              </LinkButton>
+            )}
+            {can && (
+              <LinkButton small to={s.link('consent')} icon={<MessageSquareWarning className="size-4" />}>
+                {t('consent_of_the_guests')}
+              </LinkButton>
+            )}
+          </>
         }
       >
         {s.overview && !s.overview.station.broadcast.record_streams && (
@@ -95,6 +104,7 @@ export function Recordings() {
                     <p className="num text-note text-muted">
                       {[dateTime(l.started_at, tz), l.ended_at && span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000), heard ? bytes(l.recording_size) : l.ended_at && t('not_recorded'), l.client].filter(Boolean).join(' · ')}
                     </p>
+                    <SaidTags list={said(l.id)} />
                   </div>
                   {heard && edits && (
                     <div className="flex flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full">
@@ -184,6 +194,7 @@ export function Publish({ l, onClose }: { l: { id: number; host: string; start: 
         <Loading />
       ) : (
         <>
+          <SaidNotice show={l.id} use="podcast" />
           <Field label={t('in_which_podcast')}>
             <Select value={chosen} onChange={(e) => setPod(Number(e.target.value))}>
               {pods.map((p) => (

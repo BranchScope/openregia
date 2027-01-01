@@ -63,6 +63,7 @@ const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
 const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const SaidPage = page(() => import('./pages/said'), 'SaidPage')
+const ConsentPage = page(() => import('./pages/consent'), 'ConsentPage')
 const EpisodePage = page(() => import('./pages/episode'), 'EpisodePage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
@@ -264,6 +265,7 @@ export function Manage() {
           <Route path="podcasts/:id" element={<PodcastPage />} />
           <Route path="podcasts/:id/episodes/:episode" element={<EpisodePage />} />
           <Route path="words" element={<SaidPage />} />
+          <Route path="consent" element={<ConsentPage />} />
           <Route path="streams" element={<Navigate to="../audio" replace />} />
           <Route path="integrations/:view?" element={<IntegrationsPage />} />
           <Route path="public-page" element={<BrandingPage />} />
