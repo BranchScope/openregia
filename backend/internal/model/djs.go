@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"time"
 
 	"openregia/internal/audio"
@@ -22,6 +23,9 @@ type Streamer struct {
 	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule"`
 	Password        string         `gorm:"-" json:"password,omitempty"`
 }
+
+// Name is the one the listeners read.
+func (s *Streamer) Name() string { return cmp.Or(s.DisplayName, s.Username) }
 
 type LiveSession struct {
 	ID            uint        `gorm:"primaryKey" json:"id"`
@@ -47,8 +51,18 @@ type LiveSession struct {
 	VoicesPath    string      `json:"voices_path"` // each person on their own, in one archive
 	VoicesSize    int64       `json:"voices_size"`
 	Client        string      `json:"client"`
+	Host          string      `json:"host"`       // the name of a DJ who was deleted: the recordings can stay
 	EpisodeID     *uint       `json:"episode_id"` // the episode made out of the recording
+	PodcastID     uint        `gorm:"-" json:"podcast_id,omitempty"`
 	Streamer      *Streamer   `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
+}
+
+// Who was live.
+func (l *LiveSession) Who() string {
+	if l.Streamer == nil {
+		return l.Host
+	}
+	return l.Streamer.Name()
 }
 
 // Shift is a turn of a DJ that somebody else has to take, or took. The usual times of the week stay as they are.

@@ -25,6 +25,7 @@ func (s *Server) clipRoutes() {
 	s.handle("PUT", rec+"/edit", "station:podcasts", "take_pieces_out_of_a_recording", editRecording)
 	s.handle("DELETE", rec+"/edit", "station:podcasts", "delete_the_edited_copy_of_a_recording", forgetEdit)
 	s.handle("POST", rec+"/edit/episode", "station:podcasts", "put_the_edited_copy_in_the_episode", editedEpisode)
+	s.handle("POST", rec+"/episode", "station:podcasts", "publish_a_recording_as_an_episode", recordingEpisode)
 	s.handle("POST", rec+"/clips", "station:podcasts", "make_a_short_video", createClip)
 	s.handle("GET", base, "station:podcasts", "the_short_videos", listClips)
 
@@ -40,7 +41,7 @@ func getTranscript(c *Ctx) error {
 	t, now := c.App.TranscriptOf(l.ID)
 	able, fast, precise := c.App.Hears()
 	return c.JSON(map[string]any{"state": now, "transcript": t, "able": able, "fast": fast, "precise": precise, "prefer_precise": core.Precise(),
-		"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": cmp.Or(l.Streamer.DisplayName, l.Streamer.Username), "here": l.RecordingPath != "", "clean": l.Sound() != l.RecordingPath}})
+		"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": l.Who(), "here": l.RecordingPath != "", "clean": l.Sound() != l.RecordingPath}})
 }
 
 func makeTranscript(c *Ctx) error {
@@ -88,6 +89,45 @@ func editedEpisode(c *Ctx) error {
 	}
 	c.Audit("edit", "episode", *l.EpisodeID, cmp.Or(l.EditedPath, l.Sound()), nil)
 	return c.OK()
+}
+
+// recordingEpisode publishes a recording in a podcast that is there, or in a new one.
+func recordingEpisode(c *Ctx) error {
+	l, err := liveSession(c)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Podcast uint   `json:"podcast"`
+		Name    string `json:"name"` // of the new one
+		Title   string `json:"title"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if l.EndedAt == nil {
+		return bad("wait_for_the_end_of_the_show")
+	}
+	if l.EpisodeID != nil && c.DB.Select("id").First(&model.Episode{}, *l.EpisodeID).Error == nil {
+		return bad("this_recording_is_already_an_episode")
+	}
+	if in.Title = strings.TrimSpace(in.Title); in.Title == "" {
+		return bad("give_the_episode_a_title")
+	}
+	p := model.Podcast{Title: strings.TrimSpace(in.Name)}
+	if in.Podcast != 0 {
+		if err := c.DB.Where("station_id = ? AND source = 'manual'", c.Station.ID).First(&p, in.Podcast).Error; err != nil {
+			return err
+		}
+	} else if p.Title == "" {
+		return bad("give_the_podcast_a_title")
+	}
+	e, err := c.App.RecordingEpisode(c.Station, l, &p, in.Title)
+	if err != nil {
+		return err
+	}
+	c.Audit("create", "episode", e.ID, e.Title, nil)
+	return c.JSON(map[string]any{"podcast": p.ID, "episode": e.ID})
 }
 
 func editRecording(c *Ctx) error {

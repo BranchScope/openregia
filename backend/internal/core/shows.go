@@ -102,9 +102,8 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 	}
 	var p model.Podcast
 	if sh.PodcastID == nil || a.DB.Where("station_id = ?", sh.StationID).First(&p, *sh.PodcastID).Error != nil {
-		p = model.Podcast{StationID: sh.StationID, StorageID: st.PodcastsStorageID, GUID: Token(16), Title: sh.Name, Description: sh.Text, Language: a.Settings().Locale, Author: cmp.Or(strings.Join(sh.Hosts, ", "), st.Name),
-			Categories: []string{}, IsEnabled: true, Source: "manual", CreatedAt: time.Now()}
-		if err := a.DB.Create(&p).Error; err != nil {
+		p = model.Podcast{Title: sh.Name, Description: sh.Text, Author: strings.Join(sh.Hosts, ", ")}
+		if err := a.newPodcast(&st, &p); err != nil {
 			return nil, err
 		}
 		if f, err := os.Open(a.ShowArt(sh.ID)); err == nil {
@@ -121,9 +120,31 @@ func (a *App) ShowEpisode(sh *model.Show, l *model.LiveSession) (*model.Episode,
 	return a.episodeOf(&st, &p, l, sh.Name, strings.Join(sh.Hosts, ", "))
 }
 
-// episodeOf copies a recording into a podcast.
+func (a *App) newPodcast(st *model.Station, p *model.Podcast) error {
+	p.StationID, p.StorageID, p.GUID, p.Language, p.Author = st.ID, st.PodcastsStorageID, Token(16), a.Settings().Locale, cmp.Or(p.Author, st.Name)
+	p.Categories, p.IsEnabled, p.Source, p.CreatedAt = []string{}, true, "manual", time.Now()
+	return a.DB.Create(p).Error
+}
+
+// RecordingEpisode publishes a recording in a podcast, which is created if it is a new one.
+func (a *App) RecordingEpisode(st *model.Station, l *model.LiveSession, p *model.Podcast, title string) (*model.Episode, error) {
+	if l.RecordingPath == "" {
+		return nil, i18n.Err("this_show_was_not_recorded")
+	}
+	if p.ID == 0 {
+		if err := a.newPodcast(st, p); err != nil {
+			return nil, err
+		}
+	}
+	return a.episode(st, p, l, title, "")
+}
+
+// episodeOf copies a recording into a podcast, with its day next to the title.
 func (a *App) episodeOf(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {
-	title += ", " + l.StartedAt.In(a.Engine(st.ID).Loc()).Format("2006-01-02")
+	return a.episode(st, p, l, title+", "+l.StartedAt.In(a.Engine(st.ID).Loc()).Format("2006-01-02"), about)
+}
+
+func (a *App) episode(st *model.Station, p *model.Podcast, l *model.LiveSession, title, about string) (*model.Episode, error) {
 	e := &model.Episode{PodcastID: p.ID, GUID: Token(12), Title: title, Description: about, PublishAt: Ptr(time.Now()), CreatedAt: time.Now()}
 	if err := a.DB.Create(e).Error; err != nil {
 		return nil, err
