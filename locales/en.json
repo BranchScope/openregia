@@ -2693,7 +2693,10 @@
     "cleaning_needs_n_gb_free": "This needs {n} GB free on the disk of the server, and there are {free} GB. Delete something and try again.",
     "this_backup_is_of_a_newer_version": "This backup was made by OpenRegia {version} and this is {here}: update OpenRegia first, then restore it",
     "almost_all_the_tracks_are_missing": "{n} tracks are no longer in the storage, almost all of them: is the disk connected? They stay in the library with their playlists and everything you wrote. If you deleted the files yourself, delete the tracks in Music too.",
-    "the_backups_go_to_this_storage": "The automatic backups go to this storage: choose another one for them first"
+    "the_backups_go_to_this_storage": "The automatic backups go to this storage: choose another one for them first",
+    "the_certificate_expires_and_is_not_renewed": "The HTTPS certificate of {domain} expires on {date} and could not be renewed. {error}",
+    "the_certificate_has_expired": "The HTTPS certificate of {domain} expired on {date}. {error}",
+    "port_80_has_to_reach_this_server": "To renew it, Let's Encrypt has to reach this server on port 80: check the domain, the router and the firewall. It is tried again by itself."
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
