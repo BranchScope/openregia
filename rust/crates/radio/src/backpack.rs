@@ -904,8 +904,9 @@ fn forget_new(v: &mut Value, t: &Trip) {
     if let Some(o) = v.as_object_mut() {
         // Its files come on their own, and the rest is work done on them there.
         o.retain(|k, _| {
-            !["recording_path", "recording_size", "edited_path", "edited_size", "edited_length", "cuts", "video_path", "video_size", "voices_path", "voices_size"]
-                .contains(&k.as_str())
+            const OF: [&str; 10] =
+                ["recording_path", "recording_size", "edited_path", "edited_size", "edited_length", "cuts", "video_path", "video_size", "voices_path", "voices_size"];
+            !OF.contains(&k.as_str()) && !k.starts_with("clean_")
         });
     }
 }

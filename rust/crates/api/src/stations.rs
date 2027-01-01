@@ -100,6 +100,9 @@ fn check(c: &Ctx, old: &Station, st: &mut Station) -> Result<(), Fault> {
     check_recommend(st)?;
     themes::check(&mut st.branding)?;
     let b = &mut st.broadcast;
+    if !one_of(&b.clean_recordings, &["copy", "use"]) {
+        b.clean_recordings.clear();
+    }
     if !one_of(&b.crossfade_type, &["none", "normal", "smart"]) || !one_of(&b.processing, &["none", "soft", "radio", "voice", "stereotool"]) {
         return Err(bad("invalid_audio_setting"));
     }

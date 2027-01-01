@@ -62,8 +62,8 @@ pub fn head(adts: &[u8]) -> Vec<u8> {
 }
 
 /// Wraps some AAC frames. `at` is the place of the first one, in samples. A title, if there is one, goes before them.
-pub fn piece(number: u32, at: i64, frames: &[Vec<u8>], title: &str) -> Vec<u8> {
-    let sizes: Vec<u32> = frames.iter().map(|f| (f.len() - ADTS) as u32).collect();
+pub fn piece(number: u32, at: i64, frames: &[impl AsRef<[u8]>], title: &str) -> Vec<u8> {
+    let sizes: Vec<u32> = frames.iter().map(|f| (f.as_ref().len() - ADTS) as u32).collect();
     let moof = |offset: u32| {
         bx(
             b"moof",
@@ -90,7 +90,7 @@ pub fn piece(number: u32, at: i64, frames: &[Vec<u8>], title: &str) -> Vec<u8> {
     b.extend_from_slice(&(8 + sizes.iter().sum::<u32>()).to_be_bytes());
     b.extend_from_slice(b"mdat");
     for f in frames {
-        b.extend_from_slice(&f[ADTS..]);
+        b.extend_from_slice(&f.as_ref()[ADTS..]);
     }
     b
 }

@@ -1,5 +1,6 @@
 //! What every part of OpenRegia uses: time, texts, levels, rates, frequencies, the schedule.
 
+pub mod area;
 pub mod flv;
 pub mod fourier;
 pub mod i18n;

@@ -23,17 +23,8 @@ impl Folder {
     }
 
     fn wav(&self, name: &str, pcm: &[[i16; 2]]) -> String {
-        let data = sound::bytes_of(pcm);
-        let mut b = b"RIFF".to_vec();
-        b.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
-        b.extend_from_slice(b"WAVEfmt \x10\0\0\0\x01\0\x02\0");
-        b.extend_from_slice(&(RATE as u32).to_le_bytes());
-        b.extend_from_slice(&(RATE as u32 * 4).to_le_bytes());
-        b.extend_from_slice(b"\x04\0\x10\0data");
-        b.extend_from_slice(&(data.len() as u32).to_le_bytes());
-        b.extend_from_slice(data);
         let path = self.0.join(name);
-        std::fs::write(&path, b).unwrap();
+        sound::ad::write_wav(&path, 0, pcm, 0).unwrap();
         path.to_string_lossy().into_owned()
     }
 }
@@ -164,6 +155,20 @@ fn jingles_do_not_fade_and_words_end_over_the_music() {
     close(level(r.at(b[4].1 + 1.0, 0.1), 700.0), 0.5, 0.02);
     assert!(level(r.at(b[4].1 + 0.9, 0.1), 5000.0) < 0.1, "music under a voice stays low");
     close(level(r.at(b[4].1 + 2.1, 0.1), 5000.0), 0.5, 0.01);
+}
+
+#[test]
+fn nothing_plays_over_an_ad_that_is_apart() {
+    let d = Folder::new("apart");
+    let ad = Track { apart: true, cross: Some(0.05), fade_in: Some(0.0), fade_out: Some(0.0), ..track(2, d.tone("ad.wav", 1000.0, 0.5, 4.0)) };
+    let mut r = Radio::new(Settings::default(), vec![track(1, d.tone("a.wav", 440.0, 0.5, 8.0)), ad, track(3, d.tone("b.wav", 3000.0, 0.5, 8.0))]);
+    r.play(14.0);
+    let b = r.began();
+    close(b[1].1 - b[0].1, 8.0, 0.001);
+    close(b[2].1 - b[1].1, 3.95, 0.001);
+    close(level(r.at(b[1].1 + 0.01, 0.1), 440.0), 0.0, 0.001);
+    assert!(level(r.at(b[1].1 - 0.5, 0.1), 440.0) < 0.2, "the music fades before it");
+    close(level(r.at(b[1].1 + 0.01, 0.1), 1000.0), 0.5, 0.01);
 }
 
 #[test]

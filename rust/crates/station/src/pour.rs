@@ -1,5 +1,6 @@
 //! Encodes the master from a moment on, and says which moment of the broadcast every piece belongs to.
 
+use crate::ads::Ad;
 use crate::frame::{Frame, frame};
 use crate::master::{Block, Master, Shown};
 use sound::encode::{Codec, Encoder, Piece, encoder};
@@ -19,6 +20,8 @@ pub struct Place {
     /// When the last one was ready, in milliseconds.
     pub at: i64,
     pub shown: Arc<Shown>,
+    /// Who is in some areas hears something else here.
+    pub ad: Option<Arc<Ad>>,
 }
 
 /// How the sound of the master and what came out of an encoder correspond.
@@ -41,7 +44,8 @@ impl Marks {
             self.list.pop_front();
         }
         let (fed, b) = &self.list[0];
-        let p = Place { from: b.till() - (fed - self.out), samples, at: b.at, shown: b.shown.clone() };
+        let from = b.till() - (fed - self.out);
+        let p = Place { from, samples, at: b.at, shown: b.shown.clone(), ad: b.ad.as_ref().filter(|a| a.covers(from)).cloned() };
         self.out += samples;
         p
     }
@@ -107,7 +111,7 @@ pub fn pour_ogg(
             next = b.till();
             e.encode(&b.pcm[skip..], &mut out)?;
             for p in out.drain(..) {
-                let place = Place { from: done, samples: if p.head { 0 } else { next - done }, at: b.at, shown: b.shown.clone() };
+                let place = Place { from: done, samples: if p.head { 0 } else { next - done }, at: b.at, shown: b.shown.clone(), ad: None };
                 if !p.head {
                     done = next;
                 }

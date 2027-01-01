@@ -157,14 +157,24 @@ impl App {
         let sql = format!("UPDATE live_sessions n SET {path} = $2, {bytes} = $3 FROM live_sessions o WHERE n.id = $1 AND o.id = n.id RETURNING o.recording_path");
         let first = self.db.rows(&sql, &[&x.session, &x.to, &size]).await?.first().map(was).ok_or(crate::Error::Missing)?.is_empty();
         self.bus.tell(x.station, "live", &(), false);
-        if x.kind == Kind::Recording
-            && first
-            && let Some(l) = self.db.get::<LiveSession>(x.session).await?
-        {
-            self.publish_live(&l).await;
-            self.automate(x.station, "recording", None, Some(&l)).await;
+        if let Some(l) = self.db.get::<LiveSession>(x.session).await? {
+            let waits = self.clean_arrived(&l, x.kind, first).await.noted("a recording was not cleaned").unwrap_or_default();
+            if x.kind == Kind::Recording && first && !waits {
+                self.recorded(&l).await;
+            }
         }
         Ok(())
+    }
+
+    /// Does what the station wants to happen with a new recording.
+    pub(crate) async fn recorded(&self, l: &LiveSession) {
+        self.publish_live(l).await;
+        self.automate(l.station_id, "recording", None, Some(l)).await;
+    }
+
+    /// Whether the recording or the voices of a show are still on their way.
+    pub(crate) fn sound_coming(&self, session: i64) -> bool {
+        self.leaving.0.lock().unwrap().sounds.contains(&session) || self.waits(session, Kind::Recording) || self.waits(session, Kind::Voices)
     }
 
     /// Whether something of a show has not arrived yet.

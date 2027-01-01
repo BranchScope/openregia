@@ -35,7 +35,7 @@ impl Engine {
                 self.fill_past(&mut d, &skip).await;
                 db.one("WHERE station_id = $1 AND NOT sent AND id <> ALL($2) ORDER BY position, id", &[&self.id, &skip]).await.noted("the next track").flatten()
             }?;
-            let got = self.file_of(&mut q, limit).await;
+            let mut got = self.file_of(&mut q, limit).await;
             if let Err(None) = got {
                 skip.push(q.id); // it will arrive: meanwhile the next one plays
                 continue;
@@ -47,6 +47,10 @@ impl Engine {
                 tries -= 1;
                 continue;
             }
+            let apart = match &mut got {
+                Ok((Some(m), file)) => self.by_area(&mut q, m, file).await,
+                _ => false,
+            };
             let mut d = self.deck.lock().await;
             if !matches!(db.one::<QueueItem>("WHERE NOT sent AND id = $1", &[&q.id]).await, Ok(Some(_))) {
                 continue; // the queue changed in the meantime
@@ -68,7 +72,7 @@ impl Engine {
                         let file = file.clone();
                         tokio::task::spawn_blocking(move || crate::quick::read_ahead(file));
                     }
-                    let track = self.track(&mut d, &mut q, m.as_ref(), file).await;
+                    let track = Track { apart, ..self.track(&mut d, &mut q, m.as_ref(), file).await };
                     (q.sent, q.sent_at) = (true, Some(Time::now()));
                     db.run("UPDATE queue_items SET sent = true, sent_at = $2, duration = $3::float8 WHERE id = $1", &[&q.id, &q.sent_at, &q.duration])
                         .await

@@ -750,6 +750,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "clean"
+version = "2.0.0-dev"
+dependencies = [
+ "base",
+ "files",
+ "libc",
+ "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3624,11 +3637,12 @@ dependencies = [
 
 [[package]]
 name = "maxminddb"
-version = "0.35.0"
+version = "0.27.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "719d3ddcd12b502ef7c2727abc032f91a63e15c07f24a0ddb17a122a5a6d7be8"
+checksum = "76371bd37ce742f8954daabd0fde7f1594ee43ac2200e20c003ba5c3d65e2192"
 dependencies = [
  "ipnetwork",
+ "log",
  "memchr",
  "memmap2",
  "serde",
@@ -4242,12 +4256,14 @@ version = "2.0.0-dev"
 dependencies = [
  "api",
  "base",
+ "clean",
  "data",
  "jiff 1.1.1",
  "radio",
  "rustix",
  "serde_json",
  "signal-hook",
+ "sound",
  "station",
  "tokio",
  "tracing",
@@ -5049,6 +5065,7 @@ dependencies = [
  "base",
  "base64 0.22.1",
  "bytes",
+ "clean",
  "data",
  "encoding_rs",
  "extension",

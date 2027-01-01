@@ -3,11 +3,13 @@
 //! The number of a piece comes from its place in the broadcast. So it is the one it would have had if the encoders had never stopped, and
 //! all the qualities agree on it.
 
+use crate::ads::{Ad, Stretch};
 use crate::fmp4;
 use crate::master::Master;
 use crate::mount::{REST, thread};
 use crate::pour::{LONGEST, PREROLL, pour};
 use base::Time;
+use base::area::Spot;
 use sound::RATE;
 use sound::encode::Codec;
 use std::collections::{HashMap, VecDeque};
@@ -45,8 +47,79 @@ struct Piece {
     number: i64,
     data: Arc<Vec<u8>>,
     began: i64, // when its first sample was on air, in milliseconds
-    bits: Vec<Arc<Vec<u8>>>,
+    bits: Vec<Bit>,
+    /// What of `data` is not the same for everybody: where it begins, and how many bytes it is.
+    others: Vec<(usize, usize, Stretch)>,
 }
+
+#[derive(Clone)]
+struct Bit {
+    data: Arc<Vec<u8>>,
+    /// What it was made of, if it is not the same for everybody.
+    made: Option<Arc<Made>>,
+}
+
+struct Made {
+    number: i64,
+    title: String,
+    frames: Vec<(Vec<u8>, Option<Stretch>)>,
+}
+
+/// The area that somebody is in, for each ad: nearly always there is only one.
+struct Areas<'a>(&'a Spot, Vec<(i64, Option<usize>)>);
+
+impl Areas<'_> {
+    fn of(&mut self, ad: &Ad) -> Option<usize> {
+        if let Some(x) = self.1.iter().find(|x| x.0 == ad.id) {
+            return x.1;
+        }
+        let a = ad.area(self.0);
+        self.1.push((ad.id, a));
+        a
+    }
+}
+
+impl Made {
+    /// As somebody hears it.
+    fn of(&self, who: &mut Areas) -> Vec<u8> {
+        let frames: Vec<&[u8]> = self.frames.iter().map(|(b, s)| s.as_ref().and_then(|s| s.of(who.of(&s.ad))).unwrap_or(b)).collect();
+        fmp4::piece(self.number as u32, self.number * BIT * 1024, &frames, &self.title)
+    }
+}
+
+impl Bit {
+    fn of(&self, who: &mut Areas) -> Arc<Vec<u8>> {
+        self.made.as_ref().map_or_else(|| self.data.clone(), |m| Arc::new(m.of(who)))
+    }
+}
+
+impl Piece {
+    fn new(number: i64, began: i64) -> Piece {
+        Piece { number, data: Arc::default(), began, bits: vec![], others: vec![] }
+    }
+
+    /// As somebody hears it, and whether it is not the same for everybody.
+    fn of(&self, spot: &Spot) -> Served {
+        let mut who = Areas(spot, vec![]);
+        if self.bits.iter().any(|b| b.made.is_some()) {
+            return (Arc::new(self.bits.iter().flat_map(|b| b.of(&mut who).to_vec()).collect()), true);
+        }
+        if self.others.is_empty() {
+            return (self.data.clone(), false);
+        }
+        let (mut all, mut at) = (Vec::with_capacity(self.data.len()), 0);
+        for (from, size, s) in &self.others {
+            all.extend_from_slice(&self.data[at..*from]);
+            at = from + size;
+            all.extend_from_slice(s.of(who.of(&s.ad)).unwrap_or(&self.data[*from..at]));
+        }
+        all.extend_from_slice(&self.data[at..]);
+        (Arc::new(all), true)
+    }
+}
+
+/// A file, and whether it is not the same for everybody.
+type Served = (Arc<Vec<u8>>, bool);
 
 type Guard<'a> = MutexGuard<'a, State>;
 
@@ -114,41 +187,51 @@ impl Hls {
             let mut count = 0;
             let mut piece: Option<Piece> = None;
             let mut data: Vec<u8> = vec![];
-            let mut bit: Vec<Vec<u8>> = vec![];
+            let mut bit: Vec<(Vec<u8>, Option<Stretch>)> = vec![];
             let result = pour(&self.master, Codec::Aac, kbps, number * long, step, stop, &mut |b, at| {
                 if self.alone(stop) {
                     return false;
                 }
-                let p = piece.get_or_insert_with(|| Piece { number, data: Arc::default(), began: at.at - at.samples * 1000 / RATE as i64, bits: vec![] });
+                let p = piece.get_or_insert_with(|| Piece::new(number, at.at - at.samples * 1000 / RATE as i64));
+                let other = at.ad.map(|ad| Stretch::new(ad, Codec::Aac, kbps, at.from, at.samples));
                 if count == 0 && !self.want.low {
                     data = Vec::with_capacity((kbps as f64 * 125.0 * self.want.seconds * 1.1) as usize + 256);
                     data.extend_from_slice(&fmp4::opening(number * long, &at.shown.text));
                 }
                 count += at.samples;
                 if self.want.low {
-                    bit.push(b.to_vec());
+                    bit.push((b.to_vec(), other));
                     if bit.len() as i64 == BIT {
                         let title = if p.bits.is_empty() { &at.shown.text[..] } else { "" };
                         let n = number * long / 1024 / BIT + p.bits.len() as i64;
-                        let x = Arc::new(fmp4::piece(n as u32, n * BIT * 1024, &bit, title));
-                        bit.clear();
-                        p.bits.push(x);
+                        let made = Made { number: n, title: title.into(), frames: std::mem::replace(&mut bit, Vec::with_capacity(BIT as usize)) };
+                        let data = Arc::new(made.of(&mut Areas(&Spot::default(), vec![])));
+                        let differs = made.frames.iter().any(|f| f.1.is_some());
+                        p.bits.push(Bit { data, made: differs.then(|| Arc::new(made)) });
                         let mut s = self.state.lock().unwrap();
                         let Some(q) = s.qualities.get_mut(name).filter(|_| !stop.load(Ordering::Relaxed)) else { return false };
                         if q.head.is_empty() {
                             q.head = Arc::new(fmp4::head(b));
                         }
-                        q.open = Some(Piece { number, data: Arc::default(), began: p.began, bits: p.bits.clone() });
+                        q.open = Some(Piece { bits: p.bits.clone(), ..Piece::new(number, p.began) });
                         self.news.notify_all();
                     }
                 } else {
+                    match (p.others.last_mut(), other) {
+                        (Some((from, size, s)), Some(o)) if *from + *size == data.len() && Arc::ptr_eq(&s.ad, &o.ad) => {
+                            *size += b.len();
+                            s.grow();
+                        }
+                        (_, Some(o)) => p.others.push((data.len(), b.len(), o)),
+                        _ => {}
+                    }
                     data.extend_from_slice(b);
                 }
                 if count < long {
                     return true;
                 }
                 let mut p = piece.take().unwrap();
-                p.data = Arc::new(if self.want.low { p.bits.iter().flat_map(|b| b.iter().copied()).collect() } else { std::mem::take(&mut data) });
+                p.data = Arc::new(if self.want.low { p.bits.iter().flat_map(|b| b.data.iter().copied()).collect() } else { std::mem::take(&mut data) });
                 let mut s = self.state.lock().unwrap();
                 let Some(q) = s.qualities.get_mut(name).filter(|_| !stop.load(Ordering::Relaxed)) else { return false };
                 q.open = None;
@@ -185,44 +268,44 @@ impl Hls {
     }
 
     /// A playlist or a piece. None: there is no such file. A player that wants to be close to the live moment asks for what is not there yet,
-    /// and the answer comes when it is.
-    pub fn file(self: &Arc<Self>, name: &str, piece: Option<i64>, part: Option<usize>) -> Option<Arc<Vec<u8>>> {
+    /// and the answer comes when it is. A piece of an ad may depend on where they are.
+    pub fn file(self: &Arc<Self>, name: &str, piece: Option<i64>, part: Option<usize>, spot: &Spot) -> Option<Served> {
         let (base, ext) = name.split_once('.')?;
         if name == "live.m3u8" {
             self.wake(); // by the time the player asks for a quality, its pieces are ready
-            return Some(Arc::new(self.all().into_bytes()));
+            return Some((Arc::new(self.all().into_bytes()), false));
         }
         if ext == "m3u8" {
             self.want.qualities.iter().find(|q| q.0 == base)?;
-            return self.playlist(base, piece, part).map(|s| Arc::new(s.into_bytes()));
+            return self.playlist(base, piece, part).map(|s| (Arc::new(s.into_bytes()), false));
         }
         let (quality, number) = base.rsplit_once('_')?;
         let mut s = self.state.lock().unwrap();
         self.waken(&mut s);
         if self.want.low {
-            return self.bit(s, quality, number, ext);
+            return self.bit(s, quality, number, ext, spot);
         }
         let n: i64 = number.parse().ok()?;
         let q = s.qualities.get(quality).filter(|_| ext == "aac")?;
-        q.pieces.iter().find(|p| p.number == n).map(|p| p.data.clone())
+        q.pieces.iter().find(|p| p.number == n).map(|p| p.of(spot))
     }
 
     /// Finds a bit of a piece ("120.3"), a whole one ("120") or what comes before all of them ("init").
-    fn bit(self: &Arc<Self>, s: Guard, quality: &str, name: &str, ext: &str) -> Option<Arc<Vec<u8>>> {
+    fn bit(self: &Arc<Self>, s: Guard, quality: &str, name: &str, ext: &str, spot: &Spot) -> Option<Served> {
         s.qualities.get(quality)?;
         if name == "init" && ext == "mp4" {
             let s = self.until(s, READY, |s| s.qualities.get(quality).is_some_and(|q| !q.head.is_empty()));
-            return s.qualities.get(quality).map(|q| q.head.clone()).filter(|h| !h.is_empty());
+            return s.qualities.get(quality).map(|q| (q.head.clone(), false)).filter(|h| !h.0.is_empty());
         }
         let n: i64 = name.parse().ok()?;
         let Some(part) = ext.strip_suffix(".m4s") else {
             let q = s.qualities.get(quality).filter(|_| ext == "m4s")?;
-            return q.pieces.iter().find(|p| p.number == n).map(|p| p.data.clone());
+            return q.pieces.iter().find(|p| p.number == n).map(|p| p.of(spot));
         };
         let part: usize = part.parse().ok().filter(|p| (*p as i64) < self.frames() / BIT)?;
         let find = |s: &State| {
             let q = s.qualities.get(quality)?;
-            q.pieces.iter().chain(&q.open).find(|p| p.number == n)?.bits.get(part).cloned()
+            q.pieces.iter().chain(&q.open).find(|p| p.number == n)?.bits.get(part).map(|b| (b.of(&mut Areas(spot, vec![])), b.made.is_some()))
         };
         if let Some(b) = find(&s) {
             return Some(b);

@@ -24,6 +24,8 @@ pub fn run(command: &str, args: &[&str]) -> Option<Result> {
         // OpenRegia starts these by itself.
         "test-backup" => aside(|| async { Ok(radio::try_backup(Config::from_env()).await?) }),
         "crowd" => aside(|| async { Ok(radio::pretend().await?) }),
+        "clean" => aside(|| async { Ok(clean::aside(std::io::stdin().lock(), std::io::stdout())?) }),
+        "ad" => aside(|| async { Ok(sound::ad::make(&serde_json::from_reader(std::io::stdin().lock())?)?) }),
         "decrypt" => match args {
             [from, to] => decrypt(from, to),
             _ => Err("specify the backup file and the file to write".into()),

@@ -90,6 +90,8 @@ struct Seat {
     full: Option<Instant>, // since when their connection has had no room
     fed: Instant,
     until: Option<Instant>,
+    /// The area they are in, for the last ad that was not the same everywhere.
+    area: (i64, Option<usize>),
 }
 
 /// What everybody at an address can take without asking for it again.
@@ -188,7 +190,20 @@ impl Hall {
                 let (first, pieces) = who.mount.since(start.next);
                 (room.first, room.pieces) = (first, pieces.into());
             }
-            let seat = Seat { next: start.next, after: start.after, piece: None, at: 0, extra, extra_at: 0, begun: false, full: None, fed: Instant::now(), until, who };
+            let seat = Seat {
+                next: start.next,
+                after: start.after,
+                piece: None,
+                at: 0,
+                extra,
+                extra_at: 0,
+                begun: false,
+                full: None,
+                fed: Instant::now(),
+                until,
+                area: (0, None),
+                who,
+            };
             let i = self.free.pop().unwrap_or_else(|| {
                 self.seats.push(None);
                 self.seats.len() - 1
@@ -320,7 +335,8 @@ impl Seat {
                     None => return Outcome::Behind,
                 }
             };
-            let mut n = p.data.len() - self.at;
+            let data = p.of(self.area.1);
+            let mut n = data.len() - self.at;
             if let Some(icy) = &mut self.who.icy {
                 if icy.left == 0 {
                     self.extra = icy.block(&p.shown.text);
@@ -330,7 +346,7 @@ impl Seat {
                 n = n.min(icy.left);
             }
             if n > 0 {
-                match put(&self.who.socket, &p.data[self.at..self.at + n]) {
+                match put(&self.who.socket, &data[self.at..self.at + n]) {
                     Ok(n) => {
                         self.at += n;
                         if let Some(icy) = &mut self.who.icy {
@@ -341,7 +357,7 @@ impl Seat {
                     Err(o) => return o,
                 }
             }
-            if self.at == p.data.len() {
+            if self.at == data.len() {
                 self.piece = None;
             }
         }
@@ -363,14 +379,17 @@ impl Seat {
         }
         self.fed = Instant::now();
         self.at = 0;
+        if let Some(ad) = p.other.as_ref().map(|o| &o.ad).filter(|a| a.id != self.area.0) {
+            self.area = (ad.id, ad.area(&self.who.person.visitor.spot));
+        }
         self.piece = Some(p.clone());
         if !self.begun && !p.head {
             self.begun = true;
             self.who.person.heard.store(p.at - (p.long * 1000.0) as i64, Ordering::Relaxed);
             if !self.who.mount.is_ogg() {
                 // They start where a frame does. It takes more than a piece to be sure of it.
-                let near: Vec<u8> = room.pieces.range(i..).take(FIRST).flat_map(|c| c.data.iter().copied()).collect();
-                self.at = frame::first(&near).min(p.data.len());
+                let near: Vec<u8> = room.pieces.range(i..).take(FIRST).flat_map(|c| c.of(self.area.1).iter().copied()).collect();
+                self.at = frame::first(&near).min(p.of(self.area.1).len());
             }
         }
         Some(true)

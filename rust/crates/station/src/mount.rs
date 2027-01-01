@@ -3,6 +3,7 @@
 //! The master is always there, so an encoder does not have to be: the first listener starts it, and it goes through the last seconds
 //! of the master in an instant. Whoever arrives finds the same reserve as if it had never stopped.
 
+use crate::ads::Stretch;
 use crate::master::{Master, Shown};
 use crate::pour::{pour, pour_ogg};
 use base::rate::Meter;
@@ -36,6 +37,15 @@ pub struct Chunk {
     pub long: f64,
     /// The headers of a new title.
     pub head: bool,
+    /// Who is in some areas hears something else in the place of it.
+    pub other: Option<Stretch>,
+}
+
+impl Chunk {
+    /// The sound for who is in an area of its ad.
+    pub fn of(&self, area: Option<usize>) -> &[u8] {
+        self.other.as_ref().and_then(|o| o.of(area)).unwrap_or(&self.data)
+    }
 }
 
 pub struct Mount {
@@ -208,13 +218,21 @@ impl Mount {
                 let from = self.master.place();
                 encoder(want.codec, want.kbps).and_then(|e| {
                     pour_ogg(&self.master, e, from, frames(0.05) as i64, true, stop, &mut |p, at| {
-                        self.push(Chunk { data: p.data, shown: at.shown, at: at.at, till: at.from + at.samples, long: seconds(at.samples as usize), head: p.head }, stop)
+                        self.push(
+                            Chunk { data: p.data, shown: at.shown, at: at.at, till: at.from + at.samples, long: seconds(at.samples as usize), head: p.head, other: None },
+                            stop,
+                        )
                     })
                 })
             } else {
                 let mut piece: Option<Chunk> = None;
                 pour(&self.master, want.codec, want.kbps, next, step, stop, &mut |b, at| {
                     next = at.from + at.samples;
+                    // A piece is either the same for everybody, or all of an ad that is not.
+                    let same = |p: &Chunk| p.other.as_ref().map(|o| Arc::as_ptr(&o.ad)) == at.ad.as_ref().map(Arc::as_ptr);
+                    if piece.as_ref().is_some_and(|p| !same(p)) && !self.push(piece.take().unwrap(), stop) {
+                        return false;
+                    }
                     let p = piece.get_or_insert_with(|| Chunk {
                         data: Vec::with_capacity((want.kbps as f64 * 125.0 * PIECE) as usize + 1024),
                         shown: at.shown.clone(),
@@ -222,7 +240,13 @@ impl Mount {
                         till: 0,
                         long: 0.0,
                         head: false,
+                        other: None,
                     });
+                    match (&mut p.other, at.ad) {
+                        (Some(o), _) => o.grow(),
+                        (None, Some(ad)) => p.other = Some(Stretch::new(ad, want.codec, want.kbps, at.from, at.samples)),
+                        _ => {}
+                    }
                     p.data.extend_from_slice(b);
                     (p.at, p.till) = (at.at, next);
                     p.long += seconds(at.samples as usize);
@@ -284,7 +308,7 @@ impl Mount {
             return false;
         }
         let long = data.len() as f64 / (s.want.kbps.max(32) as f64 * 125.0);
-        self.add(s, Chunk { data, shown: shown.clone(), at: base::Time::now().millis(), till: 0, long: if head { 0.0 } else { long }, head });
+        self.add(s, Chunk { data, shown: shown.clone(), at: base::Time::now().millis(), till: 0, long: if head { 0.0 } else { long }, head, other: None });
         true
     }
 

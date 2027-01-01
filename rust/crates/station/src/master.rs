@@ -1,5 +1,6 @@
 //! The sound of the station before any encoder. The engine writes it, and whoever needs it reads it at their own pace.
 
+use crate::ads::Ad;
 use sound::encode::Names;
 use sound::{RATE, frames};
 use std::collections::VecDeque;
@@ -31,6 +32,8 @@ pub struct Block {
     pub at: i64,
     pub pcm: Vec<[i16; 2]>,
     pub shown: Arc<Shown>,
+    /// The ad that may be on air, when it is not the same everywhere.
+    pub ad: Option<Arc<Ad>>,
 }
 
 impl Block {
@@ -79,7 +82,7 @@ impl Master {
         self.0.lock().unwrap().keep = frames(seconds);
     }
 
-    pub fn push(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>) {
+    pub fn push(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>) {
         let now = Instant::now();
         let mut s = self.0.lock().unwrap();
         if let Some(gap) = s.last.map(|l| now - l).filter(|g| *g >= Duration::from_secs(1) && *g < OFF) {
@@ -87,7 +90,7 @@ impl Master {
             s.silent += gap;
         }
         s.last = Some(now);
-        let b = Block { from: s.at, at: base::Time::now().millis(), pcm, shown: shown.clone() };
+        let b = Block { from: s.at, at: base::Time::now().millis(), pcm, shown: shown.clone(), ad };
         s.at = b.till();
         s.ring.push_back(Arc::new(b));
         while s.ring.len() * BLOCK > s.keep + BLOCK {
@@ -167,7 +170,7 @@ mod tests {
         };
         let shown = Arc::new(Shown::default());
         for _ in 0..100 {
-            m.push(vec![[1, 1]; BLOCK], &shown);
+            m.push(vec![[1, 1]; BLOCK], &shown, None);
             std::thread::sleep(Duration::from_micros(200));
         }
         let got = reader.join().unwrap();

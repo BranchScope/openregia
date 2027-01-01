@@ -10,7 +10,7 @@ use radio::voice::{MAX_CITIES, MAX_FEEDS, MAX_HEADLINES, check_host, find_voice,
 use radio::{clip, either, slug};
 use regex::Regex;
 use serde_json::{Map, Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -21,6 +21,11 @@ const LONG: Duration = Duration::from_secs(180);
 pub fn routes(r: &mut Table) {
     register::<Campaign>(r);
     r.on("GET", &format!("{ST}/campaigns/{{id}}/report"), "station:view", "report_for_the_sponsor_format_csv", report);
+    r.on("GET", &format!("{ST}/areas"), "station:view", "where_the_ads_can_change_with_the_place", |c| async move {
+        // The addresses where everybody hears the same.
+        let same: Vec<String> = c.engine().mounts().iter().filter(|m| !radio::can_differ(m)).map(|m| m.name.clone()).collect();
+        c.json(&json!({"installed": c.app.geo.info()["installed"], "same": same}))
+    });
     register::<Announcement>(r);
     r.on("GET", &format!("{ST}/voices"), "station:view", "voices_for_the_announcements", |c| async move {
         c.json(&json!({"on": c.app.bots_on(), "voices": c.app.voices(), "natural": c.app.natural_voices()}))
@@ -103,11 +108,17 @@ impl Resource for Campaign {
         }
         let there: Vec<i64> = c.app.db.list("SELECT id FROM media WHERE id = ANY ($1) AND storage_id = $2", &[&m.spots, &c.st.media_storage_id]).await?;
         m.spots.retain(|id| there.contains(id));
+        check_versions(c, m).await?;
         check_hours(&m.days, m.start_time, m.end_time)
     }
 
-    async fn after(c: &Ctx, _: Option<&Self>, _: Option<&Self>) {
+    async fn after(c: &Ctx, old: Option<&Self>, now: Option<&Self>) {
         c.engine().mark_dirty().await;
+        if [old, now].into_iter().flatten().any(|m| !m.versions.is_empty())
+            && let Err(e) = c.app.sync_local(c.st.id).await
+        {
+            tracing::error!(station = c.st.id, err = %e, "the ads that change with the place");
+        }
     }
 
     async fn show(c: &Ctx, l: &mut [Self]) -> Result<(), Fault> {
@@ -118,15 +129,65 @@ impl Resource for Campaign {
             "SELECT campaign_id, count(*), count(*) FILTER (WHERE started_at >= $2) FROM song_histories WHERE station_id = $1 AND campaign_id = ANY ($3) GROUP BY 1";
         let rows = c.app.db.rows(sql, &[&c.st.id, &today, &ids]).await?;
         let plays: HashMap<i64, (i64, i64)> = rows.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
-        let spots: Vec<i64> = l.iter().flat_map(|m| m.spots.clone()).collect();
+        let spots: Vec<i64> = l.iter().flat_map(|m| m.spots.iter().chain(m.versions.iter().flat_map(|v| &v.spots))).copied().collect();
         let media: HashMap<i64, Media> = c.app.db.all::<Media>("WHERE id = ANY ($1) ORDER BY id", &[&spots]).await?.into_iter().map(|m| (m.id, m)).collect();
+        let spot = |id: &i64| media.get(id).map(|x| CampaignSpot { id: *id, title: either(&x.title, &x.path).into(), length: x.length });
+        let files = |l: &[i64]| l.iter().filter_map(spot).collect();
         for m in l {
             (m.total, m.today) = plays.get(&m.id).copied().unwrap_or_default();
-            let spot = |id: &i64| media.get(id).map(|x| CampaignSpot { id: *id, title: either(&x.title, &x.path).into(), length: x.length });
-            m.files = m.spots.iter().filter_map(spot).collect();
+            m.files = files(&m.spots);
+            m.versions.iter_mut().for_each(|v| v.files = files(&v.spots));
         }
         Ok(())
     }
+}
+
+/// Checks the ads that change with the place.
+async fn check_versions(c: &Ctx, m: &mut Campaign) -> Result<(), Fault> {
+    const MOST: usize = 20;
+    static COUNTRY: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[A-Z]{2}$").unwrap());
+    if m.versions.is_empty() {
+        return Ok(());
+    }
+    if m.versions.len() > MOST {
+        return Err(bad_with(err("at_most_n_areas", &[("n", &MOST)])));
+    }
+    if m.spots.is_empty() {
+        return Err(bad("everybody_else_needs_a_recording_too"));
+    }
+    let ids: Vec<i64> = m.spots.iter().chain(m.versions.iter().flat_map(|v| &v.spots)).copied().collect();
+    let rows = c.app.db.rows("SELECT id, length::float8 FROM media WHERE id = ANY ($1) AND storage_id = $2", &[&ids, &c.st.media_storage_id]).await?;
+    let length: HashMap<i64, f64> = rows.iter().map(|r| (r.get(0), r.get(1))).collect();
+    let mut names = HashSet::new();
+    for v in &mut m.versions {
+        v.files.clear();
+        v.name = clip(v.name.trim(), 80).into();
+        let no = |id: &'static str| Err(bad_with(err(id, &[("name", &v.name)])));
+        if v.name.is_empty() {
+            return Err(bad("give_each_area_a_name"));
+        }
+        if !names.insert(v.name.clone()) {
+            return no("two_areas_have_the_same_name");
+        }
+        v.countries.retain(|s| COUNTRY.is_match(s));
+        v.places.retain(|p| !p.name.is_empty() && (-90.0..=90.0).contains(&p.lat) && (-180.0..=180.0).contains(&p.lon));
+        if v.places.is_empty() && v.countries.is_empty() {
+            return no("choose_where_name_is_heard");
+        }
+        v.km = if v.km <= 0 { 50 } else { v.km.min(2000) };
+        v.spots.retain(|id| length.contains_key(id));
+        if v.spots.is_empty() {
+            return no("name_needs_a_recording");
+        }
+        for (id, own) in m.spots.iter().zip(v.spots.iter().cycle()) {
+            let (most, long) = (length[id], length[own]);
+            if long > most + 1.0 {
+                let (most, long) = ((most + 0.5) as i64, (long + 0.5) as i64);
+                return Err(bad_with(err("the_recording_of_name_is_too_long", &[("name", &v.name), ("most", &most), ("long", &long)])));
+            }
+        }
+    }
+    Ok(())
 }
 
 async fn report(c: Ctx) -> Answer {
@@ -137,18 +198,41 @@ async fn report(c: Ctx) -> Answer {
         title: String,
         seconds: f64,
         listeners: i64,
+        heard: BTreeMap<String, i64>,
     }
-    let sql = "SELECT started_at, title, coalesce(extract(epoch FROM ended_at - started_at), duration)::float8, listeners_start
+    let sql = "SELECT started_at, title, coalesce(extract(epoch FROM ended_at - started_at), duration)::float8, listeners_start, areas
         FROM song_histories WHERE station_id = $1 AND campaign_id = $2 AND started_at >= $3 AND started_at < $4 ORDER BY started_at";
     let rows = c.app.db.rows(sql, &[&c.st.id, &m.id, &w.from, &w.to]).await?;
-    let plays: Vec<Play> = rows.iter().map(|r| Play { at: r.get(0), title: r.get(1), seconds: r.get(2), listeners: r.get(3) }).collect();
+    let plays: Vec<Play> = rows
+        .iter()
+        .map(|r| Play {
+            at: r.get(0),
+            title: r.get(1),
+            seconds: r.get(2),
+            listeners: r.get(3),
+            heard: r.get::<_, Option<Value>>(4).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default(),
+        })
+        .collect();
+    // Those that are not there any more come last.
+    let mut areas: Vec<(&str, i64)> = m.versions.iter().map(|v| (&*v.name, 0)).collect();
+    for (name, n) in plays.iter().flat_map(|p| &p.heard) {
+        match areas.iter_mut().find(|a| a.0 == name) {
+            Some(a) => a.1 += n,
+            None => areas.push((name, *n)),
+        }
+    }
     let zone = c.zone();
     let say = |t: Time, f: &str| t.at(&zone).strftime(f).to_string();
     if c.q("format") == "csv" {
         let line = |p: &Play| -> Vec<Cell> {
+            let own = areas.iter().map(|a| p.heard.get(a.0).copied().unwrap_or(0).into());
             vec![say(p.at, "%Y-%m-%d").into(), say(p.at, "%H:%M:%S").into(), (&*p.title).into(), ((p.seconds + 0.5) as i64).into(), p.listeners.into()]
+                .into_iter()
+                .chain(own)
+                .collect()
         };
-        return c.csv(&format!("sponsor-{}.csv", slug(&m.name)), &["date", "time", "recording", "seconds", "listeners"], plays.iter().map(line).collect());
+        let head: Vec<&str> = ["date", "time", "recording", "seconds", "listeners"].into_iter().chain(areas.iter().map(|a| a.0)).collect();
+        return c.csv(&format!("sponsor-{}.csv", slug(&m.name)), &head, plays.iter().map(line).collect());
     }
     // With how many times somebody was listening.
     let mut days: Vec<(String, i64, i64)> = vec![];
@@ -161,9 +245,17 @@ async fn report(c: Ctx) -> Answer {
         (x.1, x.2) = (x.1 + 1, x.2 + p.listeners);
     }
     let days: Vec<Value> = days.iter().map(|(d, plays, listeners)| json!({"day": d, "plays": plays, "listeners": listeners})).collect();
-    let last: Vec<Value> = plays.iter().rev().take(300).map(|p| json!({"at": p.at, "title": p.title, "seconds": p.seconds, "listeners": p.listeners})).collect();
+    let one = |p: &Play| {
+        let mut v = json!({"at": p.at, "title": p.title, "seconds": p.seconds, "listeners": p.listeners});
+        if !p.heard.is_empty() {
+            v["heard"] = json!(p.heard);
+        }
+        v
+    };
+    let last: Vec<Value> = plays.iter().rev().take(300).map(one).collect();
+    let areas: Vec<Value> = areas.iter().map(|(name, heard)| json!({"name": name, "heard": heard})).collect();
     let heard: i64 = plays.iter().map(|p| p.listeners).sum();
-    c.json(&json!({"name": m.name, "from": w.from, "to": w.to, "total": plays.len(), "heard": heard, "days": days, "plays": last}))
+    c.json(&json!({"name": m.name, "from": w.from, "to": w.to, "total": plays.len(), "heard": heard, "areas": areas, "days": days, "plays": last}))
 }
 
 // ---------------------------------------------------------------- announcements

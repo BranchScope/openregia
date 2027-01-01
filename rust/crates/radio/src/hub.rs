@@ -262,6 +262,7 @@ impl App {
     pub fn welcome(&self, station: i64, mut v: Visitor, head: Vec<u8>, socket: std::os::fd::OwnedFd) -> bool {
         let e = self.engine(station);
         v.id = self.hub.last.fetch_add(1, Ordering::Relaxed) + 1;
+        v.spot = self.geo.look(&v.ip).spot();
         if v.pretend {
             return e.process().is_some_and(|p| p.give(&Order::Listen(v), head, socket)); // it is nobody
         }

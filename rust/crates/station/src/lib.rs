@@ -1,5 +1,6 @@
 //! The process of a station: it makes its sound and gives it to whoever listens, whatever happens to the rest of OpenRegia.
 
+mod ads;
 mod calls;
 mod calm;
 mod crowd;
@@ -20,6 +21,7 @@ mod web;
 
 pub use mount::{MOST_BURST, codec_of};
 
+use ads::{Ad, Turn};
 use base::Time;
 use crowd::Crowd;
 use hls::Hls;
@@ -38,7 +40,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
-use wire::{Config, Kind, Letter, News, Order, Outbox, Question, State};
+use wire::{Config, Found, Kind, Letter, News, Order, Outbox, Question, State};
 
 /// Speaks to the control process, when there is one.
 #[derive(Clone, Default)]
@@ -76,6 +78,7 @@ pub struct Station {
     want: Mutex<Option<u64>>,
     shown: Mutex<Arc<Shown>>,
     told: Mutex<HashMap<String, (bool, String, String)>>,
+    ads: Mutex<Vec<Arc<Ad>>>, // that wait for their turn
 }
 
 impl Station {
@@ -103,6 +106,7 @@ impl Station {
             want: Mutex::default(),
             shown: Mutex::default(),
             told: Mutex::default(),
+            ads: Mutex::default(),
         }))
     }
 
@@ -289,6 +293,7 @@ impl Station {
         let mut due = Instant::now();
         let mut sound = [SILENCE; BLOCK];
         let mut events = vec![];
+        let mut turn = Turn::default();
         loop {
             loop {
                 match work.try_recv() {
@@ -302,10 +307,21 @@ impl Station {
             let mut pcm = Vec::with_capacity(BLOCK);
             to_16(&sound, &mut pcm);
             for e in events.drain(..) {
+                if let Event::OnAir { at: place, id, .. } = e {
+                    turn.next(id.and_then(|id| self.ad(id)), self.master.place() + place.saturating_sub(at) as i64);
+                }
                 self.event(e, at);
             }
+            if turn.on() {
+                let here = self.master.place();
+                if !engine.on_tracks() {
+                    turn.next(None, here); // something else took its place
+                } else if let Some((id, on)) = turn.hear(&pcm, here) {
+                    self.tell.note(News::Ad { id, on });
+                }
+            }
             let shown = self.shown.lock().unwrap().clone();
-            self.master.push(pcm, &shown);
+            self.master.push(pcm, &shown, turn.ad());
             due += block;
             let now = Instant::now();
             if now > due + Duration::from_secs(5) {
@@ -313,6 +329,13 @@ impl Station {
             }
             std::thread::sleep(due.saturating_duration_since(now));
         }
+    }
+
+    /// The ad of a track that goes on air, if it is not the same everywhere.
+    fn ad(&self, id: i64) -> Option<Arc<Ad>> {
+        let mut l = self.ads.lock().unwrap();
+        let i = l.iter().position(|a| a.id == id)?;
+        Some(l.swap_remove(i))
     }
 
     fn event(&self, e: Event, block: u64) {
@@ -374,6 +397,14 @@ impl Station {
                 self.want.lock().unwrap().take_if(|w| *w == turn);
                 self.play(move |e| e.load(turn, track));
             }
+            Order::Ad(ad) => match Ad::read(ad) {
+                Ok(ad) => {
+                    let mut l = self.ads.lock().unwrap();
+                    l.retain(|a| a.id > ad.id - 20 && a.id != ad.id); // what was given and never went on air
+                    l.push(Arc::new(ad));
+                }
+                Err(e) => tracing::error!(err = %e, "the versions of an ad cannot be read: everybody hears the same"),
+            },
             Order::Skip => self.play(|e| e.skip()),
             Order::Refresh => self.play(|e| e.refresh()),
             Order::Resume(on) => self.play(move |e| e.set_resume(on)),
@@ -476,16 +507,17 @@ impl Station {
                 let l: Vec<_> = self.mounts.read().unwrap().iter().map(|m| m.state(&title)).collect();
                 to.answer(id, &l, vec![]);
             }
-            Question::File { name, piece, part } => {
+            Question::File { name, piece, part, spot } => {
                 let Some(h) = self.hls.read().unwrap().clone() else {
-                    to.answer(id, &false, vec![]);
+                    to.answer(id, &Found::default(), vec![]);
                     return;
                 };
                 let to = to.clone();
                 // It may have to wait for what is not there yet.
                 thread("file", 128, move || {
-                    let b = h.file(&name, piece, part);
-                    to.answer(id, &b.is_some(), b.map(|b| b.to_vec()).unwrap_or_default());
+                    let f = h.file(&name, piece, part, &spot);
+                    let (there, (b, own)) = (f.is_some(), f.unwrap_or_default());
+                    to.answer(id, &Found { there, own }, b.to_vec());
                 });
             }
         }

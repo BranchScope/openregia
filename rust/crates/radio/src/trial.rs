@@ -116,7 +116,7 @@ impl Trial {
     }
 }
 
-fn gb(n: u64) -> String {
+pub(crate) fn gb(n: u64) -> String {
     format!("{:.1}", n as f64 / 1e9)
 }
 
@@ -314,7 +314,7 @@ impl App {
         }
     }
 
-    fn free_disk(&self) -> u64 {
+    pub(crate) fn free_disk(&self) -> u64 {
         disk(&self.cfg.data).map_or(1 << 62, |d| d.0)
     }
 

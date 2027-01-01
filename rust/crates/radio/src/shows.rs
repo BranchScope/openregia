@@ -185,7 +185,7 @@ impl App {
     /// Fills an episode with a recording, or with its edited copy if there is one.
     async fn fill_episode(&self, st: &Station, p: &Podcast, l: &LiveSession, e: &mut Episode) -> Result<()> {
         let (from, to) = (self.driver(st.recordings_storage_id).await?, self.driver(p.storage_id).await?);
-        let file = either(&l.edited_path, &l.recording_path);
+        let file = either(&l.edited_path, l.sound());
         let end = ext(file).to_lowercase();
         let tmp = crate::outside::Part(self.tmp(&end));
         let mut sound = from.open(file, 0, None).await.map_err(|_| said!("the_recording_is_no_longer_there"))?;

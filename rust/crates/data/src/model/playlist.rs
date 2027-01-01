@@ -1,4 +1,5 @@
 use super::*;
+use base::area::Area;
 
 /// The kinds of playlist, where their music comes from, and in which order.
 pub mod kind {
@@ -190,33 +191,11 @@ pub struct CampaignVersion {
     pub files: Vec<CampaignSpot>,
 }
 
-/// Where somebody listens from, as far as it is known.
-#[derive(Debug, Default, Clone, PartialEq)]
-pub struct Spot {
-    pub country: String,
-    pub lat: f64,
-    pub lon: f64,
-}
-
 impl Campaign {
-    /// The version for who listens from a place: the nearest of those around a city, or else the one of the country.
-    pub fn version_for(&self, s: &Spot) -> Option<usize> {
-        let mut best = None;
-        let mut far = f64::INFINITY;
-        if s.lat != 0.0 || s.lon != 0.0 {
-            for (i, v) in self.versions.iter().enumerate() {
-                for p in &v.places {
-                    let d = p.distance(s.lat, s.lon);
-                    if d <= v.km as f64 && d < far {
-                        (best, far) = (Some(i), d);
-                    }
-                }
-            }
-        }
-        if best.is_none() && !s.country.is_empty() {
-            best = self.versions.iter().position(|v| v.countries.contains(&s.country));
-        }
-        best
+    /// The areas that hear a recording of their own.
+    pub fn areas(&self) -> Vec<Area> {
+        let one = |v: &CampaignVersion| Area { places: v.places.iter().map(|p| (p.lat, p.lon)).collect(), km: v.km as f64, countries: v.countries.clone() };
+        self.versions.iter().map(one).collect()
     }
 }
 
@@ -270,15 +249,6 @@ pub struct Place {
     pub full: String,
     pub lat: f64,
     pub lon: f64,
-}
-
-impl Place {
-    /// In kilometers, as the crow flies.
-    pub fn distance(&self, lat: f64, lon: f64) -> f64 {
-        let (a, b) = ((lat - self.lat).to_radians() / 2.0, (lon - self.lon).to_radians() / 2.0);
-        let x = a.sin().powi(2) + self.lat.to_radians().cos() * lat.to_radians().cos() * b.sin().powi(2);
-        2.0 * 6371.0 * x.sqrt().min(1.0).asin()
-    }
 }
 
 impl Announcement {

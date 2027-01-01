@@ -264,6 +264,9 @@ impl App {
         e.songs_changed();
         e.sync_video().await;
         e.goal_changed().await;
+        if touched.contains("campaigns") {
+            self.sync_local(id).await.noted("the ads that change with the place");
+        }
         if touched.iter().any(|t| t.starts_with("tv_")) {
             e.sync_tv(false).await;
         }

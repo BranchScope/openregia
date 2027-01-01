@@ -92,6 +92,7 @@ fn tasks() -> Vec<Task> {
         task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),
         task(60, 5, "the bin", |a| async move { a.tend_bin().await }),
         task(60, 5, "what can be put back", |a| async move { a.tend_changes().await }),
+        task(60, 5, "the sounds of the ads", |a| async move { a.tend_local().await }),
         task(60, 7, "what went on the TV long ago", |a| async move { a.forget_airings().await }),
     ]
 }
@@ -106,8 +107,9 @@ pub(crate) async fn keep(me: Weak<App>) {
         if !a.passive() {
             a.resume_moves().await;
             a.resume_clips().await;
-            let me = a.clone();
-            tokio::spawn(async move { me.resume_doubles().await.noted("the search for doubles") });
+            let b = a.clone();
+            tokio::spawn(async move { b.resume_doubles().await.noted("the search for doubles") });
+            tokio::spawn(crate::cleaned::keep(me.clone()));
             a.resume_tv().await.noted("the videos of the TV");
         }
         let me = a.clone();
@@ -269,6 +271,7 @@ impl App {
             return Ok(());
         }
         self.forget_edit(st, s).await?;
+        self.forget_clean(st, s).await?;
         self.discard_recording(st, &s.recording_path).await?;
         self.discard_local(&self.transcript_path(s.id)).await; // the short videos made from it stay
         (s.recording_path, s.recording_size) = Default::default();

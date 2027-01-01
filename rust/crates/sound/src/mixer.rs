@@ -68,6 +68,8 @@ pub struct Track {
     pub mix_after: f64,
     /// Words that end over the beginning of the next track.
     pub talk: f64,
+    /// The one before plays to its end, and leaves it alone.
+    pub apart: bool,
     /// dB.
     pub gain: f64,
 }
@@ -322,8 +324,9 @@ impl Tracks {
         let (shape, long) =
             if o.mix > 0.0 { (Shape::Sine, if n.mix_after > 0.0 { o.mix * 0.6 } else { o.mix }) } else { (Shape::Linear, o.fade_out.unwrap_or(s.seconds * 2.0 / 3.0)) };
         let long = frames(long).min(left);
-        if s.crossfade == Crossfade::Smart && o.mix == 0.0 && !o.jingle && !n.jingle && loud(&old, new) {
-            old.fall = Some(Fade::fall(shape, long, left)); // nothing covers it: it stays until its end
+        let smart = s.crossfade == Crossfade::Smart && o.mix == 0.0 && !o.jingle && !n.jingle && loud(&old, new);
+        if n.apart || smart {
+            old.fall = (!o.jingle).then(|| Fade::fall(shape, long, left)); // nothing covers it: it stays until its end
             old.alone = true;
             self.now = Some(old);
             return;
@@ -527,6 +530,11 @@ impl Engine {
             shared_playing: self.shared.as_ref().map_or(0.0, |l| l.playing()),
             shared_tags: self.shared.as_ref().and_then(|l| l.tags().cloned()).unwrap_or_default(),
         }
+    }
+
+    /// Whether the tracks are on air, and nothing that comes before them.
+    pub fn on_tracks(&self) -> bool {
+        self.place == Some(Place::Tracks)
     }
 
     /// Where the broadcast is, in samples.

@@ -1,6 +1,7 @@
 //! Whoever comes to listen: who they are, whether they may, and what they are told. The sound goes out from the process of the station.
 
 use crate::{Response, Server, agent_of, ctx::query, empty, full, host, language, plain, send};
+use base::area::Spot;
 use base::i18n::t;
 use data::{Mount, Station};
 use http::header::*;
@@ -9,7 +10,7 @@ use http::{HeaderMap, StatusCode, Version};
 use serde_json::json;
 use std::os::fd::OwnedFd;
 use std::sync::Arc;
-use wire::{Question, Visitor};
+use wire::{Found, Question, Visitor};
 
 /// Seconds of recent sound set aside for whoever connects.
 const MOST: f64 = 10.0;
@@ -271,6 +272,7 @@ impl Server {
         let good = !kind.is_empty() && !file.starts_with('.') && file.bytes().all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b));
         let Some(st) = self.station_by_name(station).filter(|_| good) else { return send::not_found() };
         let e = self.app.engine(st.id);
+        let mut own = false;
         let mut r = if file.starts_with("video") {
             let Some(folder) = e.page_video() else { return send::not_found() };
             send::file(&h.headers, &folder.join(file), kind).await.unwrap_or_else(|_| send::not_found())
@@ -279,9 +281,13 @@ impl Server {
                 return send::not_found();
             }
             let n = |n: &str| query(h.uri.query().unwrap_or_default(), n).parse::<i64>().ok();
-            let q = Question::File { name: file.into(), piece: n("_HLS_msn"), part: n("_HLS_part").and_then(|p| p.try_into().ok()) };
-            match e.ask::<serde_json::Value>(&q).await {
-                Some((_, b)) if !b.is_empty() => send::content(&h.headers, b, kind, None),
+            let spot = if st.local_ads { self.app.geo.look(ip).spot() } else { Spot::default() };
+            let q = Question::File { name: file.into(), piece: n("_HLS_msn"), part: n("_HLS_part").and_then(|p| p.try_into().ok()), spot };
+            match e.ask::<Found>(&q).await {
+                Some((f, b)) if f.there => {
+                    own = f.own;
+                    send::content(&h.headers, b, kind, None)
+                }
                 _ => return send::not_found(),
             }
         };
@@ -293,7 +299,7 @@ impl Server {
             r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
             return r;
         }
-        r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("public, max-age=60"));
+        r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static(if own { "private, max-age=60" } else { "public, max-age=60" }));
         let name = file.rsplit_once('_').map_or(file, |(n, _)| n);
         let size = r.headers().get(CONTENT_LENGTH).and_then(|v| v.to_str().ok()?.parse().ok()).unwrap_or(0);
         if !self.app.pretends(&h.headers)

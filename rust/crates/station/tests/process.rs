@@ -248,7 +248,7 @@ fn a_station_from_beginning_to_end() {
     drop(s);
 
     // The automatic quality.
-    let ask = |c: &mut Control, name: &str, piece, part| c.ask(Question::File { name: name.into(), piece, part }).bytes;
+    let ask = |c: &mut Control, name: &str, piece, part| c.ask(Question::File { name: name.into(), piece, part, spot: Default::default() }).bytes;
     let l = String::from_utf8(ask(&mut c, "live.m3u8", None, None)).unwrap();
     assert!(l.contains("hi") && l.contains("lo") && l.contains("BANDWIDTH"), "{l}");
     let hi = l.lines().find(|x| x.contains("hi") && !x.starts_with('#')).unwrap().to_string();

@@ -46,6 +46,7 @@ pub struct Engine {
     /// The queue, the track on air and the schedule.
     pub deck: tokio::sync::Mutex<Deck>,
     pub(crate) warming: tokio::sync::Mutex<()>, // one preparation at a time
+    pub(crate) ads: tokio::sync::Mutex<()>,
     process: ArcSwapOption<Process>,
     pub(crate) on: AtomicBool,
     air: Mutex<Air>,
@@ -191,6 +192,7 @@ impl Engine {
             kept_since: Kept::default(),
             deck: Default::default(),
             warming: Default::default(),
+            ads: Default::default(),
             process: ArcSwapOption::empty(),
             on: AtomicBool::new(false),
             air: Default::default(),
@@ -284,7 +286,7 @@ impl Engine {
     }
 
     /// Everything that the process has to know.
-    async fn config(&self) -> Result<wire::Config> {
+    pub(crate) async fn config(&self) -> Result<wire::Config> {
         let (db, st) = (&self.app.db, self.st());
         let b = &st.broadcast;
         let sleeps = |format: &str| b.encode_on_demand && matches!(format, "mp3" | "aac" | "aacplus");
@@ -774,6 +776,11 @@ impl Engine {
                 let me = self.clone();
                 tokio::spawn(async move { me.safely(me.silence(on)).await });
             }
+            News::Ad { id, on: true } => {
+                let me = self.clone();
+                tokio::spawn(async move { me.safely(me.heard_by_area(id)).await });
+            }
+            News::Ad { .. } => self.log("There was no silence before the ad, and everybody heard the same"),
             News::Mount(m) => self.app.hub.mount_is(self.id, m),
             News::Gone { id, record, bytes, .. } => self.app.gone(self.id, id, record, bytes),
             News::LiveOver { id, bytes, why, recorded } => self.live_over(id, bytes, &why, recorded).await,

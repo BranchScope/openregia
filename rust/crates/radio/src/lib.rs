@@ -20,6 +20,7 @@ mod bus;
 mod chart;
 mod chat;
 mod checkup;
+mod cleaned;
 pub mod clips;
 mod computers;
 mod config;
@@ -48,6 +49,7 @@ mod leftover;
 mod line;
 pub mod live;
 mod lives;
+mod local;
 mod machine;
 mod mail;
 pub mod media;
@@ -125,6 +127,7 @@ pub use keys::{KeyState, LockedSecret};
 pub use line::{Line as ShakyLine, LineState};
 pub use live::{Coming, Live};
 pub use lives::Watching;
+pub use local::can_differ;
 pub use machine::{Load, cores, disk, memory, waiting};
 pub use mail::address;
 pub use moments::{Back, restore_moment};
@@ -216,6 +219,7 @@ pub struct App {
     leaving: leftover::Leaving,
     quick: quick::Quick,
     clips: clips::Clips,
+    cleaning: cleaned::Cleaning,
     preparing: tv::Preparing,
     pub(crate) finder: find::Finder,
     pub(crate) viewers: viewers::Viewers,
@@ -230,8 +234,9 @@ pub struct App {
 /// The last version that used the database. Those of 1.x do not write it.
 const OPENED_BY: &str = "opened_by";
 
-const FOLDERS: [&str; 19] = [
+const FOLDERS: [&str; 20] = [
     "stations",
+    "ads",
     "art/media",
     "art/station",
     "art/podcast",
@@ -311,6 +316,7 @@ impl App {
             moving: Default::default(),
             lines: Default::default(),
             clips: Default::default(),
+            cleaning: Default::default(),
             preparing: Default::default(),
             finder: Default::default(),
             phones: Default::default(),

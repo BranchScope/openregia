@@ -74,7 +74,7 @@ impl Drop for Place {
 
 impl App {
     /// Whether somebody is live.
-    fn on_show(&self) -> bool {
+    pub(crate) fn on_show(&self) -> bool {
         self.engines().iter().any(|e| e.is_live())
     }
 

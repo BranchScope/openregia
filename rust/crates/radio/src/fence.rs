@@ -32,7 +32,8 @@ impl App {
     pub async fn space_of(&self, st: &Station) -> Result<i64> {
         let sql = "SELECT ((SELECT coalesce(sum(size), 0) FROM media WHERE storage_id = $2)
             + (SELECT coalesce(sum(CASE WHEN recording_path <> '' THEN coalesce(recording_size, 0) ELSE 0 END + CASE WHEN edited_path <> '' THEN coalesce(edited_size, 0) ELSE 0 END
-                + CASE WHEN video_path <> '' THEN coalesce(video_size, 0) ELSE 0 END + CASE WHEN voices_path <> '' THEN coalesce(voices_size, 0) ELSE 0 END), 0) FROM live_sessions WHERE station_id = $1)
+                + CASE WHEN video_path <> '' THEN coalesce(video_size, 0) ELSE 0 END + CASE WHEN voices_path <> '' THEN coalesce(voices_size, 0) ELSE 0 END
+                + CASE WHEN clean_path <> '' THEN coalesce(clean_size, 0) ELSE 0 END), 0) FROM live_sessions WHERE station_id = $1)
             + (SELECT coalesce(sum(e.size), 0) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.station_id = $1 AND e.media_id IS NULL)
             + (SELECT coalesce(sum(size), 0) FROM tv_videos WHERE station_id = $1))::bigint";
         Ok(self.db.value(sql, &[&st.id, &st.media_storage_id]).await?)

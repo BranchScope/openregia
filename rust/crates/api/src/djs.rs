@@ -165,7 +165,11 @@ async fn past(c: Ctx) -> Answer {
 
 async fn sound(c: Ctx) -> Answer {
     let l = c.live_session().await?;
-    let file = if c.q("edited") == "1" { &l.edited_path } else { &l.recording_path };
+    let file = match (&*c.q("edited"), &*c.q("clean")) {
+        ("1", _) => &l.edited_path,
+        (_, "1") => &l.clean_path,
+        _ => &l.recording_path,
+    };
     let save = c.q("download") == "1";
     c.kept(file, files::mime(file), save).await
 }

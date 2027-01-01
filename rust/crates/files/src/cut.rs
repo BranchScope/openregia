@@ -40,7 +40,12 @@ impl Format {
         }
     }
 
-    /// The ending of what `take_out` writes.
+    /// How to write a copy in the same format: a little more than the original had, because a second encoding always loses something.
+    pub fn encoder(&self) -> Vec<String> {
+        codec(self.live(), (self.kbps * 5 / 4).clamp(128, 320)).0
+    }
+
+    /// The ending of what `encoder` writes.
     pub fn ending(&self) -> &'static str {
         codec(self.live(), 128).1
     }
@@ -60,9 +65,7 @@ pub async fn take_out(src: &Path, dst: &Path, cuts: &[Cut], progress: &(dyn Fn(f
     let (rate, ch) = (f.rate.clamp(8000, 48000), f.channels.clamp(1, 2));
     let shape = args!["-f s16le -ar", rate.to_string(), "-ac", ch.to_string()];
     let mut from = quietly("ffmpeg").args(args!["-v error", input(src), "-vn", shape.clone(), "pipe:1"]).stdout(Stdio::piped()).spawn()?;
-    // A little more than the original had: a second encoding always loses something.
-    let kbps = (f.kbps * 5 / 4).clamp(128, 320);
-    let mut to = quietly("ffmpeg").args(args!["-v error -y", shape, "-i pipe:0", codec(f.live(), kbps).0, file(dst)]).stdin(Stdio::piped()).spawn()?;
+    let mut to = quietly("ffmpeg").args(args!["-v error -y", shape, "-i pipe:0", f.encoder(), file(dst)]).stdin(Stdio::piped()).spawn()?;
     let no_pipe = || Fail::Other("no pipe".into());
     let r = BufReader::with_capacity(1 << 18, from.stdout.take().ok_or_else(no_pipe)?);
     let w = BufWriter::with_capacity(1 << 18, to.stdin.take().ok_or_else(no_pipe)?);

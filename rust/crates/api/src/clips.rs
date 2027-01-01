@@ -33,7 +33,7 @@ async fn words(c: Ctx) -> Answer {
     let host = l.streamer.as_ref().map_or("", |s| radio::live::dj_name(s));
     c.json(&json!({
         "state": now, "transcript": t, "able": h.able, "fast": h.fast, "precise": h.precise, "prefer_precise": radio::clips::precise_suits(),
-        "recording": {"id": l.id, "start": l.started_at, "end": l.ended_at, "host": host, "here": !l.recording_path.is_empty()},
+        "recording": {"id": l.id, "start": l.started_at, "end": l.ended_at, "host": host, "here": !l.recording_path.is_empty(), "clean": l.sound() != l.recording_path},
     }))
 }
 
@@ -54,6 +54,7 @@ async fn edited(c: Ctx) -> Answer {
     let l = c.live_session().await?;
     c.json(&json!({
         "state": c.app.edit_of(l.id), "cuts": l.cuts, "ready": !l.edited_path.is_empty(), "size": l.edited_size, "length": l.edited_length, "episode": l.episode_id,
+        "clean": l.sound() != l.recording_path,
     }))
 }
 
@@ -87,9 +88,9 @@ async fn forget(c: Ctx) -> Answer {
 
 async fn publish(c: Ctx) -> Answer {
     let l = c.live_session().await?;
-    let Some(e) = l.episode_id.filter(|_| !l.edited_path.is_empty()) else { return Err(missing()) };
+    let Some(e) = l.episode_id.filter(|_| !l.recording_path.is_empty()) else { return Err(missing()) };
     c.app.replace_episode(&c.st, &l).await?;
-    c.audit("edit", "episode", e, &l.edited_path, Map::new()).await;
+    c.audit("edit", "episode", e, if l.edited_path.is_empty() { l.sound() } else { &l.edited_path }, Map::new()).await;
     c.ok()
 }
 

@@ -90,7 +90,7 @@ pub(crate) struct Clips {
     listened: Jobs,
     edited: Jobs,
     /// One thing at a time, or the music would suffer.
-    turn: tokio::sync::Mutex<()>,
+    pub(crate) turn: tokio::sync::Mutex<()>,
 }
 
 type Tell<'a> = &'a (dyn Fn(&'static str, f64) + Send + Sync);
@@ -183,14 +183,19 @@ impl App {
         true
     }
 
-    /// A recording as a file of this server. When it is somewhere else it is copied.
+    /// The recording of a show, or its cleaned copy, as a file of this server.
     async fn recording(&self, s: &LiveSession) -> Result<Copy> {
+        self.near(s, s.sound()).await
+    }
+
+    /// A file of a show on this server. When it is somewhere else it is copied.
+    pub(crate) async fn near(&self, s: &LiveSession, file: &str) -> Result<Copy> {
         let d = self.driver(self.engine(s.station_id).st().recordings_storage_id).await?;
-        if let Some(path) = d.ready(&s.recording_path).await.filter(|p| p.exists()) {
+        if let Some(path) = d.ready(file).await.filter(|p| p.exists()) {
             return Ok(Copy { path, mine: false });
         }
-        let mut from = d.open(&s.recording_path, 0, None).await.map_err(|_| said!("the_recording_is_no_longer_there"))?;
-        let c = Copy { path: self.tmp(&format!("recording-{}.{}", token(8), files::ending(&s.recording_path))), mine: true };
+        let mut from = d.open(file, 0, None).await.map_err(|_| said!("the_recording_is_no_longer_there"))?;
+        let c = Copy { path: self.tmp(&format!("recording-{}.{}", token(8), files::ending(file))), mine: true };
         let mut to = tokio::fs::File::create(&c.path).await?;
         tokio::io::copy(&mut from, &mut to).await?;
         tokio::io::AsyncWriteExt::flush(&mut to).await?;
@@ -270,6 +275,7 @@ impl App {
 
     async fn cut(&self, s: &mut LiveSession, cuts: Vec<files::Cut>, tell: Tell<'_>) -> Result<()> {
         tell("working", 0.0);
+        *s = self.db.get(s.id).await?.ok_or(crate::Error::Missing)?; // it may have a cleaned copy by now
         let src = self.recording(s).await?;
         let end = files::format_of(&src.path).await?.ending();
         let to = Copy { path: self.tmp(&format!("edited-{}.{end}", token(8))), mine: true };
@@ -278,7 +284,7 @@ impl App {
         let storage = self.engine(s.station_id).st().recordings_storage_id;
         let d = self.driver(storage).await?;
         let whole = Path::new(&s.recording_path).with_extension("").to_string_lossy().into_owned();
-        let place = format!("{whole}-edited-{}.{end}", base36(Time::now().unix()));
+        let place = format!("{whole}-edited-{}.{end}", crate::text::base36(Time::now().unix() as u64));
         d.put(&place, &to.path).await?;
         let old = std::mem::replace(&mut s.edited_path, place.clone());
         (s.edited_size, s.edited_length, s.cuts) = (size as i64, length, serde_json::from_value(serde_json::to_value(cuts)?)?);
@@ -407,19 +413,9 @@ fn whisper() -> &'static Path {
     &AT
 }
 
-fn base36(mut n: i64) -> String {
-    let mut b = vec![];
-    while n > 0 {
-        b.push(b"0123456789abcdefghijklmnopqrstuvwxyz"[(n % 36) as usize]);
-        n /= 36;
-    }
-    b.reverse();
-    String::from_utf8(b).unwrap_or_default()
-}
-
 /// A file to work on. When it is only ours it goes away with this.
-struct Copy {
-    path: PathBuf,
+pub(crate) struct Copy {
+    pub path: PathBuf,
     mine: bool,
 }
 
@@ -431,7 +427,7 @@ impl Drop for Copy {
     }
 }
 
-struct Folder(PathBuf);
+pub(crate) struct Folder(pub PathBuf);
 
 impl Drop for Folder {
     fn drop(&mut self) {

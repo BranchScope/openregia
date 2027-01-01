@@ -1,10 +1,10 @@
 # What 2.0 does of what 1.x does
 
-One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.10.3.
+One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.11.2.
 
 State: **yes** (there, and proved), **written** (there, not proved against the real thing yet), **no**.
 
-Proofs called t1 to t71 are the live tests of 1.x in [`backend/livetest`](../backend/livetest): `rust/livetest/run.sh` runs them, unmodified,
+Proofs called t1 to t91 are the live tests of 1.x in [`backend/livetest`](../backend/livetest): `rust/livetest/run.sh` runs them, unmodified,
 against this server. The others are the tests of the crate they name (`rust/test.sh`), or `rust/livetest/migrate` for the move from 1.x.
 
 ## Foundations
@@ -120,8 +120,8 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Backups that test themselves | yes | t74, `radio::trial` |
 | Pretend listeners, to know how many the server can take | yes | t75, `radio::crowd` |
 | Doubles found by their sound | yes | t76, `files::twin`, `radio::doubles` |
-| Recordings with a better sound | no | t77 |
-| Ads per area | no | t81 |
+| Recordings with a better sound | yes | t77, `clean`, `radio::cleaned` |
+| Ads per area | yes | t81, also without crossfade and with the processing “radio”; `station::ads`, `sound::ad`, `base::area`, `radio::geo` |
 | Month page, and its mail | no | t78 |
 | HEVC and AV1 | no | t73 |
 | Alexa | no | t79 |

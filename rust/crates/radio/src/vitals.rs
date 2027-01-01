@@ -329,6 +329,12 @@ fn why_holes(l: &[Look]) -> (i64, String) {
 }
 
 impl Vitals {
+    /// How much of the processor is taken by what cannot wait, in percent.
+    pub(crate) fn cannot_wait(&self) -> f64 {
+        let v = self.0.lock().unwrap();
+        v.last.last().map_or(0.0, |l| l.cpu - v.work.jobs / crate::cores() as f64)
+    }
+
     /// How busy the processor was lately, in percent, or since the computer was turned on.
     pub(crate) fn busy(&self, lately: Duration) -> f64 {
         let v = self.0.lock().unwrap();

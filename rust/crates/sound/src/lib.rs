@@ -3,6 +3,7 @@
 //! It does not know what time it is. Whoever uses it asks for a certain number of samples and gives it the pace: the clock on
 //! air, no clock at all in a simulation.
 
+pub mod ad;
 pub mod deck;
 pub mod decode;
 pub mod dynamics;

@@ -1,5 +1,6 @@
 //! What the control process and a station say to each other.
 
+use base::area::{Area, Spot};
 use serde::{Deserialize, Serialize};
 use sound::encode::{Codec, Names};
 use sound::mixer::Status;
@@ -109,6 +110,8 @@ pub struct Visitor {
     pub most: f64,
     /// Nobody is there: the server is being tried. They do not count as listeners.
     pub pretend: bool,
+    /// Where they are, as far as it is known.
+    pub spot: Spot,
 }
 
 /// A listener who is there.
@@ -137,6 +140,25 @@ pub struct Show {
     pub note: serde_json::Value,
 }
 
+/// An ad that is not the same everywhere: who listens from some areas hears another recording in its place.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ad {
+    /// Of its track.
+    pub id: i64,
+    /// Samples of everybody's recording, without the silence around it.
+    pub long: i64,
+    pub versions: Vec<Version>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Version {
+    pub area: Area,
+    /// The files with its frames, for each way of encoding them.
+    pub sounds: Vec<(Codec, u32, String)>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Tap {
     /// Samples of 16 bits, before any encoder.
@@ -156,6 +178,8 @@ pub enum Order {
         turn: u64,
         track: Option<Track>,
     },
+    /// Before the track it belongs to.
+    Ad(Ad),
     Skip,
     /// The next track was chosen again.
     Refresh,
@@ -208,7 +232,17 @@ pub enum Question {
         /// `_HLS_msn` and `_HLS_part`, when a player asks for what is not there yet.
         piece: Option<i64>,
         part: Option<usize>,
+        /// Where who asks for it is.
+        spot: Spot,
     },
+}
+
+/// The answer to `Question::File`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Found {
+    pub there: bool,
+    /// It is not the same for everybody: nobody in between may keep it for others.
+    pub own: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -270,6 +304,11 @@ pub enum News {
         why: String,
     },
     Silence(bool),
+    /// This ad changes with the place now. No: everybody hears the same, because there was no silence before it.
+    Ad {
+        id: i64,
+        on: bool,
+    },
     /// An address has changed: online or not, kind, title.
     Mount(MountState),
     Gone {

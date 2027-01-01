@@ -262,13 +262,12 @@ impl Ctx {
             }
             out.push('\n');
         };
-        line(head.iter().map(|h| self.t(h, &[])).collect());
+        // A spreadsheet must not take the words of somebody for a formula.
+        let safe = |s: String| if s.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{s}") } else { s };
+        line(head.iter().map(|h| safe(self.t(h, &[]))).collect());
         for r in rows {
             let show = |c: Cell| match c {
-                Cell::Text(s) => {
-                    let s = i18n::show(&self.lang, &s);
-                    if s.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{s}") } else { s }
-                }
+                Cell::Text(s) => safe(i18n::show(&self.lang, &s)),
                 Cell::Number(n) => n.to_string(),
                 Cell::Decimal(d) if comma => format!("{d:.2}").replace('.', ","),
                 Cell::Decimal(d) => format!("{d:.2}"),

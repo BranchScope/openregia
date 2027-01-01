@@ -6,6 +6,7 @@ mod auth;
 mod bots;
 mod broadcast;
 mod changes;
+mod clean;
 mod clips;
 mod clocks;
 mod computers;
@@ -309,6 +310,7 @@ impl Server {
             storages::routes,
             system::routes,
             studio::routes,
+            clean::routes,
             clips::routes,
             tv::routes,
             apps::routes,
