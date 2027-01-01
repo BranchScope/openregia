@@ -168,9 +168,10 @@ if MODE=="live":
 for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     print("==",k); gone=e.gone; e.stop(); kind=k.split()[-1] if "titles" not in k else "mp3"; kind={"aacplus":"aac"}.get(kind,kind)
     check("connected all the time",not gone,(gone and gone-off,getattr(e,"why","")))
-    check("it never waits for the sound",e.slow<1.6,e.slow)
     open(f"/tmp/t72-{k.replace(chr(32),chr(45))}.bin","wb").write(e.data)
     x,err=heard(e.data,kind); p=listen(x,k); s=story(p); tot=len(x)/RATE
+    a=e.at; each=len(x)/RATE/a[-1][1]; aside=min([a[n-1][1]*each-(a[n][0]-a[0][0]) for n in range(1,len(a)) if a[n][0]-a[0][0]>1],default=9) # what a player that began at once still has, before more arrives
+    check("the player always has some sound aside",aside>.8,(round(aside,2),round(e.slow,2))); print(f"    at least {aside:.1f} s aside, {e.slow:.1f} s the longest wait")
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
