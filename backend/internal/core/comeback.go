@@ -95,8 +95,8 @@ func (e *Engine) resume() {
 		on := *c.note.On
 		on.HistoryID = c.note.OnID
 		if len(c.note.Songs) > 0 {
-			on.QID = c.note.Songs[0].Item.ID
-			c.song = 1
+			c.song = min(c.note.Begun, len(c.note.Songs)-1) + 1
+			on.QID = c.note.Songs[c.song-1].Item.ID
 		}
 		e.now = &on
 	}

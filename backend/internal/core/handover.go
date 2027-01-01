@@ -238,6 +238,9 @@ func (a *App) InternalHandler() http.Handler {
 				return
 			}
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+			if e.gone.Load() { // its listeners are hearing something else: what it does from here on belongs to nobody
+				return
+			}
 			io.WriteString(w, fn(e, b))
 		}
 	}

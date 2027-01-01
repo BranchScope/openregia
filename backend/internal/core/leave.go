@@ -50,6 +50,7 @@ type meanwhile struct {
 	Songs     []awaySong       `json:"songs"` // the first one was already on
 	Turns     []turn           `json:"turns"` // one for each mark of the stock
 	Listeners []stream.Guest   `json:"listeners"`
+	Begun     int              `json:"begun"` // the song that was on at the cut
 	On        *OnAir           `json:"on"`
 	OnID      uint             `json:"on_id"`
 	Visible   *OnAir           `json:"visible"`
@@ -286,6 +287,7 @@ func (e *Engine) leave(ctx context.Context) error {
 	if e.now != nil && base != nil {
 		on := *e.now
 		n.On, n.OnID = &on, e.now.HistoryID
+		n.Begun = max(slices.IndexFunc(p.songs, func(s awaySong) bool { return s.Item.ID == on.QID }), 0) // a track may have ended while the sound was made
 	}
 	if e.visible != nil {
 		v := *e.visible
