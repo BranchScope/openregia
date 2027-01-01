@@ -36,7 +36,7 @@ Un computer con due reti, una veloce e una come quella di un telefono (30 milles
 - **Non provato:** Windows, Mac, Firefox e Safari. Accendilo e leggi che cosa dice lo Studio.
 - **Telefoni: non farci conto.** Non l'abbiamo provato, e molti telefoni addormentano la rete mobile mentre il Wi-Fi funziona, oppure non la lasciano usare alle pagine. Se lo Studio dice due reti, è vero. Altrimenti usa un computer con il telefono collegato, oppure un router che unisce due linee.
 - Le due reti devono uscire su internet con due indirizzi diversi. Il cavo e il Wi-Fi dello stesso router sono una rete sola.
-- La porta 8000 del server deve essere aperta **per UDP**: vedi [Andare in diretta](going-live.md#da-obs-e-altri-programmi-video). Se il server vede arrivare tutti da un solo indirizzo, come dietro certi proxy, non può distinguere due reti e dice una.
+- La porta 8000 del server deve essere aperta per UDP: vedi [Andare in diretta](going-live.md#da-obs-e-altri-programmi-video). Se il server vede arrivare tutti da un solo indirizzo, come dietro certi proxy, non può distinguere due reti e dice una.
 - Funziona con IPv4.
-- Consuma **il doppio dei dati**: con i 192 kbps dello Studio, circa 90 MB all'ora su ogni rete.
+- Consuma **il doppio dei dati**: con i 192 kbit/s dello Studio, circa 90 MB all'ora su ogni rete.
 - Vale per il suono dello Studio. La telecamera e gli ospiti usano una rete sola.

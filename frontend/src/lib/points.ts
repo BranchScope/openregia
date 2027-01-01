@@ -8,6 +8,9 @@ import { useStation } from './station'
 
 // The points of a track are kept with it in the library. A file of this computer is not there: its own stay in this browser.
 
+/** The keys of the eight points of each deck, with Shift. */
+export const pointKeys = { a: 'QWERTYUI', b: 'ASDFGHJK' }
+
 export interface Point {
   n: number // its key, from 1 to 8
   at: number

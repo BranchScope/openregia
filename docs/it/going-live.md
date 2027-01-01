@@ -88,7 +88,7 @@ Quello che va insieme al suono ritarda con lui: i titoli, la telecamera, il cont
 - Da un altro programma viene buttato via anche quello che si dice nei due secondi dopo il tasto, perché non si sa con quanto ritardo arriva. Dal browser è preciso.
 - Se quando lo premi la tua linea è caduta, l’ordine parte appena torna. Nel frattempo esce quello che era già arrivato.
 - I titoli scritti dentro un suono Ogg non vengono letti finché la sicurezza è accesa. Quelli mandati nel modo solito funzionano.
-- Il suono viene codificato una volta in più, a 320 kbps, prima di arrivare alla radio. Con 0 secondi non cambia niente, nemmeno un istante di ritardo.
+- Il suono viene codificato una volta in più, a 320 kbit/s, prima di arrivare alla radio. Con 0 secondi non cambia niente, nemmeno un istante di ritardo.
 
 ## Una puntata registrata a pezzi
 
@@ -104,7 +104,7 @@ Si trova in **Dirette > Puntate a pezzi**, per chi può usare lo Studio.
 
 **Quello che hai registrato non si perde.** Mentre parli, il suono viene scritto sul dispositivo ogni secondo, e arriva al server appena ti fermi. Se la pagina si chiude, la batteria finisce o la linea cade, riapri la puntata sullo stesso dispositivo: quello che mancava parte da solo e torna al suo posto.
 
-I brani vengono presi dalla tua musica così come sono, non da quello che sente il telefono, e la puntata è fatta a 320 kbps. La tua voce e i brani hanno lo stesso volume, e il silenzio prima e dopo le tue parole viene tolto. Due brani senza nessuno che parla in mezzo si incrociano come fanno di solito sulla radio.
+I brani vengono presi dalla tua musica così come sono, non da quello che sente il telefono, e la puntata è fatta a 320 kbit/s. La tua voce e i brani hanno lo stesso volume, e il silenzio prima e dopo le tue parole viene tolto. Due brani senza nessuno che parla in mezzo si incrociano come fanno di solito sulla radio.
 
 **In onda ogni brano conta come un passaggio.** Chi ascolta legge il titolo di quello che sente. Lo storico, le statistiche e il resoconto per i diritti hanno ogni brano alla sua ora, e non un solo file di un’ora. Mentre parli, il titolo è quello della puntata. Nel palinsesto è una data a sé, con una playlist che ha il nome della puntata.
 

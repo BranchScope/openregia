@@ -60,6 +60,15 @@ This page compares OpenRegia 1.14.0 with AzuraCast 0.24.5, both as they were in 
 | [Chapters of a podcast](shows.md#chapters-of-an-episode) | By hand, or proposed from the words | No |
 | [Consent of the guests](shows.md#what-may-be-done-with-the-recording) | Asked before they come in, and kept in writing | No |
 | [A page for each sponsor](between-the-songs.md#a-page-of-their-own) | They send the ad and read their results | No |
+| [A full mixer](studio.md#the-full-mixer-and-your-headphones), loops and tracks at the same beat | In the browser, also with a MIDI controller | Two decks with a volume |
+| [Play that again](studio.md#play-that-again) | The last thirty seconds back on air with a key | No |
+| [The key that saves you](going-live.md#the-key-that-saves-you) | Throws away what was said before anybody hears it | No |
+| [A show recorded in pieces](going-live.md#a-show-recorded-in-pieces) | You record only when you talk, and each track counts as a play | No |
+| [Microphones that balance themselves](shows.md#microphones-that-balance-themselves) | With two guests or more | No |
+| [Several cameras](cameras.md) | Up to six phones, and the video shows who is speaking | No |
+| [Live sports](live-sports.md) | Score, clock and scorers in the video and on the page | No |
+| [Two networks at once](two-networks.md) | One drops, and nobody hears it | No |
+| [The show in other languages](languages.md) | An interpreter, at an address of its own | No |
 | [Listen together](listeners.md#listen-together) | Several devices play the same instant, without an echo | No |
 | [Stations that sleep](sound.md#a-station-that-sleeps) | They turn off when nobody listens, and wake up in less than a second | No |
 | [A recording of everything that goes on air](reports.md#a-recording-of-everything-that-goes-on-air) | Private, to go back to any minute | No |

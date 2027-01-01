@@ -22,9 +22,9 @@ Ogni lingua ha un indirizzo suo, per esempio `https://radio.example.com/listen/m
 ## Limiti
 
 - Questo indirizzo è **due secondi indietro** rispetto a quello normale: il tempo che ha la voce dell'interprete per arrivare. Se la sua linea è più lenta di così qualche parola si perde, e la sua pagina lo dice.
-- È un MP3 tra 64 e 192 kbps, come il tuo indirizzo principale. Non c'è nella versione per le reti instabili (HLS), e non si può tornare indietro nel tempo.
+- È un MP3 tra 64 e 192 kbit/s, come il tuo indirizzo principale. Non c'è nella versione per le reti instabili (HLS), e non si può tornare indietro nel tempo.
 - Un interprete alla volta per ogni lingua. Aprire lo stesso link da un'altra parte prende il posto di chi c'era, ed è anche il modo per darsi il cambio.
-- All'interprete servono circa 0,4 megabit al secondo in ogni direzione.
+- All'interprete servono circa 0,4 Mbit/s in ogni direzione.
 - Vale per l'audio. La diretta video resta in originale.
 - Quando aggiorni OpenRegia, chi ascolta una lingua si ricollega.
 

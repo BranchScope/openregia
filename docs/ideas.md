@@ -1,14 +1,14 @@
-# Ideas for version 1.15.0: the live show
+# Ideas for version 1.16.0: the station that grows
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.14.0](../CHANGELOG.md#1140) is out with all ten of its ideas. Then come [1.16.0](ideas-1.16.md) and [1.17.0](ideas-1.17.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.15.0](../CHANGELOG.md#1150) is out with all ten of its ideas. Then come [1.17.0](ideas-1.17.md) and [1.18.0](ideas-1.18.md).
 
-1. 🎛️ **A full mixer in the Studio**: bass, mids, treble and a filter for every channel, and a track in your headphones while another is on air. Your browser does it: the server does not notice.
-2. 🔁 **Hot cues and loops**: mark the chorus and go back to it with a key, repeat four bars, bring two tracks to the same beat. With a MIDI controller too.
-3. 🎙️ **A show recorded in pieces**: you only record when you talk, from the phone too. OpenRegia puts the tracks in between and fades them under your voice. An hour of show takes ten minutes to prepare (an estimate).
-4. 🚨 **The key that saves you**: the live show goes out a few seconds late. If a swear word or a phone number slips out, a key removes it and nobody hears it.
-5. ⏪ **Play that again**: the last thirty seconds are always ready. One key, and the goal, the laugh or the joke is back on air.
-6. 🎥 **The camera follows who talks**: several phones connected as cameras, and the video goes by itself to whoever is speaking. Or you choose.
-7. 🎚️ **Microphones that balance themselves**: with four guests together, whoever is silent goes down and whoever talks stays clear, without the noise of every room adding up.
-8. ⚽ **Live sports**: score, clock and scorers, in the video and on the page. A friend can update them from the phone, at the side of the field.
-9. 📶 **Two networks at once**: the phone that is live uses Wi-Fi and 5G at the same time. If one drops, the other goes on and nobody hears anything. Where the phone allows it.
-10. 🌐 **The show in two languages**: an interpreter listens to you and talks on a second channel. Listeners choose the language on the page.
+1. 🎟️ **A special way to listen for who supports you**: a personal address without ads, or with the highest quality, for whoever gives with Ko-fi, PayPal, Stripe or Buy Me a Coffee. The money never goes through OpenRegia.
+2. 📊 **Your station on one page, for sponsors**: listening, cities and times of day, always up to date, to send with a link. You choose which numbers show.
+3. 🧮 **How much room you have to sell**: the free ad breaks of the week, the prices you decide and a quote in PDF ready to send.
+4. 🧪 **Experiments**: a new clock on alternate days, two jingles compared. After two weeks OpenRegia says which one kept more people, and whether the difference is real or only chance.
+5. 🔮 **How many on Saturday night?**: a forecast for every hour, from the weeks before. If listening is far below the usual it tells you: most times it is a fault nobody has noticed yet.
+6. 📈 **The curve of the episode**: minute by minute, who comes in and who leaves, next to the tracks and the words. You find the moment you lost them, and the one when they arrived.
+7. 💌 **The weekly letter**: an email to who asks for it, with the chart, the new episodes and what is coming. It writes itself, you correct it. One click to leave.
+8. 🎙️ **Podcasts, counted properly**: real listening, without robots and without counting the same person twice, with the rules advertisers use. By episode, country and app.
+9. 🧩 **A block for WordPress**: player, schedule, podcasts and chart in the site you already have, picked from a menu. No code.
+10. 🔏 **Privacy in order**: the privacy notice writes itself from what you have turned on. And if somebody asks for their data, you find it and delete it with a button.

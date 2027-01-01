@@ -17,8 +17,8 @@ await press(p, 'Points and loops'); await sleep(5); await press(p, 'Points and l
 
 // a point, by the mouse and by the keyboard
 await press(p, 'Put point 1 here', 'section Deck A'); await sleep(1); let k = (await points(a)).points[0]; check('a point is put where the track is, on a beat', k?.n === 1 && k.at > 5 && Math.abs(k.at / 0.5 - Math.round(k.at / 0.5)) < 0.03, k)
-await sleep(5); await p.keyboard.down('Shift'); await p.keyboard.press('Digit1'); await p.keyboard.up('Shift'); await sleep(LATE); l = heard(air.last(9)[0], A[1])
-const jump = l.findIndex((x, i) => i && x.n !== (l[i - 1].n + 1) % 50); console.log('     beats', l.map((x) => x.n).join(' '), 'gap off by at most', worst(l, 0.5), 'ms'); check('Shift and 1 go back to it, and nobody loses the beat', jump > 0 && Math.abs(l[jump].n - Math.round(k.at / 0.5) % 50) <= 1 && even(l, 0.5, 0.004), l)
+await sleep(5); await p.keyboard.down('Shift'); await p.keyboard.press('KeyQ'); await p.keyboard.up('Shift'); await sleep(LATE); l = heard(air.last(9)[0], A[1])
+const jump = l.findIndex((x, i) => i && x.n !== (l[i - 1].n + 1) % 50); console.log('     beats', l.map((x) => x.n).join(' '), 'gap off by at most', worst(l, 0.5), 'ms'); check('Shift and Q go back to it, and nobody loses the beat', jump > 0 && Math.abs(l[jump].n - Math.round(k.at / 0.5) % 50) <= 1 && even(l, 0.5, 0.004), l)
 
 // four bars for a minute
 await press(p, '4 bars', 'section Deck A'); await sleep(64 + LATE); l = heard(air.last(60)[0], A[1]); const first = l.findIndex((x, i) => i && x.n !== (l[i - 1].n + 1) % 50), turns = l.filter((x, i) => i && x.n !== (l[i - 1].n + 1) % 50).length

@@ -4,7 +4,7 @@ import type { Player } from '@/lib/deck'
 import { clock, dec } from '@/lib/format'
 import { plural, t } from '@/lib/i18n'
 import type { Side } from '@/lib/mixer'
-import { usePoints } from '@/lib/points'
+import { pointKeys, usePoints } from '@/lib/points'
 import type { Point } from '@/lib/points'
 import { inkOn } from '@/public/color'
 import { Act } from './desk-tools'
@@ -113,14 +113,14 @@ function Half({ mixer, m, k, name, other, keep }: Tool & { k: Side; name: string
             <span key={color} style={y && ({ '--tile': color, '--tile-ink': inkOn(color) } as React.CSSProperties)} className="grid">
               <Act
                 id={`${k}:point:${i + 1}`}
-                keys={'Shift+' + (k === 'a' ? i + 1 : 'QWERTYUI'[i])}
+                keys={'Shift+' + pointKeys[k][i]}
                 label={y ? t(edit ? 'change_point_n' : 'go_to_point_n', { n: i + 1, name: y.name || clock(y.at), deck: name }) : t('put_point_n_here', { n: i + 1, deck: name })}
                 disabled={!cur || (!y && !x.may)}
                 onPress={() => press(i + 1)}
                 className={cx('min-h-12! flex-col gap-0.5! px-1!', y ? 'border-transparent! bg-(--tile)! text-(--tile-ink)!' : 'border-dashed! text-muted')}
               >
                 <span className="flex max-w-full items-center gap-1.5">
-                  <kbd aria-hidden data-key={'⇧' + (k === 'a' ? i + 1 : 'QWERTYUI'[i])} className="text-note before:content-[attr(data-key)] max-sm:hidden" />
+                  <kbd aria-hidden data-key={'⇧' + pointKeys[k][i]} className="text-note before:content-[attr(data-key)] max-sm:hidden" />
                   {y ? <span className="truncate">{y.name || clock(y.at)}</span> : <Plus className="size-4" />}
                 </span>
               </Act>

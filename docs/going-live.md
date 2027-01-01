@@ -88,7 +88,7 @@ What goes with the sound goes late with it: the titles, the camera, the count of
 - From another program, what is said in the two seconds after the key is thrown away too, because we do not know how late it arrives. From the browser it is exact.
 - If your line is down when you press it, the order leaves as soon as the line is back. What had already arrived goes out in the meantime.
 - Titles written inside an Ogg sound are not read while the safety is on. The ones sent in the usual way work.
-- The sound is encoded once more, at 320 kbps, before it reaches the station. With 0 seconds nothing changes, not even one instant of delay.
+- The sound is encoded once more, at 320 kbit/s, before it reaches the station. With 0 seconds nothing changes, not even one instant of delay.
 
 ## A show recorded in pieces
 
@@ -104,7 +104,7 @@ It is in **Live shows > Shows in pieces**, for whoever can use the Studio.
 
 **What you recorded is not lost.** While you talk, the sound is written on the device every second, and it reaches the server as soon as you stop. If the page closes, the battery runs out or the line drops, open the show again on the same device: what was missing leaves by itself and goes back in its place.
 
-The tracks are taken from your music as they are, not from what the phone hears, and the show is made at 320 kbps. Your voice and the tracks get the same loudness, and the silence before and after your words is taken away. Two tracks with nobody talking between them cross as they do on the station.
+The tracks are taken from your music as they are, not from what the phone hears, and the show is made at 320 kbit/s. Your voice and the tracks get the same loudness, and the silence before and after your words is taken away. Two tracks with nobody talking between them cross as they do on the station.
 
 **On air, each track counts as a play.** Listeners read the title of what they hear. The history, the statistics and the report for the rights have every track at its time, and not one file of an hour. While you talk, the title is the one of the show. In the schedule it is a date of its own, with a playlist that has the name of the show.
 

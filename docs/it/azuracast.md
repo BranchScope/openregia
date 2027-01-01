@@ -60,6 +60,15 @@ Questa pagina confronta OpenRegia 1.14.0 con AzuraCast 0.24.5, com'erano a genna
 | [Capitoli di un podcast](shows.md#i-capitoli-di-una-puntata) | A mano, o proposti dalle parole | No |
 | [Consenso degli ospiti](shows.md#cosa-si-può-fare-della-registrazione) | Chiesto prima che entrino, e resta scritto | No |
 | [Una pagina per ogni sponsor](between-the-songs.md#una-pagina-tutta-loro) | Mandano la pubblicità e leggono i loro risultati | No |
+| [Un mixer completo](studio.md#il-mixer-completo-e-le-tue-cuffie), ripetizioni e brani allo stesso ritmo | Nel browser, anche con un controller MIDI | Due piatti con il volume |
+| [Riascoltiamolo](studio.md#riascoltiamolo) | Gli ultimi trenta secondi di nuovo in onda con un tasto | No |
+| [Il tasto che ti salva](going-live.md#il-tasto-che-ti-salva) | Butta via quello che è stato detto prima che qualcuno lo senta | No |
+| [Una puntata registrata a pezzi](going-live.md#una-puntata-registrata-a-pezzi) | Registri solo quando parli, e ogni brano conta come un passaggio | No |
+| [Microfoni che si regolano da soli](shows.md#microfoni-che-si-regolano-da-soli) | Con due ospiti o più | No |
+| [Più telecamere](cameras.md) | Fino a sei telefoni, e il video mostra chi parla | No |
+| [Sport in diretta](live-sports.md) | Risultato, cronometro e marcatori nel video e sulla pagina | No |
+| [Due reti insieme](two-networks.md) | Una cade, e nessuno se ne accorge | No |
+| [La trasmissione in altre lingue](languages.md) | Un interprete, a un indirizzo suo | No |
 | [Ascoltate insieme](listeners.md#ascoltate-insieme) | Più dispositivi suonano lo stesso istante, senza eco | No |
 | [Stazioni che dormono](sound.md#una-stazione-che-dorme) | Si spengono quando non ascolta nessuno, e si svegliano in meno di un secondo | No |
 | [Una registrazione di tutto quello che va in onda](reports.md#una-registrazione-di-tutto-quello-che-va-in-onda) | Privata, per tornare a qualsiasi minuto | No |

@@ -66,7 +66,7 @@ Premi **Tasti MIDI** nella stessa riga, poi premi nella pagina quello che vuoi f
 
 Dalla versione 1.15.0 puoi segnare il ritornello e tornarci con un tasto, ripetere quattro battute e portare due brani allo stesso ritmo. In **Dirette > Studio**, apri **Punti e ripetizioni** sotto i deck. Ogni deck ha la sua metà.
 
-**Punti.** Un brano ne ha fino a otto. Un pulsante vuoto mette un punto dove si trova il brano in quel momento, uno pieno ci va. Sulla tastiera è **Maiusc** con i numeri da **1** a **8** per il deck A, e **Maiusc** con **Q W E R T Y U I** per il deck B, finché il pannello è aperto. **Modifica** dà un nome a un punto, lo sposta o lo toglie.
+**Punti.** Un brano ne ha fino a otto. Un pulsante vuoto mette un punto dove si trova il brano in quel momento, uno pieno ci va. Sulla tastiera è **Maiusc** con **Q W E R T Y U I** per il deck A, e **Maiusc** con **A S D F G H J K** per il deck B, finché il pannello è aperto. **Modifica** dà un nome a un punto, lo sposta o lo toglie.
 
 I punti restano con il brano nella tua musica, per tutti e su ogni computer. Resistono ai nuovi dati del brano, a un nuovo nome del file, all'annullamento e alle copie di sicurezza. Un file del tuo computer tiene i suoi punti solo in quel browser. Li cambia chiunque va in diretta: per lasciarlo fare solo a chi gestisce la musica, sceglilo in **Audio > Dirette e ritardo > Chi segna i punti dei brani**. Gli altri continuano a usarli.
 
@@ -91,7 +91,7 @@ Dalla versione 1.15.0 il gol, la risata o la battuta tornano in onda con un tast
 
 - Premi il pulsante grande, o **Backspace** sulla tastiera, e gli ultimi **5**, **10**, **20** o **30** secondi vanno in onda una volta. Premilo di nuovo per fermarli. I deck continuano, e intanto la loro musica si abbassa.
 - **Un jingle prima** li introduce con uno dei tuoi jingle, lungo fino a 15 secondi.
-- **Scegli il punto sull'onda** tiene fermi i trenta secondi. Scegli dove cominciano e dove finiscono, ascoltali **Solo nelle mie cuffie**, poi mandali in onda.
+- **Scegli il punto sull’onda** tiene fermi i trenta secondi. Scegli dove cominciano e dove finiscono, ascoltali **Solo nelle mie cuffie**, poi mandali in onda.
 - **Salvalo tra i jingle** dà al pezzo un nome e un pulsante. Va nella tua musica, nella cartella **Sigle**. Serve il permesso di gestire la musica.
 
 I secondi stanno nella memoria della pagina, circa 5 MB, e in nessun altro posto: chiudere la pagina, o il pannello, li butta via. Non si salva niente se non lo salvi tu. Prima che tu apra il pannello non viene tenuto niente, quindi aprilo all'inizio della diretta.

@@ -2,6 +2,33 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.15.0
+
+**The live show: the desk, the cameras, and everything that can go wrong while you talk**
+
+All ten ideas planned for this version are here. Whoever goes live today finds the same desk, with the same buttons in the same places: what is new is off, or is behind a button.
+
+**At the desk**
+
+- 🎛️ [A full mixer](docs/studio.md#the-full-mixer-and-your-headphones): bass, mids, treble and a filter for every channel, and a track in your headphones while another is on air. A MIDI controller learns every button and every knob. In **Live shows > Studio > Full mixer**
+- 🔁 [Points, loops and the same beat](docs/studio.md#points-loops-and-two-tracks-at-the-same-beat): mark the chorus and go back to it with a key, repeat four bars, bring two tracks to the same speed without changing their pitch. In **Live shows > Studio > Points and loops**
+- ⏪ [Play that again](docs/studio.md#play-that-again): the goal, the laugh or the joke of the last thirty seconds is back on air with a key, and can become a jingle. In **Live shows > Studio > Play that again**
+
+**While you talk**
+
+- 🚨 [The key that saves you](docs/going-live.md#the-key-that-saves-you): the show goes out from 5 to 20 seconds late. If a swear word or a phone number slips out, a key throws it away and nobody hears it. With any program you go live from. In **Audio > Live shows and delay > Seconds of safety**
+- 🎚️ [Microphones that balance themselves](docs/shows.md#microphones-that-balance-themselves): with four guests, listeners hear the noise of one room and not of four. Who talks stays clear. In **Live shows > Studio > The call with your guests**
+- 📶 [Two networks at once](docs/two-networks.md): a computer on two networks sends the show by both. We cut each one for 20 seconds, and nobody would have heard it. Before, it was 13 seconds of silence. In **Live shows > Studio**
+
+**In front of the cameras**
+
+- 🎥 [Several cameras](docs/cameras.md): up to six phones around the table, with one link and no app. The video shows who is speaking, or the camera you choose. In **Live shows > Studio > Several cameras**
+- ⚽ [Live sports](docs/live-sports.md): score, clock and scorers in the video and on your page. A friend keeps them from the phone at the pitch, also where the line comes and goes. In **Live shows > Live sports**
+
+**For who is not there**
+
+- 🎙️ [A show recorded in pieces](docs/going-live.md#a-show-recorded-in-pieces): you record only when you talk, from the phone too. OpenRegia puts the tracks in between, and each one counts as a play. In **Live shows > Shows in pieces**
+- 🌐 [The show in other languages](docs/languages.md): an interpreter listens to you from a link and talks over you, at an address of its own. People choose the language on your page. In **Live shows > Other languages**
 ## 1.14.2
 
 **Somebody else's trouble is no longer yours**

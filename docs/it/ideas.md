@@ -1,14 +1,14 @@
-# Idee per la versione 1.15.0: la diretta
+# Idee per la versione 1.16.0: la radio che cresce
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.14.0](../../CHANGELOG.md#1140) è uscita con tutte le sue dieci idee. Poi vengono la [1.16.0](ideas-1.16.md) e la [1.17.0](ideas-1.17.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.15.0](../../CHANGELOG.md#1150) è uscita con tutte le sue dieci idee. Poi vengono la [1.17.0](ideas-1.17.md) e la [1.18.0](ideas-1.18.md).
 
-1. 🎛️ **Mixer completo nello Studio**: bassi, medi, alti e filtro per ogni canale, e il preascolto in cuffia di un brano mentre in onda ne va un altro. Lo fa il tuo browser: il server non se ne accorge.
-2. 🔁 **Punti caldi e giri**: segni il ritornello e ci torni con un tasto, ripeti quattro battute, allinei due brani a tempo. Anche con una console MIDI.
-3. 🎙️ **La puntata registrata a pezzi**: registri solo quando parli, anche dal telefono. OpenRegia ci mette in mezzo i brani e sfuma sotto la tua voce. Un'ora di programma si prepara in dieci minuti (stima).
-4. 🚨 **Il tasto che salva**: la diretta esce con qualche secondo di ritardo. Se scappa una parolaccia o un numero di telefono, un tasto la toglie e nessuno la sente.
-5. ⏪ **Riascoltalo subito**: gli ultimi trenta secondi sono sempre pronti. Un tasto e il gol, la risata o la battuta tornano in onda.
-6. 🎥 **La telecamera segue chi parla**: più telefoni collegati come telecamere, e il video passa da solo a chi ha la parola. Oppure scegli tu.
-7. 🎚️ **Microfoni in equilibrio da soli**: con quattro ospiti insieme, chi tace si abbassa e chi parla resta chiaro, senza rumori di stanza che si sommano.
-8. ⚽ **Radiocronaca**: punteggio, cronometro e marcatori, nel video e sulla pagina. Li aggiorna anche un amico dal telefono, a bordo campo.
-9. 📶 **Due reti insieme**: il telefono in diretta usa Wi-Fi e 5G allo stesso tempo. Se una cade, l'altra continua e nessuno sente niente. Dove il telefono lo permette.
-10. 🌐 **La diretta in due lingue**: un interprete ascolta te e parla su un secondo canale. Chi ascolta sceglie la lingua sulla pagina.
+1. 🎟️ **Un ascolto speciale per chi ti sostiene**: un indirizzo personale senza pubblicità, o con la qualità più alta, per chi dona con Ko-fi, PayPal, Stripe o Buy Me a Coffee. I soldi non passano da OpenRegia.
+2. 📊 **La tua radio in una pagina, per gli sponsor**: ascolti, città e fasce orarie sempre aggiornati, da mandare con un link. Scegli tu quali numeri si vedono.
+3. 🧮 **Quanto spazio hai da vendere**: gli stacchi pubblicitari liberi della settimana, i prezzi che decidi tu e un preventivo in PDF pronto da inviare.
+4. 🧪 **Esperimenti**: un orologio nuovo a giorni alterni, due sigle a confronto. Dopo due settimane OpenRegia dice quale ha tenuto più persone, e se la differenza è vera o è solo caso.
+5. 🔮 **Quanti saranno sabato sera?**: una previsione per ogni ora, dalle settimane passate. Se gli ascolti sono molto più bassi del solito ti avvisa: di solito è un guasto che nessuno ha ancora visto.
+6. 📈 **La curva della puntata**: minuto per minuto, chi entra e chi esce, con accanto i brani e le parole dette. Trovi il momento in cui li hai persi, e quello in cui sono arrivati.
+7. 💌 **La lettera della settimana**: una mail a chi la chiede, con la classifica, le puntate nuove e gli appuntamenti. Si scrive da sola, tu la correggi. Ci si cancella con un clic.
+8. 🎙️ **I podcast, contati bene**: ascolti veri, senza robot e senza contare due volte la stessa persona, con le regole che usano gli inserzionisti. Per puntata, paese e applicazione.
+9. 🧩 **Un blocco per WordPress**: player, palinsesto, podcast e classifica nel sito che hai già, scegliendoli da un menu. Niente codice.
+10. 🔏 **Privacy in ordine**: l'informativa si scrive da sola in base a quello che hai acceso. E se qualcuno chiede i suoi dati, li trovi e li cancelli con un pulsante.

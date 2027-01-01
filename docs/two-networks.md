@@ -36,7 +36,7 @@ A computer with two networks, one fast and one like that of a phone (30 thousand
 - **Not tried:** Windows, Mac, Firefox and Safari. Turn it on and read what the Studio says.
 - **Phones: do not count on it.** We have not tried it, and many phones put the mobile network to sleep while the Wi-Fi works, or keep it from pages. If the Studio says two networks, it is true. Otherwise use a computer with the phone connected to it, or a router that joins two lines.
 - The two networks must reach the internet with two different addresses. The cable and the Wi-Fi of the same router are one network.
-- It needs port 8000 of the server open **for UDP**: see [Going live](going-live.md#from-obs-and-other-video-programs). If the server sees everybody arrive from one address, as behind some proxies, it cannot tell two networks apart and says one.
+- It needs port 8000 of the server open for UDP: see [Going live](going-live.md#from-obs-and-other-video-programs). If the server sees everybody arrive from one address, as behind some proxies, it cannot tell two networks apart and says one.
 - It works over IPv4.
-- It uses **twice the data**: at the 192 kbps of the Studio, about 90 MB an hour on each network.
+- It uses **twice the data**: at the 192 kbit/s of the Studio, about 90 MB an hour on each network.
 - It is for the sound of the Studio. The camera and the guests use one network.

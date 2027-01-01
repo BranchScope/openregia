@@ -1,6 +1,6 @@
 # Idee per la versione 1.22.0: le persone della radio
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.15.0](ideas.md) alla [1.21.0](ideas-1.21.md). Poi la [1.23.0](ideas-1.23.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.16.0](ideas.md) alla [1.21.0](ideas-1.21.md). Poi la [1.23.0](ideas-1.23.md).
 
 È il secondo di tre passi verso la [2.0.0](ideas-2.0.md): dopo la musica, le persone. Chi chiama, chi scrive e chi è fuori imparano un modo di lavorare che poi resta uguale.
 

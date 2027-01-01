@@ -66,7 +66,7 @@ Press **MIDI keys** in the same row, then press what you want to do on the page:
 
 From version 1.15.0 you can mark the chorus and go back to it with a key, repeat four bars, and bring two tracks to the same beat. In **Live shows > Studio**, open **Points and loops** under the decks. Each deck has its own half.
 
-**Points.** A track has up to eight. An empty button puts a point where the track is now, a full one goes there. On the keyboard it is **Shift** with **1** to **8** for deck A, and **Shift** with **Q W E R T Y U I** for deck B, as long as the panel is open. **Edit** gives a point a name, moves it or takes it away.
+**Points.** A track has up to eight. An empty button puts a point where the track is now, a full one goes there. On the keyboard it is **Shift** with **Q W E R T Y U I** for deck A, and **Shift** with **A S D F G H J K** for deck B, as long as the panel is open. **Edit** gives a point a name, moves it or takes it away.
 
 The points stay with the track in your library, for everybody and on every computer. They survive new details, a new name of the file, undo and backups. A file from your computer keeps its points only in that browser. Whoever goes live can change them: to leave that to those who manage the music, choose it under **Audio > Live shows and delay > Who marks the points of the tracks**. The others still use them.
 

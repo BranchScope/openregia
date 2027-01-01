@@ -1,6 +1,6 @@
 # Ideas for version 1.22.0: the people of the radio
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.15.0](ideas.md) to [1.21.0](ideas-1.21.md). Then [1.23.0](ideas-1.23.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.16.0](ideas.md) to [1.21.0](ideas-1.21.md). Then [1.23.0](ideas-1.23.md).
 
 It is the second of three steps towards [2.0.0](ideas-2.0.md): after the music, the people. Who calls, who writes and who is outside learn a way of working that stays the same later.
 

@@ -5,6 +5,7 @@ import { act, hearMidi, keyName, learning, useAct, useLearning } from '@/lib/act
 import { t } from '@/lib/i18n'
 import { midiSupported } from '@/lib/midi'
 import type { Mixer } from '@/lib/mixer'
+import { pointKeys } from '@/lib/points'
 import { Again } from './again'
 import { FullMixer } from './full-mixer'
 import { busyTyping } from './pads'
@@ -34,9 +35,9 @@ export function DeskTools({ mixer, m }: Tool) {
     const off = hearMidi()
     const down = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || busyTyping()) return
-      const digit = /^Digit([1-8])$/.exec(e.code)
-      const row = e.key.length === 1 ? 'qwertyui'.indexOf(e.key.toLowerCase()) : -1
-      const what = !e.shiftKey ? (e.key === 'Backspace' ? 'again' : '') : digit ? `a:point:${digit[1]}` : row >= 0 ? `b:point:${row + 1}` : ''
+      const k = e.key.length === 1 ? e.key.toUpperCase() : '-'
+      const side = (['a', 'b'] as const).find((x) => pointKeys[x].includes(k)) // the numbers with Shift are the cameras: see cuts.tsx
+      const what = !e.shiftKey ? (e.key === 'Backspace' ? 'again' : '') : side ? `${side}:point:${pointKeys[side].indexOf(k) + 1}` : ''
       if (!what || !act(what)) return
       e.preventDefault()
       e.stopImmediatePropagation() // the jingles have the same letters, without Shift

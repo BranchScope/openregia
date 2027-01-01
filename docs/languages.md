@@ -22,9 +22,9 @@ Each language has an address of its own, such as `https://radio.example.com/list
 ## Limits
 
 - This address is **two seconds behind** the normal one: the time that the interpreter's voice has to arrive. If their line is slower than that some words are lost, and their page says so.
-- It is an MP3 between 64 and 192 kbps, like your main address. It does not exist in the version for unstable networks (HLS), and there is no going back in time.
+- It is an MP3 between 64 and 192 kbit/s, like your main address. It does not exist in the version for unstable networks (HLS), and there is no going back in time.
 - One interpreter at a time for each language. Opening the same link somewhere else takes the place of who was there, which is also how two people take turns.
-- The interpreter needs about 0.4 megabits a second in each direction.
+- The interpreter needs about 0.4 Mbit/s in each direction.
 - It is for the sound. The live video keeps the original.
 - When you update OpenRegia, who is listening to a language reconnects.
 
