@@ -1081,7 +1081,6 @@
     "new_episode": "Nuovo episodio",
     "more_podcast_actions": "Altre azioni sul podcast",
     "delete_title": "Eliminare {title}?",
-    "all_episodes_and_their_files": "Si cancellano tutti gli episodi e i loro file, e chi è abbonato non riceve più nulla. Finché sono nel cestino puoi riprenderli: con Annulla, o dal Registro attività.",
     "delete_the_podcast": "Elimina il podcast",
     "podcast_deleted": "Podcast eliminato",
     "theres_no_description_it_helps_people": "Manca una descrizione: aiuta chi non ti conosce a capire di cosa parli.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Manca l'audio",
     "scheduled": "Programmato",
     "the_track_stays_in_your_music": "Il brano resta nella tua musica.",
-    "the_audio_file_is_deleted_too": "Si cancella anche il file audio. Finché è nel cestino puoi riprenderlo: con Annulla, o dal Registro attività.",
     "episode_deleted": "Episodio eliminato",
     "choose_the_tracks_to_publish": "Scegli i brani da pubblicare",
     "publish": "Pubblica",
@@ -5336,6 +5334,11 @@
     "choose_a_theme_or_customize_it": "L'aspetto della pagina pubblica: un tema si applica appena lo scegli. Con Personalizza sposti le parti della pagina, aggiungi testi, immagini e pulsanti, e cambi colori e caratteri.",
     "the_server_is_fine": "Il server sta bene: nessun problema con processore, memoria, disco e suono.",
     "how_name_signs_in": "Come entra {name}",
-    "send_this_now_the_password_is_not_shown_again": "Mandaglielo adesso: la password non si vede più. Può cambiarla dal suo profilo."
+    "send_this_now_the_password_is_not_shown_again": "Mandaglielo adesso: la password non si vede più. Può cambiarla dal suo profilo.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Se ne vanno anche tutti gli episodi, e chi è abbonato non li riceve più. Puoi rimetterlo dal registro della stazione finché il cestino non si svuota.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Se ne va anche il suo file audio. Puoi rimetterlo dal registro della stazione finché il cestino non si svuota.",
+    "for_the_podcast_apps": "Per Apple Podcasts, Spotify e le altre app: autore, email, categoria, lingua",
+    "the_apps_also_want_what": "Apple Podcasts e Spotify chiederanno anche: {what}.",
+    "add_them": "Aggiungi quello che manca"
   }
 }

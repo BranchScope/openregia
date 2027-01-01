@@ -1081,7 +1081,6 @@
     "new_episode": "New episode",
     "more_podcast_actions": "More podcast actions",
     "delete_title": "Delete {title}?",
-    "all_episodes_and_their_files": "All episodes and their files are deleted, and subscribers stop receiving anything. You can bring them back while they are in the bin: with Undo, or from the activity log.",
     "delete_the_podcast": "Delete the podcast",
     "podcast_deleted": "Podcast deleted",
     "theres_no_description_it_helps_people": "There's no description: it helps people who don't know you understand what you talk about.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Audio is missing",
     "scheduled": "Scheduled",
     "the_track_stays_in_your_music": "The track stays in your music.",
-    "the_audio_file_is_deleted_too": "The audio file is deleted too. You can bring it back while it is in the bin: with Undo, or from the activity log.",
     "episode_deleted": "Episode deleted",
     "choose_the_tracks_to_publish": "Choose the tracks to publish",
     "publish": "Publish",
@@ -5336,6 +5334,11 @@
     "choose_a_theme_or_customize_it": "How the public page looks: a theme is applied as soon as you choose it. With Customize you move the parts of the page, add texts, pictures and buttons, and change colors and letters.",
     "the_server_is_fine": "The server is fine: no problems with the processor, the memory, the disk or the sound.",
     "how_name_signs_in": "How {name} signs in",
-    "send_this_now_the_password_is_not_shown_again": "Send this now: the password is not shown again. They can change it from their profile."
+    "send_this_now_the_password_is_not_shown_again": "Send this now: the password is not shown again. They can change it from their profile.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "All its episodes go away too, and subscribers stop receiving them. You can put it back from the log of the station until the bin is emptied.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Its audio file goes away too. You can put it back from the log of the station until the bin is emptied.",
+    "for_the_podcast_apps": "For Apple Podcasts, Spotify and the other apps: author, email, category, language",
+    "the_apps_also_want_what": "Apple Podcasts and Spotify will also ask for: {what}.",
+    "add_them": "Add what is missing"
   }
 }
