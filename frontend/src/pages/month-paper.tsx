@@ -80,8 +80,8 @@ export interface SponsorMonth extends Base {
 export const isSponsor = (m: StationMonth | SponsorMonth): m is SponsorMonth => 'plays' in m
 
 const HOUR = 3600
-const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
-const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), other: t('other') }
+export const hours = (sec: number) => (sec < HOUR ? t('number_min', { number: dec(sec / 60, 0) }) : t('number_hours', { number: dec(sec / HOUR, sec < 100 * HOUR ? 1 : 0) }))
+export const devices: Record<string, string> = { mobile: t('phone'), desktop: t('computer'), tablet: t('tablet'), speaker: t('smart_speaker'), tv: 'TV', car: t('car'), app: t('app'), other: t('other') }
 
 /** "December 2026" from "2026-12". */
 export const monthName = (m: string) => {
@@ -350,8 +350,8 @@ const before = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 2,
 
 // ---------------------------------------------------------------- pieces
 
-const Figures = ({ children }: { children: ReactNode }) => <dl className="grid grid-cols-2 gap-x-5 gap-y-5 lg:grid-cols-4 print:grid-cols-4">{children}</dl>
-const Figure = ({ label, value, children }: { label: string; value: string; children?: ReactNode }) => (
+export const Figures = ({ children }: { children: ReactNode }) => <dl className="grid grid-cols-2 gap-x-5 gap-y-5 lg:grid-cols-4 print:grid-cols-4">{children}</dl>
+export const Figure = ({ label, value, children }: { label: string; value: string; children?: ReactNode }) => (
   <div className="flex flex-col">
     <dt className="text-note text-muted">{label}</dt>
     <dd>
@@ -372,7 +372,7 @@ function Change({ n, month }: { n: number; month: string }) {
   )
 }
 
-const Part = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
+export const Part = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
   <section className="min-w-0 break-inside-avoid">
     <h2 className="text-base font-bold">{title}</h2>
     {note && <p className="text-sm text-muted">{note}</p>}
@@ -380,13 +380,13 @@ const Part = ({ title, note, children }: { title: string; note?: string; childre
   </section>
 )
 
-const Rule = ({ part }: { part: number }) => (
+export const Rule = ({ part }: { part: number }) => (
   <span className="h-2 rounded-r-[4px] bg-sunken" aria-hidden>
     <span className="block h-full rounded-r-[4px] bg-brand" style={{ width: `${Math.max(0.6, part * 100)}%` }} />
   </span>
 )
 
-const share = (n: number, all: Place[]) => dec((n / Math.max(1, all.reduce((s, x) => s + x.seconds, 0))) * 100, 0) + '%'
+export const share = (n: number, all: Place[]) => dec((n / Math.max(1, all.reduce((s, x) => s + x.seconds, 0))) * 100, 0) + '%'
 
 const Places = ({ rows, all }: { rows: Place[]; all: number }) => (
   <ul className="grid gap-2.5 text-sm">
@@ -403,7 +403,7 @@ const Places = ({ rows, all }: { rows: Place[]; all: number }) => (
 )
 
 /** Columns that fit a phone and a sheet of paper alike. Who cannot see them gets a table. */
-function Bars({ rows, label, head }: { rows: { name: string; mark: string; value: number; text: string; best?: boolean }[]; label: string; head: [string, string] }) {
+export function Bars({ rows, label, head }: { rows: { name: string; mark: string; value: number; text: string; best?: boolean }[]; label: string; head: [string, string] }) {
   const max = Math.max(...rows.map((r) => r.value), 0)
   return (
     <>
@@ -442,4 +442,4 @@ function Bars({ rows, label, head }: { rows: { name: string; mark: string; value
   )
 }
 
-const Clock = ({ hours: l, label, head }: { hours: number[]; label: string; head: string }) => <Bars label={label} head={[t('time'), head]} rows={l.map((v, h) => ({ name: timeRange(h, h + 1), mark: h % 6 ? '' : hourMark(h), value: v, text: dec(v), best: v > 0 && v === Math.max(...l) }))} />
+export const Clock = ({ hours: l, label, head }: { hours: number[]; label: string; head: string }) => <Bars label={label} head={[t('time'), head]} rows={l.map((v, h) => ({ name: timeRange(h, h + 1), mark: h % 6 ? '' : hourMark(h), value: v, text: dec(v), best: v > 0 && v === Math.max(...l) }))} />

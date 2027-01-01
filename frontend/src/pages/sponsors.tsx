@@ -8,7 +8,7 @@ import { clock, country, isoDay } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Campaign, CampaignVersion, Media } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
-import { Button, Dialog, Empty, ErrorBox, Field, FilePick, Fold, FormDialog, IconButton, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Select, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
+import { Button, Dialog, Empty, ErrorBox, Field, FilePick, Fold, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Select, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 import { Cities } from '@/ui/cities'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { PlanFields, ReportView, SponsorAsks, SponsorDoor, period, when } from '@/ui/sponsor'
@@ -32,11 +32,18 @@ export function SponsorsPage() {
       title={t('sponsors')}
       intro={t('sponsors_intro')}
       actions={
-        can && (
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit(EMPTY)}>
-            {t('new_sponsor')}
-          </Button>
-        )
+        <>
+          {s.can('profile') && (
+            <LinkButton to={s.link('numbers')} icon={<ChartColumn className="size-4" />}>
+              {t('the_page_for_new_sponsors')}
+            </LinkButton>
+          )}
+          {can && (
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit(EMPTY)}>
+              {t('new_sponsor')}
+            </Button>
+          )}
+        </>
       }
     >
       {can && <SponsorAsks />}

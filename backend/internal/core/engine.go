@@ -121,6 +121,7 @@ type Engine struct {
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
 	month    kept[*Month]      // the one in progress
+	numbers  kept[*Figures]    // for who may become a sponsor
 	voting   voting            // for the next track
 	mixes    map[uint]mixPlan  // by item of the queue: what was planned after it. See mixFor
 	local    map[uint]*localAd // the ad that was handed over with its versions, by item

@@ -4,6 +4,8 @@ Quello che passa tra un brano e l'altro, chi parla nel mezzo, e come la gente sc
 
 ## Sponsor
 
+Che cosa mostrare a chi può diventarlo è in [Trovare sponsor](sponsors.md).
+
 In **Sponsor** aggiungi chi sostiene la stazione: le registrazioni da mandare, il primo e l'ultimo giorno, e quante volte al giorno. OpenRegia le distribuisce nelle ore che scegli, sempre alla fine di un brano.
 
 - Con più registrazioni, fanno a turno.

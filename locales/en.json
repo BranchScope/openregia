@@ -7487,5 +7487,46 @@
     "the_code_of_who_has_just_given": "The code of who has just given",
     "an_address_was_given_around": "An address of who supports you was given around",
     "see_whose_it_is": "See whose it is"
+  },
+  "numbers": {
+    "the_page_for_new_sponsors": "The page for new sponsors",
+    "the_numbers_of_the_station_behind_a_link": "The numbers of your station on one page, always up to date, to send with a link to who may become a sponsor. You choose what they see.",
+    "what_they_see": "What they see",
+    "how_they_see_it": "How they see it",
+    "how_many_people": "How many people",
+    "where_they_listen": "Where they listen",
+    "only_with_the_full_statistics": "Cities and countries, only with the full statistics: with the anonymous ones nobody knows how many people they are.",
+    "how_many_hear_them_is_not_known_here": "How many episodes, and how many are new. How many people hear them is known only to the apps where they do.",
+    "name_a_place_from": "Name a place from",
+    "with_fewer_it_could_tell_who_they_are": "With fewer, a place could tell who they are. 3 at least.",
+    "people_unit": "people",
+    "your_station_in_a_few_words": "Your station in a few words",
+    "what_you_do_and_who_listens": "What you do, who listens, what you offer to who supports you.",
+    "who_to_write_to": "Who to write to",
+    "an_email_a_phone_or_a_link": "An email, a phone number or a link.",
+    "the_link_to_send": "The link to send",
+    "who_has_the_link_sees_these_numbers": "Who has the link sees this page, and nothing else. It works also when the public page is off.",
+    "it_always_says_how_many_listens": "The page always says from how many listens and how many days the numbers come. When they are too few, it says so.",
+    "from_day_to_day": "From {from} to {to}",
+    "the_first_numbers_arrive_after_a_whole_day": "The first numbers arrive after a whole day on air.",
+    "hours_a_day": "{hours} a day",
+    "places_with_less_than_n_people_are_left_out": "Places with fewer than {n} people are left out.",
+    "n_in_these_days": {
+      "one": "{n} in these days",
+      "other": "{n} in these days"
+    },
+    "about_time_each": "about {time} each",
+    "the_numbers_come_from_n_listens": {
+      "one": "The numbers come from {n} listen in {days} days that are over. Each device counts as one person: who uses two, or changes connection, counts more than once.",
+      "other": "The numbers come from {n} listens in {days} days that are over. Each device counts as one person: who uses two, or changes connection, counts more than once."
+    },
+    "the_numbers_come_from_how_many_were_there": "The numbers come from how many people were listening minute by minute, in {days} days that are over. This station doesn't keep who they were.",
+    "write_at_least_n_people": "Write at least {n} people.",
+    "open_numbers": "page for new sponsors",
+    "the_numbers_for_who_may_become_a_sponsor": "The numbers for who may become a sponsor",
+    "choose_the_numbers_for_who_may_become_a_sponsor": "Choose the numbers for who may become a sponsor",
+    "open_the_page_of_the_numbers_with_a_new_address": "Open the page of the numbers with a new address",
+    "close_the_page_of_the_numbers": "Close the page of the numbers",
+    "the_numbers_of_a_station_through_their_link": "The numbers of a station, through their link"
   }
 }

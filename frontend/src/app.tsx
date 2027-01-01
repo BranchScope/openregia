@@ -30,6 +30,7 @@ const MatchPage = later(() => allTexts().then(() => import('./pages/match')), 'M
 const CameraPage = later(() => allTexts().then(() => import('./pages/camera')), 'CameraPage')
 const InterpreterPage = later(() => allTexts().then(() => import('./pages/interpreter')), 'InterpreterPage')
 const MonthPage = later(() => allTexts().then(() => import('./pages/month-open')), 'MonthPage')
+const NumbersPage = later(() => allTexts().then(() => import('./pages/numbers-open')), 'NumbersPage')
 const SponsorPage = later(() => allTexts().then(() => import('./pages/sponsor-open')), 'SponsorPage')
 const Manage = later(() => allTexts().then(() => import('./manage')), 'Manage')
 
@@ -93,6 +94,7 @@ export function App() {
         <Route path="/:station/thanks" element={<ThanksPage />} />
         <Route path="/:station/together" element={<PublicTogether />} />
         <Route path="/:station/month/:key" element={<MonthPage />} />
+        <Route path="/:station/numbers/:key" element={<NumbersPage />} />
         <Route path="/:station/sponsor/:key" element={<SponsorPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

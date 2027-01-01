@@ -299,6 +299,7 @@ func New(app *core.App) *Server {
 	s.preparedRoutes()
 	s.boardRoutes()
 	s.sponsorRoutes()
+	s.numbersRoutes()
 	s.shiftRoutes()
 	s.automationRoutes()
 	s.alarmRoutes()

@@ -232,7 +232,7 @@ function Receivers({ p, sending, onClose, onSaved }: { p: Post; sending: boolean
   )
 }
 
-function PrivateLink({ url, help, onMake, onClose }: { url: string; help: string; onMake: () => unknown; onClose: () => unknown }) {
+export function PrivateLink({ url, help, onMake, onClose }: { url: string; help: string; onMake: () => unknown; onClose: () => unknown }) {
   return (
     <div className="grid gap-3">
       <p className="text-sm text-muted">{help}</p>

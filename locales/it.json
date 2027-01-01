@@ -7487,5 +7487,46 @@
     "the_code_of_who_has_just_given": "Il codice di chi ha appena donato",
     "an_address_was_given_around": "Un indirizzo di chi ti sostiene è stato passato in giro",
     "see_whose_it_is": "Guarda di chi è"
+  },
+  "numbers": {
+    "the_page_for_new_sponsors": "La pagina per i nuovi sponsor",
+    "the_numbers_of_the_station_behind_a_link": "I numeri della tua radio in una pagina sempre aggiornata, da mandare con un link a chi può diventare sponsor. Scegli tu che cosa vedono.",
+    "what_they_see": "Che cosa vedono",
+    "how_they_see_it": "Come la vedono",
+    "how_many_people": "Quante persone",
+    "where_they_listen": "Da dove ascoltano",
+    "only_with_the_full_statistics": "Città e paesi, solo con le statistiche complete: con quelle anonime non si sa quante persone siano.",
+    "how_many_hear_them_is_not_known_here": "Quanti episodi, e quanti nuovi. Quante persone li ascoltano lo sanno solo le app dove lo fanno.",
+    "name_a_place_from": "Nomina un luogo da",
+    "with_fewer_it_could_tell_who_they_are": "Con meno, un luogo potrebbe far capire chi sono. Almeno 3.",
+    "people_unit": "persone",
+    "your_station_in_a_few_words": "La tua radio in poche parole",
+    "what_you_do_and_who_listens": "Che cosa fate, chi vi ascolta, che cosa offrite a chi vi sostiene.",
+    "who_to_write_to": "A chi scrivere",
+    "an_email_a_phone_or_a_link": "Un'email, un numero di telefono o un link.",
+    "the_link_to_send": "Il link da mandare",
+    "who_has_the_link_sees_these_numbers": "Chi ha il link vede questa pagina, e nient'altro. Funziona anche quando la pagina pubblica è spenta.",
+    "it_always_says_how_many_listens": "La pagina dice sempre da quanti ascolti e da quanti giorni vengono i numeri. Quando sono troppo pochi, lo dice.",
+    "from_day_to_day": "Dal {from} al {to}",
+    "the_first_numbers_arrive_after_a_whole_day": "I primi numeri arrivano dopo un giorno intero in onda.",
+    "hours_a_day": "{hours} al giorno",
+    "places_with_less_than_n_people_are_left_out": "I luoghi con meno di {n} persone non ci sono.",
+    "n_in_these_days": {
+      "one": "{n} in questi giorni",
+      "other": "{n} in questi giorni"
+    },
+    "about_time_each": "circa {time} l'uno",
+    "the_numbers_come_from_n_listens": {
+      "one": "I numeri vengono da {n} ascolto in {days} giorni conclusi. Ogni dispositivo conta come una persona: chi ne usa due, o cambia connessione, conta più di una volta.",
+      "other": "I numeri vengono da {n} ascolti in {days} giorni conclusi. Ogni dispositivo conta come una persona: chi ne usa due, o cambia connessione, conta più di una volta."
+    },
+    "the_numbers_come_from_how_many_were_there": "I numeri vengono da quante persone ascoltavano minuto per minuto, in {days} giorni conclusi. Questa radio non tiene traccia di chi erano.",
+    "write_at_least_n_people": "Scrivi almeno {n} persone.",
+    "open_numbers": "pagina per i nuovi sponsor",
+    "the_numbers_for_who_may_become_a_sponsor": "I numeri per chi può diventare sponsor",
+    "choose_the_numbers_for_who_may_become_a_sponsor": "Scegli i numeri per chi può diventare sponsor",
+    "open_the_page_of_the_numbers_with_a_new_address": "Apri la pagina dei numeri con un indirizzo nuovo",
+    "close_the_page_of_the_numbers": "Chiudi la pagina dei numeri",
+    "the_numbers_of_a_station_through_their_link": "I numeri di una radio, dal loro link"
   }
 }

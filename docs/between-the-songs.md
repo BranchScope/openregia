@@ -4,6 +4,8 @@ What plays between the songs, who talks between them, and how people choose the 
 
 ## Sponsors
 
+What to show to who may become one is in [Finding sponsors](sponsors.md).
+
 Under **Sponsors** add whoever supports the station: the recordings to play, the first and the last day, and how many times a day. OpenRegia spreads them over the hours you choose, always at the end of a song.
 
 - With more than one recording, they take turns.
