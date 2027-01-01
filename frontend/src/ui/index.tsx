@@ -281,15 +281,15 @@ export function Dialog({ open, onClose, title, children, footer, tools, size = '
       aria-labelledby={name}
       className={cx('max-h-[92dvh] short:max-h-[97dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
     >
-      <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 short:pt-3 short:pb-2">
+      <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 short:pt-3 short:pb-2">
         <h2 id={name} className="wide mr-auto min-w-0 text-lg leading-tight font-bold wrap-anywhere">{title}</h2>
         <IconButton label={t('close')} onClick={onClose} className="order-last -mr-2">
           <X className="size-5" />
         </IconButton>
         {tools}
-      </header>
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6 max-sm:px-4 short:pb-4">{children}</div>
-      {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
+      {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
     </dialog>,
     document.body,
   )

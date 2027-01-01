@@ -31,7 +31,7 @@ export function readable(color: string, toward: string, ...on: string[]) {
 export const inkOn = (color: string) => (contrast(color, '#ffffff') >= contrast(color, '#10181a') ? '#ffffff' : '#10181a')
 
 const REDS = ['#e3170a', '#ff3b2f', '#c01006', '#ff6a5e', '#9c0a03', '#ff8f86', '#7d0803']
-/** The red of the light on air that can be told from what is behind it. The server picks it the same way: backend/internal/video/scene.go. */
+/** The red of the light on air that can be told from what is behind it. The server picks it the same way: backend/internal/video/light.go. */
 export const redOn = (back: string) => REDS.find((c) => contrast(c, back) >= 2.3) ?? [...REDS].sort((a, b) => contrast(b, back) - contrast(a, back))[0]
 
 /** Lightness, strength and hue of a color (OKLCH: equal steps look equal to the eye). */
