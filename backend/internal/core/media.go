@@ -282,6 +282,13 @@ func (a *App) storageChanged(id uint) {
 	a.smartLater()
 }
 
+// ForgetTracks takes the tracks of a storage out of the library, with what was kept for them.
+func (a *App) ForgetTracks(storageID uint) {
+	var ids []uint
+	a.DB.Model(&model.Media{}).Where("storage_id = ?", storageID).Pluck("id", &ids)
+	a.removeMedia(ids)
+}
+
 func (a *App) removeMedia(ids []uint) {
 	for part := range slices.Chunk(ids, 1000) {
 		var ms []model.Media

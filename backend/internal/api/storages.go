@@ -136,6 +136,7 @@ func saveStorage(c *Ctx, l *model.StorageLocation) error {
 	if err != nil {
 		return bad("the_storage_cant_be_reached_error", "error", core.Explain(err))
 	}
+	defer storage.Close(d)
 	tmp := c.App.Path("tmp", core.Token(8)) // a real test: writes, reads back and deletes a file
 	_ = os.WriteFile(tmp, []byte("openregia"), 0o600)
 	defer os.Remove(tmp)
@@ -184,6 +185,9 @@ func storageFree(c *Ctx, id uint) error {
 	c.DB.Model(&model.StorageLocation{}).Where("mirror_id = ? OR move_to = ? OR id = ? AND move_to > 0", id, id, id).Count(&n)
 	if n > 0 {
 		return bad("another_storage_is_using")
+	}
+	if s := c.App.Settings(); s.BackupEnabled && s.BackupStorageID == id || s.BackupContinuous && s.BackupContinuousStorage == id {
+		return bad("the_backups_go_to_this_storage")
 	}
 	return nil
 }
@@ -302,8 +306,11 @@ func deleteStorage(c *Ctx) error {
 			}
 		}
 	}
-	c.DB.Where("storage_id = ?", id).Delete(&model.Media{})
-	c.DB.Delete(&model.StorageLocation{}, id)
+	c.App.ForgetTracks(id)
+	if err := c.DB.Delete(&model.StorageLocation{}, id).Error; err != nil {
+		return err
+	}
+	c.App.Store.Forget(id)
 	c.Audit("delete", "storage", id, "", nil)
 	return c.OK()
 }

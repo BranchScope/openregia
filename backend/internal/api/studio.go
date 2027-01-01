@@ -245,7 +245,10 @@ func saveVoiceClip(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	dst := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
+	dst, err := core.FreeName(d, storage.Clean(core.VoiceDir+"/"+core.SafeName(title)+".mp3"))
+	if err != nil {
+		return err
+	}
 	m, err := c.App.StoreUpload(c.Station.MediaStorageID, dst, out)
 	if err != nil {
 		return err

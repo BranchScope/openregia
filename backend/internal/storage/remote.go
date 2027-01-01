@@ -130,7 +130,10 @@ func (s *s3driver) Open(p string) (io.ReadSeekCloser, error) {
 	return &patient{o, cancel}, nil
 }
 
-var patience = 30 * time.Second // for the next bytes of a file
+var (
+	patience   = 30 * time.Second // for the next bytes of a file
+	patienceUp = 2 * time.Minute  // for the next bytes to leave
+)
 
 // patient gives up on a download that stops halfway with the connection still open: whoever asked for it would wait forever.
 type patient struct {
@@ -145,8 +148,20 @@ func (f *patient) Read(b []byte) (int, error) {
 
 func (f *patient) Close() error { f.cancel(); return f.Object.Close() }
 
+// beat puts off a deadline every time something leaves.
+type beat struct{ t *time.Timer }
+
+func (b beat) Read(p []byte) (int, error) { b.t.Reset(patienceUp); return len(p), nil }
+
 func (s *s3driver) Put(p, f string) error {
-	_, err := s.c.FPutObject(context.Background(), s.bucket, s.k(p), f, minio.PutObjectOptions{})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	t := time.AfterFunc(patienceUp, cancel)
+	defer t.Stop()
+	_, err := s.c.FPutObject(ctx, s.bucket, s.k(p), f, minio.PutObjectOptions{Progress: beat{t}})
+	if err != nil && ctx.Err() != nil {
+		return ErrDown
+	}
 	return err
 }
 
@@ -154,7 +169,8 @@ func (s *s3driver) Delete(p string) error {
 	if Clean(p) == "" {
 		return ErrPath
 	}
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	for o := range s.list(ctx, s.k(p)) {
 		if o.Err != nil {
 			return o.Err
@@ -173,7 +189,9 @@ func (s *s3driver) Rename(a, b string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.Stat(b); err == nil {
+	if there, err := Exists(s, b); err != nil {
+		return err
+	} else if there {
 		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
 	ctx, from, to, files := context.Background(), s.k(a), s.k(b), []minio.ObjectInfo{{Key: s.k(a), Size: info.Size}}
@@ -239,6 +257,11 @@ type sftpDriver struct {
 	sc    *ssh.Client
 }
 
+var (
+	greeting = 20 * time.Second // for a server to say who it is, and let us in
+	retire   = time.Hour        // for what is still being copied over a connection that nobody will use again
+)
+
 func newSFTP(l *model.StorageLocation, c *cache) (Driver, error) {
 	return &sftpDriver{l: *l, cache: c}, nil // connects on first use: a server that is off must not block whoever lists the storage locations
 }
@@ -279,18 +302,40 @@ func (d *sftpDriver) client() (*sftp.Client, error) {
 		}
 		return nil
 	}
-	sc, err := ssh.Dial("tcp", net.JoinHostPort(d.l.SftpHost, strconv.Itoa(port)), &ssh.ClientConfig{User: d.l.SftpUser, Auth: auth, HostKeyCallback: hostKey, Timeout: 15 * time.Second})
+	address := net.JoinHostPort(d.l.SftpHost, strconv.Itoa(port))
+	conn, err := net.DialTimeout("tcp", address, 15*time.Second)
 	if err != nil {
 		return nil, err
 	}
+	_ = conn.SetDeadline(time.Now().Add(greeting)) // everybody else is waiting for this one
+	way, chans, reqs, err := ssh.NewClientConn(conn, address, &ssh.ClientConfig{User: d.l.SftpUser, Auth: auth, HostKeyCallback: hostKey})
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	sc := ssh.NewClient(way, chans, reqs)
 	c, err := sftp.NewClient(sc)
 	if err != nil {
 		sc.Close()
 		return nil, err
 	}
+	_ = conn.SetDeadline(time.Time{})
 	d.sc, d.c = sc, c
 	go keepalive(sc)
 	return c, nil
+}
+
+// Close ends the connection. Whoever still asks for something opens another one.
+func (d *sftpDriver) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.c == nil {
+		return nil
+	}
+	err := d.sc.Close() // first the connection: closing the rest waits for an answer, which may never come
+	d.c.Close()
+	d.c = nil
+	return err
 }
 
 // keepalive closes a silent connection: otherwise every operation would wait forever.
@@ -399,9 +444,14 @@ func (d *sftpDriver) Put(p, f string) error {
 		err = e
 	}
 	if err == nil {
-		if err = c.PosixRename(tmp, dst); err != nil {
-			_ = c.Remove(dst)
-			err = c.Rename(tmp, dst)
+		if err = c.PosixRename(tmp, dst); err != nil { // not every server can put a file in the place of another: the old one steps aside
+			was := tmp + "-was"
+			aside := c.Rename(dst, was) == nil
+			if err = c.Rename(tmp, dst); err == nil {
+				_ = c.Remove(was)
+			} else if aside {
+				_ = c.Rename(was, dst)
+			}
 		}
 	}
 	if err != nil {
@@ -436,7 +486,9 @@ func (d *sftpDriver) Rename(a, b string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := c.Stat(d.abs(b)); err == nil {
+	if there, err := Exists(d, b); err != nil {
+		return err
+	} else if there {
 		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
 	_ = c.MkdirAll(path.Dir(d.abs(b)))

@@ -433,7 +433,10 @@ func (a *App) keepFetch(f *model.Fetch, file string) (*model.Media, error) {
 	if len(f.Artists) > 0 {
 		name = f.Artists[0] + " - " + name
 	}
-	dst := FreeName(d, storage.Clean(path.Join(f.Folder, SafeName(Clip(name, 150))+filepath.Ext(file))))
+	dst, err := FreeName(d, storage.Clean(path.Join(f.Folder, SafeName(Clip(name, 150))+filepath.Ext(file))))
+	if err != nil {
+		return nil, err
+	}
 	m, err := a.StoreUpload(st.MediaStorageID, dst, file)
 	if err != nil {
 		return nil, err

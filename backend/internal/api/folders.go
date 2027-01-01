@@ -134,7 +134,9 @@ func createFolder(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	if _, err := d.Stat(p); err == nil {
+	if there, err := storage.Exists(d, p); err != nil {
+		return bad("the_storage_cant_be_reached_error", "error", core.Explain(err))
+	} else if there {
 		return bad("a_folder_with_this_name_already")
 	}
 	if err := d.Mkdir(p); err != nil {

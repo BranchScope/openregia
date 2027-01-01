@@ -2692,7 +2692,8 @@
     "recordings_over_n_hours_are_not_cleaned": "Le registrazioni più lunghe di {n} ore non vengono pulite",
     "cleaning_needs_n_gb_free": "Servono {n} GB liberi sul disco del server, e ce ne sono {free}. Elimina qualcosa e riprova.",
     "this_backup_is_of_a_newer_version": "Questo backup è stato fatto da OpenRegia {version} e qui c'è la {here}: aggiorna prima OpenRegia, poi ripristinalo",
-    "almost_all_the_tracks_are_missing": "{n} brani non sono più nell'archivio, quasi tutti: il disco è collegato? Restano nella libreria con le loro playlist e tutto quello che avevi scritto. Se hai cancellato tu i file, elimina anche i brani in Musica."
+    "almost_all_the_tracks_are_missing": "{n} brani non sono più nell'archivio, quasi tutti: il disco è collegato? Restano nella libreria con le loro playlist e tutto quello che avevi scritto. Se hai cancellato tu i file, elimina anche i brani in Musica.",
+    "the_backups_go_to_this_storage": "I backup automatici vanno in questo archivio: prima scegline un altro"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
