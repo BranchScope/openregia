@@ -8,6 +8,7 @@
 //! - `#[col(auto)]`: when it is empty, the database chooses it
 //! - `#[col(key)]`: instead of `id`
 //! - `#[col(name = "from_sec")]`: called in another way there
+//! - `#[col(link)]`: the number of a row of another table; 0, which is nobody, is NULL there
 //! - `#[col(none)]`: it is not in the database
 //!
 //! `#[shape]` is for the values inside a JSON: whatever is missing is empty.
@@ -35,6 +36,7 @@ struct Column {
     auto: bool,
     key: bool,
     none: bool,
+    link: bool,
     name: Option<String>,
 }
 
@@ -51,6 +53,7 @@ fn column(f: &mut Field) -> syn::Result<Column> {
                 "auto" => c.auto = true,
                 "key" => c.key = true,
                 "none" => c.none = true,
+                "link" => c.link = true,
                 "name" => c.name = Some(m.value()?.parse::<LitStr>()?.value()),
                 _ => return Err(m.error("not known")),
             }
@@ -176,6 +179,7 @@ fn expand(table: &str, item: &mut ItemStruct) -> syn::Result<proc_macro2::TokenS
             (true, true) => quote! { Box::new(::data::write_sealed(&self.#id, #place, vault)) },
             (true, false) => quote! { Box::new(::serde_json::to_value(&self.#id).unwrap_or_default()) },
             (false, true) => quote! { Box::new(vault.seal(#place, &self.#id)) },
+            (false, false) if c.link => quote! { Box::new((self.#id != 0).then_some(self.#id)) },
             (false, false) => quote! { Box::new(self.#id.clone()) },
         });
         if auto {

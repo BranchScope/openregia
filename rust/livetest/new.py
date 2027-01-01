@@ -1,6 +1,6 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share|tv|app"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share|tv|app|backpack"""
 from lib import *
-c=None if sys.argv[1]=="share" else admin(); S="/api/stations/demo"; part=sys.argv[1]
+c=None if sys.argv[1] in("share","backpack") else admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
     k=c.post("/api/me/keys",{"comment":"a program","limits":limits,"expires_at":end,**more}); return c.status,k
 def ask(k,method,path,body=None,whole=False):
@@ -307,6 +307,91 @@ elif part=="share": # two servers for the same listeners: the phases are join, s
         c=boss(MAIN)
         check("it gives back",gone); check("who was listening there stays",cut is None,cut); check("ready again",wait(lambda: state()["ready"],40),state())
         r=c.put("/api/standby",{"share":{"on":False}}); check("off",c.status==200); a=go(MAIN); a[1].read(1000); b=go(MAIN); check("everybody stays here",b[0]==MAIN,b[0]); check("the other one stops carrying",wait(lambda: not boss(SPARE).get("/api/standby")["state"]["share"]["on"],40)); c.delete("/api/standby/code")
+    done()
+elif part=="backpack": # a radio that goes around with a copy of everything: the phases are pack, out, alone, back. backpack.sh turns the main one off and on in between
+    import re,http.client,base64,uuid
+    phase=sys.argv[2]; MAIN="openregia-ci-app"; BAG="openregia-ci-spare"; at=lambda h: f"http://{h}:8080"; who={}
+    def wait(f,t=60,every=.5):
+        e=time.time()+t
+        while time.time()<e:
+            r=f()
+            if r: return r
+            time.sleep(every)
+        return f()
+    def boss(h): who[h]=who.get(h) or admin(h); return who[h]
+    def bag(): return boss(BAG).get("/api/standby")["state"] # nobody is signed out while it copies
+    def trip(): return (bag().get("bag") or {}).get("trip")
+    def sound(secs,hz,title="",kbps=128):
+        subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i",f"sine=frequency={hz}:sample_rate=44100:duration={secs}","-ac","2","-b:a",f"{kbps}k",*(["-metadata","artist=Square","-metadata",f"title={title}"] if title else ["-write_xing","0","-id3v2_version","0"]),"/tmp/b.mp3"],check=True); return open("/tmp/b.mp3","rb").read()
+    def listen(h,secs,stop=None): # what comes out, in real time
+        k=http.client.HTTPConnection(h,8080,timeout=30); k.request("GET","/listen/demo/radio.mp3?burst=0",headers={"User-Agent":"VLC/3.0"}); r=k.getresponse(); got=b""; e=time.time()+secs
+        while time.time()<e and not (stop and stop()): got+=r.read(2000)
+        k.close(); return got
+    def of(b,*f): open("/tmp/h.mp3","wb").write(b); return subprocess.run(["ffmpeg","-hide_banner","-i","/tmp/h.mp3",*f,"-f","null","-"],capture_output=True,text=True).stderr
+    def level(b,more=""): v=re.search(r"mean_volume: (-?[\d.]+) dB",of(b,"-af",more+"volumedetect")); return float(v[1]) if v else -99
+    def loud(b,hz=None): return level(b)>-45 and (not hz or level(b,f"bandpass=f={hz}:width_type=h:w=60,")>level(b)-4) # with a number: nothing but that note
+    def holes(b): return [float(x) for x in re.findall(r"silence_duration: ([\d.]+)",of(b,"-af","silencedetect=n=-50dB:d=0.3"))]
+    def found(h): return [x for x in boss(h).get(S+"/media?q=Made")["files"] if "made" in json.dumps(x).lower()]
+    if phase=="pack":
+        c=boss(MAIN); c.delete("/api/standby/code"); c.delete("/api/standby/code?backpack=1"); st=c.get(S); c.post(S+"/media/batch",{"do":"delete","ids":[x["id"] for x in found(MAIN)]}); b=st["broadcast"]; b["record_streams"]=True; c.put(S,{"broadcast":b,"enable_streamers":True,"enable_requests":True,"enable_messages":True,"enable_public_page":True})
+        for x in c.get(S+"/streamers"):
+            if x["username"]=="square": c.delete(f"{S}/streamers/{x['id']}")
+        c.post(S+"/streamers",{"username":"square","password":"square-123","display_name":"Mary in the square","is_active":True}); check("a DJ for the square",c.status in(200,201),c.status)
+        for x in c.get(S+"/webhooks"):
+            if x["name"]=="Secret one": c.delete(f"{S}/webhooks/{x['id']}")
+        c.post(S+"/webhooks",{"name":"Secret one","type":"generic","is_enabled":False,"triggers":["song_changed"],"config":{"url":"http://openregia-ci-tool:1/the-key-of-outside"}}); check("something with a key of outside",c.status==201,c.status)
+        code=c.post("/api/standby/code",{"address":at(MAIN),"backpack":True})["code"]; open("/tmp/bag-code","w").write(code); check("the code says what it makes","#backpack-" in code,code[:40])
+        x=C(BAG); x.post("/api/standby/join",{"code":code,"address":""}); check("paired",x.status==200,x.status)
+        check("the first copy",wait(lambda: C(BAG).get("/api/status")["setup_done"],150) and wait(lambda: bag()["copied"],60),bag()); s=bag(); check("it stays at home",not s["active"] and s["bag"]["trip"] is None and not s["error"],s)
+        v=c.get("/api/standby"); check("the main server knows of it, and has no standby server",v["backpack"]["copied"] and not v["paired"],v); check("its key is nobody's business","key_hash" not in json.dumps(v["backpack"]),v["backpack"])
+        y=boss(BAG); a=C(BAG).get("/api/status"); check("it says what it is",a["standby"] and a["backpack"]=="home",a)
+        code=c.post("/api/standby/code",{"address":at(MAIN),"backpack":True})["code"]; open("/tmp/bag-code","w").write(code); y.post("/api/standby/copy"); check("with another code the one of before is worth nothing",wait(lambda: bag()["error"],30),bag()); r=y.post("/api/standby/join",{"code":code,"address":""}); check("paired again",y.status==200 and wait(lambda: bag()["copied"] and not bag()["error"] and not bag()["copying"],90),(r,bag()))
+        m=y.get(S+"/media?dir=Demo"); check("the music is there",len(m["files"])>3,m); check("not the one of another trip",not found(BAG)); y.put(S,{"name":"x"}); check("changes are made at home",y.status==409,y.status)
+        l=y.get("/api/storage"); check("every storage is here",l and all(q["adapter"]=="local" for q in l),l)
+        y.put("/api/standby",{"bag":{"name":"Live from the square","stations":[],"on_main":False,"by_itself":True,"usual_address":True}}); check("its choices",y.status==200 and bag()["bag"]["name"]=="Live from the square",bag()["bag"])
+        y.post("/api/standby/copy"); check("without a certificate it says so",wait(lambda: "certificate" in json.dumps(bag()["error"]),60),bag()["error"]); y.put("/api/standby",{"bag":{**{k:v for k,v in bag()["bag"].items() if k not in("trip","last")},"usual_address":False}})
+        y.post("/api/standby/copy"); check("and then it copies again",wait(lambda: not bag()["copying"] and not bag()["error"],60),bag()["error"])
+        y.post("/api/standby/leave"); check("only to try",wait(lambda: y.get("/api/public/demo/nowplaying")["online"],30)); y.post("/api/standby/forget"); check("the trip is forgotten",y.status==200 and trip() is None and bag()["bag"]["last"] is None and not bag()["active"],bag()); check("and it is silent again",wait(lambda: not y.get("/api/public/demo/nowplaying")["online"],20))
+    if phase=="out":
+        c,y=boss(MAIN),boss(BAG); y.post("/api/standby/leave"); check("it leaves",y.status==200,y.status); check("and it is on air",wait(lambda: y.get("/api/public/demo/nowplaying")["now"],40)); check("with a trip that begins",trip() and trip()["until"] is None,trip())
+        check("who is nearby hears it",loud(listen(BAG,6))); check("the main server is on air as before",c.get("/api/public/demo/nowplaying")["online"] and not c.get("/api/public/demo/nowplaying")["live"]["active"])
+        check("no copy in the meantime",(y.post("/api/standby/copy"),y.status)[1]==200 and not bag()["copying"],bag())
+        a=sound(30,660,"Made there"); r=y.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(a),"name":"made-there.mp3","dir":""}),raw=a); check("new music",y.status in(200,201) and len(found(BAG))==1,(y.status,r))
+        g=C(BAG); g.post("/api/public/demo/messages",{"name":"Anna","text":"Hello from the square"}); check("a message from nearby",g.status in(200,201),g.status)
+        # The main server takes it on air.
+        y.put("/api/standby",{"bag":{**{k:v for k,v in bag()["bag"].items() if k not in("trip","last")},"on_main":True}}); live=wait(lambda: (lambda l: l if l["live"]["active"] else None)(c.get("/api/public/demo/nowplaying")),60); check("the main server has it on air, with its name",live and live["live"]["streamer"]=="Live from the square",live and live["live"])
+        check("and the title is the one of there",wait(lambda: c.get("/api/public/demo/nowplaying")["now"]["title"]==y.get("/api/public/demo/nowplaying")["now"]["title"],30),(c.get("/api/public/demo/nowplaying")["now"],y.get("/api/public/demo/nowplaying")["now"])); got=listen(MAIN,12); check("heard without holes",loud(got) and not holes(got),holes(got))
+        # A DJ goes live there, and the main server hears them too.
+        p=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i","sine=frequency=880:sample_rate=44100:duration=45","-ac","2","-b:a","128k","-content_type","audio/mpeg","-f","mp3",f"icecast://square:square-123@{BAG}:8000/demo"]); check("the DJ of the square",wait(lambda: y.get("/api/public/demo/nowplaying")["live"]["active"],20)); time.sleep(16); check("is heard at home too",loud(listen(MAIN,6),880)); p.wait()
+        c.post(S+"/kick-dj"); check("somebody at home sends it away",c.status==200,c.status); check("and it does not come back",wait(lambda: bag()["bag"]["on_main"] is False,20) and "sent" in json.dumps(trip()),trip()); check("the main server has its own music again",wait(lambda: not c.get("/api/public/demo/nowplaying")["live"]["active"],30))
+        n=wait(lambda: (trip() or {}).get("sent",{}).get("song_histories"),60); check("meanwhile it tells what happened",n,trip())
+    if phase=="hole": # the network goes for six seconds: nobody notices
+        import threading
+        c=boss(MAIN); key=open("/tmp/bag-code").read().split("#")[1]; a=sound(60,1200); got=[b""]; st=c.get(S)["id"]; go=True; me=uuid.uuid4().hex[:16]
+        t=threading.Thread(target=lambda: got.__setitem__(0,listen(MAIN,52)))
+        def send(i): h=json.dumps({"sending":me,"station":st,"name":"Hole","kind":"audio/mpeg","title":"One two","from":i*16000,"at":i*1000}).encode(); o=C(MAIN); r=o.req("POST","/api/standby/program",raw=h+b"\n"+a[i*16000:(i+1)*16000],headers={"X-Standby-Key":key}); return r
+        t0=time.time(); late=[]
+        for i in range(50):
+            time.sleep(max(0,t0+i-time.time()))
+            if i==12: t.start()
+            if 25<=i<31: late.append(i); continue
+            for j in late+[i]: r=send(j)
+            late=[]
+        t.join(); b=got[0][:16000*34]; check("on air",loud(b,1200),len(b)); check("six seconds without a network are not heard",not holes(b),holes(b)); r=send(3); check("what it already has is not taken twice",r.get("have")==50*16000 or r.get("over") is False,r)
+        check("then the music of home comes back",wait(lambda: not c.get("/api/public/demo/nowplaying")["live"]["active"],60)); w=C(MAIN); w.req("POST","/api/standby/program",raw=b"{}\n",headers={"X-Standby-Key":"backpack-"+"x"*40}); check("nobody else can",w.status==403,w.status)
+    if phase=="alone":
+        y=boss(BAG); check("the main server does not answer",wait(lambda: not bag()["answers"],30)); check("turned off and on, it is still out",trip() and bag()["active"],bag()); check("and on air",wait(lambda: y.get("/api/public/demo/nowplaying")["now"],40)); check("who is nearby hears it",loud(listen(BAG,8)))
+        y.post("/api/standby/home"); check("back home without a network",y.status==200,y.status); time.sleep(8); check("it keeps what happened for later",trip() and trip()["until"],trip())
+    if phase=="back":
+        c,y=boss(MAIN),boss(BAG); here=c.get("/api/public/demo/nowplaying"); check("the main server has everything",wait(lambda: bag()["bag"]["trip"] is None,150),trip()); last=bag()["bag"]["last"]; n=last["sent"]; print("SENT",n["song_histories"])
+        check("tracks, listeners, shows, messages and music",all(n.get(k) for k in("song_histories","listeners","live_sessions","studio_messages","media")),n)
+        l=[x for x in c.get(S+"/broadcasts?limit=20")["rows"] if (x.get("streamer") or {}).get("username")=="square"]; check("the recording is at home",len(l)==1 and l[0]["recording_path"],l)
+        if l: b=c.req("GET",f"{S}/broadcasts/{l[0]['id']}/audio"); check("and it is the sound of the DJ",isinstance(b,bytes) and loud(b,880),str(b)[:100])
+        m=c.get(S+"/messages")["rows"]; check("the message too, once",sum("Hello from the square" in json.dumps(x) for x in m)==1,m[:3])
+        check("the new music is in the library",wait(lambda: len(found(MAIN))==1,60),found(MAIN))
+        sent=json.dumps(c.get(S+"/reports/timeline?jingles=1")); check("the tracks of there are in the reports","Mary in the square" in sent)
+        check("it copies again",wait(lambda: not bag()["active"] and not bag()["copying"] and not bag()["error"] and bag()["copied"]>last["until"],120),bag()); check("with the music that it had made",wait(lambda: len(found(BAG))==1,30),found(BAG)); check("and it is silent",not C(BAG).get("/api/public/demo/nowplaying")["online"])
+        c.delete("/api/standby/code?backpack=1"); check("unpaired",c.get("/api/standby")["backpack"] is None)
     done()
 elif part=="extensions": # small programs of others, each inside what was allowed: the packages are those of samples/extensions/dist
     import io,zipfile,urllib.request

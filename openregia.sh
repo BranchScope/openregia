@@ -29,6 +29,9 @@ usage() {
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
   updates on | off                      update from the control panel, with a button
+  wifi on NAME [PASSWORD] | off         this computer makes a Wi-Fi of its own, and whoever
+                                        joins it finds the radio at http://radio.lan
+                                        (--address radio.example.com: there too)
   uninstall                             stop everything; asks before deleting data
 
 Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
@@ -275,6 +278,36 @@ cmd_updates() {
   esac
 }
 
+cmd_wifi() { # a network of its own, without the internet: whoever joins it finds the radio
+  local dns=/etc/NetworkManager/dnsmasq-shared.d/openregia.conf do='' how=${1:-} name='' password='' usual='' n
+  [ $# = 0 ] || shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --address) usual=${2:-}; shift ;;
+      *) if [ -z "$name" ]; then name=$1; else password=$1; fi ;;
+    esac
+    shift
+  done
+  command -v nmcli >/dev/null 2>&1 || die "This needs Linux with NetworkManager, like Raspberry Pi OS."
+  [ "$(id -u)" = 0 ] || do=sudo
+  case "$how" in
+    on)
+      [ -n "$name" ] || { usage; exit 1; }
+      [ -z "$password" ] || [ ${#password} -ge 8 ] || die "The password of a Wi-Fi has at least 8 characters."
+      case "$usual" in *[!a-zA-Z0-9.-]*) die "Only the name, like radio.example.com" ;; esac
+      # Who joins asks this computer for every name: these are its own.
+      $do mkdir -p "${dns%/*}"; for n in radio.lan $usual; do printf 'address=/%s/10.42.0.1\n' "$n"; done | $do tee "$dns" >/dev/null
+      $do nmcli connection delete openregia-wifi >/dev/null 2>&1 || true
+      set -- type wifi ifname '*' con-name openregia-wifi autoconnect yes ssid "$name" wifi.mode ap wifi.band bg ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method disabled
+      [ -z "$password" ] || set -- "$@" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$password"
+      $do nmcli connection add "$@" connection.autoconnect-priority 10 >/dev/null
+      $do nmcli connection up openregia-wifi >/dev/null || die "The Wi-Fi does not start. Is the country of the Wi-Fi set? On a Raspberry Pi: sudo raspi-config, Localisation, WLAN Country."
+      say "The Wi-Fi \"$name\" is on, also after a restart. Whoever joins it opens http://radio.lan$([ -z "$usual" ] || echo " or https://$usual")." ;;
+    off) $do nmcli connection delete openregia-wifi >/dev/null 2>&1 || true; $do rm -f "$dns"; say "The Wi-Fi is off." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
 cmd_uninstall() {
   need_docker
   dc --profile bots --profile updates down --remove-orphans
@@ -297,6 +330,7 @@ main() {
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
     bots) cmd_bots "${2:-}" ;;
     updates) cmd_updates "${2:-}" ;;
+    wifi) shift; cmd_wifi "$@" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;
   esac

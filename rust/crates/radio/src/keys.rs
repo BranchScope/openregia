@@ -99,6 +99,11 @@ fn sealed() -> impl Iterator<Item = (&'static str, &'static Column)> {
     data::tables().into_iter().flat_map(|(t, l)| l.iter().filter(|c| c.secret).map(move |c| (t, c)))
 }
 
+/// The same, by name.
+pub(crate) fn secrets() -> impl Iterator<Item = (&'static str, &'static str)> {
+    sealed().map(|(t, c)| (t, c.name))
+}
+
 /// How to read a sealed column as a text.
 fn text(c: &Column) -> String {
     if c.sql == "jsonb" { format!("\"{}\" #>> '{{}}'", c.name) } else { format!("\"{}\"", c.name) }

@@ -156,7 +156,11 @@ pub fn connector() -> Result<tokio_rustls::TlsConnector> {
 impl App {
     /// Before anything leaves for the outside: a trial keeps it all to itself.
     pub fn may_leave(&self) -> Result<()> {
-        if self.cfg.trial { Err(said!("a_trial_sends_nothing_outside")) } else { Ok(()) }
+        match () {
+            () if self.cfg.trial => Err(said!("a_trial_sends_nothing_outside")),
+            () if self.is_bag() => Err(said!("a_backpack_sends_nothing_outside")),
+            () => Ok(()),
+        }
     }
 
     /// The same for the addresses that other programs will call (the process of a station, ffmpeg): when they are saved, and when they

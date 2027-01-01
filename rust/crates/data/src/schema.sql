@@ -808,6 +808,7 @@ CREATE TABLE song_histories (
     delta bigint,
     visible boolean,
     listen_seconds numeric,
+    away boolean,
     PRIMARY KEY (id)
 );
 CREATE TABLE song_requests (

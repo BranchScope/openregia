@@ -244,7 +244,7 @@ function Recordings() {
         <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), t('video'), '']}>
           {q.data.rows.map((l) => {
             const src = `/api${s.base}/broadcasts/${l.id}/audio`
-            const name = l.streamer?.display_name || l.streamer?.username || t('dj_deleted')
+            const name = l.streamer?.display_name || l.streamer?.username || (l.streamer_id ? t('dj_deleted') : t('the_radio_in_the_backpack'))
             return (
               <tr key={l.id}>
                 <td className="num whitespace-nowrap">{dateTime(l.started_at, tz)}</td>

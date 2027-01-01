@@ -209,14 +209,13 @@ impl Engine {
             if o.point {
                 continue;
             }
-            const PLAYED: &str = "WHERE station_id = $1 AND playlist_id = ANY ($2) AND started_at >= $3 AND started_at < $4 ORDER BY started_at";
+            const PLAYED: &str = "WHERE station_id = $1 AND playlist_id = ANY ($2) AND started_at >= $3 AND started_at < $4 AND away IS NOT TRUE ORDER BY started_at";
             let Some(first) = db.one::<SongHistory>(PLAYED, &[&self.id, &sh.playlists, &o.start, &o.end]).await? else { continue };
             let Some(last) = db.one::<SongHistory>(&format!("{PLAYED} DESC"), &[&self.id, &sh.playlists, &o.start, &o.end]).await? else { continue };
             // The last track plays to its end.
             let Some(end) = last.ended_at else { return Ok(Span { on: true, began: first.started_at, ended: Time::ZERO }) };
             // What comes after is chosen in advance, by how long things should last: it may start a little before its time.
-            const AFTER: &str =
-                "WHERE station_id = $1 AND started_at >= $2 AND started_at >= $3 AND started_at < $4 AND visible AND campaign_id IS NULL AND announce_id IS NULL";
+            const AFTER: &str = "WHERE station_id = $1 AND started_at >= $2 AND started_at >= $3 AND started_at < $4 AND visible AND campaign_id IS NULL AND announce_id IS NULL AND away IS NOT TRUE";
             let over = db.count::<SongHistory>(AFTER, &[&self.id, &end, &o.end.plus(-EARLY), &o.end]).await? > 0;
             if !over && now < o.end {
                 return Ok(Span { on: true, began: first.started_at, ended: Time::ZERO });

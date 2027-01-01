@@ -30,7 +30,11 @@ pub fn about(s: &Server, host: &str) -> Value {
     let (a, st) = (&s.app, s.app.settings());
     let home = a.station_at(host).or_else(|| s.main_station().filter(|_| st.main_home)).map(|m| m.short_name.clone()).unwrap_or_default();
     json!({"setup_done": st.setup_done, "home_station": home, "main_station": st.main_station_id, "name": st.instance_name, "version": radio::VERSION, "update": "",
-        "instance": a.instance_id(), "standby": a.is_standby(), "locale": st.locale, "public_home": st.public_home, "mail": st.mail_ready(), "custom_css": st.custom_css,
+        "instance": a.instance_id(), "standby": a.is_standby(), "backpack": match a.is_bag() {
+            false => "",
+            true if a.passive() => "home",
+            true => "out",
+        }, "locale": st.locale, "public_home": st.public_home, "mail": st.mail_ready(), "custom_css": st.custom_css,
         "setup_code": !st.setup_done && !a.setup_code.is_empty(), "needs_2fa": false})
 }
 

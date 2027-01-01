@@ -5,8 +5,10 @@ import { locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago } from '@/lib/format'
 import { Button, CopyText, ErrorBox, Field, FormDialog, Input, Loading, Notice, NumberInput, Page, Section, Sections, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
+import { BackpackOfMain, BackpackPage, type Bag, type BagPeer } from './backpack'
 
 interface State {
+  bag?: Bag
   main: string
   address: string
   wait: number
@@ -37,11 +39,18 @@ interface Peer {
   copied: string | null
   share?: Share
 }
-type View = { role: 'main'; paired: boolean; peer: Peer; version: string; there: number; ready: boolean } | { role: 'standby'; state: State }
+type View = { role: 'main'; paired: boolean; peer: Peer; version: string; there: number; ready: boolean; backpack: BagPeer | null } | { role: 'standby'; state: State; now: string }
 
 /** The second server, seen from the main one or from itself. */
 export function StandbyPage() {
   const q = useQuery({ queryKey: ['standby'], queryFn: () => api.get<View>('/standby'), refetchInterval: 4000 })
+  const again = useAgain()
+  if (q.data?.role === 'standby' && q.data.state.bag)
+    return (
+      <Page title={t('the_radio_in_the_backpack')}>
+        <BackpackPage s={{ ...q.data.state, bag: q.data.state.bag }} now={q.data.now} again={again} />
+      </Page>
+    )
   return (
     <Page title={t('standby_server')} intro={t('a_second_openregia_on_another_machine')}>
       {q.error && <ErrorBox error={q.error} />}
@@ -138,6 +147,7 @@ function Main({ v }: { v: Extract<View, { role: 'main' }> }) {
             </div>
           )}
         </Section>
+        <BackpackOfMain b={v.backpack} version={v.version} again={again} />
         <Section title={t('is_this_the_second_server')}>
           <p className="max-w-[60ch] text-sm">{t('if_this_is_the_machine')}</p>
           <Button className="justify-self-start" onClick={() => setJoin(true)}>
@@ -168,9 +178,11 @@ export function JoinForm({ setup, onClose }: { setup?: string; onClose: () => vo
       <Field label={t('code_created_on_the_main_server')} help={t('on_the_main_server_system_standby')}>
         <Textarea autoFocus required rows={3} spellCheck={false} autoComplete="off" {...f.text('code')} />
       </Field>
-      <Field label={t('address_of_this_server')} help={t('players_open_this_address')}>
-        <Input type="url" required {...f.text('address')} />
-      </Field>
+      {!f.v.code.includes('#backpack-') && (
+        <Field label={t('address_of_this_server')} help={t('players_open_this_address')}>
+          <Input type="url" required {...f.text('address')} />
+        </Field>
+      )}
     </FormDialog>
   )
 }

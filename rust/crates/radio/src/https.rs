@@ -201,6 +201,11 @@ impl App {
             t.next = now.plus(3600.0);
             return Cert { domain: t.domain.clone(), expires: Some(until), ..Default::default() };
         }
+        if self.is_bag() {
+            // The main server renews it, and a copy takes it along.
+            return have
+                .map_or_else(|| fail(note("the_main_server_has_no_certificate", &[])), |u| Cert { domain: t.domain.clone(), expires: Some(u), ..Default::default() });
+        }
         if have.is_none() {
             // Never had one: first see where the domain leads.
             if tokio::net::lookup_host((&*t.domain, 80)).await.is_err() {

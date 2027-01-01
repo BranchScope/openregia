@@ -11,7 +11,7 @@ Un secondo OpenRegia, su un'altra macchina, che copia tutto dal primo e va in on
 ## Come si prepara
 
 1. Sul server principale apri **Sistema > Server di riserva** e crea il codice. Dà accesso a tutto quello che c'è sul server, quindi tienilo per te.
-2. Sull'altra macchina, nella primissima pagina, scegli **Questo è un server di riserva** e incolla il codice. Se lì OpenRegia è già in uso, trovi la stessa cosa in **Sistema > Server di riserva**: tutto quello che c'è su quel server viene sostituito.
+2. Sull'altra macchina, nella primissima pagina, scegli **Questo è un server di riserva, o uno zaino** e incolla il codice. Se lì OpenRegia è già in uso, trovi la stessa cosa in **Sistema > Server di riserva**: tutto quello che c'è su quel server viene sostituito.
 
 La prima copia parte subito, e la pagina ti dice quando il server è pronto a subentrare. Da quel momento ci entri con gli account del server principale, e ogni modifica si fa su quello principale.
 

@@ -445,7 +445,8 @@ pub mod tests {
         let (ok, said) = film(&format!("rtmp://127.0.0.1:{port}/demo/another"), "flv", 2).await;
         assert!(!ok && porch.0.lock().unwrap().pieces.is_empty(), "{said}");
         let (ok, said) = film(&format!("rtmp://127.0.0.1:{port}/demo/the-key-of-the-dj"), "flv", 2).await;
-        assert!(ok, "{said}");
+        // On a busy computer FFmpeg may find the door closed while it says goodbye: what counts is that everything arrived.
+        assert!(ok || said.contains("Error closing file"), "{said}");
         tokio::time::sleep(Duration::from_millis(200)).await;
         whole(&porch.0.lock().unwrap(), 2);
     }

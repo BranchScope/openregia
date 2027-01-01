@@ -11,7 +11,7 @@ A second OpenRegia, on another machine, that copies everything from the first on
 ## Set it up
 
 1. On the main server open **System > Standby server** and create the code. It gives access to everything on the server, so keep it to yourself.
-2. On the other machine, on the very first page, choose **This is a standby server** and paste the code. If OpenRegia is already in use there, the same thing is under **System > Standby server**: everything on that server gets replaced.
+2. On the other machine, on the very first page, choose **This is a standby server, or a backpack** and paste the code. If OpenRegia is already in use there, the same thing is under **System > Standby server**: everything on that server gets replaced.
 
 The first copy starts right away, and the page tells you when the server is ready to take over. From then on you sign in there with the accounts of the main server, and you make every change on the main one.
 

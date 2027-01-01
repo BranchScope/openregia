@@ -444,7 +444,9 @@ impl Engine {
 
     /// Moves the recording of a show to where the station keeps them.
     pub(crate) async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) -> Result<()> {
+        self.app.leaving.sounding(id, true);
         let done = self.try_save(id, streamer, &tmp).await;
+        self.app.leaving.sounding(id, false);
         if let Err(e) = &done {
             tracing::error!(station = self.id, err = %e, "recording not saved");
             self.log(&format!("Recording not saved: {e}"));
@@ -488,6 +490,9 @@ impl Engine {
             t.title.clone_from(&title);
         }
         let mut o = OnAir { is_live: true, streamer_id: Some(l.streamer), ..Default::default() };
+        if l.streamer == 0 {
+            o.playlist.clone_from(&l.name); // the radio in the backpack: in the reports it is like another radio
+        }
         (o.artist, o.title) = match title.split_once(" - ") {
             _ if title.is_empty() => (l.name.clone(), self.st().broadcast.live_message.clone()),
             Some((a, t)) => (a.trim().into(), t.trim().into()),

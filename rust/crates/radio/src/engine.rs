@@ -289,7 +289,7 @@ impl Engine {
         let kbps = |n: i64| self.most(n).clamp(0, 2000) as u32;
         let mounts = self.mounts();
         let hls: Vec<HlsStream> = if st.enable_hls { db.all("WHERE station_id = $1 ORDER BY bitrate", &[&self.id]).await? } else { vec![] };
-        let relays: Vec<Relay> = if self.app.cfg.trial { vec![] } else { db.all("WHERE station_id = $1 ORDER BY id", &[&self.id]).await? };
+        let relays: Vec<Relay> = if self.app.may_leave().is_err() { vec![] } else { db.all("WHERE station_id = $1 ORDER BY id", &[&self.id]).await? };
         let sql = "WHERE station_id = $1 AND is_enabled AND source = $2 AND remote_type <> 'playlist' AND remote_url <> '' ORDER BY id";
         let remotes: Vec<Playlist> = db.all(sql, &[&self.id, &kind::REMOTE]).await?;
         let courtesy = if tokio::fs::try_exists(&st.fallback_path).await.unwrap_or(false) { st.fallback_path.clone() } else { String::new() };

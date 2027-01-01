@@ -315,11 +315,13 @@ function LockedNotice() {
 
 /** On every page of a standby server: changes made here would be lost. */
 function StandbyNotice() {
-  if (!useStatus().data?.standby) return null
+  const s = useStatus().data
+  if (!s?.standby) return null
+  const out = s.backpack === 'out'
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{t('this_is_the_standby_server')}</strong> {t('make_changes_on_the_main_one')}
+        <strong>{s.backpack ? t('this_is_the_radio_in_the') : t('this_is_the_standby_server')}</strong> {out ? t('what_you_change_here_isnt_brought') : t('make_changes_on_the_main_one')}
       </span>
       <Link className="font-semibold text-brand-ink hover:underline" to="/system/standby">
         {t('see_how_it_is_doing')}

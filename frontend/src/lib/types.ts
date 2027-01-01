@@ -32,6 +32,7 @@ export interface Status {
   update: string // a newer version is out. Only for administrators
   public_home: boolean
   standby: boolean // this is a server that waits for the main one to stop
+  backpack: '' | 'home' | 'out' // it goes around with a copy of everything
   main_station: number // 0 = none
   home_station: string // short address of the main station, if it is the home page
   mail: boolean

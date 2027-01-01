@@ -87,7 +87,7 @@ async fn request(c: Ctx) -> Answer {
     }
     if st.request_threshold > 0 {
         let since = now.plus(-60.0 * st.request_threshold as f64);
-        if db.count::<SongHistory>("WHERE station_id = $1 AND song_id = $2 AND started_at > $3", &[&st.id, &m.song_id, &since]).await? > 0 {
+        if db.count::<SongHistory>("WHERE station_id = $1 AND song_id = $2 AND started_at > $3 AND away IS NOT TRUE", &[&st.id, &m.song_id, &since]).await? > 0 {
             return Err(bad("this_track_aired_recently_try_again"));
         }
     }

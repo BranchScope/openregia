@@ -80,6 +80,9 @@ pub struct SongHistory {
     #[serde(rename = "listen_seconds")]
     #[col(name = "listen_seconds")]
     pub listened: Option<f64>,
+    /// It was on air from a backpack, and not here.
+    #[serde(skip)]
+    pub away: bool,
 }
 
 #[record("song_requests")]
@@ -180,6 +183,8 @@ pub struct Streamer {
 pub struct LiveSession {
     pub id: i64,
     pub station_id: i64,
+    /// 0: the radio in the backpack.
+    #[col(link)]
     pub streamer_id: i64,
     pub started_at: Time,
     pub ended_at: Option<Time>,

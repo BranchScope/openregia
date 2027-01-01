@@ -129,6 +129,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Telegram and Discord calls](docs/calls.md)**: a bot plays the station in the voice chat of your group or in a voice channel, with a command. On Telegram with the video too.
 - **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
 - **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
+- **[Radio in a backpack](docs/backpack.md)**: a Raspberry Pi with a copy of everything is the radio of a party or a square, also without the internet and with a Wi-Fi of its own. Back home it tells your server what happened.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
 - **[People and API keys](docs/accounts.md)**: roles, two-step verification, passkeys, sign-in with Google, Keycloak or Authentik, keys for programs that can do only what you choose, and a log of who did what.
 - **[A station for somebody else](docs/hosting.md)**: give it to whoever you like, with limits on space, listeners, quality, bandwidth and processor, and a domain of its own.

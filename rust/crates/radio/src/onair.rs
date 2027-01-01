@@ -191,7 +191,7 @@ impl Engine {
             song_id: o.song_id.clone(),
             media_id: o.media_id,
             playlist_id: o.playlist_id,
-            streamer_id: o.streamer_id,
+            streamer_id: o.streamer_id.filter(|i| *i > 0),
             request_id: o.request_id,
             campaign_id: o.campaign_id,
             announce_id: o.announce_id,

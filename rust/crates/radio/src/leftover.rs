@@ -38,6 +38,8 @@ struct Going {
     failed: HashMap<Leftover, Instant>,
     /// The shows whose video is being put together.
     films: HashSet<i64>,
+    /// And those whose sound is.
+    sounds: HashSet<i64>,
 }
 
 impl Leaving {
@@ -48,6 +50,15 @@ impl Leaving {
 
     pub(crate) fn filed(&self, session: i64) {
         self.0.lock().unwrap().films.remove(&session);
+    }
+
+    pub(crate) fn sounding(&self, session: i64, on: bool) {
+        let l = &mut self.0.lock().unwrap().sounds;
+        if on {
+            l.insert(session)
+        } else {
+            l.remove(&session)
+        };
     }
 
     /// Those that the storage has not wanted for a few minutes. One that is taking a long time to go up is fine.
@@ -159,6 +170,15 @@ impl App {
     /// Whether something of a show has not arrived yet.
     pub(crate) fn waits(&self, session: i64, kind: Kind) -> bool {
         waiting(&self.path(FOLDER)).keys().any(|x| x.session == session && x.kind == kind)
+    }
+
+    /// Whether a show that is over still misses some of its files.
+    pub(crate) fn still_coming(&self, session: i64) -> bool {
+        let busy = {
+            let l = self.leaving.0.lock().unwrap();
+            l.films.contains(&session) || l.sounds.contains(&session)
+        };
+        busy || [Kind::Recording, Kind::Video, Kind::Voices].into_iter().any(|k| self.waits(session, k))
     }
 
     /// Tries again.

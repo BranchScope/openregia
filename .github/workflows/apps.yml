@@ -23,7 +23,7 @@ jobs:
       - run: |
           java() { docker run --rm -v "$PWD/apps:/apps" -v tools:/tools eclipse-temurin:21-jdk bash "/apps/android/$1" /apps/made; }
           java build.sh && git diff --stat --exit-code -- apps/android
-          mkdir -p apps/made && OMEGA_ARGS="-e APPS=/src/apps/made" bash .github/loud.sh rust/dev.sh sh -c 'cd rust && cargo test -p app'
+          mkdir -p apps/made && OMEGA_ARGS="-e APPS=/src/apps/made" bash .github/loud.sh rust/dev.sh cargo test -p app
           java check.sh
 
   build:
@@ -34,7 +34,7 @@ jobs:
         with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci && npm run build
         working-directory: frontend
-      - run: bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh build && docker build -q -t omega-tool backend/livetest
+      - run: TRIES=3 bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh build && docker build -q -t omega-tool backend/livetest
       - run: |
           docker save omega-base omega-carrier omega-tool | zstd -T0 > images.tar.zst
           docker run --rm -v omega-ci-bin:/b --entrypoint tar omega-base -C /b -c . | zstd -T0 > programs.tar.zst

@@ -289,7 +289,7 @@ export function Setup() {
         </div>
         {step === 1 && (
           <button type="button" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
-            {t('this_is_a_standby_server')}
+            {t('this_is_a_standby_server_or')}
           </button>
         )}
       </form>

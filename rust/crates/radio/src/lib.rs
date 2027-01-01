@@ -9,6 +9,7 @@ mod asked;
 mod auth;
 pub mod automations;
 pub mod azuracast;
+pub mod backpack;
 mod backup;
 mod bots;
 mod branding;
@@ -191,6 +192,7 @@ pub struct App {
     phones: phone::Phones,
     mover: Mutex<azuracast::Move>,
     pub(crate) standby: standby::Standby,
+    pub(crate) road: backpack::Road,
     /// None when its port could not be opened.
     pub rtc: std::sync::OnceLock<Arc<talk::rtc::Server>>,
     vitals: vitals::Vitals,
@@ -291,6 +293,7 @@ impl App {
             phones: Default::default(),
             mover: Default::default(),
             standby: Default::default(),
+            road: Default::default(),
             rtc: Default::default(),
             vitals: Default::default(),
             leaving: Default::default(),
@@ -436,6 +439,9 @@ impl App {
         tasks::always("the state of the server", move || d.clone().watch_vitals());
         tasks::always("the certificate", move || e.clone().keep_certificate());
         self.on.store(true, Ordering::Relaxed);
+        if self.is_bag() {
+            tokio::spawn(self.arc().speak_to_main());
+        }
         let me = self.arc();
         tokio::spawn(async move { me.tend_phones().await });
         let me = self.arc();

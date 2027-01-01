@@ -14,7 +14,7 @@ La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima us
 8. 🌍 **Più server, una radio**: un secondo server in un altro paese distribuisce l'ascolto e prende il comando se il primo si spegne. Serve un altro server, anche piccolo.
 9. 🚗 **L'app della tua radio**: con il tuo nome e la tua icona, per Android e iPhone, con Android Auto e CarPlay. Per iPhone serve l'abbonamento sviluppatori di Apple, a pagamento.
 10. 🧰 **Bottega della comunità**: temi, disposizioni del video, jingle liberi e automazioni fatti da altri, da installare con un clic.
-11. 🎒 **Radio nello zaino**: OpenRegia su un Raspberry Pi 5, per una festa o una piazza. Trasmette in zona anche senza internet, e quando torna la rete manda tutto al server.
+11. 🎒 **Una radio nello zaino**: OpenRegia su un Raspberry Pi 5, per una festa o una piazza. Trasmette in zona anche senza internet, e quando torna la rete manda tutto al server.
 
 ## Da approvare
 

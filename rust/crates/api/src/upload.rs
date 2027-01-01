@@ -24,13 +24,18 @@ impl Drop for Busy {
 
 /// Adds a part to a file. The path comes back only when the file is complete, and whoever gets it removes it.
 pub async fn part(c: &Ctx) -> Result<Option<PathBuf>, Fault> {
+    part_of(c, &c.me().id.to_string(), MOST).await
+}
+
+/// The same, for whoever is not a person.
+pub async fn part_of(c: &Ctx, who: &str, most: u64) -> Result<Option<PathBuf>, Fault> {
     let id = c.q("id");
     if !(8..=64).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
         return Err(bad("invalid_upload"));
     }
     let from: u64 = c.q("offset").parse().unwrap_or(0);
-    let total = c.q("total").parse::<u64>().ok().filter(|t| (1..=MOST).contains(t)).ok_or_else(|| bad("the_file_is_empty_or_larger"))?;
-    let p = c.app.path("uploads").join(format!("{}-{id}", c.me().id));
+    let total = c.q("total").parse::<u64>().ok().filter(|t| (1..=most).contains(t)).ok_or_else(|| bad("the_file_is_empty_or_larger"))?;
+    let p = c.app.path("uploads").join(format!("{who}-{id}"));
     if !BUSY.lock().unwrap().insert(p.clone()) {
         return Err(fault(409, "this_part_is_already_arriving"));
     }

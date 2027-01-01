@@ -513,7 +513,12 @@ impl Server {
             return Ok(());
         }
         let Some(cookie) = c.cookie(COOKIE) else { return Ok(()) };
-        let Some(s) = self.app.session(&cookie).await? else { return Ok(()) };
+        let mut found = self.app.session(&cookie).await?;
+        if found.is_none() && self.app.is_standby() {
+            self.app.settled().await;
+            found = self.app.session(&cookie).await?;
+        }
+        let Some(s) = found else { return Ok(()) };
         let (full, user) = (s.two_fa_ok, s.user_id);
         c.session = Some(s);
         if !full {

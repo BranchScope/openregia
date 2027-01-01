@@ -129,6 +129,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Chiamate su Telegram e Discord](docs/it/calls.md)**: un bot suona la stazione nella videochat del tuo gruppo o in un canale vocale, con un comando. Su Telegram anche con il video.
 - **[Musica su un archivio esterno](docs/it/storage.md)**: i file stanno su uno storage box, un NAS o un bucket S3 e il server pensa solo a trasmettere. La libreria si sposta mentre la stazione suona, e una seconda copia subentra se la prima non risponde più.
 - **[Server di riserva](docs/it/standby-server.md)**: una seconda macchina copia tutto e va in onda da sola se la prima si ferma, dominio compreso.
+- **[Radio nello zaino](docs/it/backpack.md)**: un Raspberry Pi con una copia di tutto è la radio di una festa o di una piazza, anche senza internet e con un Wi-Fi tutto suo. Tornato a casa racconta al tuo server cosa è successo.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - **[Persone e chiavi API](docs/it/accounts.md)**: ruoli, verifica in due passaggi, passkey, accesso con Google, Keycloak o Authentik, chiavi per i programmi che possono fare solo quello che scegli, e un registro di chi ha fatto cosa.
 - **[Una stazione per qualcun altro](docs/it/hosting.md)**: affidala a chi vuoi, con limiti di spazio, ascoltatori, qualità, banda e processore, e un dominio tutto suo.

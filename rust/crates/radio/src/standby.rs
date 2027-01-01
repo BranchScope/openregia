@@ -2,6 +2,7 @@
 //! answering. The main server knows only the hash of the pairing key and the address of the other one. The standby server keeps its own
 //! settings in a file, because its database is replaced by the one of the main server at every copy.
 
+use crate::backpack::{Bag, is_bag};
 use crate::together::{Share, There};
 use crate::transfer::{Passing, gone};
 use crate::{App, Error, Noted, Result, VERSION, hash_token, refuse, said, token};
@@ -141,6 +142,9 @@ pub struct StandbyConfig {
     pub dns_error: String,
     /// Chosen on the main server.
     pub share: Share,
+    /// It goes around: see `backpack`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bag: Option<Bag>,
 }
 
 /// What the control panel shows.
@@ -292,7 +296,11 @@ impl App {
         let Ok(b) = std::fs::read(self.standby_file()) else { return };
         match serde_json::from_slice::<StandbyConfig>(&b) {
             Ok(set) if !set.main.is_empty() => {
-                *self.standby.me.lock().unwrap() = Some(StandbyState { set, answers: true, since: Time::now(), ..Default::default() });
+                *self.standby.me.lock().unwrap() = {
+                    // A backpack turned off in the middle of a trip goes on with it.
+                    let active = set.away();
+                    Some(StandbyState { set, answers: !active, since: Time::now(), active, forced: active, ..Default::default() })
+                };
             }
             r => tracing::error!(err = ?r.err(), "the settings of the standby server can't be read"),
         }
@@ -303,9 +311,9 @@ impl App {
         if !self.is_standby() {
             return;
         }
-        self.change_standby(|s| s.active |= on_air);
-        let me = self.arc();
-        let task = tokio::spawn(async move { me.run_standby().await });
+        let (me, bag) = (self.arc(), self.is_bag());
+        self.change_standby(|s| s.active |= on_air && !bag);
+        let task = tokio::spawn(async move { if bag { me.run_bag().await } else { me.run_standby().await } });
         if let Some(old) = self.standby.watching.lock().unwrap().replace(task.abort_handle()) {
             old.abort();
         }
@@ -341,6 +349,10 @@ impl App {
         write().noted("the settings of the standby server can't be saved");
     }
 
+    pub(crate) fn set_active(&self, on: bool) {
+        self.change_standby(|s| (s.active, s.forced) = (on, on));
+    }
+
     /// Changes the choices of the administrator.
     pub fn set_standby(&self, change: impl FnOnce(&mut StandbyConfig)) {
         self.change_standby(|s| {
@@ -351,29 +363,49 @@ impl App {
 
     /// Turns this server into the standby of another one. Everything it contains is replaced.
     pub async fn join_main(&self, code: &str, address: &str) -> Result<()> {
-        if self.is_standby() {
+        // A backpack at home takes another code. What it has of a trip would be lost.
+        if self.is_standby() && !self.is_bag() {
             refuse!("this_is_already_a_standby_server");
         }
-        self.may_leave()?;
+        if self.standby_state().is_some_and(|s| s.set.trip().is_some()) {
+            refuse!("while_this_server_is_on_air");
+        }
+        if self.cfg.trial {
+            refuse!("a_trial_sends_nothing_outside");
+        }
         let good = code.trim().split_once('#').filter(|(m, k)| Url::parse(m).is_ok_and(|u| u.has_host()) && k.len() >= 20);
         let Some((main, key)) = good else { return Err(said!("the_code_isnt_right_copy")) };
-        let mut set = StandbyConfig { main: main.into(), key: key.into(), address: address.trim_end_matches('/').into(), wait: 30, every: 30, ..Default::default() };
+        let chosen = self.standby_state().and_then(|s| s.set.bag);
+        let mut set = StandbyConfig {
+            main: main.into(),
+            key: key.into(),
+            address: address.trim_end_matches('/').into(),
+            wait: 30,
+            every: 30,
+            bag: is_bag(key).then(|| chosen.unwrap_or(Bag { by_itself: true, ..Default::default() })),
+            ..Default::default()
+        };
         let id = self.ask_status(&set).await.map_err(|e| said!("the_main_server_cant_be_reached", "error" = e.pack()))?.instance;
-        if id == self.instance_id() {
+        if id == self.instance_id() && !self.is_standby() {
+            // The copy of a standby server has its number too.
             refuse!("the_code_is_from_this_same");
         }
         set.main_id = id;
         self.hello(&set).await?;
+        drop(self.stop_copy().await);
         *self.standby.me.lock().unwrap() = Some(StandbyState { set, answers: true, since: Time::now(), ..Default::default() });
         self.change_standby(|_| {});
         self.stop_engines().await;
         self.watch_main(false);
+        if self.is_bag() {
+            tokio::spawn(self.arc().speak_to_main());
+        }
         Ok(())
     }
 
     /// Makes this server a main one: it stops watching the other and keeps what it has.
     pub async fn promote(&self) -> Result<()> {
-        if !self.is_standby() {
+        if !self.is_standby() || self.is_bag() {
             return Ok(());
         }
         if let Some(w) = self.standby.watching.lock().unwrap().take() {
@@ -423,7 +455,7 @@ impl App {
         timeout(Duration::from_secs(10), ask(&self.http.patient, s, reqwest::Method::POST, path, Some(body))).await.map_err(|_| no_answer())?
     }
 
-    async fn hello(&self, s: &StandbyConfig) -> Result<()> {
+    pub(crate) async fn hello(&self, s: &StandbyConfig) -> Result<()> {
         let body = json!({"address": s.address, "version": VERSION, "copied": s.copied});
         let r = timeout(Duration::from_secs(20), ask(&self.http.patient, s, reqwest::Method::POST, "hello", Some(body))).await.map_err(|_| no_answer())??;
         let st: Status = r.json().await.unwrap_or_default();
@@ -431,6 +463,17 @@ impl App {
             return Err(said!("the_two_servers_must_have", "main" = st.version, "here" = VERSION));
         }
         Ok(())
+    }
+
+    /// Whether the main server answers, and writes it down.
+    pub(crate) async fn main_answers(&self) -> bool {
+        let Some(st) = self.standby_state() else { return false };
+        let answers = self.ask_status(&st.set).await.is_ok();
+        if answers != st.answers {
+            self.change_standby(|s| (s.answers, s.since) = (answers, Time::now()));
+            tracing::info!(answers, "main server");
+        }
+        answers
     }
 
     /// Copies and watches until the server is promoted or shut down.
@@ -441,13 +484,8 @@ impl App {
         each.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             each.tick().await;
-            let Some(mut st) = self.standby_state() else { return };
-            let answers = self.ask_status(&st.set).await.is_ok();
-            if answers != st.answers {
-                self.change_standby(|s| (s.answers, s.since) = (answers, Time::now()));
-                (st.answers, st.since) = (answers, Time::now());
-                tracing::info!(answers, "main server");
-            }
+            self.main_answers().await;
+            let Some(st) = self.standby_state() else { return };
             let quiet = st.since.ago();
             if !st.answers && !st.active && st.set.copied.is_some() && quiet > st.set.wait as f64 {
                 self.take_over(false).await;
@@ -517,7 +555,7 @@ impl App {
 
     /// Ends a copy that is going on, but not while the database is being replaced. Until what it returns goes away, no other one can do
     /// that.
-    async fn stop_copy(&self) -> tokio::sync::MutexGuard<'_, ()> {
+    pub(crate) async fn stop_copy(&self) -> tokio::sync::MutexGuard<'_, ()> {
         let still = self.standby.replacing.lock().await;
         if let Some(c) = self.standby.copying.lock().unwrap().take()
             && !c.is_finished()
@@ -526,6 +564,11 @@ impl App {
             self.change_standby(|s| s.copying = false);
         }
         still
+    }
+
+    /// While the database is being replaced nobody is known here: who asks in that moment waits for it.
+    pub async fn settled(&self) {
+        drop(self.standby.replacing.lock().await);
     }
 
     async fn copy_all_from(&self, s: &StandbyConfig) -> Result<()> {
@@ -550,21 +593,36 @@ impl App {
                 refuse!("while_this_server_is_on_air");
             }
             self.restore_live(&file.0).await?;
+            if let Some(b) = &s.bag {
+                self.settle_in(b).await?;
+            }
         }
-        let places = self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await?;
         // The videos of the TV are in no storage: theirs is number 0.
-        for l in places.into_iter().chain([self.tv_place()]) {
+        let places = match &s.bag {
+            Some(b) => self.bag_places(b).await?,
+            None => {
+                let all = self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await?;
+                all.into_iter().chain([self.tv_place()]).collect()
+            }
+        };
+        for l in places {
             if !Path::new(&l.path).starts_with(&self.cfg.data) {
                 continue;
             }
             let from: Drive = Arc::new(Theirs { http: http.clone(), set: s.clone(), id: l.id });
             let to = self.store.build(&l)?;
+            if s.bag.is_some() {
+                self.fits_in_bag(&from, &to).await?;
+            }
             let (_, theirs, ours) = self.copy_all(l.id, &from, &to).await?;
             for p in gone(&theirs, &ours) {
                 let _ = to.delete(&p).await;
             }
         }
-        Ok(())
+        match &s.bag {
+            Some(b) if b.usual_address => self.take_certificate(s).await, // the last one: without it the rest is here anyway
+            _ => Ok(()),
+        }
     }
 
     // ------------------------------------------------------------ switching

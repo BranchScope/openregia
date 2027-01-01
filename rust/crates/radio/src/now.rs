@@ -192,7 +192,7 @@ impl Engine {
         }
         let mut past: Vec<SongHistory> = vec![];
         if st.history_items > 0 {
-            let sql = "WHERE station_id = $1 AND visible AND id <> $2 ORDER BY started_at DESC LIMIT $3";
+            let sql = "WHERE station_id = $1 AND visible AND away IS NOT TRUE AND id <> $2 ORDER BY started_at DESC LIMIT $3";
             past = db.all(sql, &[&self.id, &cur.as_ref().map_or(0, |c| c.history_id), &st.history_items]).await?;
         }
         let ids = [cur.as_ref().and_then(|c| c.media_id), next.as_ref().and_then(|n| n.media_id)].into_iter().chain(past.iter().map(|h| h.media_id));
@@ -363,7 +363,7 @@ impl Engine {
                 return Ok(Arc::default());
             }
             let since = Time::now().plus(-60.0 * st.back_minutes as f64 - 3600.0);
-            let sql = "WHERE station_id = $1 AND visible AND started_at > $2 ORDER BY started_at DESC LIMIT 80";
+            let sql = "WHERE station_id = $1 AND visible AND away IS NOT TRUE AND started_at > $2 ORDER BY started_at DESC LIMIT 80";
             let l: Vec<SongHistory> = self.app.db.all(sql, &[&self.id, &since]).await?;
             let covers = self.app.covers(l.iter().map(|h| h.media_id)).await?;
             Ok(Arc::new(l.iter().map(|h| SongView { is_request: false, ..self.was(&st, h, &covers, &HashMap::new()) }).collect()))
@@ -374,7 +374,7 @@ impl Engine {
     /// The tracks that went on air between two moments, the first one first. With a text, those where it is found, the last one first.
     pub async fn aired(&self, from: Time, to: Time, text: &str) -> Result<Vec<SongView>> {
         let st = self.st();
-        let mut sql = String::from("WHERE station_id = $1 AND visible AND started_at >= $2 AND started_at < $3");
+        let mut sql = String::from("WHERE station_id = $1 AND visible AND away IS NOT TRUE AND started_at >= $2 AND started_at < $3");
         let words: Vec<String> = text.split_whitespace().map(|w| format!("%{}%", crate::like(w))).collect();
         let mut args: Vec<&(dyn data::ToSql + Sync)> = vec![&self.id, &from, &to];
         for w in &words {
@@ -389,7 +389,7 @@ impl Engine {
 
     /// When the oldest track that is remembered went on air, not before a moment.
     pub async fn first_aired(&self, from: Time) -> Time {
-        let sql = "SELECT started_at FROM song_histories WHERE station_id = $1 AND visible AND started_at >= $2 ORDER BY started_at LIMIT 1";
+        let sql = "SELECT started_at FROM song_histories WHERE station_id = $1 AND visible AND away IS NOT TRUE AND started_at >= $2 ORDER BY started_at LIMIT 1";
         self.app.db.list::<Time>(sql, &[&self.id, &from]).await.ok().and_then(|l| l.first().copied()).unwrap_or(Time::now())
     }
 }
