@@ -30,12 +30,27 @@ func hourOf(t time.Time) time.Time {
 }
 
 // clockAt finds the clock of the hour that holds an instant. When two of them ask for the same hour, the first one wins.
-func clockAt(clocks []*model.Clock, local time.Time) (clockHour, bool) {
+// An experiment puts another one in its place on its days.
+func clockAt(clocks []*model.Clock, x *model.Swap, local time.Time) (clockHour, bool) {
+	day := -1
+	if x != nil && x.Kind == model.SwapClock {
+		day = x.Day(local)
+	}
 	n := (schedule.Weekday(local)-1)*24 + local.Hour()
 	for _, c := range clocks {
-		if c.IsEnabled && slices.Contains(c.Hours, n) {
-			return clockHour{c, hourOf(local)}, true
+		on := c.IsEnabled
+		if day >= 0 && x.A == 0 && c.ID == x.B {
+			on = x.HasB(day)
 		}
+		if !on || !slices.Contains(c.Hours, n) {
+			continue
+		}
+		if day >= 0 && c.ID == x.A && x.HasB(day) {
+			if i := slices.IndexFunc(clocks, func(o *model.Clock) bool { return o.ID == x.B }); i >= 0 {
+				c = clocks[i]
+			}
+		}
+		return clockHour{c, hourOf(local)}, true
 	}
 	return clockHour{}, false
 }
@@ -49,7 +64,7 @@ func (p *planner) clockSlots(at time.Time) (now, on *model.ClockSlot, due time.T
 	local := at.In(p.loc)
 	used := map[int]bool{} // each play is good for one moment only
 	for _, back := range []time.Duration{time.Hour, 0} {
-		h, ok := clockAt(p.clocks, local.Add(-back))
+		h, ok := clockAt(p.clocks, p.swap, local.Add(-back))
 		if !ok {
 			continue
 		}
@@ -75,12 +90,12 @@ func (p *planner) clockSlots(at time.Time) (now, on *model.ClockSlot, due time.T
 
 // answered tells whether what a moment asks for has played, and takes those plays for it.
 func (p *planner) answered(s *model.ClockSlot, due time.Time, used map[int]bool) bool {
-	ids := []uint{s.PlaylistID}
+	ids := p.both(s.PlaylistID)
 	group := false
 	if pl := p.playlist(s.PlaylistID); pl != nil && pl.Source == model.SourceGroup { // a lineup leaves the names of its playlists
 		group = true
 		for _, m := range pl.Members {
-			ids = append(ids, m.PlaylistID)
+			ids = append(ids, p.both(m.PlaylistID)...)
 		}
 	}
 	first := len(p.recent)
@@ -104,7 +119,19 @@ func (p *planner) answered(s *model.ClockSlot, due time.Time, used map[int]bool)
 	return n >= s.Count || group && n > 0
 }
 
+// both adds the other playlist of an experiment: on its days it plays in the place of the first.
+func (p *planner) both(id uint) []uint {
+	if x := p.swap; x != nil && x.Kind == model.SwapPlaylist && id == x.A {
+		return []uint{x.A, x.B}
+	}
+	return []uint{id}
+}
+
+// playlist finds one that can play now, or who stands in for it.
 func (p *planner) playlist(id uint) *model.Playlist {
+	if x := p.swap; x != nil && x.Kind == model.SwapPlaylist && id == x.A && !slices.ContainsFunc(p.pls, func(x *model.Playlist) bool { return x.ID == id }) {
+		id = x.B
+	}
 	if i := slices.IndexFunc(p.pls, func(x *model.Playlist) bool { return x.ID == id }); i >= 0 {
 		return p.pls[i]
 	}
@@ -113,7 +140,7 @@ func (p *planner) playlist(id uint) *model.Playlist {
 
 // clockSays tells whether an announcement has its moments in the clock of this hour: its own minute does not count there.
 func (p *planner) clockSays(id uint, local time.Time) bool {
-	h, ok := clockAt(p.clocks, local)
+	h, ok := clockAt(p.clocks, p.swap, local)
 	return ok && slices.ContainsFunc(h.Slots, func(s model.ClockSlot) bool { return s.Do == model.ClockAnnounce && s.AnnounceID == id })
 }
 
@@ -144,7 +171,7 @@ func (p *planner) fromSlot(s *model.ClockSlot, at time.Time) []pick {
 func (p *planner) room(at time.Time) time.Duration {
 	local := at.In(p.loc)
 	for _, ahead := range []time.Duration{0, time.Hour} {
-		h, ok := clockAt(p.clocks, hourOf(local).Add(ahead))
+		h, ok := clockAt(p.clocks, p.swap, hourOf(local).Add(ahead))
 		if !ok {
 			continue
 		}
@@ -194,13 +221,17 @@ func fits(list []plItem, room time.Duration) []plItem {
 // clocksNow are those of the station, kept in memory: the clock is looked at every second.
 func (e *Engine) clocksNow() []*model.Clock {
 	return e.clocks.get(planKept, func() (l []*model.Clock, err error) {
-		return l, e.app.DB.Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&l).Error
+		other := uint(0) // the second clock of an experiment may be turned off
+		if x := e.swap(); x != nil && x.Kind == model.SwapClock {
+			other = x.B
+		}
+		return l, e.app.DB.Where("station_id = ? AND (is_enabled OR id = ?)", e.id, other).Order("id").Find(&l).Error
 	})
 }
 
 // sharp finds the moment of the clock that has just come and does not wait for the end of the track. With e.mu held.
 func (e *Engine) sharp(local time.Time) *model.ClockSlot {
-	h, ok := clockAt(e.clocksNow(), local)
+	h, ok := clockAt(e.clocksNow(), e.swap(), local)
 	if !ok {
 		return nil
 	}

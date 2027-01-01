@@ -121,3 +121,25 @@ What to know:
 - Players keep some seconds in reserve: people hear things a little after the clock of the studio, some of them half a minute after.
 - It counts who listens to your streams, not who follows on other platforms. When the statistics are off there is nothing to draw.
 - The curve says what happened together, not why.
+
+## Does it keep more people?
+
+**Statistics > Experiments**, from version 1.16.0, compares two versions of one thing: two clocks, two playlists at the same hours, or two jingles. They take turns, a day each, for at least two weeks. In the end you read which one kept more people, and whether the difference is real or can be chance.
+
+1. Prepare the new version: a clock, a playlist that is turned off, or a jingle in a playlist of jingles, even one that is turned off.
+2. Press **New experiment**, choose A, the one of now, and B, the new one, and for how long. To try whether a clock is useful at all, choose **No clock** as A.
+3. Read what is going to happen and press **Start the experiment**. It begins at midnight.
+
+On the days of B the new version takes the place of the old one: the same hours, the same turn among the other playlists. **Nothing you have set up is changed**: when the experiment ends, or when you press **Stop**, the programme is the one of before right away. The [dress rehearsal](clock.md#the-dress-rehearsal) shows both, each on its days.
+
+**How it decides.** It counts the people who leave for every hour of listening, in the hours when what you compare is on. For a jingle it looks at the three minutes from its start. In two weeks every weekday has both versions, and a Monday is compared with a Monday. Then it asks how often two identical versions would differ as much by chance: fewer than 5 times out of 100, and it says who won. Otherwise it says that it can be chance, and how big a difference had to be to be seen.
+
+What to know:
+
+- Until the end it doesn't say who is ahead. Whoever looks every day and stops when they like the numbers always finds something.
+- At least six pairs of days and 50 people who leave are needed for each version. With fewer it says **Too little to tell**.
+- In trials on invented data, with 30 people on average for twelve hours a day, two weeks are enough to see 30% fewer people leaving, four weeks for 15%. Two identical versions were told apart by mistake about 5 times out of 100: that is what the limit means.
+- The hours with a live show don't count, and neither do the moments when the server sent everybody away.
+- One experiment at a time. What happens around it, a holiday, a match, counts as chance: with more weeks it weighs less.
+- It counts who listens to your streams, and it needs the statistics turned on.
+- When you have the answer, making the new version permanent is up to you, under **Programming > Schedule** or **Programming > Playlists**.

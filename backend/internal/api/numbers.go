@@ -13,6 +13,7 @@ func (s *Server) numberRoutes(base string) {
 	s.handle("PUT", base+"/forecast", "station:profile", "choose_the_notice_and_the_holidays", saveForecast)
 	s.handle("GET", base+"/curves", "station:reports", "shows_and_episodes_with_a_curve", listCurves)
 	s.handle("GET", base+"/curve", "station:reports", "minute_by_minute_who_comes_in_and_who_leaves", curve)
+	s.experimentRoutes(base)
 }
 
 func forecast(c *Ctx) error {

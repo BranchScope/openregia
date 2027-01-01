@@ -15,7 +15,7 @@ import (
 // planner gathers all that is needed to choose the next tracks.
 func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planner {
 	b := e.st.Load().Broadcast
-	p := &planner{pls: pls, items: dbItems{db: e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.Loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
+	p := &planner{pls: pls, all: pls, swap: e.swap(), items: dbItems{db: e.app.DB}, recent: e.recent(queue), rnd: newRand(), dup: time.Duration(b.DuplicateWindow) * time.Minute, loc: e.Loc(), adsGap: time.Duration(b.AdsGap) * time.Minute}
 	if b.VotesWeight > 0 && e.st.Load().EnableVotes {
 		p.weight, p.votes = float64(min(b.VotesWeight, 100))/100, e.app.opinions(e.id)
 	}
@@ -32,7 +32,7 @@ func (e *Engine) planner(pls []*model.Playlist, queue []model.QueueItem) *planne
 		if _, songs, ever := p.lastPlayed(pl); pl.Type == model.PlaylistPerSongs && pl.IsEnabled && !ever && songs < pl.PerSongs {
 			var n int
 			e.app.DB.Raw(`SELECT count(*) FROM (SELECT 1 FROM song_histories WHERE station_id = ? AND visible AND started_at <= ?
-				AND started_at > coalesce((SELECT max(started_at) FROM song_histories WHERE playlist_id IN ?), '-infinity') LIMIT ?) AS x`, e.id, time.Now().Add(-e.memory()), lineup(pl), pl.PerSongs).Scan(&n)
+				AND started_at > coalesce((SELECT max(started_at) FROM song_histories WHERE playlist_id IN ?), '-infinity') LIMIT ?) AS x`, e.id, time.Now().Add(-e.memory()), p.lineup(pl), pl.PerSongs).Scan(&n)
 			if p.before == nil {
 				p.before = map[uint]int{}
 			}

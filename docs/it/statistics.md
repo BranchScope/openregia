@@ -121,3 +121,25 @@ Da sapere:
 - I lettori tengono qualche secondo di scorta: la gente sente le cose un po' dopo l'orologio dello studio, qualcuno anche mezzo minuto dopo.
 - Conta chi ascolta i tuoi flussi, non chi segue da altre piattaforme. Con le statistiche spente non c'è niente da disegnare.
 - La curva dice che cosa è successo insieme, non perché.
+
+## Trattiene più persone?
+
+**Statistiche > Esperimenti**, dalla versione 1.16.0, confronta due versioni di una cosa: due orologi, due playlist nelle stesse ore, o due jingle. Si alternano, un giorno ciascuna, per almeno due settimane. Alla fine leggi quale ha trattenuto più persone, e se la differenza è vera o può essere un caso.
+
+1. Prepara la versione nuova: un orologio, una playlist spenta, o un jingle in una playlist di jingle, anche spenta.
+2. Premi **Nuovo esperimento**, scegli A, quello di adesso, e B, quello nuovo, e per quanto tempo. Per provare se un orologio serve davvero, scegli **Nessun orologio** come A.
+3. Leggi che cosa succederà e premi **Comincia l'esperimento**. Parte a mezzanotte.
+
+Nei giorni di B la versione nuova prende il posto della vecchia: le stesse ore, lo stesso turno tra le altre playlist. **Niente di quello che hai preparato cambia**: quando l'esperimento finisce, o quando premi **Ferma**, la programmazione torna subito quella di prima. La [prova generale](clock.md#la-prova-generale) le mostra tutte e due, ognuna nei suoi giorni.
+
+**Come decide.** Conta le persone che vanno via per ogni ora di ascolto, nelle ore in cui va in onda quello che confronti. Per un jingle guarda i tre minuti dal suo inizio. In due settimane ogni giorno della settimana ha tutte e due le versioni, e un lunedì si confronta con un lunedì. Poi si chiede quante volte due versioni identiche sarebbero così diverse per caso: se sono meno di 5 su 100, dice chi ha vinto. Altrimenti dice che può essere un caso, e quanto doveva essere grande una differenza per vederla.
+
+Da sapere:
+
+- Fino alla fine non dice chi è in testa. Chi guarda ogni giorno e si ferma quando i numeri gli piacciono trova sempre qualcosa.
+- Servono almeno sei coppie di giorni e 50 persone andate via per ogni versione. Con meno dice **Troppo poco per dirlo**.
+- Nelle prove su dati inventati, con 30 persone in media per dodici ore al giorno, due settimane bastano per vedere il 30% in meno di persone che vanno via, quattro settimane per il 15%. Due versioni identiche sono state distinte per errore circa 5 volte su 100: è quello che vuol dire il limite.
+- Le ore con una diretta non contano, e nemmeno i momenti in cui il server ha mandato via tutti.
+- Un esperimento alla volta. Quello che succede intorno, una festa, una partita, conta come caso: con più settimane pesa meno.
+- Conta chi ascolta i tuoi flussi, e ha bisogno delle statistiche accese.
+- Quando hai la risposta, rendere definitiva la versione nuova sta a te, in **Programmazione > Palinsesto** o **Programmazione > Playlist**.

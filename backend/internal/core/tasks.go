@@ -66,6 +66,7 @@ func (a *App) runScheduler() {
 		{10, 7, guard("practices", a.measurePractices)},
 		{10, 7, guard("shows in pieces", a.makeShows)},
 		{10, 3, guard("board", a.remindBoard)},
+		{10, 2, guard("experiments", a.tendExperiments)},
 		{10, 9, guard("where the singing starts", a.resumeSinging)},
 		{10, 7, guard("words of the recordings", a.resumeWords)},
 		{60, 2, guard("updates", a.checkUpdates)},

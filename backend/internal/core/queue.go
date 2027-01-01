@@ -66,10 +66,15 @@ func (d dbItems) Pass(_ *model.Playlist, it plItem) {
 // playlists reads those that can play. The planner writes in them, so everybody gets their own.
 func (e *Engine) playlists() []*model.Playlist {
 	pls, _ := e.readPlaylists()
-	return pls
+	return todays(pls, e.swap(), time.Now().In(e.Loc()))
 }
 
+// readPlaylists gives both those of an experiment: todays chooses.
 func (e *Engine) readPlaylists() (pls []*model.Playlist, err error) {
+	if x := e.swap(); x != nil && x.Kind == model.SwapPlaylist {
+		err = e.app.DB.Preload("Schedule").Where("station_id = ? AND (is_enabled OR id = ?)", e.id, x.B).Order("id").Find(&pls).Error
+		return standIn(pls, x), err
+	}
 	return pls, e.app.DB.Preload("Schedule").Where("station_id = ? AND is_enabled", e.id).Order("id").Find(&pls).Error
 }
 
@@ -189,7 +194,8 @@ func (e *Engine) fillPast(stuck []uint) {
 	if unsent >= want {
 		return
 	}
-	pl := e.planner(e.playlists(), rows)
+	pls, _ := e.readPlaylists()
+	pl := e.planner(pls, rows)
 	pos := 0
 	if len(rows) > 0 {
 		pos = rows[len(rows)-1].Position
@@ -205,6 +211,7 @@ func (e *Engine) fillPast(stuck []uint) {
 		unsent++
 	}
 	for guard := 0; unsent < want && guard < 40; guard++ {
+		pl.turn(at)
 		r := e.nextRequest(at)
 		var picks []pick
 		if r == nil || pl.clockFirst(r.Media.Length, at) {
@@ -237,13 +244,13 @@ func (e *Engine) fillPast(stuck []uint) {
 				u, err := e.app.pickRemote(k.Playlist)
 				if err != nil {
 					slog.Warn("remote list can't be read", "playlist", k.Playlist.Name, "err", err)
-					pl.pls = without(pl.pls, k.Playlist.ID)
+					pl.all = without(pl.all, k.Playlist.ID)
 					continue
 				}
 				q = &model.QueueItem{PlaylistID: &k.Playlist.ID, URI: u, Title: k.Playlist.Name, Duration: 0}
 			} else {
 				var m model.Media
-				if e.app.DB.First(&m, k.Item.MediaID).Error != nil {
+				if e.turnMedia(k.Item.MediaID, at, &m) != nil {
 					continue
 				}
 				q = e.itemFor(&m, k.Playlist)

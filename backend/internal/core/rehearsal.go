@@ -207,7 +207,7 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 	if to.Sub(from) > RehearsalLong || !to.After(from) || to.Before(now) || from.After(now.Add(RehearsalFar)) {
 		return nil, i18n.Err("choose_a_time_in_the_next_two_weeks")
 	}
-	pls := e.playlists()
+	pls, _ := e.readPlaylists()
 	rows := e.rows()
 	p := e.planner(pls, rows)
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
@@ -296,6 +296,8 @@ func (r *rehearsal) warn(kind string, at time.Time, text string) {
 
 // step puts on air what comes next.
 func (r *rehearsal) step(at time.Time) time.Time {
+	r.p.turn(at)
+	r.pls = r.p.pls
 	for _, b := range r.blocks {
 		if !at.Before(b.from) && at.Before(b.to) {
 			return r.add(Rehearsed{At: at, Seconds: b.to.Sub(at).Seconds(), Kind: b.kind, Title: b.name})
@@ -355,6 +357,12 @@ func (r *rehearsal) describe(k pick, at time.Time) Rehearsed {
 		x.Title, x.Seconds = k.Playlist.Name, 210 // a list from outside: nobody knows what is in there
 	case k.Playlist.IsJingle:
 		x.Kind = "jingle"
+		if other := r.p.swap.Turn(model.SwapJingle, x.MediaID, at.In(r.p.loc)); other != x.MediaID {
+			var m model.Media
+			if r.e.app.DB.First(&m, other).Error == nil {
+				x.MediaID, x.Title, x.Artist, x.Seconds = m.ID, m.Title, m.Artist, m.Length
+			}
+		}
 	}
 	if x.Seconds <= 0 {
 		x.Seconds = 20
@@ -413,7 +421,7 @@ func (r *rehearsal) nextCut(at time.Time) (first time.Time, what func() []pick) 
 		}
 	}
 	for h := range 4 {
-		c, ok := clockAt(r.p.clocks, hourOf(local).Add(time.Duration(h)*time.Hour))
+		c, ok := clockAt(r.p.clocks, r.p.swap, hourOf(local).Add(time.Duration(h)*time.Hour))
 		if !ok {
 			continue
 		}
@@ -503,7 +511,7 @@ func (r *rehearsal) lookAtTheTracks() {
 // lookAtTheClock compares when each moment of the clock should come with when it does.
 func (r *rehearsal) lookAtTheClock() {
 	for h := hourOf(r.out.From); h.Before(r.out.To); h = h.Add(time.Hour) {
-		c, ok := clockAt(r.p.clocks, h)
+		c, ok := clockAt(r.p.clocks, r.p.swap, h)
 		if !ok {
 			continue
 		}

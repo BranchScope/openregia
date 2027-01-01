@@ -54,6 +54,7 @@ type Station struct {
 	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-" file:"name=consent"`
 	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`
 	Forecast       ForecastConfig  `gorm:"serializer:json;type:jsonb" json:"-" file:"name=forecast"`
+	Swap           *Swap           `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // the experiment going on
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id" file:"-"`

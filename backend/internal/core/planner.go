@@ -78,6 +78,8 @@ type pick struct {
 // queue leaves no wrong counters behind.
 type planner struct {
 	pls     []*model.Playlist
+	all     []*model.Playlist // with both those of an experiment: see turn
+	swap    *model.Swap
 	items   itemSource
 	recent  []played
 	before  map[uint]int // tracks played before those, since a playlist that is not among them
@@ -102,19 +104,22 @@ type planner struct {
 	tuned  *tuned // what the two above need to know about each track
 }
 
+// turn leaves only the playlists of that day, when there is an experiment.
+func (p *planner) turn(at time.Time) { p.pls = todays(p.all, p.swap, at.In(p.loc)) }
+
 // lineup gives the playlists that play on behalf of this one: itself, or those of a lineup. The history only knows them.
-func lineup(pl *model.Playlist) []uint {
+func (p *planner) lineup(pl *model.Playlist) []uint {
 	ids := []uint{pl.ID}
 	if pl.Source == model.SourceGroup {
 		for _, m := range pl.Members {
-			ids = append(ids, m.PlaylistID)
+			ids = append(ids, p.both(m.PlaylistID)...)
 		}
 	}
 	return ids
 }
 
 func (p *planner) lastPlayed(pl *model.Playlist) (time.Time, int, bool) {
-	songs, ids := 0, lineup(pl)
+	songs, ids := 0, p.lineup(pl)
 	for _, h := range p.recent {
 		if h.PlaylistID != 0 && slices.Contains(ids, h.PlaylistID) {
 			return h.At, songs, true
@@ -288,13 +293,9 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 				return nil
 			}
 		}
-		byID := map[uint]*model.Playlist{}
-		for _, x := range p.pls {
-			byID[x.ID] = x
-		}
 		var out []pick
 		for _, m := range pl.Members {
-			sub := byID[m.PlaylistID]
+			sub := p.playlist(m.PlaylistID)
 			if sub == nil || !sub.IsEnabled {
 				continue
 			}

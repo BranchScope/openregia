@@ -43,7 +43,7 @@ func (e *Engine) moment(now time.Time) (m moment) {
 	local := now.In(e.Loc())
 	var on []string
 	hours := false // the relay has hours of its own: it wins over one that is always on
-	for _, pl := range e.plan.get(planKept, e.readPlaylists) {
+	for _, pl := range todays(e.plan.get(planKept, e.readPlaylists), e.swap(), local) {
 		_, slot, active := schedule.Current(pl.Schedule, local)
 		if active {
 			on = append(on, fmt.Sprintf("%d@%d", pl.ID, slot.Start.Unix()))
@@ -70,11 +70,14 @@ func (e *Engine) moment(now time.Time) (m moment) {
 			m.cut = pl
 		}
 	}
-	if h, ok := clockAt(e.clocksNow(), local); ok {
+	if h, ok := clockAt(e.clocksNow(), e.swap(), local); ok {
 		on = append(on, fmt.Sprintf("clock %d@%d", h.ID, h.start.Unix()))
 		if m.cut == nil && m.relay == nil {
 			m.slot = e.sharp(local)
 		}
+	}
+	if x := e.swap(); x != nil { // at midnight the other one takes its place
+		on = append(on, fmt.Sprintf("day %d", x.Day(local)))
 	}
 	sort.Strings(on)
 	m.slots = strings.Join(on, ",") + " " // never empty: empty means that nobody has looked yet
@@ -140,7 +143,7 @@ func (e *Engine) interruption(pl *model.Playlist, now time.Time) (first []*model
 	p := e.planner(e.playlists(), e.rows())
 	for _, k := range p.fromPlaylist(pl, now, 0) {
 		var m model.Media
-		if k.Item.MediaID == 0 || e.app.DB.First(&m, k.Item.MediaID).Error != nil {
+		if k.Item.MediaID == 0 || e.turnMedia(k.Item.MediaID, now, &m) != nil {
 			continue
 		}
 		q := e.itemFor(&m, k.Playlist)
