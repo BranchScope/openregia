@@ -131,6 +131,12 @@ func importMedia(c *Ctx) error {
 	}
 	empty := c.Q("empty") == "1"
 	updated, same, missing := 0, 0, []string{}
+	defer func() { // also when it stops at a wrong row: the ones before are in
+		if updated > 0 {
+			c.App.StorageChanged(c.Station.MediaStorageID)
+			c.Audit("update", "track", "", i18n.Note("csv_import_n_tracks", "n", updated), nil)
+		}
+	}()
 	for {
 		row, err := r.Read()
 		if err == io.EOF {
@@ -212,7 +218,5 @@ func importMedia(c *Ctx) error {
 		}
 		updated++
 	}
-	c.App.StorageChanged(c.Station.MediaStorageID)
-	c.Audit("update", "track", "", i18n.Note("csv_import_n_tracks", "n", updated), nil)
 	return c.JSON(map[string]any{"updated": updated, "unchanged": same, "missing": missing})
 }
