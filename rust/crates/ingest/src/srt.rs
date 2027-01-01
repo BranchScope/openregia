@@ -723,7 +723,9 @@ mod tests {
 
     async fn comes_in(lose: u32, more: &str) {
         let (port, porch) = door(lose).await;
-        let (ok, said) = film(&format!("srt://127.0.0.1:{port}?streamid=demo/the-key-of-the-dj{more}"), "mpegts", 2).await;
+        // A program that closes at once does not wait for the pieces that were lost: what may be missing is the end, never the middle.
+        let (to, seconds) = (format!("srt://127.0.0.1:{port}?streamid=demo/the-key-of-the-dj{more}"), if lose > 0 { 3 } else { 2 });
+        let (ok, said) = film(&to, "mpegts", seconds).await;
         assert!(ok, "{said}");
         tokio::time::sleep(Duration::from_millis(500)).await;
         whole(&porch.0.lock().unwrap(), 2);

@@ -92,6 +92,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 
 | Function | State | Proof |
 |---|---|---|
+| The control panel and the public page, as they were | yes | in a browser against this server: 57 pages, no error in the console, no request refused; the player plays |
 | Accounts, roles, keys of the API, two steps, passkeys | yes | t6, t46 |
 | Library: upload, details, folders, CSV, duplicates, artists | yes | t2, t10, t24 |
 | SFTP of the station | yes | t7 |

@@ -75,7 +75,8 @@ echo "== with the button of the control panel"
 inside docker pull -q "ghcr.io/branchscope/openregia:updater-$from" >/dev/null
 printf "FROM ghcr.io/branchscope/openregia:updater-$from\nCOPY shims /shims\nCOPY new/files.tar.gz /new/files.tar.gz\nENV PATH=/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n" | updater "$from"
 printf "FROM updater-new\nCOPY shims /shims\nENV PATH=/shims:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n" | updater 2.0.0
-inside bash -c "sed -i 's/dc pull;/true;/' openregia.sh; bash openregia.sh updates on" | tail -1
+# The updater of the old version is the published one with the two programs of the test in it: it has no signature any more.
+inside bash -c "sed -i 's/dc pull; signed/true; true/' openregia.sh; bash openregia.sh updates on" | tail -1
 inside docker compose exec -T openregia sh -c "printf 2.0.0 > /updates/request" # what the button does: it is one of the live tests
 for _ in $(seq 1 90); do [ "$(version 2>/dev/null)" = 2.0.0 ] && break; sleep 3; done
 check "2.0.0" "$(version)" 2.0.0; check "on air" "$(air)" 1; check "the same playlists and DJs" "$(same)" "$was"

@@ -92,7 +92,7 @@ listeners. A panic ends the process of that station alone, and the control proce
 
 ```
 control: schedule -> queue (database) -> "next": file, start, end, gain, fades, mix
-station: decoder thread -> decoded ahead (crossfade + 2 s) -> mixer (blocks of 1,024 samples) -> processing -> master
+station: decoder thread -> decoded ahead (ten seconds) -> mixer (blocks of 1,024 samples) -> processing -> master
 master:  -> ring of samples (16 bit) -> encoder of an address (only while somebody listens) -> ring -> listeners
                                      -> HLS segments (the same)
                                      -> video, calls, recordings (raw samples, on a socket)

@@ -6,7 +6,7 @@ export MSYS_NO_PATHCONV=1
 here=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd)); W=$(cd "$here/../.." && (pwd -W 2>/dev/null || pwd)); old=${1:-1.10.3}; N=omega-bench; IMAGE=${IMAGE:-omega-image}; T=${T:-120}
 tmp="$here/.work/bench"; mkdir -p "$tmp"; key=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')
 project() { docker compose -p "$N-$1" --project-directory "$tmp/$1" -f "$tmp/$1/docker-compose.yml" -f "$tmp/$1/here.yml" "${@:2}"; }
-clean() { for v in old new; do [ ! -d "$tmp/$v" ] || project $v down -v >/dev/null 2>&1; done; docker rm -f -v $N-azura >/dev/null 2>&1; docker network rm $N-azura >/dev/null 2>&1; docker volume rm $N-azura-db $N-azura-st >/dev/null 2>&1; true; }
+clean() ( set +e; for v in old new; do [ ! -d "$tmp/$v" ] || project $v down -v >/dev/null 2>&1; done; docker rm -f -v $N-azura >/dev/null 2>&1; docker network rm $N-azura >/dev/null 2>&1; docker volume rm $N-azura-db $N-azura-st >/dev/null 2>&1; true )
 tool() { docker run --rm --network "$1" --ulimit nofile=65536:65536 -e ADMIN_PASS="$key" -e PYTHONPATH=/t -e PYTHONDONTWRITEBYTECODE=1 -v $N-music:/music -v "$W/backend/livetest:/t:ro" -v "$here/bench.py:/bench.py:ro" omega-tool python3 /bench.py "${@:2}"; }
 clean; trap '[ -n "$KEEP" ] || clean' EXIT
 docker volume create $N-music >/dev/null; docker network create $N-azura >/dev/null; tool $N-azura music
