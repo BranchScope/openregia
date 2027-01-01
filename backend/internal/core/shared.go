@@ -318,8 +318,10 @@ func (e *Engine) share() {
 		for _, t := range list {
 			for _, s := range t.Times {
 				if now.After(s.Start.Add(-sharedEarly)) && now.Before(s.End) && !k.done[t.ID].Equal(s.Start) {
+					if _, err := e.command("openregia.shared_url " + t.Stream); err != nil { // the audio engine is starting: in a moment
+						return
+					}
 					k.show, k.slot, k.said, k.saidAt, k.asked, k.late = t, s, nil, time.Time{}, time.Time{}, liq.SharedBuffer*time.Second
-					_, _ = e.command("openregia.shared_url " + t.Stream)
 					slog.Info("a program of another radio is about to start", "station", e.id, "show", t.Name, "from", t.From)
 					return
 				}
@@ -356,8 +358,8 @@ func (e *Engine) share() {
 	case !k.open && !wanted, !k.open && !to.IsZero() && now.After(to), !k.open && now.After(k.slot.End):
 		k.finish(e)
 	case !k.called && !from.IsZero() && !now.Before(from):
-		k.called = true
-		_, _ = e.command("openregia.shared_on")
+		_, err := e.command("openregia.shared_on")
+		k.called = err == nil
 	case k.called && !k.open && e.sharedPlaying() > 0:
 		k.open = true
 		e.app.DB.Model(t).Update("aired_at", now)
