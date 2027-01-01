@@ -117,6 +117,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 |---|---|---|
 | The fixes of 1.11.1 and 1.11.2 | yes | t82, t83, t87, t89, t91 |
 | The fixes from 1.11.3 to 1.11.10 | written | t84 to t86, t88, t90, t92 to t96, t101 to t103; `radio::real` with a real database, `store`, `radio::rescue`, `radio::line`, `talk::hall`, `video::live` |
+| Long answers that travel packed, a recording that becomes an episode without a show, the recordings of a deleted DJ | written | t97, t99 |
 | Undo, and the bin | yes | t80; `radio::undo`, `radio::bin` |
 | Backups that test themselves | yes | t74, `radio::trial` |
 | Pretend listeners, to know how many the server can take | yes | t75, `radio::crowd` |

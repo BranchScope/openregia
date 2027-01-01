@@ -19,6 +19,8 @@ use tokio::time::{sleep_until, timeout};
 const KNOWN: Duration = Duration::from_secs(600);
 /// Who has not connected after this long never will.
 const LATE: Duration = Duration::from_secs(20);
+/// Who has said nothing for this long is gone: even who only listens sends something every few seconds.
+const QUIET: Duration = Duration::from_secs(30);
 
 pub struct Server {
     udp: Arc<UdpSocket>,
@@ -371,6 +373,7 @@ fn addressed(sdp: &str, at: &[Ipv4Addr], port: u16) -> String {
 async fn run(mut rtc: Rtc, mut rx: mpsc::Receiver<In>, udp: Arc<UdpSocket>, place: SocketAddr, work: &mut (impl Work + std::any::Any)) {
     let mut wires: HashMap<SocketAddr, mpsc::Sender<Vec<u8>>> = HashMap::new();
     let (v6, begun, mut met) = (udp.local_addr().is_ok_and(|a| a.is_ipv6()), Instant::now(), false);
+    let mut heard = begun;
     loop {
         let until = loop {
             match rtc.poll_output() {
@@ -394,7 +397,7 @@ async fn run(mut rtc: Rtc, mut rx: mpsc::Receiver<In>, udp: Arc<UdpSocket>, plac
                 }
             }
         };
-        if !rtc.is_alive() || !met && begun.elapsed() > LATE {
+        if !rtc.is_alive() || !met && begun.elapsed() > LATE || heard.elapsed() > QUIET {
             return;
         }
         let i = tokio::select! {
@@ -411,6 +414,7 @@ async fn run(mut rtc: Rtc, mut rx: mpsc::Receiver<In>, udp: Arc<UdpSocket>, plac
             Some(In::Wire(from, w)) => drop(wires.insert(from, w)),
             Some(In::Do(f)) => f(&mut rtc, work),
             Some(In::Packet { tcp, from, body }) => {
+                heard = Instant::now();
                 let proto = if tcp { Protocol::Tcp } else { Protocol::Udp };
                 let Ok(contents) = body.as_slice().try_into() else { continue };
                 if rtc.handle_input(Input::Receive(Instant::now(), Receive { proto, source: from, destination: place, contents })).is_err() {
