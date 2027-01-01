@@ -21,8 +21,26 @@ type Occurrence struct {
 	Point      bool
 }
 
+// at is an hour of a day. When the clocks change, an hour that is skipped is the moment of the change, and one that happens twice
+// is the first of the two.
 func at(day time.Time, hhmm int) time.Time {
-	return time.Date(day.Year(), day.Month(), day.Day(), hhmm/100, hhmm%100, 0, 0, day.Location())
+	t := time.Date(day.Year(), day.Month(), day.Day(), hhmm/100, hhmm%100, 0, 0, day.Location())
+	from, to := t.ZoneBounds()
+	if got := t.Hour()*100 + t.Minute(); got != hhmm%2400 {
+		if got > hhmm {
+			return from
+		}
+		return to
+	}
+	if from.IsZero() {
+		return t
+	}
+	_, was := from.Add(-time.Second).Zone()
+	_, is := t.Zone()
+	if first := t.Add(-time.Duration(was-is) * time.Second); was > is && first.Before(from) {
+		return first
+	}
+	return t
 }
 
 // Weekday returns 1=Monday … 7=Sunday.

@@ -64,3 +64,24 @@ func TestBetween(t *testing.T) {
 		t.Fatalf("expected 2 slots, got %d", len(got))
 	}
 }
+
+// The night the clocks change: a show of the hour that is skipped begins when the clocks jump, one of the hour that happens twice
+// begins the first time.
+func TestTheNightTheClocksChange(t *testing.T) {
+	rome, _ := time.LoadLocation("Europe/Rome")
+	for _, x := range []struct {
+		day        string
+		start, end int
+		from, to   string
+	}{
+		{"2026-03-29", 215, 400, "01:00", "02:00"}, {"2026-03-29", 100, 230, "00:00", "01:00"}, {"2026-03-29", 200, 300, "01:00", "01:00"}, {"2026-03-29", 300, 500, "01:00", "03:00"},
+		{"2026-10-25", 200, 300, "00:00", "02:00"}, {"2026-10-25", 230, 400, "00:30", "03:00"}, {"2026-10-25", 100, 200, "23:00", "00:00"}, {"2026-10-25", 300, 400, "02:00", "03:00"},
+		{"2026-06-01", 200, 300, "00:00", "01:00"},
+	} {
+		day, _ := time.ParseInLocation("2006-01-02 15", x.day+" 12", rome)
+		o, _ := OnDay(model.ScheduleItem{StartTime: x.start, EndTime: x.end}, day)
+		if a, b := o.Start.UTC().Format("15:04"), o.End.UTC().Format("15:04"); a != x.from || b != x.to {
+			t.Errorf("%s from %d to %d: from %s to %s UTC instead of %s and %s", x.day, x.start, x.end, a, b, x.from, x.to)
+		}
+	}
+}

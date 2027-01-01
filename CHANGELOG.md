@@ -4,9 +4,11 @@ Every version of OpenRegia, newest first. The same news is on [t.me/openregia](h
 
 ## 1.12.1
 
-**The same artist, twice in a row**
+**What the AutoDJ chooses**
 
 - 🎶 With few artists in a playlist, one of them could play twice in a row: with eight artists it happened about 7 times out of 100. Now somebody else comes in between, as long as there is somebody who has not just played, and every track still plays as often as the others
+- 🕑 On the night the clocks change, a show at 2 in the morning starts on time. Before, it could start up to an hour late
+- 🎲 We tried the AutoDJ on 1,200 stations made at random, nine days each: no silence, every show in its hours, every jingle on time
 
 **What you write about a track reaches the file**
 

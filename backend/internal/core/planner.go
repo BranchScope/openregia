@@ -406,15 +406,38 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 }
 
 // roundEnds tells that the round may as well start again: the few tracks left are all of the artist who has just played, and
-// somebody else in the playlist has rested enough.
+// somebody else in the playlist has waited enough.
 func (p *planner) roundEnds(pl *model.Playlist, list []plItem, at time.Time) bool {
-	if len(list) > 3 || pl.Order != model.OrderShuffle || pl.IsJingle || !pl.AvoidDuplicates || p.dup <= 0 || slices.ContainsFunc(list, func(it plItem) bool { return !p.sameArtist(it) }) {
+	if pl.Order != model.OrderShuffle || pl.IsJingle || !pl.AvoidDuplicates || p.dup <= 0 || slices.ContainsFunc(list, func(it plItem) bool { return !p.sameArtist(it) }) {
 		return false
 	}
-	h := p.lately()
-	return slices.ContainsFunc(p.recent, func(x played) bool {
-		return x.PlaylistID == pl.ID && !x.Jingle && x.At.After(pl.QueueResetAt) && p.rested(h.song, x.SongID, at) && !p.sameArtist(plItem{Artists: x.Artists})
-	})
+	var round []plItem
+	for _, x := range p.recent {
+		if x.PlaylistID == pl.ID && !x.At.Before(pl.QueueResetAt) {
+			round = append(round, plItem{SongID: x.SongID, Artists: x.Artists})
+		}
+	}
+	if len(list) > max(3, len(round)/10) {
+		return false
+	}
+	_, ok := p.somebodyElse(round, at)
+	return ok || pl.QueueResetAt.Before(p.recent[len(p.recent)-1].At) // or the others played so long ago that nobody remembers
+}
+
+// somebodyElse is the track heard the longest ago, among those of other artists than the one who has just played. It has waited at
+// least half of the time it should, or half of the time the others did where the playlist is too short for that.
+func (p *planner) somebodyElse(list []plItem, at time.Time) (best plItem, ok bool) {
+	h, most, longest := p.lately(), time.Duration(-1), time.Duration(0)
+	for _, it := range list {
+		waited := p.dup
+		if t, ok := h.song[it.SongID]; ok {
+			waited = min(at.Sub(t), p.dup)
+		}
+		if longest = max(longest, waited); waited > most && !p.sameArtist(it) {
+			best, most = it, waited
+		}
+	}
+	return best, most >= 0 && most >= longest/2
 }
 
 // choose avoids repeating track and artist within the configured window. When that is not
@@ -467,20 +490,21 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 			}
 		}
 	}
-	for _, same := range []bool{false, true} {
-		for _, it := range list {
-			if rested(it) && p.sameArtist(it) == same {
-				return it, i18n.Note("artist_heard_recently_new_track")
-			}
+	for _, it := range list {
+		if rested(it) && !p.sameArtist(it) {
+			return it, i18n.Note("artist_heard_recently_new_track")
+		}
+	}
+	if it, ok := p.somebodyElse(list, at); ok {
+		return it, i18n.Note("every_track_is_recent_chose")
+	}
+	for _, it := range list {
+		if rested(it) {
+			return it, i18n.Note("artist_heard_recently_new_track")
 		}
 	}
 	best := append([]plItem(nil), list...)
-	sort.SliceStable(best, func(i, j int) bool {
-		if a, b := p.sameArtist(best[i]), p.sameArtist(best[j]); a != b && pl.Order == model.OrderShuffle {
-			return b
-		}
-		return h.song[best[i].SongID].Before(h.song[best[j].SongID])
-	})
+	sort.SliceStable(best, func(i, j int) bool { return h.song[best[i].SongID].Before(h.song[best[j].SongID]) })
 	return best[0], i18n.Note("every_track_is_recent_chose")
 }
 
