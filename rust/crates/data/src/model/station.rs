@@ -61,6 +61,15 @@ pub struct Station {
     #[col(json)]
     pub chart: ChartConfig,
     #[col(json)]
+    pub audition: AuditionConfig,
+    /// These two have pages of their own.
+    #[serde(skip)]
+    #[col(json)]
+    pub rotation: Rotation,
+    #[serde(skip)]
+    #[col(json)]
+    pub energy: EnergyCurve,
+    #[col(json)]
     pub pronunciations: Vec<Pronunciation>,
     /// What it may take, decided by whoever manages the stations.
     #[col(json)]
@@ -170,6 +179,8 @@ pub struct HostConfig {
     pub lines: Vec<String>,
     /// Seconds of its last words that go over the beginning of the next track.
     pub over: f64,
+    /// Where somebody sings, its last word comes just before.
+    pub vocals: bool,
 }
 
 /// How the live video of the station looks, and whether people can watch it on the public page.
@@ -238,8 +249,12 @@ pub struct BroadcastConfig {
     pub live_message: String,
     /// The track that a live show interrupted: empty goes on from where it was, next leaves it there.
     pub after_live: String,
-    /// none, soft, radio, voice, stereotool
+    /// none, soft, radio, voice, ear, stereotool
     pub processing: String,
+    pub ear: Ear,
+    /// Of the automatic quality, as in `Mount`.
+    pub hls_sound: String,
+    pub hls_ear: Ear,
     pub stereo_tool_library: String,
     pub stereo_tool_preset: String,
     pub stereo_tool_key: String,

@@ -519,7 +519,7 @@ impl App {
 
     /// Whether the processor can take on more work: how busy it was in the last minutes, or since the computer was turned on if the
     /// program has just started.
-    fn room(&self) -> bool {
+    pub(crate) fn room(&self) -> bool {
         crate::machine::cores() > 1 && self.vitals.busy(Duration::from_secs(180)) < ROOMY
     }
 }

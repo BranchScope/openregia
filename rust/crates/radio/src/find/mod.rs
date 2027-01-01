@@ -313,7 +313,7 @@ impl App {
         if f.mp3 || info.tags.get("title").is_none_or(|t| t.is_empty()) {
             let tags = [("title", f.title.clone()), ("artist", f.artists.join(", ")), ("artists", f.artists.join("; ")), ("album", f.album.clone())];
             let to = file.with_file_name(format!("named.{}", end(&file)));
-            if files::write_tags(&file, &to, &tags.map(|(k, v)| (k.into(), v)), None).await.is_ok() {
+            if files::write_tags(&file, &to, &tags.map(|(k, v)| (k.into(), v)), files::Cover::Keep).await.is_ok() {
                 file = to;
             }
         }

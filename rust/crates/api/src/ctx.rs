@@ -186,6 +186,17 @@ impl Ctx {
         data::loose(v).map_err(|_| bad("invalid_data"))
     }
 
+    /// How a search of the whole library is asked for: once, always, or not any more.
+    pub async fn mode_in(&self) -> Result<String, Fault> {
+        #[derive(Default, serde::Deserialize)]
+        #[serde(default)]
+        struct In {
+            mode: String,
+        }
+        let i: In = self.json_in().await?;
+        if radio::is_search(&i.mode) { Ok(i.mode) } else { Err(bad("invalid_data")) }
+    }
+
     /// The change that somebody asks for, without what only the server writes, and without control characters.
     pub async fn change(&self) -> Result<Map<String, Value>, Fault> {
         change_of(&self.bytes(LONGEST).await?)
@@ -308,6 +319,19 @@ impl Ctx {
     /// Writes down who did what.
     pub async fn audit(&self, op: &str, class: &str, id: impl ToString, target: &str, changes: Map<String, Value>) {
         self.app.audit(self.user.as_ref(), op, class, &id.to_string(), target, self.st.id, changes).await;
+        if let Some(c) = data::change::now() {
+            *c.about.lock().unwrap() = target.into();
+        }
+    }
+
+    /// Puts a cover, a photo or a logo in the activity, where it can be taken back.
+    pub async fn new_picture(&self, class: &str, id: i64, name: &str, there: bool) {
+        self.audit("update", class, id, name, Map::from_iter([("cover".to_string(), there.into())])).await;
+    }
+
+    /// How the log calls a live show: who was on, and when.
+    pub fn show_name(&self, l: &data::LiveSession) -> String {
+        format!("{}, {}", l.who(), l.started_at.at(&self.zone()).strftime("%Y-%m-%d %H:%M"))
     }
 
     /// Finds something of this station, by the number in the address.

@@ -3,7 +3,7 @@
 use crate::ctx::{diff, patch, to_map};
 use crate::{Answer, Ctx, Fault, Table, bad, denied, library, missing, upload};
 use base::{Time, note};
-use data::{Filter, Media, PlaylistRef, StorageLocation, UnprocessableMedia};
+use data::{Filter, Media, MediaXray, PlaylistRef, StorageLocation, UnprocessableMedia};
 use http::header::{CACHE_CONTROL, HeaderValue};
 use radio::media::free_name;
 use radio::{Error, base_name, can_station, clean_credit, credit, dir_of, either, ext, like, safe_name, said, song_id};
@@ -49,10 +49,13 @@ pub fn routes(r: &mut Table) {
     r.on("PUT", &at("/{id}"), "station:media", "edit_the_track_details", edit);
     r.on("POST", &at("/{id}/art"), "station:media", "upload_the_cover", cover);
     r.on("DELETE", &at("/{id}/art"), "station:media", "remove_the_cover", |c| async move {
-        let m = c.media().await?;
-        c.app.discard_local(&c.app.media_art(&m.unique_id)).await;
-        c.app.db.run("UPDATE media SET art_at = 0 WHERE id = $1", &[&m.id]).await?;
-        c.ok()
+        let mut m = c.media().await?;
+        c.app.discard_local(&c.app.media_art(&m.unique_id)).await; // an undo finds it again
+        m.art_at = 0;
+        c.app.db.update(&mut m, &["art_at"]).await?;
+        c.new_picture("track", m.id, either(&m.title, &m.path), false).await;
+        let warning = c.write_tags(&mut m, true).await;
+        c.json(&json!({"ok": true, "warning": warning}))
     });
     r.on("GET", &at("/{id}/waveform"), "station:view", "waveform", |c| async move {
         let b = c.app.waveform(&c.media().await?).await.map_err(|_| bad("cant_draw_the_waveform"))?;
@@ -106,6 +109,17 @@ impl Ctx {
         Ok(())
     }
 
+    /// Says what is wrong in each file, as far as it was looked at.
+    pub async fn with_faults(&self, l: &mut [Media]) -> Result<(), Fault> {
+        let ids: Vec<i64> = l.iter().map(|m| m.id).collect();
+        for x in self.app.db.all::<MediaXray>("WHERE media_id = ANY($1) AND worst > 0 AND NOT as_is", &[&ids]).await? {
+            if let Some(m) = l.iter_mut().find(|m| m.id == x.media_id) {
+                m.faults = x.faults.into_iter().map(|f| f.kind).collect();
+            }
+        }
+        Ok(())
+    }
+
     /// Updates the file. If that fails the details stay good, and the person is told.
     pub async fn write_tags(&self, m: &mut Media, art: bool) -> String {
         if self.st.broadcast.write_tags && self.app.save_tags(m, art).await.is_err() { note("the_details_are_saved", &[]) } else { String::new() }
@@ -142,6 +156,7 @@ async fn browse(c: Ctx) -> Answer {
         "never-played" => f.with("NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = media.id AND h.station_id = ?)", c.st.id),
         "no-cover" => f.and("art_at = 0"),
         "no-artist" => f.and("artist = ''"),
+        "faulty" => f.and("EXISTS (SELECT 1 FROM media_xrays x WHERE x.media_id = media.id AND x.worst > 0 AND NOT x.as_is)"),
         _ => {}
     }
     let r = db.rows(&format!("SELECT count(*), coalesce(sum(length), 0)::float8 FROM media {}", f.text()), &f.args()).await?;
@@ -167,6 +182,7 @@ async fn browse(c: Ctx) -> Answer {
     let mut l = db.all::<Media>(&format!("{} ORDER BY {sort}, id LIMIT {limit} OFFSET {from}", f.text()), &f.args()).await?;
     l.iter_mut().for_each(|m| m.lyrics.clear()); // long, and not shown here
     c.with_playlists(&mut l).await?;
+    c.with_faults(&mut l).await?;
     let dirs = if flat { vec![] } else { library::dirs(&c, &dir).await? };
     let s = db.get::<StorageLocation>(sid).await?.unwrap_or_default();
     c.json(
@@ -292,7 +308,7 @@ async fn edit(c: Ctx) -> Answer {
     if !both || m.artist.is_empty() || m.artists.is_empty() || m.title != old.title && m.artists == old.artists {
         credit(&old, &mut m);
     }
-    check_cues(&m)?;
+    check_cues(&mut m)?;
     m.song_id = song_id(&m.artist, &m.title);
     c.app.db.save(&mut m).await?;
     let warning = if tags_changed(&old, &m) { c.write_tags(&mut m, false).await } else { String::new() };
@@ -306,14 +322,16 @@ async fn cover(c: Ctx) -> Answer {
     c.app.save_image(&c.picture_in().await?, &c.app.media_art(&m.unique_id), 1200).await?;
     m.art_at = base::time::unix();
     c.app.db.update(&mut m, &["art_at"]).await?;
+    c.new_picture("track", m.id, either(&m.title, &m.path), true).await;
     let warning = c.write_tags(&mut m, true).await;
     c.json(&json!({"art_updated_at": m.art_at, "warning": warning}))
 }
 
-pub fn check_cues(m: &Media) -> Result<(), Error> {
-    if [m.cue_in, m.cue_out, m.start_next].iter().flatten().any(|v| !(0.0..=m.length + 0.5).contains(v)) {
+pub fn check_cues(m: &mut Media) -> Result<(), Error> {
+    if [m.cue_in, m.cue_out, m.start_next].iter().flatten().any(|v| !(0.0..=m.length + 0.5).contains(v)) || m.vocals.is_some_and(|v| v.is_nan() || v > m.length + 0.5) {
         return Err(said!("cue_points_must_be_within"));
     }
+    m.vocals = m.vocals.map(|v| if v < 0.0 { -1.0 } else { v }); // nobody sings
     if let (Some(a), Some(b)) = (m.cue_in, m.cue_out)
         && b - a < 1.0
     {

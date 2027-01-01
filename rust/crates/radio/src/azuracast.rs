@@ -324,7 +324,7 @@ fn read_rows(r: &mut impl BufRead, cols: &[String], open: bool) -> io::Result<Ve
 
 /// The number written in a value, or in a text such as "-2 dB".
 fn number(v: &Value) -> Option<f64> {
-    v.as_f64().or_else(|| v.as_str()?.trim().trim_end_matches(" dB").parse().ok())
+    v.as_f64().or_else(|| v.as_str()?.trim().trim_end_matches(" dB").parse().ok()).filter(|n| n.is_finite())
 }
 
 /// Turns the password of a DJ as PHP keeps it (`$argon2id$v=19$m=65536,t=4,p=1$salt$hash`) into ours: the recipe is the same, so nobody has
@@ -454,12 +454,7 @@ impl App {
             done.notes.push(note("your_liquidsoap_code_was_not_moved", &[]));
         }
         let base = [slug(s.text("short_name")), slug(&st.name), "radio".into()].into_iter().find(|s| !s.is_empty()).unwrap_or_default();
-        for i in 1.. {
-            st.short_name = if i > 1 { format!("{base}-{i}") } else { base.clone() };
-            if self.db.count::<Station>("WHERE short_name = $1", &[&st.short_name]).await? == 0 {
-                break;
-            }
-        }
+        st.short_name = self.free_short_name(&base).await?;
         self.create_station(&mut st).await?;
         self.audit(by, "create", "station", &st.id.to_string(), &st.name, st.id, Default::default()).await;
         done.id = st.id;

@@ -28,7 +28,10 @@ pub fn routes(r: &mut Table) {
         save_field(&c, f).await
     });
     r.on("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "delete_a_field", |c| async move {
-        c.app.db.delete::<CustomField>(c.id("id")).await?;
+        let f = c.app.db.get::<CustomField>(c.id("id")).await?.ok_or(Error::Missing)?;
+        c.app.db.delete::<CustomField>(f.id).await?;
+        // What was written in it goes too: another field with the same name must not find it again.
+        c.app.db.run("UPDATE media SET custom = custom - $1::text WHERE jsonb_exists(custom, $1)", &[&f.short_name]).await?;
         c.ok()
     });
 }
@@ -165,7 +168,15 @@ async fn save_field(c: &Ctx, mut f: CustomField) -> Answer {
         return Err(bad("give_the_field_a_name"));
     }
     if f.short_name.is_empty() {
-        f.short_name = slug(radio::either(&i.short_name, &i.name)).replace('-', "_");
+        f.short_name = slug(if slug(&i.short_name).is_empty() { &i.name } else { &i.short_name }).replace('-', "_");
+        let mut n = 0;
+        while f.short_name.is_empty() {
+            n += 1; // a name in letters that a program would not understand
+            let s = format!("field_{n}");
+            if c.app.db.count::<CustomField>("WHERE short_name = $1", &[&s]).await? == 0 {
+                f.short_name = s;
+            }
+        }
     }
     (f.name, f.auto_tag) = (i.name.trim().into(), i.auto_tag.trim().into());
     c.app.db.save(&mut f).await?;

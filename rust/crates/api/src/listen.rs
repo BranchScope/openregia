@@ -150,7 +150,7 @@ impl Server {
         match q("from").parse::<i64>() {
             Ok(ms) if ms > 0 && st.back_minutes > 0 => v.from = ms,
             _ if second => (v.burst, v.most) = (0.0, 0.0),
-            _ if show.is_empty() => v.intro = m.intro_path.clone(),
+            _ if show.is_empty() && radio::intro::intro_fits(&m) => v.intro = m.intro_path.clone(),
             _ => {}
         }
         if !show.is_empty() {

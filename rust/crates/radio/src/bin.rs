@@ -28,6 +28,9 @@ pub(crate) struct Binned {
     pub path: String,
     pub bin: String,
     pub size: i64,
+    /// Another file took its place.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub swap: bool,
 }
 
 fn is_zero(n: &i64) -> bool {
@@ -61,15 +64,61 @@ impl App {
 
     /// Deletes a file of a storage, or a folder. Inside a change it goes to the bin.
     pub async fn discard(&self, storage: i64, d: &Drive, p: &str) -> Result<()> {
+        self.bin(storage, d, p, false).await.map(drop)
+    }
+
+    /// Also tells where it went, when it is in the bin.
+    async fn bin(&self, storage: i64, d: &Drive, p: &str, swap: bool) -> Result<Option<String>> {
         let c = change::now().filter(|_| self.settings().bin_days > 0);
-        let Some((c, i)) = c.zip(d.stat(p).await.ok()) else { return Ok(d.delete(p).await?) };
+        let Some((c, i)) = c.zip(d.stat(p).await.ok()) else {
+            d.delete(p).await?;
+            return Ok(None);
+        };
         let size = if i.dir { weigh(d, p).await } else { i.size };
-        let b = Binned { storage, path: store::clean(p), bin: format!("{BIN}/{}", place(&c, p)), size };
+        let b = Binned { storage, path: store::clean(p), bin: format!("{BIN}/{}", place(&c, p)), size, swap };
         if let Err(e) = d.rename(p, &b.bin).await {
             tracing::warn!(err = %e, "a file cannot go to the bin: it is deleted");
-            return Ok(d.delete(p).await?);
+            d.delete(p).await?;
+            return Ok(None);
         }
+        let bin = b.bin.clone();
         self.note_file(&c, FILE, b).await;
+        Ok(Some(bin))
+    }
+
+    /// Puts another sound in the file of a track, which stays the same one wherever it is. The old file goes to the bin.
+    pub(crate) async fn overwrite(&self, storage: i64, p: &str, tmp: &Path) -> Result<()> {
+        let d = self.driver(storage).await?;
+        let size = tokio::fs::metadata(tmp).await?.len() as i64;
+        // A scan that looked between the two would take the track away.
+        let motion = self.motion.of(storage);
+        let mut moves = motion.lock().await;
+        *moves += 1;
+        let next = format!("{}/.openregia-{}{}", up(p), crate::token(6), crate::ext(p));
+        let next = next.trim_start_matches('/');
+        if let Err(e) = d.put(next, tmp).await {
+            let _ = d.delete(next).await;
+            return Err(e.into());
+        }
+        let (mut grown, mut bin) = (size, None);
+        if let Ok(was) = d.stat(p).await {
+            bin = match self.bin(storage, &d, p, true).await {
+                Ok(b) => b,
+                Err(e) => {
+                    let _ = d.delete(next).await;
+                    return Err(e);
+                }
+            };
+            grown -= was.size;
+        }
+        if let Err(e) = d.rename(next, p).await {
+            let _ = d.delete(next).await;
+            if let Some(b) = bin {
+                let _ = d.rename(&b, p).await;
+            }
+            return Err(e.into());
+        }
+        self.db.run("UPDATE storage_locations SET used_bytes = GREATEST(used_bytes + $2, 0) WHERE id = $1", &[&storage, &grown]).await?;
         Ok(())
     }
 
@@ -88,7 +137,7 @@ impl App {
                 tokio::fs::rename(p, &bin).await
             };
             if moved.await.is_ok() {
-                let b = Binned { storage: 0, path: p.to_string_lossy().into(), bin: bin.to_string_lossy().into(), size: i.len() as i64 };
+                let b = Binned { path: p.to_string_lossy().into(), bin: bin.to_string_lossy().into(), size: i.len() as i64, ..Default::default() };
                 return self.note_file(&c, LOCAL, b).await;
             }
         }
@@ -98,7 +147,7 @@ impl App {
     /// Remembers that something changed name.
     pub(crate) async fn moved_file(&self, storage: i64, from: &str, to: &str) {
         if let Some(c) = change::now() {
-            self.note_file(&c, MOVE, Binned { storage, path: from.into(), bin: to.into(), size: 0 }).await;
+            self.note_file(&c, MOVE, Binned { storage, path: from.into(), bin: to.into(), ..Default::default() }).await;
         }
     }
 
@@ -122,10 +171,18 @@ impl App {
                 refuse!("name_is_no_longer_in_the_bin", "name" = base_name(&b.path));
             }
             if crate::media::has(&d, &b.path).await? {
-                refuse!("name_has_taken_its_place", "name" = base_name(&b.path));
+                if !b.swap {
+                    refuse!("name_has_taken_its_place", "name" = base_name(&b.path));
+                }
+                if let Some(bin) = self.bin(b.storage, &d, &b.path, true).await? {
+                    u.moved.push((false, Binned { bin: b.path.clone(), path: bin, ..b.clone() }));
+                }
             }
             d.rename(&b.bin, &b.path).await?;
             u.storages.insert(b.storage);
+            if b.swap {
+                u.reread.push((b.storage, b.path.clone())); // it is not as long, or as loud, as the one that was there
+            }
             if r.table == MOVE {
                 self.moved_file(b.storage, &b.bin, &b.path).await;
             }

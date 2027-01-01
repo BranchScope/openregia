@@ -84,5 +84,9 @@ pub(crate) async fn mark(app: &radio::App, c: &change::Change, r: &mut Result<cr
         && app.kept(c).await
     {
         r.headers_mut().insert("x-change", c.id.into());
+        let about = percent_encoding::utf8_percent_encode(&radio::short(&c.about.lock().unwrap(), 60), percent_encoding::NON_ALPHANUMERIC).to_string();
+        if let Ok(v) = about.parse() {
+            r.headers_mut().insert("x-change-of", v);
+        }
     }
 }

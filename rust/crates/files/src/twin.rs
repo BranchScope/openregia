@@ -76,23 +76,59 @@ pub async fn print(p: &Path) -> Result<Vec<u8>> {
     Ok(run("ffmpeg", 15 * MINUTE, what).await?.0)
 }
 
+/// The fingerprint of the first two minutes, as AcoustID wants it.
+pub async fn recognizable(p: &Path) -> Result<String> {
+    let what = args!["-v error -t 120", input(p), "-map 0:a:0 -ac 1 -ar 11025 -f chromaprint -fp_format base64 -"];
+    Ok(String::from_utf8_lossy(&run("ffmpeg", 5 * MINUTE, what).await?.0).trim().into())
+}
+
 /// Says up to how many kHz a file has any sound. It tells a good copy from one that only looks good: a file saved again at a higher quality
 /// does not get back what the first one had thrown away.
 pub async fn top(p: &Path, length: f64) -> Result<f64> {
-    const RATE: f64 = 44100.0;
-    const SIZE: usize = 4096;
+    const RATE: usize = 44100;
     let from = format!("{:.1}", (length / 2.0 - 10.0).max(0.0));
     let what = args!["-v error -ss", from, "-t 20", input(p), "-vn -ac 1 -ar 44100 -f f32le -"];
     let raw = run("ffmpeg", 2 * MINUTE, what).await?.0;
-    let (w, mut sum, mut buf) = (hann(SIZE), vec![0.0; SIZE / 2], vec![Complex::default(); SIZE]);
-    for piece in raw.chunks_exact(SIZE * 4) {
-        for ((b, x), w) in buf.iter_mut().zip(piece.chunks_exact(4)).zip(&w) {
-            *b = Complex::new(f32::from_le_bytes([x[0], x[1], x[2], x[3]]) as f64 * w, 0.0);
-        }
-        transform(&mut buf);
-        sum.iter_mut().zip(&buf).for_each(|(s, b)| *s += b.power());
+    let mut t = Topper::new(RATE, 0.0);
+    raw.chunks_exact(4).for_each(|x| t.add(f32::from_le_bytes([x[0], x[1], x[2], x[3]])));
+    Ok(t.top())
+}
+
+/// Looks at twenty seconds in the middle of a file, to tell how high its sound goes.
+pub(crate) struct Topper {
+    rate: usize,
+    from: usize,
+    n: usize,
+    hann: Vec<f64>,
+    sum: Vec<f64>,
+    buf: Vec<Complex>,
+}
+
+impl Topper {
+    const SIZE: usize = 4096;
+    const LONG: usize = 20;
+
+    pub fn new(rate: usize, length: f64) -> Topper {
+        let from = ((length / 2.0 - Self::LONG as f64 / 2.0).max(0.0) * rate as f64) as usize;
+        Topper { rate, from, n: 0, hann: hann(Self::SIZE), sum: vec![0.0; Self::SIZE / 2], buf: Vec::with_capacity(Self::SIZE) }
     }
-    Ok(top_of(&sum, RATE / 2.0))
+
+    pub fn add(&mut self, v: f32) {
+        self.n += 1;
+        if self.n <= self.from || self.n > self.from + Self::LONG * self.rate {
+            return;
+        }
+        self.buf.push(Complex::new(v as f64 * self.hann[self.buf.len()], 0.0));
+        if self.buf.len() == Self::SIZE {
+            transform(&mut self.buf);
+            self.sum.iter_mut().zip(&self.buf).for_each(|(s, b)| *s += b.power());
+            self.buf.clear();
+        }
+    }
+
+    pub fn top(&self) -> f64 {
+        top_of(&self.sum, self.rate as f64 / 2.0)
+    }
 }
 
 /// Finds where a spectrum falls into nothing. Encoders cut everything above a point: up to there something is always heard.

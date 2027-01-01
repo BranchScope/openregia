@@ -13,6 +13,7 @@ mod clocks;
 mod computers;
 mod crud;
 mod ctx;
+mod details;
 mod djs;
 mod doubles;
 mod events;
@@ -52,6 +53,7 @@ mod shifts;
 mod shop;
 mod shows;
 mod sign_ins;
+mod singing;
 mod stage;
 mod standby;
 mod stations;
@@ -64,6 +66,7 @@ mod upload;
 mod users;
 mod web;
 mod ws;
+mod xray;
 
 pub use ctx::{Answer, Ctx};
 pub use gate::{Door, doors, serve};
@@ -137,6 +140,11 @@ pub fn denied() -> Fault {
 
 pub fn missing() -> Fault {
     fault(404, "item_not_found")
+}
+
+/// Does something that is not part of the change somebody is making, and waits for it.
+pub async fn apart<T: Send + 'static>(f: impl Future<Output = Result<T, Error>> + Send + 'static) -> Result<T, Error> {
+    tokio::spawn(f).await.map_err(radio::other)?
 }
 
 pub fn slow() -> Fault {
@@ -294,6 +302,9 @@ impl Server {
             public::routes,
             media::routes,
             doubles::routes,
+            xray::routes,
+            details::routes,
+            singing::routes,
             playlists::routes,
             podcasts::routes,
             standby::routes,

@@ -441,7 +441,7 @@ pub async fn import(c: Ctx) -> Answer {
                 same += 1;
                 continue;
             }
-            check_cues(&m).map_err(|e| said!("file_error", "file" = m.path, "error" = e.pack()))?;
+            check_cues(&mut m).map_err(|e| said!("file_error", "file" = m.path, "error" = e.pack()))?;
             m.song_id = song_id(&m.artist, &m.title);
             db.save(&mut m).await?;
             if tags_changed(&old, &m) {

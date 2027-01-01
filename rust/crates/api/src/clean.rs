@@ -26,7 +26,7 @@ async fn make(c: Ctx) -> Answer {
         return Err(bad("wait_for_the_end_of_the_show"));
     }
     c.app.clean_recording(&l).await?;
-    c.audit("create", "recording", l.id, &l.recording_path, Map::new()).await;
+    c.audit("create", "recording", l.id, &c.show_name(&l), Map::new()).await;
     c.ok()
 }
 
@@ -39,7 +39,7 @@ async fn choose(c: Ctx) -> Answer {
     }
     let q: Ask = c.json_in().await?;
     c.app.use_clean(&mut l, q.used).await?;
-    c.audit("edit", "recording", l.id, &l.recording_path, Map::from_iter([("clean_used".into(), q.used.into())])).await;
+    c.audit("edit", "recording", l.id, &c.show_name(&l), Map::from_iter([("clean_used".into(), q.used.into())])).await;
     c.ok()
 }
 
@@ -48,8 +48,7 @@ async fn forget(c: Ctx) -> Answer {
     if l.clean_used && c.app.edit_of(l.id).busy() {
         return Err(bad("wait_until_the_file_is_ready")); // it is being used to make the edited one
     }
-    let was = l.clean_path.clone();
     c.app.forget_clean(&c.st, &mut l).await?;
-    c.audit("delete", "recording", l.id, &was, Map::new()).await;
+    c.audit("delete", "recording", l.id, &c.show_name(&l), Map::new()).await;
     c.ok()
 }

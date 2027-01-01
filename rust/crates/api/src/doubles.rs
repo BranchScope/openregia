@@ -3,7 +3,6 @@
 use crate::media::tags_changed;
 use crate::{Answer, Ctx, Table, bad};
 use data::Media;
-use radio::ONCE;
 use serde::Deserialize;
 use serde_json::{Map, json};
 use std::collections::HashMap;
@@ -12,16 +11,8 @@ pub fn routes(r: &mut Table) {
     let at = |s: &str| format!("/api/stations/{{station}}/media/doubles{s}");
     r.on("GET", &at(""), "station:media", "the_same_recordings_in_the_library", list);
     r.on("POST", &at("/search"), "station:media", "look_for_the_same_recordings", |c| async move {
-        #[derive(Default, Deserialize)]
-        #[serde(default)]
-        struct In {
-            mode: String,
-        }
-        let i: In = c.json_in().await?;
-        if !matches!(&*i.mode, "" | ONCE | radio::ALWAYS) {
-            return Err(bad("invalid_data"));
-        }
-        c.app.look_for_doubles(c.st.media_storage_id, &i.mode).await?;
+        let mode = c.mode_in().await?;
+        c.app.look_for_doubles(c.st.media_storage_id, &mode).await?;
         c.ok()
     });
     r.on("POST", &at("/keep"), "station:media", "keep_one_copy_of_a_recording", keep);

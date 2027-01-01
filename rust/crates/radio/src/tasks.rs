@@ -86,6 +86,9 @@ fn tasks() -> Vec<Task> {
         task(10, 0, "the shows of other radios", |a| async move { a.follow_shared().await }),
         task(10, 8, "the trial of the backups", |a| async move { a.scheduled_trial().await }),
         task(10, 8, "the search for doubles", |a| async move { a.resume_doubles().await }),
+        task(10, 9, "the X-rays of the files", |a| async move { a.resume_xrays().await }),
+        task(10, 4, "missing details", |a| async move { a.resume_details().await }),
+        task(10, 9, "where the singing starts", |a| async move { a.resume_singing().await }),
         task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
         task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
@@ -110,6 +113,11 @@ pub(crate) async fn keep(me: Weak<App>) {
             a.resume_clips().await;
             let b = a.clone();
             tokio::spawn(async move { b.resume_doubles().await.noted("the search for doubles") });
+            let b = a.clone();
+            tokio::spawn(async move { b.resume_xrays().await.noted("the X-rays of the files") });
+            let b = a.clone();
+            tokio::spawn(async move { b.resume_singing().await.noted("where the singing starts") });
+            a.resume_details().await.noted("missing details");
             tokio::spawn(crate::cleaned::keep(me.clone()));
             a.resume_tv().await.noted("the videos of the TV");
         }
@@ -226,6 +234,7 @@ impl App {
         // The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
         if s.history_days > 0 {
             db.run("DELETE FROM song_histories WHERE station_id IN (SELECT id FROM stations) AND started_at < $1", &[&now.days(-s.history_days)]).await?;
+            db.run("DELETE FROM past_credits p WHERE NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = p.media_id)", &[]).await?;
         }
         if s.listener_days > 0 {
             db.run("DELETE FROM listeners WHERE station_id IN (SELECT id FROM stations) AND started_at < $1 AND ended_at IS NOT NULL", &[&now.days(-s.listener_days)])

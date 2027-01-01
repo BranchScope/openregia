@@ -30,7 +30,7 @@ const EVERY: u64 = 20; // seconds
 const BATCH: usize = 2000;
 const STAMP: &str = "%Y%m%dT%H%M%SZ";
 /// The tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
-const NOT_COPIED: [&str; 5] = ["vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds"];
+const NOT_COPIED: [&str; 6] = ["vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds", "media_singings"];
 
 /// The continuous backup of this server.
 #[derive(Default)]

@@ -7,7 +7,7 @@ pub(crate) mod clock;
 mod mix;
 mod special;
 
-pub use clock::{ANNOUNCEMENT, PLAYLIST, clock_at, sharp};
+pub use clock::{ANNOUNCEMENT, PLAYLIST, ROTATION, clock_at, sharp};
 pub use mix::{Mix, plan_mix};
 pub use special::{Ads, Hours};
 

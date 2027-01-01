@@ -23,7 +23,7 @@ pub struct Tempo {
     pub steady: bool,
 }
 
-const RATE: usize = 11025;
+pub(crate) const RATE: usize = 11025;
 const HOP: usize = 128;
 const WINDOW: usize = 512;
 /// Seconds of a step.
@@ -31,15 +31,16 @@ const STEP: f64 = HOP as f64 / RATE as f64;
 /// A beat shows up as soon as it enters the window, this long before it is in the middle.
 const EARLY: f64 = 0.028;
 
-/// Finds the tempo and the key of a track. `from` and `to` are where it starts and ends on air.
-pub async fn measure(p: &Path, from: f64, to: f64) -> Result<Tempo> {
+/// The sound of a track, in mono, with what is needed to follow its beats.
+pub(crate) async fn sound_of(p: &Path) -> Result<Vec<f64>> {
     let mut pcm = vec![];
     let read = samples(p, RATE as u32, 1200, |s| pcm.extend(s.iter().map(|v| *v as f64 / 32768.0)));
     tokio::time::timeout(Duration::from_secs(300), read).await.map_err(|_| Fail::Other("ffmpeg: it took too long".into()))??;
-    tokio::task::spawn_blocking(move || tempo_of(&pcm, from, to)).await.map_err(|e| Fail::Other(e.to_string()))?
+    Ok(pcm)
 }
 
-fn tempo_of(pcm: &[f64], from: f64, to: f64) -> Result<Tempo> {
+/// Finds the tempo and the key of a track. `from` and `to` are where it starts and ends on air.
+pub(crate) fn tempo_of(pcm: &[f64], from: f64, to: f64) -> Result<Tempo> {
     let long = pcm.len() as f64 / RATE as f64;
     let to = if to <= from || to > long { long } else { to };
     if to - from < 20.0 {

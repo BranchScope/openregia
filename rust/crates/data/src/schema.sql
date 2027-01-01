@@ -454,6 +454,7 @@ CREATE TABLE media (
     fade_in numeric,
     fade_out numeric,
     start_next numeric,
+    vocals numeric,
     loudness numeric,
     true_peak numeric,
     auto_cue_in numeric,
@@ -488,6 +489,100 @@ CREATE TABLE media_sounds (
     top numeric,
     compared boolean,
     PRIMARY KEY (media_id)
+);
+CREATE TABLE media_xrays (
+    media_id bigint,
+    faults jsonb,
+    worst bigint,
+    as_is boolean DEFAULT false NOT NULL,
+    codec text,
+    kbps bigint,
+    lossless boolean,
+    looked_at timestamp with time zone,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE media_details (
+    media_id bigint,
+    state text,
+    how text,
+    sure boolean,
+    heard text,
+    recording text,
+    fields jsonb,
+    cover boolean,
+    looked_at timestamp with time zone,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE media_singings (
+    media_id bigserial,
+    at numeric,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE media_energies (
+    media_id bigint,
+    energy numeric NOT NULL,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE past_credits (
+    media_id bigint,
+    composer text,
+    label text,
+    isrc text,
+    PRIMARY KEY (media_id)
+);
+CREATE TABLE rotation_dates (
+    id bigserial,
+    station_id bigint,
+    media_id bigint,
+    since timestamp with time zone NOT NULL,
+    PRIMARY KEY (id)
+);
+CREATE TABLE passages (
+    id bigserial,
+    station_id bigint,
+    from_id bigint,
+    to_id bigint,
+    "out" numeric,
+    "in" numeric,
+    long numeric,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE jingles (
+    id bigserial,
+    station_id bigint,
+    name text,
+    text text,
+    voice text,
+    speed numeric,
+    bed_id bigint,
+    bed_from numeric,
+    tone text,
+    effect text,
+    said text,
+    media_id bigint,
+    PRIMARY KEY (id)
+);
+CREATE TABLE auditions (
+    id bigserial,
+    station_id bigint,
+    media_id bigint,
+    start numeric,
+    clip text,
+    open boolean,
+    choice text,
+    yes bigint,
+    no bigint,
+    created_at timestamp with time zone,
+    closed_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
+CREATE TABLE audition_votes (
+    audition_id bigint,
+    ip_hash text,
+    likes boolean,
+    created_at timestamp with time zone,
+    PRIMARY KEY (audition_id, ip_hash)
 );
 CREATE TABLE month_pages (
     id bigserial,
@@ -544,6 +639,8 @@ CREATE TABLE mounts (
     custom_url text,
     intro_path text,
     max_listener_hours bigint,
+    sound text,
+    ear jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE music_sources (
@@ -962,6 +1059,9 @@ CREATE TABLE stations (
     harbor_pass text,
     local_ads boolean DEFAULT false,
     alexa jsonb,
+    audition jsonb,
+    rotation jsonb,
+    energy jsonb,
     PRIMARY KEY (id)
 );
 CREATE TABLE storage_locations (
@@ -989,6 +1089,10 @@ CREATE TABLE storage_locations (
     mirror_at timestamp with time zone,
     mirror_error text,
     doubles text,
+    xray text,
+    details text,
+    acoust_id text,
+    singing text,
     PRIMARY KEY (id)
 );
 CREATE TABLE streamers (
@@ -1198,6 +1302,17 @@ CREATE TABLE webhooks (
 );
 CREATE INDEX idx_audit_logs_change ON audit_logs (change);
 CREATE INDEX idx_media_pairs_b_id ON media_pairs (b_id);
+CREATE INDEX idx_media_xrays_worst ON media_xrays (worst);
+CREATE INDEX idx_media_details_state ON media_details (state);
+CREATE UNIQUE INDEX idx_rotation_date ON rotation_dates (station_id, media_id);
+CREATE INDEX idx_rotation_dates_media_id ON rotation_dates (media_id);
+CREATE UNIQUE INDEX idx_passage ON passages (station_id, from_id, to_id);
+CREATE INDEX idx_passages_from_id ON passages (from_id);
+CREATE INDEX idx_passages_to_id ON passages (to_id);
+CREATE INDEX idx_jingles_station_id ON jingles (station_id);
+CREATE INDEX idx_jingles_media_id ON jingles (media_id);
+CREATE INDEX idx_auditions_station_id ON auditions (station_id);
+CREATE INDEX idx_auditions_media_id ON auditions (media_id);
 CREATE UNIQUE INDEX idx_month_page ON month_pages (station_id, campaign_id, month);
 CREATE INDEX idx_month_posts_hash ON month_posts (hash);
 CREATE UNIQUE INDEX idx_month_posts_station_id ON month_posts (station_id);
@@ -1334,6 +1449,16 @@ CREATE INDEX idx_webhooks_station_id ON webhooks (station_id);
 ALTER TABLE media_pairs ADD CONSTRAINT fk_media_pairs_a FOREIGN KEY (a_id) REFERENCES media(id) ON DELETE CASCADE;
 ALTER TABLE media_pairs ADD CONSTRAINT fk_media_pairs_b FOREIGN KEY (b_id) REFERENCES media(id) ON DELETE CASCADE;
 ALTER TABLE media_sounds ADD CONSTRAINT fk_media_sounds_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_xrays ADD CONSTRAINT fk_media_xrays_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_details ADD CONSTRAINT fk_media_details_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_singings ADD CONSTRAINT fk_media_singings_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE media_energies ADD CONSTRAINT fk_media_energies_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE rotation_dates ADD CONSTRAINT fk_rotation_dates_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE passages ADD CONSTRAINT fk_passages_from FOREIGN KEY (from_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE passages ADD CONSTRAINT fk_passages_to FOREIGN KEY (to_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE jingles ADD CONSTRAINT fk_jingles_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE SET NULL;
+ALTER TABLE auditions ADD CONSTRAINT fk_auditions_media FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE;
+ALTER TABLE audition_votes ADD CONSTRAINT fk_audition_votes_audition FOREIGN KEY (audition_id) REFERENCES auditions(id) ON DELETE CASCADE;
 ALTER TABLE month_sponsors ADD CONSTRAINT fk_month_sponsors_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE;
 ALTER TABLE api_keys ADD CONSTRAINT fk_api_keys_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE episodes ADD CONSTRAINT fk_episodes_podcast FOREIGN KEY (podcast_id) REFERENCES podcasts(id) ON DELETE CASCADE;

@@ -3,17 +3,27 @@
 
 mod cut;
 mod demo;
+pub mod effects;
+mod energy;
+mod examine;
 mod id3;
 mod input;
 mod ladder;
+mod singing;
+mod tags;
 pub mod tempo;
 pub mod twin;
+pub mod xray;
 
 pub use cut::{Cut, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};
+pub use energy::listen;
+pub use examine::{Examined, Wish, examine};
 pub use input::{from_pipe, input, input_from};
 pub use ladder::{COPIES, PIECE, Pieces, SOUND, heaviest, still, two_copies, weight};
-pub use tempo::{Tempo, measure, near_keys};
+pub use singing::singing;
+pub use tags::{Cover, is_words, write_tags};
+pub use tempo::{Tempo, near_keys};
 
 use base::{Message, err};
 use input::{file, picture};
@@ -340,10 +350,11 @@ fn numbers(r: &Regex, s: &str) -> Vec<f64> {
     r.captures_iter(s).filter_map(|c| c[1].parse().ok()).collect()
 }
 
+const ANALYSIS: &str = "silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet";
+
 /// Measures how loud a file sounds (EBU R128), and the silence at its two ends, in one pass.
 pub async fn analyze(p: &Path, duration: f64) -> Result<Analysis> {
-    let look = "-vn -af silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet -f null -";
-    let (_, said) = run("ffmpeg", 15 * MINUTE, args!["-hide_banner -nostats", input(p), look]).await?;
+    let (_, said) = run("ffmpeg", 15 * MINUTE, args!["-hide_banner -nostats", input(p), "-vn -af", ANALYSIS, "-f null -"]).await?;
     Ok(read_analysis(&String::from_utf8_lossy(&said), duration))
 }
 
@@ -428,37 +439,6 @@ pub async fn waveform(p: &Path, points: usize, duration: f64) -> Result<Vec<i64>
     Ok(out)
 }
 
-/// Rewrites some tags and keeps all the others (ReplayGain, MusicBrainz, dates…). The result is another file.
-pub async fn write_tags(src: &Path, dst: &Path, tags: &[(String, String)], art: Option<&Path>) -> Result<()> {
-    let kind = ending(&src.to_string_lossy());
-    let in_stream = matches!(&*kind, "ogg" | "oga" | "opus");
-    let art = art.filter(|_| matches!(&*kind, "mp3" | "m4a" | "flac"));
-    let mut a = args!["-v error -y", input(src)];
-    match art {
-        Some(p) => a.extend(args![picture(p), "-map 0:a -map 1:v"]),
-        None => a.extend(args!["-map 0"]),
-    }
-    a.extend(args!["-c copy -map_metadata 0"]);
-    if art.is_some() {
-        a.extend(args!["-disposition:v:0 attached_pic -metadata:s:v", "title=Album cover".to_string(), "-metadata:s:v", "comment=Cover (front)".to_string()]);
-    }
-    if kind == "mp3" {
-        a.extend(args!["-id3v2_version 3 -write_id3v1 1"]);
-    }
-    for (k, v) in tags {
-        a.extend(args![if in_stream { "-metadata:s:a:0" } else { "-metadata" }, format!("{k}={v}")]);
-    }
-    a.push(file(dst));
-    run("ffmpeg", 5 * MINUTE, a).await?;
-    match (probe(src).await, probe(dst).await) {
-        (Ok(x), Ok(y)) if (x.duration - y.duration).abs() <= 1.0 => Ok(()),
-        _ => {
-            let _ = tokio::fs::remove_file(dst).await;
-            Err(err("the_rewritten_file_is_damaged", &[]).into())
-        }
-    }
-}
-
 /// Moves the sound of a file into another kind of file, without compressing it again.
 pub async fn rewrap(src: &Path, dst: &Path) -> Result<()> {
     run("ffmpeg", 5 * MINUTE, args!["-v error -y", input(src), "-vn -map 0:a:0 -c copy", file(dst)]).await?;
@@ -485,8 +465,13 @@ pub async fn convert(src: &Path, dst: &Path, format: &str, kbps: i64) -> Result<
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// A file with half a minute of sound.
+    pub async fn made(p: &Path, how: Vec<String>) {
+        run("ffmpeg", MINUTE, args!["-y -v error -f lavfi -i", "sine=440:d=30".to_string(), "-af volume=-12dB -ac 2 -ar 48000", how, file(p)]).await.unwrap();
+    }
 
     #[test]
     fn analysis() {
@@ -508,7 +493,7 @@ mod tests {
         convert(&wav, &mp3, "mp3", 128).await.unwrap();
         run("ffmpeg", MINUTE, args!["-v error -y -f lavfi -i color=red:s=300x200 -frames:v 1", file(&art)]).await.unwrap();
         let out = at("b.mp3");
-        write_tags(&mp3, &out, &[("title".into(), "Però: a = b".into()), ("artist".into(), "The Band".into())], Some(&art)).await.unwrap();
+        write_tags(&mp3, &out, &[("title".into(), "Però: a = b".into()), ("artist".into(), "The Band".into())], Cover::New(&art)).await.unwrap();
         let i = probe(&out).await.unwrap();
         assert!(i.has_art && !i.has_video && i.tags["title"] == "Però: a = b" && (i.duration - 3.2).abs() < 0.1, "{i:?}");
         extract_art(&out, &at("cover.jpg"), &i).await.unwrap();

@@ -260,7 +260,9 @@ async fn new_key(c: Ctx) -> Answer {
 }
 
 async fn delete_key(c: Ctx) -> Answer {
-    c.app.db.run("DELETE FROM api_keys WHERE user_id = $1 AND id = $2", &[&c.me().id, &c.piece("id")]).await?;
+    let Some(k) = c.app.db.one::<ApiKey>("WHERE user_id = $1 AND id = $2", &[&c.me().id, &c.piece("id")]).await? else { return c.ok() };
+    c.app.db.run("DELETE FROM api_keys WHERE user_id = $1 AND id = $2", &[&k.user_id, &k.id]).await?;
+    c.audit("delete", "api_key", &k.id, &k.comment, Default::default()).await;
     c.ok()
 }
 

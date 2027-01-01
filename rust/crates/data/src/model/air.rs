@@ -234,6 +234,11 @@ pub struct LiveSession {
 }
 
 impl LiveSession {
+    /// Who was live.
+    pub fn who(&self) -> &str {
+        self.streamer.as_ref().map_or(&self.host, |s| if s.display_name.is_empty() { &s.username } else { &s.display_name })
+    }
+
     /// The file to use for a show: the recording or its cleaned copy, as the station wants.
     pub fn sound(&self) -> &str {
         if self.clean_used && !self.clean_path.is_empty() { &self.clean_path } else { &self.recording_path }

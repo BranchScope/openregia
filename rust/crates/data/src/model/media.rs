@@ -35,6 +35,8 @@ pub struct Media {
     pub fade_out: Option<f64>,
     /// The second where the next track starts.
     pub start_next: Option<f64>,
+    /// Where the singing starts, put by hand. Negative: nobody sings.
+    pub vocals: Option<f64>,
 
     pub loudness: Option<f64>,
     pub true_peak: Option<f64>,
@@ -56,6 +58,10 @@ pub struct Media {
     pub custom: BTreeMap<String, String>,
     #[col(none)]
     pub playlists: Vec<PlaylistRef>,
+    /// Kinds of what is wrong in the file.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[col(none)]
+    pub faults: Vec<String>,
 }
 
 /// Where the beats of a track are at its two ends.

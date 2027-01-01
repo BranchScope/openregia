@@ -3,7 +3,7 @@
 use crate::crud::{Resource, register};
 use crate::{Answer, Ctx, Fault, Table, bad};
 use data::{Announcement, Clock, ClockSlot, Playlist, Time};
-use radio::plan::{ANNOUNCEMENT, PLAYLIST};
+use radio::plan::{ANNOUNCEMENT, PLAYLIST, ROTATION};
 
 pub fn routes(r: &mut Table) {
     register::<Clock>(r);
@@ -51,7 +51,7 @@ impl Resource for Clock {
                         return Err(bad("choose_the_announcement"));
                     }
                 }
-                _ => *x = ClockSlot { at: x.at, r#do: "rotation".into(), ..Default::default() },
+                _ => *x = ClockSlot { at: x.at, r#do: ROTATION.into(), ..Default::default() },
             }
         }
         m.slots.sort_by_key(|s| s.at);

@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::Path;
 
 /// Reads the artists of an MP3. ffmpeg stops at the first one, while ID3 can hold as many as needed: in the field of the artist, and
@@ -65,6 +65,52 @@ fn values(b: &[u8]) -> Vec<String> {
         _ => String::from_utf8_lossy(b).into_owned(),
     };
     s.trim_end_matches('\0').split('\0').map(|v| v.replace('\u{FFFD}', "").trim().to_string()).collect()
+}
+
+/// Puts the words of a song in the place ID3 has for them, and takes away the ones that were elsewhere. It is for the files that ffmpeg has just
+/// written: a simple header, version 3.
+pub fn write_words(p: &Path, lang: &str, words: &str) -> std::io::Result<()> {
+    let mut f = File::open(p)?;
+    let mut h = [0; 10];
+    f.read_exact(&mut h)?;
+    if &h[..3] != b"ID3" || h[3] != 3 || h[5] != 0 {
+        return Ok(());
+    }
+    let mut old = vec![0; sizes(&h[6..], true)];
+    f.read_exact(&mut old)?;
+    let (mut b, mut out) = (&old[..], vec![]);
+    while b.len() > 10 && b[0] != 0 {
+        let Some((frame, next)) = b.split_at_checked(10 + sizes(&b[4..], false)) else { break };
+        b = next;
+        let other = &frame[..4] == b"TXXX" && values(&frame[10..]).first().is_some_and(|k| crate::tags::is_words(k));
+        if &frame[..4] != b"USLT" && !other {
+            out.extend(frame);
+        }
+    }
+    if !words.is_empty() {
+        let mut body = vec![1];
+        body.extend(lang.as_bytes());
+        body.extend([0xff, 0xfe, 0, 0, 0xff, 0xfe]); // no title, then the words, in UTF-16
+        body.extend(words.encode_utf16().flat_map(u16::to_le_bytes));
+        out.extend(b"USLT");
+        out.extend((body.len() as u32).to_be_bytes());
+        out.extend([0, 0]);
+        out.extend(body);
+    }
+    out.extend([0; 1024]); // some room, for the programs that write in place
+    if out.len() >= 1 << 28 {
+        return Ok(());
+    }
+    (0..4).for_each(|i| h[6 + i] = (out.len() >> (21 - 7 * i) & 0x7f) as u8);
+    let tmp = p.with_extension("id3");
+    let mut write = || {
+        let mut t = File::create(&tmp)?;
+        t.write_all(&h)?;
+        t.write_all(&out)?;
+        std::io::copy(&mut f, &mut t)?;
+        std::fs::rename(&tmp, p)
+    };
+    write().inspect_err(|_| drop(std::fs::remove_file(&tmp)))
 }
 
 #[cfg(test)]

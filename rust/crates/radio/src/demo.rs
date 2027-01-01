@@ -77,7 +77,7 @@ impl App {
         let (mp3, out) = (self.tmp(&format!("{}.mp3", token(8))), self.tmp(&format!("{}.mp3", token(8))));
         let r = async {
             files::convert(wav, &mp3, "mp3", 192).await?;
-            files::write_tags(&mp3, &out, tags, None).await?;
+            files::write_tags(&mp3, &out, tags, files::Cover::Keep).await?;
             let m = self.store_upload(st.media_storage_id, name, &out).await?;
             self.add_to_playlist(playlist, &[m.id], false).await?;
             Ok(())

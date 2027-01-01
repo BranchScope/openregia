@@ -10,7 +10,7 @@ pub(crate) struct Keep<'a> {
 }
 
 /// What a track takes from the other ones.
-const TAKEN: [&str; 20] = [
+const TAKEN: [&str; 21] = [
     "song_id",
     "title",
     "artist",
@@ -29,6 +29,7 @@ const TAKEN: [&str; 20] = [
     "cue_in",
     "cue_out",
     "start_next",
+    "vocals",
     "fade_in",
     "fade_out",
 ];
@@ -65,9 +66,10 @@ async fn places(tx: &Tx, old: &Media, m: &Media, gone: &[i64], stations: &[i64],
     let sql =
         "UPDATE song_histories SET media_id = $1, song_id = $3, title = $4, artist = $5, album = $6 WHERE media_id = ANY($2) OR media_id = $1 AND song_id = ANY($7)";
     tx.run(sql, &[keep, &gone, song, &m.title, &m.artist, &m.album, &songs]).await?;
-    for table in ["song_requests", "pads", "fetches"] {
+    for table in ["song_requests", "pads", "fetches", "auditions"] {
         tx.run(&format!("UPDATE {table} SET media_id = $1 WHERE media_id = ANY($2)"), &[keep, &gone]).await?;
     }
+    tx.run("UPDATE jingles SET bed_id = $1 WHERE bed_id = ANY($2)", &[keep, &gone]).await?;
     let sql = "UPDATE episodes SET media_id = $1, media_name = $3, mime = $4, size = $5, length = $6::float8 WHERE media_id = ANY($2)";
     tx.run(sql, &[keep, &gone, &base_name(&m.path), &files::mime(&m.path), &old.size, &m.length]).await?;
     let sql = "UPDATE track_lyrics SET media_id = $1, song_id = $3 WHERE media_id = (SELECT media_id FROM track_lyrics WHERE media_id = ANY($2) AND text <> '' ORDER BY media_id LIMIT 1)

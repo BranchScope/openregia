@@ -141,8 +141,8 @@ async fn save(c: &Ctx, l: &mut StorageLocation) -> Result<(), Fault> {
     if l.adapter == "local" {
         let root = c.cfg().data.to_string_lossy().trim_end_matches('/').to_string();
         if l.path.is_empty() {
-            let name = if l.name.is_empty() { token(5) } else { l.name.clone() };
-            l.path = format!("{root}/{}/{}", l.r#type, slug(&name));
+            let name = Some(slug(&l.name)).filter(|s| !s.is_empty()).unwrap_or_else(|| token(6).to_lowercase());
+            l.path = format!("{root}/{}/{name}", l.r#type);
         }
         l.path = format!("/{}", clean(&l.path));
         if !under(&l.path, &root) || l.path == root {

@@ -340,7 +340,10 @@ impl Resource for Announcement {
         check_hours(&m.days, m.start_time, m.end_time)
     }
 
-    async fn after(c: &Ctx, _: Option<&Self>, m: Option<&Self>) {
+    async fn after(c: &Ctx, old: Option<&Self>, m: Option<&Self>) {
+        if let (Some(old), None) = (old, m) {
+            c.clocks_without(|x| x.r#do == radio::plan::ANNOUNCEMENT && x.announce_id == old.id).await;
+        }
         c.engine().mark_dirty().await;
         if let Some(m) = m {
             // Ready before the first time it is needed.

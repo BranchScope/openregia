@@ -5,9 +5,9 @@ use crate::library::PALETTE;
 use crate::themes::color;
 use crate::{Answer, Ctx, Fault, Response, Table, bad, full, missing};
 use data::kind;
-use data::{GroupMember, Playlist, PlaylistFolder, ScheduleItem, SmartRules, Tx};
+use data::{Clock, ClockSlot, GroupMember, Playlist, PlaylistFolder, ScheduleItem, SmartRules, Tx};
 use http::header::{CONTENT_DISPOSITION, CONTENT_TYPE, HeaderValue};
-use radio::{App, base_name, check_smart, said, song_id, song_text};
+use radio::{App, Noted, base_name, check_smart, said, song_id, song_text};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -54,6 +54,20 @@ pub fn routes(r: &mut Table) {
 }
 
 impl Ctx {
+    /// The clocks go back to the usual rotation at the minutes of something that is not there any more.
+    pub async fn clocks_without(&self, gone: impl Fn(&ClockSlot) -> bool) {
+        for mut k in self.app.db.all::<Clock>("WHERE station_id = $1", &[&self.st.id]).await.noted("the clocks").unwrap_or_default() {
+            let mut changed = false;
+            for x in k.slots.iter_mut().filter(|x| gone(x)) {
+                *x = ClockSlot { at: x.at, r#do: radio::plan::ROTATION.into(), ..Default::default() };
+                changed = true;
+            }
+            if changed {
+                self.app.db.update(&mut k, &["slots"]).await.noted("a clock that used something deleted");
+            }
+        }
+    }
+
     /// A playlist of this station, with its hours and its folders.
     pub async fn playlist(&self, id: i64) -> Result<Playlist, Fault> {
         let mut l = self.app.db.all::<Playlist>("WHERE station_id = $1 AND id = $2", &[&self.st.id, &id]).await?;
@@ -199,6 +213,15 @@ impl Resource for Playlist {
                     g.members = keep;
                     let _ = c.app.db.update(&mut g, &["members"]).await;
                 }
+            }
+            c.clocks_without(|x| x.r#do == radio::plan::PLAYLIST && x.playlist_id == old.id).await;
+            // Its podcasts keep the episodes they have: from now on they are added by hand.
+            let sql = "UPDATE podcasts SET source = 'manual', playlist_id = NULL WHERE station_id = $1 AND playlist_id = $2";
+            c.app.db.run(sql, &[&c.st.id, &old.id]).await.noted("the podcasts of a playlist that is gone");
+            if c.st.next_vote.playlist_id == old.id {
+                let mut st = (*c.st).clone();
+                (st.next_vote.enabled, st.next_vote.playlist_id) = (false, 0); // nothing to choose from
+                c.app.db.update(&mut st, &["next_vote"]).await.noted("the vote for the next track");
             }
         }
         let _ = c.engine().reload().await;

@@ -1718,6 +1718,7 @@ name = "files"
 version = "2.0.0-dev"
 dependencies = [
  "base",
+ "base64 0.22.1",
  "rand 0.9.5",
  "regex",
  "serde",

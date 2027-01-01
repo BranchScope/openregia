@@ -12,6 +12,8 @@ pub const CUT_WITHIN: f64 = 30.0;
 
 pub const PLAYLIST: &str = "playlist";
 pub const ANNOUNCEMENT: &str = "announcement";
+/// Back to the usual music.
+pub const ROTATION: &str = "rotation";
 
 pub(crate) fn hour_of(t: &ZonedDateTime) -> Time {
     Time::from(&t.start_of_hour())

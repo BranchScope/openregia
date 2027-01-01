@@ -1,6 +1,7 @@
 //! The music of the stations: the files, what is written about them, the playlists that are tied to folders.
 
 use crate::artists::{credit_tags, first_tag, split_artists, with_guests};
+use crate::energy::NEEDS_ENERGY;
 use crate::queue::{cues, is_voice};
 use crate::{App, Error, Noted, Result, base_name, clean, clip, ext, hash_token, lower, one_line, refuse, said, song_id, token};
 use data::{BroadcastConfig, CustomField, Media, MediaBeats, Playlist, PlaylistFolder, PlaylistMedia, StorageLocation, Time, UnprocessableMedia};
@@ -45,7 +46,7 @@ pub struct Jobs {
 pub(crate) struct Motion(Mutex<HashMap<i64, Arc<tokio::sync::Mutex<u64>>>>);
 
 impl Motion {
-    fn of(&self, storage: i64) -> Arc<tokio::sync::Mutex<u64>> {
+    pub fn of(&self, storage: i64) -> Arc<tokio::sync::Mutex<u64>> {
         self.0.lock().unwrap().entry(storage).or_default().clone()
     }
 }
@@ -116,7 +117,7 @@ impl App {
         self.path("art/media").join(format!("{unique}.jpg"))
     }
 
-    fn waveform_path(&self, unique: &str) -> PathBuf {
+    pub(crate) fn waveform_path(&self, unique: &str) -> PathBuf {
         self.path("waveforms").join(format!("{unique}.json"))
     }
 
@@ -261,9 +262,17 @@ impl App {
     }
 
     pub(crate) async fn remove_media(&self, ids: &[i64]) -> Result<()> {
+        // The report for the collecting societies is made later: who wrote a track that was played must still be there.
+        let sql = "INSERT INTO past_credits (media_id, composer, label, isrc) SELECT id, composer, label, isrc FROM media m
+			WHERE id = ANY($1) AND (composer <> '' OR label <> '' OR isrc <> '') AND EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id)
+			ON CONFLICT (media_id) DO UPDATE SET composer = excluded.composer, label = excluded.label, isrc = excluded.isrc";
+        self.db.run(sql, &[&ids]).await?;
+        // Without sound they are not published.
+        self.db.run("UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id = ANY($1)", &[&ids]).await?;
         let gone: Vec<String> = self.db.list("DELETE FROM media WHERE id = ANY($1) RETURNING unique_id", &[&ids]).await?;
         for u in gone {
             self.discard_local(&self.media_art(&u)).await;
+            self.discard_local(&self.proposed_art(&u)).await;
             let _ = tokio::fs::remove_file(self.waveform_path(&u)).await;
             let _ = tokio::fs::remove_file(self.print_path(&u)).await;
         }
@@ -301,7 +310,7 @@ impl App {
         (m.title, m.album, m.genre) = (title, tag(&["album"]), tag(&["genre"]));
         (m.isrc, m.year) = (tag(&["isrc", "tsrc"]), clip(&tag(&["date", "year", "tyer"]), 4).into());
         (m.label, m.composer) = (tag(&["publisher", "label", "organization", "tpub"]), tag(&["composer", "tcom"]));
-        if let Some((_, l)) = read.tags.iter().find(|(k, _)| k.starts_with("lyrics") || matches!(&***k, "unsyncedlyrics" | "uslt")) {
+        if let Some((_, l)) = read.tags.iter().find(|(k, _)| files::is_words(k)) {
             m.lyrics = clean(l);
         }
         if m.title.is_empty() {
@@ -446,7 +455,7 @@ impl App {
         Ok(m)
     }
 
-    /// Writes the details changed in the management area back to the file.
+    /// Writes the details changed in the management area back to the file. With the cover, also when it has just been taken away.
     pub async fn save_tags(&self, m: &mut Media, with_art: bool) -> Result<()> {
         if m.has_video {
             return Ok(()); // writing a video again would be slow, and its picture is not a cover
@@ -462,16 +471,16 @@ impl App {
         // Also a single one, when it looks like there are more. An old list goes away.
         let list = m.artists.len() > 1 || with_guests(split_artists(&m.artist), &m.title).len() != m.artists.len();
         tags.push(("ARTISTS".into(), if list { m.artists.join(";") } else { String::new() }));
-        if !m.isrc.is_empty() {
-            tags.push((if kind == ".mp3" { "TSRC" } else { "ISRC" }.into(), m.isrc.clone()));
-        }
-        if !m.lyrics.is_empty() {
-            tags.push(("lyrics".into(), m.lyrics.clone()));
-        }
-        let tmp = self.tmp(&kind);
-        let art = (with_art && m.art_at > 0).then(|| self.media_art(&m.unique_id));
+        tags.push((if kind == ".mp3" { "TSRC" } else { "ISRC" }.into(), m.isrc.clone()));
+        tags.push(("lyrics".into(), m.lyrics.clone()));
+        let (tmp, art) = (self.tmp(&kind), self.media_art(&m.unique_id));
+        let art = match with_art {
+            true if m.art_at > 0 => files::Cover::New(&art),
+            true => files::Cover::Gone,
+            false => files::Cover::Keep,
+        };
         let done = async {
-            files::write_tags(&src, &tmp, &tags, art.as_deref()).await?;
+            files::write_tags(&src, &tmp, &tags, art).await?;
             d.put(&m.path, &tmp).await?;
             Result::<store::Info>::Ok(d.stat(&m.path).await?)
         }
@@ -488,7 +497,7 @@ impl App {
         if let Ok(b) = tokio::fs::read(&p).await {
             return Ok(b);
         }
-        let points = files::waveform(&self.file_of(m).await?, 1600, m.length).await?;
+        let points = files::waveform(&self.file_of(m).await?, crate::xray::POINTS, m.length).await?;
         let b = serde_json::to_vec(&points)?;
         let _ = tokio::fs::write(&p, &b).await;
         Ok(b)
@@ -621,7 +630,14 @@ impl App {
     async fn analyze_media(&self, id: i64) -> Result<()> {
         let Some(mut m) = self.db.get::<Media>(id).await?.filter(|m| !m.analyzed) else { return Ok(()) };
         let p = self.file_of(&m).await?;
-        match files::analyze(&p, m.length).await {
+        // With an X-ray to take, everything in one pass. When the processor has other things to do, it waits for its moment.
+        let (wanted, calm) = (self.wants_xray(&m).await?, self.calm());
+        let looked = if wanted && calm { self.examine(&mut m, &p, true).await.noted("an X-ray").and_then(|x| x.analysis) } else { None };
+        let heard = match looked {
+            Some(a) => Ok(a),
+            None => files::analyze(&p, m.length).await,
+        };
+        match heard {
             Ok(r) => {
                 (m.loudness, m.true_peak, m.auto_cue_in, m.auto_cue_out) = (Some(r.loudness), Some(r.true_peak), Some(r.cue_in), Some(r.cue_out));
             }
@@ -631,9 +647,13 @@ impl App {
         }
         m.analyzed = true;
         self.db.update(&mut m, &["analyzed", "loudness", "true_peak", "auto_cue_in", "auto_cue_out"]).await?;
-        let needed: i64 = self.db.value(&format!("SELECT count(*) FROM media m WHERE m.id = $1 AND {NEEDS_TEMPO}"), &[&id]).await?;
+        let needed: i64 = self.db.value(&format!("SELECT count(*) FROM media m WHERE m.id = $1 AND ({NEEDS_TEMPO} OR {NEEDS_ENERGY})"), &[&id]).await?;
         if needed > 0 {
             let _ = self.jobs.measure.try_send(id);
+        }
+        if wanted && !calm {
+            let me = self.arc();
+            tokio::spawn(async move { me.take_xrays(m.storage_id).await });
         }
         Ok(())
     }
@@ -650,7 +670,7 @@ impl App {
 
     pub async fn measure_missing(&self) -> Result<()> {
         if waiting(&self.jobs.measure) == 0 {
-            for id in self.db.list::<i64>(&format!("SELECT m.id FROM media m WHERE {NEEDS_TEMPO} LIMIT 5000"), &[]).await? {
+            for id in self.db.list::<i64>(&format!("SELECT m.id FROM media m WHERE ({NEEDS_TEMPO}) OR ({NEEDS_ENERGY}) ORDER BY m.id LIMIT 5000"), &[]).await? {
                 let _ = self.jobs.measure.try_send(id);
             }
         }
@@ -658,21 +678,33 @@ impl App {
     }
 
     async fn measure_media(&self, id: i64) -> Result<()> {
+        self.give_way().await;
         let _one = self.jobs.measuring.lock().await;
-        let Some(mut m) = self.db.get::<Media>(id).await?.filter(|m| !m.measured) else { return Ok(()) };
+        let energy = self.db.value::<bool>(&format!("SELECT EXISTS (SELECT 1 FROM media m WHERE m.id = $1 AND {NEEDS_ENERGY})"), &[&id]).await?;
+        let Some(mut m) = self.db.get::<Media>(id).await?.filter(|m| !m.measured || energy) else { return Ok(()) };
         let d = self.driver(m.storage_id).await?;
         let p = d.local(&m.path).await?;
         let start = std::time::Instant::now();
         let (from, to) = cues(&m, &BroadcastConfig { auto_cue: true, ..Default::default() });
-        (m.measured, m.bpm, m.key, m.beats) = (true, 0.0, String::new(), MediaBeats::default());
-        match files::tempo::measure(&p, from, to).await {
-            Ok(t) => {
-                (m.bpm, m.key) = (t.bpm, t.key);
-                m.beats = MediaBeats { r#in: t.r#in, in_period: t.in_period, out: t.out, out_period: t.out_period, out_end: t.out_end, steady: t.steady };
-            }
-            Err(e) => tracing::info!(file = m.path, why = %e, "no tempo"),
+        let (charge, tempo) = match files::listen(&p, from, to, !m.measured).await {
+            Ok((e, t)) => (e, t.unwrap_or_else(|| Err(files::Fail::Other(String::new())))),
+            Err(e) => (-1.0, Err(e)),
+        };
+        if energy {
+            self.keep_energy(id, charge).await?;
+            self.pace.store(start.elapsed().as_millis() as u64, std::sync::atomic::Ordering::Relaxed);
         }
-        self.db.update(&mut m, &["measured", "bpm", "music_key", "beats"]).await?;
+        if !m.measured {
+            (m.measured, m.bpm, m.key, m.beats) = (true, 0.0, String::new(), MediaBeats::default());
+            match tempo {
+                Ok(t) => {
+                    (m.bpm, m.key) = (t.bpm, t.key);
+                    m.beats = MediaBeats { r#in: t.r#in, in_period: t.in_period, out: t.out, out_period: t.out_period, out_end: t.out_end, steady: t.steady };
+                }
+                Err(e) => tracing::info!(file = m.path, why = %e, "no tempo"),
+            }
+            self.db.update(&mut m, &["measured", "bpm", "music_key", "beats"]).await?;
+        }
         if !d.is_local() {
             tokio::time::sleep(start.elapsed() / 2).await; // the connection breathes too
         }

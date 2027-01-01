@@ -34,7 +34,9 @@ pub fn routes(r: &mut Table) {
     });
     on("DELETE", "broadcasts/{id}/video", "streamers", "delete_the_video_of_a_live_show", |c| {
         Box::pin(async move {
-            c.app.delete_show_video(&c.st, &mut c.live_session().await?).await?;
+            let mut l = c.live_session().await?;
+            c.app.delete_show_video(&c.st, &mut l).await?;
+            c.audit("delete", "recording", l.id, &c.show_name(&l), Default::default()).await;
             c.ok()
         })
     });
@@ -43,6 +45,7 @@ pub fn routes(r: &mut Table) {
             let mut l = c.live_session().await?;
             c.app.delete_recording(&c.st, &mut l).await?;
             c.app.db.delete::<LiveSession>(l.id).await?;
+            c.audit("delete", "recording", l.id, &c.show_name(&l), Default::default()).await;
             c.ok()
         })
     });
@@ -160,6 +163,7 @@ async fn photo(c: Ctx) -> Answer {
     c.app.save_image(&c.picture_in().await?, &to, 1000).await?;
     d.art_at = Time::now().unix();
     c.app.db.update(&mut d, &["art_at"]).await?;
+    c.new_picture("dj", d.id, either(&d.display_name, &d.username), true).await;
     c.ok()
 }
 

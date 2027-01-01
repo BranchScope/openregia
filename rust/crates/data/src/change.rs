@@ -25,6 +25,8 @@ pub struct Change {
     pub wrote: AtomicBool,
     /// It is in the activity log.
     pub said: AtomicBool,
+    /// The name of what it was done to.
+    pub about: Mutex<String>,
     /// How many files went to the bin.
     pub files: AtomicI64,
     until: AtomicI64,

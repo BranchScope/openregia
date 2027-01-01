@@ -143,8 +143,13 @@ impl App {
     }
 
     /// Whether the server has nothing better to do.
-    fn spare(&self) -> bool {
-        !self.passive() && !self.on_show() && self.vitals.cannot_wait() < BUSY
+    pub(crate) fn spare(&self) -> bool {
+        !self.on_show() && self.calm()
+    }
+
+    /// Whether there is processor left for what can wait.
+    pub(crate) fn calm(&self) -> bool {
+        !self.passive() && self.vitals.cannot_wait() < BUSY
     }
 
     /// Makes one. `turn` is the one of the heavy works.

@@ -30,7 +30,10 @@ mod config;
 mod credits;
 mod crowd;
 mod demo;
+mod details;
 mod doubles;
+mod encyclopedia;
+pub mod energy;
 pub mod engine;
 mod error;
 pub mod extensions;
@@ -41,10 +44,12 @@ pub mod find;
 mod geo;
 pub mod gifts;
 pub mod goal;
+mod going;
 mod handover;
 mod health;
 pub mod https;
 pub mod hub;
+pub mod intro;
 mod keep;
 mod kept;
 mod keys;
@@ -89,6 +94,7 @@ mod shared;
 mod shifts;
 mod shop;
 mod shows;
+mod singing;
 mod smart;
 pub mod standby;
 mod stations;
@@ -108,6 +114,7 @@ mod vitals;
 pub mod voice;
 pub mod webhooks;
 pub mod xml;
+mod xray;
 
 pub use advice::{Advice, Tip};
 pub use agent::{Agent, agent};
@@ -126,7 +133,9 @@ pub use chat::{ChatMessage, ChatSource};
 pub use computers::{SYSTEMS, computer_program, new_computer_key};
 pub use config::{Config, env};
 pub use crowd::{CrowdQuality, CrowdRun, CrowdState, CrowdStep, CrowdVerdict, CrowdWay, CrowdWork};
+pub use details::{Agreed, Detailed, Details, is_search, lacks};
 pub use doubles::{ALWAYS, Copy, Group, Groups, Hunt, ONCE};
+pub use encyclopedia::{Lookup, why_not};
 pub use engine::Engine;
 pub use error::{Error, Network, Noted, Result, other};
 pub use feed::Line;
@@ -149,6 +158,7 @@ pub use rehearsal::{Rehearsal, Rehearsed, Remark};
 pub use settings::Settings;
 pub use shifts::Turn;
 pub use shop::{ShopFile, ShopItem};
+pub use singing::{Listening, Singing};
 pub use smart::check_smart;
 pub use stations::valid_short_name;
 pub use tasks::listen_span;
@@ -161,6 +171,7 @@ pub use updates::{Release, Updates, newer};
 pub use vault::locked;
 pub use viewers::Away;
 pub use vitals::{Warning, Work};
+pub use xray::{Rayed, Xrays, longest};
 
 use arc_swap::ArcSwap;
 use data::{Db, Role, StorageLocation, Time};
@@ -226,7 +237,13 @@ pub struct App {
     autos: automations::Automations,
     exts: extensions::Extensions,
     shop: shop::Shop,
-    lookups: credits::Lookups,
+    lookups: encyclopedia::Lookups,
+    /// The X-rays of the files, the missing details and where the singing starts: who is being looked at, by storage.
+    rays: going::Going<xray::Ray>,
+    seeking: going::Going<details::Seek>,
+    listening: going::Going<()>,
+    /// Milliseconds that the last track took to be listened to, for its energy.
+    pace: AtomicU64,
     moving: transfer::Transfers,
     lines: line::Lines,
     phones: phone::Phones,
@@ -240,6 +257,7 @@ pub struct App {
     quick: quick::Quick,
     clips: clips::Clips,
     cleaning: cleaned::Cleaning,
+    fitting: tokio::sync::Mutex<()>,
     alexa: alexa::Skills,
     counting: tokio::sync::Mutex<()>, // the page of a month, one at a time
     posting: tokio::sync::Mutex<()>,
@@ -257,10 +275,11 @@ pub struct App {
 /// The last version that used the database. Those of 1.x do not write it.
 const OPENED_BY: &str = "opened_by";
 
-const FOLDERS: [&str; 20] = [
+const FOLDERS: [&str; 21] = [
     "stations",
     "ads",
     "art/media",
+    "art/proposed",
     "art/station",
     "art/podcast",
     "art/episode",
@@ -342,10 +361,15 @@ impl App {
             exts: Default::default(),
             shop: Default::default(),
             lookups: Default::default(),
+            rays: Default::default(),
+            seeking: Default::default(),
+            listening: Default::default(),
+            pace: Default::default(),
             moving: Default::default(),
             lines: Default::default(),
             clips: Default::default(),
             cleaning: Default::default(),
+            fitting: Default::default(),
             alexa: Default::default(),
             counting: Default::default(),
             posting: Default::default(),

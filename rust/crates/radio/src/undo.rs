@@ -21,9 +21,10 @@ pub(crate) const DAYS: i64 = 30;
 
 /// What people set up. For each table, the columns that the program writes by itself: they are not put back. Not here: what happened
 /// (who listened, what was played), what is happening (the queue), and what lets people in.
-const TABLES: [(&str, &[&str]); 49] = [
+const TABLES: [(&str, &[&str]); 55] = [
     ("alarms", &[]),
     ("announcements", &[]),
+    ("auditions", &["yes", "no"]),
     ("automations", &["last_run", "last_error"]),
     ("bot_accounts", &["session", "open"]),
     ("bot_calls", &["asked"]),
@@ -39,15 +40,19 @@ const TABLES: [(&str, &[&str]); 49] = [
     ("given_shows", &["listeners", "on_air", "seen_at", "page", "partner", "key", "hash"]),
     ("goals", &[]),
     ("hls_streams", &[]),
+    ("jingles", &[]),
     ("live_sessions", &["ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"]),
     ("live_videos", &[]),
     ("media", &["size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"]),
+    ("media_details", &["how", "sure", "heard", "recording", "fields", "cover", "looked_at"]),
+    ("media_xrays", &["faults", "worst", "codec", "kbps", "lossless", "looked_at"]),
     ("month_pages", &[]),
     ("month_posts", &["last", "key", "hash"]),
     ("month_sponsors", &["key", "hash"]),
     ("mounts", &[]),
     ("music_sources", &["away"]),
     ("pads", &[]),
+    ("passages", &[]),
     ("phone_lines", &[]),
     ("playlist_folders", &[]),
     ("playlist_media", &["shuffle_pos", "pending"]),
@@ -57,6 +62,7 @@ const TABLES: [(&str, &[&str]); 49] = [
     ("relays", &[]),
     ("role_permissions", &[]),
     ("roles", &[]),
+    ("rotation_dates", &[]),
     ("rundowns", &[]),
     ("schedule_items", &[]),
     ("setting_rows", &[]),
@@ -64,7 +70,7 @@ const TABLES: [(&str, &[&str]); 49] = [
     ("shifts", &[]),
     ("shows", &["announced_for", "alerted_at"]),
     ("stations", &["local_ads"]),
-    ("storage_locations", &["used_bytes", "mirror_at", "mirror_error", "doubles"]),
+    ("storage_locations", &["used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"]),
     ("streamers", &["password_hash", "blocked_until", "reminded_at"]),
     ("taken_shows", &["listeners", "checked_at", "aired_at", "error"]),
     ("track_lyrics", &[]),
@@ -78,7 +84,9 @@ const NEWER: [(&str, &[&str]); 3] = [("station_apps", &["version", "code", "made
 
 /// Tables that only say what goes with what, with the tables they point at: when one of the two is not there any more, the rest is put
 /// back.
-const LINKED: [(&str, &[(&str, &str)]); 4] = [
+const LINKED: [(&str, &[(&str, &str)]); 6] = [
+    ("rotation_dates", &[("media_id", "media")]),
+    ("passages", &[("from_id", "media"), ("to_id", "media")]),
     ("playlist_media", &[("playlist_id", "playlists"), ("media_id", "media")]),
     ("playlist_folders", &[("playlist_id", "playlists")]),
     ("user_roles", &[("user_id", "users"), ("role_id", "roles")]),
@@ -86,7 +94,21 @@ const LINKED: [(&str, &[(&str, &str)]); 4] = [
 ];
 
 /// Tables whose rows need another one to be there first.
-const BELONGS: [&str; 9] = ["playlist_media", "playlist_folders", "schedule_items", "user_roles", "role_permissions", "live_sessions", "pads", "given_shows", "episodes"];
+const BELONGS: [&str; 13] = [
+    "media_xrays",
+    "media_details",
+    "playlist_media",
+    "playlist_folders",
+    "schedule_items",
+    "user_roles",
+    "role_permissions",
+    "live_sessions",
+    "pads",
+    "jingles",
+    "auditions",
+    "given_shows",
+    "episodes",
+];
 
 /// What a track says of itself in the file too.
 const TAGS: [&str; 11] = ["title", "artist", "artists", "album", "genre", "lyrics", "isrc", "year", "label", "composer", "art_at"];
@@ -299,6 +321,8 @@ pub(crate) struct Undoing<'a> {
     retag: BTreeSet<i64>,
     /// Files that went back to their place.
     pub moved: Vec<(bool, Binned)>,
+    /// Files that have their old sound back.
+    pub reread: Vec<(i64, String)>,
     /// What was added brought these, and they go away once the database is all right.
     drop_files: Vec<(i64, String)>,
     drop_stations: Vec<i64>,
@@ -358,6 +382,7 @@ impl<'a> Undoing<'a> {
             touched: Default::default(),
             stations: Default::default(),
             storages: Default::default(),
+            reread: vec![],
             retag: Default::default(),
             moved: vec![],
             drop_files: vec![],
@@ -575,6 +600,9 @@ impl<'a> Undoing<'a> {
         let a = self.app;
         if self.touched.contains("setting_rows") {
             a.load_settings().await.noted("the settings that were put back cannot be read");
+        }
+        for (storage, path) in &self.reread {
+            a.import(*storage, path).await.noted("a file that was put back");
         }
         for id in &self.storages {
             a.storage_changed(*id).await;

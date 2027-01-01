@@ -224,9 +224,14 @@ async fn save_role(c: &Ctx, r: &mut Role) -> Result<(), Fault> {
     if r.is_super {
         return Err(bad("the_administrator_role_cant_be_changed"));
     }
-    let i: Role = c.json_in().await?;
+    let mut i: Role = c.json_in().await?;
     if i.name.trim().is_empty() {
         return Err(bad("give_the_role_a_name"));
+    }
+    // A name that means nothing is left out.
+    i.global.retain(|a| radio::GLOBAL_ACTIONS.iter().any(|k| k.0 == a));
+    for p in &mut i.permissions {
+        p.actions.retain(|a| radio::STATION_ACTIONS.iter().any(|k| k.0 == a));
     }
     // Nobody can grant more than they have.
     let mine = i.global.iter().all(|g| can_global(c.me(), g)) && i.permissions.iter().all(|p| p.actions.iter().all(|a| can_station(c.me(), p.station_id, a)));

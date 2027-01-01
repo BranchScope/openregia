@@ -73,6 +73,7 @@ pub fn routes(r: &mut Table) {
         c.app.save_image(&c.picture_in().await?, &c.app.show_art(sh.id), 1600).await?;
         sh.art_at = Time::now().unix();
         c.app.db.update(&mut sh, &["art_at"]).await?;
+        c.new_picture("show", sh.id, &sh.name, true).await;
         c.ok()
     });
     r.on("GET", &format!("{BASE}/recordings"), "station:podcasts", "recordings_of_a_show", recordings);

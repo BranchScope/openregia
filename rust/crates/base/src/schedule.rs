@@ -5,7 +5,7 @@
 
 use crate::Time;
 use jiff::civil::{Date, date};
-use jiff::tz::TimeZone;
+use jiff::tz::{AmbiguousOffset, TimeZone};
 use jiff::{ToSpan, ZonedDateTime};
 
 /// The margin within which a "single time" slot can start, in seconds.
@@ -36,10 +36,17 @@ impl Occurrence {
     }
 }
 
-/// The moment of a time of day. An hour that the clock skips moves forward, as a clock on the wall would.
+/// The moment of a time of day. When the clocks change, an hour that is skipped is the moment of the change, and one that happens twice is
+/// the first of the two.
 pub fn moment(day: Date, hhmm: i64, zone: &TimeZone) -> Time {
     let t = day.at((hhmm / 100).clamp(0, 23) as i8, (hhmm % 100).clamp(0, 59) as i8, 0, 0);
-    zone.to_ambiguous_zoned_datetime(t).compatible().map(|z| Time::from(&z)).unwrap_or_default()
+    let t = zone.to_ambiguous_zoned_datetime(t);
+    let skipped = matches!(t.offset(), AmbiguousOffset::Gap { .. });
+    let Ok(z) = t.compatible() else { return Time::default() };
+    match zone.preceding(z.timestamp()).next().filter(|_| skipped) {
+        Some(change) => Time::from_millis(change.timestamp().as_millisecond()),
+        None => Time::from(&z),
+    }
 }
 
 /// 1 = Monday … 7 = Sunday.
@@ -161,6 +168,22 @@ mod tests {
         let zone = TimeZone::get("Europe/Rome").unwrap();
         let o = on_day(&It(100, 400, "", "", &[]), date(2027, 3, 28), &zone).unwrap();
         assert_eq!(o.seconds(), 7200.0);
+        // A show of the hour that is skipped begins when the clocks jump, one of the hour that happens twice begins the first time.
+        for (y, m, d, start, end, from, to) in [
+            (2026, 3, 29, 215, 400, "01:00", "02:00"),
+            (2026, 3, 29, 100, 230, "00:00", "01:00"),
+            (2026, 3, 29, 200, 300, "01:00", "01:00"),
+            (2026, 3, 29, 300, 500, "01:00", "03:00"),
+            (2026, 10, 25, 200, 300, "00:00", "02:00"),
+            (2026, 10, 25, 230, 400, "00:30", "03:00"),
+            (2026, 10, 25, 100, 200, "23:00", "00:00"),
+            (2026, 10, 25, 300, 400, "02:00", "03:00"),
+            (2026, 6, 1, 200, 300, "00:00", "01:00"),
+        ] {
+            let o = on_day(&It(start, end, "", "", &[]), date(y, m, d), &zone).unwrap();
+            let at = |t: Time| t.at(&TimeZone::UTC).strftime("%H:%M").to_string();
+            assert_eq!((&*at(o.start), &*at(o.end)), (from, to), "{y}-{m}-{d} from {start} to {end}");
+        }
     }
 
     #[test]

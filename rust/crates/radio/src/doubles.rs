@@ -22,7 +22,7 @@ pub const ONCE: &str = "once";
 /// And those that will arrive.
 pub const ALWAYS: &str = "always";
 
-const HUNTABLE: &str = "storage_id = $1 AND length > 0 AND path NOT LIKE 'Voice clips/%' AND path NOT LIKE 'Voci/%'";
+pub(crate) const HUNTABLE: &str = "storage_id = $1 AND length > 0 AND path NOT LIKE 'Voice clips/%' AND path NOT LIKE 'Voci/%'";
 
 /// How the search is going.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -155,26 +155,38 @@ impl App {
             Err(_) if matches!(d.stat(&m.path).await, Err(Fail::Missing)) => return Ok(()), // the next scan of the library finds out
             Err(e) => return Err(e.into()),
         };
-        let mut s = MediaSound { media_id: m.id, compared: true, ..Default::default() };
-        match twin::print(&p).await {
-            Err(e) => tracing::info!(file = m.path, why = %e, "no fingerprint"),
-            Ok(raw) => {
-                if let Ok(f) = files::format_of(&p).await {
-                    (s.codec, s.kbps, s.rate, s.channels, s.bits, s.lossless) = (f.codec, f.kbps, f.rate, f.channels, f.bits, f.lossless);
+        if self.wants_xray(m).await? && self.calm() {
+            self.examine(&mut m.clone(), &p, false).await?; // everything in one pass
+        } else {
+            match twin::print(&p).await {
+                Err(e) => {
+                    tracing::info!(file = m.path, why = %e, "no fingerprint");
+                    self.db.put(&mut MediaSound { media_id: m.id, compared: true, ..Default::default() }).await?;
                 }
-                s.top = twin::top(&p, m.length).await.unwrap_or(0.0);
-                let marks = sound_of(m.length, (m.auto_cue_in, m.auto_cue_out), twin::unpack(&raw)).marks();
-                if let Some(k) = marks.filter(|_| m.length < twin::LISTENED) {
-                    (s.marks, s.compared) = (twin::pack(&k), false);
-                    tokio::fs::write(self.print_path(&m.unique_id), raw).await?;
+                Ok(raw) => {
+                    let f = files::format_of(&p).await.ok();
+                    self.keep_sound(m, &raw, f.as_ref(), twin::top(&p, m.length).await.unwrap_or(0.0)).await?;
                 }
             }
         }
-        self.db.put(&mut s).await?;
         if !d.is_local() {
             tokio::time::sleep(start.elapsed() / 2).await;
         }
         Ok(())
+    }
+
+    /// Writes down what a track sounds like.
+    pub(crate) async fn keep_sound(&self, m: &Media, raw: &[u8], f: Option<&files::Format>, top: f64) -> Result<()> {
+        let mut s = MediaSound { media_id: m.id, compared: true, top, ..Default::default() };
+        if let Some(f) = f {
+            (s.codec, s.kbps, s.rate, s.channels, s.bits, s.lossless) = (f.codec.clone(), f.kbps, f.rate, f.channels, f.bits, f.lossless);
+        }
+        let marks = sound_of(m.length, (m.auto_cue_in, m.auto_cue_out), twin::unpack(raw)).marks();
+        if let Some(k) = marks.filter(|_| m.length < twin::LISTENED) {
+            (s.marks, s.compared) = (twin::pack(&k), false);
+            tokio::fs::write(self.print_path(&m.unique_id), raw).await?;
+        }
+        Ok(self.db.put(&mut s).await?)
     }
 
     /// Takes the fingerprint of a track from the disk.
@@ -198,6 +210,9 @@ impl App {
     /// For a file that is no longer the one that was listened to. What people said about it stays.
     pub(crate) async fn forget_sound(&self, m: &Media) -> Result<()> {
         let _ = tokio::fs::remove_file(self.print_path(&m.unique_id)).await;
+        for table in ["media_xrays", "media_energies", "media_singings"] {
+            self.db.run(&format!("DELETE FROM {table} WHERE media_id = $1"), &[&m.id]).await?;
+        }
         if self.db.run("DELETE FROM media_sounds WHERE media_id = $1", &[&m.id]).await? > 0 {
             self.db.run("DELETE FROM media_pairs WHERE (a_id = $1 OR b_id = $1) AND NOT apart", &[&m.id]).await?;
         }
@@ -328,14 +343,14 @@ pub struct Groups {
 }
 
 /// What a name says when two recordings that sound alike are not the same thing. Each in the languages of whoever names files.
-static VERSIONS: LazyLock<Regex> = LazyLock::new(|| {
+pub(crate) static VERSIONS: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r"(?i)\b(live|dal vivo|remix|rmx|edit|extended|acoustic|acustic[ao]|unplugged|instrumental|strumentale|karaoke|clean|explicit|remaster(?:ed|izzato)?|demo|cover|bootleg|mashup|dub|reprise)\b",
     )
     .unwrap()
 });
 
-fn words_of(m: &Media) -> Vec<String> {
+pub(crate) fn words_of(m: &Media) -> Vec<String> {
     let all = format!("{} {}", m.title, base_name(&m.path).replace(['_', '-'], " "));
     VERSIONS.find_iter(&all).map(|w| lower(w.as_str())).collect::<BTreeSet<_>>().into_iter().collect()
 }
@@ -526,11 +541,59 @@ impl App {
         let at = ms.iter().position(|c| c.media.id == keep).ok_or_else(changed)?;
         let mut m = ms.remove(at).media;
         let others: Vec<Media> = ms.into_iter().map(|c| c.media).collect();
-        self.inherit(&mut m, &others).await;
+        let failed = self.in_place_of(storage, &mut m, &others).await?;
+        Ok((m, failed))
+    }
+
+    /// Puts another file in the place of a track, which keeps the details that were written for it.
+    pub async fn replace(&self, storage: i64, old: i64, with: i64) -> Result<(Media, Vec<String>)> {
+        let _one = self.hunts.merging.lock().await;
+        if old == with {
+            refuse!("it_is_the_same_file");
+        }
+        let of = async |id: i64| {
+            let m = self.db.one::<Media>("WHERE storage_id = $1 AND id = $2", &[&storage, &id]).await?;
+            m.ok_or_else(|| said!("these_tracks_changed_reload"))
+        };
+        let (o, mut m) = (of(old).await?, of(with).await?);
+        if credited(&o) {
+            (m.title, m.artist, m.artists) = (o.title.clone(), o.artist.clone(), o.artists.clone());
+        }
+        for (mine, his) in [
+            (&mut m.album, &o.album),
+            (&mut m.genre, &o.genre),
+            (&mut m.year, &o.year),
+            (&mut m.label, &o.label),
+            (&mut m.composer, &o.composer),
+            (&mut m.isrc, &o.isrc),
+            (&mut m.lyrics, &o.lyrics),
+        ] {
+            if !his.is_empty() {
+                mine.clone_from(his);
+            }
+        }
+        if o.art_at > 0 {
+            m.art_at = 0; // it takes that one
+        }
+        if [o.cue_in, o.cue_out, o.start_next].iter().any(Option::is_some) {
+            // They move with the music: both have to be known.
+            for x in [&o, &m] {
+                if !tokio::fs::try_exists(self.print_path(&x.unique_id)).await.unwrap_or(false) {
+                    self.study(x).await?;
+                }
+            }
+        }
+        let failed = self.in_place_of(storage, &mut m, &[o]).await?;
+        Ok((m, failed))
+    }
+
+    /// Gives a track the places and the missing details of some others, whose files then go away. Those that could not are in the answer.
+    async fn in_place_of(&self, storage: i64, m: &mut Media, others: &[Media]) -> Result<Vec<String>> {
+        self.inherit(m, others).await;
         let stations = self.storage_stations(storage).await;
-        take_places(&self.db, Keep { stations: &stations, kept: &mut m, others: &others }).await?;
+        take_places(&self.db, Keep { stations: &stations, kept: m, others }).await?;
         let mut failed = vec![];
-        for o in &others {
+        for o in others {
             if let Err(e) = self.delete_path(storage, &o.path).await {
                 tracing::warn!(file = o.path, err = %e, "a double was not deleted");
                 failed.push(note("file_error", &[("file", &base_name(&o.path)), ("error", &e.pack())]));
@@ -539,7 +602,7 @@ impl App {
         for s in stations {
             self.engine(s).songs_changed();
         }
-        Ok((m, failed))
+        Ok(failed)
     }
 
     /// Gives a track what the other copies know and it does not.
@@ -574,7 +637,7 @@ impl App {
             if let (None, Some(a), Some(mine), Some(other)) = (m.amplify, o.amplify, m.loudness, o.loudness) {
                 m.amplify = Some(((a + other - mine) * 10.0).round() / 10.0); // as loud on air as the other one was
             }
-            if [m.cue_in, m.cue_out, m.start_next, m.fade_in, m.fade_out].iter().all(|x| x.is_none()) {
+            if [m.cue_in, m.cue_out, m.start_next, m.fade_in, m.fade_out, m.vocals].iter().all(|x| x.is_none()) {
                 self.move_cues(m, o).await;
             }
         }
@@ -584,7 +647,9 @@ impl App {
     /// Puts the points that somebody chose on a copy at the same place of the music in another one.
     async fn move_cues(&self, m: &mut Media, o: &Media) {
         (m.fade_in, m.fade_out) = (o.fade_in, o.fade_out);
-        if o.cue_in.is_none() && o.cue_out.is_none() && o.start_next.is_none() {
+        m.vocals = o.vocals.filter(|v| *v < 0.0); // nobody sings in the other copy either
+        let sung = o.vocals.filter(|v| *v >= 0.0);
+        if [o.cue_in, o.cue_out, o.start_next, sung].iter().all(|x| x.is_none()) {
             return;
         }
         let (Some(x), Some(y)) = (self.read_sound(o).await, self.read_sound(m).await) else { return };
@@ -593,6 +658,7 @@ impl App {
         };
         let moved = |at: Option<f64>| at.map(|v| ((v + shift) * 100.0).round() / 100.0).filter(|v| *v > 0.0 && *v < m.length);
         (m.cue_in, m.cue_out, m.start_next) = (moved(o.cue_in), moved(o.cue_out), moved(o.start_next));
+        m.vocals = m.vocals.or(moved(sung));
     }
 }
 

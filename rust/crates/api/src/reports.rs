@@ -753,10 +753,10 @@ async fn royalties(c: Ctx) -> Answer {
     if to.since(from) > 100.0 * 86400.0 {
         return Err(bad("choose_a_period_of_at_most"));
     }
-    let sql = "SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label, '') AS label, coalesce(m.composer, '') AS composer, coalesce(m.isrc, '') AS isrc, coalesce(p.name, '') AS playlist,
+    let sql = "SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label, g.label, '') AS label, coalesce(m.composer, g.composer, '') AS composer, coalesce(m.isrc, g.isrc, '') AS isrc, coalesce(p.name, '') AS playlist,
             (CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END)::float8 AS seconds,
             (extract(epoch FROM h.started_at) * 1000000)::bigint AS began, (extract(epoch FROM coalesce(h.ended_at, now())) * 1000000)::bigint AS over
-        FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
+        FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN past_credits g ON g.media_id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
         WHERE h.station_id = $1 AND h.visible AND h.started_at >= $2 AND h.started_at < $3 AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at";
     let mut rows = table(&c, sql, &[&c.st.id, &from, &to]).await?;
     count_audience(&c, &mut rows).await?;

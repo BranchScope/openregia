@@ -73,7 +73,7 @@ async fn edit(c: Ctx) -> Answer {
     }
     over(&l)?;
     c.app.edit(&l, cuts)?;
-    c.audit("edit", "recording", l.id, &l.recording_path, Map::new()).await;
+    c.audit("edit", "recording", l.id, &c.show_name(&l), Map::new()).await;
     c.ok()
 }
 
@@ -83,7 +83,7 @@ async fn forget(c: Ctx) -> Answer {
         return Err(bad("wait_until_the_file_is_ready"));
     }
     c.app.forget_edit(&c.st, &mut l).await?;
-    c.audit("delete", "recording", l.id, &l.recording_path, Map::new()).await;
+    c.audit("delete", "recording", l.id, &c.show_name(&l), Map::new()).await;
     c.ok()
 }
 

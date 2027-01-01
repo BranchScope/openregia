@@ -16,6 +16,10 @@ pub struct Mount {
     pub custom_url: String,
     pub intro_path: String,
     pub max_listener_hours: i64,
+    /// Empty as the station, plain nothing changes the music, ear its own.
+    pub sound: String,
+    #[col(json)]
+    pub ear: Ear,
 }
 
 #[record("hls_streams")]
@@ -77,6 +81,19 @@ pub struct StorageLocation {
     /// Look for the same recordings: once, always. Empty: no.
     #[serde(skip)]
     pub doubles: String,
+    /// Look for the files with something wrong: the same.
+    #[serde(skip)]
+    pub xray: String,
+    /// Look for the missing details: the same.
+    #[serde(skip)]
+    pub details: String,
+    /// Key of who wants the tracks recognized by their sound.
+    #[serde(skip)]
+    #[col(secret, name = "acoust_id")]
+    pub acoust_id: String,
+    /// Listen for where the singing starts: once, always. Empty: no.
+    #[serde(skip)]
+    pub singing: String,
 
     pub s3_endpoint: String,
     pub s3_region: String,

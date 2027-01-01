@@ -30,6 +30,9 @@ impl App {
     /// usual value.
     pub async fn create_station(&self, st: &mut Station) -> Result<()> {
         st.short_name = slug(if slug(&st.short_name).is_empty() { &st.name } else { &st.short_name });
+        if st.short_name.is_empty() && !st.name.trim().is_empty() {
+            st.short_name = self.free_short_name("radio").await?; // a name in letters that an address cannot have
+        }
         valid_short_name(&st.short_name)?;
         if st.timezone.is_empty() || TimeZone::get(&st.timezone).is_err() {
             st.timezone = "UTC".into();
@@ -82,6 +85,13 @@ impl App {
         tx.insert(&mut PlaylistFolder { playlist_id: all.id, ..Default::default() }).await?; // the root: whatever gets uploaded goes on air by itself
         tx.commit().await?;
         self.engine(st.id).reload().await
+    }
+
+    /// The first address that nobody has yet, beginning with the one given.
+    pub(crate) async fn free_short_name(&self, base: &str) -> Result<String> {
+        let taken: HashSet<String> = self.db.list("SELECT short_name FROM stations", &[]).await?.into_iter().collect();
+        let all = std::iter::once(base.to_string()).chain((2..).map(|i| format!("{base}-{i}")));
+        Ok(all.into_iter().find(|s| !taken.contains(s)).unwrap_or_default())
     }
 
     /// Stops the station before touching the database, so that nothing is left behind.
@@ -160,6 +170,19 @@ impl App {
             let _ = self.delete_station(new.id, true).await; // half a copy is of no use
             return Err(e);
         }
+        if has("mounts") {
+            self.copy_intros(old.id, new.id).await?;
+        }
+        // An emergency track of its own: who changes one does not change the other.
+        let to = self.path("stations").join(format!("{}/courtesy-{}.mp3", new.id, token(8)));
+        new.fallback_path = String::new();
+        if !old.fallback_path.is_empty() {
+            let _ = tokio::fs::create_dir_all(to.parent().unwrap_or(Path::new("/"))).await;
+            if tokio::fs::copy(&old.fallback_path, &to).await.is_ok() {
+                new.fallback_path = to.to_string_lossy().into();
+            }
+        }
+        self.db.update(&mut new, &["fallback_path"]).await?;
         self.engine(new.id).reload().await?;
         Ok(new)
     }
@@ -219,6 +242,8 @@ const OF_A_STATION: &[&str] = &[
     "phone_lines",
     "streamers",
     "clocks",
+    "rotation_dates",
+    "passages",
     "rundowns",
     "goals",
     "gifts",
@@ -239,6 +264,8 @@ const OF_A_STATION: &[&str] = &[
     "announcements",
     "studio_messages",
     "pads",
+    "jingles",
+    "auditions",
     "shifts",
     "dj_chats",
     "automations",

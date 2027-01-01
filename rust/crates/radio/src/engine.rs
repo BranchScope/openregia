@@ -1,6 +1,7 @@
 //! What keeps a station on air: it starts its process, gives it the tracks, follows the schedule.
 
 use crate::away::Away;
+use crate::intro::{has_intro, intro_fits};
 use crate::now::{Airing, NowPlaying, SongView};
 use crate::onair::Dedication;
 use crate::process::{self, Process};
@@ -43,7 +44,8 @@ pub struct Engine {
     pub(crate) songs: Kept<Arc<Airing>>,
     pub(crate) past_songs: Kept<Arc<Vec<SongView>>>,
     pub(crate) taken: Kept<Arc<Vec<TakenShow>>>,
-    pub(crate) kept_since: Kept<i64>, // how far back one can go
+    pub(crate) kept_since: Kept<i64>,      // how far back one can go
+    pub(crate) ranks: Kept<Arc<Vec<f64>>>, // see `energy`
     /// The queue, the track on air and the schedule.
     pub deck: tokio::sync::Mutex<Deck>,
     pub(crate) warming: tokio::sync::Mutex<()>, // one preparation at a time
@@ -197,6 +199,7 @@ impl Engine {
             past_songs: Kept::default(),
             taken: Kept::default(),
             kept_since: Kept::default(),
+            ranks: Kept::default(),
             deck: Default::default(),
             warming: Default::default(),
             ads: Default::default(),
@@ -286,6 +289,11 @@ impl Engine {
         self.refused.store(Arc::new(players_like(&st.access.banned_agents)));
         let enabled = st.is_enabled;
         self.st.store(Arc::new(st));
+        let unfit: Vec<Mount> = mounts.iter().filter(|m| !m.intro_path.is_empty() && has_intro(&m.format) && !intro_fits(m)).cloned().collect();
+        if !unfit.is_empty() {
+            let (app, id) = (self.app.clone(), self.id);
+            tokio::spawn(async move { app.fit_intros(id, unfit).await });
+        }
         self.mounts.store(Arc::new(mounts));
         self.relays.forget();
         self.songs.forget();

@@ -103,9 +103,14 @@ fn check(c: &Ctx, old: &Station, st: &mut Station) -> Result<(), Fault> {
     if !one_of(&b.clean_recordings, &["copy", "use"]) {
         b.clean_recordings.clear();
     }
-    if !one_of(&b.crossfade_type, &["none", "normal", "smart"]) || !one_of(&b.processing, &["none", "soft", "radio", "voice", "stereotool"]) {
+    if !one_of(&b.crossfade_type, &["none", "normal", "smart"])
+        || !one_of(&b.processing, &["none", "soft", "radio", "voice", "ear", "stereotool"])
+        || !one_of(&b.hls_sound, &["", "plain", "ear"])
+    {
         return Err(bad("invalid_audio_setting"));
     }
+    b.ear.kept();
+    b.hls_ear.kept();
     (b.crossfade_seconds, b.queue_length) = (b.crossfade_seconds.clamp(0.0, 15.0), b.queue_length.clamp(1, 25));
     (b.dj_buffer, b.listen_buffer) = (b.dj_buffer.clamp(0.5, 30.0), b.listen_buffer.clamp(0.5, 10.0));
     b.loudness_target = b.loudness_target.clamp(-30.0, -8.0);
@@ -307,6 +312,7 @@ async fn remove_brand(c: Ctx) -> Answer {
 async fn set_brand(c: &Ctx, kind: &str, v: String) -> Answer {
     let mut st = (*c.st).clone();
     let b = &mut st.branding;
+    let there = !v.is_empty();
     match kind {
         "default_art" => b.default_art = v,
         "background" => b.background = v,
@@ -314,6 +320,7 @@ async fn set_brand(c: &Ctx, kind: &str, v: String) -> Answer {
         _ => b.logo = v,
     }
     c.app.db.update(&mut st, &["branding"]).await?;
+    c.new_picture("station", st.id, &st.name, there).await;
     c.app.engine(st.id).reload().await?;
     c.json(&st.branding)
 }

@@ -55,8 +55,11 @@ impl Ctx {
         if theirs.split_once("://").is_some_and(|(_, o)| o == h) {
             origin = theirs.into();
         }
-        let name = url::Url::parse(&origin).ok().and_then(|u| u.host_str().map(str::to_string)).ok_or_else(|| bad("invalid_address"))?;
-        Ok(Here { origin, name })
+        match url::Url::parse(&origin).ok().as_ref().and_then(url::Url::host) {
+            Some(url::Host::Domain(name)) => Ok(Here { origin: origin.clone(), name: name.into() }),
+            Some(_) => Err(bad("passkeys_only_work_when_openregia")), // they belong to a name, not to an IP address
+            None => Err(bad("invalid_address")),
+        }
     }
 }
 

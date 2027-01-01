@@ -3,7 +3,7 @@
 use crate::{App, Noted, Result, base_name, either, ext, token};
 use base::Time;
 use data::{Episode, Media, Podcast, Station};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// People can hear it: it has some sound, and its moment has come.
 pub fn published(e: &Episode) -> bool {
@@ -161,8 +161,25 @@ impl App {
 
     /// Who cannot read the episodes says so: podcast apps take away what is no longer in there.
     pub async fn podcast_feed(&self, st: &Station, p: &Podcast, base: &str) -> Result<String> {
-        let l = self.db.all::<Episode>(&format!("WHERE podcast_id = $1 AND {PUBLISHED} ORDER BY coalesce(publish_at, created_at) DESC LIMIT 1000"), &[&p.id]).await?;
+        let mut l = self.db.all::<Episode>(&format!("WHERE podcast_id = $1 AND {PUBLISHED} ORDER BY coalesce(publish_at, created_at) DESC LIMIT 1000"), &[&p.id]).await?;
+        self.fresh_sound(&mut l).await?;
         Ok(feed(st, p, &l, base))
+    }
+
+    /// Says how long and how large the tracks behind the episodes are now: their file may have been cut, or written again with other tags.
+    pub async fn fresh_sound(&self, l: &mut [Episode]) -> Result<()> {
+        let ids: Vec<i64> = l.iter().filter_map(|e| e.media_id).collect();
+        if ids.is_empty() {
+            return Ok(());
+        }
+        let rows = self.db.rows("SELECT id, coalesce(size, 0), coalesce(length, 0)::float8 FROM media WHERE id = ANY($1)", &[&ids]).await?;
+        let now: HashMap<i64, (i64, f64)> = rows.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
+        for e in l {
+            if let Some(n) = e.media_id.and_then(|id| now.get(&id)) {
+                (e.size, e.length) = *n;
+            }
+        }
+        Ok(())
     }
 
     pub async fn episode_sound(&self, p: &Podcast, e: &Episode) -> Result<Option<Sound>> {
@@ -182,7 +199,12 @@ impl App {
     }
 
     pub async fn sync_podcast(&self, p: &Podcast) -> Result<i64> {
+        static FEEDING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
         let Some(playlist) = p.playlist_id else { return Ok(0) };
+        let _one = FEEDING.lock().await; // the one of every ten minutes and the one of who saves the podcast would both add the same tracks
+        if self.db.value::<i64>("SELECT count(*) FROM playlists WHERE id = $1", &[&playlist]).await? == 0 {
+            return Ok(0); // without its playlist, a podcast keeps the episodes it has
+        }
         let there = self.db.all::<Media>("JOIN playlist_media pm ON pm.media_id = media.id WHERE pm.playlist_id = $1 ORDER BY pm.position", &[&playlist]).await?;
         let on: HashSet<i64> = there.iter().map(|m| m.id).collect();
         let mut have = HashSet::new();

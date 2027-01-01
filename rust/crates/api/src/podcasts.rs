@@ -6,7 +6,7 @@ use crate::ctx::patch;
 use crate::images::{default, image};
 use crate::{Answer, Ctx, Fault, Response, Server, Table, bad, missing, plain, upload};
 use data::{Episode, Media, Playlist, Podcast, StorageLocation};
-use http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE, HeaderValue};
+use http::header::{ACCESS_CONTROL_ALLOW_ORIGIN, CACHE_CONTROL, CONTENT_TYPE, ETAG, HeaderValue, IF_NONE_MATCH};
 use http::request::Parts;
 use radio::podcast::{PUBLISHED, episode_of, episode_path, published};
 use radio::{can_station, either, ext};
@@ -35,11 +35,13 @@ pub fn routes(r: &mut Table) {
     on(r, "POST", "/art", "upload_the_cover", |c, p| async move {
         c.app.save_image(&c.picture_in().await?, &podcast_art(&c, p.id), 3000).await?;
         c.app.db.run("UPDATE podcasts SET art_at = $2 WHERE id = $1", &[&p.id, &base::time::unix()]).await?;
+        c.new_picture("podcast", p.id, &p.title, true).await;
         c.ok()
     });
     on(r, "GET", "/episodes", "episodes", |c, p| async move {
         let mut l = c.app.db.all::<Episode>("WHERE podcast_id = $1 ORDER BY coalesce(publish_at, created_at) DESC, id DESC", &[&p.id]).await?;
         l.iter_mut().for_each(|e| e.is_published = published(e));
+        c.app.fresh_sound(&mut l).await?;
         c.json(&l)
     });
     on(r, "POST", "/episodes", "create_an_episode", |c, p| async move { save(&c, Episode { podcast_id: p.id, guid: radio::uuid(), ..Default::default() }).await });
@@ -52,7 +54,9 @@ pub fn routes(r: &mut Table) {
         let i: In = c.json_in().await?;
         let l = c.app.db.all::<Media>("WHERE storage_id = $1 AND id = ANY($2) ORDER BY id", &[&c.st.media_storage_id, &i.ids]).await?;
         for m in &l {
-            c.app.db.insert(&mut episode_of(&p, m)).await?;
+            let mut e = episode_of(&p, m);
+            c.app.db.insert(&mut e).await?;
+            c.audit("create", "episode", e.id, &e.title, Default::default()).await;
         }
         c.json(&json!({"added": l.len()}))
     });
@@ -67,12 +71,14 @@ pub fn routes(r: &mut Table) {
         c.app.discard_local(&episode_art(&c, e.id)).await;
         c.app.db.delete::<Episode>(e.id).await?;
         c.app.count_podcasts(p.storage_id).await?;
+        c.audit("delete", "episode", e.id, &e.title, Default::default()).await;
         c.ok()
     });
     on(r, "POST", "/episodes/{episode}/art", "episode_cover", |c, p| async move {
         let e = episode(&c, &p).await?;
         c.app.save_image(&c.picture_in().await?, &episode_art(&c, e.id), 3000).await?;
         c.app.db.run("UPDATE episodes SET art_at = $2 WHERE id = $1", &[&e.id, &base::time::unix()]).await?;
+        c.new_picture("episode", e.id, &e.title, true).await;
         c.ok()
     });
     on(r, "POST", "/episodes/{episode}/audio", "upload_the_audio_in_parts", sound);
@@ -189,12 +195,14 @@ async fn save(c: &Ctx, mut e: Episode) -> Answer {
     if e.title.trim().is_empty() {
         return Err(bad("give_the_episode_a_title"));
     }
+    let op = if e.id == 0 { "create" } else { "edit" };
     if e.id == 0 {
         c.app.db.insert(&mut e).await?;
     } else {
         // Its sound or its cover can be arriving right now: those are not touched.
         c.app.db.update(&mut e, &WRITTEN).await?;
     }
+    c.audit(op, "episode", e.id, &e.title, Default::default()).await;
     e.is_published = published(&e);
     c.json(&e)
 }
@@ -228,6 +236,7 @@ async fn sound(c: Ctx, p: Podcast) -> Answer {
         if !old.is_empty() && old != e.media_path {
             let _ = c.app.discard(p.storage_id, &d, &old).await;
         }
+        c.audit("edit", "episode", e.id, &e.title, Default::default()).await;
         c.json(&json!({"done": true, "episode": e}))
     }
     .await;
@@ -244,7 +253,17 @@ impl Server {
         let own = self.app.settings().base_url.clone();
         let base = if own.is_empty() { format!("{}://{}", if secure { "https" } else { "http" }, crate::host(h)) } else { own };
         let Ok(text) = self.app.podcast_feed(&st, &p, base.trim_end_matches('/')).await else { return plain(500, "feed not available") };
-        let mut r = Response::new(crate::full(text));
+        // Podcast apps ask again all day: the same feed is not sent twice.
+        let tag = format!("\"{}\"", &radio::hash_token(&text)[..24]);
+        let same =
+            h.headers.get(IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim().trim_start_matches("W/") == tag || t.trim() == "*"));
+        let mut r = Response::new(if same { crate::empty() } else { crate::full(text) });
+        if same {
+            *r.status_mut() = http::StatusCode::NOT_MODIFIED;
+        }
+        if let Ok(v) = tag.parse() {
+            r.headers_mut().insert(ETAG, v);
+        }
         for (k, v) in [(CONTENT_TYPE, "application/rss+xml; charset=utf-8"), (ACCESS_CONTROL_ALLOW_ORIGIN, "*"), (CACHE_CONTROL, "public, max-age=300")] {
             r.headers_mut().insert(k, HeaderValue::from_static(v));
         }
@@ -300,6 +319,8 @@ async fn file(c: Ctx) -> Answer {
     }
     let s = c.app.episode_sound(&p, &e).await?.ok_or_else(missing)?;
     let d = c.app.driver(s.storage).await?;
-    c.set(CACHE_CONTROL, "public, max-age=3600");
+    if published(&e) {
+        c.set(CACHE_CONTROL, "public, max-age=3600");
+    }
     c.give(&d, &s.path, &s.name, either(&e.mime, files::mime(&s.path)), p.allow_download && c.q("download") == "1").await
 }

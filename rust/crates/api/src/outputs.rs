@@ -4,7 +4,8 @@ use crate::auth::valid_url;
 use crate::crud::{Resource, register};
 use crate::{Answer, Ctx, Fault, Table, bad};
 use data::{HlsStream, Mount, Relay, Tx};
-use radio::{either, said, slug};
+use radio::intro::has_intro;
+use radio::{either, said, slug, token};
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Map, json};
@@ -19,20 +20,25 @@ pub fn routes(r: &mut Table) {
     register::<Mount>(r);
     r.on("POST", "/api/stations/{station}/mounts/{id}/intro", "station:mounts", "upload_the_streams_intro", |c| async move {
         let mut m: Mount = c.own().await?;
-        let to = c.app.path("stations").join(format!("{}/intro-{}", c.st.id, m.id));
+        if !has_intro(&m.format) {
+            return Err(bad("only_mp3_and_aac_can_have_an_intro"));
+        }
+        let to = c.app.intro_path(&m);
         c.sound_in(&to, &m.format, m.bitrate).await?;
+        c.app.drop_intro(&m, &to).await;
         m.intro_path = to.to_string_lossy().into();
         c.app.db.update(&mut m, &["intro_path"]).await?;
         c.reloaded().await
     });
     r.on("DELETE", "/api/stations/{station}/mounts/{id}/intro", "station:mounts", "remove_the_intro", |c| async move {
         let mut m: Mount = c.own().await?;
-        c.app.discard_local(Path::new(&std::mem::take(&mut m.intro_path))).await;
+        c.app.drop_intro(&m, Path::new("")).await;
+        m.intro_path.clear();
         c.app.db.update(&mut m, &["intro_path"]).await?;
         c.reloaded().await
     });
     r.on("POST", "/api/stations/{station}/fallback", "station:profile", "upload_the_emergency_track", |c| async move {
-        let to = c.app.path("stations").join(format!("{}/courtesy-{}.mp3", c.st.id, base::time::unix()));
+        let to = c.app.path("stations").join(format!("{}/courtesy-{}.mp3", c.st.id, token(8)));
         c.sound_in(&to, "mp3", 192).await?;
         c.emergency(&to.to_string_lossy()).await
     });
@@ -114,6 +120,10 @@ impl Resource for Mount {
         if !["mp3", "aac", "aacplus", "ogg", "opus", "flac"].contains(&&*m.format) {
             return Err(bad("unsupported_audio_format"));
         }
+        if !["", "plain", "ear"].contains(&&*m.sound) {
+            return Err(bad("invalid_audio_setting"));
+        }
+        m.ear.kept();
         m.bitrate = m.bitrate.clamp(16, 320);
         c.allowed(m.id == 0, if m.format == "flac" { i64::MAX } else { m.bitrate }).await?;
         for u in [&m.relay_url, &m.custom_url].into_iter().filter(|u| !u.is_empty()) {
@@ -136,10 +146,8 @@ impl Resource for Mount {
     }
 
     async fn after(c: &Ctx, old: Option<&Self>, m: Option<&Self>) {
-        if let (Some(old), None) = (old, m)
-            && !old.intro_path.is_empty()
-        {
-            c.app.discard_local(Path::new(&old.intro_path)).await;
+        if let (Some(old), None) = (old, m) {
+            c.app.drop_intro(old, Path::new("")).await;
         }
         let _ = c.engine().reload().await;
     }
@@ -207,7 +215,11 @@ impl Resource for HlsStream {
     }
 
     async fn check(c: &Ctx, _: Option<&Self>, h: &mut Self) -> Result<(), Fault> {
+        let named = !h.name.trim().is_empty();
         h.name = slug(&h.name).replace('-', "_");
+        if h.name.is_empty() && named {
+            h.name = format!("aac_{}", h.bitrate); // written in letters that an address cannot have
+        }
         if h.name.is_empty() || h.name == "live" {
             return Err(bad("give_the_quality_a_name"));
         }
