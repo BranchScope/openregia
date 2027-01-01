@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/url"
 	"os"
@@ -139,6 +140,9 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	tw := tar.NewWriter(gz)
 	add := func(src, name string) error {
 		in, err := os.Open(src)
+		if errors.Is(err, fs.ErrNotExist) && name != "database.sql" {
+			return nil // deleted in the meantime: with all the music this takes a while
+		}
 		if err != nil {
 			return err
 		}
