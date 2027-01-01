@@ -210,3 +210,23 @@ func far(t *testing.T, q Quality) {
 	}
 	t.Logf("%d pictures, %.1f s, all of them", count, float64(count)/float64(q.fps()))
 }
+
+// The recordings of a camera that were already sent to the computer and are over are not kept: each can take 24 MB.
+func TestFarForgetsRecordings(t *testing.T) {
+	c := NewCamera(1, func() {})
+	defer c.Close()
+	f := &Far{out: make(chan []byte, 1000), done: make(chan struct{}), stop: func() {}, taken: map[*take]bool{}}
+	for i := range 20 {
+		k := &take{at: float64(i), born: time.Now(), more: make(chan struct{})}
+		k.add([]byte("film"))
+		c.takes = append(c.takes, k) // as Start does, without the program that listens
+		if n := len(c.takes); n > 1 {
+			c.takes[n-2].end()
+		}
+		c.takes = c.takes[max(0, len(c.takes)-3):]
+		f.watch(&tick{n: int64(i), camera: c})
+	}
+	if n := len(f.taken); n > 3 {
+		t.Errorf("%d recordings kept", n)
+	}
+}
