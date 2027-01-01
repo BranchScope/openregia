@@ -5333,6 +5333,9 @@
     "save_and_send": "Save and send",
     "say_first_who_receives_it": "First say who it goes to: an email address, or Telegram.",
     "who_has_the_link_sees_the_ads_of_name": "Whoever has it sees, without an account, the months of {name} that are over: their own ads and nothing else.",
-    "choose_a_theme_or_customize_it": "How the public page looks: a theme is applied as soon as you choose it. With Customize you move the parts of the page, add texts, pictures and buttons, and change colors and letters."
+    "choose_a_theme_or_customize_it": "How the public page looks: a theme is applied as soon as you choose it. With Customize you move the parts of the page, add texts, pictures and buttons, and change colors and letters.",
+    "the_server_is_fine": "The server is fine: no problems with the processor, the memory, the disk or the sound.",
+    "how_name_signs_in": "How {name} signs in",
+    "send_this_now_the_password_is_not_shown_again": "Send this now: the password is not shown again. They can change it from their profile."
   }
 }

@@ -5333,6 +5333,9 @@
     "save_and_send": "Salva e manda",
     "say_first_who_receives_it": "Prima di' a chi va: un indirizzo email, oppure Telegram.",
     "who_has_the_link_sees_the_ads_of_name": "Chi ce l'ha vede, senza un account, i mesi finiti di {name}: solo i suoi spot.",
-    "choose_a_theme_or_customize_it": "L'aspetto della pagina pubblica: un tema si applica appena lo scegli. Con Personalizza sposti le parti della pagina, aggiungi testi, immagini e pulsanti, e cambi colori e caratteri."
+    "choose_a_theme_or_customize_it": "L'aspetto della pagina pubblica: un tema si applica appena lo scegli. Con Personalizza sposti le parti della pagina, aggiungi testi, immagini e pulsanti, e cambi colori e caratteri.",
+    "the_server_is_fine": "Il server sta bene: nessun problema con processore, memoria, disco e suono.",
+    "how_name_signs_in": "Come entra {name}",
+    "send_this_now_the_password_is_not_shown_again": "Mandaglielo adesso: la password non si vede più. Può cambiarla dal suo profilo."
   }
 }

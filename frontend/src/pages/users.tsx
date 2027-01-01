@@ -1,12 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Copy, MoreVertical, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { day } from '@/lib/format'
 import { useMe } from '@/lib/station'
 import type { Role, User } from '@/lib/types'
-import { Button, Checkbox, ErrorBox, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, confirm, toast, useAction } from '@/ui'
+import { Button, Checkbox, Dialog, ErrorBox, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, confirm, copy, toast, useAction } from '@/ui'
 
 type Perms = { global: [string, string][]; station: [string, string][] }
 // Typical roles: they fill in the boxes, which can then be adjusted.
@@ -26,6 +26,7 @@ export function UsersPage() {
   const perms = useQuery({ queryKey: ['permissions'], staleTime: Infinity, queryFn: () => api.get<Perms>('/permissions') })
   const [u, setU] = useState<Partial<User> | null>(null)
   const [r, setR] = useState<Partial<Role> | null>(null)
+  const [fresh, setFresh] = useState<Fresh | null>(null)
   const again = () => {
     void qc.invalidateQueries({ queryKey: ['users'] })
     void qc.invalidateQueries({ queryKey: ['roles'] })
@@ -135,55 +136,102 @@ export function UsersPage() {
           </Table>
         )}
       </Panel>
-      {u && roles.data && <UserForm u={u} roles={roles.data} onClose={() => setU(null)} again={again} />}
+      {u && roles.data && <UserForm u={u} roles={roles.data} perms={perms.data} onClose={() => setU(null)} again={again} onNew={setFresh} />}
+      {fresh && <HowToSignIn {...fresh} onClose={() => setFresh(null)} />}
       {r && perms.data && <RoleForm r={r} perms={perms.data} onClose={() => setR(null)} again={again} />}
     </Page>
   )
 }
 
-function UserForm({ u, roles, onClose, again }: { u: Partial<User>; roles: Role[]; onClose: () => void; again: () => void }) {
+type Fresh = { name: string; email: string; password: string }
+
+/** What somebody who was just added needs, in one message. The password is known only now. */
+function HowToSignIn({ name, email, password, onClose }: Fresh & { onClose: () => void }) {
+  const rows = [
+    [t('address'), location.origin + '/login'],
+    [t('email'), email],
+    [t('password'), password],
+  ]
+  return (
+    <Dialog
+      open
+      size="sm"
+      title={t('how_name_signs_in', { name: name || email })}
+      onClose={onClose}
+      footer={
+        <Button variant="primary" icon={<Copy className="size-4" />} onClick={() => void copy(rows.map((x) => x.join(': ')).join('\n')).then(() => toast(t('copied')))}>
+          {t('copy_it_all')}
+        </Button>
+      }
+    >
+      <div className="grid gap-4 text-sm">
+        <p className="text-muted">{t('send_this_now_the_password_is_not_shown_again')}</p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted">{k}</dt>
+              <dd className="font-semibold break-all">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Dialog>
+  )
+}
+
+function UserForm({ u, roles, perms, onClose, again, onNew }: { u: Partial<User>; roles: Role[]; perms?: Perms; onClose: () => void; again: () => void; onNew: (x: Fresh) => void }) {
   const me = useMe().data!
   const [name, setName] = useState(u.name ?? '')
   const [email, setEmail] = useState(u.email ?? '')
   const [password, setPassword] = useState('')
   const [ids, setIds] = useState<number[]>((u.roles ?? []).map((r) => r.id))
   const [no2fa, setNo2fa] = useState(false)
+  const [role, setRole] = useState(false)
   return (
-    <FormDialog
-      open
-      title={u.id ? t('edit_email', { email: u.name || u.email }) : t('new_user')}
-      action={u.id ? t('save') : t('create_the_user')}
-      onClose={onClose}
-      onSubmit={async () => {
-        const b = { name, email, password, role_ids: ids, disable_2fa: no2fa }
-        await (u.id ? api.put(`/users/${u.id}`, b) : api.post('/users', b))
-        toast(u.id ? t('user_updated') : t('user_created'))
-        again()
-        onClose()
-      }}
-    >
-      <Field label={t('name')}>
-        <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      </Field>
-      <Field label={t('email')}>
-        <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-      </Field>
-      <Field label={u.id ? t('new_password') : t('password')} help={u.id ? t('empty_the_previous_one_is_kept_if_you') : t('at_least_8_characters_they_can')}>
-        <Input type="password" autoComplete="new-password" minLength={8} required={!u.id} value={password} onChange={(e) => setPassword(e.target.value)} />
-      </Field>
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 text-sm font-semibold">{t('roles')}</legend>
-        {roles.map((r) => (
-          <Checkbox key={r.id} label={r.name} disabled={r.is_super && !me.user.is_admin} checked={ids.includes(r.id)} onChange={(v) => setIds(v ? [...ids, r.id] : ids.filter((x) => x !== r.id))} />
-        ))}
-      </fieldset>
-      {!ids.length && <Notice tone="neutral">{t('without_roles_they_can_sign')}</Notice>}
-      {u.two_factor && <Switch checked={no2fa} onChange={setNo2fa} label={t('turn_off_two_step_verification')} help={t('if_they_lost_their_phone')} />}
-    </FormDialog>
+    <>
+      <FormDialog
+        open
+        title={u.id ? t('edit_email', { email: u.name || u.email }) : t('new_user')}
+        action={u.id ? t('save') : t('create_the_user')}
+        onClose={onClose}
+        onSubmit={async () => {
+          const b = { name, email, password, role_ids: ids, disable_2fa: no2fa }
+          await (u.id ? api.put(`/users/${u.id}`, b) : api.post('/users', b))
+          toast(u.id ? t('user_updated') : t('user_created'))
+          again()
+          onClose()
+          if (!u.id) onNew({ name, email, password })
+        }}
+      >
+        <Field label={t('name')}>
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={t('email')}>
+          <Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label={u.id ? t('new_password') : t('password')} help={u.id ? t('empty_the_previous_one_is_kept_if_you') : t('at_least_8_characters_they_can')}>
+          <Input autoComplete="off" spellCheck={false} minLength={8} required={!u.id} value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 text-sm font-semibold">{t('roles')}</legend>
+          {roles.map((r) => (
+            <Checkbox key={r.id} label={r.name} disabled={r.is_super && !me.user.is_admin} checked={ids.includes(r.id)} onChange={(v) => setIds(v ? [...ids, r.id] : ids.filter((x) => x !== r.id))} />
+          ))}
+          {perms && (
+            <Button small className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setRole(true)}>
+              {t('new_role')}
+            </Button>
+          )}
+        </fieldset>
+        {!ids.length && <Notice tone="neutral">{t('without_roles_they_can_sign')}</Notice>}
+        {u.two_factor && <Switch checked={no2fa} onChange={setNo2fa} label={t('turn_off_two_step_verification')} help={t('if_they_lost_their_phone')} />}
+      </FormDialog>
+      {role && perms && <RoleForm r={{}} perms={perms} onClose={() => setRole(false)} again={again} onNew={(x) => setIds([...ids, x.id])} />}
+    </>
   )
 }
 
-function RoleForm({ r, perms, onClose, again }: { r: Partial<Role>; perms: Perms; onClose: () => void; again: () => void }) {
+function RoleForm({ r, perms, onClose, again, onNew }: { r: Partial<Role>; perms: Perms; onClose: () => void; again: () => void; onNew?: (x: Role) => void }) {
   const me = useMe().data!
   const [name, setName] = useState(r.name ?? '')
   const [global, setGlobal] = useState<string[]>(r.global ?? [])
@@ -204,8 +252,9 @@ function RoleForm({ r, perms, onClose, again }: { r: Partial<Role>; perms: Perms
       onClose={onClose}
       onSubmit={async () => {
         const b = { name, global, stations: Object.entries(st).filter(([, a]) => a.length).map(([id, actions]) => ({ station_id: Number(id), actions })) }
-        await (r.id ? api.put(`/roles/${r.id}`, b) : api.post('/roles', b))
+        const x = await (r.id ? api.put<Role>(`/roles/${r.id}`, b) : api.post<Role>('/roles', b))
         toast(t('role_saved'))
+        onNew?.(x)
         again()
         onClose()
       }}
