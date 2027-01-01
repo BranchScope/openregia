@@ -284,7 +284,7 @@ func stationCalendar(c *Ctx) error {
 }
 
 type calItem struct {
-	Kind     string    `json:"kind"` // playlist, streamer
+	Kind     string    `json:"kind"` // playlist, streamer, shared, event
 	ID       uint      `json:"id"`
 	ItemID   uint      `json:"item_id"`
 	Title    string    `json:"title"`
@@ -315,6 +315,9 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 	turns := c.App.Turns(c.Station.ID, 0, from, to)
 	for _, d := range djs {
 		for _, s := range schedule.Between(d.Schedule, from, to) {
+			if s.Item.EventID != nil { // it is there as an event
+				continue
+			}
 			who, id := cmp.Or(d.DisplayName, d.Username), d.ID
 			for _, t := range turns { // somebody else may have taken it
 				if t.For == who && t.Start.Equal(s.Start) && t.End.Equal(s.End) {
@@ -324,7 +327,7 @@ func calendar(c *Ctx, from, to time.Time, all bool) []calItem {
 			out = append(out, calItem{"streamer", id, s.Item.ID, who, "", s.Start, s.End, s.Point, true, false, 0})
 		}
 	}
-	return append(out, takenItems(c, from, to)...)
+	return append(append(out, takenItems(c, from, to)...), eventItems(c, from, to, all)...)
 }
 
 func (c *Ctx) setBrand(kind, v string) error {

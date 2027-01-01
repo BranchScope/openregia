@@ -18,6 +18,7 @@ import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
 import { Audition } from './audition'
+import { Events } from './events'
 import { Goal } from './goal'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
@@ -150,6 +151,8 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
       )
     case 'shows':
       return pub.shows ? <Shows short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
+    case 'events':
+      return pub.events ? <Events short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
     case 'podcasts':
       return pub.podcasts ? <Podcasts short={short} title={x.title} empty={empty} /> : empty
     case 'ondemand':
@@ -302,6 +305,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
                 {!!pub.auditions?.length && <Audition short={short} list={pub.auditions} src={d.src} />}
+                {!!pub.events && !has('events') && ( // a theme made before there were events
+                  <div className="mb-12 empty:hidden">
+                    <Events short={short} tz={np.station.timezone} />
+                  </div>
+                )}
                 {arrange ? (
                   arrange(blocks)
                 ) : (

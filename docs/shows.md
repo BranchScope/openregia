@@ -100,6 +100,35 @@ Whoever opens the page of a show can press **Tell me when it starts**. When the 
 - **On iPhone and iPad** the page has to be on the Home Screen first: Share, then Add to Home Screen. Apple allows notifications only there.
 - Alerts pass through the service of whoever makes the browser, such as Apple, Google or Mozilla. They are encrypted: that service does not read them.
 
+## Events
+
+Nights, concerts and special shows have a page of their own. People say they will be there, add the event to the calendar of their phone and ask for a reminder, all without signing up.
+
+Go to **Audience > Events** and press **New event**. It needs a title, a start and an end. Everything else is up to you: place and address, a few words, a picture, and the **Link for the tickets**, which opens the site that sells them. OpenRegia never handles money.
+
+Events appear on the public page from the nearest. In a theme of your own, drag the **Events** block where you want it; without the block they stay above all the others. When an event is over it leaves the page by itself, and you find it under **Past events**, ready for **Duplicate**. Its own page stays and says that it is over, because people may have shared the link. Whoever manages the podcasts and the shows manages the events too.
+
+### On air
+
+Turn on **It goes on air** and the event is also in the schedule, on your page and under **Programming > Schedule**. With **Who is live** it becomes a shift of that DJ: they see it on their page, get the usual reminder, and can go live at that time even if they are only allowed in at their own times. Changing or deleting the event changes the shift too. Choosing the DJ takes the permission to manage DJs.
+
+It does not change what the playlists play: if nobody goes live, the radio goes on as usual. An event on air lasts less than 24 hours.
+
+### Who will be there, the calendar and the reminder
+
+- **I'll be there** counts people with one tap, and another tap takes it back. The page shows how many they are. Nobody knows who, not even you. Without an account nobody can be sure that each one is a different person: take the number as an idea, not as a guest list. One connection can add 30 in an hour.
+- **Add to the calendar** gives a file that the calendars of phones and computers open. If you change the time later, the calendar of who already added it does not know.
+- **Remind me** sends one notification, as long before as you choose in **Reminder on the phone**. It asks for the same things as the [alerts](#alerts-on-the-phone): HTTPS, and the Home Screen on iPhone and iPad.
+- If you mark the event as **canceled**, it stays on the page with that word, and people who asked for the reminder are told as soon as you save. Deleting it tells nobody.
+
+### What is kept, and for how long
+
+For **I'll be there** OpenRegia keeps a random key, known only to the browser that pressed it, and the time. Seven days after the event the keys are deleted and only the number stays. For the reminder it keeps the address that the browser gives for notifications, and forgets it when the event is over: until then you may still cancel it, and they have to know. To have their own deleted, people press the same button again. If you delete an event and put it back, who had pressed the two buttons does not come back.
+
+### Search engines
+
+The page of each event describes itself in the way search engines understand (schema.org), with day, place, picture and tickets, so it can appear among the events of a town. Whether and when it does is up to them.
+
 ## Alarm clock
 
 From version 1.7.0, **Alarm clock** on the public page wakes people up with your station. They choose the time and the days, up to five alarms. At that time an alert arrives, and touching it starts the radio, with a large button in case the phone asks for one more touch.

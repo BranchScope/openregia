@@ -100,6 +100,35 @@ Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Qu
 - **Su iPhone e iPad** la pagina deve prima stare nella schermata Home: Condividi, poi Aggiungi alla schermata Home. Apple permette le notifiche solo lì.
 - Gli avvisi passano dal servizio di chi fa il browser, come Apple, Google o Mozilla. Sono cifrati: quel servizio non li legge.
 
+## Eventi
+
+Serate, concerti e programmi speciali hanno una pagina tutta loro. Le persone dicono che ci saranno, mettono l'evento nel calendario del telefono e chiedono un promemoria, tutto senza iscriversi.
+
+Vai in **Pubblico > Eventi** e premi **Nuovo evento**. Servono un titolo, un inizio e una fine. Il resto lo decidi tu: luogo e indirizzo, due parole, un'immagine e il **Link per i biglietti**, che apre il sito che li vende. OpenRegia non tocca mai soldi.
+
+Gli eventi compaiono sulla pagina pubblica dal più vicino. In un tema tuo, trascina il blocco **Eventi** dove vuoi; senza il blocco stanno sopra a tutti gli altri. Quando un evento è finito sparisce da solo dalla pagina, e lo trovi in **Eventi passati**, pronto per **Duplica**. La sua pagina resta e dice che è finito, perché qualcuno potrebbe aver condiviso il link. Chi gestisce podcast e programmi gestisce anche gli eventi.
+
+### In onda
+
+Accendi **Va in onda** e l'evento sta anche nel palinsesto, sulla tua pagina e in **Programmazione > Palinsesto**. Con **Chi è in diretta** diventa un turno di quel DJ: lo vede nella sua pagina, riceve il solito promemoria, e può andare in diretta a quell'ora anche se di solito entra solo nei suoi orari. Se cambi o elimini l'evento, cambia anche il turno. Per scegliere il DJ serve il permesso di gestire i DJ.
+
+Non cambia quello che suonano le playlist: se nessuno va in diretta, la radio continua come sempre. Un evento in onda dura meno di 24 ore.
+
+### Chi ci sarà, il calendario e il promemoria
+
+- **Ci sarò** conta le persone con un tocco, e un altro tocco lo toglie. La pagina mostra quanti sono. Chi sono non lo sa nessuno, nemmeno tu. Senza un account nessuno può essere sicuro che siano tutte persone diverse: prendi il numero come un'idea, non come una lista di invitati. Una connessione può aggiungerne 30 in un'ora.
+- **Aggiungi al calendario** dà un file che i calendari di telefoni e computer aprono. Se poi cambi l'ora, il calendario di chi l'aveva già aggiunto non lo sa.
+- **Ricordamelo** manda una sola notifica, con l'anticipo che scegli in **Promemoria sul telefono**. Chiede le stesse cose degli [avvisi](#avvisi-sul-telefono): HTTPS, e la schermata Home su iPhone e iPad.
+- Se segni l'evento come **annullato**, resta sulla pagina con quella scritta, e chi ha chiesto il promemoria viene avvisato appena salvi. Se lo elimini non viene avvisato nessuno.
+
+### Cosa resta salvato, e per quanto
+
+Per **Ci sarò** OpenRegia tiene una chiave a caso, che conosce solo il browser che ha premuto, e l'ora. Sette giorni dopo l'evento le chiavi vengono cancellate e resta solo il numero. Per il promemoria tiene l'indirizzo che il browser dà per le notifiche, e lo dimentica quando l'evento è finito: fino ad allora potresti ancora annullarlo, e devono saperlo. Per far cancellare il proprio, basta premere di nuovo lo stesso pulsante. Se elimini un evento e poi lo rimetti, chi aveva premuto i due pulsanti non torna.
+
+### Motori di ricerca
+
+La pagina di ogni evento si descrive nel modo che i motori di ricerca capiscono (schema.org), con giorno, luogo, immagine e biglietti, così può comparire tra gli eventi di una città. Se e quando succede lo decidono loro.
+
 ## Sveglia
 
 Dalla versione 1.7.0, **Sveglia** sulla pagina pubblica fa svegliare la gente con la tua stazione. Ognuno sceglie l'ora e i giorni, fino a cinque sveglie. A quell'ora arriva un avviso, e toccandolo parte la radio, con un pulsante grande nel caso il telefono chieda un altro tocco.

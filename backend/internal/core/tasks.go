@@ -33,7 +33,7 @@ func (a *App) runScheduler() {
 		}
 	}
 	statistics := func() { a.sampleListeners(); a.FillListened() }
-	shows := func() { a.alertShows(); a.announceShows() }
+	shows := func() { a.alertShows(); a.announceShows(); a.alertEvents() }
 	music := guard("scan", a.SyncAll)
 	chats := guard("chat", a.followChats)
 	cards := guard("quizzes", func() { a.quizzes(); a.freshCards() })
@@ -72,7 +72,14 @@ func (a *App) runScheduler() {
 		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
 		{2, 1, guard("shows cut by a restart", a.rescue)},
-		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes(); a.tendBin(); a.tendChanges(); a.tendLocal() })},
+		{60, 5, guard("cleanup", func() {
+			a.cleanup()
+			a.cleanQuizzes()
+			a.tendEvents()
+			a.tendBin()
+			a.tendChanges()
+			a.tendLocal()
+		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
 	a.autostart()

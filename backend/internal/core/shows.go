@@ -27,7 +27,7 @@ func utoa(n uint) string { return strconv.FormatUint(uint64(n), 10) }
 // ShowTimes puts together the times of the playlists and of the DJs of a show.
 func (a *App) ShowTimes(sh *model.Show) []model.ScheduleItem {
 	var out []model.ScheduleItem
-	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
+	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR event_id IS NULL AND streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
 		sh.StationID, append(sh.Playlists, 0), sh.StationID, append(sh.Streamers, 0)).Order("id").Find(&out)
 	return out
 }
@@ -245,6 +245,6 @@ func (a *App) publishLive(l *model.LiveSession) {
 // DeleteShow removes what a show leaves behind. Its podcast stays.
 func (a *App) DeleteShow(sh *model.Show) {
 	a.discardLocal(filepath.Clean(a.ShowArt(sh.ID)))
-	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE station_id = ?", sh.ID, sh.StationID)
-	a.DB.Where("station_id = ? AND shows = '[]'", sh.StationID).Delete(&model.PushSub{})
+	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE "+followsShow, sh.ID, sh.StationID, "["+utoa(sh.ID)+"]")
+	a.DB.Where("station_id = ? AND "+followsNone, sh.StationID).Delete(&model.PushSub{})
 }

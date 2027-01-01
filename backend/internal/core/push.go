@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
@@ -20,6 +21,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -175,6 +177,8 @@ type PushMessage struct {
 	URL   string `json:"url"`
 	Tag   string `json:"tag"`             // a new alert takes the place of the old one with the same tag
 	Alarm bool   `json:"alarm,omitempty"` // it stays until they touch it
+
+	Life time.Duration `json:"-"` // how long it may wait for a phone that is off. 0: half an hour
 }
 
 // sendPush delivers a message to one browser. gone: it does not want alerts anymore.
@@ -200,7 +204,7 @@ func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
 	if err != nil {
 		return true, err
 	}
-	for k, v := range map[string]string{"Authorization": token, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "1800", "Urgency": "high"} {
+	for k, v := range map[string]string{"Authorization": token, "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": strconv.Itoa(int(cmp.Or(m.Life, 30*time.Minute).Seconds())), "Urgency": "high"} {
 		req.Header.Set(k, v)
 	}
 	res, err := a.HTTP.Do(req)
@@ -220,12 +224,25 @@ func (a *App) sendPush(s *model.PushSub, m PushMessage) (gone bool, err error) {
 
 // alert writes to whoever asked to know when a show starts, each in their own language.
 func (a *App) alert(st *model.Station, sh *model.Show) {
+	id := utoa(sh.ID)
+	a.tell(st.ID, followsShow, sh.ID, func(lang string) PushMessage {
+		return PushMessage{Title: sh.Name, Body: i18n.T(lang, "on_air_now_on_station", "station", st.Name), Icon: "/api/public/" + st.ShortName + "/shows/" + id + "/art.jpg", URL: "/" + st.ShortName + "/show/" + id, Tag: "show-" + id}
+	})
+}
+
+const (
+	followsShow  = "station_id = ? AND shows @> ?::jsonb"
+	followsEvent = "station_id = ? AND events @> ?::jsonb"
+	followsNone  = "coalesce(shows, '[]') IN ('[]', 'null') AND coalesce(events, '[]') IN ('[]', 'null')"
+)
+
+// tell sends a message to everybody who follows something.
+func (a *App) tell(station uint, follows string, id uint, message func(lang string) PushMessage) {
 	var subs []model.PushSub
-	a.DB.Where("station_id = ? AND shows @> ?::jsonb", st.ID, "["+utoa(sh.ID)+"]").Find(&subs)
+	a.DB.Where(follows, station, "["+utoa(id)+"]").Find(&subs)
 	if len(subs) == 0 {
 		return
 	}
-	icon := "/api/public/" + st.ShortName + "/shows/" + utoa(sh.ID) + "/art.jpg"
 	var wg sync.WaitGroup
 	room := make(chan struct{}, 16)
 	var mu sync.Mutex
@@ -235,7 +252,7 @@ func (a *App) alert(st *model.Station, sh *model.Show) {
 		room <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-room }()
-			gone, err := a.sendPush(s, PushMessage{Title: sh.Name, Body: i18n.T(s.Locale, "on_air_now_on_station", "station", st.Name), Icon: icon, URL: "/" + st.ShortName + "/show/" + utoa(sh.ID), Tag: "show-" + utoa(sh.ID)})
+			gone, err := a.sendPush(s, message(s.Locale))
 			mu.Lock()
 			defer mu.Unlock()
 			if gone {
@@ -249,5 +266,5 @@ func (a *App) alert(st *model.Station, sh *model.Show) {
 	if len(lost) > 0 {
 		a.DB.Delete(&model.PushSub{}, lost)
 	}
-	slog.Info("alerts sent", "station", st.ID, "show", sh.ID, "sent", sent, "gone", len(lost))
+	slog.Info("alerts sent", "station", station, "about", message("en").Tag, "sent", sent, "gone", len(lost))
 }

@@ -11,6 +11,7 @@ Besides listening, voting and asking for a track, whoever opens your public page
 | [What song was that?](#what-song-was-that) | Settings | On |
 | [My tracks](#my-tracks) | Settings | Off |
 | [The listeners' room](#the-listeners-room) | Live shows > Listeners' room | Off |
+| [Events](shows.md#events) | Audience > Events | When you add one |
 | [Dedications](#dedications) | Settings, with the requests | Off |
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
 | [Listening test](#listening-test) | Programming > Listening test | Off |

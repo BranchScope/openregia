@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ChevronLeft, Copy, Disc3, GripVertical, Headphones, History, Image as Picture, Info, LayoutGrid, Link2, MessageSquare, Mic2, Monitor, Moon, MoreVertical, Music, Palette, Podcast, Radio, Redo2, Smartphone, Sun, Trash2, Trophy, Type, Undo2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, CalendarDays, Check, ChevronLeft, Copy, Disc3, GripVertical, Headphones, History, Image as Picture, Info, LayoutGrid, Link2, MessageSquare, Mic2, Monitor, Moon, MoreVertical, Music, Palette, PartyPopper, Podcast, Radio, Redo2, Smartphone, Sun, Trash2, Trophy, Type, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -26,6 +26,7 @@ const KINDS: Record<BlockKind, { name: () => string; icon: ReactNode; empty: () 
   chart: { name: () => t('weekly_chart'), icon: <Trophy />, empty: () => t('block_chart_empty') },
   messages: { name: () => t('message_the_studio'), icon: <MessageSquare />, empty: () => t('block_messages_empty'), half: true },
   shows: { name: () => t('shows'), icon: <Mic2 />, empty: () => t('block_shows_empty') },
+  events: { name: () => t('events'), icon: <PartyPopper />, empty: () => t('block_events_empty') },
   podcasts: { name: () => t('podcasts'), icon: <Podcast />, empty: () => t('block_podcasts_empty') },
   ondemand: { name: () => t('listen_on_demand'), icon: <Headphones />, empty: () => t('block_ondemand_empty') },
   others: { name: () => t('other_stations'), icon: <Radio />, empty: () => t('block_others_empty') },

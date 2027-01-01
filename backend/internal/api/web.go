@@ -65,8 +65,21 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 				manifest += "?show=" + seg[2]
 			}
 		}
+		var about []byte
+		if len(seg) == 3 && seg[1] == "event" && st.EnablePublicPage {
+			var v model.Event
+			if id, err := strconv.Atoi(seg[2]); err == nil && s.app.DB.Where("station_id = ? AND is_enabled", st.ID).First(&v, id).Error == nil {
+				name, desc, img, about = v.Title+", "+st.Name, core.EventLine(&v, s.app.Settings().Locale, s.app.Engine(st.ID).Loc(), time.Time{}), s.app.URL(eventArt(st, &v)), aboutEvent(s.app, st, &v)
+				if v.Text != "" {
+					desc += ". " + v.Text
+				}
+			}
+		}
 		tags := fmt.Sprintf(`<title>%s</title><meta name="description" content="%s"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:type" content="music.radio_station"><meta property="og:image" content="%s"><link rel="manifest" href="%s">`,
 			html.EscapeString(name), html.EscapeString(desc), html.EscapeString(name), html.EscapeString(desc), html.EscapeString(img), html.EscapeString(manifest))
+		if about != nil {
+			tags += `<script type="application/ld+json">` + string(about) + `</script>`
+		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
 			w.Header().Set("Content-Security-Policy", pageRules(anyScript, s.app.Secure(r), strings.Contains(p, "/embed")))

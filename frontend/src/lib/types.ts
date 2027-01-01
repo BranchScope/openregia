@@ -96,7 +96,7 @@ export interface Branding {
 }
 export type Look = 'classic' | 'dial' | 'poster' | 'cassette' | 'sky' | 'sleeve'
 export type FontId = 'archivo' | 'saira' | 'anybody' | 'shantell' | 'forum' | 'hanken'
-export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'chart' | 'messages' | 'podcasts' | 'shows' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
+export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'chart' | 'messages' | 'podcasts' | 'shows' | 'events' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
 export interface Block {
   id: string
   kind: BlockKind
@@ -740,7 +740,7 @@ export interface PlaylistSong {
   key: string
 }
 export interface CalItem {
-  kind: 'playlist' | 'streamer' | 'shared'
+  kind: 'playlist' | 'streamer' | 'shared' | 'event'
   id: number
   item_id: number
   title: string
@@ -752,6 +752,29 @@ export interface CalItem {
   loop_once: boolean
   /** The show with a page of its own, on the public schedule. */
   show?: number
+}
+/** A night, a concert or a special show, with a page of its own. */
+export interface Event {
+  id: number
+  title: string
+  text: string
+  starts_at: string
+  ends_at: string
+  place: string
+  address: string
+  tickets: string
+  on_air: boolean
+  /** Who is live: it becomes one of their shifts. */
+  streamer_id: number | null
+  counted: boolean
+  /** Minutes before the start. 0: no reminder. */
+  remind: number
+  canceled: boolean
+  is_enabled: boolean
+  art: string
+  art_updated_at: number
+  going: number
+  followers: number
 }
 /** A show of this radio that another one broadcasts too. */
 export interface GivenShow {

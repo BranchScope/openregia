@@ -11,6 +11,7 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
 | [I miei brani](#i-miei-brani) | Impostazioni | Spento |
 | [La stanza degli ascoltatori](#la-stanza-degli-ascoltatori) | Dirette > Stanza degli ascoltatori | Spento |
+| [Eventi](shows.md#eventi) | Pubblico > Eventi | Quando ne aggiungi uno |
 | [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
 | [Prova d'ascolto](#prova-dascolto) | Programmazione > Prova d'ascolto | Spento |

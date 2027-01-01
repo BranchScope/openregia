@@ -62,6 +62,7 @@ const coverPages = (h: number): [string, string] => [lch(0.955, 0.016, h), lch(0
 
 /** The parts below the player that an official theme starts with. */
 const all: [BlockKind, boolean][] = [
+  ['events', false],
   ['schedule', false],
   ['about', false],
   ['history', true],

@@ -46,6 +46,7 @@ export interface Pub {
   on_demand_download: boolean
   podcasts: number
   shows: number
+  events: number
   djs: boolean
   synthetic?: boolean
   recommends: boolean

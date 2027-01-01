@@ -2,6 +2,7 @@ package api
 
 import (
 	"cmp"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -68,6 +69,7 @@ func (s *Server) publicRoutes() {
 	s.publicAuditions(pub)
 	s.publicHearts(pub)
 	s.publicRoom(pub)
+	s.eventPages(pub)
 
 	pub("GET", "/goal", "what_the_station_needs_money_for", true, func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).PublicGoal()) })
 	pub("POST", "/gifts/{service}/{key}", "a_service_tells_about_a_gift", true, s.giftArrives)
@@ -106,14 +108,15 @@ func publicStation(c *Ctx) error { return c.JSON(stationPage(c.App, c.Station)) 
 
 // stationPage is what the page of a station needs to begin.
 func stationPage(a *core.App, st *model.Station) map[string]any {
-	var pods, od, shows int64
-	a.DB.Model(&model.Show{}).Where("station_id = ? AND is_enabled", st.ID).Count(&shows)
-	a.DB.Model(&model.Podcast{}).Where("station_id = ? AND is_enabled", st.ID).Count(&pods)
+	var od int64
+	var n struct{ Shows, Podcasts, Events int64 }
+	a.DB.Raw(`SELECT (SELECT count(*) FROM shows WHERE station_id = @id AND is_enabled) AS shows, (SELECT count(*) FROM podcasts WHERE station_id = @id AND is_enabled) AS podcasts,
+		(SELECT count(*) FROM events WHERE station_id = @id AND is_enabled AND ends_at > now()) AS events`, sql.Named("id", st.ID)).Scan(&n)
 	if st.EnableOnDemand {
 		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
 	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
-		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": pods, "shows": shows, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink}
+		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink}
 }
 
 func recommendedStations(c *Ctx) error {

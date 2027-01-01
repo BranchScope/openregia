@@ -108,4 +108,5 @@ type ScheduleItem struct {
 	EndDate    string `json:"end_date"`
 	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days"` // 1=Monday … 7=Sunday
 	LoopOnce   bool   `json:"loop_once"`
+	EventID    *uint  `gorm:"index" json:"-"` // it is the time of an event, and goes with it
 }

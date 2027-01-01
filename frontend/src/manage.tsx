@@ -77,6 +77,7 @@ const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPa
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
+const EventsPage = page(() => import('./pages/events'), 'EventsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
 const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
@@ -260,6 +261,7 @@ export function Manage() {
           <Route path="checkup" element={<CheckupPage />} />
           <Route path="royalties" element={<RoyaltiesPage />} />
           <Route path="shows" element={<ShowsPage />} />
+          <Route path="events" element={<EventsPage />} />
           <Route path="shows/recordings/:recording/videos" element={<ClipsPage />} />
           <Route path="shows/recordings/:recording/words" element={<WordsPage />} />
           <Route path="sponsors" element={<SponsorsPage />} />

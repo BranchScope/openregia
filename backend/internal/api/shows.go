@@ -260,7 +260,7 @@ func alertsKey(c *Ctx) error {
 	return c.JSON(map[string]string{"key": k})
 }
 
-// The browser hands over the address where it receives alerts. Without a show it only asks which ones it follows.
+// The browser hands over the address where it receives alerts. Without a show or an event it only asks which ones it follows.
 func (s *Server) followShow(c *Ctx) error {
 	if !s.limit.Allow("alerts:"+c.Net(), 60, 10*time.Minute) {
 		return errSlow
@@ -271,8 +271,9 @@ func (s *Server) followShow(c *Ctx) error {
 			P256dh string `json:"p256dh"`
 			Auth   string `json:"auth"`
 		} `json:"keys"`
-		Show uint `json:"show"`
-		On   bool `json:"on"`
+		Show  uint `json:"show"`
+		Event uint `json:"event"`
+		On    bool `json:"on"`
 	}
 	if err := c.Bind(&in); err != nil {
 		return err
@@ -282,14 +283,23 @@ func (s *Server) followShow(c *Ctx) error {
 	}
 	var sub model.PushSub
 	c.DB.Where("station_id = ? AND endpoint = ?", c.Station.ID, in.Endpoint).Limit(1).Find(&sub)
-	if in.Show != 0 {
-		var m model.Show
-		if in.On && c.DB.Where("station_id = ? AND is_enabled AND alerts", c.Station.ID).First(&m, in.Show).Error != nil {
+	if sub.Shows == nil {
+		sub.Shows = []uint{}
+	}
+	if sub.Events == nil {
+		sub.Events = []uint{}
+	}
+	if in.Show != 0 || in.Event != 0 {
+		list, id := &sub.Shows, in.Show
+		if in.Event != 0 {
+			list, id = &sub.Events, in.Event
+		}
+		if in.On && !canFollow(c, in.Show, in.Event) {
 			return errNotFound
 		}
-		sub.Shows = slices.DeleteFunc(sub.Shows, func(id uint) bool { return id == in.Show })
+		*list = slices.DeleteFunc(*list, func(x uint) bool { return x == id })
 		if in.On {
-			sub.Shows = append(sub.Shows, in.Show)
+			*list = append(*list, id)
 		}
 		sub.StationID, sub.Endpoint, sub.Key, sub.Auth, sub.Locale = c.Station.ID, in.Endpoint, in.Keys.P256dh, in.Keys.Auth, c.Lang()
 		if sub.CreatedAt.IsZero() {
@@ -300,7 +310,7 @@ func (s *Server) followShow(c *Ctx) error {
 			}
 		}
 		var err error
-		if len(sub.Shows) > 0 {
+		if len(sub.Shows)+len(sub.Events) > 0 {
 			err = c.DB.Save(&sub).Error
 		} else if sub.ID != 0 {
 			err = c.DB.Delete(&sub).Error // nothing left to say: the address is forgotten
@@ -309,10 +319,15 @@ func (s *Server) followShow(c *Ctx) error {
 			return err
 		}
 	}
-	if sub.Shows == nil {
-		sub.Shows = []uint{}
+	return c.JSON(map[string]any{"shows": sub.Shows, "events": sub.Events})
+}
+
+func canFollow(c *Ctx, show, event uint) bool {
+	if event == 0 {
+		return c.DB.Where("station_id = ? AND is_enabled AND alerts", c.Station.ID).First(&model.Show{}, show).Error == nil
 	}
-	return c.JSON(map[string]any{"shows": sub.Shows})
+	var v model.Event
+	return c.DB.Where("station_id = ? AND is_enabled", c.Station.ID).First(&v, event).Error == nil && v.CanRemind(time.Now())
 }
 
 // named gives the public schedule the name of the shows, in place of the one of a playlist or of a DJ.

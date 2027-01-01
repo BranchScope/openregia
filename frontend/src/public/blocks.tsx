@@ -167,8 +167,8 @@ export function Schedule({ short, tz, title, empty = null }: { short: string; tz
                 return (
                   <li key={i} className={cx('absolute overflow-hidden rounded-ctl px-2.5 py-1.5', live ? 'bg-brand text-on-brand' : 'bg-sunken')} style={{ left: x(s.a), width: `calc(${x(s.b - s.a)} - 3px)`, top: s.lane * 72, height: 66 }} title={`${s.it.title}, ${timeRange(s.a, s.b)}`}>
                     <p className="line-clamp-2 text-sm leading-tight font-bold">
-                      {s.it.show ? (
-                        <Link to={`/${short}/show/${s.it.show}`} className="after:absolute after:inset-0 hover:underline">
+                      {s.it.show || s.it.kind === 'event' ? (
+                        <Link to={`/${short}/${s.it.show ? `show/${s.it.show}` : `event/${s.it.id}`}`} className="after:absolute after:inset-0 hover:underline">
                           {s.it.title}
                         </Link>
                       ) : (

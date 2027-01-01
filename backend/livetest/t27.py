@@ -50,7 +50,7 @@ h=v.get(f"/demo/show/{sh['id']}"); h=h.decode() if isinstance(h,bytes) else str(
 print("== alerts")
 key=v.get(P+"/alerts")["key"]; check("the key is the same every time",len(un(key))==65 and v.get(P+"/alerts")["key"]==key)
 v.post(P+"/alerts",{**sub,"endpoint":"https://evil.example/x","show":sh["id"],"on":True}); check("not to any address",v.status==400,v.status); v.post(P+"/alerts",{**sub,"show":99999,"on":True}); check("not to a show that isn't there",v.status==404,v.status)
-r=v.post(P+"/alerts",{**sub,"show":sh["id"],"on":True}); check("follows it",r=={"shows":[sh["id"]]},r); check("remembers it",v.post(P+"/alerts",sub)=={"shows":[sh["id"]]}); check("one follower",c.get(S+"/shows")[0]["followers"]==1)
+r=v.post(P+"/alerts",{**sub,"show":sh["id"],"on":True}); check("follows it",r["shows"]==[sh["id"]],r); check("remembers it",v.post(P+"/alerts",sub)["shows"]==[sh["id"]]); check("one follower",c.get(S+"/shows")[0]["followers"]==1)
 r=wait(lambda: got,200); check("arrives when the show starts",len(got)==1 and datetime.datetime.now(now.tzinfo)>=a.replace(second=0,microsecond=0),len(got)); m=opened(got[0]); check("the browser can read it",m["title"]=="The night" and m["url"]==f"/demo/show/{sh['id']}" and m["body"],m)
 hd=got[0][1]; tok=hd["Authorization"].split("t=")[1].split(",")[0]; x,y,z=tok.split("."); sig=un(z)
 ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),un(key)).verify(utils.encode_dss_signature(int.from_bytes(sig[:32]),int.from_bytes(sig[32:])),f"{x}.{y}".encode(),ec.ECDSA(hashes.SHA256()))
@@ -72,7 +72,7 @@ check("the recording stays",any(r["episode"] for r in c.get(f"{S}/shows/{other['
 c.put(f"{S}/shows/{other['id']}",{**next(y for y in c.get(S+"/shows") if y["id"]==other["id"]),"auto_publish":True}); live(12); check("by itself, when asked",wait(lambda: v.get(f"{P}/shows/{other['id']}")["episodes"]==2,30)); check("no new alert after a short break",len(got)==2,len(got))
 
 print("== leaving")
-v.post(P+"/alerts",{**sub,"show":other["id"],"on":False}); check("stops following",v.post(P+"/alerts",sub)=={"shows":[sh["id"]]}); c.delete(f"{S}/shows/{sh['id']}"); check("a deleted show takes its followers away",v.post(P+"/alerts",sub)=={"shows":[]}); check("the podcast stays",any(p["id"]==ep["podcast"] for p in c.get(S+"/podcasts")))
+v.post(P+"/alerts",{**sub,"show":other["id"],"on":False}); check("stops following",v.post(P+"/alerts",sub)["shows"]==[sh["id"]]); c.delete(f"{S}/shows/{sh['id']}"); check("a deleted show takes its followers away",v.post(P+"/alerts",sub)["shows"]==[]); check("the podcast stays",any(p["id"]==ep["podcast"] for p in c.get(S+"/podcasts")))
 for k in ("shows","podcasts"):
     for x in c.get(f"{S}/{k}"): c.delete(f"{S}/{k}/{x['id']}")
 c.delete(f"{S}/playlists/{pl['id']}"); c.delete(f"{S}/streamers/{dj['id']}"); done()

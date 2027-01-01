@@ -25,39 +25,39 @@ export async function subscribe(short: string): Promise<PushSubscription> {
   return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(key) })
 }
 
-export function AlertButton({ short, show, className }: { short: string; show: number; className?: string }) {
+/** The alert when a show starts, or the reminder of an event. When it is late to ask for it, only who has it sees the button, to take it back. */
+export function AlertButton({ short, show, event, late, className }: { short: string; show?: number; event?: number; late?: boolean; className?: string }) {
   const [on, setOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
-  const ask = (sub: PushSubscription, more: { show?: number; on?: boolean } = {}) => api.post<{ shows: number[] }>(`/public/${short}/alerts`, { ...sub.toJSON(), ...more })
+  const ask = (sub: PushSubscription, more: { show?: number; event?: number; on?: boolean } = {}) =>
+    api.post<{ shows: number[]; events: number[] }>(`/public/${short}/alerts`, { ...sub.toJSON(), ...more }).then((r) => (event ? r.events.includes(event) : r.shows.includes(show!)))
   useEffect(() => {
     let gone = false
     if (able())
       void current()
-        .then((sub) => sub && ask(sub).then((r) => !gone && setOn(r.shows.includes(show))))
+        .then((sub) => sub && ask(sub).then((yes) => !gone && setOn(yes)))
         .catch(() => undefined)
     return () => void (gone = true)
-  }, [short, show]) // eslint-disable-line
+  }, [short, show, event]) // eslint-disable-line
   const press = async () => {
     setNote('')
     if (!able()) return setNote(apple() && window.isSecureContext ? t('on_iphone_add_this_page_first') : t('this_browser_cannot_receive_alerts'))
     setBusy(true)
     try {
       if (!on && (await Notification.requestPermission()) !== 'granted') setNote(t('the_browser_blocks_the_alerts'))
-      else {
-        const r = await ask(await subscribe(short), { show, on: !on })
-        setOn(r.shows.includes(show))
-      }
+      else setOn(await ask(await subscribe(short), { show, event, on: !on }))
     } catch (e: any) {
       setNote(e.status ? say(e) : t('this_browser_cannot_receive_alerts'))
     }
     setBusy(false)
   }
+  if (late && !on) return null
   return (
     <div className={cx('grid justify-items-start gap-2', className)}>
       <button aria-pressed={on} disabled={busy} onClick={press} className={cx('flex min-h-11 items-center gap-2 rounded-full border-2 border-current px-5 font-bold transition disabled:opacity-60', on && 'bg-(--c-on-brand) text-brand')}>
         {on ? <BellRing className="size-5" /> : <Bell className="size-5" />}
-        {on ? t('alert_on') : t('tell_me_when_it_starts')}
+        {event ? (on ? t('reminder_on') : t('remind_me')) : on ? t('alert_on') : t('tell_me_when_it_starts')}
       </button>
       {note && (
         <p role="status" className="max-w-[46ch] text-sm font-medium">
