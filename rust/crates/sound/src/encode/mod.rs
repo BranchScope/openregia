@@ -63,6 +63,9 @@ pub struct Piece {
 }
 
 pub trait Encoder: Send {
+    /// What was heard just before, by who hears this next: it makes no sound, but some formats need it to begin in the middle of one.
+    fn before(&mut self, _pcm: &[[i16; 2]]) {}
+
     fn encode(&mut self, pcm: &[[i16; 2]], out: &mut Vec<Piece>) -> Result<(), String>;
 
     /// Waits for what is still being encoded, if this one works on its own: before a pause, so that nothing stays behind until the next turn.

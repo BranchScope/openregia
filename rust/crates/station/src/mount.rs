@@ -4,7 +4,7 @@
 //! of the master in an instant. Whoever arrives finds the same reserve as if it had never stopped.
 
 use crate::ads::Stretch;
-use crate::master::{Master, Shown};
+use crate::master::{Block, Master, Shown};
 use crate::pour::{lead, pour, pour_ogg, size};
 use base::rate::Meter;
 use sound::encode::{Codec, encoder};
@@ -235,7 +235,15 @@ impl Mount {
             let result = if want.codec.is_ogg() {
                 let resumes = self.state.lock().unwrap().resumes.filter(|r| *r >= self.master.oldest());
                 let from = resumes.unwrap_or_else(|| self.master.place());
-                encoder(want.codec, want.kbps).and_then(|e| {
+                encoder(want.codec, want.kbps).and_then(|mut e| {
+                    if resumes.is_some() {
+                        // It takes the place of another one in the middle of a track.
+                        let past = (from - frames(0.1) as i64).max(self.master.oldest());
+                        let blocks = self.master.read(past, from, Duration::ZERO);
+                        let place = |b: &Block, i: i64| (i - b.from).clamp(0, b.pcm.len() as i64) as usize;
+                        let heard: Vec<_> = blocks.iter().flat_map(|b| &b.pcm[place(b, past)..place(b, from)]).copied().collect();
+                        e.before(&heard);
+                    }
                     pour_ogg(&self.master, e, from, frames(0.05) as i64, true, stop, &mut |p, at| {
                         self.push(
                             Chunk { data: p.data, shown: at.shown, at: at.at, till: at.from + at.samples, long: seconds(at.samples as usize), head: p.head, other: None },

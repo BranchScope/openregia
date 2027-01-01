@@ -137,3 +137,87 @@ fn aac_leaves_nothing_behind() {
         }
     }
 }
+
+/// What one decoder makes of several streams in a row: some players never begin again with a new one.
+fn by_one_decoder(pages: &[u8]) -> Vec<f32> {
+    let mut it = opus::Decoder::new(48000, opus::Channels::Stereo).unwrap();
+    let (mut sound, mut rest) = (vec![], pages);
+    let (mut skip, mut began, mut from) = (0i64, 0i64, 0i64);
+    while let Some(n) = ogg::page(rest) {
+        let (p, body) = (&rest[..n], 27 + rest[26] as usize);
+        let till = i64::from_le_bytes(p[6..14].try_into().unwrap());
+        if p[body..].starts_with(b"OpusHead") {
+            (skip, began, from) = (u16::from_le_bytes([p[body + 10], p[body + 11]]) as i64, sound.len() as i64, sound.len() as i64);
+        } else if !p[body..].starts_with(b"OpusTags") {
+            let mut at = body;
+            let mut one = vec![];
+            for l in &p[27..body] {
+                one.extend_from_slice(&p[at..at + *l as usize]);
+                at += *l as usize;
+                if *l < 255 {
+                    let mut out = [0f32; 2 * 5760];
+                    let n = it.decode_float(&one, &mut out, false).unwrap();
+                    sound.extend(out[..2 * n].chunks(2).map(|f| f[0]));
+                    one.clear();
+                }
+            }
+            if p[5] & 4 != 0 {
+                sound.truncate((began + till) as usize); // the end of a stream says how long it is
+            }
+        }
+        rest = &rest[n..];
+        if skip > 0 && sound.len() as i64 >= from + skip {
+            sound.drain(from as usize..(from + skip) as usize);
+            (began, skip) = (began - skip, 0);
+        }
+    }
+    sound
+}
+
+/// The worst moment of a pure sound: a sample is always twice the cosine of the step times the one before, less the one before that.
+fn out_of_tune(sound: &[f32], hz: f64) -> f64 {
+    let c = 2.0 * (std::f64::consts::TAU * hz / 48000.0).cos();
+    sound.windows(3).map(|w| (w[2] as f64 - c * w[1] as f64 + w[0] as f64).abs()).fold(0.0, f64::max)
+}
+
+#[test]
+fn an_opus_stream_follows_another_without_a_click() {
+    const HZ: f64 = 523.0;
+    let pcm: Vec<[i16; 2]> = (0..6 * RATE).map(|i| [(9000.0 * (std::f64::consts::TAU * HZ * i as f64 / RATE as f64).sin()) as i16; 2]).collect();
+    let all = |out: Vec<sound::encode::Piece>| -> Vec<u8> { out.into_iter().flat_map(|p| p.data).collect() };
+    // A new title every second.
+    let (mut e, mut out) = (encoder(Codec::Opus, 64).unwrap(), vec![]);
+    for (i, b) in pcm.chunks(441).enumerate() {
+        if i % 100 == 0 {
+            e.title(&Names { title: format!("Title {i}"), ..Names::default() }, &mut out).unwrap();
+        }
+        e.encode(b, &mut out).unwrap();
+    }
+    let sound = by_one_decoder(&all(out));
+    assert!((sound.len() as f64 / 48000.0 - 6.0).abs() < 0.13, "{} s", sound.len() as f64 / 48000.0);
+    let titles = out_of_tune(&sound[24000..sound.len() - 4800], HZ) / (9000.0 / 32768.0);
+    // Another encoder takes over in the middle of a page's sound, with and without what was heard before.
+    let take_over = |lead: usize| {
+        let (mut e, mut out) = (encoder(Codec::Opus, 64).unwrap(), vec![]);
+        pcm.chunks(441).take(200).for_each(|b| e.encode(b, &mut out).unwrap());
+        let mut first = all(out);
+        let mut till = (0, 0);
+        let mut at = 0;
+        while let Some(n) = ogg::page(&first[at..]) {
+            at += n;
+            till = (i64::from_le_bytes(first[at - n + 6..at - n + 14].try_into().unwrap()), at);
+        }
+        first.truncate(till.1);
+        let heard = (till.0 - 480 - 312) as usize * RATE / 48000;
+        let (mut e, mut out) = (encoder(Codec::Opus, 64).unwrap(), vec![]);
+        e.before(&pcm[heard - lead..heard]);
+        pcm[heard..].chunks(441).for_each(|b| e.encode(b, &mut out).unwrap());
+        first.extend(all(out));
+        let sound = by_one_decoder(&first);
+        assert!((sound.len() as f64 / 48000.0 - 6.0).abs() < 0.13, "{} s", sound.len() as f64 / 48000.0);
+        out_of_tune(&sound[24000..sound.len() - 4800], HZ) / (9000.0 / 32768.0)
+    };
+    let (without, with) = (take_over(0), take_over(RATE / 10));
+    println!("out of tune by {titles:.3} at a title; by {with:.3}, and by {without:.3} without what was before");
+    assert!(titles < 0.1 && with < 0.1 && with < without, "{titles} {with} {without}");
+}
