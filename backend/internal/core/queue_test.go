@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -95,5 +96,36 @@ func TestLineupEveryHour(t *testing.T) {
 	}
 	if n < 2 || n > 4 { // at the beginning, and again after an hour
 		t.Errorf("%d tracks out of %d come from a lineup that plays 2 every hour: %q", n, len(played), played)
+	}
+}
+
+// "Rebuild the queue" chooses other tracks: whoever presses it does not like the ones they see.
+func TestQueueClearChoosesAgain(t *testing.T) {
+	a, e := trial(t)
+	ms := e.music(t, 60, 180)
+	p := &model.Playlist{StationID: e.id, Name: "Rotation", IsEnabled: true, Type: model.PlaylistDefault, Source: model.SourceSongs, Order: model.OrderShuffle, Weight: 3}
+	a.DB.Create(p)
+	for i, m := range ms {
+		a.DB.Create(&model.PlaylistMedia{PlaylistID: p.ID, MediaID: m.ID, Position: i + 1, Pending: true, ShufflePos: (i * 7919) % 1000})
+	}
+	titles := func() (l []string) {
+		for _, q := range e.rows() {
+			l = append(l, q.Title)
+		}
+		return l
+	}
+	e.locked(e.fill)
+	was := titles()
+	e.QueueClear()
+	now := titles()
+	for _, x := range was {
+		if slices.Contains(now, x) {
+			t.Errorf("%q is still there: %q, then %q", x, was, now)
+			break
+		}
+	}
+	var left int64
+	if a.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND pending", p.ID).Count(&left); int(left) != len(ms)-len(now) {
+		t.Errorf("%d tracks are still to be played in this round, out of %d, with %d in the queue", left, len(ms), len(now))
 	}
 }
