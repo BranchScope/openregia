@@ -135,10 +135,10 @@ lane() {
 echo "$LANES copies"
 for i in $(seq 1 $((LANES - 1))); do lane "$i" & sleep 4; done; lane ""; wait
 export L=''; N=openregia-ci
-for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { fresh; run "$t" || echo "$t" >> $R/again; }; done
+for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { calm; fresh; run "$t" || echo "$t" >> $R/again; }; done
 bad=0
 for t in $(sort -u $R/again); do # once more, with the computer all for itself
-  fresh; cp "$R/$t.log" "$R/$t.first.log"
+  calm; fresh; cp "$R/$t.log" "$R/$t.first.log"
   if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
   else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi
 done
