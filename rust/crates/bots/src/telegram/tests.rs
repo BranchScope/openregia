@@ -110,7 +110,7 @@ impl Telegraph {
         use functions::{auth, channels, messages, phone, updates as up, users};
         let did = *locked(&self.did);
         let set = |n: usize| locked(&self.did)[n] = true;
-        let note = |what: &str, v: Value| drop(self.note.send((what.into(), v)));
+        let jot = |what: &str, v: Value| drop(self.note.send((what.into(), v)));
         let call = || Tl::of::<types::InputGroupCall>().l(ROOM).l(1);
         let signed = |u: Tl| Ok(Tl::of::<types::auth::Authorization>().n(0).add(u));
         Ok(match u32::from_le_bytes(b[..4].try_into().unwrap()) {
@@ -127,7 +127,7 @@ impl Telegraph {
             functions::bots::SetBotCommands::CONSTRUCTOR_ID => {
                 let c = functions::bots::SetBotCommands::from_bytes(&b[4..]).unwrap();
                 let enums::BotCommand::Command(c) = &c.commands[0];
-                note("commands", json!([c.command, c.description]));
+                jot("commands", json!([c.command, c.description]));
                 Tl::default().n(YES)
             }
             // The account lives elsewhere, and has a password.
@@ -173,7 +173,7 @@ impl Telegraph {
             }
             messages::SendMessage::CONSTRUCTOR_ID => {
                 let m = messages::SendMessage::from_bytes(&b[4..]).unwrap();
-                note("said", json!([m.message, m.no_webpage]));
+                jot("said", json!([m.message, m.no_webpage]));
                 updates([Tl::of::<types::UpdateMessageId>().n(900).l(m.random_id)])
             }
             messages::ExportChatInvite::CONSTRUCTOR_ID => {
@@ -182,7 +182,7 @@ impl Telegraph {
             }
             messages::ImportChatInvite::CONSTRUCTOR_ID => {
                 assert!(who == 1);
-                note("invited", messages::ImportChatInvite::from_bytes(&b[4..]).unwrap().hash.into());
+                jot("invited", messages::ImportChatInvite::from_bytes(&b[4..]).unwrap().hash.into());
                 set(2);
                 Tl::of::<types::messages::ChatInviteJoinResultOk>().add(updates([]))
             }
@@ -199,25 +199,25 @@ impl Telegraph {
                 let asks: Value = serde_json::from_str(&j.data).unwrap();
                 let (answer, heard) = server(&asks).await;
                 self.heard.send(heard).unwrap();
-                note("join", asks);
+                jot("join", asks);
                 updates([Tl::of::<types::UpdateGroupCallConnection>().n(0).add(Tl::of::<types::DataJson>().s(answer.to_string()))])
             }
             phone::GetGroupCall::CONSTRUCTOR_ID => Tl::of::<types::phone::GroupCall>().add(live(5)).list([]).s("").list([]).list([]),
             phone::EditGroupCallParticipant::CONSTRUCTOR_ID => {
-                note("volume", phone::EditGroupCallParticipant::from_bytes(&b[4..]).unwrap().volume.into());
+                jot("volume", phone::EditGroupCallParticipant::from_bytes(&b[4..]).unwrap().volume.into());
                 updates([])
             }
             phone::CheckGroupCall::CONSTRUCTOR_ID => {
                 let l = phone::CheckGroupCall::from_bytes(&b[4..]).unwrap().sources;
-                note("check", l.clone().into());
+                jot("check", l.clone().into());
                 Tl::default().list(l.iter().map(|s| Tl::default().n(*s as u32)))
             }
             phone::LeaveGroupCall::CONSTRUCTOR_ID => {
-                note("leave", phone::LeaveGroupCall::from_bytes(&b[4..]).unwrap().source.into());
+                jot("leave", phone::LeaveGroupCall::from_bytes(&b[4..]).unwrap().source.into());
                 updates([])
             }
             id => {
-                note("unknown", format!("{id:08x}").into());
+                jot("unknown", format!("{id:08x}").into());
                 return Err((400, "METHOD_INVALID"));
             }
         })
