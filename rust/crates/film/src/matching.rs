@@ -2,6 +2,7 @@
 
 use crate::RATE;
 use base::fourier::{Complex, transform};
+use std::ops::Range;
 
 /// The comparison takes one sample out of so many.
 pub const SLOW: usize = 12;
@@ -31,18 +32,25 @@ impl Slower {
 /// Where the piece is inside the longer sound, in samples, and how sure it is from 0 to 1. Volume does not matter, so it also works
 /// after loudness and processing.
 pub fn find(piece: &[f32], sound: &[f32]) -> (usize, f64) {
+    search(piece, sound, 0..0)[0]
+}
+
+/// The best place of all, and the best one among those that are `near`.
+pub fn search(piece: &[f32], sound: &[f32], near: Range<usize>) -> [(usize, f64); 2] {
     let n = piece.len();
     let power = |s: &[f32]| s.iter().map(|v| *v as f64 * *v as f64).sum::<f64>();
     if n == 0 || sound.len() < n || power(piece) / (n as f64) < 1e-6 {
-        return (0, 0.0); // silence matches everything
+        return [(0, 0.0); 2]; // silence matches everything
     }
     let (own, mut energy) = (power(piece), power(&sound[..n]));
-    let mut best = (0, 0.0);
+    let mut best = [(0, 0.0); 2];
     for (i, dot) in slide(piece, sound).into_iter().enumerate() {
         if energy > 1e-6 {
             let score = dot / (own * energy).sqrt();
-            if score > best.1 {
-                best = (i, score);
+            for (b, here) in best.iter_mut().zip([true, near.contains(&i)]) {
+                if here && score > b.1 {
+                    *b = (i, score);
+                }
             }
         }
         if let Some(next) = sound.get(i + n) {

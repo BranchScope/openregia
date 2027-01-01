@@ -5,7 +5,7 @@
 //! Times here are in seconds since the camera was turned on, by the clock of that browser.
 
 use crate::cuts::{Spot, Turn};
-use crate::matching::{RATE_SLOW, Slower, energy, find};
+use crate::matching::{RATE_SLOW, Slower, energy, search};
 use crate::program::{Said, Stop, ffmpeg, thread};
 use crate::reader::pour;
 use crate::reel::Reel;
@@ -402,19 +402,19 @@ impl Camera {
         s.busy = true;
         let piece = heard[heard.len() - PIECE..].to_vec();
         let last = s.end(); // the newest sound while frame n goes out
-        let (mut from, mut to) = (0, s.heard.len());
-        if s.found {
-            // Only around the place where it was.
-            let mid = ((seconds(n, 0.0) + s.lag) * RATE_SLOW as f64) as i64 - s.base - PIECE as i64;
-            let near = (RATE_SLOW / 2) as i64;
-            from = (mid - near).clamp(0, to as i64) as usize;
-            to = (mid + PIECE as i64 + near).clamp(from as i64, to as i64) as usize;
-        }
-        let (sound, base) = (s.heard[from..to].to_vec(), s.base + from as i64);
+        // Before the camera there is silence. When a show has just begun, what is on air is still mostly what was there before it: its place is
+        // half outside, and without looking there too something else would seem the best one, such as the next beat of the same music.
+        let base = s.base - PIECE as i64;
+        let sound = [&vec![0.0; PIECE][..], &s.heard].concat();
+        let known = s.found.then(|| ((seconds(n, 0.0) + s.lag) * RATE_SLOW as f64) as i64 - base - PIECE as i64);
         drop(s);
         let c = self.clone();
         thread("camera-match", move || {
-            let (at, score) = find(&piece, &sound);
+            // It stays around the place where it was, unless another one looks much more like it.
+            let side = (RATE_SLOW / 2) as i64;
+            let near = known.map_or(0..0, |k| (k - side).max(0) as usize..(k + side).max(0) as usize);
+            let [best, old] = search(&piece, &sound, near);
+            let (at, score) = if known.is_some() && 1.0 - best.1 > (1.0 - old.1) * 0.6 { old } else { best };
             let lag = (base + (at + piece.len()) as i64) as f64 / RATE_SLOW as f64 - seconds(n, 0.0);
             c.matched(score, lag, energy(&piece), last - seconds(n, 0.0) - lag);
         });
@@ -582,6 +582,50 @@ mod tests {
         silent.state().takes = vec![Arc::new(Take { born: Instant::now() - Duration::from_secs(5), ..Take::new(7.0) })];
         let (at, x) = silent.moment(50, 0.0);
         assert!(x.on && (at - 10.0).abs() < 0.1, "{at}");
+    }
+
+    /// What is on air when a show begins is still mostly the music of before, and the same note comes back every two seconds: only the right
+    /// place will do. If the sound slips, the new place is found at the next look.
+    #[test]
+    fn a_show_that_just_began() {
+        let mut seed = 7u32;
+        let mut noise = move || {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 8) as f32 / (1 << 23) as f32 - 1.0
+        };
+        let rate = RATE_SLOW as f32;
+        let music: Vec<f32> = (0..3 * RATE_SLOW).map(|_| noise() * 0.15).collect();
+        let note = |i: usize| if i % (2 * RATE_SLOW) < RATE_SLOW / 5 { (i as f32 / rate * 1000.0 * std::f32::consts::TAU).sin() * 0.5 } else { 0.0 };
+        let show: Vec<f32> = (0..30 * RATE_SLOW).map(|i| note(i) + noise() * 0.04).collect();
+        let late = (1.94 * rate) as usize;
+        // `gone` seconds of the show have been on air.
+        let look = |c: &Arc<Camera>, gone: f32, late: usize| {
+            let on_air = (gone * rate) as usize;
+            let known = c.state().heard.len();
+            c.hear(known as i64, &show[known..on_air + late]);
+            c.state().next = None;
+            let air = [&music[..], &show[..on_air]].concat();
+            c.compare(&air[air.len().saturating_sub(12 * RATE_SLOW)..], (gone * FPS as f32).round() as i64);
+            while c.state().busy {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            let s = c.state();
+            (s.found, s.lag)
+        };
+        for gone in [0.1, 0.3, 0.5, 1.0, 2.0, 2.3, 2.6, 5.0] {
+            let c = Camera::new(2.0, || {});
+            let (found, lag) = look(&c, gone, late);
+            assert!(!found && gone < 0.3 || found && lag.abs() < 0.02, "after {gone} s: {found} {lag}");
+        }
+        let c = Camera::new(2.0, || {});
+        c.hear(0, &show[..25 * RATE_SLOW]);
+        (c.state().found, c.state().lag) = (true, 2.0); // wrong by one note
+        let air = &show[..10 * RATE_SLOW];
+        c.compare(air, 10 * FPS);
+        while c.state().busy {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(c.state().lag.abs() < 0.02, "{}", c.state().lag);
     }
 
     /// Every second has its own gray, and its own note.
