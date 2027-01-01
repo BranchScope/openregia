@@ -4,7 +4,7 @@ const W = process.argv[2], S = '/stations/demo', host = new URL(W).host
 const until = async (f, s = 30) => { for (const end = Date.now() + s * 1000; Date.now() < end; await sleep(0.3)) { const r = await f().catch(() => null); if (r) return r } return null }
 
 const head = { 'Content-Type': 'application/json', 'X-OpenRegia': '1' }
-const r = await fetch(B + '/api/auth/login', { method: 'POST', headers: head, body: JSON.stringify({ email: 'admin@example.test', password: process.env.ADMIN_PASS }) }); head.Cookie = r.headers.get('set-cookie').split(';')[0]
+const r = await fetch(B + '/api/auth/login', { method: 'POST', headers: head, body: JSON.stringify({ email: 'admin@example.test', password: process.env.ADMIN_PASS }) }); if (!r.ok) throw new Error('sign in: ' + r.status + ' ' + (await r.text())); head.Cookie = r.headers.get('set-cookie').split(';')[0]
 const call = async (method, path, body) => (await fetch(B + '/api' + path, { method, headers: head, body: body && JSON.stringify(body) })).json().catch(() => null)
 
 // something to show
