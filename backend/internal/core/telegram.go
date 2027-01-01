@@ -7,10 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -104,6 +106,11 @@ var (
 	ErrTelegramGone = errors.New("the chat was closed")
 )
 
+// later is an error that may go away by itself: the line is down, or Telegram is busy.
+type later struct{ error }
+
+func (l later) Unwrap() error { return l.error }
+
 // Telegram calls the Bot API. The token never ends up in an error, and so never in the logs.
 func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) error {
 	body, err := json.Marshal(in)
@@ -123,7 +130,7 @@ func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) e
 		if errors.As(err, &u) {
 			err = u.Err
 		}
-		return err
+		return later{err}
 	}
 	defer res.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(res.Body, 8<<20))
@@ -148,7 +155,11 @@ func (a *App) Telegram(ctx context.Context, b Bot, method string, in, out any) e
 	case res.StatusCode == http.StatusForbidden:
 		return ErrTelegramGone
 	}
-	return errors.New("Telegram: " + cmp.Or(r.Description, res.Status))
+	err = errors.New("Telegram: " + cmp.Or(r.Description, res.Status))
+	if res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500 {
+		return later{err}
+	}
+	return err
 }
 
 // TelegramFile downloads what somebody sent to the bot. Telegram stops at 20 MB.
@@ -202,14 +213,26 @@ func (a *App) writeTo(c *chat, text string) error {
 	return err
 }
 
+var tellAgain = []time.Duration{15 * time.Second, 2 * time.Minute}
+
 // Tell writes to the people of a station who want to know, each in their own language. It returns at once.
 func (a *App) Tell(station uint, action string, text func(lang string) string) {
 	if a.TelegramBot().Token == "" {
 		return
 	}
 	go func() {
-		for _, c := range a.chatsOf(station, action) {
-			_ = a.writeTo(&c, text(c.lang))
+		who := a.chatsOf(station, action)
+		for _, wait := range append([]time.Duration{0}, tellAgain...) { // a notice is written once: when the line is down it must not get lost
+			select {
+			case <-a.ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+			who = slices.DeleteFunc(who, func(c chat) bool { return !errors.As(a.writeTo(&c, text(c.lang)), new(later)) })
+			if len(who) == 0 {
+				return
+			}
 		}
+		slog.Warn("a notice on Telegram did not get through", "people", len(who))
 	}()
 }
