@@ -23,7 +23,7 @@ docker exec -i $D sh -c 'cat > /shims/docker && chmod +x /shims/docker' <<'S'
 new() { grep -q '^OPENREGIA_VERSION=2\.' /srv/radio/.env; }
 case "$*" in
   "compose pull"*) new && exit 0 ;;
-  *'create --pull missing'*cosign*) new && exec /usr/local/bin/docker create alpine true ;;
+  *'create --pull missing'*cosign*refs/tags/v2*) exec /usr/local/bin/docker create alpine true ;;
   *.RepoDigests*) new && echo "ghcr.io/branchscope/openregia@sha256:0" && exit 0 ;;
   *"rmi "*cosign*) exit 0 ;;
 esac
@@ -42,9 +42,10 @@ updater() { docker exec -i $D sh -c "cat > /tmp/D && docker build -q -t ghcr.io/
 tar -c -C "$W/updater" . | docker exec -i $D sh -c 'mkdir -p /new/updater && tar -x -C /new/updater && docker build -q -t updater-new /new/updater'
 
 ok=0; bad=0; check() { if [ "$2" = "$3" ]; then ok=$((ok+1)); echo "  ok  $1"; else bad=$((bad+1)); echo "  FAIL  $1: \"$2\" instead of \"$3\""; fi; }
+jq() { docker exec -i $D jq "$@"; }
 api() { inside curl -sS -b /tmp/jar -c /tmp/jar -H 'X-OpenRegia: 1' -H 'Content-Type: application/json' "$@"; }
 version() { api http://localhost/api/system | jq -r .version; }
-air() { for _ in $(seq 1 40); do api http://localhost/api/public/demo/nowplaying | jq -e '.online and .now' >/dev/null 2>&1 && break; sleep 1; done; inside timeout 5 curl -sS http://localhost/listen/demo/radio.mp3 2>/dev/null | wc -c | awk '{print $1 > 40000}'; }
+air() { for _ in $(seq 1 40); do api http://localhost/api/public/demo/nowplaying | jq -e '.online and .now' >/dev/null 2>&1 && break; sleep 1; done; inside timeout 5 curl -sS http://localhost/listen/demo/radio.mp3 2>/dev/null | wc -c | awk '{print ($1 > 40000)}'; }
 same() { api http://localhost/api/stations/demo/playlists | jq -Sc '[.[] | {name, num_songs, weight}]'; api http://localhost/api/stations/demo/streamers | jq -Sc '[.[] | {username, display_name}]'; }
 P='PATH=/shims:$PATH'
 

@@ -6,6 +6,7 @@ use crate::cache::Far;
 use crate::*;
 use futures_util::StreamExt;
 use russh::client::{self, Handle};
+use russh::kex;
 use russh::keys::{self, Algorithm, EcdsaCurve, HashAlg, PrivateKeyWithHashAlg};
 use russh_sftp::client::SftpSession;
 use russh_sftp::client::error::Error;
@@ -21,6 +22,21 @@ const FAMILIES: [&[Algorithm]; 3] = [
     &[Algorithm::Ecdsa { curve: EcdsaCurve::NistP256 }, Algorithm::Ecdsa { curve: EcdsaCurve::NistP384 }, Algorithm::Ecdsa { curve: EcdsaCurve::NistP521 }],
     &[Algorithm::Rsa { hash: Some(HashAlg::Sha256) }, Algorithm::Rsa { hash: Some(HashAlg::Sha512) }, Algorithm::Rsa { hash: None }],
     &[Algorithm::Ed25519],
+];
+
+/// The ways to agree on the keys, the best first. The library leaves out the ones of the older servers, and some storages for rent have only those.
+const KEX: &[kex::Name] = &[
+    kex::MLKEM768X25519_SHA256,
+    kex::CURVE25519,
+    kex::CURVE25519_PRE_RFC_8731,
+    kex::ECDH_SHA2_NISTP256,
+    kex::ECDH_SHA2_NISTP384,
+    kex::ECDH_SHA2_NISTP521,
+    kex::DH_G16_SHA512,
+    kex::DH_G14_SHA256,
+    kex::DH_GEX_SHA256,
+    kex::EXTENSION_SUPPORT_AS_CLIENT,
+    kex::EXTENSION_OPENSSH_STRICT_KEX_AS_CLIENT,
 ];
 
 /// Notes which identity the server showed, and accepts only the one that was confirmed.
@@ -109,6 +125,8 @@ impl Link {
         c.keepalive_interval = Some(Duration::from_secs(20));
         c.keepalive_max = 1;
         c.nodelay = true;
+        c.preferred.kex = Cow::Borrowed(KEX);
+        c.gex = client::GexParams::new(2048, 4096, 8192).map_err(other)?;
         c.preferred.key = match family {
             Some(n) => Cow::Borrowed(FAMILIES[n]),
             None => Cow::Owned(FAMILIES.concat()),

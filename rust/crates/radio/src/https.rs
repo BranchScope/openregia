@@ -130,7 +130,7 @@ impl App {
                 t = Try { domain: d.clone(), ..Default::default() };
                 self.https.cert.store(None);
             }
-            if !d.is_empty() && Time::now() > t.next {
+            if !d.is_empty() && !self.cfg.trial && Time::now() > t.next {
                 let c = self.obtain(&mut t).await;
                 let old = self.cert();
                 if !c.error.is_empty() && old.as_ref().is_none_or(|o| o.error != c.error) {
@@ -229,9 +229,6 @@ impl App {
     }
 
     async fn ask_certificate(&self, domain: &str) -> Result<Time> {
-        if self.cfg.trial {
-            return Err(other("a trial asks for no certificates"));
-        }
         let account = self.acme().await?;
         let mut order = account.new_order(&NewOrder::new(&[Identifier::Dns(domain.into())])).await.map_err(other)?;
         let mut tokens = vec![];

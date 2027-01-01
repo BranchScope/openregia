@@ -74,6 +74,29 @@ async fn s3() {
     assert!(matches!(nobody.local("x").await, Err(Fail::Down(_))) && nobody.down());
 }
 
+/// The storages for rent often have ProFTPD, which knows other ways to agree on the keys.
+#[tokio::test]
+async fn proftpd() {
+    let Ok(at) = std::env::var("TEST_PROFTPD") else { return };
+    let (host, port) = at.split_once(':').unwrap();
+    let d = tempfile::tempdir().unwrap();
+    let mut l = StorageLocation {
+        id: 1,
+        adapter: "sftp".into(),
+        sftp_host: host.into(),
+        sftp_port: port.parse().unwrap(),
+        sftp_user: "music".into(),
+        sftp_password: "music-far".into(),
+        path: "music".into(),
+        ..Default::default()
+    };
+    let s = Stores::new(d.path().join("cache"), None);
+    let e = s.get(&l).unwrap().walk().await.unwrap_err();
+    let Fail::HostKey { fingerprint, changed: false } = e else { panic!("the identity must be confirmed: {e}") };
+    l.sftp_host_key = fingerprint;
+    all_of_it(s.get(&l).unwrap(), d.path(), 30 << 20).await;
+}
+
 struct Sshd(Child);
 
 impl Drop for Sshd {
