@@ -31,6 +31,7 @@ type Media struct {
 	FadeIn    *float64 `json:"fade_in"`
 	FadeOut   *float64 `json:"fade_out"`
 	StartNext *float64 `json:"start_next"` // point (s) where the next track starts
+	Vocals    *float64 `json:"vocals"`     // where the singing starts, put by hand. Negative: nobody sings
 
 	Loudness   *float64 `json:"loudness"`
 	TruePeak   *float64 `json:"true_peak"`
@@ -47,6 +48,7 @@ type Media struct {
 	Custom map[string]string `gorm:"serializer:json;type:jsonb" json:"custom_fields"`
 
 	Playlists []PlaylistRef `gorm:"-" json:"playlists"`
+	Faults    []string      `gorm:"-" json:"faults,omitempty"` // kinds of what is wrong in the file
 }
 
 // MediaBeats is where the beats of a track are at its two ends: see audio.Tempo.
@@ -78,4 +80,11 @@ type CustomField struct {
 	Name      string `json:"name"`
 	ShortName string `gorm:"uniqueIndex" json:"short_name"`
 	AutoTag   string `json:"auto_tag"` // file tag to take the value from
+}
+
+// MediaSinging is where somebody was heard to begin to sing in a track. Negative: nobody was.
+type MediaSinging struct {
+	MediaID uint   `gorm:"primaryKey"`
+	Media   *Media `gorm:"constraint:OnDelete:CASCADE"`
+	At      float64
 }

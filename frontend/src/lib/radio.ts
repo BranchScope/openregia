@@ -70,6 +70,7 @@ class RadioPlayer {
   private seen = { t: -1, at: 0 }
   private subs = new Set<() => void>()
   private quiet = 0
+  private turn = 0 // what is playing now is the work of this connection, and of no other
   private fading = 0
   private chase: Chase | null = null
   private feed: Feed | null = null
@@ -175,6 +176,7 @@ class RadioPlayer {
     this.timer = window.setTimeout(() => this.connect(), Math.min(15_000, 800 * 2 ** this.tries++) * (0.75 + Math.random() / 2))
   }
   private clear() {
+    this.turn++
     this.quiet = Date.now() + 400
     const away = this.want && this.cast.on // the new address takes the place of the old one there too
     this.hls?.destroy()
@@ -214,8 +216,9 @@ class RadioPlayer {
     // Chrome plays these lists by itself too, but not in bits: only Apple's devices do.
     const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !(s.low && 'MediaSource' in window && !('getStartDate' in this.el))
     if (s.hls && !alone && !this.phone) {
+      const { turn } = this
       const { default: Hls } = await import('hls.js/light')
-      if (this.src !== s || !this.want) return
+      if (this.turn !== turn || !this.want) return
       const h = new Hls(s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
       h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
       h.loadSource(this.where(s.url))

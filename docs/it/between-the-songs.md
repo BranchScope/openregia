@@ -61,7 +61,7 @@ Dalla versione 1.10.0, **Voce** ha due gruppi: **Naturali** e **Semplici**. Quel
 - **Come legge**: con calma, normale o con energia.
 - **Dai enfasi**: seleziona delle parole nel testo e premi il pulsante, oppure scrivi un asterisco per lato: `Stasera, *per la prima volta*, in diretta dalla piazza`.
 - **Leggile in**: per le parole di un'altra lingua in un testo tuo. Diventano `[en: Happy new year]`, con le due lettere della lingua.
-- **Insegnale a dire una parola**: quando una voce sbaglia un nome, scrivi il nome e come si pronuncia. Vale per tutte le voci della stazione, e **Ascolta** te lo fa sentire subito. Le persone continuano a leggere il nome vero.
+- **Insegnale a dire una parola**: quando una voce sbaglia un nome, scrivi il nome e come si pronuncia. Vale per tutte le voci della stazione, e **Senti come suona** te lo fa sentire subito. Le persone continuano a leggere il nome vero.
 
 Che cosa chiedono al server: circa 1 GB di memoria mentre leggono, restituito dopo due minuti di silenzio, e uno o due core del processore per meno tempo di quanto dura la frase. Se la memoria è poca, OpenRegia lo dice e parte con una voce semplice.
 
@@ -84,11 +84,31 @@ Dalla versione 1.7.0, nella pagina **Annunci**, **Una voce parla tra un brano e 
 
 - **Scegli cosa dice** apre le sue scelte: la voce, ogni quanti brani, le ore e i giorni, e **Frasi tue**, una per riga. Ne dice una alla volta, a turno.
 - **Sopra l'inizio del brano** lascia andare le ultime parole sulla musica che comincia.
+- **Fermati appena prima che cominci il canto**, dalla versione 1.12.0, fa arrivare l'ultima parola appena prima che qualcuno canti, nei brani in cui OpenRegia [conosce quel punto](studio.md#parlare-fino-allattacco). Una frase lunga comincia prima del brano e finisce sopra, una corta finisce prima. Dove non si sa, valgono come sempre i secondi scritti sopra. All'inizio è spento.
 - **Adesso direbbe** mostra le parole, e **Fallo parlare ora** lo prova in onda.
 - Sta zitto durante le dirette e vicino a jingle e annunci. Le frasi cambiano ogni volta, e parla la lingua della sua voce.
 - Con una [voce naturale](#voci-naturali) dice titoli e nomi nella loro lingua, e dà enfasi al titolo che sta per arrivare.
 
 Notizie e speaker usano la stessa voce degli annunci, quindi serve anche a loro il contenitore aggiuntivo.
+
+## Fabbrica dei jingle
+
+Dalla versione 1.12.0, in **Programmazione > Fabbrica dei jingle**, una frase diventa un jingle: la scrivi, scegli chi la dice, la musica sotto la voce e un effetto sonoro.
+
+1. In cima alla pagina scrivi il **Motto** della radio, cioè il suo slogan. È lo stesso della tua pagina pubblica.
+2. Premi **Nuovo jingle** e scrivi **Che cosa dice**. **Motto** e **Il nome della stazione**, sotto il testo, aggiungono le parole che possono cambiare.
+3. Scegli la voce, **Come suona la voce** (com'è, con l'eco, in una grande sala, più profonda, come da un vecchio telefono), un **Effetto sonoro** e, se vuoi, la **Musica sotto la voce**, da uno qualsiasi dei tuoi brani e dal secondo che preferisci. La musica si abbassa mentre la voce parla.
+4. **Senti come suona**, e cambia quello che non ti piace. Poi premi **Crea il jingle**.
+5. Di' dove suona: da solo in una playlist, uno ogni tanti brani, oppure su un [pulsante in Studio](studio.md#pulsantiera-dei-jingle).
+
+**Quando cambia il motto**, premi **Cambia il motto**: tutti i jingle che lo dicono si rifanno insieme, uno dopo l'altro. Ognuno resta al suo posto nelle playlist e sui pulsanti, e suona com'era finché il nuovo non è pronto. Se cambi il motto o il nome della radio dalle **Impostazioni**, non succede niente da solo: la pagina ti dice quanti jingle dicono ancora le vecchie parole, e **Rifalli** fa il resto. Se ci ripensi, tutto il cambiamento [torna indietro con un pulsante](undo.md).
+
+Buono a sapersi:
+
+- Le voci sono quelle degli [annunci](#annunci), quindi serve il contenitore aggiuntivo. Senza, i jingle che hai già continuano a suonare, ma non se ne possono creare di nuovi.
+- Un jingle è un tuo brano come gli altri, nella cartella `Jingles` di **Musica**, in MP3. Non suona mai come una canzone, nemmeno se una playlist prende tutta la tua musica.
+- Gli effetti li crea OpenRegia, quindi nessuno ha diritti su di loro. La musica sotto la voce la scegli tu: usa musica che puoi trasmettere.
+- Una radio può averne fino a 200, e ognuno può dire fino a 300 caratteri.
 
 ## La tua voce tra due brani
 

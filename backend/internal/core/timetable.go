@@ -32,6 +32,7 @@ const (
 func (e *Engine) MarkDirty() {
 	e.plan.forget()
 	e.clocks.forget()
+	e.joints.forget()
 	e.mu.Lock()
 	e.dirtyAt = time.Now()
 	e.mu.Unlock()

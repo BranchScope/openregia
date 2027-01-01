@@ -35,7 +35,11 @@ const Overview = page(() => import('./pages/overview'), 'Overview')
 const QueuePage = page(() => import('./pages/queue'), 'QueuePage')
 const MusicPage = page(() => import('./pages/music'), 'MusicPage')
 const FindPage = page(() => import('./pages/find'), 'FindPage')
+const CarePage = page(() => import('./pages/care'), 'CarePage')
 const DoublesPage = page(() => import('./pages/doubles'), 'DoublesPage')
+const XrayPage = page(() => import('./pages/xray'), 'XrayPage')
+const MissingPage = page(() => import('./pages/missing'), 'MissingPage')
+const SingingPage = page(() => import('./pages/singing'), 'SingingPage')
 const playlists = () => import('./pages/playlists')
 const PlaylistsPage = page(playlists, 'PlaylistsPage')
 const PlaylistPage = page(playlists, 'PlaylistPage')
@@ -58,12 +62,17 @@ const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
 const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
+const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
+const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
+const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPage')
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const TvPage = page(() => import('./pages/tv'), 'TvPage')
 const AppPage = page(() => import('./pages/app'), 'AppPage')
+const JinglesPage = page(() => import('./pages/jingles'), 'JinglesPage')
+const AuditionsPage = page(() => import('./pages/auditions'), 'AuditionsPage')
 const AnnouncementsPage = page(() => import('./pages/announcements'), 'AnnouncementsPage')
 const SourcesPage = page(() => import('./pages/sources'), 'SourcesPage')
 const StandbyPage = page(() => import('./pages/standby'), 'StandbyPage')
@@ -214,12 +223,19 @@ export function Manage() {
           <Route path="queue" element={<QueuePage />} />
           <Route path="music" element={<MusicPage />} />
           <Route path="music/find" element={<FindPage />} />
+          <Route path="music/care" element={<CarePage />} />
           <Route path="music/doubles" element={<DoublesPage />} />
+          <Route path="music/xray" element={<XrayPage />} />
+          <Route path="music/missing" element={<MissingPage />} />
+          <Route path="music/singing" element={<SingingPage />} />
           <Route path="playlists" element={<PlaylistsPage />} />
           <Route path="playlists/:id" element={<PlaylistPage />} />
           <Route path="schedule" element={<CalendarPage />} />
           <Route path="schedule/clock" element={<ClocksPage />} />
           <Route path="schedule/rehearsal" element={<RehearsalPage />} />
+          <Route path="schedule/rotation" element={<RotationPage />} />
+          <Route path="schedule/energy" element={<EnergyPage />} />
+          <Route path="schedule/transitions" element={<TransitionsPage />} />
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="studio" element={<StudioPage />} />
@@ -240,6 +256,8 @@ export function Manage() {
           <Route path="tv" element={<TvPage />} />
           <Route path="app" element={<AppPage />} />
           <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="jingles" element={<JinglesPage />} />
+          <Route path="auditions" element={<AuditionsPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:id" element={<PodcastPage />} />
           <Route path="streams" element={<Navigate to="../audio" replace />} />

@@ -1,27 +1,29 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pause, Play, Trash2, Upload } from 'lucide-react'
+import { Ear, Pause, Play, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { bytes, clock, dateTime, dec } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { CustomField, Media } from '@/lib/types'
-import { Art, Button, Field, FilePick, Fold, FormDialog, Input, Names, NumberInput, Segmented, Textarea, cx, toast, useForm } from '.'
+import type { CustomField, Media, RunUp } from '@/lib/types'
+import { MissingDetails } from './details'
+import { XraySection } from './xray'
+import { Art, Button, Field, FilePick, Fold, FormDialog, Input, Names, NumberInput, Segmented, Switch, Textarea, cx, toast, useAction, useForm } from '.'
 
 type Tab = 'details' | 'audio' | 'cover'
 export const mediaArt = (short: string, m: { unique_id: string; art_updated_at: number }) => `/api/public/${short}/art/${m.unique_id}?v=${m.art_updated_at}`
 
-export function MediaEditor({ id, onClose }: { id: number; onClose: () => void }) {
+export function MediaEditor({ id, tab, onClose }: { id: number; tab?: Tab; onClose: () => void }) {
   const s = useStation()
   const q = useQuery({ queryKey: [s.id, 'media', 'one', id], queryFn: () => api.get<Media>(`${s.base}/media/${id}`), staleTime: 0, refetchOnWindowFocus: false })
   if (!q.data) return null
-  return <Editor key={id} m={q.data} onClose={onClose} />
+  return <Editor key={id} m={q.data} first={tab} onClose={onClose} />
 }
 
-function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
+function Editor({ m, first, onClose }: { m: Media; first?: Tab; onClose: () => void }) {
   const s = useStation()
   const qc = useQueryClient()
-  const [tab, setTab] = useState<Tab>('details')
+  const [tab, setTab] = useState<Tab>(first ?? 'details')
   const f = useForm({ ...m, artists: m.artists ?? (m.artist ? [m.artist] : []), custom_fields: m.custom_fields ?? {} })
   const fields = useQuery({ queryKey: ['custom-fields'], queryFn: () => api.get<CustomField[]>('/custom-fields'), staleTime: 300_000 }).data ?? []
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'media'] })
@@ -35,8 +37,8 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
       action={can ? t('save') : t('close')}
       onSubmit={async () => {
         if (can) {
-          const { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields } = f.v
-          const r = await api.put(`${s.base}/media/${m.id}`, { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, custom_fields })
+          const { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, vocals, custom_fields } = f.v
+          const r = await api.put(`${s.base}/media/${m.id}`, { title, artist, artists, album, genre, lyrics, isrc, year, label, composer, amplify, cue_in, cue_out, fade_in, fade_out, start_next, vocals, custom_fields })
           toast(r.warning || t('details_saved'), r.warning ? 'error' : 'ok')
           void again()
           void qc.invalidateQueries({ queryKey: [s.id, 'playlist'] })
@@ -125,6 +127,10 @@ function Editor({ m, onClose }: { m: Media; onClose: () => void }) {
               <dd>{m.playlists?.map((p) => p.name).join(', ') || t('none_lowercase')}</dd>
             </div>
           </dl>
+          <MissingDetails m={m} fill={(x) => f.setV((o) => ({ ...o, ...Object.fromEntries(Object.entries(x).filter(([k]) => !o[k as keyof typeof o])), ...(x.artist && !o.artist ? { artists: [x.artist], title: x.title ?? o.title } : {}) }))} />
+          <div className="sm:col-span-2">
+            <XraySection m={m} onReplaced={onClose} onMend={(x) => f.setV((o) => ({ ...o, cue_in: x.cue_in, cue_out: x.cue_out, start_next: x.start_next, fade_out: x.fade_out }))} />
+          </div>
         </div>
       )}
       {tab === 'audio' && <Cues m={m} f={f} />}
@@ -166,8 +172,9 @@ function Cover({ m, again }: { m: Media; again: () => void }) {
                 variant="danger"
                 icon={<Trash2 className="size-4" />}
                 onClick={async () => {
-                  await api.del(`${s.base}/media/${m.id}/art`)
+                  const r: any = await api.del(`${s.base}/media/${m.id}/art`)
                   setAt(0)
+                  if (r.warning) toast(r.warning, 'error')
                   again()
                 }}
               >
@@ -181,7 +188,7 @@ function Cover({ m, again }: { m: Media; again: () => void }) {
   )
 }
 
-type Mark = 'cue_in' | 'cue_out' | 'start_next'
+type Mark = 'cue_in' | 'cue_out' | 'start_next' | 'vocals'
 /** Waveform with draggable start, end and transition points. */
 function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void } }) {
   const s = useStation()
@@ -196,6 +203,8 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
   const inp = v.cue_in ?? m.auto_cue_in ?? 0
   const out = v.cue_out ?? m.auto_cue_out ?? L
   const next = v.start_next
+  const known = useQuery({ queryKey: [s.id, 'media', 'singing', 'one', m.id], queryFn: () => api.get<RunUp>(`${s.base}/media/${m.id}/singing`), staleTime: 0 }).data
+  const sings = v.vocals ?? known?.at ?? -1
   const can = s.can('media')
 
   useEffect(() => {
@@ -284,7 +293,7 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
       }}
     >
       <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2" style={{ background: color }} />
-      <span className={cx('absolute left-1/2 size-3 -translate-x-1/2 rounded-full border-2 border-surface', k === 'start_next' ? 'bottom-0' : 'top-0')} style={{ background: color }} />
+      <span className={cx('absolute left-1/2 size-3 -translate-x-1/2 rounded-full border-2 border-surface', k === 'start_next' || k === 'vocals' ? 'bottom-0' : 'top-0')} style={{ background: color }} />
     </div>
   )
   return (
@@ -298,6 +307,7 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
           {handle('cue_in', inp, t('start'), 'var(--c-ok)')}
           {handle('cue_out', out, t('end'), 'var(--c-lamp)')}
           {next != null && handle('start_next', next, t('the_next_track_starts_here'), 'var(--c-amber)')}
+          {sings >= 0 && handle('vocals', sings, t('the_singing_starts_here'), 'var(--c-ink)')}
         </div>
         <audio ref={audio} src={`/api${s.base}/media/${m.id}/audio`} preload="metadata" onPlay={() => setPlay(true)} onPause={() => setPlay(false)} />
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -349,7 +359,80 @@ function Cues({ m, f }: { m: Media; f: { v: any; set: (k: any, x: any) => void }
           <NumberInput unit="dB" placeholder={m.loudness_enabled && m.loudness != null ? `auto ${dec(m.loudness_target! - m.loudness)}` : 'auto'} {...cue(f, 'amplify')} />
         </Field>
       </div>
+      <Sings
+        m={m}
+        f={f}
+        known={known}
+        pos={pos}
+        hear={() => {
+          seek(Math.max(0, sings - 4))
+          void audio.current?.play()
+        }}
+      />
     </div>
+  )
+}
+/** Where the singing starts: who says so, and what to do when it is wrong. */
+function Sings({ m, f, known, pos, hear }: { m: Media; f: { v: any; set: (k: any, x: any) => void }; known?: RunUp; pos: number; hear: () => void }) {
+  const s = useStation()
+  const { run, busy } = useAction()
+  const [found, setFound] = useState<number | null>(null)
+  const own = f.v.vocals as number | null
+  const from = own == null ? known?.from : ''
+  const time = clock(known?.at ?? 0)
+  const find = () =>
+    run('find', async () => {
+      const r = await api.post<{ at: number }>(`${s.base}/media/${m.id}/singing`)
+      setFound(r.at)
+      f.set('vocals', r.at)
+    })
+  return (
+    <section className="grid gap-3 border-t border-line pt-4">
+      <div>
+        <h3 className="text-sm font-semibold">{t('where_the_singing_starts')}</h3>
+        <p className="text-note text-muted">{t('talk_until_here')}</p>
+      </div>
+      <div className="grid items-start gap-4 sm:grid-cols-3">
+        {own !== -1 && (
+          <Field label={t('the_singing_starts_at')}>
+            <NumberInput unit="s" min={0} disabled={!s.can('media')} placeholder={known?.at != null ? dec(known.at) : ''} {...cue(f, 'vocals')} />
+          </Field>
+        )}
+        <div className="sm:col-span-2 sm:pt-7">
+          <Switch checked={own === -1} disabled={!s.can('media')} onChange={(x) => f.set('vocals', x ? -1 : null)} label={t('nobody_sings_in_this_track')} />
+        </div>
+      </div>
+      <p role="status" className="text-sm text-muted">
+        {own != null
+          ? found === own && (own < 0 ? t('no_singing_was_found') : t('found_in_the_sound_at', { time: clock(own) }))
+          : !from
+            ? known && t('nobody_knows_it_yet')
+            : from === 'lyrics'
+              ? t('the_lyrics_say_time', { time })
+              : from === 'sound'
+                ? known?.at == null
+                  ? t('no_singing_was_found')
+                  : t('the_sound_says_time', { time })
+                : ''}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {(own ?? known?.at ?? -1) >= 0 && (
+          <Button small icon={<Play className="size-4" />} onClick={hear}>
+            {t('hear_the_passage')}
+          </Button>
+        )}
+        {s.can('media') && (
+          <>
+            <Button small variant="plain" onClick={() => f.set('vocals', Math.round(pos * 100) / 100)}>
+              {t('the_singing_starts_here')}
+            </Button>
+            <Button small variant="plain" icon={<Ear className="size-4" />} busy={busy === 'find'} onClick={() => void find()}>
+              {t('find_it_in_the_sound')}
+            </Button>
+          </>
+        )}
+      </div>
+    </section>
   )
 }
 const cue = (f: any, k: string) => ({ value: f.v[k] as number | null, onValue: (x: number | null) => f.set(k, x) })

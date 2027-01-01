@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Download, FileText, Minus, ThumbsDown, ThumbsUp } f
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { plural, rich, t } from '@/lib/i18n'
+import { inside, plural, rich, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { DAYS, country, date, dateTime, dayShort, dec, hour, int, isoDay, songLabel, span } from '@/lib/format'
 import { useStation } from '@/lib/station'
@@ -877,7 +877,7 @@ function PlatformsView({ p, words }: View) {
                         <strong>{x.name || label(x.platform)}</strong>
                         {x.kind !== 'tv' && (
                           <span className="text-muted">
-                            , {label(x.platform)}, {x.kind === 'call' ? t('call').toLowerCase() : t('live_video').toLowerCase()}
+                            , {label(x.platform)}, {inside(x.kind === 'call' ? t('call') : t('live_video'))}
                           </span>
                         )}
                       </span>
@@ -927,7 +927,7 @@ function PlatformsView({ p, words }: View) {
                       <tr key={i} className="row-hover">
                         <td>{dateTime(x.start)}</td>
                         <td className="max-md:hidden">
-                          {x.name} {x.kind === 'call' && <span className="text-muted">({t('call').toLowerCase()})</span>}
+                          {x.name} {x.kind === 'call' && <span className="text-muted">({inside(t('call'))})</span>}
                         </td>
                         <td className="num">{span((+new Date(x.end) - +new Date(x.start)) / 1000)}</td>
                         <td className="num">{dec(x.avg)}</td>

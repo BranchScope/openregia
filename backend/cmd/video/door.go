@@ -89,8 +89,28 @@ func (d *door) get(ctx context.Context, what, to string, mode os.FileMode) error
 	return fetch(r, to, mode)
 }
 
+var stuck = time.Minute
+
+// awake puts the alarm off every time something arrives.
+type awake struct {
+	io.Reader
+	late *time.Timer
+}
+
+func (a awake) Read(b []byte) (int, error) {
+	n, err := a.Reader.Read(b)
+	if n > 0 {
+		a.late.Reset(stuck)
+	}
+	return n, err
+}
+
 func fetch(r *http.Request, to string, mode os.FileMode) error {
-	a, err := http.DefaultClient.Do(r)
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	late := time.AfterFunc(stuck, cancel) // a line that dies without a word would keep it waiting forever
+	defer late.Stop()
+	a, err := http.DefaultClient.Do(r.WithContext(ctx))
 	if err != nil {
 		return err
 	}
@@ -102,7 +122,7 @@ func fetch(r *http.Request, to string, mode os.FileMode) error {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(f, a.Body)
+	n, err := io.Copy(f, awake{a.Body, late})
 	if err = errors.Join(err, f.Close()); err == nil && a.ContentLength >= 0 && n != a.ContentLength {
 		err = io.ErrUnexpectedEOF
 	}

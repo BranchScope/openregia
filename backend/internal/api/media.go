@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"encoding/json"
 	"math"
-	"os"
 	"path"
 	"slices"
 	"strings"
@@ -108,6 +107,8 @@ func browseMedia(c *Ctx) error {
 		q = q.Where("art_at = 0")
 	case "no-artist":
 		q = q.Where("artist = ''")
+	case "faulty":
+		q = q.Where("EXISTS (SELECT 1 FROM media_xrays x WHERE x.media_id = media.id AND x.worst > 0 AND NOT x.as_is)")
 	}
 	var total int64
 	var length float64
@@ -126,7 +127,7 @@ func browseMedia(c *Ctx) error {
 	if err := q.Order(sort + ", id").Omit("lyrics").Limit(c.QInt("limit", 100, 500)).Offset(c.QInt("offset", 0, 1<<30)).Find(&files).Error; err != nil {
 		return err
 	}
-	out := map[string]any{"dir": dir, "files": c.withPlaylists(files), "total": total, "length": length, "dirs": []dirView{}, "pending": c.App.Jobs.Pending()}
+	out := map[string]any{"dir": dir, "files": c.withFaults(c.withPlaylists(files)), "total": total, "length": length, "dirs": []dirView{}, "pending": c.App.Jobs.Pending()}
 	if !flat {
 		out["dirs"] = c.dirs(dir)
 	}
@@ -238,6 +239,7 @@ func uploadCover(c *Ctx) error {
 	}
 	m.ArtAt = time.Now().Unix()
 	c.DB.Model(m).Update("art_at", m.ArtAt)
+	c.newPicture("track", m.ID, cmp.Or(m.Title, m.Path), true)
 	return c.JSON(map[string]any{"art_updated_at": m.ArtAt, "warning": c.writeTags(m, true)})
 }
 
@@ -246,9 +248,18 @@ func removeCover(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	os.Remove(c.App.MediaArt(m))
-	c.DB.Model(m).Update("art_at", 0)
-	return c.OK()
+	c.App.DiscardLocal(c.App.MediaArt(m)) // an undo finds it again
+	m.ArtAt = 0
+	if err := c.DB.Model(m).Update("art_at", 0).Error; err != nil {
+		return err
+	}
+	c.newPicture("track", m.ID, cmp.Or(m.Title, m.Path), false)
+	return c.JSON(map[string]any{"ok": true, "warning": c.writeTags(m, true)})
+}
+
+// newPicture puts a cover, a photo or a logo in the activity, where it can be taken back.
+func (c *Ctx) newPicture(class string, id uint, name string, there bool) {
+	c.Audit("update", class, id, name, map[string]any{"cover": there})
 }
 
 func waveform(c *Ctx) error {
@@ -314,6 +325,14 @@ func checkCues(m *model.Media) error {
 	for _, v := range []*float64{m.CueIn, m.CueOut, m.StartNext} {
 		if v != nil && (*v < 0 || *v > m.Length+0.5 || math.IsNaN(*v)) {
 			return bad("cue_points_must_be_within")
+		}
+	}
+	if v := m.Vocals; v != nil {
+		if *v > m.Length+0.5 || math.IsNaN(*v) {
+			return bad("cue_points_must_be_within")
+		}
+		if *v < 0 { // nobody sings
+			*v = -1
 		}
 	}
 	if m.CueIn != nil && m.CueOut != nil && *m.CueOut-*m.CueIn < 1 {

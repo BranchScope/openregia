@@ -106,6 +106,7 @@ func uploadStreamerArt(c *Ctx) error {
 		return err
 	}
 	c.DB.Model(d).Update("art_at", time.Now().Unix())
+	c.newPicture("dj", d.ID, d.Name(), true)
 	return c.OK()
 }
 
@@ -153,6 +154,11 @@ func inPodcasts(c *Ctx, list []model.LiveSession) {
 func liveSession(c *Ctx) (*model.LiveSession, error) {
 	var l model.LiveSession
 	return &l, c.DB.Preload("Streamer").Where("station_id = ?", c.Station.ID).First(&l, c.ID("id")).Error
+}
+
+// showName is how the log calls a live show: who was on, and when.
+func showName(c *Ctx, l *model.LiveSession) string {
+	return l.Who() + ", " + l.StartedAt.In(c.Loc()).Format("2006-01-02 15:04")
 }
 
 func recordingAudio(c *Ctx) error {
@@ -212,6 +218,7 @@ func deleteRecordingVideo(c *Ctx) error {
 	if err := c.App.DeleteShowVideo(c.Station, l); err != nil {
 		return err
 	}
+	c.Audit("delete", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 
@@ -223,7 +230,10 @@ func deleteLiveSession(c *Ctx) error {
 	if err := c.App.DeleteRecording(c.Station, l); err != nil {
 		return err
 	}
-	c.DB.Delete(l)
+	if err := c.DB.Delete(l).Error; err != nil {
+		return err
+	}
+	c.Audit("delete", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 

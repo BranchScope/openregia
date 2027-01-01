@@ -23,6 +23,20 @@ Under **Microphone**, **How your voice sounds** has five choices: as it is, natu
 
 If your microphone or your mixer already has its own effects, leave it **As it is**.
 
+## Talk up to the vocals
+
+From version 1.12.0 OpenRegia knows where the singing starts in a track, so you can talk over its beginning and stop in time. In the **Studio**, each deck shows in big numbers the seconds left before somebody sings. They turn red in the last five.
+
+Where that point comes from, in this order:
+
+1. **From you.** Open a track in **Music** with **Edit**: in **Start, end and volume**, **Where the singing starts** has a handle on the waveform. Move it, write the seconds, or play the track and press **The singing starts here** at the right moment. What you save is never changed again.
+2. **From the lyrics**, when they have their times.
+3. **From the sound.** **Music > Tidy up > Where the singing starts** opens the page that listens to your music. Press **Listen to the library** once, and hear the points it found one after the other: **It's right** confirms one, **Correct it** opens the track. **Listen to the new tracks too** does the same with what you add later.
+
+How often the sound is right: we measured it on 600 songs made by a program, 516 of them with a synthetic voice. In 82 out of 100 of those the point was within one second of the true one. In 11 it came too early, and in 7 too late. Of the songs where nobody sings, it recognized 75 out of 100. Violins and other instruments that slide from a note to the next like a voice are what confuses it most. Real records were not part of that measure, so hear each point before you trust it. The page also tells you how often the sound agrees with your lyrics and with the points you put by hand.
+
+It listens to one track at a time, with the lowest priority, and waits while the processor is busy. The [automatic host](between-the-songs.md#automatic-host) can use the same point.
+
 ## Voice messages from listeners
 
 People can leave a message of up to a minute from the public page, next to the written ones. Turn it on under **Settings > What listeners can do**: **Write to the studio**, then **Voice messages too**. It is off to begin with.

@@ -34,7 +34,7 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div className="grid gap-1.5">
           <h2 className="text-base font-bold">{t('theme_of_the_page')}</h2>
-          <p className="max-w-[65ch] text-note leading-relaxed text-muted">{t('choose_how_the_page_looks')}</p>
+          <p className="max-w-[65ch] text-note leading-relaxed text-muted">{t('choose_a_theme_or_customize_it')}</p>
         </div>
         <LinkButton to={edit('new-' + (own.find((x) => x.id === current)?.look ?? current))} variant="primary" icon={<Plus className="size-4" />}>
           {t('create_your_own_theme')}
@@ -88,11 +88,11 @@ export function ThemePicker({ short, v, apply }: { short: string; v: Branding; a
 }
 
 const Card = ({ on, busy, name, about, picture, use, children }: { on: boolean; busy: boolean; name: string; about: string; picture: ReactNode; use: () => void; children: ReactNode }) => (
-  <li className={cx('flex flex-col overflow-hidden rounded-panel border-2 bg-surface', on ? 'border-brand' : 'border-line')}>
-    <button type="button" aria-pressed={on} aria-label={name} onClick={use} disabled={on} className="block w-full disabled:cursor-default">
+  <li className={cx('flex overflow-hidden rounded-panel border-2 bg-surface sm:flex-col', on ? 'border-brand' : 'border-line')}>
+    <button type="button" aria-pressed={on} aria-label={name} onClick={use} disabled={on} className="block w-full disabled:cursor-default max-sm:mt-3.5 max-sm:ml-3.5 max-sm:w-28 max-sm:shrink-0 max-sm:self-start max-sm:overflow-hidden max-sm:rounded-ctl">
       {picture}
     </button>
-    <div className="flex flex-1 flex-col gap-3 p-3.5">
+    <div className="flex min-w-0 flex-1 flex-col gap-3 p-3.5">
       <div className="grid flex-1 content-start gap-0.5">
         <p className="font-bold">{name}</p>
         <p className="text-note leading-snug text-muted">{about}</p>

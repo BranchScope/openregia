@@ -184,14 +184,12 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 		return liq.Annotate(meta, q.URI)
 	}
 	b := e.st.Load().Broadcast
-	f := func(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
 	in, out := cues(m, b)
-	mixed := 0.0
-	if start, end, long, after := e.mixFor(q, m, in, out); long > 0 || after > 0 {
-		in, out, mixed = start, end, long
-		meta = append(meta, [2]string{"openregia_mix", f(long)}, [2]string{"openregia_mix_after", f(after)})
-		q.Duration = out - in
+	j := e.mixFor(q, m, in, out)
+	if j.long != nil || j.after != nil {
+		q.Duration = j.out - j.in
 	}
+	sound, long := j.sound(m, b, q.IsJingle)
 	if e.spans == nil || len(e.spans) > 60 {
 		old := e.spans
 		e.spans = map[uint]span{}
@@ -201,33 +199,8 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 			}
 		}
 	}
-	e.spans[q.ID] = span{in, out, file, m}
-	if in > 0 {
-		meta = append(meta, [2]string{"liq_cue_in", f(in)})
-	}
-	if out < m.Length {
-		meta = append(meta, [2]string{"liq_cue_out", f(out)})
-	}
-	if m.FadeIn != nil {
-		meta = append(meta, [2]string{"liq_fade_in", f(*m.FadeIn)})
-	}
-	if m.FadeOut != nil {
-		meta = append(meta, [2]string{"liq_fade_out", f(*m.FadeOut)})
-	}
-	if mixed > 0 {
-		meta = append(meta, [2]string{"liq_cross_duration", f(mixed)})
-	} else if m.StartNext != nil && *m.StartNext > in && *m.StartNext < out {
-		meta = append(meta, [2]string{"liq_cross_duration", f(min(out-*m.StartNext, 30))})
-		if q.IsJingle && IsVoice(m.Path) {
-			meta = append(meta, [2]string{"openregia_talk", f(min(out-*m.StartNext, 30))})
-		}
-	} else if q.IsJingle || q.Duration < 15 { // a jingle must not be eaten by the crossfade
-		meta = append(meta, [2]string{"liq_cross_duration", f(min(0.6, b.CrossfadeSeconds))})
-	}
-	if g, ok := gain(m, b); ok {
-		meta = append(meta, [2]string{"liq_amplify", strconv.FormatFloat(g, 'f', 2, 64) + " dB"})
-	}
-	return liq.Annotate(meta, file)
+	e.spans[q.ID] = span{j.in, j.out, file, m, long}
+	return liq.Annotate(append(meta, sound...), file)
 }
 
 // gain works out the volume correction toward the target, without exceeding the maximum peak.

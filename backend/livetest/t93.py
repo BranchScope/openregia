@@ -39,4 +39,7 @@ for rate in (22050,44100,48000):
             one(f"{how} {rate} Hz, {ch}",["ffmpeg","-v","error",*film,*tone(rate,ch),*pic,*to])
 for ch in (1,2):
     subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",NOTE+":s=48000:d=30","-ac",str(ch),"-c:a","libopus","-b:a","96k","-page_duration","20000","film.ogg"],check=True); one(f"whip, {ch}",["/app/caller","whip",f"http://{HOST}:8080{P}/whip",key,"film.h264","film.ogg","25"])
+for k,ch in enumerate((1,2,1)): subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",NOTE+f":s=48000:d={(3,3,24)[k]}","-ac",str(ch),"-c:a","libopus","-b:a","96k","-page_duration","20000",f"part{k}.ogg"],check=True)
+open("film.ogg","wb").write(b"".join(open(f"part{k}.ogg","rb").read() for k in range(3))) # an encoder may change its mind along the way
+one("whip, 1 then 2 then 1",["/app/caller","whip",f"http://{HOST}:8080{P}/whip",key,"film.h264","film.ogg","28"])
 c.delete(f"{S}/streamers/{d['id']}"); done()

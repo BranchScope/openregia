@@ -5,8 +5,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -25,6 +25,8 @@ func (s *Server) outputRoutes() {
 	s.handle("DELETE", station+"/fallback", "station:profile", "remove_the_emergency_track", removeFallback)
 	s.handle("POST", station+"/quality", "station:mounts", "choose_a_ready_made_set", chooseQuality)
 	register(s, hlsQualities)
+	s.handle("GET", station+"/ear", "station:view", "ready_made_sounds", earStarts)
+	s.handle("GET", station+"/ear/try", "station:view", "hear_a_sound_before_it_goes_on_air_websocket", tryEar)
 	register(s, relays)
 }
 
@@ -41,6 +43,10 @@ var mounts = resource[model.Mount]{
 		if !oneOf(m.Format, "mp3", "aac", "aacplus", "ogg", "opus", "flac") {
 			return bad("unsupported_audio_format")
 		}
+		if !oneOf(m.Sound, "", "plain", "ear") {
+			return bad("invalid_audio_setting")
+		}
+		m.Ear.Kept()
 		m.Bitrate = int(clamp(float64(m.Bitrate), 16, 320))
 		for _, u := range []string{m.RelayURL, m.CustomURL} {
 			if u != "" {
@@ -69,7 +75,7 @@ var mounts = resource[model.Mount]{
 	},
 	after: func(c *Ctx, old, m *model.Mount) {
 		if m == nil && old.IntroPath != "" {
-			c.App.DiscardLocal(old.IntroPath)
+			c.App.DropIntro(old, "")
 		}
 		reloadStation(c)
 	},
@@ -81,10 +87,14 @@ func uploadIntro(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	dst := c.App.Path("stations", itoa(c.Station.ID), "intro-"+itoa(m.ID))
+	if !core.HasIntro(m.Format) {
+		return bad("only_mp3_and_aac_can_have_an_intro")
+	}
+	dst := c.App.IntroPath(m)
 	if err := receiveAudio(c, dst, m.Format, m.Bitrate); err != nil {
 		return err
 	}
+	c.App.DropIntro(m, dst)
 	c.DB.Model(m).Update("intro_path", dst)
 	reloadStation(c)
 	return c.OK()
@@ -95,27 +105,25 @@ func removeIntro(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	os.Remove(m.IntroPath)
+	c.App.DropIntro(m, "")
 	c.DB.Model(m).Update("intro_path", "")
 	reloadStation(c)
 	return c.OK()
 }
 
 func uploadFallback(c *Ctx) error {
-	dst := c.App.Path("stations", itoa(c.Station.ID), "courtesy-"+itoa(uint(time.Now().Unix()))+".mp3")
+	dst := c.App.Path("stations", itoa(c.Station.ID), "courtesy-"+core.Token(8)+".mp3")
 	if err := receiveAudio(c, dst, "mp3", 192); err != nil {
 		return err
 	}
-	if c.Station.FallbackPath != "" {
-		os.Remove(c.Station.FallbackPath)
-	}
+	c.App.DropFallback(c.Station)
 	c.DB.Model(c.Station).Update("fallback_path", dst)
 	reloadStation(c)
 	return c.OK()
 }
 
 func removeFallback(c *Ctx) error {
-	os.Remove(c.Station.FallbackPath)
+	c.App.DropFallback(c.Station)
 	c.DB.Model(c.Station).Update("fallback_path", "")
 	reloadStation(c)
 	return c.OK()
@@ -182,7 +190,11 @@ var hlsQualities = resource[model.HlsStream]{
 	path: "hls", perm: "mounts", class: "hls_quality", name: func(h *model.HlsStream) string { return h.Name },
 	defaults: func(_ *Ctx, h *model.HlsStream) { h.Format, h.Bitrate = "aac", 128 },
 	check: func(c *Ctx, _, h *model.HlsStream) error {
-		h.Name = strings.ReplaceAll(core.Slug(h.Name), "-", "_")
+		if s := core.Slug(h.Name); s != "" || strings.TrimSpace(h.Name) == "" {
+			h.Name = strings.ReplaceAll(s, "-", "_")
+		} else { // written in letters an address cannot have
+			h.Name = "aac_" + strconv.Itoa(h.Bitrate)
+		}
 		if h.Name == "" || h.Name == "live" {
 			return bad("give_the_quality_a_name")
 		}

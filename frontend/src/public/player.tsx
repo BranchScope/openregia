@@ -355,7 +355,7 @@ export function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
   const [r, p] = useRadio()
   const f = r.file
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 bg-brand text-on-brand shadow-[0_-8px_30px_rgb(0_0_0/.18)]">
+    <aside aria-label={t('player')} className="fixed inset-x-0 bottom-0 z-20 bg-brand text-on-brand shadow-[0_-8px_30px_rgb(0_0_0/.18)]">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-8">
         {f ? (
           <button className="grid size-12 shrink-0 place-items-center rounded-full bg-(--c-on-brand) text-brand" aria-label={r.state === 'on' ? t('pause') : t('resume')} onClick={() => p.toggleFile()}>
@@ -385,6 +385,6 @@ export function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
           </>
         )}
       </div>
-    </div>
+    </aside>
   )
 }

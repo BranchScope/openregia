@@ -41,6 +41,8 @@ export interface Status {
   ways?: { id: number; name: string }[] // other services to sign in with
 }
 
+/** A sound set by ear: model/ear.go says what the numbers are. */
+export interface Ear { eq: number[]; squeeze: number[]; speed: number; louder: number; even: boolean }
 export interface Broadcast {
   crossfade_type: 'none' | 'normal' | 'smart'
   crossfade_seconds: number
@@ -53,7 +55,10 @@ export interface Broadcast {
   after_live?: '' | 'next'
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
-  processing: 'none' | 'soft' | 'radio' | 'voice' | 'stereotool'
+  processing: 'none' | 'soft' | 'radio' | 'voice' | 'ear' | 'stereotool'
+  ear?: Ear
+  hls_sound?: '' | 'plain' | 'ear'
+  hls_ear?: Ear
   stereo_tool_library: string
   stereo_tool_preset: string
   stereo_tool_key: string
@@ -156,6 +161,7 @@ export interface Station {
   enable_voice_messages: boolean
   transcribe_messages: boolean
   next_vote: NextVote
+  audition: { enabled: boolean }
   chart: ChartConfig
   dedications: boolean
   hide_days: boolean
@@ -232,6 +238,7 @@ export interface Host {
   clock: boolean
   lines: string[] | null
   over: number
+  vocals: boolean
 }
 export interface Ballot {
   id: string
@@ -595,7 +602,7 @@ export interface QueueItem {
   block: string
 }
 
-interface PlaylistRef {
+export interface PlaylistRef {
   id: number
   name: string
 }
@@ -625,6 +632,7 @@ export interface Media {
   fade_in: number | null
   fade_out: number | null
   start_next: number | null
+  vocals: number | null // where the singing starts, by hand; -1 when nobody sings
   loudness: number | null
   true_peak: number | null
   auto_cue_in: number | null
@@ -634,10 +642,17 @@ export interface Media {
   analyzed: boolean
   custom_fields: Record<string, string> | null
   playlists: PlaylistRef[]
+  faults?: string[]
   plays?: number
   last_played?: string | null
   loudness_target?: number
   loudness_enabled?: boolean
+}
+/** Where somebody starts to sing in a track, who said so, and where the track starts on air. */
+export interface RunUp {
+  at: number | null
+  from: '' | 'hand' | 'lyrics' | 'sound'
+  start: number
 }
 export interface Folder {
   path: string
@@ -956,6 +971,8 @@ export interface Mount {
   custom_url: string
   intro_path: string
   max_listener_hours: number
+  sound?: '' | 'plain' | 'ear'
+  ear?: Ear
 }
 export interface HlsStream {
   id: number
@@ -1242,4 +1259,75 @@ export interface Computer {
   makes: string[]
   /** What it can make besides H.264. */
   newer: NewerCodec[] | null
+}
+/** How often the new music plays. What is past the last group is a classic. */
+export interface RotationGroup {
+  name: string
+  weeks: number
+  per_day: number
+}
+export interface Rotation {
+  enabled: boolean
+  style: string
+  groups: RotationGroup[]
+  from: string | null
+}
+export interface Measured {
+  done: number
+  total: number
+  left: number
+}
+export interface RotationReport {
+  groups: { tracks: number; played: number }[]
+  classics: number
+  total: number
+  slower: number
+  tracks: { media_id: number; title: string; artist: string; group: number; until: string; played: number; by_hand: boolean }[]
+  measured: Measured
+}
+/** How calm or charged the music should be, hour by hour, from Monday. */
+export interface EnergyState {
+  enabled: boolean
+  days: number[][]
+  saved: boolean
+  measured: Measured
+  samples: { media_id: number; title: string; artist: string; energy: number }[][]
+}
+export interface PlayedEnergy {
+  at: string
+  seconds: number
+  energy: number
+  title: string
+  artist: string
+}
+/** A track that goes into the next one. */
+export interface JointSide {
+  media_id: number
+  title: string
+  artist: string
+  jingle: boolean
+  length: number
+  in: number
+  out: number
+}
+export interface Joint {
+  at: string
+  from: JointSide
+  to: JointSide
+  long: number
+  how: 'usual' | 'smart' | 'beat' | 'hand' | 'apart'
+  fixed: boolean
+  times: number
+}
+export interface FixedJoint {
+  id: number
+  from_id: number
+  to_id: number
+  out: number
+  in: number
+  long: number
+  from_title: string
+  from_artist: string
+  to_title: string
+  to_artist: string
 }

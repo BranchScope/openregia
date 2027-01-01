@@ -158,7 +158,7 @@ function ShowForm({ x, onClose, onSaved }: { x: Partial<ShowPage>; onClose: () =
         </>
       )}
       <Switch {...f.flag('alerts')} label={t('alerts_on_the_phone')} help={t('whoever_wants_gets_a_notification')} />
-      <Field label={t('announce_it_with_a_poster')} help={rich('a_poster_with_name_time_and_hosts_goes', { a: (y) => <Link className="font-semibold underline" to={s.link('integrations')}>{y}</Link> })}>
+      <Field label={t('announce_it_with_a_poster')} help={rich('a_poster_with_name_time_and_hosts_goes', { a: (y) => <Link target="_blank" className="font-semibold underline" to={s.link('integrations')}>{y}</Link> })}>
         <Select value={f.v.announce ?? 0} onChange={(e) => f.set('announce', Number(e.target.value))}>
           <option value={-1}>{t('dont_announce_it')}</option>
           {[10, 0, 60, 180, 1440].map((n) => (

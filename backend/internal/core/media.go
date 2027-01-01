@@ -293,11 +293,17 @@ func (a *App) removeMedia(ids []uint) {
 	for part := range slices.Chunk(ids, 1000) {
 		var ms []model.Media
 		a.DB.Select("id", "unique_id").Where("id IN ?", part).Find(&ms)
+		// The report for the collecting societies is made later: who wrote a track that was played must still be there.
+		a.DB.Exec(`INSERT INTO past_credits (media_id, composer, label, isrc) SELECT id, composer, label, isrc FROM media m
+			WHERE id IN ? AND (composer <> '' OR label <> '' OR isrc <> '') AND EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id)
+			ON CONFLICT (media_id) DO UPDATE SET composer = excluded.composer, label = excluded.label, isrc = excluded.isrc`, part)
 		if a.DB.Where("id IN ?", part).Delete(&model.Media{}).Error != nil {
 			continue
 		}
+		a.DB.Exec(`UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IN ?`, part) // without sound they are not published
 		for i := range ms {
 			a.discardLocal(a.MediaArt(&ms[i]))
+			a.discardLocal(a.proposedArt(&ms[i]))
 			os.Remove(a.waveformPath(&ms[i]))
 			os.Remove(a.printPath(&ms[i]))
 		}
@@ -356,7 +362,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	m.Year = Clip(m.Year, 4)
 	m.Label, m.Composer = firstTag(t, "publisher", "label", "organization", "tpub"), firstTag(t, "composer", "tcom")
 	for k, v := range t {
-		if strings.HasPrefix(k, "lyrics") || k == "unsyncedlyrics" || k == "uslt" {
+		if audio.IsWords(k) {
 			m.Lyrics = Clean(v)
 		}
 	}
@@ -419,7 +425,20 @@ func (a *App) analyzeMedia(id uint) {
 		return
 	}
 	up := map[string]any{"analyzed": true}
-	if r, err := audio.Analyze(p, m.Length); err == nil {
+	var r *audio.Analysis
+	wanted := a.wantsXray(&m)
+	if wanted && !a.calm() {
+		defer func() { go a.takeXrays(m.StorageID) }() // it waits for its moment
+	} else if wanted { // everything in one pass
+		var x *audio.Examined
+		if x, err = a.examine(a.ctx, &m, p, true); err == nil {
+			r = x.Analysis
+		}
+	}
+	if r == nil {
+		r, err = audio.Analyze(p, m.Length)
+	}
+	if err == nil {
 		up["loudness"], up["true_peak"], up["auto_cue_in"], up["auto_cue_out"] = r.Loudness, r.TruePeak, r.CueIn, r.CueOut
 	} else {
 		slog.Warn("analysis failed", "file", m.Path, "err", err)
@@ -482,6 +501,9 @@ func (a *App) dropJingles(fs []model.PlaylistFolder) {
 				SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = pm.media_id AND jp.station_id = p.station_id AND jp.is_jingle)`, f.PlaylistID)
 		}
 	}
+	// A track of the listening test stays out of every folder: the station has yet to decide, or has decided. A jingle made from a sentence is never a song.
+	a.DB.Exec(`DELETE FROM playlist_media pm USING playlists p, auditions x WHERE p.id = pm.playlist_id AND pm.from_folder AND x.media_id = pm.media_id AND x.station_id = p.station_id`)
+	a.DB.Exec(`DELETE FROM playlist_media pm USING playlists p, playlist_folders f, jingles g WHERE p.id = pm.playlist_id AND NOT p.is_jingle AND pm.from_folder AND f.playlist_id = p.id AND f.path = '' AND g.media_id = pm.media_id`)
 }
 
 // DropJingles does the same for every playlist of a station.
@@ -565,7 +587,7 @@ func (a *App) StoreUpload(storageID uint, dst, tmp string) (*model.Media, error)
 	return m, err
 }
 
-// SaveTags writes the details edited in the management area back to the file.
+// SaveTags writes the details edited in the management area back to the file. With the cover, also when it has just been taken away.
 func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	if m.HasVideo { // rewriting a video would be slow, and its picture is not a cover
 		return nil
@@ -585,19 +607,17 @@ func (a *App) SaveTags(m *model.Media, withArt bool) error {
 	if len(m.Artists) > 1 || len(withGuests(SplitArtists(m.Artist), m.Title)) != len(m.Artists) { // also a single one, when it looks like there are more
 		tags["ARTISTS"] = strings.Join(m.Artists, ";")
 	}
-	if m.ISRC != "" {
+	tags["lyrics"] = m.Lyrics
+	if strings.ToLower(path.Ext(m.Path)) == ".mp3" {
 		tags["TSRC"] = m.ISRC
-		if ext := strings.ToLower(path.Ext(m.Path)); ext != ".mp3" {
-			delete(tags, "TSRC")
-			tags["ISRC"] = m.ISRC
-		}
-	}
-	if m.Lyrics != "" {
-		tags["lyrics"] = m.Lyrics
+	} else {
+		tags["ISRC"] = m.ISRC
 	}
 	art := ""
 	if withArt && m.ArtAt > 0 {
 		art = a.MediaArt(m)
+	} else if withArt {
+		art = audio.NoCover
 	}
 	if err := audio.WriteTags(src, tmp, tags, art); err != nil {
 		return err
@@ -625,7 +645,7 @@ func (a *App) Waveform(m *model.Media) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	pts, err := audio.Waveform(local, 1600, m.Length)
+	pts, err := audio.Waveform(local, waves, m.Length)
 	if err != nil {
 		return nil, err
 	}

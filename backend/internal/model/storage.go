@@ -42,5 +42,9 @@ type StorageLocation struct {
 	MirrorAt    *time.Time `json:"mirror_at"`
 	MirrorError string     `json:"mirror_error"`
 	Doubles     string     `json:"-"`                           // look for the same recordings: once, always. Empty: no
+	Xray        string     `json:"-"`                           // look for the files with something wrong: the same
+	Details     string     `json:"-"`                           // look for the missing details: the same
+	AcoustID    string     `gorm:"serializer:secret" json:"-"`  // key of who wants the tracks recognized by their sound
+	Singing     string     `json:"-"`                           // listen for where the singing starts: once, always. Empty: no
 	Transfer    any        `gorm:"-" json:"transfer,omitempty"` // progress of a copy under way
 }

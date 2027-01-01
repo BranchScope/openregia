@@ -117,7 +117,7 @@ func saveStorage(c *Ctx, l *model.StorageLocation) error {
 	if l.Adapter == "local" {
 		root := path.Clean(c.App.Cfg.DataDir)
 		if l.Path == "" {
-			l.Path = path.Join(root, l.Type, core.Slug(cmp.Or(l.Name, core.Token(5))))
+			l.Path = path.Join(root, l.Type, cmp.Or(core.Slug(l.Name), strings.ToLower(core.Token(6))))
 		}
 		l.Path = path.Clean(l.Path)
 		if !storage.Under(l.Path, root) || l.Path == root {

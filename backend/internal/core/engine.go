@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,6 +41,8 @@ type Engine struct {
 
 	plan      kept[[]*model.Playlist]
 	clocks    kept[[]*model.Clock]
+	ranks     kept[[]float64]                 // how the energy of the library is spread
+	joints    kept[map[[2]uint]model.Passage] // those that somebody fixed
 	lives     kept[[]model.LiveVideo]
 	opus      stream.Opus // the sound of the calls
 	calls     kept[[]model.BotCall]
@@ -50,6 +53,7 @@ type Engine struct {
 	pastSongs kept[[]SongView]
 	past      atomic.Pointer[keeping]
 	pastMu    sync.Mutex
+	fitting   sync.Mutex // one at a time makes the openings again
 	crowd     crowd
 
 	mu       sync.Mutex // queue, track on air and schedule
@@ -76,6 +80,7 @@ type Engine struct {
 	runHash   string
 	startedAt time.Time
 	restarts  int
+	inARow    int  // the times it stopped without staying up for a while
 	plain     bool // the station's own Liquidsoap code stopped it twice: it goes on without
 	lastErr   string
 	exited    chan struct{}
@@ -118,6 +123,11 @@ type Engine struct {
 	gone     atomic.Bool       // somebody else has its listeners: see leave
 	away     atomic.Pointer[comeback]
 	hostTurn int // how many times the automatic host talked: see HostWords
+
+	// The sounds set by ear: see ownsound.go.
+	owns  atomic.Pointer[map[string]*stream.Own] // by address
+	earMu sync.Mutex
+	told  map[string]string // what Liquidsoap heard last. nil: it is off
 
 	quit chan struct{}
 	once sync.Once
@@ -187,6 +197,9 @@ func (e *Engine) Reload() {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
+	if slices.ContainsFunc(mounts, func(m model.Mount) bool { return !introFits(m) }) {
+		go e.safely(func() { e.fitIntros(mounts) })
+	}
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.relays.forget()
 	e.songs.forget()
@@ -197,9 +210,13 @@ func (e *Engine) Reload() {
 		}
 		want[st.ShortName+"/"+masterMount] = 1411
 	}
+	e.syncOwns(&st, mounts)
 	e.app.Hub.Sync(e.id, want, e.onDemand(&st, mounts))
 	e.syncHLS(&st)
 	e.syncPast(&st, mounts)
+	if e.Running() {
+		go e.safely(e.tellEars)
+	}
 	e.app.syncRelayMounts(&st, mounts)
 }
 
@@ -245,9 +262,10 @@ func (e *Engine) script() string {
 	return liq.Generate(p)
 }
 
-// hashOf tells two configurations apart. Whether it had to wait for its turn when it started makes no difference.
+// hashOf tells two configurations apart. Whether it had to wait for its turn when it started makes no difference, and
+// neither does what can change while it runs.
 func hashOf(s string) string {
-	h := sha256.Sum256([]byte(strings.Replace(s, "openregia_wait = ref(true)", "openregia_wait = ref(false)", 1)))
+	h := sha256.Sum256([]byte(strings.Replace(liq.Settled(s), "openregia_wait = ref(true)", "openregia_wait = ref(false)", 1)))
 	return hex.EncodeToString(h[:])
 }
 
@@ -342,7 +360,10 @@ func (e *Engine) spawn() error { // with pmu held
 	os.RemoveAll(e.dir("hls")) // up to 1.10 its pieces were there
 	os.Remove(e.socket())
 	e.writeEmergency()
-	s := e.script()
+	e.earMu.Lock()
+	defer e.earMu.Unlock()
+	e.tidyFallbacks()
+	s, ears := e.script(), e.ears()
 	if err := os.WriteFile(e.ConfigPath(), []byte(s), 0o600); err != nil {
 		return err
 	}
@@ -358,6 +379,7 @@ func (e *Engine) spawn() error { // with pmu held
 		return err
 	}
 	e.cmd, e.runHash, e.startedAt, e.exited = cmd, hashOf(s), time.Now(), make(chan struct{})
+	e.told = ears
 	e.on.Store(true)
 	e.mu.Lock()
 	e.schedKey, e.remoteOn = "", 0
@@ -388,7 +410,10 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 			e.lastErr = i18n.Note("on_air_without_your_liquidsoap_code")
 		}
 	}
-	n := e.restarts
+	if e.inARow++; up > 5*time.Minute {
+		e.inARow = 1
+	}
+	n := e.inARow
 	e.pmu.Unlock()
 	if !e.gone.Load() && e.away.Load() == nil { // for who listens it goes on
 		e.closeSong()
@@ -397,12 +422,8 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	if !again {
 		return
 	}
-	delay := time.Duration(min(2<<min(n, 4), 30)) * time.Second
-	if up > 5*time.Minute {
-		delay = time.Second
-	}
 	select {
-	case <-time.After(delay):
+	case <-time.After(time.Duration(min(1<<min(n-1, 5), 30)) * time.Second): // 1, 2, 4… the radio is silent meanwhile
 	case <-e.quit:
 		return
 	}
@@ -533,6 +554,7 @@ func (e *Engine) loop() {
 			}
 			if e.Running() {
 				e.safely(e.tick)
+				e.safely(e.tellEars)
 				e.safely(e.share)
 				e.safely(e.poll)
 			}

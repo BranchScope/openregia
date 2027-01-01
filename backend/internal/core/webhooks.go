@@ -123,12 +123,15 @@ func (a *App) do(method, u, ct string, body io.Reader, hdr map[string]string, ou
 		return err
 	}
 	defer res.Body.Close()
-	b, _ := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	b, err := io.ReadAll(io.LimitReader(res.Body, 16<<20)) // everything about a song that the whole world knows takes more than one
 	if res.StatusCode >= 300 {
 		msg := Clip(OneLine(string(b)), 200)
 		return i18n.Err("the_service_answered_with_status_code", "code", res.StatusCode, "text", msg)
 	}
 	if out != nil {
+		if err != nil {
+			return err
+		}
 		return json.Unmarshal(b, out)
 	}
 	return nil

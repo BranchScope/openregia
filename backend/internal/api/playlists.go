@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -60,6 +61,23 @@ func (s *Server) playlistRoutes() {
 	h("POST", "/clone", "playlists", "duplicate_the_playlist", clonePlaylist)
 	h("GET", "/export", "view", "export_as_m3u_or_pls", exportPlaylist)
 	h("POST", "/import", "playlists", "import_from_m3u_or_pls", importPlaylist)
+}
+
+// clocksWithout goes back to the usual rotation at the minutes of something that is not there any more.
+func (c *Ctx) clocksWithout(gone func(model.ClockSlot) bool) {
+	var l []model.Clock
+	c.DB.Where("station_id = ?", c.Station.ID).Find(&l)
+	for _, k := range l {
+		if !slices.ContainsFunc(k.Slots, gone) {
+			continue
+		}
+		for i, x := range k.Slots {
+			if gone(x) {
+				k.Slots[i] = model.ClockSlot{At: x.At, Do: model.ClockRotation}
+			}
+		}
+		c.DB.Model(&k).Select("Slots").Updates(&k)
+	}
 }
 
 var playlists = resource[model.Playlist]{
@@ -148,6 +166,13 @@ var playlists = resource[model.Playlist]{
 					g.Members = keep
 					c.DB.Model(&g).Select("Members").Updates(&g)
 				}
+			}
+			c.clocksWithout(func(x model.ClockSlot) bool { return x.Do == model.ClockPlaylist && x.PlaylistID == old.ID })
+			// Its podcasts keep the episodes they have: from now on they are added by hand.
+			c.DB.Model(&model.Podcast{}).Where("station_id = ? AND playlist_id = ?", c.Station.ID, old.ID).Updates(map[string]any{"source": "manual", "playlist_id": nil})
+			if c.Station.NextVote.PlaylistID == old.ID { // nothing to choose from
+				c.Station.NextVote.Enabled, c.Station.NextVote.PlaylistID = false, 0
+				c.DB.Model(c.Station).Select("NextVote").Updates(c.Station)
 			}
 		}
 		e.Reload()

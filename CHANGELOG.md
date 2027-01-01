@@ -26,6 +26,115 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 
+## 1.12.1
+
+**What you write about a track reaches the file**
+
+- 🏷️ Ogg and Opus files with a cover take your changes. Before, OpenRegia said that they could not be written, and the file kept the old details
+- ✍️ The words of a song in an MP3 are seen by the other programs too. Before, they ended up where nobody looks, next to the old ones
+- 🖼️ A cover, the words or an ISRC that you remove leave the file as well. Before, they stayed there, and could come back
+- 📅 When you change a title, the whole date of a track stays in the file, not only the year. AAC and AIFF files keep their details
+- ↩️ Covers, logos and the photos of the DJs are in **Activity**, and go back with a click like everything else
+
+**Nothing stops while you change it**
+
+- 🔇 The emergency track can be changed or removed while it is playing. Before, the audio engine stopped and started again, with a few seconds of silence
+- 🎬 The intro of an address follows the format and the bitrate of that address when you change them. On Ogg, Opus and FLAC, which cannot have one, the button is not there any more
+- 👯 A station copied from another one has its own emergency track and its own intros. Before, it used the files of the first
+
+**Names, and big libraries**
+
+- 🈶 Stations, custom fields, storages and HLS qualities can have names in any alphabet: Japanese, Arabic, Greek. Before, some gave an error or an empty address
+- 🧹 Deleting a custom field also deletes what was written in it, in every track
+- ⚡ With a hundred thousand tracks, **Transitions** open in half a second instead of six, and the **Dress rehearsal** in less than half
+- 🇩🇪 In German, nouns keep their capital letter in the middle of a sentence
+
+We also tried to go straight to this version from 1.1, 1.4, 1.7, 1.9 and 1.11, each with its music, people and playlists: everything is there, and the radio plays.
+
+There is nothing to turn on.
+
+## 1.12.0
+
+**The music: how it sounds, in what order it comes, and what is missing from it**
+
+All ten ideas planned for this version are here. Nothing you have changes by itself: what is new is off, or is a button.
+
+**The sound**
+
+- 🎚️ [The sound of the station, set by ear](docs/sound.md#the-sound-of-the-station-set-by-ear): an equalizer and a compressor to move while you listen to your own tracks. Only you hear the before and the after: it goes on air when you save. In **Audio > By ear**
+- 📻 [A different sound for each address](docs/sound.md#a-different-sound-for-each-address): compact for who is in the car, soft for the night, untouched in FLAC. An extra sound is made only if you ask for it, and if you want only while somebody listens. In **Audio > By ear > Which sound**
+- 🎧 [Transitions, heard in advance](docs/clock.md#the-transitions-heard-in-advance): the joints between the tracks of tomorrow, one after the other, in a few minutes. Fix the one you don't like, and from then on it always goes that way. In **Schedule > Transitions**
+
+**What plays, and when**
+
+- 🔥 [The rotation of a big station](docs/clock.md#the-rotation-of-a-big-station): new music plays often, then less and less, then becomes a classic. You decide the groups, the weeks and the plays a day, and two tracks too much alike never follow each other. In **Schedule > Rotation**
+- 🌡️ [The energy of the day](docs/clock.md#the-energy-of-the-day): draw a curve, quiet in the morning and loud on Saturday night, and the music follows it. In **Schedule > Energy of the day**
+- 🧪 [Listening test](docs/listeners.md#listening-test): before a track joins the rotation, listeners hear ten seconds of it on your page and say whether they like it. You see the numbers and decide. In **Programming > Listening test**
+
+**Your library**
+
+- 🩻 [An X-ray of your files](docs/playlists.md#files-with-something-wrong): finds the 320 kbit/s that come from smaller files, the tracks that are cut or distorted and those with a silent channel, and tells you which are worth replacing. In **Music > Tidy up**
+- 🏷️ [Missing details](docs/playlists.md#details-that-are-missing): year, genre, cover, album, label, composer and ISRC code, looked for in MusicBrainz, an open encyclopedia. They arrive as proposals: nothing changes without your yes. We tried it with 22 famous songs: it found them all, 20 with the right year, one a year early and one left for you to check. In **Music > Tidy up**
+- 🧹 **Music** has a new button, **Tidy up**: duplicates, X-ray, missing details and where the singing starts are on one page, with how much is left to decide
+
+**Voices**
+
+- ⏱️ [Talk up to the vocals](docs/studio.md#talk-up-to-the-vocals): OpenRegia finds where the singing starts. In the **Studio** you see the seconds left, and the automatic host ends its sentence just in time. In our test it found the point within a second in 8 tracks out of 10, and you can correct it
+- 🎺 [Jingle factory](docs/between-the-songs.md#jingle-factory): write the line, choose the voice, the music and an effect, and the jingle is ready. If the tagline changes, they are all made again together. In **Programming > Jingle factory**
+
+**And also**
+
+- 🗣️ A sentence of the host, or a link recorded in the **Studio**, that stays over the next track longer than the crossfade is no longer cut. During long talks the music stays low, and comes back up at the end
+- 🔀 Two tracks with the same beat can now overlap for longer than the usual crossfade. Before, they were cut to that length
+- 📥 A station that was off in AzuraCast arrives off, and a number that makes no sense in its backup is skipped
+- 🌍 All the new texts are in 14 languages from the start
+
+## 1.11.14
+
+**A DJ is always heard**
+
+- 🎙️ Who goes live with a microphone of one channel, from a phone app or a program with WHIP, is heard. Before, the **Studio** said that they were live, and listeners went on hearing the automatic music
+- 🔁 If the audio engine starts again during a live, the DJ is heard again after a few seconds also with Ogg, Opus, FLAC and from the browser. Before, with these they had to connect again
+- ⏱️ When the audio engine stops by itself it starts again after one second. Before, it took from 4 to 30. The recording of the show goes on meanwhile
+- ⚠️ If the audio engine cannot read what a DJ sends, the **Overview** says that nobody hears them, and what to do
+
+**What is left when something is deleted**
+
+- 🎧 Deleting a playlist no longer empties the podcast that takes its episodes from it. Before, within ten minutes they all disappeared, also from the apps of who follows it. Now the podcast keeps them, and new ones are added by hand
+- 🔇 An episode made from a track of your **Music** is no longer published once that track is deleted: it was there, without a sound
+- 🕐 In **Programming > Schedule > Clock**, the minutes of a deleted playlist or announcement go back to the usual rotation. Before, the clock could not be saved any more. The vote for the next track stops too
+- 📄 The **Royalty report** still says who wrote and who recorded a track that was on air and then deleted
+- ✍️ The writers of very famous songs are found too, when you look for the missing credits. The answer about them was longer than what OpenRegia read
+- 💰 The **Overview** says when a sponsor that is on has no recording left, and when an automation uses something that was deleted
+
+**Nothing gets lost in the panel**
+
+- ⬅️ The Back button of the browser asks before losing changes that were not saved: in the settings, in **Audio**, and in the editors of themes and video
+- ↩️ When two or more changes can be undone, each message says what it is about
+- 🎤 On a phone the microphone comes first in the **Studio**
+- 📡 The feed of a podcast gives the real length of a track that was cut later, and is not sent again to the apps that have it already
+- 💻 The program that makes the video on your PC gives up on a download that stalled, and tries again
+- 🔑 With an IP address in the browser, passkeys say why they cannot work instead of giving an error
+
+There is nothing to turn on.
+
+## 1.11.13
+
+**The public page, users, podcasts and settings**
+
+- 📱 On a phone the public page takes you straight to requests and messages, and today's songs begin from the last one
+- ♿ Screen readers find the player, its title and its heading in every theme, and in the players for other sites
+- 💾 **Settings** and **Backups** ask before a click in the menu throws away what you changed
+- 👥 A new user can be given a new role without starting again, and there is a message ready that tells them how to sign in
+- 🎙️ A new podcast only asks for what is needed to begin, and lists what Apple and Spotify will want
+- 📜 The log is split by day, and calls a recording by who was live and the time
+- 🎥 The editor of the live video opens on the shape you are broadcasting
+- 📖 The prompter can be read in the light theme too, and moves from the keyboard
+- 🔔 The places to notify begin with the ones people know. The webhook for programs is last
+- 📣 When nobody is listening, the address to share is one click away
+
+There is nothing to turn on.
+
 ## 1.11.12
 
 **DJs, recordings and the Studio**

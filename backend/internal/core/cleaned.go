@@ -193,6 +193,11 @@ func (a *App) spare() bool {
 			return false
 		}
 	}
+	return a.calm()
+}
+
+// calm tells whether there is processor left for what can wait.
+func (a *App) calm() bool {
 	a.vitals.mu.Lock()
 	defer a.vitals.mu.Unlock()
 	n := len(a.vitals.last)

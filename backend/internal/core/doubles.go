@@ -154,26 +154,21 @@ func (a *App) listenTo(m *model.Media) error {
 		}
 		return err
 	}
-	s := model.MediaSound{MediaID: m.ID, Compared: true}
-	raw, err := audio.Print(a.ctx, p)
-	if a.ctx.Err() != nil {
+	if !a.wantsXray(m) || !a.calm() {
+		raw, e := audio.Print(a.ctx, p)
+		if a.ctx.Err() != nil {
+			return a.ctx.Err()
+		}
+		var f *audio.Format
+		top := 0.0
+		if e == nil {
+			f, _ = audio.ProbeFormat(p)
+			top, _ = audio.Top(a.ctx, p, m.Length)
+		}
+		err = a.keepSound(m, raw, f, top, e)
+	} else if _, err = a.examine(a.ctx, m, p, false); a.ctx.Err() != nil {
 		return a.ctx.Err()
 	}
-	if err != nil {
-		slog.Info("no fingerprint", "file", m.Path, "why", err)
-	} else {
-		if f, err := audio.ProbeFormat(p); err == nil {
-			s.Codec, s.Kbps, s.Rate, s.Channels, s.Bits, s.Lossless = f.Codec, f.Kbps, f.Rate, f.Channels, f.Bits, f.Lossless
-		}
-		s.Top, _ = audio.Top(a.ctx, p, m.Length)
-		if k := soundOf(m, twin.Unpack(raw)).Marks(); k != nil && m.Length < audio.Listened {
-			s.Marks, s.Compared = twin.Pack(k), false
-			if err := os.WriteFile(a.printPath(m), raw, 0o644); err != nil {
-				return err
-			}
-		}
-	}
-	err = a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&s).Error
 	if !d.IsLocal() {
 		time.Sleep(time.Since(start) / 2)
 	}
@@ -183,6 +178,26 @@ func (a *App) listenTo(m *model.Media) error {
 func soundOf(m *model.Media, print []uint32) twin.Sound {
 	in, out := cues(&model.Media{Length: m.Length, AutoCueIn: m.AutoCueIn, AutoCueOut: m.AutoCueOut}, model.BroadcastConfig{AutoCue: true})
 	return twin.Sound{Print: print, From: in, To: out, Long: m.Length}
+}
+
+// keepSound writes down what a track sounds like.
+func (a *App) keepSound(m *model.Media, raw []byte, f *audio.Format, top float64, wrong error) error {
+	s := model.MediaSound{MediaID: m.ID, Compared: true}
+	if wrong != nil {
+		slog.Info("no fingerprint", "file", m.Path, "why", wrong)
+	} else {
+		if f != nil {
+			s.Codec, s.Kbps, s.Rate, s.Channels, s.Bits, s.Lossless = f.Codec, f.Kbps, f.Rate, f.Channels, f.Bits, f.Lossless
+		}
+		s.Top = top
+		if k := soundOf(m, twin.Unpack(raw)).Marks(); k != nil && m.Length < audio.Listened {
+			s.Marks, s.Compared = twin.Pack(k), false
+			if err := os.WriteFile(a.printPath(m), raw, 0o644); err != nil {
+				return err
+			}
+		}
+	}
+	return a.DB.Clauses(clause.OnConflict{UpdateAll: true}).Create(&s).Error
 }
 
 // readSound takes the fingerprint of a track from the disk.
@@ -197,6 +212,9 @@ func (a *App) readSound(m *model.Media) (twin.Sound, error) {
 // forgetSound is for a file that is no longer the one that was listened to. What people said about it stays.
 func (a *App) forgetSound(m *model.Media) {
 	os.Remove(a.printPath(m))
+	a.DB.Delete(&model.MediaXray{}, m.ID)
+	a.DB.Delete(&model.MediaEnergy{}, m.ID)
+	a.DB.Delete(&model.MediaSinging{}, m.ID)
 	if a.DB.Delete(&model.MediaSound{}, m.ID).RowsAffected > 0 {
 		a.DB.Where("(a_id = ? OR b_id = ?) AND NOT apart", m.ID, m.ID).Delete(&model.MediaPair{})
 	}

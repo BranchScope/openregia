@@ -1,6 +1,6 @@
 # La versione 2.0.0
 
-La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima usciranno ancora altre versioni, dalla [1.12.0](ideas.md) in poi. Qui sotto ci sono due elenchi separati: quello che nella 2.0.0 c'è già, e quello che aspetta un sì.
+La 2.0.0 cambia le fondamenta, quindi chiede più tempo e più prove, e prima usciranno ancora altre versioni, dalla [1.13.0](ideas.md) in poi. Qui sotto ci sono due elenchi separati: quello che nella 2.0.0 c'è già, e quello che aspetta un sì.
 
 ## Già decise
 

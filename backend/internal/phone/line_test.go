@@ -300,3 +300,12 @@ func TestSDP(t *testing.T) {
 		t.Errorf("%+v", m)
 	}
 }
+
+func TestEventIsANumber(t *testing.T) {
+	for x, want := range map[string]string{"101": "101", "96": "96", "%s": "", "%1000000s": "", "999": "", "-1": "", "": ""} {
+		m, err := readSDP([]byte("v=0\r\nc=IN IP4 10.0.0.1\r\nm=audio 4000 RTP/AVP 8 " + x + "\r\na=rtpmap:" + x + " telephone-event/8000\r\n"))
+		if err != nil || m.event != want {
+			t.Errorf("%q: %q %v", x, m.event, err)
+		}
+	}
+}

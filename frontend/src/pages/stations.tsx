@@ -180,7 +180,7 @@ function Create({ onClose }: { onClose: () => void }) {
       <Field label={t('name')}>
         <Input autoFocus required {...f.text('name')} />
       </Field>
-      <Field label={t('page_address')} help={t('listeners_will_find_it_at_host', { host: location.host, name: short || '…' })}>
+      <Field label={t('page_address')} help={t('listeners_will_find_it_at_host', { host: location.host, name: short || (!own && f.v.name.trim() ? 'radio' : '…') })}>
         <Input value={short} onChange={(e) => (setOwn(true), f.set('short_name', slug(e.target.value) + (e.target.value.endsWith('-') ? '-' : '')))} />
       </Field>
       <Field label={t('description')} help={t('shown_on_the_public_page')}>
@@ -217,7 +217,7 @@ function Clone({ s, onClose }: { s: Row; onClose: () => void }) {
         nav(`/station/${r.uuid}`)
       }}
     >
-      <Field label={t('name_of_the_new_station')} help={t('address_host_slug', { host: location.host, slug: slug(f.v.name) })}>
+      <Field label={t('name_of_the_new_station')} help={t('address_host_slug', { host: location.host, slug: slug(f.v.name) || 'radio' })}>
         <Input autoFocus required {...f.text('name')} />
       </Field>
       <fieldset className="grid gap-2.5">

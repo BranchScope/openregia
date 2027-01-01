@@ -51,7 +51,11 @@ export function PublicDay() {
   useFont(theme.font)
   useExtras(pub.data?.branding, false)
   useEffect(() => void (st && (document.title = `${t('what_song_was_that')} – ${st.name}`)), [st?.name]) // eslint-disable-line
-  const rows = useMemo(() => (q.data?.rows ?? []).map((s) => ({ s, ...local(s.started_at!, tz) })), [q.data, tz])
+  const latest = !find && at === undefined && q.data?.date === q.data?.today // today begins from what has just been played
+  const rows = useMemo(() => {
+    const l = (q.data?.rows ?? []).map((s) => ({ s, ...local(s.started_at!, tz) }))
+    return latest ? l.reverse() : l
+  }, [q.data, tz, latest])
   // The one that was playing at that moment, and those around it.
   const hit = at === undefined || find || !rows.length ? -1 : Math.max(0, rows.findLastIndex((x) => x.at <= at))
   const target = useRef<HTMLLIElement>(null)
@@ -77,7 +81,7 @@ export function PublicDay() {
     <div style={theme.style} className={cx('themed min-h-dvh pb-28', theme.dark ? 'shade-dark' : 'shade-light')}>
       <header className="bg-brand text-on-brand">
         <div className="mx-auto grid max-w-3xl gap-5 px-5 py-8 sm:px-8">
-          <Link to={`/${station}`} className="flex items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
+          <Link to={`/${station}`} className="flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
             <ChevronLeft className="size-4" />
             {st.name}
           </Link>

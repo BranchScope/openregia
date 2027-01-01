@@ -26,6 +26,19 @@ Brani, puntate e registrazioni non si cancellano subito: aspettano in un cestino
 - Quando il disco sta per riempirsi il cestino si svuota da solo, dal file più vecchio.
 - Una stazione cancellata torna con la sua musica e i suoi programmi, ma senza le statistiche e l'elenco di quello che ha mandato in onda.
 
+## Chi usava la cosa cancellata
+
+_Dalla versione 1.11.14._ Tutto quello che la usava continua a funzionare senza:
+
+| Cancelli | Che cosa succede a chi la usava |
+| --- | --- |
+| Un brano | Esce dalle playlist e dai pulsanti dello **Studio**. La sua puntata di podcast non è più pubblicata. Il report dei diritti dice ancora chi l’ha scritto |
+| Una playlist | Il suo podcast tiene le puntate, e le nuove si aggiungono a mano. I suoi minuti dell’[orologio](clock.md) tornano alla rotazione di sempre. Il voto per il prossimo brano si ferma |
+| Un DJ | Le registrazioni restano, se lo dici tu, con il nome di chi le ha fatte |
+| Un podcast, un programma, un annuncio | Il programma, la scaletta o l’orologio che lo usava resta, senza |
+
+Quando qualcosa resta senza niente da fare lo dice la **Panoramica**: uno sponsor che non ha più registrazioni, un’automazione che usa qualcosa di cancellato.
+
 ## Quello che non torna indietro
 
 - Quello che è già successo: un brano andato in onda, un messaggio spedito, una diretta su una piattaforma.

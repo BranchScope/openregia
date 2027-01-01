@@ -61,6 +61,14 @@ type SongHistory struct {
 	Areas map[string]int `gorm:"serializer:json;type:jsonb" json:"areas,omitempty"` // how many heard each version of an ad
 }
 
+// PastCredit is who wrote and who recorded a track that was on air and is not in the library any more.
+type PastCredit struct {
+	MediaID  uint `gorm:"primaryKey;autoIncrement:false"`
+	Composer string
+	Label    string
+	ISRC     string `gorm:"column:isrc"`
+}
+
 type SongRequest struct {
 	ID        uint       `gorm:"primaryKey" json:"id"`
 	StationID uint       `gorm:"index" json:"station_id"`

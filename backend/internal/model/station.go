@@ -40,9 +40,12 @@ type Station struct {
 	Recommend      Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
 	Video          VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
 	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
+	Audition       AuditionConfig  `gorm:"serializer:json;type:jsonb" json:"audition"`
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
+	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-"` // these two as well
+	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
@@ -89,6 +92,7 @@ type HostConfig struct {
 	Clock     bool     `json:"clock"`    // the time
 	Lines     []string `json:"lines"`    // sentences of the station: one at each break, in turn
 	Over      float64  `json:"over"`     // seconds of its last words that go over the beginning of the next track
+	Vocals    bool     `json:"vocals"`   // where somebody sings, its last word comes just before
 }
 
 // VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.
@@ -140,7 +144,10 @@ type BroadcastConfig struct {
 	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording
 	LiveMessage        string  `json:"live_message"`
 	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
-	Processing         string  `json:"processing"` // none, soft, radio, voice, stereotool
+	Processing         string  `json:"processing"` // none, soft, radio, voice, ear, stereotool
+	Ear                Ear     `json:"ear"`
+	HLSSound           string  `json:"hls_sound"` // of the automatic quality, as in Mount
+	HLSEar             Ear     `json:"hls_ear"`
 	StereoToolLibrary  string  `json:"stereo_tool_library"`
 	StereoToolPreset   string  `json:"stereo_tool_preset"`
 	StereoToolKey      string  `json:"stereo_tool_key"`

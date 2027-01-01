@@ -7,7 +7,7 @@ What happens to a track between your file and the people who listen, how to keep
 1. **The file is opened.** An MP3 becomes plain sound again, the same way a player on your computer does it. If the file has a different sample rate, it is brought to 44.1 kHz.
 2. **The volume is evened out.** If **Bring all tracks to the same volume** is on, each track is turned up or down once, by the same amount from start to end. Nothing is squeezed: quiet and loud passages keep their distance.
 3. **The tracks are joined**: crossfades, jingles, live shows.
-4. **The processing you chose**, if any. With **No processing**, the sound stays as it is. **Light**, **FM radio** and **Speech** change it on purpose.
+4. **The processing you chose**, if any. With **No processing**, the sound stays as it is. **Light**, **FM radio**, **Speech** and **Set by ear** change it on purpose. An address can have a [sound of its own](#a-different-sound-for-each-address).
 5. **Each address compresses it once**, in its own format and bitrate.
 
 Up to step 4 nothing is lost. We compared what leaves the station with the original file: the difference is 70 dB below the music, which is the rounding of 16-bit sound.
@@ -41,6 +41,45 @@ On a computer it can stay in a window of its own while you do something else.
 A DJ on a program such as BUTT or Mixxx sends its own compressed stream: choose 320 kbit/s there too. The studio in the browser sends Opus at 256 kbit/s.
 
 Live video, Telegram and Discord take the sound of the station before any address compresses it, so they compress it only once.
+
+## The sound of the station, set by ear
+
+In **Audio > By ear** you move the sound of your station while you listen to it. Nobody else hears what you try: it goes on air when you save.
+
+1. Press **Listen**. Your own tracks play in the browser, away from the air. **Another track** moves on to the next.
+2. Choose **Where to start**: **Clear voice**, **Warm**, **Like FM** or **Soft**. **From zero** changes nothing yet.
+3. Go from **Before** to **After** as often as you like. Before is how the station sounds today, at the same moment of the same track.
+4. If you want to do more, open **Equalizer**, **Compressor** and **Volume** and move the sliders. What you move is heard after about a third of a second.
+5. Save. The first time the station has to restart, and who is listening hears a few seconds of silence. After that, when you move this sound again and save, it changes on air at once and nobody is interrupted.
+
+A louder sound always seems better, even when it is not. For this reason **Compare them at the same volume** is on: the louder of the two is brought down while you compare, and the page tells you how many dB there are between them.
+
+What you hear is made by the same program, with the same steps, as the sound on air. In our test the two differed by 0.2 dB at most on low, middle and high tones.
+
+Good to know:
+
+- The sound you try travels to your browser without compression: about 3 Mbit/s. On a slow connection the page tells you and stops.
+- Three people on a server can try a sound at the same time, each for half an hour. It works at low priority, and ends when you leave the page.
+- It replaces the choice made in **Audio > Sound**: a station has one or the other.
+
+## A different sound for each address
+
+An address does not have to sound like the station: compact for who is in the car, soft for the night, untouched in FLAC. In **Audio > By ear** choose the address under **Which sound**, then one of three:
+
+- **As the station**: what it does until you change it.
+- **Untouched**: nothing changes the music. Tracks are still brought to the same volume, if you have that on.
+- **Its own sound**: the one you set on that page, as you would for the whole station.
+
+You can also get there from **Audio > Quality**, in the menu of an address, with **Change how it sounds**. The automatic quality (HLS) can have its own too. Going from one of the three to another takes effect when the station restarts. Moving the sliders of a sound that is already on air does not need it.
+
+What it costs and what it does not do:
+
+- Each extra sound took about 5% of a core of a desktop processor in our test. A smaller server needs more. **Untouched** costs almost nothing.
+- With **Only while somebody listens** on, the sound of an MP3, AAC or HLS address is made only while somebody is listening to it. The first person who arrives hears the sound of the station for about three seconds, then the one of the address, without a jump in the music.
+- Opus, Ogg Vorbis and FLAC addresses are always encoded, so their sound is always made.
+- When you update OpenRegia, each address goes on with its own sound. Before it stops, the program prepares some minutes of every sound that somebody is listening to, so the update takes a little longer. If the server is too slow for all of them or has little memory left, some addresses go over to the sound of the station little by little, and take their own back when the update is over.
+- The live video, the calls, the recordings and the addresses that rebroadcast another stream do not have a sound of their own.
+- Liquidsoap code of yours placed just before the output works on the sound of the station, not on those of the addresses.
 
 ## Encoded only while somebody listens
 

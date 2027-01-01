@@ -59,6 +59,9 @@ func (a *App) runScheduler() {
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
 		{10, 8, guard("doubles", a.resumeDoubles)},
+		{10, 9, guard("x-rays", a.resumeXrays)},
+		{10, 4, guard("missing details", a.resumeDetails)},
+		{10, 9, guard("where the singing starts", a.resumeSinging)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -75,6 +78,9 @@ func (a *App) runScheduler() {
 		a.resumeMoves()
 		a.resumeClips()
 		go a.resumeDoubles()
+		go a.resumeXrays()
+		go a.resumeDetails()
+		go a.resumeSinging()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()
@@ -176,12 +182,14 @@ func (a *App) cleanup() {
 	// The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
 	if s.HistoryDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
+		a.DB.Exec(`DELETE FROM past_credits p WHERE NOT EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = p.media_id)`)
 	}
 	if s.ListenerDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ? AND ended_at IS NOT NULL", now.AddDate(0, 0, -s.ListenerDays)).Delete(&model.Listener{})
 	}
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))
+	a.tendAuditions()
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, e := range a.Engines() {
@@ -194,6 +202,7 @@ func (a *App) cleanup() {
 			}
 		}
 	}
+	tidyJoints(a.Path("tmp", "joints"))
 	// uploads abandoned halfway
 	es, _ := os.ReadDir(a.Path("uploads"))
 	for _, e := range es {

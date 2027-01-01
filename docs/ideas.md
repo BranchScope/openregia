@@ -1,14 +1,13 @@
-# Ideas for version 1.12.0: the music
+# Ideas for version 1.13.0: the audience and the team
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.11.0](../CHANGELOG.md#1110) is out with all ten of its ideas. Then come [1.13.0](ideas-1.13.md) and [1.14.0](ideas-1.14.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.12.0](../CHANGELOG.md#1120) is out with all ten of its ideas. Then come [1.14.0](ideas-1.14.md) and [1.15.0](ideas-1.15.md).
 
-1. 🎚️ **The sound of the station, set by ear**: an equalizer and a compressor with several bands, to move while you listen. Only you hear the before and after: it goes on air when you save.
-2. 📻 **A different sound for each address**: compact for who is in the car, soft at night, untouched in FLAC. Every extra sound takes a little processor, and is made only if it is needed.
-3. 🩻 **An X-ray of your files**: finds the fake 320 kbit/s, which come from smaller files, the tracks that are cut, the distorted ones and those with a silent channel. It tells you which are worth replacing.
-4. 🔥 **The rotation of a big station**: new music plays often, then less and less, then becomes a classic. You decide the groups, the weeks and the plays a day. And never the same artist, or two tracks too much alike, one after the other.
-5. 🌡️ **The energy of the day**: the server measures how calm or how charged each track is. You draw a curve, quiet in the morning and loud on Saturday night, and the music follows it.
-6. 🧪 **Listening test**: before a track joins the rotation, listeners hear ten seconds of it on your page and say whether they like it. You see the numbers and decide.
-7. 🏷️ **Complete track details**: the year, genre, cover and codes that are missing, recognized from the sound thanks to an open encyclopedia. They arrive as proposals: nothing changes without your yes.
-8. 🎺 **Jingle factory**: write the line, pick the voice, the music and an effect, and the jingle is ready. If the tagline changes, they are all made again together.
-9. ⏱️ **Talk up to the vocals**: OpenRegia finds where the singing starts. In the Studio you see the seconds left, and the automatic host ends its sentence just in time.
-10. 🎧 **Transitions, heard in advance**: the joints between the tracks of tomorrow, one after the other, in a few minutes. If you don't like one you fix it, and from then on it always goes that way.
+1. ❤️ **My tracks**: listeners leave a heart and find their list again, even a month later, without signing up. You see what stays in people's hearts and what doesn't.
+2. 💬 **The listeners' room**: a chat next to the player. By default every message waits for your yes. If you want, you leave it free and choose who keeps order.
+3. 🎓 **Practice studio**: a new DJ trains in a real studio that does not go on air. At the end they listen to it all again, and read where the voice was low or where they talked over the singing.
+4. 🗂️ **The team's board**: things to do, what to hand over between one shift and the next, notes on a track or an episode. With a message on Telegram to whoever has to act.
+5. 🔎 **Search the words**: "when did we talk about the festival?". It finds the sentence in every recording and opens it right there.
+6. 📑 **Podcasts with chapters**: the words of the episode become chapters, a title and a description. You correct them and publish them.
+7. ✍️ **The consent of the guests**: before coming in, guests read what you will do with the recording and agree. Who, when and for what stays written.
+8. 🤝 **Sponsors help themselves**: they get an address of their own, where they upload the ad, ask for the days and read their results. Nothing goes on air without your yes.
+9. 🎟️ **Events**: nights, concerts and special shows on your page. People say they will be there, add it to the calendar of their phone and get a reminder.

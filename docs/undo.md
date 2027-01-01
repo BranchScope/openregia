@@ -26,6 +26,19 @@ Tracks, episodes and recordings are not deleted at once: they wait in a bin insi
 - When the disk is about to be full the bin empties itself, from the oldest file.
 - A station that was deleted comes back with its music and programs, but without its statistics and the list of what it played.
 
+## What used the thing you deleted
+
+_From version 1.11.14._ Whatever pointed at it goes on working without it:
+
+| You delete | What happens to who used it |
+| --- | --- |
+| A track | It leaves the playlists and the **Studio** buttons. Its podcast episode is no longer published. The royalty report still says who wrote it |
+| A playlist | Its podcast keeps the episodes, and new ones are added by hand. Its minutes of the [clock](clock.md) go back to the usual rotation. The vote for the next track stops |
+| A DJ | The recordings stay, if you say so, with the name of who made them |
+| A podcast, a show, an announcement | The show, the rundown or the clock that used it stays, without it |
+
+When something is left with nothing to do, the **Overview** says so: a sponsor whose recordings are all gone, an automation that uses something deleted.
+
 ## What does not go back
 
 - What has already happened: a song that went on air, a message that was sent, a live on a platform.

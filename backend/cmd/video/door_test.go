@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"openregia/internal/farpc"
 )
@@ -42,5 +44,33 @@ func TestDoor(t *testing.T) {
 			t.Errorf("without the secret: %q", got)
 		}
 		d.here.Close()
+	}
+}
+
+// A line that dies in the middle of a download, without a word: it gives up, and leaves nothing behind.
+func TestFetchGivesUp(t *testing.T) {
+	stuck = 200 * time.Millisecond
+	defer func() { stuck = time.Minute }()
+	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1000000")
+		for range 5 { // slow, but alive, for longer than it may be silent
+			_, _ = w.Write(make([]byte, 1000))
+			w.(http.Flusher).Flush()
+			time.Sleep(80 * time.Millisecond)
+		}
+		<-r.Context().Done()
+	}))
+	defer far.Close()
+	r, _ := http.NewRequest("GET", far.URL, nil)
+	to := filepath.Join(t.TempDir(), "program")
+	began := time.Now()
+	if err := fetch(r, to, 0o644); err == nil {
+		t.Fatal("half a file was taken for a whole one")
+	}
+	if took := time.Since(began); took < 400*time.Millisecond || took > 5*time.Second {
+		t.Errorf("it gave up after %s", took)
+	}
+	if l, _ := filepath.Glob(to + "*"); len(l) > 0 {
+		t.Errorf("left behind: %v", l)
 	}
 }

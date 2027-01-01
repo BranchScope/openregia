@@ -6,7 +6,7 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91)
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t105 t106 t108 t109 t110 t111 t112 t113 t114 t115 t116 t117 t118 t128 t129)
 alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
@@ -31,11 +31,16 @@ healthy() { for _ in $(seq 1 60); do docker exec "$N-app" /app/openregia healthc
 fresh() { docker restart -t 20 "$N-app" >/dev/null; healthy; sleep 3; docker rm -f "$N-tool" >/dev/null 2>&1; }
 calm() { local l m; for _ in $(seq 1 60); do read -r l m < <(box); [ "${l:-0}" -lt 80 ] && [ "${m:-9999}" -gt 1500 ] && return; sleep 5; done; } # the computer is still somebody's
 try() { timeout "${T:-900}" bash tool.sh "$@" 2>&1; }
+during() { # FILE "COMMAND" TEST...: the test runs, and when it leaves that file the command does
+  local a f=$1 what=$2; shift 2; docker exec "$N-tool" rm -f "$f" 2>/dev/null
+  ( for _ in $(seq 1 1200); do docker exec "$N-tool" test -f "$f" 2>/dev/null && { $what >/dev/null; break; }; sleep .5; done ) & a=$!
+  try "$@"; kill $a 2>/dev/null; wait $a 2>/dev/null
+}
 
 one() { # one test, with what it needs around it
   local a f p
   case $1 in
-    t9*|t17) docker rm -f "$N-sftp" >/dev/null 2>&1; docker run -d --name "$N-sftp" --network "openregia-test$L" --network-alias openregia-ci-sftp atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null ;;
+    t9|t9.restart|t17|t103) docker rm -f "$N-sftp" >/dev/null 2>&1; docker run -d --name "$N-sftp" --network "openregia-test$L" --network-alias openregia-ci-sftp atmoz/sftp "tester:$SFTP_PASS:1001:100:music" >/dev/null ;;
   esac
   case $1 in
     t9.restart) try t9.py restart ;;
@@ -46,11 +51,12 @@ one() { # one test, with what it needs around it
     t17) # music on another server, which goes down and comes back
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
     t72) # an update while people listen: when the test says so, the program is replaced
-      for p in plain demand; do
-        docker exec "$N-tool" rm -f /tmp/t72.go 2>/dev/null
-        ( for _ in $(seq 1 600); do docker exec "$N-tool" test -f /tmp/t72.go 2>/dev/null && { docker restart -t 90 "$N-app" >/dev/null; break; }; sleep .5; done ) & a=$!
-        try t72.py $p; kill $a 2>/dev/null; wait $a 2>/dev/null
-      done ;;
+      for p in plain demand sounds sounds-demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
+    t81) for p in plain sounds; do try t81.py $p; done ;;
+    t92) try t92.py; during /tmp/t92.go "docker restart -t 20 $N-app" t92.py app; healthy; during /tmp/t92.go "docker restart -t 20 $N-db" t92.py db; healthy ;;
+    t118) for p in mp3 vorbis opus flac browser rtmp; do during /tmp/t118.go "bash killaudio.sh $N-app" t118.py $p; done; try t118.py noise ;;
+    t95) try t95.py; during /tmp/t95.go "docker restart -t 90 $N-app" t95.py restart; healthy; try t95.py twice ;;
+    t96) for p in "restart -t 90" kill; do try t96.py open; docker $p "$N-app" >/dev/null; docker start "$N-app" >/dev/null; healthy; try t96.py back; done ;;
     t86) bash spare.sh; try t86.py; bash spare.sh rm ;;
     t18) # a second server that takes over
       bash spare.sh
@@ -79,6 +85,9 @@ one() { # one test, with what it needs around it
       [ "$1" = t69 ] && $keep 'mkdir -p /d/voices /v/st3 && cp -r /v/st3 /d/voices/ && chown -R 100:101 /d/voices'
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
       try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
+    t115|t116) # a voice that says notes, in the place of the real one: it only has to look downloaded
+      docker run --rm --user 0 -v "$N-data:/d" --entrypoint sh openregia-base -c 'mkdir -p /d/voices; for f in en_US-joe-medium.onnx en_US-joe-medium.onnx.json; do [ -e /d/voices/$f ] || : > /d/voices/$f; done; chown -R 100:101 /d/voices'
+      try "$1.py"; docker run --rm --user 0 -v "$N-data:/d" --entrypoint find openregia-base /d/voices -size 0 -delete ;;
     t53) # an update, then a crash, with the lives on
       try t53.py open; docker stop -t 90 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
       docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end
@@ -131,10 +140,10 @@ lane() {
 echo "$LANES copies"
 for i in $(seq 1 $((LANES - 1))); do lane "$i" & sleep 4; done; lane ""; wait
 export L=''; N=openregia-ci
-for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { fresh; run "$t" || echo "$t" >> $R/again; }; done
+for t in "${all[@]}"; do [[ $alone == *" $t "* ]] && { calm; fresh; run "$t" || echo "$t" >> $R/again; }; done
 bad=0
 for t in $(sort -u $R/again); do # once more, with the computer all for itself
-  fresh; cp "$R/$t.log" "$R/$t.first.log"
+  calm; fresh; cp "$R/$t.log" "$R/$t.first.log"
   if run "$t"; then echo "$t failed among the others, passed alone:"; grep FAIL "$R/$t.first.log" | cut -c1-300 | head -3
   else bad=1; echo "######## $t FAILED TWICE"; grep 'FAIL\|Traceback' -A3 "$R/$t.log" | cut -c1-400 | head -20; [ -s "$R/$t.log" ] || echo "no output"; fi
 done

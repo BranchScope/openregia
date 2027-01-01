@@ -23,6 +23,8 @@ type plItem struct {
 	BPM     float64  `gorm:"column:bpm"`
 	Key     string   `gorm:"column:music_key"`
 	Length  float64
+	Since   time.Time // the day it counts from, and how charged it is: only where the station looks at them, see tuned
+	Energy  float64
 }
 
 // who plays the track, one by one.
@@ -34,12 +36,14 @@ func (it *plItem) who() []string {
 }
 
 type itemSource interface {
-	// Pending returns the tracks still to be played in this round, already sorted.
-	Pending(pl *model.Playlist, limit int) []plItem
+	// Pending returns the tracks still to be played in this round, among those that are wanted, already sorted.
+	Pending(pl *model.Playlist, limit int, w want) []plItem
 	// Reset starts the round of the playlist again.
 	Reset(pl *model.Playlist, at time.Time)
 	// Pass leaves a track out of this round.
 	Pass(pl *model.Playlist, it plItem)
+	// Return starts the round again only for the tracks with a wanted energy. False: there are none that had already played.
+	Return(pl *model.Playlist, w want) bool
 }
 
 // played is a play that already happened or is already queued, most recent first.
@@ -54,6 +58,8 @@ type played struct {
 	Host       bool
 	BPM        float64
 	Key        string
+	Title      string
+	Energy     float64
 }
 
 type pick struct {
@@ -87,6 +93,13 @@ type planner struct {
 	announce []*model.Announcement
 	host     *model.HostConfig // nil when it cannot talk
 	clocks   []*model.Clock
+	heard    *lately
+
+	aging  *aging // nil: every track plays as often as the others
+	mood   *mood  // nil: every hour is the same
+	strict bool   // rather nothing than the same artist again: another playlist may have somebody else
+	looked bool   // none of the new tracks has its turn now
+	tuned  *tuned // what the two above need to know about each track
 }
 
 // lineup gives the playlists that play on behalf of this one: itself, or those of a lineup. The history only knows them.
@@ -208,7 +221,9 @@ func (p *planner) next(at time.Time) []pick {
 			general = append(general, c)
 		}
 	}
-	for _, tier := range [][]cand{specialSched, special, sched, general, blocks} {
+	draw := func(tier []cand) []pick {
+		tier = slices.Clone(tier)
+		defer func() { p.looked = false }()
 		for len(tier) > 0 {
 			total := 0
 			for _, c := range tier {
@@ -221,6 +236,7 @@ func (p *planner) next(at time.Time) []pick {
 				}
 			}
 			c := tier[i]
+			p.looked = c.pl.Type == model.PlaylistDefault && c.pl.Source != model.SourceGroup
 			if out := p.fromPlaylist(c.pl, at, 0); len(out) > 0 {
 				for j := range out {
 					out[j].Log = append([]string{i18n.Note("playlist_name_why", "name", c.pl.Name, "why", c.why)}, out[j].Log...)
@@ -228,6 +244,35 @@ func (p *planner) next(at time.Time) []pick {
 				return out
 			}
 			tier = append(tier[:i:i], tier[i+1:]...)
+		}
+		return nil
+	}
+	for _, tier := range [][]cand{specialSched, special, sched, general, blocks} {
+		if p.aging == nil {
+			if out := draw(tier); out != nil {
+				return out
+			}
+			continue
+		}
+		var pls []*model.Playlist
+		for _, c := range tier {
+			if c.pl.Type == model.PlaylistDefault {
+				pls = append(pls, c.pl)
+			}
+		}
+		if out := p.newer(pls, at, false); out != nil {
+			return out
+		}
+		p.strict = true
+		out := draw(tier)
+		if p.strict = false; out == nil {
+			out = draw(tier)
+		}
+		if out == nil {
+			out = p.newer(pls, at, true)
+		}
+		if out != nil {
+			return out
 		}
 	}
 	return nil
@@ -272,7 +317,13 @@ func (p *planner) fromPlaylist(pl *model.Playlist, at time.Time, depth int) []pi
 }
 
 func (p *planner) remember(pl *model.Playlist, it plItem, at time.Time) {
-	p.recent = append([]played{{PlaylistID: pl.ID, SongID: it.SongID, Artists: it.who(), At: at, Jingle: pl.IsJingle, BPM: it.BPM, Key: it.Key}}, p.recent...)
+	p.recent = append([]played{{PlaylistID: pl.ID, SongID: it.SongID, Artists: it.who(), At: at, Jingle: pl.IsJingle, BPM: it.BPM, Key: it.Key, Title: it.Title, Energy: it.Energy}}, p.recent...)
+	if p.heard != nil {
+		p.heard.add(p.recent[0])
+	}
+	if p.aging != nil && p.aging.played != nil {
+		p.aging.played[it.SongID] = at
+	}
 }
 
 func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
@@ -285,25 +336,39 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 		p.items.Reset(pl, at)
 		pl.QueueResetAt = at
 	}
-	list := p.items.Pending(pl, 200)
-	if len(list) == 0 && !once {
-		p.items.Reset(pl, at)
-		pl.QueueResetAt = at
-		list = p.items.Pending(pl, 200)
+	aged := p.aging != nil && p.takesAge(pl, at)
+	if aged && !p.looked {
+		if out := p.newer([]*model.Playlist{pl}, at, false); out != nil {
+			return out
+		}
+	}
+	var list []plItem
+	if !aged || p.aging.hasClassics(pl.ID, at) {
+		list = p.songs(pl, at, once)
 	}
 	if len(list) == 0 {
+		if aged && !p.looked {
+			if out := p.newer([]*model.Playlist{pl}, at, true); out != nil {
+				return out
+			}
+		}
 		if p.starved == nil {
 			p.starved = map[uint]bool{}
 		}
 		p.starved[pl.ID] = true
 		return nil
 	}
-	if len(list) == 1 && p.weight > 0 && p.heard(list[0].SongID, at) { // a favorite, left alone at the end of the round
+	if len(list) == 1 && p.weight > 0 && p.mood == nil && p.heardJustNow(list[0].SongID, at) { // a favorite, left alone at the end of the round
 		p.items.Pass(pl, list[0])
 		p.items.Reset(pl, at)
 		pl.QueueResetAt = at
-		if again := p.items.Pending(pl, 200); len(again) > 0 {
+		if again := p.songs(pl, at, once); len(again) > 0 {
 			list = again
+		}
+	}
+	if aged {
+		if list = p.spaced(pl, list, at); len(list) == 0 {
+			return nil
 		}
 	}
 	list = p.byTaste(pl, list)
@@ -313,6 +378,12 @@ func (p *planner) pickSong(pl *model.Playlist, at time.Time) []pick {
 	for {
 		it, why := p.choose(pl, list, at)
 		k := pick{Playlist: pl, Item: it, Log: []string{why}}
+		if aged {
+			k.Log = append(k.Log, i18n.Note("a_classic_plays_in_the_time_left"))
+		}
+		if p.mood != nil && !pl.IsJingle && pl.Order != model.OrderSequential {
+			k.Log = append(k.Log, p.mood.note(it, at))
+		}
 		if o := p.opinion(pl, it); pl.Order == model.OrderShuffle && len(list) > 1 {
 			switch luck := p.rnd.Float64(); {
 			case luck < o*mostAgain:
@@ -336,22 +407,7 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 	if pl.IsJingle || len(list) == 1 {
 		return list[0], i18n.Note("first_available")
 	}
-	songAt, artistAt := map[string]time.Time{}, map[string]time.Time{}
-	var lastSong string
-	for i, h := range p.recent {
-		if i == 0 {
-			lastSong = h.SongID
-		}
-		if _, ok := songAt[h.SongID]; !ok && h.SongID != "" {
-			songAt[h.SongID] = h.At
-		}
-		for _, a := range h.Artists {
-			a = artistKey(a)
-			if _, ok := artistAt[a]; !ok && a != "" {
-				artistAt[a] = h.At
-			}
-		}
-	}
+	h := p.lately()
 	mixed := func(may ...func(plItem) bool) (plItem, bool) {
 		for _, f := range may {
 			if it, ok := p.goesWith(list, f); ok && pl.Mix {
@@ -361,24 +417,19 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 		return plItem{}, false
 	}
 	if !pl.AvoidDuplicates || p.dup <= 0 {
-		if it, ok := mixed(func(it plItem) bool { return it.SongID != lastSong }); ok {
+		if it, ok := mixed(func(it plItem) bool { return it.SongID != h.last }); ok {
 			return it, mixNote(it)
 		}
 		for _, it := range list {
-			if it.SongID != lastSong {
+			if it.SongID != h.last {
 				return it, i18n.Note("repeat_check_is_off")
 			}
 		}
 		return list[0], i18n.Note("only_track_left")
 	}
-	fresh := func(m map[string]time.Time, k string) bool {
-		t, ok := m[k]
-		return k == "" || !ok || at.Sub(t) >= p.dup
-	}
-	good := func(it plItem) bool {
-		return fresh(songAt, it.SongID) && !slices.ContainsFunc(it.who(), func(a string) bool { return !fresh(artistAt, artistKey(a)) })
-	}
-	if it, ok := mixed(good, func(it plItem) bool { return fresh(songAt, it.SongID) }); ok {
+	good := func(it plItem) bool { return p.may(pl, h, it, at) }
+	rested := func(it plItem) bool { return p.rested(h.song, it.SongID, at) }
+	if it, ok := mixed(good, rested); ok {
 		return it, mixNote(it)
 	}
 	for _, it := range list {
@@ -387,12 +438,12 @@ func (p *planner) choose(pl *model.Playlist, list []plItem, at time.Time) (plIte
 		}
 	}
 	for _, it := range list {
-		if fresh(songAt, it.SongID) {
+		if rested(it) {
 			return it, i18n.Note("artist_heard_recently_new_track")
 		}
 	}
 	best := append([]plItem(nil), list...)
-	sort.SliceStable(best, func(i, j int) bool { return songAt[best[i].SongID].Before(songAt[best[j].SongID]) })
+	sort.SliceStable(best, func(i, j int) bool { return h.song[best[i].SongID].Before(h.song[best[j].SongID]) })
 	return best[0], i18n.Note("every_track_is_recent_chose")
 }
 

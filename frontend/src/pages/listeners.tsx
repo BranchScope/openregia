@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Headphones, Unplug } from 'lucide-react'
+import { Copy, Download, Headphones, Unplug } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
@@ -7,7 +7,7 @@ import { country, dateTime, span } from '@/lib/format'
 import { later } from '@/lib/later'
 import { useNow, useStation } from '@/lib/station'
 import type { Listener } from '@/lib/types'
-import { Empty, IconButton, Loading, Page, Pager, Panel, Segmented, Select, Table, btn, useAction } from '@/ui'
+import { Button, Empty, IconButton, Loading, Page, Pager, Panel, Segmented, Select, Table, btn, copy, toast, useAction } from '@/ui'
 import { usePeriod } from '@/ui/period'
 import type { Place } from '@/ui/world-map'
 
@@ -49,7 +49,7 @@ function Now() {
       {!q.data ? (
         <Loading />
       ) : !rows.length ? (
-        <Empty title={t('nobody_is_listening')} icon={<Headphones />}>
+        <Empty title={t('nobody_is_listening')} icon={<Headphones />} action={<Button icon={<Copy className="size-4" />} onClick={() => void copy(`${location.origin}/${s.overview?.station.short_name}`).then(() => toast(t('copied')))}>{t('copy_the_page_address')}</Button>}>
           {t('share_the_public_page')}
         </Empty>
       ) : (

@@ -1,4 +1,5 @@
-"""An ad for each area: who listens from Milan hears that of Milan, and nobody hears a click. Every recording is a tone of its own."""
+"""An ad for each area: who listens from Milan hears that of Milan, and nobody hears a click. Every recording is a tone of its own.
+With "sounds" every address has a sound of its own, and the ads have it too."""
 from lib import *
 import array, math, re, struct, threading, uuid
 c=admin(); MODE=sys.argv[1] if len(sys.argv)>1 else "plain"; RATE=11025
@@ -44,18 +45,21 @@ def sound(n,sec,pad=0):
     subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"aevalsrc='0.3*sin(2*PI*{h}*t)|0.3*sin(2*PI*{h}*t)':s=44100:d={sec}","-af",f"afade=d=0.02,afade=t=out:st={sec-.02}:d=0.02,adelay={pad}:all=1,apad=pad_dur={pad/1000}","-metadata",f"title={n}","-metadata","artist=Test",f],check=True)
     b=open(f,"rb").read(); return c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":n+".flac","dir":"" if n[0:5]=="music" else "Ads"}),raw=b,want=200)["media"]["id"]
 b=c.get(S)["broadcast"]; b.update({"crossfade_type":"none" if MODE=="cut" else "normal","crossfade_seconds":3,"loudness_enabled":MODE=="radio","auto_cue":False,"encode_on_demand":False,"low_delay":MODE!="cut","hls_segment":4,"processing":"radio" if MODE=="radio" else "none"})
+def own(louder): return {"eq":[0]*6,"squeeze":[0]*3,"speed":5,"louder":louder,"even":False}
+if MODE=="sounds": b.update({"processing":"ear","ear":own(4),"hls_sound":"ear","hls_ear":own(-2)})
+LOUD={"mp3":-6.5,"aac high.aac":-16.5,"aac small.aac":-10.5,"pieces":-12.5} if MODE=="sounds" else {} # dB. The recordings are at -10.5
 c.put(S,{"broadcast":b,"enable_hls":True})
 ids={n:sound(n,SEC.get(n,24),400 if n in SEC else 0) for n in HZ}
 c.post(S+"/media/batch",{"do":"playlists","ids":[ids[n] for n in ids if n in SEC],"add":[],"set":[]})
 ms=c.get(S+"/mounts"); ms=ms if isinstance(ms,list) else ms["mounts"]; main=ms[0]["name"]
-for n,f,k in (("high.aac","aac",96),("small.aac","aacplus",48),("open.opus","opus",64)): c.post(S+"/mounts",{"name":n,"format":f,"bitrate":k})
+for n,f,k in (("high.aac","aac",96),("small.aac","aacplus",48),("open.opus","opus",64)): c.post(S+"/mounts",{"name":n,"format":f,"bitrate":k,**({"high.aac":{"sound":"ear","ear":own(-6)},"small.aac":{"sound":"plain"}}.get(n,{}) if MODE=="sounds" else {})})
 pl=c.get(S+"/playlists"); pl=pl if isinstance(pl,list) else pl["rows"]
 if pl: c.put(f"{S}/playlists/{pl[0]['id']}",{"folders":[]}); c.post(S+"/media/batch",{"do":"playlists","ids":[ids[n] for n in ids if n in SEC],"remove":[pl[0]["id"]]})
 else: p=c.post(S+"/playlists",{"name":"Music"}); c.post(S+"/media/batch",{"do":"playlists","ids":[ids[n] for n in ids if n not in SEC],"add":[p["id"]]},want=200)
 place=lambda n,lat,lon: {"name":n,"full":n,"lat":lat,"lon":lon}
 V=[{"name":"Milano","places":[place("Milan",45.4643,9.1895)],"km":30,"spots":[ids["milan"]]},{"name":"Napoli","places":[place("Naples",40.8522,14.2681)],"km":60,"spots":[ids["naples"]]},{"name":"France","countries":["FR"],"spots":[ids["france"]]}]
 c.put(S,{"timezone":"Etc/UTC"}); now=time.time(); hm=lambda d: int(time.strftime("%H%M",time.gmtime(now+d*60)))
-AD={"name":"Sponsor","start_time":hm(-20),"end_time":hm(40),"per_day":200,"spots":[ids["all"]],"versions":V,"is_enabled":True}
+AD={"name":"Sponsor","start_time":hm(2 if MODE=="sounds" else -20),"end_time":hm(40),"per_day":200,"spots":[ids["all"]],"versions":V,"is_enabled":True}
 r=c.post(S+"/campaigns",{**AD,"versions":[{**V[0],"places":[]}]}); check("an area without a place is refused",c.status==400,r)
 r=c.post(S+"/campaigns",{**AD,"versions":[{**V[0],"spots":[ids["music-1"]]}]}); check("a recording that is too long is refused",c.status==400,r)
 ad=c.post(S+"/campaigns",AD,want=201); check("the sponsor has its areas",len(ad.get("versions") or [])==3 and ad["versions"][0]["files"],ad)
@@ -93,6 +97,10 @@ def pitches(data,kind):
         num=sum((y[j]+y[j+2])*y[j+1] for j in range(w)); den=2*sum(v*v for v in y[1:w+1]) or 1; k=max(-1,min(1,num/den))
         out.append((i/RATE,math.acos(k)*RATE/2/math.pi,max(abs(y[j]-2*k*y[j+1]+y[j+2]) for j in range(w))/max(y)))
     return out
+def loud(kind,a):
+    """How loud a piece of what was heard last is."""
+    x=array.array("h",subprocess.run(["ffmpeg","-v","error","-i",f"/tmp/t81-heard.{kind}","-f","s16le","-ar",str(RATE),"-ac","1","-"],capture_output=True).stdout)[int((a[1]+.3)*RATE):int((a[1]+a[2]-.3)*RATE)]
+    return round(10*math.log10(max(2*sum(v*v for v in x)/max(len(x),1),1))-90.31,1)
 def story(p):
     """What played, with how long each lasted."""
     out=[]
@@ -102,11 +110,11 @@ def story(p):
         elif n: out[-1][2]=t
     return [(n,round(a,2),round(b-a,2)) for n,a,b in out if b-a>.12]
 qs=re.findall(r"^(\S+)\.m3u8$",c.get(f"/hls/{name}/live.m3u8").decode(),re.M)
-ears={f"{k} {w}":Ear(p,w) for k,p,w in (("mp3",main,"milan"),("mp3",main,"naples"),("mp3",main,"nowhere"),("aac","high.aac","monza"),("aac","high.aac","paris"),("aac","small.aac","milan"),("opus","open.opus","milan"))}
+ears={f"{k} {p} {w}" if p!=main else f"{k} {w}":Ear(p,w) for k,p,w in (("mp3",main,"milan"),("mp3",main,"naples"),("mp3",main,"nowhere"),("aac","high.aac","monza"),("aac","high.aac","paris"),("aac","small.aac","milan"),("opus","open.opus","milan"))}
 hls={w:Pieces(qs[-1],w) for w in ("milan","naples","nowhere")}
 on=lambda: c.get(S+"/overview")
 def aired(): return c.get(f"{S}/campaigns/{ad['id']}/report")["total"]
-t0=time.time(); got=wait(lambda: aired(),150,2); print(f"    the ad went on air after {time.time()-t0:.0f} s"); time.sleep(3); late=Ear(main,"milan"); time.sleep(50)
+t0=time.time(); got=wait(lambda: aired(),240,2); print(f"    the ad went on air after {time.time()-t0:.0f} s"); time.sleep(3); late=Ear(main,"milan"); time.sleep(50)
 for e in list(ears.values())+list(hls.values())+[late]: e.end=True
 time.sleep(1.5)
 WANT={"milan":"milan","monza":"milan","naples":"naples","paris":"france","nowhere":"all"}
@@ -114,7 +122,8 @@ def judge(label,data,kind,want,part=False):
     p=pitches(data,kind); s=story(p); print("    ",label,s); ads=[x for i,x in enumerate(s) if x[0] in SEC and i>0 and i+1<len(s) and (part or s[i-1][1]>1.5)]
     check(f"{label}: hears {want} and only that",{x[0] for x in ads}=={want},ads)
     if not ads: return
-    a=ads[-1]
+    a=ads[-1]; want_db=next((v for k,v in LOUD.items() if label.startswith(k)),None)
+    if want_db and not part: l=[loud(kind,y) for y in (a,[y for y in s if y[0].startswith("music") and y[2]>4][-1])]; check(f"{label}: the ad and the music with the sound of the address, {want_db} dB",all(abs(v-want_db)<1 for v in l),l)
     if not part: check(f"{label}: all of it",abs(a[2]-SEC[want])<.35,a)
     i=s.index(a); q=[x for x in s if x[0]=="-" and x[1]>a[1]-3 and x[1]<a[1]+SEC["all"]+2]; check(f"{label}: a breath before and after, and no more",sum(x[2] for x in q)<1.4+max(0,SEC["all"]-SEC[want]),q)
     check(f"{label}: then the music",i+1<len(s) and any(x[0].startswith("music") for x in s[i+1:]),s)

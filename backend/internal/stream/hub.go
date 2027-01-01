@@ -45,7 +45,8 @@ type chunk struct {
 	data  []byte
 	title string
 	at    time.Time
-	till  int64 // where it ends in the broadcast, in samples; 0 if nobody counts them
+	till  int64             // where it ends in the broadcast, in samples; 0 if nobody counts them
+	also  map[string][]byte // the same moment with the sound of other addresses, where it is known already: see Own
 }
 
 type Client struct {
@@ -189,6 +190,7 @@ type Mount struct {
 	leaving   bool                     // from now on it is always on, once its sound arrives
 	awake     bool
 	quiet     time.Time // the last time somebody was there
+	begun     time.Time // when the headers of an Ogg stream arrived
 
 	past atomic.Pointer[Past] // the last minutes, if one can go back
 
@@ -214,6 +216,7 @@ func MasterHead() []byte {
 type source struct {
 	close func()
 	since time.Time
+	got   int64 // samples of the master that have arrived from it
 }
 
 type Hub struct {
@@ -305,7 +308,7 @@ func (m *Mount) setLazy(l *Lazy, changed bool) { // with mu held
 		m.leaving = m.lazy != nil
 		return
 	}
-	if m.awake && (changed || l.Format != m.lazy.Format) {
+	if m.awake && (changed || l.Format != m.lazy.Format || l.Own != m.lazy.Own) {
 		m.sleep()
 		if len(m.clients) > 0 || len(m.followers) > 0 {
 			go m.wake(0) // with the new settings
@@ -484,7 +487,7 @@ func isOgg(ct string) bool { return strings.Contains(ct, "ogg") || strings.Conta
 // Publish reads the audio from the source until it closes. A new source replaces the
 // previous one: it avoids getting stuck on a dead connection.
 func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error {
-	s := &source{closeFn, time.Now()}
+	s := &source{close: closeFn, since: time.Now()}
 	m.mu.Lock()
 	if m.src != nil {
 		m.src.close()
@@ -572,6 +575,9 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 	if m.src != s {
 		return false
 	}
+	if m.ctype == Master {
+		s.got += int64(len(c.data) / masterBlock)
+	}
 	if x := m.standin; x != nil {
 		if c = x.instead(c); c == nil { // not yet
 			return true
@@ -598,21 +604,9 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 			time.AfterFunc(time.Duration(x.Long)*time.Second/masterRate+localKept, func() { m.hub.forget(m.StationID, x) })
 		}
 	}
-	for f := range m.followers {
-		select {
-		case f <- c:
-		default:
-			delete(m.followers, f)
-			close(f)
-		}
-	}
+	m.lead(c)
 	if !header { // whoever joins gets the headers of an Ogg stream separately
-		m.ring = append(m.ring, c)
-		m.ringSize += len(d)
-		for limit := m.bytes(max(MaxBurst, m.keep)); m.ringSize-len(m.ring[0].data) > limit; m.ring = m.ring[1:] {
-			m.ringSize -= len(m.ring[0].data)
-			m.ring[0] = nil
-		}
+		m.aside(c)
 	}
 	for t := range m.taps {
 		select {
@@ -643,7 +637,7 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 					if own == nil {
 						own = map[int]*chunk{}
 					}
-					own[v] = local.instead(v, m.lazy.Format, m.Bitrate, c)
+					own[v] = local.instead(v, m.lazy.Kind(), m.Bitrate, c)
 				}
 				c = own[v]
 			}
@@ -657,6 +651,27 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 			}
 			cl.Kick()
 		}
+	}
+}
+
+// lead gives a piece to who follows the address, and aside keeps it for who comes later. With mu held.
+func (m *Mount) lead(c *chunk) {
+	for f := range m.followers {
+		select {
+		case f <- c:
+		default:
+			delete(m.followers, f)
+			close(f)
+		}
+	}
+}
+
+func (m *Mount) aside(c *chunk) {
+	m.ring = append(m.ring, c)
+	m.ringSize += len(c.data)
+	for limit := m.bytes(max(MaxBurst, m.keep)); m.ringSize-len(m.ring[0].data) > limit; m.ring = m.ring[1:] {
+		m.ringSize -= len(m.ring[0].data)
+		m.ring[0] = nil
 	}
 }
 
@@ -706,6 +721,7 @@ func (m *Mount) readOgg(s *source, r io.Reader) error {
 			m.mu.Lock()
 			m.head = head[:len(head):len(head)] // what comes next is written after it, never over it
 			m.ring, m.ringSize = nil, 0         // a new track has new headers
+			m.begun = time.Now()
 			m.mu.Unlock()
 			if !m.push(s, page, true) {
 				return nil

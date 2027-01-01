@@ -1,6 +1,7 @@
 import { History, Radio, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/lib/api'
+import { hour } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { useRadio } from '@/lib/radio'
 import { useNow } from '@/lib/station'
@@ -59,8 +60,8 @@ export function GoBack({ h, className }: { h: Hero; className?: string }) {
   const behind = Math.max(0, Math.min(room, drag ?? (r.past ? (now - (p.moment() ?? now)) / 1000 : 0)))
   const song = !r.past && h.np.now ? (now - start(h.np.now)) / 1000 + 0.5 : 0
   const button = 'inline-flex min-h-9 items-center gap-1.5 font-semibold underline underline-offset-4'
-  const clock = new Date(now - behind * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  const text = behind < 3 ? t('live') : t('n_min_ago_at', { n: behind < 60 ? '<1' : Math.round(behind / 60), time: clock })
+  const time = hour(now - behind * 1000, h.np.station.timezone) // as in the tracks played
+  const text = behind < 3 ? t('live') : t('n_min_ago_at', { n: behind < 60 ? '<1' : Math.round(behind / 60), time })
   if (!open && !r.past)
     return (
       <button className={cx(button, className)} onClick={() => setOpen(true)}>

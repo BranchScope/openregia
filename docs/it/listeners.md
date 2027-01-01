@@ -11,6 +11,7 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
 | [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
+| [Prova d'ascolto](#prova-dascolto) | Programmazione > Prova d'ascolto | Spento |
 | [Quiz e premi](#quiz-e-premi) | Dirette > Quiz | Quando fai una domanda |
 
 Il suono può andare anche sulle casse e sulla TV di casa, e su Alexa: [Casse, TV e Alexa](speakers.md).
@@ -55,6 +56,24 @@ Voti, richieste e passaggi di sette giorni diventano una classifica, in **Progra
 - **Con una voce**: una voce sintetica può presentare ogni brano e dire dov'era la settimana prima. Servono le voci, che si accendono in **Programmazione > Annunci**.
 
 Una persona ha un voto per ogni brano, anche se preme il pulsante più volte.
+
+## Prova d'ascolto
+
+Dalla versione 1.12.0, prima che un brano entri in rotazione puoi chiedere alla gente che cosa ne pensa. Ne sente dieci secondi sulla tua pagina pubblica e preme **Mi piace** o **Non mi piace**. Tu vedi i numeri, e decidi.
+
+1. Apri **Programmazione > Prova d'ascolto** e premi **Scegli i brani**. Al massimo 10 insieme.
+2. OpenRegia prende dieci secondi da dove comincia il canto, se [lo sa](studio.md#parlare-fino-allattacco), oppure da un terzo del brano. Ascoltali, e scegline altri con **Cambia i dieci secondi**, nel menu del brano.
+3. Accendi **Mostra la prova sulla pagina pubblica**.
+4. Quando hai visto abbastanza, premi **Mettilo in una playlist** o **Lascialo fuori**.
+
+Finché un brano è in questa pagina suona solo dove lo metti tu: le playlist che si riempiono da sole, da una cartella o con delle regole, lo lasciano fuori. Se lo elimini dalla pagina, lo riprendono.
+
+**Come leggere i voti.** Con meno di 10 voti la pagina dice che sono troppo pochi. Da lì in su dice che cosa pensa la maggioranza solo quando la differenza è abbastanza grande da non essere un caso, 95 volte su 100. Altrimenti dice che è troppo in bilico. Ricorda chi vota: chi visita la tua pagina e ha voglia di rispondere, non tutti i tuoi ascoltatori.
+
+- **Dieci secondi, e niente di più**: la pagina riceve un file a parte con solo quei dieci secondi. Il brano intero non ha nessun indirizzo pubblico, e il file non dice da dove viene.
+- **Un voto a testa**: per ogni brano, un voto da ogni connessione a internet, che si può cambiare. Chi è sulla stessa connessione, come in un ufficio, conta per uno. OpenRegia non chiede nomi, e tiene i singoli voti per 30 giorni dopo la fine di una prova, con un codice al posto dell'indirizzo da cui arrivano.
+- Sulla pagina pubblica nessuno vede i numeri, così i primi voti non influenzano gli altri.
+- Se la radio stava suonando, riparte dopo i dieci secondi.
 
 ## Quiz e premi
 

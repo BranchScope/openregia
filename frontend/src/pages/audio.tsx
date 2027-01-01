@@ -1,14 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MoreVertical, Pencil, Plus, Star, Trash2, Upload } from 'lucide-react'
+import { MoreVertical, Pencil, Plus, SlidersHorizontal, Star, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { locale, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { int } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
+import { ByEar } from './ear'
 import { useStationForm } from './settings'
 
 /** What a station of 1.x may have written for Liquidsoap. */
@@ -25,6 +26,7 @@ export function AudioPage() {
   const tabs = [
     { id: 'quality', label: t('quality_and_addresses'), show: true },
     { id: 'sound', label: t('sound'), show: profile },
+    { id: 'ear', label: t('by_ear'), show: profile || s.can('mounts') },
     { id: 'live', label: t('live_shows_and_delay'), show: profile },
     { id: 'servers', label: t('external_servers'), show: true },
     { id: 'advanced', label: t('advanced'), show: profile && admin && code },
@@ -40,6 +42,8 @@ export function AudioPage() {
         <Quality />
       ) : view === 'sound' ? (
         <Sound f={f} admin={admin} />
+      ) : view === 'ear' ? (
+        <ByEar />
       ) : view === 'live' ? (
         <LiveAndDelay f={f} />
       ) : view === 'servers' ? (
@@ -109,6 +113,7 @@ function Quality() {
   const { run } = useAction()
   const again = useAgain()
   const del = useDelete()
+  const nav = useNavigate()
   const st = s.overview?.station
   const mounts = useQuery({ queryKey: [s.id, 'mounts'], queryFn: () => api.get<Mount[]>(s.base + '/mounts') })
   const hls = useQuery({ queryKey: [s.id, 'hls'], queryFn: () => api.get<HlsStream[]>(s.base + '/hls') })
@@ -165,6 +170,7 @@ function Quality() {
                   {x === main ? <Tag tone="brand">{t('main_address')}</Tag> : <Tag>{t('its_own_address')}</Tag>}
                   {!x.is_visible && <Tag>{t('hidden')}</Tag>}
                   {x.relay_url && <Tag>{t('rebroadcast')}</Tag>}
+                  {x.sound && <Tag>{x.sound === 'ear' ? t('its_own_sound') : t('untouched_sound')}</Tag>}
                 </span>
                 {x !== main && <CopyText text={url(x)} label={t('copy_the_address_of_name', { name: x.name })} />}
               </td>
@@ -176,6 +182,7 @@ function Quality() {
                     icon={<MoreVertical className="size-4" />}
                     items={[
                       { label: t('edit'), icon: <Pencil />, onClick: () => setEdit({ kind: 'own', id: x.id }) },
+                      !x.relay_url && { label: t('change_how_it_sounds'), icon: <SlidersHorizontal />, onClick: () => void nav(s.link(`audio/ear?of=${x.id}`)) },
                       x !== main && { label: t('make_it_the_main_one'), icon: <Star />, onClick: () => void run('p', () => api.put(`${s.base}/mounts/${x.id}`, { ...x, is_default: true }).then(again)) },
                       { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void del(`/mounts/${x.id}`, x.name, t('anyone_listening_to_it_is_disconnected')) },
                     ]}
@@ -188,7 +195,10 @@ function Quality() {
             <tr key={'auto' + x.id} className={cx('row-hover', !st.enable_hls && 'opacity-55')}>
               <td className="font-semibold whitespace-nowrap">{fmt(x.format, x.bitrate)}</td>
               <td>
-                <Tag>{st.enable_hls ? t('in_the_automatic_quality') : t('automatic_quality_is_off')}</Tag>
+                <span className="flex flex-wrap gap-1.5">
+                  <Tag>{st.enable_hls ? t('in_the_automatic_quality') : t('automatic_quality_is_off')}</Tag>
+                  {st.broadcast.hls_sound && <Tag>{st.broadcast.hls_sound === 'ear' ? t('its_own_sound') : t('untouched_sound')}</Tag>}
+                </span>
               </td>
               <td className="num text-right text-muted max-sm:hidden">–</td>
               <td className="text-right">
@@ -198,6 +208,7 @@ function Quality() {
                     icon={<MoreVertical className="size-4" />}
                     items={[
                       { label: t('edit'), icon: <Pencil />, onClick: () => setEdit({ kind: 'auto', id: x.id }) },
+                      st.enable_hls && s.can('profile') && { label: t('change_how_it_sounds'), icon: <SlidersHorizontal />, onClick: () => void nav(s.link('audio/ear?of=auto')) },
                       { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void del(`/hls/${x.id}`, fmt(x.format, x.bitrate)) },
                     ]}
                   />
@@ -280,6 +291,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
   const f = useForm<Partial<Mount>>({ name: '', display_name: '', format: 'mp3', bitrate: 128, is_visible: true, is_default: false, relay_url: '', custom_url: '', max_listener_hours: 0, ...m })
   const [intro, setIntro] = useState<File | null>(null)
   const [drop, setDrop] = useState(false)
+  const canIntro = ['mp3', 'aac', 'aacplus'].includes(f.v.format!)
   const suggested = `${f.v.format}${f.v.format === 'flac' ? '' : `-${f.v.bitrate}`}.${EXT[f.v.format!]}`
   return (
     <FormDialog
@@ -290,7 +302,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       onSubmit={async () => {
         const v = { ...f.v, name: f.v.name || suggested }
         const r = m.id ? await api.put(`${s.base}/mounts/${m.id}`, v) : await api.post(s.base + '/mounts', v)
-        if (intro) await api.upload(`${s.base}/mounts/${r.id}/intro`, intro)
+        if (intro && canIntro) await api.upload(`${s.base}/mounts/${r.id}/intro`, intro)
         else if (drop) await api.del(`${s.base}/mounts/${r.id}/intro`)
         again()
         onClose()
@@ -323,8 +335,8 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       <Switch {...f.flag('is_default')} label={t('its_the_main_address')} help={t('the_one_that_starts_when_you')} />
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('intro')}</p>
-        <p className="text-note text-muted">{t('a_file_every_listener_hears')}</p>
-        <div className="flex flex-wrap items-center gap-2">
+        <p className="text-note text-muted">{canIntro ? t('a_file_every_listener_hears') : t('only_mp3_and_aac_can_have_an_intro')}</p>
+        <div className={cx('flex flex-wrap items-center gap-2', !canIntro && 'hidden')}>
           <FilePick accept="audio/*" onFiles={(x) => setIntro(x[0])}>
             <Upload className="size-4" />
             {intro ? intro.name : m.intro_path && !drop ? t('replace') : t('choose_a_file')}
@@ -371,6 +383,7 @@ function HlsForm({ h, onClose, again, top }: { h: Partial<HlsStream>; onClose: (
 // ---------------------------------------------------------------- sound
 
 function Sound({ f, admin }: { f: Form; admin: boolean }) {
+  const s = useStation()
   const b = f.sub('broadcast')
   const v = b.v as Broadcast
   return (
@@ -407,9 +420,15 @@ function Sound({ f, admin }: { f: Form; admin: boolean }) {
             { value: 'soft', label: t('light_sound_processing'), help: t('a_gentle_compressor_that_lifts') },
             { value: 'radio', label: t('fm_radio'), help: t('a_dense_upfront_sound_like_commercial') },
             { value: 'voice', label: t('speech'), help: t('puts_the_voice_in_front_news') },
+            { value: 'ear', label: t('set_by_ear'), help: t('set_by_ear_help') },
             { value: 'stereotool', label: 'Stereo Tool', help: t('thimeos_professional_processor_you_need'), disabled: !admin },
           ]}
         />
+        {v.processing === 'ear' && (
+          <Link to={s.link('audio/ear')} className="justify-self-start text-sm font-semibold text-brand-ink hover:underline">
+            {t('open_by_ear')}
+          </Link>
+        )}
         {v.processing === 'stereotool' && admin && (
           <div className="grid gap-4 border-l-2 border-line pl-5">
             <Field label={t('library_path')} help={t('the_stereo_tool_so_file_inside')}>

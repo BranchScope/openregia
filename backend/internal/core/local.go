@@ -39,11 +39,11 @@ const (
 type localAd struct {
 	campaign *model.Campaign
 	names    []string
-	sounds   []map[string][][]byte // of each version, by format and quality
+	sounds   []map[string][][]byte // of each version, by kind of address and quality
 	long     int64                 // samples of everybody's recording
 }
 
-func soundKey(format string, kbps int) string { return format + "-" + strconv.Itoa(kbps) }
+func soundKey(kind string, kbps int) string { return kind + "-" + strconv.Itoa(kbps) }
 
 // SyncLocal writes down whether a station has ads that change with the place: its addresses are encoded here then.
 func (a *App) SyncLocal(station uint) {
@@ -76,7 +76,13 @@ func (e *Engine) readyLocal() {
 
 // localSounds prepares a recording of a sponsor: everybody's, as samples, and its versions.
 func (e *Engine) localSounds(ctx context.Context, c *model.Campaign, spot int) (ad *localAd, all []byte, m *model.Media, err error) {
-	e.localMu.Lock() // each one is made once
+	for !e.localMu.TryLock() { // each one is made once. The music does not wait for the others
+		select {
+		case <-ctx.Done():
+			return nil, nil, nil, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
 	defer e.localMu.Unlock()
 	if all, m, err = e.trimmed(ctx, c.Spots[spot]); err != nil {
 		return nil, nil, nil, err
@@ -95,28 +101,36 @@ func (e *Engine) localSounds(ctx context.Context, c *model.Campaign, spot int) (
 	return ad, all, m, nil
 }
 
-// localQualities are those in which a version is needed.
-func (e *Engine) localQualities() map[string]func() (string, int) {
-	out := map[string]func() (string, int){}
-	add := func(format string, kbps int) {
-		out[soundKey(format, kbps)] = func() (string, int) { return format, kbps }
-	}
+// localQuality is one in which a version is needed.
+type localQuality struct {
+	format string
+	kbps   int
+	own    *liq.Own // whose sound it has. nil: that of the station
+}
+
+func (e *Engine) localQualities() map[string]localQuality {
+	out := map[string]localQuality{}
 	st := e.Current()
+	owns := map[string]*liq.Own{}
+	for _, o := range liq.Owns(st, e.Mounts()) {
+		owns[o.ID] = &o
+	}
 	for _, m := range e.Mounts() {
 		if liq.OnDemand(st, &m) {
-			add(m.Format, m.Bitrate)
+			own := owns[mountID(&m)]
+			out[soundKey(e.lazy(st, m.Format, mountID(&m)).Kind(), m.Bitrate)] = localQuality{m.Format, m.Bitrate, own}
 		}
 	}
 	if h := e.hls.Load(); h != nil {
 		for _, q := range h.Qualities {
-			add("aac", q.Kbps)
+			out[soundKey(h.Lazy.Kind(), q.Kbps)] = localQuality{"aac", q.Kbps, owns[liq.OwnHLS]}
 		}
 	}
 	return out
 }
 
 // spotFile finds a recording, and a name for what is made from it: another one when the file changes, or how it has to sound.
-func (e *Engine) spotFile(id uint) (m *model.Media, file, key string, err error) {
+func (e *Engine) spotFile(id uint, own *liq.Own) (m *model.Media, file, key string, err error) {
 	if m, err = first[model.Media](e.app, id); err != nil {
 		return nil, "", "", err
 	}
@@ -130,7 +144,14 @@ func (e *Engine) spotFile(id uint) (m *model.Media, file, key string, err error)
 	b := e.Station().Broadcast
 	in, out := cues(m, b)
 	g, _ := gain(m, b)
-	how, _ := json.Marshal([]any{1, m.StorageID, m.Path, m.Size, m.Mtime, in, out, g, b.Processing, b.StereoToolLibrary, b.StereoToolPreset})
+	if own != nil {
+		b = own.Of(b)
+	}
+	say := []any{1, m.StorageID, m.Path, m.Size, m.Mtime, in, out, g, b.Processing, b.StereoToolLibrary, b.StereoToolPreset}
+	if b.Processing == "ear" {
+		say = append(say, liq.EarCommand("", b.Ear, &b))
+	}
+	how, _ := json.Marshal(say)
 	h := sha256.Sum256(how)
 	return m, file, hex.EncodeToString(h[:12]), nil
 }
@@ -139,7 +160,7 @@ func first[T any](a *App, id uint) (*T, error) { v := new(T); return v, a.DB.Fir
 
 // trimmed returns the samples of a recording without the silence around it.
 func (e *Engine) trimmed(ctx context.Context, id uint) ([]byte, *model.Media, error) {
-	m, file, key, err := e.spotFile(id)
+	m, file, key, err := e.spotFile(id, nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -175,14 +196,14 @@ func (e *Engine) keepSound(file string, b []byte) error {
 }
 
 // versionSounds are the frames of a version in every quality, as long as everybody's recording at most.
-func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualities map[string]func() (string, int)) (map[string][][]byte, error) {
-	m, _, key, err := e.spotFile(id)
-	if err != nil {
-		return nil, err
-	}
+func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualities map[string]localQuality) (map[string][][]byte, error) {
 	out := map[string][][]byte{}
-	var pcm []byte
+	played := map[string][]byte{} // with each sound
 	for q, of := range qualities {
+		m, _, key, err := e.spotFile(id, of.own)
+		if err != nil {
+			return nil, err
+		}
 		file := e.app.Path("ads", fmt.Sprintf("%s-%d-%s", key, long, q))
 		if b, err := os.ReadFile(file); err == nil {
 			if l, err := stream.Split(b); err == nil {
@@ -192,13 +213,12 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualiti
 				continue
 			}
 		}
-		if pcm == nil {
-			if pcm, err = e.asOnAir(ctx, m, long); err != nil {
+		if played[key] == nil {
+			if played[key], err = e.asOnAir(ctx, m, long, of.own); err != nil {
 				return nil, err
 			}
 		}
-		format, kbps := of()
-		l, err := stream.Prepare(ctx, format, kbps, pcm)
+		l, err := stream.Prepare(ctx, of.format, of.kbps, played[key])
 		if err != nil {
 			return nil, err
 		}
@@ -210,8 +230,8 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualiti
 	return out, nil
 }
 
-// asOnAir plays a recording as the station would.
-func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64) ([]byte, error) {
+// asOnAir plays a recording as the station would, or an address of its own.
+func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64, own *liq.Own) ([]byte, error) {
 	raw, _, err := e.trimmed(ctx, m.ID)
 	if err != nil {
 		return nil, err
@@ -236,6 +256,9 @@ func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64) ([]byt
 	b := e.Station().Broadcast
 	if err := writeWav(wav, around, raw, around); err != nil {
 		return nil, err
+	}
+	if own != nil {
+		b = own.Of(b)
 	}
 	meta := [][2]string{{"openregia_qid", "1"}}
 	if g, ok := gain(m, b); ok {
@@ -333,7 +356,7 @@ func (e *Engine) beginLocal(qid uint) {
 	sec := func(s float64) int64 { return int64(s * sampleRate) }
 	x := &stream.Local{Versions: len(ad.sounds), Long: ad.long, After: at - sec(0.2), Until: at + sec(localLead+0.5),
 		Of:    func(ip string) int { return ad.campaign.VersionFor(e.app.Geo.Lookup(ip).Spot()) },
-		Sound: func(v int, format string, kbps int) [][]byte { return ad.sounds[v][soundKey(format, kbps)] }}
+		Sound: func(v int, kind string, kbps int) [][]byte { return ad.sounds[v][soundKey(kind, kbps)] }}
 	e.airing, e.airingID = x, qid
 	e.app.Hub.SetLocal(e.id, x)
 	time.AfterFunc(3*time.Second, func() { e.heardLocal(qid, ad, x) })

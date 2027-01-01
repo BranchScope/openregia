@@ -9,6 +9,7 @@ import { radio, remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
+import type { Tried } from './audition'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
 
@@ -35,6 +36,7 @@ export interface Pub {
   messages: boolean
   voice_messages: boolean
   next_vote: boolean
+  auditions: Tried[] | null
   dedications: boolean
   chart: boolean
   days: boolean

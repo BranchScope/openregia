@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"math"
+	"net/http"
 	"net/url"
 	"os"
 	"slices"
@@ -33,6 +34,8 @@ type lookups struct {
 	mu   sync.Mutex
 	now  map[uint]*Lookup // by station
 	turn sync.Mutex       // one search at a time for the whole server
+	pace sync.Mutex       // one question at a time, whoever asks
+	last time.Time        // with pace held
 }
 
 func (a *App) CreditsLookup(station uint) Lookup {
@@ -124,14 +127,42 @@ type mbRelation struct {
 	} `json:"work"`
 }
 
-func (a *App) askMusicBrainz(ctx context.Context, path string, q url.Values, out any) error {
+const encyclopedia = 1100 * time.Millisecond // between two questions: they ask for no more than one per second
+
+var whoAsks = map[string]string{"User-Agent": "OpenRegia/" + Version + " ( https://github.com/BranchScope/openregia )"}
+
+// inTurn asks one question when it is time to.
+func (a *App) inTurn(ctx context.Context, ask func() error) error {
+	a.lookups.pace.Lock()
+	defer a.lookups.pace.Unlock()
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-time.After(1100 * time.Millisecond):
+	case <-time.After(encyclopedia - time.Since(a.lookups.last)):
 	}
+	defer func() { a.lookups.last = time.Now() }()
+	return ask()
+}
+
+func (a *App) askMusicBrainz(ctx context.Context, path string, q url.Values, out any) error {
 	q.Set("fmt", "json")
-	return a.do("GET", musicBrainz+path+"?"+q.Encode(), "", nil, map[string]string{"User-Agent": "OpenRegia/" + Version + " ( https://github.com/BranchScope/openregia )"}, out)
+	return a.patiently(ctx, func() error { return a.do("GET", musicBrainz+path+"?"+q.Encode(), "", nil, whoAsks, out) })
+}
+
+// patiently is inTurn for a service that is often too busy to answer: it waits a little, and asks again, up to six times. On some
+// days two questions out of three come back.
+func (a *App) patiently(ctx context.Context, ask func() error) error {
+	for wait := 3 * time.Second / 2; ; wait *= 2 {
+		err := a.inTurn(ctx, ask)
+		if c := codeOf(err); c != http.StatusServiceUnavailable && c != http.StatusTooManyRequests || wait > 30*time.Second {
+			return err
+		}
+		select {
+		case <-time.After(wait):
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 func quoted(s string) string {
@@ -156,7 +187,7 @@ func pickRecording(m *model.Media, list []mbRecording) *mbRecording {
 	artists := append([]string{m.Artist}, m.Artists...)
 	for i := range list {
 		r := &list[i]
-		if r.Score < 85 || !same(r.Title, m.Title) || !slices.ContainsFunc(r.Credit, func(c struct {
+		if r.Score < 85 && r.Length == 0 || !same(r.Title, m.Title) || !slices.ContainsFunc(r.Credit, func(c struct {
 			Name string `json:"name"`
 		}) bool {
 			return slices.ContainsFunc(artists, func(x string) bool { return same(x, c.Name) })

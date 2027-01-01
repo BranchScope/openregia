@@ -16,10 +16,45 @@ import (
 
 // How a station is born, copied and deleted.
 
+// freeShortName is the first address nobody has yet, beginning with the one given.
+func (a *App) freeShortName(base string) string {
+	for i, s := 1, base; ; s = base + "-" + strconv.Itoa(i) {
+		var n int64
+		if a.DB.Model(&model.Station{}).Where("short_name = ?", s).Count(&n); n == 0 {
+			return s
+		}
+		i++
+	}
+}
+
+// DropFallback is for an emergency track nobody wants any more. Its file stays: the engine that is on air may be playing it,
+// and would end without it. See tidyFallbacks.
+func (a *App) DropFallback(st *model.Station) {
+	if st.FallbackPath != "" {
+		_ = os.Chtimes(st.FallbackPath, time.Time{}, time.Now())
+	}
+}
+
+// tidyFallbacks takes away the emergency tracks of before, when no engine is playing them and nobody can undo any more. A copied
+// station once had the same file as the original.
+func (e *Engine) tidyFallbacks() {
+	l, _ := filepath.Glob(e.dir("courtesy-*"))
+	for _, f := range l {
+		var n int64
+		if i, err := os.Stat(f); err == nil && time.Since(i.ModTime()) > time.Duration(e.app.Settings().BinDays)*24*time.Hour &&
+			e.app.DB.Model(&model.Station{}).Where("fallback_path = ?", f).Count(&n).Error == nil && n == 0 {
+			os.Remove(f)
+		}
+	}
+}
+
 func (a *App) CreateStation(st *model.Station) error {
 	st.ShortName = Slug(st.ShortName)
 	if st.ShortName == "" {
 		st.ShortName = Slug(st.Name)
+	}
+	if st.ShortName == "" && strings.TrimSpace(st.Name) != "" { // a name in letters an address cannot have
+		st.ShortName = a.freeShortName("radio")
 	}
 	if err := ValidShortName(st.ShortName); err != nil {
 		return err
@@ -108,8 +143,8 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
-	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.Rundown{}, &model.Goal{}, &model.Gift{}, &model.GiftDoor{}, &model.Computer{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
-		&model.StudioMessage{}, &model.Pad{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+	for _, m := range []any{&model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Gift{}, &model.GiftDoor{}, &model.Computer{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
+		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}
@@ -152,6 +187,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.Name, n.ShortName = name, cmp.Or(short, Slug(name))
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
 	n.Alexa = model.Alexa{} // a skill belongs to one station
+	n.FallbackPath = ""
 	if !parts["media"] {
 		n.MediaStorageID = 0
 	}
@@ -159,6 +195,10 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 		return nil, err
 	}
 	a.copyBranding(&o, &n)
+	if to := a.Path("stations", utoa(n.ID), "courtesy-"+Token(8)+".mp3"); o.FallbackPath != "" && copyFile(o.FallbackPath, to) {
+		n.FallbackPath = to
+		a.DB.Model(&n).Update("fallback_path", to)
+	}
 	err := a.DB.Transaction(func(tx *gorm.DB) error {
 		c := copier{db: tx, from: o.ID, to: n.ID}
 		playlists := map[uint]uint{} // the original and its copy
@@ -187,6 +227,9 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	if err != nil { // half a copy is of no use
 		_ = a.DeleteStation(n.ID, true)
 		return nil, err
+	}
+	if parts["mounts"] {
+		a.copyIntros(o.ID, n.ID)
 	}
 	a.Engine(n.ID).Reload()
 	return &n, nil

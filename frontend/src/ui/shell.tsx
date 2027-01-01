@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  Download,
+  Download, Ear, Megaphone,
   Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, Smartphone, Store, SkipForward, Stethoscope, UserRound, Trophy, Tv, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
@@ -417,7 +417,9 @@ export function StationShell() {
             { to: s.link('schedule'), label: t('schedule'), icon: <CalendarDays /> },
             { to: s.link('queue'), label: t('queue'), icon: <ListOrdered /> },
             { to: s.link('announcements'), label: t('announcements'), icon: <MessageSquareQuote /> },
+            { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
+            { to: s.link('auditions'), label: t('listening_test'), icon: <Ear /> },
             { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro /> },
             { to: s.link('tv'), label: t('tv'), icon: <Tv /> },
           ]}
@@ -582,7 +584,7 @@ function Dock() {
 function PreviewBar({ title, live, src, playing }: { title: string; live: boolean; src: string; playing: boolean }) {
   const time = usePreviewTime()
   return (
-    <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
+    <div role="region" aria-label={t('preview')} className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
       <IconButton label={playing ? t('pause') : t('play')} onClick={() => preview.toggle({ src, title, live })}>
         {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
       </IconButton>

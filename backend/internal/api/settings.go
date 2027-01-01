@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"openregia/internal/core"
@@ -163,7 +164,13 @@ func saveField(c *Ctx, f *model.CustomField) error {
 	}
 	f.Name, f.AutoTag = strings.TrimSpace(in.Name), strings.TrimSpace(in.AutoTag)
 	if f.ShortName == "" {
-		f.ShortName = strings.ReplaceAll(core.Slug(cmp.Or(in.ShortName, in.Name)), "-", "_")
+		f.ShortName = strings.ReplaceAll(cmp.Or(core.Slug(in.ShortName), core.Slug(in.Name)), "-", "_")
+		for i := 1; f.ShortName == ""; i++ { // a name in letters a program would not understand
+			var n int64
+			if s := "field_" + strconv.Itoa(i); c.DB.Model(&model.CustomField{}).Where("short_name = ?", s).Count(&n).Error != nil || n == 0 {
+				f.ShortName = s
+			}
+		}
 	}
 	return c.DB.Save(f).Error
 }
@@ -188,6 +195,16 @@ func editField(c *Ctx) error {
 }
 
 func deleteField(c *Ctx) error {
-	c.DB.Delete(&model.CustomField{}, c.ID("id"))
+	var f model.CustomField
+	if err := c.DB.First(&f, c.ID("id")).Error; err != nil {
+		return err
+	}
+	if err := c.DB.Delete(&f).Error; err != nil {
+		return err
+	}
+	// What was written in it goes too: another field with the same name must not find it again.
+	if err := c.DB.Exec(`UPDATE media SET custom = custom - ?::text WHERE jsonb_exists(custom, ?)`, f.ShortName, f.ShortName).Error; err != nil {
+		return err
+	}
 	return c.OK()
 }

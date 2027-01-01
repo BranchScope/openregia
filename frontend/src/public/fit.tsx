@@ -99,7 +99,8 @@ export function Fit({ text, stretch, high, className }: { text: string; stretch?
     }
   }, [text, stretch?.[0], stretch?.[1]]) // eslint-disable-line
   return (
-    <p ref={box} className={cx('relative', className)} aria-label={text}>
+    <p ref={box} className={cx('relative', className)}>
+      <span className="sr-only">{text}</span>
       {lines.map((l, i) => (
         <span key={i} aria-hidden className="block whitespace-nowrap" style={{ fontSize: l.size, lineHeight: lineOf(text), fontVariationSettings: l.wdth ? `'wdth' ${l.wdth.toFixed(1)}` : undefined }}>
           {l.text}

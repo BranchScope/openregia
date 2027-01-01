@@ -825,7 +825,7 @@ export function StatusPage() {
   if (!s) return <Loading rows={8} />
   return (
     <Page title={t('server_status')} intro={rich('openregia_version_running_for_duration_free', { version: s.version, duration: span((Date.now() - +new Date(s.started_at)) / 1000), a: (x) => <a className="font-semibold text-brand-ink hover:underline" href="https://github.com/BranchScope/openregia" target="_blank" rel="noreferrer">{x}</a> })}>
-      <Warnings list={s.warnings} />
+      {s.warnings?.length ? <Warnings list={s.warnings} /> : <Notice tone="ok">{t('the_server_is_fine')}</Notice>}
       <div className="grid gap-x-8 gap-y-5 border-y border-line py-5 sm:grid-cols-3">
         {(
           [

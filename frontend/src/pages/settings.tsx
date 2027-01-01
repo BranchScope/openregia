@@ -1,14 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LANGUAGES, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { Activity } from './activity'
-import { useStay } from '@/lib/awake'
+import { useLeave } from '@/lib/leave'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
-import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
@@ -18,7 +18,7 @@ import { ThemePicker } from './themes'
 /** Bar that only appears when there are changes to save. */
 export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSave: () => Promise<unknown>; onReset: () => void; note?: ReactNode }) {
   const { run, busy } = useAction()
-  useStay(dirty)
+  useLeave(dirty)
   if (!dirty) return null
   return (
     <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-panel bg-rail px-5 py-3 text-rail-ink shadow-2xl">
@@ -314,7 +314,7 @@ export function BrandingPage() {
           <Field label={t('main_color')}>
             <input type="color" className="h-11 w-28 rounded-ctl border border-line bg-surface p-1" value={v.accent || '#e4572e'} onChange={(e) => b.set('accent', e.target.value)} />
           </Field>
-          <Field label={t('tagline')}>
+          <Field label={t('tagline')} help={t('jingles_that_say_the_tagline')}>
             <Input {...b.text('tagline')} />
           </Field>
           <Field label={t('message_when_the_station_is_off')}>
@@ -526,7 +526,12 @@ function Embed({ short }: { short: string }) {
         </Select>
         {(kind === 'player' || kind === 'bar') && <Checkbox checked={auto} onChange={setAuto} label={t('try_to_start_automatically_many_browsers')} />}
       </div>
-      <CopyText text={code} label={t('copy_the_code')} />
+      <div className="flex flex-wrap items-center gap-3">
+        <code className="min-w-0 basis-full rounded-ctl bg-sunken px-3 py-2 font-sans text-note break-all select-all">{code}</code>
+        <Button icon={<Copy className="size-4" />} onClick={() => void copy(code).then(() => toast(t('copied')))}>
+          {t('copy_the_code')}
+        </Button>
+      </div>
       <iframe key={url} src={url} title={t('preview')} className="w-full rounded-ctl border border-line" style={{ height: h }} />
     </Section>
   )
@@ -562,7 +567,7 @@ export function LogPage() {
           ...(admin ? [{ value: 'config' as const, label: t('generated_configuration') }] : []),
         ]}
       />
-      {tab === 'activity' ? <Activity base={`${s.base}/activity`} /> : <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>}
+      {tab === 'activity' ? <Activity base={`${s.base}/activity`} tz={s.overview?.station.timezone} /> : <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>}
     </Page>
   )
 }

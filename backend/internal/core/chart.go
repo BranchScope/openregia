@@ -247,7 +247,7 @@ func (e *Engine) says(q *model.QueueItem) (*model.Media, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	m := e.voiceFile(file)
+	m, _ := e.voiceFile(file)
 	if over := math.Min(e.st.Load().Host.Over, 4); over > 0 && m.Length > over+1.5 { // as the automatic host does
 		at := m.Length - over
 		m.StartNext, m.Path = &at, VoiceDir+"/"

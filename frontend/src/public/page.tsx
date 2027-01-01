@@ -18,6 +18,7 @@ import { useExtras, useLive, usePub, useSources } from './data'
 import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
+import { Audition } from './audition'
 import { Goal } from './goal'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
@@ -301,6 +302,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
+                {!!pub.auditions?.length && <Audition short={short} list={pub.auditions} src={d.src} />}
                 {arrange ? (
                   arrange(blocks)
                 ) : (

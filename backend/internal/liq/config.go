@@ -2,7 +2,9 @@
 package liq
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -155,56 +157,7 @@ autodj = amplify(id="autodj_gain", override="liq_amplify", 1., autodj_queue)`, Q
 radio = (autodj:source)
 def openregia_skip_autodj() = autodj_queue.skip() end`)
 	default:
-		w(`
-# Jingles do not fade: they come right after the track and let the next one start immediately.
-def openregia_cross(old, new) =
-  drop = openregia_drop()
-  openregia_drop := false
-  # Whoever skips a track by hand wants to hear the next one now: a quick cut, not a crossfade.
-  quick = openregia_quick()
-  openregia_quick := false
-  old_jingle = old.metadata["openregia_jingle"] == "1"
-  new_jingle = new.metadata["openregia_jingle"] == "1"
-  fade_len = %s
-  # A recorded link that ends over the beginning of the next track: the music rises under the voice.
-  # Two tracks mixed on the beat: both stay up for the whole overlap, one leaving while the other comes.
-  mix = if quick or drop then 0. else float_of_string(default=0., old.metadata["openregia_mix"]) end
-  mixed = mix > 0. and float_of_string(default=0., new.metadata["openregia_mix_after"]) > 0.
-  talk = if quick then 0. else float_of_string(default=0., old.metadata["openregia_talk"]) end
-  incoming = if talk > 0. then
-    (fade.in(duration=talk, override_duration="", type="exp", new.source):source)
-  elsif quick or new_jingle or old_jingle then
-    (new.source:source)
-  elsif mix > 0. then
-    (fade.in(duration=(if mixed then mix * 0.5 else mix end), override_duration="", type="sin", new.source):source)
-  else
-    (fade.in(initial_metadata=new.metadata, duration=fade_len, new.source):source)
-  end
-  outgoing = if drop then
-    # The live show interrupted this track: its tail does not come back.
-    (amplify(0., old.source):source)
-  elsif quick then
-    (fade.out(duration=.4, override_duration="", old.source):source)
-  elsif old_jingle then
-    (old.source:source)
-  elsif mix > 0. then
-    (fade.out(duration=(if mixed then mix * 0.6 else mix end), override_duration="", type="sin", old.source):source)
-  else
-    (fade.out(initial_metadata=old.metadata, duration=fade_len, old.source):source)
-  end`, F(d*2/3))
-		if c.CrossfadeType == "smart" {
-			w(`  # If one of the two tracks is very loud, overlapping them would sound muddled: play them back to back.
-  gap = abs(old.db_level - new.db_level)
-  if not quick and mix == 0. and not old_jingle and not new_jingle and (gap > 9. or (old.db_level > -12. and new.db_level > -12.)) then
-    (sequence([outgoing, incoming]):source)
-  else
-    (add(normalize=false, [incoming, outgoing]):source)
-  end
-end`)
-		} else {
-			w(`  (add(normalize=false, [incoming, outgoing]):source)
-end`)
-		}
+		crossing(b, c)
 		w(`autodj_cross = cross(id="autodj_cross", duration=%s, openregia_cross, autodj)
 radio = (autodj_cross:source)
 def openregia_skip_autodj() =
@@ -324,6 +277,13 @@ end`, p.HarborPort, Q(p.Station.HarborPass), F(buf), F(buf+1.5))
 radio = mksafe(id="safe", radio)`, strings.Join(tr, ", "), strings.Join(src, ", "))
 	w(`live.on_disconnect(synchronous=false, fun() -> openregia_live := false)`)
 
+	owns := Owns(p.Station, p.Mounts)
+	if needsEar(&c, owns) {
+		earFunctions(b)
+	}
+	if len(owns) > 0 {
+		w("openregia_untouched = %s", untouched(&c))
+	}
 	process(b, c)
 
 	if c.SilenceSeconds > 0 {
@@ -354,6 +314,15 @@ def openregia_visible(m) =
 end
 radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	section(b, "before the outputs", c.CustomBeforeOutput)
+	sounds := map[string]string{}
+	for _, o := range owns {
+		if !o.Rests {
+			sounds[o.ID] = "sound_" + o.ID
+		}
+		w("\n# An address with a sound of its own")
+		o.make(b, "sound_"+o.ID, "openregia_untouched", &c)
+		w(`sound_%[1]s = metadata.map(id="visible_%[1]s", update=false, openregia_visible, sound_%[1]s)`, o.ID)
+	}
 
 	// ---------------------------------------------- outputs
 	w("\n# ------------------------------------------------- outputs")
@@ -361,12 +330,24 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		if m.RelayURL != "" || OnDemand(p.Station, &m) {
 			continue
 		}
-		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus")
+		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, %s)`,
+			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus", cmp.Or(sounds[strconv.FormatUint(uint64(m.ID), 10)], "radio"))
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
-	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
+	master := ""
+	if slices.ContainsFunc(owns, func(o Own) bool { return o.Rests }) {
+		master = "master = "
+	}
+	w(`%soutput.icecast(id="master", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
+		master, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
+	if master != "" {
+		w("openregia_since = ref(0.)\nmaster.on_connect(synchronous=true, fun() -> openregia_since := source.time(radio))")
+	}
+	for _, o := range owns {
+		if o.Rests {
+			o.resting(b, &p)
+		}
+	}
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
@@ -400,6 +381,7 @@ def openregia_refresh(_) =
   "OK"
 end
 server.register(namespace="openregia", "refresh", openregia_refresh)
+server.register(namespace="openregia", "heard", fun(_) -> string(source.is_ready(live)))
 server.register(namespace="openregia", "resume", fun(v) -> begin openregia_resume := v == "on" "OK" end)
 server.register(namespace="openregia", "leave", fun(_) -> begin openregia_leave() "OK" end)
 server.register(namespace="openregia", "prepared", fun(_) -> string(list.length(autodj_queue.queue())))
@@ -412,6 +394,67 @@ end
 server.register(namespace="openregia", "live_meta", openregia_live_meta)`)
 	section(b, "fine", c.CustomBottom)
 	return b.String()
+}
+
+// crossing writes how a track leaves and another one comes. It is the same for the station and for the joints people hear in advance.
+func crossing(b *strings.Builder, c model.BroadcastConfig) {
+	w := func(f string, a ...any) { fmt.Fprintf(b, f+"\n", a...) }
+	w(`
+# Jingles do not fade: they come right after the track and let the next one start immediately.
+def openregia_cross(old, new) =
+  drop = openregia_drop()
+  openregia_drop := false
+  # Whoever skips a track by hand wants to hear the next one now: a quick cut, not a crossfade.
+  quick = openregia_quick()
+  openregia_quick := false
+  old_jingle = old.metadata["openregia_jingle"] == "1"
+  new_jingle = new.metadata["openregia_jingle"] == "1"
+  fade_len = %s
+  # A recorded link that ends over the beginning of the next track: the music rises under the voice.
+  # Two tracks mixed on the beat: both stay up for the whole overlap, one leaving while the other comes.
+  mix = if quick or drop then 0. else float_of_string(default=0., old.metadata["openregia_mix"]) end
+  mixed = mix > 0. and float_of_string(default=0., new.metadata["openregia_mix_after"]) > 0.
+  talk = if quick then 0. else float_of_string(default=0., old.metadata["openregia_talk"]) end
+  incoming = if talk > 4. then
+    # A long one: the music stays low under the voice, and rises with its last words.
+    (add(normalize=false, [
+      amplify(0.2, fade.in(duration=.5, override_duration="", type="sin", new.source)),
+      amplify(0.8, fade.in(duration=1.5, override_duration="", delay=talk - 1.5, override_delay="", type="exp", new.source))
+    ]):source)
+  elsif talk > 0. then
+    (fade.in(duration=talk, override_duration="", type="exp", new.source):source)
+  elsif quick or new_jingle or old_jingle then
+    (new.source:source)
+  elsif mix > 0. then
+    (fade.in(duration=(if mixed then mix * 0.5 else mix end), override_duration="", type="sin", new.source):source)
+  else
+    (fade.in(initial_metadata=new.metadata, duration=fade_len, new.source):source)
+  end
+  outgoing = if drop then
+    # The live show interrupted this track: its tail does not come back.
+    (amplify(0., old.source):source)
+  elsif quick then
+    (fade.out(duration=.4, override_duration="", old.source):source)
+  elsif old_jingle then
+    (old.source:source)
+  elsif mix > 0. then
+    (fade.out(duration=(if mixed then mix * 0.6 else mix end), override_duration="", type="sin", old.source):source)
+  else
+    (fade.out(initial_metadata=old.metadata, duration=fade_len, old.source):source)
+  end`, F(c.CrossfadeSeconds*2/3))
+	if c.CrossfadeType == "smart" {
+		w(`  # If one of the two tracks is very loud, overlapping them would sound muddled: play them back to back.
+  gap = abs(old.db_level - new.db_level)
+  if not quick and mix == 0. and not old_jingle and not new_jingle and (gap > 9. or (old.db_level > -12. and new.db_level > -12.)) then
+    (sequence([outgoing, incoming]):source)
+  else
+    (add(normalize=false, [incoming, outgoing]):source)
+  end
+end`)
+	} else {
+		w(`  (add(normalize=false, [incoming, outgoing]):source)
+end`)
+	}
 }
 
 // process changes the character of the sound. It is the same for the station and for what it prepares in advance.
@@ -435,6 +478,8 @@ radio = limit(id="limiter", threshold=-1., attack=3., release=60., radio)`)
 radio = filter.iir.butterworth.high(frequency=75., radio)
 radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., knee=3., gain=5., radio)
 radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
+	case "ear":
+		ear(b, EarStation, "radio", "radio", c.Ear, &c)
 	case "stereotool":
 		if c.StereoToolLibrary != "" {
 			w("\n# Processing: Stereo Tool\nradio = stereotool(library_file=%s, license_key=%s, preset=%s, radio)", Q(c.StereoToolLibrary), Q(c.StereoToolKey), Q(c.StereoToolPreset))

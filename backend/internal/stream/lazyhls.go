@@ -167,7 +167,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 				if !h.Low {
 					before = nil
 				}
-				own.add(x, x.Versions, q.Kbps, before, b, p.pos, samples)
+				own.add(x, x.Versions, h.Lazy.Kind(), q.Kbps, before, b, p.pos, samples)
 			}
 			if h.Low {
 				if bit = append(bit, b); len(bit) == bitFrames {

@@ -326,7 +326,10 @@ var announcements = resource[model.Announcement]{
 		m.Speed = max(0.5, min(m.Speed, 2))
 		return checkHours(m.Days, m.StartTime, m.EndTime)
 	},
-	after: func(c *Ctx, _, m *model.Announcement) {
+	after: func(c *Ctx, old, m *model.Announcement) {
+		if m == nil {
+			c.clocksWithout(func(x model.ClockSlot) bool { return x.Do == model.ClockAnnounce && x.AnnounceID == old.ID })
+		}
 		c.App.Engine(c.Station.ID).MarkDirty()
 		if m != nil { // ready before the first time it is needed
 			go func() { _ = c.App.PrepareVoice(context.WithoutCancel(c.R.Context()), m.Voice) }()

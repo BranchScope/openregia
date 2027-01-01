@@ -1,5 +1,7 @@
 import http.client, json, sys, time, subprocess, urllib.parse, os
 HOST=os.environ.get("H","openregia-ci-app")
+import socketserver
+socketserver.BaseServer.handle_error=lambda *a: print("     a pretend server:",repr(sys.exc_info()[1])) # who hangs up on it is not an error of the test
 class C:
     def __init__(s,host=HOST): s.ck=None; s.host=host
     def req(s, m, p, body=None, raw=None, headers=None, want=None):

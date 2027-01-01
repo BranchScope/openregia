@@ -34,6 +34,7 @@ type Rehearsed struct {
 	Log      []string  `json:"log"`
 
 	slot   *model.ClockSlot
+	list   *model.Playlist
 	queued bool
 }
 
@@ -54,7 +55,8 @@ type Rehearsal struct {
 
 // drafted are the playlists copied in memory: the rehearsal takes tracks from here, and the real ones stay where they are.
 type drafted struct {
-	rows map[uint][]*draftRow
+	rows map[uint][]*draftRow // of each playlist
+	byID map[uint]*draftRow
 	rnd  *rand.Rand
 }
 
@@ -66,17 +68,21 @@ type draftRow struct {
 	Pending    bool
 }
 
-func (e *Engine) draft(pls []*model.Playlist, rnd *rand.Rand) *drafted {
+func (e *Engine) draft(pls []*model.Playlist, rnd *rand.Rand, t *tuned) *drafted {
 	ids := []uint{0}
 	for _, p := range pls {
 		ids = append(ids, p.ID)
 	}
 	var rows []*draftRow
-	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, pm.position, pm.shuffle_pos, pm.pending, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length
-		FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id IN ? AND m.length > 0`, ids).Scan(&rows)
-	d := &drafted{rows: map[uint][]*draftRow{}, rnd: rnd}
+	cols, joins, args := "", "", []any{ids}
+	if t != nil {
+		cols, joins, args = t.cols(), t.joins(), []any{t.from, t.station, ids}
+	}
+	e.app.DB.Raw(`SELECT pm.id AS row_id, pm.playlist_id, pm.position, pm.shuffle_pos, pm.pending, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length`+cols+`
+		FROM playlist_media pm JOIN media m ON m.id = pm.media_id`+joins+` WHERE pm.playlist_id IN ? AND m.length > 0`, args...).Scan(&rows)
+	d := &drafted{rows: map[uint][]*draftRow{}, byID: make(map[uint]*draftRow, len(rows)), rnd: rnd}
 	for _, r := range rows {
-		d.rows[r.PlaylistID] = append(d.rows[r.PlaylistID], r)
+		d.rows[r.PlaylistID], d.byID[r.Item.RowID] = append(d.rows[r.PlaylistID], r), r
 	}
 	for _, p := range pls {
 		d.sort(p)
@@ -93,22 +99,64 @@ func (d *drafted) sort(pl *model.Playlist) {
 	})
 }
 
-func (d *drafted) Pending(pl *model.Playlist, limit int) (out []plItem) {
+func (d *drafted) Pending(pl *model.Playlist, limit int, w want) []plItem {
 	rows := d.rows[pl.ID]
-	if pl.Order == model.OrderRandom {
-		for _, i := range d.rnd.Perm(len(rows))[:min(limit, len(rows))] {
-			out = append(out, rows[i].Item)
+	// With a big library only the first ones are looked at, unless the energy decides the order: then they go in a drawer each
+	// by how good they are, and the best drawers are opened first.
+	var drawers [102][]*draftRow
+	plain, n := w.high == 0 && w.near == 0, 0
+	look := func(r *draftRow) (more bool) {
+		if !w.fits(r.Item) {
+			return true
 		}
-		return out
+		k := 0
+		switch {
+		case w.high > 0:
+			if r.Item.Energy < 0 { // not measured: after all the others
+				k = 1
+			}
+		case w.near > 0:
+			k = min(int(w.distance(r.Item)), len(drawers)-1)
+		}
+		drawers[k], n = append(drawers[k], r), n+1
+		return !plain || n < limit
 	}
-	for _, r := range rows {
-		if r.Pending {
-			if out = append(out, r.Item); len(out) == limit {
+	if pl.Order == model.OrderRandom {
+		for _, i := range d.rnd.Perm(len(rows)) {
+			if !look(rows[i]) {
+				break
+			}
+		}
+	} else {
+		for _, r := range rows {
+			if r.Pending && !look(r) {
 				break
 			}
 		}
 	}
+	out := make([]plItem, 0, min(limit, n))
+	for _, l := range drawers {
+		if len(out) == cap(out) {
+			break
+		}
+		if w.high == 0 && w.near > 0 {
+			slices.SortStableFunc(l, func(a, b *draftRow) int { return cmp.Compare(w.distance(a.Item), w.distance(b.Item)) })
+		}
+		for _, r := range l[:min(len(l), cap(out)-len(out))] {
+			out = append(out, r.Item)
+		}
+	}
 	return out
+}
+
+func (d *drafted) Return(pl *model.Playlist, w want) (any bool) {
+	for _, r := range d.rows[pl.ID] {
+		if !r.Pending && r.Item.Energy >= 0 && w.fits(r.Item) {
+			r.Pending, r.ShufflePos, any = true, d.rnd.Int(), true
+		}
+	}
+	d.sort(pl)
+	return any && pl.Order != model.OrderRandom
 }
 
 func (d *drafted) Reset(pl *model.Playlist, at time.Time) {
@@ -122,10 +170,8 @@ func (d *drafted) Reset(pl *model.Playlist, at time.Time) {
 func (d *drafted) Pass(pl *model.Playlist, it plItem) { d.take(pl, it.RowID) }
 
 func (d *drafted) take(pl *model.Playlist, row uint) {
-	for _, r := range d.rows[pl.ID] {
-		if r.Item.RowID == row {
-			r.Pending = false
-		}
+	if r := d.byID[row]; r != nil && r.PlaylistID == pl.ID {
+		r.Pending = false
 	}
 }
 
@@ -165,13 +211,13 @@ func (e *Engine) Rehearse(ctx context.Context, from, to time.Time) (*Rehearsal, 
 	rows := e.rows()
 	p := e.planner(pls, rows)
 	p.rnd = rand.New(rand.NewSource(now.Truncate(time.Hour).Unix())) // asked twice, it gives the same answer
-	d := e.draft(pls, p.rnd)
+	d := e.draft(pls, p.rnd, p.tuned)
 	p.items = d
 	r := &rehearsal{e: e, p: p, d: d, pls: pls, blocks: e.blocks(now, to), out: &Rehearsal{From: from, To: to, Items: []Rehearsed{}, Remarks: []Remark{}}}
 	at, keep := now, e.memory()
 	e.locked(func() { at = e.currentEnd() })
 	for _, q := range rows { // already in the queue: these are certain
-		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, queued: true})
+		at = r.add(Rehearsed{At: at, Seconds: q.Duration, Kind: kindOf(q), Title: q.Title, Artist: q.Artist, Playlist: playlistName(q.Playlist), MediaID: deref(q.MediaID), Log: q.Log, list: q.Playlist, queued: true})
 	}
 	for at.Before(to) {
 		if ctx.Err() != nil {
@@ -297,7 +343,7 @@ func (r *rehearsal) step(at time.Time) time.Time {
 }
 
 func (r *rehearsal) describe(k pick, at time.Time) Rehearsed {
-	x := Rehearsed{At: at, Kind: "track", Title: k.Item.Title, Artist: k.Item.Artist, Playlist: k.Playlist.Name, MediaID: k.Item.MediaID, Seconds: k.Item.Length, Log: k.Log, slot: k.Slot}
+	x := Rehearsed{At: at, Kind: "track", Title: k.Item.Title, Artist: k.Item.Artist, Playlist: k.Playlist.Name, MediaID: k.Item.MediaID, Seconds: k.Item.Length, Log: k.Log, slot: k.Slot, list: k.Playlist}
 	switch {
 	case k.Announce != nil:
 		x.Kind, x.Title, x.Seconds = "announcement", k.Announce.Name, 8

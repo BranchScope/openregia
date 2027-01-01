@@ -56,7 +56,7 @@ const (
 )
 
 // notCopied are the tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
-var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds"}
+var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds", "media_singings"}
 
 // Moments is the continuous backup of this server.
 type Moments struct {

@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -297,12 +296,13 @@ var (
 	reEnd   = regexp.MustCompile(`silence_end: (-?[\d.]+)`)
 )
 
+const analysis = "silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet"
+
 // Analyze measures perceived loudness (EBU R128) and leading and trailing silence in one pass.
 func Analyze(p string, duration float64) (*Analysis, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af",
-		"silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet", "-f", "null", "-"})...)
+	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af", analysis, "-f", "null", "-"})...)
 	if err != nil {
 		return nil, err
 	}
@@ -387,46 +387,6 @@ func Waveform(p string, points int, duration float64) ([]int, error) {
 		}
 	}
 	return out, cmd.Wait()
-}
-
-// WriteTags rewrites the given tags and keeps all the others (ReplayGain, MusicBrainz,
-// dates…). The result goes to dst; the original is left untouched.
-func WriteTags(src, dst string, tags map[string]string, art string) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-	ext := strings.ToLower(filepath.Ext(src))
-	inStream := ext == ".ogg" || ext == ".oga" || ext == ".opus"
-	a := append([]string{"-v", "error", "-y"}, In(src)...)
-	withArt := art != "" && (ext == ".mp3" || ext == ".m4a" || ext == ".flac")
-	if withArt {
-		a = append(append(a, picture(art)...), "-map", "0:a", "-map", "1:v")
-	} else {
-		a = append(a, "-map", "0")
-	}
-	a = append(a, "-c", "copy", "-map_metadata", "0")
-	if withArt {
-		a = append(a, "-disposition:v:0", "attached_pic", "-metadata:s:v", "title=Album cover", "-metadata:s:v", "comment=Cover (front)")
-	}
-	if ext == ".mp3" {
-		a = append(a, "-id3v2_version", "3", "-write_id3v1", "1")
-	}
-	for k, v := range tags {
-		if inStream {
-			a = append(a, "-metadata:s:a:0", k+"="+v)
-		} else {
-			a = append(a, "-metadata", k+"="+v)
-		}
-	}
-	if _, _, err := run(ctx, "ffmpeg", append(a, arg(dst))...); err != nil {
-		return err
-	}
-	before, err1 := Probe(src)
-	after, err2 := Probe(dst)
-	if err1 != nil || err2 != nil || math.Abs(before.Duration-after.Duration) > 1 {
-		os.Remove(dst)
-		return i18n.Err("the_rewritten_file_is_damaged")
-	}
-	return nil
 }
 
 // Rewrap moves the sound of a file into another kind of file, without compressing it again.

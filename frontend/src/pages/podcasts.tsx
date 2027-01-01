@@ -2,9 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { locale, plural, t } from '@/lib/i18n'
+import { inside, locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { clock, dateTime } from '@/lib/format'
+import { clock, dateTime, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Episode, Podcast } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
@@ -115,34 +115,6 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
         <Field label={t('description')} className="sm:col-span-2">
           <Textarea rows={4} {...f.text('description')} />
         </Field>
-        <Field label={t('author')}>
-          <Input {...f.text('author')} />
-        </Field>
-        <Field label={t('contact_email')} help={t('apple_and_spotify_use')}>
-          <Input type="email" {...f.text('email')} />
-        </Field>
-        <Field label={t('category')}>
-          <Select value={f.v.categories?.[0] ?? ''} onChange={(e) => f.set('categories', e.target.value ? [e.target.value, ...(f.v.categories ?? []).slice(1)] : [])}>
-            <option value="">{t('choose')}</option>
-            {CATS.map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('language')}>
-          <Select {...f.text('language')}>
-            {languages().map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label={t('website')} help={t('optional_if_empty_the_podcast_page')}>
-          <Input type="url" placeholder="https://" {...f.text('link')} />
-        </Field>
         <div className="grid content-start gap-1.5">
           <span className="text-sm font-semibold">{t('cover')}</span>
           <span className="justify-self-start">
@@ -176,7 +148,40 @@ function PodcastForm({ p, onClose, onSaved }: { p?: Podcast; onClose: () => void
       {f.v.source === 'playlist' && <Switch {...f.flag('auto_publish')} label={t('publish_new_episodes_right_away')} help={t('otherwise_they_stay_as_drafts_until')} />}
       <Switch {...f.flag('is_enabled')} label={t('visible_to_the_public')} />
       <Switch {...f.flag('allow_download')} label={t('download_button_next_to_the_episodes')} help={t('podcast_apps_can_always_download_episodes')} />
-      <Switch {...f.flag('explicit')} label={t('explicit_content')} />
+      <details open={!!p} onInvalidCapture={(e) => (e.currentTarget.open = true)} className="rounded-ctl border border-line">
+        <summary className="cursor-pointer px-4 py-2.5 text-sm font-semibold">{t('for_the_podcast_apps')}</summary>
+        <div className="grid gap-4 border-t border-line p-4 sm:grid-cols-2">
+          <Field label={t('author')}>
+            <Input {...f.text('author')} />
+          </Field>
+          <Field label={t('contact_email')} help={t('apple_and_spotify_use')}>
+            <Input type="email" {...f.text('email')} />
+          </Field>
+          <Field label={t('category')}>
+            <Select value={f.v.categories?.[0] ?? ''} onChange={(e) => f.set('categories', e.target.value ? [e.target.value, ...(f.v.categories ?? []).slice(1)] : [])}>
+              <option value="">{t('choose')}</option>
+              {CATS.map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('language')}>
+            <Select {...f.text('language')}>
+              {languages().map(([k, l]) => (
+                <option key={k} value={k}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t('website')} help={t('optional_if_empty_the_podcast_page')}>
+            <Input type="url" placeholder="https://" {...f.text('link')} />
+          </Field>
+          <Switch {...f.flag('explicit')} label={t('explicit_content')} />
+        </div>
+      </details>
     </FormDialog>
   )
 }
@@ -208,6 +213,7 @@ export function PodcastPage() {
       </Page>
     )
   if (!p) return <Loading rows={8} />
+  const lacks = [!p.art_updated_at && t('cover'), !p.email && t('contact_email'), !p.categories?.length && t('category')].filter((x) => !!x) as string[]
   return (
     <Page
       title={p.title}
@@ -234,7 +240,7 @@ export function PodcastPage() {
                   icon: <Trash2 />,
                   danger: true,
                   onClick: async () => {
-                    if (await confirm({ title: t('delete_title', { title: p.title }), body: t('all_episodes_and_their_files'), action: t('delete_the_podcast'), danger: true }))
+                    if (await confirm({ title: t('delete_title', { title: p.title }), body: t('the_episodes_go_too_until_the_bin_is_emptied'), action: t('delete_the_podcast'), danger: true }))
                       await run('d', async () => {
                         await api.del(`${s.base}/podcasts/${id}`)
                         nav(s.link('podcasts'))
@@ -255,6 +261,14 @@ export function PodcastPage() {
           <div className="grid gap-1 text-sm">
             <span className="font-semibold">{t('rss_feed_to_submit_to_podcast')}</span>
             <CopyText text={`${location.origin}/${short}/podcast/${id}/feed`} label={t('copy_the_feed_address')} />
+            {can && !!lacks.length && (
+              <p className="text-note text-muted">
+                {t('the_apps_also_want_what', { what: listed(lacks.map(inside)) })}{' '}
+                <button className="font-semibold text-ink underline underline-offset-4" onClick={() => setModal('edit')}>
+                  {t('add_them')}
+                </button>
+              </p>
+            )}
           </div>
           <a href={`/${short}/podcast/${id}`} target="_blank" rel="noreferrer" className={btn('soft', true) + ' justify-self-start'}>
             <ExternalLink className="size-4" />
@@ -301,7 +315,7 @@ export function PodcastPage() {
                           icon: <Trash2 />,
                           danger: true,
                           onClick: async () => {
-                            if (await confirm({ title: t('delete_title', { title: e.title }), body: e.media_id ? t('the_track_stays_in_your_music') : t('the_audio_file_is_deleted_too'), action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/podcasts/${id}/episodes/${e.id}`).then(again), t('episode_deleted'))
+                            if (await confirm({ title: t('delete_title', { title: e.title }), body: e.media_id ? t('the_track_stays_in_your_music') : t('the_sound_goes_too_until_the_bin_is_emptied'), action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/podcasts/${id}/episodes/${e.id}`).then(again), t('episode_deleted'))
                           },
                         },
                       ]}

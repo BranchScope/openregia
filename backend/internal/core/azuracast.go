@@ -12,6 +12,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"math"
 	"net/url"
 	"os"
 	"path"
@@ -395,7 +396,8 @@ func (a *App) moveStation(db dump, s, place row, dir string, stores map[int]uint
 	res := MovedStation{Name: cmp.Or(s["name"], "AzuraCast"), Notes: []string{}}
 	note := func(id string, args ...any) { res.Notes = append(res.Notes, i18n.Note(id, args...)) }
 
-	st := &model.Station{Name: res.Name, Description: s["description"], Genre: s["genre"], URL: s["url"], Timezone: s["timezone"], IsEnabled: true,
+	st := &model.Station{Name: res.Name, Description: s["description"], Genre: s["genre"], URL: s["url"], Timezone: s["timezone"], IsEnabled: s["is_enabled"] == "" || s.yes("is_enabled"), // one that was off stays off
+
 		EnablePublicPage: s.yes("enable_public_page"), EnableRequests: s.yes("enable_requests"), RequestDelay: s.num("request_delay"), RequestThreshold: s.num("request_threshold"),
 		EnableStreamers: s.yes("enable_streamers"), EnableHLS: s.yes("enable_hls"), EnableOnDemand: s.yes("enable_on_demand"), EnableOnDemandDownload: s.yes("enable_on_demand_download"),
 		HistoryItems: min(s.num("api_history_items"), 50), DisconnectBan: max(s.num("disconnect_deactivate_streamer"), 60), Broadcast: model.DefaultBroadcast(), Branding: model.Branding{Accent: "#e4572e"},
@@ -417,17 +419,7 @@ func (a *App) moveStation(db dump, s, place row, dir string, stores map[int]uint
 			break
 		}
 	}
-	base := cmp.Or(Slug(s["short_name"]), Slug(st.Name), "radio")
-	for i := 1; ; i++ {
-		st.ShortName = base
-		if i > 1 {
-			st.ShortName = base + "-" + strconv.Itoa(i)
-		}
-		var n int64
-		if a.DB.Model(&model.Station{}).Where("short_name = ?", st.ShortName).Count(&n); n == 0 {
-			break
-		}
-	}
+	st.ShortName = a.freeShortName(cmp.Or(Slug(s["short_name"]), Slug(st.Name), "radio"))
 	if err := a.CreateStation(st); err != nil {
 		return err
 	}
@@ -560,7 +552,7 @@ func number(v any) (float64, bool) {
 		return x, true
 	case string:
 		n, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(x), " dB"), 64)
-		return n, err == nil
+		return n, err == nil && !math.IsNaN(n) && !math.IsInf(n, 0)
 	}
 	return 0, false
 }

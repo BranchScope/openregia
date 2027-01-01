@@ -289,7 +289,14 @@ func createKey(c *Ctx) error {
 }
 
 func deleteKey(c *Ctx) error {
-	c.DB.Where("user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).Delete(&model.ApiKey{})
+	var k model.ApiKey
+	if c.DB.Limit(1).Find(&k, "user_id = ? AND id = ?", c.User.ID, c.R.PathValue("id")).RowsAffected == 0 {
+		return c.OK()
+	}
+	if err := c.DB.Omit("User").Delete(&k).Error; err != nil {
+		return err
+	}
+	c.Audit("delete", "api_key", k.ID, k.Comment, nil)
 	return c.OK()
 }
 

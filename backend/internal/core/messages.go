@@ -173,19 +173,22 @@ func (e *Engine) said(q *model.QueueItem) (*model.Media, string, error) {
 		if _, err := os.Stat(file); err != nil {
 			return nil, "", errors.New("the message was deleted")
 		}
-		return e.voiceFile(file), file, nil
+		m, _ := e.voiceFile(file)
+		return m, file, nil
 	}
 	return e.announcement(q)
 }
 
 // voiceFile measures a spoken file like a track, so that it plays at the right volume.
-func (e *Engine) voiceFile(file string) *model.Media {
-	m := &model.Media{}
+func (e *Engine) voiceFile(file string) (m *model.Media, said float64) {
+	m = &model.Media{}
 	if i, err := audio.Probe(file); err == nil {
 		m.Length = i.Duration
 	}
+	said = m.Length
 	if x, err := audio.Analyze(file, m.Length); err == nil {
 		m.Loudness, m.TruePeak = &x.Loudness, &x.TruePeak
+		said = x.CueOut
 	}
-	return m
+	return
 }

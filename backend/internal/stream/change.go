@@ -337,6 +337,9 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 	}
 	c.ch = make(chan *chunk, clientBuffer)
 	lazy := m.wake(time.Since(at.Since).Seconds() + pieceLength)
+	if isOgg(v.kind) {
+		m.begins(at.Since)
+	}
 	m.mu.Lock()
 	ready := slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool {
 		if b.till > 0 {
@@ -362,6 +365,20 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 		}
 	}
 	h.flow(gone, m, v, at.Most, lazy, true, nil)
+}
+
+// begins waits for the track that an Ogg stream begins with after a moment: its encoder may be a little behind the others, and what it
+// still sends of its waiting is seconds of silence in a single page.
+func (m *Mount) begins(after time.Time) {
+	for range 60 {
+		m.mu.Lock()
+		ok := !m.begun.Before(after)
+		m.mu.Unlock()
+		if ok {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
 }
 
 // fromFrame leaves out what comes before the first whole frame, and the silence that the encoder had before the station came back.
@@ -464,13 +481,13 @@ func (m *Mount) StandIn(pos int64) *StandIn {
 	return m.standin
 }
 
-// Play sends some samples.
-func (x *StandIn) Play(b []byte, title string, at time.Time) {
+// Play sends some samples. also is the same for the addresses with a sound of their own.
+func (x *StandIn) Play(b []byte, also map[string][]byte, title string, at time.Time) {
 	x.m.mu.Lock()
 	defer x.m.mu.Unlock()
 	if x.m.standin == x && len(b) >= masterBlock {
 		x.m.title = title
-		x.m.deliver(&chunk{data: b[:len(b)/masterBlock*masterBlock], title: title, at: at}, false)
+		x.m.deliver(&chunk{data: b[:len(b)/masterBlock*masterBlock], title: title, at: at, also: also}, false)
 	}
 }
 

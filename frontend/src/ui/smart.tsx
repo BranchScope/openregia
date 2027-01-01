@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { plural, t } from '@/lib/i18n'
+import { inside, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { useStation } from '@/lib/station'
 import type { SmartRules } from '@/lib/types'
@@ -27,7 +27,7 @@ const FIELDS = (): Record<string, [string, Kind, string?]> => ({
 })
 const OPS = (): Record<Kind, [string, string][]> => ({
   text: [
-    ['contains', t('contains').toLowerCase()],
+    ['contains', inside(t('contains'))],
     ['is', t('is_exactly')],
     ['not_contains', t('does_not_contain')],
     ['is_not', t('is_not')],

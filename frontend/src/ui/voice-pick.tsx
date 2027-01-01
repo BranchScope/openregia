@@ -145,7 +145,7 @@ export function VoicePick({ value, onChange }: { value?: string; onChange: (key:
 }
 
 /** Hears a text with a voice, before it goes on air. */
-export function Listen({ body, off, label, small }: { body: Partial<Announcement>; off: boolean; label?: string; small?: boolean }) {
+export function Listen({ body, off, label, small, to = '/announcements/listen' }: { body: object; off: boolean; label?: string; small?: boolean; to?: string }) {
   const s = useStation()
   const qc = useQueryClient()
   const [url, setUrl] = useState('')
@@ -155,7 +155,7 @@ export function Listen({ body, off, label, small }: { body: Partial<Announcement
     setBusy(true)
     const look = setTimeout(() => void qc.invalidateQueries({ queryKey: [s.id, 'voices'] }), 1500) // it may be downloading them
     try {
-      const r = await fetch(`/api${s.base}/announcements/listen`, { method: 'POST', headers: { 'X-OpenRegia': '1', 'X-Language': lang, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const r = await fetch(`/api${s.base}${to}`, { method: 'POST', headers: { 'X-OpenRegia': '1', 'X-Language': lang, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || t('something_went_wrong'))
       setUrl(URL.createObjectURL(await r.blob()))
     } catch (e: any) {

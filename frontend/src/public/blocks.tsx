@@ -362,6 +362,7 @@ export function Message({ short, voice }: { short: string; voice?: boolean }) {
       className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault()
+        if (speak) return // Enter in the name: the voice has its own button
         try {
           await api.post(`/public/${short}/messages`, { name, text })
           remember.write('openregia-name', name)
@@ -503,13 +504,13 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
 }
 
 export function Foot({ app, b, np, short, djs, home, synthetic }: { app?: boolean; b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean }) {
-  const link = 'font-semibold underline underline-offset-4'
+  const link = 'inline-flex min-h-9 items-center font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = /^https?:\/\//.test(b.privacy.trim())
   const safe = (u: string) => (/^https?:\/\//.test(u) ? u : `https://${u}`)
   return (
     <footer className="mx-auto grid max-w-6xl gap-4 border-t border-line px-5 pt-8 text-sm @min-[40rem]:px-8">
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <div className="flex flex-wrap gap-x-6">
         {app && !phone && (
           <Link className={link} to={`/${short}/app`}>
             {t('get_the_app')}

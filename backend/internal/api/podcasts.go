@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"net/http"
@@ -128,12 +129,14 @@ func uploadPodcastArt(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	c.DB.Model(p).Update("art_at", time.Now().Unix())
+	c.newPicture("podcast", p.ID, p.Title, true)
 	return c.OK()
 }
 
 func listEpisodes(c *Ctx, p *model.Podcast) error {
 	out := []model.Episode{}
 	c.DB.Where("podcast_id = ?", p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Find(&out)
+	c.App.FreshSound(out)
 	for i := range out {
 		out[i].IsPublished = core.Published(&out[i])
 	}
@@ -160,6 +163,11 @@ func saveEpisode(c *Ctx, e *model.Episode) error {
 	if err := q.Save(e).Error; err != nil {
 		return err
 	}
+	op := "edit"
+	if old.ID == 0 {
+		op = "create"
+	}
+	c.Audit(op, "episode", e.ID, e.Title, nil)
 	e.IsPublished = core.Published(e)
 	return c.JSON(e)
 }
@@ -176,7 +184,9 @@ func episodesFromMedia(c *Ctx, p *model.Podcast) error {
 	var ms []model.Media
 	c.DB.Where("storage_id = ? AND id IN ?", c.Station.MediaStorageID, in.IDs).Find(&ms)
 	for i := range ms {
-		c.DB.Create(c.App.EpisodeFromMedia(p, &ms[i]))
+		e := c.App.EpisodeFromMedia(p, &ms[i])
+		c.DB.Create(e)
+		c.Audit("create", "episode", e.ID, e.Title, nil)
 	}
 	return c.JSON(map[string]int{"added": len(ms)})
 }
@@ -195,6 +205,7 @@ func deleteEpisode(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	c.dropEpisode(p, e)
+	c.Audit("delete", "episode", e.ID, e.Title, nil)
 	return c.OK()
 }
 
@@ -207,6 +218,7 @@ func uploadEpisodeArt(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	c.DB.Model(e).Update("art_at", time.Now().Unix())
+	c.newPicture("episode", e.ID, e.Title, true)
 	return c.OK()
 }
 
@@ -260,6 +272,7 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 	if old != "" && old != dst {
 		_ = c.App.Discard(p.StorageID, d, old)
 	}
+	c.Audit("edit", "episode", e.ID, e.Title, nil)
 	return c.JSON(map[string]any{"done": true, "episode": e})
 }
 
@@ -287,7 +300,8 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	w.Write(b)
+	w.Header().Set("ETag", `"`+core.HashToken(string(b))[:24]+`"`) // podcast apps ask again all day: the same feed is not sent twice
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 }
 
 type podView struct {
@@ -346,6 +360,7 @@ func podcastPage(c *Ctx) error {
 	}
 	var es []model.Episode
 	c.DB.Where("podcast_id = ? AND "+core.PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Limit(500).Find(&es)
+	c.App.FreshSound(es)
 	eps := []map[string]any{}
 	for _, e := range es {
 		d := e.CreatedAt
@@ -386,6 +401,8 @@ func episodeFile(c *Ctx) error {
 		return err
 	}
 	c.W.Header().Set("Content-Type", cmp.Or(e.Mime, audio.Mime(file)))
-	c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	if core.Published(e) {
+		c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	}
 	return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
 }

@@ -38,7 +38,7 @@ If one is wrong, open the track in **Music** and fix its **Artists**: what you w
 
 ## The same recording twice
 
-_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music**, then the **⋮** menu and **Find duplicates**, recognizes them by listening to them.
+_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music > Tidy up > Duplicates** recognizes them by listening to them.
 
 1. Press **Look for duplicates**. OpenRegia listens to each track once, one at a time and with the lowest priority: about half a second per track, so a library of 50,000 takes around eight hours. You can close the page, and a restart doesn't lose the work.
 2. Under **Same recording** you find the groups. One copy is already chosen, and the page says why the others are worse: a lower quality, seconds of music missing, or a file made from a worse one. Listen to them, and choose another if you like.
@@ -56,3 +56,58 @@ With **Listen to the new tracks too**, whatever arrives later is compared within
 - It was tried on music made for the tests, with 1,028 pairs of copies and 655,774 pairs of different songs, without a mistake. Your library is another matter: a cover played note for note like the original may look the same, so listen before you delete.
 - Tracks longer than three hours or shorter than about five seconds are left out.
 - Stations that share the same storage share its files too: what you keep or delete here changes for all of them.
+
+## Files with something wrong
+
+_Since version 1.12.0._ A file can look fine and sound bad: saved at 320 kbit/s from a smaller one, cut halfway, distorted, with one channel silent. **Station > Music > Tidy up > X-ray of your files** finds them and says what to do with each.
+
+1. Press **Check the files**. OpenRegia listens to each file once, one at a time and with the lowest priority: less than a second for a four-minute track on the computer where it was tried. It stops while the server has more urgent things to do. You can close the page, and a restart doesn't lose the work.
+2. Read the list, the worst first. Each track says what is wrong, why it matters, and whether to replace it, listen to it or leave it. **Listen at** starts a few seconds before the point.
+3. Choose:
+   - **Replace it with a better copy**: choose the file from your device. It is checked too, and you are asked again if its length is different or something is wrong in it. Then it takes the place of the old one in playlists, requests and statistics, and keeps the details you wrote. The old file goes to the [bin](undo.md#what-is-deleted-waits-in-a-bin).
+   - **Play it only from … to …**, for a long silence in the middle, and **Make it fade out**, for a track that ends all at once. They move the cue points: the file doesn't change.
+   - **Leave it as it is**: it goes away from the list, and you find it under **Left as they are**.
+
+| What it finds | What it means |
+|---|---|
+| Can't be read | There is no sound in the file |
+| Cut | The file says it lasts longer than it does: a copy or a download was interrupted |
+| Damaged | Some pieces can't be read, and may sound like clicks or gaps |
+| Silent channel | Only the left or the right side can be heard, for the whole track or from a certain point |
+| Distorted | Recorded too loud, with the peaks cut off |
+| Less quality than it says | It is saved as 320 kbit/s or FLAC, but the sound comes from a file of about 128, 160 or 192 |
+| Opposite channels | The two sides cancel each other where there is a single speaker |
+| Long silence | Ten seconds or more with no sound, in the middle |
+| Ends all at once | The music stops at full volume: the end may be missing |
+
+In **Station > Music**, the filter **With something wrong in the file** shows the same tracks, and each has its **X-ray of the file** in its details, where you can also check a single one. With **Check the new files too**, whatever arrives later is checked within ten minutes. It is off to begin with.
+
+**Good to know**
+
+- It was tried on music made for the tests, not on real records: 17 pieces, from a quiet piano to loud rock, saved in 42 ways with the most common programs. None of those 714 good files was called false. Your library is another matter: listen before you replace.
+- It prefers to miss a false one than to accuse a good one. Of the files saved again from an MP3 or an AAC of 128 to 192 kbit/s it finds a bit more than half. It misses nearly all of those that come from Opus or WMA, those saved again at a variable rate, and quiet music with few high notes.
+- A recording from an FM radio, from a digital tape at 32 kHz or from an old sampler stops at the same point as a small file, so it looks false even when it is the original. Leave it as it is.
+- Music distorted on purpose, and sounds made by a computer with square waves, can be called distorted.
+- It can't see everything: a good copy of a bad recording is still a bad recording.
+
+## Details that are missing
+
+_Since version 1.12.0._ **Station > Music > Tidy up > Missing details** looks for the year, genre, cover, album, label, composer and ISRC code that your tracks don't have. It asks [MusicBrainz](https://musicbrainz.org), an open encyclopedia of music written by its users, and its [Cover Art Archive](https://coverartarchive.org).
+
+1. Press **Look for what is missing**. The encyclopedia answers one question per second, so a track takes a few seconds, and 1,000 tracks about two hours. You can close the page. For a few tracks only, select them in **Station > Music** and press **Find the missing details**, or press it in the details of one.
+2. What is found waits under **To decide**. **No doubt** means that the names and the length agree. **Check it** means that something doesn't: it may be a live version, or another song.
+3. Take away the tick from what you don't want, then **Accept** or **No, thanks**. **Accept the … without doubts** takes all the sure ones at once, and **Undo** puts everything back.
+
+Nothing changes until you accept, and only the empty boxes are filled: what you wrote stays. If the station writes the details in the files, the files get them too.
+
+**Recognize the tracks by their sound.** Without it, a track is looked for by its ISRC code, or by its title and artist: with a wrong name it isn't found. [AcoustID](https://acoustid.org) recognizes the sound itself. It wants a key, which is free for non-commercial use only: register an application on its site, and paste the key at **Missing details > Recognize the tracks by their sound**. A track without an artist then gets its name too.
+
+**Good to know**
+
+- MusicBrainz receives the title, the artist and the ISRC code. AcoustID receives a fingerprint of the first two minutes and the length. Both see the internet address of your server and the name of the program, as any site does, and nothing else about the station.
+- The year is the one of the first time that recording came out. When the encyclopedia knows it only from a collection of old songs, no year, album or cover is proposed.
+- The encyclopedia is often too busy to answer. OpenRegia waits and asks again. After five failures in a row the search stops, the page says so, and it starts again by itself within ten minutes.
+- Genres are in English. If your library already uses one of those found, that one is proposed, written your way.
+- The encyclopedia is written by people: it can be wrong, and knows little of small or local artists. A recording can have several ISRC codes: the first is proposed, so check it before a [report](reports.md) where it matters.
+- Covers are protected by copyright, like the music. The archive doesn't give a license for them.
+- With **Look for the details of the new tracks too**, tracks that arrive later are looked for as well. It is off to begin with.

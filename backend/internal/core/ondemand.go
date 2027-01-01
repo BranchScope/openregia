@@ -16,15 +16,15 @@ func (e *Engine) onDemand(st *model.Station, mounts []model.Mount) map[string]*s
 	out := map[string]*stream.Lazy{}
 	for _, m := range mounts {
 		if liq.OnDemand(st, &m) {
-			out[st.ShortName+"/"+m.Name] = e.lazy(st, m.Format)
+			out[st.ShortName+"/"+m.Name] = e.lazy(st, m.Format, mountID(&m))
 		}
 	}
 	return out
 }
 
-func (e *Engine) lazy(st *model.Station, format string) *stream.Lazy {
+func (e *Engine) lazy(st *model.Station, format, sound string) *stream.Lazy {
 	key := st.ShortName + "/" + masterMount
-	return &stream.Lazy{Format: format, Encode: stream.Encode, Reserve: st.Broadcast.ListenBuffer, Master: func() *stream.Mount { return e.app.Hub.Mount(key) }}
+	return &stream.Lazy{Format: format, Encode: stream.Encode, Reserve: st.Broadcast.ListenBuffer, Own: e.own(sound), Master: func() *stream.Mount { return e.app.Hub.Mount(key) }}
 }
 
 // syncHLS prepares the automatic quality.
@@ -33,13 +33,13 @@ func (e *Engine) syncHLS(st *model.Station) {
 	if st.IsEnabled && st.EnableHLS {
 		var qs []model.HlsStream
 		e.app.DB.Where("station_id = ?", e.id).Order("bitrate").Find(&qs)
-		want = &stream.HLS{Lazy: e.lazy(st, "aac"), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay, Always: !st.Broadcast.EncodeOnDemand && !st.Broadcast.LowDelay}
+		want = &stream.HLS{Lazy: e.lazy(st, "aac", liq.OwnHLS), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay, Always: !st.Broadcast.EncodeOnDemand && !st.Broadcast.LowDelay}
 		for _, q := range qs {
 			want.Qualities = append(want.Qualities, stream.Quality{Name: q.Name, Kbps: q.Bitrate})
 		}
 	}
 	old := e.hls.Load()
-	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && old.Always == want.Always && slices.Equal(old.Qualities, want.Qualities) {
+	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && old.Always == want.Always && old.Lazy.Own == want.Lazy.Own && slices.Equal(old.Qualities, want.Qualities) {
 		return // whoever listens is left alone
 	}
 	e.hls.Store(want)

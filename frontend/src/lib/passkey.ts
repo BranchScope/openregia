@@ -1,7 +1,7 @@
 import { t } from '@/lib/i18n'
 import { api } from './api'
 
-export const passkeySupported = () => typeof PublicKeyCredential !== 'undefined' && 'parseRequestOptionsFromJSON' in PublicKeyCredential && window.isSecureContext
+export const passkeySupported = () => typeof PublicKeyCredential !== 'undefined' && 'parseRequestOptionsFromJSON' in PublicKeyCredential && window.isSecureContext && !/^[\d.]+$|:/.test(location.hostname) // they belong to a name, not to an IP address
 
 const PK = () => PublicKeyCredential as any
 const send = (path: string, id: string, c: any, extra = '') => api.upload(`${path}?id=${encodeURIComponent(id)}${extra}`, JSON.stringify(c.toJSON()))

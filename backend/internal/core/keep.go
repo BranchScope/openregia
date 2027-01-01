@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"encoding/json"
 	"log/slog"
 	"math"
@@ -62,10 +63,49 @@ func (a *App) KeepCopy(storage, keep uint, drop []uint) (kept *model.Media, fail
 			others = append(others, ms[j].Media)
 		}
 	}
-	a.inherit(&m, others)
+	failed, err = a.inPlaceOf(storage, &m, others)
+	return &m, failed, err
+}
+
+// Replace puts another file in the place of a track, which keeps the details that were written for it.
+func (a *App) Replace(storage, old, with uint) (kept *model.Media, failed []string, err error) {
+	merging.Lock()
+	defer merging.Unlock()
+	var o, m model.Media
+	if old == with {
+		return nil, nil, i18n.Err("it_is_the_same_file")
+	}
+	if a.DB.Where("storage_id = ?", storage).Limit(1).Find(&o, old).RowsAffected == 0 || a.DB.Where("storage_id = ?", storage).Limit(1).Find(&m, with).RowsAffected == 0 {
+		return nil, nil, errListChanged
+	}
+	if credited(&o) {
+		m.Title, m.Artist, m.Artists = o.Title, o.Artist, o.Artists
+	}
+	for _, f := range [][2]*string{{&m.Album, &o.Album}, {&m.Genre, &o.Genre}, {&m.Year, &o.Year}, {&m.Label, &o.Label}, {&m.Composer, &o.Composer}, {&m.ISRC, &o.ISRC}, {&m.Lyrics, &o.Lyrics}} {
+		*f[0] = cmp.Or(*f[1], *f[0])
+	}
+	if o.ArtAt > 0 {
+		m.ArtAt = 0 // it takes that one
+	}
+	if o.CueIn != nil || o.CueOut != nil || o.StartNext != nil { // they move with the music: both have to be known
+		for _, x := range []*model.Media{&o, &m} {
+			if _, e := os.Stat(a.printPath(x)); e != nil {
+				if err := a.Jobs.app.listenTo(x); err != nil {
+					return nil, nil, err
+				}
+			}
+		}
+	}
+	failed, err = a.inPlaceOf(storage, &m, []model.Media{o})
+	return &m, failed, err
+}
+
+// inPlaceOf gives a track the places and the missing details of some others, whose files then go away.
+func (a *App) inPlaceOf(storage uint, m *model.Media, others []model.Media) (failed []string, err error) {
+	a.inherit(m, others)
 	stations := a.storageStations(storage)
-	if err := a.DB.Transaction(func(tx *gorm.DB) error { return takePlaces(tx, stations, &m, others) }); err != nil {
-		return nil, nil, err
+	if err := a.DB.Transaction(func(tx *gorm.DB) error { return takePlaces(tx, stations, m, others) }); err != nil {
+		return nil, err
 	}
 	for _, o := range others {
 		if err := a.DeletePath(storage, o.Path); err != nil {
@@ -76,7 +116,7 @@ func (a *App) KeepCopy(storage, keep uint, drop []uint) (kept *model.Media, fail
 	for _, s := range stations {
 		a.Engine(s).SongsChanged()
 	}
-	return &m, failed, nil
+	return failed, nil
 }
 
 // inherit gives a track what the other copies know and it does not.
@@ -110,7 +150,7 @@ func (a *App) inherit(m *model.Media, others []model.Media) {
 			v := math.Round((*o.Amplify+*o.Loudness-*m.Loudness)*10) / 10 // as loud on air as the other one was
 			m.Amplify = &v
 		}
-		if m.CueIn == nil && m.CueOut == nil && m.StartNext == nil && m.FadeIn == nil && m.FadeOut == nil {
+		if m.CueIn == nil && m.CueOut == nil && m.StartNext == nil && m.FadeIn == nil && m.FadeOut == nil && m.Vocals == nil {
 			a.moveCues(m, &o)
 		}
 	}
@@ -120,7 +160,10 @@ func (a *App) inherit(m *model.Media, others []model.Media) {
 // moveCues puts the points that somebody chose on a copy at the same place of the music in another one.
 func (a *App) moveCues(m, o *model.Media) {
 	m.FadeIn, m.FadeOut = o.FadeIn, o.FadeOut
-	if o.CueIn == nil && o.CueOut == nil && o.StartNext == nil {
+	if o.Vocals != nil && *o.Vocals < 0 { // nobody sings in the other copy either
+		m.Vocals = o.Vocals
+	}
+	if o.CueIn == nil && o.CueOut == nil && o.StartNext == nil && (o.Vocals == nil || *o.Vocals < 0) {
 		return
 	}
 	x, err := a.readSound(o)
@@ -135,8 +178,8 @@ func (a *App) moveCues(m, o *model.Media) {
 	if !c.Same && !c.Alike {
 		return
 	}
-	for _, f := range [][2]**float64{{&m.CueIn, &o.CueIn}, {&m.CueOut, &o.CueOut}, {&m.StartNext, &o.StartNext}} {
-		if *f[1] != nil {
+	for _, f := range [][2]**float64{{&m.CueIn, &o.CueIn}, {&m.CueOut, &o.CueOut}, {&m.StartNext, &o.StartNext}, {&m.Vocals, &o.Vocals}} {
+		if *f[1] != nil && **f[1] >= 0 {
 			if v := math.Round((**f[1]+c.Shift)*100) / 100; v > 0 && v < m.Length {
 				*f[0] = &v
 			}
@@ -159,7 +202,7 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 			songs = append(songs, o.SongID)
 		}
 	}
-	if err := tx.Model(m).Select("SongID", "Title", "Artist", "Artists", "Album", "Genre", "Year", "Label", "Composer", "ISRC", "Lyrics", "Custom", "ArtAt", "UploadedAt", "Amplify", "CueIn", "CueOut", "StartNext", "FadeIn", "FadeOut").Updates(m).Error; err != nil {
+	if err := tx.Model(m).Select("SongID", "Title", "Artist", "Artists", "Album", "Genre", "Year", "Label", "Composer", "ISRC", "Lyrics", "Custom", "ArtAt", "UploadedAt", "Amplify", "CueIn", "CueOut", "StartNext", "Vocals", "FadeIn", "FadeOut").Updates(m).Error; err != nil {
 		return err
 	}
 	of := map[string]any{"keep": m.ID, "gone": gone, "song": m.SongID, "songs": append(songs, "-"), "title": m.Title, "artist": m.Artist, "album": m.Album, "stations": append([]uint{0}, stations...), "length": m.Length,
@@ -175,6 +218,8 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 		`UPDATE song_requests SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE song_histories SET media_id = @keep, song_id = @song, title = @title, artist = @artist, album = @album WHERE media_id IN @gone OR media_id = @keep AND song_id IN @songs`,
 		`UPDATE pads SET media_id = @keep WHERE media_id IN @gone`,
+		`UPDATE jingles SET bed_id = @keep WHERE bed_id IN @gone`,
+		`UPDATE auditions SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE fetches SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE episodes SET media_id = @keep, media_name = @name, mime = @mime, size = @size, length = @length WHERE media_id IN @gone`,
 		`UPDATE track_lyrics SET media_id = @keep, song_id = @song WHERE media_id = (SELECT media_id FROM track_lyrics WHERE media_id IN @gone AND text <> '' ORDER BY media_id LIMIT 1)

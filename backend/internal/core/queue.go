@@ -13,9 +13,12 @@ import (
 )
 
 // dbItems connects the planner to the database.
-type dbItems struct{ db *gorm.DB }
+type dbItems struct {
+	db *gorm.DB
+	t  *tuned // nil: the age and the energy of the tracks do not matter
+}
 
-func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
+func (d dbItems) Pending(pl *model.Playlist, limit int, w want) []plItem {
 	order := "pm.shuffle_pos, pm.id"
 	where := "pm.playlist_id = ? AND pm.pending"
 	switch pl.Order {
@@ -25,9 +28,27 @@ func (d dbItems) Pending(pl *model.Playlist, limit int) []plItem {
 		order, where = "random()", "pm.playlist_id = ?"
 	}
 	var out []plItem
-	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length FROM playlist_media pm JOIN media m ON m.id = pm.media_id
-		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, pl.ID, limit).Scan(&out)
+	cols, joins, args := "", "", []any{pl.ID}
+	if d.t != nil {
+		more, with := d.t.where(w)
+		if cols, joins, where, args = d.t.cols(), d.t.joins(), where+more, slices.Concat([]any{d.t.from, d.t.station, pl.ID}, with); w.high > 0 {
+			order = "coalesce(me.energy, -1) < 0, " + order // those that were not measured yet come after the ones that fit
+		} else if w.near > 0 {
+			order, args = "CASE WHEN me.energy >= 0 THEN abs(me.energy - ?) ELSE 15 END, "+order, append(args, w.near)
+		}
+	}
+	d.db.Raw(`SELECT pm.id AS row_id, m.id AS media_id, m.song_id, m.title, m.artist, m.artists, m.bpm, m.music_key, m.length`+cols+` FROM playlist_media pm JOIN media m ON m.id = pm.media_id`+joins+`
+		WHERE `+where+` AND m.length > 0 ORDER BY `+order+` LIMIT ?`, append(args, limit)...).Scan(&out)
 	return out
+}
+
+func (d dbItems) Return(pl *model.Playlist, w want) bool {
+	if d.t == nil || pl.Order == model.OrderRandom {
+		return false
+	}
+	more, with := d.t.where(w)
+	return d.db.Exec(`UPDATE playlist_media pm SET pending = true, shuffle_pos = floor(random()*2000000000)::int FROM media m`+d.t.joins()+`
+		WHERE pm.media_id = m.id AND pm.playlist_id = ? AND NOT pm.pending AND m.length > 0 AND me.energy >= 0`+more, slices.Concat([]any{d.t.station, pl.ID}, with)...).RowsAffected > 0
 }
 
 func (d dbItems) Reset(pl *model.Playlist, at time.Time) {
@@ -158,6 +179,9 @@ func (e *Engine) fillPast(stuck []uint) {
 		}
 	}
 	want := max(e.st.Load().Broadcast.QueueLength, 1)
+	if len(e.fixed()) > 0 { // the end of a track depends on the one that follows
+		want = max(want, 2)
+	}
 	if unsent >= want {
 		return
 	}

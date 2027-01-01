@@ -2,7 +2,6 @@ package api
 
 import (
 	"cmp"
-	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -77,9 +76,11 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 		return err
 	}
 	br := &st.Broadcast
-	if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "stereotool") {
+	if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "ear", "stereotool") || !oneOf(br.HLSSound, "", "plain", "ear") {
 		return bad("invalid_audio_setting")
 	}
+	br.Ear.Kept()
+	br.HLSEar.Kept()
 	br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))
 	br.DJBuffer, br.ListenBuffer, br.LoudnessTarget = clamp(br.DJBuffer, 0.5, 30), clamp(br.ListenBuffer, 0.5, stream.MaxBurst), clamp(br.LoudnessTarget, -30, -8)
 	br.HLSSegment, br.HLSSegments = clamp(br.HLSSegment, 2, 10), int(clamp(float64(br.HLSSegments), 3, 20))
@@ -261,7 +262,7 @@ func removeBrandImage(c *Ctx) error {
 	if _, ok := brandFiles[k]; !ok {
 		return errNotFound
 	}
-	os.Remove(c.brandPath(k))
+	c.App.DiscardLocal(c.brandPath(k))
 	return c.setBrand(k, "")
 }
 
@@ -339,6 +340,7 @@ func (c *Ctx) setBrand(kind, v string) error {
 	if err := c.DB.Model(st).Select("Branding").Updates(st).Error; err != nil {
 		return err
 	}
+	c.newPicture("station", st.ID, st.Name, v != "")
 	c.App.Engine(st.ID).Reload()
 	return c.JSON(st.Branding)
 }

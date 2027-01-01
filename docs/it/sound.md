@@ -7,7 +7,7 @@ Cosa succede a un brano fra il tuo file e chi ascolta, come tenerlo al meglio e 
 1. **Il file viene aperto.** Un MP3 torna a essere suono puro, come fa il lettore del tuo computer. Se ha una frequenza diversa, viene portato a 44,1 kHz.
 2. **Il volume viene pareggiato.** Se **Porta tutti i brani allo stesso volume** è attivo, ogni brano viene alzato o abbassato una volta sola, della stessa misura dall'inizio alla fine. Niente viene schiacciato: i passaggi piano e quelli forti mantengono la loro distanza.
 3. **I brani vengono uniti**: dissolvenze, jingle, dirette.
-4. **Il trattamento che hai scelto**, se c'è. Con **Nessun trattamento** il suono resta com'è. **Leggero**, **Da radio FM** e **Parlato** lo cambiano apposta.
+4. **Il trattamento che hai scelto**, se c'è. Con **Nessun trattamento** il suono resta com'è. **Leggero**, **Da radio FM**, **Parlato** e **Regolato a orecchio** lo cambiano apposta. Un indirizzo può avere un [suono suo](#un-suono-diverso-per-ogni-indirizzo).
 5. **Ogni indirizzo lo comprime una volta**, nel suo formato e bitrate.
 
 Fino al punto 4 non si perde niente. Abbiamo confrontato quello che esce dalla stazione con il file originale: la differenza è 70 dB sotto la musica, cioè l'arrotondamento del suono a 16 bit.
@@ -41,6 +41,45 @@ Sul computer può restare in una finestra a parte mentre fai altro.
 Un DJ con un programma come BUTT o Mixxx manda un flusso già compresso: anche lì scegli 320 kbit/s. Lo studio nel browser manda Opus a 256 kbit/s.
 
 La diretta video, Telegram e Discord prendono il suono della stazione prima che un indirizzo lo comprima, quindi lo comprimono una volta sola.
+
+## Il suono della stazione, regolato a orecchio
+
+In **Audio > A orecchio** regoli il suono della tua stazione mentre lo ascolti. Quello che provi non lo sente nessun altro: va in onda quando salvi.
+
+1. Premi **Ascolta**. I tuoi brani suonano nel browser, lontano dalla diretta. **Un altro brano** passa al successivo.
+2. Scegli **Da dove partire**: **Voce chiara**, **Caldo**, **Come in FM** o **Morbido**. **Da zero** non cambia ancora niente.
+3. Passa da **Prima** a **Dopo** quante volte vuoi. Prima è come suona oggi la stazione, nello stesso momento dello stesso brano.
+4. Se vuoi fare di più, apri **Equalizzatore**, **Compressore** e **Volume** e muovi i cursori. Quello che muovi si sente dopo circa un terzo di secondo.
+5. Salva. La prima volta la stazione deve riavviarsi, e chi ascolta sente qualche secondo di silenzio. Dopo, quando muovi ancora questo suono e salvi, cambia subito in onda e nessuno viene interrotto.
+
+Un suono più forte sembra sempre migliore, anche quando non lo è. Per questo **Confrontali allo stesso volume** è acceso: il più forte dei due viene abbassato mentre confronti, e la pagina ti dice quanti dB ci sono tra l'uno e l'altro.
+
+Quello che senti è fatto dallo stesso programma, con gli stessi passaggi, del suono in onda. Nella nostra prova i due erano diversi al massimo di 0,2 dB su toni bassi, medi e alti.
+
+Da sapere:
+
+- Il suono che provi arriva al tuo browser senza compressione: circa 3 Mbit/s. Con una connessione lenta la pagina te lo dice e si ferma.
+- Su un server possono provare un suono tre persone insieme, mezz'ora ciascuna. Lavora a bassa priorità, e finisce quando lasci la pagina.
+- Prende il posto della scelta fatta in **Audio > Suono**: una stazione ha l'una o l'altra.
+
+## Un suono diverso per ogni indirizzo
+
+Un indirizzo non deve per forza suonare come la stazione: compatto per chi è in auto, morbido per la notte, senza ritocchi in FLAC. In **Audio > A orecchio** scegli l'indirizzo in **Quale suono**, poi una di queste tre:
+
+- **Come la stazione**: quello che fa finché non lo cambi.
+- **Senza ritocchi**: niente cambia la musica. I brani vengono comunque portati allo stesso volume, se l'hai attivato.
+- **Un suono suo**: quello che regoli in quella pagina, come faresti per tutta la stazione.
+
+Ci arrivi anche da **Audio > Qualità**, nel menu di un indirizzo, con **Cambia come suona**. Anche la qualità automatica (HLS) può avere il suo. Passare da una all'altra delle tre vale dal riavvio della stazione. Per muovere i cursori di un suono già in onda non serve.
+
+Quanto costa e cosa non fa:
+
+- Nella nostra prova ogni suono in più occupa circa il 5% di un core di un processore da PC fisso. Un server più piccolo ne usa di più. **Senza ritocchi** non costa quasi niente.
+- Con **Solo mentre qualcuno ascolta** acceso, il suono di un indirizzo MP3, AAC o HLS viene fatto solo mentre qualcuno lo ascolta. Il primo che arriva sente per circa tre secondi il suono della stazione, poi quello dell'indirizzo, senza salti nella musica.
+- Gli indirizzi Opus, Ogg Vorbis e FLAC sono sempre codificati, quindi il loro suono viene fatto sempre.
+- Quando aggiorni OpenRegia, ogni indirizzo va avanti con il suo suono. Prima di fermarsi, il programma prepara qualche minuto di ogni suono che qualcuno sta ascoltando, e quindi l'aggiornamento dura un po' di più. Se il server è troppo lento per farli tutti o ha poca memoria libera, alcuni indirizzi passano poco a poco al suono della stazione, e riprendono il loro quando l'aggiornamento è finito.
+- La diretta video, le chiamate, le registrazioni e gli indirizzi che ritrasmettono un altro flusso non hanno un suono loro.
+- Il tuo codice Liquidsoap messo appena prima dell'uscita lavora sul suono della stazione, non su quello degli indirizzi.
 
 ## Codificato solo mentre qualcuno ascolta
 

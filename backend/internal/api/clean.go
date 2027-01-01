@@ -30,7 +30,7 @@ func cleanRecording(c *Ctx) error {
 	if err := c.App.CleanRecording(l); err != nil {
 		return err
 	}
-	c.Audit("create", "recording", l.ID, l.RecordingPath, nil)
+	c.Audit("create", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 
@@ -48,7 +48,7 @@ func useClean(c *Ctx) error {
 	if err := c.App.UseClean(l, in.Used); err != nil {
 		return err
 	}
-	c.Audit("edit", "recording", l.ID, l.RecordingPath, map[string]any{"clean_used": in.Used})
+	c.Audit("edit", "recording", l.ID, showName(c, l), map[string]any{"clean_used": in.Used})
 	return c.OK()
 }
 
@@ -60,7 +60,7 @@ func forgetClean(c *Ctx) error {
 	if err := forgetCleanOf(c, l); err != nil {
 		return err
 	}
-	c.Audit("delete", "recording", l.ID, l.CleanPath, nil)
+	c.Audit("delete", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 

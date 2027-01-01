@@ -83,7 +83,7 @@ export function PublicPodcast() {
     <div style={theme.style} className={cx('themed min-h-dvh pb-28', theme.dark ? 'shade-dark' : 'shade-light')}>
       <header className="bg-brand text-on-brand">
         <div className="mx-auto grid max-w-4xl gap-6 px-5 py-8 sm:px-8">
-          <Link to={`/${station}`} className="flex items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
+          <Link to={`/${station}`} className="flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
             <ChevronLeft className="size-4" />
             {pub.data?.nowplaying.station.name ?? t('back_to_the_station')}
           </Link>
@@ -94,7 +94,7 @@ export function PublicPodcast() {
               <p className="font-medium">{pod.author}</p>
             </div>
           </div>
-          <a className="flex items-center gap-2 justify-self-start text-sm font-semibold underline underline-offset-4" href={pod.feed}>
+          <a className="flex min-h-9 items-center gap-2 justify-self-start text-sm font-semibold underline underline-offset-4" href={pod.feed}>
             <Rss className="size-4" />
             {t('rss_feed_for_your_podcast_app')}
           </a>
@@ -131,7 +131,7 @@ export function PublicShow() {
     <div style={theme.style} className={cx('themed min-h-dvh pb-28', theme.dark ? 'shade-dark' : 'shade-light')}>
       <header className="bg-brand text-on-brand">
         <div className="mx-auto grid max-w-4xl gap-6 px-5 py-8 sm:px-8">
-          <Link to={`/${station}`} className="flex items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
+          <Link to={`/${station}`} className="flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4">
             <ChevronLeft className="size-4" />
             {st.name}
           </Link>
@@ -208,22 +208,25 @@ export function EmbedPage() {
   const now = np.now
   const text = (
     <div className="min-w-0 flex-1">
-      <a href={`/${short}`} target="_blank" rel="noreferrer" className="block truncate text-sm font-semibold hover:underline">
-        {np.station.name}
-        <span className="font-normal">, {onAir(np).toLowerCase()}</span>
-      </a>
+      <h1 className="truncate text-sm font-semibold">
+        <a href={`/${short}`} target="_blank" rel="noreferrer" className="hover:underline">
+          {np.station.name}
+          <span className="font-normal">, {onAir(np).toLowerCase()}</span>
+        </a>
+      </h1>
       <p className="truncate text-lg leading-tight font-bold">{now?.title || b.offline_message || '–'}</p>
       <p className="truncate text-sm">{now?.artist}</p>
     </div>
   )
   return (
-    <div style={colors(b.accent, dark)} className="min-h-dvh bg-surface">
+    <main style={colors(b.accent, dark)} className="min-h-dvh bg-surface">
+      {['requests', 'history', 'schedule'].includes(kind) && <h1 className="sr-only">{np.station.name}</h1>}
       {kind === 'bar' ? (
         <div className="flex min-h-dvh items-center gap-3 bg-brand px-3 text-on-brand">
           <PlayButton src={np.online ? src : undefined} className="bg-(--c-on-brand) text-brand" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold">{now?.text || np.station.name}</p>
-            <p className="truncate text-sm">{np.station.name}</p>
+            <h1 className="truncate text-sm">{np.station.name}</h1>
           </div>
           <SendTo small />
           <Volume className="max-sm:hidden" />
@@ -250,7 +253,7 @@ export function EmbedPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   )
 }
 function WeekList({ short, tz }: { short: string; tz: string }) {

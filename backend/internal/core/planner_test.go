@@ -16,7 +16,22 @@ type memItems struct {
 	resets  int
 }
 
-func (m *memItems) Pending(pl *model.Playlist, n int) []plItem { return m.pending[pl.ID] }
+func (m *memItems) Pending(pl *model.Playlist, n int, w want) (out []plItem) {
+	for _, it := range m.pending[pl.ID] {
+		if w.fits(it) {
+			out = append(out, it)
+		}
+	}
+	return
+}
+func (m *memItems) Return(pl *model.Playlist, w want) (any bool) {
+	for _, it := range m.all[pl.ID] {
+		if w.fits(it) && !slices.ContainsFunc(m.pending[pl.ID], func(x plItem) bool { return x.RowID == it.RowID }) {
+			m.pending[pl.ID], any = append(m.pending[pl.ID], it), true
+		}
+	}
+	return
+}
 func (m *memItems) Reset(pl *model.Playlist, _ time.Time) {
 	m.resets++
 	m.pending[pl.ID] = append([]plItem(nil), m.all[pl.ID]...)

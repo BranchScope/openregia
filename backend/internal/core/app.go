@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.11.12"
+var Version = "1.12.1"
 
 type Config struct {
 	DatabaseURL    string
@@ -115,6 +115,7 @@ type appState struct {
 	engines  map[uint]*Engine
 	relays   relayStats
 	load     serverLoad
+	tryouts  tryouts
 	https    httpsState
 	vitals   vitals
 	proxy    frontProxy
@@ -134,11 +135,14 @@ type appState struct {
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
 
-	converting sync.Mutex    // voice messages, one at a time
-	measuring  sync.Mutex    // tempo and key, the same
-	counting   sync.Mutex    // the page of a month, the same
-	posting    sync.Mutex    // and its copies for everybody
-	hunts      map[uint]hunt // searches for doubles, by storage
+	converting sync.Mutex     // voice messages, one at a time
+	measuring  sync.Mutex     // tempo and key, the same
+	pace       atomic.Int64   // milliseconds the last track took
+	counting   sync.Mutex     // the page of a month, the same
+	posting    sync.Mutex     // and its copies for everybody
+	hunts      map[uint]hunt  // searches for doubles, by storage
+	rays       map[uint]*ray  // X-rays of the files, the same
+	seeking    map[uint]*seek // and searches for the missing details
 	cleaning   cleaning
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
@@ -229,7 +233,14 @@ func pgxConfig(address string) (*pgx.ConnConfig, error) {
 
 type slogWriter struct{}
 
-func (slogWriter) Printf(f string, v ...any) { slog.Warn("db", "msg", fmt.Sprintf(f, v...)) }
+func (slogWriter) Printf(f string, v ...any) {
+	for _, x := range v {
+		if err, ok := x.(error); ok && errors.Is(err, context.Canceled) {
+			return // somebody closed the page before its answer: nothing went wrong
+		}
+	}
+	slog.Warn("db", "msg", fmt.Sprintf(f, v...))
+}
 
 func Migrate(db *gorm.DB) error {
 	// Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
@@ -241,6 +252,8 @@ func Migrate(db *gorm.DB) error {
 		db.Exec("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'")
 	}
 	for _, q := range []string{
+		// Up to 1.11.13 an episode made from a track stayed published after the track had been deleted.
+		`UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM media WHERE media.id = episodes.media_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_todo ON song_histories (id) WHERE listen_seconds IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
@@ -267,7 +280,7 @@ func Migrate(db *gorm.DB) error {
 
 func New(cfg Config) (*App, error) {
 	i18n.Load(cfg.LocalesDir)
-	for _, d := range []string{"stations", "art/media", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "prints", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
+	for _, d := range []string{"stations", "art/media", "art/proposed", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "prints", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
 		if err := os.MkdirAll(filepath.Join(cfg.DataDir, d), 0o755); err != nil {
 			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}

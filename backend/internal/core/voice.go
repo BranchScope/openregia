@@ -550,5 +550,6 @@ func (e *Engine) announcement(q *model.QueueItem) (*model.Media, string, error) 
 	if err != nil {
 		return nil, "", err
 	}
-	return e.voiceFile(file), file, nil
+	m, _ := e.voiceFile(file)
+	return m, file, nil
 }

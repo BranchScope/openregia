@@ -127,10 +127,10 @@ export function PrompterPage() {
   const item = r.items[r.index]
   const next = r.items[r.index + 1]
   return (
-    <main className="flex h-dvh flex-col bg-black text-white" data-theme="dark">
+    <main className="dark flex h-dvh flex-col bg-black text-white">
       <header className="grid gap-1 border-b border-white/20 px-4 py-2">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="min-w-0 truncate text-lg font-bold">{item?.title || r.name}</p>
+          <h1 className="min-w-0 truncate text-lg font-bold">{item?.title || r.name}</h1>
           {r.started_at && <p className={cx('num text-3xl font-extrabold', p.left < 0 ? 'text-[#ff6b5e]' : p.left < 15 && 'text-[#ffc65c]')}>{(p.left < 0 ? '+' : '') + clock(Math.abs(p.left))}</p>}
         </div>
         <div className="flex items-baseline justify-between gap-3 text-sm text-white/70">
@@ -138,7 +138,7 @@ export function PrompterPage() {
           {r.started_at ? <Pace r={r} /> : <span>{clock(r.items.reduce((n, x) => n + x.seconds, 0))}</span>}
         </div>
       </header>
-      <div ref={box} onClick={() => setRun(!run)} className="min-h-0 flex-1 overflow-y-auto px-5" style={{ transform: set.mirror ? 'scaleX(-1)' : undefined }}>
+      <div ref={box} tabIndex={0} onClick={() => setRun(!run)} className="min-h-0 flex-1 overflow-y-auto px-5" style={{ transform: set.mirror ? 'scaleX(-1)' : undefined }}>
         <p className="mx-auto max-w-4xl pt-[22dvh] pb-[70dvh] leading-[1.35] font-semibold break-words whitespace-pre-wrap" style={{ fontSize: set.size }}>
           {item?.text || <span className="text-white/50">{item ? t('no_text_here') : t('the_rundown_is_empty')}</span>}
         </p>

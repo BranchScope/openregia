@@ -87,7 +87,7 @@ export function CleanDialog({ rec, title, onClose }: { rec: number; title: strin
                       icon={<Trash2 className="size-4" />}
                       busy={busy === 'del'}
                       onClick={async () => {
-                        if (await confirm({ title: t('delete_the_cleaned_copy'), body: t('the_recording_stays_as_it_is'), action: t('delete'), danger: true })) void act('del', () => api.del(at))
+                        if (await confirm({ title: t('delete_the_cleaned_copy'), body: t('the_recording_stays'), action: t('delete'), danger: true })) void act('del', () => api.del(at))
                       }}
                     >
                       {t('delete')}

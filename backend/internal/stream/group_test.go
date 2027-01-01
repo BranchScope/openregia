@@ -17,7 +17,7 @@ func TestTwoConnectionsOneListener(t *testing.T) {
 	h.OnDisconnect = func(c *Client) { out.Add(1) }
 	h.Sync(1, map[string]int{"a/radio.mp3": 128})
 	m := h.Mount("a/radio.mp3")
-	src := &source{func() {}, time.Now()}
+	src := &source{close: func() {}, since: time.Now()}
 	m.mu.Lock()
 	m.src, m.ctype = src, "audio/mpeg"
 	m.mu.Unlock()

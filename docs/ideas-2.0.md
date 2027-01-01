@@ -1,6 +1,6 @@
 # Version 2.0.0
 
-2.0.0 changes the foundations, so it takes more time and more tests, and other versions come first, from [1.12.0](ideas.md) on. Below are two separate lists: what is already part of 2.0.0, and what waits for a yes.
+2.0.0 changes the foundations, so it takes more time and more tests, and other versions come first, from [1.13.0](ideas.md) on. Below are two separate lists: what is already part of 2.0.0, and what waits for a yes.
 
 ## Decided
 

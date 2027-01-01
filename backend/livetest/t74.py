@@ -36,7 +36,7 @@ class Pg:
         return rows
 pg=Pg(); left=lambda: pg("SELECT datname FROM pg_database WHERE datname LIKE 'openregia\\_trial%' UNION ALL SELECT rolname FROM pg_roles WHERE rolname LIKE 'openregia\\_trial%'")
 # ---- a small S3: it can be off, slow, and give back something else
-box={}; down=False; slow=0; born={}
+box={}; parts={}; down=False; slow=0; born={}
 class S3(http.server.BaseHTTPRequestHandler):
     protocol_version="HTTP/1.1"
     def log_message(s,*a): pass
@@ -61,7 +61,12 @@ class S3(http.server.BaseHTTPRequestHandler):
                     if not m: break
                     o+=b[:m]; b=b[m+2:]
                 b=o
+            if "uploadId" in q: parts[(k,int(q["partNumber"]))]=b; return s.say(200,ETag=et(b))
             box[k]=b; born[k]=time.time(); return s.say(200,ETag=et(b))
+        if s.command=="POST" and "uploads" in q: return s.say(200,f'<InitiateMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>radio</Bucket><Key>{X.escape(k)}</Key><UploadId>u</UploadId></InitiateMultipartUploadResult>'.encode())
+        if s.command=="POST" and "uploadId" in q: # a big file comes in pieces
+            mine=sorted(x for x in parts if x[0]==k); box[k]=b"".join(parts.pop(x) for x in mine); born[k]=time.time()
+            return s.say(200,f'<CompleteMultipartUploadResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Bucket>radio</Bucket><Key>{X.escape(k)}</Key><ETag>{X.escape(et(box[k]))}</ETag></CompleteMultipartUploadResult>'.encode())
         if s.command=="DELETE": box.pop(k,None); return s.say(204)
         if k in box:
             d=box[k]; r=re.match(r"bytes=(\d+)-(\d*)",s.headers.get("Range") or "")
@@ -93,7 +98,7 @@ mine=[];
 def backup(**k): r=c.post(B,k); check("a backup",c.status in (200,201),r); mine.append((k.get("storage_id",0),r["path"])); return r["path"]
 pg("UPDATE playlists SET created_at = now() - interval '2 days' WHERE id = (SELECT min(id) FROM playlists)")
 print("== a good one"); f=backup(media=False); t=test(); p=t["parts"][0]; rows=int(pg("SELECT (SELECT count(*) FROM users)+(SELECT count(*) FROM media)+(SELECT count(*) FROM playlists)+(SELECT count(*) FROM listeners)")[0][0])
-check("it opens, and everything is there",p["error"]=="" and p["file"]==f and p["tables"]>50 and p["rows"]>rows and p["secrets"]>0,p); check("nobody is warned",not trouble(),trouble()); check("the radio's own database is as it was",int(pg("SELECT count(*) FROM playlists")[0][0])==len(c.get(S+"/playlists")))
+check("it opens, and everything is there",p["error"]=="" and p["file"]==f and p["tables"]>50 and p["rows"]>rows and p["secrets"]>0,p); check("nobody is warned",not trouble(),trouble()); check("the radio's own database is as it was",int(pg("SELECT count(*) FROM playlists WHERE station_id=1")[0][0])==len(c.get(S+"/playlists")))
 print("== with the music"); time.sleep(1.1); backup(media=True); p=test()["parts"][0]; n=int(pg("SELECT count(*) FROM media")[0][0]); check("every track is in it",p["error"]=="" and p["tracks"]==n>0,(p,n))
 print("== far away"); st=c.post("/api/storage",{"name":"t74 far","type":"backup","adapter":"s3","s3_endpoint":f"http://{ME}:9774","s3_region":"us-east-1","s3_bucket":"radio","s3_access_key":"k","secret_key":"s","path":"copies","s3_path_style":True}); sid=st["id"]
 c.put("/api/settings",{"backup_storage_id":sid},want=200); t=test(); check("nothing there yet: it says so","t74 far" in why(t),why(t)); check("and the server status too",trouble() and "t74 far" in trouble()[0]["text"],trouble())
