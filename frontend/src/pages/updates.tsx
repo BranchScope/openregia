@@ -25,6 +25,7 @@ export interface Updates {
   state: '' | 'running' | 'done' | 'failed'
   target: string
   bots: '' | 'running' | 'done' | 'failed' // turning on the container of the voice and of the calls
+  http3: '' | 'running' | 'done' | 'failed' // and of that of HTTP/3
   log: string
   night: Night | null
 }

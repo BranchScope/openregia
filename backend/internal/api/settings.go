@@ -31,6 +31,7 @@ func checkSettings(c *Ctx, old, n *core.Settings) error {
 		n.BaseURL, n.HTTPSDomain, n.ForceHTTPS, n.TrustProxy = old.BaseURL, old.HTTPSDomain, old.ForceHTTPS, old.TrustProxy
 		n.SMTPHost, n.SMTPPort, n.SMTPSecure, n.SMTPUser, n.SMTPPassword, n.SMTPFrom, n.SMTPFromName = old.SMTPHost, old.SMTPPort, old.SMTPSecure, old.SMTPUser, old.SMTPPassword, old.SMTPFrom, old.SMTPFromName
 	}
+	n.HTTP3 = old.HTTP3 // it has a switch of its own: see turnHTTP3
 	n.Secret, n.SetupDone, n.BackupLast, n.BackupLastError = old.Secret, true, old.BackupLast, old.BackupLastError
 	n.BackupContinuousID, n.BackupContinuousDays = old.BackupContinuousID, min(max(n.BackupContinuousDays, 1), 90)
 	if n.SMTPPassword == "" {

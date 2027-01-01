@@ -111,6 +111,49 @@ function Certificate({ domain }: { domain: string }) {
   )
 }
 
+interface Http3State {
+  on: boolean
+  domain: boolean
+  here: boolean
+  open: boolean
+  port: string
+  button: boolean
+  state: '' | 'running' | 'done' | 'failed'
+}
+/** It is turned on by itself, without saving the page: a container has to start, and the answer comes after a moment. */
+function Http3({ domain }: { domain: string }) {
+  const qc = useQueryClient()
+  const { run, busy } = useAction()
+  const h = useQuery({ queryKey: ['http3'], queryFn: () => api.get<Http3State>('/system/http3'), refetchInterval: (x) => (x.state.data?.state === 'running' ? 3000 : x.state.data?.on && !x.state.data.open ? 15_000 : false) }).data
+  if (!h) return null
+  const turn = (on: boolean) => void run('http3', async () => qc.setQueryData(['http3'], await api.post<Http3State>('/system/http3', { on })))
+  return (
+    <div className="grid gap-3">
+      <Switch checked={h.on} disabled={!!busy || h.state === 'running'} onChange={turn} label={t('who_changes_network_goes_on_listening')} help={t('http3_keeps_the_connection', { port: h.port })} />
+      {h.on &&
+        (h.state === 'running' ? (
+          <Notice tone="neutral">{t('it_is_starting')}</Notice>
+        ) : h.open ? (
+          <Notice tone="ok">{t('http3_works_browsers_are_told')}</Notice>
+        ) : h.here ? (
+          <Notice tone="amber">{h.domain ? t('nobody_answers_at_udp_port', { port: h.port, domain }) : t('http3_needs_the_domain_first')}</Notice>
+        ) : (
+          <Notice>
+            <p>{h.state === 'failed' ? t('http3_did_not_start') : t('the_part_for_http3_is_off')}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <CopyText text="./openregia.sh http3 on" />
+              {h.button && (
+                <Button small busy={!!busy} onClick={() => turn(true)}>
+                  {t('turn_it_on_from_here')}
+                </Button>
+              )}
+            </div>
+          </Notice>
+        ))}
+    </div>
+  )
+}
+
 export function SystemPage() {
   const f = useSettings()
   const me = useMe().data!
@@ -167,6 +210,7 @@ export function SystemPage() {
           </Field>
           <Certificate domain={f.v.https_domain} />
           <Switch {...f.flag('force_https')} label={t('always_send_visitors_to_https')} help={t('it_only_starts_when_the_certificate')} />
+          <Http3 domain={f.v.https_domain} />
           <Switch {...f.flag('trust_proxy')} label={t('theres_another_proxy_in_front')} help={t('takes_listeners_addresses_from_what')} />
         </Section>}
         <Section title={t('statistics_and_privacy')}>

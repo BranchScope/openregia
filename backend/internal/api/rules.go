@@ -49,7 +49,11 @@ func (s *Server) onlyHTTPS(w http.ResponseWriter, r *http.Request) (sent bool) {
 	if st.HTTPSDomain == "" || !strings.EqualFold(r.Host, st.HTTPSDomain) {
 		return false
 	}
-	switch secure := s.app.Secure(r); {
+	secure := s.app.Secure(r)
+	if secure && s.app.CertReady() {
+		s.app.SayHTTP3(w, r)
+	}
+	switch {
 	case secure && !st.ForceHTTPS: // whoever changed their mind must be able to come back
 		w.Header().Set("Strict-Transport-Security", "max-age=0")
 	case secure && s.app.CertReady():

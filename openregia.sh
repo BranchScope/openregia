@@ -28,6 +28,7 @@ usage() {
                                         encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
+  http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
   uninstall                             stop everything; asks before deleting data
 
@@ -140,6 +141,7 @@ address() { # how to reach this server
 
 front() { # nginx reads its file again only if it is another one. Who is connected stays connected
   dc up -d --wait nginx || return 1
+  if [ -n "${1:-}" ] && [ -n "$(dc ps -q http3 2>/dev/null)" ] && ! cmp -s "$1/nginx/http3.conf" nginx/http3.conf; then dc up -d --force-recreate http3 || true; fi
   [ -z "${1:-}" ] || ! cmp -s "$1/nginx/nginx.conf" nginx/nginx.conf || return 0
   dc config nginx | grep '^ *- nginx$' >/dev/null || { dc up -d --force-recreate --wait nginx; return; } # somebody starts it their own way
   dc exec -T nginx nginx -t -q && dc exec -T nginx nginx -s reload
@@ -312,6 +314,19 @@ cmd_bots() {
   esac
 }
 
+cmd_http3() { # on its own, and not with the rest: if the port is taken nobody else has to notice
+  need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
+  case "${1:-}" in
+    on)
+      if ! dc --profile http3 up -d --wait --no-deps http3; then
+        dc --profile http3 rm -sf http3; die "HTTP/3 did not start, and everything else goes on as before. If you see \"address already in use\" above, another program, a VPN perhaps, owns that UDP port."
+      fi
+      profile http3 on; say "HTTP/3 is running. Open UDP port 443 in the firewall too, and turn the switch on under System > Settings." ;;
+    off) dc --profile http3 rm -sf http3; profile http3 off; say "HTTP/3 is off: the browsers go on with HTTP/2." ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
 cmd_updates() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
   case "${1:-}" in
@@ -326,9 +341,9 @@ cmd_updates() {
 
 cmd_uninstall() {
   need_docker
-  dc --profile bots --profile updates down --remove-orphans
+  dc --profile bots --profile http3 --profile updates down --remove-orphans
   say "OpenRegia is stopped. Your data (music, settings, statistics) is still here."
-  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc --profile bots --profile updates down -v; say "Data deleted."; fi
+  if OPENREGIA_YES='' ask "Delete the data too? It cannot be recovered."; then dc --profile bots --profile http3 --profile updates down -v; say "Data deleted."; fi
 }
 
 main() {
@@ -339,7 +354,7 @@ main() {
     stop) need_docker; dc stop ;;
     restart) # not the carrier and nginx, which keep listeners and lives connected
       need_docker
-      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
+      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx -e http3 | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
       finish ;;
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;
@@ -348,6 +363,7 @@ main() {
     recovery-code) need_docker; dc exec -T openregia openregia recovery-code ;;
     reset-password) need_docker; [ -n "${2:-}" ] || { usage; exit 1; }; dc exec openregia openregia reset-password "$2" ;;
     bots) cmd_bots "${2:-}" ;;
+    http3) cmd_http3 "${2:-}" ;;
     updates) cmd_updates "${2:-}" ;;
     uninstall) cmd_uninstall ;;
     *) usage ;;

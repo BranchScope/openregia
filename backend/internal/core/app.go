@@ -51,6 +51,7 @@ type Config struct {
 	PublicStream   string // public port for DJs and players
 	PublicShout    string
 	PublicSFTP     string
+	PublicHTTP3    string
 	KeyDir         string // the key of the secrets: never in the database, never in a backup
 	CertDir        string // HTTPS certificates: nginx reads them too
 	ACMEDirectory  string // who issues the certificates; empty = Let's Encrypt
@@ -81,7 +82,7 @@ func LoadConfig() Config {
 		HTTPAddr: env("HTTP_ADDR", ":8080"), HTTPSAddr: env("HTTPS_ADDR", ":8443"),
 		StreamAddr: env("STREAM_ADDR", ":8000"), ShoutAddr: env("SHOUTCAST_ADDR", ":8001"), SFTPAddr: env("SFTP_ADDR", ":2022"),
 		InternalAddr: "127.0.0.1:6010", SRTAddr: "127.0.0.1:6011", PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
-		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
+		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"), PublicHTTP3: port(env("PUBLIC_HTTP3_PORT", "443")),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), CrowdAddress: os.Getenv("CROWD_ADDRESS"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
@@ -103,6 +104,7 @@ type appState struct {
 	standby atomic.Pointer[Standby] // nil on a main server
 	Hub     *stream.Hub
 	lounges lounges // of who listens together
+	h3      http3
 	Bus     *Bus
 	Geo     *Geo
 	Jobs    *Jobs
@@ -496,6 +498,7 @@ type Settings struct {
 	TrustProxy     bool   `json:"trust_proxy"`
 	HTTPSDomain    string `json:"https_domain"`
 	ForceHTTPS     bool   `json:"force_https"`
+	HTTP3          bool   `json:"http3"`           // see http3.go
 	AnalyticsLevel string `json:"analytics_level"` // full, anonymous, none
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`

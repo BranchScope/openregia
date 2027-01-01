@@ -51,6 +51,7 @@ services:
       PUBLIC_IP: ${PUBLIC_IP:-}
       PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
       PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
+      PUBLIC_HTTP3_PORT: ${HTTP3_PORT:-${HTTPS_PORT:-443}}
     ports:
       - "${STREAM_PORT:-8000}:8000/udp" # the one for TCP belongs to the carrier
       - "${SHOUTCAST_PORT:-8001}:8001"
@@ -100,6 +101,26 @@ services:
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    logging: *logs
+
+  http3: # optional: whoever changes network goes on listening. Turn it on with ./openregia.sh http3 on
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
+    profiles: [http3]
+    restart: unless-stopped
+    user: "100:101"
+    ports:
+      - "${HTTP3_PORT:-${HTTPS_PORT:-443}}:8443/udp"
+    volumes:
+      - ./nginx/http3.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/waiting.html:/etc/nginx/pages/waiting.html:ro
+      - certs:/certs:ro
+    entrypoint: [nginx, -g, "daemon off;"]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits:
+      nofile: 65536
     logging: *logs
 
   updater: # optional: the "Update" button of the control panel. Turn it on with ./openregia.sh updates on

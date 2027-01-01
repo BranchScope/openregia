@@ -2694,7 +2694,14 @@
     "first_to_give_in_tried": "Fin lì non cede niente; oltre dieci volte il numero provato si tirerebbe a indovinare.",
     "more_was_not_tried": "Niente, fin dove si è provato",
     "the_test_could_not_be_done_when": "La prova non si è potuta fare {when}: il backup non è stato aperto.",
-    "not_tried": "Non provato"
+    "not_tried": "Non provato",
+    "who_changes_network_goes_on_listening": "Chi cambia rete continua ad ascoltare (HTTP/3)",
+    "http3_keeps_the_connection": "Un telefono che passa dal Wi-Fi al 5G tiene il suo collegamento con la radio, e su una buona linea la pagina si apre un po' prima. Serve la porta UDP {port} aperta. Chi non può usarlo continua come prima.",
+    "http3_works_browsers_are_told": "Funziona: ai browser viene detto che possono usarlo.",
+    "nobody_answers_at_udp_port": "È acceso, ma alla porta UDP {port} di {domain} non risponde nessuno. Aprila nel firewall del server, nel router o nel pannello di chi ti affitta il server. Fino ad allora i browser continuano con HTTP/2.",
+    "http3_needs_the_domain_first": "È acceso. Comincia a funzionare quando il dominio ha il suo certificato.",
+    "the_part_for_http3_is_off": "La parte di OpenRegia che risponde è spenta. Esegui questo una volta sul server, nella cartella di OpenRegia:",
+    "http3_did_not_start": "Non è partito: forse un altro programma, magari una VPN, usa quella porta UDP. Esegui questo sul server per leggere il motivo:"
   },
   "users_and_roles": {
     "live_shows_only": "Solo diretta",
@@ -4099,7 +4106,9 @@
     "listen_to_an_hour_of_what_went_on_air": "Ascolta un'ora di quello che è andato in onda",
     "a_device_that_listens_together": "Un dispositivo che ascolta insieme ad altri: quando deve suonare ognuno",
     "the_clock_of_the_server": "L'orologio del server, in millisecondi",
-    "the_link_to_listen_together": "Il link di una stanza per ascoltare insieme, con il suo codice QR"
+    "the_link_to_listen_together": "Il link di una stanza per ascoltare insieme, con il suo codice QR",
+    "http3_and_whether_it_gets_through": "HTTP/3, e se riesce a passare",
+    "turn_http3_on_or_off": "Accendi o spegni HTTP/3"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -6608,7 +6617,11 @@
     "files_can_be_written_and_read": "I file si salvano e si leggono bene",
     "what_was_read_isnt_what_was_written": "Quello che si legge non è quello che era stato salvato",
     "no_email_server": "Nessun server di posta",
-    "without_it_forgotten_passwords_cant_be_recovered": "Senza, chi dimentica la password non può recuperarla da solo."
+    "without_it_forgotten_passwords_cant_be_recovered": "Senza, chi dimentica la password non può recuperarla da solo.",
+    "udp_port_is_open_http3_works": "La porta UDP {port} è aperta: HTTP/3 funziona",
+    "udp_port_is_closed": "La porta UDP {port} è chiusa: i browser continuano con HTTP/2",
+    "http3_is_not_running": "HTTP/3 è acceso, ma la parte che risponde non è in funzione",
+    "browsers_use_http2_meanwhile": "Intanto i browser usano HTTP/2. Sul server: ./openregia.sh http3 on"
   },
   "posters": {
     "tomorrow": "Domani",

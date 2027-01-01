@@ -161,6 +161,18 @@ func (e *Engine) checkOutside(ctx context.Context) []Check {
 		list = append(list, door(i18n.Note("dj"), a.Cfg.PublicStream))
 	}
 	list = append(list, door("SFTP", a.Cfg.PublicSFTP))
+	if s := a.Settings(); s.HTTP3 && s.HTTPSDomain != "" {
+		list = append(list, func() []Check {
+			h := a.HTTP3(ctx)
+			switch {
+			case h.Open:
+				return []Check{{Level: "ok", Title: i18n.Note("udp_port_is_open_http3_works", "port", h.Port)}}
+			case h.Here:
+				return []Check{{"warning", i18n.Note("udp_port_is_closed", "port", h.Port), i18n.Note("open_it_where_the_server_is"), "/system", i18n.Note("open_the_settings")}}
+			}
+			return []Check{{"warning", i18n.Note("http3_is_not_running"), i18n.Note("browsers_use_http2_meanwhile"), "/system", i18n.Note("open_the_settings")}}
+		})
+	}
 	return together(list...)
 }
 

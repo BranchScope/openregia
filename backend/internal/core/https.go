@@ -256,6 +256,9 @@ type frontProxy struct {
 	mu  sync.Mutex
 	ips map[string]bool
 	at  time.Time
+
+	http3   string // the address of the container of HTTP/3, if it is there
+	http3At time.Time
 }
 
 func (a *App) fromProxy(remote string) bool {
@@ -281,7 +284,28 @@ func (a *App) fromProxy(remote string) bool {
 		}
 		p.at = time.Now()
 	}
-	return p.ips[host]
+	if p.ips[host] {
+		return true
+	}
+	// The one of HTTP/3 is looked for only when somebody unknown comes from inside: most servers do not have it, and the question
+	// would go out to the internet. With a dot at the end, or a domain of the server could answer in its place.
+	if ip, err := netip.ParseAddr(host); err != nil || !ip.Unmap().IsPrivate() {
+		return false
+	}
+	again := 5 * time.Second
+	if p.http3 == "" && !a.Settings().HTTP3 {
+		again = 5 * time.Minute // without internet the question takes a while, and everybody waits for it
+	}
+	if age := time.Since(p.http3At); p.http3 == host && age > 30*time.Second || p.http3 != host && age > again {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		p.http3 = ""
+		if l, err := net.DefaultResolver.LookupHost(ctx, "http3."); err == nil && len(l) > 0 {
+			p.http3 = l[0]
+		}
+		p.http3At = time.Now()
+	}
+	return p.http3 == host
 }
 
 // Networks Cloudflare calls the sites it protects from (https://www.cloudflare.com/ips/).

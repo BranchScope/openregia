@@ -107,7 +107,7 @@ To update from the control panel, run this once on the server:
 
 From then on the page has a button that does the same things, and shows them step by step. On Windows the command is `.\openregia.ps1 updates on`.
 
-The button needs a small extra container that is allowed to use Docker, which on a server means being allowed to do everything. For this reason it is off until you ask for it, nobody can reach it from the network, and OpenRegia can only ask it for two things: to install a version that is on GitHub, and to turn the container of the [voice](between-the-songs.md#announcements) and of the [calls](calls.md) on or off. To remove it: `./openregia.sh updates off`.
+The button needs a small extra container that is allowed to use Docker, which on a server means being allowed to do everything. For this reason it is off until you ask for it, nobody can reach it from the network, and OpenRegia can only ask it for two things: to install a version that is on GitHub, and to turn two containers on or off, that of the [voice](between-the-songs.md#announcements) and of the [calls](calls.md), and that of [HTTP/3](#whoever-changes-network-goes-on-listening). To remove it: `./openregia.sh updates off`.
 
 ### By itself, at night
 
@@ -133,3 +133,35 @@ Good to know:
 - When the new version does not start, the music set aside goes on while OpenRegia goes back. When it starts but a station is silent, who is listening stays connected and hears nothing for about four minutes: three to be sure, and one to go back. What happened in those few minutes, such as tracks played and messages, is lost with the data of the new version.
 - A station that rebroadcasts another stream all day long never leaves a good moment. In that case update with the button.
 - It checks that there is sound, not that everything else works as before.
+
+## Whoever changes network goes on listening
+
+_From version 1.14.0._ **System > Settings > Whoever changes network goes on listening (HTTP/3).** It is off until you turn it on.
+
+With HTTP/3 a phone that leaves the house, and goes from Wi-Fi to 5G, keeps the connection it had with the radio instead of making a new one. It needs a [domain with HTTPS](../README.md#your-domain-and-https).
+
+1. Open UDP port 443 in the firewall of the server, and in the router if there is one. It is another door than TCP port 443, which is open already: `sudo ufw allow 443/udp`.
+2. Turn the switch on. If you update [with the button](#with-a-button) that is all. Otherwise run this once on the server, in the folder of OpenRegia:
+
+```bash
+./openregia.sh http3 on
+```
+
+The page says whether the port is open, and so does the [check-up](#check-up). Browsers are told about HTTP/3 only while it is: until then, and for whoever has a network that blocks it, everything goes on with HTTP/2. To take it away, turn the switch off and run `./openregia.sh http3 off`.
+
+What we measured, with Chromium:
+
+| | HTTP/2 | HTTP/3 |
+|---|---|---|
+| The address of the listener changes, and nobody says so: seconds without sound | 25 or more | 0 |
+| The page opens, on a good line (40 ms there and back) | 0.44 s | 0.40 s |
+| The same, 80 ms there and back and 1% of the packets lost | 0.88 s | 0.85 s |
+| The same, with 3% lost | 1.1 s | 1.1 to 1.7 s |
+
+Good to know:
+
+- It helps who moves. Where the line loses a lot, the page does not open sooner.
+- We changed the address in a trial network, not with a phone in the street. What an iPhone does is not tried.
+- Some routers do not let a server at home reach itself from outside. There OpenRegia cannot tell that the port is open, and browsers stay on HTTP/2.
+- With another proxy in front, such as Cloudflare, it is that one that talks with the browsers: turn HTTP/3 on there.
+- If another program owns the UDP port, often a VPN, only this part does not start. Write another number in `.env`, such as `HTTP3_PORT=444`, and open that one. Keep it below 1024: Chrome ignores the higher ones.

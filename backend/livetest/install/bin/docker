@@ -14,6 +14,7 @@ case "$a" in
   "inspect -f {{.Image}}"*) cat >/dev/null; echo "sha256:old ghcr.io/branchscope/openregia:latest" ;;
   "compose stop openregia") echo off > $ST/radio ;;
   "compose up -d --force-recreate --wait nginx") touch $ST/recreated ;;
+  "compose --profile http3 up"*) bad http3 ;;
   "compose up"*) bad up; echo on > $ST/radio; grep -c NEW docker-compose.yml > $ST/with; true ;;
   "compose config nginx") printf '    entrypoint:\n      - nginx\n'; for i in $(seq 1 20000); do echo "      - more"; done ;;
   "compose config --images") ;;

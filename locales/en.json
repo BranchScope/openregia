@@ -2686,7 +2686,14 @@
     "first_to_give_in_tried": "Nothing gives in up to there; beyond ten times what was tried, it would be guessing.",
     "more_was_not_tried": "Nothing, as far as tried",
     "the_test_could_not_be_done_when": "The test could not be done {when}: the backup was not opened.",
-    "not_tried": "Not tried"
+    "not_tried": "Not tried",
+    "who_changes_network_goes_on_listening": "Whoever changes network goes on listening (HTTP/3)",
+    "http3_keeps_the_connection": "A phone that goes from Wi-Fi to 5G keeps its connection with the radio, and on a good line the page opens a little sooner. It needs UDP port {port} open. Whoever cannot use it goes on as before.",
+    "http3_works_browsers_are_told": "It works: browsers are told that they can use it.",
+    "nobody_answers_at_udp_port": "It is running, but nobody answers at UDP port {port} of {domain}. Open it in the firewall of the server, in the router or in the panel of whoever rents you the server. Until then browsers go on with HTTP/2.",
+    "http3_needs_the_domain_first": "It is running. It starts to work when the domain has its certificate.",
+    "the_part_for_http3_is_off": "The part of OpenRegia that answers is off. Run this once on the server, in the folder of OpenRegia:",
+    "http3_did_not_start": "It did not start: another program, a VPN perhaps, may own that UDP port. Run this on the server to read why:"
   },
   "users_and_roles": {
     "live_shows_only": "Live shows only",
@@ -4091,7 +4098,9 @@
     "listen_to_an_hour_of_what_went_on_air": "Listen to an hour of what went on air",
     "a_device_that_listens_together": "A device that listens together with others: when everybody has to play",
     "the_clock_of_the_server": "The clock of the server, in milliseconds",
-    "the_link_to_listen_together": "The link of a room to listen together, with its QR code"
+    "the_link_to_listen_together": "The link of a room to listen together, with its QR code",
+    "http3_and_whether_it_gets_through": "HTTP/3, and whether it gets through",
+    "turn_http3_on_or_off": "Turn HTTP/3 on or off"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -6600,7 +6609,11 @@
     "files_can_be_written_and_read": "Files are saved and read well",
     "what_was_read_isnt_what_was_written": "What was read isn't what had been saved",
     "no_email_server": "No email server",
-    "without_it_forgotten_passwords_cant_be_recovered": "Without it, those who forget their password can't recover it by themselves."
+    "without_it_forgotten_passwords_cant_be_recovered": "Without it, those who forget their password can't recover it by themselves.",
+    "udp_port_is_open_http3_works": "UDP port {port} is open: HTTP/3 works",
+    "udp_port_is_closed": "UDP port {port} is closed: browsers go on with HTTP/2",
+    "http3_is_not_running": "HTTP/3 is on, but the part that answers is not running",
+    "browsers_use_http2_meanwhile": "Meanwhile browsers use HTTP/2. On the server: ./openregia.sh http3 on"
   },
   "posters": {
     "tomorrow": "Tomorrow",

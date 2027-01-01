@@ -38,7 +38,8 @@ type Updates struct {
 	Way       string     `json:"way"` // button, command, source
 	State     string     `json:"state"`
 	Target    string     `json:"target"`
-	Bots      string     `json:"bots"` // the same as state, for the last time the container of the bots was turned on or off
+	Bots      string     `json:"bots"`  // the same as state, for the last time the container of the bots was turned on or off
+	HTTP3     string     `json:"http3"` // and of that of HTTP/3
 	Log       string     `json:"log"`
 	Night     *Night     `json:"night"`
 }
@@ -183,10 +184,14 @@ func (a *App) Updates() Updates {
 		b, _ := os.ReadFile(filepath.Join(updatesDir(), "request"))
 		u.State, u.Target, u.Log = "running", strings.TrimPrefix(string(b), "auto "), ""
 	}
-	if strings.HasPrefix(u.Target, "bots ") {
-		u.Bots, u.State, u.Target, u.Log = u.State, "", "", ""
-		if u.Bots == "done" && !fresh("state", 2*time.Minute) {
-			u.Bots = ""
+	if what, _, ok := strings.Cut(u.Target, " "); ok && (what == "bots" || what == "http3") {
+		x := &u.Bots
+		if what == "http3" {
+			x = &u.HTTP3
+		}
+		*x, u.State, u.Target, u.Log = u.State, "", "", ""
+		if *x == "done" && !fresh("state", 2*time.Minute) {
+			*x = ""
 		}
 	} else if !numbered.MatchString(u.Target) {
 		u.Target = ""
@@ -200,7 +205,7 @@ func (a *App) Update(version string) error {
 	if u.Way != "button" {
 		return i18n.Err("updates_from_here_are_off")
 	}
-	if u.State == "running" || u.Bots == "running" {
+	if u.State == "running" || u.Bots == "running" || u.HTTP3 == "running" {
 		return i18n.Err("an_update_is_already_running")
 	}
 	for _, n := range u.News {
@@ -216,7 +221,7 @@ func (a *App) TurnBots(on bool) error {
 	switch u := a.Updates(); {
 	case u.Way != "button":
 		return i18n.Err("updates_from_here_are_off")
-	case u.State == "running" || u.Bots == "running":
+	case u.State == "running" || u.Bots == "running" || u.HTTP3 == "running":
 		return i18n.Err("an_update_is_already_running")
 	case on:
 		return askHelper("bots on")

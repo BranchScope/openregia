@@ -37,6 +37,7 @@ Usage: .\openregia.ps1 COMMAND
                                         encrypted backups if this server gets lost
   reset-password EMAIL                  choose a new password for a user
   bots on | off                         play the station in Telegram and Discord calls
+  http3 on | off                        whoever changes network goes on listening (UDP port 443)
   updates on | off                      update from the control panel, with a button
   uninstall                             stop everything; asks before deleting data
 
@@ -155,6 +156,7 @@ function Start-Radio {
 
 function Update-Front($before) { # nginx reads its file again only if it is another one. Who is connected stays connected
   docker compose up -d --wait nginx
+  if ($before -and (docker compose ps -q http3) -and (Test-Path "$before\nginx\http3.conf") -and (Get-FileHash "$before\nginx\http3.conf").Hash -ne (Get-FileHash nginx\http3.conf).Hash) { docker compose up -d --force-recreate http3 }
   if ($LASTEXITCODE -ne 0) { return }
   if ($before -and (Get-FileHash "$before\nginx\nginx.conf").Hash -eq (Get-FileHash nginx\nginx.conf).Hash) { return }
   if (-not ((docker compose config nginx) -match '^ *- nginx$')) { # somebody starts it their own way
@@ -332,6 +334,25 @@ function Set-Bots {
   }
 }
 
+function Set-Http3 { # on its own, and not with the rest: if the port is taken nobody else has to notice
+  if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
+  Assert-Docker
+  if (-not (Test-Path $EnvFile)) { Stop-Script 'OpenRegia is not installed here: use .\openregia.ps1 install' }
+  if ($Argument -eq 'on') {
+    docker compose --profile http3 up -d --wait --no-deps http3
+    if ($LASTEXITCODE -ne 0) {
+      docker compose --profile http3 rm -sf http3
+      Stop-Script 'HTTP/3 did not start, and everything else goes on as before. If you see "address already in use" above, another program, a VPN perhaps, owns that UDP port.'
+    }
+    Set-Profile 'http3' $true
+    Write-Host 'HTTP/3 is running. Open UDP port 443 in the firewall too, and turn the switch on under System > Settings.'
+  } else {
+    docker compose --profile http3 rm -sf http3
+    Set-Profile 'http3' $false
+    Write-Host 'HTTP/3 is off: the browsers go on with HTTP/2.'
+  }
+}
+
 function Set-Updates {
   if ($Argument -notin 'on', 'off') { Show-Usage; exit 1 }
   Assert-Docker
@@ -355,9 +376,9 @@ function Set-Updates {
 
 function Uninstall-Radio {
   Assert-Docker
-  docker compose --profile bots --profile updates down --remove-orphans
+  docker compose --profile bots --profile http3 --profile updates down --remove-orphans
   Write-Host 'OpenRegia is stopped. Your data (music, settings, statistics) is still here.'
-  if (Confirm-Choice 'Delete the data too? It cannot be recovered.' -Always) { docker compose --profile bots --profile updates down -v; Write-Host 'Data deleted.' }
+  if (Confirm-Choice 'Delete the data too? It cannot be recovered.' -Always) { docker compose --profile bots --profile http3 --profile updates down -v; Write-Host 'Data deleted.' }
 }
 
 switch ($Command) {
@@ -367,7 +388,7 @@ switch ($Command) {
   'stop' { Assert-Docker; docker compose stop }
   'restart' { # not the carrier and nginx, which keep listeners and lives connected
     Assert-Docker
-    $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx' })
+    $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx', 'http3' })
     if ($on) { docker compose restart @on; Update-Front } else { docker compose up -d --wait }
     Show-Address
   }
@@ -378,6 +399,7 @@ switch ($Command) {
   'recovery-code' { Assert-Docker; docker compose exec -T openregia openregia recovery-code }
   'reset-password' { if (-not $Argument) { Show-Usage; exit 1 }; Assert-Docker; docker compose exec openregia openregia reset-password $Argument }
   'bots' { Set-Bots }
+  'http3' { Set-Http3 }
   'updates' { Set-Updates }
   'uninstall' { Uninstall-Radio }
   default { Show-Usage }

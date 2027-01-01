@@ -28,6 +28,8 @@ func (s *Server) systemRoutes() {
 	s.handle("POST", "/api/system/updates/check", "super", "look_for_updates_now", s.lookForUpdates)
 	s.handle("POST", "/api/system/updates", "super", "install_an_update", installUpdate)
 	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
+	s.handle("GET", "/api/system/http3", "super", "http3_and_whether_it_gets_through", func(c *Ctx) error { return c.JSON(c.App.HTTP3(c.R.Context())) })
+	s.handle("POST", "/api/system/http3", "super", "turn_http3_on_or_off", turnHTTP3)
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
 	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
 	s.handle("GET", "/api/system/crowd", "user", "how_many_listeners_the_server_can_take", func(c *Ctx) error {
@@ -103,6 +105,18 @@ func turnBots(c *Ctx) error {
 	}
 	c.Audit("update", "system", "", "bots: "+strconv.FormatBool(in.On), nil)
 	return c.JSON(c.App.Updates())
+}
+
+func turnHTTP3(c *Ctx) error {
+	var in struct{ On bool }
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if err := c.App.TurnHTTP3(in.On); err != nil {
+		return err
+	}
+	c.Audit("update", "system", "", "HTTP/3: "+strconv.FormatBool(in.On), nil)
+	return c.JSON(c.App.HTTP3(c.R.Context()))
 }
 
 func systemLog(c *Ctx) error {

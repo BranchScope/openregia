@@ -107,7 +107,7 @@ Per aggiornare dal pannello di controllo, esegui questo una volta sul server:
 
 Da quel momento la pagina ha un pulsante che fa le stesse cose e le mostra un passo alla volta. Su Windows il comando è `.\openregia.ps1 updates on`.
 
-Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto due cose: installare una versione che sta su GitHub, e accendere o spegnere il contenitore della [voce](between-the-songs.md#annunci) e delle [chiamate](calls.md). Per toglierlo: `./openregia.sh updates off`.
+Il pulsante ha bisogno di un piccolo contenitore aggiuntivo che può usare Docker, e su un server questo vuol dire poter fare tutto. Per questo è spento finché non lo chiedi, dalla rete nessuno può raggiungerlo, e OpenRegia può chiedergli soltanto due cose: installare una versione che sta su GitHub, e accendere o spegnere due contenitori, quello della [voce](between-the-songs.md#annunci) e delle [chiamate](calls.md) e quello di [HTTP/3](#chi-cambia-rete-continua-ad-ascoltare). Per toglierlo: `./openregia.sh updates off`.
 
 ### Da solo, di notte
 
@@ -133,3 +133,35 @@ Buono a sapersi:
 - Se la versione nuova non parte, mentre OpenRegia torna indietro continua la musica messa da parte. Se parte ma una stazione è muta, chi ascolta resta collegato e non sente niente per circa quattro minuti: tre per esserne sicuri, uno per tornare indietro. Quello che è successo in quei pochi minuti, come i brani passati e i messaggi, si perde con i dati della versione nuova.
 - Una stazione che ritrasmette un altro flusso tutto il giorno non lascia mai un momento buono. In quel caso aggiorna con il pulsante.
 - Controlla che ci sia il suono, non che tutto il resto funzioni come prima.
+
+## Chi cambia rete continua ad ascoltare
+
+_Dalla versione 1.14.0._ **Sistema > Impostazioni > Chi cambia rete continua ad ascoltare (HTTP/3).** È spento finché non lo accendi.
+
+Con HTTP/3 un telefono che esce di casa, e passa dal Wi-Fi al 5G, tiene il collegamento che aveva con la radio invece di farne uno nuovo. Serve un [dominio con HTTPS](../../README.it.md#dominio-e-https).
+
+1. Apri la porta UDP 443 nel firewall del server, e nel router se c'è. È una porta diversa dalla TCP 443, che è già aperta: `sudo ufw allow 443/udp`.
+2. Accendi l'interruttore. Se aggiorni [con il pulsante](#con-un-pulsante) è tutto. Altrimenti esegui questo una volta sul server, nella cartella di OpenRegia:
+
+```bash
+./openregia.sh http3 on
+```
+
+La pagina dice se la porta è aperta, e lo dice anche il [check-up](#check-up). I browser vengono avvisati di HTTP/3 solo finché lo è: fino ad allora, e per chi ha una rete che lo blocca, tutto continua con HTTP/2. Per toglierlo spegni l'interruttore ed esegui `./openregia.sh http3 off`.
+
+Quello che abbiamo misurato, con Chromium:
+
+| | HTTP/2 | HTTP/3 |
+|---|---|---|
+| L'indirizzo di chi ascolta cambia, e nessuno lo dice: secondi senza suono | 25 o più | 0 |
+| La pagina si apre, su una buona linea (40 ms andata e ritorno) | 0,44 s | 0,40 s |
+| Lo stesso, 80 ms andata e ritorno e l'1% dei pacchetti perso | 0,88 s | 0,85 s |
+| Lo stesso, con il 3% perso | 1,1 s | da 1,1 a 1,7 s |
+
+Da sapere:
+
+- Aiuta chi si sposta. Dove la linea perde molto, la pagina non si apre prima.
+- L'indirizzo l'abbiamo cambiato in una rete di prova, non con un telefono per strada. Che cosa fa un iPhone non è provato.
+- Alcuni router non lasciano che un server in casa raggiunga sé stesso da fuori. Lì OpenRegia non può sapere che la porta è aperta, e i browser restano su HTTP/2.
+- Con un altro proxy davanti, come Cloudflare, è lui che parla con i browser: accendi HTTP/3 lì.
+- Se la porta UDP è di un altro programma, spesso una VPN, non parte solo questa parte. Scrivi un altro numero in `.env`, come `HTTP3_PORT=444`, e apri quello. Resta sotto 1024: Chrome ignora quelli più alti.

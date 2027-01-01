@@ -31,6 +31,8 @@ new "install: the data of an old one, without its .env"; rm .env; cp docker-comp
 new "install: the first time"; rm .env; go install --unsigned; check "it starts, with a password" '[ $code = 0 ] && grep -q "^POSTGRES_PASSWORD=[0-9a-f]\{48\}$" .env && [ "$(stat -c %a .env)" = 600 ]'
 new "restart: nothing is on"; echo off > $ST/radio; go restart; check "it starts" '[ $code = 0 ] && [ "$(cat $ST/radio)" = on ]'
 new "restart: on"; go restart; check "the carrier and nginx stay" 'grep -qx "compose restart openregia postgres" $ST/restarted'
+new "HTTP/3: all well"; go http3 on; check "only that container starts, and it stays on" '[ $code = 0 ] && grep -qx "compose --profile http3 up -d --wait --no-deps http3" $ST/log && ! grep -q "^compose up" $ST/log && grep -qx COMPOSE_PROFILES=http3 .env'; go http3 off; check "and off" '[ $code = 0 ] && grep -qx COMPOSE_PROFILES= .env'
+new "HTTP/3: the port is taken"; touch $ST/fail-http3; go http3 on; check "nothing else changes, and the next update does not trip on it" '[ $code != 0 ] && ! grep -q http3 .env && [ "$(cat $ST/radio)" = on ] && grep -q "rm -sf http3" $ST/log'
 new "an .env written on Windows"; printf 'POSTGRES_PASSWORD="secret"\r\nOPENREGIA_VERSION="latest"\r\nHTTP_PORT=127.0.0.1:8080\r\n' > .env; go start; check "the address is right" 'grep -q "http://[a-z0-9.]*:8080$" $ST/out && ! grep -q "127.0.0.1:8080:\|127.0.0.1127" $ST/out'; go update --unsigned; check "and it updates" '[ $code = 0 ]'
 new "sudo and then without"; chown 1000:1000 .env; go update --unsigned; check ".env stays of who it was" '[ "$(stat -c %u:%a .env)" = 1000:600 ]'
 echo "--- $ok ok, $bad failed"; [ $bad = 0 ]
