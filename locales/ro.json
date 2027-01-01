@@ -1576,7 +1576,7 @@
       "few": "cel mult {n} persoane",
       "other": "cel mult {n} de persoane"
     },
-    "podcast_lowercase": "un episod din",
+    "an_episode_of_podcast": "<b>{name}</b>, un episod din {podcast}",
     "to_try_in_month": "Ce să încerci în {month}",
     "how_the_month_is_counted": "Orele ascultate adună timpul tuturor, și al celor care urmăresc pe alte platforme. Lunile cu lungimi diferite se compară pe zi. Programele care ascultă singure nu se numără.",
     "how_the_month_is_counted_without_people": "S-a păstrat doar numărul de persoane conectate, minut cu minut: nu arată cine erau și nici de unde veneau.",
@@ -1780,10 +1780,10 @@
       "few": "{n} reporniri",
       "other": "{n} de reporniri"
     },
-    "created_lowercase": "a creat",
-    "edited": "a editat",
-    "deleted_lowercase": "a șters",
-    "ran": "a executat",
+    "who_created_what": "<b>{who}</b> a creat {what}",
+    "who_edited_what": "<b>{who}</b> a editat {what}",
+    "who_deleted_what": "<b>{who}</b> a șters {what}",
+    "who_ran_what": "<b>{who}</b> a executat {what}",
     "empty": "gol",
     "yes_lowercase": "da",
     "who_changed_what_and_when": "Cine ce a schimbat și când.",
@@ -1851,7 +1851,7 @@
     "without_the_speed_the_network_is_missing": "Rețeaua nu e inclusă în calcul, deși adesea cedează prima. Scrie mai sus viteza de upload a serverului.",
     "crowd_tried_on": "Testat {when} cu {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} ascultător simulat.",
+      "one": "până la {n} ascultător simulat.",
       "few": "până la {n} ascultători simulați deodată.",
       "other": "până la {n} de ascultători simulați deodată."
     },
@@ -2655,18 +2655,41 @@
     "november": "noiembrie",
     "december": "decembrie",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{day} {month}",
+    "day_in_january": "{day} ianuarie",
+    "day_in_february": "{day} februarie",
+    "day_in_march": "{day} martie",
+    "day_in_april": "{day} aprilie",
+    "day_in_may": "{day} mai",
+    "day_in_june": "{day} iunie",
+    "day_in_july": "{day} iulie",
+    "day_in_august": "{day} august",
+    "day_in_september": "{day} septembrie",
+    "day_in_october": "{day} octombrie",
+    "day_in_november": "{day} noiembrie",
+    "day_in_december": "{day} decembrie",
     "choose_another_month": "Nu e nimic de arătat pentru această lună: alege alta.",
     "this_month_is_not_over": "Luna aceasta nu s-a încheiat încă: se poate trimite după ce se încheie.",
     "nobody_to_send_the_month_to": "Nu are cui fi trimisă: alege mai întâi cine o primește.",
     "too_many_addresses": "Sunt prea multe adrese: cel mult 20.",
     "month_of_station": "{month} la {station}",
-    "month_hours_listened": "{n} ore ascultate",
+    "month_hours_listened": {
+      "one": "{n} oră ascultată",
+      "few": "{n} ore ascultate",
+      "other": "{n} de ore ascultate"
+    },
     "month_more_than": "cu {n}% mai mult decât în {month}",
     "month_less_than": "cu {n}% mai puțin decât în {month}",
     "month_same_as": "Cam la fel ca în {month}",
-    "month_people": "{n} persoane diferite",
-    "month_people_a_day": "{n} persoane pe zi, în medie",
+    "month_people": {
+      "one": "{n} persoană",
+      "few": "{n} persoane diferite",
+      "other": "{n} de persoane diferite"
+    },
+    "month_people_a_day": {
+      "one": "{n} persoană pe zi, în medie",
+      "few": "{n} persoane pe zi, în medie",
+      "other": "{n} de persoane pe zi, în medie"
+    },
     "month_peak": "Cele mai multe persoane deodată: {n}, pe {day}",
     "month_first_show": "Cea mai ascultată emisiune: {name}",
     "month_first_track": "Cea mai ascultată piesă: {title}, {artist}",
@@ -2674,9 +2697,21 @@
     "open_the_page_of_the_month": "Deschide pagina lunii",
     "why_this_mail": "Primești acest e-mail o dată pe lună pentru că {station} ți-a ales adresa. Ca să îl oprești, cere celui care administrează stația.",
     "month_of_sponsor": "{name} la {station}, {month}",
-    "sponsor_plays": "Pe post de {n} ori",
-    "sponsor_contacts": "Ascultat de {n} ori de la început până la sfârșit",
-    "sponsor_people": "De {n} persoane diferite",
+    "sponsor_plays": {
+      "one": "Pe post {n} dată",
+      "few": "Pe post de {n} ori",
+      "other": "Pe post de {n} de ori"
+    },
+    "sponsor_contacts": {
+      "one": "Ascultat {n} dată de la început până la sfârșit",
+      "few": "Ascultat de {n} ori de la început până la sfârșit",
+      "other": "Ascultat de {n} de ori de la început până la sfârșit"
+    },
+    "sponsor_people": {
+      "one": "De {n} persoană",
+      "few": "De {n} persoane diferite",
+      "other": "De {n} de persoane diferite"
+    },
     "open_the_report": "Deschide raportul",
     "why_this_mail_sponsor": "Primești acest e-mail o dată pe lună pentru că ești sponsor al {station}. Ca să îl oprești, scrie stației.",
     "page_of_the_month": "Pagina lunii",
@@ -4509,7 +4544,7 @@
       "other": "Face {n} de videouri: {list}"
     },
     "no_show_chosen": "Niciuna",
-    "put_back_lowercase": "pus la loc",
+    "who_put_what_back": "<b>{who}</b> a pus la loc {what}",
     "put_back_on_date": "Pus la loc pe {date}",
     "everything_is_as_it_was": "Totul e ca înainte",
     "put_this_back_as_it_was": "Pui la loc cum era?",

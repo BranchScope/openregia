@@ -3,7 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { api, qs } from '@/lib/api'
 import { dateTime } from '@/lib/format'
-import { t } from '@/lib/i18n'
+import { rich, t } from '@/lib/i18n'
 import { putBack } from '@/lib/undo'
 import { Button, Empty, Loading, Page, Pager, Panel, SearchInput, confirm } from '@/ui'
 
@@ -19,7 +19,9 @@ interface Entry {
   can_undo: boolean
   undone_at: string | null
 }
-const ops: Record<string, string> = { create: t('created_lowercase'), update: t('edited'), edit: t('edited'), delete: t('deleted_lowercase'), action: t('ran'), undo: t('put_back_lowercase') }
+/** A sentence for each: languages put who, what and the verb in different places. */
+const said = (op: string, parts: Parameters<typeof rich>[1]) =>
+  op === 'create' ? rich('who_created_what', parts) : op === 'delete' ? rich('who_deleted_what', parts) : op === 'action' ? rich('who_ran_what', parts) : op === 'undo' ? rich('who_put_what_back', parts) : rich('who_edited_what', parts)
 const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes_lowercase') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
 
 export function AuditPage() {
@@ -54,7 +56,15 @@ export function Activity({ base }: { base: string }) {
                 <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 py-1">
                   <span className="num w-44 shrink-0 whitespace-nowrap text-muted">{dateTime(a.created_at)}</span>
                   <span className="min-w-0 flex-1 basis-56">
-                    <strong>{a.user_name || t('system')}</strong> {ops[a.operation] ?? a.operation} {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
+                    {said(a.operation, {
+                      b: (x) => <strong>{x}</strong>,
+                      who: a.user_name || t('system'),
+                      what: (
+                        <>
+                          {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
+                        </>
+                      ),
+                    })}
                     {a.undone_at && <span className="block text-note text-muted">{t('put_back_on_date', { date: dateTime(a.undone_at) })}</span>}
                   </span>
                 </span>

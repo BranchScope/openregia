@@ -1576,7 +1576,7 @@
       "few": "не более {n} человек",
       "many": "не более {n} человек"
     },
-    "podcast_lowercase": "выпуск подкаста",
+    "an_episode_of_podcast": "<b>{name}</b>, выпуск подкаста {podcast}",
     "to_try_in_month": "Что попробовать: {month}",
     "how_the_month_is_counted": "Часы прослушивания складывают время всех, включая тех, кто слушает на других платформах. Месяцы разной длины сравниваются по дням. Программы, которые слушают сами, не считаются.",
     "how_the_month_is_counted_without_people": "Сохранилось только число подключённых по минутам: кто это был и откуда, неизвестно.",
@@ -1780,10 +1780,10 @@
       "few": "{n} перезапуска",
       "many": "{n} перезапусков"
     },
-    "created_lowercase": "создал(а):",
-    "edited": "изменил(а):",
-    "deleted_lowercase": "удалил(а):",
-    "ran": "запустил(а):",
+    "who_created_what": "<b>{who}</b> — создано: {what}",
+    "who_edited_what": "<b>{who}</b> — изменено: {what}",
+    "who_deleted_what": "<b>{who}</b> — удалено: {what}",
+    "who_ran_what": "<b>{who}</b> — выполнено: {what}",
     "empty": "пусто",
     "yes_lowercase": "да",
     "who_changed_what_and_when": "Кто, что и когда изменил.",
@@ -1851,7 +1851,7 @@
     "without_the_speed_the_network_is_missing": "Сеть в этом расчёте не учтена, а она часто сдаётся первой. Укажите выше скорость отдачи сервера.",
     "crowd_tried_on": "Проверено {when} со станцией {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} мнимый слушатель.",
+      "one": "до {n} мнимого слушателя одновременно.",
       "few": "до {n} мнимых слушателей одновременно.",
       "many": "до {n} мнимых слушателей одновременно."
     },
@@ -2655,18 +2655,41 @@
     "november": "ноябрь",
     "december": "декабрь",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{month}, {day}",
+    "day_in_january": "{day} января",
+    "day_in_february": "{day} февраля",
+    "day_in_march": "{day} марта",
+    "day_in_april": "{day} апреля",
+    "day_in_may": "{day} мая",
+    "day_in_june": "{day} июня",
+    "day_in_july": "{day} июля",
+    "day_in_august": "{day} августа",
+    "day_in_september": "{day} сентября",
+    "day_in_october": "{day} октября",
+    "day_in_november": "{day} ноября",
+    "day_in_december": "{day} декабря",
     "choose_another_month": "За этот месяц показывать нечего: выберите другой.",
     "this_month_is_not_over": "Этот месяц ещё не закончился: отправить можно будет после его окончания.",
     "nobody_to_send_the_month_to": "Отправлять некому: сначала выберите, кто получает.",
     "too_many_addresses": "Слишком много адресов: не больше 20.",
     "month_of_station": "{month}: {station}",
-    "month_hours_listened": "Часов прослушивания: {n}",
+    "month_hours_listened": {
+      "one": "{n} час прослушивания",
+      "few": "{n} часа прослушивания",
+      "many": "{n} часов прослушивания"
+    },
     "month_more_than": "На {n}% больше, чем за {month}",
     "month_less_than": "На {n}% меньше, чем за {month}",
     "month_same_as": "Примерно как за {month}",
-    "month_people": "Разных людей: {n}",
-    "month_people_a_day": "Человек в день в среднем: {n}",
+    "month_people": {
+      "one": "{n} человек",
+      "few": "{n} разных человека",
+      "many": "{n} разных человек"
+    },
+    "month_people_a_day": {
+      "one": "в среднем {n} человек в день",
+      "few": "в среднем {n} человека в день",
+      "many": "в среднем {n} человек в день"
+    },
     "month_peak": "Больше всего людей одновременно: {n}, {day}",
     "month_first_show": "Самая слушаемая передача: {name}",
     "month_first_track": "Самый слушаемый трек: {title}, {artist}",
@@ -2674,9 +2697,21 @@
     "open_the_page_of_the_month": "Открыть страницу месяца",
     "why_this_mail": "Вы получаете это письмо раз в месяц, потому что станция {station} указала ваш адрес. Чтобы отписаться, обратитесь к тому, кто ведёт станцию.",
     "month_of_sponsor": "{name}: {station}, {month}",
-    "sponsor_plays": "Выходов в эфир: {n}",
-    "sponsor_contacts": "Прослушано от начала до конца раз: {n}",
-    "sponsor_people": "Разных людей: {n}",
+    "sponsor_plays": {
+      "one": "В эфире {n} раз",
+      "few": "В эфире {n} раза",
+      "many": "В эфире {n} раз"
+    },
+    "sponsor_contacts": {
+      "one": "Прослушано от начала до конца {n} раз",
+      "few": "Прослушано от начала до конца {n} раза",
+      "many": "Прослушано от начала до конца {n} раз"
+    },
+    "sponsor_people": {
+      "one": "Слушал {n} человек",
+      "few": "Слушали {n} разных человека",
+      "many": "Слушали {n} разных человек"
+    },
     "open_the_report": "Открыть отчёт",
     "why_this_mail_sponsor": "Вы получаете это письмо раз в месяц, потому что вы спонсор станции {station}. Чтобы отписаться, напишите станции.",
     "page_of_the_month": "Страница месяца",
@@ -4509,7 +4544,7 @@
       "many": "Делает {n} видео: {list}"
     },
     "no_show_chosen": "Нет",
-    "put_back_lowercase": "возвращено",
+    "who_put_what_back": "<b>{who}</b> — возвращено: {what}",
     "put_back_on_date": "Возвращено {date}",
     "everything_is_as_it_was": "Всё как было",
     "put_this_back_as_it_was": "Вернуть как было?",

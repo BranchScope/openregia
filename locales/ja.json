@@ -1500,7 +1500,7 @@
     "n_people_at_most": {
       "other": "最大{n}人"
     },
-    "podcast_lowercase": "エピソード:",
+    "an_episode_of_podcast": "<b>{name}</b>({podcast}のエピソード)",
     "to_try_in_month": "{month}に試すこと",
     "how_the_month_is_counted": "聴取時間は、ほかのプラットフォームで視聴している人も含めた全員の合計です。長さの違う月は1日あたりで比べます。自動で聴くプログラムは数えません。",
     "how_the_month_is_counted_without_people": "残っているのは1分ごとの接続人数だけです。誰がどこから聴いたかはわかりません。",
@@ -1696,10 +1696,10 @@
     "n_restarts": {
       "other": "再起動{n}回"
     },
-    "created_lowercase": "作成",
-    "edited": "編集",
-    "deleted_lowercase": "削除",
-    "ran": "実行",
+    "who_created_what": "<b>{who}</b>が{what}を作成しました",
+    "who_edited_what": "<b>{who}</b>が{what}を編集しました",
+    "who_deleted_what": "<b>{who}</b>が{what}を削除しました",
+    "who_ran_what": "<b>{who}</b>が{what}を実行しました",
     "empty": "空",
     "yes_lowercase": "はい",
     "who_changed_what_and_when": "だれが何をいつ変更したか。",
@@ -2557,18 +2557,35 @@
     "november": "11月",
     "december": "12月",
     "month_and_year": "{year}年{month}",
-    "day_of_the_month": "{month}{day}日",
+    "day_in_january": "1月{day}日",
+    "day_in_february": "2月{day}日",
+    "day_in_march": "3月{day}日",
+    "day_in_april": "4月{day}日",
+    "day_in_may": "5月{day}日",
+    "day_in_june": "6月{day}日",
+    "day_in_july": "7月{day}日",
+    "day_in_august": "8月{day}日",
+    "day_in_september": "9月{day}日",
+    "day_in_october": "10月{day}日",
+    "day_in_november": "11月{day}日",
+    "day_in_december": "12月{day}日",
     "choose_another_month": "この月は表示するものがありません。別の月を選んでください。",
     "this_month_is_not_over": "今月はまだ終わっていません。終わると送れます。",
     "nobody_to_send_the_month_to": "送り先がありません。先に受け取る人を選んでください。",
     "too_many_addresses": "アドレスが多すぎます。最大20件です。",
     "month_of_station": "{station} の{month}",
-    "month_hours_listened": "聴取時間 {n}時間",
+    "month_hours_listened": {
+      "other": "聴取時間 {n}時間"
+    },
     "month_more_than": "{month}より{n}%増",
     "month_less_than": "{month}より{n}%減",
     "month_same_as": "{month}とほぼ同じ",
-    "month_people": "{n}人が聴きました",
-    "month_people_a_day": "1日平均{n}人",
+    "month_people": {
+      "other": "{n}人が聴きました"
+    },
+    "month_people_a_day": {
+      "other": "1日平均{n}人"
+    },
     "month_peak": "最大同時人数: {n}人({day})",
     "month_first_show": "一番聴かれた番組: {name}",
     "month_first_track": "一番聴かれた曲: {title}、{artist}",
@@ -2576,9 +2593,15 @@
     "open_the_page_of_the_month": "月のページを開く",
     "why_this_mail": "このメールは、{station} があなたのアドレスを指定したため、月に1回届きます。停止するには、ステーションの運営者に連絡してください。",
     "month_of_sponsor": "{station} の{name}、{month}",
-    "sponsor_plays": "放送 {n}回",
-    "sponsor_contacts": "最後まで聴かれた回数 {n}回",
-    "sponsor_people": "聴いた人 {n}人",
+    "sponsor_plays": {
+      "other": "放送 {n}回"
+    },
+    "sponsor_contacts": {
+      "other": "最後まで聴かれた回数 {n}回"
+    },
+    "sponsor_people": {
+      "other": "聴いた人 {n}人"
+    },
     "open_the_report": "レポートを開く",
     "why_this_mail_sponsor": "このメールは、あなたが {station} のスポンサーのため、月に1回届きます。停止するには、ステーションに連絡してください。",
     "page_of_the_month": "月のページ",
@@ -4383,7 +4406,7 @@
       "other": "動画を{n}本作成中: {list}"
     },
     "no_show_chosen": "なし",
-    "put_back_lowercase": "元に戻しました",
+    "who_put_what_back": "<b>{who}</b>が{what}を元に戻しました",
     "put_back_on_date": "{date}に元に戻しました",
     "everything_is_as_it_was": "すべて元どおりです",
     "put_this_back_as_it_was": "元の状態に戻しますか?",

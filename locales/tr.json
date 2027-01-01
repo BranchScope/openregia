@@ -1538,7 +1538,7 @@
       "one": "en çok {n} kişi",
       "other": "en çok {n} kişi"
     },
-    "podcast_lowercase": "bölüm:",
+    "an_episode_of_podcast": "<b>{name}</b>, {podcast} podcast’inin bölümü",
     "to_try_in_month": "{month} ayında denenecekler",
     "how_the_month_is_counted": "Dinlenme saatleri, diğer platformlardan izleyenler dahil herkesin süresinin toplamıdır. Farklı uzunluktaki aylar günlük ortalamayla karşılaştırılır. Kendiliğinden dinleyen programlar sayılmaz.",
     "how_the_month_is_counted_without_people": "Yalnızca dakika dakika bağlı kişi sayısı saklanmış: kim oldukları ya da nereden geldikleri bilinmiyor.",
@@ -1738,10 +1738,10 @@
       "one": "{n} yeniden başlatma",
       "other": "{n} yeniden başlatma"
     },
-    "created_lowercase": "oluşturuldu",
-    "edited": "düzenlendi",
-    "deleted_lowercase": "silindi",
-    "ran": "çalıştırıldı",
+    "who_created_what": "<b>{who}</b> oluşturdu: {what}",
+    "who_edited_what": "<b>{who}</b> düzenledi: {what}",
+    "who_deleted_what": "<b>{who}</b> sildi: {what}",
+    "who_ran_what": "<b>{who}</b> çalıştırdı: {what}",
     "empty": "boş",
     "yes_lowercase": "evet",
     "who_changed_what_and_when": "Kim neyi, ne zaman değiştirdi.",
@@ -1805,7 +1805,7 @@
     "without_the_speed_the_network_is_missing": "Bu hesapta ağ yok ve çoğu zaman ilk zorlanan odur. Sunucunun yükleme hızını yukarıya yaz.",
     "crowd_tried_on": "Deneme zamanı: {when}, istasyon: {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} sahte dinleyici.",
+      "one": "en çok {n} sahte dinleyici.",
       "other": "aynı anda en çok {n} sahte dinleyici."
     },
     "a_thousand_take": "Bin dinleyici {cores} işlemci çekirdeği ve {memory} bellek kullanır; yirmide on dokuzu ilk sesi {time} ms içinde alır.",
@@ -2606,18 +2606,38 @@
     "november": "Kasım",
     "december": "Aralık",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{day} {month}",
+    "day_in_january": "{day} Ocak",
+    "day_in_february": "{day} Şubat",
+    "day_in_march": "{day} Mart",
+    "day_in_april": "{day} Nisan",
+    "day_in_may": "{day} Mayıs",
+    "day_in_june": "{day} Haziran",
+    "day_in_july": "{day} Temmuz",
+    "day_in_august": "{day} Ağustos",
+    "day_in_september": "{day} Eylül",
+    "day_in_october": "{day} Ekim",
+    "day_in_november": "{day} Kasım",
+    "day_in_december": "{day} Aralık",
     "choose_another_month": "Bu ay için gösterilecek bir şey yok: başka bir ay seç.",
     "this_month_is_not_over": "Bu ay henüz bitmedi: bitince gönderilebilir.",
     "nobody_to_send_the_month_to": "Gönderilecek kimse yok: önce kimlerin alacağını seç.",
     "too_many_addresses": "Çok fazla adres var: en çok 20.",
     "month_of_station": "{station}: {month}",
-    "month_hours_listened": "{n} saat dinlenme",
+    "month_hours_listened": {
+      "one": "{n} saat dinlenme",
+      "other": "{n} saat dinlenme"
+    },
     "month_more_than": "{month} ayına göre %{n} daha fazla",
     "month_less_than": "{month} ayına göre %{n} daha az",
     "month_same_as": "{month} ayıyla aşağı yukarı aynı",
-    "month_people": "{n} farklı kişi",
-    "month_people_a_day": "Günde ortalama {n} kişi",
+    "month_people": {
+      "one": "{n} kişi",
+      "other": "{n} farklı kişi"
+    },
+    "month_people_a_day": {
+      "one": "Günde ortalama {n} kişi",
+      "other": "Günde ortalama {n} kişi"
+    },
     "month_peak": "Aynı anda en çok kişi: {n}, gün: {day}",
     "month_first_show": "En çok dinlenen program: {name}",
     "month_first_track": "En çok dinlenen parça: {title}, {artist}",
@@ -2625,9 +2645,18 @@
     "open_the_page_of_the_month": "Ayın sayfasını aç",
     "why_this_mail": "Bu e-postayı ayda bir alıyorsun, çünkü {station} adresini seçti. Durdurmak için istasyonu yöneten kişiye başvur.",
     "month_of_sponsor": "{name}, {station}, {month}",
-    "sponsor_plays": "{n} kez yayında",
-    "sponsor_contacts": "{n} kez baştan sona dinlendi",
-    "sponsor_people": "{n} farklı kişi tarafından",
+    "sponsor_plays": {
+      "one": "{n} kez yayında",
+      "other": "{n} kez yayında"
+    },
+    "sponsor_contacts": {
+      "one": "{n} kez baştan sona dinlendi",
+      "other": "{n} kez baştan sona dinlendi"
+    },
+    "sponsor_people": {
+      "one": "{n} kişi tarafından",
+      "other": "{n} farklı kişi tarafından"
+    },
     "open_the_report": "Raporu aç",
     "why_this_mail_sponsor": "Bu e-postayı ayda bir alıyorsun, çünkü sponsorumuzsun. İstasyon: {station}. Durdurmak için istasyona yaz.",
     "page_of_the_month": "Ayın sayfası",
@@ -4446,7 +4475,7 @@
       "other": "{n} video yapıyor: {list}"
     },
     "no_show_chosen": "Yok",
-    "put_back_lowercase": "geri aldı",
+    "who_put_what_back": "<b>{who}</b> geri aldı: {what}",
     "put_back_on_date": "Geri alınma tarihi: {date}",
     "everything_is_as_it_was": "Her şey eski hâlinde",
     "put_this_back_as_it_was": "Eski hâline getirilsin mi?",

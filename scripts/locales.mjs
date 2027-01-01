@@ -15,12 +15,13 @@ import path from 'node:path'
 const root = path.resolve(import.meta.dirname, '..')
 const dir = path.join(root, 'locales')
 
-/** Server functions that take the id of a text, with the position of the id among the arguments. */
+/** Server functions that take the id of a text, with the position of the id among the arguments. The last column: it changes with a number. */
 const SERVER = [
   ['i18n\\.(?:Err|Note|Key)', 0],
   ['i18n\\.Keys', -1],
   ['i18n\\.T', 1],
-  ['i18n\\.Plural', 2],
+  ['i18n\\.Plural', 2, true],
+  ['amount', 0, true],
   ['bad', 0],
   ['(?:a|(?:e|s)\\.app|c\\.App)\\.T', 0],
   ['c\\.Audit', 1],
@@ -69,7 +70,7 @@ function used() {
   }
   for (const f of walk(path.join(root, 'backend')).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go') && !f.endsWith('i18n.go'))) {
     const src = fs.readFileSync(f, 'utf8')
-    for (const [call, arg] of SERVER) for (const m of src.matchAll(new RegExp(`(?<!func )(?<![\\w.])${call}\\(`, 'g'))) for (const id of literals(src, m.index + m[0].length - 1, arg)) found.set(id, found.get(id) ?? false)
+    for (const [call, arg, plural = false] of SERVER) for (const m of src.matchAll(new RegExp(`(?<!func )(?<![\\w.])${call}\\(`, 'g'))) for (const id of literals(src, m.index + m[0].length - 1, arg)) found.set(id, found.get(id) ?? plural)
     for (const m of src.matchAll(/\bclass: "([^"]+)"/g)) found.set(m[1], false)
   }
   return found

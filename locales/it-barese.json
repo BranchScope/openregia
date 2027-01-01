@@ -1538,7 +1538,7 @@
       "one": "",
       "other": ""
     },
-    "podcast_lowercase": "",
+    "an_episode_of_podcast": "",
     "to_try_in_month": "",
     "how_the_month_is_counted": "",
     "how_the_month_is_counted_without_people": "",
@@ -1738,10 +1738,10 @@
       "one": "{n} ripartenze",
       "other": "{n} ripartenze"
     },
-    "created_lowercase": "criate",
-    "edited": "cangiate",
-    "deleted_lowercase": "scangellate",
-    "ran": "eseguite",
+    "who_created_what": "<b>{who}</b> ha criate {what}",
+    "who_edited_what": "<b>{who}</b> ha cangiate {what}",
+    "who_deleted_what": "<b>{who}</b> ha scangellate {what}",
+    "who_ran_what": "<b>{who}</b> ha eseguite {what}",
     "empty": "vacande",
     "yes_lowercase": "sìne",
     "who_changed_what_and_when": "Ci ha cangiate ce cose, e quanne.",
@@ -2606,18 +2606,38 @@
     "november": "",
     "december": "",
     "month_and_year": "",
-    "day_of_the_month": "",
+    "day_in_january": "",
+    "day_in_february": "",
+    "day_in_march": "",
+    "day_in_april": "",
+    "day_in_may": "",
+    "day_in_june": "",
+    "day_in_july": "",
+    "day_in_august": "",
+    "day_in_september": "",
+    "day_in_october": "",
+    "day_in_november": "",
+    "day_in_december": "",
     "choose_another_month": "",
     "this_month_is_not_over": "",
     "nobody_to_send_the_month_to": "",
     "too_many_addresses": "",
     "month_of_station": "",
-    "month_hours_listened": "",
+    "month_hours_listened": {
+      "one": "",
+      "other": ""
+    },
     "month_more_than": "",
     "month_less_than": "",
     "month_same_as": "",
-    "month_people": "",
-    "month_people_a_day": "",
+    "month_people": {
+      "one": "",
+      "other": ""
+    },
+    "month_people_a_day": {
+      "one": "",
+      "other": ""
+    },
     "month_peak": "",
     "month_first_show": "",
     "month_first_track": "",
@@ -2625,9 +2645,18 @@
     "open_the_page_of_the_month": "",
     "why_this_mail": "",
     "month_of_sponsor": "",
-    "sponsor_plays": "",
-    "sponsor_contacts": "",
-    "sponsor_people": "",
+    "sponsor_plays": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_contacts": {
+      "one": "",
+      "other": ""
+    },
+    "sponsor_people": {
+      "one": "",
+      "other": ""
+    },
     "open_the_report": "",
     "why_this_mail_sponsor": "",
     "page_of_the_month": "",
@@ -4446,7 +4475,7 @@
       "other": ""
     },
     "no_show_chosen": "Nesciune",
-    "put_back_lowercase": "",
+    "who_put_what_back": "",
     "put_back_on_date": "",
     "everything_is_as_it_was": "",
     "put_this_back_as_it_was": "",

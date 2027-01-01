@@ -1576,7 +1576,7 @@
       "few": "najwyżej {n} osoby",
       "many": "najwyżej {n} osób"
     },
-    "podcast_lowercase": "odcinek podcastu",
+    "an_episode_of_podcast": "<b>{name}</b>, odcinek podcastu {podcast}",
     "to_try_in_month": "Co wypróbować: {month}",
     "how_the_month_is_counted": "Godziny słuchania to łączny czas wszystkich, także tych, którzy słuchają na innych platformach. Miesiące o różnej długości porównuje się w przeliczeniu na dzień. Programy automatyczne się nie liczą.",
     "how_the_month_is_counted_without_people": "Zachowała się tylko liczba połączonych osób, minuta po minucie: nie mówi, kto to był ani skąd.",
@@ -1780,10 +1780,10 @@
       "few": "{n} ponowne uruchomienia",
       "many": "{n} ponownych uruchomień"
     },
-    "created_lowercase": "utworzenie",
-    "edited": "edycja",
-    "deleted_lowercase": "usunięcie",
-    "ran": "wykonanie",
+    "who_created_what": "<b>{who}</b> – utworzono: {what}",
+    "who_edited_what": "<b>{who}</b> – zmieniono: {what}",
+    "who_deleted_what": "<b>{who}</b> – usunięto: {what}",
+    "who_ran_what": "<b>{who}</b> – wykonano: {what}",
     "empty": "puste",
     "yes_lowercase": "tak",
     "who_changed_what_and_when": "Kto co zmienił i kiedy.",
@@ -1851,7 +1851,7 @@
     "without_the_speed_the_network_is_missing": "W tym wyliczeniu brakuje sieci, a często to ona zawodzi pierwsza. Wpisz powyżej prędkość wysyłania serwera.",
     "crowd_tried_on": "Test {when} ze stacją {station}.",
     "n_pretend_listeners_together": {
-      "one": "{n} udawany słuchacz.",
+      "one": "do {n} udawanego słuchacza.",
       "few": "do {n} udawanych słuchaczy naraz.",
       "many": "do {n} udawanych słuchaczy naraz."
     },
@@ -2655,18 +2655,41 @@
     "november": "listopad",
     "december": "grudzień",
     "month_and_year": "{month} {year}",
-    "day_of_the_month": "{month}, dzień {day}",
+    "day_in_january": "{day} stycznia",
+    "day_in_february": "{day} lutego",
+    "day_in_march": "{day} marca",
+    "day_in_april": "{day} kwietnia",
+    "day_in_may": "{day} maja",
+    "day_in_june": "{day} czerwca",
+    "day_in_july": "{day} lipca",
+    "day_in_august": "{day} sierpnia",
+    "day_in_september": "{day} września",
+    "day_in_october": "{day} października",
+    "day_in_november": "{day} listopada",
+    "day_in_december": "{day} grudnia",
     "choose_another_month": "Dla tego miesiąca nie ma nic do pokazania: wybierz inny.",
     "this_month_is_not_over": "Ten miesiąc jeszcze się nie skończył: będzie można go wysłać, gdy się skończy.",
     "nobody_to_send_the_month_to": "Nie ma do kogo wysłać: najpierw wybierz, kto ją dostaje.",
     "too_many_addresses": "Za dużo adresów: najwyżej 20.",
     "month_of_station": "{month} w {station}",
-    "month_hours_listened": "Godziny słuchania: {n}",
+    "month_hours_listened": {
+      "one": "{n} godzina słuchania",
+      "few": "{n} godziny słuchania",
+      "many": "{n} godzin słuchania"
+    },
     "month_more_than": "O {n}% więcej niż w poprzednim okresie ({month})",
     "month_less_than": "O {n}% mniej niż w poprzednim okresie ({month})",
     "month_same_as": "Mniej więcej tyle samo co w poprzednim okresie ({month})",
-    "month_people": "Różne osoby: {n}",
-    "month_people_a_day": "Osoby dziennie, średnio: {n}",
+    "month_people": {
+      "one": "{n} osoba",
+      "few": "{n} różne osoby",
+      "many": "{n} różnych osób"
+    },
+    "month_people_a_day": {
+      "one": "średnio {n} osoba dziennie",
+      "few": "średnio {n} osoby dziennie",
+      "many": "średnio {n} osób dziennie"
+    },
     "month_peak": "Najwięcej osób naraz: {n} ({day})",
     "month_first_show": "Najchętniej słuchana audycja: {name}",
     "month_first_track": "Najchętniej słuchany utwór: {title}, {artist}",
@@ -2674,9 +2697,21 @@
     "open_the_page_of_the_month": "Otwórz stronę miesiąca",
     "why_this_mail": "Dostajesz ten e-mail raz w miesiącu, bo stacja {station} wybrała Twój adres. Aby go nie dostawać, poproś o to osobę prowadzącą radio.",
     "month_of_sponsor": "{name} w {station}, {month}",
-    "sponsor_plays": "Emisje: {n}",
-    "sponsor_contacts": "Odsłuchania od początku do końca: {n}",
-    "sponsor_people": "Różni słuchacze: {n}",
+    "sponsor_plays": {
+      "one": "Na antenie {n} raz",
+      "few": "Na antenie {n} razy",
+      "many": "Na antenie {n} razy"
+    },
+    "sponsor_contacts": {
+      "one": "Wysłuchano {n} raz od początku do końca",
+      "few": "Wysłuchano {n} razy od początku do końca",
+      "many": "Wysłuchano {n} razy od początku do końca"
+    },
+    "sponsor_people": {
+      "one": "Słuchała {n} osoba",
+      "few": "Słuchały {n} różne osoby",
+      "many": "Słuchało {n} różnych osób"
+    },
     "open_the_report": "Otwórz raport",
     "why_this_mail_sponsor": "Dostajesz ten e-mail raz w miesiącu, bo sponsorujesz stację {station}. Aby go nie dostawać, napisz do stacji.",
     "page_of_the_month": "Strona miesiąca",
@@ -4509,7 +4544,7 @@
       "many": "Tworzy {n} wideo: {list}"
     },
     "no_show_chosen": "Brak",
-    "put_back_lowercase": "przywrócono",
+    "who_put_what_back": "<b>{who}</b> – przywrócono: {what}",
     "put_back_on_date": "Przywrócono {date}",
     "everything_is_as_it_was": "Wszystko jest jak wcześniej",
     "put_this_back_as_it_was": "Przywrócić to, jak było?",

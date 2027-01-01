@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { DAYS, country, date, dateTime, dec, hour, hourMark, int, span, timeRange } from '@/lib/format'
-import { plural, t } from '@/lib/i18n'
+import { plural, rich, t } from '@/lib/i18n'
 import { KINDS } from '@/pages/advice'
 import type { Tip } from '@/pages/advice'
 import { Art, Table, cx } from '@/ui'
@@ -215,7 +215,7 @@ function Station({ m, link }: { m: StationMonth; link?: (to: string) => string }
             ))}
             {m.episodes.map((x, i) => (
               <li key={i}>
-                <b>{x.name}</b>, {t('podcast_lowercase')} {x.of}
+                {rich('an_episode_of_podcast', { b: (s) => <b>{s}</b>, name: x.name, podcast: x.of })}
                 {x.seconds > 0 && `, ${span(x.seconds)}`}
               </li>
             ))}

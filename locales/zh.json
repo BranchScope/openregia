@@ -1500,7 +1500,7 @@
     "n_people_at_most": {
       "other": "最多 {n} 人"
     },
-    "podcast_lowercase": "单集：",
+    "an_episode_of_podcast": "<b>{name}</b>，{podcast} 的单集",
     "to_try_in_month": "{month}可以尝试什么",
     "how_the_month_is_counted": "收听时长是所有人时间的总和，包括在其他平台收看的人。长度不同的月份按日均比较。自动收听的程序不计入。",
     "how_the_month_is_counted_without_people": "只保留了每分钟的连接人数：无法知道他们是谁、来自哪里。",
@@ -1696,10 +1696,10 @@
     "n_restarts": {
       "other": "重新启动 {n} 次"
     },
-    "created_lowercase": "创建",
-    "edited": "编辑",
-    "deleted_lowercase": "删除",
-    "ran": "执行",
+    "who_created_what": "<b>{who}</b> 创建了 {what}",
+    "who_edited_what": "<b>{who}</b> 编辑了 {what}",
+    "who_deleted_what": "<b>{who}</b> 删除了 {what}",
+    "who_ran_what": "<b>{who}</b> 执行了 {what}",
     "empty": "空",
     "yes_lowercase": "是",
     "who_changed_what_and_when": "谁在何时更改了什么。",
@@ -2557,18 +2557,35 @@
     "november": "11月",
     "december": "12月",
     "month_and_year": "{year}年{month}",
-    "day_of_the_month": "{month}{day}日",
+    "day_in_january": "1月{day}日",
+    "day_in_february": "2月{day}日",
+    "day_in_march": "3月{day}日",
+    "day_in_april": "4月{day}日",
+    "day_in_may": "5月{day}日",
+    "day_in_june": "6月{day}日",
+    "day_in_july": "7月{day}日",
+    "day_in_august": "8月{day}日",
+    "day_in_september": "9月{day}日",
+    "day_in_october": "10月{day}日",
+    "day_in_november": "11月{day}日",
+    "day_in_december": "12月{day}日",
     "choose_another_month": "这个月没有可显示的内容：请选择其他月份。",
     "this_month_is_not_over": "本月还没结束：结束后才能发送。",
     "nobody_to_send_the_month_to": "没有接收人：请先选择接收人。",
     "too_many_addresses": "地址太多：最多 20 个。",
     "month_of_station": "{station} 的{month}",
-    "month_hours_listened": "收听 {n} 小时",
+    "month_hours_listened": {
+      "other": "收听 {n} 小时"
+    },
     "month_more_than": "比{month}多 {n}%",
     "month_less_than": "比{month}少 {n}%",
     "month_same_as": "与{month}差不多",
-    "month_people": "{n} 位不同的听众",
-    "month_people_a_day": "日均 {n} 人",
+    "month_people": {
+      "other": "{n} 位不同的听众"
+    },
+    "month_people_a_day": {
+      "other": "日均 {n} 人"
+    },
     "month_peak": "最高同时人数：{n}（{day}）",
     "month_first_show": "收听最多的节目：{name}",
     "month_first_track": "收听最多的曲目：{title}，{artist}",
@@ -2576,9 +2593,15 @@
     "open_the_page_of_the_month": "打开月度页面",
     "why_this_mail": "你每月收到一次这封邮件，是因为 {station} 选择了你的地址。如需停止，请联系电台管理者。",
     "month_of_sponsor": "{station} 上的 {name}，{month}",
-    "sponsor_plays": "播出 {n} 次",
-    "sponsor_contacts": "完整收听 {n} 次",
-    "sponsor_people": "来自 {n} 位不同的听众",
+    "sponsor_plays": {
+      "other": "播出 {n} 次"
+    },
+    "sponsor_contacts": {
+      "other": "完整收听 {n} 次"
+    },
+    "sponsor_people": {
+      "other": "来自 {n} 位不同的听众"
+    },
     "open_the_report": "打开报告",
     "why_this_mail_sponsor": "你每月收到一次这封邮件，是因为你是 {station} 的赞助商。如需停止，请写信给电台。",
     "page_of_the_month": "月度页面",
@@ -4383,7 +4406,7 @@
       "other": "正在制作 {n} 个视频:{list}"
     },
     "no_show_chosen": "无",
-    "put_back_lowercase": "恢复了原样",
+    "who_put_what_back": "<b>{who}</b> 把 {what} 恢复了原样",
     "put_back_on_date": "已于 {date} 恢复原样",
     "everything_is_as_it_was": "一切已恢复原样",
     "put_this_back_as_it_was": "恢复成原来的样子？",
