@@ -4,12 +4,14 @@
 use crate::engine::Engine;
 use crate::leftover::{Kind, Leftover};
 use crate::lives::SHOW;
-use crate::{App, Noted, Result, other, safe_name, token};
+use crate::rescue::{age, prefix, remove};
+use crate::{Result, other, safe_name, token};
 use data::{LiveSession, Streamer};
 use film::{Camera, Quality};
 use std::path::PathBuf;
 use std::process::Stdio;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 use tokio::process::Command;
 use tokio::time::sleep;
@@ -26,6 +28,15 @@ pub(crate) struct Filmed {
     pub file: PathBuf,
     /// Somebody is already putting it in the storage.
     closing: bool,
+    /// It ends here: see `fits`.
+    pub full: bool,
+}
+
+impl Filmed {
+    /// Whether it can go on. At the end it is written once more, in the form that goes to the storage.
+    pub fn fits(&self, free: u64) -> bool {
+        std::fs::metadata(&self.file).map_or(true, |m| free > ROOM / 3 + m.len())
+    }
 }
 
 impl Engine {
@@ -86,7 +97,8 @@ impl Engine {
 
     /// Starts keeping the video of a live show, when the station wants it.
     pub(crate) async fn film_show(self: &Arc<Self>, session: i64) {
-        if !self.st().video.keep_shows {
+        let going = self.screen.s.lock().unwrap().show.as_ref().is_some_and(|f| f.session == session && !f.closing); // the line of the DJ is back
+        if !self.st().video.keep_shows || going {
             return;
         }
         if crate::machine::disk(&self.app.cfg.data).is_some_and(|(free, ..)| free < ROOM) {
@@ -95,18 +107,21 @@ impl Engine {
         }
         let quality = self.show_quality().await;
         // When this program starts again in the middle of a show, there is one file for each time.
-        let file = self.app.path("tmp").join(format!("show-{session}-{:013}-{}.mkv", data::Time::now().millis(), token(4)));
-        self.screen.s.lock().unwrap().show = Some(Filmed { session, quality, file, closing: false });
+        let file = self.app.path("tmp").join(format!("{}-{session}-{:013}-{}.mkv", prefix(Kind::Video), data::Time::now().millis(), token(4)));
+        self.screen.s.lock().unwrap().show = Some(Filmed { session, quality, file, closing: false, full: false });
         self.sync_video().await;
     }
 
     /// Closes the video of a show and puts it in the storage. The pictures are some seconds behind the sound.
     pub(crate) async fn keep_show(self: &Arc<Self>, show: &LiveSession) {
+        if self.app.going.load(Ordering::Relaxed) {
+            return; // the show may go on after the restart
+        }
         {
             let mut s = self.screen.s.lock().unwrap();
             let Some(f) = s.show.as_mut().filter(|f| f.session == show.id && !f.closing) else { return };
             f.closing = true;
-            self.app.leaving.filing(show.id);
+            self.app.leaving.filing(show.id, Kind::Video);
         }
         sleep(Duration::from_secs(9)).await;
         self.screen.s.lock().unwrap().show.take_if(|f| f.session == show.id);
@@ -115,36 +130,20 @@ impl Engine {
             let _ = tokio::task::spawn_blocking(move || v.wait(SHOW)).await;
         }
         self.put_show(show.id).await;
-        self.app.leaving.filed(show.id);
+        self.app.leaving.filed(show.id, Kind::Video);
     }
 
     /// Makes one video of the files of a show, and forgets them.
-    async fn put_show(&self, session: i64) {
-        let files = self.show_files(session).await;
-        if files.is_empty() {
-            return;
-        }
+    pub(crate) async fn put_show(&self, session: i64) {
+        let files: Vec<PathBuf> = self.app.left_of(session, Kind::Video).into_iter().filter(|f| f.extension().is_some_and(|e| e == "mkv")).collect();
         if let Err(e) = self.store_show(session, &files).await {
             tracing::error!(station = self.id, err = %e, "video of the show not saved");
-        }
-        for f in files {
-            let _ = tokio::fs::remove_file(f).await;
-        }
-    }
-
-    async fn show_files(&self, session: i64) -> Vec<PathBuf> {
-        let (dir, start) = (self.app.path("tmp"), format!("show-{session}-"));
-        let mut out = vec![];
-        if let Ok(mut d) = tokio::fs::read_dir(dir).await {
-            while let Ok(Some(f)) = d.next_entry().await {
-                let name = f.file_name().to_string_lossy().into_owned();
-                if name.starts_with(&start) && name.ends_with(".mkv") {
-                    out.push(f.path());
-                }
+            // The disk is full, perhaps. What is still wrong after a day will always be.
+            if files.iter().any(|f| age(f) < Duration::from_secs(86400)) {
+                return;
             }
         }
-        out.sort();
-        out
+        files.iter().for_each(|f| remove(f));
     }
 
     async fn store_show(&self, session: i64, files: &[PathBuf]) -> Result<()> {
@@ -158,8 +157,9 @@ impl Engine {
             return Ok(());
         }
         let Some(dj) = db.get::<Streamer>(s.streamer_id).await? else { return Ok(()) };
-        let out = crate::transfer::Passing(files[0].with_extension("mp4"));
-        let list = crate::transfer::Passing(files[0].with_extension("txt"));
+        let made = self.app.path("tmp").join(format!("made-{}.mp4", token(8)));
+        let list = crate::transfer::Passing(made.with_extension("txt"));
+        let out = crate::transfer::Passing(made);
         let mut c = Command::new("nice");
         c.args(["-n", "15", "ffmpeg", "-y", "-v", "error", "-protocol_whitelist", "file"]);
         match files {
@@ -177,22 +177,5 @@ impl Engine {
         }
         let to = format!("{}/{}.mp4", safe_name(&dj.username), s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S"));
         self.app.keep(Leftover { station: self.id, session, kind: Kind::Video, to }, &out.0).await
-    }
-}
-
-impl App {
-    /// The videos of the shows that ended while this program was starting again: nobody else would look for them.
-    pub(crate) async fn forgotten_shows(&self) {
-        let quiet = |f: &std::fs::DirEntry| f.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().unwrap_or_default() > Duration::from_secs(120));
-        let of = |f: std::fs::DirEntry| f.file_name().to_string_lossy().strip_prefix("show-").filter(|n| n.ends_with(".mkv"))?.split('-').next()?.parse().ok();
-        let shows: std::collections::BTreeSet<i64> = std::fs::read_dir(self.path("tmp")).into_iter().flatten().flatten().filter(quiet).filter_map(of).collect();
-        for id in shows {
-            let Some(Some(s)) = self.db.get::<LiveSession>(id).await.noted("a show that is over") else { continue };
-            if s.ended_at.is_some_and(|t| t.ago() > 120.0) && self.leaving.filing(id) {
-                tracing::info!(station = s.station_id, show = id, "the video of a show was left behind");
-                self.engine(s.station_id).put_show(id).await;
-                self.leaving.filed(id);
-            }
-        }
     }
 }

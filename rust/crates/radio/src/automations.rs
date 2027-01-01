@@ -7,6 +7,8 @@ use crate::{App, Noted, Result, one_line, refuse, said, short};
 use base::schedule;
 use data::{AutoStep, Automation, LiveSession, Media, Podcast, Record, Time, Webhook};
 use futures_util::future::BoxFuture;
+use jiff::civil::Date;
+use jiff::tz::{AmbiguousOffset, TimeZone};
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -37,6 +39,31 @@ pub(crate) struct Automations(Mutex<State>);
 struct State {
     busy: HashSet<i64>,
     above: HashMap<i64, bool>, // those on the listeners: already past their number
+    clock: Option<Time>,       // up to when those that go by the clock have been looked at
+}
+
+/// The last time the hour of an automation struck, after a moment and up to now.
+fn last_clock(x: &Automation, now: Time, after: Time, zone: &TimeZone) -> Option<Time> {
+    let mut day = now.at(zone).date();
+    loop {
+        let t = strikes(day, x.clock, zone)?;
+        if t <= after {
+            return None;
+        }
+        if t <= now && (x.days.is_empty() || x.days.contains(&schedule::weekday(day))) {
+            return Some(t);
+        }
+        day = day.yesterday().ok()?;
+    }
+}
+
+/// When the clock shows an hour (HHMM) on a day. Once a year the clocks jump over an hour: what was due in it starts as they jump. And once
+/// a year an hour comes twice: only the first counts.
+fn strikes(day: Date, clock: i64, zone: &TimeZone) -> Option<Time> {
+    let t = zone.to_ambiguous_timestamp(day.at((clock / 100) as i8, (clock % 100) as i8, 0, 0));
+    let skipped = matches!(t.offset(), AmbiguousOffset::Gap { .. });
+    let t = Time::from(t.compatible().ok()?);
+    Some(if skipped { zone.preceding(t.plus(1.0).stamp()).next().map_or(t, |x| x.timestamp().into()) } else { t })
 }
 
 /// While it is here, the automation is running.
@@ -77,13 +104,14 @@ impl App {
 
     /// Starts, once a minute, those that go by the clock.
     pub(crate) async fn run_clocks(&self) -> Result<()> {
-        for x in self.db.all::<Automation>("WHERE is_enabled AND trigger = 'clock' ORDER BY id", &[]).await? {
-            let now = Time::now().at(&self.engine(x.station_id).zone());
-            let clock = now.hour() as i64 * 100 + now.minute() as i64;
-            if clock != x.clock || !x.days.is_empty() && !x.days.contains(&schedule::weekday(now.date())) || x.last_run.is_some_and(|t| t.ago() < 120.0) {
-                continue;
+        let now = Time::now();
+        let l = self.db.all::<Automation>("WHERE is_enabled AND trigger = 'clock' ORDER BY id", &[]).await?;
+        // All the time since the last look: during an update, or when the database is slow, a minute can pass without anybody looking.
+        let after = now.plus(-180.0).max(self.autos.0.lock().unwrap().clock.replace(now).unwrap_or_default());
+        for x in l {
+            if last_clock(&x, now, after, &self.engine(x.station_id).zone()).is_some_and(|at| x.last_run.is_none_or(|t| t < at)) {
+                tokio::spawn(self.arc().run(x, "clock".into(), None, None, false));
             }
-            tokio::spawn(self.arc().run(x, "clock".into(), None, None, false));
         }
         Ok(())
     }
@@ -228,5 +256,56 @@ impl App {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::DateTime;
+
+    fn at(s: &str, zone: &str) -> Time {
+        Time::from(&s.parse::<DateTime>().unwrap().in_tz(zone).unwrap())
+    }
+
+    /// A minute can pass without anybody looking: an update, a slow database. What had to start in it starts late, and only once.
+    #[test]
+    fn a_minute_that_nobody_saw() {
+        let utc = |s: &str| at(s, "UTC");
+        let last = |clock, days: &[i64], now, after| last_clock(&Automation { clock, days: days.to_vec(), ..Default::default() }, utc(now), utc(after), &TimeZone::UTC);
+        for (now, after, days, want) in [
+            ("2027-01-01T18:30:40", "2027-01-01T18:29:40", &[][..], true),
+            ("2027-01-01T18:32:10", "2027-01-01T18:29:40", &[], true),  // two minutes skipped
+            ("2027-01-01T18:31:40", "2027-01-01T18:30:40", &[], false), // it has already started
+            ("2027-01-01T18:29:59", "2027-01-01T18:28:59", &[], false),
+            ("2027-01-01T18:30:40", "2027-01-01T18:29:40", &[5], true), // a Friday
+            ("2027-01-01T18:30:40", "2027-01-01T18:29:40", &[6, 7], false),
+        ] {
+            assert_eq!(last(1830, days, now, after), want.then(|| utc("2027-01-01T18:30:00")), "{now} after {after} {days:?}");
+        }
+        // Over midnight it was still yesterday.
+        assert_eq!(last(2359, &[5], "2027-01-02T00:00:30", "2027-01-01T23:58:30"), Some(utc("2027-01-01T23:59:00")));
+    }
+
+    /// On the two nights in which the clocks change, what is due every day at that hour happens all the same, and once.
+    #[test]
+    fn the_nights_when_the_clocks_change() {
+        for (zone, from, clock, want) in [
+            ("Europe/Rome", "2027-03-27T23:00", 230, "2027-03-28T03:00:00+02:00"), // half past two does not exist
+            ("Europe/Rome", "2027-03-27T23:00", 200, "2027-03-28T03:00:00+02:00"),
+            ("Europe/Rome", "2027-03-27T23:00", 300, "2027-03-28T03:00:00+02:00"),
+            ("Europe/Rome", "2027-10-30T23:00", 230, "2027-10-31T02:30:00+02:00"), // it comes twice
+            ("Europe/Rome", "2027-10-30T23:00", 300, "2027-10-31T03:00:00+01:00"),
+            ("America/New_York", "2027-03-13T22:00", 215, "2027-03-14T03:00:00-04:00"),
+            ("America/New_York", "2027-11-06T22:00", 115, "2027-11-07T01:15:00-04:00"),
+            ("Australia/Lord_Howe", "2027-04-03T22:00", 145, "2027-04-04T01:45:00+11:00"), // half an hour
+            ("Asia/Tokyo", "2027-03-27T23:00", 230, "2027-03-28T02:30:00+09:00"),
+        ] {
+            let (x, z) = (Automation { clock, days: vec![7], ..Default::default() }, TimeZone::get(zone).unwrap());
+            let from = at(from, zone);
+            let minutes = (0..600).map(|m| from.plus(m as f64 * 60.0));
+            let got: Vec<Time> = minutes.filter_map(|now| last_clock(&x, now.plus(20.0), now.plus(-40.0), &z)).collect();
+            assert_eq!(got, [Time::parse(want).unwrap()], "{zone} {clock}");
+        }
     }
 }

@@ -79,6 +79,8 @@ pub struct Push {
     pub sent: Meter,
     /// Connections opened so far.
     pub times: AtomicI64,
+    /// How long a connection goes on: see `LONGEST`.
+    long: Duration,
     /// It leaves because OpenRegia is about to start again: see `carry`.
     pub hold: AtomicBool,
     st: Mutex<(State, Quality)>,       // the quality is the one it sends now
@@ -87,10 +89,18 @@ pub struct Push {
 
 impl Push {
     /// Starts sending, once what was there before has left.
-    pub fn new(out: Output, x: Source, before: Option<Arc<Push>>) -> Arc<Push> {
+    pub fn new(out: Output, x: Source, before: Option<Arc<Push>>, long: Duration) -> Arc<Push> {
         let st = State { status: Status::Connecting, error: String::new(), since: Time::now(), instead: "" };
         let q = out.quality.plain();
-        let p = Arc::new(Push { out, sent: Meter::default(), times: AtomicI64::new(0), hold: AtomicBool::new(false), st: Mutex::new((st, q)), over: Default::default() });
+        let p = Arc::new(Push {
+            out,
+            sent: Meter::default(),
+            times: AtomicI64::new(0),
+            long,
+            hold: AtomicBool::new(false),
+            st: Mutex::new((st, q)),
+            over: Default::default(),
+        });
         let it = p.clone();
         thread("video-push", move || {
             struct Gone(Arc<Push>);
@@ -321,6 +331,9 @@ impl Push {
         self.times.fetch_add(1, Relaxed);
         let over = &AtomicBool::new(false);
         let gone = &|| over.load(Relaxed) || self.over();
+        let born = &Mutex::new(None::<Time>);
+        let old = &|| born.lock().unwrap().is_some_and(|t| t.ago() > self.long.as_secs_f64());
+        let stop = &|| gone() || old();
         let (told, said) = channel();
         let (tell, was) = channel();
         std::thread::scope(|s| {
@@ -334,7 +347,9 @@ impl Push {
                     }
                     if e.on_air {
                         // Decided by the platform, and it may have begun before this program did.
-                        self.set(Status::OnAir, String::new(), e.since.unwrap_or(Time::now()));
+                        let since = e.since.unwrap_or(Time::now());
+                        *born.lock().unwrap() = Some(since);
+                        self.set(Status::OnAir, String::new(), since);
                     }
                     if e.closed {
                         if !e.said.is_empty() {
@@ -346,7 +361,7 @@ impl Push {
                 over.store(true, Relaxed);
                 let _ = told.send(last);
             });
-            let mut turn = false; // the live goes on with another codec
+            let mut turn = false; // the live goes on with another codec, or for another while, on another connection
             match x {
                 Source::Drawn(plain, _) => {
                     let mut from = Begun::of(plain);
@@ -362,16 +377,19 @@ impl Push {
                     s.spawn(move || self.refresh_card(gone, &it, line));
                     while !gone() && !turn {
                         // Again when the encoder starts over: the platform does not notice.
-                        match self.feed(gone, &mut from, line, choice.as_mut()) {
+                        match self.feed(stop, &mut from, line, choice.as_mut()) {
                             Err(_) => break,
-                            Ok(back) => turn = (back || choice.as_mut().is_some_and(|c| c.lost(&from.x, plain, gone))) && !gone(),
+                            Ok(back) => turn = (back || old() || choice.as_mut().is_some_and(|c| c.lost(&from.x, plain, gone))) && !gone(),
                         }
                     }
                     if let Some(c) = choice {
                         c.leave();
                     }
                 }
-                Source::Ready(r) => while !gone() && reel::feed(&**r, gone, &self.sent, line).is_ok() {},
+                Source::Ready(r) => {
+                    while !stop() && reel::feed(&**r, stop, &self.sent, line).is_ok() {}
+                    turn = old() && !gone();
+                }
             }
             let answer = |said: &std::sync::mpsc::Receiver<String>| said.recv_timeout(Duration::from_secs(6)).unwrap_or("closed".into());
             let leaves = self.over() || turn;

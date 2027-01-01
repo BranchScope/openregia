@@ -2,7 +2,7 @@
 
 use crate::rtc::{Line, Server, Work};
 use crate::rtp::Packet;
-use crate::tape::{Take, Tape, Voice};
+use crate::tape::{Take, Tape};
 use crate::{law, rtc};
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -232,12 +232,11 @@ impl Hall {
         self.tape.read().unwrap().is_some()
     }
 
-    /// Ends the recording and says which files there are.
-    pub async fn stop(&self) -> Vec<Voice> {
+    /// Ends the recording.
+    pub async fn stop(&self) {
         let t = self.tape.write().unwrap().take();
-        match t {
-            Some(t) => t.stop().await,
-            None => vec![],
+        if let Some(t) = t {
+            t.stop().await;
         }
     }
 

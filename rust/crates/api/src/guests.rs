@@ -15,7 +15,6 @@ use radio::{App, Noted, token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
 use talk::hall::{Event, Hall, Layout, PHONES, Role, Seat};
@@ -88,14 +87,19 @@ enum Out {
 struct Chair {
     out: mpsc::Sender<Out>,
     leave: CancellationToken,
+    /// The last time they gave a sign.
+    seen: Arc<Mutex<Instant>>,
 }
 
 impl Chair {
     fn new(to: Mouth) -> Arc<Chair> {
         let (out, mut rx) = mpsc::channel(256);
         let leave = CancellationToken::new();
-        let gone = leave.clone();
+        let seen = Arc::new(Mutex::new(Instant::now()));
+        let (gone, answered) = (leave.clone(), seen.clone());
         tokio::spawn(async move {
+            let patience = Duration::from_secs(20);
+            let mut asked: Option<Instant> = None;
             let every = Duration::from_secs(25); // proxies close the connections where nothing passes
             let mut beat = interval_at(tokio::time::Instant::now() + every, every);
             loop {
@@ -103,7 +107,12 @@ impl Chair {
                     biased;
                     Some(m) = rx.recv() => put(&to, m).await,
                     _ = gone.cancelled() => break,
-                    _ = beat.tick() => to.ping().await,
+                    _ = beat.tick() => {
+                        asked = Some(Instant::now());
+                        to.ping().await
+                    }
+                    // A phone that went off says nothing.
+                    _ = tokio::time::sleep_until((asked.unwrap_or_else(Instant::now) + patience).into()), if asked.is_some() => asked.take() < Some(*answered.lock().unwrap()),
                 };
                 if !fine {
                     gone.cancel();
@@ -112,12 +121,19 @@ impl Chair {
             }
             to.close(false).await;
         });
-        Arc::new(Chair { out, leave })
+        Arc::new(Chair { out, leave, seen })
     }
 
     fn send(&self, m: &Msg) {
         if self.out.try_send(Out::Text(serde_json::to_string(m).unwrap_or_default())).is_err() {
             self.leave.cancel(); // it does not read any more
+        }
+    }
+
+    /// Hands on what a guest writes. However much they write, there is room for what the server has to say.
+    fn pass(&self, m: &Msg) {
+        if self.out.capacity() > self.out.max_capacity() / 2 {
+            self.send(m);
         }
     }
 
@@ -185,7 +201,7 @@ struct Room {
     deaf: bool,
     linked: HashMap<String, bool>,
     /// While each one is recorded: the show, and where.
-    tape: Option<(i64, PathBuf)>,
+    tape: Option<i64>,
     /// How the desk is now, for who sits beside.
     desc: Option<Value>,
 }
@@ -194,6 +210,12 @@ impl Room {
     fn tell(&self, m: &Msg) {
         if let Some(h) = &self.host {
             h.send(m);
+        }
+    }
+
+    fn pass(&self, m: &Msg) {
+        if let Some(h) = &self.host {
+            h.pass(m);
         }
     }
 
@@ -451,21 +473,24 @@ impl Rooms {
             if !e.st().broadcast.record_voices {
                 continue;
             }
-            let dir = self.app.path("tmp").join(format!("voices-{}", token(9)));
+            let dir = self.app.path("tmp").join(format!("voices-{}-{}", l.session, token(9)));
             if std::fs::create_dir_all(&dir).noted("the voices of the show").is_none() {
                 continue;
             }
             let ago = Duration::from_secs_f64(l.started.ago().max(0.0));
-            h.record(dir.clone(), Instant::now().checked_sub(ago).unwrap_or_else(Instant::now));
-            x.tape = Some((l.session, dir));
+            h.record(dir, Instant::now().checked_sub(ago).unwrap_or_else(Instant::now));
+            x.tape = Some(l.session);
         }
     }
 
     pub fn off_air(&self, dj: i64) {
         for x in self.all.lock().unwrap().values_mut().filter(|x| x.dj == dj) {
-            if let (Some((session, dir)), Some(h)) = (x.tape.take(), x.hall.clone()) {
+            if let (Some(session), Some(h)) = (x.tape.take(), x.hall.clone()) {
                 let e = self.app.engine(x.station);
-                tokio::spawn(async move { e.keep_voices(session, dir, h.stop().await).await });
+                tokio::spawn(async move {
+                    h.stop().await;
+                    e.keep_voices(session).await;
+                });
             }
         }
     }
@@ -591,39 +616,41 @@ pub fn routes(t: &mut Table) {
     });
 }
 
-/// What somebody says, one message after the other. Too much sound is not heard.
+/// What somebody says, one message after the other. Of what arrives beyond so many bytes a second nothing is done.
 struct Hears {
     from: Ear,
+    most: usize,
     second: Instant,
     heard: usize,
 }
 
 impl Hears {
-    fn new(from: Ear) -> Hears {
-        Hears { from, second: Instant::now(), heard: 0 }
+    fn new(from: Ear, most: usize) -> Hears {
+        Hears { from, most, second: Instant::now(), heard: 0 }
     }
 
     async fn next(&mut self, c: &Chair) -> Option<Result<Msg, Bytes>> {
         loop {
             let m = tokio::select! {
-                m = self.from.next() => m?,
+                m = self.from.sign() => m?,
                 _ = c.leave.cancelled() => return None,
             };
+            *c.seen.lock().unwrap() = Instant::now();
+            let Some(m) = m else { continue };
+            if self.second.elapsed().as_secs() >= 1 {
+                (self.second, self.heard) = (Instant::now(), 0);
+            }
+            self.heard += m.long();
+            if self.heard > self.most {
+                continue;
+            }
             match m {
                 Said::Text(b) => {
                     if let Ok(m) = serde_json::from_slice(&b) {
                         return Some(Ok(m));
                     }
                 }
-                Said::Sound(b) => {
-                    if self.second.elapsed().as_secs() >= 1 {
-                        (self.second, self.heard) = (Instant::now(), 0);
-                    }
-                    self.heard += b.len();
-                    if self.heard <= SOUND * GUESTS {
-                        return Some(Err(b));
-                    }
-                }
+                Said::Sound(b) => return Some(Err(b)),
             }
         }
     }
@@ -656,7 +683,7 @@ async fn host(c: Ctx, mut from: Ear, to: Mouth, with_password: bool) {
     let owner = if with_password { format!("dj-{}-{}", c.st.id, d.id) } else { format!("user-{}-{}", c.st.id, c.me().id) };
     let r = c.s.rooms.clone();
     let me = Chair::new(to.clone());
-    let mut from = Hears::new(from);
+    let mut from = Hears::new(from, SOUND * GUESTS);
     if hi.beside {
         match r.sit_beside(c.st.id, &owner, &hi, &name_of(&d), &me) {
             Ok((owner, id)) => {
@@ -745,7 +772,7 @@ async fn beside(c: &Ctx, from: &mut Hears, me: &Chair, owner: &str, id: &str) {
         let Ok(m) = m else { continue };
         match &*m.what {
             "line" => open_line(c, r.with(owner, |x| x.guests.get(id)?.line.clone()).flatten(), me, m).await,
-            "do" | "signal" => drop(r.with(owner, |x| x.tell(&Msg { id: id.into(), data: m.data, ..msg(&m.what) }))),
+            "do" | "signal" => drop(r.with(owner, |x| x.pass(&Msg { id: id.into(), data: m.data, ..msg(&m.what) }))),
             _ => {}
         }
     }
@@ -775,11 +802,11 @@ async fn guest(c: Ctx, mut from: Ear, to: Mouth) {
             return me.leave.cancel();
         }
     };
-    let mut from = Hears::new(from);
+    let mut from = Hears::new(from, SOUND);
     while let Some(m) = from.next(&me).await {
         match m {
             Ok(m) if m.what == "line" => open_line(&c, r.with(&owner, |x| x.guests.get(&id)?.line.clone()).flatten(), &me, m).await,
-            Ok(m) if m.what == "signal" => drop(r.with(&owner, |x| x.tell(&Msg { id: id.clone(), data: m.data, ..msg("signal") }))),
+            Ok(m) if m.what == "signal" => drop(r.with(&owner, |x| x.pass(&Msg { id: id.clone(), data: m.data, ..msg("signal") }))),
             Err(b) if b.len() <= SOUND / 10 => {
                 let b = Bytes::from([id.as_bytes(), &b].concat());
                 r.with(&owner, |x| {

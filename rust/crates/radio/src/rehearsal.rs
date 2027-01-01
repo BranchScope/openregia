@@ -19,8 +19,7 @@ use std::sync::{Arc, Mutex};
 /// How far ahead it can look, and how much it tells at a time, in seconds.
 const FAR: f64 = 14.0 * 86400.0;
 const LONG: f64 = 86400.0;
-/// Plays remembered: more would only slow it down.
-const KEPT: usize = 800;
+
 /// A moment of the clock later than this is worth a word.
 const LATE_IS: f64 = 180.0;
 const HOUR: f64 = 3600.0;
@@ -221,10 +220,14 @@ impl Engine {
                 ..Default::default()
             });
         }
+        let keep = self.memory();
         let mut n = 0;
         while at < to {
             at = r.step(at).await;
-            r.p.recent.truncate(KEPT);
+            // As much as the AutoDJ remembers: more would only slow it down.
+            while r.p.recent.back().is_some_and(|h| at.since(h.at) > keep) {
+                r.p.recent.pop_back();
+            }
             n += 1;
             if n % 50 == 0 {
                 tokio::task::yield_now().await; // it may be long, and others are waiting

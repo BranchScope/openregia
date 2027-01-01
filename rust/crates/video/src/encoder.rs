@@ -14,7 +14,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The samples of one step.
 pub type Pcm = Arc<[[i16; 2]; STEP]>;
@@ -33,6 +33,8 @@ pub struct Encoder {
     pub by: Mutex<Option<Arc<Far>>>,
     /// The work can be divided with a computer.
     pub apart: AtomicBool,
+    /// How long it goes on: see `LONGEST`.
+    long: Duration,
     /// It has to start again.
     pub again: AtomicBool,
     s: Mutex<State>,
@@ -72,7 +74,7 @@ impl Drop for Joined {
 }
 
 impl Encoder {
-    pub fn new(q: Quality, shared: Arc<Shared>) -> Arc<Encoder> {
+    pub fn new(q: Quality, shared: Arc<Shared>, long: Duration) -> Arc<Encoder> {
         let (ticks, moments) = sync_channel(FPS as usize / 2);
         let x = Arc::new(Encoder {
             q,
@@ -82,6 +84,7 @@ impl Encoder {
             sent: Meter::default(),
             by: Mutex::default(),
             apart: AtomicBool::new(false),
+            long,
             again: AtomicBool::new(false),
             s: Mutex::new(State { asleep: true, ..Default::default() }),
             wake: Condvar::new(),
@@ -156,7 +159,8 @@ impl Encoder {
     fn run(self: Arc<Self>, mut ticks: Receiver<(Tick, Pcm)>) {
         while self.awake(&ticks) {
             self.again.store(false, Relaxed);
-            let end = crate::mix::encode(&self, &mut ticks);
+            let began = Instant::now();
+            let end = crate::mix::encode(&self, &mut ticks, began + self.long);
             *self.by.lock().unwrap() = None;
             if self.asleep() {
                 continue;
@@ -166,8 +170,8 @@ impl Encoder {
             }
             let mut s = self.s.lock().unwrap();
             s.out.clear(); // whoever was receiving starts over with the new encoder
-            // Without waiting, if it starts again to divide the work with a computer that has just come.
-            let wait = if self.again.load(Relaxed) { Duration::ZERO } else { Duration::from_secs(2) };
+            // Without waiting, if it starts again to divide the work with a computer that has just come, or because of its age.
+            let wait = if self.again.load(Relaxed) || began.elapsed() >= self.long { Duration::ZERO } else { Duration::from_secs(2) };
             drop(self.wake.wait_timeout_while(s, wait, |s| !s.over));
         }
     }

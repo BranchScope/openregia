@@ -125,6 +125,7 @@ struct Works {
     s: Mutex<Wanted>,
     beats: Beats,
     song: Mutex<Option<Song>>,
+    long: Duration,
 }
 
 #[derive(Default)]
@@ -155,7 +156,12 @@ fn same(a: &Look, b: &Look) -> bool {
 
 impl Engine {
     pub fn new(listen: Listen) -> Engine {
-        let works = Works { listen, shared: Arc::default(), s: Mutex::default(), beats: Beats::default(), song: Mutex::default() };
+        Engine::lasting(listen, crate::LONGEST)
+    }
+
+    /// The same, with connections and encoders that start again after this long.
+    pub fn lasting(listen: Listen, long: Duration) -> Engine {
+        let works = Works { listen, shared: Arc::default(), s: Mutex::default(), beats: Beats::default(), song: Mutex::default(), long };
         Engine(Arc::new(works))
     }
 
@@ -199,13 +205,13 @@ impl Engine {
             s.leaving.insert(id, p);
         }
         for o in want {
-            let mut encoder = |q: Quality| s.encoders.entry(q).or_insert_with(|| Encoder::new(q, self.0.shared.clone())).clone();
+            let mut encoder = |q: Quality| s.encoders.entry(q).or_insert_with(|| Encoder::new(q, self.0.shared.clone(), self.0.long)).clone();
             // Both when it asks for a newer codec: the one that nobody takes sleeps.
             let x = encoder(o.quality.plain());
             let newer = (o.quality.codec != Codec::H264).then(|| encoder(o.quality));
             if !s.outputs.contains_key(&o.id) {
                 let before = s.leaving.get(&o.id).cloned();
-                s.outputs.insert(o.id.clone(), Push::new(o.clone(), Source::Drawn(x, newer), before));
+                s.outputs.insert(o.id.clone(), Push::new(o.clone(), Source::Drawn(x, newer), before, self.0.long));
             }
         }
         s.encoders.retain(|q, x| {

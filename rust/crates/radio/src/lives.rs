@@ -231,7 +231,7 @@ impl Engine {
             let q = light(&st.video.page_quality, pace(PAGE, &st.video.page_frames));
             out.push(to(PAGE, q, To::Page(self.room_for("video", &q))));
         }
-        if let Some(f) = &s.show {
+        if let Some(f) = s.show.as_ref().filter(|f| !f.full) {
             out.push(to(SHOW, f.quality, To::File(f.file.clone())));
         }
         if let Some((q, frames)) = &f.calls {
@@ -280,6 +280,12 @@ impl Engine {
                 s.whole |= self.screen.wholes.load(Ordering::Relaxed) > 0;
             } else if s.filmed.is_none_or(|t| t.elapsed() > Duration::from_secs(12)) {
                 s.whole = false; // who watches from here is some seconds behind
+            }
+            if let Some(f) = s.show.as_mut().filter(|f| !f.full)
+                && crate::machine::disk(&self.app.cfg.data).is_some_and(|(free, ..)| !f.fits(free))
+            {
+                f.full = true;
+                tracing::warn!(station = self.id, "the video of the show ends here: the disk is almost full");
             }
             // A restart does not end the live.
             let want = if running || s.on.is_some_and(|t| t.elapsed() < RESTART) { self.outputs(&mut s, &f) } else { vec![] };

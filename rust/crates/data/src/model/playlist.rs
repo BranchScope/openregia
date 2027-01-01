@@ -67,6 +67,14 @@ pub struct Playlist {
     pub total_length: f64,
 }
 
+impl Playlist {
+    /// The playlists that play on behalf of this one: itself, or those of a lineup.
+    pub fn parts(&self) -> Vec<i64> {
+        let group = self.source == kind::GROUP;
+        std::iter::once(self.id).chain(self.members.iter().filter(|_| group).map(|m| m.playlist_id)).collect()
+    }
+}
+
 /// Choose the tracks of a playlist by what they are.
 #[shape]
 pub struct SmartRules {

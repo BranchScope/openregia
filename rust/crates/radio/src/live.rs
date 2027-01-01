@@ -3,6 +3,7 @@
 use crate::engine::{Engine, OnAir};
 use crate::leftover::{Kind, Leftover};
 use crate::queue::by_id;
+use crate::rescue::prefix;
 use crate::text::safe_name;
 use crate::{App, Noted, Result, check_password, hash_password, one_line, refuse, song_id};
 use base::i18n;
@@ -270,11 +271,6 @@ impl Engine {
         let started = c.session.as_ref().map_or(Time::now(), |s| s.started_at);
         let resume = crate::either(&c.after, &st.broadcast.after_live) != "next";
         let recording = st.broadcast.record_streams && self.app.fits(&st, 0).await;
-        let record = if recording && !c.recorded_elsewhere {
-            self.app.cfg.data.join("tmp").join(format!("rec-{}.{}", crate::token(8), ending(&kind))).to_string_lossy().into_owned()
-        } else {
-            String::new()
-        };
         let mut l = Live {
             session: 0,
             streamer: s.id,
@@ -285,7 +281,7 @@ impl Engine {
             recording,
             held: c.held,
             bytes: AtomicI64::new(0),
-            record,
+            record: String::new(),
             cut: AtomicBool::new(false),
             shut: AtomicBool::new(false),
             talk: Mutex::new(Talk { title: String::new(), resume, left: !resume }),
@@ -313,6 +309,10 @@ impl Engine {
             }
         };
         l.session = session.id;
+        if recording && !c.recorded_elsewhere {
+            let name = format!("{}-{}-{}.{}", prefix(Kind::Recording), session.id, crate::token(8), ending(&kind));
+            l.record = self.app.path("tmp").join(name).to_string_lossy().into_owned();
+        }
         let note = Note { streamer: l.streamer, name: l.name.clone(), art_at: l.art_at, client: l.client.clone(), started, recording, held: l.held, resume };
         let show = Show { id: session.id, kind, patience: st.broadcast.dj_timeout.max(5) as f64, record: l.record.clone(), note: serde_json::to_value(&note)? };
         let l = Arc::new(l);
@@ -349,10 +349,8 @@ impl Engine {
                 me.app.alert_live(me.id, l2.streamer).await;
             }
         });
-        if new {
-            let me = self.clone();
-            tokio::spawn(async move { me.film_show(session.id).await });
-        }
+        let me = self.clone();
+        tokio::spawn(async move { me.film_show(session.id).await });
         Ok(l)
     }
 
@@ -442,16 +440,18 @@ impl Engine {
         });
     }
 
-    /// Moves the recording of a show to where the station keeps them.
+    /// Moves the recording of a show to where the station keeps them. If that cannot be, the file stays where it is.
     pub(crate) async fn save_recording(&self, id: i64, streamer: i64, tmp: PathBuf) -> Result<()> {
-        self.app.leaving.sounding(id, true);
+        self.app.leaving.filing(id, Kind::Recording);
         let done = self.try_save(id, streamer, &tmp).await;
-        self.app.leaving.sounding(id, false);
-        if let Err(e) = &done {
-            tracing::error!(station = self.id, err = %e, "recording not saved");
-            self.log(&format!("Recording not saved: {e}"));
+        self.app.leaving.filed(id, Kind::Recording);
+        match &done {
+            Ok(()) => crate::rescue::remove(&tmp),
+            Err(e) => {
+                tracing::error!(station = self.id, err = %e, "recording not saved");
+                self.log(&format!("Recording not saved: {e}"));
+            }
         }
-        let _ = tokio::fs::remove_file(&tmp).await;
         done
     }
 
@@ -473,7 +473,7 @@ impl Engine {
         if p.extension().is_none_or(|e| e != "webm") {
             return Ok(None);
         }
-        let out = crate::transfer::Passing(p.with_extension("mp3"));
+        let out = crate::transfer::Passing(self.app.path("tmp").join(format!("made-{}.mp3", crate::token(8))));
         files::convert(p, &out.0, "mp3", 320).await?;
         Ok(Some(out))
     }

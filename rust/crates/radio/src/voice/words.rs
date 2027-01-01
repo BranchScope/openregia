@@ -10,6 +10,7 @@ use jiff::ZonedDateTime;
 use regex::Regex;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 /// In one announcement.
 pub const MAX_CITIES: usize = 5;
@@ -26,7 +27,7 @@ struct Weather {
 }
 
 #[derive(Default)]
-pub(super) struct Skies(tokio::sync::Mutex<HashMap<String, Weather>>);
+pub(super) struct Skies(tokio::sync::Mutex<(HashMap<String, Weather>, Time)>); // and when the service last took too long
 
 impl Engine {
     /// Prepares what an announcement says if it goes on air at that moment.
@@ -138,11 +139,20 @@ impl App {
     /// The forecast comes from the Norwegian Meteorological Institute: the whole world, free for everybody, no key.
     async fn weather(&self, lat: f64, lon: f64) -> Result<Weather> {
         let key = format!("?lat={lat:.2}&lon={lon:.2}");
-        let mut seen = self.speech.skies.0.lock().await;
+        let mut skies = self.speech.skies.0.lock().await;
+        let (seen, slow) = &mut *skies;
         if let Some(w) = seen.get(&key).filter(|w| w.at.ago() < 1200.0) {
             return Ok(w.clone());
         }
-        let f = self.get_json(&format!("https://api.met.no/weatherapi/locationforecast/2.0/compact{key}"), Duration::from_secs(6)).await?;
+        if slow.ago() < 60.0 {
+            return Err(other("the forecast does not answer")); // the next city would wait as long, and the voice would come too late
+        }
+        let began = Instant::now();
+        let f = self.get_json(&format!("https://api.met.no/weatherapi/locationforecast/2.0/compact{key}"), Duration::from_secs(6)).await.inspect_err(|_| {
+            if began.elapsed() >= Duration::from_secs(5) {
+                *slow = Time::now();
+            }
+        })?;
         let l = f["properties"]["timeseries"].as_array().map_or(&[][..], |l| l);
         let time = |v: &Value| v["time"].as_str().and_then(Time::parse).unwrap_or_default();
         // The hour we are in: the last one that has begun.

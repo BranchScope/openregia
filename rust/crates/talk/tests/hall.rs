@@ -269,7 +269,8 @@ async fn voices_meet() {
     eve.soon("ann is back", &[("ann", 2), ("host", 1)]).await;
 
     let took = begun.elapsed().as_secs_f64();
-    let list = h.stop().await;
+    h.stop().await;
+    let list = talk::tape::found(dir.path());
     let mut names: Vec<&str> = list.iter().map(|v| v.name.as_str()).collect();
     names.sort();
     assert_eq!(names, ["Name of ann", "Name of bob", "Name of eve", "Name of host", "Someone"]);

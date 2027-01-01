@@ -15,7 +15,7 @@ use base::note;
 use base::time::seconds;
 use data::{LiveSession, Streamer};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -59,6 +59,8 @@ pub struct Line {
 struct State {
     now: Kept,
     part: Option<File>,
+    /// This part cannot grow any more.
+    full: bool,
     /// Decoded, not on air yet.
     sound: Vec<u8>,
     dec: Option<Arc<Decoder>>,
@@ -131,6 +133,27 @@ fn read_note(dir: &Path) -> Option<Kept> {
     serde_json::from_slice(&std::fs::read(dir.join("line.json")).ok()?).ok()
 }
 
+/// Writes a piece: all of it, or nothing.
+fn keep(part: &mut Option<File>, path: &Path, b: &[u8]) -> Result<()> {
+    if part.is_none() {
+        *part = Some(OpenOptions::new().create(true).append(true).open(path)?);
+    }
+    let mut p = part.as_ref().expect("just opened");
+    let at = p.metadata()?.len();
+    if at > MOST {
+        return Err(other("too long"));
+    }
+    p.write_all(b).inspect_err(|_| drop(p.set_len(at)))?;
+    Ok(())
+}
+
+/// The shows that have given a sign of life in the last minutes, or that somebody is looking after.
+pub(crate) fn open(dir: &Path, busy: impl Fn(&str) -> bool) -> HashSet<i64> {
+    let l = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    let fresh = |p: &Path| p.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().unwrap_or_default() < FORGETS);
+    l.filter(|f| busy(&f.file_name().to_string_lossy()) || fresh(&f.path().join("line.json"))).filter_map(|f| Some(read_note(&f.path())?.session)).collect()
+}
+
 /// What came after the last note will come again.
 fn cut_back(dir: &Path, now: &Kept) {
     if now.parts > 0
@@ -169,7 +192,7 @@ impl Engine {
             }
             None if late => return Ok(None),
             None => {
-                std::fs::create_dir_all(&dir)?;
+                std::fs::create_dir_all(&dir).noted("the show will not be recorded");
                 Kept { station: self.id, dj: dj.id, keep: self.st().broadcast.record_streams, ..Default::default() }
             }
         };
@@ -196,6 +219,7 @@ impl Line {
         let s = State {
             now,
             part: None,
+            full: false,
             sound: vec![],
             dec: None,
             last: None,
@@ -257,18 +281,16 @@ impl Line {
                 return Ok(Taken { have: s.now.have, again: false });
             }
             if begins || s.now.parts == 0 {
-                (s.part, s.now.size) = (None, 0);
+                (s.part, s.now.size, s.full) = (None, 0, false);
                 s.now.parts += 1;
             }
-            if s.now.keep {
-                if s.part.is_none() {
-                    s.part = Some(OpenOptions::new().create(true).append(true).open(part_name(&self.dir, s.now.parts))?);
+            if s.now.keep && !s.full {
+                let path = part_name(&self.dir, s.now.parts);
+                if let Err(e) = keep(&mut s.part, &path, &b) {
+                    // The disk is full, perhaps: the show is on air all the same.
+                    tracing::error!(station = self.e.id, err = %e, "recording interrupted");
+                    s.full = true;
                 }
-                let mut p = s.part.as_ref().expect("just opened");
-                if p.metadata()?.len() > MOST {
-                    refuse!("this_file_is_too_large");
-                }
-                p.write_all(&b)?;
             }
             s.now.have = n;
             if s.ended {
@@ -539,14 +561,16 @@ impl Line {
         if now.saved > 0 && show.recording_path.is_empty() && !app.waits(show.id, Kind::Recording) {
             return Ok(()); // somebody has deleted it in the meantime
         }
-        let out = app.path("tmp").join(format!("rec-{}.mp3", crate::token(8)));
+        let out = app.path("tmp").join(format!("made-{}.mp3", crate::token(8)));
         let made = timeout(Duration::from_secs(2 * 3600), self.join_parts(&now, &out)).await.unwrap_or_else(|_| Err(other("it takes too long")));
         if let Err(e) = made {
             let _ = tokio::fs::remove_file(&out).await;
             return Err(e);
         }
         // What was missing may have come later: then it takes the place of the one before.
-        self.e.save_recording(show.id, self.dj.id, out).await?;
+        let saved = self.e.save_recording(show.id, self.dj.id, out.clone()).await;
+        let _ = tokio::fs::remove_file(&out).await; // the pieces are still here
+        saved?;
         let mut s = self.s.lock().unwrap();
         s.now.saved = now.have;
         self.save(&mut s);

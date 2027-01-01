@@ -167,7 +167,8 @@ impl App {
                 Some(f) => {
                     if mtime == UNDATED && f.size == size {
                         db.run("UPDATE media SET mtime = $2 WHERE id = $1", &[&media, &f.mtime]).await?;
-                    } else if (f.mtime, f.size) != (mtime, size) {
+                    } else if (f.mtime, f.size) != (mtime, size) && (f.mtime == 0 || bad.get(&path) != Some(&f.mtime)) {
+                        // Not those that are damaged, and have been looked at already.
                         jobs.push(path.clone());
                         out.updated += 1;
                     }

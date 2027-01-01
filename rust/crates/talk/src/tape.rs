@@ -21,6 +21,14 @@ pub struct Voice {
     pub path: PathBuf,
 }
 
+/// The voices in the folder of a tape, even if nobody had the time to stop it.
+pub fn found(dir: &Path) -> Vec<Voice> {
+    let mut l: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|f| f.path()).collect();
+    l.sort();
+    let voice = |path: PathBuf| Some(Voice { name: path.file_stem()?.to_str()?.split_once(' ')?.1.into(), path });
+    l.into_iter().filter_map(voice).collect()
+}
+
 /// Something that may be recorded: who speaks, and their name.
 pub(crate) trait Take {
     fn who(&self) -> Option<(&str, &str)>;
@@ -33,7 +41,6 @@ pub(crate) struct Tape {
 }
 
 struct One {
-    voice: Voice,
     tx: SyncSender<Packet>,
     done: JoinHandle<()>,
 }
@@ -57,7 +64,8 @@ impl Tape {
     }
 
     fn open(&self, n: usize, name: &str, codec: Codec) -> std::io::Result<One> {
-        let path = self.dir.join(format!("{n}.{}", if codec == Codec::Opus { "ogg" } else { "wav" }));
+        let name: String = name.chars().take(80).map(|c| if c.is_control() || c == '/' || c == '\\' { '_' } else { c }).collect();
+        let path = self.dir.join(format!("{:02} {name}.{}", n + 1, if codec == Codec::Opus { "ogg" } else { "wav" }));
         let mut w: Box<dyn Form> = if codec == Codec::Opus { Box::new(Opus::new(&path)?) } else { Box::new(Wave::new(&path, codec == Codec::PCMA)?) };
         let (tx, rx) = sync_channel(500);
         let begun = self.begun;
@@ -67,19 +75,15 @@ impl Tape {
                 tracing::warn!(error = %e, "the recording of a voice did not end well");
             }
         });
-        Ok(One { voice: Voice { name: name.into(), path }, tx, done })
+        Ok(One { tx, done })
     }
 
-    pub async fn stop(&self) -> Vec<Voice> {
+    pub async fn stop(&self) {
         let l = self.voices.lock().unwrap().take().unwrap_or_default();
-        let mut out = vec![];
-        for (_, One { voice, tx, done }) in l {
+        for (_, One { tx, done }) in l {
             drop(tx);
             let _ = done.await;
-            out.push(voice);
         }
-        out.sort_by(|a, b| a.path.cmp(&b.path));
-        out
     }
 }
 
@@ -213,21 +217,21 @@ struct Wave {
 impl Wave {
     fn new(path: &Path, a: bool) -> std::io::Result<Wave> {
         let mut x = Wave { f: BufWriter::with_capacity(16 << 10, File::create(path)?), a, n: 0 };
-        x.head()?;
+        x.head(1 << 30)?; // if nobody comes to write how long it is, who reads it goes on to the end
         Ok(x)
     }
 
-    fn head(&mut self) -> std::io::Result<()> {
+    fn head(&mut self, n: u32) -> std::io::Result<()> {
         let mut b = b"RIFF".to_vec();
-        b.extend((self.n + 50).to_le_bytes());
+        b.extend((n + 50).to_le_bytes());
         b.extend(b"WAVEfmt \x12\0\0\0");
         b.extend([if self.a { 6 } else { 7 }, 0, 1, 0]);
         b.extend(8000u32.to_le_bytes());
         b.extend(8000u32.to_le_bytes());
         b.extend(b"\x01\0\x08\0\0\0fact\x04\0\0\0");
-        b.extend(self.n.to_le_bytes());
+        b.extend(n.to_le_bytes());
         b.extend(b"data");
-        b.extend(self.n.to_le_bytes());
+        b.extend(n.to_le_bytes());
         self.f.write_all(&b)
     }
 }
@@ -250,7 +254,7 @@ impl Form for Wave {
 
     fn end(&mut self) -> std::io::Result<()> {
         self.f.rewind()?;
-        self.head()?;
+        self.head(self.n)?;
         self.f.flush()
     }
 }

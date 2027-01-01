@@ -747,11 +747,16 @@ impl App {
     /// Restores a backup while the server is on. Everything has to begin again right after.
     pub(crate) async fn restore_live(&self, file: &Path) -> Result<()> {
         // Whoever is looking at this server stays signed in.
-        let sessions: String = self.db.value("SELECT coalesce(json_agg(s), '[]')::text FROM sessions s", &[]).await?;
+        let sql = "SELECT coalesce(jsonb_agg(to_jsonb(s) || jsonb_build_object('email', u.email)), '[]')::text FROM sessions s JOIN users u ON u.id = s.user_id";
+        let sessions: String = self.db.value(sql, &[]).await?;
         let (cfg, file) = (self.cfg.clone(), file.to_path_buf());
         tokio::task::spawn_blocking(move || restore(&cfg, &file, &mut Asker::default())).await.map_err(other)??;
         self.db.forget_connections(); // those already open remember the old tables
-        self.put_back("sessions", &sessions).await.noted("who was signed in");
+        // The same number can be another person over there.
+        let sql = "SELECT coalesce(jsonb_agg(s || jsonb_build_object('user_id', u.id)), '[]')::text FROM jsonb_array_elements($1::text::jsonb) s JOIN users u ON u.email = s->>'email'";
+        if let Some(sessions) = self.db.value::<String>(sql, &[&sessions]).await.noted("who was signed in") {
+            self.put_back("sessions", &sessions).await.noted("who was signed in");
+        }
         self.load_settings().await?;
         if self.carrying() {
             self.carry().await?;

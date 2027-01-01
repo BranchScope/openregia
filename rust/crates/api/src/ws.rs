@@ -37,6 +37,13 @@ pub enum Said {
     Sound(Bytes),
 }
 
+impl Said {
+    pub fn long(&self) -> usize {
+        let (Said::Text(b) | Said::Sound(b)) = self;
+        b.len()
+    }
+}
+
 /// Opens the connection, and goes on by itself. Nothing of what they send is longer than `most`.
 pub fn open<F, R>(mut c: Ctx, most: usize, talk: F) -> Answer
 where

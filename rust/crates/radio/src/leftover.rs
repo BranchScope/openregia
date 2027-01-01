@@ -11,7 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 pub(crate) const FOLDER: &str = "waiting";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Kind {
     Recording,
@@ -36,29 +36,18 @@ struct Going {
     now: HashSet<Leftover>,
     /// Since when.
     failed: HashMap<Leftover, Instant>,
-    /// The shows whose video is being put together.
-    films: HashSet<i64>,
-    /// And those whose sound is.
-    sounds: HashSet<i64>,
+    /// What is being put together, of each show.
+    made: HashSet<(i64, Kind)>,
 }
 
 impl Leaving {
     /// False: somebody is doing it already.
-    pub(crate) fn filing(&self, session: i64) -> bool {
-        self.0.lock().unwrap().films.insert(session)
+    pub(crate) fn filing(&self, session: i64, kind: Kind) -> bool {
+        self.0.lock().unwrap().made.insert((session, kind))
     }
 
-    pub(crate) fn filed(&self, session: i64) {
-        self.0.lock().unwrap().films.remove(&session);
-    }
-
-    pub(crate) fn sounding(&self, session: i64, on: bool) {
-        let l = &mut self.0.lock().unwrap().sounds;
-        if on {
-            l.insert(session)
-        } else {
-            l.remove(&session)
-        };
+    pub(crate) fn filed(&self, session: i64, kind: Kind) {
+        self.0.lock().unwrap().made.remove(&(session, kind));
     }
 
     /// Those that the storage has not wanted for a few minutes. One that is taking a long time to go up is fine.
@@ -174,7 +163,7 @@ impl App {
 
     /// Whether the recording or the voices of a show are still on their way.
     pub(crate) fn sound_coming(&self, session: i64) -> bool {
-        self.leaving.0.lock().unwrap().sounds.contains(&session) || self.waits(session, Kind::Recording) || self.waits(session, Kind::Voices)
+        self.leaving.0.lock().unwrap().made.contains(&(session, Kind::Recording)) || self.waits(session, Kind::Recording) || self.waits(session, Kind::Voices)
     }
 
     /// Whether something of a show has not arrived yet.
@@ -184,16 +173,14 @@ impl App {
 
     /// Whether a show that is over still misses some of its files.
     pub(crate) fn still_coming(&self, session: i64) -> bool {
-        let busy = {
-            let l = self.leaving.0.lock().unwrap();
-            l.films.contains(&session) || l.sounds.contains(&session)
-        };
-        busy || [Kind::Recording, Kind::Video, Kind::Voices].into_iter().any(|k| self.waits(session, k))
+        let kinds = [Kind::Recording, Kind::Video, Kind::Voices];
+        let busy = kinds.iter().any(|k| self.leaving.0.lock().unwrap().made.contains(&(session, *k)));
+        busy || kinds.into_iter().any(|k| self.waits(session, k))
     }
 
     /// Tries again.
     pub(crate) async fn send_waiting(&self) {
-        self.forgotten_shows().await;
+        self.rescue().await;
         let mut list: Vec<(Leftover, Vec<PathBuf>)> = waiting(&self.path(FOLDER)).into_iter().collect();
         list.sort_by(|a, b| a.1[0].cmp(&b.1[0]));
         let mut closed = HashSet::new(); // the stations whose storage still does not answer

@@ -140,6 +140,19 @@ mod tests {
         [n(PICTURE, true), n(PICTURE, false), n(SOUND, true), n(SOUND, false)]
     }
 
+    /// The times of this form start again from zero after 26 hours and a half.
+    #[test]
+    fn after_a_day() {
+        let b = film(&["-c:v", "libx264", "-g", "30", "-bf", "0", "-c:a", "aac", "-output_ts_offset", "95442"]);
+        let mut x = Ts::default();
+        let mut l: Vec<Tag> = b.chunks(1316).flat_map(|b| x.put(b)).collect();
+        l.extend(x.end());
+        for kind in [PICTURE, SOUND] {
+            let at: Vec<i64> = l.iter().filter(|t| t.kind() == kind && t.content()[1] != 0).map(|t| t.at()).collect();
+            assert!(at.len() >= 90 && at.windows(2).all(|t| (0..60).contains(&(t[1] - t[0]))), "{kind}: {at:?}");
+        }
+    }
+
     #[test]
     fn a_film_in_pieces() {
         // With pictures that are shown in another order than the one they come in.

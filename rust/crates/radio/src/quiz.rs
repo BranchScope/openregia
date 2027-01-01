@@ -152,7 +152,8 @@ impl Engine {
             self.app.quiz_winner(&mut q).await?;
             return Ok(q);
         }
-        self.draw_winner(&mut q).await?;
+        let drawn = self.draw_winner(&mut q).await;
+        // It is over even if the winner could not be found: for that there is "draw another one".
         self.set_quiz(q.clone()).await;
         let e = self.clone();
         tokio::spawn(async move {
@@ -162,7 +163,7 @@ impl Engine {
                 e.refresh_video();
             }
         });
-        Ok(q)
+        drawn.map(|()| q)
     }
 
     /// Picks another winner, when the first one does not answer.

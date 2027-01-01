@@ -10,7 +10,7 @@ use porter::{Doors, Listener, Stock};
 use rustix::fd::OwnedFd;
 use serde::{Deserialize, Serialize};
 use sound::{RATE, Track};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::Arc;
@@ -105,6 +105,8 @@ enum Stage {
 pub(crate) struct Away {
     note: Note,
     stock: std::sync::Mutex<Option<Stock>>,
+    /// The live videos that have their sound in it.
+    lives: HashSet<String>,
     stage: watch::Sender<Stage>,
     /// Which of the turns. Below zero: now.
     turn: AtomicI64,
@@ -165,6 +167,7 @@ fn tags(q: &QueueItem) -> Vec<(String, String)> {
 impl App {
     /// Leaves the stations that somebody is listening to with who answers at the doors. It takes as long as it takes to make the sound.
     pub async fn hand_over(&self) {
+        self.going.store(true, Ordering::Relaxed);
         if self.doors.load().is_none() {
             return;
         }
@@ -253,13 +256,19 @@ impl Engine {
     async fn settle(&self) -> bool {
         let Some(a) = self.away.load_full().filter(|a| !matches!(*a.stage.borrow(), Stage::On(_))) else { return false };
         let last = a.note.turns.len() as i64 - 1;
-        if a.turn.load(Ordering::Relaxed) >= 0 && a.note.turns.last().is_some_and(|t| a.note.left(t.pos) > LEAVING) {
+        // A video that began in the meantime would have no sound.
+        let all = self.video().is_none_or(|v| v.lives().iter().all(|(id, _)| a.lives.contains(id)));
+        if all && a.turn.load(Ordering::Relaxed) >= 0 && a.note.turns.last().is_some_and(|t| a.note.left(t.pos) > LEAVING) {
             if let Some(d) = &*self.app.doors.load() {
                 let _ = d.give_back(&self.st().short_name, last); // not before that one
             }
             return true;
         }
-        let _ = timeout(Duration::from_secs(45), a.stage.subscribe().wait_for(|s| matches!(s, Stage::On(_)))).await;
+        let on = |seconds| timeout(Duration::from_secs(seconds), async { a.stage.subscribe().wait_for(|s| matches!(s, Stage::On(_))).await.is_ok() });
+        if on(40).await.is_err() {
+            self.hurry();
+            let _ = on(5).await;
+        }
         sleep(Duration::from_secs(1)).await; // they are coming in
         false
     }
@@ -316,8 +325,9 @@ impl App {
                     stations.push(e.id);
                     rows.extend(note.listeners.iter().map(|g| g.record));
                     self.hub.elsewhere(e.id, note.listeners.iter().map(Guest::client).collect());
+                    let lives = s.lives.keys().cloned().collect();
                     let (stock, stage) = (Some(s).into(), watch::Sender::new(Stage::Waiting));
-                    e.away.store(Some(Arc::new(Away { note, stock, stage, turn: AtomicI64::new(i64::MAX), over: AtomicBool::new(false) })));
+                    e.away.store(Some(Arc::new(Away { note, stock, lives, stage, turn: AtomicI64::new(i64::MAX), over: AtomicBool::new(false) })));
                 }
                 _ => self.strays.lock().unwrap().push(name),
             }

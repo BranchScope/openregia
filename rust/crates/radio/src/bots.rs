@@ -16,6 +16,8 @@ use vault::locked;
 const INSIDE: &str = "http://openregia:8080";
 /// Seconds without news from the bots, to say that they are off.
 const SILENT: f64 = 15.0;
+/// How long a station may take to start again, in seconds.
+const BACK: f64 = 20.0;
 
 #[derive(Default)]
 struct Known {
@@ -26,6 +28,8 @@ struct Known {
     states: HashMap<i64, BotReport>,
     /// Sign-ins in progress. Never written to the database.
     steps: HashMap<i64, BotStep>,
+    /// When each station was last on air.
+    on: HashMap<i64, Time>,
 }
 
 #[derive(Default)]
@@ -226,12 +230,17 @@ impl App {
     async fn work_of(&self, b: BotAccount) -> Result<BotWork> {
         let e = self.engine(b.station_id);
         let (np, telegram) = (e.now_playing().await, b.kind == "telegram");
-        let (login, look, token) = {
-            let k = self.bots.0.lock().unwrap();
-            (k.steps.get(&b.id).cloned(), k.looked.ago() < SILENT, k.token.clone())
+        let (login, look, token, back) = {
+            let mut k = self.bots.0.lock().unwrap();
+            if np.online {
+                k.on.insert(b.station_id, Time::now());
+            }
+            // It is starting again: nobody leaves a call for that.
+            let last = k.on.get(&b.station_id).copied().unwrap_or_default().max(self.started);
+            (k.steps.get(&b.id).cloned(), k.looked.ago() < SILENT, k.token.clone(), e.st().is_enabled && last.ago() < BACK)
         };
         let mut calls = vec![];
-        if np.online {
+        if np.online || back {
             // For when the sound of the station itself cannot be had.
             let best = np.mounts.iter().filter(|m| m.kind == "mount").map(|m| (sound_rank(&m.format, m.bitrate), &m.url)).filter(|(r, _)| *r >= 0);
             let listen = best.max_by_key(|(r, _)| *r).map_or(&np.listen_url, |(_, u)| u);

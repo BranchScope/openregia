@@ -87,6 +87,8 @@ pub struct Planner {
     pub pls: Vec<Playlist>,
     pub shelf: Box<dyn Shelf>,
     pub recent: VecDeque<Played>,
+    /// Tracks played before those, since a playlist that is not among them.
+    pub before: HashMap<i64, i64>,
     /// Seconds before a track or an artist comes back.
     pub apart: f64,
     pub luck: StdRng,
@@ -130,6 +132,7 @@ impl Planner {
             pls,
             shelf,
             recent: VecDeque::new(),
+            before: HashMap::new(),
             apart: 0.0,
             luck: StdRng::from_os_rng(),
             zone,
@@ -148,15 +151,16 @@ impl Planner {
         self.pls.iter().find(|p| p.id == id)
     }
 
-    fn last_played(&self, id: i64) -> (Option<Time>, i64) {
-        let mut songs = 0;
+    /// The history only knows the playlists of a lineup: it has played when one of them has.
+    pub(crate) fn last_played(&self, pl: &Playlist) -> (Option<Time>, i64) {
+        let (mut songs, parts) = (0, pl.parts());
         for h in &self.recent {
-            if h.playlist == id {
+            if h.playlist != 0 && parts.contains(&h.playlist) {
                 return (Some(h.at), songs);
             }
             songs += !h.jingle as i64;
         }
-        (None, songs)
+        (None, songs + self.before.get(&pl.id).copied().unwrap_or(0))
     }
 
     /// Whether the playlist has a time of its own, and whether it has come.
@@ -179,7 +183,7 @@ impl Planner {
 
     /// Whether it is the turn of a playlist that plays now and then, and why.
     fn due(&self, pl: &Playlist, at: Time) -> Option<String> {
-        let (last, songs) = self.last_played(pl.id);
+        let (last, songs) = self.last_played(pl);
         match &*pl.r#type {
             kind::PER_SONGS => {
                 let n = pl.per_songs.max(1);
@@ -214,8 +218,8 @@ impl Planner {
             }
         }
         let in_group: HashSet<i64> = self.pls.iter().filter(|p| p.is_enabled && p.source == kind::GROUP).flat_map(|p| p.members.iter().map(|m| m.playlist_id)).collect();
-        // From what comes first: now and then at its own time, now and then, at its own time, always.
-        let mut tiers: [Vec<(i64, i64, String)>; 4] = Default::default();
+        // From what comes first: now and then at its own time, now and then, at its own time, always, what belongs to a lineup.
+        let mut tiers: [Vec<(i64, i64, String)>; 5] = Default::default();
         for pl in &self.pls {
             if !pl.is_enabled || pl.r#type == kind::ADVANCED || pl.source == kind::REMOTE && pl.remote_type != "playlist" {
                 continue;
@@ -232,10 +236,9 @@ impl Planner {
                 }
             } else if w.has {
                 (2, note("scheduled_at_this_time", &[]))
-            } else if !in_group.contains(&pl.id) {
-                (3, note("in_rotation_lowercase", &[]))
             } else {
-                continue; // members of a lineup play only from there
+                // From the lineup only, unless there is nothing else.
+                (3 + in_group.contains(&pl.id) as usize, note("in_rotation_lowercase", &[]))
             };
             tiers[tier].push((pl.id, pl.weight.max(1), why));
         }
@@ -272,6 +275,11 @@ impl Planner {
         if pl.source != kind::GROUP {
             return self.picks_of(&pl, at).await;
         }
+        // Told to play once, it does not begin again in the same slot. It may have started a few seconds early.
+        let once = self.when(&pl, at).slot.filter(|(o, i)| i.loop_once || o.point);
+        if once.is_some_and(|(o, _)| self.last_played(&pl).0.is_some_and(|t| t > o.start.plus(-60.0))) {
+            return vec![];
+        }
         let mut out = vec![];
         for m in &pl.members {
             for _ in 0..m.count.max(1) {
@@ -283,10 +291,6 @@ impl Planner {
                 self.remember(sub.id, sub.is_jingle, &first.item, at);
                 out.append(&mut got);
             }
-        }
-        if !out.is_empty() {
-            // The lineup itself counts as played, for the "every N" rules.
-            self.recent.push_front(Played { playlist: pl.id, at, jingle: true, ..Default::default() });
         }
         out
     }

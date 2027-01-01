@@ -50,7 +50,7 @@ fn split(server: &str) -> (&str, Option<&str>) {
 pub async fn save(c: Ctx) -> Answer {
     static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$").unwrap());
     let mut p = of(&c).await?;
-    let (id, password) = (p.id, p.password.clone());
+    let (id, password, server) = (p.id, p.password.clone(), p.server.clone());
     ctx::patch(&mut p, c.change().await?)?;
     (p.id, p.station_id) = (id, c.st.id);
     p.number = clip(&one_line(&p.number), 40).into();
@@ -66,8 +66,11 @@ pub async fn save(c: Ctx) -> Answer {
             p.server = h.to_lowercase();
         }
     }
-    if p.password.is_empty() {
+    let same = server.is_empty() || crate::outputs::same_host(&format!("sip://{server}"), &format!("sip://{}", p.server));
+    if p.password.is_empty() && same {
         p.password = password;
+    } else if p.password.is_empty() && !password.is_empty() && !p.server.is_empty() {
+        return Err(bad("type_the_secret_again")); // it would go to whoever is at the new address
     }
     p.blocked = numbers(&p.blocked);
     if !["udp", "tcp", "tls"].contains(&&*p.transport) {

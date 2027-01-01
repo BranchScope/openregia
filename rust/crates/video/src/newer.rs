@@ -251,7 +251,7 @@ mod tests {
     fn refused() {
         let q = Quality { size: Size::new(640, 360), video: 500, codec: Codec::Hevc, ..Default::default() };
         let shared = Arc::new(Shared::default());
-        let (x, plain) = (Encoder::new(q, shared.clone()), Encoder::new(q.plain(), shared));
+        let (x, plain) = (Encoder::new(q, shared.clone(), crate::LONGEST), Encoder::new(q.plain(), shared, crate::LONGEST));
         let mut c = Choice::new(x.clone());
         assert_eq!((c.on(&x), c.on(&plain)), ("", "computer"));
         // Nobody can make it, and nobody is expected: it does not wait.

@@ -105,10 +105,14 @@ impl Engine {
         Ok(())
     }
 
+    /// Chooses the whole queue again. The tracks it had go to the end of the round: taken from where they were, they would be the very same ones.
     pub async fn queue_clear(&self) {
         let mut d = self.deck.lock().await;
         for q in self.rows().await {
             self.restore(&q).await;
+            let sql = "UPDATE playlist_media pm SET shuffle_pos = 2000000000 + floor(random() * 100000000)::int FROM playlists p
+				WHERE p.id = pm.playlist_id AND p.play_order = $3 AND pm.playlist_id = $1 AND pm.media_id = $2";
+            self.app.db.run(sql, &[&q.playlist_id, &q.media_id, &data::kind::SHUFFLE]).await.noted("a track goes to the end of the round");
         }
         self.fill(&mut d).await;
         self.order(&Order::Refresh);

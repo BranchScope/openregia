@@ -143,6 +143,65 @@ async fn a_lineup_stays_together() {
 }
 
 #[tokio::test]
+async fn a_lineup_called_once_plays_once() {
+    for slot in [
+        ScheduleItem { start_time: 1000, end_time: 1000, ..Default::default() },
+        ScheduleItem { start_time: 1000, end_time: 1100, loop_once: true, ..Default::default() },
+    ] {
+        let it = Shelves::new([(1, songs(1, 50)), (2, songs(100, 30)), (3, songs(200, 30))]);
+        let members = vec![GroupMember { playlist_id: 2, count: 2 }, GroupMember { playlist_id: 3, count: 1 }];
+        let group = Playlist { source: "group".into(), members, schedule: vec![slot], ..pl(9, "default") };
+        let mut p = planner(&it, [pl(1, "default"), pl(2, "default"), pl(3, "default"), group]);
+        assert_eq!(play(&mut p, &it, at("2026-12-29T09:57"), 9, 3.0 * MINUTE).await.0, [1, 2, 2, 3, 1, 1, 1, 1, 1]);
+    }
+}
+
+/// The music of a lineup that is over plays by itself, when the station has nothing else.
+#[tokio::test]
+async fn no_silence_after_a_lineup() {
+    let it = Shelves::new([(1, songs(1, 50)), (2, songs(100, 30))]);
+    let group = || Playlist {
+        source: "group".into(),
+        members: vec![GroupMember { playlist_id: 1, count: 2 }],
+        schedule: vec![ScheduleItem { start_time: 1000, end_time: 1100, ..Default::default() }],
+        ..pl(9, "default")
+    };
+    let (ids, _) = play(&mut planner(&it, [pl(1, "default"), group()]), &it, at("2026-12-29T10:52"), 8, 3.0 * MINUTE).await;
+    assert!(!ids.contains(&0), "silence: {ids:?}");
+    let (ids, _) = play(&mut planner(&it, [pl(1, "default"), pl(2, "default"), group()]), &it, at("2026-12-29T11:00"), 8, 3.0 * MINUTE).await;
+    assert!(!ids.contains(&1), "it plays by itself while there is other music: {ids:?}");
+}
+
+/// When summer time ends, the hour from two to three happens twice: what plays every hour plays in both.
+#[tokio::test]
+async fn an_hour_that_happens_twice() {
+    for what in ["announcement", "playlist", "clock"] {
+        let it = Shelves::new([(1, songs(1, 300)), (2, songs(400, 30))]);
+        let jingle = Playlist { per_hour_minute: 10, ..pl(2, if what == "playlist" { "per_hour" } else { "advanced" }) };
+        let mut p = planner(&it, [pl(1, "default"), jingle]);
+        match what {
+            "announcement" => p.announce = vec![Announcement { id: 7, minute: 10, is_enabled: true, ..Default::default() }],
+            "clock" => p.clocks = on_clock([slot(10, "playlist", 2, 1)]),
+            _ => {}
+        }
+        let mut when = vec![];
+        for i in 0..60 {
+            let now = at("2027-10-31T00:30").plus(i as f64 * 4.0 * MINUTE); // at 3:00 it is 2:00 again
+            let k = p.next(now).await.remove(0);
+            p.remember(k.playlist, k.jingle, &k.item, now);
+            it.take(k.playlist, k.item.media);
+            if let Some(a) = &k.announce {
+                p.recent[0].announce = a.id;
+            }
+            if k.announce.is_some() || k.playlist == 2 {
+                when.push(now.at(&TimeZone::get("Europe/Rome").unwrap()).strftime("%H:%M %Z").to_string());
+            }
+        }
+        assert_eq!(when, ["01:10 CEST", "02:10 CEST", "02:10 CET", "03:10 CET"], "{what}");
+    }
+}
+
+#[tokio::test]
 async fn once_an_hour() {
     let it = Shelves::new([(1, songs(1, 50)), (2, songs(100, 2))]);
     let mut p = planner(&it, [pl(1, "default"), Playlist { per_hour_minute: 30, ..pl(2, "per_hour") }]);

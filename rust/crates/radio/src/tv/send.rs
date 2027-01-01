@@ -83,7 +83,7 @@ impl Engine {
         for o in want {
             if !on.contains_key(&o.id) {
                 let (id, before) = (o.id.clone(), leaving.get(&o.id).cloned());
-                on.insert(id, Push::new(o, Source::Ready(Arc::new(Channel(Arc::downgrade(self)))), before));
+                on.insert(id, Push::new(o, Source::Ready(Arc::new(Channel(Arc::downgrade(self)))), before, video::LONGEST));
             }
         }
     }

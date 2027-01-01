@@ -38,13 +38,12 @@ struct Record {
 }
 
 impl Record {
-    fn start(mut f: File, path: String) -> std::io::Result<Record> {
+    fn start(mut f: File) -> std::io::Result<Record> {
         let (to, from) = sync_channel::<Vec<u8>>(2048);
         let work = std::thread::Builder::new().name("record".into()).stack_size(128 << 10).spawn(move || {
             for b in from {
                 if let Err(e) = f.write_all(&b) {
-                    tracing::error!(err = %e, "the recording stopped");
-                    let _ = std::fs::remove_file(&path);
+                    tracing::error!(err = %e, "the recording stopped"); // the disk is full, perhaps: what was written until then is good
                     return;
                 }
             }
@@ -112,7 +111,7 @@ pub fn receive(st: &Arc<Station>, show: Show, socket: OwnedFd, first: Vec<u8>) -
     let record = if show.record.is_empty() {
         None
     } else {
-        File::create(&show.record).and_then(|f| Record::start(f, show.record.clone())).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok()
+        File::create(&show.record).and_then(Record::start).inspect_err(|e| tracing::error!(err = %e, "the show is not recorded")).ok()
     };
     let recorded = record.is_some();
     let live = Arc::new(Live { show, bytes: AtomicU64::new(0), sent_away: AtomicBool::new(false), silent: AtomicBool::new(false), socket: socket.try_clone()? });
@@ -158,13 +157,13 @@ mod tests {
     fn a_recording_does_not_wait() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("rec.mp3");
-        let r = Record::start(File::create(&path).unwrap(), path.display().to_string()).unwrap();
+        let r = Record::start(File::create(&path).unwrap()).unwrap();
         (0..5000).for_each(|_| r.write(b"12345678"));
         drop(r);
         assert_eq!(path.metadata().unwrap().len(), 40000);
-        let r = Record::start(File::open(&path).unwrap(), path.display().to_string()).unwrap(); // cannot be written
+        let r = Record::start(File::open(&path).unwrap()).unwrap(); // cannot be written
         (0..5000).for_each(|_| r.write(b"x"));
         drop(r);
-        assert!(!path.exists(), "nobody noticed");
+        assert_eq!(path.metadata().unwrap().len(), 40000, "what was written until then is good");
     }
 }

@@ -399,12 +399,32 @@ pub mod tests {
 
     /// Sends a film with ffmpeg, as any program would.
     pub async fn film(to: &str, form: &str, seconds: u32) -> (bool, String) {
+        film_from(0, to, form, seconds).await
+    }
+
+    /// The same, from a program that has been sending for this long.
+    pub async fn film_from(after: u32, to: &str, form: &str, seconds: u32) -> (bool, String) {
         let mut c = tokio::process::Command::new("ffmpeg");
         let (view, tone) = (format!("testsrc=s=320x180:r=30:d={seconds}"), format!("sine=440:r=48000:d={seconds}"));
         c.args(["-v", "error", "-re", "-f", "lavfi", "-i", &view, "-f", "lavfi", "-i", &tone, "-ac", "2"]);
-        c.args(["-c:v", "libx264", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac"]).args(["-f", form, to]).kill_on_drop(true);
+        c.args(["-c:v", "libx264", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac"]).args(["-output_ts_offset", &after.to_string(), "-f", form, to]).kill_on_drop(true);
         let o = timeout(Duration::from_secs(20), c.stdin(Stdio::null()).output()).await.unwrap().unwrap();
         (o.status.success(), String::from_utf8_lossy(&o.stderr).into_owned())
+    }
+
+    /// The times of RTMP stop fitting in three bytes after 4 hours and 39 minutes, and go on in four.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn after_hours() {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let to = format!("rtmp://{}/demo/the-key-of-the-dj", l.local_addr().unwrap());
+        let porch = Porch::default();
+        let p = porch.clone();
+        tokio::spawn(async move {
+            let (c, from) = l.accept().await.unwrap();
+            rtmp(c, from, p).await
+        });
+        film_from(16771, &to, "flv", 10).await;
+        whole(&porch.0.lock().unwrap(), 10);
     }
 
     /// Where something is missing. A program that closes at once may leave a bit of the end behind, never one in the middle.

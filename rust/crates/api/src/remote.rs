@@ -87,7 +87,7 @@ impl Server {
     /// Asks Telegram for news. Nothing has to be reachable from outside.
     pub async fn listen_telegram(self: Arc<Self>) {
         let mut changes = self.app.bot_changes();
-        let (mut offset, mut said) = (0, String::new());
+        let (mut offset, mut said, mut whose) = (0, String::new(), String::new());
         loop {
             let b = changes.borrow_and_update().clone();
             // Two servers cannot read the same bot: the main one does.
@@ -95,10 +95,14 @@ impl Server {
                 let _ = timeout(Duration::from_secs(60), changes.changed()).await;
                 continue;
             }
+            if b.name != whose {
+                (offset, whose) = (0, b.name.clone()); // each bot counts on its own
+            }
             let ask = json!({"offset": offset, "timeout": 50, "allowed_updates": ["message", "callback_query"]});
             match self.app.telegram::<Vec<Update>>(&b, "getUpdates", ask).await {
                 Ok(news) => {
                     said.clear();
+                    offset = 0; // told once, it is enough: after a quiet week Telegram begins to count from another number, maybe a lower one
                     for u in news {
                         offset = u.update_id + 1;
                         let (me, b) = (self.clone(), b.clone());
@@ -587,7 +591,11 @@ impl Chat<'_> {
                 format!("{new}{at} {}: {voice}{}", if m.name.is_empty() { "?" } else { &m.name }, clip(&m.text, 400))
             };
             // The newest at the bottom, as in any chat.
-            text = rows.iter().take(8).rev().map(line).collect::<Vec<_>>().join("\n\n");
+            let lines: Vec<String> = rows.iter().take(8).rev().map(line).collect();
+            // Telegram takes no more than this, and an emoji counts for two: the oldest ones stay out.
+            let fits = |l: &[String]| l.join("\n\n").encode_utf16().count() <= 4096;
+            let from = (0..lines.len() - 1).find(|i| fits(&lines[*i..])).unwrap_or(lines.len() - 1);
+            text = lines[from..].join("\n\n");
             let _ = self.ask(me, "POST", &me.at("/messages/read"), full("")).await;
         }
         self.send(me, edit, &text, &[vec![key(format!("🔄 {}", self.t("refresh")), "messages")], self.back()]).await;

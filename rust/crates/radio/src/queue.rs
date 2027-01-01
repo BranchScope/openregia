@@ -5,7 +5,7 @@ use crate::plan::{Pick, Planner, Played, Shelf, Track};
 use crate::{App, Noted, Result, token};
 use async_trait::async_trait;
 use base::note;
-use data::{BroadcastConfig, Media, Playlist, QueueItem, SongHistory, SongRequest, Time, kind};
+use data::{BroadcastConfig, Media, Playlist, QueueItem, SongRequest, Time, kind};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -93,12 +93,19 @@ impl Engine {
         self.app.db.all("WHERE station_id = $1 ORDER BY sent DESC, position, id", &[&self.id]).await.noted("the queue cannot be read").unwrap_or_default()
     }
 
-    /// What has played in the last day, and what is about to. The latest comes first.
+    /// How far back the AutoDJ looks, in seconds: a day and a bit, for what plays a number of times in a day, or as long as the station does not
+    /// want to hear the same track again.
+    pub(crate) fn memory(&self) -> f64 {
+        (self.st().broadcast.duplicate_window as f64 * 60.0).clamp(26.0 * 3600.0, 14.0 * 86400.0)
+    }
+
+    /// What has played up to then, and what is about to. The latest comes first.
     pub(crate) async fn recent(&self, queue: &[QueueItem]) -> Vec<Played> {
-        let since = Time::now().plus(-26.0 * 3600.0);
-        let sql = "WHERE station_id = $1 AND started_at > $2 AND away IS NOT TRUE ORDER BY started_at DESC LIMIT 600";
-        let past: Vec<SongHistory> = self.app.db.all(sql, &[&self.id, &since]).await.noted("what has played").unwrap_or_default();
-        let ids: Vec<i64> = past.iter().filter_map(|h| h.media_id).chain(queue.iter().filter_map(|q| q.media_id)).collect();
+        let since = Time::now().plus(-self.memory());
+        let sql = "SELECT media_id, coalesce(artist, ''), coalesce(playlist_id, 0), coalesce(song_id, ''), started_at, NOT coalesce(visible, false), coalesce(campaign_id, 0), coalesce(announce_id, 0), coalesce(host, false)
+			FROM song_histories WHERE station_id = $1 AND started_at > $2 AND away IS NOT TRUE ORDER BY started_at DESC";
+        let past = self.app.db.rows(sql, &[&self.id, &since]).await.noted("what has played").unwrap_or_default();
+        let ids: Vec<i64> = past.iter().filter_map(|h| h.get(0)).chain(queue.iter().filter_map(|q| q.media_id)).collect();
         let many = self.app.together(&ids).await;
         let who = |id: Option<i64>, line: &str| id.and_then(|id| many.get(&id)).cloned().unwrap_or_else(|| vec![line.to_string()]);
         let next = queue.iter().rev().map(|q| Played {
@@ -113,14 +120,14 @@ impl Engine {
             ..Default::default()
         });
         next.chain(past.iter().map(|h| Played {
-            playlist: h.playlist_id.unwrap_or(0),
-            song: h.song_id.clone(),
-            artists: who(h.media_id, &h.artist),
-            at: h.started_at,
-            jingle: !h.visible,
-            campaign: h.campaign_id.unwrap_or(0),
-            announce: h.announce_id.unwrap_or(0),
-            host: h.host,
+            playlist: h.get(2),
+            song: h.get(3),
+            artists: who(h.get(0), h.get(1)),
+            at: h.get(4),
+            jingle: h.get(5),
+            campaign: h.get(6),
+            announce: h.get(7),
+            host: h.get(8),
             ..Default::default()
         }))
         .collect()
@@ -161,6 +168,20 @@ impl Engine {
         }
         if st.host.enabled && self.app.bots_on() {
             p.host = Some(st.host.clone());
+        }
+        // A playlist "every 900 tracks" looks farther back than that.
+        let since = Time::now().plus(-self.memory());
+        let sql = "SELECT count(*) FROM (SELECT 1 FROM song_histories WHERE station_id = $1 AND visible AND away IS NOT TRUE AND started_at <= $2
+			AND started_at > coalesce((SELECT max(started_at) FROM song_histories WHERE playlist_id = ANY($3)), '-infinity') LIMIT $4) x";
+        let far: Vec<(i64, Vec<i64>, i64)> = p
+            .pls
+            .iter()
+            .filter(|l| l.r#type == kind::PER_SONGS && p.last_played(l).0.is_none() && p.last_played(l).1 < l.per_songs)
+            .map(|l| (l.id, l.parts(), l.per_songs))
+            .collect();
+        for (id, parts, n) in far {
+            let songs = self.app.db.value::<i64>(sql, &[&self.id, &since, &parts, &n]).await.noted("the tracks since a playlist").unwrap_or(0);
+            p.before.insert(id, songs);
         }
         p
     }

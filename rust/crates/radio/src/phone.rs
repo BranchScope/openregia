@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::io;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 use talk::phone::{Account, Call, Desk, Line, State};
@@ -175,22 +176,33 @@ pub fn numbers(l: &[String]) -> Vec<String> {
 
 impl Engine {
     /// Stores what each person said during a show, one file each, in a single archive. The folder where they were written goes away.
-    pub async fn keep_voices(&self, session: i64, dir: PathBuf, l: Vec<talk::tape::Voice>) {
-        if let Err(e) = self.pack_voices(session, &dir, l).await {
-            tracing::error!(station = self.id, err = %e, "voices of the show not saved");
+    pub async fn keep_voices(&self, session: i64) {
+        if self.app.going.load(Ordering::Relaxed) || !self.app.leaving.filing(session, Kind::Voices) {
+            return; // the show may go on after the restart
         }
-        let _ = tokio::fs::remove_dir_all(&dir).await;
+        self.put_voices(session).await;
+        self.app.leaving.filed(session, Kind::Voices);
     }
 
-    async fn pack_voices(&self, session: i64, dir: &Path, l: Vec<talk::tape::Voice>) -> Result<()> {
+    pub(crate) async fn put_voices(&self, session: i64) {
+        let dirs = self.app.left_of(session, Kind::Voices);
+        match self.pack_voices(session, &dirs).await {
+            Ok(()) => dirs.iter().for_each(|d| crate::rescue::remove(d)),
+            Err(e) => tracing::error!(station = self.id, err = %e, "voices of the show not saved"),
+        }
+    }
+
+    /// There is more than one folder if the program ended and began again during the show.
+    async fn pack_voices(&self, session: i64, dirs: &[PathBuf]) -> Result<()> {
         let app = &self.app;
+        let l: Vec<talk::tape::Voice> = dirs.iter().flat_map(|d| talk::tape::found(d)).collect();
         let Some(s) = app.db.get::<LiveSession>(session).await? else { return Ok(()) };
         if l.is_empty() || s.started_at.ago() < 10.0 {
             return Ok(());
         }
         let who = app.db.get::<Streamer>(s.streamer_id).await?.map_or("show".into(), |d| safe_name(&d.username));
         let base = s.started_at.at(&self.zone()).strftime("%Y-%m-%d_%H-%M-%S").to_string();
-        let (tmp, name) = (dir.join("voices.zip"), base.clone());
+        let (tmp, name) = (dirs[0].join("voices.zip"), base.clone());
         let file = tmp.clone();
         tokio::task::spawn_blocking(move || pack(&file, &name, &l)).await.map_err(other)??;
         app.keep(Leftover { station: self.id, session, kind: Kind::Voices, to: format!("{who}/{base}_voices.zip") }, &tmp).await

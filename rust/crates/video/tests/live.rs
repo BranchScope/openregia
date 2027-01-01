@@ -213,11 +213,8 @@ struct Visit {
 
 /// A platform keeps waiting for a stream that vanished: the next one on the same key would find its place taken. So whoever leaves
 /// must say so, and only then the next one may come in.
-#[test]
-fn says_goodbye() {
-    let _one = one();
-    let e = Engine::new(Box::new(|| None));
-    // The platform is ffmpeg. In between, someone writes down when each visitor comes, what it says and when it leaves.
+/// A platform that is ffmpeg. In between, someone writes down when each visitor comes, what it says and when it leaves.
+fn platform() -> (String, Arc<Mutex<Vec<Visit>>>) {
     let door = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("rtmp://{}/live/key", door.local_addr().unwrap());
     let visits: Arc<Mutex<Vec<Visit>>> = Arc::default();
@@ -251,6 +248,14 @@ fn says_goodbye() {
             });
         }
     });
+    (url, visits)
+}
+
+#[test]
+fn says_goodbye() {
+    let _one = one();
+    let e = Engine::new(Box::new(|| None));
+    let (url, visits) = platform();
     let q = quality(320, 180);
     let list = [output("platform", q, To::Platform(url))];
     e.set(&list, false);
@@ -266,6 +271,28 @@ fn says_goodbye() {
         assert!(v.said.windows(12).any(|w| w == b"deleteStream"), "somebody left without a word, after {} bytes", v.said.len());
     }
     assert!(v[1].came >= v[0].left.unwrap(), "the second came in while the first was still there");
+}
+
+/// The times of a live fit in 24 days and 20 hours. Before they start again from zero the encoder does, and so does the connection with the
+/// platform: it says goodbye, and the live goes on.
+#[test]
+fn goes_on_for_months() {
+    let _one = one();
+    let e = Engine::lasting(Box::new(|| None), Duration::from_secs(8));
+    let (url, visits) = platform();
+    e.set(&[output("platform", quality(320, 180), To::Platform(url))], false);
+    sleep(26000);
+    e.close();
+    sleep(300);
+    let v = visits.lock().unwrap();
+    assert!(v.len() >= 2, "{} connections", v.len());
+    for (i, x) in v.iter().enumerate() {
+        assert!(x.said.windows(12).any(|w| w == b"deleteStream"), "connection {i} ended without a word");
+        if i > 0 {
+            let apart = x.came.checked_duration_since(v[i - 1].left.unwrap()).expect("one after the other");
+            assert!(apart < Duration::from_secs(8), "connection {i} came {apart:?} after the one before");
+        }
+    }
 }
 
 /// A connection inside this program. `deaf` makes everything that travels on it disappear, as a cable that was pulled out.

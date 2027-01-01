@@ -13,7 +13,7 @@ use radio::{Coming, Engine, Error, Live, News, VOICES, can_station, safe_name, s
 use serde::Deserialize;
 use serde_json::{Map, json};
 use std::sync::Arc;
-use std::sync::atomic::Ordering::Relaxed;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::time::Instant;
@@ -341,14 +341,19 @@ async fn over_line(c: &Ctx, mut from: Ear, to: &Mouth, d: &Streamer, hi: Hello) 
         // It goes on after this connection: the next one finds it on air.
         let (s, l, to, dj) = (c.s.clone(), l.clone(), to.clone(), d.id);
         tokio::spawn(async move {
-            let s2 = s.clone();
+            // The connections after the first one find it on air, and come back from here at once.
+            let (s2, mine) = (s.clone(), Arc::new(AtomicBool::new(false)));
+            let took = mine.clone();
             l.air(move |x| {
+                took.store(true, Relaxed);
                 s2.rooms.on_air(dj);
                 let (to, m) = (to.clone(), ready(x));
                 tokio::spawn(async move { to.tell(&m).await });
             })
             .await;
-            s.rooms.off_air(dj);
+            if mine.load(Relaxed) {
+                s.rooms.off_air(dj);
+            }
         });
     }
     let state = async {

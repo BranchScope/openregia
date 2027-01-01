@@ -358,8 +358,8 @@ async fn copy(c: Ctx, p: Playlist) -> Answer {
     tx.insert(&mut n).await?;
     save_schedule(&tx, Some(n.id), None, &mut hours).await?;
     tx.run("INSERT INTO playlist_folders (playlist_id, path) SELECT $1, path FROM playlist_folders WHERE playlist_id = $2", &[&n.id, &p.id]).await?;
-    let sql = "INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder)
-        SELECT $1, media_id, position, floor(random() * 2000000000)::int, true, from_folder FROM playlist_media WHERE playlist_id = $2";
+    let sql = "INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder, from_rules)
+        SELECT $1, media_id, position, floor(random() * 2000000000)::int, true, from_folder, from_rules FROM playlist_media WHERE playlist_id = $2";
     tx.run(sql, &[&n.id, &p.id]).await?;
     tx.commit().await?;
     c.audit("create", "playlist", n.id, &n.name, Default::default()).await;

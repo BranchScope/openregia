@@ -3,7 +3,7 @@
 use crate::ctx::{Cell, diff, to_map};
 use crate::media::{check_cues, tags_changed};
 use crate::{Answer, Ctx, Fault, bad, denied};
-use base::note;
+use base::{i18n, note};
 use data::{CustomField, Media, Playlist, PlaylistRef};
 use radio::{base_name, can_station, credit, dir_of, either, safe_name, said, song_id, split_artists};
 use serde::{Deserialize, Serialize};
@@ -266,7 +266,7 @@ fn numbers(m: &mut Media) -> [&mut Option<f64>; 6] {
 
 pub async fn export(c: Ctx) -> Answer {
     let fields = c.app.db.all::<CustomField>("ORDER BY id", &[]).await?;
-    let more: Vec<String> = fields.iter().map(|f| format!("campo:{}", f.short_name)).collect();
+    let more: Vec<String> = fields.iter().map(|f| format!("field:{}", f.short_name)).collect();
     let mut head = vec!["id", "path"];
     head.extend(TEXTS);
     head.push("artists");
@@ -334,6 +334,32 @@ fn read_csv(text: &str, by: char) -> Vec<Vec<String>> {
     out
 }
 
+/// The columns by name, also as our own table writes them: in the language of whoever made the file. In some languages artist and artists are
+/// the same word: the first column is the artist.
+fn columns(head: &[String], lang: &str) -> HashMap<String, usize> {
+    let of = |lang: &str| {
+        let (mut column, mut known) = (HashMap::new(), 0);
+        let names: Vec<(&str, String)> = TEXTS.iter().chain(&["artists"]).chain(&NUMBERS).map(|k| (*k, i18n::t(lang, k, &[]).to_lowercase())).collect();
+        for (i, h) in head.iter().enumerate() {
+            let mut h = h.trim().to_lowercase();
+            if let Some((k, _)) = names.iter().find(|(k, said)| !column.contains_key(*k) && (h == *k || h == *said)) {
+                h = k.to_string();
+                known += 1;
+            }
+            column.insert(h, i);
+        }
+        (known, column)
+    };
+    let mut best = of(lang);
+    for l in i18n::codes() {
+        let other = of(&l);
+        if other.0 > best.0 {
+            best = other;
+        }
+    }
+    best.1
+}
+
 /// Changes only the columns that are in the file. Empty cells clear the value only with ?empty=1, so that a table with something missing does
 /// not wipe the details.
 pub async fn import(c: Ctx) -> Answer {
@@ -351,80 +377,88 @@ pub async fn import(c: Ctx) -> Answer {
     };
     let mut rows = read_csv(text, by).into_iter();
     let head = rows.next().ok_or_else(|| bad("the_csv_file_is_empty"))?;
-    let column: HashMap<String, usize> = head.iter().enumerate().map(|(i, h)| (h.trim().to_lowercase(), i)).collect();
+    let column = columns(&head, &c.lang);
     if !column.contains_key("id") && !column.contains_key("path") {
         return Err(bad("the_csv_needs_an_id"));
     }
     let empty = c.q("empty") == "1";
     let (db, sid) = (&c.app.db, c.st.media_storage_id);
     let (mut updated, mut same, mut missing) = (0i64, 0i64, vec![]);
-    for row in rows {
-        let get = |k: &str| -> Option<String> {
-            let mut v = row.get(*column.get(k)?)?.trim();
-            // Added by our own table, not to look like a formula.
-            if let Some(rest) = v.strip_prefix('\'').filter(|r| r.starts_with(['=', '+', '-', '@'])) {
-                v = rest;
-            }
-            (!v.is_empty() || empty).then(|| v.to_string())
-        };
-        let (id, path) = (get("id").unwrap_or_default(), get("path").unwrap_or_default());
-        let mut m = None;
-        if !id.is_empty() {
-            m = db.one::<Media>("WHERE storage_id = $1 AND unique_id = $2", &[&sid, &id]).await?;
-        }
-        if m.is_none() && !path.is_empty() {
-            m = db.one::<Media>("WHERE storage_id = $1 AND path = $2", &[&sid, &clean(&path)]).await?;
-        }
-        let Some(mut m) = m else {
-            if missing.len() < 100 {
-                missing.push(either(&path, &id).to_string());
-            }
-            continue;
-        };
-        let (old, before) = (m.clone(), to_map(&m));
-        for (k, to) in TEXTS.iter().zip(texts(&mut m)) {
-            if let Some(v) = get(k) {
-                *to = v;
-            }
-        }
-        if let Some(v) = get("artists") {
-            m.artists = split_artists(&v);
-        }
-        credit(&old, &mut m);
-        for (k, to) in NUMBERS.iter().zip(numbers(&mut m)) {
-            match get(k) {
-                Some(v) if v.is_empty() => *to = None,
-                Some(v) => {
-                    if let Ok(n) = v.replace(',', ".").parse() {
-                        *to = Some(n);
-                    }
+    let all = async || {
+        for row in rows {
+            let get = |k: &str| -> Option<String> {
+                let mut v = row.get(*column.get(k)?)?.trim();
+                // Added by our own table, not to look like a formula.
+                if let Some(rest) = v.strip_prefix('\'').filter(|r| r.starts_with(['=', '+', '-', '@'])) {
+                    v = rest;
                 }
-                None => {}
+                (!v.is_empty() || empty).then(|| v.to_string())
+            };
+            let (id, path) = (get("id").unwrap_or_default(), get("path").unwrap_or_default());
+            let mut m = None;
+            if !id.is_empty() {
+                m = db.one::<Media>("WHERE storage_id = $1 AND unique_id = $2", &[&sid, &id]).await?;
             }
-        }
-        for h in column.keys() {
-            // The second one: in the tables made by version 1.0.
-            if let Some(f) = h.strip_prefix("field:").or_else(|| h.strip_prefix("campo:"))
-                && let Some(v) = get(h)
-            {
-                m.custom.insert(f.into(), v);
+            if m.is_none() && !path.is_empty() {
+                m = db.one::<Media>("WHERE storage_id = $1 AND path = $2", &[&sid, &clean(&path)]).await?;
             }
+            let Some(mut m) = m else {
+                if missing.len() < 100 {
+                    missing.push(either(&path, &id).to_string());
+                }
+                continue;
+            };
+            let (old, before) = (m.clone(), to_map(&m));
+            for (k, to) in TEXTS.iter().zip(texts(&mut m)) {
+                if let Some(v) = get(k) {
+                    *to = v;
+                }
+            }
+            if let Some(v) = get("artists") {
+                m.artists = split_artists(&v);
+            }
+            credit(&old, &mut m);
+            for (k, to) in NUMBERS.iter().zip(numbers(&mut m)) {
+                match get(k) {
+                    Some(v) if v.is_empty() => *to = None,
+                    Some(v) => {
+                        if let Ok(n) = v.replace(',', ".").parse() {
+                            *to = Some(n);
+                        }
+                    }
+                    None => {}
+                }
+            }
+            for h in column.keys() {
+                // The second one: in the tables made by version 1.0.
+                if let Some(f) = h.strip_prefix("field:").or_else(|| h.strip_prefix("campo:"))
+                    && let Some(v) = get(h)
+                {
+                    m.custom.insert(f.into(), v);
+                }
+            }
+            if diff(&before, &to_map(&m)).is_empty() {
+                same += 1;
+                continue;
+            }
+            check_cues(&m).map_err(|e| said!("file_error", "file" = m.path, "error" = e.pack()))?;
+            m.song_id = song_id(&m.artist, &m.title);
+            db.save(&mut m).await?;
+            if tags_changed(&old, &m) {
+                c.write_tags(&mut m, false).await;
+            }
+            updated += 1;
         }
-        if diff(&before, &to_map(&m)).is_empty() {
-            same += 1;
-            continue;
-        }
-        check_cues(&m).map_err(|e| said!("file_error", "file" = m.path, "error" = e.pack()))?;
-        m.song_id = song_id(&m.artist, &m.title);
-        db.save(&mut m).await?;
-        if tags_changed(&old, &m) {
-            c.write_tags(&mut m, false).await;
-        }
-        updated += 1;
+        Ok::<_, Fault>(())
+    };
+    let end = all().await;
+    // Also when it stops at a wrong row: the ones before are in.
+    if updated > 0 {
+        c.app.storage_changed(sid).await;
+        let what = note("csv_import_n_tracks", &[("n", &updated)]);
+        c.audit("update", "track", "", &what, Default::default()).await;
     }
-    c.app.storage_changed(sid).await;
-    let what = note("csv_import_n_tracks", &[("n", &updated)]);
-    c.audit("update", "track", "", &what, Default::default()).await;
+    end?;
     c.json(&json!({"updated": updated, "unchanged": same, "missing": missing}))
 }
 

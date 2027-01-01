@@ -43,6 +43,7 @@ struct Quality {
     pieces: VecDeque<Piece>,
     open: Option<Piece>,    // the one being made, when bits are given out
     ahead: VecDeque<Piece>, // the ones that are ready before their time
+    reach: i64,             // the sample of the broadcast it has got to
     head: Arc<Vec<u8>>,
 }
 
@@ -225,6 +226,7 @@ impl Hls {
                             q.head = Arc::new(fmp4::head(b));
                         }
                         if !early(p) {
+                            q.reach = at.from + at.samples;
                             q.open = Some(Piece { bits: p.bits.clone(), ..Piece::new(number, p.began) });
                             self.news.notify_all();
                         }
@@ -250,6 +252,7 @@ impl Hls {
                 if early(&p) {
                     q.ahead.push_back(p);
                 } else {
+                    q.reach = at.from + at.samples;
                     q.add(p, self.list());
                     self.news.notify_all();
                 }
@@ -369,7 +372,9 @@ impl Hls {
     /// The encoder has finished going through what was set aside.
     fn near(&self, q: &Quality) -> bool {
         let Some((n, k)) = q.last().filter(|_| self.want.low) else { return true };
-        (n * self.frames() + (k as i64 + 2) * BIT) * 1024 > self.master.place() - RATE as i64 / 4
+        // The numbers stay behind for good when a piece of the broadcast was missing.
+        let reach = if q.reach > 0 { q.reach } else { (n * self.frames() + (k as i64 + 1) * BIT) * 1024 };
+        reach + BIT * 1024 > self.master.place() - RATE as i64 / 4
     }
 
     fn write(&self, quality: &str, q: &Quality) -> Option<String> {

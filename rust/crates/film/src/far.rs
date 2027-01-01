@@ -420,7 +420,9 @@ impl Far {
             self.tell(told(CAMERA, &now));
             s.filmed = now;
         }
-        for k in c.takes() {
+        let takes = c.takes();
+        s.taken.retain(|t| takes.iter().any(|k| Arc::ptr_eq(t, k)));
+        for k in takes {
             if s.taken.iter().any(|t| Arc::ptr_eq(t, &k)) || !k.whole() {
                 continue;
             }

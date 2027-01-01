@@ -64,7 +64,7 @@ impl From<String> for Fault {
 }
 
 /// Makes the video, until nobody wants it any more or something goes wrong.
-pub fn encode(x: &Arc<Encoder>, ticks: &mut Receiver<(Tick, Pcm)>) -> Result<(), Fault> {
+pub fn encode(x: &Arc<Encoder>, ticks: &mut Receiver<(Tick, Pcm)>, until: Instant) -> Result<(), Fault> {
     let apart = x.q.codec != Codec::H264 || x.shared.expects() || x.shared.helper().is_some();
     x.apart.store(apart, Relaxed);
     x.begin();
@@ -105,7 +105,7 @@ pub fn encode(x: &Arc<Encoder>, ticks: &mut Receiver<(Tick, Pcm)>) -> Result<(),
                 }
             }
         });
-        let end = Mix::new(x, trail.clone(), to, apart).run(&news);
+        let end = Mix::new(x, trail.clone(), to, apart, until).run(&news);
         over.store(true, Relaxed);
         trail.end();
         stop.stop();
@@ -144,6 +144,7 @@ impl Drop for Maker {
 
 /// Puts sound and pictures together, and decides who makes the pictures.
 struct Mix<'a> {
+    until: Instant, // then it is too old
     x: &'a Arc<Encoder>,
     trail: Arc<Trail>,
     to: SyncSender<News>,
@@ -166,9 +167,10 @@ struct Mix<'a> {
 }
 
 impl<'a> Mix<'a> {
-    fn new(x: &'a Arc<Encoder>, trail: Arc<Trail>, to: SyncSender<News>, apart: bool) -> Mix<'a> {
+    fn new(x: &'a Arc<Encoder>, trail: Arc<Trail>, to: SyncSender<News>, apart: bool, until: Instant) -> Mix<'a> {
         let now = Instant::now();
         Mix {
+            until,
             x,
             trail,
             to,
@@ -239,7 +241,7 @@ impl<'a> Mix<'a> {
                 Ok(_) => {} // of somebody who no longer matters
                 Err(_) => {
                     beat = Instant::now();
-                    if self.x.over() || self.x.again.load(Relaxed) || self.dozes() {
+                    if self.x.over() || self.x.again.load(Relaxed) || beat > self.until || self.dozes() {
                         return Ok(());
                     }
                     self.look();

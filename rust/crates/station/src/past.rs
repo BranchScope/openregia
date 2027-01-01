@@ -82,9 +82,15 @@ impl Past {
         thread("past", 256, move || {
             crate::limits::background(5);
             mount.users.fetch_add(1, Ordering::Relaxed);
+            let mut told: Option<Instant> = None;
             while !me.stop.load(Ordering::Relaxed) {
                 if let Err(e) = me.record(&mount) {
-                    tracing::warn!(mount = mount.name, err = %e, "the last minutes of a station cannot be kept");
+                    // The disk may be full: what is there gets old all the same, and makes room.
+                    me.expire(base::Time::now().millis());
+                    if told.is_none_or(|t| t.elapsed() > Duration::from_secs(600)) {
+                        told = Some(Instant::now());
+                        tracing::warn!(mount = mount.name, err = %e, "the last minutes of a station cannot be kept");
+                    }
                     std::thread::sleep(Duration::from_secs(1));
                 }
             }
@@ -133,7 +139,12 @@ impl Past {
                         file = Some((File::create(&path)?, Arc::new(path), Instant::now(), 0));
                     }
                     let (f, path, _, at) = file.as_mut().unwrap();
-                    f.write_all(&data)?;
+                    if let Err(e) = f.write_all(&data) {
+                        if *at == 0 {
+                            let _ = std::fs::remove_file(&**path); // nothing of it can be heard
+                        }
+                        return Err(e);
+                    }
                     self.add(Part { from, till, title: title.clone(), file: path.clone(), at: *at, size: data.len() });
                     *at += data.len() as u64;
                     data.clear();
@@ -180,19 +191,25 @@ impl Past {
     }
 
     fn add(&self, p: Part) {
+        let till = p.till;
+        self.list.lock().unwrap().parts.push_back(p);
+        self.more.notify_all();
+        self.expire(till);
+    }
+
+    /// Throws away what is too old at a certain moment, in milliseconds.
+    fn expire(&self, now: i64) {
+        let limit = now - (self.want.seconds * 1000.0) as i64 - FILE.as_millis() as i64 / 2; // a little more than promised: who is at the very beginning stays there
         let mut l = self.list.lock().unwrap();
-        let limit = p.till - (self.want.seconds * 1000.0) as i64 - FILE.as_millis() as i64 / 2; // a little more than promised: who is at the very beginning stays there
-        l.parts.push_back(p);
         let mut old: Vec<Arc<PathBuf>> = vec![];
-        while l.parts[0].from < limit {
-            old.push(l.parts.pop_front().unwrap().file);
+        while l.parts.front().is_some_and(|p| p.from < limit) {
+            old.extend(l.parts.pop_front().map(|p| p.file));
             l.first += 1;
         }
-        let kept = l.parts[0].file.clone();
+        let kept = l.parts.front().map(|p| p.file.clone());
         drop(l);
-        self.more.notify_all();
         old.dedup();
-        for f in old.iter().filter(|f| **f != kept) {
+        for f in old.iter().filter(|f| Some(*f) != kept.as_ref()) {
             let _ = std::fs::remove_file(&**f);
         }
     }

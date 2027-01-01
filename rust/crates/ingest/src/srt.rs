@@ -30,6 +30,7 @@ const TICK: Duration = Duration::from_millis(10);
 /// The most that is waited for at once.
 const WINDOW: u32 = 8192;
 const MOST_CALLS: usize = 32;
+const MOST_KNOCKS: usize = 256;
 
 const HANDSHAKE: u16 = 0;
 const KEEPALIVE: u16 = 1;
@@ -216,7 +217,9 @@ impl<D: Door> Srt<D> {
             }
             return;
         }
-        if h.version < 5 || l.len() >= MOST_CALLS {
+        // Anybody can knock: who is waiting to be let in takes no place.
+        let inside = l.values().filter(|c| c.to.is_some()).count();
+        if h.version < 5 || inside >= MOST_CALLS || l.len() >= MOST_CALLS + MOST_KNOCKS {
             return self.refuse(&h, from, if h.version < 5 { TOO_OLD } else { BUSY });
         }
         l.insert((from, h.id), Call { to: None, answer: Bytes::new(), id: 0 });

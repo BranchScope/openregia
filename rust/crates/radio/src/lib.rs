@@ -78,6 +78,7 @@ mod quick;
 pub mod quiz;
 mod rehearsal;
 pub mod relays;
+mod rescue;
 mod rotation;
 mod rundown;
 mod scene;
@@ -190,7 +191,8 @@ pub struct App {
     smart_soon: AtomicU64,
     smarts: tokio::sync::Mutex<()>,
     pub started: Time,
-    on: AtomicBool, // the stations are being looked after
+    on: AtomicBool,    // the stations are being looked after
+    going: AtomicBool, // the program is about to end: what a show leaves behind is for the next one
     settings: ArcSwap<Settings>,
     writing: tokio::sync::Mutex<()>, // the settings, one change at a time
     keys: keys::Keys,
@@ -304,6 +306,7 @@ impl App {
             smarts: Default::default(),
             started: Time::now(),
             on: Default::default(),
+            going: Default::default(),
             settings: ArcSwap::default(),
             writing: Default::default(),
             keys: keys::Keys::default(),
@@ -462,6 +465,7 @@ impl App {
 
     /// Starts everything.
     pub async fn start(&self) -> Result<()> {
+        rescue::empty(&self.path("tmp"));
         self.load_extensions().await?;
         let ids: Vec<i64> = self.db.list("SELECT id FROM stations ORDER BY id", &[]).await?;
         for id in &ids {
@@ -518,6 +522,7 @@ impl App {
 
     /// Leaves the stations alone, and goes away: they go on playing until somebody comes back for them.
     pub async fn leave(&self) {
+        self.going.store(true, Ordering::Relaxed);
         self.stop_tests().await;
         let all = self.engines().into_iter().map(|e| async move { e.leave().await });
         futures_util::future::join_all(all).await;
@@ -525,6 +530,7 @@ impl App {
 
     /// Everything stops, stations included.
     pub async fn stop(&self) {
+        self.going.store(true, Ordering::Relaxed);
         self.stop_tests().await;
         self.keep_lines();
         self.close_phones().await;

@@ -15,7 +15,7 @@ enum Kind {
     Bool,
 }
 
-/// What each rule looks at. $1 is the station.
+/// What each rule looks at: m is the track, h its history on the station, v its votes.
 fn field(name: &str) -> Option<(&'static str, Kind)> {
     use Kind::*;
     Some(match name {
@@ -30,10 +30,7 @@ fn field(name: &str) -> Option<(&'static str, Kind)> {
         "bpm" => ("nullif(m.bpm, 0)", Number),
         // Days ago.
         "added" => ("extract(epoch FROM now() - m.uploaded_at) / 86400", Number),
-        "played" => (
-            "coalesce((SELECT extract(epoch FROM now() - max(h.started_at)) / 86400 FROM song_histories h WHERE h.station_id = $1 AND h.media_id = m.id), 100000)",
-            Number,
-        ),
+        "played" => ("coalesce(extract(epoch FROM now() - h.last) / 86400, 100000)", Number),
         "plays" => (PLAYS, Number),
         "likes" => (LIKES, Number),
         "has_video" => ("m.has_video", Bool),
@@ -41,8 +38,8 @@ fn field(name: &str) -> Option<(&'static str, Kind)> {
     })
 }
 
-const PLAYS: &str = "(SELECT count(*) FROM song_histories h WHERE h.station_id = $1 AND h.media_id = m.id AND h.started_at > now() - interval '30 days')";
-const LIKES: &str = "(SELECT coalesce(sum(v.value), 0) FROM song_votes v WHERE v.station_id = $1 AND v.song_id = m.song_id)";
+const PLAYS: &str = "coalesce(h.month, 0)";
+const LIKES: &str = "coalesce(v.n, 0)";
 
 fn sort(name: &str) -> Option<String> {
     Some(match name {
@@ -101,7 +98,8 @@ fn question(r: &SmartRules) -> (String, Vec<String>) {
         };
         let v = x.value.parse::<f64>().unwrap_or(0.0);
         let folder = || format!("{}/%", like(x.value.trim_matches('/')));
-        rules.push(match &*x.op {
+        let op = if x.op == "is_not" { "is" } else { &*x.op };
+        let rule = match op {
             "is" if kind == Kind::Number => format!("(round(({sql})::numeric) = round({v}::numeric))"),
             "is" if x.field == "folder" => format!("({sql} ILIKE {})", text(folder())),
             "is" if x.field == "genre" || x.field == "artist" => {
@@ -109,25 +107,34 @@ fn question(r: &SmartRules) -> (String, Vec<String>) {
                 format!(r"({sql} ILIKE {p} OR EXISTS (SELECT 1 FROM regexp_split_to_table({sql}, '\s*[,;/&]\s*|\s+feat\.{{0,1}}\s+') AS one WHERE one ILIKE {p}))")
             }
             "is" => format!("({sql} ILIKE {})", text(like(&x.value))),
-            "is_not" if x.field == "folder" => format!("({sql} NOT ILIKE {})", text(folder())),
-            "is_not" => format!("({sql} NOT ILIKE {})", text(like(&x.value))),
             "contains" => format!("({sql} ILIKE {})", text(format!("%{}%", like(&x.value)))),
             "not_contains" => format!("({sql} NOT ILIKE {})", text(format!("%{}%", like(&x.value)))),
             "at_least" => format!("(({sql}) >= {v})"),
             "at_most" => format!("(({sql}) <= {v})"),
             "no" => format!("(NOT {sql})"),
             _ => format!("({sql})"),
-        });
+        };
+        // One is the opposite of the other, also for what is jazz among other things.
+        rules.push(if x.op == "is_not" { format!("({rule} IS NOT TRUE)") } else { rule });
     }
-    let mut sql = String::from(
-        "SELECT m.id FROM media m WHERE $1::bigint = $1 AND m.storage_id = $2 AND m.length > 0 AND m.path NOT LIKE 'Voice clips/%' AND m.path NOT LIKE 'Voci/%'
-		AND NOT EXISTS (SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = m.id AND jp.station_id = $1 AND jp.is_jingle)",
-    );
+    let by = if r.limit > 0 { sort(&r.sort).unwrap_or("m.uploaded_at DESC".into()) } else { String::new() };
+    let look = rules.concat() + &by;
+    let mut sql = String::from("SELECT m.id FROM media m");
+    // Added up once for all the tracks: asking for each of them takes seconds with a large library.
+    if look.contains("h.") {
+        sql += " LEFT JOIN (SELECT media_id, max(started_at) AS last, count(*) FILTER (WHERE started_at > now() - interval '30 days') AS month FROM song_histories
+			WHERE station_id = $1 GROUP BY media_id) h ON h.media_id = m.id";
+    }
+    if look.contains("v.") {
+        sql += " LEFT JOIN (SELECT song_id, sum(value) AS n FROM song_votes WHERE station_id = $1 GROUP BY song_id) v ON v.song_id = m.song_id";
+    }
+    sql += " WHERE $1::bigint = $1 AND m.storage_id = $2 AND m.length > 0 AND m.path NOT LIKE 'Voice clips/%' AND m.path NOT LIKE 'Voci/%'
+		AND NOT EXISTS (SELECT 1 FROM playlist_media j JOIN playlists jp ON jp.id = j.playlist_id WHERE j.media_id = m.id AND jp.station_id = $1 AND jp.is_jingle)";
     if !rules.is_empty() {
         sql += &format!(" AND ({})", rules.join(if r.any { " OR " } else { " AND " }));
     }
     if r.limit > 0 {
-        sql += &format!(" ORDER BY {}, m.id LIMIT {}", sort(&r.sort).unwrap_or("m.uploaded_at DESC".into()), r.limit);
+        sql += &format!(" ORDER BY {by}, m.id LIMIT {}", r.limit);
     }
     (sql, texts)
 }
