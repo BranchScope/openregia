@@ -3,13 +3,13 @@ from lib import *
 import numpy as np, uuid
 RATE=48000; HOSTS=sys.argv[1:3]
 def ff(*a,**k): return subprocess.run(["ffmpeg","-y","-v","error",*a],check=True,**k)
-def make(): # five pieces that can be told apart by their notes: chords with a beat, at different volumes, one with silence at both ends
+def make(): # five pieces that can be told apart by a whistle, each at its own height: chords with a beat, at different volumes, one with silence at both ends
     rng=np.random.default_rng(4); out=[]
     for i,(base,vol,sec) in enumerate(((220,.5,24),(262,.12,22),(311,.7,26),(370,.3,21),(440,.5,23))):
-        t=np.arange(sec*RATE)/RATE; s=sum(np.sin(2*np.pi*base*k*t+k)/k for k in (1,2,3,5)); s*=.6+.4*np.exp(-((t*2)%1)*6); s+=rng.normal(0,.05,len(t))
+        t=np.arange(sec*RATE)/RATE; s=sum(np.sin(2*np.pi*base*k*t+k)/k for k in (1,2,3,5))+.25*np.sin(2*np.pi*(3100+400*i)*t); s*=.6+.4*np.exp(-((t*2)%1)*6); s+=rng.normal(0,.05,len(t))
         s*=vol/np.max(np.abs(s)); s[:480]*=np.linspace(0,1,480); s[-480:]*=np.linspace(1,0,480)
         if i==3: s=np.concatenate([np.zeros(RATE),s,np.zeros(2*RATE)])
-        f=f"/tmp/cmp{i}.flac"; ff("-f","f32le","-ar",str(RATE),"-ac","1","-i","-","-ac","2","-metadata",f"title=Piece {i}","-metadata","artist=Compare",f,input=s.astype("<f4").tobytes()); out.append((f,base))
+        f=f"/tmp/cmp{i}.flac"; ff("-f","f32le","-ar",str(RATE),"-ac","1","-i","-","-ac","2","-metadata",f"title=Piece {i}","-metadata","artist=Compare",f,input=s.astype("<f4").tobytes()); out.append((f,3100+400*i))
     return out
 def setup(host,pieces,cross,kind,comp):
     c=C(host); r=c.post("/api/setup",{"name":"Admin","email":"admin@example.test","password":PW,"timezone":"Europe/Rome","demo":False}); c=admin(host)
@@ -28,16 +28,16 @@ def record(host,sec):
     while time.time()-t<sec: b+=r.read1(65536)
     return np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i","-","-f","f32le","-ar",str(RATE),"-ac","1","-"],input=b,capture_output=True).stdout,"<f4")
 STEP=RATE//20
-def notes(x,pieces): # how loud each piece is, twenty times a second: its own fifth harmonic, which no other piece has
+def notes(x,pieces): # how loud each piece is, twenty times a second: its own whistle
     n=len(x)//STEP; w=np.hanning(4*STEP); out=np.zeros((len(pieces),n))
     for j in range(n-4):
         s=np.abs(np.fft.rfft(x[j*STEP:(j+4)*STEP]*w)); 
-        for i,(_,base) in enumerate(pieces): k=round(base*5*4*STEP/RATE); out[i,j]=s[k-1:k+2].max()
+        for i,(_,high) in enumerate(pieces): k=round(high*4*STEP/RATE); out[i,j]=s[k-1:k+2].max()
     return out
 def loud(x): 
     p=subprocess.run(["ffmpeg","-v","info","-f","f32le","-ar",str(RATE),"-ac","1","-i","-","-af","ebur128","-f","null","-"],input=x.astype("<f4").tobytes(),capture_output=True).stderr.decode(); return float(p.split("I:")[-1].split()[0])
 def study(x,pieces):
-    m=notes(x,pieces); top=m.max(1,keepdims=True); on=m>top*.02; seq=[]; j=0; n=m.shape[1]
+    m=notes(x,pieces); top=m.max(1,keepdims=True); on=m>top*.05; seq=[]; j=0; n=m.shape[1]
     best=(m/top).argmax(0); cuts=[k for k in range(1,n) if best[k]!=best[k-1] and k>40 and np.all(best[k:k+20]==best[k])]
     for a,b in zip(cuts,cuts[1:]):
         i=best[a+20]; o=np.arange(max(0,a-300),min(n,b+300)); s=[k for k in o if on[i,k]]

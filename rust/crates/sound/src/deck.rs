@@ -6,7 +6,7 @@ use crate::{Frame, frames};
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, sync_channel};
 
 const PIECE: usize = 4410; // a tenth of a second at a time
-const AHEAD: usize = 8; // pieces between the thread and the mixer
+const AHEAD: usize = 100; // pieces between the thread and the mixer: ten seconds, in which the disk may do without answering
 
 pub struct Feed {
     pieces: Receiver<Result<Vec<Frame>, String>>,

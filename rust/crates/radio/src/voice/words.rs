@@ -180,7 +180,7 @@ mod tests {
             ["sky_light_rain", "sky_clear", "sky_partly_cloudy", "sky_clear"]
         );
         let at = |h| jiff::civil::date(2026, 12, 30).at(h, 5, 0, 0).in_tz("UTC").unwrap();
-        // Without the languages, the id itself.
-        assert_eq!([spoken_time("xx", &at(1)), spoken_time("xx", &at(15))], ["it_is_one_minute", "it_is_hour_minute"]);
+        base::i18n::load(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../locales")));
+        assert_eq!([spoken_time("en", &at(1)), spoken_time("en", &at(15))], ["It's 1:05 AM.", "It's 3:05 PM."]);
     }
 }
