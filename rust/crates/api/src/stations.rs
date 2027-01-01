@@ -37,7 +37,7 @@ pub fn routes(r: &mut Table) {
 
 /// A station as somebody sees it in the management area.
 pub fn view(u: &User, st: &Station, e: &Arc<Engine>) -> Station {
-    let mut s = Station { is_running: e.running(), needs_restart: false, ..st.clone() };
+    let mut s = Station { is_running: e.running(), needs_restart: false, asks_guests: st.consent.since.is_some(), ..st.clone() };
     if !can_station(u, st.id, "profile") {
         // The code can have passwords in it.
         let b = &mut s.broadcast;
@@ -264,6 +264,9 @@ async fn edit(c: Ctx) -> Answer {
     c.audit("update", "station", st.id, &st.name, diff(&before, &to_map(&st))).await;
     let e = c.app.engine(st.id);
     e.reload().await?;
+    if old.timezone != st.timezone {
+        c.app.move_event_slots(st.id).await.noted("the times of the DJs in the new time zone");
+    }
     match (old.is_enabled, st.is_enabled) {
         (true, false) => {
             let e = e.clone();

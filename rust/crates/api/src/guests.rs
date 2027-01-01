@@ -7,10 +7,11 @@ use crate::ws::{self, Ear, Mouth, Said};
 use crate::{Ctx, Fault, Table, bad, slow, studio};
 use base64::prelude::{BASE64_STANDARD, Engine as _};
 use bytes::Bytes;
-use data::{PhoneLine, Streamer, Time};
+use data::{GuestConsent, PhoneLine, Streamer, Time};
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
 use hmac::{Hmac, KeyInit, Mac};
+use radio::consent::{GuestAnswer, Said as ToldBy};
 use radio::{App, Noted, token};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -72,6 +73,15 @@ struct Msg {
     n: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     ice: Vec<Value>,
+    /// What a guest answered before coming in.
+    #[serde(skip_serializing)]
+    consent: Option<GuestAnswer>,
+    /// What opens the page with that answer.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    code: String,
+    /// The same answer, for the host.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    said: Option<ToldBy>,
 }
 
 fn msg(what: &str) -> Msg {
@@ -162,6 +172,8 @@ struct Person {
     phone: bool,
     /// Of who is on the phone.
     number: String,
+    /// What may be done with their voice, if the station asks.
+    said: Option<ToldBy>,
     /// None while they are away.
     chair: Option<Arc<Chair>>,
     line: Option<Seat>,
@@ -178,7 +190,7 @@ impl Person {
     }
 
     fn told(&self) -> Msg {
-        Msg { id: self.id.clone(), name: self.name.clone(), beside: self.beside, phone: self.phone, on: !self.number.is_empty(), ..msg("guest") }
+        Msg { id: self.id.clone(), name: self.name.clone(), beside: self.beside, phone: self.phone, on: !self.number.is_empty(), said: self.said.clone(), ..msg("guest") }
     }
 }
 
@@ -217,6 +229,11 @@ impl Room {
         if let Some(h) = &self.host {
             h.pass(m);
         }
+    }
+
+    /// Who was here a moment ago, if they can prove it.
+    fn same(&mut self, m: &Msg) -> Option<&mut Person> {
+        self.guests.get_mut(&m.id).filter(|g| !m.key.is_empty() && radio::same(&m.key, &g.key))
     }
 
     /// Frees the place of a guest.
@@ -283,7 +300,19 @@ struct Phone(Weak<Rooms>);
 impl radio::Studio for Phone {
     fn ring(&self, station: i64, c: Arc<Call>) -> BoxFuture<'static, bool> {
         let r = self.0.upgrade();
-        async move { r.is_some_and(|r| r.ring(station, c)) }.boxed()
+        async move {
+            match r {
+                Some(r) => r.ring(station, c).await,
+                None => false,
+            }
+        }
+        .boxed()
+    }
+
+    fn live(&self, dj: i64) {
+        if let Some(r) = self.0.upgrade() {
+            r.all.lock().unwrap().values().filter(|x| x.dj == dj).for_each(|x| r.present(x));
+        }
     }
 
     fn tell(&self, station: i64) {
@@ -315,6 +344,27 @@ impl Rooms {
                 c.send(&Msg { data: Some(json!(s)), on: e.line, ..msg("slots") });
             }
             x.link(false);
+        }
+    }
+
+    /// Writes down which guests are in the live show that is going on.
+    fn present(&self, x: &Room) {
+        let ids: Vec<i64> = x.guests.values().filter_map(|g| g.said.as_ref()).map(|s| s.id).collect();
+        if let Some(l) = self.app.engine(x.station).live().filter(|l| !ids.is_empty() && l.streamer == x.dj) {
+            let app = self.app.clone();
+            tokio::spawn(async move { app.was_there(&ids, l.session).await });
+        }
+    }
+
+    /// Tells the host what somebody in the room says now.
+    pub fn answered(&self, s: &ToldBy) {
+        for x in self.all.lock().unwrap().values_mut() {
+            for g in x.guests.values_mut().filter(|g| g.said.as_ref().is_some_and(|was| was.id == s.id)) {
+                g.said = Some(s.clone());
+                if let Some(h) = &x.host {
+                    h.send(&Msg { id: g.id.clone(), said: Some(s.clone()), ..msg("said") });
+                }
+            }
         }
     }
 
@@ -363,12 +413,13 @@ impl Rooms {
             host.send(&g.told());
             g.send(&Msg { on: true, ..msg("host") });
         }
+        self.present(x);
         m
     }
 
     /// Gives a place in a room: the one they had, if they are back.
-    fn come(&self, x: &mut Room, owner: &str, m: &Msg, c: &Arc<Chair>, name: &str, beside: bool) -> Result<(String, String), Fault> {
-        if let Some(g) = x.guests.get_mut(&m.id).filter(|g| !m.key.is_empty() && radio::same(&m.key, &g.key)) {
+    fn come(&self, x: &mut Room, owner: &str, m: &Msg, c: &Arc<Chair>, name: &str, beside: bool, said: Option<ToldBy>) -> Result<(String, String), Fault> {
+        if let Some(g) = x.same(m) {
             if let Some(l) = g.late.take() {
                 l.abort();
             }
@@ -394,6 +445,7 @@ impl Rooms {
             beside,
             phone: false,
             number: String::new(),
+            said,
             chair: Some(c.clone()),
             line,
             late: None,
@@ -401,6 +453,7 @@ impl Rooms {
         };
         x.tell(&g.told());
         x.guests.insert(id.clone(), g);
+        self.present(x);
         Ok((id, key))
     }
 
@@ -409,7 +462,7 @@ impl Rooms {
         let mut all = self.all.lock().unwrap();
         let near = all.iter_mut().filter(|(o, y)| *o != owner && y.station == station && y.host.is_some() && y.chair);
         let Some((host, x)) = near.max_by_key(|(_, y)| y.dj) else { return Err(bad("no_host_keeps_a_chair_free")) };
-        let (id, key) = self.come(x, host, m, c, name, true)?;
+        let (id, key) = self.come(x, host, m, c, name, true, None)?;
         c.send(&Msg { id: id.clone(), key, name: x.name.clone(), hall: x.hall.is_some(), ..msg("beside") });
         if x.desc.is_some() {
             c.send(&Msg { data: x.desc.clone(), ..msg("desk") });
@@ -497,7 +550,7 @@ impl Rooms {
 
     /// Gives a place to who calls the number of the station, with the host who is on air or with the last one who came. Without a host the
     /// phone is busy.
-    fn ring(self: Arc<Self>, station: i64, c: Arc<Call>) -> bool {
+    async fn ring(self: Arc<Self>, station: i64, c: Arc<Call>) -> bool {
         let live = self.app.engine(station).live().map(|l| l.streamer);
         let (owner, hall) = {
             let all = self.all.lock().unwrap();
@@ -509,6 +562,10 @@ impl Rooms {
             (owner.clone(), x.hall.clone())
         };
         let Some(hall) = hall else { return false };
+        // They have no page to read: the host asks them.
+        let st = self.app.engine(station).st();
+        let said = if st.consent.on { self.app.unasked(&st, &c.name).await.noted("somebody on the phone") } else { None };
+        let asked = said.as_ref().map(|s| s.id);
         let id = token(ID * 3 / 4);
         let to = c.clone();
         // The number stays out of the names of the recordings.
@@ -522,6 +579,7 @@ impl Rooms {
             beside: false,
             phone: true,
             number: c.number.clone(),
+            said,
             chair: None,
             line: Some(line.clone()),
             late: None,
@@ -533,18 +591,28 @@ impl Rooms {
             }
             x.tell(&g.told());
             x.guests.insert(id.clone(), g);
+            self.present(x);
             x.link(false);
             true
         });
         if sat != Some(true) {
             line.leave();
+            self.forget(asked).await;
             return false;
         }
         tokio::spawn(async move {
             c.done().await;
             self.with(&owner, |x| x.drop(&id));
+            self.forget(asked).await;
         });
         true
+    }
+
+    /// Who only talked with the host leaves nothing to ask about.
+    async fn forget(&self, asked: Option<i64>) {
+        let Some(id) = asked else { return };
+        let sql = "DELETE FROM guest_consents WHERE id = $1 AND answered_at IS NULL AND coalesce(sessions, '[]') IN ('[]', 'null')";
+        self.app.db.run(sql, &[&id]).await.noted("somebody on the phone");
     }
 
     /// Tells the hosts of a station which number brings people here, and whether it works.
@@ -783,19 +851,42 @@ async fn guest(c: Ctx, mut from: Ear, to: Mouth) {
     let r = c.s.rooms.clone();
     let me = Chair::new(to.clone());
     let name: String = hi.name.trim().chars().take(40).collect();
-    let come = || {
+    // Does something in the room of the invitation.
+    fn there<T>(c: &Ctx, hi: &Msg, f: impl FnOnce(&str, &mut Room) -> T) -> Result<T, Fault> {
+        let mut all = c.s.rooms.all.lock().unwrap();
+        let x = all.iter_mut().find(|(_, x)| x.station == c.st.id && x.token == hi.token);
+        x.map(|(owner, x)| f(owner, x)).ok_or_else(|| bad("this_invitation_is_no_longer_valid"))
+    }
+    let come = async {
         if name.is_empty() {
             return Err(bad("write_your_name"));
         }
-        let mut all = r.all.lock().unwrap();
-        let Some((owner, x)) = all.iter_mut().find(|(_, x)| x.station == c.st.id && x.token == hi.token) else { return Err(bad("this_invitation_is_no_longer_valid")) };
-        let (id, key) = r.come(x, owner, &hi, &me, &name, false)?;
-        let m = Msg { id: id.clone(), key, station: c.st.name.clone(), on: x.host.is_some(), ice: r.ice("guest"), hall: x.hall.is_some(), ..msg("in") };
-        me.send(&m);
-        again(x.guests[&id].line.clone());
-        Ok((owner.clone(), id))
+        let back = there(&c, &hi, |_, x| x.same(&hi).is_some())?;
+        let agreed = if c.st.consent.on && !back { Some(c.app.agree(&c.st, &name, hi.consent.as_ref()).await?) } else { None };
+        let (said, code) = agreed.as_ref().map(|a| (a.said.clone(), a.code.clone())).unzip();
+        let came = there(&c, &hi, |owner, x| {
+            let (id, key) = r.come(x, owner, &hi, &me, &name, false, said)?;
+            me.send(&Msg {
+                id: id.clone(),
+                key,
+                code: code.unwrap_or_default(),
+                station: c.st.name.clone(),
+                on: x.host.is_some(),
+                ice: r.ice("guest"),
+                hall: x.hall.is_some(),
+                ..msg("in")
+            });
+            again(x.guests[&id].line.clone());
+            Ok((owner.to_string(), id))
+        });
+        let came = came.and_then(|x| x);
+        if let (Err(_), Some(a)) = (&came, agreed.filter(|a| a.fresh)) {
+            // There was no place for them.
+            c.app.db.delete::<GuestConsent>(a.said.id).await.noted("the answer of a guest");
+        }
+        came
     };
-    let (owner, id) = match come() {
+    let (owner, id) = match come.await {
         Ok(x) => x,
         Err(f) => {
             studio::refuse(&c, &to, &f.why).await;

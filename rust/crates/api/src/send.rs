@@ -21,10 +21,18 @@ enum Part {
     Wrong,
 }
 
-fn wanted(h: &HeaderMap, size: u64, at: Option<Time>) -> Part {
+/// The same file has the same mark.
+pub fn has_tag(h: &HeaderMap, tag: &str) -> bool {
+    h.get(IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim().trim_start_matches("W/") == tag || t.trim() == "*"))
+}
+
+fn wanted(h: &HeaderMap, size: u64, at: Option<Time>, tag: Option<&str>) -> Part {
     let get = |n: HeaderName| h.get(n).and_then(|v| v.to_str().ok());
     let day = |s: &str| Time::from_http(s).map(|t| t.unix());
     let at = at.map(|t| t.unix());
+    if tag.is_some_and(|t| has_tag(h, t)) {
+        return Part::Known;
+    }
     if let (Some(at), Some(have)) = (at, get(IF_MODIFIED_SINCE).and_then(day))
         && at <= have
     {
@@ -32,6 +40,7 @@ fn wanted(h: &HeaderMap, size: u64, at: Option<Time>) -> Part {
     }
     let Some(r) = get(RANGE).and_then(|r| r.strip_prefix("bytes=")).filter(|r| !r.contains(',')) else { return Part::Whole };
     if let Some(s) = get(IF_RANGE)
+        && tag != Some(s)
         && (at.is_none() || day(s) != at)
     {
         return Part::Whole;
@@ -50,9 +59,16 @@ fn wanted(h: &HeaderMap, size: u64, at: Option<Time>) -> Part {
 
 /// The headers of an answer, and the piece to put in it: from where, and how many bytes.
 fn describe(h: &HeaderMap, size: u64, at: Option<Time>, kind: &str) -> (Response, Option<(u64, u64)>) {
+    answer(h, size, at, None, kind)
+}
+
+fn answer(h: &HeaderMap, size: u64, at: Option<Time>, tag: Option<&str>, kind: &str) -> (Response, Option<(u64, u64)>) {
     let mut r = Response::new(empty());
-    let part = wanted(h, size, at);
+    let part = wanted(h, size, at, tag);
     let out = r.headers_mut();
+    if let Some(t) = tag.and_then(|t| t.parse().ok()) {
+        out.insert(ETAG, t);
+    }
     out.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
     if let Some(t) = at.filter(|t| !t.is_zero()) {
         out.insert(LAST_MODIFIED, HeaderValue::from_str(&t.http()).unwrap());
@@ -126,6 +142,20 @@ pub async fn stored(h: &HeaderMap, d: &Drive, path: &str, kind: &str) -> Result<
     let (mut r, piece) = describe(h, i.size as u64, Some(Time::from_unix(i.mtime)), kind);
     if let Some((a, n)) = piece {
         *r.body_mut() = flow(d.open(path, a, Some(n)).await?);
+    }
+    Ok(r)
+}
+
+/// A file of a storage with something else in place of its first `skip` bytes. `tag` changes when that does: who goes on with half a download
+/// must not put two different files together.
+pub async fn fronted(h: &HeaderMap, d: &Drive, path: &str, size: u64, front: (Vec<u8>, u64), tag: &str, kind: &str) -> Result<Response, Fault> {
+    let (head, skip) = (Bytes::from(front.0), front.1);
+    let first = head.len() as u64;
+    let (mut r, piece) = answer(h, first + size - skip, None, Some(tag), kind);
+    if let Some((a, n)) = piece {
+        let ours = head.slice(a.min(first) as usize..(a + n).min(first) as usize);
+        let rest = n - ours.len() as u64;
+        *r.body_mut() = if rest == 0 { full(ours) } else { flow(std::io::Cursor::new(ours).chain(d.open(path, a.max(first) - first + skip, Some(rest)).await?)) };
     }
     Ok(r)
 }
@@ -204,9 +234,19 @@ mod tests {
             (&[("if-modified-since", &*old)], Part::Whole),
         ] {
             let h: HeaderMap = l.iter().map(|(k, v)| (HeaderName::from_static(k), v.parse().unwrap())).collect();
-            assert_eq!(wanted(&h, 100, Some(at)), want, "{l:?}");
+            assert_eq!(wanted(&h, 100, Some(at), None), want, "{l:?}");
         }
-        assert_eq!(wanted(&[(RANGE, "bytes=0-".parse().unwrap())].into_iter().collect(), 0, None), Part::Wrong);
+        assert_eq!(wanted(&[(RANGE, "bytes=0-".parse().unwrap())].into_iter().collect(), 0, None, None), Part::Wrong);
+        for (l, want) in [
+            (&[("if-none-match", "\"a\"")][..], Part::Known),
+            (&[("if-none-match", "\"b\", W/\"a\"")], Part::Known),
+            (&[("if-none-match", "\"b\"")], Part::Whole),
+            (&[("range", "bytes=5-"), ("if-range", "\"a\"")], Part::From(5, 95)),
+            (&[("range", "bytes=5-"), ("if-range", "\"b\"")], Part::Whole),
+        ] {
+            let h: HeaderMap = l.iter().map(|(k, v)| (HeaderName::from_static(k), v.parse().unwrap())).collect();
+            assert_eq!(wanted(&h, 100, None, Some("\"a\"")), want, "{l:?}");
+        }
     }
 
     #[test]

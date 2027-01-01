@@ -118,11 +118,20 @@ pub fn feed(st: &Station, p: &Podcast, l: &[Episode], base: &str) -> String {
         x.open("item");
         x.text("title", &e.title);
         x.text("link", either(&e.link, &format!("{page}?episode={}", e.id)));
-        x.text("description", &e.description);
+        let marks = crate::chapters::marks(e);
+        let (mut about, mut size) = (e.description.clone(), e.size);
+        // Who already wrote the times by hand keeps their own.
+        if !marks.is_empty() && !crate::chapters::has_times(&about) {
+            about = format!("{about}\n\n{}", crate::chapters::list(&marks)).trim().into();
+        }
+        if !marks.is_empty() && crate::chapters::in_file(e, &e.media_name) {
+            size += files::chapters_size(&crate::chapters::file_marks(e), e.length) as i64;
+        }
+        x.text("description", &about);
         x.line(&format!("<guid isPermaLink=\"false\">{}</guid>", xml(&e.guid)));
         x.text("pubDate", &e.publish_at.unwrap_or(e.created_at).utc().strftime("%a, %d %b %Y %H:%M:%S +0000").to_string());
         // The length is in bytes, as the standard requires: not in seconds.
-        x.alone("enclosure", &[("url", &format!("{api}/episodes/{}/audio.{kind}", e.id)), ("length", &e.size.to_string()), ("type", &e.mime)]);
+        x.alone("enclosure", &[("url", &format!("{api}/episodes/{}/audio.{kind}", e.id)), ("length", &size.to_string()), ("type", &e.mime)]);
         x.text("itunes:duration", &((e.length + 0.5) as i64).to_string());
         x.text("itunes:explicit", &(e.explicit || p.explicit).to_string());
         for (k, n) in [("itunes:season", e.season), ("itunes:episode", e.number)] {
@@ -131,6 +140,9 @@ pub fn feed(st: &Station, p: &Podcast, l: &[Episode], base: &str) -> String {
             }
         }
         x.alone("itunes:image", &[("href", &format!("{api}/episodes/{}/art.jpg?v={}", e.id, e.art_at))]);
+        if !marks.is_empty() {
+            x.alone("podcast:chapters", &[("url", &format!("{api}/episodes/{}/chapters.json", e.id)), ("type", "application/json+chapters")]);
+        }
         x.close("item");
     }
     x.close("channel");
@@ -153,9 +165,11 @@ impl App {
         Ok(())
     }
 
-    /// Saves the sound of an episode, and nothing else: somebody may be writing the title at the same time.
+    /// Saves the sound of an episode, and nothing else: somebody may be writing the title at the same time. The words of the one it had
+    /// before go away.
     pub async fn save_sound(&self, p: &Podcast, e: &mut Episode) -> Result<()> {
-        self.db.update(e, &["media_path", "media_name", "mime", "size", "length", "media_id"]).await?;
+        self.db.update(e, &["media_path", "media_name", "mime", "size", "length", "media_id", "recording_id", "cuts", "chapters"]).await?;
+        self.forget_words(e.id).await;
         self.count_podcasts(p.storage_id).await
     }
 
@@ -212,6 +226,7 @@ impl App {
             let Some(id) = e.media_id else { continue };
             have.insert(id);
             if !on.contains(&id) {
+                self.forget_words(e.id).await;
                 self.db.delete::<Episode>(e.id).await?;
             }
         }

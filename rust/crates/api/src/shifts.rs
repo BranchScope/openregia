@@ -1,8 +1,8 @@
 //! The shifts of the DJs. They have no account in the management area: they show the username and the password they go live with, every
 //! time, and never in an address.
 
-use crate::{Answer, Ctx, Fault, Table, missing, slow};
-use data::{DjChat, Streamer, Time};
+use crate::{Answer, Ctx, Fault, Table, board, missing, slow};
+use data::{BoardItem, DjChat, Streamer, Time};
 use radio::live::dj_name;
 use radio::{Turn, same};
 use serde::Deserialize;
@@ -34,6 +34,8 @@ pub fn routes(r: &mut Table) {
         ("take", "take_a_shift_or_keep_ones_own"),
         ("remind", "when_to_be_reminded_of_a_shift"),
         ("telegram", "connect_telegram_for_the_reminders"),
+        ("done", "a_dj_says_that_something_is_done"),
+        ("hand", "a_dj_leaves_something_for_the_next_shift"),
     ] {
         r.on("POST", &format!("{BASE}/{what}"), "public", summary, move |c| does(c, what));
     }
@@ -70,6 +72,17 @@ async fn does(c: Ctx, what: &'static str) -> Answer {
         "ask" => c.app.ask_swap(&d, q.start, &q.note).await?,
         "take" => c.app.take_shift(&d, q.id).await?,
         "telegram" => return c.json(&json!({"url": c.s.dj_invite(&d)?})),
+        "done" => {
+            let sql = "WHERE station_id = $1 AND id = $2 AND (kind = 'shift' OR streamer_id = $3)";
+            let x: Option<BoardItem> = c.app.db.one(sql, &[&c.st.id, &q.id, &d.id]).await?;
+            board::tick(&c, x.ok_or_else(missing)?, true, dj_name(&d)).await?;
+        }
+        "hand" => {
+            let (text, by_name) = (radio::clean(&q.note), dj_name(&d).to_string());
+            let mut x = BoardItem { station_id: c.st.id, kind: "shift".into(), text, by_name, created_at: Time::now(), ..Default::default() };
+            board::check(&c, &mut x).await?;
+            board::add(&c, &mut x, d.id).await?;
+        }
         // No more messages.
         _ if q.minutes < 0 => drop(c.app.db.run("DELETE FROM dj_chats WHERE streamer_id = $1", &[&d.id]).await?),
         _ => drop(c.app.db.run("UPDATE streamers SET remind_minutes = $2 WHERE id = $1", &[&d.id, &q.minutes.min(24 * 60)]).await?),
@@ -83,8 +96,9 @@ async fn view(c: &Ctx, d: &Streamer) -> Answer {
     let (now, id) = (Time::now(), c.st.id);
     let open: Vec<Turn> = c.app.turns(id, 0, now, now.days(60)).await?.into_iter().filter(|t| t.asking != 0 && t.dj != d.id).collect();
     let chats = c.app.db.count::<DjChat>("WHERE streamer_id = $1", &[&d.id]).await?;
+    let board = board::open_items(c, "b.kind = 'shift' OR b.streamer_id = $2", &[&d.id]).await?;
     c.json(&json!({
-        "name": dj_name(d), "turns": c.app.turns(id, d.id, now, now.days(28)).await?, "open": open,
+        "name": dj_name(d), "board": board, "turns": c.app.turns(id, d.id, now, now.days(28)).await?, "open": open,
         "calendar": format!("/api/public/{}/shifts/{}/{}.ics", c.st.short_name, d.id, c.app.shifts_key(d)),
         "bot": c.app.telegram_name(), "connected": chats > 0, "remind_minutes": d.remind_minutes, "timezone": c.st.timezone,
     }))

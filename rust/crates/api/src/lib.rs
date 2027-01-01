@@ -5,6 +5,7 @@ mod alexa;
 mod apps;
 mod auditions;
 mod auth;
+mod board;
 mod bots;
 mod broadcast;
 mod changes;
@@ -12,6 +13,7 @@ mod clean;
 mod clips;
 mod clocks;
 mod computers;
+mod consent;
 mod crud;
 mod ctx;
 mod details;
@@ -62,6 +64,8 @@ mod shop;
 mod shows;
 mod sign_ins;
 mod singing;
+mod spoken;
+mod sponsor;
 mod stage;
 mod standby;
 mod stations;
@@ -316,7 +320,11 @@ impl Server {
             ear::routes,
             hearts::routes,
             room::routes,
+            board::routes,
             nights::routes,
+            spoken::routes,
+            consent::routes,
+            sponsor::routes,
             practice::routes,
             jingles::routes,
             programming::routes,
@@ -484,15 +492,23 @@ impl Server {
             peer,
             out: Default::default(),
         };
-        let me = self.clone();
+        let (me, out) = (self.clone(), c.out.clone());
         let work = async move {
             let done = AssertUnwindSafe(me.serve(c, &access, &what, h)).catch_unwind().await;
             let f = match done {
-                Ok(Ok(r)) => return r,
+                Ok(Ok(mut r)) => {
+                    add_all(&mut r, &out);
+                    return r;
+                }
                 Ok(Err(f)) => f,
                 Err(_) => Fault { code: 500, why: Error::Other("panic".into()), tag: "".into() },
             };
+            // What was said before the fault still holds, such as where an upload goes on from; not that it can be saved or kept.
+            for k in [CONTENT_DISPOSITION, CONTENT_TYPE, CACHE_CONTROL] {
+                out.lock().unwrap().remove(k);
+            }
             let mut r = me.fail(f, &lang, &path);
+            add_all(&mut r, &out);
             if path.starts_with("/api/public/") {
                 r.headers_mut().insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*")); // the pages of other sites read the reason too
             }
@@ -508,31 +524,17 @@ impl Server {
     async fn serve(&self, mut c: Ctx, access: &str, what: &str, h: Handler) -> Answer {
         self.authorize(&mut c, access).await?;
         rules::check_words(&c).await?;
-        let out = c.out.clone();
         let writes = !matches!(c.method(), "GET" | "HEAD") && access != "public";
-        let mut r = match c.user.clone().filter(|_| writes) {
-            None => h(c).await?,
+        match c.user.clone().filter(|_| writes) {
+            None => h(c).await,
             Some(u) => {
                 let (change, station) = (Change::new(access), c.st.id);
                 let mut r = change::within(change.clone(), h(c)).await;
                 changes::mark(&self.app, &change, &mut r).await;
                 self.app.closed(&change, Some(&u), what, station).await;
-                r?
-            }
-        };
-        let more = std::mem::take(&mut *out.lock().unwrap());
-        let mut last = None;
-        for (k, v) in more {
-            // With several values, only the first one comes with its name.
-            match k {
-                Some(k) => {
-                    r.headers_mut().insert(&k, v);
-                    last = Some(k);
-                }
-                None => drop(last.as_ref().map(|k| r.headers_mut().append(k, v))),
+                r
             }
         }
-        Ok(r)
     }
 
     fn fail(&self, f: Fault, lang: &str, path: &str) -> Response {
@@ -551,7 +553,6 @@ impl Server {
         *r.status_mut() = StatusCode::from_u16(f.code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
         r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
         r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
-        r.headers_mut().remove(CONTENT_DISPOSITION);
         r
     }
 
@@ -658,6 +659,21 @@ impl Server {
             db.one::<Station>("WHERE short_name = $1", &[&name]).await?
         };
         found.ok_or_else(|| fault(404, "station_not_found"))
+    }
+}
+
+/// Puts in an answer the headers that were asked for on the way.
+fn add_all(r: &mut Response, out: &Mutex<http::HeaderMap>) {
+    let mut last = None;
+    for (k, v) in std::mem::take(&mut *out.lock().unwrap()) {
+        // With several values, only the first one comes with its name.
+        match k {
+            Some(k) => {
+                r.headers_mut().insert(&k, v);
+                last = Some(k);
+            }
+            None => drop(last.as_ref().map(|k| r.headers_mut().append(k, v))),
+        }
     }
 }
 

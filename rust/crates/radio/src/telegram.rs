@@ -165,30 +165,35 @@ impl App {
 
     /// Writes to the people of a station who want to know, each in their own language. It returns at once. A notice is written once: when the
     /// line is down it must not get lost.
-    pub(crate) async fn tell(&self, station: i64, action: &'static str, text: impl Fn(&str) -> String + Send + 'static) {
+    pub async fn tell(&self, station: i64, action: &'static str, text: impl Fn(&str) -> String + Send + 'static) {
         if !self.has_telegram() {
             return;
         }
         let me = self.arc();
         tokio::spawn(async move {
-            let mut who = me.chats_of(station, action).await.noted("the chats of the remote control").unwrap_or_default();
-            for wait in [0, 15, 120] {
-                if who.is_empty() {
-                    return;
-                }
-                tokio::time::sleep(Duration::from_secs(wait)).await;
-                let mut left = vec![];
-                for (c, lang) in who {
-                    if me.write_to(&c, &text(&lang)).await.is_err_and(|e| matches!(e, Error::Network(_) | Error::Busy(_))) {
-                        left.push((c, lang));
-                    }
-                }
-                who = left;
-            }
-            if !who.is_empty() {
-                tracing::warn!(people = who.len(), "a notice on Telegram did not get through");
-            }
+            let who = me.chats_of(station, action).await.noted("the chats of the remote control").unwrap_or_default();
+            me.tell_all(who, text).await;
         });
+    }
+
+    pub(crate) async fn tell_all(&self, mut who: Vec<(TelegramChat, String)>, text: impl Fn(&str) -> String) {
+        for wait in [0, 15, 120] {
+            if who.is_empty() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_secs(wait)).await;
+            let mut left = vec![];
+            for (c, lang) in who {
+                let text = text(&lang);
+                if self.write_to(&c, &text).await.is_err_and(|e| matches!(e, Error::Network(_) | Error::Busy(_))) {
+                    left.push((c, lang));
+                }
+            }
+            who = left;
+        }
+        if !who.is_empty() {
+            tracing::warn!(people = who.len(), "a notice on Telegram did not get through");
+        }
     }
 
     /// Writes to a DJ. A chat that was closed is forgotten.

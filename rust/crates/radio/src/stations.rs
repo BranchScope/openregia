@@ -103,12 +103,16 @@ impl App {
             self.delete_clip(&c).await?;
         }
         for l in db.list::<i64>("SELECT id FROM live_sessions WHERE station_id = $1", &[&id]).await? {
-            self.discard_local(&self.transcript_path(l)).await;
+            self.discard_words(&crate::clips::recording_key(l)).await;
+        }
+        for p in db.list::<i64>("SELECT id FROM podcasts WHERE station_id = $1", &[&id]).await? {
+            self.forget_podcast_words(p).await?;
         }
         for m in db.all::<StudioMessage>("WHERE station_id = $1 AND length > 0", &[&id]).await? {
             self.drop_message(&m).await?;
         }
         self.drop_practices("station_id = $1", &[&id]).await?;
+        self.drop_asks("station_id = $1", &[&id]).await?;
         for e in db.list::<i64>("SELECT id FROM events WHERE station_id = $1", &[&id]).await? {
             self.discard_local(&self.event_art(e)).await;
         }
@@ -162,8 +166,11 @@ impl App {
             recordings_storage_id: 0,
             podcasts_storage_id: 0,
             alexa: Default::default(),
+            words: Default::default(),
             ..old.clone()
         };
+        // The questions are the same, the answers belong to who gave them to the other station.
+        new.consent.since = new.consent.on.then(Time::now);
         let has = |p: &str| parts.contains(p);
         if !has("media") {
             new.media_storage_id = 0;

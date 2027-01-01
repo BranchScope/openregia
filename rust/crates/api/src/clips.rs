@@ -30,12 +30,9 @@ fn over(l: &LiveSession) -> Result<(), crate::Fault> {
 async fn words(c: Ctx) -> Answer {
     let l = c.live_session().await?;
     let (t, now) = c.app.transcript_of(l.id).await;
-    let h = c.app.hears();
     let host = l.streamer.as_ref().map_or(&*l.host, |s| radio::live::dj_name(s));
-    c.json(&json!({
-        "state": now, "transcript": t, "able": h.able, "fast": h.fast, "precise": h.precise, "prefer_precise": radio::clips::precise_suits(),
-        "recording": {"id": l.id, "start": l.started_at, "end": l.ended_at, "host": host, "here": !l.recording_path.is_empty(), "clean": l.sound() != l.recording_path},
-    }))
+    let about = json!({"id": l.id, "start": l.started_at, "end": l.ended_at, "host": host, "here": !l.recording_path.is_empty(), "clean": l.sound() != l.recording_path});
+    crate::spoken::state(&c, t, now, about)
 }
 
 async fn listen(c: Ctx) -> Answer {

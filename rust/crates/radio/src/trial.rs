@@ -656,7 +656,7 @@ impl Reader {
                     self.later = Some(p);
                 }
                 (_, "art" | "branding") => self.part.pictures += 1,
-                (_, "keys") => {}
+                (_, d) if crate::backup::FOLDERS.contains(&d) => {}
                 _ if self.part.partial => return rows.ok_or_else(|| said!("the_database_is_missing")),
                 _ => _ = self.files.insert(name, f.size() as i64),
             }

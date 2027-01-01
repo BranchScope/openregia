@@ -138,12 +138,23 @@ pub async fn upgrade(db: &Db) -> Result<usize, Error> {
     // Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
     let replays = tables.get("podcasts").is_some_and(|t| !t.contains_key("allow_download"));
     let fresh = !tables.contains_key("stations");
+    // Up to 1.12 an episode did not remember the recording it was made from.
+    let made = !fresh && tables.get("episodes").is_some_and(|t| !t.contains_key("recording_id"));
     let (first, last) = changes(&parse(SCHEMA), &tables, &names);
     for q in &first {
         tx.script(q).await?;
     }
     if replays {
         tx.script("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'").await?;
+    }
+    if made {
+        // With its words and its chapters goes the sound that is in there now: the edited copy, if it is as long as that.
+        tx.script(
+            "UPDATE episodes e SET recording_id = l.id, cuts = CASE WHEN abs(e.length - l.edited_length) < 1 THEN l.cuts END FROM live_sessions l
+                WHERE l.episode_id = e.id AND e.media_path <> ''
+                AND (abs(e.length - l.edited_length) < 1 OR abs(e.length - extract(epoch FROM l.ended_at - l.started_at)) < 60)",
+        )
+        .await?;
     }
     if !fresh {
         for q in DATA {

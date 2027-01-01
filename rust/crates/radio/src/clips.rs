@@ -12,6 +12,7 @@ use std::collections::HashMap;
 use std::os::unix::fs::FileExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
@@ -64,18 +65,28 @@ pub struct Moment {
     pub to: usize,
 }
 
-/// How a long job on a recording is going.
-#[derive(Clone, Debug, Serialize)]
-pub struct Progress {
-    /// none, waiting, downloading, listening, working, ready, error
+/// How a long job is going.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Listening {
+    /// none, waiting, downloading, listening, working, paused, ready, error
     pub status: &'static str,
     pub progress: f64,
     pub error: String,
+    /// Somebody is waiting for it.
+    #[serde(skip)]
+    wanted: bool,
 }
 
-impl Progress {
-    fn at(status: &'static str) -> Progress {
-        Progress { status, progress: 0.0, error: String::new() }
+impl Listening {
+    fn at(status: &'static str) -> Listening {
+        Listening { status, ..Default::default() }
+    }
+
+    fn set(&mut self, status: &'static str, progress: f64) {
+        self.status = status;
+        if progress >= 0.0 {
+            self.progress = progress;
+        }
     }
 
     pub fn busy(&self) -> bool {
@@ -83,17 +94,85 @@ impl Progress {
     }
 }
 
-type Jobs = Mutex<HashMap<i64, Progress>>;
-
 #[derive(Default)]
 pub(crate) struct Clips {
-    listened: Jobs,
-    edited: Jobs,
+    /// What is being listened to: see `recording_key`.
+    pub(crate) listened: Mutex<HashMap<String, Listening>>,
+    /// And the recordings being edited.
+    edited: Mutex<HashMap<i64, Listening>>,
     /// One thing at a time, or the music would suffer.
     pub(crate) turn: tokio::sync::Mutex<()>,
+    /// People who wait for the turn.
+    pub(crate) asked: AtomicUsize,
+    pub(crate) desk: crate::words::Desk,
+}
+
+/// Somebody who waits.
+struct Asks<'a>(&'a AtomicUsize);
+
+impl Drop for Asks<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+impl Clips {
+    /// Waits for the turn, for something that a person asked for: what the server does by itself steps aside.
+    pub(crate) async fn mine(&self) -> tokio::sync::MutexGuard<'_, ()> {
+        self.asked.fetch_add(1, Ordering::Relaxed);
+        let _asks = Asks(&self.asked);
+        self.turn.lock().await
+    }
+
+    /// Whether somebody has asked for words that the server was writing by itself.
+    pub(crate) fn wanted(&self, key: &str) -> bool {
+        self.listened.lock().unwrap().get(key).is_some_and(|x| x.wanted)
+    }
+}
+
+/// Somebody is writing down the words of something. Left halfway, it is as if nobody had begun.
+pub(crate) struct Hearing {
+    app: Arc<App>,
+    key: String,
+    over: bool,
+}
+
+impl Hearing {
+    pub(crate) fn tell(&self, status: &'static str, progress: f64) {
+        if let Some(x) = self.app.clips.listened.lock().unwrap().get_mut(&self.key) {
+            x.set(status, progress);
+        }
+    }
+
+    pub(crate) fn end(mut self, how: Result<()>) {
+        let Err(e) = how else { return };
+        tracing::warn!(of = self.key, err = %e, "words not written down");
+        self.app.clips.listened.lock().unwrap().insert(self.key.clone(), Listening { error: e.pack(), ..Listening::at("error") });
+        self.over = true;
+    }
+}
+
+impl Drop for Hearing {
+    fn drop(&mut self) {
+        if !self.over {
+            self.app.clips.listened.lock().unwrap().remove(&self.key);
+        }
+    }
+}
+
+/// The words of a recording have its number for a name.
+pub(crate) fn recording_key(id: i64) -> String {
+    id.to_string()
+}
+
+/// Those of an episode with a sound of its own have an "e" in front.
+pub(crate) fn episode_key(id: i64) -> String {
+    format!("e{id}")
 }
 
 type Tell<'a> = &'a (dyn Fn(&'static str, f64) + Send + Sync);
+/// Whether the server has nothing better to do.
+type Free<'a> = &'a (dyn Fn() -> bool + Send + Sync);
 
 /// Whether this server is strong enough for the precise way.
 pub fn precise_suits() -> bool {
@@ -110,77 +189,70 @@ impl App {
         std::fs::metadata(self.path("speech").join(e.file)).is_ok_and(|m| m.len() == e.size as u64)
     }
 
-    pub(crate) fn transcript_path(&self, id: i64) -> PathBuf {
-        self.path("transcripts").join(format!("{id}.json"))
+    pub(crate) fn transcript_path(&self, key: &str) -> PathBuf {
+        self.path("transcripts").join(format!("{key}.json"))
     }
 
-    pub async fn transcript_of(&self, id: i64) -> (Option<Transcript>, Progress) {
-        if let Some(p) = self.clips.listened.lock().unwrap().get(&id) {
+    pub async fn transcript_of(&self, recording: i64) -> (Option<Transcript>, Listening) {
+        self.transcript(&recording_key(recording)).await
+    }
+
+    pub(crate) async fn transcript(&self, key: &str) -> (Option<Transcript>, Listening) {
+        if let Some(p) = self.clips.listened.lock().unwrap().get(key) {
             return (None, p.clone());
         }
-        let t = tokio::fs::read(self.transcript_path(id)).await.ok().and_then(|b| serde_json::from_slice(&b).ok());
-        let p = Progress { progress: 1.0, ..Progress::at("ready") };
-        if t.is_some() { (t, p) } else { (None, Progress::at("none")) }
+        let t = tokio::fs::read(self.transcript_path(key)).await.ok().and_then(|b| serde_json::from_slice(&b).ok());
+        let p = Listening { progress: 1.0, ..Listening::at("ready") };
+        if t.is_some() { (t, p) } else { (None, Listening::at("none")) }
+    }
+
+    /// Says that somebody is writing down these words. Nothing when somebody is already at it.
+    pub(crate) fn hearing(&self, key: &str) -> Option<Hearing> {
+        let mut l = self.clips.listened.lock().unwrap();
+        if let Some(x) = l.get_mut(key).filter(|x| x.status != "error") {
+            x.wanted = true;
+            return None;
+        }
+        l.insert(key.into(), Listening::at("waiting"));
+        Some(Hearing { app: self.arc(), key: key.into(), over: false })
+    }
+
+    /// Writes down the words of one thing that somebody asked for, when its turn comes. `file` gives its sound.
+    pub(crate) fn ask_words<F: Future<Output = Result<Copy>> + Send>(&self, key: &str, precise: bool, file: impl FnOnce(Arc<App>) -> F + Send + 'static) -> Result<()> {
+        if !self.hears().able {
+            refuse!("this_installation_cannot_recognize_speech");
+        }
+        if let Some(h) = self.hearing(key) {
+            let me = self.arc();
+            tokio::spawn(async move {
+                let _one = me.clips.mine().await;
+                let done = async {
+                    let src = file(me.clone()).await?;
+                    let t = me.words(&src.path, precise, &|what, n| h.tell(what, n), None).await?;
+                    me.keep_words(&h.key, &t).await
+                };
+                let done = done.await;
+                h.end(done);
+            });
+        }
+        Ok(())
+    }
+
+    pub(crate) async fn keep_words(&self, key: &str, t: &Transcript) -> Result<()> {
+        let dir = self.path("transcripts");
+        tokio::fs::create_dir_all(&dir).await?;
+        let tmp = dir.join(format!(".{key}.new")); // a search may be reading the old ones
+        tokio::fs::write(&tmp, serde_json::to_vec(t)?).await?;
+        Ok(tokio::fs::rename(&tmp, self.transcript_path(key)).await?)
     }
 
     /// Starts to write down what is said in a recording. It goes on by itself: ask `transcript_of` how it is going.
     pub fn listen_to(&self, s: &LiveSession, precise: bool) -> Result<()> {
-        if !self.hears().able {
-            refuse!("this_installation_cannot_recognize_speech");
-        }
         if s.recording_path.is_empty() {
             refuse!("this_show_was_not_recorded");
         }
-        let s = s.clone();
-        self.long_job(
-            |c| &c.listened,
-            s.id,
-            "recording not transcribed",
-            move |a, tell| async move {
-                let file = a.recording(&s).await?;
-                let t = a.words(&file.path, precise, &*tell).await?;
-                tokio::fs::create_dir_all(a.path("transcripts")).await?;
-                Ok(tokio::fs::write(a.transcript_path(s.id), serde_json::to_vec(&t)?).await?)
-            },
-        );
-        Ok(())
-    }
-
-    /// Does a long job when its turn comes. No: it is already on its way.
-    fn long_job<F: Future<Output = Result<()>> + Send>(
-        &self,
-        of: fn(&Clips) -> &Jobs,
-        id: i64,
-        fails: &'static str,
-        job: impl FnOnce(Arc<App>, Arc<dyn Fn(&'static str, f64) + Send + Sync>) -> F + Send + 'static,
-    ) -> bool {
-        {
-            let mut l = of(&self.clips).lock().unwrap();
-            if l.get(&id).is_some_and(|p| p.status != "error") {
-                return false;
-            }
-            l.insert(id, Progress::at("waiting"));
-        }
-        let me = self.arc();
-        tokio::spawn(async move {
-            let _one = me.clips.turn.lock().await;
-            let a = me.clone();
-            let tell = Arc::new(move |status, progress| {
-                if let Some(p) = of(&a.clips).lock().unwrap().get_mut(&id) {
-                    (p.status, p.progress) = (status, progress);
-                }
-            });
-            let done = job(me.clone(), tell).await;
-            let mut l = of(&me.clips).lock().unwrap();
-            match done {
-                Ok(()) => drop(l.remove(&id)),
-                Err(e) => {
-                    tracing::warn!(recording = id, err = %e, fails);
-                    l.insert(id, Progress { error: e.pack(), ..Progress::at("error") });
-                }
-            }
-        });
-        true
+        let l = s.clone();
+        self.ask_words(&recording_key(s.id), precise, move |a| async move { a.recording(&l).await })
     }
 
     /// The recording of a show, or its cleaned copy, as a file of this server.
@@ -190,7 +262,11 @@ impl App {
 
     /// A file of a show on this server. When it is somewhere else it is copied.
     pub(crate) async fn near(&self, s: &LiveSession, file: &str) -> Result<Copy> {
-        let d = self.driver(self.engine(s.station_id).st().recordings_storage_id).await?;
+        self.near_file(self.engine(s.station_id).st().recordings_storage_id, file).await
+    }
+
+    pub(crate) async fn near_file(&self, storage: i64, file: &str) -> Result<Copy> {
+        let d = self.driver(storage).await?;
         if let Some(path) = d.ready(file).await.filter(|p| p.exists()) {
             return Ok(Copy { path, mine: false });
         }
@@ -204,15 +280,16 @@ impl App {
 
     /// The words of a voice message, all in a line.
     pub(crate) async fn words_of(&self, p: &Path) -> Result<String> {
-        let _one = self.clips.turn.lock().await;
+        let _one = self.clips.mine().await;
         let h = self.hears();
-        let t = self.words(p, h.precise == 0 && h.fast != 0, &|_, _| {}).await?;
+        let t = self.words(p, h.precise == 0 && h.fast != 0, &|_, _| {}, None).await?;
         Ok(t.phrases.iter().map(|p| p.text.as_str()).collect::<Vec<_>>().join(" "))
     }
 
-    /// Writes down what is said in a file, for who holds the turn.
-    async fn words(&self, src: &Path, precise: bool, tell: Tell<'_>) -> Result<Transcript> {
-        let ear = self.ear(if precise { &PRECISE } else { &FAST }, tell).await?;
+    /// Writes down what is said in a file, for who holds the turn. When it can wait, `free` tells whether the server has nothing better to
+    /// do: the rest of the time it stands still.
+    pub(crate) async fn words(&self, src: &Path, precise: bool, tell: Tell<'_>, free: Option<Free<'_>>) -> Result<Transcript> {
+        let ear = self.ear(precise, tell).await?;
         tell("listening", 0.0);
         let dir = Folder(self.tmp(&format!("listen-{}", token(8))));
         tokio::fs::create_dir_all(&dir.0).await?;
@@ -226,11 +303,27 @@ impl App {
         c.arg("-m").arg(ear).arg("-f").arg(&wav).args(["-l", "auto", "-t", &(crate::cores() / 2).clamp(1, 8).to_string(), "-ojf", "-of"]).arg(&out);
         let mut c = c.args(["-np", "-pp", "-sns"]).stdout(Stdio::null()).stderr(Stdio::piped()).spawn()?;
         let mut lines = BufReader::new(c.stderr.take().unwrap()).split(b'\n');
-        let mut said = String::new();
-        while let Ok(Some(l)) = lines.next_segment().await {
-            let l = String::from_utf8_lossy(&l).into_owned();
-            let n = l.split_once("progress =").and_then(|(_, n)| n.trim().strip_suffix('%')?.parse::<f64>().ok());
-            if let Some(n) = n { tell("listening", n / 100.0) } else { said = l }
+        let (mut said, mut still) = (String::new(), false);
+        let it = c.id().and_then(|id| rustix::process::Pid::from_raw(id as i32));
+        let mut look = tokio::time::interval(Duration::from_secs(5));
+        look.reset();
+        loop {
+            tokio::select! {
+                l = lines.next_segment() => {
+                    let Ok(Some(l)) = l else { break };
+                    let l = String::from_utf8_lossy(&l).into_owned();
+                    let n = l.split_once("progress =").and_then(|(_, n)| n.trim().strip_suffix('%')?.parse::<f64>().ok());
+                    if let Some(n) = n { tell("listening", n / 100.0) } else { said = l }
+                }
+                _ = look.tick(), if free.is_some() => {
+                    let (Some(free), Some(it)) = (free, it) else { continue };
+                    if free() == still {
+                        still = !still;
+                        tell(if still { "paused" } else { "listening" }, -1.0);
+                        let _ = rustix::process::kill_process(it, if still { rustix::process::Signal::STOP } else { rustix::process::Signal::CONT });
+                    }
+                }
+            }
         }
         if !c.wait().await?.success() {
             return Err(other(format!("whisper: {}", short(&said, 300))));
@@ -241,7 +334,8 @@ impl App {
     }
 
     /// Downloads the file that recognizes speech, the first time.
-    async fn ear(&self, e: &Ear, tell: Tell<'_>) -> Result<PathBuf> {
+    pub(crate) async fn ear(&self, precise: bool, tell: Tell<'_>) -> Result<PathBuf> {
+        let e = if precise { &PRECISE } else { &FAST };
         let p = self.path("speech").join(e.file);
         if !self.has(e) {
             tell("downloading", 0.0);
@@ -257,8 +351,8 @@ impl App {
 
     // ------------------------------------------------------------ recordings without some pieces
 
-    pub fn edit_of(&self, id: i64) -> Progress {
-        self.clips.edited.lock().unwrap().get(&id).cloned().unwrap_or(Progress::at("none"))
+    pub fn edit_of(&self, id: i64) -> Listening {
+        self.clips.edited.lock().unwrap().get(&id).cloned().unwrap_or(Listening::at("none"))
     }
 
     /// Makes a copy of a recording without the pieces chosen from its words. The recording itself is never touched.
@@ -266,10 +360,30 @@ impl App {
         if s.recording_path.is_empty() {
             refuse!("this_show_was_not_recorded");
         }
-        let mut s = s.clone();
-        if !self.long_job(|c| &c.edited, s.id, "recording not edited", move |a, tell| async move { a.cut(&mut s, cuts, &*tell).await }) {
-            refuse!("wait_until_the_file_is_ready");
+        {
+            let mut l = self.clips.edited.lock().unwrap();
+            if l.get(&s.id).is_some_and(|p| p.status != "error") {
+                refuse!("wait_until_the_file_is_ready");
+            }
+            l.insert(s.id, Listening::at("waiting"));
         }
+        let (me, mut s) = (self.arc(), s.clone());
+        tokio::spawn(async move {
+            let _one = me.clips.mine().await;
+            let id = s.id;
+            let tell = |status, n| {
+                if let Some(p) = me.clips.edited.lock().unwrap().get_mut(&id) {
+                    p.set(status, n);
+                }
+            };
+            let done = me.cut(&mut s, cuts, &tell).await;
+            let mut l = me.clips.edited.lock().unwrap();
+            l.remove(&id);
+            if let Err(e) = done {
+                tracing::warn!(recording = id, err = %e, "recording not edited");
+                l.insert(id, Listening { error: e.pack(), ..Listening::at("error") });
+            }
+        });
         Ok(())
     }
 
@@ -296,8 +410,8 @@ impl App {
         };
         if !matches!(kept, Ok(true)) {
             let _ = d.delete(&place).await;
-        } else if !old.is_empty() {
-            let _ = self.discard(storage, &d, &old).await;
+        } else if !old.is_empty() && old != place {
+            let _ = self.discard(storage, &d, &old).await; // two edits in the same second have the same name
         }
         Ok(kept.map(|_| ())?)
     }
@@ -322,7 +436,7 @@ impl App {
     pub fn make_clip(&self, c: Clip) {
         let me = self.arc();
         tokio::spawn(async move {
-            let _one = me.clips.turn.lock().await;
+            let _one = me.clips.mine().await;
             me.tell_clip(&c, "status = 'working'").await;
             let how = match me.draw_clip(&c).await {
                 Ok(size) => me.db.run("UPDATE clips SET status = 'ready', progress = 1, size = $2, error = '' WHERE id = $1", &[&c.id, &size]).await,
@@ -639,7 +753,7 @@ fn talking(loud: &[f64]) -> bool {
 
 /// Looks for pieces that stand on their own: somebody talks without long stops, from the beginning of a sentence to the end of another,
 /// for half a minute or so.
-fn best_moments(p: &[Phrase]) -> Vec<Moment> {
+pub(crate) fn best_moments(p: &[Phrase]) -> Vec<Moment> {
     let mut all: Vec<(f64, Moment)> = vec![];
     for i in 0..p.len() {
         if p[i].music || p[i].words.len() < 3 {

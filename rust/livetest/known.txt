@@ -5,3 +5,4 @@ t106 | a new sound waits for the station to start again | a new sound is heard a
 t106 | until then it sounds as the station | a new sound is heard at once, without starting again
 t106 | when it starts again | the sound of the station comes back at once, without starting again
 t128 | it asks for a restart | the next time it is needed, the emergency track is the new one, without starting again
+t16 | the page does not send people to an address without sound | a new address has its sound at once, without starting again

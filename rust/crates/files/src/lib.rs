@@ -1,6 +1,7 @@
 //! What is done to files of sound and pictures: read, study, convert, cut. The work is of ffmpeg, which takes only the processor time
 //! that nobody else wants: studying new music must never disturb what is on air.
 
+mod chapters;
 mod cut;
 mod demo;
 pub mod effects;
@@ -15,6 +16,7 @@ pub mod tempo;
 pub mod twin;
 pub mod xray;
 
+pub use chapters::{Mark, chapters_front, chapters_size};
 pub use cut::{Cut, LOOKS, loud, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};
 pub use energy::listen;
@@ -459,8 +461,17 @@ pub fn codec(format: &str, kbps: i64) -> (Vec<String>, &'static str, &'static st
 }
 
 pub async fn convert(src: &Path, dst: &Path, format: &str, kbps: i64) -> Result<()> {
+    convert_how(src, dst, format, kbps, "").await
+}
+
+/// The same, without anything the file says about itself.
+pub async fn convert_bare(src: &Path, dst: &Path, format: &str, kbps: i64) -> Result<()> {
+    convert_how(src, dst, format, kbps, "-map_metadata -1").await
+}
+
+async fn convert_how(src: &Path, dst: &Path, format: &str, kbps: i64, how: &str) -> Result<()> {
     let hz = if format == "opus" { "48000" } else { "44100" };
-    run("ffmpeg", 20 * MINUTE, args!["-v error -y", input(src), "-vn -ar", hz, "-ac 2", codec(format, kbps).0, file(dst)]).await?;
+    run("ffmpeg", 20 * MINUTE, args!["-v error -y", input(src), "-vn -ar", hz, "-ac 2", how, codec(format, kbps).0, file(dst)]).await?;
     Ok(())
 }
 

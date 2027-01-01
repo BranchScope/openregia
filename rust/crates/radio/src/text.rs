@@ -39,6 +39,7 @@ pub fn slug(s: &str) -> String {
             out.push('-');
         }
     }
+    out.truncate(100); // it is the name of folders too, and a disk refuses long ones
     out.trim_end_matches('-').into()
 }
 
@@ -197,6 +198,7 @@ mod tests {
         assert_eq!(slug("Radio Però!"), "radio-pero");
         assert_eq!(slug("  --Ünï 80's & 90's-- "), "uni-80-s-90-s");
         assert_eq!(slug("Радио"), "");
+        assert_eq!(slug(&"Long name ".repeat(40)).len(), 99); // a folder has this name too
         assert_eq!(safe_name(" a/b:c?.mp3 "), "a_b_c_.mp3");
         assert_eq!(safe_name("..."), "untitled");
         assert_eq!(safe_name(&("è".repeat(150) + ".mp3")).len(), 200);

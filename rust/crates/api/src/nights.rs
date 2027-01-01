@@ -136,6 +136,7 @@ impl Resource for Event {
         match (old, v) {
             (Some(o), None) => _ = c.app.drop_event(o.id).await,
             (Some(o), Some(v)) if v.canceled && !o.canceled => c.app.event_canceled(v.clone()),
+            (Some(o), Some(v)) if o.canceled || o.starts_at != v.starts_at || o.place != v.place => c.app.event_moved(v.clone()),
             _ => {}
         }
         c.app.events_changed();

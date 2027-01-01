@@ -3,7 +3,7 @@
 use crate::ctx::{diff, patch_value, to_map};
 use crate::{Answer, Ctx, Fault, Table, fault, missing, slow, studio};
 use data::{RoomConfig, User};
-use radio::{can_station, either, room};
+use radio::{can_station, room};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::time::Duration;
@@ -166,7 +166,6 @@ async fn settings(c: Ctx) -> Answer {
         (r.keep, r.slow) = (24, 10); // as it starts
     }
     let all: Vec<User> = c.app.users("ORDER BY name, id", &[]).await?;
-    let keepers: Vec<Value> =
-        all.iter().filter(|u| can_station(u, c.st.id, "room")).map(|u| either(&u.name, u.email.split('@').next().unwrap_or_default()).into()).collect();
+    let keepers: Vec<Value> = all.iter().filter(|u| can_station(u, c.st.id, "room")).map(|u| radio::board::called(u).into()).collect();
     c.json(&json!({"settings": r, "keepers": keepers}))
 }

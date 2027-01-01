@@ -218,6 +218,11 @@ impl App {
         let name = safe_name(&e.title) + &end;
         (e.mime, e.media_path, e.media_name) = (files::mime(&name).into(), path, name);
         (e.size, e.length, e.media_id) = (size, info.duration, None);
+        let cuts = if l.edited_path.is_empty() { vec![] } else { l.cuts.clone() };
+        if e.recording_id == Some(l.id) {
+            e.chapters = crate::chapters::moved(&e.chapters, &e.cuts, &cuts);
+        }
+        (e.recording_id, e.cuts) = (Some(l.id), cuts);
         self.save_sound(p, e).await
     }
 
@@ -226,6 +231,13 @@ impl App {
         let sql = "WHERE station_id = $1 AND is_enabled AND auto_publish AND streamers @> to_jsonb($2::int8) ORDER BY id";
         let sh = self.db.one::<Show>(sql, &[&l.station_id, &l.streamer_id]).await.noted("the show of a DJ").flatten();
         if let Some(mut sh) = sh {
+            let no = match self.against(l.station_id, l.id, "podcast").await {
+                Ok(n) => n,
+                Err(e) => return tracing::warn!(station = l.station_id, recording = l.id, err = %e, "recording not published by itself"),
+            };
+            if no > 0 {
+                return tracing::info!(station = l.station_id, recording = l.id, guests = no, "recording not published by itself: not every guest agrees");
+            }
             self.show_episode(&mut sh, &mut l.clone()).await.noted("a recording was not published");
         }
     }

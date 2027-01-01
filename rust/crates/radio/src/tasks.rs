@@ -93,8 +93,11 @@ fn tasks() -> Vec<Task> {
         task(60, 35, "second copies", |a| async move { Ok(a.mirror_all().await) }),
         task(10, 6, "shows over a shaky line", |a| async move { Ok(a.clean_lines().await) }),
         task(60, 23, "the listening test", |a| async move { a.tend_auditions().await }),
+        task(10, 3, "the board of the team", |a| async move { a.remind_board().await }),
         task(10, 7, "the practices", |a| async move { a.measure_practices().await }),
+        task(10, 7, "the words of the recordings", |a| async move { a.resume_words().await }),
         task(60, 5, "the old practices", |a| async move { a.tend_practices().await }),
+        task(60, 6, "what the sponsors asked for", |a| async move { a.tend_asks().await }),
         task(10, 5, "the listeners' rooms", |a| async move { a.tend_rooms().await }),
         task(60, 29, "the lists of tracks nobody opens any more", |a| async move { a.tend_hearts().await }),
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
@@ -126,6 +129,7 @@ pub(crate) async fn keep(me: Weak<App>) {
             tokio::spawn(async move { b.resume_singing().await.noted("where the singing starts") });
             let b = a.clone();
             tokio::spawn(async move { b.measure_practices().await.noted("the practices") });
+            a.resume_words().await.noted("the words of the recordings");
             a.resume_details().await.noted("missing details");
             tokio::spawn(crate::cleaned::keep(me.clone()));
             a.resume_tv().await.noted("the videos of the TV");
@@ -294,7 +298,7 @@ impl App {
         self.forget_edit(st, s).await?;
         self.forget_clean(st, s).await?;
         self.discard_recording(st, &s.recording_path).await?;
-        self.discard_local(&self.transcript_path(s.id)).await; // the short videos made from it stay
+        self.leave_words(s.id).await?; // the short videos made from it stay
         (s.recording_path, s.recording_size) = Default::default();
         self.db.update(s, &["recording_path", "recording_size"]).await?;
         Ok(())

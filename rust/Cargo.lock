@@ -5101,6 +5101,7 @@ dependencies = [
  "libc",
  "maxminddb",
  "md-5 0.11.0",
+ "memchr",
  "percent-encoding",
  "porter",
  "rand 0.9.5",

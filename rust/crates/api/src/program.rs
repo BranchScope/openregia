@@ -97,19 +97,16 @@ impl Resource for Campaign {
         if m.name.is_empty() {
             return Err(bad("give_the_sponsor_a_name"));
         }
-        if [&m.start_date, &m.end_date].iter().any(|d| !d.is_empty() && !is_date(d)) {
-            return Err(bad("invalid_date"));
-        }
-        if !m.start_date.is_empty() && !m.end_date.is_empty() && m.end_date < m.start_date {
-            return Err(bad("the_end_of_the_period_comes"));
-        }
-        if !(1..=200).contains(&m.per_day) {
-            return Err(bad("choose_from_1_to_200_plays_a_day"));
-        }
+        check_plan(m)?;
         let there: Vec<i64> = c.app.db.list("SELECT id FROM media WHERE id = ANY ($1) AND storage_id = $2", &[&m.spots, &c.st.media_storage_id]).await?;
         m.spots.retain(|id| there.contains(id));
-        check_versions(c, m).await?;
-        check_hours(&m.days, m.start_time, m.end_time)
+        check_versions(c, m).await
+    }
+
+    async fn parting(c: &Ctx, m: &Self) -> Result<(), Fault> {
+        c.app.drop_asks("campaign_id = $1", &[&m.id]).await?;
+        c.app.drop_ad_parts(m.id, 0).await;
+        Ok(())
     }
 
     async fn after(c: &Ctx, old: Option<&Self>, now: Option<&Self>) {
@@ -146,6 +143,20 @@ impl Resource for Campaign {
         }
         Ok(())
     }
+}
+
+/// Checks the days, the hours and how many times.
+pub fn check_plan(m: &Campaign) -> Result<(), Fault> {
+    if [&m.start_date, &m.end_date].iter().any(|d| !d.is_empty() && !is_date(d)) {
+        return Err(bad("invalid_date"));
+    }
+    if !m.start_date.is_empty() && !m.end_date.is_empty() && m.end_date < m.start_date {
+        return Err(bad("the_end_of_the_period_comes"));
+    }
+    if !(1..=200).contains(&m.per_day) {
+        return Err(bad("choose_from_1_to_200_plays_a_day"));
+    }
+    check_hours(&m.days, m.start_time, m.end_time)
 }
 
 /// Checks the ads that change with the place.
@@ -198,6 +209,11 @@ async fn check_versions(c: &Ctx, m: &mut Campaign) -> Result<(), Fault> {
 
 async fn report(c: Ctx) -> Answer {
     let m: Campaign = c.own().await?;
+    send_report(&c, &m).await
+}
+
+/// The same for who runs the station and for the sponsor.
+pub async fn send_report(c: &Ctx, m: &Campaign) -> Answer {
     let w = c.window(30)?;
     struct Play {
         at: Time,

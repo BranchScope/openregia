@@ -23,6 +23,8 @@ pub trait Studio: Send + Sync + 'static {
     fn ring(&self, station: i64, c: Arc<Call>) -> BoxFuture<'static, bool>;
     /// A line began to work, or stopped.
     fn tell(&self, station: i64);
+    /// A DJ goes live: the guests who are already in their studio are in the show.
+    fn live(&self, dj: i64);
 }
 
 #[derive(Default)]

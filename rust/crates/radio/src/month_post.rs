@@ -39,7 +39,7 @@ fn mail_of(s: &str) -> Result<String> {
 }
 
 /// A new key for a private link, with what finds it again.
-fn new_key(on: bool) -> (String, String) {
+pub(crate) fn new_key(on: bool) -> (String, String) {
     let key = if on { token(18) } else { String::new() };
     let hash = if on { hash_token(&key) } else { String::new() };
     (key, hash)
@@ -306,7 +306,8 @@ impl Engine {
         (title, l)
     }
 
-    async fn mail_month(&self, to: &str, lang: &str, title: &str, lines: &[String], open: &str, link: &str, why: &str) -> Result<()> {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn mail_month(&self, to: &str, lang: &str, title: &str, lines: &[String], open: &str, link: &str, why: &str) -> Result<()> {
         let link = if link.starts_with("http") { link } else { "" }; // OpenRegia does not know its own address yet
         let st = self.st();
         let logo = match &*st.branding.logo {
@@ -341,7 +342,7 @@ const DAYS: [&str; 12] = [
 ];
 
 /// "December 2026". With a day, "December 13".
-fn month_name(lang: &str, month: &str, day: i8) -> String {
+pub(crate) fn month_name(lang: &str, month: &str, day: i8) -> String {
     let Some(d) = first_day(month) else { return month.into() };
     let n = d.month() as usize - 1;
     if day > 0 {

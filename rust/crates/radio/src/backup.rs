@@ -34,8 +34,8 @@ const PREFIX: &str = "openregia-";
 const END: &str = ".tar.gz";
 /// Free disk that stays free.
 pub(crate) const ROOM: u64 = 200 << 20;
-/// The folders of our own data that a backup holds.
-const FOLDERS: [&str; 3] = ["art", "branding", "keys"];
+/// The folders of our own data that every backup holds. The words of the recordings took hours of work to write.
+pub(crate) const FOLDERS: [&str; 4] = ["art", "branding", "keys", "transcripts"];
 /// The continuous backup, in its storage.
 pub(crate) const CONTINUOUS: &str = "continuous";
 

@@ -470,7 +470,7 @@ impl App {
                 let mut a = archive(&tmp, &vault, ways.as_deref())?;
                 add_bytes(&mut a, text.as_bytes(), "changes.jsonl")?;
                 let since = SystemTime::UNIX_EPOCH + Duration::from_millis(since.millis().max(0) as u64);
-                for d in ["art", "branding", "keys"] {
+                for d in crate::backup::FOLDERS {
                     new_files(&data.join(d), since, &mut |p| {
                         let rel = p.strip_prefix(&data).unwrap_or(p).to_string_lossy().into_owned();
                         match add_file(&mut a, p, &rel) {

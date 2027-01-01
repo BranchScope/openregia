@@ -194,6 +194,30 @@ impl App {
         }
     }
 
+    /// Tells them that it has another time or another place, or that it is on again.
+    pub fn event_moved(&self, v: Event) {
+        let e = self.engine(v.station_id);
+        let st = e.st();
+        if st.enable_public_page && v.is_enabled && !v.canceled && v.starts_at > Time::now() {
+            let (a, zone) = (self.arc(), e.zone());
+            tokio::spawn(async move {
+                let body = |lang: &str| i18n::t(lang, "changed_now_when", &[("when", line(&v, lang, &zone, Some(Time::now())))]);
+                a.tell_event(&st, &v, body).await.noted("an event that moved")
+            });
+        }
+    }
+
+    /// Writes again the times of the DJs of the events that are still to come: they follow the clock of the station, which has changed, and
+    /// an event begins at the same instant as before.
+    pub async fn move_event_slots(&self, station: i64) -> Result<()> {
+        let zone = self.engine(station).zone();
+        let tx = self.db.begin().await?;
+        for v in tx.all::<Event>("WHERE station_id = $1 AND streamer_id IS NOT NULL AND ends_at > now()", &[&station]).await? {
+            give_slot(&tx, &v, &zone).await?;
+        }
+        Ok(tx.commit().await?)
+    }
+
     /// Sends a message to everybody who follows something, each in their own language.
     pub(crate) async fn push_to(&self, station: i64, what: Follows, id: i64, message: impl Fn(&str) -> PushMessage) -> Result<()> {
         let sql = format!("WHERE station_id = $1 AND {} @> to_jsonb($2::int8)", what.column());
@@ -281,6 +305,7 @@ mod tests {
 
     #[test]
     fn when_and_where() {
+        base::i18n::load(std::path::Path::new("../../../locales"));
         let zone = TimeZone::get("Europe/Rome").unwrap();
         let mut v = Event { starts_at: at("2026-12-31T20:30:00Z"), place: "Blue Room".into(), ..Default::default() };
         let now = |s: &str| Some(at(s));

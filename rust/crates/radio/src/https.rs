@@ -93,6 +93,7 @@ struct Try {
     next: Time, // next check
     ask: Time,  // who issues the certificates is left alone until then
     fails: u32,
+    looks: u32, // checks so far
     here: bool, // at the last check the domain led here
 }
 
@@ -223,7 +224,9 @@ impl App {
 
     async fn obtain(&self, t: &mut Try) -> Cert {
         let now = Time::now();
-        t.next = now.plus(60.0);
+        t.looks += 1;
+        // When everything has just been turned on, the first looks come before the web server answers.
+        t.next = now.plus(if t.looks < 7 { 10.0 } else { 60.0 });
         let saved = self.use_cert(&t.domain).await.ok();
         let (have, ended) = match saved {
             Some(l) if l.until > now => (Some(l), None),

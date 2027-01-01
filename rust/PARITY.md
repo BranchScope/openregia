@@ -1,10 +1,10 @@
 # What 2.0 does of what 1.x does
 
-One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.11.12.
+One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.13.1.
 
 State: **yes** (there, and proved), **written** (there, not proved against the real thing yet), **no**.
 
-Proofs called t1 to t103 are the live tests of 1.x in [`backend/livetest`](../backend/livetest): `rust/livetest/run.sh` runs them, unmodified,
+Proofs called t1 to t130 are the live tests of 1.x in [`backend/livetest`](../backend/livetest): `rust/livetest/run.sh` runs them, unmodified,
 against this server. The others are the tests of the crate they name (`rust/test.sh`), or `rust/livetest/migrate` for the move from 1.x.
 
 ## Foundations
@@ -129,6 +129,45 @@ against this server. The others are the tests of the crate they name (`rust/test
 | HEVC and AV1 | yes | t73; `video::newer`, `base::flv`, `radio::platforms` |
 | Alexa, and listeners from speakers and TVs | yes | t79; `radio::alexa`, `radio::alexa_pack`, `film::icon` |
 | Updates without a pause: who listens hears the same music while the program is replaced, by stream, by pieces and in the live videos | yes | t72 (every way), t73, `sound` and `porter` tests |
+
+| The fixes from 1.11.11 to 1.11.14 | yes | t97 to t104, t117, t118 (a live show in MP3, AAC, Ogg, Opus, FLAC, from the browser and from OBS, when the process of the station dies) |
+
+## New in 1.12
+
+| Function | State | Proof |
+|---|---|---|
+| The sound of the station set by ear: equalizer and compressor, before and after, heard by one person | yes | t105; `sound::studio` |
+| A sound of its own for each address, made only while somebody listens if one wants so | yes | t106, t118, `livetest/onto.sh` |
+| The joints between the tracks, heard before | yes | t113; `radio::passages` |
+| The rotation of a big station, and the dress rehearsal that follows it | yes | t111; `radio::rotation`, `radio::draft` |
+| The energy of the day | yes | t112; `files::energy`, `radio::energy` |
+| Listening test | yes | t114; `radio::auditions` |
+| X-ray of the files | yes | t108; `files::xray` |
+| Missing details, from MusicBrainz and from the sound of a track | yes | t109, t110; `radio::details`, `radio::encyclopedia` |
+| Jingle factory | yes | t115; `files::effects`, `radio::jingles` |
+| Talk up to the vocals | yes | t116; `files::singing` |
+| The fixes of 1.12.1: the choices of the AutoDJ, what is written in the files, the emergency track, names in other alphabets | yes | t128, t129, t130; `radio::plan`, `files::tags` |
+
+## New in 1.13
+
+| Function | State | Proof |
+|---|---|---|
+| My tracks: hearts, the private link, the most loved | yes | t119 |
+| The listeners' room | yes | t120; `radio::room` |
+| Events: page, calendar, reminders, the DJ in the schedule | yes | t121; `radio::nights` |
+| Practice studio | yes | t122; `radio::practice` |
+| The team's board | yes | t123; `radio::board` |
+| A page for each sponsor | yes | t124; `radio::sponsor` |
+| Search the words | yes | t125; `radio::words` |
+| Podcasts with chapters | yes | t126; `radio::chapters`, `files::chapters` |
+| The consent of the guests | yes | t127; `radio::consent` |
+| The fixes of 1.13.1 | yes | t121, t16; `radio::text` |
+
+## Done in another way
+
+`livetest/known.txt` lists the checks of the live tests of 1.x that 2.0 does not pass on purpose. They all say the same thing: in 1.x a new sound, a new
+address and a new emergency track wait until the station starts again, and the control panel asks for it. In 2.0 they are on air at once, so it
+never asks.
 
 ## Only in 2.0
 

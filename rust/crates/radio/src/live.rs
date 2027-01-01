@@ -354,6 +354,9 @@ impl Engine {
         self.log(&format!("Live: {} connected ({})", l.name, l.client));
         self.set_live_title(&l, "").await;
         self.watch_long(&l);
+        if let Some(s) = self.app.phones.studio.get() {
+            s.live(l.streamer);
+        }
         let me = self.clone();
         let l2 = l.clone();
         tokio::spawn(async move {
