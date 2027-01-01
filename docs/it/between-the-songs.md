@@ -8,7 +8,7 @@ In **Sponsor** aggiungi chi sostiene la stazione: le registrazioni da mandare, i
 
 - Con più registrazioni, fanno a turno.
 - **Settore** tiene lontani i concorrenti: due ristoranti non passano mai vicini. La distanza si regola nelle **Impostazioni** della stazione.
-- **Resoconto** mostra ogni passaggio di uno sponsor e quante persone ascoltavano. Si stampa o si scarica in CSV, pronto da consegnare.
+- **Resoconto** mostra ogni passaggio di uno sponsor e quante persone ascoltavano. Si stampa o si scarica in CSV, pronto da consegnare. Ogni sponsor può anche ricevere da solo [la sua pagina ogni mese](statistics.md#il-mese-in-una-pagina).
 
 Gli sponsor non compaiono tra i brani della pagina pubblica. Li vede solo chi gestisce la stazione, nella coda e nello storico.
 

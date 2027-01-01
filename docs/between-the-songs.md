@@ -8,7 +8,7 @@ Under **Sponsors** add whoever supports the station: the recordings to play, the
 
 - With more than one recording, they take turns.
 - **Sector** keeps competitors apart: two restaurants never play close to each other. You choose the distance in the **Settings** of the station.
-- **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over.
+- **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over. Each sponsor can also receive [their own page every month](statistics.md#the-month-on-one-page), by itself.
 
 Sponsors do not appear among the tracks on the public page. Only the people who manage the station see them in the queue and in the history.
 
