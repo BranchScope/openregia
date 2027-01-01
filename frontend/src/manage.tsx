@@ -184,7 +184,8 @@ function StationRoot({ bare }: { bare?: boolean }) {
   const station = useMe().data!.stations.find((s) => s.uuid === ref || String(s.id) === ref)
   if (!station)
     return (
-      <div className="grid min-h-dvh content-center">
+      <main className="grid min-h-dvh content-center">
+        <h1 className="sr-only">{t('station_not_found')}</h1>
         <Empty
           title={t('station_not_found')}
           action={
@@ -195,7 +196,7 @@ function StationRoot({ bare }: { bare?: boolean }) {
         >
           {t('it_has_been_deleted')}
         </Empty>
-      </div>
+      </main>
     )
   if (station.uuid !== ref) return <Navigate to={pathname.replace(ref, station.uuid) + search} replace /> // links saved when stations had a number
   if (!bare && !station.permissions.includes('view')) return <Navigate to={`/station/${station.uuid}/keep-order`} replace />
