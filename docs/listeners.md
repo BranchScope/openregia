@@ -10,6 +10,7 @@ Besides listening, voting and asking for a track, whoever opens your public page
 | [Going back](#going-back) | Settings | Off |
 | [What song was that?](#what-song-was-that) | Settings | On |
 | [My tracks](#my-tracks) | Settings | Off |
+| [The listeners' room](#the-listeners-room) | Live shows > Listeners' room | Off |
 | [Dedications](#dedications) | Settings, with the requests | Off |
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
 | [Listening test](#listening-test) | Programming > Listening test | Off |
@@ -52,6 +53,42 @@ From version 1.13.0. With **My tracks**, in **Settings > What listeners can do**
 - Whoever clears the data of the browser, without having the link somewhere else, loses the list: nobody can give it back, because nobody knows whose it was.
 
 A heart is not a vote: it changes nothing in what goes on air, unless you [make a playlist of them](statistics.md#hearts).
+
+## The listeners' room
+
+From version 1.13.0. A chat next to the player: on a computer it stays beside the page, on a phone a button opens it over the page while the radio goes on. You turn it on under **Live shows > Listeners' room**, with **Turn on the listeners' room**.
+
+**Nothing appears without your yes.** Every message waits under **Live shows > Listeners' room**, and in the **Studio** next to the desk, with two buttons: **Let it through** and **Reject**. Who wrote it sees that it waits, and is told if you refuse it. The number next to the name of the page says how many are waiting.
+
+If you prefer, **When a message appears** can be **At once**. Then make sure that somebody is there: the page lists who can keep order.
+
+### Who keeps order
+
+Keeping order is a permission of its own, **Keep order in the listeners' room**, under **System > Users and roles**. Whoever has only that one sees the room and nothing else of the control panel, so you can give it to a listener you trust. Administrators have it already; to everybody else you have to give it, the managers of the station too.
+
+**Open it on its own** shows the room alone, with big buttons: on a phone, add that page to the home screen. Next to each message a menu can:
+
+- **mute** who wrote it for ten minutes, an hour or a day: they are told how long they have to wait;
+- **ban** them for a day, a month or a year: everything they wrote disappears. If they come back with another nickname from the same connection, their messages wait for a yes even in a free room, and you are told. They are not shut out straight away, because a whole school or a whole telephone company can share one connection.
+
+Above the messages there are **Stop the room**, when nobody can write any more except you, the wait between two messages of the same person, and **Empty the room**. What you write yourself appears at once, in the name of the station or in yours, with a label nobody else can have.
+
+### What is accepted
+
+- **Nicknames**: nobody can take the name of the station or of one of your DJs, not even written with other letters that look the same, nor one that somebody else is using.
+- **Links** are refused, unless you turn on **Messages can have links**.
+- **Words never accepted**: one on each line. A star at the end covers everything that begins that way. Letters apart, repeated or changed for a number don't get around it. It cannot know every trick, so it does not take the place of a person.
+- A message has up to 300 letters. At most five of the same person can wait for a yes.
+
+### What is kept, and for how long
+
+There is no account. Your server keeps the nickname, the messages and two fingerprints, one of a key that only that browser knows and one of its connection, which is there to recognize who was banned. The address itself is never kept.
+
+**Messages are deleted after** the time you choose, from one hour to 30 days, 24 hours to begin with. At the end they leave the page, and within ten minutes the database too, together with the nickname of who has not written since. They are not in the [backups](backups.md). A ban stays until its time is over.
+
+Each person can delete one message of theirs, or everything with **Delete what I wrote**, also when the room is off.
+
+A thousand people with the page open and ten messages a second take about 6% of one processor core and 35 MB of memory more than the radio alone, and the sound arrives as before: we measured it. A message is on everybody's page within a second.
 
 ## Dedications
 

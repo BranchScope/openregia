@@ -282,6 +282,7 @@ func New(app *core.App) *Server {
 	s.rundownRoutes()
 	s.reportRoutes()
 	s.studioRoutes()
+	s.roomRoutes()
 	s.padRoutes()
 	s.practiceRoutes()
 	s.boardRoutes()

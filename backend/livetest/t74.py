@@ -9,31 +9,6 @@ def wait(f,t=70,every=.2):
         v=f()
         if v: return v
         time.sleep(every)
-class Pg:
-    """Just enough of PostgreSQL to look at it from outside."""
-    def __init__(s):
-        s.k=socket.create_connection(("openregia-ci-db",5432)); b=b"\0\3\0\0user\0openregia\0database\0openregia\0\0"; s.k.sendall(struct.pack(">I",len(b)+4)+b); s.f=s.k.makefile("rb")
-        t,b=s.msg(); n=base64.b64encode(os.urandom(18)).decode(); first="n=,r="+n; m=b"SCRAM-SHA-256\0"+struct.pack(">I",len(first)+3)+b"n,,"+first.encode(); s.put(b"p",m)
-        t,b=s.msg(); server=b[4:].decode(); v=dict(x.split("=",1) for x in server.split(",")); key=hashlib.pbkdf2_hmac("sha256",b"openregia",base64.b64decode(v["s"]),int(v["i"]))
-        h=lambda k,d: hmac.new(k,d.encode() if isinstance(d,str) else d,hashlib.sha256).digest(); last="c=biws,r="+v["r"]; ck=h(key,"Client Key"); sig=h(hashlib.sha256(ck).digest(),f"{first},{server},{last}")
-        s.put(b"p",(last+",p="+base64.b64encode(bytes(x^y for x,y in zip(ck,sig))).decode()).encode())
-        while t!=b"Z": t,b=s.msg()
-    def put(s,t,b): s.k.sendall(t+struct.pack(">I",len(b)+4)+b)
-    def msg(s): t=s.f.read(1); n,=struct.unpack(">I",s.f.read(4)); return t,s.f.read(n-4)
-    def __call__(s,q):
-        s.put(b"Q",q.encode()+b"\0"); rows=[]; bad=None
-        while True:
-            t,b=s.msg()
-            if t==b"Z": break
-            if t==b"E": bad=b
-            if t==b"D":
-                n,=struct.unpack(">H",b[:2]); at=2; row=[]
-                for _ in range(n):
-                    l,=struct.unpack(">i",b[at:at+4]); at+=4
-                    row.append(None if l<0 else b[at:at+l].decode()); at+=max(l,0)
-                rows.append(row)
-        if bad: raise Exception(bad)
-        return rows
 pg=Pg(); left=lambda: pg("SELECT datname FROM pg_database WHERE datname LIKE 'openregia\\_trial%' UNION ALL SELECT rolname FROM pg_roles WHERE rolname LIKE 'openregia\\_trial%'")
 # ---- a small S3: it can be off, slow, and give back something else
 box={}; parts={}; down=False; slow=0; born={}

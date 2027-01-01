@@ -1,4 +1,4 @@
-import { lang, locale, t } from '@/lib/i18n'
+import { lang, locale, plural, t } from '@/lib/i18n'
 
 /** 3:42 or 1:02:03 */
 export function clock(sec: number | null | undefined): string {
@@ -62,6 +62,8 @@ export const hourTick = (h: number) => (!h12 ? String(h) : h % 6 ? String(h % 12
 export const date = (x: T, o: Intl.DateTimeFormatOptions = {}) => new Date(x).toLocaleDateString(locale, o)
 export const day = (x: T, tz?: string) => date(x, { day: 'numeric', month: 'short', year: 'numeric', timeZone: tz })
 export const dayShort = (x: T, tz?: string) => date(x, { weekday: 'short', day: 'numeric', month: 'short', timeZone: tz })
+/** How long something is kept: whole days when they are whole. */
+export const keptFor = (hours: number) => (hours % 24 ? plural(hours, 'n_hours') : plural(hours / 24, 'n_days'))
 export const dateTime = (x: T, tz?: string) => `${day(x, tz)}, ${hour(x, tz)}`
 
 const relative = new Intl.RelativeTimeFormat(locale, { style: 'short' })

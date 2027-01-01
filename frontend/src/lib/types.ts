@@ -20,7 +20,7 @@ export interface Role {
 export interface Me {
   user: User
   global: string[]
-  stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; permissions: string[] }[]
+  stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; room: boolean; permissions: string[] }[]
   locked: boolean // some secrets of the server need a key that is not there
 }
 export interface Status {
@@ -547,6 +547,41 @@ export interface Overview {
   listeners: number
   unique: number
   elsewhere: Elsewhere[]
+}
+/** The listeners' room, as everybody sees it. */
+export interface RoomLine {
+  id: number
+  nick: string
+  text: string
+  staff: boolean
+  at: string
+}
+export interface RoomRules {
+  free: boolean
+  links: boolean
+  paused: boolean
+  slow: number // seconds
+  keep: number // hours
+  welcome: string
+}
+export interface RoomNews {
+  add?: RoomLine[]
+  gone?: number[]
+  empty?: boolean
+  rules?: RoomRules
+  off?: boolean
+}
+/** And as who keeps order does. */
+export interface RoomDesk extends Omit<RoomRules, 'links' | 'welcome'> {
+  enabled: boolean
+  waiting: DeskLine[]
+  count: number
+  lines: DeskLine[]
+  people: { id: number; nick: string; muted_until: string | null; banned_until: string | null }[]
+}
+export interface DeskLine extends RoomLine {
+  person: number
+  again: boolean // from the connection of somebody who was banned
 }
 /** A live or a call in progress on another platform. */
 export interface Elsewhere {

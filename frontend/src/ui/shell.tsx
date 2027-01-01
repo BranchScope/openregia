@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, MicOff, Music, Palette, Pause, Pin, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -20,6 +20,7 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
+import { useDesk } from './room'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
 
@@ -306,7 +307,7 @@ function SizeButton({ className }: { className?: string }) {
 }
 
 /** Shows the theme a click switches to: the moon while the light one is on, the sun while the dark one is on. */
-function ThemeButton({ className }: { className?: string }) {
+export function ThemeButton({ className }: { className?: string }) {
   const dark = useDark()
   const qc = useQueryClient()
   const { run } = useAction()
@@ -402,6 +403,7 @@ export function StationShell() {
   const [open, setOpen] = useState(false)
   const mail = useMessages().data
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
+  const room = useDesk().data
   const st = s.overview?.station
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
@@ -436,6 +438,7 @@ export function StationShell() {
             { to: s.link('rundowns'), label: t('rundowns'), icon: <ScrollText />, show: s.can('studio') },
             { to: s.link('djs'), label: t('djs_and_recordings'), icon: <AudioLines /> },
             { to: s.link('inbox'), label: t('messages_and_requests'), icon: <MessageSquare />, badge: unread },
+            { to: s.link('room'), label: t('listeners_room_title'), icon: <MessagesSquare />, badge: room?.count, show: s.can('room') || s.can('profile') },
             { to: s.link('quizzes'), label: t('quizzes'), icon: <Gift />, show: s.can('studio') },
             { to: s.link('goals'), label: t('goals_and_thanks'), icon: <HandCoins />, show: s.can('studio') },
           ]}

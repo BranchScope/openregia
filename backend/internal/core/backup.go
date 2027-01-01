@@ -167,7 +167,8 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	defer os.Remove(sql)
 	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "-f", sql)
+	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "--exclude-table-data=public.room_messages", // these are deleted after a few hours: a copy would keep them
+		"-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", "", i18n.Err("copying_the_database_failed_error", "error", strings.TrimSpace(string(out)))

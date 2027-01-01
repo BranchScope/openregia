@@ -49,6 +49,7 @@ export const FILES = {
   sky: () => import('./looks/sky'),
   sleeve: () => import('./looks/sleeve'),
 }
+const Room = later<{ short: string; src?: Source; low: boolean }>(() => import('./room'), 'Room')
 type Player = { h: Hero; video?: ReactNode }
 /** If it does not arrive the station can still be heard, with the classic one. */
 const player = (load: () => Promise<any>) => later<Player>(() => load().catch(() => ({ default: Classic })))
@@ -281,9 +282,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   const close = () => setWatch(false)
   const video = !watch ? undefined : url ? <Screen url={here(url)} onClose={close} onSound={heard} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
   const hero = ready && <Player h={h} video={video} />
+  const low = !!r.file || (away && np.online)
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>
       <Suspense fallback={<div className="min-h-dvh" aria-busy />}>
+        <div className={cx(pub.room && bar && 'grid grid-cols-[minmax(0,1fr)_auto]')}>
         <div className={cx('@container', bar && 'pb-28')}>
           <header ref={top}>{player ? player(hero) : hero}</header>
           {ready && (
@@ -315,8 +318,14 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
             </>
           )}
         </div>
+        {pub.room && bar && ready && (
+          <Suspense fallback={null}>
+            <Room short={short} src={np.online ? d.src : undefined} low={low} />
+          </Suspense>
+        )}
+        </div>
       </Suspense>
-      {bar && (r.file || (away && np.online)) && <Bar np={np} src={d.src} />}
+      {bar && low && <Bar np={np} src={d.src} />}
     </div>
   )
 }

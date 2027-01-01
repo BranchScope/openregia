@@ -58,6 +58,7 @@ func (a *App) runScheduler() {
 		{10, 0, guard("podcast", a.SyncPodcasts)},
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
+		{10, 5, guard("listeners' rooms", a.tendRooms)},
 		{10, 8, guard("doubles", a.resumeDoubles)},
 		{10, 9, guard("x-rays", a.resumeXrays)},
 		{10, 4, guard("missing details", a.resumeDetails)},

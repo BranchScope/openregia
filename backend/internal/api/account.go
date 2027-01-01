@@ -50,16 +50,17 @@ func meView(c *Ctx) map[string]any {
 	var sts []model.Station
 	c.DB.Order("name").Find(&sts)
 	for _, st := range sts {
-		if !core.CanStation(c.User, st.ID, "view") {
-			continue
-		}
+
 		perms := []string{}
 		for _, a := range core.StationActions {
 			if core.CanStation(c.User, st.ID, a[0]) {
 				perms = append(perms, a[0])
 			}
 		}
-		stations = append(stations, map[string]any{"id": st.ID, "uuid": st.UUID, "name": st.Name, "short_name": st.ShortName, "is_enabled": st.IsEnabled, "accent": st.Branding.Accent, "permissions": perms})
+		if len(perms) == 0 {
+			continue
+		}
+		stations = append(stations, map[string]any{"id": st.ID, "uuid": st.UUID, "name": st.Name, "short_name": st.ShortName, "is_enabled": st.IsEnabled, "accent": st.Branding.Accent, "room": st.Room.Enabled, "permissions": perms})
 	}
 	global := []string{}
 	for _, a := range core.GlobalActions {

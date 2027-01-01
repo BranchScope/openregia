@@ -50,6 +50,9 @@ const BoardPage = page(() => import('./pages/board'), 'BoardPage')
 const PracticePage = page(() => import('./pages/practice'), 'PracticePage')
 const PracticeReportPage = page(() => import('./pages/practice'), 'PracticeReportPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
+const room = () => import('./pages/room')
+const RoomPage = page(room, 'RoomPage')
+const RoomAlone = page(room, 'RoomAlone')
 const GoalsPage = page(() => import('./pages/goals'), 'GoalsPage')
 const QuizzesPage = page(() => import('./pages/quizzes'), 'QuizzesPage')
 const ChartPage = page(() => import('./pages/chart'), 'ChartPage')
@@ -190,6 +193,7 @@ function StationRoot({ bare }: { bare?: boolean }) {
       </div>
     )
   if (station.uuid !== ref) return <Navigate to={pathname.replace(ref, station.uuid) + search} replace /> // links saved when stations had a number
+  if (!bare && !station.permissions.includes('view')) return <Navigate to={`/station/${station.uuid}/keep-order`} replace />
   return (
     <StationProvider key={station.id} station={station}>
       {bare ? <Outlet /> : <StationShell />}
@@ -246,6 +250,7 @@ export function Manage() {
           <Route path="practice/:practice" element={<PracticeReportPage />} />
           <Route path="djs" element={<DjsPage />} />
           <Route path="inbox" element={<InboxPage />} />
+          <Route path="room" element={<RoomPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="quizzes" element={<QuizzesPage />} />
           <Route path="chart" element={<ChartPage />} />
@@ -320,6 +325,18 @@ export function Manage() {
         }
       >
         <Route index element={<VideoEditor />} />
+      </Route>
+      <Route
+        path="/station/:station/keep-order"
+        element={
+          <Private>
+            <StationRoot bare />
+          </Private>
+        }
+      >
+        <Route element={<Body />}>
+          <Route index element={<RoomAlone />} />
+        </Route>
       </Route>
       <Route
         path="/station/:station/transmission"

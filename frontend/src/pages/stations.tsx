@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, ExternalLink, Headphones, MoreVertical, Plus, Radio, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { songLabel } from '@/lib/format'
@@ -31,6 +31,7 @@ export function Stations() {
   const [sp, setSp] = useSearchParams()
   const find = sp.get('q') ?? ''
   const list = (q.data ?? []).filter((s) => s.name.toLowerCase().includes(find.trim().toLowerCase()))
+  const rooms = me.stations.filter((s) => !s.permissions.includes('view')) // all they can do there is keep order
   const total = q.data?.reduce((a, s) => a + s.nowplaying.listeners.total, 0) ?? 0
   const remove = async (s: Row) => {
     const files = { v: false }
@@ -57,6 +58,7 @@ export function Stations() {
       toast(e.message, 'error')
     }
   }
+  if (rooms.length === 1 && me.stations.length === 1 && !admin) return <Navigate to={`/station/${rooms[0].uuid}/keep-order`} replace />
   return (
     <Page
       title={t('my_stations')}
@@ -78,9 +80,22 @@ export function Stations() {
       }
     >
       {q.error && <ErrorBox error={q.error} retry={q.refetch} />}
+      {rooms.length > 0 && (
+        <Panel title={t('rooms_to_keep_in_order')}>
+          <ul className="grid gap-1">
+            {rooms.map((s) => (
+              <li key={s.id}>
+                <Link to={`/station/${s.uuid}/keep-order`} className="flex min-h-11 items-center gap-3 font-semibold text-brand-ink hover:underline">
+                  {s.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {q.isLoading ? (
         <Loading />
-      ) : !q.data?.length ? (
+      ) : !q.data?.length && rooms.length ? null : !q.data?.length ? (
         <Panel>
           <Empty
             title={t('no_stations')}
