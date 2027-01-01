@@ -182,12 +182,25 @@ function Show-Address {
   if ($d) { Write-Host "As soon as the DNS of $d points to this computer, the certificate arrives by itself and your radio moves to https://$d" }
 }
 
+function Assert-Alone { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
+  $p = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { 'openregia' }
+  if (-not (docker volume ls -q --filter "name=^${p}_db`$")) { return }
+  $id = docker ps -aq --filter "label=com.docker.compose.project=$p" | Select-Object -First 1
+  $dir = if ($id) { docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' $id }
+  if ($dir -and $dir -ne (Get-Location).Path) {
+    Stop-Script "OpenRegia is already installed on this computer, in ${dir}: go there and use .\openregia.ps1 update. To move it here, copy that whole folder, .env included."
+  }
+  $all = (docker volume ls -q --filter "label=com.docker.compose.project=$p") -join ' '
+  Stop-Script "The data of an OpenRegia installed earlier is still on this computer, but its .env file, which has the password of the database, is not in this folder. Copy it here and run this again. To start over without that data: docker volume rm $all"
+}
+
 function Install-Radio {
   if ($Domain -and $Domain -notmatch '^([a-z0-9-]+\.)+[a-z0-9-]+$') { Stop-Script 'Write only the domain, for example radio.example.com' }
   Assert-Docker
   $v = $Version -replace '^v', ''
   if (-not $v) { $v = Get-Setting 'OPENREGIA_VERSION' }
   if (-not $v) { $v = 'latest' }
+  if (-not (Test-Path $EnvFile)) { Assert-Alone }
   if (-not $FromSource) { Get-Release $v }
   if (-not (Test-Path $EnvFile)) {
     Copy-Item .env.example $EnvFile
@@ -221,14 +234,13 @@ function Update-Radio {
   $before = Join-Path ([IO.Path]::GetTempPath()) ('openregia-' + [Guid]::NewGuid().ToString('n'))
   New-Item -ItemType Directory $before | Out-Null
   Copy-Item docker-compose.yml, $EnvFile, nginx $before -Recurse
+  $arrived = $false
   try {
     Get-Release (Get-Setting 'OPENREGIA_VERSION')
     docker compose pull
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Signed)) {
-      Copy-Item "$before\*" . -Recurse -Force
-      foreach ($i in $images) { $id, $name = $i -split ' '; docker tag $id $name }
-      Stop-Script "The new version was not installed, and nothing was changed. $Why"
-    }
+    if ($LASTEXITCODE -ne 0) { Stop-Script 'The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network.' }
+    if (-not (Test-Signed)) { Stop-Script "The new version was not installed, and nothing was changed. $Why" }
+    $arrived = $true
     docker compose up -d --wait --remove-orphans
     if ($LASTEXITCODE -eq 0) { Update-Front $before }
     if ($LASTEXITCODE -ne 0) {
@@ -243,7 +255,13 @@ function Update-Radio {
       docker compose up -d --force-recreate --wait nginx
       Stop-Script "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$Repo/issues"
     }
-  } finally { Remove-Item -Recurse -Force $before }
+  } finally {
+    if (-not $arrived) { # Ctrl+C, a full disk, no network: what runs is still the version before, and its files have to be too
+      Copy-Item "$before\*" . -Recurse -Force
+      foreach ($i in $images) { $id, $name = $i -split ' '; docker tag $id $name }
+    }
+    Remove-Item -Recurse -Force $before
+  }
   foreach ($i in $images) { # the old images take up a lot of room
     $id = ($i -split ' ')[0]
     if (-not (docker ps -aq --filter "ancestor=$id")) { $ErrorActionPreference = 'Continue'; docker rmi $id *> $null; $ErrorActionPreference = 'Stop' }
@@ -268,11 +286,13 @@ function Restore-Moment {
   Assert-Docker
   if (-not (Confirm-Choice "Settings, playlists, schedule and statistics will go back to $Argument. Continue?")) { exit 1 }
   $at = [datetime]::ParseExact($Argument, 'yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture).ToUniversalTime().ToString('yyyy-MM-dd HH:mm', [cultureinfo]::InvariantCulture)
-  docker compose stop openregia
-  $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
-  docker compose run --rm $t -e RECOVERY_CODE -e TZ=UTC openregia restore $at # the time on the clock of this computer
-  $ok = $LASTEXITCODE -eq 0
-  docker compose up -d --wait
+  $ok = $false
+  try {
+    docker compose stop openregia
+    $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
+    docker compose run --rm $t -e RECOVERY_CODE -e TZ=UTC openregia restore $at # the time on the clock of this computer
+    $ok = $LASTEXITCODE -eq 0
+  } finally { docker compose up -d --wait } # also after Ctrl+C: the station goes back on air
   if (-not $ok) { Stop-Script 'Nothing was changed.' }
   Show-Address
 }
@@ -284,11 +304,13 @@ function Restore-Radio {
   Assert-Docker
   $f = Get-Item $Argument
   if (-not (Confirm-Choice "Everything here will be replaced by the contents of $($f.Name). Continue?")) { exit 1 }
-  docker compose stop openregia
-  $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
-  docker compose run --rm $t -e RECOVERY_CODE -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
-  $ok = $LASTEXITCODE -eq 0
-  docker compose up -d --wait
+  $ok = $false
+  try {
+    docker compose stop openregia
+    $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
+    docker compose run --rm $t -e RECOVERY_CODE -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
+    $ok = $LASTEXITCODE -eq 0
+  } finally { docker compose up -d --wait } # also after Ctrl+C: the station goes back on air
   if (-not $ok) { Stop-Script 'The restore failed.' }
   Show-Address
 }
@@ -337,11 +359,16 @@ function Uninstall-Radio {
 }
 
 switch ($Command) {
-  'restart' { Assert-Docker; docker compose restart @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx' }); Update-Front; Show-Address } # those two keep listeners and lives connected
+  'install' { Install-Radio }
   'update' { Update-Radio }
   'start' { Assert-Docker; docker compose up -d --wait; Show-Address }
   'stop' { Assert-Docker; docker compose stop }
-  'restart' { Assert-Docker; docker compose restart @(docker compose ps --services | Where-Object { $_ -ne 'carrier' }); Show-Address } # the carrier keeps the lives on air
+  'restart' { # not the carrier and nginx, which keep listeners and lives connected
+    Assert-Docker
+    $on = @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx' })
+    if ($on) { docker compose restart @on; Update-Front } else { docker compose up -d --wait }
+    Show-Address
+  }
   'status' { Assert-Docker; docker compose ps }
   'logs' { Assert-Docker; docker compose logs -f --tail 100 }
   'backup' { Assert-Docker; Backup-Radio }
