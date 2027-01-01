@@ -38,8 +38,12 @@ func exportMedia(c *Ctx) error {
 	}
 	head = append(head, "length", "playlists")
 	return c.CSV("music-"+c.Station.ShortName+".csv", head, func(add func(...any)) {
-		var ms []model.Media
-		c.DB.Where("storage_id = ?", c.Station.MediaStorageID).Order("path, id").FindInBatches(&ms, 500, func(*gorm.DB, int) error {
+		for after := ""; ; { // FindInBatches goes on from the last id, which is not the order of the paths
+			var ms []model.Media
+			if c.DB.Where("storage_id = ? AND path > ?", c.Station.MediaStorageID, after).Order("path").Limit(500).Find(&ms); len(ms) == 0 {
+				return
+			}
+			after = ms[len(ms)-1].Path
 			for _, m := range c.withPlaylists(ms) {
 				row := []any{m.UniqueID, m.Path}
 				tx, nm := mediaText(&m), mediaNum(&m)
@@ -63,8 +67,7 @@ func exportMedia(c *Ctx) error {
 				}
 				add(append(row, fmt.Sprintf("%.2f", m.Length), strings.Join(pl, "|"))...)
 			}
-			return nil
-		})
+		}
 	})
 }
 
