@@ -72,6 +72,9 @@ func (s *syncState) unlock(id uint) { s.mu.Lock(); delete(s.busy, id); s.mu.Unlo
 
 var syncing syncState
 
+// undated is the date of a file that we moved: on S3 it gets a new one, which does not mean that it has changed.
+const undated = -1
+
 type SyncResult struct {
 	Found, Added, Updated, Moved, Removed, Failed int
 	Fresh                                         int // just written: left to the next round
@@ -139,6 +142,10 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 			continue
 		}
 		seen[k.Path] = true
+		if k.Mtime == undated && f.Size == k.Size {
+			a.DB.Model(&k).UpdateColumn("mtime", f.Mtime)
+			continue
+		}
 		if f.Mtime != k.Mtime || f.Size != k.Size {
 			jobs = append(jobs, job{f, &k})
 			res.Updated++

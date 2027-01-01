@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"log/slog"
 	"net"
 	"os"
 	"path"
@@ -120,8 +121,29 @@ func (s *s3driver) Stat(p string) (Info, error) {
 }
 
 func (s *s3driver) Open(p string) (io.ReadSeekCloser, error) {
-	return s.c.GetObject(context.Background(), s.bucket, s.k(p), minio.GetObjectOptions{})
+	ctx, cancel := context.WithCancel(context.Background())
+	o, err := s.c.GetObject(ctx, s.bucket, s.k(p), minio.GetObjectOptions{})
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	return &patient{o, cancel}, nil
 }
+
+var patience = 30 * time.Second // for the next bytes of a file
+
+// patient gives up on a download that stops halfway with the connection still open: whoever asked for it would wait forever.
+type patient struct {
+	*minio.Object
+	cancel context.CancelFunc
+}
+
+func (f *patient) Read(b []byte) (int, error) {
+	defer time.AfterFunc(patience, f.cancel).Stop()
+	return f.Object.Read(b)
+}
+
+func (f *patient) Close() error { f.cancel(); return f.Object.Close() }
 
 func (s *s3driver) Put(p, f string) error {
 	_, err := s.c.FPutObject(context.Background(), s.bucket, s.k(p), f, minio.PutObjectOptions{})
@@ -144,14 +166,8 @@ func (s *s3driver) Delete(p string) error {
 	return s.c.RemoveObject(ctx, s.bucket, s.k(p), minio.RemoveObjectOptions{})
 }
 
-func (s *s3driver) move(from, to string) error {
-	ctx := context.Background()
-	if _, err := s.c.ComposeObject(ctx, minio.CopyDestOptions{Bucket: s.bucket, Object: to}, minio.CopySrcOptions{Bucket: s.bucket, Object: from}); err != nil {
-		return err
-	}
-	return s.c.RemoveObject(ctx, s.bucket, from, minio.RemoveObjectOptions{})
-}
-
+// Rename copies everything and only then deletes the originals: S3 cannot move, and half a folder in the new place would be
+// lost to the library.
 func (s *s3driver) Rename(a, b string) error {
 	info, err := s.Stat(a)
 	if err != nil {
@@ -160,19 +176,33 @@ func (s *s3driver) Rename(a, b string) error {
 	if _, err := s.Stat(b); err == nil {
 		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(b))
 	}
-	if !info.Dir {
-		return s.move(s.k(a), s.k(b))
-	}
-	var keys []string
-	for o := range s.list(context.Background(), s.k(a)) {
-		if o.Err != nil {
-			return o.Err
+	ctx, from, to, files := context.Background(), s.k(a), s.k(b), []minio.ObjectInfo{{Key: s.k(a), Size: info.Size}}
+	if info.Dir {
+		files = nil
+		for o := range s.list(ctx, from) {
+			if o.Err != nil {
+				return o.Err
+			}
+			files = append(files, o)
 		}
-		keys = append(keys, o.Key)
 	}
-	for _, k := range keys {
-		if err := s.move(k, s.k(b)+strings.TrimPrefix(k, s.k(a))); err != nil {
+	for i, f := range files {
+		dst, src := minio.CopyDestOptions{Bucket: s.bucket, Object: to + strings.TrimPrefix(f.Key, from)}, minio.CopySrcOptions{Bucket: s.bucket, Object: f.Key}
+		if f.Size <= 5<<30 { // in one request, up to where S3 can
+			_, err = s.c.CopyObject(ctx, dst, src)
+		} else {
+			_, err = s.c.ComposeObject(ctx, dst, src)
+		}
+		if err != nil {
+			for _, f := range files[:i] {
+				_ = s.c.RemoveObject(ctx, s.bucket, to+strings.TrimPrefix(f.Key, from), minio.RemoveObjectOptions{})
+			}
 			return err
+		}
+	}
+	for _, f := range files {
+		if err := s.c.RemoveObject(ctx, s.bucket, f.Key, minio.RemoveObjectOptions{}); err != nil {
+			slog.Warn("a file stays in the old folder too", "file", f.Key, "err", err)
 		}
 	}
 	return nil

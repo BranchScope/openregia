@@ -42,7 +42,8 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 	n := len([]rune(from)) + 1
 	var moved []model.Media
 	err = a.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`UPDATE media SET path = ? || substr(path, ?) WHERE storage_id = ? AND (path = ? OR starts_with(path, ?))`, to, n, storageID, from, from+"/").Error; err != nil {
+		if err := tx.Exec(`UPDATE media SET path = ? || substr(path, ?), mtime = CASE WHEN ? THEN mtime ELSE ? END WHERE storage_id = ? AND (path = ? OR starts_with(path, ?))`,
+			to, n, d.IsLocal(), undated, storageID, from, from+"/").Error; err != nil {
 			return err
 		}
 		tx.Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, from, from+"/").Delete(&model.UnprocessableMedia{})
