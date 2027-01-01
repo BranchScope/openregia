@@ -101,12 +101,20 @@ func (s *Server) studioRoutes() {
 }
 
 func (s *Server) stationEvents(c *Ctx) error {
-	studio := core.CanStation(c.User, c.Station.ID, "studio")
+	in, studio, seen := true, core.CanStation(c.User, c.Station.ID, "studio"), time.Now()
 	return s.sse(c, c.Station.ID, func(e *core.Event) bool {
+		if time.Since(seen) > 20*time.Second { // a page stays open for days, and in the meantime somebody can be taken off the staff
+			x, no := &Ctx{W: c.W, R: c.R, S: s, App: c.App, DB: c.DB}, (*Error)(nil)
+			err := s.authorize(x, "station:view")
+			if in = !errors.As(err, &no); err == nil {
+				studio = core.CanStation(x.User, c.Station.ID, "studio")
+			}
+			seen = time.Now()
+		}
 		if !studio && oneOf(e.Type, "message", "chat", "rundown") { // that there is something new, not what
 			e.Data = []byte("null")
 		}
-		return true
+		return in
 	}, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 	})
