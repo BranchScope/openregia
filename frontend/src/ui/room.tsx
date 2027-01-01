@@ -75,7 +75,7 @@ export function RoomDesk({ narrow }: { narrow?: boolean }) {
           onChange={setTab}
           options={[
             { value: 'wait', label: d.count ? t('waiting_n', { n: d.count }) : t('waiting') },
-            { value: 'room', label: t('on_the_page') },
+            { value: 'room', label: t('what_is_on_the_page') },
             { value: 'out', label: d.people.length ? t('cannot_write_n', { n: d.people.length }) : t('cannot_write') },
           ]}
         />
@@ -109,8 +109,8 @@ export function RoomDesk({ narrow }: { narrow?: boolean }) {
           </ul>
         </section>
         <div className={cx('grid gap-5', !narrow && 'lg:gap-8', list === 'wait' && (narrow ? 'hidden' : 'max-lg:hidden'))}>
-          <section aria-label={t('on_the_page')} className={cx(show('room'), 'grid gap-3')}>
-            {!narrow && <Head>{t('on_the_page')}</Head>}
+          <section aria-label={t('what_is_on_the_page')} className={cx(show('room'), 'grid gap-3')}>
+            {!narrow && <Head>{t('what_is_on_the_page')}</Head>}
             <Write />
             {!d.lines.length && <p className="text-sm text-muted">{t('nobody_wrote_yet')}</p>}
             <ul className="max-h-[32rem] overflow-y-auto" tabIndex={d.lines.length ? 0 : undefined} aria-label={t('messages_in_the_room')}>

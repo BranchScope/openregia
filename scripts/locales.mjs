@@ -27,6 +27,7 @@ const SERVER = [
   ['c\\.Audit', 1],
   ['s\\.handle', 3],
   ['ctl', 1],
+  ['open', 2],
   ['does', 1],
   ['h', 3],
   ['on', 2],
