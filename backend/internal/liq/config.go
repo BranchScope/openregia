@@ -198,12 +198,15 @@ server.register(namespace="openregia", "go", fun(_) -> begin openregia_wait := f
 	for _, r := range p.Remotes {
 		n := fmt.Sprintf("remote_%d", r.ID)
 		names = append(names, n)
+		reserve := max(r.RemoteBuffer, 5)
 		w(`
-# Relayed stream: %s
-%s = input.http(id="%s", start=false, max_buffer=%s, poll_delay=5., timeout=10., %s)
-server.register(namespace="openregia", "%s_on", fun(_) -> begin %s.start() "OK" end)
-server.register(namespace="openregia", "%s_off", fun(_) -> begin %s.stop() "OK" end)`,
-			Q(r.Name), n, n, F(max(r.RemoteBuffer, 5)), Q(r.RemoteURL), n, n, n, n)
+# Relayed stream: %[1]s
+%[2]s_in = input.http(id="%[2]s", start=false, max_buffer=%[3]s, poll_delay=5., timeout=10., %[4]s)
+# With a clock of its own: when the other server freezes the AutoDJ comes in, instead of the whole station waiting for it.
+%[2]s = buffer(id="%[2]s_apart", buffer=1., max=%[5]s, fallible=true, %[2]s_in)
+server.register(namespace="openregia", "%[2]s_on", fun(_) -> begin %[2]s_in.start() "OK" end)
+server.register(namespace="openregia", "%[2]s_off", fun(_) -> begin %[2]s_in.stop() "OK" end)`,
+			Q(r.Name), n, F(reserve), Q(r.RemoteURL), F(reserve+10))
 	}
 
 	// It is always there, off: this way a show can be added without starting the station again. It must not set the pace: when
@@ -360,8 +363,11 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		if user == "" {
 			user = "source"
 		}
+		// Who writes to a server that stopped answering waits for it, half a minute at a time, and everything on the same clock waits too:
+		// through a buffer each of these has a clock of its own, and the station does not notice.
+		w(`apart_%[1]d = buffer(id="apart_%[1]d", buffer=1., max=10., fallible=true, radio)`, r.ID)
 		if r.Type == "icecast" {
-			w(`output.icecast(id="relay_%d", %s, host=%s, port=%d, user=%s, password=%s, mount=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, radio)`,
+			w(`output.icecast(id="relay_%d", %s, host=%s, port=%d, user=%s, password=%s, mount=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, apart_%[1]d)`,
 				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(user), Q(r.SourcePassword), Q("/"+strings.TrimPrefix(r.SourceMount, "/")), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		} else {
 			pass := r.SourcePassword
@@ -371,7 +377,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 			if r.Type == "shoutcast2" && r.SourceMount != "" {
 				pass += ":#" + strings.TrimPrefix(r.SourceMount, "#")
 			}
-			w(`output.shoutcast(id="relay_%d", %s, host=%s, port=%d, password=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, radio)`,
+			w(`output.shoutcast(id="relay_%d", %s, host=%s, port=%d, password=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, apart_%[1]d)`,
 				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		}
 	}

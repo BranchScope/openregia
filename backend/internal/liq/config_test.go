@@ -17,6 +17,18 @@ func sample() Params {
 		Remotes: []model.Playlist{{ID: 9, Name: "Rete", RemoteURL: "http://example.org/stream"}}}
 }
 
+// Another server that freezes holds who writes to it, or reads from it: nothing of the station may be on the same clock.
+func TestOthersHaveTheirOwnClock(t *testing.T) {
+	for _, l := range strings.Split(Generate(sample()), "\n") {
+		if strings.Contains(l, `(id="relay_`) && !strings.Contains(l, ", apart_") || strings.Contains(l, "input.http(id=\"remote_") && !strings.HasPrefix(l, "remote_9_in = ") {
+			t.Error(l)
+		}
+	}
+	if s := Generate(sample()); strings.Count(s, "= buffer(") != 3 {
+		t.Error("a buffer for each of the two servers and for the stream")
+	}
+}
+
 func TestQuoting(t *testing.T) {
 	if s := Q(`a"b\c#{x}`); s != `"a\"b\\c# {x}"` {
 		t.Fatal(s)
