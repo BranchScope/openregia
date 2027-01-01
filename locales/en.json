@@ -727,7 +727,8 @@
       "other": "See {n} more"
     },
     "all_day_long": "All day",
-    "schedule_something_here": "Schedule something here"
+    "schedule_something_here": "Schedule something here",
+    "how_long_to_rehearse": "For how long"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Each DJ has their own credentials. When they connect, the regular programming gives way to the live show, then resumes automatically.",
@@ -1353,7 +1354,8 @@
     "duplicate_name": "Duplicate {name}",
     "name_of_the_new_station": "Name of the new station",
     "address_host_slug": "Address: {host}/{slug}",
-    "what_to_copy": "What to copy"
+    "what_to_copy": "What to copy",
+    "search_a_station": "Search a station"
   },
   "statistics": {
     "number_min": "{number} min",

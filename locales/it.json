@@ -727,7 +727,8 @@
       "other": "Vedi altre {n}"
     },
     "all_day_long": "Tutto il giorno",
-    "schedule_something_here": "Programma qualcosa qui"
+    "schedule_something_here": "Programma qualcosa qui",
+    "how_long_to_rehearse": "Per quanto tempo"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ ha le sue credenziali. Quando si collega, la programmazione lascia il posto alla diretta e poi riprende da sola.",
@@ -1353,7 +1354,8 @@
     "duplicate_name": "Duplica {name}",
     "name_of_the_new_station": "Nome della nuova stazione",
     "address_host_slug": "Indirizzo: {host}/{slug}",
-    "what_to_copy": "Cosa copiare"
+    "what_to_copy": "Cosa copiare",
+    "search_a_station": "Cerca una stazione"
   },
   "statistics": {
     "number_min": "{number} min",
@@ -2530,7 +2532,7 @@
     "at_minute_minute_of_every_hour": "al minuto {minute} di ogni ora",
     "scheduled_why": "in palinsesto, {why}",
     "scheduled_at_this_time": "in palinsesto a quest'ora",
-    "in_rotation_lowercase": "rotazione generale",
+    "in_rotation_lowercase": "in rotazione",
     "playlist_name_why": "Playlist «{name}»: {why}",
     "block_of_the_lineup_name": "slot della scaletta «{name}»",
     "remote_list": "elenco remoto",

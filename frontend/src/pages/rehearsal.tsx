@@ -80,7 +80,7 @@ export function RehearsalPage() {
           <Field label={t('from')}>
             <Input type="datetime-local" value={start} onChange={(e) => setFrom(e.target.value)} />
           </Field>
-          <Field label={t('for_how_long')}>
+          <Field label={t('how_long_to_rehearse')}>
             <Select value={hours} onChange={(e) => setHours(Number(e.target.value))}>
               {[1, 3, 6, 12, 24].map((h) => (
                 <option key={h} value={h}>

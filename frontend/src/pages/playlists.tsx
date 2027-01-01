@@ -118,7 +118,7 @@ export function PlaylistsPage() {
                       <div className="flex items-center gap-3">
                         <span className={cx('h-9 w-1.5 shrink-0 rounded-full', !p.is_enabled && 'opacity-40')} style={{ background: p.color }} />
                         <div className="min-w-0">
-                          <Link to={s.link(`playlists/${p.id}`)} className="font-semibold hover:underline">
+                          <Link to={s.link(`playlists/${p.id}`)} className="-my-1 inline-block py-1.5 font-semibold hover:underline">
                             {p.name}
                           </Link>
                           <div className="flex flex-wrap gap-1.5">
@@ -269,7 +269,7 @@ export function PlaylistPage() {
                   <span className="h-7 w-1.5 rounded-full" style={{ background: x?.color }} />
                   <span>
                     {plural(m.count, 'n_tracks')}:{' '}
-                    <Link className="font-semibold hover:underline" to={s.link(`playlists/${m.playlist_id}`)}>
+                    <Link className="inline-block py-1 font-semibold hover:underline" to={s.link(`playlists/${m.playlist_id}`)}>
                       {x?.name}
                     </Link>
                   </span>

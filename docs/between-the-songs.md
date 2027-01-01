@@ -73,7 +73,7 @@ From version 1.7.0 an announcement can read the news. Write its text and press *
 
 - **How many stories** goes up to ten. With more than one site they take turns, starting from the latest. What is older than a day is left out.
 - **The first lines too** reads the beginning of each story, not only the headline.
-- **A jingle before** and **Music under the voice** make it sound like a news bulletin: the music is lowered under the voice and ends with it. They work for every announcement.
+- **A jingle before** and **Music under the voice**, in **Jingle and music**, make it sound like a news bulletin: the music is lowered under the voice and ends with it. They work for every announcement.
 - When there is no news, or the sites do not answer, nothing goes on air.
 
 OpenRegia reads the titles as they are and changes nothing. The words belong to whoever wrote them: use sites that allow it.

@@ -73,7 +73,7 @@ Dalla versione 1.7.0 un annuncio può leggere le notizie. Scrivi il testo e prem
 
 - **Quante notizie** arriva a dieci. Con più di un sito si alternano, a partire dalle più recenti. Quello che ha più di un giorno resta fuori.
 - **Anche le prime righe** legge l'inizio di ogni notizia, non solo il titolo.
-- **Un jingle prima** e **Musica sotto la voce** lo fanno sembrare un notiziario: la musica si abbassa sotto la voce e finisce con lei. Funzionano con tutti gli annunci.
+- **Un jingle prima** e **Musica sotto la voce**, in **Jingle e musica**, lo fanno sembrare un notiziario: la musica si abbassa sotto la voce e finisce con lei. Funzionano con tutti gli annunci.
 - Quando non ci sono notizie, o i siti non rispondono, non va in onda niente.
 
 OpenRegia legge i titoli come sono e non cambia niente. Le parole sono di chi le ha scritte: usa siti che lo permettono.
