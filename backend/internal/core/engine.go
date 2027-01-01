@@ -121,6 +121,8 @@ type Engine struct {
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
 	month    kept[*Month]      // the one in progress
+	mailing  sync.Mutex        // the weekly letter leaves
+	refusals int               // of the mail server, one after the other
 	quoting  sync.Mutex        // one quote at a time takes a number
 	numbers  kept[*Figures]    // for who may become a sponsor
 	voting   voting            // for the next track

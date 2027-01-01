@@ -71,6 +71,7 @@ func (a *App) runScheduler() {
 		{1, 0, guard("updates at night", a.tendNight)},
 		{5, 0, guard("HTTP/3", a.tendHTTP3)},
 		{5, 1, guard("page of the month", a.PostMonths)},
+		{1, 0, guard("weekly letter", a.Bulletins)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
@@ -85,6 +86,7 @@ func (a *App) runScheduler() {
 			a.tendBin()
 			a.tendChanges()
 			a.tendLocal()
+			a.tendReaders()
 		})},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}

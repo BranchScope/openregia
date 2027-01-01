@@ -69,13 +69,13 @@ func (e *Engine) QuoteLang(q *model.Quote) string {
 func (e *Engine) QuotePDF(q *model.Quote) []byte {
 	const left, right, foot = 50.0, paper.Width - 50, paper.Height - 60
 	st, lang := e.Station(), e.QuoteLang(q)
-	say := func(id string, args ...any) string { return i18n.T(lang, id, args...) }
+	word := func(id string, args ...any) string { return i18n.T(lang, id, args...) }
 	day := func(s string) string {
 		t, _ := quoteDate(s)
 		return letterDay(lang, t)
 	}
 	cash := func(n int64) string { return Money(n, q.Currency, lang) }
-	title := say("quote_number", "number", q.Number)
+	title := word("quote_number", "number", q.Number)
 	d := paper.New(title+" – "+st.Name, video.FontFiles(false), video.FontFiles(true))
 	ink, soft, rule := color.Gray{25}, color.Gray{95}, color.Gray{210}
 	accent := hexToColor(st.Branding.Accent)
@@ -94,7 +94,7 @@ func (e *Engine) QuotePDF(q *model.Quote) []byte {
 	}
 	ends(right, y+10, 20, true, ink, title)
 	ends(right, y+28, 10, false, soft, day(q.Day))
-	ends(right, y+42, 10, false, soft, say("good_until_day", "day", day(q.Until)))
+	ends(right, y+42, 10, false, soft, word("good_until_day", "day", day(q.Until)))
 	y += 80
 	block := func(x, room float64, head, text string) float64 {
 		d.Text(x, y, 9, false, soft, head)
@@ -106,12 +106,12 @@ func (e *Engine) QuotePDF(q *model.Quote) []byte {
 		return at
 	}
 	half := (right - left - 30) / 2
-	a := block(left, half, say("quote_from"), cmp.Or(q.Issuer, st.Name))
-	b := block(left+half+30, half, say("quote_to"), strings.TrimSpace(q.Customer+"\n"+q.Address))
+	a := block(left, half, word("quote_from"), cmp.Or(q.Issuer, st.Name))
+	b := block(left+half+30, half, word("quote_to"), strings.TrimSpace(q.Customer+"\n"+q.Address))
 	y = max(a, b) + 20
-	d.Text(left, y, 13, true, ink, say("ads_on_station", "station", st.Name))
+	d.Text(left, y, 13, true, ink, word("ads_on_station", "station", st.Name))
 	y += 16
-	d.Text(left, y, 10.5, false, ink, say("from_day_to_day", "from", day(q.Start), "to", day(q.End)))
+	d.Text(left, y, 10.5, false, ink, word("from_day_to_day", "from", day(q.Start), "to", day(q.End)))
 	y += 26
 	// The columns: what, how many, each, in all.
 	many, each, sum := right-165, right-80, right
@@ -121,10 +121,10 @@ func (e *Engine) QuotePDF(q *model.Quote) []byte {
 			y = 60
 		}
 	}
-	d.Text(left, y, 9, false, soft, say("quote_what"))
-	ends(many, y, 9, false, soft, say("quote_how_many"))
-	ends(each, y, 9, false, soft, say("quote_each"))
-	ends(sum, y, 9, false, soft, say("quote_sum"))
+	d.Text(left, y, 9, false, soft, word("quote_what"))
+	ends(many, y, 9, false, soft, word("quote_how_many"))
+	ends(each, y, 9, false, soft, word("quote_each"))
+	ends(sum, y, 9, false, soft, word("quote_sum"))
 	y += 6
 	d.Box(left, y, right-left, .7, ink)
 	y += 16
@@ -174,15 +174,15 @@ func (e *Engine) QuotePDF(q *model.Quote) []byte {
 		y += 17
 	}
 	if s.Discount > 0 || s.Tax > 0 {
-		row(say("quote_subtotal"), cash(s.Lines), false)
+		row(word("quote_subtotal"), cash(s.Lines), false)
 	}
 	if s.Discount > 0 {
-		row(say("discount_of", "n", percentText(q.Discount*100, lang)), "−"+cash(s.Discount), false)
+		row(word("discount_of", "n", percentText(q.Discount*100, lang)), "−"+cash(s.Discount), false)
 	}
 	if s.Tax > 0 {
-		row(strings.TrimSpace(cmp.Or(q.TaxName, say("quote_tax"))+" "+percentText(q.Tax, lang)), cash(s.Tax), false)
+		row(strings.TrimSpace(cmp.Or(q.TaxName, word("quote_tax"))+" "+percentText(q.Tax, lang)), cash(s.Tax), false)
 	}
-	row(say("quote_total"), cash(s.Total), true)
+	row(word("quote_total"), cash(s.Total), true)
 	y += 8
 	text := func(head, body string) {
 		if body == "" {
@@ -200,16 +200,16 @@ func (e *Engine) QuotePDF(q *model.Quote) []byte {
 	}
 	notes := q.Notes
 	if q.People && slices.ContainsFunc(q.Lines, func(x model.QuoteLine) bool { return x.People >= 1 }) {
-		notes = strings.TrimSpace(notes + "\n" + say("how_the_people_of_a_quote_are_counted"))
+		notes = strings.TrimSpace(notes + "\n" + word("how_the_people_of_a_quote_are_counted"))
 	}
-	text(say("quote_notes"), notes)
-	text(say("quote_terms"), q.Terms)
+	text(word("quote_notes"), notes)
+	text(word("quote_terms"), q.Terms)
 	next(60)
 	y = max(y+30, min(y+60, foot-20))
 	d.Box(left, y, 170, .6, soft)
 	d.Box(left+200, y, 220, .6, soft)
-	d.Text(left, y+12, 9, false, soft, say("quote_date"))
-	d.Text(left+200, y+12, 9, false, soft, say("quote_signature"))
+	d.Text(left, y+12, 9, false, soft, word("quote_date"))
+	d.Text(left+200, y+12, 9, false, soft, word("quote_signature"))
 	return d.Bytes()
 }
 

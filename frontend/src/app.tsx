@@ -19,6 +19,7 @@ const PublicDay = later(() => import('./public/day'), 'PublicDay')
 const MyTracks = later(() => import('./public/tracks'), 'MyTracks')
 const EventPage = later(() => import('./public/event'), 'EventPage')
 const PublicTogether = later(() => import('./public/together'), 'PublicTogether')
+const LetterPage = later(() => import('./public/letter'), 'LetterPage')
 const ThanksPage = later(() => import('./public/thanks'), 'ThanksPage')
 const EmbedPage = later(pub, 'EmbedPage')
 // These say much more than the others: their texts come first.
@@ -91,6 +92,7 @@ export function App() {
         <Route path="/:station/event/:id" element={<EventPage />} />
         <Route path="/:station/songs" element={<PublicDay />} />
         <Route path="/:station/my-tracks" element={<MyTracks />} />
+        <Route path="/:station/letter/:key" element={<LetterPage />} />
         <Route path="/:station/thanks" element={<ThanksPage />} />
         <Route path="/:station/together" element={<PublicTogether />} />
         <Route path="/:station/month/:key" element={<MonthPage />} />

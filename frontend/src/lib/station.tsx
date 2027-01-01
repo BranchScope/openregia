@@ -70,6 +70,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         board: () => again('board'),
         sponsors: () => again('sponsor-asks'),
         gifts: () => again('goals', 'gifts'),
+        bulletin: () => again('letter'),
         supporters: () => again('supporters'),
         languages: () => again('languages'),
         matches: () => again('matches'),

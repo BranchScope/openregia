@@ -37,7 +37,7 @@ func (s *Server) adSalesRoutes() {
 		return c.JSON(l)
 	})
 	s.handle("POST", quotes, "station:profile", "write_a_quote", newQuote)
-	on := func(method, sub, perm, summary string, fn func(c *Ctx, q *model.Quote) error) {
+	h := func(method, sub, perm, summary string, fn func(c *Ctx, q *model.Quote) error) {
 		s.handle(method, quotes+"/{id}"+sub, "station:"+perm, summary, func(c *Ctx) error {
 			q, err := own[model.Quote](c)
 			if err != nil {
@@ -46,16 +46,16 @@ func (s *Server) adSalesRoutes() {
 			return fn(c, q)
 		})
 	}
-	on("PUT", "", "profile", "change_a_quote_that_has_not_left", changeQuote)
-	on("DELETE", "", "profile", "delete_a_quote", func(c *Ctx, q *model.Quote) error {
+	h("PUT", "", "profile", "change_a_quote_that_has_not_left", changeQuote)
+	h("DELETE", "", "profile", "delete_a_quote", func(c *Ctx, q *model.Quote) error {
 		if err := c.DB.Delete(q).Error; err != nil {
 			return err
 		}
 		c.Audit("delete", "quote", q.ID, q.Number+" "+q.Customer, nil)
 		return c.OK()
 	})
-	on("PUT", "/state", "profile", "say_how_a_quote_went", quoteState)
-	on("GET", "/pdf", "profile", "the_file_of_a_quote", func(c *Ctx, q *model.Quote) error {
+	h("PUT", "/state", "profile", "say_how_a_quote_went", quoteState)
+	h("GET", "/pdf", "profile", "the_file_of_a_quote", func(c *Ctx, q *model.Quote) error {
 		e := c.App.Engine(c.Station.ID)
 		b := e.QuotePDF(q)
 		h := c.W.Header()
@@ -67,7 +67,7 @@ func (s *Server) adSalesRoutes() {
 		_, err := c.W.Write(b)
 		return err
 	})
-	on("POST", "/mail", "profile", "send_a_quote_by_email", func(c *Ctx, q *model.Quote) error {
+	h("POST", "/mail", "profile", "send_a_quote_by_email", func(c *Ctx, q *model.Quote) error {
 		var in struct{ Words string }
 		if err := c.Bind(&in); err != nil {
 			return err
@@ -82,7 +82,7 @@ func (s *Server) adSalesRoutes() {
 		return c.JSON(q)
 	})
 	// A sponsor goes on air: it is up to who chooses what is played.
-	on("POST", "/sponsors", "playlists", "make_the_sponsors_of_a_quote", func(c *Ctx, q *model.Quote) error {
+	h("POST", "/sponsors", "playlists", "make_the_sponsors_of_a_quote", func(c *Ctx, q *model.Quote) error {
 		if err := c.App.Engine(c.Station.ID).QuoteSponsors(q); err != nil {
 			return err
 		}

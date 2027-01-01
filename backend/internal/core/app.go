@@ -131,7 +131,8 @@ type appState struct {
 	push     pushKey
 	remindAt atomic.Int64 // when the next reminder of an event leaves
 	telegram telegram
-	monthly  kept[[]model.MonthPost] // who receives the page of the month
+	letters  kept[[]model.BulletinPlan] // who writes one every week
+	monthly  kept[[]model.MonthPost]    // who receives the page of the month
 	lookups  lookups
 	posters  posters
 	kick     kickKey

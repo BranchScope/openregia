@@ -129,6 +129,42 @@ For **I'll be there** OpenRegia keeps a random key, known only to the browser th
 
 The page of each event describes itself in the way search engines understand (schema.org), with day, place, picture and tickets, so it can appear among the events of a town. Whether and when it does is up to them.
 
+## The weekly letter
+
+Who wants it leaves an email on your public page, and once a week receives what is new: the chart, the new episodes, the shows of the next seven days and the coming events. It is under **Audience > Weekly letter**, for who can change the station's profile. It is off until you turn it on.
+
+It needs an email server and the public address of OpenRegia, both under **System > Settings**.
+
+1. Turn on **Write a letter every week**, then choose the day, the time and what is in it.
+2. If you like, write a few words with which every letter begins.
+3. Save. At the bottom of your public page there is now a box to ask for it.
+
+The letter is written the day before it leaves, in the language of OpenRegia, and who has the [bot of the remote control](remote-control.md) gets a message. Read it, press **Correct it** to change the words or take something out, then **Yes, send it**. From the menu beside it you can send it to yourself first, send it at once, or skip this week. With **It leaves by itself**, it leaves at its time even if nobody says anything.
+
+With nothing new to tell, no letter is written that week.
+
+### Who receives it
+
+Only who confirms. Who leaves an address gets a message with a link, and has to say yes on the page that opens. Without a yes within seven days, the address is deleted.
+
+Every letter has a link to stop it, and the button that many mail programs show beside the sender works too. Who stops is deleted at once. They can always do it, also after you turn the letter off.
+
+You find the addresses under **Who receives it**, and you can download them. Who can't change the station's profile doesn't see them. They were given for this letter: don't use them for anything else.
+
+### When an address doesn't work
+
+- If the mail server says that the address doesn't exist, it is set aside at once. Who it belongs to can ask for the letter again.
+- If it says no for another reason, OpenRegia tries again after 15 minutes, one hour and four hours. After three letters in a row it sets the address aside.
+- If it refuses everybody, or can't be reached, nobody is set aside. The page says why, and the letter tries to leave for two days.
+
+### What to know
+
+- Letters leave one by one, 20 a minute unless you choose otherwise: for 1,000 people it takes 50 minutes. Your mail server may have a limit for each hour or day: ask who gives it to you.
+- OpenRegia only knows what the mail server answers while it takes the letter. If an address is refused later, the notice arrives in the mailbox of the sender, and you remove the address by hand.
+- Whether letters end up among the unwanted ones depends on your domain and your mail server (SPF, DKIM and DMARC).
+- It doesn't count who opens the letter or what they press, so it can't tell you.
+- If the server stops while a letter is leaving, it goes on from there. Nobody receives it twice, and at most one person misses it.
+
 ## Alarm clock
 
 From version 1.7.0, **Alarm clock** on the public page wakes people up with your station. They choose the time and the days, up to five alarms. At that time an alert arrives, and touching it starts the radio, with a large button in case the phone asks for one more touch.

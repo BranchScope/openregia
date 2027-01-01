@@ -80,6 +80,11 @@ func (s *Server) publicRoutes() {
 	pub("POST", "/supporter/find", "the_code_of_who_has_just_given", true, s.findSupporter)
 	pub("GET", "/quiz", "the_quiz_that_is_open", true, publicQuiz)
 	pub("POST", "/quiz/{id}", "answer_a_quiz", false, s.answerQuiz)
+	pub("POST", "/letter", "ask_for_the_weekly_letter", false, s.askLetter)
+	pub("GET", "/letter/{key}", "the_letter_of_a_reader", true, s.reader(readerPage))
+	pub("POST", "/letter/{key}", "confirm_the_weekly_letter", true, s.reader(confirmLetter))
+	pub("GET", "/letter/{key}/stop", "stop_the_weekly_letter", true, stopPage)
+	pub("POST", "/letter/{key}/stop", "stop_the_weekly_letter", true, s.reader(stopLetter))
 	pub("GET", "/chart", "the_last_weekly_chart", true, publicChart)
 	pub("GET", "/day", "what_went_on_air_in_a_day", false, s.publicDay)
 	pub("GET", "/numbers/{key}", "the_numbers_of_a_station_through_their_link", true, s.openNumbers)
@@ -122,7 +127,7 @@ func stationPage(a *core.App, st *model.Station) map[string]any {
 		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
 	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "together": st.EnableTogether && st.EnableHLS, "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
-		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink, "gives": gives(a, st)}
+		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink, "gives": gives(a, st), "letter": a.BulletinOn(st.ID)}
 }
 
 func recommendedStations(c *Ctx) error {

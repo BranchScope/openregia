@@ -74,6 +74,7 @@ export const FILES = {
   sleeve: () => import('./looks/sleeve'),
 }
 const Room = later<{ short: string; src?: Source; low: boolean }>(() => import('./room'), 'Room')
+const LetterForm = later<{ short: string }>(() => import('./letter'), 'LetterForm')
 const Supporter = later<{ short: string; gives: Gives; perk: Perk | null }>(() => import('./supporter'), 'Supporter')
 type Player = { h: Hero; video?: ReactNode }
 /** If it does not arrive the station can still be heard, with the classic one. */
@@ -357,6 +358,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                       </div>
                     ))}
                   </div>
+                )}
+                {pub.letter && (
+                  <Suspense fallback={null}>
+                    <LetterForm short={short} />
+                  </Suspense>
                 )}
               </main>
               <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} />

@@ -43,13 +43,17 @@ type Partly struct{ error }
 
 func (p Partly) Unwrap() error { return p.error }
 
-// Gone says that the address does not exist, or does not take mail any more.
-type Gone struct{ error }
+// Refused says that the server does not take mail for this address, and that the others have nothing to do with it.
+type Refused struct {
+	error
+	Gone bool // the address does not exist
+}
 
-func (g Gone) Unwrap() error { return g.error }
+func (r Refused) Unwrap() error { return r.error }
 
 // Extra is what some mails have more than the others.
 type Extra struct {
+	Name    string      // of who writes, in place of the usual one
 	Headers [][2]string // plain ASCII
 	Files   []File
 }
@@ -59,10 +63,14 @@ type File struct {
 	Data       []byte
 }
 
-// gone tells whether a refusal is about the address, and not about who writes or about today.
-func gone(err error) bool {
+// about tells what a refusal is about: this address, or who writes. Not every server says it with the numbers of RFC 3463:
+// without them nobody is taken for gone.
+func about(refusal, said error) error {
 	var e *textproto.Error
-	return errors.As(err, &e) && slices.Contains([]int{550, 551, 553}, e.Code) && !strings.HasPrefix(e.Msg, "5.7")
+	if !errors.As(refusal, &e) || slices.Contains([]int{421, 452, 503, 530}, e.Code) || strings.HasPrefix(e.Msg, "5.7.") || strings.HasPrefix(e.Msg, "4.7.") {
+		return said
+	}
+	return Refused{said, e.Code >= 500 && (strings.HasPrefix(e.Msg, "5.1.") || strings.HasPrefix(e.Msg, "5.2.1"))}
 }
 
 // Send sends a mail as text and, for the programs that show it, as a page too.
@@ -131,10 +139,7 @@ func (s Server) Send(to []string, subject, body, page string, more ...Extra) err
 		if err := cl.Rcpt(r); err == nil {
 			some = append(some, r)
 		} else if refused == nil {
-			refused = i18n.Err("the_email_server_refused_address", "address", r, "error", err)
-			if gone(err) {
-				refused = Gone{refused}
-			}
+			refused = about(err, i18n.Err("the_email_server_refused_address", "address", r, "error", err))
 		}
 	}
 	if rcpt = some; len(rcpt) == 0 {
@@ -143,6 +148,9 @@ func (s Server) Send(to []string, subject, body, page string, more ...Extra) err
 	w, err := cl.Data()
 	if err != nil {
 		return err
+	}
+	for _, x := range more {
+		s.Name = cmp.Or(x.Name, s.Name)
 	}
 	from := (&mail.Address{Name: s.Name, Address: s.From}).String()
 	b := &strings.Builder{}

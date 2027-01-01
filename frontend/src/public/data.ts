@@ -54,6 +54,7 @@ export interface Pub {
   synthetic?: boolean
   recommends: boolean
   gives?: Gives | null
+  letter?: boolean
 }
 export interface Row {
   id: string

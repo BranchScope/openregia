@@ -129,6 +129,42 @@ Per **Ci sarò** OpenRegia tiene una chiave a caso, che conosce solo il browser 
 
 La pagina di ogni evento si descrive nel modo che i motori di ricerca capiscono (schema.org), con giorno, luogo, immagine e biglietti, così può comparire tra gli eventi di una città. Se e quando succede lo decidono loro.
 
+## La lettera della settimana
+
+Chi la vuole lascia un'email sulla tua pagina pubblica, e una volta alla settimana riceve le novità: la classifica, le nuove puntate, i programmi dei prossimi sette giorni e i prossimi eventi. È in **Pubblico > Lettera della settimana**, per chi può modificare il profilo della radio. È spenta finché non la accendi.
+
+Servono un server di posta e l'indirizzo pubblico di OpenRegia, tutti e due in **Sistema > Impostazioni**.
+
+1. Accendi **Scrivi una lettera ogni settimana**, poi scegli il giorno, l'ora e che cosa c'è dentro.
+2. Se vuoi, scrivi due parole con cui comincia ogni lettera.
+3. Salva. In fondo alla tua pagina pubblica adesso c'è un riquadro per chiederla.
+
+La lettera si scrive il giorno prima di partire, nella lingua di OpenRegia, e chi ha il [bot del telecomando](remote-control.md) riceve un messaggio. Leggila, premi **Correggi** per cambiare le parole o togliere qualcosa, poi **Sì, mandala**. Dal menu accanto puoi mandarla prima a te, mandarla subito, o saltare questa settimana. Con **Parte da sola**, parte alla sua ora anche se nessuno dice niente.
+
+Se non c'è niente di nuovo da raccontare, quella settimana la lettera non si scrive.
+
+### Chi la riceve
+
+Solo chi conferma. Chi lascia un indirizzo riceve un messaggio con un link, e deve dire di sì sulla pagina che si apre. Senza un sì entro sette giorni, l'indirizzo viene eliminato.
+
+Ogni lettera ha un link per fermarla, e funziona anche il pulsante che molti programmi di posta mostrano accanto al mittente. Chi la ferma viene eliminato subito. Può farlo sempre, anche dopo che hai spento la lettera.
+
+Trovi gli indirizzi in **Chi la riceve**, e puoi scaricarli. Chi non può modificare il profilo della radio non li vede. Sono stati dati per questa lettera: non usarli per altro.
+
+### Quando un indirizzo non funziona
+
+- Se il server di posta dice che l'indirizzo non esiste, viene messo da parte subito. Chi lo usa può chiedere di nuovo la lettera.
+- Se dice di no per un altro motivo, OpenRegia riprova dopo 15 minuti, un'ora e quattro ore. Dopo tre lettere di fila mette da parte l'indirizzo.
+- Se rifiuta tutti, o non si riesce a raggiungerlo, nessuno viene messo da parte. La pagina dice perché, e la lettera prova a partire per due giorni.
+
+### Cosa sapere
+
+- Le lettere partono una alla volta, 20 al minuto se non scegli altro: per 1.000 persone ci vogliono 50 minuti. Il tuo server di posta può avere un limite per ogni ora o giorno: chiedi a chi te lo dà.
+- OpenRegia sa solo quello che il server di posta risponde mentre prende la lettera. Se un indirizzo viene rifiutato dopo, l'avviso arriva nella casella di chi manda, e l'indirizzo lo togli a mano.
+- Se le lettere finiscono tra quelle indesiderate dipende dal tuo dominio e dal tuo server di posta (SPF, DKIM e DMARC).
+- Non conta chi apre la lettera né che cosa preme, quindi non può dirtelo.
+- Se il server si ferma mentre una lettera sta partendo, riprende da lì. Nessuno la riceve due volte, e al massimo una persona non la riceve.
+
 ## Sveglia
 
 Dalla versione 1.7.0, **Sveglia** sulla pagina pubblica fa svegliare la gente con la tua stazione. Ognuno sceglie l'ora e i giorni, fino a cinque sveglie. A quell'ora arriva un avviso, e toccandolo parte la radio, con un pulsante grande nel caso il telefono chieda un altro tocco.

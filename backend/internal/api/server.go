@@ -301,6 +301,7 @@ func New(app *core.App) *Server {
 	s.sponsorRoutes()
 	s.numbersRoutes()
 	s.adSalesRoutes()
+	s.bulletinRoutes()
 	s.shiftRoutes()
 	s.automationRoutes()
 	s.alarmRoutes()
