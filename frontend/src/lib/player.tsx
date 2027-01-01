@@ -8,6 +8,8 @@ interface Track {
   live?: boolean
   onEnd?: () => void
   onFail?: () => void
+  from?: number // seconds
+  until?: number
 }
 let track: Track | null = null
 let playing = false
@@ -43,6 +45,7 @@ function el() {
       heard()
       track.onFail?.()
     })
+    audio.addEventListener('timeupdate', () => track?.until && audio!.currentTime >= track.until && audio!.pause())
   }
   return audio
 }
@@ -76,6 +79,7 @@ export const preview = {
     track = next
     waiting = true
     a.src = next.src
+    if (next.from) a.addEventListener('loadedmetadata', () => track === next && (a.currentTime = next.from!), { once: true })
     void a.play().catch(() => {})
     emit()
   },

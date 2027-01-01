@@ -23,6 +23,20 @@ In **Microfono**, **Come suona la tua voce** ha cinque scelte: così com'è, nat
 
 Se il microfono o il mixer hanno già i loro effetti, lascia **Così com'è**.
 
+## Parlare fino all'attacco
+
+Dalla versione 1.12.0 OpenRegia sa dove comincia il canto in un brano, così puoi parlare sopra il suo inizio e fermarti in tempo. In **Studio** ogni piatto mostra in grande i secondi che mancano prima che qualcuno canti. Negli ultimi cinque diventano rossi.
+
+Da dove viene quel punto, in quest'ordine:
+
+1. **Da te.** Apri un brano in **Musica** con **Modifica**: in **Inizio, fine e volume**, **Dove comincia il canto** ha una maniglia sulla forma d'onda. Spostala, scrivi i secondi, oppure fai suonare il brano e premi **Il canto comincia qui** al momento giusto. Quello che salvi non viene più cambiato.
+2. **Dal testo**, quando ha i tempi.
+3. **Dal suono.** In **Musica**, nel menu con i tre puntini, **Dove comincia il canto** apre la pagina che ascolta la tua musica. Premi **Ascolta l'archivio** una volta, e senti uno dopo l'altro i punti che ha trovato: **È giusto** ne conferma uno, **Correggi** apre il brano. **Ascolta anche i brani nuovi** fa lo stesso con quelli che aggiungi dopo.
+
+Quante volte ci prende il suono: l'abbiamo misurato su 600 canzoni fatte da un programma, 516 delle quali con una voce sintetica. In 82 su 100 di queste il punto era entro un secondo da quello vero. In 11 arrivava troppo presto, in 7 troppo tardi. Dei brani in cui non canta nessuno ne ha riconosciuti 75 su 100. A confonderlo di più sono i violini e gli altri strumenti che scivolano da una nota all'altra come una voce. Nella misura non c'erano dischi veri, quindi ascolta ogni punto prima di fidarti. La pagina ti dice anche quante volte il suono è d'accordo con i tuoi testi e con i punti messi a mano.
+
+Ascolta un brano alla volta, con la priorità più bassa, e aspetta quando il processore è occupato. Lo stesso punto può usarlo lo [speaker automatico](between-the-songs.md#speaker-automatico).
+
 ## Messaggi vocali degli ascoltatori
 
 Dalla pagina pubblica si può lasciare un messaggio fino a un minuto, accanto a quelli scritti. Si accende in **Impostazioni > Cosa possono fare gli ascoltatori**: **Scrivere allo studio**, poi **Anche messaggi vocali**. All'inizio è spento.

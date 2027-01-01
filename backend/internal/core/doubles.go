@@ -214,6 +214,7 @@ func (a *App) forgetSound(m *model.Media) {
 	os.Remove(a.printPath(m))
 	a.DB.Delete(&model.MediaXray{}, m.ID)
 	a.DB.Delete(&model.MediaEnergy{}, m.ID)
+	a.DB.Delete(&model.MediaSinging{}, m.ID)
 	if a.DB.Delete(&model.MediaSound{}, m.ID).RowsAffected > 0 {
 		a.DB.Where("(a_id = ? OR b_id = ?) AND NOT apart", m.ID, m.ID).Delete(&model.MediaPair{})
 	}

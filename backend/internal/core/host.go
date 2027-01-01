@@ -85,6 +85,7 @@ func (e *Engine) HostWords(h *model.HostConfig, turn int, was, next *hostSong, a
 func (e *Engine) hostBreak(q *model.QueueItem) (*model.Media, string, error) {
 	var was, next *hostSong
 	var follows uint
+	var track *uint
 	e.locked(func() {
 		e.hostTurn++
 		if n := e.now; n != nil && !n.Jingle && !n.Live {
@@ -99,7 +100,7 @@ func (e *Engine) hostBreak(q *model.QueueItem) (*model.Media, string, error) {
 			case !found:
 				was = &hostSong{Title: r.Title, Artist: r.Artist}
 			case next == nil:
-				next, follows = &hostSong{Title: r.Title, Artist: r.Artist}, r.ID
+				next, follows, track = &hostSong{Title: r.Title, Artist: r.Artist}, r.ID, r.MediaID
 				if r.RequestID != nil {
 					var s model.SongRequest
 					if e.app.DB.Select("name").First(&s, *r.RequestID).Error == nil {
@@ -120,7 +121,10 @@ func (e *Engine) hostBreak(q *model.QueueItem) (*model.Media, string, error) {
 	if follows != 0 {
 		e.app.DB.Model(&model.QueueItem{}).Where("id = ? AND station_id = ?", follows, e.id).Update("manual", true)
 	}
-	m := e.voiceFile(file)
+	m, said := e.voiceFile(file)
+	if h.Vocals && track != nil && e.talkUp(m, said, *track) {
+		return m, file, nil
+	}
 	if h.Over > 0 && m.Length > h.Over+1.5 { // its last words go over the beginning of the track
 		at := m.Length - h.Over
 		m.StartNext, m.Path = &at, VoiceDir+"/"

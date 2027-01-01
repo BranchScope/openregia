@@ -17,6 +17,7 @@ export interface DeckTrack {
   artist: string
   src: string
   length?: number
+  sings?: number // the second at which the singing starts, when it is known
 }
 export type Channel = 'mic' | 'a' | 'b'
 export type Side = 'a' | 'b'

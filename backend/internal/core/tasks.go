@@ -61,6 +61,7 @@ func (a *App) runScheduler() {
 		{10, 8, guard("doubles", a.resumeDoubles)},
 		{10, 9, guard("x-rays", a.resumeXrays)},
 		{10, 4, guard("missing details", a.resumeDetails)},
+		{10, 9, guard("where the singing starts", a.resumeSinging)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -79,6 +80,7 @@ func (a *App) runScheduler() {
 		go a.resumeDoubles()
 		go a.resumeXrays()
 		go a.resumeDetails()
+		go a.resumeSinging()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()

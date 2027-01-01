@@ -91,6 +91,7 @@ type HostConfig struct {
 	Clock     bool     `json:"clock"`    // the time
 	Lines     []string `json:"lines"`    // sentences of the station: one at each break, in turn
 	Over      float64  `json:"over"`     // seconds of its last words that go over the beginning of the next track
+	Vocals    bool     `json:"vocals"`   // where somebody sings, its last word comes just before
 }
 
 // VideoConfig is how the live video of the station looks, and whether people can watch it on the public page.

@@ -150,7 +150,7 @@ func (a *App) inherit(m *model.Media, others []model.Media) {
 			v := math.Round((*o.Amplify+*o.Loudness-*m.Loudness)*10) / 10 // as loud on air as the other one was
 			m.Amplify = &v
 		}
-		if m.CueIn == nil && m.CueOut == nil && m.StartNext == nil && m.FadeIn == nil && m.FadeOut == nil {
+		if m.CueIn == nil && m.CueOut == nil && m.StartNext == nil && m.FadeIn == nil && m.FadeOut == nil && m.Vocals == nil {
 			a.moveCues(m, &o)
 		}
 	}
@@ -160,7 +160,10 @@ func (a *App) inherit(m *model.Media, others []model.Media) {
 // moveCues puts the points that somebody chose on a copy at the same place of the music in another one.
 func (a *App) moveCues(m, o *model.Media) {
 	m.FadeIn, m.FadeOut = o.FadeIn, o.FadeOut
-	if o.CueIn == nil && o.CueOut == nil && o.StartNext == nil {
+	if o.Vocals != nil && *o.Vocals < 0 { // nobody sings in the other copy either
+		m.Vocals = o.Vocals
+	}
+	if o.CueIn == nil && o.CueOut == nil && o.StartNext == nil && (o.Vocals == nil || *o.Vocals < 0) {
 		return
 	}
 	x, err := a.readSound(o)
@@ -175,8 +178,8 @@ func (a *App) moveCues(m, o *model.Media) {
 	if !c.Same && !c.Alike {
 		return
 	}
-	for _, f := range [][2]**float64{{&m.CueIn, &o.CueIn}, {&m.CueOut, &o.CueOut}, {&m.StartNext, &o.StartNext}} {
-		if *f[1] != nil {
+	for _, f := range [][2]**float64{{&m.CueIn, &o.CueIn}, {&m.CueOut, &o.CueOut}, {&m.StartNext, &o.StartNext}, {&m.Vocals, &o.Vocals}} {
+		if *f[1] != nil && **f[1] >= 0 {
 			if v := math.Round((**f[1]+c.Shift)*100) / 100; v > 0 && v < m.Length {
 				*f[0] = &v
 			}
@@ -199,7 +202,7 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 			songs = append(songs, o.SongID)
 		}
 	}
-	if err := tx.Model(m).Select("SongID", "Title", "Artist", "Artists", "Album", "Genre", "Year", "Label", "Composer", "ISRC", "Lyrics", "Custom", "ArtAt", "UploadedAt", "Amplify", "CueIn", "CueOut", "StartNext", "FadeIn", "FadeOut").Updates(m).Error; err != nil {
+	if err := tx.Model(m).Select("SongID", "Title", "Artist", "Artists", "Album", "Genre", "Year", "Label", "Composer", "ISRC", "Lyrics", "Custom", "ArtAt", "UploadedAt", "Amplify", "CueIn", "CueOut", "StartNext", "Vocals", "FadeIn", "FadeOut").Updates(m).Error; err != nil {
 		return err
 	}
 	of := map[string]any{"keep": m.ID, "gone": gone, "song": m.SongID, "songs": append(songs, "-"), "title": m.Title, "artist": m.Artist, "album": m.Album, "stations": append([]uint{0}, stations...), "length": m.Length,

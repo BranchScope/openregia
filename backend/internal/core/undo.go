@@ -146,7 +146,7 @@ var undoTables = map[string][]string{
 	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil, "passages": nil,
 	"phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil,
 	"quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"}, "relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil, "setting_rows": nil,
-	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id"},
+	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
 	"streamers": {"password_hash", "blocked_until", "reminded_at"}, "taken_shows": {"listeners", "checked_at", "aired_at", "error"}, "track_lyrics": nil, "user_roles": nil,
 	"users": {"password_hash", "totp_secret", "recovery_codes", "theme"}, "webhooks": {"last_error", "last_sent"},
 }

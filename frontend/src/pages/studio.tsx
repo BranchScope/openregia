@@ -8,7 +8,7 @@ import { ago, clock } from '@/lib/format'
 import { desk } from '@/lib/mixer'
 import { preview, usePreview } from '@/lib/player'
 import { useMessages, useStation } from '@/lib/station'
-import type { Station, StudioMessage } from '@/lib/types'
+import type { Media, RunUp, Station, StudioMessage } from '@/lib/types'
 import { Button, Empty, IconButton, LinkButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
 import { FeedDialog } from '@/ui/feed'
@@ -27,6 +27,10 @@ export function StudioPage() {
   const [voice, setVoice] = useState(false)
   const [obs, setObs] = useState(false)
   const [phone, setPhone] = useState(false)
+  const load = async (m: Media) => {
+    const known = await api.get<RunUp>(`${s.base}/media/${m.id}/singing`).catch(() => null)
+    return { id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length, sings: known?.at ?? undefined }
+  }
   return (
     <Page
       wide
@@ -59,7 +63,7 @@ export function StudioPage() {
             <SongPicker
               title={t('add_to_the_deck')}
               onClose={close}
-              actions={[{ label: t('add'), run: (m) => add({ id: String(m.id), title: mediaTitle(m), artist: m.artist, src: `/api${s.base}/media/${m.id}/audio`, length: m.length }) }]}
+              actions={[{ label: t('add'), run: (m) => load(m).then(add) }]}
             />
           )}
         />

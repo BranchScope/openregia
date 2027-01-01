@@ -385,7 +385,13 @@ def openregia_cross(old, new) =
   mix = if quick or drop then 0. else float_of_string(default=0., old.metadata["openregia_mix"]) end
   mixed = mix > 0. and float_of_string(default=0., new.metadata["openregia_mix_after"]) > 0.
   talk = if quick then 0. else float_of_string(default=0., old.metadata["openregia_talk"]) end
-  incoming = if talk > 0. then
+  incoming = if talk > 4. then
+    # A long one: the music stays low under the voice, and rises with its last words.
+    (add(normalize=false, [
+      amplify(0.2, fade.in(duration=.5, override_duration="", type="sin", new.source)),
+      amplify(0.8, fade.in(duration=1.5, override_duration="", delay=talk - 1.5, override_delay="", type="exp", new.source))
+    ]):source)
+  elsif talk > 0. then
     (fade.in(duration=talk, override_duration="", type="exp", new.source):source)
   elsif quick or new_jingle or old_jingle then
     (new.source:source)

@@ -318,6 +318,14 @@ func checkCues(m *model.Media) error {
 			return bad("cue_points_must_be_within")
 		}
 	}
+	if v := m.Vocals; v != nil {
+		if *v > m.Length+0.5 || math.IsNaN(*v) {
+			return bad("cue_points_must_be_within")
+		}
+		if *v < 0 { // nobody sings
+			*v = -1
+		}
+	}
 	if m.CueIn != nil && m.CueOut != nil && *m.CueOut-*m.CueIn < 1 {
 		return bad("at_least_one_second_must_remain")
 	}

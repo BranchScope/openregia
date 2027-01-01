@@ -213,6 +213,7 @@ export interface Host {
   clock: boolean
   lines: string[] | null
   over: number
+  vocals: boolean
 }
 export interface Ballot {
   id: string
@@ -572,7 +573,7 @@ export interface QueueItem {
   block: string
 }
 
-interface PlaylistRef {
+export interface PlaylistRef {
   id: number
   name: string
 }
@@ -602,6 +603,7 @@ export interface Media {
   fade_in: number | null
   fade_out: number | null
   start_next: number | null
+  vocals: number | null // where the singing starts, by hand; -1 when nobody sings
   loudness: number | null
   true_peak: number | null
   auto_cue_in: number | null
@@ -616,6 +618,12 @@ export interface Media {
   last_played?: string | null
   loudness_target?: number
   loudness_enabled?: boolean
+}
+/** Where somebody starts to sing in a track, who said so, and where the track starts on air. */
+export interface RunUp {
+  at: number | null
+  from: '' | 'hand' | 'lyrics' | 'sound'
+  start: number
 }
 export interface Folder {
   path: string

@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, BookSearch, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
+import { Search, BookSearch, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp, MicVocal } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -123,6 +123,7 @@ export function MusicPage() {
                   { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
                   { label: t('xray_of_your_files'), icon: <ScanSearch />, onClick: () => void open(s.link('music/xray')) },
                   { label: t('missing_details'), icon: <BookSearch />, onClick: () => void open(s.link('music/missing')) },
+                  { label: t('where_the_singing_starts'), icon: <MicVocal />, onClick: () => void open(s.link('music/singing')) },
                   {
                     label: t('rescan_the_library'),
                     icon: <RefreshCw />,

@@ -128,6 +128,7 @@ type joint struct {
 	long    *float64 // how long it plays together with the next one, when it was planned
 	after   *float64 // and with the one before
 	before  float64  // how long the one before wants to play together with this one, planned or not
+	voice   bool     // the one before talks over its beginning
 	beat    bool     // the two at its end are on the same beat
 	beats   bool     // the two at its beginning
 }
@@ -166,7 +167,8 @@ func (e *Engine) mixFor(q *model.QueueItem, m *model.Media, in, out float64) joi
 	} else if i == 0 && e.now != nil {
 		before = e.now.QID
 	}
-	j.before = e.spans[before].long
+	s := e.spans[before]
+	j.before, j.voice = s.long, talksOver(s.media, s.in, s.out)
 	if p, ok := e.mixes[before]; ok && p.next == m.ID {
 		j.in, j.after, j.beats = p.start, &p.long, p.beat
 	}
@@ -192,6 +194,11 @@ func (e *Engine) mixFor(q *model.QueueItem, m *model.Media, in, out float64) joi
 		j.out, j.long, j.beat = p.out, &p.long, p.beat
 	}
 	return j
+}
+
+// talksOver tells whether a voice ends over the beginning of what comes after.
+func talksOver(m *model.Media, in, out float64) bool {
+	return m != nil && m.StartNext != nil && IsVoice(m.Path) && *m.StartNext > in && *m.StartNext < out
 }
 
 // sound tells Liquidsoap where a track begins and ends, how it fades and how loud it is. long is how long it will play together with
@@ -220,23 +227,28 @@ func (j joint) sound(m *model.Media, b model.BroadcastConfig, jingle bool) (meta
 		add("liq_fade_out", f(*m.FadeOut))
 	}
 	long = b.CrossfadeSeconds
+	own := 0.0 // how long its beginning stays together with the one before, when it is not as long as its end
 	if j.long != nil {
 		long = *j.long
 		add("liq_cross_duration", f(long))
 	} else if m.StartNext != nil && *m.StartNext > j.in && *m.StartNext < j.out {
 		long = min(j.out-*m.StartNext, 30)
 		add("liq_cross_duration", f(long))
-		if jingle && IsVoice(m.Path) {
+		if jingle && talksOver(m, j.in, j.out) { // what goes under its first words cannot be longer than the part where it talks alone
 			add("openregia_talk", f(long))
+			own = min(long, *m.StartNext-j.in, max(0.6, b.CrossfadeSeconds))
 		}
 	} else if jingle || j.out-j.in < 15 { // a jingle must not be eaten by the crossfade
 		long = min(0.6, b.CrossfadeSeconds)
 		add("liq_cross_duration", f(long))
 	}
 	// What a track says about its end counts for its beginning too, and so does the crossfade of the station: when the one before
-	// wants to be together for longer, it has to be told.
-	if (j.after != nil || !jingle && j.out-j.in >= 15) && j.before > min(long, b.CrossfadeSeconds) {
-		add("liq_cross_start_duration", f(j.before))
+	// wants to be together for longer, it has to be told. Under a voice it is always as long as the voice says.
+	if j.voice || (j.after != nil || !jingle && j.out-j.in >= 15) && j.before > min(long, b.CrossfadeSeconds) {
+		own = j.before
+	}
+	if own > 0 {
+		add("liq_cross_start_duration", f(own))
 	}
 	if g, ok := gain(m, b); ok {
 		add("liq_amplify", strconv.FormatFloat(g, 'f', 2, 64)+" dB")

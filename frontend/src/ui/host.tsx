@@ -6,7 +6,7 @@ import { api, qs } from '@/lib/api'
 import { fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Host, Station } from '@/lib/types'
-import { Button, Checkbox, Field, FormDialog, Input, NumberInput, Panel, Switch, Textarea, useAction, useForm } from '.'
+import { Button, Checkbox, Field, FormDialog, Input, LinkButton, Notice, NumberInput, Panel, Switch, Textarea, useAction, useForm } from '.'
 import { DayButtons } from './schedule-editor'
 import { Listen, VoiceMarks, VoicePick, firstVoice, useVoices } from './voice-pick'
 
@@ -68,6 +68,18 @@ function Example({ h, hear }: { h: Host; hear?: boolean }) {
   )
 }
 
+/** The host can only stop in time where somebody has looked for the point. */
+function Unheard() {
+  const s = useStation()
+  const q = useQuery({ queryKey: [s.id, 'media', 'singing', 'state'], queryFn: () => api.get<{ search: { mode: string; done: number } }>(s.base + '/media/singing?limit=1') }).data
+  if (!q || q.search.done || q.search.mode) return null
+  return (
+    <Notice tone="amber" action={<LinkButton small to={s.link('music/singing')}>{t('where_the_singing_starts')}</LinkButton>}>
+      {t('nobody_has_listened_to_your_music')}
+    </Notice>
+  )
+}
+
 function HostForm({ h, onClose, onSave }: { h: Host; onClose: () => void; onSave: (h: Partial<Host>) => Promise<unknown> }) {
   const f = useForm<Host>({ ...h, enabled: true, every: h.every || 4, speed: h.speed || 1, days: h.days ?? [], lines: h.lines ?? [], ...(!h.voice && { before: true, after: true, station: true }) })
   const [lines, setLines] = useState((h.lines ?? []).join('\n'))
@@ -97,6 +109,10 @@ function HostForm({ h, onClose, onSave }: { h: Host; onClose: () => void; onSave
         <Field label={t('over_the_beginning_of_the_track')} help={t('its_last_words_go_over_the_music')}>
           <NumberInput unit="s" min={0} max={8} {...f.num('over')} />
         </Field>
+        <div className="grid gap-2 sm:col-span-2">
+          <Switch {...f.flag('vocals')} label={t('stop_before_the_singing')} help={t('stop_before_the_singing_help')} />
+          {f.v.vocals && <Unheard />}
+        </div>
       </div>
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="mb-2 text-sm font-semibold">{t('what_it_says')}</legend>
