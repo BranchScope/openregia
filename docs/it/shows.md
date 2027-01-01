@@ -26,6 +26,21 @@ Dalla versione 1.8.0. In **DJ e registrazioni**, accanto alla registrazione, o t
 
 Le parole vengono dallo stesso sistema dei video brevi, sul tuo server. Le canzoni vengono riconosciute come tali, ma i loro confini non sono sempre esatti all'istante: riascolta i passaggi prima di pubblicare.
 
+### Cercare in quello che è stato detto
+
+«Quando abbiamo parlato del festival?» Dalla versione 1.13.0, **DJ e registrazioni > Cerca nelle parole**, o lo stesso pulsante in **Podcast**, lo cerca in tutto quello che è stato detto nelle registrazioni e nelle puntate. Accanto a ogni frase, il pulsante rotondo la fa sentire da quel secondo. **Apri in quel punto** ti porta alla registrazione in **Monta dalle parole**, con la frase già scelta, oppure alla pagina della puntata.
+
+- Scrivi qualche parola, o una domanda intera. Accenti e maiuscole non contano, e basta l'inizio di una parola, da quattro lettere in su. Le parole possono stare in frasi vicine, entro venti secondi.
+- **Tra virgolette** le parole devono essere proprio quelle, una dopo l'altra: `"il porto vecchio"`.
+- In una domanda di quattro parole o più contano solo quelle rare, perché «quando» e «abbiamo» sono dappertutto. Se nessun punto ha tutte le parole, qualcuna viene lasciata fuori. In tutti e due i casi la pagina dice quali.
+- Una puntata nata da una registrazione ha le stesse parole, senza quello che hai tolto. Se cancelli la registrazione, la puntata le tiene.
+
+La ricerca trova solo quello che è già stato scritto. **Le parole in cui cercare** dice quante registrazioni e puntate non hanno ancora le parole: **Scrivile tutte** lo fa in un colpo solo, una alla volta, quando nessuno è in diretta e il processore è libero. Puoi fermarlo, e dopo un riavvio continua da solo. **Scrivi anche le parole di quelle nuove** fa lo stesso dopo ogni diretta; all'inizio è spento. Le parole di una sola puntata sono nel suo menu, in **Podcast**, alla voce **Le parole della puntata**.
+
+Cosa non sa fare: conosce le parole, non il loro significato. Se cerchi «concerto» non trova «esibizione». E trova quello che il server ha capito: un nome può essere scritto in un altro modo, quindi prova con un pezzo, o con una parola vicina. **Più preciso** sbaglia meno di **Più veloce**, e ci mette circa il triplo.
+
+Le parole restano sul tuo server, nella cartella del programma, e ogni backup le contiene. Se ne vanno insieme alla registrazione o alla puntata.
+
 ### Video brevi per i social
 
 In **DJ e registrazioni**, accanto alla registrazione, o tra le registrazioni di un programma, premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.

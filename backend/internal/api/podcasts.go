@@ -35,6 +35,7 @@ func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
 		}
 	}
 	c.App.DiscardLocal(episodeArt(c, e))
+	c.App.ForgetWords(e)
 	c.DB.Delete(e)
 	c.App.CountPodcasts(p.StorageID)
 }
@@ -45,7 +46,7 @@ func (s *Server) podcastRoutes() {
 	const base = station + "/podcasts/{id}"
 	on := func(method, sub, summary string, fn func(*Ctx, *model.Podcast) error) {
 		perm := "podcasts"
-		if method == "GET" {
+		if method == "GET" && !strings.HasPrefix(sub, "/episodes/") {
 			perm = "view"
 		}
 		s.handle(method, base+sub, "station:"+perm, summary, func(c *Ctx) error {
@@ -59,13 +60,15 @@ func (s *Server) podcastRoutes() {
 
 	on("POST", "/art", "upload_the_cover", uploadPodcastArt)
 	on("GET", "/episodes", "episodes", listEpisodes)
-
+	on("GET", "/episodes/{episode}/audio", "listen_to_an_episode", hearEpisode)
+	on("GET", "/episodes/{episode}/transcript", "what_is_said_in_an_episode", episodeTranscript)
 	on("POST", "/episodes", "create_an_episode", createEpisode)
 	on("POST", "/episodes/from-media", "create_episodes_from_tracks", episodesFromMedia)
 	on("PUT", "/episodes/{episode}", "edit_an_episode", editEpisode)
 	on("DELETE", "/episodes/{episode}", "delete_an_episode", deleteEpisode)
 	on("POST", "/episodes/{episode}/art", "episode_cover", uploadEpisodeArt)
 	on("POST", "/episodes/{episode}/audio", "upload_the_audio_in_parts", uploadEpisodeAudio)
+	on("POST", "/episodes/{episode}/transcript", "write_down_what_is_said_in_an_episode", writeEpisodeTranscript)
 }
 
 var podcasts = resource[model.Podcast]{
@@ -101,6 +104,7 @@ var podcasts = resource[model.Podcast]{
 		}
 		return nil
 	},
+	parting: func(c *Ctx, p *model.Podcast) error { c.App.ForgetPodcastWords(p.ID); return nil },
 	after: func(c *Ctx, old, p *model.Podcast) {
 		if p == nil {
 			c.App.DiscardLocal(podcastArt(c, old))
@@ -158,7 +162,7 @@ func saveEpisode(c *Ctx, e *model.Episode) error {
 	}
 	q := c.DB
 	if e.ID != 0 { // its sound or its cover can be arriving right now
-		q = q.Omit("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "ArtAt")
+		q = q.Omit("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "ArtAt", "RecordingID", "Cuts")
 	}
 	if err := q.Save(e).Error; err != nil {
 		return err
@@ -265,7 +269,7 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 		e.ArtAt = time.Now().Unix()
 		c.DB.Model(e).Update("art_at", e.ArtAt)
 	}
-	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil
+	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID, e.RecordingID, e.Cuts = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil, nil, nil
 	if err := c.App.SaveSound(p, e); err != nil {
 		return err
 	}
@@ -392,6 +396,14 @@ func episodeFile(c *Ctx) error {
 		}
 		return defaultArt(c)
 	}
+	cache := ""
+	if core.Published(e) {
+		cache = "public, max-age=3600"
+	}
+	return serveEpisode(c, p, e, cache, p.AllowDownload && c.Q("download") == "1")
+}
+
+func serveEpisode(c *Ctx, p *model.Podcast, e *model.Episode, cache string, download bool) error {
 	sid, file, name, ok := c.App.EpisodeFile(p, e)
 	if !ok {
 		return errNotFound
@@ -401,8 +413,14 @@ func episodeFile(c *Ctx) error {
 		return err
 	}
 	c.W.Header().Set("Content-Type", cmp.Or(e.Mime, audio.Mime(file)))
-	if core.Published(e) {
-		c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	c.W.Header().Set("Cache-Control", cmp.Or(cache, "private, no-cache"))
+	return serveFile(c, d, file, name, download)
+}
+
+func hearEpisode(c *Ctx, p *model.Podcast) error {
+	e, err := findEpisode(c, p)
+	if err != nil {
+		return err
 	}
-	return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
+	return serveEpisode(c, p, e, "", false)
 }

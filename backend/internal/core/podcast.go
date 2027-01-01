@@ -24,11 +24,13 @@ func (a *App) CountPodcasts(storage uint) {
 	a.DB.Exec(`UPDATE storage_locations SET used_bytes = (SELECT coalesce(sum(e.size), 0) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.storage_id = storage_locations.id AND e.media_path <> '') WHERE id = ?`, storage)
 }
 
-// SaveSound writes down only the sound of an episode: while it was arriving somebody may have changed the title.
+// SaveSound writes down only the sound of an episode: while it was arriving somebody may have changed the title. The words of the
+// one it had before go away.
 func (a *App) SaveSound(p *model.Podcast, e *model.Episode) error {
-	if err := a.DB.Model(e).Select("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID").Updates(e).Error; err != nil {
+	if err := a.DB.Model(e).Select("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "RecordingID", "Cuts").Updates(e).Error; err != nil {
 		return err
 	}
+	a.ForgetWords(e)
 	a.CountPodcasts(p.StorageID)
 	return nil
 }
@@ -219,6 +221,7 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 		if e.MediaID != nil {
 			have[*e.MediaID] = true
 			if !in[*e.MediaID] {
+				a.ForgetWords(&e)
 				a.DB.Delete(&model.Episode{}, e.ID)
 			}
 		}

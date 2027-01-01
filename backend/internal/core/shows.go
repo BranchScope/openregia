@@ -216,6 +216,10 @@ func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSes
 	}
 	name := SafeName(e.Title) + ext
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), size, info.Duration, nil
+	e.RecordingID, e.Cuts = &l.ID, nil
+	if l.EditedPath != "" {
+		e.Cuts = l.Cuts
+	}
 	return a.SaveSound(p, e)
 }
 

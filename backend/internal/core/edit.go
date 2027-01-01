@@ -48,8 +48,7 @@ func (a *App) Edit(l *model.LiveSession, cuts []audio.Cut) error {
 	}
 	rec := *l
 	go func() {
-		a.clips.turn.Lock()
-		defer a.clips.turn.Unlock()
+		defer a.clips.mine()()
 		err := a.DB.First(&rec, rec.ID).Error // it may have a cleaned copy by now
 		if err == nil {
 			err = a.edit(&rec, cuts, set)

@@ -51,6 +51,9 @@ func IsBackup(name string) bool {
 	return strings.HasSuffix(strings.TrimSuffix(name, ".age"), backupEnd)
 }
 
+// alwaysKept are the folders that every backup takes with it. The words of the recordings took hours of work to write.
+var alwaysKept = []string{"art", "branding", "keys", "transcripts"}
+
 type keepOpen struct{ io.Writer }
 
 func (keepOpen) Close() error { return nil }
@@ -214,7 +217,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 		})
 	}
 	err = add(sql, "database.sql")
-	for _, d := range []string{"art", "branding", "keys"} {
+	for _, d := range alwaysKept {
 		if err == nil {
 			err = dir(a.Path(d), d)
 		}

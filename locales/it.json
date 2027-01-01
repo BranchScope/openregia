@@ -1528,7 +1528,55 @@
     "episode_image_optional": "Immagine dell'episodio (facoltativa)",
     "download_button_next_to_the_episodes": "Tasto per scaricare accanto agli episodi",
     "podcast_apps_can_always_download_episodes": "Le app di podcast possono sempre scaricare gli episodi: funzionano così.",
-    "every_track_becomes_a_file_podcast": "Ogni brano diventa un file che le app di podcast scaricano: controlla che la tua licenza lo permetta."
+    "every_track_becomes_a_file_podcast": "Ogni brano diventa un file che le app di podcast scaricano: controlla che la tua licenza lo permetta.",
+    "search_the_words": "Cerca nelle parole",
+    "search_the_words_intro": "Trova una frase in tutto quello che è stato detto nelle registrazioni e nelle puntate, e te la fa sentire da quel secondo.",
+    "what_was_said": "Cosa è stato detto",
+    "words_example": "Quando abbiamo parlato del festival?",
+    "words_how": "Scrivi qualche parola, o una domanda intera. Accenti e maiuscole non contano, e basta l'inizio di una parola. Tra virgolette, le parole devono essere proprio quelle.",
+    "nobody_said_it": "Nessuno lo ha detto",
+    "nobody_said_it_help": "Prova con meno parole, o in un altro modo: le parole le scrive il server ascoltando, e un nome può averlo capito male.",
+    "n_times_it_was_said": {
+      "one": "{n} volta, in {in}.",
+      "other": "{n} volte, in {in}."
+    },
+    "n_recordings_or_episodes": {
+      "one": "{n} registrazione o puntata",
+      "other": "{n} registrazioni e puntate"
+    },
+    "without_these_words": "Tutte insieme non ci sono da nessuna parte. Ho lasciato fuori: {words}.",
+    "play_from_time": "Ascolta da {time}: {title}",
+    "open_it_there": "Apri in quel punto",
+    "in_the_episode": "Nella puntata {title}, a {time}",
+    "with_music_under": "Con musica",
+    "words_to_search": "Le parole in cui cercare",
+    "n_have_their_words": {
+      "one": "{n} registrazione o puntata ha le sue parole.",
+      "other": "{n} registrazioni e puntate hanno le loro parole."
+    },
+    "n_have_no_words": {
+      "one": "{n} non ha ancora le parole, {long} di suono: la ricerca non la trova.",
+      "other": "{n} non hanno ancora le parole, {long} di suono: la ricerca non le trova."
+    },
+    "n_could_not_be_heard": {
+      "one": "{n} non si è potuta ascoltare. Aprila dalla sua pagina per leggere il motivo.",
+      "other": "{n} non si sono potute ascoltare. Aprile dalle loro pagine per leggere il motivo."
+    },
+    "write_all_the_words": "Scrivile tutte",
+    "written_of_total": "{done} scritte su {total}",
+    "now_listening_to": "Adesso: {title}",
+    "words_wait_for_a_quiet_moment": "Aspetto un momento tranquillo: nessuno in diretta e il processore libero.",
+    "words_in_the_background": "Una alla volta, quando il server non ha di meglio da fare. Puoi chiudere la pagina: se il server si riavvia, continua da solo.",
+    "words_of_the_new_ones": "Scrivi anche le parole di quelle nuove",
+    "words_of_the_new_ones_help": "Dopo ogni diretta e ogni puntata nuova, in un momento tranquillo.",
+    "nothing_was_recorded_yet": "Ancora niente in cui cercare",
+    "nothing_was_recorded_yet_help": "Qui si cerca nelle registrazioni delle dirette e nelle puntate dei podcast: per ora non ce ne sono.",
+    "the_words_of_the_episode": "Le parole della puntata",
+    "the_words_of_the_episode_intro": "Tutto quello che si dice nella puntata. Premi una frase per ascoltarla.",
+    "episode_words_how": "Il server ascolta la puntata e scrive quello che si dice. Poi puoi cercarci dentro, e ascoltarla da qualsiasi frase.",
+    "paused_for_now": "In pausa: il server ha di meglio da fare",
+    "words_will_try_again": "{error}. Riprova da solo tra dieci minuti.",
+    "common_words_left_out": "Queste parole sono dappertutto, quindi non contano: {words}. Se ne vuoi una per forza, mettila tra virgolette."
   },
   "public_pages": {
     "listen_live": "Ascolta la diretta",
@@ -3309,7 +3357,8 @@
     "why_this_mail_answer": "Ricevi questa email perché hai chiesto qualcosa a {station} dalla tua pagina. Per non riceverne più, scrivi alla stazione.",
     "name_sent_a_recording": "{name} ha mandato una registrazione da mandare in onda. Aspetta il tuo sì.",
     "name_asks_for_days_and_hours": "{name} chiede altri giorni e orari. Aspetta il tuo sì.",
-    "page_of_a_sponsor": "pagina di uno sponsor"
+    "page_of_a_sponsor": "pagina di uno sponsor",
+    "this_episode_has_no_sound_yet": "Questa puntata non ha ancora un suono: prima caricalo"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -3573,7 +3622,13 @@
     "a_sponsor_uploads_a_recording": "Uno sponsor carica una registrazione, da riascoltare prima di mandarla",
     "a_sponsor_asks_for_something": "Uno sponsor manda la registrazione, o chiede giorni e orari",
     "a_sponsor_takes_back_what_they_asked": "Uno sponsor ritira quello che ha chiesto",
-    "a_sponsor_hears_what_they_sent": "Uno sponsor riascolta quello che ha mandato"
+    "a_sponsor_hears_what_they_sent": "Uno sponsor riascolta quello che ha mandato",
+    "how_many_recordings_have_their_words": "Quante registrazioni e puntate hanno le parole, e a che punto è la scrittura",
+    "write_down_what_is_said_in_all_the_recordings": "Scrive quello che si dice in tutte le registrazioni e le puntate: mode è once, always, o vuoto per fermarsi",
+    "search_what_was_said": "Cerca in quello che è stato detto. In ogni risposta, i pezzi dispari di text sono le parole cercate",
+    "what_is_said_in_an_episode": "Quello che si dice in una puntata",
+    "write_down_what_is_said_in_an_episode": "Scrive quello che si dice in una puntata",
+    "listen_to_an_episode": "Ascolta una puntata, anche prima che esca"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

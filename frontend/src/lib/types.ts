@@ -781,7 +781,7 @@ export interface Transcript {
   best: { from: number; to: number }[]
 }
 export interface TranscriptState {
-  state: { status: 'none' | 'waiting' | 'downloading' | 'listening' | 'ready' | 'error'; progress: number; error: string }
+  state: { status: 'none' | 'waiting' | 'downloading' | 'listening' | 'paused' | 'ready' | 'error'; progress: number; error: string }
   transcript: Transcript | null
   able: boolean
   fast: number

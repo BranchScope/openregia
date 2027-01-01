@@ -266,6 +266,7 @@ func New(app *core.App) *Server {
 	s.videoRoutes()
 	s.botRoutes()
 	s.clipRoutes()
+	s.spokenRoutes()
 	s.djRoutes()
 	s.mediaRoutes()
 	s.doubleRoutes()

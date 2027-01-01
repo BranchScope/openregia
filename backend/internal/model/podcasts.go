@@ -1,6 +1,10 @@
 package model
 
-import "time"
+import (
+	"time"
+
+	"openregia/internal/audio"
+)
 
 type Podcast struct {
 	ID            uint      `gorm:"primaryKey" json:"id"`
@@ -44,6 +48,10 @@ type Episode struct {
 	Length      float64    `json:"length"`
 	MediaID     *uint      `gorm:"index" json:"media_id"` // episode taken from the library
 	ArtAt       int64      `json:"art_updated_at"`
-	Podcast     *Podcast   `gorm:"constraint:OnDelete:CASCADE" json:"-"`
-	IsPublished bool       `gorm:"-" json:"is_published"`
+
+	RecordingID *uint       `gorm:"index" json:"-"`                      // the recording its sound was made from
+	Cuts        []audio.Cut `gorm:"serializer:json;type:jsonb" json:"-"` // without these pieces
+
+	Podcast     *Podcast `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	IsPublished bool     `gorm:"-" json:"is_published"`
 }

@@ -130,7 +130,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	var pods, lives []uint
 	a.DB.Model(&model.LiveSession{}).Where("station_id = ?", id).Pluck("id", &lives)
 	for _, l := range lives {
-		a.discardLocal(a.transcriptPath(l))
+		a.discardWords(recordingKey(l))
 	}
 	var messages []model.StudioMessage
 	a.DB.Where("station_id = ? AND length > 0", id).Find(&messages)
@@ -142,6 +142,9 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
 	if len(pods) > 0 {
+		for _, p := range pods {
+			a.ForgetPodcastWords(p)
+		}
 		a.DB.Where("podcast_id IN ?", pods).Delete(&model.Episode{})
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
@@ -190,6 +193,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
 	n.Alexa = model.Alexa{} // a skill belongs to one station
 	n.FallbackPath = ""
+	n.Words = model.WordsHunt{}
 	if !parts["media"] {
 		n.MediaStorageID = 0
 	}

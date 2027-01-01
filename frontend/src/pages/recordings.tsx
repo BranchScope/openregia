@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Clapperboard, Download, MicOff, MoreVertical, Pause, Play, Podcast as PodcastIcon, Scissors, Sparkles, Trash2, Users } from 'lucide-react'
+import { AudioLines, Clapperboard, Download, MessageSquareQuote, MicOff, MoreVertical, Pause, Play, Podcast as PodcastIcon, Scissors, Sparkles, Trash2, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -42,7 +42,17 @@ export function Recordings() {
   const save = (url: string) => (location.href = url)
   return (
     <div ref={top} id="recordings" className="scroll-mt-20">
-      <Panel title={t('past_shows_and_recordings')} flush>
+      <Panel
+        title={t('past_shows_and_recordings')}
+        flush
+        actions={
+          edits && (
+            <LinkButton small to={s.link('words')} icon={<MessageSquareQuote className="size-4" />}>
+              {t('search_the_words')}
+            </LinkButton>
+          )
+        }
+      >
         {s.overview && !s.overview.station.broadcast.record_streams && (
           <div className="px-5 pb-3">
             <Notice action={s.can('profile') && <LinkButton small to={s.link('audio/live')}>{t('turn_on_the_recording')}</LinkButton>}>{t('live_shows_are_not_recorded')}</Notice>

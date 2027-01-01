@@ -26,6 +26,21 @@ From version 1.8.0. Under **DJs and recordings**, next to the recording, or in t
 
 The words come from the same system as the short videos, on your server. Songs are recognized as such, but their edges are not always exact to the instant: listen to the passages before you publish.
 
+### Searching what was said
+
+"When did we talk about the festival?" From version 1.13.0, **DJs and recordings > Search the words**, or the same button in **Podcasts**, looks for it in everything that was said in your recordings and in your episodes. Next to each sentence, the round button plays it from that second. **Open it there** takes you to the recording in **Edit from the words**, with that sentence already chosen, or to the page of the episode.
+
+- Write some words, or a whole question. Accents and capitals don't matter, and the beginning of a word is enough, from four letters on. The words can be in sentences that follow each other, within twenty seconds.
+- **Between quotation marks** the words have to be exactly those, one after the other: `"the old harbor"`.
+- In a question of four words or more only the rare ones count, because "when" and "about" are everywhere. If no place has all the words, some are left out. In both cases the page says which ones.
+- An episode made from a recording has the same words, without what you took out. If you delete the recording, the episode keeps them.
+
+A search finds only what has been written down. **The words to search in** says how many recordings and episodes have no words yet: **Write them all** does it in one go, one at a time, when nobody is live and the processor is free. You can stop it, and it goes on by itself after a restart. **Write the words of the new ones too** does the same after every show; it is off to begin with. The words of a single episode are in its menu, in **Podcasts**, under **The words of the episode**.
+
+What it cannot do: it knows the words, not their meaning. If you look for "concert" it doesn't find "gig". It also finds what the server understood, and a name can be written in another way: try with a piece of it, or with a word nearby. **More accurate** makes fewer mistakes than **Faster**, and takes about three times as long.
+
+The words stay on your server, in the folder of the program, and every backup has them. They go away with the recording or the episode.
+
 ### Short videos for social media
 
 Under **DJs and recordings**, next to the recording, or in the recordings of a show, press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.

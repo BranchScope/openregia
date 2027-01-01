@@ -64,6 +64,7 @@ func (a *App) runScheduler() {
 		{10, 7, guard("practices", a.measurePractices)},
 		{10, 3, guard("board", a.remindBoard)},
 		{10, 9, guard("where the singing starts", a.resumeSinging)},
+		{10, 7, guard("words of the recordings", a.resumeWords)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
@@ -84,6 +85,7 @@ func (a *App) runScheduler() {
 		go a.resumeDetails()
 		go a.resumeSinging()
 		go a.measurePractices()
+		go a.resumeWords()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()
@@ -247,7 +249,7 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	if err := a.Discard(st.RecordingsStorageID, d, s.RecordingPath); err != nil {
 		return err
 	}
-	a.discardLocal(a.transcriptPath(s.ID)) // the short videos made from it stay
+	a.leaveWords(s) // the short videos made from it stay
 	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
 }
 

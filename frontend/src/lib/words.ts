@@ -1,4 +1,7 @@
-import type { Transcript } from './types'
+import type { Transcript, TranscriptState } from './types'
+
+/** Somebody is listening to it right now, or it is waiting for its turn. */
+export const beingWritten = (x?: TranscriptState) => ['waiting', 'downloading', 'listening', 'paused'].includes(x?.state.status ?? '')
 
 /** What can be taken out of a recording: a word, a pause, or a stretch without words. */
 export interface Item {

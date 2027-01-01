@@ -46,6 +46,7 @@ type Station struct {
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
 	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-"` // these two as well
 	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
+	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
@@ -64,6 +65,12 @@ type Station struct {
 type Pronunciation struct {
 	Word string `json:"word"`
 	Say  string `json:"say"`
+}
+
+// WordsHunt is whether the server writes down by itself what is said in the recordings.
+type WordsHunt struct {
+	Mode    string `json:"mode"` // empty: no. once: those there are now. always: the new ones too
+	Precise bool   `json:"precise"`
 }
 
 // NextVote lets the listeners choose the next track among some.

@@ -1528,7 +1528,55 @@
     "episode_image_optional": "Episode image (optional)",
     "download_button_next_to_the_episodes": "Download button next to the episodes",
     "podcast_apps_can_always_download_episodes": "Podcast apps can always download the episodes: that's how they work.",
-    "every_track_becomes_a_file_podcast": "Every track becomes a file that podcast apps download: check that your license allows it."
+    "every_track_becomes_a_file_podcast": "Every track becomes a file that podcast apps download: check that your license allows it.",
+    "search_the_words": "Search the words",
+    "search_the_words_intro": "Finds a sentence in everything that was said in your recordings and episodes, and plays it from that second.",
+    "what_was_said": "What was said",
+    "words_example": "When did we talk about the festival?",
+    "words_how": "Write some words, or a whole question. Accents and capitals do not matter, and the beginning of a word is enough. Between quotation marks, the words have to be exactly those.",
+    "nobody_said_it": "Nobody said it",
+    "nobody_said_it_help": "Try with fewer words, or with another form: speech is written down by the server, and it can get a name wrong.",
+    "n_times_it_was_said": {
+      "one": "{n} time, in {in}.",
+      "other": "{n} times, in {in}."
+    },
+    "n_recordings_or_episodes": {
+      "one": "{n} recording or episode",
+      "other": "{n} recordings and episodes"
+    },
+    "without_these_words": "No place has all those words: these were left out: {words}.",
+    "play_from_time": "Play from {time}: {title}",
+    "open_it_there": "Open it there",
+    "in_the_episode": "In the episode {title}, at {time}",
+    "with_music_under": "With music",
+    "words_to_search": "The words to search in",
+    "n_have_their_words": {
+      "one": "{n} recording or episode has its words.",
+      "other": "{n} recordings and episodes have their words."
+    },
+    "n_have_no_words": {
+      "one": "{n} has no words yet, {long} of sound: a search does not find it.",
+      "other": "{n} have no words yet, {long} of sound: a search does not find them."
+    },
+    "n_could_not_be_heard": {
+      "one": "{n} could not be listened to. Open it from its own page to read why.",
+      "other": "{n} could not be listened to. Open them from their own pages to read why."
+    },
+    "write_all_the_words": "Write them all",
+    "written_of_total": "{done} written of {total}",
+    "now_listening_to": "Now: {title}",
+    "words_wait_for_a_quiet_moment": "Waiting for a quiet moment: nobody live, and the processor free.",
+    "words_in_the_background": "One at a time, when the server has nothing better to do. You can close this page: if the server restarts, it goes on by itself.",
+    "words_of_the_new_ones": "Write the words of the new ones too",
+    "words_of_the_new_ones_help": "After each show and each new episode, in a quiet moment.",
+    "nothing_was_recorded_yet": "Nothing to search in yet",
+    "nothing_was_recorded_yet_help": "Here you search in the recordings of the live shows and in the podcast episodes: there are none yet.",
+    "the_words_of_the_episode": "The words of the episode",
+    "the_words_of_the_episode_intro": "Everything that is said in the episode. Press a sentence to hear it.",
+    "episode_words_how": "The server listens to the episode and writes down what is said. Then you can search in it, and hear it from any sentence.",
+    "paused_for_now": "Paused: the server has something better to do",
+    "words_will_try_again": "{error}. It tries again by itself in ten minutes.",
+    "common_words_left_out": "These words are everywhere, so they do not count: {words}. To want one of them too, put it between quotation marks."
   },
   "public_pages": {
     "listen_live": "Listen live",
@@ -3309,7 +3357,8 @@
     "why_this_mail_answer": "You receive this email because you asked {station} for something from your page. To stop these emails, write to the station.",
     "name_sent_a_recording": "{name} sent a recording to put on air. It waits for your yes.",
     "name_asks_for_days_and_hours": "{name} asks for other days and hours. They wait for your yes.",
-    "page_of_a_sponsor": "page of a sponsor"
+    "page_of_a_sponsor": "page of a sponsor",
+    "this_episode_has_no_sound_yet": "This episode has no sound yet: upload it first"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -3573,7 +3622,13 @@
     "a_sponsor_uploads_a_recording": "A sponsor uploads a recording, to hear again before sending it",
     "a_sponsor_asks_for_something": "A sponsor sends the recording, or asks for days and hours",
     "a_sponsor_takes_back_what_they_asked": "A sponsor takes back what they asked",
-    "a_sponsor_hears_what_they_sent": "A sponsor hears what they sent"
+    "a_sponsor_hears_what_they_sent": "A sponsor hears what they sent",
+    "how_many_recordings_have_their_words": "How many recordings and episodes have their words, and how the writing is going",
+    "write_down_what_is_said_in_all_the_recordings": "Write down what is said in all the recordings and episodes: mode is once, always, or empty to stop",
+    "search_what_was_said": "Search what was said. In each answer, the odd pieces of text are the words that were asked for",
+    "what_is_said_in_an_episode": "What is said in an episode",
+    "write_down_what_is_said_in_an_episode": "Write down what is said in an episode",
+    "listen_to_an_episode": "Listen to an episode, also before it comes out"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

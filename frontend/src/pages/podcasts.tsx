@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
+import { ExternalLink, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inside, locale, plural, t } from '@/lib/i18n'
@@ -48,9 +48,14 @@ export function PodcastsPage() {
       intro={t('publish_shows_people_can_listen')}
       actions={
         s.can('podcasts') && (
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-            {t('new_podcast')}
-          </Button>
+          <>
+            <LinkButton to={s.link('words')} icon={<MessageSquareQuote className="size-4" />}>
+              {t('search_the_words')}
+            </LinkButton>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
+              {t('new_podcast')}
+            </Button>
+          </>
         )
       }
     >
@@ -312,6 +317,7 @@ export function PodcastPage() {
                       icon={<MoreVertical className="size-4" />}
                       items={[
                         { label: t('edit'), icon: <Pencil />, onClick: () => setModal({ e }) },
+                        { label: t('the_words_of_the_episode'), icon: <MessageSquareQuote />, onClick: () => nav(s.link(`podcasts/${id}/episodes/${e.id}`)) },
                         {
                           label: t('delete'),
                           icon: <Trash2 />,

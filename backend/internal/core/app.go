@@ -245,11 +245,17 @@ func (slogWriter) Printf(f string, v ...any) {
 func Migrate(db *gorm.DB) error {
 	// Up to 1.1.0 the demo station let listeners play single tracks: that is now something to turn on.
 	replays := db.Migrator().HasTable("podcasts") && !db.Migrator().HasColumn("podcasts", "allow_download")
+	// Up to 1.12 an episode did not say which recording it was made from.
+	sources := db.Migrator().HasTable("episodes") && !db.Migrator().HasColumn("episodes", "recording_id")
 	if err := db.AutoMigrate(model.All()...); err != nil {
 		return err
 	}
 	if replays {
 		db.Exec("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'")
+	}
+	if sources { // the length tells whether its sound is still that one, and with or without the pieces taken out
+		db.Exec(`UPDATE episodes e SET recording_id = l.id, cuts = CASE WHEN abs(e.length - l.edited_length) < 1 THEN l.cuts END FROM live_sessions l
+			WHERE l.episode_id = e.id AND e.media_path <> '' AND (abs(e.length - l.edited_length) < 1 OR abs(e.length - extract(epoch FROM l.ended_at - l.started_at)) < 60)`)
 	}
 	for _, q := range []string{
 		// Up to 1.11.13 an episode made from a track stayed published after the track had been deleted.
