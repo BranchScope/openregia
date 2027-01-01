@@ -1,0 +1,14 @@
+{
+  "id": "jingle-record",
+  "name": "Jingle of the record",
+  "version": "1.0",
+  "description": "When the station has more listeners than ever, it plays a jingle after the track.",
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "wants": { "actions": ["broadcast"] },
+  "when": ["listener_gained", "button"],
+  "settings": [
+    { "key": "jingle", "label": "Number of the track", "type": "number", "help": "The last number in the address of its page, under Music. Empty: it only writes the record here." },
+    { "key": "least", "label": "Not before so many listeners", "type": "number", "default": "10" }
+  ]
+}

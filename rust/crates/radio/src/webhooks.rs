@@ -36,7 +36,7 @@ pub struct WebhookType {
     pub triggers: Vec<&'static str>,
 }
 
-const TRIGGERS: [(&str, &str); 13] = [
+pub(crate) const TRIGGERS: [(&str, &str); 13] = [
     ("song_changed", "the_track_on_air_changes"),
     ("song_changed_live", "the_track_changes_during_a_live"),
     ("listener_gained", "a_listener_connects"),
@@ -422,6 +422,7 @@ fn sealed(h: &Webhook) -> bool {
 impl App {
     /// Tells every integration interested in what has happened.
     pub(crate) async fn fire(&self, station: i64, trigger: &str, np: Option<Arc<NowPlaying>>) {
+        self.extend(station, trigger, np.as_ref());
         self.automate(station, trigger, np.clone(), None).await;
         let Ok(hooks) = self.db.all::<Webhook>("WHERE station_id = $1 AND is_enabled", &[&station]).await else { return };
         let mut np = np;

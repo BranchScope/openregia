@@ -1,0 +1,11 @@
+{
+  "id": "clean-titles",
+  "name": "Clean titles",
+  "version": "1.0",
+  "description": "Removes from the titles of the tracks what belongs to videos: (Official Video), [Lyrics], (HD) and the like.",
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "wants": { "actions": ["media"] },
+  "when": ["button"],
+  "settings": [{ "key": "try", "label": "Only say what it would change", "type": "yes", "default": "true" }]
+}

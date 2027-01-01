@@ -217,6 +217,33 @@ CREATE TABLE episodes (
     art_at bigint,
     PRIMARY KEY (id)
 );
+CREATE TABLE extension_notes (
+    id bigserial,
+    extension_id bigint,
+    station_id bigint,
+    notes text DEFAULT '',
+    PRIMARY KEY (id)
+);
+CREATE TABLE extension_programs (
+    id bigserial,
+    code bytea,
+    PRIMARY KEY (id)
+);
+CREATE TABLE extensions (
+    id bigserial,
+    slug text,
+    about jsonb,
+    granted jsonb,
+    hosts jsonb,
+    user_id bigint,
+    stations jsonb,
+    is_enabled boolean DEFAULT false,
+    settings text DEFAULT '',
+    created_at timestamp with time zone,
+    last_run timestamp with time zone,
+    last_error text DEFAULT '',
+    PRIMARY KEY (id)
+);
 CREATE TABLE feeds (
     id bigserial,
     station_id bigint,
@@ -1050,6 +1077,8 @@ CREATE INDEX idx_given_shows_station_id ON given_shows (station_id);
 CREATE INDEX idx_goals_station_id ON goals (station_id);
 CREATE UNIQUE INDEX idx_identities_sign_in_id ON identities (sign_in_id, subject);
 CREATE INDEX idx_identities_user_id ON identities (user_id);
+CREATE UNIQUE INDEX idx_extension_notes ON extension_notes (extension_id, station_id);
+CREATE UNIQUE INDEX idx_extensions_slug ON extensions (slug);
 CREATE INDEX idx_hist ON song_histories (station_id, started_at);
 CREATE INDEX idx_hist_todo ON song_histories (id) WHERE (listen_seconds IS NULL);
 CREATE INDEX idx_hls_streams_station_id ON hls_streams (station_id);

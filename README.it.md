@@ -130,6 +130,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC e HLS, dissolvenze, elaborazione del suono, rilanci su altri server.
 - **[Persone e chiavi API](docs/it/accounts.md)**: ruoli, verifica in due passaggi, passkey, accesso con Google, Keycloak o Authentik, chiavi per i programmi che possono fare solo quello che scegli, e un registro di chi ha fatto cosa.
 - **[Una stazione per qualcun altro](docs/it/hosting.md)**: affidala a chi vuoi, con limiti di spazio, ascoltatori, qualità, banda e processore, e un dominio tutto suo.
+- **[Estensioni](docs/it/extensions.md)**: piccoli programmi scritti da chiunque, in Rust, Go o TypeScript. Ognuno vede e fa solo quello che gli permetti.
 - **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo.
 - **[Automazioni](docs/it/automations.md)**: quando succede una cosa, fanne un'altra. Quando una registrazione è pronta, pubblicala e avvisa la squadra; alle undici di sera, cambia playlist.
 - **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte.

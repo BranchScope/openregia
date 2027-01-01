@@ -72,6 +72,8 @@ pub struct Clients {
     pub patient: reqwest::Client,
     /// For the addresses that people write. No limit of time.
     pub(crate) far: reqwest::Client,
+    /// The same, which stays where it is when it is sent elsewhere.
+    still: reqwest::Client,
     /// The same, for an address of this computer that is open to everybody.
     here: reqwest::Client,
     doors: [u16; 3],
@@ -104,6 +106,7 @@ impl Clients {
             near: base()?.timeout(Duration::from_secs(20)).build()?,
             patient: base()?.build()?,
             far: base()?.dns_resolver(Arc::new(Careful)).redirect(follow).build()?,
+            still: base()?.dns_resolver(Arc::new(Careful)).redirect(reqwest::redirect::Policy::none()).build()?,
             here: base()?.redirect(reqwest::redirect::Policy::none()).build()?,
             doors,
         })
@@ -111,6 +114,15 @@ impl Clients {
 
     /// Asks an address that people wrote. The check is on the address in use, not on the one written.
     pub async fn far(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
+        self.ask(&self.far, method, address)
+    }
+
+    /// The same, without going where the answer sends.
+    pub(crate) fn still(&self, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
+        self.ask(&self.still, method, address)
+    }
+
+    fn ask(&self, with: &reqwest::Client, method: reqwest::Method, address: &str) -> Result<reqwest::RequestBuilder> {
         let u = Url::parse(address).ok().filter(|u| u.has_host()).ok_or_else(|| said!("invalid_address"))?;
         let port = port_of(&u);
         if let Some(ip) = literal(&u)
@@ -119,7 +131,7 @@ impl Clients {
             refuse!("this_address_leads_inside_the_server");
         }
         let here = self.doors.contains(&port) && u.host_str().is_some_and(|h| matches!(h, "localhost" | "[::1]") || h.starts_with("127."));
-        Ok(if here { &self.here } else { &self.far }.request(method, u))
+        Ok(if here { &self.here } else { with }.request(method, u))
     }
 }
 

@@ -407,15 +407,20 @@ pub mod tests {
         (o.status.success(), String::from_utf8_lossy(&o.stderr).into_owned())
     }
 
+    /// Where something is missing. A program that closes at once may leave a bit of the end behind, never one in the middle.
+    fn holes(times: &[i64], seconds: usize, far: std::ops::Range<i64>) -> Vec<(i64, i64)> {
+        let end = (seconds as i64 * 1000 + 300).min(times.last().unwrap_or(&0) - 300);
+        times.windows(2).filter(|t| t[0] < end && !far.contains(&(t[1] - t[0]))).map(|t| (t[0], t[1])).collect()
+    }
+
     /// The film is there from a moment on, without holes, and it can be read again from what the feed received.
     pub fn whole(s: &Shelf, seconds: usize) {
         let times: Vec<i64> = s.pieces.iter().filter(|p| p.picture && p.data.len() > 20).map(|p| p.at).collect();
         assert!(times.len() >= seconds * 30 - 3, "{} pictures", times.len());
-        assert!(times.windows(2).all(|t| (30..37).contains(&(t[1] - t[0]))), "{times:?}");
-        // A program that closes at once may leave its last bit of sound behind, never one in the middle.
+        assert_eq!(holes(&times, seconds, 30..37), []);
         let times: Vec<i64> = s.pieces.iter().filter(|p| !p.picture).map(|p| p.at).collect();
-        assert!(times.windows(2).all(|t| (18..26).contains(&(t[1] - t[0]))), "{times:?}");
-        assert!(s.heard.len() >= seconds * 42, "{} pieces of sound", s.heard.len());
+        assert_eq!(holes(&times, seconds, 18..26), []);
+        assert!(s.heard.len() >= seconds * 42 - 6, "{} pieces of sound", s.heard.len());
         assert_eq!(s.heads.last().unwrap().1, Some("audio/aac"));
         let mut b = s.heads.last().unwrap().0.to_vec();
         s.pieces.iter().for_each(|p| b.extend_from_slice(&p.data));

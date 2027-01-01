@@ -1,0 +1,20 @@
+{
+  "id": "earthquakes",
+  "name": "Earthquakes nearby",
+  "version": "1.0",
+  "description": "Every ten minutes it looks for the earthquakes of the last day around your town, and keeps the text of an announcement up to date. The data come from the United States Geological Survey.",
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "wants": { "actions": ["playlists"] },
+  "hosts": ["earthquake.usgs.gov"],
+  "when": ["button"],
+  "minutes": 10,
+  "settings": [
+    { "key": "latitude", "label": "Latitude", "type": "number", "default": "41.1" },
+    { "key": "longitude", "label": "Longitude", "type": "number", "default": "16.9" },
+    { "key": "km", "label": "How far, in km", "type": "number", "default": "200" },
+    { "key": "magnitude", "label": "From this magnitude up", "type": "number", "default": "3" },
+    { "key": "announcement", "label": "Name of the announcement", "type": "text", "help": "It is turned on when there is something to say, and off when there is not. Empty: it only writes here." },
+    { "key": "text", "label": "What to say", "type": "text", "default": "An earthquake of magnitude {magnitude} was recorded {place}." }
+  ]
+}

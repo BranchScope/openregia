@@ -82,6 +82,6 @@ async fn what_goes_in_comes_out() {
         User Role RolePermission Session ApiKey Passkey SignIn Identity LoginToken SettingRow AuditLog StorageLocation Mount HlsStream Relay TrackLyrics UnprocessableMedia CustomField Playlist
         PlaylistMedia PlaylistFolder Clock Rundown Goal Gift GiftDoor Computer Streamer Feed PhoneLine ScheduleItem LiveSession QueueItem SongHistory SongRequest SongVote Campaign
         Announcement StudioMessage Pad Shift DjChat Automation Alarm Listener Analytics Webhook LiveVideo ViewerSample ChartWeek GivenShow TakenShow Quiz QuizAnswer BotAccount BotCall
-        SftpUser Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch
+        SftpUser Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch Extension ExtensionProgram ExtensionNote
     ];
 }

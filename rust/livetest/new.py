@@ -1,4 +1,4 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions"""
 from lib import *
 c=admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
@@ -77,6 +77,50 @@ elif part=="fence": # a station with limits, in somebody else's hands
         if x["email"].endswith("@radio.example"): c.delete(f"/api/users/{x['id']}")
     for x in c.get("/api/roles"):
         if "Guest radio" in x["name"]: c.delete(f"/api/roles/{x['id']}")
+    done()
+elif part=="extensions": # small programs of others, each inside what was allowed: the packages are those of samples/extensions/dist
+    import io,zipfile,urllib.request
+    X="/api/extensions"; BUTTON={"station_id":next(x["id"] for x in c.get("/api/stations") if x["short_name"]=="demo")}
+    for x in c.get(X): c.delete(f"{X}/{x['id']}")
+    def package(name,**more): # one of the samples, which says something else about itself
+        z=zipfile.ZipFile(f"/t/{name}.zip"); a=json.loads(z.read("extension.json")); a.update(more); o=io.BytesIO()
+        with zipfile.ZipFile(o,"w",zipfile.ZIP_DEFLATED) as n: n.writestr("extension.json",json.dumps(a)); n.writestr("program.wasm",z.read("program.wasm"))
+        return o.getvalue()
+    def install(b): r=c.req("POST",X,raw=b); return c.status,r
+    def save(x,**more): r=c.put(f"{X}/{x['id']}",{"is_enabled":True,"stations":[],"settings":{},"agreed":x["about"]["version"],**more}); return c.status,r
+    def go(x): r=c.post(f"{X}/{x['id']}/run",BUTTON); return c.status,r
+    def log(x): return [l["text"] for l in c.get(f"{X}/{x['id']}/log")]
+    def wait(f,t=20):
+        e=time.time()+t
+        while time.time()<e:
+            v=f()
+            if v: return v
+            time.sleep(.3)
+    check("something else is not an extension",install(b"hello")[0]==400); check("nor one that says nonsense about itself",[install(package("jingle-record",**m))[0] for m in ({"id":"A B"},{"when":["always"]},{"hosts":["127.0.0.1"]},{"wants":{"actions":["fly"]}})]==[400]*4)
+    s,x=install(package("jingle-record")); check("one arrives",s==201 and x["waits"] and not x["is_enabled"] and x["asks"]==["Start, stop and skip tracks"],x)
+    check("before a yes it does nothing",go(x)[0]==400 and save(x,agreed="")[0]==400 and save(x,agreed="0.9")[0]==400)
+    m=c.get(S+"/media?flat=1")["files"]; jingle=m[0]
+    s,y=save(x,settings={"jingle":str(jingle["id"]),"least":"1"}); check("with a yes it works",s==200 and y["is_enabled"] and not y["waits"],y)
+    check("with nobody listening it has nothing to say",go(x)[0]==200 and log(x)==[],log(x))
+    def listen(): r=urllib.request.urlopen(f"http://{HOST}:8080/listen/demo/radio.mp3",timeout=20); r.read(4000); return r
+    a=listen(); check("somebody listens, and it starts by itself",wait(lambda: log(x))==["New record: 1 listeners. It was 0."],log(x))
+    check("the jingle is in the queue",wait(lambda: jingle["id"] in [q.get("media_id") for q in c.get(S+"/queue")["items"]] if isinstance(c.get(S+"/queue"),dict) else jingle["id"] in [q.get("media_id") for q in c.get(S+"/queue")]),str(c.get(S+"/queue"))[:300])
+    b=listen(); check("it remembers",bool(wait(lambda: "New record: 2 listeners. It was 1." in log(x))),log(x)); a.close(); b.close()
+    s,z=install(package("jingle-record",version="1.1")); check("a new version goes on",s==201 and z["is_enabled"] and not z["waits"] and z["settings"]["least"]=="1",z)
+    s,z=install(package("jingle-record",version="1.2",wants={"actions":["broadcast","media"]})); check("one that asks for more stops, and waits",s==201 and not z["is_enabled"] and z["waits"],z)
+    c.delete(f"{X}/{x['id']}"); check("removed, it leaves nothing",c.get(X)==[])
+    t=install(package("clean-titles"))[1]; old=jingle["title"].split(" (")[0]; c.put(f"{S}/media/{jingle['id']}",{"title":old+" (Official Video) [HD]"})
+    title=lambda: c.get(f"{S}/media/{jingle['id']}")["title"]
+    save(t); r=go(t); check("one in TypeScript, on trial",r[0]==200 and f"{old} (Official Video) [HD] → {old}" in log(t) and title()!=old,(r,log(t)))
+    save(t,settings={"try":"false"}); r=go(t); check("and then for real",r[0]==200 and title()==old,(r,log(t),title()))
+    n=install(package("clean-titles",id="only-looks",wants={"reads":True,"actions":["media"]}))[1]; c.put(f"{S}/media/{jingle['id']}",{"title":old+" (Official Video)"}); save(n,settings={"try":"false"}); r=go(n)
+    check("one that may only read changes nothing",r[0]==400 and title()!=old and any("read" in l for l in log(n)),(r,log(n))); c.put(f"{S}/media/{jingle['id']}",{"title":old})
+    n=install(package("clean-titles",id="nothing",wants={}))[1]; save(n); r=go(n); check("one that asked for nothing sees nothing",r[0]==400 and any("permission" in l for l in log(n)),(r,log(n)))
+    n=install(package("clean-titles",id="elsewhere"))[1]; s,_=save(n,stations=[999999]); check("a station that does not exist is not all of them",s==404)
+    e=install(package("earthquakes",hosts=["data.example.com"]))[1]; save(e); r=go(e); check("one in Go speaks only with who it said",r[0]==400 and any("earthquake.usgs.gov" in l for l in log(e)),(r,log(e)))
+    n=install(package("clean-titles",id="listens",when=["request","message"]))[1]; save(n); before=len(log(n))
+    c.put(S,{"enable_messages":True}); p=C(); p.post("/api/public/demo/messages",{"name":"Anna","text":"Hello from Bari"}); check("a message for the studio starts one",p.status in (200,201,204) and bool(wait(lambda: len(log(n))>before)),(p.status,log(n)))
+    for y in c.get(X): c.delete(f"{X}/{y['id']}")
     done()
 elif part=="ways": # a make-believe service on this computer: it says whatever the test wants it to say
     import base64, hashlib, hmac, http.server, threading

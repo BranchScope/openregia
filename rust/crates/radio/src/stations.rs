@@ -194,6 +194,7 @@ impl App {
 
 /// What belongs to a station and goes away with it.
 const OF_A_STATION: &[&str] = &[
+    "extension_notes",
     "queue_items",
     "playlists",
     "live_sessions",

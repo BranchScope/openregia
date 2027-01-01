@@ -80,6 +80,7 @@ const FieldsPage = page(system, 'FieldsPage')
 const StatusPage = page(system, 'StatusPage')
 const MovePage = page(() => import('./pages/move'), 'MovePage')
 const UpdatesPage = page(() => import('./pages/updates'), 'UpdatesPage')
+const ExtensionsPage = page(() => import('./pages/extensions'), 'ExtensionsPage')
 const AuditPage = page(system, 'AuditPage')
 const UsersPage = page(() => import('./pages/users'), 'UsersPage')
 const account = () => import('./pages/account')
@@ -261,6 +262,7 @@ export function Manage() {
           <Route path="/system/standby" element={<StandbyPage />} />
           <Route path="/system/fields" element={<FieldsPage />} />
           <Route path="/system/status" element={<StatusPage />} />
+          <Route path="/system/extensions" element={<ExtensionsPage />} />
           <Route path="/system/updates" element={<UpdatesPage />} />
           <Route path="/system/activity" element={<AuditPage />} />
           <Route path="/account" element={<AccountPage />} />

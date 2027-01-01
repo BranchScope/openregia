@@ -1,0 +1,17 @@
+[package]
+name = "extension"
+description = "Runs the small programs that others have written, each in a room of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+wasmi = { version = "1", default-features = false, features = ["std", "simd"] }
+
+[dev-dependencies]
+wat = "1"
+
+[lints]
+workspace = true

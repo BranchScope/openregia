@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -440,6 +440,7 @@ export function SystemShell() {
             { to: '/system/backups', label: t('backups'), icon: <Archive />, show: has('backups') },
             { to: '/system/standby', label: t('standby_server'), icon: <LifeBuoy />, show: me.user.is_admin },
             { to: '/system/fields', label: t('custom_fields'), icon: <Tags />, show: has('custom_fields') },
+            { to: '/system/extensions', label: t('extensions'), icon: <Blocks />, show: me.user.is_admin },
             { to: '/system/status', label: t('server_status'), icon: <Server />, show: has('logs') || has('settings') },
             { to: '/system/updates', label: t('updates'), icon: <Download />, show: me.user.is_admin },
             { to: '/system/activity', label: t('activity_log'), icon: <ScrollText />, show: has('logs') },

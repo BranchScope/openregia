@@ -2,6 +2,7 @@
 
 mod air;
 mod books;
+mod extensions;
 mod games;
 mod listeners;
 mod media;
@@ -14,6 +15,7 @@ mod video;
 
 pub use air::*;
 pub use books::*;
+pub use extensions::*;
 pub use games::*;
 pub use listeners::*;
 pub use media::*;
@@ -45,6 +47,6 @@ pub fn tables() -> Vec<(&'static str, &'static [Column])> {
         Clock Rundown Goal Gift GiftDoor Computer Streamer Feed PhoneLine ScheduleItem LiveSession QueueItem SongHistory SongRequest
         SongVote Campaign Announcement StudioMessage Pad Shift DjChat Automation Alarm
         Listener Analytics Webhook LiveVideo ViewerSample ChartWeek GivenShow TakenShow Quiz QuizAnswer BotAccount BotCall SftpUser
-        Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch
+        Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch Extension ExtensionProgram ExtensionNote
     ]
 }

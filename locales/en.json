@@ -2409,7 +2409,19 @@
     "station_manager_of_station": "Manager of {station}",
     "station_is_yours": "{station} is yours to manage",
     "hi_name_station_is_yours": "Hi {name},\n\nfrom now on you manage {station}. Open this address to choose a password and come in:\n\n{address}\n\nThe address works for 7 days.",
-    "hi_name_station_is_yours_too": "Hi {name},\n\nfrom now on you manage {station} too. You find it among your stations when you sign in:\n\n{address}"
+    "hi_name_station_is_yours_too": "Hi {name},\n\nfrom now on you manage {station} too. You find it among your stations when you sign in:\n\n{address}",
+    "say_yes_first_to_what_it": "Say yes first to what it asks for",
+    "another_version_has_arrived_in_the": "Another version has arrived in the meantime: open it again and read what it asks for",
+    "extension_json_is_wrong": "Something is wrong in its extension.json: {what}",
+    "this_is_not_an_extension": "This is not an extension: a .zip with extension.json and program.wasm is needed",
+    "its_program_does_not_work_here": "Its program can't run here: {why}",
+    "this_extension_may_not_speak_with": "This extension was not allowed to speak with {host}",
+    "whoever_installed_it_is_no_longer": "Whoever said yes to this extension is no longer here. Open it and save it again",
+    "it_worked_too_long_and_was_stopped": "It worked too long and was stopped",
+    "it_asked_for_too_much_memory": "It asked for too much memory and was stopped",
+    "it_took_more_than_a_minute": "It took more than a minute and was stopped",
+    "it_ended_with_error_n": "It ended with an error (code {n})",
+    "it_broke": "It stopped because of a fault of its own: {why}"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -2586,7 +2598,13 @@
     "link_an_account_of_another_service": "Link an account of another service",
     "unlink_an_account_of_another_service": "Unlink an account of another service",
     "what_the_station_takes_and_may_take": "What the station takes and may take",
-    "give_the_station_to_somebody": "Give the station to somebody"
+    "give_the_station_to_somebody": "Give the station to somebody",
+    "installed_extensions": "Installed extensions",
+    "install_an_extension_from_its_package": "Install an extension, or its new version, from its package",
+    "choose_what_an_extension_may_do": "Choose what an extension may do, where, and its settings",
+    "remove_an_extension": "Remove an extension",
+    "what_an_extension_has_written": "What an extension has written lately",
+    "run_an_extension_now": "Run an extension now"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -4846,5 +4864,29 @@
     "drag_the_pieces_where_you_want": "Drag the pieces where you want them. Pull the white dot to make one larger or smaller.",
     "back_to_the_usual_places": "Back to the usual places",
     "next_track": "Next track"
+  },
+  "extensions": {
+    "extensions": "Extensions",
+    "small_programs_that_add_what_openregia": "Small programs that add what OpenRegia does not do. You find them around or write them yourself, and each sees and does only what you allow.",
+    "install_from_a_file": "Install from a file",
+    "no_extensions": "No extensions",
+    "an_extension_sees_and_does_only": "An extension is a .zip file. Before it starts you read what it asks for, and you say yes or no. It never sees passwords, files or other stations.",
+    "name_version_is_installed": "{name} {version} is installed",
+    "waits_for_your_yes": "Waits for your yes",
+    "what_it_asks_for": "What it asks for",
+    "run_it_now": "Run it now",
+    "its_settings_go_with_it_what": "Its settings go with it. What it has already done stays.",
+    "what_it_has_written": "What it has written",
+    "allow_and_save": "Allow and save",
+    "what_it_may_do": "What it may do",
+    "nothing_it_only_sees_what_is": "Nothing: it only sees what is on air",
+    "it_only_reads_and_changes_nothing": "It only reads, and changes nothing.",
+    "who_it_speaks_with": "Who it speaks with",
+    "nobody_outside_this_server": "Nobody outside this server",
+    "when_it_starts": "When it starts",
+    "when_you_press_the_button": "when you press the button on this page",
+    "it_works_in_your_name_and": "It works in your name, and never does more than you can. If a new version asks for more, it stops and waits for another yes.",
+    "off_it_starts_only_with_the": "Off, it starts only with the button.",
+    "where_it_works": "Where it works"
   }
 }

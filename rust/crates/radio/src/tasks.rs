@@ -67,6 +67,10 @@ fn tasks() -> Vec<Task> {
             Ok(())
         }),
         task(1, 0, "the automations by the clock", |a| async move { a.run_clocks().await }),
+        task(1, 0, "the extensions by the clock", |a| async move {
+            a.extend_by_clock();
+            Ok(())
+        }),
         task(1, 0, "the alarms", |a| async move { a.ring().await }),
         task(1, 0, "the alerts of the shows", |a| async move { a.alert_shows().await }),
         task(1, 0, "the posters of the shows", |a| async move { a.announce_shows().await }),

@@ -2445,7 +2445,19 @@
     "station_manager_of_station": "",
     "station_is_yours": "",
     "hi_name_station_is_yours": "",
-    "hi_name_station_is_yours_too": ""
+    "hi_name_station_is_yours_too": "",
+    "say_yes_first_to_what_it": "",
+    "another_version_has_arrived_in_the": "",
+    "extension_json_is_wrong": "",
+    "this_is_not_an_extension": "",
+    "its_program_does_not_work_here": "",
+    "this_extension_may_not_speak_with": "",
+    "whoever_installed_it_is_no_longer": "",
+    "it_worked_too_long_and_was_stopped": "",
+    "it_asked_for_too_much_memory": "",
+    "it_took_more_than_a_minute": "",
+    "it_ended_with_error_n": "",
+    "it_broke": ""
   },
   "api_reference": {
     "change_the_settings": "Изменить настройки",
@@ -2622,7 +2634,13 @@
     "link_an_account_of_another_service": "",
     "unlink_an_account_of_another_service": "",
     "what_the_station_takes_and_may_take": "",
-    "give_the_station_to_somebody": ""
+    "give_the_station_to_somebody": "",
+    "installed_extensions": "",
+    "install_an_extension_from_its_package": "",
+    "choose_what_an_extension_may_do": "",
+    "remove_an_extension": "",
+    "what_an_extension_has_written": "",
+    "run_an_extension_now": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Ваша станция на других платформах: уведомления, видеотрансляции, звонки.",
@@ -4903,5 +4921,29 @@
     "drag_the_pieces_where_you_want": "Перетащите элементы куда нужно. Потяните белую точку, чтобы изменить размер.",
     "back_to_the_usual_places": "Вернуть обычное расположение",
     "next_track": "Следующий трек"
+  },
+  "extensions": {
+    "extensions": "",
+    "small_programs_that_add_what_openregia": "",
+    "install_from_a_file": "",
+    "no_extensions": "",
+    "an_extension_sees_and_does_only": "",
+    "name_version_is_installed": "",
+    "waits_for_your_yes": "",
+    "what_it_asks_for": "",
+    "run_it_now": "",
+    "its_settings_go_with_it_what": "",
+    "what_it_has_written": "",
+    "allow_and_save": "",
+    "what_it_may_do": "",
+    "nothing_it_only_sees_what_is": "",
+    "it_only_reads_and_changes_nothing": "",
+    "who_it_speaks_with": "",
+    "nobody_outside_this_server": "",
+    "when_it_starts": "",
+    "when_you_press_the_button": "",
+    "it_works_in_your_name_and": "",
+    "off_it_starts_only_with_the": "",
+    "where_it_works": ""
   }
 }

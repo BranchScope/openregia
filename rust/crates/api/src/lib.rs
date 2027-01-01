@@ -11,6 +11,7 @@ mod crud;
 mod ctx;
 mod djs;
 mod events;
+mod extensions;
 mod feeds;
 mod find;
 mod games;
@@ -302,6 +303,7 @@ impl Server {
             stage::routes,
             passkeys::routes,
             sign_ins::routes,
+            extensions::routes,
             bots::routes,
             remote::routes,
             shared::routes,
@@ -326,6 +328,7 @@ impl Server {
 
     /// What goes on by itself, next to the requests.
     pub fn start(self: &Arc<Self>) {
+        self.app.set_inside(extensions::Door(Arc::downgrade(self)));
         tokio::spawn(self.clone().listen_telegram());
         tokio::spawn(self.clone().follow_on_air());
     }

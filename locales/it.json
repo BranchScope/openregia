@@ -2409,7 +2409,19 @@
     "station_manager_of_station": "Gestore di {station}",
     "station_is_yours": "{station} è affidata a te",
     "hi_name_station_is_yours": "Ciao {name},\n\nda ora gestisci {station}. Apri questo indirizzo per scegliere la password ed entrare:\n\n{address}\n\nL'indirizzo vale 7 giorni.",
-    "hi_name_station_is_yours_too": "Ciao {name},\n\nda ora gestisci anche {station}. La trovi tra le tue stazioni quando entri:\n\n{address}"
+    "hi_name_station_is_yours_too": "Ciao {name},\n\nda ora gestisci anche {station}. La trovi tra le tue stazioni quando entri:\n\n{address}",
+    "say_yes_first_to_what_it": "Prima di' sì a quello che chiede",
+    "another_version_has_arrived_in_the": "Nel frattempo è arrivata un'altra versione: riaprila e leggi che cosa chiede",
+    "extension_json_is_wrong": "C'è qualcosa di sbagliato nel suo extension.json: {what}",
+    "this_is_not_an_extension": "Questa non è un'estensione: serve un .zip con extension.json e program.wasm",
+    "its_program_does_not_work_here": "Il suo programma qui non può girare: {why}",
+    "this_extension_may_not_speak_with": "Questa estensione non ha il permesso di parlare con {host}",
+    "whoever_installed_it_is_no_longer": "Chi ha detto sì a questa estensione non c'è più. Aprila e salvala di nuovo",
+    "it_worked_too_long_and_was_stopped": "Ha lavorato troppo a lungo ed è stata fermata",
+    "it_asked_for_too_much_memory": "Ha chiesto troppa memoria ed è stata fermata",
+    "it_took_more_than_a_minute": "Ci ha messo più di un minuto ed è stata fermata",
+    "it_ended_with_error_n": "È finita con un errore (codice {n})",
+    "it_broke": "Si è fermata per un suo difetto: {why}"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -2586,7 +2598,13 @@
     "link_an_account_of_another_service": "Collega un account di un altro servizio",
     "unlink_an_account_of_another_service": "Scollega un account di un altro servizio",
     "what_the_station_takes_and_may_take": "Quanto occupa e quanto può occupare la stazione",
-    "give_the_station_to_somebody": "Affida la stazione a qualcuno"
+    "give_the_station_to_somebody": "Affida la stazione a qualcuno",
+    "installed_extensions": "Estensioni installate",
+    "install_an_extension_from_its_package": "Installa un'estensione, o la sua nuova versione, dal suo pacchetto",
+    "choose_what_an_extension_may_do": "Scegli che cosa può fare un'estensione, dove, e le sue impostazioni",
+    "remove_an_extension": "Togli un'estensione",
+    "what_an_extension_has_written": "Che cosa ha scritto di recente un'estensione",
+    "run_an_extension_now": "Avvia subito un'estensione"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -4846,5 +4864,29 @@
     "drag_the_pieces_where_you_want": "Trascina i pezzi dove li vuoi. Tira il pallino bianco per ingrandirli o rimpicciolirli.",
     "back_to_the_usual_places": "Torna alle posizioni di sempre",
     "next_track": "Prossimo brano"
+  },
+  "extensions": {
+    "extensions": "Estensioni",
+    "small_programs_that_add_what_openregia": "Piccoli programmi che aggiungono quello che OpenRegia non fa. Si trovano in giro o si scrivono da sé, e ognuno vede e fa solo quello che gli permetti.",
+    "install_from_a_file": "Installa da un file",
+    "no_extensions": "Nessuna estensione",
+    "an_extension_sees_and_does_only": "Un'estensione è un file .zip. Prima che parta leggi che cosa chiede, e dici sì o no. Non vede mai password, file o altre stazioni.",
+    "name_version_is_installed": "{name} {version} è installata",
+    "waits_for_your_yes": "Aspetta il tuo sì",
+    "what_it_asks_for": "Che cosa chiede",
+    "run_it_now": "Avviala ora",
+    "its_settings_go_with_it_what": "Se ne vanno anche le sue impostazioni. Quello che ha già fatto resta.",
+    "what_it_has_written": "Che cosa ha scritto",
+    "allow_and_save": "Permetti e salva",
+    "what_it_may_do": "Che cosa può fare",
+    "nothing_it_only_sees_what_is": "Niente: vede solo che cosa è in onda",
+    "it_only_reads_and_changes_nothing": "Legge soltanto, e non cambia niente.",
+    "who_it_speaks_with": "Con chi parla",
+    "nobody_outside_this_server": "Nessuno fuori da questo server",
+    "when_it_starts": "Quando parte",
+    "when_you_press_the_button": "quando premi il pulsante in questa pagina",
+    "it_works_in_your_name_and": "Lavora a nome tuo, e non fa mai più di quello che puoi fare tu. Se una nuova versione chiede di più, si ferma e aspetta un altro sì.",
+    "off_it_starts_only_with_the": "Spenta, parte solo con il pulsante.",
+    "where_it_works": "Dove lavora"
   }
 }

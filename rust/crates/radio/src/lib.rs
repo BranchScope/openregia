@@ -22,6 +22,7 @@ mod credits;
 mod demo;
 pub mod engine;
 mod error;
+pub mod extensions;
 pub mod feed;
 mod fence;
 mod films;
@@ -176,6 +177,7 @@ pub struct App {
     push: push::Push,
     telegram: telegram::Telegram,
     autos: automations::Automations,
+    exts: extensions::Extensions,
     lookups: credits::Lookups,
     moving: transfer::Transfers,
     lines: line::Lines,
@@ -270,6 +272,7 @@ impl App {
             push: Default::default(),
             telegram: Default::default(),
             autos: Default::default(),
+            exts: Default::default(),
             lookups: Default::default(),
             moving: Default::default(),
             lines: Default::default(),
@@ -396,6 +399,7 @@ impl App {
 
     /// Starts everything.
     pub async fn start(&self) -> Result<()> {
+        self.load_extensions().await?;
         let ids: Vec<i64> = self.db.list("SELECT id FROM stations ORDER BY id", &[]).await?;
         for id in &ids {
             let e = self.engine(*id);

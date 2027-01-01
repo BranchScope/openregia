@@ -15,6 +15,8 @@ The pages, the addresses, the music and the settings are the ones you know. What
 - 👥 **[A station for somebody else](docs/hosting.md)**: give it to whoever you like, with limits on space, listeners, quality, bandwidth, memory and processors, and with a domain of its own
 - 🔑 **[Sign in with Google, Keycloak or Authentik](docs/accounts.md#sign-in-with-google-keycloak-or-authentik)**, next to the password
 - 🗝️ **[API keys made to measure](docs/accounts.md#api-keys)**: each with its permissions, its stations and its end. A program can read the tracks and nothing else
+- 🧩 **[Extensions](docs/extensions.md)**: small programs that add what is missing, written by anybody in Rust, Go or TypeScript. You read what each asks for, and it does only what you allow
+- 🔔 Integrations can tell of a track request and of a message for the studio: you could choose them in 1.x too, but they never left
 - 🔎 Programs that use the API find the same answers: we asked 1.10.3 and 2.0.0 more than 800 questions, on copies of the same radio
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.

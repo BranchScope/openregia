@@ -81,6 +81,7 @@ impl App {
     /// Tells the studio that somebody wrote or talked.
     pub async fn new_message(&self, m: &StudioMessage) {
         self.bus.tell(m.station_id, "message", m, false);
+        self.fire(m.station_id, "message", None).await;
         if !m.writing {
             self.tell_message(m).await;
         }

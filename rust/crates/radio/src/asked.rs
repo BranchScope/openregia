@@ -14,6 +14,7 @@ impl Engine {
         self.app.db.run(sql, &[&self.id, &id]).await?;
         self.mark_dirty().await;
         self.app.bus.tell(self.id, "request", &(), false);
+        self.app.fire(self.id, "request", None).await;
         Ok(())
     }
 

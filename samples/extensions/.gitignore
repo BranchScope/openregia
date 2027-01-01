@@ -1,0 +1,3 @@
+dist/
+program.wasm
+target/
