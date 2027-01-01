@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -13,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -38,6 +38,7 @@ type Live struct {
 	Held       float64     // seconds of reserve before it goes on air: see Line
 	cut        atomic.Bool // see CanReturn
 	shut       atomic.Bool // somebody closed it: see closedByOthers
+	unheard    atomic.Bool // see hearing
 
 	mu     sync.Mutex
 	title  string
@@ -193,6 +194,8 @@ func liveExt(ct string) string {
 	switch {
 	case strings.Contains(ct, "ogg"), strings.Contains(ct, "opus"):
 		return "ogg"
+	case strings.Contains(ct, "matroska"):
+		return "mka"
 	case strings.Contains(ct, "aac"):
 		return "aac"
 	case strings.Contains(ct, "flac"):
@@ -292,6 +295,8 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		}
 	}
 
+	go e.hearing(l, stop)
+
 	timeout := time.Duration(max(st.Broadcast.DJTimeout, 5)) * time.Second
 	data := make(chan []byte, 64)
 	go func() {
@@ -312,6 +317,9 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		}
 	}()
 	reason := "disconnected"
+	head := beginningOf(ctype)
+	back := make(chan net.Conn, 1)
+	away := false // the audio engine is starting again: what arrives goes only in the recording
 	idle := time.NewTimer(timeout)
 	long := time.AfterFunc(longLive, func() { e.AfterLive(l, false) })
 	defer long.Stop()
@@ -327,16 +335,25 @@ loop:
 			if rec != nil {
 				rec.in <- b
 			}
-			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
-			if _, err := hb.Write(b); err != nil {
-				// Liquidsoap restarted during the live show: hook up again without kicking the DJ out.
-				hb.Close()
-				if hb, err = e.redialHarbor(ctype, st.HarborPass, stop); err != nil {
-					reason = "was disconnected: the audio engine isn't responding"
-					l.cut.Store(true)
-					break loop
-				}
+			head.see(b)
+			if away {
+				continue
 			}
+			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			if _, err := hb.Write(b); err != nil { // hook up again without kicking the DJ out
+				hb.Close()
+				away = true
+				go func() { back <- e.redialHarbor(ctype, st.HarborPass, stop) }()
+			}
+		case c := <-back:
+			if away = false; c == nil {
+				reason = "was disconnected: the audio engine isn't responding"
+				l.cut.Store(true)
+				break loop
+			}
+			hb = c
+			_ = hb.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			_, _ = hb.Write(head.again())
 		case <-idle.C:
 			reason = fmt.Sprintf("sent no audio for %s", timeout)
 			break loop
@@ -349,6 +366,13 @@ loop:
 	l.close()
 	long.Stop()
 	hb.Close()
+	if away {
+		go func() {
+			if c := <-back; c != nil {
+				c.Close()
+			}
+		}()
+	}
 	release()
 	e.closeSong()
 	if l.Resumes() { // in case the audio engine does not say that it is back
@@ -408,8 +432,15 @@ func (e *Engine) saveRecording(sess *model.LiveSession, s *model.Streamer, tmp, 
 		os.Remove(tmp)
 		return nil
 	}
+	src := tmp
+	if ext == "mka" { // the same sound, in the file that every player reads
+		if to := filepath.Join(filepath.Dir(tmp), "wrap-"+filepath.Base(tmp)+".ogg"); audio.Rewrap(tmp, to) == nil {
+			defer os.Remove(to)
+			src, ext = to, "ogg"
+		}
+	}
 	p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+"."+ext)
-	err = e.app.keep(leftover{e.id, sess.ID, "recording", p}, tmp)
+	err = e.app.keep(leftover{e.id, sess.ID, "recording", p}, src)
 	if err != nil {
 		slog.Error("recording not saved", "station", e.id, "err", err)
 		e.logf("Recording not saved: %v", err)
@@ -446,18 +477,51 @@ func (e *Engine) dialHarbor(ctype, pass string) (net.Conn, error) {
 	return nil, last
 }
 
-func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) (net.Conn, error) {
-	for range 8 {
+// hearing notices a sound that arrives and that the audio engine cannot read: the DJ thinks they are on air, and listeners hear the usual music.
+func (e *Engine) hearing(l *Live, stop <-chan struct{}) {
+	t := time.NewTicker(5 * time.Second)
+	defer t.Stop()
+	var was int64
+	for lost := 0; ; {
 		select {
 		case <-stop:
-			return nil, errors.New("stopped")
+			return
+		case <-t.C:
+		}
+		n := l.Bytes.Load()
+		came := n - was
+		was = n
+		if came < 4<<10 { // it is the line
+			continue
+		}
+		switch a, err := e.command("openregia.heard"); {
+		case err != nil: // it is starting again
+			continue
+		case strings.TrimSpace(a) == "false":
+			lost++
+		default:
+			lost = 0
+		}
+		if l.unheard.Swap(lost > 2) != (lost > 2) && lost > 2 {
+			e.logf("Live: %s is connected, but the audio engine cannot read what they send", l.Name)
+			e.app.Bus.Publish(e.id, "live", nil, false)
+		}
+	}
+}
+
+// redialHarbor waits for the audio engine to come back, and gives nil if it does not.
+func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) net.Conn {
+	for end := time.Now().Add(2 * time.Minute); time.Now().Before(end); {
+		select {
+		case <-stop:
+			return nil
 		default:
 		}
 		if c, err := e.dialHarbor(ctype, pass); err == nil {
-			return c, nil
+			return c
 		}
 	}
-	return nil, i18n.Err("the_audio_engine_didnt_come_back")
+	return nil
 }
 
 // SetLiveTitle records the track announced by the DJ. If the program sends no titles, the

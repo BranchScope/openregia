@@ -76,6 +76,7 @@ type Engine struct {
 	runHash   string
 	startedAt time.Time
 	restarts  int
+	inARow    int  // the times it stopped without staying up for a while
 	plain     bool // the station's own Liquidsoap code stopped it twice: it goes on without
 	lastErr   string
 	exited    chan struct{}
@@ -388,7 +389,10 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 			e.lastErr = i18n.Note("on_air_without_your_liquidsoap_code")
 		}
 	}
-	n := e.restarts
+	if e.inARow++; up > 5*time.Minute {
+		e.inARow = 1
+	}
+	n := e.inARow
 	e.pmu.Unlock()
 	if !e.gone.Load() && e.away.Load() == nil { // for who listens it goes on
 		e.closeSong()
@@ -397,12 +401,8 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	if !again {
 		return
 	}
-	delay := time.Duration(min(2<<min(n, 4), 30)) * time.Second
-	if up > 5*time.Minute {
-		delay = time.Second
-	}
 	select {
-	case <-time.After(delay):
+	case <-time.After(time.Duration(min(1<<min(n-1, 5), 30)) * time.Second): // 1, 2, 4… the radio is silent meanwhile
 	case <-e.quit:
 		return
 	}

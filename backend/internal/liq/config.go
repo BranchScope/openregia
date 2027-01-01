@@ -400,6 +400,7 @@ def openregia_refresh(_) =
   "OK"
 end
 server.register(namespace="openregia", "refresh", openregia_refresh)
+server.register(namespace="openregia", "heard", fun(_) -> string(source.is_ready(live)))
 server.register(namespace="openregia", "resume", fun(v) -> begin openregia_resume := v == "on" "OK" end)
 server.register(namespace="openregia", "leave", fun(_) -> begin openregia_leave() "OK" end)
 server.register(namespace="openregia", "prepared", fun(_) -> string(list.length(autodj_queue.queue())))
