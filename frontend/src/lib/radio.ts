@@ -64,6 +64,7 @@ class RadioPlayer {
   private seen = { t: -1, at: 0 }
   private subs = new Set<() => void>()
   private quiet = 0
+  private fading = 0
   private chase: Chase | null = null
   private feed: Feed | null = null
   private native = !canFeed()
@@ -240,7 +241,7 @@ class RadioPlayer {
     this.from = null
     this.want = true
     this.tries = 0
-    this.el.volume = this.s.volume
+    this.stay()
     this.set({ file: null, time: 0, length: 0, past: false })
     void this.connect()
   }
@@ -295,7 +296,7 @@ class RadioPlayer {
     this.clear()
     clearTimeout(this.timer)
     this.el.src = f.url
-    this.el.volume = this.s.volume
+    this.stay()
     this.set({ file: f, state: 'wait', time: 0, length: 0, past: false })
     this.info(f)
     this.start()
@@ -319,6 +320,7 @@ class RadioPlayer {
     clearTimeout(this.timer)
     this.clear()
     this.home = null
+    this.stay()
     this.set({ state: 'off', file: null, sleepAt: null, time: 0, length: 0, past: false })
     this.cast.rest()
   }
@@ -328,19 +330,21 @@ class RadioPlayer {
     this.set({ volume: v })
   }
   sleep(min: number) {
+    this.stay()
     this.set({ sleepAt: min ? Date.now() + min * 60_000 : null })
   }
   private fade() {
-    const v = this.s.volume
     this.set({ sleepAt: null })
     let k = 20
-    const id = setInterval(() => {
-      this.el.volume = Math.max(0, (v * --k) / 20)
-      if (k > 0) return
-      clearInterval(id)
-      this.stop()
-      this.el.volume = v
+    this.fading = window.setInterval(() => {
+      if (--k) this.el.volume = (this.s.volume * k) / 20
+      else this.stop()
     }, 250)
+  }
+  /** It was going away: it stays. */
+  private stay() {
+    clearInterval(this.fading)
+    this.el.volume = this.s.volume
   }
   /** Title and cover on the lock screen and in the car. */
   info(info: Omit<Track, 'url'>) {
