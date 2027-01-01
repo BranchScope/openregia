@@ -83,6 +83,7 @@ Good to know:
 - The update **to** 1.11.0 is the last one that stops the sound: the carrier and nginx have to change too.
 - If a DJ is live at that moment, listeners hear the station's music until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
 - Listeners stay connected on all the addresses of port 8000, on HTTPS and on the public page. Those on the Shoutcast port and on relays of other stations connect again, as before.
+- It needs those few seconds of warning. If the program crashes, listeners connect again, as before.
 - It does not help if the whole machine restarts, or the power goes: for that there is the [standby server](standby-server.md).
 
 ### With a button

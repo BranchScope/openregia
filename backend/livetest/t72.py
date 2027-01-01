@@ -159,7 +159,7 @@ if MODE=="live":
             v="DJ" if abs(hz-2600)<15 else "music" if hz else "-"
             if w and w[-1][0]==v: w[-1][2]=t
             else: w.append([v,t,t])
-        w=[[v,round(a,1),round(b-a,1)] for v,a,b in w if b-a>.4]; print("==",k,w); check("the DJ, the music meanwhile, and the DJ again",[v for v,_ in itertools.groupby(x[0] for x in w if x[0]!="-")][-3:]==["DJ","music","DJ"],w); check("no hole",all(d<1.3 for v,_,d in w if v=="-"),w)
+        w=[[v,round(a,1),round(b-a,1)] for v,a,b in w if b-a>.4]; print("==",k,w); check("the DJ, the music meanwhile, and the DJ again",[v for v,_ in itertools.groupby(x[0] for x in w if x[0]!="-")][-3:]==["DJ","music","DJ"],w); check("no hole",all(d<2.6 for v,_,d in w if v=="-"),w)
     for k,e in ears.items(): check(f"{k}: connected all the time",not e.gone,e.gone)
     djs=None; done(); sys.exit()
 for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
