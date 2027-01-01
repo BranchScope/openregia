@@ -1,4 +1,4 @@
-import { X, Search, Check, Disc3, Copy, Loader2, Inbox } from 'lucide-react'
+import { X, Search, Check, ChevronRight, Disc3, Copy, Loader2, Inbox } from 'lucide-react'
 import { Children, cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactElement, ReactNode, SelectHTMLAttributes } from 'react'
 import { createPortal } from 'react-dom'
@@ -226,7 +226,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   )
 }
 
-export function SearchInput({ value, onChange, placeholder = t('search'), className }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string }) {
+export function SearchInput({ value, onChange, placeholder = t('search'), className, autoFocus }: { value: string; onChange: (v: string) => void; placeholder?: string; className?: string; autoFocus?: boolean }) {
   const [text, setT] = useState(value)
   useEffect(() => setT(value), [value])
   useEffect(() => {
@@ -237,7 +237,7 @@ export function SearchInput({ value, onChange, placeholder = t('search'), classN
   return (
     <div className={cx('relative', className)}>
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-      <input type="search" aria-label={placeholder} className="ctl pl-9" placeholder={placeholder} value={text} onChange={(e) => setT(e.target.value)} />
+      <input type="search" data-first={autoFocus || undefined} aria-label={placeholder} className="ctl pl-9" placeholder={placeholder} value={text} onChange={(e) => setT(e.target.value)} />
     </div>
   )
 }
@@ -645,6 +645,21 @@ export function Section({ title, intro, children }: { title: string; intro?: Rea
       <div className="flex max-w-3xl min-w-0 flex-col gap-5 [&>.justify-self-start]:self-start">{children}</div>
       </div>
     </section>
+  )
+}
+
+/** What few people need, one tap away. It starts open when something in it is already in use. */
+export function Fold({ title, note, open, children }: { title: ReactNode; note?: ReactNode; open?: boolean; children: ReactNode }) {
+  const [first] = useState(!!open)
+  return (
+    <details open={first} className="group rounded-ctl border border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-ctl px-3 py-2 text-sm font-semibold hover:bg-sunken/60 [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-4 shrink-0 text-muted transition group-open:rotate-90" />
+        <span>{title}</span>
+        {note && <span className="min-w-0 truncate font-normal text-muted">{note}</span>}
+      </summary>
+      <div className="grid gap-4 px-4 pt-1 pb-4">{children}</div>
+    </details>
   )
 }
 

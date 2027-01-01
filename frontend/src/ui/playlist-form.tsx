@@ -1,15 +1,16 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { plural, t } from '@/lib/i18n'
+import { useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { locale, plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { showHhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { Playlist } from '@/lib/types'
-import { Button, Choice, Field, FormDialog, IconButton, Input, NumberInput, Segmented, Select, Switch, Textarea, useForm } from '.'
+import type { Playlist, Slot } from '@/lib/types'
+import { Button, Choice, Field, Fold, FormDialog, IconButton, Input, Notice, NumberInput, Segmented, Select, Switch, Textarea, useForm } from '.'
 import { usePlaylists } from './tape'
 import { Smart } from './smart'
-import { ScheduleEditor, slotText } from './schedule-editor'
+import { ScheduleEditor, newSlot, slotText } from './schedule-editor'
 
 const COLORS = ['#2f6f73', '#c2553a', '#7a5195', '#b8860b', '#3b6fb6', '#8a4f6d', '#4f7a3a', '#a0522d']
 
@@ -25,7 +26,7 @@ export function whenText(p: Playlist): string {
           : p.type === 'advanced'
             ? t('managed_by_the_audio_code')
             : t('in_rotation')
-  if (!p.schedule.length) return p.type === 'default' ? t('when_all_day', { when: when }) : when
+  if (!p.schedule.length) return p.type === 'default' ? t('plays_all_day') : when
   if (p.schedule.length > 1) return t('when_in_n_time_slots', { when: when, n: p.schedule.length })
   const s = slotText(p.schedule[0])
   return p.type === 'default' ? s : `${when}, ${s.toLowerCase()}`
@@ -37,12 +38,104 @@ const blank: Partial<Playlist> = {
   mix: false, smart: { enabled: false, any: false, rules: [], limit: 0, sort: 'newest' },
 }
 
+type How = 'all' | 'hours' | 'often' | 'code'
+const howOf = (p: Playlist): How => (p.type === 'advanced' ? 'code' : p.type !== 'default' ? 'often' : p.schedule?.length ? 'hours' : 'all')
+
+/** The playlists that play when nothing else is planned. Those in a lineup only play from there. */
+export const allDay = (all: Playlist[], but?: number) =>
+  all.filter((x) => x.id !== but && x.is_enabled && x.type === 'default' && !x.schedule.length && !all.some((y) => y.is_enabled && y.source === 'group' && y.members?.some((m) => m.playlist_id === x.id)))
+/** "A, B and 3 others" */
+const named = (l: Playlist[]) => new Intl.ListFormat(locale).format(l.length > 4 ? [...l.slice(0, 3).map((x) => x.name), plural(l.length - 3, 'n_more_playlists')] : l.map((x) => x.name))
+
+/** What plays outside the hours of a playlist. */
+export function Rest({ all, but }: { all: Playlist[]; but?: number }) {
+  const l = allDay(all, but)
+  return l.length ? <p className="text-sm text-muted">{t('the_rest_of_the_time', { names: named(l) })}</p> : <Notice tone="amber">{t('nothing_the_rest_of_the_time')}</Notice>
+}
+
+function When({ f, all, kept }: { f: ReturnType<typeof useForm<Playlist>>; all: Playlist[]; kept: RefObject<Slot[]> }) {
+  const v = f.v
+  const how = howOf(v)
+  const others = allDay(all, v.id)
+  const sum = others.reduce((a, x) => a + Math.max(x.weight, 1), 0)
+  const choose = (x: How) => {
+    if (x === how) return
+    if (v.schedule?.length) kept.current = v.schedule
+    f.setV((o) => ({
+      ...o,
+      type: x === 'code' ? 'advanced' : x === 'often' ? 'per_songs' : 'default',
+      schedule: x === 'hours' ? (kept.current.length ? kept.current : [newSlot({ start_time: 2000, end_time: 2200 })]) : [],
+      ...(!o.id && { is_jingle: x === 'often' }), // what comes now and then is nearly always a jingle
+    }))
+  }
+  return (
+    <>
+      <Choice
+        value={how}
+        onChange={choose}
+        columns={2}
+        options={[
+          { value: 'all', label: t('plays_all_day'), help: t('plays_all_day_help') },
+          { value: 'hours', label: t('plays_at_certain_times'), help: t('plays_at_certain_times_help') },
+          { value: 'often', label: t('plays_now_and_then'), help: t('plays_now_and_then_help') },
+          { value: 'code', label: t('i_manage_it_in_the_audio'), help: t('available_as_a_source') },
+        ]}
+      />
+      {how === 'all' && (
+        <Field label={t('how_often_weight', { weight: v.weight })} help={others.length ? t('share_of_the_tracks', { percent: Math.round((100 * v.weight) / (v.weight + sum)), names: named(others) }) : t('the_only_one_all_day')}>
+          <input type="range" min={1} max={25} value={v.weight} onChange={(e) => f.set('weight', Number(e.target.value))} className="w-full max-w-sm accent-(--c-brand)" />
+        </Field>
+      )}
+      {how === 'often' && (
+        <>
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            <Field label={t('how_often')}>
+              <Select value={v.type} onChange={(e) => f.set('type', e.target.value as Playlist['type'])}>
+                <option value="per_songs">{t('one_every_so_many_tracks')}</option>
+                <option value="per_minutes">{t('one_every_so_many_minutes')}</option>
+                <option value="per_hour">{t('once_an_hour')}</option>
+              </Select>
+            </Field>
+            {v.type === 'per_songs' ? (
+              <Field label={t('every_how_many_tracks')}>
+                <NumberInput unit={t('tracks_lowercase')} min={1} {...f.num('per_songs')} />
+              </Field>
+            ) : v.type === 'per_minutes' ? (
+              <Field label={t('every_how_many_minutes')}>
+                <NumberInput unit="min" min={1} {...f.num('per_minutes')} />
+              </Field>
+            ) : (
+              <Field label={t('at_minute')} help={t('for_example_at_first_at_second', { first: showHhmm(900 + v.per_hour_minute), second: showHhmm(1000 + v.per_hour_minute) })}>
+                <NumberInput min={0} max={59} {...f.num('per_hour_minute')} />
+              </Field>
+            )}
+          </div>
+          <Switch {...f.flag('is_jingle')} label={t('theyre_jingles_or_announcements')} help={t('they_dont_appear_in_the_history')} />
+        </>
+      )}
+      {(how === 'often' || how === 'code') && <Switch checked={!!v.schedule?.length} onChange={(x) => f.set('schedule', x ? [newSlot()] : [])} label={t('plays_at_certain_times')} />}
+      {!!v.schedule?.length && <ScheduleEditor keep value={v.schedule} onChange={(x) => f.set('schedule', x)} />}
+      {how === 'hours' && (
+        <>
+          <Rest all={all} but={v.id} />
+          <Fold title={t('if_two_play_at_the_same_time')} note={t('weight_n', { n: v.weight })}>
+            <Field label={t('how_often_weight', { weight: v.weight })} help={t('they_take_turns_by_weight')}>
+              <input type="range" min={1} max={25} value={v.weight} onChange={(e) => f.set('weight', Number(e.target.value))} className="w-full max-w-sm accent-(--c-brand)" />
+            </Field>
+          </Fold>
+        </>
+      )}
+    </>
+  )
+}
+
 export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?: Partial<Playlist>; onClose: () => void; onSaved?: (id: number) => void; tab?: 'what' | 'when' | 'options' }) {
   const s = useStation()
   const qc = useQueryClient()
   const all = usePlaylists().data ?? []
   const f = useForm<Playlist>({ ...blank, color: COLORS[all.length % COLORS.length], ...p } as Playlist)
   const [tab, setTab] = useState(first)
+  const kept = useRef<Slot[]>([]) // the times, for who changes their mind and comes back
   const v = f.v
   const songs = all.filter((x) => x.source === 'songs' && x.id !== v.id)
   return (
@@ -162,48 +255,23 @@ export function PlaylistForm({ p, onClose, onSaved, tab: first = 'what' }: { p?:
               </Field>
             </div>
           )}
-        </>
-      )}
-      {tab === 'when' && (
-        <>
-          <Choice
-            value={v.type}
-            onChange={(x) => f.set('type', x)}
-            options={[
-              { value: 'default', label: t('in_rotation'), help: t('its_the_normal_programming_the_higher') },
-              { value: 'per_songs', label: t('one_every_so_many_tracks'), help: t('good_for_jingles') },
-              { value: 'per_minutes', label: t('one_every_so_many_minutes') },
-              { value: 'per_hour', label: t('once_an_hour'), help: t('at_an_exact_minute_news_time') },
-              { value: 'advanced', label: t('i_manage_it_in_the_audio'), help: t('available_as_a_source') },
-            ]}
-          />
-          {v.type === 'default' && (
-            <Field label={t('weight_weight', { weight: v.weight })} help={t('it_only_matters_compared')}>
-              <input type="range" min={1} max={25} value={v.weight} onChange={(e) => f.set('weight', Number(e.target.value))} className="w-full max-w-sm accent-(--c-brand)" />
-            </Field>
-          )}
-          {v.type === 'per_songs' && (
-            <Field label={t('every_how_many_tracks')} className="max-w-48">
-              <NumberInput unit={t('tracks_lowercase')} {...f.num('per_songs')} />
-            </Field>
-          )}
-          {v.type === 'per_minutes' && (
-            <Field label={t('every_how_many_minutes')} className="max-w-48">
-              <NumberInput unit="min" {...f.num('per_minutes')} />
-            </Field>
-          )}
-          {v.type === 'per_hour' && (
-            <Field label={t('at_minute')} help={t('for_example_at_first_at_second', { first: showHhmm(900 + v.per_hour_minute), second: showHhmm(1000 + v.per_hour_minute) })} className="max-w-56">
-              <NumberInput {...f.num('per_hour_minute')} />
-            </Field>
-          )}
-          <div className="grid gap-2">
-            <p className="text-sm font-semibold">{t('time_slots')}</p>
-            <p className="text-note leading-snug text-muted">{t('without_time_slots_the_playlist')}</p>
-            <ScheduleEditor value={v.schedule ?? []} onChange={(x) => f.set('schedule', x)} />
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-ctl bg-sunken px-4 py-2.5 text-sm">
+            <span>
+              <strong>{t('when_it_plays')}:</strong> {whenText(v)}
+            </span>
+            <Button
+              small
+              onClick={(e) => {
+                setTab('when')
+                e.currentTarget.form?.querySelector<HTMLElement>('[role=group] button:nth-child(2)')?.focus() // this one goes away
+              }}
+            >
+              {t('edit')}
+            </Button>
           </div>
         </>
       )}
+      {tab === 'when' && <When f={f} all={all} kept={kept} />}
       {tab === 'options' && (
         <div className="grid gap-3">
           <Switch {...f.flag('is_enabled')} label={t('on')} help={t('when_its_off_it_keeps')} />

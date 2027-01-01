@@ -594,7 +594,8 @@
     "keep_for_n": {
       "one": "Keep the chosen copy of {n} recording",
       "other": "Keep the chosen copies of {n} recordings"
-    }
+    },
+    "only_the_first_are_shown": "The first {n} of {total}: write a few words to find the others."
   },
   "my_account": {
     "my_profile": "My profile",
@@ -709,7 +710,8 @@
     "to_the_day": "To the day",
     "play_each_track_only_once_then": "Play each track only once, then go back to the rotation",
     "start_and_end_are_the_same": "Start and end are the same: the playlist starts at that time and is played once.",
-    "add_a_time_slot": "Add a time slot"
+    "add_a_time_slot": "Add a time slot",
+    "only_in_a_period": "Only in a period of the year"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Each DJ has their own credentials. When they connect, the regular programming gives way to the live show, then resumes automatically.",
@@ -881,7 +883,7 @@
     "the_round_starts_again": "The round starts again from the beginning",
     "the_tracks_stay_in_your_music": "The tracks stay in your music. The playlist and its time slots in the schedule go away.",
     "playlist_deleted": "Playlist deleted",
-    "each_playlist_decides_what_plays": "Each playlist decides what plays and when. Those in rotation take turns according to their weight; those with a time slot come first.",
+    "each_playlist_decides_what_plays": "Each playlist decides what plays and when. Those that play all day take turns; those with times of their own come first.",
     "new_playlist": "New playlist",
     "no_playlists": "No playlists",
     "without_an_active_playlist_the_station": "Without an active playlist the station doesn't know what to play. Create one and add your tracks.",
@@ -935,7 +937,6 @@
     "every_hour_at_minute_minute": "Every hour, at minute {minute}",
     "managed_by_the_audio_code": "Managed by the audio code",
     "in_rotation": "In rotation",
-    "when_all_day": "{when} all day",
     "when_in_n_time_slots": "{when}, in {n} time slots",
     "settings_of_name": "Settings of {name}",
     "create_the_playlist": "Create the playlist",
@@ -964,23 +965,17 @@
     "a_list_of_files_m3u": "A list of files (M3U or PLS)",
     "safety_margin": "Safety margin",
     "how_many_seconds_to_store_up": "How many seconds to store up before starting.",
-    "its_the_normal_programming_the_higher": "It's the normal programming. The higher the weight, the more often it's chosen.",
     "one_every_so_many_tracks": "One every so many tracks",
-    "good_for_jingles": "Good for jingles.",
     "one_every_so_many_minutes": "One every so many minutes",
     "once_an_hour": "Once an hour",
-    "at_an_exact_minute_news_time": "At an exact minute: news, time signal.",
     "i_manage_it_in_the_audio": "I manage it in the audio code",
     "available_as_a_source": "Available as a source in the advanced configuration; it doesn't play on its own.",
-    "weight_weight": "Weight: {weight}",
-    "it_only_matters_compared": "It only matters compared with the other playlists in rotation at the same time.",
     "every_how_many_tracks": "Every how many tracks",
     "tracks_lowercase": "tracks",
     "every_how_many_minutes": "Every how many minutes",
     "at_minute": "At minute",
     "for_example_at_first_at_second": "For example at {first}, at {second}…",
     "time_slots": "Time slots",
-    "without_time_slots_the_playlist": "Without time slots the playlist is always available. With a time slot it only plays at that time, and comes before the playlists in rotation.",
     "when_its_off_it_keeps": "When it's off it keeps its tracks but doesn't go on air.",
     "interrupts_the_current_track": "Interrupts the current track",
     "at_the_set_time_it_starts": "At the set time it starts right away, instead of waiting for the track to end.",
@@ -991,7 +986,30 @@
     "can_be_requested": "Can be requested",
     "if_listener_requests_are_turned_on": "If listener requests are turned on.",
     "can_be_listened_to_on_demand": "Can be listened to on demand",
-    "if_listening_to_single_tracks": "If listening to single tracks is turned on for the public page."
+    "if_listening_to_single_tracks": "If listening to single tracks is turned on for the public page.",
+    "plays_all_day": "All day, in turn with the others",
+    "plays_all_day_help": "The usual music of the station.",
+    "plays_at_certain_times": "Only at certain times",
+    "plays_at_certain_times_help": "For example every evening from 8 to 10. In those hours it takes the place of the others.",
+    "plays_now_and_then": "Now and then, between the tracks",
+    "plays_now_and_then_help": "For jingles, news and the time signal.",
+    "how_often": "How often",
+    "how_often_weight": "How often it's chosen: weight {weight}",
+    "share_of_the_tracks": "About {percent}% of the tracks come from here, the others from {names}.",
+    "the_only_one_all_day": "No other playlist plays all day: all the music comes from here.",
+    "the_rest_of_the_time": "The rest of the time these play: {names}.",
+    "nothing_the_rest_of_the_time": "For the rest of the time there is nothing to play: no other playlist plays all day. Create one, or the station goes silent.",
+    "n_more_playlists": {
+      "one": "{n} more",
+      "other": "{n} more"
+    },
+    "if_two_play_at_the_same_time": "If another one plays at the same time",
+    "they_take_turns_by_weight": "They take turns: the higher the weight, the more often it's chosen.",
+    "only_from_a_lineup_or_the_code": "Only from a lineup or from the audio code",
+    "turned_off_group": "Turned off",
+    "search_a_playlist": "Search a playlist",
+    "no_playlist_plays_all_day": "No playlist plays all day: when none has a time of its own, there is nothing to play.",
+    "to_add_many_at_once": "To add many at once, tick them in <a>Music</a> and press Playlists."
   },
   "podcasts": {
     "arts": "Arts",

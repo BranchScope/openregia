@@ -594,7 +594,8 @@
     "keep_for_n": {
       "one": "Tieni la copia scelta di {n} registrazione",
       "other": "Tieni le copie scelte di {n} registrazioni"
-    }
+    },
+    "only_the_first_are_shown": "I primi {n} di {total}: scrivi qualche parola per trovare gli altri."
   },
   "my_account": {
     "my_profile": "Il mio profilo",
@@ -709,7 +710,8 @@
     "to_the_day": "Al giorno",
     "play_each_track_only_once_then": "Suona ogni brano una volta sola, poi torna alla rotazione",
     "start_and_end_are_the_same": "Inizio e fine coincidono: la playlist parte a quell'ora e viene suonata una volta sola.",
-    "add_a_time_slot": "Aggiungi una fascia"
+    "add_a_time_slot": "Aggiungi una fascia",
+    "only_in_a_period": "Solo in un periodo dell'anno"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ ha le sue credenziali. Quando si collega, la programmazione lascia il posto alla diretta e poi riprende da sola.",
@@ -881,7 +883,7 @@
     "the_round_starts_again": "Il giro ricomincia da capo",
     "the_tracks_stay_in_your_music": "I brani restano nella tua musica. Spariscono la playlist e le sue fasce nel palinsesto.",
     "playlist_deleted": "Playlist eliminata",
-    "each_playlist_decides_what_plays": "Ogni playlist decide cosa suona e quando. Quelle in rotazione si alternano secondo il peso; quelle con una fascia oraria hanno la precedenza.",
+    "each_playlist_decides_what_plays": "Ogni playlist decide cosa suona e quando. Quelle che suonano tutto il giorno si alternano; quelle con un loro orario hanno la precedenza.",
     "new_playlist": "Nuova playlist",
     "no_playlists": "Nessuna playlist",
     "without_an_active_playlist_the_station": "Senza una playlist attiva la radio non sa cosa suonare. Creane una e aggiungi i brani.",
@@ -935,7 +937,6 @@
     "every_hour_at_minute_minute": "Ogni ora, al minuto {minute}",
     "managed_by_the_audio_code": "Gestita dal codice audio",
     "in_rotation": "In rotazione",
-    "when_all_day": "{when} tutto il giorno",
     "when_in_n_time_slots": "{when}, in {n} fasce orarie",
     "settings_of_name": "Impostazioni di {name}",
     "create_the_playlist": "Crea la playlist",
@@ -964,23 +965,17 @@
     "a_list_of_files_m3u": "Un elenco di file (M3U o PLS)",
     "safety_margin": "Margine di sicurezza",
     "how_many_seconds_to_store_up": "Quanti secondi accumulare prima di partire.",
-    "its_the_normal_programming_the_higher": "È la programmazione normale. Più è alto il peso, più spesso viene scelta.",
     "one_every_so_many_tracks": "Una ogni tot brani",
-    "good_for_jingles": "Adatta alle sigle.",
     "one_every_so_many_minutes": "Una ogni tot minuti",
     "once_an_hour": "Una volta ogni ora",
-    "at_an_exact_minute_news_time": "A un minuto preciso: notiziario, segnale orario.",
     "i_manage_it_in_the_audio": "La gestisco nel codice audio",
     "available_as_a_source": "Disponibile come sorgente nella configurazione avanzata; da sola non suona.",
-    "weight_weight": "Peso: {weight}",
-    "it_only_matters_compared": "Conta solo rispetto alle altre playlist in rotazione nello stesso momento.",
     "every_how_many_tracks": "Ogni quanti brani",
     "tracks_lowercase": "brani",
     "every_how_many_minutes": "Ogni quanti minuti",
     "at_minute": "Al minuto",
     "for_example_at_first_at_second": "Per esempio alle {first}, alle {second}…",
     "time_slots": "Fasce orarie",
-    "without_time_slots_the_playlist": "Senza fasce la playlist è sempre disponibile. Con una fascia suona solo in quell'orario e ha la precedenza sulla rotazione senza fasce.",
     "when_its_off_it_keeps": "Da spenta conserva i brani ma non va in onda.",
     "interrupts_the_current_track": "Interrompe il brano in corso",
     "at_the_set_time_it_starts": "All'orario previsto entra subito, invece di aspettare la fine del brano.",
@@ -991,7 +986,30 @@
     "can_be_requested": "Si possono richiedere",
     "if_listener_requests_are_turned_on": "Se le richieste degli ascoltatori sono attive.",
     "can_be_listened_to_on_demand": "Ascoltabili su richiesta",
-    "if_listening_to_single_tracks": "Se l'ascolto dei singoli brani è attivo nella pagina pubblica."
+    "if_listening_to_single_tracks": "Se l'ascolto dei singoli brani è attivo nella pagina pubblica.",
+    "plays_all_day": "Tutto il giorno, a turno con le altre",
+    "plays_all_day_help": "La musica normale della radio.",
+    "plays_at_certain_times": "Solo in certi orari",
+    "plays_at_certain_times_help": "Per esempio ogni sera dalle 20 alle 22. In quelle ore prende il posto delle altre.",
+    "plays_now_and_then": "Ogni tanto, tra un brano e l'altro",
+    "plays_now_and_then_help": "Per jingle, notiziari e segnale orario.",
+    "how_often": "Ogni quanto",
+    "how_often_weight": "Quanto spesso viene scelta: peso {weight}",
+    "share_of_the_tracks": "Circa il {percent}% dei brani arriva da qui, gli altri da {names}.",
+    "the_only_one_all_day": "Nessun'altra playlist suona tutto il giorno: la musica arriva tutta da qui.",
+    "the_rest_of_the_time": "Nel resto del tempo suonano: {names}.",
+    "nothing_the_rest_of_the_time": "Per il resto del tempo non c'è niente da suonare: nessun'altra playlist suona tutto il giorno. Creane una, o la radio resta in silenzio.",
+    "n_more_playlists": {
+      "one": "un'altra",
+      "other": "altre {n}"
+    },
+    "if_two_play_at_the_same_time": "Se un'altra suona nello stesso orario",
+    "they_take_turns_by_weight": "Si alternano: più è alto il peso, più spesso viene scelta.",
+    "only_from_a_lineup_or_the_code": "Solo da una scaletta o dal codice audio",
+    "turned_off_group": "Spente",
+    "search_a_playlist": "Cerca una playlist",
+    "no_playlist_plays_all_day": "Nessuna playlist suona tutto il giorno: negli orari senza una playlist non c'è niente da suonare.",
+    "to_add_many_at_once": "Per aggiungerne tanti insieme, spuntali in <a>Musica</a> e premi Playlist."
   },
   "podcasts": {
     "arts": "Arte",
