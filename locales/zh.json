@@ -522,7 +522,6 @@
     "measured_loudness_lufs": "测得:{loudness} LUFS",
     "search_by_title_artist_or_album": "按标题、艺人或专辑搜索",
     "no_tracks_found_sentence": "未找到曲目。",
-    "find_doubles": "查找重复曲目",
     "doubles_intro": "同一个录音在曲库中出现多次，名称可能不同。选择要保留的副本：它会在播放列表、点歌和统计中取代其他副本。",
     "doubles_how": "OpenRegia 会在后台把每首曲目听一遍，然后告诉你哪些是同一个录音。在你确认之前不会删除任何内容。",
     "look_for_doubles": "查找重复曲目",
@@ -676,7 +675,6 @@
     "recognized_by_code": "按 ISRC 编码找到：{what}",
     "recognized_by_sound": "按声音识别：{what}",
     "no_doubt": "确定无误",
-    "no_doubt_help": "名称和时长一致。",
     "check_it": "需核对",
     "check_it_help": "名称、版本或时长不完全一致：可能是另一个录音。",
     "see_it_on_musicbrainz": "在 MusicBrainz 上查看",
@@ -738,7 +736,22 @@
     "found_in_the_sound_at": "在 {time} 找到。保存前请试听。",
     "no_singing_was_found": "没有听到人唱歌。保存前请核对。",
     "hear_the_passage": "试听这一段",
-    "the_singing_starts_at": "开唱时间"
+    "the_singing_starts_at": "开唱时间",
+    "tidy_up": "整理",
+    "tidy_up_the_library": "整理曲库",
+    "care_intro": "四项音乐检查，随时可做。在你决定之前，什么都不会改变。",
+    "care_doubles": "同一录音，不同名字：保留最好的那份。",
+    "care_xray": "被截断、损坏或失真的文件，以及名不副实的 320 kbit/s。",
+    "care_missing": "年份、流派、封面和编码，从开放的百科中查找。",
+    "care_singing": "在歌曲开头说话，并及时停下。",
+    "care_at_work": "进行中：{percent}%",
+    "not_done_yet": "尚未进行",
+    "n_to_decide": {
+      "other": "{n} 项待决定"
+    },
+    "n_to_check": {
+      "other": "{n} 项待检查"
+    }
   },
   "my_account": {
     "my_profile": "我的资料",

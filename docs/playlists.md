@@ -38,7 +38,7 @@ If one is wrong, open the track in **Music** and fix its **Artists**: what you w
 
 ## The same recording twice
 
-_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music**, then the **⋮** menu and **Find duplicates**, recognizes them by listening to them.
+_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music > Tidy up > Duplicates** recognizes them by listening to them.
 
 1. Press **Look for duplicates**. OpenRegia listens to each track once, one at a time and with the lowest priority: about half a second per track, so a library of 50,000 takes around eight hours. You can close the page, and a restart doesn't lose the work.
 2. Under **Same recording** you find the groups. One copy is already chosen, and the page says why the others are worse: a lower quality, seconds of music missing, or a file made from a worse one. Listen to them, and choose another if you like.
@@ -59,7 +59,7 @@ With **Listen to the new tracks too**, whatever arrives later is compared within
 
 ## Files with something wrong
 
-_Since version 1.12.0._ A file can look fine and sound bad: saved at 320 kbit/s from a smaller one, cut halfway, distorted, with one channel silent. **Station > Music**, then the **⋮** menu and **X-ray of your files**, finds them and says what to do with each.
+_Since version 1.12.0._ A file can look fine and sound bad: saved at 320 kbit/s from a smaller one, cut halfway, distorted, with one channel silent. **Station > Music > Tidy up > X-ray of your files** finds them and says what to do with each.
 
 1. Press **Check the files**. OpenRegia listens to each file once, one at a time and with the lowest priority: less than a second for a four-minute track on the computer where it was tried. It stops while the server has more urgent things to do. You can close the page, and a restart doesn't lose the work.
 2. Read the list, the worst first. Each track says what is wrong, why it matters, and whether to replace it, listen to it or leave it. **Listen at** starts a few seconds before the point.
@@ -92,7 +92,7 @@ In **Station > Music**, the filter **With something wrong in the file** shows th
 
 ## Details that are missing
 
-_Since version 1.12.0._ **Station > Music**, then the **⋮** menu and **Missing details**, looks for the year, genre, cover, album, label, composer and ISRC code that your tracks don't have. It asks [MusicBrainz](https://musicbrainz.org), an open encyclopedia of music written by its users, and its [Cover Art Archive](https://coverartarchive.org).
+_Since version 1.12.0._ **Station > Music > Tidy up > Missing details** looks for the year, genre, cover, album, label, composer and ISRC code that your tracks don't have. It asks [MusicBrainz](https://musicbrainz.org), an open encyclopedia of music written by its users, and its [Cover Art Archive](https://coverartarchive.org).
 
 1. Press **Look for what is missing**. The encyclopedia answers one question per second, so a track takes a few seconds, and 1,000 tracks about two hours. You can close the page. For a few tracks only, select them in **Station > Music** and press **Find the missing details**, or press it in the details of one.
 2. What is found waits under **To decide**. **No doubt** means that the names and the length agree. **Check it** means that something doesn't: it may be a live version, or another song.

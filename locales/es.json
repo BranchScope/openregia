@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Medido: {loudness} LUFS",
     "search_by_title_artist_or_album": "Buscar por título, artista o álbum",
     "no_tracks_found_sentence": "No se han encontrado canciones.",
-    "find_doubles": "Buscar duplicados",
     "doubles_intro": "La misma grabación repetida en la biblioteca, aunque tenga nombres distintos. Elige la copia que se queda: ocupa el lugar de las otras en playlists, peticiones y estadísticas.",
     "doubles_how": "OpenRegia escucha cada canción una sola vez, en segundo plano, y luego te dice cuáles son la misma grabación. No se elimina nada hasta que lo digas.",
     "look_for_doubles": "Buscar duplicados",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Encontrada por su código ISRC: {what}",
     "recognized_by_sound": "Reconocida por su sonido: {what}",
     "no_doubt": "Sin dudas",
-    "no_doubt_help": "Los nombres y la duración coinciden.",
     "check_it": "Revísalo",
     "check_it_help": "El nombre, la versión o la duración no coinciden del todo: puede ser otra grabación.",
     "see_it_on_musicbrainz": "Ver en MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Encontrado en {time}. Escúchalo antes de guardar.",
     "no_singing_was_found": "No se oyó cantar a nadie. Compruébalo antes de guardar.",
     "hear_the_passage": "Escuchar el fragmento",
-    "the_singing_starts_at": "La voz empieza en"
+    "the_singing_starts_at": "La voz empieza en",
+    "tidy_up": "Ordenar",
+    "tidy_up_the_library": "Ordenar la biblioteca",
+    "care_intro": "Cuatro revisiones de tu música, cuando quieras. Nada cambia hasta que decidas.",
+    "care_doubles": "La misma grabación con nombres distintos: quédate con la mejor copia.",
+    "care_xray": "Archivos cortados, dañados o distorsionados, y 320 kbit/s que no lo son.",
+    "care_missing": "Año, género, portada y códigos, buscados en una enciclopedia libre.",
+    "care_singing": "Para hablar sobre el principio de una canción y parar a tiempo.",
+    "care_at_work": "En marcha: {percent} %",
+    "not_done_yet": "Aún por hacer",
+    "n_to_decide": {
+      "one": "{n} por decidir",
+      "other": "{n} por decidir"
+    },
+    "n_to_check": {
+      "one": "{n} por revisar",
+      "other": "{n} por revisar"
+    }
   },
   "my_account": {
     "my_profile": "Mi perfil",

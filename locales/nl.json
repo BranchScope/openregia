@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Gemeten: {loudness} LUFS",
     "search_by_title_artist_or_album": "Zoeken op titel, artiest of album",
     "no_tracks_found_sentence": "Geen nummers gevonden.",
-    "find_doubles": "Dubbele nummers vinden",
     "doubles_intro": "Dezelfde opname meer dan eens in de bibliotheek, ook onder andere namen. Kies de kopie die blijft: die neemt de plaats van de andere in, in playlists, verzoeken en statistieken.",
     "doubles_how": "OpenRegia beluistert elk nummer één keer, op de achtergrond, en vertelt je daarna welke dezelfde opname zijn. Er wordt niets verwijderd tot jij het zegt.",
     "look_for_doubles": "Dubbele zoeken",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Gevonden op ISRC-code: {what}",
     "recognized_by_sound": "Herkend aan het geluid: {what}",
     "no_doubt": "Geen twijfel",
-    "no_doubt_help": "De namen en de duur kloppen.",
     "check_it": "Controleren",
     "check_it_help": "Naam, versie of duur kloppen niet helemaal: het kan een andere opname zijn.",
     "see_it_on_musicbrainz": "Bekijk op MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Gevonden bij {time}. Beluister het voor je opslaat.",
     "no_singing_was_found": "Er is niemand gehoord die zingt. Controleer het voor je opslaat.",
     "hear_the_passage": "Fragment beluisteren",
-    "the_singing_starts_at": "De zang begint bij"
+    "the_singing_starts_at": "De zang begint bij",
+    "tidy_up": "Opruimen",
+    "tidy_up_the_library": "De bibliotheek opruimen",
+    "care_intro": "Vier controles van je muziek, wanneer je wilt. Er verandert niets tot jij beslist.",
+    "care_doubles": "Dezelfde opname onder verschillende namen: houd de beste kopie.",
+    "care_xray": "Afgekapte, beschadigde of vervormde bestanden, en 320 kbit/s die het niet zijn.",
+    "care_missing": "Jaar, genre, hoes en codes, opgezocht in een vrije encyclopedie.",
+    "care_singing": "Om over het begin van een nummer te praten en op tijd te stoppen.",
+    "care_at_work": "Bezig: {percent}%",
+    "not_done_yet": "Nog niet gedaan",
+    "n_to_decide": {
+      "one": "{n} te beslissen",
+      "other": "{n} te beslissen"
+    },
+    "n_to_check": {
+      "one": "{n} te controleren",
+      "other": "{n} te controleren"
+    }
   },
   "my_account": {
     "my_profile": "Mijn profiel",

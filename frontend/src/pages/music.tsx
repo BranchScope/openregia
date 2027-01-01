@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, BookSearch, ScanSearch, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp, MicVocal } from 'lucide-react'
+import { Search, BookSearch, ArrowDown, ArrowUp, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp, ListChecks } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -114,16 +114,15 @@ export function MusicPage() {
               <LinkButton to={s.link('music/find')} icon={<Search className="size-4" />}>
                 {t('find_music')}
               </LinkButton>
+              <LinkButton to={s.link('music/care')} icon={<ListChecks className="size-4" />}>
+                {t('tidy_up')}
+              </LinkButton>
               {pick}
               <Menu
                 label={t('more_music_actions')}
                 icon={<MoreVertical className="size-5" />}
                 items={[
                   { label: t('new_folder'), icon: <FolderPlus />, onClick: () => setModal('folder') },
-                  { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
-                  { label: t('xray_of_your_files'), icon: <ScanSearch />, onClick: () => void open(s.link('music/xray')) },
-                  { label: t('missing_details'), icon: <BookSearch />, onClick: () => void open(s.link('music/missing')) },
-                  { label: t('where_the_singing_starts'), icon: <MicVocal />, onClick: () => void open(s.link('music/singing')) },
                   {
                     label: t('rescan_the_library'),
                     icon: <RefreshCw />,

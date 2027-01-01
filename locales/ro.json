@@ -560,7 +560,6 @@
     "measured_loudness_lufs": "Măsurat: {loudness} LUFS",
     "search_by_title_artist_or_album": "Caută după titlu, artist sau album",
     "no_tracks_found_sentence": "Nicio piesă găsită.",
-    "find_doubles": "Găsește duplicatele",
     "doubles_intro": "Aceeași înregistrare de mai multe ori în bibliotecă, chiar și sub nume diferite. Alege copia care rămâne: ea le ia locul celorlalte în playlisturi, cereri și statistici.",
     "doubles_how": "OpenRegia ascultă fiecare piesă o singură dată, în fundal, apoi îți spune care sunt aceeași înregistrare. Nimic nu se șterge până nu spui tu.",
     "look_for_doubles": "Caută duplicate",
@@ -734,7 +733,6 @@
     "recognized_by_code": "Găsită după codul ISRC: {what}",
     "recognized_by_sound": "Recunoscută după sunet: {what}",
     "no_doubt": "Fără dubii",
-    "no_doubt_help": "Numele și durata se potrivesc.",
     "check_it": "De verificat",
     "check_it_help": "Numele, versiunea sau durata nu se potrivesc pe deplin: poate fi altă înregistrare.",
     "see_it_on_musicbrainz": "Vezi pe MusicBrainz",
@@ -804,7 +802,26 @@
     "found_in_the_sound_at": "Găsit la {time}. Ascultă înainte să salvezi.",
     "no_singing_was_found": "Nu s-a auzit nimeni cântând. Verifică înainte să salvezi.",
     "hear_the_passage": "Ascultă fragmentul",
-    "the_singing_starts_at": "Vocea începe la"
+    "the_singing_starts_at": "Vocea începe la",
+    "tidy_up": "Fă ordine",
+    "tidy_up_the_library": "Fă ordine în bibliotecă",
+    "care_intro": "Patru verificări ale muzicii tale, când vrei tu. Nimic nu se schimbă până nu hotărăști.",
+    "care_doubles": "Aceeași înregistrare sub nume diferite: păstrează cea mai bună copie.",
+    "care_xray": "Fișiere tăiate, stricate sau distorsionate și 320 kbit/s care nu sunt.",
+    "care_missing": "An, gen, copertă și coduri, căutate într-o enciclopedie liberă.",
+    "care_singing": "Ca să vorbești peste începutul unei piese și să te oprești la timp.",
+    "care_at_work": "În lucru: {percent}%",
+    "not_done_yet": "Nefăcut încă",
+    "n_to_decide": {
+      "one": "{n} de hotărât",
+      "few": "{n} de hotărât",
+      "other": "{n} de hotărât"
+    },
+    "n_to_check": {
+      "one": "{n} de verificat",
+      "few": "{n} de verificat",
+      "other": "{n} de verificat"
+    }
   },
   "my_account": {
     "my_profile": "Profilul meu",

@@ -522,7 +522,6 @@
     "measured_loudness_lufs": "測定値: {loudness} LUFS",
     "search_by_title_artist_or_album": "タイトル、アーティスト、アルバムで検索",
     "no_tracks_found_sentence": "曲が見つかりません。",
-    "find_doubles": "ダブりを見つける",
     "doubles_intro": "名前が違っていても、同じ録音がライブラリに複数あるものです。残すコピーを選んでください。プレイリスト、リクエスト、統計で、ほかのコピーの代わりになります。",
     "doubles_how": "OpenRegia は裏で全曲を1回ずつ聴いて、どれが同じ録音かを知らせます。指示があるまで何も削除しません。",
     "look_for_doubles": "ダブりを探す",
@@ -676,7 +675,6 @@
     "recognized_by_code": "ISRCコードで発見: {what}",
     "recognized_by_sound": "音で判別: {what}",
     "no_doubt": "確実",
-    "no_doubt_help": "名前と長さが一致しています。",
     "check_it": "要確認",
     "check_it_help": "名前、バージョン、長さが完全には一致しません。別の録音かもしれません。",
     "see_it_on_musicbrainz": "MusicBrainz で見る",
@@ -738,7 +736,22 @@
     "found_in_the_sound_at": "{time}に見つかりました。保存する前に聴いてください。",
     "no_singing_was_found": "歌声は聞こえませんでした。保存する前に確認してください。",
     "hear_the_passage": "その部分を聴く",
-    "the_singing_starts_at": "歌の始まり"
+    "the_singing_starts_at": "歌の始まり",
+    "tidy_up": "整理",
+    "tidy_up_the_library": "ライブラリを整理",
+    "care_intro": "音楽の4つのチェックを、好きなときに。決めるまで何も変わりません。",
+    "care_doubles": "名前が違う同じ録音。一番良いものを残せます。",
+    "care_xray": "途切れ、破損、歪みのあるファイルと、見せかけの320 kbit/s。",
+    "care_missing": "年、ジャンル、ジャケット、コードを、自由な百科事典から探します。",
+    "care_singing": "曲の出だしに話をのせて、ちょうどよく終われます。",
+    "care_at_work": "作業中：{percent}%",
+    "not_done_yet": "まだです",
+    "n_to_decide": {
+      "other": "{n}件を決める"
+    },
+    "n_to_check": {
+      "other": "{n}件を確認"
+    }
   },
   "my_account": {
     "my_profile": "マイプロフィール",

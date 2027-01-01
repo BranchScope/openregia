@@ -9,6 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Media, RunUp } from '@/lib/types'
 import { Art, Button, Empty, ErrorBox, Loading, Meter, Page, Pager, Panel, Segmented, Switch, cx, useAction } from '@/ui'
+import { CareLink } from './care'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { mediaTitle } from '@/ui/song-picker'
 
@@ -47,7 +48,7 @@ export function SingingPage() {
   const running = !!search.mode && search.done < search.total
   const fresh = search.total - search.done
   return (
-    <Page title={t('where_the_singing_starts')} intro={t('singing_intro')}>
+    <Page title={t('where_the_singing_starts')} intro={t('singing_intro')} actions={<CareLink />}>
       <Panel>
         <div className="grid gap-4">
           {running ? (

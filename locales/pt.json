@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Medido: {loudness} LUFS",
     "search_by_title_artist_or_album": "Buscar por título, artista ou álbum",
     "no_tracks_found_sentence": "Nenhuma faixa encontrada.",
-    "find_doubles": "Achar duplicados",
     "doubles_intro": "A mesma gravação mais de uma vez na biblioteca, mesmo com nomes diferentes. Escolha a cópia que fica: ela toma o lugar das outras nas playlists, nos pedidos e nas estatísticas.",
     "doubles_how": "O OpenRegia ouve cada faixa uma única vez, em segundo plano, e depois diz quais são a mesma gravação. Nada é apagado enquanto você não mandar.",
     "look_for_doubles": "Procurar duplicados",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Achada pelo código ISRC: {what}",
     "recognized_by_sound": "Reconhecida pelo som: {what}",
     "no_doubt": "Sem dúvida",
-    "no_doubt_help": "Os nomes e a duração batem.",
     "check_it": "Conferir",
     "check_it_help": "O nome, a versão ou a duração não batem totalmente: pode ser outra gravação.",
     "see_it_on_musicbrainz": "Ver no MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Achado em {time}. Ouça antes de salvar.",
     "no_singing_was_found": "Não se ouviu ninguém cantar. Confira antes de salvar.",
     "hear_the_passage": "Ouvir o trecho",
-    "the_singing_starts_at": "O canto começa em"
+    "the_singing_starts_at": "O canto começa em",
+    "tidy_up": "Organizar",
+    "tidy_up_the_library": "Organizar a biblioteca",
+    "care_intro": "Quatro verificações da sua música, quando quiser. Nada muda até você decidir.",
+    "care_doubles": "A mesma gravação com nomes diferentes: fique com a melhor cópia.",
+    "care_xray": "Arquivos cortados, danificados ou distorcidos, e 320 kbit/s que não são.",
+    "care_missing": "Ano, gênero, capa e códigos, procurados em uma enciclopédia livre.",
+    "care_singing": "Para falar sobre o começo de uma faixa e parar a tempo.",
+    "care_at_work": "Em andamento: {percent}%",
+    "not_done_yet": "Ainda não feito",
+    "n_to_decide": {
+      "one": "{n} por decidir",
+      "other": "{n} por decidir"
+    },
+    "n_to_check": {
+      "one": "{n} por verificar",
+      "other": "{n} por verificar"
+    }
   },
   "my_account": {
     "my_profile": "Meu perfil",

@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Measured: {loudness} LUFS",
     "search_by_title_artist_or_album": "Search by title, artist or album",
     "no_tracks_found_sentence": "No tracks found.",
-    "find_doubles": "Find duplicates",
     "doubles_intro": "The same recording more than once in the library, even under different names. Choose the copy that stays: it takes the place of the others in playlists, requests and statistics.",
     "doubles_how": "OpenRegia listens to every track once, in the background, and then tells you which ones are the same recording. Nothing is deleted until you say so.",
     "look_for_doubles": "Look for duplicates",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Found by its ISRC code: {what}",
     "recognized_by_sound": "Recognized by its sound: {what}",
     "no_doubt": "No doubt",
-    "no_doubt_help": "The names and the length agree.",
     "check_it": "Check it",
     "check_it_help": "The name, the version or the length don't fully agree: it may be another recording.",
     "see_it_on_musicbrainz": "See it on MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Found at {time}. Hear it before you save.",
     "no_singing_was_found": "Nobody was heard singing. Check it before you save.",
     "hear_the_passage": "Hear the passage",
-    "the_singing_starts_at": "The singing starts at"
+    "the_singing_starts_at": "The singing starts at",
+    "tidy_up": "Tidy up",
+    "tidy_up_the_library": "Tidy up the library",
+    "care_intro": "Four checks on your music, each when you like. Nothing changes until you decide.",
+    "care_doubles": "The same recording under different names: keep the best copy.",
+    "care_xray": "Cut, damaged or distorted files, and 320 kbit/s that aren't.",
+    "care_missing": "Year, genre, cover and codes, looked for in an open encyclopedia.",
+    "care_singing": "To talk over the beginning of a track, and stop in time.",
+    "care_at_work": "At work: {percent}%",
+    "not_done_yet": "Not done yet",
+    "n_to_decide": {
+      "one": "{n} to decide",
+      "other": "{n} to decide"
+    },
+    "n_to_check": {
+      "one": "{n} to check",
+      "other": "{n} to check"
+    }
   },
   "my_account": {
     "my_profile": "My profile",

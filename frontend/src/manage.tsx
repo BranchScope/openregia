@@ -35,6 +35,7 @@ const Overview = page(() => import('./pages/overview'), 'Overview')
 const QueuePage = page(() => import('./pages/queue'), 'QueuePage')
 const MusicPage = page(() => import('./pages/music'), 'MusicPage')
 const FindPage = page(() => import('./pages/find'), 'FindPage')
+const CarePage = page(() => import('./pages/care'), 'CarePage')
 const DoublesPage = page(() => import('./pages/doubles'), 'DoublesPage')
 const XrayPage = page(() => import('./pages/xray'), 'XrayPage')
 const MissingPage = page(() => import('./pages/missing'), 'MissingPage')
@@ -218,6 +219,7 @@ export function Manage() {
           <Route path="queue" element={<QueuePage />} />
           <Route path="music" element={<MusicPage />} />
           <Route path="music/find" element={<FindPage />} />
+          <Route path="music/care" element={<CarePage />} />
           <Route path="music/doubles" element={<DoublesPage />} />
           <Route path="music/xray" element={<XrayPage />} />
           <Route path="music/missing" element={<MissingPage />} />

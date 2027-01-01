@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Mesuré : {loudness} LUFS",
     "search_by_title_artist_or_album": "Rechercher par titre, artiste ou album",
     "no_tracks_found_sentence": "Aucun titre trouvé.",
-    "find_doubles": "Trouver les doublons",
     "doubles_intro": "Le même enregistrement présent plusieurs fois dans la bibliothèque, même sous des noms différents. Choisissez la copie qui reste : elle prend la place des autres dans les playlists, les demandes et les statistiques.",
     "doubles_how": "OpenRegia écoute chaque titre une seule fois, en arrière-plan, puis vous dit lesquels sont le même enregistrement. Rien n'est supprimé tant que vous ne le dites pas.",
     "look_for_doubles": "Chercher les doublons",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Trouvé par son code ISRC : {what}",
     "recognized_by_sound": "Reconnu à son son : {what}",
     "no_doubt": "Sans aucun doute",
-    "no_doubt_help": "Les noms et la durée concordent.",
     "check_it": "À vérifier",
     "check_it_help": "Le nom, la version ou la durée ne concordent pas tout à fait : c'est peut-être un autre enregistrement.",
     "see_it_on_musicbrainz": "Voir sur MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Trouvé à {time}. Écoutez avant d'enregistrer.",
     "no_singing_was_found": "Aucun chant entendu. Vérifiez avant d'enregistrer.",
     "hear_the_passage": "Écouter le passage",
-    "the_singing_starts_at": "Le chant commence à"
+    "the_singing_starts_at": "Le chant commence à",
+    "tidy_up": "Ranger",
+    "tidy_up_the_library": "Ranger la bibliothèque",
+    "care_intro": "Quatre contrôles sur votre musique, quand vous voulez. Rien ne change tant que vous n'avez pas décidé.",
+    "care_doubles": "Le même enregistrement sous des noms différents : gardez la meilleure copie.",
+    "care_xray": "Fichiers coupés, abîmés ou saturés, et des 320 kbit/s qui n'en sont pas.",
+    "care_missing": "Année, genre, pochette et codes, cherchés dans une encyclopédie libre.",
+    "care_singing": "Pour parler sur le début d'un titre et s'arrêter à temps.",
+    "care_at_work": "En cours : {percent} %",
+    "not_done_yet": "Pas encore fait",
+    "n_to_decide": {
+      "one": "{n} à décider",
+      "other": "{n} à décider"
+    },
+    "n_to_check": {
+      "one": "{n} à vérifier",
+      "other": "{n} à vérifier"
+    }
   },
   "my_account": {
     "my_profile": "Mon profil",

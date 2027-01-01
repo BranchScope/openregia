@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Gemessen: {loudness} LUFS",
     "search_by_title_artist_or_album": "Nach Titel, Künstler oder Album suchen",
     "no_tracks_found_sentence": "Keine Titel gefunden.",
-    "find_doubles": "Dubletten finden",
     "doubles_intro": "Dieselbe Aufnahme mehrmals in der Mediathek, auch unter verschiedenen Namen. Wähle die Kopie, die bleibt: Sie ersetzt die anderen in Playlists, Wünschen und Statistik.",
     "doubles_how": "OpenRegia hört sich jeden Titel einmal im Hintergrund an und sagt dir dann, welche dieselbe Aufnahme sind. Nichts wird gelöscht, bevor du es sagst.",
     "look_for_doubles": "Dubletten suchen",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Über den ISRC-Code gefunden: {what}",
     "recognized_by_sound": "Am Klang erkannt: {what}",
     "no_doubt": "Eindeutig",
-    "no_doubt_help": "Namen und Länge passen.",
     "check_it": "Bitte prüfen",
     "check_it_help": "Name, Fassung oder Länge passen nicht ganz: Es könnte eine andere Aufnahme sein.",
     "see_it_on_musicbrainz": "Auf MusicBrainz ansehen",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Gefunden bei {time}. Hör rein, bevor du speicherst.",
     "no_singing_was_found": "Es war kein Gesang zu hören. Prüfe das, bevor du speicherst.",
     "hear_the_passage": "Stelle anhören",
-    "the_singing_starts_at": "Der Gesang beginnt bei"
+    "the_singing_starts_at": "Der Gesang beginnt bei",
+    "tidy_up": "Aufräumen",
+    "tidy_up_the_library": "Die Bibliothek aufräumen",
+    "care_intro": "Vier Prüfungen für deine Musik, wann du willst. Nichts ändert sich, bevor du entscheidest.",
+    "care_doubles": "Dieselbe Aufnahme unter verschiedenen Namen: behalte die beste Kopie.",
+    "care_xray": "Abgeschnittene, beschädigte oder verzerrte Dateien und 320 kbit/s, die keine sind.",
+    "care_missing": "Jahr, Genre, Cover und Codes, gesucht in einer freien Enzyklopädie.",
+    "care_singing": "Damit du über den Anfang eines Titels sprechen und rechtzeitig aufhören kannst.",
+    "care_at_work": "In Arbeit: {percent} %",
+    "not_done_yet": "Noch nicht gemacht",
+    "n_to_decide": {
+      "one": "{n} offen",
+      "other": "{n} offen"
+    },
+    "n_to_check": {
+      "one": "{n} zu prüfen",
+      "other": "{n} zu prüfen"
+    }
   },
   "my_account": {
     "my_profile": "Mein Profil",

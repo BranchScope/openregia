@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Misurato: {loudness} LUFS",
     "search_by_title_artist_or_album": "Cerca per titolo, artista o album",
     "no_tracks_found_sentence": "Nessun brano trovato.",
-    "find_doubles": "Trova i doppioni",
     "doubles_intro": "La stessa registrazione presente più volte nell'archivio, anche con nomi diversi. Scegli la copia che resta: prende il posto delle altre in playlist, richieste e statistiche.",
     "doubles_how": "OpenRegia ascolta ogni brano una volta sola, in sottofondo, e poi ti dice quali sono la stessa registrazione. Non elimina niente finché non lo dici tu.",
     "look_for_doubles": "Cerca i doppioni",
@@ -705,7 +704,6 @@
     "recognized_by_code": "Trovato dal codice ISRC: {what}",
     "recognized_by_sound": "Riconosciuto dal suono: {what}",
     "no_doubt": "Senza dubbi",
-    "no_doubt_help": "I nomi e la durata coincidono.",
     "check_it": "Da controllare",
     "check_it_help": "Il nome, la versione o la durata non coincidono del tutto: può essere un'altra registrazione.",
     "see_it_on_musicbrainz": "Guardalo su MusicBrainz",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "Trovato a {time}. Ascoltalo prima di salvare.",
     "no_singing_was_found": "Non si è sentito cantare nessuno. Controlla prima di salvare.",
     "hear_the_passage": "Ascolta il passaggio",
-    "the_singing_starts_at": "Il canto comincia a"
+    "the_singing_starts_at": "Il canto comincia a",
+    "tidy_up": "Sistema",
+    "tidy_up_the_library": "Sistema la libreria",
+    "care_intro": "Quattro controlli sulla tua musica, quando vuoi tu. Niente cambia finché non decidi.",
+    "care_doubles": "La stessa registrazione con nomi diversi: tieni la copia migliore.",
+    "care_xray": "File tagliati, rovinati o distorti, e 320 kbit/s che non lo sono.",
+    "care_missing": "Anno, genere, copertina e codici, cercati in un'enciclopedia libera.",
+    "care_singing": "Per parlare sull'inizio di un brano e fermarti in tempo.",
+    "care_at_work": "Al lavoro: {percent}%",
+    "not_done_yet": "Ancora da fare",
+    "n_to_decide": {
+      "one": "{n} da decidere",
+      "other": "{n} da decidere"
+    },
+    "n_to_check": {
+      "one": "{n} da controllare",
+      "other": "{n} da controllare"
+    }
   },
   "my_account": {
     "my_profile": "Il mio profilo",

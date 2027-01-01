@@ -9,6 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Media } from '@/lib/types'
 import { Art, Button, Empty, ErrorBox, Loading, Meter, Page, Pager, Panel, Select, Switch, Tag, cx, useAction } from '@/ui'
+import { CareLink } from './care'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
 import { mediaTitle } from '@/ui/song-picker'
 import { FAULTS, Faults, ReplaceFile, saved } from '@/ui/xray'
@@ -52,7 +53,7 @@ export function XrayPage() {
   const kinds = (Object.keys(FAULTS) as Kind[]).filter((k) => counts[k] || k === show)
 
   return (
-    <Page title={t('xray_of_your_files')} intro={t('xray_intro')}>
+    <Page title={t('xray_of_your_files')} intro={t('xray_intro')} actions={<CareLink />}>
       <Panel>
         <div className="grid gap-4">
           {running ? (

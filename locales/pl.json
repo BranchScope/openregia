@@ -560,7 +560,6 @@
     "measured_loudness_lufs": "Zmierzono: {loudness} LUFS",
     "search_by_title_artist_or_album": "Szukaj po tytule, wykonawcy lub albumie",
     "no_tracks_found_sentence": "Nie znaleziono utworów.",
-    "find_doubles": "Znajdź duplikaty",
     "doubles_intro": "To samo nagranie więcej niż raz w bibliotece, nawet pod różnymi nazwami. Wybierz kopię, która zostaje: zastąpi pozostałe w playlistach, prośbach i statystykach.",
     "doubles_how": "OpenRegia raz odsłuchuje w tle każdy utwór, a potem mówi, które to to samo nagranie. Nic nie zostanie usunięte, dopóki o tym nie zdecydujesz.",
     "look_for_doubles": "Szukaj duplikatów",
@@ -734,7 +733,6 @@
     "recognized_by_code": "Znaleziony po kodzie ISRC: {what}",
     "recognized_by_sound": "Rozpoznany po dźwięku: {what}",
     "no_doubt": "Bez wątpliwości",
-    "no_doubt_help": "Nazwy i długość się zgadzają.",
     "check_it": "Sprawdź",
     "check_it_help": "Nazwa, wersja lub długość nie do końca się zgadzają: to może być inne nagranie.",
     "see_it_on_musicbrainz": "Zobacz w MusicBrainz",
@@ -804,7 +802,26 @@
     "found_in_the_sound_at": "Znaleziono w {time}. Odsłuchaj przed zapisaniem.",
     "no_singing_was_found": "Nie słychać śpiewu. Sprawdź przed zapisaniem.",
     "hear_the_passage": "Posłuchaj fragmentu",
-    "the_singing_starts_at": "Śpiew zaczyna się w"
+    "the_singing_starts_at": "Śpiew zaczyna się w",
+    "tidy_up": "Porządki",
+    "tidy_up_the_library": "Porządki w bibliotece",
+    "care_intro": "Cztery kontrole twojej muzyki, kiedy chcesz. Nic się nie zmieni, dopóki nie zdecydujesz.",
+    "care_doubles": "To samo nagranie pod różnymi nazwami: zostaw najlepszą kopię.",
+    "care_xray": "Ucięte, uszkodzone lub przesterowane pliki oraz fałszywe 320 kbit/s.",
+    "care_missing": "Rok, gatunek, okładka i kody, szukane w otwartej encyklopedii.",
+    "care_singing": "Żeby mówić na początku utworu i skończyć na czas.",
+    "care_at_work": "W toku: {percent}%",
+    "not_done_yet": "Jeszcze nie zrobione",
+    "n_to_decide": {
+      "one": "{n} do decyzji",
+      "few": "{n} do decyzji",
+      "many": "{n} do decyzji"
+    },
+    "n_to_check": {
+      "one": "{n} do sprawdzenia",
+      "few": "{n} do sprawdzenia",
+      "many": "{n} do sprawdzenia"
+    }
   },
   "my_account": {
     "my_profile": "Mój profil",

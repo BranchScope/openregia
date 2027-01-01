@@ -9,6 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Media } from '@/lib/types'
 import { Art, Button, Empty, ErrorBox, Loading, Meter, Notice, Page, Pager, Panel, Segmented, Switch, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { CareLink } from './care'
 import { mediaArt } from '@/ui/media-editor'
 import { mediaTitle } from '@/ui/song-picker'
 
@@ -97,7 +98,7 @@ export function DoublesPage() {
   const fresh = search.total - search.done
 
   return (
-    <Page title={t('duplicates')} intro={t('doubles_intro')}>
+    <Page title={t('duplicates')} intro={t('doubles_intro')} actions={<CareLink />}>
       <Panel>
         <div className="grid gap-4">
           {running ? (

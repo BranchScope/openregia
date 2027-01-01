@@ -38,7 +38,7 @@ Se uno è sbagliato, apri il brano in **Musica** e correggi i suoi **Artisti**: 
 
 ## La stessa registrazione due volte
 
-_Dalla versione 1.11.0._ Un archivio cresciuto negli anni contiene la stessa canzone più volte, con nomi diversi. **Stazione > Musica**, poi il menu **⋮** e **Trova i doppioni**, li riconosce ascoltandoli.
+_Dalla versione 1.11.0._ Un archivio cresciuto negli anni contiene la stessa canzone più volte, con nomi diversi. **Stazione > Musica > Sistema > Doppioni** li riconosce ascoltandoli.
 
 1. Premi **Cerca i doppioni**. OpenRegia ascolta ogni brano una volta sola, uno alla volta e con la priorità più bassa: circa mezzo secondo per brano, quindi un archivio di 50.000 richiede più o meno otto ore. Puoi chiudere la pagina, e un riavvio non fa perdere il lavoro.
 2. In **Stessa registrazione** trovi i gruppi. Una copia è già scelta, e la pagina dice perché le altre sono peggiori: qualità più bassa, secondi di musica mancanti, oppure un file nato da uno peggiore. Ascoltale, e se vuoi scegline un'altra.
@@ -59,7 +59,7 @@ Con **Ascolta anche i brani nuovi** quello che arriva dopo viene confrontato ent
 
 ## File che hanno qualcosa che non va
 
-_Dalla versione 1.12.0._ Un file può sembrare a posto e suonare male: salvato a 320 kbit/s da uno più piccolo, tagliato a metà, distorto, con un canale muto. **Stazione > Musica**, poi il menu **⋮** e **Radiografia dei file**, li trova e dice che cosa fare di ognuno.
+_Dalla versione 1.12.0._ Un file può sembrare a posto e suonare male: salvato a 320 kbit/s da uno più piccolo, tagliato a metà, distorto, con un canale muto. **Stazione > Musica > Sistema > Radiografia dei file** li trova e dice che cosa fare di ognuno.
 
 1. Premi **Controlla i file**. OpenRegia ascolta ogni file una volta sola, uno alla volta e con la priorità più bassa: meno di un secondo per un brano di quattro minuti, sul computer dove è stato provato. Si ferma quando il server ha cose più urgenti da fare. Puoi chiudere la pagina, e un riavvio non fa perdere il lavoro.
 2. Leggi l'elenco, dal peggiore. Ogni brano dice che cosa non va, perché conta, e se conviene sostituirlo, ascoltarlo o lasciarlo. **Ascolta a** parte qualche secondo prima del punto.
@@ -92,7 +92,7 @@ In **Stazione > Musica** il filtro **Con qualcosa che non va nel file** mostra g
 
 ## Dettagli che mancano
 
-_Dalla versione 1.12.0._ **Stazione > Musica**, poi il menu **⋮** e **Dettagli mancanti**, cerca l'anno, il genere, la copertina, l'album, l'etichetta, il compositore e il codice ISRC che i tuoi brani non hanno. Li chiede a [MusicBrainz](https://musicbrainz.org), un'enciclopedia libera della musica scritta da chi la usa, e al suo [Cover Art Archive](https://coverartarchive.org).
+_Dalla versione 1.12.0._ **Stazione > Musica > Sistema > Dettagli mancanti** cerca l'anno, il genere, la copertina, l'album, l'etichetta, il compositore e il codice ISRC che i tuoi brani non hanno. Li chiede a [MusicBrainz](https://musicbrainz.org), un'enciclopedia libera della musica scritta da chi la usa, e al suo [Cover Art Archive](https://coverartarchive.org).
 
 1. Premi **Cerca quello che manca**. L'enciclopedia risponde a una domanda al secondo, quindi per un brano ci vuole qualche secondo, e per 1.000 brani circa due ore. Puoi chiudere la pagina. Per pochi brani, selezionali in **Stazione > Musica** e premi **Cerca i dettagli mancanti**, oppure premilo nei dettagli di uno.
 2. Quello che si trova aspetta in **Da decidere**. **Senza dubbi** vuol dire che i nomi e la durata coincidono. **Da controllare** vuol dire che qualcosa non torna: può essere una versione dal vivo, o un'altra canzone.

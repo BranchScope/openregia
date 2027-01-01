@@ -541,7 +541,6 @@
     "measured_loudness_lufs": "Ölçülen: {loudness} LUFS",
     "search_by_title_artist_or_album": "Başlık, sanatçı ya da albüm ara",
     "no_tracks_found_sentence": "Parça bulunamadı.",
-    "find_doubles": "Kopyaları bul",
     "doubles_intro": "Aynı kaydın arşivde birden fazla kez, farklı adlarla bile bulunması. Kalacak kopyayı seç: çalma listelerinde, isteklerde ve istatistiklerde diğerlerinin yerini alır.",
     "doubles_how": "OpenRegia her parçayı arka planda bir kez dinler, sonra hangilerinin aynı kayıt olduğunu söyler. Sen söylemeden hiçbir şey silinmez.",
     "look_for_doubles": "Çiftleri ara",
@@ -705,7 +704,6 @@
     "recognized_by_code": "ISRC kodundan bulundu: {what}",
     "recognized_by_sound": "Sesinden tanındı: {what}",
     "no_doubt": "Kesin",
-    "no_doubt_help": "Adlar ve süre uyuşuyor.",
     "check_it": "Kontrol et",
     "check_it_help": "Ad, sürüm ya da süre tam uyuşmuyor: başka bir kayıt olabilir.",
     "see_it_on_musicbrainz": "MusicBrainz'de gör",
@@ -771,7 +769,24 @@
     "found_in_the_sound_at": "{time} anında bulundu. Kaydetmeden önce dinle.",
     "no_singing_was_found": "Şarkı söyleyen duyulmadı. Kaydetmeden önce kontrol et.",
     "hear_the_passage": "Bölümü dinle",
-    "the_singing_starts_at": "Şarkı sözünün başladığı an"
+    "the_singing_starts_at": "Şarkı sözünün başladığı an",
+    "tidy_up": "Düzenle",
+    "tidy_up_the_library": "Kütüphaneyi düzenle",
+    "care_intro": "Müziğin için dört kontrol, istediğin zaman. Sen karar verene kadar hiçbir şey değişmez.",
+    "care_doubles": "Farklı adlarla aynı kayıt: en iyi kopyayı tut.",
+    "care_xray": "Kesik, bozuk veya cızırtılı dosyalar ve gerçek olmayan 320 kbit/s.",
+    "care_missing": "Yıl, tür, kapak ve kodlar; açık bir ansiklopedide aranır.",
+    "care_singing": "Parçanın başında konuşup tam zamanında durmak için.",
+    "care_at_work": "Çalışıyor: %{percent}",
+    "not_done_yet": "Henüz yapılmadı",
+    "n_to_decide": {
+      "one": "{n} karar bekliyor",
+      "other": "{n} karar bekliyor"
+    },
+    "n_to_check": {
+      "one": "{n} kontrol bekliyor",
+      "other": "{n} kontrol bekliyor"
+    }
   },
   "my_account": {
     "my_profile": "Profilim",

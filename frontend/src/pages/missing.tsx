@@ -9,6 +9,7 @@ import { preview, usePreview } from '@/lib/player'
 import { useStation } from '@/lib/station'
 import type { Media } from '@/lib/types'
 import { Art, Button, Empty, ErrorBox, Field, Fold, Input, Loading, Meter, Notice, Page, Pager, Panel, Segmented, Switch, confirm, cx, toast, useAction } from '@/ui'
+import { CareLink } from './care'
 import { Proposal } from '@/ui/details'
 import type { Found } from '@/ui/details'
 import { MediaEditor, mediaArt } from '@/ui/media-editor'
@@ -59,7 +60,7 @@ export function MissingPage() {
   const label = (k: Found['state'], text: string) => (counts[k] ? `${text} (${int(counts[k])})` : text)
 
   return (
-    <Page title={t('missing_details')} intro={t('missing_details_intro')}>
+    <Page title={t('missing_details')} intro={t('missing_details_intro')} actions={<CareLink />}>
       <Panel>
         <div className="grid gap-4">
           {running ? (
