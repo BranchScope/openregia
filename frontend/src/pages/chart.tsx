@@ -127,6 +127,7 @@ function ChartForm({ c, onClose }: { c: ChartConfig; onClose: () => void }) {
   const save = async () => {
     qc.setQueryData([s.id, 'station'], await api.put<Station>(s.base, { chart: f.v }))
     await qc.invalidateQueries({ queryKey: [s.id, 'chart'] })
+    onClose()
   }
   return (
     <FormDialog open title={t('weekly_chart')} onClose={onClose} onSubmit={save}>

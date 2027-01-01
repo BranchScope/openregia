@@ -203,6 +203,7 @@ function QuizForm({ x, onClose }: { x: Partial<Quiz>; onClose: () => void }) {
     const b = { ...f.v, choices: pick ? choices.map((c) => c.trim()).filter(Boolean) : [], answers: answers.map((a) => a.trim()).filter(Boolean) }
     await (x.id ? api.put(`${s.base}/quizzes/${x.id}`, b) : api.post(s.base + '/quizzes', b))
     await qc.invalidateQueries({ queryKey: [s.id, 'quizzes'] })
+    onClose()
   }
   return (
     <FormDialog open title={x.id ? t('edit_the_quiz') : t('new_quiz')} onClose={onClose} onSubmit={save}>

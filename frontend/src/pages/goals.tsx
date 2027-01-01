@@ -239,6 +239,7 @@ function GiftForm({ goal, x, onClose }: { goal: Goal; x?: Gift; onClose: () => v
   const save = async () => {
     await (x ? api.put(`${s.base}/gifts/${x.id}`, { name: f.v.name, counts: f.v.amount }) : api.post(s.base + '/gifts', f.v))
     await again()
+    onClose()
   }
   return (
     <FormDialog open title={x ? t('edit_the_gift') : t('write_down_a_gift')} onClose={onClose} onSubmit={save}>
@@ -262,6 +263,7 @@ function GoalForm({ x, onClose }: { x: Partial<Goal>; onClose: () => void }) {
     const { id: _id, got: _got, gifts: _gifts, others: _others, ...b } = { ...f.v, currency }
     await (x.id ? api.put(`${s.base}/goals/${x.id}`, b) : api.post(s.base + '/goals', b))
     await again()
+    onClose()
   }
   const amount = (k: 'target' | 'before') => ({ value: f.v[k] ? f.v[k]! / 100 : null, onValue: (v: number | null) => f.set(k, cents(v)), unit: currency })
   return (
