@@ -219,9 +219,7 @@ func (p *planner) special(at time.Time) *pick {
 			continue
 		}
 		// The plays are spread over the hours: the first one half a step in, then one at every step.
-		// They are all out some minutes before the end: the track on air then may be long.
-		all := o.End.Sub(o.Start)
-		step := (all - min(lastTrack, all/4)) / time.Duration(n)
+		step := adStep(o, n)
 		wait := local.Sub(o.Start.Add(step*time.Duration(today) + step/2))
 		if wait < 0 || (today > 0 && at.Sub(last) < min(step/2, o.End.Sub(local)/time.Duration(n-today+1))) { // late, and little time left: closer together
 			continue

@@ -121,6 +121,7 @@ type Engine struct {
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
 	month    kept[*Month]      // the one in progress
+	quoting  sync.Mutex        // one quote at a time takes a number
 	numbers  kept[*Figures]    // for who may become a sponsor
 	voting   voting            // for the next track
 	mixes    map[uint]mixPlan  // by item of the queue: what was planned after it. See mixFor

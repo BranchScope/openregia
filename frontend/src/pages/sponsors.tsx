@@ -34,6 +34,11 @@ export function SponsorsPage() {
       actions={
         <>
           {s.can('profile') && (
+            <LinkButton to={s.link('ad-sales')} icon={<BadgeEuro className="size-4" />}>
+              {t('ad_breaks_to_sell')}
+            </LinkButton>
+          )}
+          {s.can('profile') && (
             <LinkButton to={s.link('numbers')} icon={<ChartColumn className="size-4" />}>
               {t('the_page_for_new_sponsors')}
             </LinkButton>

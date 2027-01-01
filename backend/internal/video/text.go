@@ -52,28 +52,34 @@ func SystemFonts() []string {
 	return out
 }
 
+// FontFiles reads the fonts: the first that has a letter writes it.
+func FontFiles(heavy bool) (out [][]byte) {
+	w, name := medium, "medium"
+	if heavy {
+		w, name = bold, "bold"
+	}
+	for _, part := range []string{"latin", "latin-ext"} {
+		b, err := fontFiles.ReadFile("fonts/archivo-" + name + "-" + part + ".ttf")
+		if err != nil {
+			panic(err)
+		}
+		out = append(out, b)
+	}
+	for _, p := range systemFonts[w] {
+		if b, err := os.ReadFile(filepath.Join(FontDir, p)); err == nil {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
 var loadFonts = sync.OnceValue(func() map[weight][]*sfnt.Font {
 	out := map[weight][]*sfnt.Font{}
-	for w, name := range map[weight]string{medium: "medium", bold: "bold"} {
-		for _, part := range []string{"latin", "latin-ext"} {
-			b, err := fontFiles.ReadFile("fonts/archivo-" + name + "-" + part + ".ttf")
-			if err != nil {
-				panic(err)
-			}
+	for w, heavy := range map[weight]bool{medium: false, bold: true} {
+		for _, b := range FontFiles(heavy) {
 			f, err := opentype.Parse(b)
 			if err != nil {
-				panic(err)
-			}
-			out[w] = append(out[w], f)
-		}
-		for _, p := range systemFonts[w] {
-			b, err := os.ReadFile(filepath.Join(FontDir, p))
-			if err != nil {
-				continue
-			}
-			f, err := opentype.Parse(b)
-			if err != nil {
-				slog.Warn("font not readable", "file", p, "err", err)
+				slog.Warn("font not readable", "err", err)
 				continue
 			}
 			out[w] = append(out[w], f)

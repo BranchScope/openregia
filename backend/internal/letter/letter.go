@@ -6,11 +6,14 @@ import (
 	"crypto/rand"
 	"crypto/tls"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"mime"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/textproto"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -40,8 +43,30 @@ type Partly struct{ error }
 
 func (p Partly) Unwrap() error { return p.error }
 
+// Gone says that the address does not exist, or does not take mail any more.
+type Gone struct{ error }
+
+func (g Gone) Unwrap() error { return g.error }
+
+// Extra is what some mails have more than the others.
+type Extra struct {
+	Headers [][2]string // plain ASCII
+	Files   []File
+}
+
+type File struct {
+	Name, Type string
+	Data       []byte
+}
+
+// gone tells whether a refusal is about the address, and not about who writes or about today.
+func gone(err error) bool {
+	var e *textproto.Error
+	return errors.As(err, &e) && slices.Contains([]int{550, 551, 553}, e.Code) && !strings.HasPrefix(e.Msg, "5.7")
+}
+
 // Send sends a mail as text and, for the programs that show it, as a page too.
-func (s Server) Send(to []string, subject, body, page string) error {
+func (s Server) Send(to []string, subject, body, page string, more ...Extra) error {
 	var rcpt []string
 	for _, t := range to {
 		if t = strings.TrimSpace(t); t == "" {
@@ -107,6 +132,9 @@ func (s Server) Send(to []string, subject, body, page string) error {
 			some = append(some, r)
 		} else if refused == nil {
 			refused = i18n.Err("the_email_server_refused_address", "address", r, "error", err)
+			if gone(err) {
+				refused = Gone{refused}
+			}
 		}
 	}
 	if rcpt = some; len(rcpt) == 0 {
@@ -120,14 +148,26 @@ func (s Server) Send(to []string, subject, body, page string) error {
 	b := &strings.Builder{}
 	fmt.Fprintf(b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\n",
 		from, strings.Join(rcpt, ", "), mime.QEncoding.Encode("utf-8", strings.NewReplacer("\r", " ", "\n", " ").Replace(subject)), time.Now().Format(time.RFC1123Z), rand.Text(), cmp.Or(me, "openregia"))
-	part := func(kind, s string) {
-		fmt.Fprintf(b, "Content-Type: text/%s; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n", kind)
-		enc := base64.StdEncoding.EncodeToString([]byte(s))
+	var files []File
+	for _, x := range more {
+		for _, h := range x.Headers {
+			fmt.Fprintf(b, "%s: %s\r\n", h[0], strings.NewReplacer("\r", "", "\n", "").Replace(h[1]))
+		}
+		files = append(files, x.Files...)
+	}
+	piece := func(head string, data []byte) {
+		b.WriteString(head + "\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		enc := base64.StdEncoding.EncodeToString(data)
 		for len(enc) > 76 {
 			b.WriteString(enc[:76] + "\r\n")
 			enc = enc[76:]
 		}
 		b.WriteString(enc + "\r\n")
+	}
+	part := func(kind, s string) { piece("Content-Type: text/"+kind+"; charset=utf-8", []byte(s)) }
+	outer := rand.Text()
+	if len(files) > 0 {
+		fmt.Fprintf(b, "Content-Type: multipart/mixed; boundary=\"%s\"\r\n\r\n--%s\r\n", outer, outer)
 	}
 	if page == "" {
 		part("plain", body)
@@ -138,6 +178,14 @@ func (s Server) Send(to []string, subject, body, page string) error {
 		fmt.Fprintf(b, "--%s\r\n", edge)
 		part("html", page)
 		fmt.Fprintf(b, "--%s--\r\n", edge)
+	}
+	for i, f := range files {
+		name := mime.FormatMediaType("attachment", map[string]string{"filename": f.Name})
+		fmt.Fprintf(b, "--%s\r\n", outer)
+		piece("Content-Type: "+f.Type+"\r\nContent-Disposition: "+name, f.Data)
+		if i == len(files)-1 {
+			fmt.Fprintf(b, "--%s--\r\n", outer)
+		}
 	}
 	if _, err := w.Write([]byte(b.String())); err != nil {
 		return err
