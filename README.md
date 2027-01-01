@@ -128,7 +128,7 @@ On Windows the commands are the same, with `openregia.ps1`.
 - **[Music on external storage](docs/storage.md)**: a storage box, a NAS or an S3 bucket holds the files, and the server only does the streaming. Moving a library happens while the station plays, and a second copy steps in if the first one stops answering.
 - **[Standby server](docs/standby-server.md)**: a second machine copies everything and goes on air by itself if the first one stops, domain included.
 - MP3, AAC, AAC+, Ogg Vorbis, Opus, FLAC and HLS, crossfades, sound processing, relays to other servers.
-- Users and roles, two-factor authentication, passkeys, API keys, audit log.
+- **[People and API keys](docs/accounts.md)**: roles, two-step verification, passkeys, sign-in with Google, Keycloak or Authentik, keys for programs that can do only what you choose, and a log of who did what.
 - **[Notifications](docs/notifications.md)** on your phone, by email, on Telegram, Discord, Slack, Mastodon, Bluesky, or to any address of yours: a new track, a DJ going live, a silence that lasts too long.
 - **[Automations](docs/automations.md)**: when something happens, do something. When a recording is ready, publish it and tell the team; at eleven at night, change playlist.
 - **[Check-up and updates](docs/upkeep.md)**: one button tries everything and says what to fix, another moves to the new version and goes back by itself if it does not start.
