@@ -91,6 +91,22 @@ func (e *Engine) Health() []Check {
 	if hooks > 0 {
 		add("warning", i18n.Note("integrations_that_arent_working_n", "n", hooks), i18n.Note("the_last_delivery_failed"), "integrations", i18n.Note("see_the_integrations"))
 	}
+	var ads []model.Campaign
+	today := time.Now().In(e.Loc()).Format(time.DateOnly)
+	db.Where("station_id = ? AND is_enabled AND (start_date = '' OR start_date <= ?) AND (end_date = '' OR end_date >= ?)", st.ID, today, today).Order("id").Find(&ads)
+	for _, m := range ads {
+		var there int64
+		if db.Model(&model.Media{}).Where("storage_id = ? AND id IN ?", st.MediaStorageID, append(m.Spots, 0)).Count(&there); there == 0 {
+			add("warning", i18n.Note("the_sponsor_name_has_nothing_to_play", "name", m.Name), i18n.Note("its_recordings_are_no_longer_in_music"), "sponsors", i18n.Note("open_the_sponsors"))
+		}
+	}
+	var autos []model.Automation
+	db.Where("station_id = ? AND is_enabled", st.ID).Order("id").Find(&autos)
+	for i := range autos {
+		if e.app.CheckAutomation(&autos[i]) != nil {
+			add("warning", i18n.Note("the_automation_name_uses_something_deleted", "name", autos[i].Name), i18n.Note("open_it_and_choose_again"), "integrations/automations", i18n.Note("open_the_automations"))
+		}
+	}
 	var l model.StorageLocation
 	hasStore := db.First(&l, st.MediaStorageID).Error == nil
 	if hasStore && l.Adapter != "local" {
