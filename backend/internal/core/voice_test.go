@@ -50,3 +50,26 @@ func TestWords(t *testing.T) {
 		t.Error("the only city of an older version:", got)
 	}
 }
+
+// A weather service that does not answer takes away the weather, not the whole announcement: the queue waits for a voice for
+// speakIn at most, and it has to be made too.
+func TestWeatherThatHangs(t *testing.T) {
+	stop := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-stop }))
+	defer srv.Close()
+	defer close(stop)
+	old := weatherAddress
+	weatherAddress = srv.URL
+	defer func() { weatherAddress = old }()
+	e := &Engine{app: &App{}}
+	e.st.Store(&model.Station{Name: "Radio Lina", Timezone: "UTC"})
+	var cities []model.Place
+	for i := range 5 {
+		cities = append(cities, model.Place{Name: "City", Lat: float64(40 + i), Lon: 10})
+	}
+	start := time.Now()
+	got := e.Words(context.Background(), &model.Announcement{Voice: "it_IT-paola-medium", Text: "{station}. A {city} ci sono {degrees} gradi.", Cities: cities}, start)
+	if took := time.Since(start); got != "Radio Lina." || took > speakIn/2 {
+		t.Errorf("%q after %v", got, took.Round(time.Second))
+	}
+}
