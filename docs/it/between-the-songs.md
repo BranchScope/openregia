@@ -30,7 +30,7 @@ Buono a sapersi:
 
 ### Una pagina tutta loro
 
-Uno sponsor può fare da solo: mandare la registrazione, chiedere giorni e orari, e leggere come sta andando. In **Programmazione > Sponsor** apri il menu di uno sponsor e scegli **La sua pagina**, poi **Apri la pagina**. Copia l'indirizzo e daglielo. Non servono né account né password.
+Dalla versione 1.13.0 uno sponsor può fare da solo: mandare la registrazione, chiedere giorni e orari, e leggere come sta andando. In **Programmazione > Sponsor** apri il menu di uno sponsor e scegli **La sua pagina**, poi **Apri la pagina**. Copia l'indirizzo e daglielo. Non servono né account né password.
 
 In quella pagina lo sponsor:
 
@@ -45,7 +45,7 @@ Buono a sapersi:
 - L'indirizzo è un lungo codice casuale: chi ce l'ha entra. **Cambia l'indirizzo** spegne subito quello vecchio, **Chiudi la pagina** non ne lascia nessuno. Ai motori di ricerca viene detto di non conservare la pagina.
 - Uno sponsor vede solo quello che è suo: mai gli altri sponsor, le note che hai scritto su di lui, o il resto della stazione. I totali di chi ascoltava sono gli stessi del **Resoconto**, senza nomi né indirizzi.
 - Per ogni sponsor aspettano al massimo dieci richieste. Poi deve attendere una risposta, o ritirarne una.
-- In onda va una copia in MP3 a 256 kbps fatta da OpenRegia, non il file che hanno mandato.
+- In onda va una copia in MP3 a 256 kbit/s fatta da OpenRegia, non il file che hanno mandato.
 - Che cosa si conserva: l'indirizzo per le risposte finché non lo cambi, la registrazione finché non rispondi, e la richiesta con la risposta per 180 giorni. Una registrazione rifiutata viene eliminata subito, una caricata e mai mandata, o mai arrivata intera, dopo un giorno. Eliminando lo sponsor si elimina tutto, per sempre: annullando torna lo sponsor ma non le richieste, e la pagina va riaperta. Una registrazione accettata resta nella tua musica finché non la elimini lì.
 - Le registrazioni che aspettano una risposta non sono nel backup. Dopo un ripristino le richieste ci sono, e lo sponsor deve mandare di nuovo il suono.
 

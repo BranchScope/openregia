@@ -48,7 +48,7 @@ Che cosa si può dire, oltre ad aprirla:
 Che cosa serve:
 
 - **Un dominio con HTTPS**, sulla porta normale (443). Amazon non chiama un indirizzo fatto di numeri, né un'altra porta. Se manca, la pagina lo dice e il pacchetto non si può ancora scaricare.
-- **Uno stream MP3 o AAC, fino a 384 kbps.** Se non c'è, Alexa riceve la qualità automatica, quando la stazione ce l'ha.
+- **Uno stream MP3 o AAC, fino a 384 kbit/s.** Se non c'è, Alexa riceve la qualità automatica, quando la stazione ce l'ha.
 - **Tedesco, inglese, spagnolo, francese, italiano, giapponese, olandese o portoghese.** Alexa non parla le altre lingue di OpenRegia. Per essere in due lingue, prepara il pacchetto due volte e aggiungi il secondo alla stessa skill.
 
 Da sapere:

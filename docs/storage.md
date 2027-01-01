@@ -68,10 +68,10 @@ From version 1.10.2 the recordings, the videos of the shows and the voices one b
 
 | What | Space |
 |---|---|
-| 1,000 songs in MP3 at 320 kbps | about 9 GB |
+| 1,000 songs in MP3 at 320 kbit/s | about 9 GB |
 | 1,000 songs in FLAC | about 30 GB |
 | 100 music videos in 1080p, 4 minutes each | about 15 to 20 GB |
-| One hour of live recording at 192 kbps | about 85 MB |
+| One hour of live recording at 192 kbit/s | about 85 MB |
 
 Going from FLAC to a good MP3 or AAC is the easiest way to spend less: the broadcast is compressed anyway.
 

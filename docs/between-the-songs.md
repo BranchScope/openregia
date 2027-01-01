@@ -30,7 +30,7 @@ Good to know:
 
 ### A page of their own
 
-A sponsor can look after themselves: send the recording, ask for days and hours, and read how it goes. In **Programming > Sponsors**, open the menu of a sponsor and choose **Their own page**, then **Open the page**. Copy the address and give it to them. It needs no account and no password.
+From version 1.13.0 a sponsor can look after themselves: send the recording, ask for days and hours, and read how it goes. In **Programming > Sponsors**, open the menu of a sponsor and choose **Their own page**, then **Open the page**. Copy the address and give it to them. It needs no account and no password.
 
 On that page the sponsor:
 
@@ -45,7 +45,7 @@ Good to know:
 - The address is a long random code: whoever has it gets in. **Change the address** makes the old one stop at once, **Close the page** leaves none. Search engines are told not to keep the page.
 - A sponsor sees only what is theirs: never the other sponsors, the notes you wrote about them, or the rest of the station. The totals of who was listening are the same as in **Report**, with no names or addresses.
 - At most ten requests wait for each sponsor. After that they have to wait for an answer, or take one back.
-- What goes on air is a copy in MP3 at 256 kbps made by OpenRegia, not the file they sent.
+- What goes on air is a copy in MP3 at 256 kbit/s made by OpenRegia, not the file they sent.
 - What is kept: the address for the answers until you change it, the recording until you answer, and the request with its answer for 180 days. A refused recording is deleted at once, one uploaded and never sent, or that never arrived whole, after a day. Deleting the sponsor deletes all of it, for good: undoing brings back the sponsor but not the requests, and the page has to be opened again. An accepted recording stays in your music until you delete it there.
 - Recordings that wait for an answer are not in the backup. After a restore the requests are there, and the sponsor has to send the sound again.
 

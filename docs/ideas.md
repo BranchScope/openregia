@@ -1,13 +1,14 @@
-# Ideas for version 1.13.0: the audience and the team
+# Ideas for version 1.14.0: under the hood
 
-Ideas, not promises: none of this exists yet. It is the next version: [1.12.0](../CHANGELOG.md#1120) is out with all ten of its ideas. Then come [1.14.0](ideas-1.14.md) and [1.15.0](ideas-1.15.md).
+Ideas, not promises: none of this exists yet. It is the next version: [1.13.0](../CHANGELOG.md#1130) is out with all nine of its ideas. Then come [1.15.0](ideas-1.15.md) and [1.16.0](ideas-1.16.md).
 
-1. ❤️ **My tracks**: listeners leave a heart and find their list again, even a month later, without signing up. You see what stays in people's hearts and what doesn't.
-2. 💬 **The listeners' room**: a chat next to the player. By default every message waits for your yes. If you want, you leave it free and choose who keeps order.
-3. 🎓 **Practice studio**: a new DJ trains in a real studio that does not go on air. At the end they listen to it all again, and read where the voice was low or where they talked over the singing.
-4. 🗂️ **The team's board**: things to do, what to hand over between one shift and the next, notes on a track or an episode. With a message on Telegram to whoever has to act.
-5. 🔎 **Search the words**: "when did we talk about the festival?". It finds the sentence in every recording and opens it right there.
-6. 📑 **Podcasts with chapters**: the words of the episode become chapters, a title and a description. You correct them and publish them.
-7. ✍️ **The consent of the guests**: before coming in, guests read what you will do with the recording and agree. Who, when and for what stays written.
-8. 🤝 **Sponsors help themselves**: they get an address of their own, where they upload the ad, ask for the days and read their results. Nothing goes on air without your yes.
-9. 🎟️ **Events**: nights, concerts and special shows on your page. People say they will be there, add it to the calendar of their phone and get a reminder.
+1. 🛏️ **Stations that sleep**: a station nobody listens to turns off completely, and starts again when somebody arrives, at the right point of the schedule. With ten stations on one server it makes a difference. The first to come in waits a couple of seconds (an estimate).
+2. 🧪 **Test channel**: a hidden address where you hear a new sound, a playlist or a time slot before putting it on air. Meanwhile the station goes on as usual.
+3. 👁️ **An eye from outside**: your PC, or another OpenRegia, listens to the station from another line. If the sound is gone it tells you on Telegram, even when the server is completely off.
+4. 🗄️ **A record of everything that goes on air**: day and night, for the months the law of your country asks for. Pick a minute and listen to it again. At 48 kbit/s it takes about half a GB a day.
+5. 🌙 **It updates itself at night**: it picks the moment with the fewest listeners. Then it checks that the sound is there, and if something is wrong it goes back to the previous version by itself.
+6. 🚀 **HTTP/3**: the page opens sooner on mobile networks, and automatic listening does not stop going from Wi-Fi to 5G.
+7. 🕰️ **Everybody at the same instant**: the phone in the kitchen, the computer in the living room and the TV in the bedroom play together, without an echo. It works between friends far apart too, with a link.
+8. 📄 **The station in a file**: every setting in a text you can read. Compare it with yesterday's, copy it to another station or keep it in Git. Keys and passwords never end up in it.
+9. 🛡️ **Nobody takes your stream without asking**: choose which sites can put your station in their pages. On the others people hear an invitation to come to yours.
+10. 🚚 **Coming from other programs**: playlists, schedules, jingles and cue points from Mixxx, RadioBOSS and SAM Broadcaster. From AzuraCast you already can.

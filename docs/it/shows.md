@@ -45,7 +45,7 @@ Le parole restano sul tuo server, nella cartella del programma, e ogni backup le
 
 Dalla versione 1.13.0, **Podcast**, apri il podcast, poi **Capitoli e parole** nel menu di una puntata. Con i capitoli chi ascolta va dritto alla parte che gli interessa. Puoi scriverli in due modi, anche insieme:
 
-- **A mano**: ascolta la puntata, e dove comincia un argomento nuovo premi **Aggiungi un capitolo a…**, poi scrivi il titolo. Il minuto si può correggere, e i capitoli si mettono in ordine da soli.
+- **A mano**: ascolta la puntata, e dove comincia un argomento nuovo premi **Aggiungi un capitolo a 3:20** (il minuto è quello che stai sentendo), poi scrivi il titolo. Il minuto si può correggere, e i capitoli si mettono in ordine da soli.
 - **Dalle parole**: se le parole della puntata sono state scritte, **Proponili dalle parole** la divide dove cambia l'argomento, e suggerisce anche un titolo e una descrizione. **Meno** e **Di più** riprovano. Niente viene pubblicato finché non premi **Salva e pubblica**.
 
 I capitoli escono nella tua pagina pubblica, dove ognuno è un pulsante, nel lettore, che dice in quale ti trovi, e nelle app per i podcast. Le app li leggono in uno di tre posti, e OpenRegia li riempie tutti e tre: il feed (`podcast:chapters`), l'MP3 stesso e, per le app che non conoscono nessuno dei due, un elenco di minuti in fondo alla descrizione. Se lì hai già scritto dei minuti, come 12:30, l'elenco non viene aggiunto. Solo un MP3 può portarli dentro di sé: con gli altri formati stanno nel feed e nella pagina. Il file sul server non viene mai cambiato.
@@ -102,7 +102,7 @@ Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Qu
 
 ## Eventi
 
-Serate, concerti e programmi speciali hanno una pagina tutta loro. Le persone dicono che ci saranno, mettono l'evento nel calendario del telefono e chiedono un promemoria, tutto senza iscriversi.
+Dalla versione 1.13.0 serate, concerti e programmi speciali hanno una pagina tutta loro. Le persone dicono che ci saranno, mettono l'evento nel calendario del telefono e chiedono un promemoria, tutto senza iscriversi.
 
 Vai in **Pubblico > Eventi** e premi **Nuovo evento**. Servono un titolo, un inizio e una fine. Il resto lo decidi tu: luogo e indirizzo, due parole, un'immagine e il **Link per i biglietti**, che apre il sito che li vende. OpenRegia non tocca mai soldi.
 

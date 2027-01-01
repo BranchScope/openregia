@@ -81,7 +81,7 @@ Whoever manages the station sees everybody's shifts under **DJs and recordings >
 
 ## The team's board
 
-Under **The team's board**, right below **Overview**, the people of the station write to each other instead of losing things in a chat. There are three kinds of things:
+From version 1.13.0, under **The team's board**, right below **Overview**, the people of the station write to each other instead of losing things in a chat. There are three kinds of things:
 
 - **Something to do**, for somebody or for nobody in particular, with a day if there is one.
 - **For the next shift**: what whoever comes next has to know. It also shows beside the mixer of **Live shows > Studio**, where **Leave word** writes to the one after you.

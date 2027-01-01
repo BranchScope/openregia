@@ -81,7 +81,7 @@ Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossim
 
 ## La bacheca della squadra
 
-In **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
+Dalla versione 1.13.0, in **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
 
 - **Una cosa da fare**, per qualcuno o per nessuno in particolare, con un giorno se c'è.
 - **Per il prossimo turno**: quello che deve sapere chi viene dopo. Si vede anche accanto al mixer in **Dirette > Studio**, dove **Lascia detto** scrive a chi arriva dopo di te.

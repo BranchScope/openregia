@@ -2,6 +2,35 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.13.0
+
+**The audience and the team: what people do on your page, and how you work together**
+
+All nine ideas planned for this version are here. What is for the public is off until you turn it on, and nothing that people write or send appears without your yes.
+
+**For who listens**
+
+- ❤️ [My tracks](docs/listeners.md#my-tracks): a heart next to each track on your page. People find it again a month later without signing up, and on another device with a private link. You see [the most loved tracks](docs/statistics.md#hearts), and those heard a lot that nobody keeps. Turn it on in **Settings > What listeners can do**
+- 💬 [The listeners' room](docs/listeners.md#the-listeners-room): a chat next to the player. Every message waits for your yes, unless you leave it free. Your names are protected, links are off, and you can mute, ban or slow everybody down. Somebody you trust can keep order without seeing anything else. In **Live shows > Listeners' room**, off at the start
+- 🎟️ [Events](docs/shows.md#events): nights, concerts and special shows on your page, with picture, place and the link for the tickets. "I'll be there" with one tap, the calendar and a reminder on the phone. In **Audience > Events**
+
+**For the team**
+
+- 🎓 [Practice studio](docs/studio.md#the-practice-studio): the same desk as the Studio, but nobody hears you. At the end you listen to it again and see where the voice was low, where you talked over the singing and where nothing was heard. In **Live shows > Practice studio**
+- 🗂️ [The team's board](docs/studio.md#the-teams-board): things to do, a word for whoever has the next shift, and notes that show up where the track or the episode is. Who has to act is told on Telegram. In **The team's board**, right below **Overview**
+- 🤝 [Sponsors have a page of their own](docs/between-the-songs.md#a-page-of-their-own): they send the recording, ask for days and hours and read their results. Nothing goes on air without your yes. In **Programming > Sponsors > Their own page**
+
+**What was said**
+
+- 🔎 [Search the words](docs/shows.md#searching-what-was-said): "when did we talk about the festival?". It finds the sentence in the recordings and in the podcasts, and plays it from there. In **DJs and recordings > Search the words**
+- 📑 [Podcasts with chapters](docs/shows.md#chapters-of-an-episode): from the words of an episode come the chapters, a title and a description, for you to correct. People jump to the part they want. In **Podcasts > Chapters and words**
+- ✍️ [The consent of the guests](docs/shows.md#what-may-be-done-with-the-recording): before coming in, guests read what you will do with the recording and say yes or no, point by point. Who, when and for what stays written. In **DJs and recordings > Consent of the guests**
+
+**Measured**
+
+- 💨 With a thousand pages open and ten messages a second, the room took 13% of one processor core, and the longest wait for the sound did not change
+- 🔎 In 500 hours of recordings the first search took 1.2 seconds, the next ones less than 0.04
+
 ## 1.12.1
 
 **What the AutoDJ chooses**

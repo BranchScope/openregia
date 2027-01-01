@@ -51,6 +51,15 @@ Questa pagina confronta OpenRegia 1.12.0 con AzuraCast 0.24.5, com'erano a genna
 | [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
 | [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
 | [Prova d'ascolto](listeners.md#prova-dascolto) | Chi ascolta sente dieci secondi di un brano nuovo e dice se gli piace | No |
+| [I miei brani](listeners.md#i-miei-brani) | Un cuore, una lista che resta senza iscriversi, e [quello che ne impari](statistics.md#cuori) | No |
+| [Una chat accanto al player](listeners.md#la-stanza-degli-ascoltatori) | Ogni messaggio aspetta il tuo sì, oppure scegli chi tiene in ordine | No |
+| [Eventi](shows.md#eventi) | Con «Ci sarò», il calendario e un promemoria | No |
+| [Studio di prova](studio.md#lo-studio-di-prova) | La console vera senza pubblico, e un resoconto alla fine | No |
+| [La bacheca della squadra](studio.md#la-bacheca-della-squadra) | Cose da fare, una parola per il turno dopo, appunti su brani e puntate | No |
+| [Cercare quello che è stato detto](shows.md#cercare-in-quello-che-è-stato-detto) | In tutte le registrazioni e i podcast, e si ascolta da lì | No |
+| [Capitoli di un podcast](shows.md#i-capitoli-di-una-puntata) | A mano, o proposti dalle parole | No |
+| [Consenso degli ospiti](shows.md#cosa-si-può-fare-della-registrazione) | Chiesto prima che entrino, e resta scritto | No |
+| [Una pagina per ogni sponsor](between-the-songs.md#una-pagina-tutta-loro) | Mandano la pubblicità e leggono i loro risultati | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
 | [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |

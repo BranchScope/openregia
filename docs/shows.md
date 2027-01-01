@@ -45,7 +45,7 @@ The words stay on your server, in the folder of the program, and every backup ha
 
 From version 1.13.0, **Podcasts**, open the podcast, then **Chapters and words** in the menu of an episode. Chapters let people go straight to the part they care about. You can write them in two ways, also together:
 
-- **By hand**: play the episode, and where a new subject begins press **Add a chapter at…**, then write its title. You can correct the minute, and the chapters put themselves in order.
+- **By hand**: play the episode, and where a new subject begins press **Add a chapter at 3:20** (the minute is the one you are hearing), then write its title. You can correct the minute, and the chapters put themselves in order.
 - **From the words**: if the words of the episode have been written, **Propose them from the words** divides it where the subject changes, and suggests a title and a description too. **Fewer** and **More** try again. Nothing is published until you press **Save and publish**.
 
 The chapters come out on your public page, where each one is a button, in the player, which says which one you are in, and in the apps for podcasts. Those read them in one of three places, and OpenRegia fills all three: the feed (`podcast:chapters`), the MP3 itself, and, for the apps that know neither, a list of times at the end of the description. If you already wrote some times there, like 12:30, the list is not added. Only an MP3 can carry them inside: with the other formats they are in the feed and on the page. Your file on the server is never changed.
@@ -102,7 +102,7 @@ Whoever opens the page of a show can press **Tell me when it starts**. When the 
 
 ## Events
 
-Nights, concerts and special shows have a page of their own. People say they will be there, add the event to the calendar of their phone and ask for a reminder, all without signing up.
+From version 1.13.0, nights, concerts and special shows have a page of their own. People say they will be there, add the event to the calendar of their phone and ask for a reminder, all without signing up.
 
 Go to **Audience > Events** and press **New event**. It needs a title, a start and an end. Everything else is up to you: place and address, a few words, a picture, and the **Link for the tickets**, which opens the site that sells them. OpenRegia never handles money.
 

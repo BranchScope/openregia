@@ -1,6 +1,6 @@
 # Idee per la versione 1.19.0: su misura
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.13.0](ideas.md) alla [1.18.0](ideas-1.18.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.14.0](ideas.md) alla [1.18.0](ideas-1.18.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
 
 1. 🧭 **Il gestionale come vuoi tu**: scegli che cosa vedi appena entri, in che ordine, e nascondi quello che non usi. Ogni persona della squadra ha il suo.
 2. ⌨️ **Cerca e fai**: un tasto, scrivi «salta», «Anna» o «volume», e ci arrivi. Brani, pagine, persone e comandi in una casella sola.
