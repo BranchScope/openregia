@@ -29,7 +29,7 @@ func TestGoodbye(t *testing.T) {
 		"-c:a", "aac", "-flvflags", "no_duration_filesize", "-f", "flv", film).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, b)
 	}
-	x := &encoder{log: slog.Default(), away: func() (Look, Card, int) { return Look{}, Card{}, 0 }, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}}
+	x := &encoder{long: longest, log: slog.Default(), away: func() (Look, Card, int) { return Look{}, Card{}, 0 }, out: map[chan []byte]*receiver{}, head: map[byte][]byte{}}
 	go func() {
 		f, _ := os.Open(film)
 		defer f.Close()

@@ -21,6 +21,7 @@ type encoder struct {
 	ticks chan tick
 	stop  context.CancelFunc
 	late  atomic.Int64
+	long  time.Duration // see longest
 	log   *slog.Logger
 	// While nobody receives, nothing is drawn: a platform that refuses the video must not keep a processor busy.
 	asleep atomic.Bool // changes with mu held
@@ -143,7 +144,7 @@ func (x *encoder) run(ctx context.Context) {
 		}
 		x.mu.Unlock()
 		wait := 2 * time.Second
-		if x.helper() != nil && !x.apart.Load() || time.Since(began) >= longest { // see divide
+		if x.helper() != nil && !x.apart.Load() || time.Since(began) >= x.long { // see divide
 			wait = 0
 		}
 		select {
@@ -210,7 +211,7 @@ func (x *encoder) divide() {
 var longest = 24 * 24 * time.Hour
 
 func (x *encoder) encode(outer context.Context) error {
-	again, cancel := context.WithTimeout(outer, longest)
+	again, cancel := context.WithTimeout(outer, x.long)
 	defer cancel()
 	x.again.Store(&cancel)
 	defer x.by.Store(nil)

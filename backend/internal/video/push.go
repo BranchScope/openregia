@@ -279,7 +279,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 			}
 			if e.OnAir {
 				p.onAir(e.Since)
-				defer time.AfterFunc(time.Until(e.Since.Add(longest)), tire).Stop()
+				defer time.AfterFunc(time.Until(e.Since.Add(x.long)), tire).Stop()
 			}
 			if e.Closed {
 				said <- cmp.Or(e.Said, "closed")
