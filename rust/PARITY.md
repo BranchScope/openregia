@@ -125,7 +125,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Month page, and its mail | yes | t78; `radio::month`, `radio::month_post`, `radio::mail` |
 | HEVC and AV1 | yes | t73; `video::newer`, `base::flv`, `radio::platforms` |
 | Alexa, and listeners from speakers and TVs | yes | t79; `radio::alexa`, `radio::alexa_pack`, `film::icon` |
-| Updates without a pause | no | t72 |
+| Updates without a pause: who listens hears the same music while the program is replaced, by stream, by pieces and in the live videos | yes | t72 (every way), t73, `sound` and `porter` tests |
 
 ## Only in 2.0
 

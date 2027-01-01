@@ -556,7 +556,7 @@ mod tests {
         }
     }
 
-    /// Written by the carrier of 1.11: see `livetest/gob`.
+    /// Written by the code of the carrier of 1.11, in Go.
     #[test]
     fn what_go_writes() {
         let b = include_bytes!("../test/go.gob");
