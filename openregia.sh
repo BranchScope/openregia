@@ -276,9 +276,11 @@ cmd_backup() {
   SAVED=backups/$f; say "Backup saved to $SAVED"
 }
 
+rise() { dc up -d && dc up -d --wait openregia; } # nginx noticed that the station was off, and Compose would not wait for somebody who is unwell
+
 again() { # from here on the station is off: whatever happens, it goes back on air
   trap 'exit 130' INT TERM HUP
-  trap '{ say "Interrupted: starting the station again." >&2; } || true; dc up -d --wait' EXIT
+  trap '{ say "Interrupted: starting the station again." >&2; } || true; rise' EXIT
 }
 
 cmd_restore() {
@@ -288,7 +290,7 @@ cmd_restore() {
     ask "Settings, playlists, schedule and statistics will go back to $f. Continue?" || exit 1
     again; dc stop openregia
     dc run --rm "$t" -e RECOVERY_CODE openregia restore "$f" || ok=
-    trap - EXIT; dc up -d --wait
+    trap - EXIT; rise
     [ -n "$ok" ] || die "Nothing was changed."
     finish; return
   fi
@@ -300,7 +302,7 @@ cmd_restore() {
     dc run --rm "$t" -e RECOVERY_CODE openregia restore "/var/openregia/backups/$n" || ok=
   else ok=; say "The backup could not be copied inside: is there room on the disk?" >&2; fi
   dc run --rm -T --entrypoint rm openregia -f "/var/openregia/backups/$n" || true
-  trap - EXIT; dc up -d --wait
+  trap - EXIT; rise
   [ -n "$ok" ] || die "The restore failed."
   finish
 }

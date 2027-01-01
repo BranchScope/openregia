@@ -286,6 +286,9 @@ function Backup-Radio {
   Write-Host "Backup saved to $script:Saved"
 }
 
+# After a long stop nginx says it is unwell, and Compose would not wait for it.
+function Start-Again { docker compose up -d; docker compose up -d --wait openregia }
+
 function Restore-Moment {
   Assert-Docker
   if (-not (Confirm-Choice "Settings, playlists, schedule and statistics will go back to $Argument. Continue?")) { exit 1 }
@@ -296,7 +299,7 @@ function Restore-Moment {
     $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
     docker compose run --rm $t -e RECOVERY_CODE -e TZ=UTC openregia restore $at # the time on the clock of this computer
     $ok = $LASTEXITCODE -eq 0
-  } finally { docker compose up -d --wait } # also after Ctrl+C: the station goes back on air
+  } finally { Start-Again } # also after Ctrl+C: the station goes back on air
   if (-not $ok) { Stop-Script 'Nothing was changed.' }
   Show-Address
 }
@@ -314,7 +317,7 @@ function Restore-Radio {
     $t = if ([Console]::IsInputRedirected) { '-T' } else { '-i' } # it may ask for the recovery code
     docker compose run --rm $t -e RECOVERY_CODE -v "$($f.DirectoryName):/restore:ro" openregia restore "/restore/$($f.Name)"
     $ok = $LASTEXITCODE -eq 0
-  } finally { docker compose up -d --wait } # also after Ctrl+C: the station goes back on air
+  } finally { Start-Again } # also after Ctrl+C: the station goes back on air
   if (-not $ok) { Stop-Script 'The restore failed.' }
   Show-Address
 }
