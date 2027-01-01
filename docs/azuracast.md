@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Go and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.10.0 with AzuraCast 0.24.5, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.11.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -89,16 +89,16 @@ Before pointing your domain here, let the two servers play together for a day. W
 
 We measured both on the same computer, side by side, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
 
-| | OpenRegia 1.10.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.11.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processor, nobody listening | 2.7% | 6.9% |
-| Processor, 500 listeners | 12.6% | 16.9% |
-| Memory, nobody listening | 199 MB | 846 MB |
-| Memory, 500 listeners | 252 MB | 878 MB |
-| From the start to the first song | 4.2 s | 11.4 s |
-| To download, everything included | 564 MB | 861 MB |
+| Processor, nobody listening | 2.7% | 6.4% |
+| Processor, 500 listeners | 13.8% | 19.2% |
+| Memory, nobody listening | 208 MB | 848 MB |
+| Memory, 500 listeners | 262 MB | 879 MB |
+| From the start to the first song | 4.4 s | 11.7 s |
+| To download, everything included | 567 MB | 861 MB |
 
-Measured on December 31, 2026. The time to the first song is the middle one of three starts.
+Measured on January 1, 2027. The time to the first song is the middle one of three starts.
 
 "Processor" is the share of one core, counting every container. "Memory" does not count the files that the system keeps at hand and gives back when it needs room. On another computer the numbers change, but the proportion should stay close.
 
