@@ -638,7 +638,12 @@
     "none_they_hear_you_at_once": "None: listeners hear you at once",
     "n_seconds_and_a_key_to_throw_away": "{n} seconds late, and a key to throw them away",
     "n_seconds_as_the_station_wants": "{n} seconds, as the station wants",
-    "im_live_from_another_program": "I am live from another program: show me the key"
+    "im_live_from_another_program": "I am live from another program: show me the key",
+    "two_networks_at_once": "Two networks at once",
+    "two_networks_need": "If this computer is on two networks, such as the Wi-Fi and a phone connected by cable, the show leaves by both, and when one drops nobody notices. It uses twice the data.",
+    "two_networks_are_on": "Both networks are carrying your show: if one drops, nobody notices.",
+    "only_one_network_works": "Only one network is carrying your show. The browser finds no second one that reaches the server: I keep trying.",
+    "looking_for_a_second_network": "I'm looking for a second network. Meanwhile the show leaves as usual."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",

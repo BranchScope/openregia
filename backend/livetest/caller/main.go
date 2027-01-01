@@ -1,10 +1,13 @@
 // Command caller speaks WebRTC for the live tests, which are written in Python.
 //
 //	caller whip URL KEY FILM.h264 SOUND.ogg SECONDS
+//	caller road              an offer and its answer, a line each; then it says "up", sends what it reads (base64, or JSON as it is) and writes what it hears
 //	caller talk SOUND.ogg    it writes an offer, reads the answer, says "up", and speaks when it reads another line
 package main
 
 import (
+	"bufio"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +28,12 @@ import (
 func main() {
 	log.SetFlags(0)
 	a := os.Args[1:]
+	if len(a) == 1 && a[0] == "road" {
+		if err := road(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(a) == 2 && a[0] == "talk" {
 		if err := talk(a[1]); err != nil {
 			log.Fatal(err)
@@ -46,6 +55,56 @@ func track(mime string) *webrtc.TrackLocalStaticSample {
 		log.Fatal(err)
 	}
 	return t
+}
+
+func road() error {
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		return err
+	}
+	defer pc.Close()
+	d, err := pc.CreateDataChannel("road", nil)
+	if err != nil {
+		return err
+	}
+	up := make(chan struct{})
+	d.OnOpen(func() { fmt.Println("up"); close(up) })
+	d.OnMessage(func(m webrtc.DataChannelMessage) { fmt.Println(string(m.Data)) })
+	o, err := pc.CreateOffer(nil)
+	if err != nil {
+		return err
+	}
+	ready := webrtc.GatheringCompletePromise(pc)
+	if err := pc.SetLocalDescription(o); err != nil {
+		return err
+	}
+	<-ready
+	b, _ := json.Marshal(pc.LocalDescription().SDP)
+	fmt.Println(string(b))
+	in := bufio.NewReader(os.Stdin)
+	line, err := in.ReadString('\n')
+	if err != nil {
+		return err
+	}
+	var sdp string
+	if err := json.Unmarshal([]byte(line), &sdp); err != nil {
+		return err
+	}
+	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: sdp}); err != nil {
+		return err
+	}
+	<-up
+	for {
+		line, err := in.ReadString('\n')
+		if err != nil {
+			return nil
+		}
+		if line = strings.TrimSpace(line); strings.HasPrefix(line, "{") {
+			_ = d.SendText(line)
+		} else if b, err := base64.StdEncoding.DecodeString(line); err == nil {
+			_ = d.Send(b)
+		}
+	}
 }
 
 func whip(url, key, film, sound string, d time.Duration) error {

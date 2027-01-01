@@ -684,9 +684,19 @@ export class Mixer implements Table {
     localStorage.setItem('regia-line', String(v))
     this.onchange()
   }
+  /** Two networks at once: see roads.ts. */
+  get roads() {
+    return localStorage.getItem('regia-roads') === '1'
+  }
+  setRoads(on: boolean) {
+    localStorage.setItem('regia-roads', on ? '1' : '0')
+    this.wire?.two(on)
+    this.onchange()
+  }
   private overLine(url: string, user: string, password: string) {
     const l = new Line(url, { user, password, held: this.held, safety: safetyAsked(), after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' })
     this.wire = l
+    l.two(this.roads)
     let calm = 0
     l.onchange = () => {
       if (this.wire !== l) {

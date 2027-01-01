@@ -14,6 +14,7 @@ import { Camera, cameraSupported, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { DeskTools } from './desk-tools'
 import { Cuts } from './cuts'
+import { TwoNetworks } from './networks'
 import { Guests } from './guests'
 import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
@@ -148,6 +149,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
               )
             )}
             {onAir ? m?.safety && <SafetyKey at={m.safety} waits={!far && !!own?.stuck} press={() => table().rescue()} /> : !far && <SafetyChoice least={late} />}
+            {!head && !far && <TwoNetworks mixer={mixer} m={own} />}
           </div>
           <button
             type="button"

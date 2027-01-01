@@ -26,6 +26,7 @@ type Server struct {
 	room    *webrtc.API // for who talks with others
 	port    string      // the one seen from outside
 	own     string      // an address written by who installed it
+	sieve   *sieve
 
 	mu    sync.Mutex
 	names map[string]found
@@ -56,6 +57,7 @@ var (
 
 // New uses a port that is already open. calls gives the TCP connections.
 func New(udp net.PacketConn, calls net.Listener, port, own string) (*Server, error) {
+	udp = &sieve{PacketConn: udp}
 	quiet := logging.NewDefaultLoggerFactory()
 	quiet.DefaultLogLevel = logging.LogLevelDisabled
 	se := webrtc.SettingEngine{LoggerFactory: quiet}
@@ -69,7 +71,7 @@ func New(udp net.PacketConn, calls net.Listener, port, own string) (*Server, err
 	if err := se.SetAnsweringDTLSRole(webrtc.DTLSRoleServer); err != nil {
 		return nil, err
 	}
-	s := &Server{port: port, own: own, names: map[string]found{}}
+	s := &Server{port: port, own: own, sieve: udp.(*sieve), names: map[string]found{}}
 	var err error
 	if s.program, err = speaks(se, []webrtc.RTPCodecParameters{opusHi}, []webrtc.RTPCodecParameters{avc}); err == nil {
 		s.room, err = speaks(se, []webrtc.RTPCodecParameters{opusHi, mulaw, alaw}, []webrtc.RTPCodecParameters{vp8Hi, avc})

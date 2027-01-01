@@ -238,6 +238,8 @@ Dalla versione 1.7.1 la diretta non finisce insieme alla linea. Lo **Studio** te
 
 La pagina deve restare aperta. Se si chiude, premi di nuovo **Vai in diretta**.
 
+Se il tuo computer è collegato a due reti, la diretta può uscire da entrambe: vedi [Due reti insieme](two-networks.md).
+
 ## Dopo la diretta
 
 Quando finisci, il brano che hai interrotto riprende da dov'era. Se preferisci un brano nuovo, spegni **Alla fine riprende il brano interrotto** nello **Studio**, prima o durante la diretta. La scelta normale della stazione, che vale anche per i DJ che usano un loro programma, è in **Audio > Dirette e ritardo > Quando finisce la diretta**.

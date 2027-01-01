@@ -186,11 +186,11 @@ func (l *Line) Leave(conn int) {
 }
 
 // Take receives a piece. It returns how many are here now: the ones that are not next in line are not taken. again: a new
-// recording is needed.
+// recording is needed. conn is 0 for the ones that come by two networks at once: each arrives twice.
 func (l *Line) Take(conn int, n int64, begins bool, b []byte) (have int64, again bool, err error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.conn != conn {
+	if conn != 0 && l.conn != conn {
 		return l.now.Have, false, errors.New("another connection took its place")
 	}
 	l.seen = time.Now()
@@ -301,6 +301,13 @@ func (l *Line) began(s *model.LiveSession) {
 	defer l.mu.Unlock()
 	l.now.Session = s.ID
 	l.save()
+}
+
+// Done tells that nothing else is needed from the browser.
+func (l *Line) Done() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.kicked || l.now.Total > 0 && l.now.Have >= l.now.Total
 }
 
 func (l *Line) over() bool { l.mu.Lock(); defer l.mu.Unlock(); return l.ended }

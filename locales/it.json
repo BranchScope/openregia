@@ -639,7 +639,12 @@
     "none_they_hear_you_at_once": "Nessuno: chi ascolta ti sente subito",
     "n_seconds_and_a_key_to_throw_away": "{n} secondi di ritardo, e un tasto per buttarli via",
     "n_seconds_as_the_station_wants": "{n} secondi, come vuole la radio",
-    "im_live_from_another_program": "Sono in diretta da un altro programma: mostrami il tasto"
+    "im_live_from_another_program": "Sono in diretta da un altro programma: mostrami il tasto",
+    "two_networks_at_once": "Due reti insieme",
+    "two_networks_need": "Se questo computer è collegato a due reti, per esempio il Wi-Fi e un telefono attaccato con il cavo, la diretta esce da entrambe, e se una cade non se ne accorge nessuno. Consuma il doppio dei dati.",
+    "two_networks_are_on": "Le due reti stanno portando tutte e due la tua diretta: se una cade, non se ne accorge nessuno.",
+    "only_one_network_works": "La tua diretta passa da una rete sola. Il browser non ne trova una seconda che arrivi al server: continuo a provare.",
+    "looking_for_a_second_network": "Sto cercando una seconda rete. Intanto la diretta esce come sempre."
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Accesso annullato",

@@ -1,7 +1,9 @@
 // A live show over a line that drops. Its recording leaves in numbered pieces, and each stays here (on the disk of the phone,
 // too) until the server says that it has arrived: after a drop it goes on from the one that is missing. See core.Line.
 
-interface Piece {
+import { Roads, framed } from './roads'
+
+export interface Piece {
   n: number
   begins: boolean // a new recording starts here
   data: ArrayBuffer
@@ -20,6 +22,8 @@ export interface LineView {
   air: boolean
   /** Seconds of the show that are still here. */
   waiting: number
+  /** With two networks at once: how many are bringing the show. */
+  networks?: number
 }
 export const PIECE = 250 // ms
 const SILENT = 6000 // without a word from the server for so long, the connection is dead even if it looks alive
@@ -66,9 +70,11 @@ export class Line {
   private sent = 0
   private begun = 0 // where the recording in progress starts
   private over = false
+  private joined = false // the server knows this connection
   private shut = false
   private told = false // the server knows how many they are
   private ws?: WebSocket
+  private roads?: Roads
   private tries = 0
   private retry = 0
   private heard = 0
@@ -86,7 +92,27 @@ export class Line {
     this.tick = window.setInterval(() => {
       if (this.ws?.readyState === 1 && Date.now() - this.heard > SILENT) this.redial()
       this.pump()
+      this.look()
     }, 250)
+  }
+  /** Leaves by two networks at once, if this device has them. */
+  two(on: boolean) {
+    if (on === !!this.roads) return
+    this.roads?.close()
+    this.roads = on ? new Roads((m) => this.write(m), (m) => (m.type === 'fresh' ? this.fresh() : this.state(m))) : undefined
+    this.look()
+  }
+  private write(m: object) {
+    if (this.ws?.readyState === 1 && Date.now() - this.heard < 1500) return (this.ws.send(JSON.stringify(m)), true)
+    return !!this.roads?.say(m)
+  }
+  /** The show is leaving, by the connection of the page or by another. */
+  private look() {
+    const on = (this.ws?.readyState === 1 && this.joined) || !!this.roads?.up
+    const networks = this.roads?.networks
+    if (on === this.view.on && networks === this.view.networks) return
+    this.view = { ...this.view, on, networks }
+    this.onchange()
   }
 
   async start() {
@@ -124,9 +150,7 @@ export class Line {
     this.stop()
   }
   private stop() {
-    if (this.ws?.readyState !== 1 || !this.view.on) return
-    this.say({ type: 'stop', total: this.last })
-    this.told = true
+    if (this.view.on && this.write({ type: 'stop', total: this.last })) this.told = true
   }
   close() {
     this.shut = true
@@ -134,6 +158,8 @@ export class Line {
     clearTimeout(this.retry)
     removeEventListener('online', this.back)
     document.removeEventListener('visibilitychange', this.back)
+    this.roads?.close()
+    this.roads = undefined
     const ws = this.ws
     this.ws = undefined
     ws?.close()
@@ -153,9 +179,8 @@ export class Line {
     this.dial()
   }
   private off() {
-    if (!this.view.on) return
-    this.view = { ...this.view, on: false }
-    this.onchange()
+    this.joined = false
+    this.look()
   }
   private dial() {
     clearTimeout(this.retry)
@@ -175,6 +200,7 @@ export class Line {
           this.tries = 0
           this.arrived(m.have)
           this.sent = m.have
+          this.joined = true
           this.view = { ...this.view, on: true }
           if (m.fresh) this.fresh()
           this.told = false
@@ -187,15 +213,11 @@ export class Line {
           this.fresh()
           break
         case 'state':
-          this.arrived(m.have)
           this.onword(m)
-          if (this.view.air !== m.air) {
-            this.view = { ...this.view, air: m.air }
-            this.onchange()
-          }
-          this.count()
-          if (this.told && m.have >= this.last) this.finished()
-          else if (m.ended && !this.over) this.onend('')
+          this.state(m)
+          break
+        case 'road':
+          void this.roads?.answer(m)
           break
         case 'gone':
           this.finished()
@@ -216,6 +238,16 @@ export class Line {
       this.retry = window.setTimeout(() => this.dial(), Math.min(5000, 400 * 2 ** this.tries++))
     }
   }
+  private state(m: { have: number; air: boolean; ended: boolean }) {
+    this.arrived(m.have)
+    if (this.view.air !== m.air) {
+      this.view = { ...this.view, air: m.air }
+      this.onchange()
+    }
+    this.count()
+    if (this.told && m.have >= this.last) this.finished()
+    else if (m.ended && !this.over) this.onend('')
+  }
   private fresh() {
     if (!this.over && this.begun <= this.sent && this.last > 0) this.onfresh() // else one has begun already, and it is about to leave
   }
@@ -233,15 +265,13 @@ export class Line {
   /** Sends what the line can take: what waits in the browser would be lost with the connection. */
   private pump() {
     const ws = this.ws
-    if (ws?.readyState !== 1 || !this.view.on) return
+    this.roads?.pump(this.pieces)
+    if (this.roads?.up) return void (this.sent = (this.pieces[0]?.n ?? this.last + 1) - 1) // if they go, from the first that is missing
+    if (ws?.readyState !== 1 || !this.joined) return
     for (const p of this.pieces) {
       if (p.n <= this.sent) continue
       if (ws.bufferedAmount > 128 << 10) return
-      const b = new Uint8Array(5 + p.data.byteLength)
-      new DataView(b.buffer).setUint32(0, p.n)
-      b[4] = p.begins ? 1 : 0
-      b.set(new Uint8Array(p.data), 5)
-      ws.send(b)
+      ws.send(framed(p))
       this.sent = p.n
     }
   }

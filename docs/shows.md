@@ -238,6 +238,8 @@ From version 1.7.1 the show does not end with the line. The **Studio** says so a
 
 The page has to stay open. If it closes, press **Go live** again.
 
+If your computer is on two networks, the show can leave by both: see [Two networks at once](two-networks.md).
+
 ## After the live show
 
 When you finish, the track that you interrupted goes on from where it was. If you prefer a new one, turn off **Afterwards, the interrupted track goes on** in the **Studio**, before or during the show. The usual choice of the station, which is also the one for the DJs with their own program, is under **Audio > Live shows and delay > When the live show ends**.

@@ -34,6 +34,7 @@ type Server struct {
 	lists  sync.Map // the beginning of the public lists of tracks: see publicSongs
 	rooms  rooms
 	films  filmSets
+	roads  roads
 	remote remote
 	asking sync.Mutex // one request of a track at a time: two that arrive together would both find that nobody has asked for it
 }

@@ -444,6 +444,13 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 			l.Over(m.Total)
 			continue
 		}
+		if m.Type == "road" {
+			var r roadMsg
+			if json.Unmarshal(b, &r) == nil {
+				s.openRoad(ctx, c.R.Host, l, r, func(v any) { _ = tell(ctx, ws, v) })
+			}
+			continue
+		}
 		fromDesk(ctx, ws, e, d, m)
 	}
 }
