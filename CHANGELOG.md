@@ -2,6 +2,14 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.14.1
+
+**The refrain, not the first seconds**
+
+- 🎯 In the [listening test](docs/listeners.md#listening-test) people hear the refrain. OpenRegia listens to the whole track and looks for the piece that comes back with the same voice, with the help of the timed lyrics when they are there. Before, a song could start from an intro that says nothing. The tests that are open now get the better piece by themselves, unless you had chosen it. In **Programming > Listening test**, **Change the ten seconds** has a new button: **Find the refrain**
+- 💾 Restoring a backup that takes more than a minute no longer ends with an error when it worked, on Linux and on Windows
+- 💶 The natural voices in English read "€1.50" as "one euro fifty"
+
 ## 1.14.0
 
 **The engine room: who takes care of the server, and the sound that arrives everywhere**
