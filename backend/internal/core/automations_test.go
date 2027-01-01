@@ -33,3 +33,38 @@ func TestLastClock(t *testing.T) {
 		t.Error("over midnight")
 	}
 }
+
+// On the two nights in which the clocks change, what is due every day at that hour happens all the same, and once.
+func TestClocksChange(t *testing.T) {
+	for _, c := range []struct {
+		zone, from string
+		clock      int
+		want       string
+	}{
+		{"Europe/Rome", "2027-03-27 23:00", 230, "2027-03-28T03:00:00+02:00"}, // half past two does not exist
+		{"Europe/Rome", "2027-03-27 23:00", 200, "2027-03-28T03:00:00+02:00"},
+		{"Europe/Rome", "2027-03-27 23:00", 300, "2027-03-28T03:00:00+02:00"},
+		{"Europe/Rome", "2027-10-30 23:00", 230, "2027-10-31T02:30:00+02:00"}, // it comes twice
+		{"Europe/Rome", "2027-10-30 23:00", 300, "2027-10-31T03:00:00+01:00"},
+		{"America/New_York", "2027-03-13 22:00", 215, "2027-03-14T03:00:00-04:00"},
+		{"America/New_York", "2027-11-06 22:00", 115, "2027-11-07T01:15:00-04:00"},
+		{"Australia/Lord_Howe", "2027-04-03 22:00", 145, "2027-04-04T01:45:00+11:00"}, // half an hour
+		{"Asia/Tokyo", "2027-03-27 23:00", 230, "2027-03-28T02:30:00+09:00"},
+	} {
+		loc, err := time.LoadLocation(c.zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		from, _ := time.ParseInLocation("2006-01-02 15:04", c.from, loc)
+		x := model.Automation{Clock: c.clock, Days: []int{7}}
+		var got []string
+		for now := from; now.Before(from.Add(10 * time.Hour)); now = now.Add(time.Minute) { // as runClocks does
+			if at := lastClock(&x, now.Add(20*time.Second), now.Add(-40*time.Second)); !at.IsZero() {
+				got = append(got, at.Format(time.RFC3339))
+			}
+		}
+		if len(got) != 1 || got[0] != c.want {
+			t.Errorf("%s %04d: %v, want %s", c.zone, c.clock, got, c.want)
+		}
+	}
+}

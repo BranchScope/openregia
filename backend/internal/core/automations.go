@@ -87,12 +87,36 @@ func (a *App) runClocks() {
 
 // lastClock is the last time the hour of an automation struck, after a moment and up to now. Zero if it did not.
 func lastClock(x *model.Automation, now, after time.Time) time.Time {
-	for t := now.Truncate(time.Minute); t.After(after); t = t.Add(-time.Minute) {
-		if t.Hour()*100+t.Minute() == x.Clock && (len(x.Days) == 0 || slices.Contains(x.Days, (int(t.Weekday())+6)%7+1)) {
+	for d := now; ; d = d.AddDate(0, 0, -1) {
+		day := time.Date(d.Year(), d.Month(), d.Day(), 12, 0, 0, 0, d.Location())
+		t := strikes(day, x.Clock)
+		if !t.After(after) {
+			return time.Time{}
+		}
+		if !t.After(now) && (len(x.Days) == 0 || slices.Contains(x.Days, (int(day.Weekday())+6)%7+1)) {
 			return t
 		}
 	}
-	return time.Time{}
+}
+
+// strikes is when the clock shows an hour (HHMM) on a day. Once a year the clocks jump over an hour: what was due in it starts as
+// they jump. And once a year an hour comes twice: only the first counts.
+func strikes(day time.Time, clock int) time.Time {
+	t := time.Date(day.Year(), day.Month(), day.Day(), clock/100, clock%100, 0, 0, day.Location())
+	from, to := t.ZoneBounds()
+	if shown := t.Hour()*100 + t.Minute(); shown > clock {
+		return from
+	} else if shown < clock {
+		return to
+	}
+	if !from.IsZero() {
+		_, before := from.Add(-time.Second).Zone()
+		_, since := t.Zone()
+		if first := t.Add(time.Duration(since-before) * time.Second); first.Before(from) && first.Hour()*100+first.Minute() == clock {
+			return first
+		}
+	}
+	return t
 }
 
 // RunAutomation runs one now, to try it.
