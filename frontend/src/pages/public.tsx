@@ -14,7 +14,7 @@ import type { Pod, ShowView } from '@/public/blocks'
 import { onAir, useExtras, useLive, usePub, useSources } from '@/public/data'
 import type { Brand } from '@/public/data'
 import { Missing, Station } from '@/public/page'
-import { Bar, PlayButton, PlayerState, Volume } from '@/public/player'
+import { Bar, PlayButton, PlayerState, SendTo, Volume } from '@/public/player'
 import { colors, dress, useFont } from '@/public/themes'
 import { Art, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
@@ -225,6 +225,7 @@ export function EmbedPage() {
             <p className="truncate font-bold">{now?.text || np.station.name}</p>
             <p className="truncate text-sm">{np.station.name}</p>
           </div>
+          <SendTo small />
           <Volume className="max-sm:hidden" />
         </div>
       ) : kind === 'requests' ? (
@@ -243,6 +244,7 @@ export function EmbedPage() {
             <div className="flex items-center gap-4">
               <PlayButton src={np.online ? src : undefined} className="bg-(--c-on-brand) text-brand" />
               <Volume />
+              <SendTo small />
               <PlayerState />
             </div>
           </div>
