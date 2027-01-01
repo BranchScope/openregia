@@ -2701,7 +2701,8 @@
     "the_continuous_backup_is_stuck": "Il backup continuo non arriva al suo archivio da ore: {error}",
     "making_a_backup_needs_n_gb": "Per fare un backup servono {need} GB liberi sul disco, e ce ne sono {free}: fai spazio e riprova",
     "the_email_server_refused_address": "Il server di posta ha rifiutato {address}: {error}",
-    "the_address_has_moved_to": "L'indirizzo si è spostato su {address}: cambialo qui, altrimenti i messaggi si perdono per strada"
+    "the_address_has_moved_to": "L'indirizzo si è spostato su {address}: cambialo qui, altrimenti i messaggi si perdono per strada",
+    "this_backup_is_of_a_newer_version": "Questo backup è stato fatto da OpenRegia {version} e qui c'è la {here}: aggiorna prima OpenRegia, poi ripristinalo"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",

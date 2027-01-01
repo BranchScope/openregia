@@ -38,7 +38,7 @@ def clean():
     for x in c.get("/api/stations"):
         if x["short_name"].startswith("t101"): c.delete(f"/api/stations/{x['short_name']}?files=1&confirm={x['short_name']}")
     for x in c.get("/api/storage"):
-        if x["name"].startswith("t101"): c.delete(f"/api/storage/{x['id']}")
+        if x["name"].lower().startswith("t101"): c.delete(f"/api/storage/{x['id']}")
 clean()
 srv=subprocess.Popen(["moto_server","-H","127.0.0.1","-p","5591"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(4)
 threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",5592),Between).serve_forever,daemon=True).start()
@@ -63,6 +63,6 @@ if part("used"):
 if part("backup"):
     from datetime import datetime
     sid=store("backup","copies"); Between.no=staticmethod(lambda m,p: m in ("PUT","POST")); warned=lambda: [w for w in c.get("/api/system")["warnings"] or [] if w["id"]=="backup"]
-    t=datetime.now(); c.put("/api/settings",{"backup_enabled":True,"backup_storage_id":sid,"backup_time":0},want=200)
+    t=datetime.now(); c.put("/api/settings",{"backup_enabled":True,"backup_storage_id":sid,"backup_time":t.hour*100+t.minute},want=200)
     check("who looks after the server is told that the backup failed",wait(warned,260,5),c.get("/api/settings").get("backup_last_error")); print("   ",warned())
 clean(); srv.kill(); done()

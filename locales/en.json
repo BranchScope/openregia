@@ -2701,7 +2701,8 @@
     "the_continuous_backup_is_stuck": "The continuous backup has not reached its storage for hours: {error}",
     "making_a_backup_needs_n_gb": "Making a backup needs {need} GB of free disk, and there are {free} GB: make some room and try again",
     "the_email_server_refused_address": "The email server refused {address}: {error}",
-    "the_address_has_moved_to": "The address has moved to {address}: change it here, or messages get lost on the way"
+    "the_address_has_moved_to": "The address has moved to {address}: change it here, or messages get lost on the way",
+    "this_backup_is_of_a_newer_version": "This backup was made by OpenRegia {version} and this is {here}: update OpenRegia first, then restore it"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
