@@ -8,8 +8,10 @@ import { ago, bytes, dateTime, day, dec, fromHhmm, hhmm, int, span } from '@/lib
 import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
 import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { CrowdPanel } from './crowd'
 import { KeyPanel, useKeys } from './keys'
 import { Continuous, GoBack } from './moments'
+import { BackupTest } from './trial'
 import { Prometheus, ServerHistory, Warnings, WhoWorks, type Warning, type Work } from './server'
 import { LogText, SaveBar } from './settings'
 import { StorageGuide } from './storage-guide'
@@ -56,6 +58,7 @@ export interface Settings {
   backup_continuous_days: number
   backup_last: string | null
   backup_last_error: string
+  backup_test: boolean
   geo: { installed: boolean; type?: string; built_at?: string }
   cert: { domain: string; expires: string | null; error: string } | null
   ports: { stream: string; shoutcast: string; sftp: string }
@@ -591,7 +594,7 @@ export function BackupPage() {
         </Button>
       }
     >
-      {canSet && <BackupSettings stores={stores.data ?? []} />}
+      {canSet ? <BackupSettings stores={stores.data ?? []} /> : <BackupTest />}
       {me.user.is_admin && <KeyPanel />}
       <Panel flush title={t('available_copies')}>
         {!q.data && q.isLoading ? (
@@ -717,6 +720,7 @@ function BackupSettings({ stores }: { stores: StorageLocation[] }) {
         <Switch {...f.flag('backup_encrypt')} disabled={!recoverable && !f.v.backup_encrypt} label={t('encrypt_the_whole_backup')} help={recoverable ? t('without_the_key_the_code_or_the_password') : t('first_make_a_recovery_code_below')} />
       </Section>
       <Continuous f={f} stores={stores} />
+      <BackupTest weekly={f.flag('backup_test')} />
       {f.bar}
     </>
   )
@@ -865,6 +869,7 @@ export function StatusPage() {
       </Panel>
       <WhoWorks work={s.work} cpus={s.cpus} />
       <ServerHistory />
+      <CrowdPanel stations={s.stations.filter((x) => x.status.running)} change={me.global.includes('settings')} />
       <Prometheus />
       {log.data && (
         <Panel flush title={t('openregias_log')}>

@@ -56,6 +56,7 @@ type Config struct {
 	ACMEDirectory  string // who issues the certificates; empty = Let's Encrypt
 	Domain         string // domain chosen during the installation
 	Proxy          string // name of the nginx installed together with OpenRegia
+	CrowdAddress   string // where the pretend listeners come in, when it is not one of our own doors: see crowd.go
 	SetupCode      string // needed to create the first administrator
 	HarborBase     int
 	SRTAddr        string // inside this computer
@@ -83,7 +84,7 @@ func LoadConfig() Config {
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
 		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
-		Proxy: os.Getenv("TRUSTED_PROXY"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
+		Proxy: os.Getenv("TRUSTED_PROXY"), CrowdAddress: os.Getenv("CROWD_ADDRESS"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		HarborBase: 10000,
 	}
 }
@@ -148,6 +149,9 @@ type appState struct {
 	weathers  weathers
 	lyrics    lyricsDesk
 	moments   Moments
+	apart     apart
+	crowd     pretenders
+	trying    atomic.Pointer[TrialWork] // the trial of the backups
 	lines     lines
 	quick     quick
 	leaving   leaving
@@ -357,6 +361,7 @@ func (a *App) Start() {
 		a.Engine(id)
 	}
 	a.callBack()
+	a.tidyTrial()
 	a.Jobs.Start()
 	go a.runFinder()
 	go a.runHelper()
@@ -490,6 +495,7 @@ type Settings struct {
 	BackupContinuousDays    int    `json:"backup_continuous_days"`    // how far back one can go
 	BackupContinuousID      string `json:"backup_continuous_id"`
 	BackupLastError         string `json:"backup_last_error"`
+	BackupTest              bool   `json:"backup_test"` // opens the last one, once a week: see trial.go
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
@@ -512,7 +518,7 @@ func (a *App) StunServer() string {
 
 func defaultSettings() *Settings {
 	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, BinDays: 7, CacheGB: 5,
-		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, Secret: Token(24)}
+		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, BackupTest: true, Secret: Token(24)}
 }
 
 // SetupCodeOK checks the code needed to use a server that has no administrator yet.

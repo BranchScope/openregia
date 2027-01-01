@@ -14,7 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -197,19 +197,30 @@ func (a *App) Backups() []BackupFile {
 	var ls []model.StorageLocation
 	a.DB.Where("type = ?", model.StoreBackup).Find(&ls)
 	for _, l := range ls {
-		d, err := a.Store.For(&l)
-		if err != nil {
-			continue
-		}
-		_ = d.Walk(a.ctx, func(i storage.Info) error {
-			if !i.Dir && IsBackup(i.Path) && !storage.Under(i.Path, momentsDir) {
-				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
-			}
-			return nil
-		})
+		some, _ := a.backupsIn(&l)
+		out = append(out, some...)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	sortBackups(out)
 	return out
+}
+
+func (a *App) backupsIn(l *model.StorageLocation) (out []BackupFile, err error) {
+	d, err := a.Store.For(l)
+	if err != nil {
+		return nil, err
+	}
+	err = d.Walk(a.ctx, func(i storage.Info) error {
+		if !i.Dir && IsBackup(i.Path) && !storage.Under(i.Path, momentsDir) {
+			out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
+		}
+		return nil
+	})
+	sortBackups(out)
+	return out, err
+}
+
+func sortBackups(l []BackupFile) {
+	slices.SortStableFunc(l, func(x, y BackupFile) int { return y.CreatedAt.Compare(x.CreatedAt) })
 }
 
 func (a *App) scheduledBackup() {
@@ -332,13 +343,17 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 
 // onlySQL copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay
 // closed behind a key that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
-func onlySQL(to io.Writer, from io.Reader) error {
+// Each line is shown to look, if there is one.
+func onlySQL(to io.Writer, from io.Reader, look func(line []byte)) error {
 	w, r := bufio.NewWriter(to), bufio.NewReaderSize(from, 1<<16)
 	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
 	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;")                                              // of the continuous backup: it would stay on the tables this backup does not know
 	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_remember() CASCADE; DROP TABLE IF EXISTS public.openregia_undo;") // how things were has nothing to do with what comes now
 	for begins := true; ; {
 		b, err := r.ReadSlice('\n')
+		if begins && look != nil {
+			look(b)
+		}
 		if !(begins && (bytes.HasPrefix(b, []byte("\\restrict ")) || bytes.HasPrefix(b, []byte("\\unrestrict ")))) {
 			if _, err := w.Write(b); err != nil {
 				return err
@@ -416,7 +431,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			if err != nil {
 				return err
 			}
-			err = onlySQL(out, tr)
+			err = onlySQL(out, tr, nil)
 			out.Close()
 			defer os.Remove(tmp)
 			if err != nil {

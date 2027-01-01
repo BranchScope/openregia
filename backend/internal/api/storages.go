@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -42,6 +43,20 @@ func (s *Server) storageRoutes() {
 	})
 	s.handle("POST", "/api/backups/moments", "super", "go_back_to_a_moment", goBack)
 	s.handle("DELETE", "/api/backups", "global:backups", "delete_a_backup", deleteBackup)
+	s.handle("GET", "/api/backups/test", "global:backups", "how_the_tests_of_the_backups_went", func(c *Ctx) error {
+		return c.JSON(map[string]any{"work": c.App.TrialWork(), "tests": c.App.Trials()})
+	})
+	s.handle("POST", "/api/backups/test", "global:backups", "test_the_last_backup", func(c *Ctx) error {
+		if err := c.App.StartTrial(); err != nil {
+			return err
+		}
+		c.Audit("action", "backup", "", i18n.Note("tested"), nil)
+		return c.JSON(c.App.TrialWork())
+	})
+	s.handle("DELETE", "/api/backups/test", "global:backups", "stop_the_test_of_the_backup", func(c *Ctx) error {
+		c.App.StopTest("trial")
+		return c.JSON(c.App.TrialWork())
+	})
 }
 
 func goBack(c *Ctx) error {

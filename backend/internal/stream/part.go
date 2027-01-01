@@ -23,9 +23,8 @@ func (h *Hub) part(ctx context.Context, m *Mount, v *visit, meta Meta) {
 		first = slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool { return b.till <= start })
 	}
 	head := m.head
-	m.clients[c] = struct{}{}
+	m.enter(c)
 	m.mu.Unlock()
-	h.changes.Add(1)
 	if isOgg(v.kind) && len(head) > 0 && !v.send(head, "") {
 		return
 	}

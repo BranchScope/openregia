@@ -239,7 +239,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	if ua := r.UserAgent(); r.URL.Query().Get("on") == "alexa" && !strings.Contains(ua, "Alexa") { // the skill says so, the device does not always
 		r.Header.Set("User-Agent", strings.TrimSpace("Alexa "+ua))
 	}
-	meta := stream.Meta{Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
+	meta := stream.Meta{Pretend: a.pretends(r), Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
 		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
 	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
 		meta.Burst = min(v, stream.MaxBurst)
@@ -443,6 +443,9 @@ func (a *App) countHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		name, _, _ := strings.Cut(file, "_")
 		if i := strings.LastIndex(file, "_"); i > 0 {
 			name = file[:i]
+		}
+		if a.pretends(r) {
+			return true
 		}
 		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), size); err != nil {
 			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
