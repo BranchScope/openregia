@@ -35,3 +35,22 @@ They come from the file. If it already lists its artists one by one, that list c
 A comma separates two artists, except in well-known names such as *Tyler, The Creator* and *Earth, Wind & Fire*. An "&" in the artist doesn't, because it's often part of the name of a band. What people read on air doesn't change.
 
 If one is wrong, open the track in **Music** and fix its **Artists**: what you write there stays.
+
+## The same recording twice
+
+_Since version 1.11.0._ A library that has grown for years holds the same song more than once, under different names. **Station > Music**, then the **⋮** menu and **Find the doubles by their sound**, recognizes them by listening to them.
+
+1. Press **Look for doubles**. OpenRegia listens to each track once, one at a time and with the lowest priority: about half a second per track, so a library of 50,000 takes around eight hours. You can close the page, and a restart doesn't lose the work.
+2. Under **Same recording** you find the groups. One copy is already chosen, and the page says why the others are worse: a lower quality, seconds of music missing, or a file made from a worse one. Listen to them, and choose another if you like.
+3. Press **Keep the chosen one, delete the other**. The copy that stays takes the place of the others in playlists, queue, requests, votes, charts and history, and gets the details and the cue points it didn't have. **The other files are deleted.**
+
+Nothing is deleted until you press that button. If two tracks are not the same, press **They are not the same**: they aren't proposed again.
+
+With **Listen to the new tracks too**, whatever arrives later is compared within ten minutes. It is off to begin with.
+
+**Good to know**
+
+- The volume, the format, a cut beginning or a few seconds of silence don't matter. A live version, a remix, a cover or a radio edit is not the same recording: at most it shows up under **Similar, not the same**, only to listen to.
+- It was tried on music made for the tests, with 1,028 pairs of copies and 655,774 pairs of different songs, without a mistake. Your library is another matter: a cover played note for note like the original may look the same, so listen before you delete.
+- Tracks longer than three hours or shorter than about five seconds are left out.
+- Stations that share the same storage share its files too: what you keep or delete here changes for all of them.
