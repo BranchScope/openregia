@@ -198,11 +198,12 @@ func (e *Engine) CloseQuiz(id uint) (*model.Quiz, error) {
 		e.app.QuizWinner(&q)
 		return &q, nil
 	}
-	if err := e.drawWinner(&q); err != nil {
+	err := e.drawWinner(&q)
+	c := q
+	e.setQuiz(&c) // it is over even if the winner could not be found: for that there is "draw another one"
+	if err != nil {
 		return nil, err
 	}
-	c := q
-	e.setQuiz(&c)
 	time.AfterFunc(quizResult+time.Second, func() {
 		if e.Quiz() == nil {
 			e.app.Bus.Publish(e.id, "quiz", nil, true)
