@@ -602,6 +602,9 @@ func (a *App) recognize(ctx context.Context, m *model.Media) (d *model.MediaDeta
 		d.Sure = false
 		return
 	}
+	if r.out() == "" && !same(r.Title, m.Album) { // a record that came out nobody knows when: most often a collection
+		return
+	}
 	set("album", m.Album, r.Title)
 	if m.Label == "" {
 		var rel struct {

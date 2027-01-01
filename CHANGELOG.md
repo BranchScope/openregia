@@ -23,7 +23,7 @@ All ten ideas planned for this version are here. Nothing you have changes by its
 **Your library**
 
 - 🩻 [An X-ray of your files](docs/playlists.md#files-with-something-wrong): finds the 320 kbit/s that come from smaller files, the tracks that are cut or distorted and those with a silent channel, and tells you which are worth replacing. In **Music > Tidy up**
-- 🏷️ [Missing details](docs/playlists.md#details-that-are-missing): year, genre, cover, album, label, composer and ISRC code, looked for in MusicBrainz, an open encyclopedia. They arrive as proposals: nothing changes without your yes. We tried it with 22 famous songs: NUMBERS. In **Music > Tidy up**
+- 🏷️ [Missing details](docs/playlists.md#details-that-are-missing): year, genre, cover, album, label, composer and ISRC code, looked for in MusicBrainz, an open encyclopedia. They arrive as proposals: nothing changes without your yes. We tried it with 22 famous songs: it found them all, 20 with the right year, one a year early and one left for you to check. In **Music > Tidy up**
 - 🧹 **Music** has a new button, **Tidy up**: duplicates, X-ray, missing details and where the singing starts are on one page, with how much is left to decide
 
 **Voices**
