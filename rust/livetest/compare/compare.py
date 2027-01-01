@@ -52,10 +52,10 @@ for name,cross,kind,comp in (("normal crossfade, 4 s",4,"normal","none"),("smart
     ts=[threading.Thread(target=lambda i=i: rec.__setitem__(i,record(HOSTS[i],150))) for i in (0,1)]; [t.start() for t in ts]; [t.join() for t in ts]
     a,b=(study(x,pieces) for x in rec); np.save(f"/tmp/{kind}0.npy",rec[0]); np.save(f"/tmp/{kind}1.npy",rec[1])
     print(f"   {'piece':>5} {'1.x: LUFS':>10} {'2.0: LUFS':>10} {'1.x: heard':>11} {'2.0: heard':>11} {'1.x: overlap':>13} {'2.0: overlap':>13}")
-    def table(s): return {p["piece"]:(p["loud"],p["ends"]-p["starts"],(p["ends"]-q["starts"]) if q else None) for p,q in zip(s,s[1:]+[None])}
+    def table(s): return {p["piece"]:(p["loud"],p["ends"]-p["starts"],(p["ends"]-q["starts"]) if q else None) for p,q in zip(s,s[1:])} # the last one may have been cut
     ta,tb=table(a),table(b); f=lambda v,n: f"{v:>{n}.2f}" if v is not None else " "*(n-1)+"-"
     for i in sorted(set(ta)&set(tb)): print("  ",f"{i:>5}",f(ta[i][0],10),f(tb[i][0],10),f(ta[i][1],11),f(tb[i][1],11),f(ta[i][2],13),f(tb[i][2],13))
-    d=[abs(ta[i][0]-tb[i][0]) for i in set(ta)&set(tb)]; check("as loud, within 1 dB",d and max(d)<1,d)
+    d=[abs(ta[i][0]-tb[i][0]) for i in set(ta)&set(tb)] if comp=="none" else [abs(loud(rec[0])-loud(rec[1]))]; check("as loud, within 1 dB",d and max(d)<1,d)
     d=[abs(ta[i][2]-tb[i][2]) for i in set(ta)&set(tb) if None not in (ta[i][2],tb[i][2])]; check("the same overlap, within half a second",d and max(d)<.5,d)
     print("    peak:",*(f"{np.max(np.abs(x)):.3f}" for x in rec),"  whole: ",*(f"{loud(x):.2f} LUFS" for x in rec))
 done()

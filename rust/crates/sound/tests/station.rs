@@ -122,14 +122,14 @@ fn tracks_overlap_as_asked() {
     let start = began[0].1;
     close(began[1].1 - start, 7.0, 0.001);
     close(began[2].1 - start, 14.0, 0.001);
-    // Three seconds together: the new one rises in the first two, the old one goes down in the last two.
+    // Three seconds together: in the first two one rises while the other goes down, as with Liquidsoap.
     let at = began[1].1;
     close(level(r.at(at - 0.2, 0.1), 440.0), 0.5, 0.01);
     close(level(r.at(at + 0.95, 0.1), 1000.0), 0.25, 0.01);
-    close(level(r.at(at + 0.95, 0.1), 440.0), 0.5, 0.01);
-    close(level(r.at(at + 1.95, 0.1), 440.0), 0.25, 0.01);
+    close(level(r.at(at + 0.95, 0.1), 440.0), 0.25, 0.01);
+    close(level(r.at(at + 1.45, 0.1), 440.0), 0.125, 0.01);
     close(level(r.at(at + 2.05, 0.1), 1000.0), 0.5, 0.01);
-    close(level(r.at(at + 3.1, 0.1), 440.0), 0.0, 0.001);
+    close(level(r.at(at + 2.05, 0.1), 440.0), 0.0, 0.001);
 }
 
 #[test]

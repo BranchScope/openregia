@@ -24,7 +24,6 @@ pub struct Chain(Vec<Box<dyn Effect>>);
 
 trait Effect: Send {
     fn apply(&mut self, sound: &mut [Frame]);
-    fn new_track(&mut self) {}
 }
 
 impl Chain {
@@ -51,15 +50,10 @@ impl Chain {
             e.apply(sound);
         }
     }
-
-    pub fn new_track(&mut self) {
-        for e in &mut self.0 {
-            e.new_track();
-        }
-    }
 }
 
-/// Brings the sound towards a volume, quickly when it is too loud and slowly when it is too quiet.
+/// Brings the sound towards a volume, quickly when it is too loud and slowly when it is too quiet. It goes on from a track to the next:
+/// beginning again at each one, as Liquidsoap does, makes the volume jump.
 struct Normalizer {
     target: f64,
     up: f64,
@@ -106,10 +100,6 @@ impl Effect for Normalizer {
             f[1] *= g;
             g += step;
         }
-    }
-
-    fn new_track(&mut self) {
-        self.gain = 1.0;
     }
 }
 

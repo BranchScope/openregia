@@ -15,6 +15,6 @@ for _ in $(seq 1 60); do docker exec $N-app /app/openregia healthcheck >/dev/nul
 try set; sleep 40
 echo "== in the middle of a track"; try listen track 22 & sleep 7; stop; wait
 echo "== where a track ends"; try end; try listen change 20 & sleep .5; stop; wait
-echo "== a live show"; try dj; try listen live 20 & sleep 5; stop; wait; sleep 16; try kept
+echo "== a live show"; try dj; try listen live 20 & sleep 5; stop; wait; try kept
 docker logs $N-app 2>&1 | grep -v level=INFO | cut -c1-220 | tail -8
 [ -z "$KEEP" ] || trap - EXIT

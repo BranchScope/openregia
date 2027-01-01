@@ -319,21 +319,18 @@ impl Tracks {
     fn cross(&mut self, left: usize, s: &Settings, at: u64, events: &mut Vec<Event>) {
         let (Some(mut old), Some(new)) = (self.now.take(), self.next.as_ref()) else { return };
         let (o, n) = (&old.track, &new.track);
-        let fall = if o.jingle {
-            None
-        } else if o.mix > 0.0 {
-            Some(Fade::fall(Shape::Sine, frames(if n.mix_after > 0.0 { o.mix * 0.6 } else { o.mix }), left))
-        } else {
-            Some(Fade::fall(Shape::Linear, frames(o.fade_out.unwrap_or(s.seconds * 2.0 / 3.0)), left))
-        };
+        let (shape, long) =
+            if o.mix > 0.0 { (Shape::Sine, if n.mix_after > 0.0 { o.mix * 0.6 } else { o.mix }) } else { (Shape::Linear, o.fade_out.unwrap_or(s.seconds * 2.0 / 3.0)) };
+        let long = frames(long).min(left);
         if s.crossfade == Crossfade::Smart && o.mix == 0.0 && !o.jingle && !n.jingle && loud(&old, new) {
-            old.fall = fall;
+            old.fall = Some(Fade::fall(shape, long, left)); // nothing covers it: it stays until its end
             old.alone = true;
             self.now = Some(old);
             return;
         }
         let rise = Self::rise(Some(o), Some(n), s);
-        old.fall = fall;
+        // It begins to leave when the other one arrives, as it did with Liquidsoap: what is left of it after that is not heard.
+        old.fall = (!o.jingle).then(|| Fade::fall(shape, long, long));
         self.tails.push(old);
         self.begin(rise, at, events);
     }

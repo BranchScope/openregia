@@ -22,5 +22,7 @@ if part=="listen":
     open(f"/tmp/{name}.mp3","wb").write(b); o=subprocess.run(["ffmpeg","-v","info","-i",f"/tmp/{name}.mp3","-af","silencedetect=n=-45dB:d=0.3","-f","null","-"],capture_output=True,text=True).stderr
     bad=[l.split("] ")[-1] for l in o.splitlines() if "silence_" in l or "Header missing" in l]; check(f"{name}: no hole, and the pieces never waited",not bad and worst<2 and len(b)>12000*sec,(worst,len(b),bad[:4])); done()
 if part=="kept":
-    b=c.get(S+"/broadcasts")["rows"][0]; x=c.get(S+f"/broadcasts/{b['id']}/audio"); open("/tmp/kept.mp3","wb").write(x if isinstance(x,bytes) else b"")
+    e=time.time()+40
+    while not (b:=c.get(S+"/broadcasts")["rows"][0])["recording_path"] and time.time()<e: time.sleep(1)
+    x=c.get(S+f"/broadcasts/{b['id']}/audio"); open("/tmp/kept.mp3","wb").write(x if isinstance(x,bytes) else b"")
     sec=float(subprocess.run(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0","/tmp/kept.mp3"],capture_output=True,text=True).stdout.strip() or 0); check("the recording is whole",38<sec<43,(sec,b)); done()
