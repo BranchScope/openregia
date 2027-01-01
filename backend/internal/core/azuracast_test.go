@@ -75,3 +75,15 @@ func TestKeepStaysInside(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestNumbersOfAzuraCast(t *testing.T) {
+	for _, x := range []struct {
+		v    any
+		want float64
+		ok   bool
+	}{{2.5, 2.5, true}, {"-3.20 dB", -3.2, true}, {"NaN", 0, false}, {"Inf", 0, false}, {"", 0, false}, {nil, 0, false}} {
+		if got, ok := number(x.v); ok != x.ok || ok && got != x.want {
+			t.Errorf("%v: %v %v", x.v, got, ok)
+		}
+	}
+}
