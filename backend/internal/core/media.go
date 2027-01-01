@@ -293,9 +293,14 @@ func (a *App) removeMedia(ids []uint) {
 	for part := range slices.Chunk(ids, 1000) {
 		var ms []model.Media
 		a.DB.Select("id", "unique_id").Where("id IN ?", part).Find(&ms)
+		// The report for the collecting societies is made later: who wrote a track that was played must still be there.
+		a.DB.Exec(`INSERT INTO past_credits (media_id, composer, label, isrc) SELECT id, composer, label, isrc FROM media m
+			WHERE id IN ? AND (composer <> '' OR label <> '' OR isrc <> '') AND EXISTS (SELECT 1 FROM song_histories h WHERE h.media_id = m.id)
+			ON CONFLICT (media_id) DO UPDATE SET composer = excluded.composer, label = excluded.label, isrc = excluded.isrc`, part)
 		if a.DB.Where("id IN ?", part).Delete(&model.Media{}).Error != nil {
 			continue
 		}
+		a.DB.Exec(`UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IN ?`, part) // without sound they are not published
 		for i := range ms {
 			a.discardLocal(a.MediaArt(&ms[i]))
 			os.Remove(a.waveformPath(&ms[i]))

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"openregia/internal/audio"
@@ -42,6 +43,30 @@ func (a *App) EpisodeFile(p *model.Podcast, ep *model.Episode) (storage uint, pa
 		return m.StorageID, m.Path, m.Path[strings.LastIndex(m.Path, "/")+1:], true
 	}
 	return p.StorageID, ep.MediaPath, ep.MediaName, ep.MediaPath != ""
+}
+
+// FreshSound says how long and how large the tracks behind the episodes are now: their file may have been cut, or written again with other tags.
+func (a *App) FreshSound(eps []model.Episode) {
+	var ids []uint
+	for i := range eps {
+		if eps[i].MediaID != nil {
+			ids = append(ids, *eps[i].MediaID)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	var ms []model.Media
+	a.DB.Select("id", "size", "length").Where("id IN ?", ids).Find(&ms)
+	now := map[uint]*model.Media{}
+	for i := range ms {
+		now[ms[i].ID] = &ms[i]
+	}
+	for i := range eps {
+		if eps[i].MediaID != nil && now[*eps[i].MediaID] != nil {
+			eps[i].Size, eps[i].Length = now[*eps[i].MediaID].Size, now[*eps[i].MediaID].Length
+		}
+	}
 }
 
 type rss struct {
@@ -112,6 +137,7 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 	if err := a.DB.Where("podcast_id = ? AND "+PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC").Limit(1000).Find(&eps).Error; err != nil {
 		return nil, err
 	}
+	a.FreshSound(eps)
 	page := fmt.Sprintf("%s/%s/podcast/%d", base, st.ShortName, p.ID)
 	api := fmt.Sprintf("%s/api/public/%s/podcasts/%d", base, st.ShortName, p.ID)
 	link := p.Link
@@ -158,6 +184,8 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 	return append([]byte(xml.Header), b...), err
 }
 
+var feeding sync.Mutex
+
 // SyncPodcasts creates the episodes of podcasts linked to a playlist.
 func (a *App) SyncPodcasts() {
 	var ps []model.Podcast
@@ -171,6 +199,8 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 	if p.PlaylistID == nil {
 		return
 	}
+	feeding.Lock() // the one of every ten minutes and the one of who saves the podcast would both add the same tracks
+	defer feeding.Unlock()
 	var ms []model.Media
 	var eps []model.Episode
 	if a.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position`, *p.PlaylistID).Scan(&ms).Error != nil ||

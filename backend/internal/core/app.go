@@ -241,6 +241,8 @@ func Migrate(db *gorm.DB) error {
 		db.Exec("UPDATE stations SET enable_on_demand = false, enable_on_demand_download = false WHERE short_name = 'demo'")
 	}
 	for _, q := range []string{
+		// Up to 1.11.13 an episode made from a track stayed published after the track had been deleted.
+		`UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM media WHERE media.id = episodes.media_id)`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_todo ON song_histories (id) WHERE listen_seconds IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,

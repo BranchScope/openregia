@@ -331,9 +331,9 @@ func royalties(c *Ctx) error {
 		return bad("choose_a_period_of_at_most")
 	}
 	var rows []royaltyRow
-	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,'') AS label, coalesce(m.composer,'') AS composer, coalesce(m.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
+	err := c.DB.Raw(`SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label,g.label,'') AS label, coalesce(m.composer,g.composer,'') AS composer, coalesce(m.isrc,g.isrc,'') AS isrc, coalesce(p.name,'') AS playlist,
 			CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END AS seconds, 1 AS plays, coalesce(h.ended_at, now()) AS ended_at
-		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
+		FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN past_credits g ON g.media_id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
 		WHERE h.station_id = ? AND h.visible AND h.started_at >= ? AND h.started_at < ? AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at`, c.Station.ID, from, to).Scan(&rows).Error
 	if err == nil {
 		err = c.countAudience(rows)

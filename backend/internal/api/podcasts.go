@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"net/http"
@@ -134,6 +135,7 @@ func uploadPodcastArt(c *Ctx, p *model.Podcast) error {
 func listEpisodes(c *Ctx, p *model.Podcast) error {
 	out := []model.Episode{}
 	c.DB.Where("podcast_id = ?", p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Find(&out)
+	c.App.FreshSound(out)
 	for i := range out {
 		out[i].IsPublished = core.Published(&out[i])
 	}
@@ -297,7 +299,8 @@ func (s *Server) feed(w http.ResponseWriter, r *http.Request, station, id string
 	w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", "public, max-age=300")
-	w.Write(b)
+	w.Header().Set("ETag", `"`+core.HashToken(string(b))[:24]+`"`) // podcast apps ask again all day: the same feed is not sent twice
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(b))
 }
 
 type podView struct {
@@ -356,6 +359,7 @@ func podcastPage(c *Ctx) error {
 	}
 	var es []model.Episode
 	c.DB.Where("podcast_id = ? AND "+core.PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Limit(500).Find(&es)
+	c.App.FreshSound(es)
 	eps := []map[string]any{}
 	for _, e := range es {
 		d := e.CreatedAt
@@ -396,6 +400,8 @@ func episodeFile(c *Ctx) error {
 		return err
 	}
 	c.W.Header().Set("Content-Type", cmp.Or(e.Mime, audio.Mime(file)))
-	c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	if core.Published(e) {
+		c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	}
 	return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
 }
