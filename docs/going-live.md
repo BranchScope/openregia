@@ -79,6 +79,37 @@ Cameras can stay small in a corner, beside the picture, or hidden. The window sh
 
 With **Audio > Live shows and delay > Record each voice on its own too**, the recording comes with one more file for each voice: the host and every guest, all beginning at the same instant. You find them under **DJs and recordings**, next to the recording, to mix the show again in a program such as Audacity or Reaper. It is off to begin with, because it takes more room on the disk.
 
+## Recordings that sound good by themselves
+
+_Since version 1.11.0._ OpenRegia can clean up the recording of a show: less hiss and echo, every voice at the same volume, the music lower under who talks. It makes a second file, and the recording stays as it is.
+
+- **For one recording**: in **Station > DJs and recordings**, press the stars next to it, then **Clean it up**. When it's ready you can switch between **Original** and **Cleaned up** while it plays.
+- **For all of them**: in **Station > Audio > Live shows and delay**, under **Clean up the recordings**. Choose whether the copy stays next to the original, or is used in its place. It is off to begin with.
+
+With **Use the cleaned copy** on, podcasts, short videos, the editing from the words and the downloads of that page take the cleaned copy. An episode that is already out keeps its file until you press **Put it in the episode**.
+
+**It works much better with the voices one by one.** Turn on **Record each voice on its own too**, above. Then each voice is cleaned apart and put back in its place, and only where OpenRegia hears it in the recording too. In our tests nothing said with the microphone closed came out, but it is a guess made by listening: if something private was said, check that point before you publish. Without separate voices OpenRegia has only the finished recording. It lowers the noise behind the talk and evens out the volume, but the echo stays, and so does the music under the voices.
+
+| In a show made for the tests | Before | After, with the voices | After, from the recording alone |
+|---|---|---|---|
+| Loudest and faintest voice, how far apart | 14 dB | 1 dB | 5 dB |
+| Noise in the pauses, compared with the voice | 30 dB lower | 67 dB lower | 38 dB lower |
+| Music while somebody talks, compared with when it is alone | 10 dB lower | 20 dB lower | as it was |
+| Loudness of the whole | -19 LUFS | -16 LUFS | -16 LUFS |
+
+**When it does it**
+
+- One recording at a time, with the lowest priority. An hour with two voices takes about five minutes of one processor core, and two without separate voices.
+- Never while somebody is live on this server, or while the processor is busy with something else. It stops where it is, and goes on later. After a restart of the server it begins that recording again.
+- If episodes or automations wait for the cleaned copy, they wait six hours at most. Then they take the recording as it is.
+
+**Good to know**
+
+- The voices above are made by a computer. With real people, microphones and rooms the result changes: listen before you publish.
+- A strong echo gets weaker, it doesn't disappear. Words covered by a noise don't come back.
+- Recordings longer than six hours are left as they are.
+- While it works it needs room on the disk of the server: about 1.5 GB free for an hour. Then the copy takes about as much as the recording.
+
 ## Phone calls, experimental
 
 > **This is a beta.** It has been tried with a phone company made for the tests, not yet with real providers. Before you say a number on air, call it yourself. If something is wrong, turn it off: the rest of the show does not depend on it. If you try it, [tell us how it went](https://github.com/BranchScope/openregia/issues), with the name of the provider.
