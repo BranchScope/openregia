@@ -355,7 +355,7 @@ func clonePlaylist(c *Ctx, p *model.Playlist) error {
 		for _, f := range p.Folders {
 			tx.Create(&model.PlaylistFolder{PlaylistID: n.ID, Path: f.Path})
 		}
-		return tx.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder) SELECT ?, media_id, position, floor(random()*2000000000)::int, true, from_folder FROM playlist_media WHERE playlist_id = ?`, n.ID, p.ID).Error
+		return tx.Exec(`INSERT INTO playlist_media (playlist_id, media_id, position, shuffle_pos, pending, from_folder, from_rules) SELECT ?, media_id, position, floor(random()*2000000000)::int, true, from_folder, from_rules FROM playlist_media WHERE playlist_id = ?`, n.ID, p.ID).Error
 	})
 	if err != nil {
 		return err
