@@ -689,13 +689,21 @@ func splitShoutPass(s string) (station, rest string, ok bool) {
 	return station, rest, ok && strings.Contains(rest, ":")
 }
 
-func (a *App) ServeShoutcast(l net.Listener) {
+func (a *App) ServeShoutcast(l net.Listener) { _ = letIn(l, a.shoutcast) }
+
+// letIn serves who connects, until the door is closed. With too many files open nobody can come in, but only for a while.
+func letIn(l net.Listener, serve func(net.Conn)) error {
 	for {
 		c, err := l.Accept()
-		if err != nil {
-			return
+		if errors.Is(err, net.ErrClosed) {
+			return err
 		}
-		go a.shoutcast(c)
+		if err != nil {
+			slog.Warn("a connection cannot come in", "address", l.Addr(), "err", err)
+			time.Sleep(time.Second)
+			continue
+		}
+		go serve(c)
 	}
 }
 

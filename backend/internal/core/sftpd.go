@@ -63,13 +63,7 @@ func (a *App) ServeSFTP(l net.Listener) error {
 		},
 	}
 	cfg.AddHostKey(key)
-	for {
-		c, err := l.Accept()
-		if err != nil {
-			return err
-		}
-		go a.sftpConn(c, cfg)
-	}
+	return letIn(l, func(c net.Conn) { a.sftpConn(c, cfg) })
 }
 
 func (a *App) hostKey() (ssh.Signer, error) {
