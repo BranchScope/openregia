@@ -33,6 +33,13 @@ If the line drops for less than the reserve, nobody hears it. If it drops for lo
 
 The page has to stay in front: phones stop the microphone of a page that you leave.
 
+## A DJ with their own program
+
+BUTT, Mixxx and the other programs for DJs connect with a username and a password. Under **DJs and recordings** press **New DJ**: when you save, a window shows what goes in the settings of the program, and **Copy it all** puts it in one message to send them. Later it is in **How to connect**, without the password, which nobody can read again.
+
+- While they are live the page says so, and **Disconnect** takes them off the air.
+- When you delete a DJ you choose whether their recordings stay or go too. Those that stay keep the name of the DJ.
+
 ## From OBS and other video programs
 
 You direct in OBS, with your scenes and your cameras, and the station sends it everywhere: the sound on the radio, the pictures in the [live video](live-video.md). In the **Studio** press **Come in from OBS**: the window gives you what to copy, for three ways of sending.
@@ -77,13 +84,13 @@ Cameras can stay small in a corner, beside the picture, or hidden. The window sh
 
 ## The voices one by one
 
-With **Audio > Live shows and delay > Record each voice on its own too**, the recording comes with one more file for each voice: the host and every guest, all beginning at the same instant. You find them under **DJs and recordings**, next to the recording, to mix the show again in a program such as Audacity or Reaper. It is off to begin with, because it takes more room on the disk.
+With **Audio > Live shows and delay > Record each voice on its own too**, the recording comes with one more file for each voice: the host and every guest, all beginning at the same instant. You find them under **DJs and recordings**, in the menu of the recording (⋮), to mix the show again in a program such as Audacity or Reaper. It is off to begin with, because it takes more room on the disk.
 
 ## Recordings that sound good by themselves
 
 _Since version 1.11.0._ OpenRegia can clean up the recording of a show: less hiss and echo, every voice at the same volume, the music lower under who talks. It makes a second file, and the recording stays as it is.
 
-- **For one recording**: in **Station > DJs and recordings**, press the stars next to it, then **Clean it up**. When it's ready you can switch between **Original** and **Cleaned up** while it plays.
+- **For one recording**: in **Station > DJs and recordings**, open the menu of the recording (⋮), press **Clean up the sound**, then **Clean it up**. When it's ready you can switch between **Original** and **Cleaned up** while it plays.
 - **For all of them**: in **Station > Audio > Live shows and delay**, under **Clean up the recordings**. Choose whether the copy stays next to the original, or is used in its place. It is off to begin with.
 
 With **Use the cleaned copy** on, podcasts, short videos, the editing from the words and the downloads of that page take the cleaned copy. An episode that is already out keeps its file until you press **Put it in the episode**.

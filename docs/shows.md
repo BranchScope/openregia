@@ -10,13 +10,13 @@ The public page lists the shows and says which one is on air. Each show has its 
 
 ### Recordings that become episodes
 
-If the recording of live shows is on, in the **Audio** page, every recording of the DJs of a show appears next to it. **Publish as an episode** puts it in a podcast, which OpenRegia creates the first time. It can also happen by itself, with **Publish every recording by itself**. If you like, OpenRegia [cleans up their sound](going-live.md#recordings-that-sound-good-by-themselves) first.
+If the recording of live shows is on, in the **Audio** page, every recording of the DJs of a show appears next to it. **Publish as an episode** puts it in a podcast, which OpenRegia creates the first time. A recording without a show has the same button under **DJs and recordings**: there you choose the podcast, or write the name of a new one. It can also happen by itself, with **Publish every recording by itself**. If you like, OpenRegia [cleans up their sound](going-live.md#recordings-that-sound-good-by-themselves) first.
 
 That option is off to begin with: to let people hear a recording again, the music inside usually needs a license that a web radio does not have. A show where people only talk has no such problem.
 
 ### Editing a recording from its words
 
-From version 1.8.0. In the recordings of a show press **Edit from the words**: the server writes down what is said, then you work on the text as in a letter. Drag over a sentence, take it out, and it disappears from the sound too.
+From version 1.8.0. Under **DJs and recordings**, next to the recording, or in the recordings of a show, press **Edit from the words**: the server writes down what is said, then you work on the text as in a letter. Drag over a sentence, take it out, and it disappears from the sound too.
 
 ![Editing from the words: the text of a show, with every "um" crossed out, and the length of the edited copy on the side](img/words.webp)
 
@@ -28,7 +28,7 @@ The words come from the same system as the short videos, on your server. Songs a
 
 ### Short videos for social media
 
-In the recordings of a show press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.
+Under **DJs and recordings**, next to the recording, or in the recordings of a show, press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.
 
 - **The words are recognized on your server.** The recording is not sent to anyone. The first time OpenRegia downloads what it needs to listen: 60 MB for **Faster**, 190 MB for **More accurate**.
 - It works with the lowest priority, so the radio comes first. An hour of show takes some minutes on a good server, and much longer on a small one.

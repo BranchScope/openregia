@@ -168,7 +168,7 @@ During a show the video can show whoever hosts it and the guests. In the **Studi
 
 ## The video of a whole show
 
-From version 1.7.0, **Integrations > Live video > Keep the video of each live show** keeps what people saw: cameras, covers, comments, from the first to the last minute. When the show ends you find it under **DJs and recordings**, next to the recording, to watch or download.
+From version 1.7.0, **Integrations > Live video > Keep the video of each live show** keeps what people saw: cameras, covers, comments, from the first to the last minute. When the show ends you find it under **DJs and recordings**, in the menu of the recording (⋮), to watch or download.
 
 - If the show is already going live on a platform, the same video is written to a file too, at its quality, with no more work for the server. Otherwise the server makes one at the quality you choose, as for [any live](#what-the-server-needs).
 - The page says how much an hour takes on the disk. Under 3 GB free OpenRegia stops keeping videos, so there is room for the music.

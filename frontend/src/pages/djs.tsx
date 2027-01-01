@@ -1,24 +1,26 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, Clapperboard, Download, MoreVertical, Pause, Pencil, Play, Plus, Sparkles, Trash2, Upload, UserRound, Users } from 'lucide-react'
+import { Cable, Clapperboard, Copy, MoreVertical, Pencil, Plus, Trash2, Upload, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { rich, t } from '@/lib/i18n'
-import { api, qs } from '@/lib/api'
-import { bytes, dateTime, hour, span } from '@/lib/format'
-import { preview, usePreview } from '@/lib/player'
+import { plural, rich, t } from '@/lib/i18n'
+import { api } from '@/lib/api'
+import { bytes, hour, span } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
-import type { LiveSession, Streamer } from '@/lib/types'
-import { Art, Button, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Pager, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm, useNarrow } from '@/ui'
+import type { Streamer } from '@/lib/types'
+import { Art, Button, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, copy, toast, useAction, useForm, useNarrow } from '@/ui'
 import { ScheduleEditor, slotText } from '@/ui/schedule-editor'
 import { FeedDialog } from '@/ui/feed'
 import { Shifts, remindTimes } from '@/ui/shifts'
-import { CleanDialog } from './cleaned'
+import { Recordings } from './recordings'
+import type { PastShows } from './recordings'
 
 export function DjsPage() {
   const s = useStation()
   const qc = useQueryClient()
   const now = useNow(10_000)
   const { run } = useAction()
+  const [how, setHow] = useState<{ d: Streamer; password?: string } | null>(null)
+  const [gone, setGone] = useState<Streamer | null>(null)
   const q = useQuery({ queryKey: [s.id, 'streamers'], queryFn: () => api.get<Streamer[]>(s.base + '/streamers') })
   const [edit, setEdit] = useState<Partial<Streamer> | null>(null)
   const [obs, setObs] = useState(0)
@@ -49,7 +51,21 @@ export function DjsPage() {
         </Notice>
       )}
       {live && (
-        <Notice tone="lamp">
+        <Notice
+          tone="lamp"
+          action={
+            s.can('broadcast') && (
+              <Button
+                small
+                onClick={async () => {
+                  if (await confirm({ title: t('disconnect_name', { name: live.name }), body: t('the_show_ends_right_away'), action: t('disconnect'), danger: true })) await run('kick', () => api.post(s.base + '/kick-dj'), t('dj_disconnected'))
+                }}
+              >
+                {t('disconnect')}
+              </Button>
+            )
+          }
+        >
           {rich(live.client ? 'name_is_live_for_duration_with_client' : 'name_is_live_for_duration', {
             name: live.name,
             b: (x) => <strong>{x}</strong>,
@@ -64,7 +80,17 @@ export function DjsPage() {
         {q.isLoading ? (
           <Loading />
         ) : !q.data?.length ? (
-          <Empty title={t('no_djs_yet')} icon={<UserRound />}>
+          <Empty
+            title={t('no_djs_yet')}
+            icon={<UserRound />}
+            action={
+              can && (
+                <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEdit({})}>
+                  {t('new_dj')}
+                </Button>
+              )
+            }
+          >
             {t('create_credentials_for_people_broadcasting')}
           </Empty>
         ) : (
@@ -84,22 +110,21 @@ export function DjsPage() {
                   </td>
                   <td className="max-w-80 text-muted max-md:hidden">{d.enforce_schedule ? d.schedule?.length ? d.schedule.map((x, i) => <div key={i}>{slotText(x)}</div>) : t('never_a_time_slot_is_missing') : t('whenever_they_like')}</td>
                   <td>{live?.streamer_id === d.id ? <Tag tone="lamp">{t('live')}</Tag> : !d.is_active ? <Tag>{t('turned_off')}</Tag> : blocked ? <Tag tone="amber">{t('blocked_until_time', { time: hour(d.blocked_until!) })}</Tag> : <Tag tone="ok">{t('active')}</Tag>}</td>
-                  <td className="text-right">
+                  <td className="text-right whitespace-nowrap">
+                    <span className="mr-1 max-sm:hidden">
+                      <Button small icon={<Cable className="size-4" />} onClick={() => setHow({ d })}>
+                        {t('how_to_connect')}
+                      </Button>
+                    </span>
                     {can && (
                       <Menu
                         label={t('actions_for_username', { username: d.display_name || d.username })}
                         icon={<MoreVertical className="size-4" />}
                         items={[
                           { label: t('edit'), icon: <Pencil />, onClick: () => setEdit(d) },
+                          { label: t('how_to_connect'), icon: <Cable />, onClick: () => setHow({ d }) },
                           { label: t('come_in_from_obs'), icon: <Clapperboard />, onClick: () => setObs(d.id) },
-                          {
-                            label: t('delete'),
-                            icon: <Trash2 />,
-                            danger: true,
-                            onClick: async () => {
-                              if (await confirm({ title: t('delete_username_question', { username: d.display_name || d.username }), body: t('they_wont_be_able_to_connect'), action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/streamers/${d.id}`).then(again), t('dj_deleted'))
-                            },
-                          },
+                          { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => setGone(d) },
                         ]}
                       />
                     )}
@@ -111,15 +136,120 @@ export function DjsPage() {
         )}
       </Panel>
       <Shifts djs={q.data ?? []} />
-      <Connect />
       {s.can('reports') && <Recordings />}
+      <Connect />
       {obs > 0 && <FeedDialog id={'dj' + obs} load={() => api.get(`${s.base}/streamers/${obs}/feed`)} change={(o) => api.post(`${s.base}/streamers/${obs}/feed`, o)} onClose={() => setObs(0)} />}
-      {edit && <DjForm d={edit} onClose={() => setEdit(null)} again={again} />}
+      {edit && <DjForm d={edit} onClose={() => setEdit(null)} again={again} onKey={(d, password) => setHow({ d, password })} />}
+      {how && <HowToConnect {...how} onClose={() => setHow(null)} />}
+      {gone && <DeleteDj d={gone} onClose={() => setGone(null)} again={() => (again(), void qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] }))} />}
     </Page>
   )
 }
 
-function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => void; again: () => void }) {
+/** Their recordings stay, or go with them: whoever deletes a DJ is told how many there are, and chooses. */
+function DeleteDj({ d, onClose, again }: { d: Streamer; onClose: () => void; again: () => void }) {
+  const s = useStation()
+  const [way, setWay] = useState<'keep' | 'delete'>('keep')
+  const q = useQuery({ queryKey: [s.id, 'broadcasts', 'of', d.id], queryFn: () => api.get<PastShows>(`${s.base}/broadcasts?streamer=${d.id}&limit=1`), enabled: s.can('reports'), gcTime: 0 })
+  const name = d.display_name || d.username
+  return (
+    <FormDialog
+      open
+      danger
+      size="sm"
+      title={t('delete_username_question', { username: name })}
+      action={t('delete')}
+      onClose={onClose}
+      onSubmit={async () => {
+        await api.del(`${s.base}/streamers/${d.id}?recordings=${way}`)
+        again()
+        toast(t('dj_deleted'))
+        onClose()
+      }}
+    >
+      <p className="text-sm leading-relaxed text-muted">{t('name_will_not_be_able_to_connect', { name })}</p>
+      {q.isLoading ? (
+        <Loading rows={2} />
+      ) : (
+        !!q.data?.kept && (
+          <Choice
+            value={way}
+            onChange={setWay}
+            options={[
+              { value: 'keep', label: plural(q.data.kept, 'keep_the_n_recordings'), help: t('they_stay_in_past_shows_as_name', { name }) },
+              { value: 'delete', label: plural(q.data.kept, 'delete_the_n_recordings_too'), help: t('it_frees_size', { size: bytes(q.data.size) }) },
+            ]}
+          />
+        )
+      )}
+    </FormDialog>
+  )
+}
+
+interface Connection {
+  stream_port: string
+  shoutcast_port: string
+  mount: string
+}
+const useConnection = () => {
+  const s = useStation()
+  return useQuery({ queryKey: [s.id, 'connection'], queryFn: () => api.get<Connection>(s.base + '/connection') }).data
+}
+
+/** All that a DJ needs to go live, in one message to send them. The password is known only to who has just written it. */
+function HowToConnect({ d, password, onClose }: { d: Streamer; password?: string; onClose: () => void }) {
+  const s = useStation()
+  const c = useConnection()
+  const st = s.overview?.station
+  if (!c || !st) return null
+  const name = d.display_name || d.username
+  const page = `${location.origin}/${st.short_name}/dj`
+  const rows: [string, string][] = [
+    [t('kind_of_server'), 'Icecast'],
+    [t('server'), location.hostname],
+    [t('port'), c.stream_port],
+    [t('mount_point'), c.mount],
+    [t('username'), d.username],
+    [t('password'), password ?? ''],
+  ]
+  const all = [t('data_to_go_live_on_station', { name, station: st.name }), '', ...rows.map(([k, v]) => `${k}: ${v || t('the_one_you_were_given')}`), '', `${t('from_the_browser_nothing_to_install')}: ${page}`].join('\n')
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('how_name_connects', { name })}
+      footer={
+        <Button variant="primary" icon={<Copy className="size-4" />} onClick={() => void copy(all).then(() => toast(t('copied')))}>
+          {t('copy_it_all')}
+        </Button>
+      }
+    >
+      <div className="grid gap-5">
+        <p className="text-sm text-muted">{t('send_these_to_name', { name })}</p>
+        {password && <Notice tone="amber">{t('the_password_is_shown_only_now')}</Notice>}
+        <section className="grid gap-2">
+          <h3 className="text-sm font-bold">{t('with_a_program')}</h3>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 text-sm">
+            {rows.map(([k, v]) => (
+              <div key={k} className="contents">
+                <dt className="text-muted">{k}</dt>
+                <dd className="flex min-h-9 items-center">{k === t('kind_of_server') ? v : v ? <CopyText text={v} label={t('copy_what', { what: k })} /> : <span>{t('the_one_you_chose')}</span>}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-note text-muted">{t('if_the_program_only_speaks_shoutcast', { port: c.shoutcast_port, user: d.username })}</p>
+        </section>
+        <section className="grid gap-2 border-t border-line pt-4">
+          <h3 className="text-sm font-bold">{t('from_the_browser_nothing_to_install')}</h3>
+          <p className="text-sm text-muted">{t('this_page_asks_username_and_password')}</p>
+          <CopyText text={page} />
+        </section>
+      </div>
+    </Dialog>
+  )
+}
+
+function DjForm({ d, onClose, again, onKey }: { d: Partial<Streamer>; onClose: () => void; again: () => void; onKey: (d: Streamer, password: string) => void }) {
   const s = useStation()
   const f = useForm<Partial<Streamer>>({ username: '', display_name: '', comments: '', is_active: true, enforce_schedule: false, schedule: [], remind_minutes: 60, ...d, password: '' })
   const [pic, setPic] = useState<File | null>(null)
@@ -130,10 +260,11 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
       title={d.id ? t('edit_username', { username: d.display_name || d.username }) : t('new_dj')}
       onClose={onClose}
       onSubmit={async () => {
-        const r = d.id ? await api.put(`${s.base}/streamers/${d.id}`, f.v) : await api.post(s.base + '/streamers', f.v)
+        const r = d.id ? await api.put<Streamer>(`${s.base}/streamers/${d.id}`, f.v) : await api.post<Streamer>(s.base + '/streamers', f.v)
         if (pic) await api.upload(`${s.base}/streamers/${r.id}/art`, pic).catch((e) => toast(e.message, 'error'))
         again()
         onClose()
+        if (f.v.password) onKey(r, f.v.password)
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -144,7 +275,7 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
           <Input required autoComplete="off" {...f.text('username')} />
         </Field>
         <Field label={t('password')} help={d.id ? t('leave_it_empty_to_keep') : t('at_least_6_characters_with_no')}>
-          <Input type="password" autoComplete="new-password" required={!d.id} {...f.text('password')} />
+          <Input autoComplete="off" spellCheck={false} required={!d.id} {...f.text('password')} />
         </Field>
         <div className="grid content-start gap-1.5">
           <span className="text-sm font-semibold">{t('photo')}</span>
@@ -180,11 +311,9 @@ function DjForm({ d, onClose, again }: { d: Partial<Streamer>; onClose: () => vo
 }
 
 function Connect() {
-  const s = useStation()
-  const q = useQuery({ queryKey: [s.id, 'connection'], queryFn: () => api.get<{ stream_port: string; shoutcast_port: string; mount: string }>(s.base + '/connection') })
+  const c = useConnection()
   const narrow = useNarrow()
   const [prog, setProg] = useState(0)
-  const c = q.data
   if (!c) return null
   const copy = (label: string, text: string) => <CopyText text={text} label={t('copy_what', { what: label })} />
   const not = <span className="text-muted">{t('not_needed')}</span>
@@ -220,109 +349,3 @@ function Connect() {
   )
 }
 
-function Recordings() {
-  const s = useStation()
-  const qc = useQueryClient()
-  const pv = usePreview()
-  const { run } = useAction()
-  const [offset, setOffset] = useState(0)
-  const q = useQuery({ queryKey: [s.id, 'broadcasts', offset], queryFn: () => api.get<{ total: number; rows: LiveSession[] }>(`${s.base}/broadcasts${qs({ limit: 20, offset })}`) })
-  const can = s.can('streamers')
-  const tz = s.overview?.station.timezone
-  const rec = s.overview?.station.broadcast.record_streams
-  const film = (l: LiveSession) => `/api${s.base}/broadcasts/${l.id}/video`
-  const [clean, setClean] = useState<{ rec: number; title: string } | null>(null)
-  const [shown, setFilm] = useState<{ src: string; title: string } | null>(null)
-  return (
-    <Panel title={t('past_shows')} flush>
-      {!rec && <p className="px-5 pb-2 text-sm text-muted">{t('automatic_recording_is_off_you_can')}</p>}
-      {!q.data ? (
-        <Loading />
-      ) : !q.data.rows.length ? (
-        <Empty title={t('no_live_shows_yet')} icon={<AudioLines />}>
-          {t('here_youll_find_who_broadcast')}
-        </Empty>
-      ) : (
-        <Table head={[t('when'), 'DJ', t('length'), { label: t('program'), className: 'max-md:hidden' }, t('recording'), t('video'), '']}>
-          {q.data.rows.map((l) => {
-            const src = `/api${s.base}/broadcasts/${l.id}/audio${l.clean_used ? '?clean=1' : ''}`
-            const name = l.streamer?.display_name || l.streamer?.username || t('dj_deleted')
-            return (
-              <tr key={l.id}>
-                <td className="num whitespace-nowrap">{dateTime(l.started_at, tz)}</td>
-                <td className="font-medium">{name}</td>
-                <td className="num whitespace-nowrap">{l.ended_at ? span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000) : <Tag tone="lamp">{t('in_progress')}</Tag>}</td>
-                <td className="max-w-48 truncate text-muted max-md:hidden">{l.client}</td>
-                <td>
-                  {l.recording_path && l.ended_at ? (
-                    can ? (
-                      <span className="flex items-center gap-1">
-                        <IconButton label={pv.is(src) ? t('pause') : t('listen')} onClick={() => preview.toggle({ src, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
-                          {pv.is(src) ? <Pause className="size-4" /> : <Play className="size-4" />}
-                        </IconButton>
-                        <IconButton label={t('download')} onClick={() => (location.href = src + (l.clean_used ? '&' : '?') + 'download=1')}>
-                          <Download className="size-4" />
-                        </IconButton>
-                        <IconButton label={t('clean_up_the_sound')} onClick={() => setClean({ rec: l.id, title: `${name}, ${dateTime(l.started_at, tz)}` })}>
-                          <Sparkles className="size-4" />
-                        </IconButton>
-                        <span className="num text-note text-muted">{bytes(l.recording_size)}</span>
-                      </span>
-                    ) : (
-                      bytes(l.recording_size)
-                    )
-                  ) : (
-                    <span className="text-muted">{t('no')}</span>
-                  )}
-                  {(l.clean_state || l.clean_path) && <Tag tone={l.clean_state === 'error' ? 'lamp' : undefined}>{t(l.clean_state === 'error' ? 'not_cleaned' : l.clean_state ? 'cleaning_up' : l.clean_used ? 'cleaned_up' : 'cleaned_copy_ready')}</Tag>}
-                  {l.voices_path && can && (
-                    <span className="flex items-center gap-1">
-                      <IconButton label={t('the_voices_one_by_one')} onClick={() => (location.href = `/api${s.base}/broadcasts/${l.id}/voices`)}>
-                        <Users className="size-4" />
-                      </IconButton>
-                      <span className="num text-note text-muted">{bytes(l.voices_size)}</span>
-                    </span>
-                  )}
-                </td>
-                <td>
-                  {l.video_path && can ? (
-                    <span className="flex items-center gap-1">
-                      <IconButton label={t('watch')} onClick={() => setFilm({ src: film(l), title: `${name}, ${dateTime(l.started_at, tz)}` })}>
-                        <Clapperboard className="size-4" />
-                      </IconButton>
-                      <IconButton label={t('download')} onClick={() => (location.href = film(l) + '?download=1')}>
-                        <Download className="size-4" />
-                      </IconButton>
-                      <span className="num text-note text-muted">{bytes(l.video_size)}</span>
-                    </span>
-                  ) : (
-                    <span className="text-muted">{t('no')}</span>
-                  )}
-                </td>
-                <td className="text-right">
-                  {can && l.ended_at && (
-                    <IconButton
-                      label={t('delete')}
-                      onClick={async () => {
-                        if (await confirm({ title: t('delete_this_show'), body: l.recording_path || l.video_path ? t('the_recording_is_deleted_too') : undefined, action: t('delete'), danger: true })) await run('d', () => api.del(`${s.base}/broadcasts/${l.id}`).then(() => qc.invalidateQueries({ queryKey: [s.id, 'broadcasts'] })))
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </IconButton>
-                  )}
-                </td>
-              </tr>
-            )
-          })}
-        </Table>
-      )}
-      {q.data && <Pager total={q.data.total} limit={20} offset={offset} onChange={setOffset} />}
-      {clean && <CleanDialog {...clean} onClose={() => setClean(null)} />}
-      {shown && (
-        <Dialog open size="lg" title={shown.title} onClose={() => setFilm(null)}>
-          <video src={shown.src} controls autoPlay playsInline className="aspect-video w-full rounded-ctl bg-black" />
-        </Dialog>
-      )}
-    </Panel>
-  )
-}

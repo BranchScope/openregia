@@ -916,6 +916,9 @@ export interface LiveSession {
   clean_state: '' | 'waiting' | 'working' | 'error'
   clean_used: boolean
   client: string
+  host: string
+  episode_id: number | null
+  podcast_id?: number
   streamer?: Streamer
 }
 export interface Mount {

@@ -33,6 +33,13 @@ Se la linea cade per meno della riserva, nessuno se ne accorge. Se cade più a l
 
 La pagina deve restare davanti: i telefoni fermano il microfono di una pagina che lasci.
 
+## Un DJ con il suo programma
+
+BUTT, Mixxx e gli altri programmi per DJ si collegano con un nome utente e una password. In **DJ e registrazioni** premi **Nuovo DJ**: quando salvi, una finestra mostra che cosa va scritto nelle impostazioni del programma, e **Copia tutto** lo mette in un solo messaggio da mandare. Dopo lo ritrovi in **Come collegarsi**, senza la password, che nessuno può più leggere.
+
+- Durante la diretta la pagina lo dice, e **Scollega** toglie il DJ dalla messa in onda.
+- Se cancelli un DJ scegli se le sue registrazioni restano o se ne vanno anche loro. Quelle che restano tengono il suo nome.
+
 ## Da OBS e altri programmi video
 
 La regia la fai in OBS, con le tue scene e le tue telecamere, e la stazione la manda ovunque: l'audio in radio, le immagini nella [diretta video](live-video.md). Nello **Studio** premi **Entra da OBS**: la finestra ti dà che cosa copiare, per tre modi di inviare.
@@ -77,13 +84,13 @@ Le telecamere possono restare piccole in un angolo, di fianco all'immagine, o na
 
 ## Le voci una per una
 
-Con **Audio > Dirette e ritardo > Registra anche ogni voce per conto suo** la registrazione arriva con un file in più per ogni voce: chi conduce e ogni ospite, tutti con lo stesso inizio. Li trovi in **DJ e registrazioni**, accanto alla registrazione, per mixare di nuovo la puntata con un programma come Audacity o Reaper. All'inizio è spento, perché occupa più spazio sul disco.
+Con **Audio > Dirette e ritardo > Registra anche ogni voce per conto suo** la registrazione arriva con un file in più per ogni voce: chi conduce e ogni ospite, tutti con lo stesso inizio. Li trovi in **DJ e registrazioni**, nel menu della registrazione (⋮), per mixare di nuovo la puntata con un programma come Audacity o Reaper. All'inizio è spento, perché occupa più spazio sul disco.
 
 ## Registrazioni che suonano bene da sole
 
 _Dalla versione 1.11.0._ OpenRegia può pulire la registrazione di una diretta: meno fruscio ed eco, tutte le voci allo stesso volume, la musica più bassa sotto chi parla. Crea un secondo file, e la registrazione resta com'è.
 
-- **Per una sola registrazione**: in **Stazione > DJ e registrazioni** premi le stelline accanto, poi **Pulisci**. Quando è pronta puoi passare da **Originale** a **Pulita** mentre suona.
+- **Per una sola registrazione**: in **Stazione > DJ e registrazioni** apri il menu della registrazione (⋮), premi **Pulisci il suono**, poi **Pulisci**. Quando è pronta puoi passare da **Originale** a **Pulita** mentre suona.
 - **Per tutte**: in **Stazione > Audio > Dirette e ritardo**, alla voce **Pulisci le registrazioni**. Scegli se la copia resta accanto all'originale o se viene usata al suo posto. All'inizio è spento.
 
 Con **Usa la copia pulita** acceso, i podcast, i video brevi, il montaggio dalle parole e i download di quella pagina prendono la copia pulita. Una puntata già uscita tiene il suo file finché non premi **Mettila nella puntata**.

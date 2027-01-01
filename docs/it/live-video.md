@@ -168,7 +168,7 @@ Durante un programma il video può mostrare chi conduce e gli ospiti. Nello **St
 
 ## Il video di tutta la diretta
 
-Dalla versione 1.7.0, **Integrazioni > Diretta video > Tieni il video di ogni diretta** conserva quello che la gente ha visto: telecamere, copertine, commenti, dal primo all'ultimo minuto. Quando la diretta finisce lo trovi in **DJ e registrazioni**, accanto alla registrazione, da guardare o scaricare.
+Dalla versione 1.7.0, **Integrazioni > Diretta video > Tieni il video di ogni diretta** conserva quello che la gente ha visto: telecamere, copertine, commenti, dal primo all'ultimo minuto. Quando la diretta finisce lo trovi in **DJ e registrazioni**, nel menu della registrazione (⋮), da guardare o scaricare.
 
 - Se la diretta sta già andando su una piattaforma, lo stesso video viene scritto anche in un file, alla sua qualità, senza altro lavoro per il server. Altrimenti il server ne fa uno alla qualità che scegli, come per [qualunque diretta](#cosa-serve-al-server).
 - La pagina dice quanto occupa un'ora sul disco. Sotto i 3 GB liberi OpenRegia smette di tenere i video, così resta posto per la musica.

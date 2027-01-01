@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronLeft, ChevronRight, Clapperboard, Download, Music, Play, Share, Sparkles, Square, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Clapperboard, Download, Music, Play, Scissors, Share, Sparkles, Square, Trash2 } from 'lucide-react'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -24,9 +24,14 @@ export function ClipsPage() {
       title={t('short_videos')}
       intro={d ? t('short_videos_of', { host: d.recording.host, when: dateTime(d.recording.start, s.overview?.station.timezone) }) : t('short_videos_intro')}
       actions={
-        <LinkButton to={s.link('shows')} icon={<ArrowLeft className="size-4" />}>
-          {t('shows')}
-        </LinkButton>
+        <>
+          <LinkButton to={s.link('djs#recordings')} icon={<ArrowLeft className="size-4" />}>
+            {t('recordings')}
+          </LinkButton>
+          <LinkButton to={s.link(`shows/recordings/${rec}/words`)} icon={<Scissors className="size-4" />}>
+            {t('edit_from_the_words')}
+          </LinkButton>
+        </>
       }
     >
       {q.error && !d ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
@@ -201,7 +206,7 @@ function Chooser({ rec, x, clean }: { rec: number; x: Transcript; clean: boolean
           )}
         </Panel>
       </div>
-      <div className="order-1 lg:sticky lg:top-4 lg:order-2">
+      <div className="order-1 lg:sticky lg:top-20 lg:order-2">
         <Panel title={t('the_piece_you_chose')}>
           {!sel || !from || !to ? (
             <p className="text-muted">{t('nothing_chosen_yet')}</p>
@@ -383,7 +388,7 @@ function Made({ rec }: { rec: number }) {
                       await run('d' + c.id, async () => {
                         await api.del(`${s.base}/clips/${c.id}`)
                         await q.refetch()
-                      })
+                      }, t('video_deleted'))
                   }}
                 >
                   <Trash2 className="size-4" />
