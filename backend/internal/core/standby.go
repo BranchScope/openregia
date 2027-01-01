@@ -259,6 +259,8 @@ func (a *App) JoinMain(code, address string) error {
 
 // Promote makes this server a main one: it stops watching the other and keeps what it has.
 func (a *App) Promote() {
+	airMu.Lock()
+	defer airMu.Unlock()
 	s := a.standby.Swap(nil)
 	if s == nil {
 		return
@@ -448,6 +450,19 @@ func (a *App) runStandby(s *Standby) {
 
 var copyMu sync.Mutex
 
+// airMu keeps apart going on air and what only a server off the air may do.
+var airMu sync.Mutex
+
+// offAir does something during which this server cannot go on air, unless it is there already.
+func (a *App) offAir(do func() error) error {
+	airMu.Lock()
+	defer airMu.Unlock()
+	if !a.Passive() {
+		return i18n.Err("while_this_server_is_on_air")
+	}
+	return do()
+}
+
 // CopyMain copies database, images and music from the main server.
 func (a *App) CopyMain(ctx context.Context) error {
 	if !copyMu.TryLock() {
@@ -503,7 +518,7 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 	if err != nil {
 		return err
 	}
-	if err := a.restoreLive(file); err != nil {
+	if err := a.offAir(func() error { return a.restoreLive(file) }); err != nil {
 		return err
 	}
 	var ls []model.StorageLocation
@@ -520,8 +535,13 @@ func (a *App) copyMain(ctx context.Context, s *StandbyConfig) error {
 		if err != nil {
 			return err
 		}
-		for _, p := range gone(from, to) {
-			_ = dst.Delete(p)
+		if old := gone(from, to); len(old) > 0 { // on air it may have recordings of its own
+			_ = a.offAir(func() error {
+				for _, p := range old {
+					_ = dst.Delete(p)
+				}
+				return nil
+			})
 		}
 	}
 	return nil
@@ -610,6 +630,8 @@ func (d *peerDriver) Open(p string) (io.ReadSeekCloser, error) {
 func (a *App) TakeOver() { a.takeOver(true) }
 
 func (a *App) takeOver(forced bool) {
+	airMu.Lock()
+	defer airMu.Unlock()
 	st := a.StandbyState()
 	if st == nil || st.Active {
 		return
