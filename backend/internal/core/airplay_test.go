@@ -31,7 +31,9 @@ func playDays(t *testing.T, p *planner, d *drafted, from time.Time, n int) (out 
 			if !k.Again && k.Playlist.Order != model.OrderRandom {
 				d.take(k.Playlist, k.Item.RowID)
 			}
-			p.remember(k.Playlist, k.Item, at)
+			if p.remember(k.Playlist, k.Item, at); k.Campaign != nil {
+				p.recent[0].Campaign = k.Campaign.ID
+			}
 			out = append(out, onAirTrack{p.recent[0], k.Item.MediaID, k.Item})
 			at = at.Add(time.Duration(k.Item.Length * float64(time.Second)))
 		}

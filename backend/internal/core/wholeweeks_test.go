@@ -157,3 +157,115 @@ func TestWholeWeeks(t *testing.T) {
 		}
 	}
 }
+
+// The ads people paid for play as many times as agreed, in their hours, and what a clock asks for comes at its minute.
+func TestWeeksOfAdsAndClocks(t *testing.T) {
+	rome, _ := time.LoadLocation("Europe/Rome")
+	for seed := range int64(20) {
+		r := rand.New(rand.NewSource(seed))
+		from := time.Date(2026, []time.Month{3, 10, 6}[seed%3], []int{27, 23, 1}[seed%3], 0, 0, 0, 0, rome)
+		lists, pls, id := map[uint][]*draftRow{}, []*model.Playlist{}, uint(0)
+		add := func(typ string, tracks int, length float64) *model.Playlist {
+			p := pl(uint(len(pls)+1), typ)
+			p.Order = model.OrderShuffle
+			for range tracks {
+				id++
+				lists[p.ID] = append(lists[p.ID], &draftRow{Pending: true, ShufflePos: r.Int(), Item: plItem{RowID: id, MediaID: id, SongID: fmt.Sprint("s", id), Title: fmt.Sprint("T", id), Artist: fmt.Sprint("A", r.Intn(60)), Length: length * (0.6 + 0.8*r.Float64()), Energy: -1}})
+			}
+			pls = append(pls, p)
+			return p
+		}
+		add(model.PlaylistDefault, 120, 200)
+		var clocks []*model.Clock
+		if r.Intn(2) == 0 {
+			c := &model.Clock{ID: 1, IsEnabled: true}
+			for h := range 168 {
+				if r.Intn(3) > 0 {
+					c.Hours = append(c.Hours, h)
+				}
+			}
+			for m := r.Intn(8); m < 60; m += 12 + r.Intn(20) {
+				s := model.ClockSlot{At: m, Do: model.ClockPlaylist, Sharp: r.Intn(4) == 0}
+				switch r.Intn(3) {
+				case 0:
+					s.PlaylistID, s.Count = add(model.PlaylistAdvanced, 6, 20).ID, 1+r.Intn(2)
+				case 1:
+					s.PlaylistID = add(model.PlaylistAdvanced, 60, 200).ID
+				default:
+					s.Do, s.Sharp = model.ClockRotation, false
+				}
+				c.Slots = append(c.Slots, s)
+			}
+			clocks = append(clocks, c)
+		}
+		var ads []*campaign
+		for i := range 1 + r.Intn(4) {
+			c := &model.Campaign{ID: uint(i + 1), Name: fmt.Sprint("C", i), IsEnabled: true, PerDay: 1 + r.Intn(12), StartTime: r.Intn(24) * 100}
+			c.EndTime = (c.StartTime + 100*max(2+r.Intn(20), (c.PerDay+3)/4)) % 2400
+			for d := 1; d <= 7; d++ {
+				if r.Intn(3) > 0 {
+					c.Days = append(c.Days, d)
+				}
+			}
+			if r.Intn(3) == 0 && c.PerDay <= 6 { // two of the same kind keep their distance: with many in a few hours some have no room
+				c.Sector = "Cars"
+			}
+			ads = append(ads, &campaign{Campaign: c, spots: []plItem{{MediaID: 9001, SongID: "ad", Length: 20}}})
+		}
+		p, d := station(from, nil, lists, pls...)
+		p.rnd, d.rnd, p.loc, p.dup, p.clocks, p.ads, p.adsGap = rand.New(rand.NewSource(seed+1)), rand.New(rand.NewSource(seed+2)), rome, 90*time.Minute, clocks, ads, 15*time.Minute
+		l := playDays(t, p, d, from, 9)
+		name := fmt.Sprintf("seed %d from %s", seed, from.Format("2006-01-02"))
+		for _, c := range ads {
+			s := model.ScheduleItem{StartTime: c.StartTime, EndTime: c.EndTime, Days: c.Days}
+			plays := map[string]int{}
+			for _, x := range l {
+				if x.Campaign != c.ID {
+					continue
+				}
+				local := x.At.In(rome)
+				day := local
+				if c.StartTime > c.EndTime && local.Hour()*100 < c.EndTime {
+					day = local.AddDate(0, 0, -1)
+				}
+				if plays[day.Format("2006-01-02")]++; !inSlot(s, local) && !(c.StartTime == c.EndTime) && local.Hour() != 2 {
+					t.Errorf("%s: the ad %d out of its hours at %s: from %d to %d %v", name, c.ID, local, c.StartTime, c.EndTime, c.Days)
+				}
+			}
+			for n := range 7 {
+				day := from.AddDate(0, 0, n+1)
+				want := 0
+				if len(c.Days) == 0 || slices.Contains(c.Days, (int(day.Weekday())+6)%7+1) {
+					want = c.PerDay
+				}
+				if got := plays[day.Format("2006-01-02")]; got != want {
+					t.Errorf("%s: the ad %d played %d times instead of %d on %s: from %d to %d, %d ads, clock %v", name, c.ID, got, want, day.Format("Mon 2006-01-02"), c.StartTime, c.EndTime, len(ads), clocks != nil)
+				}
+			}
+		}
+		for _, c := range clocks {
+			for _, s := range c.Slots {
+				if s.Count == 0 {
+					continue
+				}
+				asked, got := 0, 0
+				for h := from.Add(time.Hour); h.Before(from.AddDate(0, 0, 8)); h = h.Add(time.Hour) {
+					local := h.In(rome)
+					if !slices.Contains(c.Hours, (int(local.Weekday())+6)%7*24+local.Hour()) {
+						continue
+					}
+					asked += s.Count
+					due, n := h.Add(time.Duration(s.At)*time.Minute), 0
+					for _, x := range l {
+						if x.PlaylistID == s.PlaylistID && !x.At.Before(due) && x.At.Before(due.Add(time.Hour)) {
+							n++
+						}
+					}
+					if got += n; n != s.Count {
+						t.Errorf("%s: %d tracks instead of %d at the minute %d, %s", name, n, s.Count, s.At, local)
+					}
+				}
+			}
+		}
+	}
+}
