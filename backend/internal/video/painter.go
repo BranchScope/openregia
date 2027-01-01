@@ -110,7 +110,7 @@ func (p *painter) paint(ctx context.Context, t *tick) *frame {
 		elapsed = min(elapsed, t.at.Sub(p.seen).Seconds())
 	}
 	p.cut(faces, turn)
-	p.now.bare = turn.Bare
+	p.now.bare, p.now.moment = turn.Bare, t.at
 	f := p.now.render(elapsed, t.position(), t.bars(p.fps), pic, func(f *frame) {
 		for _, x := range p.cuts {
 			x.draw(f, faces)

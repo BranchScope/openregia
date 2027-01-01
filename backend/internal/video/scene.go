@@ -40,6 +40,7 @@ type Card struct {
 	Comment                    *Comment
 	Poll                       *Poll // under the comment
 	Goal                       *Goal // under both
+	Match                      *Match
 }
 
 const Bands = 64 // bars measured in the sound
@@ -71,6 +72,14 @@ type scene struct {
 	light   []*frame   // the words that say who is on air, with their dot: from bright to dim
 	lightAt image.Rectangle
 	bare    bool // nothing is written over the camera
+
+	board     *frame    // how a match stands
+	moment    time.Time // of the broadcast, of what is being drawn
+	boardSays string
+	boardAt   image.Rectangle
+	boardK    float64
+	boardBack color.RGBA
+	boardFull bool
 }
 
 func newScene(size Size, l *Look, c Card, clip bool) *scene {
@@ -116,11 +125,15 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 	} else if clip && s.clip.Empty() { // the cover, which it takes the place of, is not there
 		s.clip = size.clip((size.H - size.W*9/16) / 2)
 	}
+	up := s.place(k, s.ink, clip && !size.Vertical())
 	if c.Comment != nil || c.Poll != nil {
 		if c.Comment != nil {
 			s.comment, s.where = newComment(size, k, c.Comment, s.ink, !s.words.Empty(), clip)
 		} else {
 			s.comment, s.where = newPoll(size, k, c.Poll, s.ink, !s.words.Empty(), clip)
+		}
+		if !size.Vertical() {
+			s.where = s.where.Sub(image.Pt(0, up))
 		}
 		if over := s.where.Intersect(s.bars); 2*over.Dx()*over.Dy() > s.bars.Dx()*s.bars.Dy() { // what is left of them would only distract
 			s.bars = image.Rectangle{}
@@ -128,16 +141,11 @@ func (s *scene) finish(m *image.RGBA, l *Look, c Card, k float64, bars color.RGB
 	}
 	if c.Goal != nil && s.comment == nil {
 		s.comment, s.where = newGoal(size, k, c.Goal, s.ink)
-		if over := s.where.Intersect(s.bars); !over.Empty() { // the bars stand on it, or under it
-			if s.where.Max.Y >= s.bars.Max.Y {
-				s.bars.Max.Y = over.Min.Y
-			} else {
-				s.bars.Min.Y = over.Max.Y
-			}
-			if s.bars.Dy() < int(24*k) {
-				s.bars = image.Rectangle{}
-			}
+		if size.Vertical() {
+			up = -up
 		}
+		s.where = s.where.Sub(image.Pt(0, up))
+		s.clear(s.where, int(24*k))
 	}
 	if clip && !size.Vertical() {
 		s.strip = newStrip(size, k, l, c)
@@ -196,6 +204,7 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 		if s.comment != nil {
 			f.paste(s.comment, s.where, image.Point{})
 		}
+		s.tell(f)
 		return f
 	}
 	if clip != nil {
@@ -241,6 +250,7 @@ func (s *scene) render(elapsed, position float64, levels *[Bands]float32, clip *
 	if s.comment != nil {
 		f.paste(s.comment, s.where, image.Point{})
 	}
+	s.tell(f)
 	return f
 }
 

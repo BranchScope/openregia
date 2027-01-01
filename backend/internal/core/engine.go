@@ -140,6 +140,7 @@ type Engine struct {
 	// The sounds set by ear: see ownsound.go.
 	owns      atomic.Pointer[map[string]*stream.Own] // by address
 	languages languages
+	match     matchNow
 	earMu     sync.Mutex
 	told      map[string]string // what Liquidsoap heard last. nil: it is off
 

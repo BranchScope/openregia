@@ -1024,6 +1024,8 @@ export interface LiveSession {
   episode_id: number | null
   podcast_id?: number
   streamer?: Streamer
+  /** The results of the matches told in it. */
+  matches?: string[]
 }
 export interface Mount {
   id: number

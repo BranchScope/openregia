@@ -152,6 +152,18 @@ func (s *Server) publicEvents(c *Ctx) error {
 		send("next-vote", c.App.Engine(c.Station.ID).NextVote())
 		send("quiz", core.QuizView(c.App.Engine(c.Station.ID).Quiz()))
 		send("goal", c.App.Engine(c.Station.ID).PublicGoal())
+		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
+			send("next-vote", b)
+		}
+		if q := core.QuizView(c.App.Engine(c.Station.ID).Quiz()); q != nil {
+			send("quiz", q)
+		}
+		if g := c.App.Engine(c.Station.ID).PublicGoal(); g != nil {
+			send("goal", g)
+		}
+		if m := c.App.Engine(c.Station.ID).PublicMatch(); m != nil {
+			send("match", m)
+		}
 	})
 }
 

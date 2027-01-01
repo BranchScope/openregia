@@ -441,6 +441,7 @@ export function StationShell() {
             { to: s.link('inbox'), label: t('messages_and_requests'), icon: <MessageSquare />, badge: unread },
             { to: s.link('room'), label: t('listeners_room_title'), icon: <MessagesSquare />, badge: room?.count, show: s.can('room') || s.can('profile') },
             { to: s.link('quizzes'), label: t('quizzes'), icon: <Gift />, show: s.can('studio') },
+            { to: s.link('matches'), label: t('live_sports'), icon: <Trophy />, show: s.can('studio') },
             { to: s.link('goals'), label: t('goals_and_thanks'), icon: <HandCoins />, show: s.can('studio') },
             { to: s.link('languages'), label: t('other_languages'), icon: <Languages />, show: s.can('streamers') },
           ]}

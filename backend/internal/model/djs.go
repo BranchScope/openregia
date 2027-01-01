@@ -54,6 +54,7 @@ type LiveSession struct {
 	Host          string      `json:"host"`       // the name of a DJ who was deleted: the recordings can stay
 	EpisodeID     *uint       `json:"episode_id"` // the episode made out of the recording
 	PodcastID     uint        `gorm:"-" json:"podcast_id,omitempty"`
+	Matches       []string    `gorm:"-" json:"matches,omitempty"` // the results of the games told in it
 	Streamer      *Streamer   `gorm:"constraint:OnDelete:CASCADE" json:"streamer,omitempty"`
 }
 

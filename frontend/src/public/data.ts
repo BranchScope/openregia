@@ -7,6 +7,7 @@ import { first } from '@/lib/first'
 import { radio, remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
+import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
 import type { Tried } from './audition'
 
@@ -80,17 +81,18 @@ export function useLive(short: string, first?: NowPlaying) {
   const [ballot, setBallot] = useState<Ballot | null>(null)
   const [quiz, setQuiz] = useState<PublicQuiz | null>(null)
   const [goal, setGoal] = useState<PublicGoal | null>(null)
+  const [match, setMatch] = useState<PublicMatch | null>(null)
   const [thanks, setThanks] = useState<Thanks | null>(null)
   useEffect(() => {
     if (!thanks) return
     const timer = setTimeout(() => setThanks(null), 12_000)
     return () => clearTimeout(timer)
   }, [thanks])
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, thanks: setThanks, room }, () => room(null)) : undefined), [short])
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, match: setMatch, thanks: setThanks, room }, () => room(null)) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it
-  return now && shown && { ...now, np: shown, ballot, quiz, goal, thanks }
+  return now && shown && { ...now, np: shown, ballot, quiz, goal, match, thanks }
 }
 
 const opened = location.pathname

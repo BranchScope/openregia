@@ -124,6 +124,7 @@ func pastShows(c *Ctx) error {
 	out := []model.LiveSession{}
 	q.Preload("Streamer").Order("started_at DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
 	inPodcasts(c, out)
+	c.App.MatchesOf(out)
 	return c.JSON(map[string]any{"total": all.Total, "kept": all.Kept, "size": all.Size, "rows": out})
 }
 

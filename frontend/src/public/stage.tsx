@@ -10,6 +10,8 @@ import type { Rect } from '@/lib/places'
 import { radio } from '@/lib/radio'
 import type { NowPlaying, Piece } from '@/lib/types'
 import { cx } from '@/ui'
+import { Board, boardHeight } from './match'
+import type { BoardView } from './match'
 import { inkOn, luminance, mix, redOn } from './color'
 import { onAir } from './data'
 import { Film, films } from './film'
@@ -163,8 +165,12 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
   const [comment, setComment] = useState<{ author: string; text: string } | null>(null)
   const [poll, setPoll] = useState<PollView | null>(null)
   const [goal, setGoal] = useState<GoalView | null>(null)
+  const [board, setBoard] = useState<BoardView | null>(null)
+  const boards = useRef<number[]>([]) // results on their way
 
   const tall = size.h > size.w
+  const corner = filmed && !tall // over a camera that fills the picture
+  const lift = corner ? 0 : boardHeight(board)
   useEffect(() => {
     const f = () => setSeen(!document.hidden)
     document.addEventListener('visibilitychange', f)
@@ -180,12 +186,17 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
       comment: setComment,
       poll: setPoll,
       goal: setGoal,
+      match: (x: BoardView | null) => { // nobody wants to read of a goal before they see it
+        const heard = f.now()
+        boards.current.push(window.setTimeout(() => setBoard(x), heard ? Math.max(0, Math.min(Date.now() + f.skew - heard, 30_000)) : 0))
+      },
       camera: (x: { id: number }) => {
         if (films.ok && !reels.current.some((y) => y.id === x.id)) reels.current.push(new Film(h.short, x.id, () => f.now() ?? Date.now() + f.skew - 8000, () => setAble(false)))
       },
     })
     return () => {
       stop()
+      boards.current.splice(0).forEach(clearTimeout)
       for (const x of reels.current.splice(0)) x.close()
       setFilmed(false)
     }
@@ -330,7 +341,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
         <div className="absolute top-1/2 left-1/2 -translate-1/2" style={{ width: px(area.w), height: px(area.h) }}>
           {look && pieces && (
             <Scene
-              pieces={goal && !poll && !comment ? standing(pieces, tall) : pieces}
+              pieces={standing(standing(pieces, tall, corner ? 0 : boardHeight(board)), tall, goal && !poll && !comment ? STRIP[tall ? 'tall' : 'wide'].height : 0, lift)}
               d={{
                 station: look.name,
                 tagline: look.tagline,
@@ -358,7 +369,7 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
           )}
         </div>
         {comment && (
-          <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26), background: photo ? '#fff' : inkOn(h.x.accent), color: photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff', padding: `${px(14)} ${px(28)} ${px(20)}` }}>
+          <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26 + (tall ? 0 : lift)), background: photo ? '#fff' : inkOn(h.x.accent), color: photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff', padding: `${px(14)} ${px(28)} ${px(20)}` }}>
             <p className="truncate font-medium opacity-70" style={{ fontSize: px(24) }}>
               {comment.author}
             </p>
@@ -367,8 +378,9 @@ export function Stage({ h, controls, onClose }: { h: Hero; controls?: 'all' | 'p
             </p>
           </div>
         )}
-        {goal && !poll && !comment && <GoalStrip g={goal} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} middle={size.h / 2} />}
-        {poll && !comment && <PollCard p={poll} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} />}
+        {board && <Board b={board} corner={corner} tall={tall} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} now={() => follow.current?.now() ?? Date.now() + (follow.current?.skew ?? 0)} top={`calc(${size.h / 2}px + ${STRIP.tall.top - CANVAS.tall.h / 2} * var(--u))`} />}
+        {goal && !poll && !comment && <GoalStrip g={goal} tall={tall} lift={lift} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} middle={size.h / 2} />}
+        {poll && !comment && <PollCard p={poll} tall={tall} lift={tall ? 0 : lift} px={px} back={photo ? '#fff' : inkOn(h.x.accent)} ink={photo || inkOn(h.x.accent) === '#ffffff' ? '#14181b' : '#fff'} />}
         <button className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-black/35 text-white transition hover:bg-black/60" style={{ marginTop: big ? 'env(safe-area-inset-top)' : undefined }} aria-label={big ? t('leave_full_screen') : t('full_screen')} title={big ? t('leave_full_screen') : t('full_screen')} onClick={enlarge}>
           {big ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
         </button>
@@ -397,20 +409,21 @@ interface GoalView {
 }
 // Where the goal goes, as in newGoal in backend/internal/video/notes.go: under the bars, or over them when the video stands up.
 const STRIP = { wide: { top: 664, height: 56 }, tall: { top: 1092, height: 60 } }
-/** The bars make room for the goal. */
-function standing(pieces: Piece[], tall: boolean) {
-  const r = STRIP[tall ? 'tall' : 'wide']
+/** The bars make room for the goal, and for the result of a match. lift: what is already under it. */
+function standing(pieces: Piece[], tall: boolean, height: number, lift = 0) {
+  if (!height) return pieces
+  const r = tall ? { top: STRIP.tall.top + lift, height } : { top: CANVAS.wide.h - lift - height, height }
   return pieces.map((p) => {
     if (p.id !== 'bars' || p.y >= r.top + r.height || p.y + p.h <= r.top) return p
     const y = r.top + r.height < p.y + p.h ? r.top + r.height : p.y
     return { ...p, y, h: Math.max(0, (r.top + r.height < p.y + p.h ? p.y + p.h : r.top) - y) }
   })
 }
-function GoalStrip({ g, tall, px, back, ink, middle }: { g: GoalView; tall: boolean; px: (n: number) => string; back: string; ink: string; middle: number }) {
+function GoalStrip({ g, tall, lift, px, back, ink, middle }: { g: GoalView; tall: boolean; lift: number; px: (n: number) => string; back: string; ink: string; middle: number }) {
   const r = STRIP[tall ? 'tall' : 'wide']
   const shade = `color-mix(in srgb, ${ink} 24%, ${back})`
   return (
-    <div role="status" className="absolute inset-x-0 flex items-center font-bold" style={{ top: `calc(${middle}px + ${r.top - CANVAS[tall ? 'tall' : 'wide'].h / 2} * var(--u))`, height: px(r.height), padding: `0 ${px(64)}`, gap: px(28), color: ink, background: `linear-gradient(${shade} 0 0) 0 0 / ${g.share * 100}% 100% no-repeat ${back}`, transition: 'background-size .6s' }}>
+    <div role="status" className="absolute inset-x-0 flex items-center font-bold" style={{ top: `calc(${middle}px + ${r.top + (tall ? lift : -lift) - CANVAS[tall ? 'tall' : 'wide'].h / 2} * var(--u))`, height: px(r.height), padding: `0 ${px(64)}`, gap: px(28), color: ink, background: `linear-gradient(${shade} 0 0) 0 0 / ${g.share * 100}% 100% no-repeat ${back}`, transition: 'background-size .6s' }}>
       <span className="min-w-0 flex-1 truncate" style={{ fontSize: px(26) }}>
         {g.title}
       </span>
@@ -432,10 +445,10 @@ interface PollView {
   winner: number
 }
 /** The vote for the next track, where a comment would go: see newPoll in backend/internal/video/scene.go. */
-function PollCard({ p, tall, px, back, ink }: { p: PollView; tall: boolean; px: (n: number) => string; back: string; ink: string }) {
+function PollCard({ p, tall, lift, px, back, ink }: { p: PollView; tall: boolean; lift: number; px: (n: number) => string; back: string; ink: string }) {
   const shade = (n: number) => `color-mix(in srgb, ${ink} ${n}%, ${back})`
   return (
-    <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26), background: back, color: ink, padding: `${px(12)} ${px(24)} ${px(20)}` }}>
+    <div role="status" className="absolute" style={{ left: px(tall ? 40 : 64), right: px(tall ? 40 : 64), bottom: px(26 + lift), background: back, color: ink, padding: `${px(12)} ${px(24)} ${px(20)}` }}>
       <p className="truncate font-bold opacity-80" style={{ fontSize: px(24), lineHeight: 1.4 }}>
         {p.label}
       </p>

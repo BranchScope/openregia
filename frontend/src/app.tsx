@@ -25,6 +25,7 @@ const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'Publi
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
 const AnswerPage = later(() => allTexts().then(() => import('./pages/answer')), 'AnswerPage')
+const MatchPage = later(() => allTexts().then(() => import('./pages/match')), 'MatchPage')
 const InterpreterPage = later(() => allTexts().then(() => import('./pages/interpreter')), 'InterpreterPage')
 const MonthPage = later(() => allTexts().then(() => import('./pages/month-open')), 'MonthPage')
 const SponsorPage = later(() => allTexts().then(() => import('./pages/sponsor-open')), 'SponsorPage')
@@ -78,6 +79,7 @@ export function App() {
         <Route path="/:station/dj" element={<PublicDj />} />
         <Route path="/:station/guest" element={<GuestPage />} />
         <Route path="/:station/answer" element={<AnswerPage />} />
+        <Route path="/:station/match" element={<MatchPage />} />
         <Route path="/:station/interpreter" element={<InterpreterPage />} />
         <Route path="/:station/prompter" element={<PrompterPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />

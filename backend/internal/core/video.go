@@ -711,7 +711,7 @@ func (e *Engine) VideoScene() (video.Look, video.Card, *video.Clip) {
 	if c.Cover == nil && st.Branding.DefaultArt != "" {
 		c.Cover = openImage(a.BrandPath(&st, "default_art"))
 	}
-	c.Comment, c.Poll, c.Goal = e.Comment(), e.Poll(), e.GoalBar(time.Now())
+	c.Comment, c.Poll, c.Goal, c.Match = e.Comment(), e.Poll(), e.GoalBar(time.Now()), e.MatchBar(time.Now())
 	return l, c, clip
 }
 

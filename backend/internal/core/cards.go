@@ -19,6 +19,7 @@ type card struct {
 
 	sent  *video.Comment
 	bar   *video.Goal // sent
+	match *video.Match
 	shown *video.Comment
 }
 
@@ -57,10 +58,10 @@ func (a *App) freshCards() {
 		if e.video.Load() == nil {
 			continue
 		}
-		c, g := e.Comment(), e.GoalBar(time.Now())
+		c, g, m := e.Comment(), e.GoalBar(time.Now()), e.MatchBar(time.Now())
 		e.card.mu.Lock()
-		same := c == e.card.sent && g == e.card.bar
-		e.card.sent, e.card.bar = c, g
+		same := c == e.card.sent && g == e.card.bar && m == e.card.match
+		e.card.sent, e.card.bar, e.card.match = c, g, m
 		e.card.mu.Unlock()
 		if !same {
 			e.RefreshVideo()

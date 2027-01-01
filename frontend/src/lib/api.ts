@@ -15,13 +15,14 @@ type Body = unknown
 /** The last thing that was changed and can go back, for the message that says it is done. */
 export const changed = { id: '', of: '', at: 0 }
 
-async function request<T>(method: string, path: string, body?: Body, raw?: BodyInit): Promise<T> {
+async function request<T>(method: string, path: string, body?: Body, raw?: BodyInit, signal?: AbortSignal): Promise<T> {
   let res: Response
   try {
     res = await fetch('/api' + path, {
       method,
       headers: { 'X-OpenRegia': '1', 'X-Language': lang, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
+      signal,
     })
   } catch {
     throw new ApiError(t('openregia_isnt_responding_check_your_connection'), 0)
@@ -40,8 +41,8 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
 }
 
 export const api = {
-  get: <T>(p: string) => request<T>('GET', p),
-  post: <T = any>(p: string, b: Body = {}) => request<T>('POST', p, b),
+  get: <T>(p: string, signal?: AbortSignal) => request<T>('GET', p, undefined, undefined, signal),
+  post: <T = any>(p: string, b: Body = {}, signal?: AbortSignal) => request<T>('POST', p, b, undefined, signal),
   put: <T = any>(p: string, b: Body = {}) => request<T>('PUT', p, b),
   del: <T = any>(p: string) => request<T>('DELETE', p),
   upload: <T = any>(p: string, file: BodyInit) => request<T>('POST', p, undefined, file),

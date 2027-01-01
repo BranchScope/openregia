@@ -21,6 +21,7 @@ import { RundownPanel } from '@/ui/rundown'
 import { VoiceDialog } from '@/ui/voice'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 import { StudioGoal } from './goals'
+import { StudioMatch } from './matches'
 import { StudioRoom, useDesk } from '@/ui/room'
 import { StudioQuizzes } from './quizzes'
 
@@ -80,6 +81,7 @@ export function StudioPage() {
           <LiveChat />
           <StudioRoom />
           <StudioQuizzes />
+          <StudioMatch />
           <StudioGoal />
           <RequestsToApprove />
           <Dedications />

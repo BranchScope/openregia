@@ -105,6 +105,10 @@ func (s *Server) stage(c *Ctx) error {
 	}
 	b, _ := json.Marshal(now)
 	poll := string(b)
+	var shown *video.Comment
+	var poll string
+	var goal *video.Goal
+	var match *video.Match
 	var filming *video.Camera
 	var known *model.Station
 	look := ""
@@ -138,6 +142,11 @@ func (s *Server) stage(c *Ctx) error {
 		}
 		if x := e.GoalBar(time.Now()); x != goal {
 			if goal = x; !write("goal", x) {
+				return nil
+			}
+		}
+		if x := e.MatchBar(time.Now()); x != match {
+			if match = x; !write("match", x) {
 				return nil
 			}
 		}

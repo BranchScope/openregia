@@ -8,6 +8,7 @@ import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
+import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Block as BlockData, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
 import { cx } from '@/ui'
 import { Block, Foot, History, Message, OnDemand, Others, Podcasts, Requests, Schedule, Shows } from './blocks'
@@ -20,6 +21,7 @@ import { NextVote } from './nextvote'
 import { Audition } from './audition'
 import { Events } from './events'
 import { Goal } from './goal'
+import { LiveMatch } from './match'
 import { LanguageChoice } from './languages'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
@@ -99,6 +101,7 @@ export interface PageData {
   ballot?: Ballot | null
   quiz?: PublicQuiz | null
   goal?: PublicGoal | null
+  match?: PublicMatch | null
   thanks?: Thanks | null
   list: Source[]
   src?: Source
@@ -112,7 +115,7 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
   const [list, src, pick] = useSources(live?.np)
   const seen = usePast(short, live ?? undefined)
-  return { error: q.data ? null : q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, thanks: live.thanks, list, src, pick, rec } : undefined }
+  return { error: q.data ? null : q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, match: live.match, thanks: live.thanks, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
@@ -321,6 +324,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </figure>
                 )}
                 <LanguageChoice np={np} src={d.src} pick={d.pick} usual={usualID(d.list)} />
+                {d.match && <LiveMatch m={d.match} skew={d.clock} />}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}

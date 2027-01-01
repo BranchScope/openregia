@@ -104,6 +104,7 @@ export function Recordings() {
                     <p className="num text-note text-muted">
                       {[dateTime(l.started_at, tz), l.ended_at && span((+new Date(l.ended_at) - +new Date(l.started_at)) / 1000), heard ? bytes(l.recording_size) : l.ended_at && t('not_recorded'), l.client].filter(Boolean).join(' · ')}
                     </p>
+                    {l.matches?.map((x) => <p key={x} className="num text-note font-semibold break-words">{x}</p>)}
                     <SaidTags list={said(l.id)} />
                   </div>
                   {heard && edits && (
