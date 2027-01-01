@@ -151,6 +151,26 @@ Ognuno nella chiamata ha il suo riquadro, e il primo è il tuo. Mostra la sua te
 - Il link vale per tutto il programma, e anche se chiudi la pagina e ci torni. **Crea un nuovo link** lascia fuori chi aveva quello vecchio.
 - Le cuffie fanno la differenza: senza, il browser dell'ospite toglie l'eco e con l'eco se ne va un po' di voce.
 
+### Microfoni che si regolano da soli
+
+_Dalla versione 1.15.0._ Con quattro persone in quattro stanze, chi ascolta sente il rumore di tutte e quattro, anche quando parla una sola. Accendi **Microfoni che si regolano da soli**, nello **Studio**, in **La chiamata con gli ospiti**: chi parla resta chiaro, e chi tace si abbassa da solo. La somma è sempre quella di un microfono aperto. Nessuno deve aprire e chiudere i microfoni mentre si chiacchiera.
+
+È spento finché non lo accendi. Poi questo browser se lo ricorda, e funziona ogni volta che ci sono due ospiti o più. Con un ospite solo, o nessuno, il suono passa come sempre.
+
+Lo abbiamo misurato con quattro voci in quattro stanze, ognuna con il suo rumore:
+
+- mentre parla una persona, il rumore delle altre stanze si abbassa di 29 dB o più. A chi ascolta resta il rumore della stanza di chi parla;
+- quando non parla nessuno, il rumore delle quattro stanze insieme si abbassa di 6 dB;
+- la voce di chi parla non cambia, e nemmeno i suoi primi 50 millesimi di secondo. Il rumore si muove di meno di 2 dB, quasi come con tutti i microfoni aperti;
+- quando parlano in due, ognuno si abbassa di 3 dB, così insieme sono forti come uno solo.
+
+Per farlo, le voci vanno in onda 11 millesimi di secondo più tardi. Cosa sapere:
+
+- Cambia solo quello che sente chi ascolta. Gli ospiti si sentono tra loro come prima, e le [voci una per una](going-live.md#le-voci-una-per-una) vengono registrate così come sono.
+- Non toglie il rumore della stanza di chi parla. Per il tuo microfono c’è [Togli il rumore di fondo](studio.md#come-suona-la-tua-voce).
+- Chi suona piano uno strumento mentre un altro parla si abbassa, come se fosse rumore. Per una canzone, spegnilo.
+- Se qualcuno interrompe un altro e la sua prima lettera è molto debole, quella lettera si abbassa per qualche centesimo di secondo. La copre comunque la voce dell’altro.
+
 ### Cosa si può fare della registrazione
 
 Dalla versione 1.13.0. Un ospite che viene a parlare in diretta magari non vuole restare per sempre in un podcast. **DJ e registrazioni > Consenso degli ospiti** glielo chiede prima. All'inizio è spento.

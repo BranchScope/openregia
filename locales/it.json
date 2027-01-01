@@ -6624,7 +6624,10 @@
     "password_or_secret": "Password o segreto",
     "address_server_stun": "Server degli indirizzi (STUN)",
     "it_tells_each_browser_its_own_address": "Dice a ogni browser il suo indirizzo su internet. L'audio non ci passa. Scrivi «none» per farne a meno, per esempio in una rete locale.",
-    "this_address_starts_with_kind": "L'indirizzo «{address}» deve iniziare con {kind}"
+    "this_address_starts_with_kind": "L'indirizzo «{address}» deve iniziare con {kind}",
+    "microphones_that_balance_themselves": "Microfoni che si regolano da soli",
+    "who_talks_stays_clear": "Con due ospiti o più, chi parla resta chiaro e chi tace si abbassa. Chi ascolta sente il rumore di una stanza, non di tutte.",
+    "this_browser_cannot_balance": "Questo browser non sa regolare i microfoni: vanno in onda così come sono. Prova con Chrome, Edge, Firefox o Safari aggiornati."
   },
   "remote_control": {
     "remote_control_on_telegram": "Telecomando su Telegram",

@@ -195,6 +195,24 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
                 }
                 label={t('talk_to_guests_with_the_microphone_closed')}
               />
+              {!far && (
+                <Checkbox
+                  checked={!!m?.share.on}
+                  onChange={(v) => {
+                    void mixer()
+                      .share.set(v)
+                      .catch(() => toast(t('this_browser_cannot_balance'), 'error'))
+                      .then(draw)
+                    draw()
+                  }}
+                  label={
+                    <>
+                      {t('microphones_that_balance_themselves')}
+                      <span className="block text-note font-normal text-muted">{t('who_talks_stays_clear')}</span>
+                    </>
+                  }
+                />
+              )}
               {ready.length > 1 && (
                 <Button small icon={<Radio className="size-4" />} onClick={() => ready.forEach((g) => air(g, !ready.every((x) => x.on)))}>
                   {ready.every((g) => g.on) ? t('take_everybody_off_air') : t('put_everybody_on_air')}

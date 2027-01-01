@@ -9,6 +9,7 @@ import { Phones } from './phones'
 import { Strip } from './strip'
 import { safetyAsked, thrownAway } from './safety'
 import type { Safety } from './safety'
+import { Share } from './share'
 import { VoiceChain } from './voice'
 import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
@@ -152,6 +153,7 @@ export class Mixer implements Table {
   private mic?: { stream: MediaStream; node: MediaStreamAudioSourceNode; split: ChannelSplitterNode }
   private sides: { gain: GainNode; meter: AnalyserNode }[] = [] // left and right of the microphone
   private voice = this.ctx.createGain() // the microphone in the center, at the right volume
+  readonly share = new Share(this.ctx, this.bus) // the voices on air, when they balance themselves
   private tone = new VoiceChain(this.ctx) // noise removal and equalizer
   private fx = this.ctx.createGain() // jingles and effects of the buttons
   private sounds = new Map<number, Promise<AudioBuffer>>()
@@ -217,7 +219,7 @@ export class Mixer implements Table {
     this.strips.guests.output.connect(this.bus)
     this.fx.connect(this.bus)
     this.fx.connect(this.phones.program)
-    this.gains.mic.connect(this.bus)
+    this.share.add(this.gains.mic)
     this.music.connect(this.bus)
     this.music.connect(this.phones.program) // headphones get the music only: hearing your own voice would echo
     this.bus.connect(this.limiter)
@@ -496,7 +498,7 @@ export class Mixer implements Table {
     const others = this.ctx.createGain() // to the other guests and to the headphones of the host, on air or not
     gain.gain.value = 0
     const meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
-    gain.connect(this.strips.guests.input)
+    this.share.add(gain, this.strips.guests.input)
     others.connect(this.phones.program)
     this.music.connect(minus)
     this.mics.connect(minus)
@@ -534,7 +536,7 @@ export class Mixer implements Table {
     if (!g) return
     this.guests.delete(id)
     g.source?.disconnect()
-    g.gain.disconnect()
+    this.share.drop(g.gain)
     g.others.disconnect()
     this.music.disconnect(g.minus)
     this.mics.disconnect(g.minus)

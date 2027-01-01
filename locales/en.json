@@ -6615,7 +6615,10 @@
     "password_or_secret": "Password or secret",
     "address_server_stun": "Address server (STUN)",
     "it_tells_each_browser_its_own_address": "It tells each browser its own address on the internet. No sound goes through it. Write “none” to do without, for example on a local network.",
-    "this_address_starts_with_kind": "The address “{address}” must start with {kind}"
+    "this_address_starts_with_kind": "The address “{address}” must start with {kind}",
+    "microphones_that_balance_themselves": "Microphones that balance themselves",
+    "who_talks_stays_clear": "With two guests or more, who talks stays clear and who is silent goes down. Listeners hear the noise of one room, not of all of them.",
+    "this_browser_cannot_balance": "This browser can't balance the microphones: they go on air as they are. Try an up-to-date Chrome, Edge, Firefox or Safari."
   },
   "remote_control": {
     "remote_control_on_telegram": "Remote control on Telegram",
