@@ -1,7 +1,7 @@
 name: Checks
 on:
   push:
-    branches: [main]
+    branches: [main, "next/**"] # next/1.2.3: the checks of a version before its turn
   pull_request:
 
 permissions:
