@@ -131,7 +131,7 @@ The page of each event describes itself in the way search engines understand (sc
 
 ## The weekly letter
 
-Who wants it leaves an email on your public page, and once a week receives what is new: the chart, the new episodes, the shows of the next seven days and the coming events. It is under **Audience > Weekly letter**, for who can change the station's profile. It is off until you turn it on.
+_From version 1.16.0._ Who wants it leaves an email on your public page, and once a week receives what is new: the chart, the new episodes, the shows of the next seven days and the coming events. It is under **Audience > Weekly letter**, for who can change the station's profile. It is off until you turn it on.
 
 It needs an email server and the public address of OpenRegia, both under **System > Settings**.
 

@@ -2,6 +2,31 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.16.0
+
+**The station that grows: who supports it, who pays for it, and who really listens**
+
+All ten ideas planned for this version are here. Everything is off until you turn it on, and the pages you know are where they were.
+
+**Who supports the station, and who pays for it**
+
+- 🎟️ [A special way to listen for who supports you](docs/goals.md#an-address-of-their-own-for-who-gives): who gives on Ko-fi, PayPal, Stripe or Buy Me a Coffee gets an address without ads, or a quality that only they have. In **Live shows > Goals and thanks > Who supports you**
+- 📊 [Your station on one page, for sponsors](docs/sponsors.md#the-page-for-new-sponsors): listening, cities and times of day, always up to date, behind a private link. You choose what they see. In **Programming > Sponsors > The page for new sponsors**
+- 🧮 [How much room you have to sell](docs/sponsors.md#ad-breaks-to-sell): the free ad breaks of the next four weeks, your prices, and a quote in PDF ready to send. A yes becomes a sponsor. In **Programming > Sponsors > Ad breaks to sell**
+
+**Who really listens**
+
+- 🔮 [How many on Saturday night?](docs/statistics.md#how-many-on-saturday-night): a forecast for every hour of the next seven days. If far fewer people than usual listen, it tells you: most times it is a fault. In **Statistics > Forecast**
+- 📈 [The curve of a show and of an episode](docs/statistics.md#the-curve-of-a-show-and-of-an-episode): minute by minute, who comes in and who leaves, next to the tracks and the words. In **Statistics > Minute by minute**
+- 🧪 [Experiments](docs/statistics.md#does-it-keep-more-people): two clocks, two playlists or two jingles on alternate days. In the end you read which one kept more people, and whether it can be only chance. In **Statistics > Experiments**
+- 🎙️ [Podcasts, counted properly](docs/statistics.md#podcasts-counted-properly): without robots, and each person once, with the rules advertisers use. In **Statistics > Podcasts**
+
+**Where people find you**
+
+- 💌 [The weekly letter](docs/shows.md#the-weekly-letter): an email with the chart, the new episodes and what is coming. It writes itself, you correct it, and it leaves with your yes. In **Audience > Weekly letter**
+- 🧩 [A plugin for WordPress](docs/listeners.md#in-your-wordpress-site): player, schedule, podcasts and chart in the site you already have, picked from a menu. In **Station > Public page > On your site**
+- 🔏 [Privacy in order](docs/privacy.md): the privacy notice writes itself from what you have turned on. If somebody asks for their data, you find it and delete it with a button. In **Station > Privacy**
+
 ## 1.15.0
 
 **The live show: the desk, the cameras, and everything that can go wrong while you talk**

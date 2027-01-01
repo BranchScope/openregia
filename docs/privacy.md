@@ -1,8 +1,8 @@
 # Privacy
 
-People who listen leave something behind: when they listened, a message, a nickname, a phone number. In many countries, and in all of Europe, a radio has to say what it keeps, and has to hand it over or delete it when somebody asks. **Station > Privacy** does both.
+_From version 1.16.0._ People who listen leave something behind: when they listened, a message, a nickname, a phone number. In many countries, and in all of Europe, a radio has to say what it keeps, and has to hand it over or delete it when somebody asks. **Station > Privacy** does both.
 
-It is not legal advice. OpenRegia says truly what OpenRegia does. What you do elsewhere, such as a newsletter, a contest on paper or a page on a social network, you have to add yourself.
+It is not legal advice. OpenRegia says truly what OpenRegia does. What you do elsewhere, such as a newsletter sent with another service, a contest on paper or a page on a social network, you have to add yourself.
 
 ## The notice writes itself
 
@@ -17,6 +17,9 @@ Open **Station > Privacy**. On one side you find a few boxes, on the other the n
 | Guests, phone calls | That voices go on air, whether they are recorded, and what happens to the phone number |
 | Live videos | That comments from the other platforms are read and not kept |
 | Gifts | That people pay on the site of somebody else |
+| An address for who supports you | That you keep their name, their email and when they last used it |
+| The weekly letter | That the email is used only for the letter, and is deleted when they stop it |
+| Podcasts | How people are counted, and for how long the code made from their address is kept |
 | The 24-hour recording, backups | That they exist, and for how long |
 
 Only you know a few things, and they are marked in the text until you write them:

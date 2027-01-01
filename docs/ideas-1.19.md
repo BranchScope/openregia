@@ -1,6 +1,6 @@
 # Ideas for version 1.19.0: made to measure
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.16.0](ideas.md) to [1.18.0](ideas-1.18.md). After it comes [2.0.0](ideas-2.0.md), which stays as it is.
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come [1.17.0](ideas.md) and [1.18.0](ideas-1.18.md). After it comes [2.0.0](ideas-2.0.md), which stays as it is.
 
 1. 🧭 **The control panel your way**: choose what you see when you come in, in which order, and hide what you don't use. Everyone in the team has their own.
 2. ⌨️ **Search and do**: one key, type "skip", "Anna" or "volume", and you are there. Tracks, pages, people and commands in a single box.

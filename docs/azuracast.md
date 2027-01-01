@@ -85,6 +85,16 @@ This page compares OpenRegia 1.15.0 with AzuraCast 0.24.5, both as they were in 
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
 | [Statistics that give advice](statistics.md) | What makes people leave or stay, and what to do about it | The tracks that gain and lose the most listeners |
 | [The month on one page](statistics.md#the-month-on-one-page) | For you and for your sponsors, sent by itself if you want | No |
+| [An address of their own for who supports you](goals.md#an-address-of-their-own-for-who-gives) | Without ads, or with a quality only for them | No |
+| [Your numbers on one page, for sponsors](sponsors.md#the-page-for-new-sponsors) | Always up to date, behind a private link | No |
+| [Ad breaks to sell](sponsors.md#ad-breaks-to-sell) | The free ones, your prices, and quotes in PDF | No |
+| [A weekly letter](shows.md#the-weekly-letter) | Writes itself, and leaves with your yes | No |
+| [In a WordPress site](listeners.md#in-your-wordpress-site) | A plugin: eight pieces picked from a menu | A code to copy |
+| [How many will listen](statistics.md#how-many-on-saturday-night) | For every hour of the next seven days, and a notice when far fewer do | No |
+| [Minute by minute](statistics.md#the-curve-of-a-show-and-of-an-episode) | Who comes and who leaves, next to the tracks and the words | The change in listeners for each track |
+| [Experiments](statistics.md#does-it-keep-more-people) | Two clocks, playlists or jingles on alternate days | No |
+| [Listens of the podcasts](statistics.md#podcasts-counted-properly) | Each person once, without robots, with the rules of advertisers | No |
+| [Privacy](privacy.md) | The notice writes itself, and the data of a person are found and deleted | Statistics without addresses |
 | Stations that recommend each other | Yes, at the times you choose | List of the stations |
 | [Undo](undo.md) | Every change goes back with a button, for 30 days | A log of the changes |
 | [Backups that test themselves](backups.md#does-it-really-open) | Once a week the last one is opened for real | No |

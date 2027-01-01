@@ -85,6 +85,16 @@ Questa pagina confronta OpenRegia 1.15.0 con AzuraCast 0.24.5, com'erano a genna
 | [Aspetto della pagina pubblica](themes.md) | Sei temi e un editor con i blocchi da trascinare | Immagini, più CSS e JavaScript scritti da te |
 | [Statistiche che danno consigli](statistics.md) | Che cosa fa andare via o restare la gente, e che cosa farci | I brani che fanno guadagnare e perdere più ascoltatori |
 | [Il mese in una pagina](statistics.md#il-mese-in-una-pagina) | Per te e per i tuoi sponsor, si manda da sola se vuoi | No |
+| [Un indirizzo tutto suo per chi ti sostiene](goals.md#un-indirizzo-tutto-suo-per-chi-dona) | Senza pubblicità, o con una qualità solo per lui | No |
+| [I tuoi numeri in una pagina, per gli sponsor](sponsors.md#la-pagina-per-i-nuovi-sponsor) | Sempre aggiornati, con un link privato | No |
+| [Spazi pubblicitari da vendere](sponsors.md#spazi-da-vendere) | Quelli liberi, i tuoi prezzi, e preventivi in PDF | No |
+| [Una lettera ogni settimana](shows.md#la-lettera-della-settimana) | Si scrive da sola, e parte con il tuo sì | No |
+| [In un sito WordPress](listeners.md#nel-tuo-sito-wordpress) | Un plugin: otto pezzi scelti da un menu | Un codice da copiare |
+| [Quanti ascolteranno](statistics.md#quanti-sabato-sera) | Per ogni ora dei prossimi sette giorni, e un avviso quando sono molti meno | No |
+| [Minuto per minuto](statistics.md#la-curva-di-un-programma-e-di-un-episodio) | Chi arriva e chi va via, accanto ai brani e alle parole | Il cambio di ascoltatori a ogni brano |
+| [Esperimenti](statistics.md#trattiene-più-persone) | Due orologi, playlist o jingle a giorni alterni | No |
+| [Ascolti dei podcast](statistics.md#podcast-contati-bene) | Ogni persona una volta, senza robot, con le regole degli inserzionisti | No |
+| [Privacy](privacy.md) | L’informativa si scrive da sola, e i dati di una persona si trovano e si cancellano | Statistiche senza indirizzi |
 | Stazioni che si consigliano a vicenda | Sì, agli orari che scegli | Elenco delle stazioni |
 | [Annulla](undo.md) | Ogni modifica torna indietro con un pulsante, per 30 giorni | Un registro delle modifiche |
 | [Backup che si provano da soli](backups.md#si-apre-davvero) | Una volta a settimana l'ultimo viene aperto davvero | No |

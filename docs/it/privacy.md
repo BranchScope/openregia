@@ -1,8 +1,8 @@
 # Privacy
 
-Chi ascolta lascia qualcosa: quando ha ascoltato, un messaggio, un soprannome, un numero di telefono. In molti Paesi, e in tutta Europa, una radio deve dire che cosa conserva, e deve consegnarlo o eliminarlo quando qualcuno lo chiede. **Stazione > Privacy** fa tutte e due le cose.
+_Dalla versione 1.16.0._ Chi ascolta lascia qualcosa: quando ha ascoltato, un messaggio, un soprannome, un numero di telefono. In molti Paesi, e in tutta Europa, una radio deve dire che cosa conserva, e deve consegnarlo o eliminarlo quando qualcuno lo chiede. **Stazione > Privacy** fa tutte e due le cose.
 
-Non è un parere legale. OpenRegia dice con verità quello che fa OpenRegia. Quello che fai altrove, come una newsletter, un concorso su carta o una pagina su un social, devi aggiungerlo tu.
+Non è un parere legale. OpenRegia dice con verità quello che fa OpenRegia. Quello che fai altrove, come una newsletter mandata con un altro servizio, un concorso su carta o una pagina su un social, devi aggiungerlo tu.
 
 ## L'informativa si scrive da sola
 
@@ -17,6 +17,9 @@ Apri **Stazione > Privacy**. Da una parte trovi poche caselle, dall'altra l'info
 | Ospiti, telefonate | Che le voci vanno in onda, se vengono registrate, e che fine fa il numero di telefono |
 | I video in diretta | Che i commenti delle altre piattaforme si leggono e non si conservano |
 | I doni | Che le persone pagano sul sito di qualcun altro |
+| Un indirizzo per chi ti sostiene | Che conservi il nome, l'email e quando l'ha usato l'ultima volta |
+| La lettera della settimana | Che l'email serve solo per la lettera, e si elimina quando la persona smette |
+| I podcast | Come si contano le persone, e per quanto tempo si conserva il codice creato dal loro indirizzo |
 | La registrazione 24 ore, le copie di sicurezza | Che esistono, e per quanto tempo |
 
 Alcune cose le sai solo tu, e nel testo restano evidenziate finché non le scrivi:

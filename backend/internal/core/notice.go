@@ -143,7 +143,13 @@ var noticeParts = []noticePart{
 		}
 		return n.t("notice_listening_full") + "\n" + n.t("notice_listening_why") + kept
 	}},
-	{"podcasts", i18n.Key("notice_podcasts_title"), func(n *noticeNow) bool { return n.in.Podcasts }, texts(i18n.Key("notice_podcasts"))},
+	{"podcasts", i18n.Key("notice_podcasts_title"), func(n *noticeNow) bool { return n.in.Podcasts }, func(n *noticeNow) string {
+		days := n.s.ListenerDays
+		if n.s.AnalyticsLevel == "none" { // as in tendPlays
+			days = 1
+		}
+		return n.t("notice_podcasts") + "\n" + n.kept(days)
+	}},
 	{"ads", i18n.Key("notice_ads_title"), func(n *noticeNow) bool { return n.st.LocalAds }, texts(i18n.Key("notice_ads"))},
 	{"requests", i18n.Key("notice_requests_title"), func(n *noticeNow) bool { return n.st.EnableRequests }, func(n *noticeNow) string {
 		out := n.t("notice_requests")

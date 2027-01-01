@@ -8188,7 +8188,7 @@
     "people_quotes": "Preventivi per gli sponsor",
     "people_ask_quotes": "Un preventivo diventato un ordine può dover essere conservato per legge: chiedi a chi tiene i tuoi conti.",
     "notice_podcasts_title": "Quando ascolti un episodio",
-    "notice_podcasts": "Contiamo quante persone ascoltano ogni episodio, con quale programma e da quale paese. Per contare ogni persona una volta sola, il server crea un codice dall’indirizzo della tua connessione: cambia ogni giorno ed è cancellato dopo un giorno.",
+    "notice_podcasts": "Contiamo quante persone ascoltano ogni episodio, con quale programma e da quale paese. Per contare ogni persona una volta sola, il server crea un codice dall’indirizzo della tua connessione: ogni giorno uno diverso, così i giorni non si possono mettere insieme.",
     "notice_supporters_title": "Se sostieni la radio",
     "notice_supporters": "Se ricevi un indirizzo tutto tuo per ascoltare, teniamo il tuo nome, la tua email, fino a quando vale e quando l’hai usato l’ultima volta. Puoi chiederci di cancellarli: l’indirizzo diventa allora come quello di tutti.",
     "notice_letter_title": "Se chiedi la nostra lettera",

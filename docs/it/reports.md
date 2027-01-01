@@ -36,7 +36,7 @@ Dalla versione 1.14.0 la stazione può conservare quello che trasmette, giorno e
 2. Per trovare un momento scegli il giorno, poi tocca un punto della barra, oppure scrivi l'ora e premi **Ascolta da qui**. Da un'ora all'altra va avanti da sola.
 3. Per portare via un pezzo scrivi anche l'ora in **Alle** e premi **Scarica il pezzo**. È un MP3, di al massimo tre ore.
 
-- **Cosa contiene.** Quello che la stazione trasmette prima di comprimerlo: musica, dirette, chiamate, pubblicità, con l'elaborazione del suono. Ogni ora è un file, nell'archivio che hai scelto, nella cartella `on-air`. Finché l'archivio non lo ha ricevuto, aspetta sul server.
+- **Che cosa c'è dentro.** Quello che la stazione trasmette prima di comprimerlo: musica, dirette, chiamate, pubblicità, con l'elaborazione del suono. Ogni ora è un file, nell'archivio che hai scelto, nella cartella `on-air`. Finché l'archivio non lo ha ricevuto, aspetta sul server.
 - **Quello che manca è scritto.** Nella registrazione ogni suono è all'ora in cui è andato in onda. Dove non ce n'era c'è silenzio, e la pagina elenca quei momenti, al secondo. Quando aggiorni OpenRegia la registrazione continua con il suono che intanto sentono gli ascoltatori. Se il server o la stazione ripartono per conto loro, mancano i secondi senza suono.
 - **Il disco.** Quando restano meno di 2 GB liberi la registrazione si ferma, e la panoramica lo dice. Riparte da sola quando c'è spazio.
 - **Chi può ascoltarla.** Solo chi ha il permesso **Ascoltare la registrazione 24 ore**, in **Utenti e ruoli > Ruoli**. Per cambiare come si registra serve anche il permesso di modificare la stazione. Non finisce mai sulla pagina pubblica, nei podcast o nei feed, e ogni pezzo scaricato resta nel registro delle attività.

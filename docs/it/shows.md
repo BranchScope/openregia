@@ -131,7 +131,7 @@ La pagina di ogni evento si descrive nel modo che i motori di ricerca capiscono 
 
 ## La lettera della settimana
 
-Chi la vuole lascia un'email sulla tua pagina pubblica, e una volta alla settimana riceve le novità: la classifica, le nuove puntate, i programmi dei prossimi sette giorni e i prossimi eventi. È in **Pubblico > Lettera della settimana**, per chi può modificare il profilo della radio. È spenta finché non la accendi.
+_Dalla versione 1.16.0._ Chi la vuole lascia un'email sulla tua pagina pubblica, e una volta alla settimana riceve le novità: la classifica, le nuove puntate, i programmi dei prossimi sette giorni e i prossimi eventi. È in **Pubblico > Lettera della settimana**, per chi può modificare il profilo della radio. È spenta finché non la accendi.
 
 Servono un server di posta e l'indirizzo pubblico di OpenRegia, tutti e due in **Sistema > Impostazioni**.
 
