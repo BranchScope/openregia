@@ -12,6 +12,22 @@ In **Sponsor** aggiungi chi sostiene la stazione: le registrazioni da mandare, i
 
 Gli sponsor non compaiono tra i brani della pagina pubblica. Li vede solo chi gestisce la stazione, nella coda e nello storico.
 
+### Una pubblicità per ogni zona
+
+Dalla versione 1.11.0 la stessa pausa può dire cose diverse in posti diversi: chi ascolta da Milano sente lo sponsor di Milano, chi ascolta da Napoli il suo, e tutti gli altri quello di sempre.
+
+1. Apri **Sponsor**, aggiungine uno o modificalo, e metti la registrazione per tutti in **Spot da mandare in onda**.
+2. In **Una pubblicità diversa per alcune zone** premi **Aggiungi una zona**. Scegli una o più città e quanto lontano da loro, oppure dei Paesi.
+3. Aggiungi che cosa sentono. Può durare quanto la registrazione per tutti, al massimo un secondo in più. Se è più corta, il resto è silenzio.
+
+Le pubblicità si preparano una volta sola, con lo stesso suono della stazione, e si attaccano a quello che ognuno sta ascoltando: niente viene codificato di nuovo per ogni ascoltatore, e non si sentono stacchi. Il **Resoconto** dice quante persone hanno sentito ognuna.
+
+Buono a sapersi:
+
+- Il luogo si ricava dall'indirizzo di chi ascolta, con la mappa degli indirizzi in **Sistema > Impostazioni**. OpenRegia la legge sul tuo server e non chiede niente a nessuno. Con la rete del telefono l'indirizzo può appartenere a un'altra città, quella dell'operatore. Intorno a una città di solito è giusto, un singolo quartiere no.
+- Funziona sugli indirizzi MP3 e AAC e sulla qualità automatica del player. Su Opus, FLAC e ripetitori tutti sentono la registrazione per tutti, e anche chi torna indietro nel tempo.
+- Finché uno sponsor ha delle zone, quegli indirizzi si codificano dentro OpenRegia, come con **Solo mentre qualcuno ascolta**. Senza zone non cambia niente.
+
 ## Annunci
 
 In **Annunci** una voce sintetica dice l'ora, il meteo o quello che scrivi, al suo minuto di ogni ora. Scrivi il testo e aggiungi con i pulsanti i pezzi che cambiano: l'ora, il giorno, il nome della stazione, la città, la temperatura e il cielo. **Senti come suona** te lo fa ascoltare prima che vada in onda.

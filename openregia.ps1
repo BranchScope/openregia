@@ -157,6 +157,10 @@ function Update-Front($before) { # nginx reads its file again only if it is anot
   docker compose up -d --wait nginx
   if ($LASTEXITCODE -ne 0) { return }
   if ($before -and (Get-FileHash "$before\nginx\nginx.conf").Hash -eq (Get-FileHash nginx\nginx.conf).Hash) { return }
+  if (-not ((docker compose config nginx) -match '^ *- nginx$')) { # somebody starts it their own way
+    docker compose up -d --force-recreate --wait nginx
+    return
+  }
   docker compose exec -T nginx nginx -t -q
   if ($LASTEXITCODE -eq 0) { docker compose exec -T nginx nginx -s reload }
 }
@@ -333,7 +337,7 @@ function Uninstall-Radio {
 }
 
 switch ($Command) {
-  'install' { Install-Radio }
+  'restart' { Assert-Docker; docker compose restart @(docker compose ps --services | Where-Object { $_ -notin 'carrier', 'nginx' }); Update-Front; Show-Address } # those two keep listeners and lives connected
   'update' { Update-Radio }
   'start' { Assert-Docker; docker compose up -d --wait; Show-Address }
   'stop' { Assert-Docker; docker compose stop }
