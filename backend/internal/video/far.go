@@ -561,6 +561,17 @@ type thereJob struct {
 // FilmsFrom says how the program opens the films: from the server, through an address of this computer.
 func FilmsFrom(open func(path string) []string) { filmsFrom = open }
 
+// keep puts aside a picture that came. The server forgets them long before: see picture. One that it sends again, such as the photo
+// behind everything, is the last to go.
+func (h *There) keep(name string, img image.Image) {
+	h.order = slices.DeleteFunc(h.order, func(n string) bool { return n == name })
+	if h.order = append(h.order, name); len(h.order) > 200 {
+		delete(h.images, h.order[0])
+		h.order = h.order[1:]
+	}
+	h.images[name] = img
+}
+
 // Run works for the server until the connection ends.
 func (h *There) Run(ctx context.Context) error {
 	ctx, stop := context.WithCancel(ctx)
@@ -622,12 +633,7 @@ func (h *There) Run(ctx context.Context) error {
 					continue
 				}
 				if img, _, err := image.Decode(bytes.NewReader(body[16:])); err == nil {
-					name := hex.EncodeToString(body[:16])
-					if h.order = append(h.order, name); len(h.order) > 200 { // the server forgets them long before: see picture
-						delete(h.images, h.order[0])
-						h.order = h.order[1:]
-					}
-					h.images[name] = img
+					h.keep(hex.EncodeToString(body[:16]), img)
 				}
 			}
 		case msgShow:

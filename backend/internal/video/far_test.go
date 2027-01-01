@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"log/slog"
@@ -228,5 +229,23 @@ func TestFarForgetsRecordings(t *testing.T) {
 	}
 	if n := len(f.taken); n > 3 {
 		t.Errorf("%d recordings kept", n)
+	}
+}
+
+// The photo behind everything is sent again from time to time, among hundreds of covers: it has to stay.
+func TestFarKeepsThePhoto(t *testing.T) {
+	h := &There{images: map[string]image.Image{}}
+	img := image.NewGray(image.Rect(0, 0, 1, 1))
+	for i := range 1000 {
+		if i%60 == 0 {
+			h.keep("photo", img)
+		}
+		h.keep(fmt.Sprint("cover ", i), img)
+		if h.images["photo"] == nil || h.images[fmt.Sprint("cover ", i)] == nil {
+			t.Fatalf("after %d covers something is missing", i)
+		}
+	}
+	if len(h.images) > 200 || len(h.order) != len(h.images) {
+		t.Errorf("%d pictures, %d names", len(h.images), len(h.order))
 	}
 }
