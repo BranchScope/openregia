@@ -45,6 +45,8 @@ type State struct {
 	Status Status    `json:"status"`
 	Error  string    `json:"error,omitempty"` // what ffmpeg said
 	Since  time.Time `json:"since"`
+
+	Instead string `json:"instead,omitempty"` // why H.264 goes out in place of the codec the live asked for: no "computer" makes it, or the "platform" did not take it
 }
 
 // Clip is the video of a track.
@@ -131,12 +133,17 @@ func (e *Engine) Set(want []Output, watched bool) {
 	}
 	used := map[Quality]bool{}
 	for _, o := range want {
-		used[o.Quality] = true
-		if e.encoders[o.Quality] == nil {
-			e.encoders[o.Quality] = e.newEncoder(o.Quality)
+		for _, q := range []Quality{o.Quality.plain(), o.Quality} { // both when it asks for a newer codec: the one nobody takes sleeps
+			if used[q] = true; e.encoders[q] == nil {
+				e.encoders[q] = e.newEncoder(q)
+			}
 		}
 		if e.outputs[o.ID] == nil {
-			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality], e.Log, e.leaving[o.ID])
+			var newer *encoder
+			if o.Quality.Codec != "" {
+				newer = e.encoders[o.Quality]
+			}
+			e.outputs[o.ID] = newPush(o, e.encoders[o.Quality.plain()], newer, e.Log, e.leaving[o.ID])
 		}
 	}
 	for q, x := range e.encoders {
@@ -222,7 +229,7 @@ func (e *Engine) Flows() map[string]Flow {
 	defer e.mu.Unlock()
 	out := map[string]Flow{}
 	for id, p := range e.outputs {
-		out[id] = Flow{State: p.state(), Quality: p.out.Quality, Sent: p.sent.Read(), Times: p.times.Load()}
+		out[id] = Flow{State: p.state(), Quality: p.sends(), Sent: p.sent.Read(), Times: p.times.Load()}
 	}
 	return out
 }
@@ -337,6 +344,7 @@ type tick struct {
 	at     time.Time          // the moment of the broadcast shown in this frame
 	show   *shown
 	camera *Camera
+	apart  bool // it is not a moment of the broadcast: see encoder.card
 }
 
 // shown is what the encoders must draw, until something changes.

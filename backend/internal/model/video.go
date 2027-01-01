@@ -13,6 +13,7 @@ type LiveVideo struct {
 	Shape     string `json:"shape"`    // horizontal, vertical
 	Quality   string `json:"quality"`  // 2160 to 360
 	Frames    string `json:"frames"`   // pictures a second: 50, 60, auto; empty: 30
+	Codec     string `json:"codec"`    // hevc, av1: a computer makes them; empty: H.264
 	Together  string `json:"together"` // with the station's one video for several platforms: yes, no; empty: as usual for the platform
 	IsEnabled bool   `json:"is_enabled"`
 
@@ -23,6 +24,7 @@ type LiveVideo struct {
 
 	Status    string     `gorm:"-" json:"status"` // off, connecting, on_air, error
 	Error     string     `gorm:"-" json:"error"`
+	Instead   string     `gorm:"-" json:"instead"` // why H.264 goes out in place of that codec: see video.State
 	Since     *time.Time `gorm:"-" json:"since"`
 	Viewers   *int       `gorm:"-" json:"viewers"`
 	Uncounted string     `gorm:"-" json:"uncounted"` // why the viewers are not known

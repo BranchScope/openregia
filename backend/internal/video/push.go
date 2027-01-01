@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"os"
@@ -24,6 +25,7 @@ import (
 // push sends the video to one platform, and tries again when the connection breaks.
 type push struct {
 	out   Output
+	newer *choice // when the live asked for a newer codec. Only run touches it, and comeBack while run waits for it
 	stop  context.CancelFunc
 	log   *slog.Logger
 	sent  rate.Meter
@@ -31,14 +33,19 @@ type push struct {
 	gone  chan struct{} // closed once it left
 	hold  atomic.Bool   // it leaves because OpenRegia is about to start again: see carry
 
-	mu sync.Mutex
-	st State
+	mu      sync.Mutex
+	st      State
+	quality Quality // of what it sends now
 }
 
-// newPush starts sending to a platform, once the push that was there before has left.
-func newPush(o Output, x *encoder, log *slog.Logger, before *push) *push {
+// newPush starts sending to a platform, once the push that was there before has left. newer is the encoder of the codec that the live
+// asked for, when it is not the one of x.
+func newPush(o Output, x, newer *encoder, log *slog.Logger, before *push) *push {
 	ctx, cancel := context.WithCancel(context.Background())
-	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}, gone: make(chan struct{})}
+	p := &push{out: o, stop: cancel, log: log, st: State{Status: Connecting, Since: time.Now()}, quality: x.q, gone: make(chan struct{})}
+	if newer != nil {
+		p.newer = &choice{x: newer}
+	}
 	go func() {
 		defer close(p.gone)
 		if before != nil {
@@ -53,11 +60,13 @@ func (p *push) close() { p.stop() }
 
 func (p *push) state() State { p.mu.Lock(); defer p.mu.Unlock(); return p.st }
 
+func (p *push) sends() Quality { p.mu.Lock(); defer p.mu.Unlock(); return p.quality }
+
 func (p *push) set(s Status, err string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.st.Status != s || p.st.Error != err {
-		p.st = State{Status: s, Error: err, Since: time.Now()}
+		p.st.Status, p.st.Error, p.st.Since = s, err, time.Now()
 	}
 }
 
@@ -66,7 +75,21 @@ func (p *push) onAir(since time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.st.Status != OnAir {
-		p.st = State{Status: OnAir, Since: since}
+		p.st.Status, p.st.Error, p.st.Since = OnAir, "", since
+	}
+}
+
+// use says which encoder a connection gets.
+func (p *push) use(x *encoder) {
+	c := p.newer
+	p.log.Info("video output", "output", p.out.ID, "codec", x.q.codec())
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	c.on, p.quality, p.st.Instead = x, x.q, ""
+	if x != c.x {
+		if p.st.Instead = "computer"; c.never || c.refused > 1 {
+			p.st.Instead = "platform"
+		}
 	}
 }
 
@@ -77,9 +100,19 @@ func (p *push) run(ctx context.Context, x *encoder) {
 		at := time.Now()
 		said := p.send(ctx, x)
 		if ctx.Err() != nil {
-			return
+			break
+		}
+		if said == changed {
+			p.set(Connecting, "")
+			continue
 		}
 		wasOn := p.state().Status == OnAir
+		if c := p.newer; c != nil {
+			if !strings.Contains(said, "Cannot open connection") { // nobody was there to judge the codec
+				c.ended(wasOn && time.Since(p.state().Since) > 30*time.Second)
+			}
+			c.forget()
+		}
 		if wasOn {
 			good = time.Now()
 		}
@@ -101,6 +134,9 @@ func (p *push) run(ctx context.Context, x *encoder) {
 		if wait = min(wait*2, time.Minute); time.Since(good) > 30*time.Minute {
 			wait = 5 * time.Minute // the live is over there, perhaps, or the key has expired
 		}
+	}
+	if p.newer != nil {
+		p.newer.forget()
 	}
 }
 
@@ -232,10 +268,13 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 	p.times.Add(1)
 	over, stop := context.WithCancel(ctx)
 	defer stop()
-	said := make(chan string, 1)
+	said, was := make(chan string, 1), make(chan string, 1)
 	go func() {
 		defer stop()
 		for e := range l.Events {
+			if e.Here {
+				was <- e.Codec
+			}
 			if e.OnAir {
 				p.onAir(e.Since)
 			}
@@ -246,13 +285,46 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 		}
 		said <- "closed"
 	}()
-	go p.refreshCard(over, x, l)
-	for over.Err() == nil { // again when the encoder starts over: the platform does not notice
-		if err := p.feed(over, x, l); err != nil {
-			break
+	from, turn := &begun{x: x}, false // turn: the live goes on with another codec, on another connection
+	var back chan *begun              // the newer codec, when it is time to go back to it
+	if c := p.newer; c != nil {
+		before := ""
+		select {
+		case before = <-was:
+		case <-over.Done():
+		}
+		from, c.on = c.choose(over, x, before), nil
+		if over.Err() == nil {
+			p.use(from.x)
+		}
+		turn = before != "" && before != from.x.q.codec()
+		if from.x != c.x && !turn {
+			back = make(chan *begun, 1)
+			go c.comeBack(over, back)
+			defer func() { // it may have got it ready for nothing
+				stop()
+				for b := range back {
+					b.leave()
+				}
+			}()
 		}
 	}
-	if ctx.Err() != nil {
+	go p.refreshCard(over, from.x, l)
+	for over.Err() == nil && !turn { // again when the encoder starts over: the platform does not notice
+		next, err := p.feed(over, from, l, back)
+		if err != nil {
+			break
+		}
+		if c := p.newer; c != nil {
+			if c.next = next; next != nil || c.lost(over, from.x, x) {
+				turn = over.Err() == nil
+			}
+		}
+	}
+	if from.pieces != nil {
+		from.leave()
+	}
+	if ctx.Err() != nil || turn {
 		if l.Apart && p.hold.Load() {
 			return ""
 		}
@@ -260,35 +332,53 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 	}
 	select {
 	case s := <-said:
+		if turn {
+			return changed
+		}
 		return s
 	case <-time.After(6 * time.Second):
 		return "closed"
 	}
 }
 
-// feed gives the video of an encoder to a line, until one of the two ends.
-func (p *push) feed(ctx context.Context, x *encoder, l *carry.Line) error {
-	pieces, leave := x.join()
-	defer leave()
-	first := true
+// feed gives the video of an encoder to a line, until one of the two ends, or until another encoder is ready to take its place.
+func (p *push) feed(ctx context.Context, from *begun, l *carry.Line, back <-chan *begun) (*begun, error) {
+	now := *from
+	*from = begun{x: now.x} // the next time it starts over
+	if now.pieces == nil {
+		now.pieces, now.leave = now.x.join()
+	}
+	defer now.leave()
+	started := false
+	pass := func(b []byte) error {
+		p.sent.Add(len(b))
+		if !started {
+			started = true
+			return l.Start(b[len(flv.Opening):])
+		}
+		return l.Piece(b)
+	}
+	if now.first != nil {
+		if err := pass(now.first); err != nil {
+			return nil, err
+		}
+	}
 	for {
 		select {
-		case b, ok := <-pieces:
+		case b, ok := <-now.pieces:
 			if !ok {
-				return nil
+				return nil, nil
 			}
-			var err error
-			if first {
-				err, first = l.Start(b[len(flv.Opening):]), false
-			} else {
-				err = l.Piece(b)
+			if err := pass(b); err != nil {
+				return nil, err
 			}
-			p.sent.Add(len(b))
-			if err != nil {
-				return err
+		case b, ok := <-back:
+			if ok {
+				return b, nil
 			}
+			back = nil
 		case <-ctx.Done():
-			return nil
+			return nil, nil
 		}
 	}
 }
@@ -297,24 +387,28 @@ func (p *push) feed(ctx context.Context, x *encoder, l *carry.Line) error {
 func (p *push) refreshCard(ctx context.Context, x *encoder, l *carry.Line) {
 	defer caught()
 	made := -1
-	for wait := 2 * time.Second; ; wait = time.Minute {
+	for wait := 2 * time.Second; ; {
 		select {
 		case <-ctx.Done():
 			return
 		case <-time.After(wait):
 		}
+		wait = time.Minute
 		look, card, n := x.away()
 		if n == made || card.Title == "" {
 			continue
 		}
 		look.Bars, card.Started = false, time.Now()
-		b, err := x.q.still(ctx, preview(x.q.Size, look, card))
-		if err != nil {
-			p.log.Warn("the card for the updates could not be made", "err", err)
+		b, err := x.card(ctx, look, card)
+		if errors.Is(err, errAway) { // it is about to come
+			wait = 2 * time.Second
 			continue
 		}
-		if x.apart.Load() {
-			b = withHeads(b)
+		if err != nil {
+			if ctx.Err() == nil {
+				p.log.Warn("the card for the updates could not be made", "err", err)
+			}
+			continue
 		}
 		if l.Card(b) != nil {
 			return

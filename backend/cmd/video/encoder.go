@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"openregia/internal/video"
@@ -144,4 +145,44 @@ func choose(ctx context.Context, wanted string) (codec, card string) {
 		return c, name
 	}
 	return "", ""
+}
+
+// named are the encoders that somebody chose, each for its codec.
+func named(with string) map[string]string {
+	out := map[string]string{}
+	for _, c := range strings.Split(with, ",") {
+		if c = strings.TrimSpace(c); c != "" {
+			out[video.FamilyOf(c)] = c
+		}
+	}
+	return out
+}
+
+// newer tries the encoders of the newer codecs, and returns the first one that works for each.
+func newer(ctx context.Context, wanted map[string]string) map[string]string {
+	out := map[string]string{}
+	var mu sync.Mutex
+	var all sync.WaitGroup
+	for codec, list := range video.Newer {
+		one := wanted[codec]
+		if one != "" {
+			list = []string{one}
+		}
+		all.Go(func() {
+			for _, c := range list {
+				err := video.Try(ctx, c)
+				if err == nil {
+					mu.Lock()
+					out[codec] = c
+					mu.Unlock()
+					return
+				}
+				if one != "" {
+					fmt.Println("         ", err)
+				}
+			}
+		})
+	}
+	all.Wait()
+	return out
 }

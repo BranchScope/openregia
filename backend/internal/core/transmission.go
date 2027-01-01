@@ -12,6 +12,7 @@ import (
 	psnet "github.com/shirou/gopsutil/v4/net"
 
 	"openregia/internal/audio"
+	"openregia/internal/flv"
 	"openregia/internal/level"
 	"openregia/internal/model"
 	"openregia/internal/video"
@@ -85,6 +86,7 @@ type AirPicture struct {
 	W       int    `json:"w"`
 	H       int    `json:"h"`
 	FPS     int    `json:"fps"`
+	Codec   string `json:"codec"`   // as people call it
 	Picture int    `json:"picture"` // kbps, planned
 	Sound   int    `json:"sound"`   // kbps, planned
 	Kbps    int    `json:"kbps"`    // measured
@@ -231,7 +233,7 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		}
 		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
-		p.By = by[f.Quality]
+		p.By, p.Codec = by[f.Quality], flv.Names[cmp.Or(f.Quality.Codec, flv.H264)]
 		v.Outputs = append(v.Outputs, p)
 	}
 	for _, l := range lives {

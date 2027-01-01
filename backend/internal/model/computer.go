@@ -22,4 +22,5 @@ type Computer struct {
 	Up     int      `gorm:"-" json:"up"`    // kbps that arrive from it
 	Down   int      `gorm:"-" json:"down"`
 	Makes  []string `gorm:"-" json:"makes"` // 1080p60 and the like
+	Newer  []string `gorm:"-" json:"newer"` // hevc, av1: what it can make besides H.264
 }

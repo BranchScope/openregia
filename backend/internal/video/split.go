@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"slices"
 	"sync"
 	"time"
 
@@ -146,23 +147,41 @@ func hollow(t flv.Tag) bool { return t.Kind() == flv.Sound && len(t.Content()) <
 // platforms want them to stay the same also when somebody else makes the pictures.
 var headings sync.Map
 
-func (q Quality) heading(ctx context.Context) ([]flv.Tag, error) {
+type heading struct {
+	setup   []flv.Tag
+	silence flv.Tag // a piece of sound with nothing in it
+}
+
+// heading prepares it, once. For a newer codec the setup of the pictures is missing: the computer that makes them sends it.
+func (q Quality) heading(ctx context.Context) (heading, error) {
 	if h, ok := headings.Load(q); ok {
-		return h.([]flv.Tag), nil
+		return h.(heading), nil
+	}
+	var out heading
+	if q.Codec != "" {
+		h, err := q.plain().heading(ctx)
+		if err != nil {
+			return out, err
+		}
+		out = heading{slices.DeleteFunc(slices.Clone(h.setup), func(t flv.Tag) bool { return t.Kind() == flv.Picture }), h.silence}
+		headings.Store(q, out)
+		return out, nil
 	}
 	b, err := q.still(ctx, newFrame(q.Size.W, q.Size.H))
 	if err != nil {
-		return nil, err
+		return out, err
 	}
-	var out []flv.Tag
 	have := map[byte]bool{}
 	for _, t := range flv.Split(b) {
-		if t.Setup() && !hollow(t) && !have[t.Kind()] {
-			out, have[t.Kind()] = append(out, t.Moved(0)), true
+		switch {
+		case t.Setup() && !hollow(t) && !have[t.Kind()]:
+			out.setup, have[t.Kind()] = append(out.setup, t.Moved(0)), true
+		case t.Kind() == flv.Sound && !t.Setup():
+			out.silence = t
 		}
 	}
 	if !have[flv.Picture] || !have[flv.Sound] {
-		return nil, errors.New("the video could not be prepared")
+		return out, errors.New("the video could not be prepared")
 	}
 	headings.Store(q, out)
 	return out, nil
@@ -173,7 +192,7 @@ func (x *encoder) encodeApart(outer context.Context) error {
 	ctx, cancel := context.WithCancel(outer)
 	defer cancel()
 	go x.doze(ctx, cancel)
-	heads, err := x.q.heading(ctx)
+	h, err := x.q.heading(ctx)
 	if err != nil {
 		return err
 	}
@@ -187,8 +206,8 @@ func (x *encoder) encodeApart(outer context.Context) error {
 	x.heard = now
 	clear(x.head)
 	x.mu.Unlock()
-	for _, h := range heads {
-		x.share(h)
+	for _, t := range h.setup {
+		x.share(t)
 	}
 	l := newTrail()
 	defer l.end()
@@ -232,6 +251,9 @@ func (x *encoder) encodeApart(outer context.Context) error {
 	return err
 }
 
+// errAway says that there is no computer to make a video that this server cannot make.
+var errAway = errors.New("no computer makes this video")
+
 // mix puts sound and pictures together, and decides who makes the pictures.
 type mix struct {
 	x       *encoder
@@ -247,17 +269,20 @@ type mix struct {
 	again   time.Time // not before this the computer is asked again
 	left    *Far      // the one that went away
 	falls   int       // how many times one did
+	over    error     // nobody can go on
 }
 
 func (m *mix) run(ctx context.Context, sound <-chan flv.Tag) error {
-	if f := m.x.helper(); f != nil && f.fits(m.x.q) {
-		m.now = f.makes(ctx, m.x, m.l, 0)
+	if f := m.x.helper(); f != nil && f.makesIt(m.x.q) {
+		m.now = f.makes(ctx, m.x.q, m.l, 0, false)
+	} else if m.x.q.Codec != "" {
+		return errAway
 	} else {
 		m.now = m.x.here(ctx, m.l, 0)
 	}
 	beat := time.NewTicker(100 * time.Millisecond)
 	defer beat.Stop()
-	for {
+	for m.over == nil {
 		var next <-chan pic
 		if m.next != nil {
 			next = m.next.pics
@@ -291,6 +316,7 @@ func (m *mix) run(ctx context.Context, sound <-chan flv.Tag) error {
 			m.look(ctx)
 		}
 	}
+	return m.over
 }
 
 func (m *mix) close() {
@@ -307,7 +333,11 @@ func (m *mix) due() int64 { return m.x.q.pictureAt(m.l.next()) }
 // take handles a picture of who is making them.
 func (m *mix) take(p pic) {
 	if p.number < 0 {
-		m.now.setup = inside(p.tag)
+		if m.x.q.Codec == "" {
+			m.now.setup = inside(p.tag)
+		} else { // it comes from who makes them: see heading
+			m.x.share(p.tag.Moved(0))
+		}
 		return
 	}
 	m.now.last = time.Now()
@@ -412,8 +442,13 @@ func (m *mix) rest() {
 
 // takeOver makes the pictures here, from the one after the last that left.
 func (m *mix) takeOver(ctx context.Context, why string) {
-	m.x.log.Warn("the server makes the video in place of the computer", "computer", m.now.far.Name, "why", why)
 	m.now.stop()
+	if m.x.q.Codec != "" { // this server cannot: who receives it goes on with another one, see choice.lost
+		m.x.log.Warn("the computer does not make the video any more", "codec", m.x.q.Codec, "computer", m.now.far.Name, "why", why)
+		m.over = errAway
+		return
+	}
+	m.x.log.Warn("the server makes the video in place of the computer", "computer", m.now.far.Name, "why", why)
 	first := m.last + 1
 	if next, from := m.l.next(), m.x.q.step(first); next-from > 6*FPS || from < m.l.oldest() { // too much to catch up with
 		first = m.x.q.pictureAt(next - FPS)
@@ -454,7 +489,7 @@ func (m *mix) look(ctx context.Context) {
 	case m.last >= 0:
 		f := m.x.helper()
 		if f != nil && (time.Now().After(m.again) || f != m.left && m.falls < 4) && f.fits(m.x.q) { // it is another one, or it just came back
-			m.next = f.makes(ctx, m.x, m.l, m.l.next())
+			m.next = f.makes(ctx, m.x.q, m.l, m.l.next(), false)
 		}
 	}
 }
