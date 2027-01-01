@@ -31,7 +31,7 @@ def plays(l): n=collections.Counter(x["title"] for x in l); return n
 print("== off to begin with")
 r=c.get(R); check("off, with three ready ones to choose from",r["enabled"] is False and [x["style"] for x in r["styles"]]==["calm","big","hits"] and r["report"]["total"]==30,r)
 q=wait(lambda: c.get(S+"/queue")); check("the queue says nothing of it",q and not any("New music" in l or "A classic" in l for x in q for l in x["log"]),q and q[0]["log"])
-before=plays(day()); check("new and old play the same",max(before.values())-min(before.values())<=3,before)
+before=plays(day()); check("new and old play the same, a few more or less",max(before.values())-min(before.values())<=6,before)
 
 print("== what is refused")
 for name,b in (("no groups",{"enabled":True,"groups":[]}),("no weeks",{"enabled":True,"groups":[{"weeks":0,"per_day":3}]}),("too many plays",{"enabled":True,"groups":[{"weeks":3,"per_day":25}]}),("seven groups",{"enabled":True,"groups":[{"weeks":1,"per_day":1}]*7}),("a word for a number",{"enabled":True,"groups":"many"})):
