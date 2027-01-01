@@ -5199,6 +5199,7 @@
     "take_it_out_of_the_video": "Le retirer de la vidéo",
     "drag_the_pieces_where_you_want": "Faites glisser les éléments où vous voulez. Tirez le point blanc pour changer leur taille.",
     "back_to_the_usual_places": "Revenir à la disposition habituelle",
-    "next_track": "Titre suivant"
+    "next_track": "Titre suivant",
+    "the_microphone_was_disconnected": "Le micro n’est plus là : rouvrez-le une fois rebranché."
   }
 }

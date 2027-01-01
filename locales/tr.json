@@ -5199,6 +5199,7 @@
     "take_it_out_of_the_video": "Videodan çıkar",
     "drag_the_pieces_where_you_want": "Parçaları istediğin yere sürükle. Boyut için beyaz noktayı çek.",
     "back_to_the_usual_places": "Olağan yerleşime dön",
-    "next_track": "Sıradaki parça"
+    "next_track": "Sıradaki parça",
+    "the_microphone_was_disconnected": "Mikrofon artık yok: bağlandığında yeniden açın."
   }
 }

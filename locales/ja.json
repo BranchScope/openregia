@@ -5129,6 +5129,7 @@
     "take_it_out_of_the_video": "映像から外す",
     "drag_the_pieces_where_you_want": "要素を好きな場所へドラッグします。白い点を引くと大きさが変わります。",
     "back_to_the_usual_places": "いつもの配置に戻す",
-    "next_track": "次の曲"
+    "next_track": "次の曲",
+    "the_microphone_was_disconnected": "マイクが見つかりません。接続し直してから、もう一度オンにしてください。"
   }
 }

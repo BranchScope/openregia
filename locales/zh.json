@@ -5129,6 +5129,7 @@
     "take_it_out_of_the_video": "从视频中移除",
     "drag_the_pieces_where_you_want": "把元素拖到想要的位置。拉动白点可改变大小。",
     "back_to_the_usual_places": "恢复常用布局",
-    "next_track": "下一首"
+    "next_track": "下一首",
+    "the_microphone_was_disconnected": "麦克风已断开：重新连接后再打开它。"
   }
 }

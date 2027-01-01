@@ -2,6 +2,22 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.3
+
+**Live shows that don't close by themselves**
+
+- 📶 When the phone woke up or the line came back, one request without an answer was enough to close the **Studio**, and the show with it. Now what is open stays open. The public page no longer says that the station doesn't exist
+- 🎙️ If the microphone is unplugged, or a headset goes out of range, the Studio tells you, and the next press opens the microphone that is there
+- 🔴 The microphone no longer stays on after a voice message, if you pressed twice or left the page
+- 👥 A guest whose phone goes off no longer keeps a place, nor holds back the sound of the others. And one who writes without stopping can no longer put the host out
+- 🐢 Guests go on talking also while the database is slow: before, up to 6.4 seconds of silence
+- 🎥 Video sent from OBS with WHIP keeps its time after six hours and a half, and programs that vanish leave nothing behind
+- 🎧 If the line drops during an episode, the page goes on with the episode from where it was, and not with the live radio
+- 😴 The sleep timer can still be put off in its last five seconds, while the sound is going down
+- 🔔 The control panel shows the messages and requests that arrived while its line was down
+
+There is nothing to turn on.
+
 ## 1.11.2
 
 **Nothing gets lost in the library**
