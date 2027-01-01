@@ -565,7 +565,7 @@ export function LogPage() {
           ...(admin ? [{ value: 'config' as const, label: t('generated_configuration') }] : []),
         ]}
       />
-      {tab === 'activity' ? <Activity base={`${s.base}/activity`} /> : <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>}
+      {tab === 'activity' ? <Activity base={`${s.base}/activity`} tz={s.overview?.station.timezone} /> : <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>}
     </Page>
   )
 }

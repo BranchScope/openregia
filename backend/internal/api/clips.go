@@ -150,7 +150,7 @@ func editRecording(c *Ctx) error {
 	if err := c.App.Edit(l, in.Cuts); err != nil {
 		return err
 	}
-	c.Audit("edit", "recording", l.ID, l.RecordingPath, nil)
+	c.Audit("edit", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 
@@ -165,7 +165,7 @@ func forgetEdit(c *Ctx) error {
 	if err := c.App.ForgetEdit(c.Station, l); err != nil {
 		return err
 	}
-	c.Audit("delete", "recording", l.ID, l.RecordingPath, nil)
+	c.Audit("delete", "recording", l.ID, showName(c, l), nil)
 	return c.OK()
 }
 
