@@ -69,21 +69,10 @@ func Locate(x, in []byte, near, within int) (at int, alike float64) {
 		return 0, 0
 	}
 	rough, _ := best(a, b, 0, len(b), func(i int) float64 { return 1 - 0.03*math.Abs(float64(from+i*step-near))/masterRate })
-	// Then to the sample, with the second of it that is loudest.
-	fine, size := 0, min(masterRate, len(x)/masterBlock)
-	loud := -1.0
-	for i := 0; i+size <= len(x)/masterBlock; i += size / 2 {
-		e := 0.0
-		for _, v := range mono(x[i*masterBlock:(i+size)*masterBlock], 8) {
-			e += float64(v) * float64(v)
-		}
-		if e > loud {
-			loud, fine = e, i
-		}
-	}
-	y, whole := mono(x[fine*masterBlock:(fine+size)*masterBlock], 1), mono(part, 1)
-	i, alike := best(y, whole, rough*step+fine-3*step, rough*step+fine+3*step, func(int) float64 { return 1 })
-	return from + i - fine, alike
+	// Then to the sample. A long note is the same one wave later, and the means above can prefer that: the waves around are tried too.
+	const waves = 12 * step
+	i, alike := best(mono(x, 1), mono(part, 1), rough*step-waves, rough*step+waves, func(int) float64 { return 1 })
+	return from + i, alike
 }
 
 // Decode turns a piece of a stream into samples like those of the master. The frames that depend on others that are

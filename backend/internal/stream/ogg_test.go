@@ -119,3 +119,28 @@ func TestOpusTakesOver(t *testing.T) {
 		t.Error("a click where it takes over")
 	}
 }
+
+// Where a listener is, to the sample, also inside a long note: every wave of it is like the next.
+func TestEndOfOpus(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("no ffmpeg")
+	}
+	tape := whistle(40)
+	for from := tape.began; from < tape.began+30*masterRate; from += 200003 {
+		pages, err := Pages(t.Context(), "opus", 128, tape.Samples(from, from+5*masterRate), 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range []int{8, 15, 20} {
+			var b []byte
+			for _, p := range pages[:n] {
+				b = append(b, p.Data...)
+			}
+			heard := int64(binary.LittleEndian.Uint64(pages[n-1].Data[6:])) - 312 - hushSamples
+			want := from + heard*masterRate/48000
+			if at, _, err := tape.End(t.Context(), "opus", b, want-masterRate/2); err != nil || at < want-2 || at > want+2 {
+				t.Errorf("from %d, %d pages: %d samples away (%v)", from, n, at-want, err)
+			}
+		}
+	}
+}
