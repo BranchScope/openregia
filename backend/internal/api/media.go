@@ -168,6 +168,9 @@ func rescanMedia(c *Ctx) error {
 	if err != nil {
 		return &Error{400, err, ""}
 	}
+	if r.Kept > 0 {
+		return bad("almost_all_the_tracks_are_missing", "n", r.Kept)
+	}
 	return c.JSON(map[string]int{"found": r.Found, "added": r.Added, "updated": r.Updated, "moved": r.Moved, "removed": r.Removed, "failed": r.Failed})
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
@@ -74,12 +75,13 @@ var syncing syncState
 type SyncResult struct {
 	Found, Added, Updated, Moved, Removed, Failed int
 	Fresh                                         int // just written: left to the next round
+	Kept                                          int // not found, but so many that it must be the disk
 }
 
 // SyncStorage brings the database in line with the files.
 //
-// Two precautions: if the storage does not respond nothing is deleted, and a file just
-// written (upload still in progress) is left to the next round.
+// Three precautions: if the storage does not respond, or is suddenly empty, nothing is deleted, and a file
+// just written (upload still in progress) is left to the next round.
 func (a *App) SyncStorage(id uint) (*SyncResult, error) { return a.syncStorage(id, false) }
 
 // syncStorage takes the files that have just arrived too when they are complete: otherwise somebody could still be
@@ -171,6 +173,12 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		jobs = append(jobs, job{f, nil})
 		res.Added++
 	}
+	// Almost nothing is left of the library: a disk that was not mounted, most likely. Without the tracks, their places in the
+	// playlists, their points and everything written by hand would be lost for good.
+	if len(files)*10 < len(known) {
+		res.Kept = len(gone)
+		clear(gone)
+	}
 	sem := make(chan struct{}, min(4, max(1, runtime.NumCPU()/2)))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -194,10 +202,9 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 	for part := range slices.Chunk(slices.Collect(maps.Keys(gone)), 1000) {
 		var now []model.Media // meanwhile the file may have been moved from the management area: check again
 		a.DB.Select("id", "path").Where("id IN ?", part).Find(&now)
-		for _, m := range now {
-			if _, err := d.Stat(m.Path); err != nil {
-				removed = append(removed, m.ID)
-			}
+		ids, ok := lost(d, now)
+		if removed = append(removed, ids...); !ok {
+			break
 		}
 	}
 	a.removeMedia(removed)
@@ -206,6 +213,18 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		a.storageChanged(id)
 	}
 	return res, nil
+}
+
+// lost tells which files are certainly no longer there. false: the storage stopped answering, and the others stay as they are.
+func lost(d storage.Driver, ms []model.Media) (ids []uint, ok bool) {
+	for _, m := range ms {
+		if _, err := d.Stat(m.Path); storage.Missing(err) {
+			ids = append(ids, m.ID)
+		} else if err != nil && !errors.Is(err, fs.ErrPermission) {
+			return ids, false
+		}
+	}
+	return ids, true
 }
 
 func (a *App) storageStations(id uint) []uint {

@@ -28,7 +28,7 @@ func (m *mirrored) Local(p string) (string, error) {
 		m.set(false, true)
 		return "", err
 	}
-	m.set(true, !missing(err))
+	m.set(true, !Missing(err))
 	return c, nil
 }
 
@@ -50,13 +50,17 @@ func OnMirror(d Driver) bool {
 }
 
 func (m *mirrored) Stat(p string) (Info, error) {
+	err := error(ErrDown)
 	if !Down(m.Driver) {
-		i, err := m.Driver.Stat(p)
-		if err == nil || missing(err) {
+		var i Info
+		if i, err = m.Driver.Stat(p); err == nil || Missing(err) {
 			return i, err
 		}
 	}
-	return m.copy.Stat(p)
+	if i, e := m.copy.Stat(p); e == nil {
+		return i, nil
+	}
+	return Info{}, err // not what the copy says: it may not have the file yet
 }
 
 func (m *mirrored) Open(p string) (io.ReadSeekCloser, error) {

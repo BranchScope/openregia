@@ -125,6 +125,8 @@ func (a *App) SyncAll() {
 	for _, l := range ls {
 		if r, err := a.SyncStorage(l.ID); err != nil && !errors.Is(err, errBusy) {
 			slog.Warn("scan failed", "storage", l.ID, "err", err)
+		} else if err == nil && r.Kept > 0 {
+			slog.Warn("almost all the tracks are missing: is the disk connected?", "storage", l.ID, "missing", r.Kept)
 		} else if err == nil && r.Added+r.Updated+r.Moved+r.Removed > 0 {
 			slog.Info("scan finished", "storage", l.ID, "added", r.Added, "updated", r.Updated, "moved", r.Moved, "removed", r.Removed, "failed", r.Failed)
 		}
