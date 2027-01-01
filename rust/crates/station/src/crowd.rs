@@ -80,7 +80,7 @@ impl Crowd {
             room: 0.0,
             filled: Instant::now(),
         };
-        std::thread::Builder::new().name("listeners".into()).stack_size(256 << 10).spawn(move || hall.run())?;
+        crate::mount::thread("listeners", 256, move || hall.run());
         Ok(c)
     }
 

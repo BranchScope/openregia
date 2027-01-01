@@ -227,7 +227,9 @@ impl<D: Door> Srt<D> {
         let me = self.clone();
         tokio::spawn(async move {
             let key = (from, h.id);
-            if let Err(why) = me.serve(h.clone(), from).await {
+            // A task of its own: whatever happens there, their place is free again afterwards.
+            let (they, hello) = (me.clone(), h.clone());
+            if let Ok(Err(why)) = tokio::spawn(async move { they.serve(hello, from).await }).await {
                 me.refuse(&h, from, why);
             }
             me.calls.lock().unwrap().remove(&key);
@@ -676,6 +678,19 @@ mod tests {
     use super::*;
     use crate::rtmp::tests::{Porch, film, whole};
     use std::sync::atomic::{AtomicU32, Ordering};
+
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let name = Bytes::from_static(b"emed#!::olnoitatr=cod/at-e-hyekfo-eht--d"); // in words, backward
+        let hello = Hello { version: 5, cipher: 2, more: 5, first: 9, size: 1500, window: 8192, kind: CONCLUSION, id: 7, cookie: 1, extra: vec![(1, Bytes::from_static(&[0; 12])), (5, name)] };
+        noise::spoil(&[&hello.write()], 50_000, |b| {
+            if let Some(h) = Hello::read(Bytes::copy_from_slice(b)) {
+                address(&h.name());
+                h.write();
+            }
+        });
+        noise::spoil(&[&[0x12, 0x20, 0x29, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 4, 4, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 7, 6, 6, 6, 6, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8]], 3000, |b| drop(Seal::open(b, "the-key-of-the-dj")));
+    }
 
     #[test]
     fn names() {

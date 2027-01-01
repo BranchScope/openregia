@@ -125,6 +125,17 @@ mod tests {
     use super::*;
     use std::process::Command;
 
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let film = film(&["-c:v", "libx264", "-g", "30", "-c:a", "aac", "-t", "0.3"]);
+        noise::spoil(&[&film[..film.len().min(30 * 188)]], 3000, |b| {
+            let mut x = Ts::default();
+            b.chunks(1316).for_each(|b| drop(x.put(b)));
+            x.end();
+            x.known();
+        });
+    }
+
     /// Makes a file with ffmpeg.
     fn film(more: &[&str]) -> Vec<u8> {
         let d = tempfile::tempdir().unwrap();

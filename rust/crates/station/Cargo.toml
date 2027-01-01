@@ -24,4 +24,5 @@ wire.workspace = true
 workspace = true
 
 [dev-dependencies]
+noise = { path = "../noise" }
 tempfile = "3"

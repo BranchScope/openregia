@@ -117,6 +117,11 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        noise::spoil(&[&[0, 0, 0, 5, 0x67, 66, 0, 31, 9, 0, 0, 0, 2, 0x68, 1, 0, 0, 0, 3, 0x65, 1, 2]], 50_000, |b| drop(look(b)));
+    }
+
+    #[test]
     fn a_picture() {
         let b = [&[0, 0, 0, 5, 0x67, 66, 0, 31, 9][..], &[0, 0, 0, 2, 0x68, 1], &[0, 0, 0, 3, 0x65, 1, 2]].concat();
         let (conf, key) = look(&b);

@@ -132,6 +132,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let feed = "<?xml version=\"1.0\" encoding=\"iso-8859-1\"?><!DOCTYPE x [<!ENTITY a \"b\">]><rss><channel><!-- no --><item><title>A &amp; B &#233; &#x1F4FB;</title><description><![CDATA[<b>x</b> ]] y]]></description><a:b c='d' e=\"f\"/></item></channel></rss>";
+        noise::spoil(&[feed.as_bytes()], 50_000, |b| drop(read(b)));
+    }
+
+    #[test]
     fn good_and_bad_documents() {
         let n = read(b"<?xml version='1.0'?><!DOCTYPE x><rss v=\"2&amp;3\"><channel><!-- <no> --><title>A &eacute; <![CDATA[<b>&amp;</b>]]></title><br/><item a=1 b>x</item><item>y</channel></rss>").unwrap();
         assert_eq!((&*n.name, n.attr("v")), ("rss", "2&3"));

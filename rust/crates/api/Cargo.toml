@@ -48,5 +48,8 @@ wire.workspace = true
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 talk = { version = "2.0.0-dev", path = "../talk" }
 
+[dev-dependencies]
+noise = { path = "../noise" }
+
 [lints]
 workspace = true

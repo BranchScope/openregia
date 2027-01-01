@@ -369,6 +369,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let invite = b"INVITE sip:abc@1.2.3.4:5060 SIP/2.0\r\nv: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK1;rport\r\nf: \"Marta\" <sip:+39010@phones;user=phone>;tag=abc\r\nTo: <sip:radio@phones>\r\ni: 77\r\nCSeq: 3 INVITE\r\nl: 3\r\n\r\nabcd";
+        let refused =
+            b"SIP/2.0 401 Unauthorized\r\nWWW-Authenticate: Digest realm=\"a\", qop=\"auth\", nonce=\"b\", opaque=\"c\"\r\nCSeq: 1 REGISTER\r\nContent-Length: 0\r\n\r\n";
+        noise::spoil(&[invite, refused], 50_000, |b| {
+            Msg::length(b);
+            if let Some(m) = Msg::read(b) {
+                let _ = (m.code(), m.method().len(), m.branch(), m.call().len(), m.write());
+                Challenge::of(&m).map(|c| c.answer("REGISTER", "sip:x", "a", "b", "c"));
+            }
+        });
+        noise::spoil(
+            &[b"\0\x01\x81\x80\0\x01\0\x01\0\0\0\0\x04_sip\x04_udp\x01x\0\0\x21\0\x01\xc0\x0c\0\x21\0\x01\0\0\0\x3c\0\x0a\0\x01\0\x02\x13\xc4\x01y\xc0\x16"],
+            50_000,
+            |b| drop(services(b)),
+        );
+    }
+
+    #[test]
     fn letters() {
         let raw = b"INVITE sip:abc@1.2.3.4:5060 SIP/2.0\r\nv: SIP/2.0/UDP 10.0.0.1:5060;branch=z9hG4bK1;rport, SIP/2.0/UDP x;branch=2\r\nf: \"Marta, of the shop\" <sip:+39010@phones;user=phone>;tag=abc\r\nTo: <sip:radio@phones>\r\ni: 77\r\nCSeq: 3 INVITE\r\nX-Long: one\r\n two\r\nl: 3\r\n\r\nabcd";
         let m = Msg::read(raw).unwrap();

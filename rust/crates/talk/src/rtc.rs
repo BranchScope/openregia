@@ -166,11 +166,14 @@ impl Server {
                 let Some(doors) = doors.upgrade() else { return };
                 let Ok((n, from)) = r else { continue };
                 let from = SocketAddr::new(from.ip().to_canonical(), from.port());
-                if let Some(l) = doors.find(false, from, &b[..n]) {
-                    let _ = l.0.try_send(In::Packet { tcp: false, from, body: b[..n].to_vec() });
-                } else if let Some(f) = doors.others.get() {
-                    f(&b[..n], from);
-                }
+                // Everybody's packets come through here.
+                base::guard::keep("packets", || {
+                    if let Some(l) = doors.find(false, from, &b[..n]) {
+                        let _ = l.0.try_send(In::Packet { tcp: false, from, body: b[..n].to_vec() });
+                    } else if let Some(f) = doors.others.get() {
+                        f(&b[..n], from);
+                    }
+                });
             }
         });
         s
@@ -428,6 +431,13 @@ async fn run(mut rtc: Rtc, mut rx: mpsc::Receiver<In>, udp: Arc<UdpSocket>, plac
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let ask = b"\0\x01\0\x0c\x21\x12\xa4\x42abcdefghijkl\0\x06\0\x07abc:def\0";
+        let told = b"\x01\x01\0\x0c\x21\x12\xa4\x42abcdefghijkl\0\x20\0\x08\0\x01\x11\x22\x33\x44\x55\x66";
+        noise::spoil(&[ask, told], 50_000, |b| _ = (asked(b), mapped(b, b"abcdefghijkl")));
+    }
 
     #[test]
     fn the_answer_has_the_right_addresses() {

@@ -332,7 +332,7 @@ impl Room {
         let mut b = vec![0; 65536];
         loop {
             match s.recv_from(&mut b).await {
-                Ok((n, from)) => self.clone().hear(&b[..n], from),
+                Ok((n, from)) => drop(base::guard::keep("phone", || self.clone().hear(&b[..n], from))),
                 Err(_) => sleep(Duration::from_millis(100)).await, // somebody was not there: nothing of ours is broken
             }
         }
@@ -354,7 +354,7 @@ impl Room {
                     let blank = b.iter().take_while(|c| matches!(c, b'\r' | b'\n')).count();
                     b.drain(..blank);
                     let Some(n) = Msg::length(&b) else { break };
-                    self.clone().hear(&b[..n], self.to);
+                    base::guard::keep("phone", || self.clone().hear(&b[..n], self.to));
                     b.drain(..n);
                 }
             }
@@ -968,6 +968,15 @@ mod tests {
     use std::sync::atomic::AtomicUsize;
     use tokio::net::TcpListener;
     use tokio::sync::Mutex as Turn;
+
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        noise::spoil(
+            &[b"v=0\r\nc=IN IP4 1.2.3.4\r\nm=audio 4000 RTP/AVP 0 8 101\r\nc=IN IP4 5.6.7.8/127\r\na=rtpmap:101 telephone-event/8000\r\na=sendonly\r\n"],
+            50_000,
+            |b| drop(Media::read(b)),
+        );
+    }
 
     #[test]
     fn offers() {

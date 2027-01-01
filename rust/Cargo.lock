@@ -375,6 +375,7 @@ version = "2.0.0-dev"
 dependencies = [
  "bytes",
  "jiff 1.1.1",
+ "noise",
  "postgres-types",
  "regex",
  "serde",
@@ -2942,6 +2943,7 @@ dependencies = [
  "aws-lc-rs",
  "base",
  "bytes",
+ "noise",
  "percent-encoding",
  "rand 0.9.5",
  "sound",
@@ -3865,6 +3867,10 @@ name = "nohash-hasher"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
+
+[[package]]
+name = "noise"
+version = "2.0.0-dev"
 
 [[package]]
 name = "nom"
@@ -5102,6 +5108,7 @@ dependencies = [
  "maxminddb",
  "md-5 0.11.0",
  "memchr",
+ "noise",
  "percent-encoding",
  "porter",
  "rand 0.9.5",
@@ -6593,6 +6600,7 @@ dependencies = [
  "base",
  "base64 0.22.1",
  "libc",
+ "noise",
  "porter",
  "rustix",
  "rustls 0.23.49",
@@ -7083,9 +7091,11 @@ dependencies = [
 name = "talk"
 version = "2.0.0-dev"
 dependencies = [
+ "base",
  "futures-util",
  "hex",
  "md-5 0.11.0",
+ "noise",
  "rand 0.9.5",
  "rustls 0.23.49",
  "serde",

@@ -187,6 +187,9 @@ impl<C: AsyncRead + AsyncWrite + Send + Unpin> Rtmp<C> {
                 x.delta = b.get_uint(3) as u32;
                 x.long = x.delta == 0xff_ffff;
                 if how < 2 {
+                    if !fresh {
+                        return Err(wrong("a message began inside another one")); // that one would never end
+                    }
                     (x.n, x.kind) = (b.get_uint(3) as usize, b.get_u8());
                 }
                 if how == 0 {
@@ -210,7 +213,7 @@ impl<C: AsyncRead + AsyncWrite + Send + Unpin> Rtmp<C> {
                 return Err(wrong("the message is too long"));
             }
             let from = x.body.len();
-            x.body.resize(from + self.size.min(x.n - from), 0);
+            x.body.resize(from + self.size.min(x.n.saturating_sub(from)), 0);
             self.full(&mut x.body[from..]).await?;
             let whole = x.body.len() == x.n;
             let m = whole.then(|| Message { kind: x.kind, at: x.at, stream: x.stream, body: std::mem::take(&mut x.body) });
@@ -395,6 +398,44 @@ pub mod tests {
             values(&b[..n]); // whatever is missing, it does not break
         }
         assert_eq!((plain("/demo/ "), plain("a%20b?x=1")), ("demo".into(), "a b".into()));
+    }
+
+    fn piece(kind: u8, stream: u32, n: usize) -> Vec<u8> {
+        [&[3, 0, 0, 0][..], &(n as u32).to_be_bytes()[1..], &[kind], &stream.to_le_bytes()].concat()
+    }
+
+    /// Somebody who says all this, and nothing else. What the door got is in the porch.
+    async fn said(b: &[u8]) -> (io::Result<()>, Porch) {
+        let (porch, all) = (Porch::default(), [&[3][..], &[0; 2 * 1536], b].concat());
+        let r = rtmp(tokio::io::join(&all[..], tokio::io::sink()), ([127, 0, 0, 1], 9).into(), porch.clone()).await;
+        (r, porch)
+    }
+
+    #[tokio::test]
+    async fn a_message_inside_another_ends_the_connection() {
+        // It says 300 bytes, sends 128, and then begins again with fewer than those already here.
+        let b = [&piece(20, 0, 300)[..], &[0; 128], &piece(20, 0, 1), &[0; 200]].concat();
+        assert_eq!(said(&b).await.0.unwrap_err().to_string(), "a message began inside another one");
+    }
+
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let words = |v: &[Value]| {
+            let mut b = BytesMut::new();
+            v.iter().for_each(|v| v.write(&mut b));
+            b.to_vec()
+        };
+        let connect = words(&[text("connect"), Value::Number(1.0), map(&[("app", text("demo")), ("ok", Value::Yes(true)), ("in", map(&[("x", Value::Nothing)]))])]);
+        let publish = words(&[text("publish"), Value::Number(2.0), Value::Nothing, text("the-key-of-the-dj"), text("live")]);
+        let whole = |kind, stream, b: &[u8]| [&piece(kind, stream, b.len())[..], b].concat();
+        let (sound, picture): (&[u8], &[u8]) = (&[0xaf, 0, 0x12, 0x10], &[0x17, 0, 0, 0, 0, 1, 66, 0, 31, 0xff, 0xe1, 0, 5, 0x67, 66, 0, 31, 9, 1, 0, 2, 0x68, 1]);
+        let big = [&whole(1, 0, &4096u32.to_be_bytes())[..], &whole(20, 0, &connect), &whole(20, 1, &publish)].concat();
+        let show =
+            [&big[..], &whole(8, 1, sound), &whole(9, 1, picture), &whole(8, 1, &[0xaf, 1, 1, 2, 3]), &whole(9, 1, &[0x27, 1, 0, 0, 0, 0, 0, 0, 2, 0x41, 1])].concat();
+        let run = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        assert!(!run.block_on(said(&show)).1.0.lock().unwrap().heads.is_empty(), "the sample gets in");
+        noise::spoil(&[&show, &big, &whole(20, 0, &connect)], 300, |b| drop(run.block_on(said(b))));
+        noise::spoil(&[&connect, &publish], 20_000, |b| drop(values(b)));
     }
 
     /// Sends a film with ffmpeg, as any program would.

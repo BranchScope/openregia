@@ -46,6 +46,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let ext = [0x90, 0x60, 0, 1, 0, 0, 0, 9, 1, 2, 3, 4, 0xbe, 0xde, 0, 1, 0x10, 5, 0, 0, 7, 7, 7];
+        noise::spoil(&[&[0x80, 0x60, 0, 1, 0, 0, 0, 9, 1, 2, 3, 4, 7, 7, 7], &ext, &[0xa1, 0x60, 0, 1, 0, 0, 0, 9, 1, 2, 3, 4, 5, 5, 5, 5, 7, 2]], 50_000, |b| {
+            drop(Packet::read(b))
+        });
+    }
+
+    #[test]
     fn there_and_back() {
         let p = Packet { kind: 8, mark: true, seq: 65535, ts: 7, ssrc: 9, body: Arc::from(&b"abc"[..]) };
         assert_eq!(Packet::read(&p.write()), Some(p.clone()));

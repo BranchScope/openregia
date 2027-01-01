@@ -30,7 +30,7 @@ fn sleep(stop: &AtomicBool, seconds: u64) {
 pub fn carry(m: &Mount, url: &str, stop: &AtomicBool) {
     crate::limits::background(2);
     while !stop.load(Ordering::Relaxed) {
-        if let Err(e) = carry_once(m, url, stop) {
+        if let Some(Err(e)) = base::guard::keep("outside", || carry_once(m, url, stop)) {
             tracing::warn!(mount = m.name, err = %e, "somebody else's stream stopped");
         }
         sleep(stop, 5);
@@ -113,7 +113,7 @@ pub fn source(url: &str, reserve: f64, most: f64) -> (Source, Line) {
     let (s, url) = (stop.clone(), url.to_string());
     crate::mount::thread("source", 512, move || {
         while !s.load(Ordering::Relaxed) {
-            match receive(&url, &to) {
+            match base::guard::keep("source", || receive(&url, &to)).unwrap_or_else(|| Err("internal error".into())) {
                 Ok(true) => {}
                 Ok(false) => return, // the line is gone
                 Err(why) => tracing::warn!(why, "a stream from outside stopped"),

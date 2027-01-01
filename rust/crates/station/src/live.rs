@@ -225,7 +225,7 @@ pub fn receive(st: &Arc<Station>, show: Show, socket: OwnedFd, first: Vec<u8>) -
         let readable = loop {
             match decode::open_stream(from.clone(), &me.show.kind) {
                 Ok(d) => {
-                    pump(&mut Heard(d, me.clone()), &to);
+                    base::guard::keep("live", || pump(&mut Heard(d, me.clone()), &to)); // and then they have left
                     break true;
                 }
                 Err(why) => tracing::info!(why, "a live show cannot be decoded"),

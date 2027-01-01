@@ -591,8 +591,7 @@ impl Engine {
     /// Keeps an unexpected error inside the station that caused it: the others go on.
     pub(crate) async fn safely(&self, f: impl Future<Output = ()>) {
         if let Err(e) = AssertUnwindSafe(f).catch_unwind().await {
-            let why = e.downcast_ref::<String>().map(String::as_str).or_else(|| e.downcast_ref::<&str>().copied()).unwrap_or("?");
-            tracing::error!(station = self.id, why, "internal error in the station");
+            tracing::error!(station = self.id, why = base::guard::said(&*e), "internal error in the station");
         }
     }
 

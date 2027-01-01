@@ -26,6 +26,8 @@ pub const KEPT: f64 = 32.0;
 pub const MOST_BURST: f64 = 10.0;
 /// How long an encoder goes on after the last listener.
 pub const REST: Duration = Duration::from_secs(120);
+/// The threads without which nobody hears anything any more.
+const EVERYBODY: [&str; 6] = ["engine", "encoder", "quality", "listeners", "watch", "control"];
 /// How long a listener waits for the sound to come back.
 pub const GRACE: Duration = Duration::from_secs(90);
 
@@ -502,7 +504,12 @@ impl State {
 }
 
 /// Starts a thread with a small stack (in KB): a station has many, and they do little each.
-pub fn thread(name: &str, stack: usize, work: impl FnOnce() + Send + 'static) {
+pub fn thread(name: &'static str, stack: usize, work: impl FnOnce() + Send + 'static) {
+    let work = move || {
+        if base::guard::keep(name, work).is_none() && EVERYBODY.contains(&name) {
+            std::process::exit(1); // the station starts again: better than a silence that nobody sees
+        }
+    };
     if let Err(e) = std::thread::Builder::new().name(name.into()).stack_size(stack << 10).spawn(work) {
         tracing::error!(name, err = %e, "a thread does not start");
     }

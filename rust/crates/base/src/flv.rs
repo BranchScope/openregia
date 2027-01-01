@@ -155,6 +155,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let sound = [&[8, 0, 0, 4, 0, 0, 9, 0, 0, 0, 0, 0xaf, 0, 0x12, 0x10][..], &15u32.to_be_bytes()].concat();
+        let picture = [&[9, 0, 0, 6, 0, 0, 9, 0, 0, 0, 0, 0x17, 1, 0, 0, 0, 7][..], &17u32.to_be_bytes()].concat();
+        noise::spoil(&[&sound, &picture, &[&sound[..], &picture, &sound].concat()], 50_000, |b| {
+            split(Bytes::copy_from_slice(b)).iter().for_each(|t| _ = (t.kind(), t.at(), t.content().len()));
+            let mut r = b;
+            while let Ok(t) = read(&mut r) {
+                let _ = (t.kind(), t.at(), t.content().len());
+            }
+        });
+    }
+
+    #[test]
     fn pictures() {
         let tag = |content: &[u8]| {
             let n = content.len() as u8;

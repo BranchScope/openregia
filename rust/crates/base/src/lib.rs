@@ -4,6 +4,7 @@ pub mod area;
 pub mod bitrate;
 pub mod flv;
 pub mod fourier;
+pub mod guard;
 pub mod i18n;
 pub mod level;
 mod piece;

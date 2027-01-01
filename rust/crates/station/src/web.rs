@@ -209,6 +209,11 @@ mod tests {
     use super::*;
     use std::net::TcpListener;
 
+    #[test]
+    fn nothing_that_arrives_breaks_it() {
+        noise::spoil(&["StreamTitle='Perché no - L'aria';StreamUrl='http://x';\0\0".as_bytes()], 50_000, |b| drop(title(b)));
+    }
+
     fn server(answer: &'static [u8]) -> String {
         let l = TcpListener::bind("127.0.0.1:0").unwrap();
         let at = l.local_addr().unwrap();

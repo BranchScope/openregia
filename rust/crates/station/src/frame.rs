@@ -82,6 +82,19 @@ mod tests {
     use super::*;
 
     #[test]
+    fn nothing_that_arrives_breaks_it() {
+        let mp3 = [&[0xff, 0xfb, 0x90, 0x64][..], &[0; 413]].concat().repeat(5);
+        let aac = [&[0xff, 0xf1, 0x50, 0x80, 0x02, 0x1f, 0xfc][..], &[0; 9]].concat().repeat(5);
+        noise::spoil(&[&mp3, &aac], 20_000, |b| {
+            assert!(first(b) <= b.len());
+            let mut at = 0;
+            while let Frame::Whole(n, _) = frame(&b[at..]) {
+                at += n;
+            }
+        });
+    }
+
+    #[test]
     fn measures_frames() {
         let mut mp3 = vec![0xFF, 0xFB, 0x90, 0x64]; // 128 kbps, 44100 Hz
         mp3.resize(417, 0);
