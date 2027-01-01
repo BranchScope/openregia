@@ -78,7 +78,8 @@ printf "FROM updater-new\nCOPY shims /shims\nENV PATH=/shims:/usr/local/sbin:/us
 # The updater of the old version is the published one with the two programs of the test in it: it has no signature any more.
 inside bash -c "sed -i 's/dc pull; signed/true; true/' openregia.sh; bash openregia.sh updates on" | tail -1
 inside docker compose exec -T openregia sh -c "printf 2.0.0 > /updates/request" # what the button does: it is one of the live tests
-for _ in $(seq 1 90); do [ "$(version 2>/dev/null)" = 2.0.0 ] && break; sleep 3; done
+state() { api http://localhost/api/system/updates 2>/dev/null | jq -r .state 2>/dev/null; }
+for _ in $(seq 1 120); do [ "$(version 2>/dev/null) $(state)" = "2.0.0 done" ] && break; sleep 3; done # nginx is the last to be replaced
 check "2.0.0" "$(version)" 2.0.0; check "on air" "$(air)" 1; check "the same playlists and DJs" "$(same)" "$was"
-sleep 8; check "the page knows that it went well" "$(api http://localhost/api/system/updates | jq -r .state)" "done"
+check "the page knows that it went well" "$(state)" "done"
 echo "--- $ok ok, $bad failed"; [ $bad = 0 ]

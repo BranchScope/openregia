@@ -1,0 +1,2202 @@
+# Numbers in words: the rules "spellout-numbering" of Unicode CLDR 49.1 (https://cldr.unicode.org), with those they need. In Japanese the
+# point and the zero are those that are read aloud.
+# Copyright © 1991-2026 Unicode, Inc. Unicode License V3: https://www.unicode.org/license.txt
+@ar
+%spellout-numbering:
+-x: ناقص >>
+x.x: << فاصل >>
+0: صفر
+1: واحد
+2: إثنان
+3: ثلاثة
+4: أربعة
+5: خمسة
+6: ستة
+7: سبعة
+8: ثمانية
+9: تسعة
+10: عشرة
+11: إحدى عشر
+12: إثنا عشر
+13: >%spellout-numbering> عشر
+20: [>%spellout-numbering> و]عشرون
+30: [>%spellout-numbering> و]ثلاثون
+40: [>%spellout-numbering> و]أربعون
+50: [>%spellout-numbering> و]خمسون
+60: [>%spellout-numbering> و]ستون
+70: [>%spellout-numbering> و]سبعون
+80: [>%spellout-numbering> و]ثمانون
+90: [>%spellout-numbering> و]تسعون
+100: مائة[ و>%spellout-numbering>]
+200: مائتان[ و>%spellout-numbering>]
+300: <%spellout-numbering< مائة[ و>%spellout-numbering>]
+1000: ألف[ و>%spellout-numbering>]
+2000: ألفين[ و>%spellout-numbering>]
+3000: <%spellout-numbering< آلاف[ و>%spellout-numbering>]
+11000/1000: <%%spellout-numbering-m< ألف[ و>%spellout-numbering>]
+1000000: مليون[ و>%spellout-numbering>]
+2000000: <%%spellout-numbering-m< مليون[ و>%spellout-numbering>]
+1000000000: مليار[ و>%spellout-numbering>]
+2000000000: <%%spellout-numbering-m< مليار[ و>%spellout-numbering>]
+1000000000000: ترليون[ و>%spellout-numbering>]
+2000000000000: <%%spellout-numbering-m< ترليون[ و>%spellout-numbering>]
+1000000000000000: كوادرليون[ و>%spellout-numbering>]
+2000000000000000: <%%spellout-numbering-m< كوادرليون[ و>%spellout-numbering>]
+1000000000000000000: =#,##0=
+%%spellout-numbering-m:
+0: صفر
+1: واحد
+2: إثنان
+3: ثلاثة
+4: أربعة
+5: خمسة
+6: ستة
+7: سبعة
+8: ثمانية
+9: تسعة
+10: عشرة
+11: إحدى عشر
+12: إثنا عشر
+13: >> عشر
+20: [>%%spellout-numbering-m> و]عشرون
+30: [>%%spellout-numbering-m> و]ثلاثون
+40: [>%%spellout-numbering-m> و]أربعون
+50: [>%%spellout-numbering-m> و]خمسون
+60: [>%%spellout-numbering-m> و]ستون
+70: [>%%spellout-numbering-m> و]سبعون
+80: [>%%spellout-numbering-m> و]ثمانون
+90: [>%%spellout-numbering-m> و]تسعون
+100: مائة[ و>%%spellout-numbering-m>]
+200: مائتان[ و>%%spellout-numbering-m>]
+300: <%spellout-numbering< مائة[ و>%%spellout-numbering-m>]
+1000: ألف[ و>%%spellout-numbering-m>]
+2000: ألفي[ و>%%spellout-numbering-m>]
+3000: <%spellout-numbering< آلاف[ و>%%spellout-numbering-m>]
+11000/1000: <%%spellout-numbering-m< ألف[ و>%%spellout-numbering-m>]
+1000000: مليون[ و>%%spellout-numbering-m>]
+2000000: <%%spellout-numbering-m< مليون[ و>%%spellout-numbering-m>]
+1000000000: مليار[ و>%%spellout-numbering-m>]
+2000000000: <%%spellout-numbering-m< مليار[ و>%%spellout-numbering-m>]
+1000000000000: ترليون[ و>%%spellout-numbering-m>]
+2000000000000: <%%spellout-numbering-m< ترليون[ و>%%spellout-numbering-m>]
+1000000000000000: كوادرليون[ و>%%spellout-numbering-m>]
+2000000000000000: <%%spellout-numbering-m< كوادرليون[ و>%%spellout-numbering-m>]
+1000000000000000000: =#,##0=
+@bg
+%spellout-numbering:
+0: =%spellout-cardinal-neuter=
+%spellout-cardinal-neuter:
+-x: минус >>
+x.x: << цяло и >>
+0: нула
+1: едно
+2: две
+3: =%spellout-cardinal-masculine=
+20: <%spellout-cardinal-masculine<йсет[ и >>]
+40: четиресет[ и >>]
+50: <%spellout-cardinal-masculine<десет[ и >>]
+60: шейсет[ и >>]
+70: <%spellout-cardinal-masculine<десет[ и >>]
+100: сто[ >%%spellout-cardinal-neuter-and>]
+200: двеста[ >%%spellout-cardinal-neuter-and>]
+300: триста[ >%%spellout-cardinal-neuter-and>]
+400: <<стотин[ >%%spellout-cardinal-neuter-and>]
+1000: хиляда[ >%%spellout-cardinal-neuter-and>]
+2000: <%spellout-cardinal-feminine< хиляди[ >%%spellout-cardinal-neuter-and>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{милион}other{милиона})$[ >%%spellout-cardinal-neuter-and>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{милиард}other{милиарда})$[ >%%spellout-cardinal-neuter-and>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{трилион}other{трилиона})$[ >%%spellout-cardinal-neuter-and>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{квадрилион}other{квадрилиона})$[ >%%spellout-cardinal-neuter-and>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-masculine:
+-x: минус >>
+x.x: << цяло и >>
+0: нула
+1: един
+2: два
+3: три
+4: четири
+5: пет
+6: шест
+7: седем
+8: осем
+9: девет
+10: десет
+11: единайсет
+12: дванайсет
+13: >>найсет
+20: <<йсет[ и >>]
+40: четиресет[ и >>]
+50: <<десет[ и >>]
+60: шейсет[ и >>]
+70: <<десет[ и >>]
+100: сто[ >%%spellout-cardinal-masculine-and>]
+200: двеста[ >%%spellout-cardinal-masculine-and>]
+300: триста[ >%%spellout-cardinal-masculine-and>]
+400: <<стотин[ >%%spellout-cardinal-masculine-and>]
+1000: хиляда[ >%%spellout-cardinal-masculine-and>]
+2000: <%spellout-cardinal-feminine< хиляди[ >%%spellout-cardinal-masculine-and>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{милион}other{милиона})$[ >%%spellout-cardinal-masculine-and>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{милиард}other{милиарда})$[ >%%spellout-cardinal-masculine-and>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{трилион}other{трилиона})$[ >%%spellout-cardinal-masculine-and>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{квадрилион}other{квадрилиона})$[ >%%spellout-cardinal-masculine-and>]
+1000000000000000000: =#,##0=
+%%spellout-cardinal-neuter-and:
+0: и =%spellout-cardinal-neuter=
+20: и <%spellout-cardinal-masculine<йсет
+21: <%spellout-cardinal-masculine<йсет >>
+40: и четиресет
+41: четиресет >>
+50: и <%spellout-cardinal-masculine<десет
+51: <%spellout-cardinal-masculine<десет >>
+60: и шейсет
+61: шейсет >>
+70: и <%spellout-cardinal-masculine<десет
+71: <%spellout-cardinal-masculine<десет >>
+100: =%spellout-cardinal-neuter=
+%spellout-cardinal-feminine:
+-x: минус >>
+x.x: << цяло и >>
+0: нула
+1: една
+2: две
+3: =%spellout-cardinal-masculine=
+20: <%spellout-cardinal-masculine<йсет[ и >>]
+40: четиресет[ и >>]
+50: <%spellout-cardinal-masculine<десет[ и >>]
+60: шейсет[ и >>]
+70: <%spellout-cardinal-masculine<десет[ и >>]
+100: сто[ >%%spellout-cardinal-feminine-and>]
+200: двеста[ >%%spellout-cardinal-feminine-and>]
+300: триста[ >%%spellout-cardinal-feminine-and>]
+400: <<стотин[ >%%spellout-cardinal-feminine-and>]
+1000: хиляда[ >%%spellout-cardinal-feminine-and>]
+2000: <%spellout-cardinal-feminine< хиляди[ >%%spellout-cardinal-feminine-and>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{милион}other{милиона})$[ >%%spellout-cardinal-feminine-and>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{милиард}other{милиарда})$[ >%%spellout-cardinal-feminine-and>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{трилион}other{трилиона})$[ >%%spellout-cardinal-feminine-and>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{квадрилион}other{квадрилиона})$[ >%%spellout-cardinal-feminine-and>]
+1000000000000000000: =#,##0=
+%%spellout-cardinal-masculine-and:
+0: и =%spellout-cardinal-masculine=
+20: и <%spellout-cardinal-masculine<йсет
+21: <%spellout-cardinal-masculine<йсет >>
+40: и четиресет
+41: четиресет >>
+50: и <%spellout-cardinal-masculine<десет
+51: <%spellout-cardinal-masculine<десет >>
+60: и шейсет
+61: шейсет >>
+70: и <%spellout-cardinal-masculine<десет
+71: <%spellout-cardinal-masculine<десет >>
+100: =%spellout-cardinal-masculine=
+%%spellout-cardinal-feminine-and:
+0: и =%spellout-cardinal-feminine=
+20: и <%spellout-cardinal-masculine<йсет
+21: <%spellout-cardinal-masculine<йсет >>
+40: и четиресет
+41: четиресет >>
+50: и <%spellout-cardinal-masculine<десет
+51: <%spellout-cardinal-masculine<десет >>
+60: и шейсет
+61: шейсет >>
+70: и <%spellout-cardinal-masculine<десет
+71: <%spellout-cardinal-masculine<десет >>
+100: =%spellout-cardinal-feminine=
+@cs
+%spellout-numbering:
+-x: minus >>
+x.x: << celá >>
+0: nula
+1: jedna
+2: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: minus >>
+x.x: << celá >>
+0: žádný
+1: jeden
+2: dva
+3: tři
+4: čtyři
+5: pět
+6: šest
+7: sedm
+8: osm
+9: devět
+10: deset
+11: jedenáct
+12: dvanáct
+13: třináct
+14: čtrnáct
+15: patnáct
+16: šestnáct
+17: sedmnáct
+18: osmnáct
+19: devatenáct
+20: <%spellout-cardinal-masculine<cet[ >>]
+50: padesát[ >>]
+60: šedesát[ >>]
+70: sedmdesát[ >>]
+80: osmdesát[ >>]
+90: devadesát[ >>]
+100: sto[ >>]
+200: <%spellout-cardinal-feminine< stě[ >>]
+300: <%spellout-cardinal-feminine< sta[ >>]
+500: <%spellout-cardinal-feminine< set[ >>]
+1000: tisíc[ >>]
+2000: <%spellout-cardinal-masculine< $(cardinal,one{tisíc}few{tisíce}other{tisíc})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milión}few{milióny}other{miliónů})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{miliarda}few{miliardy}other{miliardů})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilión}few{bilióny}other{biliónů})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{biliarda}few{biliardy}other{biliardů})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: minus >>
+x.x: << celá >>
+0: žádná
+1: jedna
+2: dvě
+3: =%spellout-cardinal-masculine=
+20: <%spellout-cardinal-masculine<cet[ >>]
+50: padesát[ >>]
+60: šedesát[ >>]
+70: sedmdesát[ >>]
+80: osmdesát[ >>]
+90: devadesát[ >>]
+100: sto[ >>]
+200: <%spellout-cardinal-feminine< stě[ >>]
+300: <%spellout-cardinal-feminine< sta[ >>]
+500: <%spellout-cardinal-feminine< set[ >>]
+1000: tisíc[ >>]
+2000: <%spellout-cardinal-masculine< $(cardinal,one{tisíc}few{tisíce}other{tisíc})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milión}few{milióny}other{miliónů})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{miliarda}few{miliardy}other{miliardů})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilión}few{bilióny}other{biliónů})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{biliarda}few{biliardy}other{biliardů})$[ >>]
+1000000000000000000: =#,##0=
+@da
+%spellout-numbering:
+0: =%spellout-cardinal-neuter=
+%spellout-cardinal-neuter:
+-x: minus >>
+x.x: << komma >>
+0: nul
+1: et
+2: =%spellout-cardinal-common=
+100: hundrede[ og >>]
+200: <%spellout-cardinal-neuter<hundrede[ og >>]
+1000: tusind[ >%%and-small-n>]
+2000: <%spellout-cardinal-neuter< tusind[ >%%and-small-n>]
+1000000: en million[ >>]
+2000000: <%spellout-cardinal-common< millioner[ >>]
+1000000000: en milliard[ >>]
+2000000000: <%spellout-cardinal-common< milliarder[ >>]
+1000000000000: en billion[ >>]
+2000000000000: <%spellout-cardinal-common< billioner[ >>]
+1000000000000000: en billiard[ >>]
+2000000000000000: <%spellout-cardinal-common< billiarder[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-common:
+-x: minus >>
+x.x: << komma >>
+0: nul
+1: en
+2: to
+3: tre
+4: fire
+5: fem
+6: seks
+7: syv
+8: otte
+9: ni
+10: ti
+11: elleve
+12: tolv
+13: tretten
+14: fjorten
+15: femten
+16: seksten
+17: sytten
+18: atten
+19: nitten
+20: [>>og]tyve
+30: [>>og]tredive
+40: [>>og]fyrre
+50: [>>og]halvtreds
+60: [>>og]tres
+70: [>>og]halvfjerds
+80: [>>og]firs
+90: [>>og]halvfems
+100: hundrede[ og >>]
+200: <%spellout-cardinal-neuter<hundrede[ og >>]
+1000: tusinde[ >%%and-small>]
+2000: <%spellout-cardinal-neuter< tusinde[ >%%and-small>]
+1000000: million[ >>]
+2000000: << millioner[ >>]
+1000000000: milliard[ >>]
+2000000000: << milliarder[ >>]
+1000000000000: billion[ >>]
+2000000000000: << billioner[ >>]
+1000000000000000: billiard[ >>]
+2000000000000000: << billiarder[ >>]
+1000000000000000000: =#,##0=
+%%and-small-n:
+0: og =%spellout-cardinal-neuter=
+100: =%spellout-cardinal-neuter=
+%%and-small:
+0: og =%spellout-cardinal-common=
+100: =%spellout-cardinal-common=
+@de
+%spellout-numbering:
+-x: minus >>
+x.x: << Komma >>
+0: null
+1: eins
+2: zwei
+3: drei
+4: vier
+5: fünf
+6: sechs
+7: sieben
+8: acht
+9: neun
+10: zehn
+11: elf
+12: zwölf
+13: >>zehn
+16: sechzehn
+17: siebzehn
+18: >>zehn
+20: [>%spellout-cardinal-masculine>und]zwanzig
+30: [>%spellout-cardinal-masculine>und]dreißig
+40: [>%spellout-cardinal-masculine>und]vierzig
+50: [>%spellout-cardinal-masculine>und]fünfzig
+60: [>%spellout-cardinal-masculine>und]sechzig
+70: [>%spellout-cardinal-masculine>und]siebzig
+80: [>%spellout-cardinal-masculine>und]achtzig
+90: [>%spellout-cardinal-masculine>und]neunzig
+100: <%spellout-cardinal-masculine<hundert[>>]
+1000: <%spellout-cardinal-masculine<tausend[>>]
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]
+1000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-masculine:
+-x: minus >>
+x.x: << Komma >>
+0: null
+1: ein
+2: =%spellout-numbering=
+100: <%spellout-cardinal-masculine<hundert[>>]
+1000: <%spellout-cardinal-masculine<tausend[>>]
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]
+1000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: minus >>
+x.x: << Komma >>
+0: null
+1: eine
+2: =%spellout-numbering=
+100: <%spellout-cardinal-masculine<hundert[>>]
+1000: <%spellout-cardinal-masculine<tausend[>>]
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{Million}other{Millionen})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{Milliarde}other{Milliarden})$[ >>]
+1000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billion}other{Billionen})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{Billiarde}other{Billiarden})$[ >>]
+1000000000000000000: =#,##0=
+@el
+%spellout-numbering:
+0: =%spellout-cardinal-neuter=
+%spellout-cardinal-neuter:
+-x: μείον >>
+x.x: << κόμμα >>
+0: μηδέν
+1: ένα
+2: δύο
+3: τρία
+4: τέσσερα
+5: πέντε
+6: έξι
+7: επτά
+8: οκτώ
+9: εννέα
+10: δέκα
+11: έντεκα
+12: δώδεκα
+13: δεκα>>
+20: είκοσι[ >>]
+30: τριάντα[ >>]
+40: σαράντα[ >>]
+50: πενήντα[ >>]
+60: εξήντα[ >>]
+70: εβδομήντα[ >>]
+80: ογδόντα[ >>]
+90: ενενήντα[ >>]
+100: εκατό[ν >>]
+200: <%%hundreds-prefix<κόσια[ >>]
+1000: χίλια[ >>]
+2000: <%spellout-cardinal-feminine< χιλιάδες[ >>]
+1000000: <%spellout-cardinal-neuter< $(cardinal,one{εκατομμύριο}other{εκατομμύρια})$[ >>]
+1000000000: <%spellout-cardinal-neuter< $(cardinal,one{δισεκατομμύριο}other{δισεκατομμύρια})$[ >>]
+1000000000000: <%spellout-cardinal-neuter< $(cardinal,one{τρισεκατομμύριο}other{τρισεκατομμύρια})$[ >>]
+1000000000000000: <%spellout-cardinal-neuter< τετράκις $(cardinal,one{εκατομμύριο}other{εκατομμύρια})$[ >>]
+1000000000000000000: =#,##0=
+%%hundreds-prefix:
+1: ε
+2: δια
+3: τρια
+4: τετρα
+5: πεντα
+6: εξα
+7: επτα
+8: οκτα
+9: εννια
+%spellout-cardinal-feminine:
+-x: μείον >>
+x.x: << κόμμα >>
+0: μηδέν
+1: μία
+2: δύο
+3: τρεις
+4: τέσσερις
+5: πέντε
+6: έξι
+7: επτά
+8: οκτώ
+9: εννέα
+10: δέκα
+11: έντεκα
+12: δώδεκα
+13: δεκα>>
+20: είκοσι[ >>]
+30: τριάντα[ >>]
+40: σαράντα[ >>]
+50: πενήντα[ >>]
+60: εξήντα[ >>]
+70: εβδομήντα[ >>]
+80: ογδόντα[ >>]
+90: ενενήντα[ >>]
+100: εκατό[ν >>]
+200: <%%hundreds-prefix<κόσιες[ >>]
+1000: χίλιες[ >>]
+2000: <%spellout-cardinal-feminine< χιλιάδες[ >>]
+1000000: <%spellout-cardinal-neuter< $(cardinal,one{εκατομμύριο}other{εκατομμύρια})$[ >>]
+1000000000: <%spellout-cardinal-neuter< $(cardinal,one{δισεκατομμύριο}other{δισεκατομμύρια})$[ >>]
+1000000000000: <%spellout-cardinal-neuter< $(cardinal,one{τρισεκατομμύριο}other{τρισεκατομμύρια})$[ >>]
+1000000000000000: <%spellout-cardinal-neuter< τετράκις $(cardinal,one{εκατομμύριο}other{εκατομμύρια})$[ >>]
+1000000000000000000: =#,##0=
+@en
+%spellout-numbering-verbose:
+-x: minus >>
+0: =%spellout-cardinal-verbose=
+%spellout-cardinal-verbose:
+-x: minus >>
+x.x: << point >>
+0: =%spellout-numbering=
+100: << hundred[>%%and>]
+1000: << thousand[>%%and>]
+100000/1000: << thousand[>%%commas>]
+1000000: << million[>%%commas>]
+1000000000: << billion[>%%commas>]
+1000000000000: << trillion[>%%commas>]
+1000000000000000: << quadrillion[>%%commas>]
+1000000000000000000: =#,##0=
+%spellout-numbering:
+-x: minus >>
+0: =%spellout-cardinal=
+%%and:
+1: ' and =%spellout-cardinal-verbose=
+100: ' =%spellout-cardinal-verbose=
+%%commas:
+1: ' and =%spellout-cardinal-verbose=
+100: , =%spellout-cardinal-verbose=
+1000: , <%spellout-cardinal-verbose< thousand[>%%commas>]
+1000000: , =%spellout-cardinal-verbose=
+%spellout-cardinal:
+-x: minus >>
+x.x: << point >>
+0: zero
+1: one
+2: two
+3: three
+4: four
+5: five
+6: six
+7: seven
+8: eight
+9: nine
+10: ten
+11: eleven
+12: twelve
+13: thirteen
+14: fourteen
+15: fifteen
+16: sixteen
+17: seventeen
+18: eighteen
+19: nineteen
+20: twenty[->>]
+30: thirty[->>]
+40: forty[->>]
+50: fifty[->>]
+60: sixty[->>]
+70: seventy[->>]
+80: eighty[->>]
+90: ninety[->>]
+100: << hundred[ >>]
+1000: << thousand[ >>]
+1000000: << million[ >>]
+1000000000: << billion[ >>]
+1000000000000: << trillion[ >>]
+1000000000000000: << quadrillion[ >>]
+1000000000000000000: =#,##0=
+@es
+%spellout-numbering:
+-x: menos >>
+x.x: << punto >>
+x,x: << coma >>
+0: cero
+1: uno
+2: dos
+3: tres
+4: cuatro
+5: cinco
+6: seis
+7: siete
+8: ocho
+9: nueve
+10: diez
+11: once
+12: doce
+13: trece
+14: catorce
+15: quince
+16: dieciséis
+17: dieci>>
+20: veinte
+21: veintiuno
+22: veintidós
+23: veintitrés
+24: veinticuatro
+25: veinticinco
+26: veintiséis
+27: veinti>>
+30: treinta[ y >>]
+40: cuarenta[ y >>]
+50: cincuenta[ y >>]
+60: sesenta[ y >>]
+70: setenta[ y >>]
+80: ochenta[ y >>]
+90: noventa[ y >>]
+100: cien
+101: ciento >>
+200: doscientos[ >>]
+300: trescientos[ >>]
+400: cuatrocientos[ >>]
+500: quinientos[ >>]
+600: seiscientos[ >>]
+700: setecientos[ >>]
+800: ochocientos[ >>]
+900: novecientos[ >>]
+1000: mil[ >>]
+2000: <%spellout-cardinal-masculine< mil[ >>]
+1000000: un millón[ >>]
+2000000: <%spellout-cardinal-masculine< millones[ >>]
+1000000000000: un billón[ >>]
+2000000000000: <%spellout-cardinal-masculine< billones[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-masculine:
+-x: menos >>
+x.x: << punto >>
+x,x: << coma >>
+0: cero
+1: un
+2: =%spellout-numbering=
+21: veintiún
+22: =%spellout-numbering=
+30: treinta[ y >>]
+40: cuarenta[ y >>]
+50: cincuenta[ y >>]
+60: sesenta[ y >>]
+70: setenta[ y >>]
+80: ochenta[ y >>]
+90: noventa[ y >>]
+100: cien
+101: ciento >>
+200: doscientos[ >>]
+300: trescientos[ >>]
+400: cuatrocientos[ >>]
+500: quinientos[ >>]
+600: seiscientos[ >>]
+700: setecientos[ >>]
+800: ochocientos[ >>]
+900: novecientos[ >>]
+1000: mil[ >>]
+2000: <%spellout-cardinal-masculine< mil[ >>]
+1000000: un millón[ >>]
+2000000: <%spellout-cardinal-masculine< millones[ >>]
+1000000000000: un billón[ >>]
+2000000000000: <%spellout-cardinal-masculine< billones[ >>]
+1000000000000000000: =#,##0=
+@et
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: miinus >>
+x.x: << koma >>
+0: null
+1: üks
+2: kaks
+3: kolm
+4: neli
+5: viis
+6: kuus
+7: seitse
+8: kaheksa
+9: üheksa
+10: kümme
+11: >>teist
+20: <<kümmend[ >>]
+100: <<sada[ >>]
+1000: << tuhat[ >>]
+1000000: << miljon[ >>]
+2000000: << miljonit[ >>]
+1000000000: << miljard[ >>]
+2000000000: << miljardit[ >>]
+1000000000000: << biljon[ >>]
+2000000000000: << biljonit[ >>]
+1000000000000000: << biljard[ >>]
+2000000000000000: << biljardit[ >>]
+1000000000000000000: =#,##0=
+@fi
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: miinus >>
+x.x: << pilkku >>
+0: nolla
+1: yksi
+2: kaksi
+3: kolme
+4: neljä
+5: viisi
+6: kuusi
+7: seitsemän
+8: kahdeksan
+9: yhdeksän
+10: kymmenen
+11: >>toista
+20: <<kymmentä[>>]
+100: sata[>>]
+200: <<sataa[>>]
+1000: tuhat[>>]
+2000: <<tuhatta[>>]
+1000000: << miljoona[ >>]
+2000000: << miljoonaa[ >>]
+1000000000: << miljardi[ >>]
+2000000000: << miljardia[ >>]
+1000000000000: << biljoona[ >>]
+2000000000000: << biljoonaa[ >>]
+1000000000000000000: =#,##0=
+@fr
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: moins >>
+x.x: << virgule >>
+0: zéro
+1: un
+2: deux
+3: trois
+4: quatre
+5: cinq
+6: six
+7: sept
+8: huit
+9: neuf
+10: dix
+11: onze
+12: douze
+13: treize
+14: quatorze
+15: quinze
+16: seize
+17: dix->>
+20: vingt[->%%et-un>]
+30: trente[->%%et-un>]
+40: quarante[->%%et-un>]
+50: cinquante[->%%et-un>]
+60/20: soixante[->%%et-un>]
+80/20: quatre-vingt[->>|s]
+100: cent[ >>]
+200: << cent[ >>|s]
+1000: mille[ >>]
+2000: <%%spellout-leading< mille[ >>]
+1000000: <%%spellout-leading< $(cardinal,one{million}other{millions})$[ >>]
+1000000000: <%%spellout-leading< $(cardinal,one{milliard}other{milliards})$[ >>]
+1000000000000: <%%spellout-leading< $(cardinal,one{billion}other{billions})$[ >>]
+1000000000000000: <%%spellout-leading< $(cardinal,one{billiard}other{billiards})$[ >>]
+1000000000000000000: =#,##0=
+%%et-un:
+1: et-un
+2: =%spellout-cardinal-masculine=
+11: et-onze
+12: =%spellout-cardinal-masculine=
+%%spellout-leading:
+0: =%spellout-cardinal-masculine=
+80/20: quatre-vingt[->>]
+100: cent[ >>]
+200: << cent[ >>]
+1000: =%spellout-cardinal-masculine=
+@hi
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: ऋण >>
+x.x: << दशमलव >>
+0: शून्य
+1: एक
+2: दो
+3: तीन
+4: चार
+5: पाँच
+6: छह
+7: सात
+8: आठ
+9: नौ
+10: दस
+11: ग्यारह
+12: बारह
+13: तेरह
+14: चौदह
+15: पन्द्रह
+16: सोलह
+17: सत्रह
+18: अठारह
+19: उन्नीस
+20: बीस
+21: इक्कीस
+22: बाईस
+23: तेईस
+24: चौबीस
+25: पच्चीस
+26: छब्बीस
+27: सत्ताईस
+28: अट्ठाईस
+29: उनतीस
+30: तीस
+31: इकतीस
+32: बत्तीस
+33: तैंतीस
+34: चौंतीस
+35: पैंतीस
+36: छत्तीस
+37: सैंतीस
+38: अड़तीस
+39: उनतालीस
+40: चालीस
+41: इकतालीस
+42: बयालीस
+43: तैंतालीस
+44: चौवालीस
+45: पैंतालीस
+46: छियालीस
+47: सैंतालीस
+48: अड़तालीस
+49: उनचास
+50: पचास
+51: इक्यावन
+52: बावन
+53: तिरेपन
+54: चौवन
+55: पचपन
+56: छप्पन
+57: सत्तावन
+58: अट्ठावन
+59: उनसठ
+60: साठ
+61: इकसठ
+62: बासठ
+63: तिरेसठ
+64: चौंसठ
+65: पैंसठ
+66: छियासठ
+67: सड़सठ
+68: अड़सठ
+69: उनहत्तर
+70: सत्तर
+71: इकहत्तर
+72: बहत्तर
+73: तिहत्तर
+74: चौहत्तर
+75: पचहत्तर
+76: छिहत्तर
+77: सतहत्तर
+78: अठहत्तर
+79: उनासी
+80: अस्सी
+81: इक्यासी
+82: बयासी
+83: तिरासी
+84: चौरासी
+85: पचासी
+86: छियासी
+87: सत्तासी
+88: अट्ठासी
+89: नवासी
+90: नब्बे
+91: इक्यानबे
+92: बानबे
+93: तिरानबे
+94: चौरानबे
+95: पंचानबे
+96: छियानबे
+97: सत्तानबे
+98: अट्ठानबे
+99: निन्यानबे
+100: << सौ[ >>]
+1000: << हज़ार[ >>]
+100000: << लाख[ >>]
+10000000: << करोड़[ >>]
+1000000000: << अरब[ >>]
+100000000000: << खरब[ >>]
+1000000000000000000: =#,##,##0=
+@hr
+%spellout-numbering:
+-x: minus >>
+x.x: << zarez >>
+0: =%spellout-cardinal-masculine=
+1000: [tisuću >>|tisuća]
+2000: <%spellout-cardinal-feminine< $(cardinal,one{tisuća}few{tisuće}other{tisuća})$[ >>]
+1000000: milijun[ >>]
+2000000: <%spellout-cardinal-masculine< $(cardinal,one{milijun}few{milijuna}other{milijuna})$[ >>]
+1000000000: milijarda[ >>]
+2000000000: <%spellout-cardinal-feminine< $(cardinal,one{milijarda}few{milijarde}other{milijardi})$[ >>]
+1000000000000: bilijun[ >>]
+2000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilijun}few{bilijuna}other{bilijuna})$[ >>]
+1000000000000000: bilijarda[ >>]
+2000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{bilijarda}few{bilijarde}other{bilijardi})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-masculine:
+-x: minus >>
+x.x: << zarez >>
+0: nula
+1: jedan
+2: dva
+3: tri
+4: četiri
+5: pet
+6: šest
+7: sedam
+8: osam
+9: devet
+10: deset
+11: jedanaest
+12: dvanaest
+13: trinaest
+14: četrnaest
+15: petnaest
+16: šesnaest
+17: sedamnaest
+18: osamnaest
+19: devetnaest
+20: <%%cardinal-prefix-tens<deset[ i >>]
+100: sto[ >>]
+200: <%%cardinal-prefix-hundreds<sto[ >>]
+1000: tisuću[ >>]
+2000: <%spellout-cardinal-feminine< $(cardinal,one{tisuću}few{tisuće}other{tisuća})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milijun}few{milijuna}other{milijuna})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{milijarda}few{milijarde}other{milijardi})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilijun}few{bilijuna}other{bilijuna})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{bilijarda}few{bilijarde}other{bilijardi})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: minus >>
+x.x: << zarez >>
+0: nula
+1: jedna
+2: dvije
+3: =%spellout-cardinal-masculine=
+20: <%%cardinal-prefix-tens<deset[ i >>]
+100: sto[ >>]
+200: <%%cardinal-prefix-hundreds<sto[ >>]
+1000: tisuću[ >>]
+2000: <%spellout-cardinal-feminine< $(cardinal,one{tisuću}few{tisuće}other{tisuća})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milijun}few{milijuna}other{milijuna})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{milijarda}few{milijarde}other{milijardi})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilijun}few{bilijuna}other{bilijuna})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{bilijarda}few{bilijarde}other{bilijardi})$[ >>]
+1000000000000000000: =#,##0=
+%%cardinal-prefix-tens:
+1: jedan
+2: dva
+3: tri
+4: četr
+5: pe
+6: šez
+7: sedam
+8: osam
+9: deve
+10: =%spellout-cardinal-masculine=
+%%cardinal-prefix-hundreds:
+0: =%spellout-cardinal-masculine=
+2: dvje
+3: =%spellout-cardinal-masculine=
+@hu
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: mínusz >>
+x.x: << egész >>
+0: nulla
+1: egy
+2: kettő
+3: három
+4: négy
+5: öt
+6: hat
+7: hét
+8: nyolc
+9: kilenc
+10: tíz
+11: tizen>>
+20: húsz
+21: huszon>>
+30: harminc[>>]
+40: negyven[>>]
+50: ötven[>>]
+60: hatvan[>>]
+70: hetven[>>]
+80: nyolcvan[>>]
+90: kilencven[>>]
+100: száz[>>]
+200: <%%spellout-cardinal-initial<száz[>>]
+1000: ezer[>>]
+2000: <%%spellout-cardinal-initial<ezer[>>]
+1000000: <%%spellout-cardinal-initial<millió[>>]
+1000000000: <%%spellout-cardinal-initial<milliárd[>>]
+1000000000000: <%%spellout-cardinal-initial<billió[>>]
+1000000000000000: <%%spellout-cardinal-initial<billiárd[>>]
+1000000000000000000: =#,##0=
+%%spellout-cardinal-initial:
+1: egy
+2: két
+3: =%spellout-cardinal=
+@id
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: negatif >>
+x.x: << titik >>
+x,x: << koma >>
+0: nol
+1: satu
+2: dua
+3: tiga
+4: empat
+5: lima
+6: enam
+7: tujuh
+8: delapan
+9: sembilan
+10: sepuluh
+11: sebelas
+12: >> belas
+20: << puluh[ >>]
+100: seratus[ >>]
+200: << ratus[ >>]
+1000: seribu[ >>]
+2000: << ribu[ >>]
+1000000: << juta[ >>]
+1000000000: << miliar[ >>]
+1000000000000: << triliun[ >>]
+1000000000000000: << kuadriliun[ >>]
+1000000000000000000: =#,##0.#=
+@it
+%spellout-numbering:
+-x: meno >>
+x.x: << virgola >>
+0: zero
+1: uno
+2: due
+3: tre
+4: quattro
+5: cinque
+6: sei
+7: sette
+8: otto
+9: nove
+10: dieci
+11: undici
+12: dodici
+13: tredici
+14: quattordici
+15: quindici
+16: sedici
+17: diciassette
+18: diciotto
+19: diciannove
+20: vent>%%msco-with-i>
+30: trent>%%msco-with-a>
+40: quarant>%%msco-with-a>
+50: cinquant>%%msco-with-a>
+60: sessant>%%msco-with-a>
+70: settant>%%msco-with-a>
+80: ottant>%%msco-with-a>
+90: novant>%%msco-with-a>
+100: cent>%%msco-with-o>
+200: <<cent>%%msco-with-o>
+1000: mille[>>]
+2000: <%%msc-no-final<mila[>>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milione}other{milioni})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{miliardo}other{miliardi})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilione}other{bilioni})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{biliardo}other{biliardi})$[ >>]
+1000000000000000000: =#,##0=
+%%msco-with-i:
+0: i
+1: uno
+2: idue
+3: itré
+4: i=%spellout-numbering=
+8: otto
+9: inove
+%%msco-with-a:
+0: a
+1: uno
+2: adue
+3: atré
+4: a=%spellout-numbering=
+8: otto
+9: anove
+%%msco-with-o:
+0: o
+1: ouno
+2: odue
+3: otré
+4: o=%spellout-numbering=
+8: otto
+9: o=%spellout-numbering=
+80: =%spellout-numbering=
+90: o=%spellout-numbering=
+%%msc-no-final:
+0: =%spellout-cardinal-masculine=
+20: vent>%%msc-with-i-nofinal>
+30: trent>%%msc-with-a-nofinal>
+40: quarant>%%msc-with-a-nofinal>
+50: cinquant>%%msc-with-a-nofinal>
+60: sessant>%%msc-with-a-nofinal>
+70: settant>%%msc-with-a-nofinal>
+80: ottant>%%msc-with-a-nofinal>
+90: novant>%%msc-with-a-nofinal>
+100: cent>%%msc-with-o-nofinal>
+200: <<cent>%%msc-with-o-nofinal>
+%spellout-cardinal-masculine:
+-x: meno >>
+x.x: << virgola >>
+0: zero
+1: un
+2: =%spellout-numbering=
+20: vent>%%msc-with-i>
+30: trent>%%msc-with-a>
+40: quarant>%%msc-with-a>
+50: cinquant>%%msc-with-a>
+60: sessant>%%msc-with-a>
+70: settant>%%msc-with-a>
+80: ottant>%%msc-with-a>
+90: novant>%%msc-with-a>
+100: cent>%%msco-with-o>
+200: <<cent>%%msco-with-o>
+1000: mille[>>]
+2000: <%%msc-no-final<mila[>>]
+1000000: << $(cardinal,one{milione}other{milioni})$[ >>]
+1000000000: << $(cardinal,one{miliardo}other{miliardi})$[ >>]
+1000000000000: << $(cardinal,one{bilione}other{bilioni})$[ >>]
+1000000000000000: << $(cardinal,one{biliardo}other{biliardi})$[ >>]
+1000000000000000000: =#,##0=
+%%msc-with-i-nofinal:
+0: =%%msc-with-i=
+3: itre
+4: =%%msc-with-i=
+%%msc-with-a-nofinal:
+0: =%%msc-with-a=
+3: atre
+4: =%%msc-with-a=
+%%msc-with-o-nofinal:
+0: =%%msco-with-o=
+3: otre
+4: =%%msco-with-o=
+%%msc-with-i:
+0: i
+1: un
+2: =%%msco-with-i=
+%%msc-with-a:
+0: a
+1: un
+2: =%%msco-with-a=
+@ja
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: マイナス>>
+x.x: <<点>>>
+0: 零
+1: 一
+2: 二
+3: 三
+4: 四
+5: 五
+6: 六
+7: 七
+8: 八
+9: 九
+10: 十[>>]
+20: <<十[>>]
+100: 百[>>]
+200: <<百[>>]
+1000: 千[>>]
+2000: <<千[>>]
+10000: <<万[>>]
+100000000: <<億[>>]
+1000000000000: <<兆[>>]
+10000000000000000: <<京[>>]
+1000000000000000000: =#,##0=
+@ko
+%spellout-numbering:
+0.x: <%spellout-cardinal-sinokorean<점>>>
+x.x: <<점>>>
+0: 공
+1: =%spellout-cardinal-sinokorean=
+%spellout-cardinal-sinokorean:
+-x: 마이너스 >>
+x.x: <<점>>>
+0: 영
+1: 일
+2: 이
+3: 삼
+4: 사
+5: 오
+6: 육
+7: 칠
+8: 팔
+9: 구
+10: 십[>>]
+20: <<십[>>]
+100: 백[>>]
+200: <<백[>>]
+1000: 천[>>]
+2000: <<천[>>]
+10000: 만[ >>]
+20000: <<만[ >>]
+100000000: <<억[ >>]
+1000000000000: <<조[ >>]
+10000000000000000: <<경[ >>]
+1000000000000000000: =#,##0=
+@lt
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: mīnus >>
+x.x: [<< ir ]>%%fractions-feminine>
+0: nulis
+1: vienas
+2: du
+3: trys
+4: =%%spellout-cardinal-stem-few=i
+10: dešimt
+11: =%%spellout-cardinal-stem-few=a
+20: <%spellout-cardinal-feminine-accusative<dešimt[ >>]
+100: šimtas[ >>]
+200: <%spellout-cardinal-masculine< šimtai[ >>]
+1000: tūkstantis[ >>]
+2000: <%spellout-cardinal-masculine< $(cardinal,one{tūkstantis}few{tūkstančiai}other{tūkstančių})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milijonas}few{milijonai}other{milijonų})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{milijardas}few{milijardai}other{milijardų})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{trilijonas}few{trilijonai}other{trilijonų})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{kvadrilijonas}few{kvadrilijonai}other{kvadrilijonų})$[ >>]
+1000000000000000000: =#,##0=
+%%fractions-feminine:
+10: <%spellout-cardinal-feminine< $(cardinal,one{dešimtosio}other{dešimtosios})$
+100: <%spellout-cardinal-feminine< $(cardinal,one{šimtosio}other{šimtosios})$
+1000: <%spellout-cardinal-feminine< $(cardinal,one{tūkstantosio}other{tūkstantosios})$
+10000: <%spellout-cardinal-feminine< $(cardinal,one{dešimttūkstantosio}other{dešimttūkstantosios})$
+100000: <%spellout-cardinal-feminine< $(cardinal,one{šimtatūkstantosio}other{šimtatūkstantosios})$
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{milijonosio}other{milijonosios})$
+10000000: <%spellout-cardinal-feminine< $(cardinal,one{dešimtmilijonosio}other{dešimtmilijonosios})$
+100000000: <%spellout-cardinal-feminine< $(cardinal,one{šimtamilijonosio}other{šimtamilijonosios})$
+1000000000: <0<
+%%spellout-cardinal-stem-few:
+0: 0
+1: 1
+2: 2
+3: 3
+4: ketur
+5: penk
+6: šeš
+7: septyn
+8: aštuon
+9: devyn
+10: 10
+11: vienuolik
+12: dvylik
+13: trylik
+14: keturiolik
+15: penkiolik
+16: šešiolik
+17: septyniolik
+18: aštuoniolik
+19: devyniolik
+20: =%spellout-cardinal-masculine=
+%spellout-cardinal-feminine-accusative:
+-x: mīnus >>
+x.x: [<< ir ]>%%fractions-feminine-accusative>
+0: nulis
+1: vieną
+2: dvi
+3: tris
+4: =%%spellout-cardinal-stem-few=ias
+10: dešimt
+11: =%%spellout-cardinal-stem-few=ą
+20: <%spellout-cardinal-feminine-accusative<dešimt[ >>]
+100: šimtas[ >>]
+200: <%spellout-cardinal-masculine< šimtai[ >>]
+1000: tūkstantis[ >>]
+2000: <%spellout-cardinal-masculine< $(cardinal,one{tūkstantis}few{tūkstančiai}other{tūkstančių})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milijonas}few{milijonai}other{milijonų})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{milijardas}few{milijardai}other{milijardų})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{trilijonas}few{trilijonai}other{trilijonų})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{kvadrilijonas}few{kvadrilijonai}other{kvadrilijonų})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: mīnus >>
+x.x: [<< ir ]>%%fractions-feminine>
+0: nulis
+1: viena
+2: dvi
+3: trys
+4: =%%spellout-cardinal-stem-few=ios
+10: dešimt
+11: =%%spellout-cardinal-stem-few=a
+20: <%spellout-cardinal-feminine-accusative<dešimt[ >>]
+100: šimtas[ >>]
+200: <%spellout-cardinal-masculine< šimtai[ >>]
+1000: tūkstantis[ >>]
+2000: <%spellout-cardinal-masculine< $(cardinal,one{tūkstantis}few{tūkstančiai}other{tūkstančių})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milijonas}few{milijonai}other{milijonų})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{milijardas}few{milijardai}other{milijardų})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{trilijonas}few{trilijonai}other{trilijonų})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{kvadrilijonas}few{kvadrilijonai}other{kvadrilijonų})$[ >>]
+1000000000000000000: =#,##0=
+%%fractions-feminine-accusative:
+10: <%spellout-cardinal-feminine-accusative< $(cardinal,one{dešimtąsias}other{dešimtąsias})$
+100: <%spellout-cardinal-feminine-accusative< $(cardinal,one{šimtąsias}other{šimtąsias})$
+1000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{tūkstantąsias}other{tūkstantąsias})$
+10000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{dešimttūkstantąsias}other{dešimttūkstantąsias})$
+100000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{šimtatūkstantąsias}other{šimtatūkstantąsias})$
+1000000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{milijonąsias}other{milijonąsias})$
+10000000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{dešimtmilijonąsias}other{dešimtmilijonąsias})$
+100000000: <%spellout-cardinal-feminine-accusative< $(cardinal,one{šimtamilijonąsias}other{šimtamilijonąsias})$
+1000000000: <0<
+@lv
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: mīnus >>
+x.x: << komats >>
+0: nulle
+1: viens
+2: divi
+3: trīs
+4: četri
+5: pieci
+6: seši
+7: septiņi
+8: astoņi
+9: deviņi
+10: desmit
+11: >%%spellout-prefixed>padsmit
+20: <%%spellout-prefixed<desmit[ >>]
+100: simt[ >>]
+200: <%%spellout-prefixed<simt[ >>]
+1000: tūkstoš[ >>]
+2000: <%%spellout-prefixed<tūkstoš[ >>]
+10000/1000: <%spellout-cardinal-masculine< tūkstoši[ >>]
+1000000: viens miljons[ >>]
+2000000: <%spellout-cardinal-masculine< miljoni[ >>]
+1000000000: viens miljards[ >>]
+2000000000: <%spellout-cardinal-masculine< miljardi[ >>]
+1000000000000: viens biljons[ >>]
+2000000000000: <%spellout-cardinal-masculine< biljoni[ >>]
+1000000000000000: viens biljards[ >>]
+2000000000000000: <%spellout-cardinal-masculine< biljardi[ >>]
+1000000000000000000: =#,##0=
+%%spellout-prefixed:
+0: ERROR
+1: vien
+2: div
+3: trīs
+4: četr
+5: piec
+6: seš
+7: septiņ
+8: astoņ
+9: deviņ
+10: ERROR
+@nl
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: min >>
+x.x: << komma >>
+0: nul
+1: een
+2: twee
+3: drie
+4: vier
+5: vijf
+6: zes
+7: zeven
+8: acht
+9: negen
+10: tien
+11: elf
+12: twaalf
+13: dertien
+14: veertien
+15: vijftien
+16: zestien
+17: zeventien
+18: achttien
+19: negentien
+20: [>%%number-en>]twintig
+30: [>%%number-en>]dertig
+40: [>%%number-en>]veertig
+50: [>%%number-en>]vijftig
+60: [>%%number-en>]zestig
+70: [>%%number-en>]zeventig
+80: [>%%number-en>]tachtig
+90: [>%%number-en>]negentig
+100: honderd[>>]
+200: <<honderd[>>]
+1000: duizend[>>]
+2000: <<duizend[>>]
+100000/1000: <<duizend[>>]
+1000000: << miljoen[ >>]
+1000000000: << miljard[ >>]
+1000000000000: << biljoen[ >>]
+1000000000000000: << biljard[ >>]
+1000000000000000000: =#,##0=
+%%number-en:
+1: eenen
+2: tweeën
+3: drieën
+4: =%spellout-cardinal=en
+@pl
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: minus >>
+x.x: <%spellout-cardinal-masculine< przecinek >%%spellout-fraction>
+0: zero
+1: jeden
+2: dwa
+3: trzy
+4: cztery
+5: pięć
+6: sześć
+7: siedem
+8: osiem
+9: dziewięć
+10: dziesięć
+11: jedenaście
+12: dwanaście
+13: trzynaście
+14: czternaście
+15: piętnaście
+16: szesnaście
+17: siedemnaście
+18: osiemnaście
+19: dziewiętnaście
+20: <%%spellout-cardinal-tens<[ >>]
+100: sto[ >>]
+200: dwieście[ >>]
+300: <%spellout-cardinal-feminine<sta[ >>]
+500: <%spellout-cardinal-feminine<set[ >>]
+1000: tysiąc[ >>]
+2000: << $(cardinal,few{tysiące}other{tysięcy})$[ >>]
+1000000: milion[ >>]
+2000000: << $(cardinal,few{miliony}other{milionów})$[ >>]
+1000000000: miliard[ >>]
+2000000000: << $(cardinal,few{miliardy}other{miliardów})$[ >>]
+1000000000000: bilion[ >>]
+2000000000000: << $(cardinal,few{biliony}other{bilionów})$[ >>]
+1000000000000000: biliard[ >>]
+2000000000000000: << $(cardinal,few{biliardy}other{biliardów})$[ >>]
+1000000000000000000: =#,##0=
+%%spellout-fraction:
+10: <%spellout-cardinal-masculine<<
+100: <%spellout-cardinal-masculine<<
+1000: <%spellout-cardinal-masculine<<
+10000: <%%spellout-fraction-digits<<
+100000: <%%spellout-fraction-digits<<
+1000000: <%%spellout-fraction-digits<<
+10000000: <%%spellout-fraction-digits<<
+100000000: <%%spellout-fraction-digits<<
+1000000000: <%%spellout-fraction-digits<<
+10000000000: <0<
+%%spellout-cardinal-tens:
+1: dziesięć
+2: dwadzieścia
+3: trzydzieści
+4: czterdzieści
+5: pięćdziesiąt
+6: sześćdziesiąt
+7: siedemdziesiąt
+8: osiemdziesiąt
+9: dziewięćdziesiąt
+%spellout-cardinal-feminine:
+-x: minus >>
+x.x: <%spellout-cardinal-feminine< przecinek >%%spellout-fraction>
+0: zero
+1: jedna
+2: dwie
+3: trzy
+4: cztery
+5: pięć
+6: sześć
+7: siedem
+8: osiem
+9: dziewięć
+10: dziesięć
+11: jedenaście
+12: dwanaście
+13: trzynaście
+14: czternaście
+15: piętnaście
+16: szesnaście
+17: siedemnaście
+18: osiemnaście
+19: dziewiętnaście
+20: <%%spellout-cardinal-tens<[ >%%spellout-cardinal-feminine-ones>]
+100: sto[ >%%spellout-cardinal-feminine-ones>]
+200: dwieście[ >%%spellout-cardinal-feminine-ones>]
+300: <%spellout-cardinal-feminine<sta[ >%%spellout-cardinal-feminine-ones>]
+500: <%spellout-cardinal-feminine<set[ >%%spellout-cardinal-feminine-ones>]
+1000: tysiąc[ >%%spellout-cardinal-feminine-ones>]
+2000: <%spellout-cardinal-masculine< $(cardinal,few{tysiące}other{tysięcy})$[ >%%spellout-cardinal-feminine-ones>]
+1000000: milion[ >%%spellout-cardinal-feminine-ones>]
+2000000: <%spellout-cardinal-masculine< $(cardinal,few{miliony}other{milionów})$[ >%%spellout-cardinal-feminine-ones>]
+1000000000: miliard[ >>]
+2000000000: <%spellout-cardinal-masculine< $(cardinal,few{miliardy}other{miliardów})$[ >%%spellout-cardinal-feminine-ones>]
+1000000000000: bilion[ >>]
+2000000000000: <%spellout-cardinal-masculine< $(cardinal,few{biliony}other{bilionów})$[ >%%spellout-cardinal-feminine-ones>]
+1000000000000000: biliard[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000000000000000: <%spellout-cardinal-masculine< $(cardinal,few{biliardy}other{biliardów})$[ >%%spellout-cardinal-feminine-ones>]
+1000000000000000000: =#,##0=
+%%spellout-fraction-digits:
+0: =%spellout-cardinal-masculine=
+10: << >>
+%%spellout-cardinal-feminine-ones:
+1: jeden
+2: =%spellout-cardinal-feminine=
+%%spellout-cardinal-masculine-genitive-ones:
+1: jeden
+2: =%spellout-cardinal-masculine-genitive=
+%spellout-cardinal-masculine-genitive:
+-x: minus >>
+x.x: <%spellout-cardinal-masculine-genitive< przecinek >>
+0: zera
+1: jednego
+2: dwóch
+3: trzech
+4: czterech
+5: pięciu
+6: sześciu
+7: siedmiu
+8: ośmiu
+9: dziewięciu
+10: dziesięciu
+11: jedenastu
+12: dwunastu
+13: trzynastu
+14: czternastu
+15: piętnastu
+16: szesnastu
+17: siedemnastu
+18: osiemnastu
+19: dziewiętnastu
+20: <%%spellout-cardinal-genitive-tens<[ >%%spellout-cardinal-masculine-genitive-ones>]
+100: stu[ >%%spellout-cardinal-masculine-genitive-ones>]
+200: dwustu[ >%%spellout-cardinal-masculine-genitive-ones>]
+300: <%spellout-cardinal-feminine<stu[ >%%spellout-cardinal-masculine-genitive-ones>]
+500: <%spellout-cardinal-feminine-genitive<set[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000: tysiąca[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000: << tysięcy[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000000: miliona[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000000: << milionów[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000000000: miliarda[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000000000: << miliardów[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000000000000: biliona[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000000000000: << bilionów[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000000000000000: biliarda[ >%%spellout-cardinal-masculine-genitive-ones>]
+2000000000000000: << biliardów[ >%%spellout-cardinal-masculine-genitive-ones>]
+1000000000000000000: =#,##0=
+%%spellout-cardinal-genitive-tens:
+1: dziesięciu
+2: dwudziestu
+3: trzydziestu
+4: czterdziestu
+5: pięćdziesięciu
+6: sześćdziesięciu
+7: siedemdziesięciu
+8: osiemdziesięciu
+9: dziewięćdziesięciu
+%spellout-cardinal-feminine-genitive:
+-x: minus >>
+x.x: <%spellout-cardinal-feminine-genitive< przecinek >>
+0: zera
+1: jednej
+2: =%spellout-cardinal-masculine-genitive=
+@pt
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: menos >>
+x.x: << vírgula >>
+0: zero
+1: um
+2: dois
+3: três
+4: quatro
+5: cinco
+6: seis
+7: sete
+8: oito
+9: nove
+10: dez
+11: onze
+12: doze
+13: treze
+14: catorze
+15: quinze
+16: dezesseis
+17: dezessete
+18: dezoito
+19: dezenove
+20: vinte[ e >>]
+30: trinta[ e >>]
+40: quarenta[ e >>]
+50: cinquenta[ e >>]
+60: sessenta[ e >>]
+70: setenta[ e >>]
+80: oitenta[ e >>]
+90: noventa[ e >>]
+100: cem
+101: cento e >>
+200: duzentos[ e >>]
+300: trezentos[ e >>]
+400: quatrocentos[ e >>]
+500: quinhentos[ e >>]
+600: seiscentos[ e >>]
+700: setecentos[ e >>]
+800: oitocentos[ e >>]
+900: novecentos[ e >>]
+1000: mil[>%%spellout-cardinal-masculine-with-e>]
+2000: << mil[>%%spellout-cardinal-masculine-with-e>]
+1000000: << $(cardinal,one{milhão}other{milhões})$[>%%spellout-cardinal-masculine-with-e>]
+1000000000: << $(cardinal,one{bilhão}other{bilhões})$[>%%spellout-cardinal-masculine-with-e>]
+1000000000000: << $(cardinal,one{trilhão}other{trilhões})$[>%%spellout-cardinal-masculine-with-e>]
+1000000000000000: << $(cardinal,one{quatrilhão}other{quatrilhões})$[>%%spellout-cardinal-masculine-with-e>]
+1000000000000000000: =#,##0=
+%%spellout-cardinal-masculine-with-e:
+0: ' e =%spellout-cardinal-masculine=
+100: >%%optional-e>=%spellout-cardinal-masculine=
+%%optional-e:
+0: ' e 
+1: ' 
+@ro
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: minus >>
+x.x: << virgulă >>
+0: zero
+1: unu
+2: doi
+3: trei
+4: patru
+5: cinci
+6: șase
+7: șapte
+8: opt
+9: nouă
+10: zece
+11: unsprezece
+12: >>sprezece
+14: paisprezece
+15: >>sprezece
+16: șaisprezece
+17: >>sprezece
+20: <%spellout-cardinal-feminine<zeci[ și >>]
+100: o sută[ >>]
+200: <%spellout-cardinal-feminine< sute[ >>]
+1000: o mie[ >>]
+2000: <%spellout-cardinal-feminine< mii[ >>]
+20000/1000: <%spellout-cardinal-feminine< de mii[ >>]
+1000000: un milion[ >>]
+2000000: <%spellout-cardinal-neuter< milioane[ >>]
+20000000/1000: <%spellout-cardinal-neuter< de milioane[ >>]
+1000000000: un miliard[ >>]
+2000000000: <%spellout-cardinal-neuter< miliarde[ >>]
+20000000000/1000: <%spellout-cardinal-neuter< de miliarde[ >>]
+1000000000000: un bilion[ >>]
+2000000000000: <%spellout-cardinal-neuter< bilioane[ >>]
+20000000000000/1000: <%spellout-cardinal-neuter< de bilioane[ >>]
+1000000000000000: un biliard[ >>]
+2000000000000000: <%spellout-cardinal-neuter< biliarde[ >>]
+20000000000000000/1000: <%spellout-cardinal-neuter< de biliarde[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: minus >>
+x.x: << virgulă >>
+0: zero
+1: una
+2: două
+3: =%spellout-cardinal-masculine=
+12: >>sprezece
+14: paisprezece
+15: >>sprezece
+16: șaisprezece
+17: >>sprezece
+20: <<zeci[ și >>]
+100: o sută[ >>]
+200: << sute[ >>]
+1000: o mie[ >>]
+2000: << mii[ >>]
+20000/1000: << de mii[ >>]
+1000000: un milion[ >>]
+2000000: <%spellout-cardinal-neuter< milioane[ >>]
+20000000/1000: <%spellout-cardinal-neuter< de milioane[ >>]
+1000000000: un miliard[ >>]
+2000000000: <%spellout-cardinal-neuter< miliarde[ >>]
+20000000000/1000: <%spellout-cardinal-neuter< de miliarde[ >>]
+1000000000000: un bilion[ >>]
+2000000000000: <%spellout-cardinal-neuter< bilioane[ >>]
+20000000000000/1000: <%spellout-cardinal-neuter< de bilioane[ >>]
+1000000000000000: un biliard[ >>]
+2000000000000000: <%spellout-cardinal-neuter< biliarde[ >>]
+20000000000000000/1000: <%spellout-cardinal-neuter< de biliarde[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-neuter:
+-x: minus >>
+x.x: << virgulă >>
+0: zero
+1: un
+2: =%spellout-cardinal-feminine=
+20: <%spellout-cardinal-feminine<zeci[ și >>]
+100: una sută[ >>]
+200: <%spellout-cardinal-feminine< sute[ >>]
+1000: una mie[ >>]
+2000: <%spellout-cardinal-feminine< mii[ >>]
+20000/1000: <%spellout-cardinal-feminine< de mii[ >>]
+1000000: un milion[ >>]
+2000000: <%spellout-cardinal-neuter< milioane[ >>]
+20000000/1000: <%spellout-cardinal-neuter< de milioane[ >>]
+1000000000: un miliard[ >>]
+2000000000: <%spellout-cardinal-neuter< miliarde[ >>]
+20000000000/1000: <%spellout-cardinal-neuter< de miliarde[ >>]
+1000000000000: un bilion[ >>]
+2000000000000: <%spellout-cardinal-neuter< bilioane[ >>]
+20000000000000/1000: <%spellout-cardinal-neuter< de bilioane[ >>]
+1000000000000000: un biliard[ >>]
+2000000000000000: <%spellout-cardinal-neuter< biliarde[ >>]
+20000000000000000/1000: <%spellout-cardinal-neuter< de biliarde[ >>]
+1000000000000000000: =#,##0=
+@ru
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: минус >>
+x.x: =%spellout-cardinal-feminine=
+0: ноль
+1: один
+2: два
+3: три
+4: четыре
+5: пять
+6: шесть
+7: семь
+8: восемь
+9: девять
+10: десять
+11: одиннадцать
+12: двенадцать
+13: тринадцать
+14: четырнадцать
+15: пятнадцать
+16: шестнадцать
+17: семнадцать
+18: восемнадцать
+19: девятнадцать
+20: двадцать[ >>]
+30: тридцать[ >>]
+40: сорок[ >>]
+50: пятьдесят[ >>]
+60: шестьдесят[ >>]
+70: семьдесят[ >>]
+80: восемьдесят[ >>]
+90: девяносто[ >>]
+100: сто[ >>]
+200: <%spellout-cardinal-feminine<сти[ >>]
+300: <%spellout-cardinal-feminine<ста[ >>]
+500: <%spellout-cardinal-feminine<сот[ >>]
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тысяча}few{тысячи}other{тысяч})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{миллион}few{миллиона}other{миллионов})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{миллиард}few{миллиарда}other{миллиардов})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{триллион}few{триллиона}other{триллионов})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{квадриллион}few{квадриллиона}other{квадриллионов})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: минус >>
+x.x: [<< $(cardinal,one{целая}other{целых})$ ]>%%fractions-feminine>
+0: ноль
+1: одна
+2: две
+3: =%spellout-cardinal-masculine=
+20: двадцать[ >>]
+30: тридцать[ >>]
+40: сорок[ >>]
+50: пятьдесят[ >>]
+60: шестьдесят[ >>]
+70: семьдесят[ >>]
+80: восемьдесят[ >>]
+90: девяносто[ >>]
+100: сто[ >>]
+200: <%spellout-cardinal-feminine<сти[ >>]
+300: <%spellout-cardinal-feminine<ста[ >>]
+500: <%spellout-cardinal-feminine<сот[ >>]
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тысяча}few{тысячи}other{тысяч})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{миллион}few{миллиона}other{миллионов})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{миллиард}few{миллиарда}other{миллиардов})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{триллион}few{триллиона}other{триллионов})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{квадриллион}few{квадриллиона}other{квадриллионов})$[ >>]
+1000000000000000000: =#,##0=
+%%fractions-feminine:
+10: <%spellout-cardinal-feminine< $(cardinal,one{десятая}other{десятых})$
+100: <%spellout-cardinal-feminine< $(cardinal,one{сотая}other{сотых})$
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тысячная}other{тысячных})$
+10000: <%spellout-cardinal-feminine< $(cardinal,one{десятитысячная}other{десятитысячных})$
+100000: <%spellout-cardinal-feminine< $(cardinal,one{стотысячная}other{стотысячных})$
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{миллионная}other{миллионных})$
+10000000: <%spellout-cardinal-feminine< $(cardinal,one{десятимиллионная}other{десятимиллионных})$
+100000000: <%spellout-cardinal-feminine< $(cardinal,one{стомиллионная}other{стомиллионных})$
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{миллиардная}other{миллиардных})$
+10000000000: <%spellout-cardinal-feminine< $(cardinal,one{десятимиллиардная}other{десятимиллиардных})$
+100000000000: <%spellout-cardinal-feminine< $(cardinal,one{стомиллиардная}other{стомиллиардных})$
+1000000000000: <0<
+@sk
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: mínus >>
+x.x: << čiarka >>
+0: nula
+1: jeden
+2: dva
+3: tri
+4: štyri
+5: päť
+6: šesť
+7: sedem
+8: osem
+9: deväť
+10: desať
+11: jedenásť
+12: dvanásť
+13: trinásť
+14: štrnásť
+15: pätnásť
+16: šestnásť
+17: sedemnásť
+18: osemnásť
+19: devätnásť
+20: dvadsať[>>]
+30: tridsať[>>]
+40: štyridsať[>>]
+50: <<desiat[>>]
+100: sto[ >>]
+200: <%spellout-cardinal-feminine<sto[ >>]
+1000: tisíc[ >>]
+2000: <%spellout-cardinal-feminine< $(cardinal,one{tisíc}few{tisíce}other{tisíc})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milión}few{milióny}other{miliónov})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{miliarda}few{miliardy}other{miliárd})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilión}few{bilióny}other{biliónov})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{biliarda}few{biliardy}other{biliárd})$[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-feminine:
+-x: mínus >>
+x.x: << čiarka >>
+0: nula
+1: jedna
+2: dve
+3: =%spellout-cardinal-masculine=
+20: dvadsať[>>]
+30: tridsať[>>]
+40: štyridsať[>>]
+50: <<desiat[>>]
+100: sto[ >>]
+200: <%spellout-cardinal-feminine<sto[ >>]
+1000: tisíc[ >>]
+2000: <%spellout-cardinal-feminine< $(cardinal,one{tisíc}few{tisíce}other{tisíc})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{milión}few{milióny}other{miliónov})$[ >>]
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{miliarda}few{miliardy}other{miliárd})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{bilión}few{bilióny}other{biliónov})$[ >>]
+1000000000000000: <%spellout-cardinal-feminine< $(cardinal,one{biliarda}few{biliardy}other{biliárd})$[ >>]
+1000000000000000000: =#,##0=
+@sl
+%spellout-numbering:
+0: =%spellout-cardinal-feminine-accusative=
+%spellout-cardinal-feminine-accusative:
+-x: minus >>
+x.x: <%spellout-cardinal-feminine-accusative< $(cardinal,one{cela}two{celi}few{cele}other{cele})$ >>
+0: nič
+1: eno
+2: dve
+3: =%spellout-cardinal-masculine-accusative=
+20: [>%spellout-cardinal-masculine-accusative>in]dvajset
+30: [>%spellout-cardinal-masculine-accusative>in]trideset
+40: [>%spellout-cardinal-masculine-accusative>in]štirideset
+50: [>%spellout-cardinal-masculine-accusative>in]petdeset
+60: [>%spellout-cardinal-masculine-accusative>in]šestdeset
+70: [>%spellout-cardinal-masculine-accusative>in]sedemdeset
+80: [>%spellout-cardinal-masculine-accusative>in]osemdeset
+90: [>%spellout-cardinal-masculine-accusative>in]devetdeset
+100: sto[ >>]
+200: <%spellout-cardinal-feminine-accusative<sto[ >>]
+1000: tisoč[ >>]
+2000: <%spellout-cardinal-masculine-accusative< tisoč[ >>]
+1000000: [milijon >>|en milijon]
+2000000: [<%spellout-cardinal-masculine-accusative< $(cardinal,one{milijon}two{milijona}few{milijone}other{milijonov})$ >>|<%spellout-cardinal-masculine-accusative< milijona]
+1000000000: [milijarda >>|eno milijardo]
+2000000000: [<%spellout-cardinal-feminine-accusative< $(cardinal,one{milijarda}two{milijardi}few{milijarde}other{milijard})$ >>|<< milijardi]
+1000000000000: [bilijon >>|en bilijon]
+2000000000000: [<%spellout-cardinal-masculine-accusative< $(cardinal,one{bilijon}two{bilijona}few{bilijone}other{bilijonov})$ >>|<%spellout-cardinal-masculine-accusative< bilijona]
+1000000000000000: [bilijarda >>|eno bilijardo]
+2000000000000000: [<%spellout-cardinal-feminine-accusative< $(cardinal,one{bilijarda}two{bilijardi}few{bilijarde}other{bilijard})$ >>|<< bilijardi]
+1000000000000000000: =#,##0=
+%spellout-cardinal-masculine-accusative:
+-x: minus >>
+x.x: <%spellout-cardinal-feminine-accusative< $(cardinal,one{cela}two{celi}few{cele}other{cele})$ >>
+0: nič
+1: enega
+2: dva
+3: tri
+4: štiri
+5: pet
+6: šest
+7: sedem
+8: osem
+9: devet
+10: deset
+11: enajst
+12: dvanajst
+13: trinajst
+14: štirinajst
+15: petnajst
+16: šestnajst
+17: sedemnajst
+18: osemnajst
+19: devetnajst
+20: [>>in]dvajset
+30: [>>in]trideset
+40: [>>in]štirideset
+50: [>>in]petdeset
+60: [>>in]šestdeset
+70: [>>in]sedemdeset
+80: [>>in]osemdeset
+90: [>>in]devetdeset
+100: sto[ >>]
+200: <%spellout-cardinal-feminine-accusative<sto[ >>]
+1000: tisoč[ >>]
+2000: <%spellout-cardinal-masculine-accusative< tisoč[ >>]
+1000000: [milijon >>|en milijon]
+2000000: [<%spellout-cardinal-masculine-accusative< $(cardinal,one{milijon}two{milijona}few{milijone}other{milijonov})$ >>|<< milijona]
+1000000000: [milijarda >>|eno milijardo]
+2000000000: [<%spellout-cardinal-feminine-accusative< $(cardinal,one{milijarda}two{milijardi}few{milijarde}other{milijard})$ >>|<< milijardi]
+1000000000000: [bilijon >>|en bilijon]
+2000000000000: [<%spellout-cardinal-masculine-accusative< $(cardinal,one{bilijon}two{bilijona}few{bilijone}other{bilijonov})$ >>|<< bilijona]
+1000000000000000: [bilijarda >>|eno bilijardo]
+2000000000000000: [<%spellout-cardinal-feminine-accusative< $(cardinal,one{bilijarda}two{bilijardi}few{bilijarde}other{bilijard})$ >>|<< bilijardi]
+1000000000000000000: =#,##0=
+@sv
+%spellout-numbering:
+-x: minus >>
+x.x: << komma >>
+0: noll
+1: ett
+2: två
+3: tre
+4: fyra
+5: fem
+6: sex
+7: sju
+8: åtta
+9: nio
+10: tio
+11: elva
+12: tolv
+13: tretton
+14: fjorton
+15: femton
+16: sexton
+17: sjutton
+18: arton
+19: nitton
+20: tjugo[>>]
+30: trettio[>>]
+40: fyrtio[>>]
+50: femtio[>>]
+60: sextio[>>]
+70: sjuttio[>>]
+80: åttio[>>]
+90: nittio[>>]
+100: <%spellout-numbering<hundra[>>]
+1000: <%%spellout-numbering-t<tusen[ >>]
+1000000: en miljon[ >>]
+2000000: <%spellout-cardinal-reale< miljoner[ >>]
+1000000000: en miljard[ >>]
+2000000000: <%spellout-cardinal-reale< miljarder[ >>]
+1000000000000: en biljon[ >>]
+2000000000000: <%spellout-cardinal-reale< biljoner[ >>]
+1000000000000000: en biljard[ >>]
+2000000000000000: <%spellout-cardinal-reale< biljarder[ >>]
+1000000000000000000: =#,##0=
+%%spellout-numbering-t:
+1: et
+2: två
+3: tre
+4: fyra
+5: fem
+6: sex
+7: sju
+8: åtta
+9: nio
+10: tio
+11: elva
+12: tolv
+13: tretton
+14: fjorton
+15: femton
+16: sexton
+17: sjutton
+18: arton
+19: nitton
+20: tjugo[>>]
+30: trettio[>>]
+40: fyrtio[>>]
+50: femtio[>>]
+60: sextio[>>]
+70: sjuttio[>>]
+80: åttio[>>]
+90: nittio[>>]
+100: <%spellout-numbering<hundra[>>]
+1000: ERROR
+%spellout-cardinal-reale:
+-x: minus >>
+x.x: << komma >>
+0: noll
+1: en
+2: =%spellout-numbering=
+20: tjugo[>>]
+30: trettio[>>]
+40: fyrtio[>>]
+50: femtio[>>]
+60: sextio[>>]
+70: sjuttio[>>]
+80: åttio[>>]
+90: nittio[>>]
+100: <%spellout-cardinal-neuter<hundra[>>]
+1000: ettusen[ >>]
+2000: <%spellout-cardinal-reale<tusen[ >>]
+1000000: en miljon[ >>]
+2000000: <%spellout-cardinal-reale< miljoner[ >>]
+1000000000: en miljard[ >>]
+2000000000: <%spellout-cardinal-reale< miljarder[ >>]
+1000000000000: en biljon[ >>]
+2000000000000: <%spellout-cardinal-reale< biljoner[ >>]
+1000000000000000: en biljard[ >>]
+2000000000000000: <%spellout-cardinal-reale< biljarder[ >>]
+1000000000000000000: =#,##0=
+%spellout-cardinal-neuter:
+0: =%spellout-numbering=
+@tr
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: eksi >>
+x.x: << virgül >>
+0: sıfır
+1: bir
+2: iki
+3: üç
+4: dört
+5: beş
+6: altı
+7: yedi
+8: sekiz
+9: dokuz
+10: on[ >>]
+20: yirmi[ >>]
+30: otuz[ >>]
+40: kırk[ >>]
+50: elli[ >>]
+60: altmış[ >>]
+70: yetmiş[ >>]
+80: seksen[ >>]
+90: doksan[ >>]
+100: yüz[ >>]
+200: << yüz[ >>]
+1000: bin[ >>]
+2000: << bin[ >>]
+1000000: << milyon[ >>]
+1000000000: << milyar[ >>]
+1000000000000: << trilyon[ >>]
+1000000000000000: << katrilyon[ >>]
+1000000000000000000: =#,##0=
+@uk
+%spellout-numbering:
+0: =%spellout-cardinal-masculine=
+%spellout-cardinal-masculine:
+-x: мінус >>
+0.x: >%%fractions-feminine>
+x.x: <%spellout-cardinal-feminine< $(cardinal,one{ціла}other{цілих})$ >%%fractions-feminine>
+0: нуль
+1: один
+2: два
+3: три
+4: чотири
+5: пʼять
+6: шість
+7: сім
+8: вісім
+9: девʼять
+10: десять
+11: одинадцять
+12: дванадцять
+13: тринадцять
+14: чотирнадцять
+15: пʼятнадцять
+16: шістнадцять
+17: сімнадцять
+18: вісімнадцять
+19: девʼятнадцять
+20: двадцять[ >>]
+30: тридцять[ >>]
+40: сорок[ >>]
+50: пʼятдесят[ >>]
+60: шістдесят[ >>]
+70: сімдесят[ >>]
+80: вісімдесят[ >>]
+90: девʼяносто[ >>]
+100: сто[ >>]
+200: двісті[ >>]
+300: триста[ >>]
+400: чотириста[ >>]
+500: пʼятсот[ >>]
+600: шістсот[ >>]
+700: сімсот[ >>]
+800: вісімсот[ >>]
+900: девʼятсот[ >>]
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тисяча}few{тисячі}other{тисяч})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{мільйон}few{мільйони}other{мільйонів})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{мільярд}few{мільярди}other{мільярдів})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{більйон}few{більйони}other{більйонів})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{більярд}few{більярди}other{більярдів})$[ >>]
+1000000000000000000: =#,##0=
+%%fractions-feminine:
+10: <%spellout-cardinal-feminine< $(cardinal,one{десята}other{десятих})$
+100: <%spellout-cardinal-feminine< $(cardinal,one{сота}other{сотих})$
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тисячна}other{тисячних})$
+10000: <%spellout-cardinal-feminine< $(cardinal,one{десятитисячна}other{десятитисячних})$
+100000: <%spellout-cardinal-feminine< $(cardinal,one{стотисячна}other{стотисячних})$
+1000000: <%spellout-cardinal-feminine< $(cardinal,one{мільйонна}other{мільйонних})$
+10000000: <%spellout-cardinal-feminine< $(cardinal,one{десятимільйонна}other{десятимільйонних})$
+100000000: <%spellout-cardinal-feminine< $(cardinal,one{стомільйонна}other{стомільйонних})$
+1000000000: <%spellout-cardinal-feminine< $(cardinal,one{мільярдна}other{мільярдних})$
+10000000000: <%spellout-cardinal-feminine< $(cardinal,one{десятимільярдна}other{десятимільярдних})$
+100000000000: <%spellout-cardinal-feminine< $(cardinal,one{стомільярдна}other{стомільярдних})$
+1000000000000: <0<
+%spellout-cardinal-feminine:
+-x: мінус >>
+0.x: >%%fractions-feminine>
+x.x: << $(cardinal,one{ціла}other{цілих})$ >%%fractions-feminine>
+0: нуль
+1: одна
+2: дві
+3: =%spellout-cardinal-masculine=
+20: двадцять[ >>]
+30: тридцять[ >>]
+40: сорок[ >>]
+50: пʼятдесят[ >>]
+60: шістдесят[ >>]
+70: сімдесят[ >>]
+80: вісімдесят[ >>]
+90: девʼяносто[ >>]
+100: сто[ >>]
+200: двісті[ >>]
+300: триста[ >>]
+400: чотириста[ >>]
+500: пʼятсот[ >>]
+600: шістсот[ >>]
+700: сімсот[ >>]
+800: вісімсот[ >>]
+900: девʼятсот[ >>]
+1000: <%spellout-cardinal-feminine< $(cardinal,one{тисяча}few{тисячі}other{тисяч})$[ >>]
+1000000: <%spellout-cardinal-masculine< $(cardinal,one{мільйон}few{мільйони}other{мільйонів})$[ >>]
+1000000000: <%spellout-cardinal-masculine< $(cardinal,one{мільярд}few{мільярди}other{мільярдів})$[ >>]
+1000000000000: <%spellout-cardinal-masculine< $(cardinal,one{більйон}few{більйони}other{більйонів})$[ >>]
+1000000000000000: <%spellout-cardinal-masculine< $(cardinal,one{більярд}few{більярди}other{більярдів})$[ >>]
+1000000000000000000: =#,##0=
+@vi
+%spellout-numbering:
+0: =%spellout-cardinal=
+%spellout-cardinal:
+-x: âm >>
+x.x: << phẩy >>
+0: không
+1: một
+2: hai
+3: ba
+4: bốn
+5: năm
+6: sáu
+7: bảy
+8: tám
+9: chín
+10: mười[ >%%teen>]
+20: << mươi[ >%%x-ty>]
+100: << trăm[ >%%after-hundred>]
+1000: << nghìn[ >%%after-thousand-or-more>]
+1000000: << triệu[ >%%after-hundred>]
+1000000000: << tỷ[ >%%after-hundred>]
+1000000000000000000: =#,##0=
+%%teen:
+0: =%spellout-cardinal=
+5: lăm
+6: =%spellout-cardinal=
+%%x-ty:
+0: =%spellout-cardinal=
+1: mốt
+2: =%%teen=
+4: tư
+5: =%%teen=
+%%after-hundred:
+0: lẻ =%spellout-cardinal=
+10: =%spellout-cardinal=
+%%after-thousand-or-more:
+0: không trăm =%%after-hundred=
+100: =%spellout-cardinal=
