@@ -111,7 +111,11 @@ func readSDP(b []byte) (m media, err error) {
 				m.way = v
 			}
 			if x, ok := strings.CutPrefix(v, "rtpmap:"); ok && strings.Contains(x, "telephone-event/8000") {
-				m.event, _, _ = strings.Cut(x, " ")
+				if n, _, _ := strings.Cut(x, " "); len(n) <= 3 { // it is said back to them: nothing but a number
+					if v, err := strconv.ParseUint(n, 10, 7); err == nil {
+						m.event = strconv.Itoa(int(v))
+					}
+				}
 			}
 		}
 	}
