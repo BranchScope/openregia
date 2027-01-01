@@ -243,6 +243,21 @@ func (p *Porter) Stocks() (out []*Stock) {
 	return out
 }
 
+// voice is what a live video says while OpenRegia is away. nil: nothing.
+func (p *Porter) voice(id string, rate int, at time.Time) [][]byte {
+	if p == nil {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, r := range p.stocks {
+		if v := r.voice(id, rate, at); v != nil {
+			return v
+		}
+	}
+	return nil
+}
+
 func (r *room) set(mark int, to *net.UnixConn) { // with mu held
 	r.mark, r.to = mark, to
 	close(r.change)

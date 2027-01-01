@@ -156,6 +156,19 @@ func (e *Engine) Set(want []Output, watched bool) {
 	}
 }
 
+// Lives are the videos on their way to a platform, with the samples per second of their sound.
+func (e *Engine) Lives() map[string]int {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := map[string]int{}
+	for id, p := range e.outputs {
+		if p.out.URL != "" {
+			out[id] = p.out.Quality.rate()
+		}
+	}
+	return out
+}
+
 // Leave ends everything here, while the platforms keep the card that says it is coming back.
 func (e *Engine) Leave() {
 	e.mu.Lock()

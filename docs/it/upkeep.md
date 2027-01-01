@@ -64,9 +64,26 @@ Sul server, nella cartella di OpenRegia:
 ./openregia.sh update
 ```
 
-Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. Le stazioni tacciono per circa un minuto. Le [dirette video](live-video.md#gli-aggiornamenti-non-interrompono-le-dirette) restano in onda, con un cartello che dice che torni subito.
+Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. [Chi ascolta non se ne accorge](#chi-ascolta-non-se-ne-accorge), e le [dirette video](live-video.md#gli-aggiornamenti-non-interrompono-le-dirette) restano in onda.
 
 Le pagine rimaste aperte durante l'aggiornamento si ricaricano da sole: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
+
+### Chi ascolta non se ne accorge
+
+_Per gli aggiornamenti dopo la 1.11.0._ Mentre OpenRegia viene sostituito, la musica va avanti. Non c'è niente da accendere.
+
+1. Poco prima di andarsene, OpenRegia prepara i prossimi minuti di ogni stazione che qualcuno sta ascoltando: il resto del brano e quelli che seguono nella coda, con gli stessi volumi e le stesse dissolvenze. Ci mette pochi secondi, con la stazione in onda.
+2. Li lascia al **carrier**, il piccolo contenitore accanto che tiene già le dirette video. Lui va avanti da quel punto esatto, senza scollegare nessuno.
+3. La versione nuova parte, si riprende gli ascoltatori tra un brano e l'altro e continua con la coda. Quello che è passato nel frattempo è nello storico, e il tempo di ascolto di ognuno non si spezza.
+
+Dura da 4 a 12 minuti, molto più di quanto serve a un aggiornamento. Succede anche quando riavvii il programma con `./openregia.sh restart`, e quando una versione nuova non parte e OpenRegia torna a quella di prima.
+
+Buono a sapersi:
+
+- L'aggiornamento **alla** 1.11.0 è l'ultimo che ferma il suono: devono cambiare anche il carrier e nginx.
+- Se in quel momento un DJ è in diretta, chi ascolta sente la musica della stazione finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Meglio aggiornare quando nessuno è in diretta.
+- Restano collegati gli ascoltatori di tutti gli indirizzi della porta 8000, dell'HTTPS e della pagina pubblica. Quelli della porta Shoutcast e dei ripetitori di altre stazioni si ricollegano, come prima.
+- Non serve se si riavvia tutta la macchina o manca la corrente: per quello c'è il [server di riserva](standby-server.md).
 
 ### Con un pulsante
 

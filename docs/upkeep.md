@@ -64,9 +64,26 @@ On the server, in the OpenRegia folder:
 ./openregia.sh update
 ```
 
-It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute. The [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air, with a card that says you will be right back.
+It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. [Whoever is listening does not notice](#who-is-listening-does-not-notice), and the [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air.
 
 Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
+
+### Who is listening does not notice
+
+_For the updates after 1.11.0._ While OpenRegia is replaced, the music goes on. There is nothing to turn on.
+
+1. Just before leaving, OpenRegia prepares the next minutes of each station that somebody is listening to: the rest of the track, and those that follow in the queue, with the same volumes and the same crossfades. It takes a few seconds, with the station on air.
+2. It leaves them to the **carrier**, the small container next to it that already holds the live videos. The carrier goes on from that exact point, without disconnecting anybody.
+3. The new version starts, takes the listeners back between two tracks, and goes on with the queue. What played meanwhile is in the history, and the listening time of each person is not cut.
+
+It lasts from 4 to 12 minutes, much more than an update needs. It is the same when you restart the server's program with `./openregia.sh restart`, and when a new version does not start and OpenRegia goes back to the one before.
+
+Good to know:
+
+- The update **to** 1.11.0 is the last one that stops the sound: the carrier and nginx have to change too.
+- If a DJ is live at that moment, listeners hear the station's music until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
+- Listeners stay connected on all the addresses of port 8000, on HTTPS and on the public page. Those on the Shoutcast port and on relays of other stations connect again, as before.
+- It does not help if the whole machine restarts, or the power goes: for that there is the [standby server](standby-server.md).
 
 ### With a button
 

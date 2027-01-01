@@ -99,6 +99,31 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 	return out, nil
 }
 
+// Raw encodes some sound in AAC for a live video, and returns each piece as it goes in there.
+func Raw(ctx context.Context, rate, kbps int, pcm []byte) (out [][]byte, err error) {
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-ar", strconv.Itoa(rate), "-f", "adts", "pipe:1")
+	cmd.Stdin = bytes.NewReader(pcm)
+	b, err := cmd.Output()
+	if err != nil {
+		return nil, err
+	}
+	for {
+		n := frameSize(b)
+		if n <= 0 || n > len(b) {
+			break
+		}
+		head := 7
+		if b[1]&1 == 0 {
+			head = 9
+		}
+		out, b = append(out, append([]byte{0xAF, 1}, b[head:n]...)), b[n:]
+	}
+	if len(out) < 2 {
+		return nil, errors.New("no sound came out")
+	}
+	return out[1:], nil // the first one is there only for the decoder to warm up
+}
+
 // Frame is one of the sound of an address.
 type Frame struct {
 	Data  []byte

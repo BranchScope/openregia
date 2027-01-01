@@ -125,6 +125,14 @@ qs=re.findall(r"^(\S+)\.m3u8$",c.get(f"/hls/{name}/live.m3u8").decode(),re.M); h
 time.sleep(25)
 live=lambda: c.get(S+"/reports/listeners/live")
 before=live(); check("everybody is here",len(before)>=6,len(before))
+djs=[]
+def dj():
+    """A DJ whose program connects again every time it falls, as they all do."""
+    while djs is not None and len(djs)<60:
+        p=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i","aevalsrc='0.35*sin(2*PI*2600*t)|0.35*sin(2*PI*2600*t)':s=44100","-c:a","libmp3lame","-b:a","128k","-f","mp3","-content_type","audio/mpeg",f"icecast://mary:secret999@{DOOR}:8000/{name}"],stderr=subprocess.DEVNULL); djs.append(p); p.wait(); time.sleep(3)
+on=lambda: (c.get(f"/api/public/{name}/nowplaying").get("live") or {}).get("name")
+if MODE=="live":
+    c.post(S+"/streamers",{"username":"mary","password":"secret999","display_name":"Mary Rivers","is_active":True},want=201); threading.Thread(target=dj,daemon=True).start(); check("the DJ is on air",wait(on,30),""); time.sleep(8)
 open("/tmp/t72.go","w").write("now"); t0=time.time(); print("    waiting for somebody to stop OpenRegia")
 def up():
     try: k=C(); r=k.get("/api/status"); return k.status==200 and "setup_done" in r
@@ -140,6 +148,17 @@ after=live(); now=time.time()
 old={(x["user_agent"],x["started_at"][:19]) for x in before}; new={(x["user_agent"],x["started_at"][:19]) for x in after}
 check("the same people, since the same moment",old<=new,(old-new,new))
 hls.end=lateh.end=True
+if MODE=="live":
+    check("the DJ is on air again",on(),"")
+    for k,x in [(k,heard(e.data,{"aacplus":"aac"}.get(k.split()[-1],k.split()[-1]) if "titles" not in k else "mp3")[0]) for k,e in ears.items()]+[("pieces",heard((hls.init or b"")+b"".join(hls.got[n] for n in sorted(hls.got)),"mp4" if hls.init else "aac")[0])]:
+        p=listen(x,k); w=[]
+        for t,hz,_ in p:
+            v="DJ" if abs(hz-2600)<15 else "music" if hz else "-"
+            if w and w[-1][0]==v: w[-1][2]=t
+            else: w.append([v,t,t])
+        w=[[v,round(a,1),round(b-a,1)] for v,a,b in w if b-a>.4]; print("==",k,w); check("the DJ, the music meanwhile, and the DJ again",[v for v,_,_ in w if v!="-"][-3:]==["DJ","music","DJ"],w); check("no hole",all(d<1.3 for v,_,d in w if v=="-"),w)
+    for k,e in ears.items(): check(f"{k}: connected all the time",not e.gone,e.gone)
+    djs=None; done(); sys.exit()
 for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     print("==",k); gone=e.gone; e.stop(); kind=k.split()[-1] if "titles" not in k else "mp3"; kind={"aacplus":"aac"}.get(kind,kind)
     check("connected all the time",not gone,(gone and gone-off,getattr(e,"why","")))

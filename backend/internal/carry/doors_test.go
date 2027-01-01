@@ -216,3 +216,26 @@ func TestWhoHasNoSoundWaits(t *testing.T) {
 		t.Fatal("they never came back")
 	}
 }
+
+// While the card is on air the sound of the station goes on, piece after piece, from where it should be by then.
+func TestCardWithSound(t *testing.T) {
+	var v [][]byte
+	for i := range 1000 {
+		v = append(v, []byte{0xAF, 1, byte(i >> 8), byte(i)})
+	}
+	p := &Porter{}
+	p.Put(&Stock{Station: "demo", Began: time.Now().Add(-2 * time.Second), Lives: map[string][][]byte{"7": v}})
+	if p.voice("8", 48000, time.Now()) != nil {
+		t.Fatal("a live that is not there has a sound")
+	}
+	got := p.voice("7", 48000, time.Now())
+	if n := len(v) - len(got); n < 92 || n > 95 {
+		t.Fatalf("after two seconds it starts from piece %d", n)
+	}
+	if got := p.voice("7", 48000, time.Now().Add(time.Hour)); len(got) != 0 {
+		t.Fatal("it never ends")
+	}
+	if got := p.voice("7", 48000, time.Now().Add(-time.Hour)); len(got) != len(v) {
+		t.Fatal("before the beginning there is nothing")
+	}
+}

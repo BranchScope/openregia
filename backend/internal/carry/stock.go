@@ -15,8 +15,9 @@ type Stock struct {
 	Began   time.Time // everything below counts from here
 	Reels   map[string]*Reel
 	Files   []File
-	Marks   []time.Duration // the moments between two tracks: the sound can change hands here
-	Note    json.RawMessage // what OpenRegia writes to itself
+	Lives   map[string][][]byte // the sound of each live video while the card is on, one piece of AAC after the other
+	Marks   []time.Duration     // the moments between two tracks: the sound can change hands here
+	Note    json.RawMessage     // what OpenRegia writes to itself
 }
 
 // Reel is the sound of an address, already encoded.
@@ -43,6 +44,16 @@ type File struct {
 	Until time.Duration // zero: to the end
 	Mark  int64         // of a list that grows: a player may ask to wait for the one with this number
 	Data  []byte
+}
+
+// voice is the sound of a live video from a moment on.
+func (s *Stock) voice(id string, rate int, at time.Time) [][]byte {
+	v := s.Lives[id]
+	if len(v) == 0 {
+		return nil
+	}
+	n := int(max(at.Sub(s.Began), 0) * time.Duration(rate) / 1024 / time.Second)
+	return v[min(n, len(v)):]
 }
 
 // Length is how long it lasts.

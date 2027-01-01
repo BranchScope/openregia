@@ -104,10 +104,10 @@ func (a *App) Leave(ctx context.Context) {
 	wg.Wait()
 }
 
-// sendsVideo tells whether a live video or a call takes the sound from here.
+// sendsVideo tells whether a live video takes the sound from here.
 func (e *Engine) sendsVideo() bool {
 	v := e.video.Load()
-	return v != nil
+	return v != nil && len(v.Lives()) > 0
 }
 
 // prepared is the sound of the next minutes.
@@ -214,9 +214,16 @@ func (e *Engine) leave(ctx context.Context) error {
 	if err := e.encodeAhead(ctx, st, mounts, t, n.Turns, till, end); err != nil {
 		return err
 	}
+	lives := e.encodeLives(ctx, t, till, end)
 	hls, before := e.hls.Load(), stream.HLSPieces(nil)
 	var files []carry.File
 	now := time.Now()
+	for id, v := range lives { // they count from there
+		rate := e.video.Load().Lives()[id]
+		if rate > 0 {
+			lives[id] = v[min(max(int(now.Sub(t.When(till))*time.Duration(rate)/1024/time.Second), 0), len(v)):]
+		}
+	}
 	if hls != nil {
 		before, n.Shift = hls.Ready(), hls.Shift()
 		files = hls.Bake(ctx, t, before, till, end, aheadEncoder, now, "/hls/"+st.ShortName+"/")
@@ -230,7 +237,7 @@ func (e *Engine) leave(ctx context.Context) error {
 		}
 	}
 	// Time to go. From here on everything is ready, and it is a matter of milliseconds.
-	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files}
+	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files, Lives: lives}
 	for _, x := range n.Turns {
 		s.Marks = append(s.Marks, t.When(x.Pos).Sub(now))
 	}
@@ -584,6 +591,27 @@ func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*l
 		return bad
 	}
 	return nil
+}
+
+// encodeLives is the same for the live videos: meanwhile the platforms see a card, and hear this.
+func (e *Engine) encodeLives(ctx context.Context, t *stream.Tape, till, end int64) map[string][][]byte {
+	v := e.video.Load()
+	if v == nil {
+		return nil
+	}
+	out, made := map[string][][]byte{}, map[int][][]byte{}
+	for id, rate := range v.Lives() {
+		if made[rate] == nil {
+			b, err := stream.Raw(ctx, rate, 128, t.Samples(till, end))
+			if err != nil {
+				slog.Warn("the live videos will be silent for a moment", "station", e.id, "err", err)
+				return nil
+			}
+			made[rate] = b
+		}
+		out[id] = made[rate]
+	}
+	return out
 }
 
 func (m *leavingMount) ogg() bool { return stream.LazyFormats[m.m.Format] == "" }

@@ -182,6 +182,7 @@ type line struct {
 	from    int64
 	hushed  int64 // the same for the silence
 	hush    int64
+	voice   [][]byte // the sound of the station, in the place of the silence: what is still to be sent
 	until   time.Time
 }
 
@@ -439,6 +440,7 @@ func (l *line) rest() bool {
 	l.from = max(l.last+l.step(), l.now()-int64(l.lag))
 	l.hush = max(l.lastSound+l.sound(1), l.from)
 	l.drawn, l.hushed = 0, 0
+	l.voice = l.server.Porter.voice(l.order.ID, cmp.Or(l.order.Rate, 48000), l.began.Add(time.Duration(l.hush+int64(l.lag))*time.Millisecond))
 	return l.show()
 }
 
@@ -453,7 +455,11 @@ func (l *line) show() bool {
 		l.drawn++
 	}
 	for at := l.hush + l.sound(l.hushed); at <= now; at = l.hush + l.sound(l.hushed) {
-		if !l.out.write(tag(flv.Sound, at, l.still.silence)) {
+		sound := l.still.silence
+		if len(l.voice) > 0 {
+			sound, l.voice = l.voice[0], l.voice[1:]
+		}
+		if !l.out.write(tag(flv.Sound, at, sound)) {
 			return false
 		}
 		l.lastSound = at

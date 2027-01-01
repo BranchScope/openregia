@@ -20,7 +20,7 @@ if [ "${1:-}" != keep ]; then
   docker run -d --name "$N-db" --network "$NET" --network-alias openregia-ci-db -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
 fi
 own data bots updates # what is shared with the program, the bots and the updater
-docker run -d --name "$N-carrier" --network "$NET" -v "$N-carrier:/carrier" --read-only openregia-carrier >/dev/null || exit 1
+docker run -d --name "$N-carrier" --network "$NET" --network-alias openregia-ci-carrier -v "$N-carrier:/carrier" --read-only openregia-carrier >/dev/null || exit 1
 port=(); [ -n "${L:-}" ] || port=(-p 127.0.0.1:18090:8080)
 T=openregia-ci-tool # the pretend services of the tests: the same name in every network
 docker run -d --init --user 100:101 --name "$N-app" --network "$NET" --network-alias openregia --network-alias openregia-ci-app ${port[@]+"${port[@]}"} \
