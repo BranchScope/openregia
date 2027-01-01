@@ -244,6 +244,7 @@ func Migrate(db *gorm.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_listeners_span ON listeners USING gist (` + ListenSpan("listeners") + `)`,
 		`CREATE INDEX IF NOT EXISTS idx_hist_todo ON song_histories (id) WHERE listen_seconds IS NULL`,
 		`CREATE INDEX IF NOT EXISTS idx_listeners_open ON listeners (station_id) WHERE ended_at IS NULL`,
+		`CREATE INDEX IF NOT EXISTS idx_hist_open ON song_histories (station_id) WHERE ended_at IS NULL`,
 		`DROP INDEX IF EXISTS idx_media_search`, // up to 1.8.1: no search ever used it
 		`CREATE INDEX IF NOT EXISTS idx_requests_open ON song_requests (station_id) WHERE played_at IS NULL`,
 		// Up to version 1.0 the delay was fixed: 5 seconds for listeners and 4 for DJs.
@@ -251,9 +252,11 @@ func Migrate(db *gorm.DB) error {
 			WHERE broadcast->'listen_buffer' IS NULL`,
 		// Up to 1.4 a live on Telegram could be 1080p, or vertical: Telegram shows them all at 1280x720.
 		`UPDATE live_videos SET shape = 'horizontal', quality = CASE WHEN quality IN ('1080', '1440') THEN '720' ELSE quality END WHERE platform = 'telegram'`,
-		// Version 1.0 stored these names already translated.
+		// Version 1.0 stored these names already translated. Its role says whether this was one: looking through years of listeners
+		// at every start took too long.
+		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)
+			AND EXISTS (SELECT 1 FROM roles WHERE is_super AND name NOT LIKE 'i18n:%')`,
 		`UPDATE roles SET name = 'i18n:["Administrator"]' WHERE is_super AND name NOT LIKE 'i18n:%'`,
-		`UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)`,
 	} {
 		if err := db.Exec(q).Error; err != nil {
 			return err
