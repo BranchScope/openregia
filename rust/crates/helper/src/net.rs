@@ -1,5 +1,7 @@
 //! What this program asks to the outside: a few files, and one long conversation with the server.
 
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
 use bytes::Bytes;
 use http::{Request, Response, StatusCode, header};
 use http_body_util::{BodyExt, Empty};
@@ -11,7 +13,7 @@ use std::io::{Error, ErrorKind::*, Result};
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
-use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 use tokio_rustls::TlsConnector;
@@ -38,11 +40,54 @@ static TLS: LazyLock<TlsConnector> = LazyLock::new(|| {
     TlsConnector::from(Arc::new(c.with_root_certificates(roots).with_no_client_auth()))
 });
 
+/// The proxy of this computer for an address, if it has one: HTTPS_PROXY, HTTP_PROXY and NO_PROXY, as other programs read them.
+fn proxy(u: &Url, env: impl Fn(&str) -> Option<String>) -> Option<Url> {
+    let var = |n: &str| env(n).or_else(|| env(&n.to_lowercase())).filter(|v| !v.is_empty());
+    let host = u.host_str()?.to_lowercase();
+    let here = host == "localhost" || host.trim_matches(['[', ']']).parse::<std::net::IpAddr>().is_ok_and(|a| a.is_loopback());
+    let left_out = |l: String| {
+        l.split(',')
+            .map(|n| n.trim().trim_start_matches("*.").trim_start_matches('.').to_lowercase())
+            .any(|n| n == "*" || !n.is_empty() && (host == n || host.ends_with(&format!(".{n}"))))
+    };
+    if here || var("NO_PROXY").is_some_and(left_out) {
+        return None;
+    }
+    let p = var(if matches!(u.scheme(), "https" | "wss") { "HTTPS_PROXY" } else { "HTTP_PROXY" })?;
+    Url::parse(&if p.contains("://") { p } else { format!("http://{p}") }).ok().filter(|p| p.scheme() == "http")
+}
+
+/// Asks a proxy to lead to a server.
+async fn through(p: &Url, u: &Url) -> Result<TcpStream> {
+    let mut c = TcpStream::connect(&*p.socket_addrs(|| Some(80))?).await?;
+    let to = format!("{}:{}", u.host_str().unwrap_or_default(), u.port_or_known_default().unwrap_or(443));
+    let who = match p.username() {
+        "" => String::new(),
+        _ => {
+            let plain = |s: &str| percent_encoding::percent_decode_str(s).decode_utf8_lossy().into_owned();
+            format!("Proxy-Authorization: Basic {}\r\n", BASE64_STANDARD.encode(format!("{}:{}", plain(p.username()), plain(p.password().unwrap_or_default()))))
+        }
+    };
+    c.write_all(format!("CONNECT {to} HTTP/1.1\r\nHost: {to}\r\n{who}\r\n").as_bytes()).await?;
+    let mut head = vec![];
+    while !head.ends_with(b"\r\n\r\n") {
+        // A byte at a time: what comes after it belongs to the server.
+        head.push(c.read_u8().await?);
+        if head.len() > 8192 {
+            return Err(bad("the proxy does not answer as one"));
+        }
+    }
+    let first = String::from_utf8_lossy(&head).lines().next().unwrap_or_default().to_string();
+    if first.split(' ').nth(1) == Some("200") { Ok(c) } else { Err(bad(format!("the proxy refused: {first}"))) }
+}
+
 /// Connects to the server of an address.
 pub async fn line(u: &Url) -> Result<Box<dyn Line>> {
     let connect = async {
-        let at = u.socket_addrs(|| None)?;
-        let c = TcpStream::connect(&*at).await?;
+        let c = match proxy(u, |n| std::env::var(n).ok()) {
+            Some(p) => through(&p, u).await?,
+            None => TcpStream::connect(&*u.socket_addrs(|| None)?).await?,
+        };
         c.set_nodelay(true)?;
         Ok::<Box<dyn Line>, Error>(if matches!(u.scheme(), "https" | "wss") {
             let name = u.host_str().unwrap_or_default().trim_matches(['[', ']']).to_string();
@@ -108,4 +153,46 @@ pub async fn save(mut a: Response<Incoming>, to: &Path, sum: Option<&str>) -> Re
         let _ = tokio::fs::remove_file(&part).await;
     }
     done
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn when_there_is_a_proxy() {
+        let u = |s: &str| Url::parse(s).unwrap();
+        let env = |n: &str| match n {
+            "HTTPS_PROXY" => Some("proxy.test:3128".to_string()),
+            "http_proxy" => Some("http://me:a%40b@other.test".to_string()),
+            "NO_PROXY" => Some("10.0.0.5, .inside.test".to_string()),
+            _ => None,
+        };
+        let of = |s: &str| proxy(&u(s), env).map(|p| p.to_string());
+        assert_eq!(of("https://radio.test/").as_deref(), Some("http://proxy.test:3128/"));
+        assert_eq!(of("ws://radio.test/").as_deref(), Some("http://me:a%40b@other.test/"));
+        for s in ["https://localhost:8443/", "http://127.0.0.1/", "http://[::1]/", "https://10.0.0.5/", "https://a.inside.test/", "https://inside.test/"] {
+            assert_eq!(of(s), None, "{s}");
+        }
+        assert_eq!(proxy(&u("https://radio.test/"), |_| None), None);
+    }
+
+    #[tokio::test]
+    async fn through_a_proxy() {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let p = Url::parse(&format!("http://me:a%40b@{}", l.local_addr().unwrap())).unwrap();
+        let server = tokio::spawn(async move {
+            let (mut c, _) = l.accept().await.unwrap();
+            let mut b = vec![0; 1024];
+            let n = c.read(&mut b).await.unwrap();
+            c.write_all(b"HTTP/1.1 200 Connection established\r\n\r\nhello").await.unwrap();
+            String::from_utf8_lossy(&b[..n]).into_owned()
+        });
+        let mut c = through(&p, &Url::parse("wss://radio.test/a").unwrap()).await.unwrap();
+        let mut b = [0; 5];
+        c.read_exact(&mut b).await.unwrap();
+        assert_eq!(&b, b"hello");
+        let asked = server.await.unwrap();
+        assert!(asked.starts_with("CONNECT radio.test:443 HTTP/1.1\r\n") && asked.contains("Basic bWU6YUBi\r\n"), "{asked}");
+    }
 }

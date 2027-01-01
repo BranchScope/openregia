@@ -18,6 +18,7 @@ for f in "$here"/../../backend/livetest/*; do
 		-e "s|W=\$(cd [^;]*pwd))|W=$ROOT|" -e "s|cd ../.. && (pwd -W 2>/dev/null .. pwd)|echo $ROOT|" -e "s|\.\./\.\./bots|$ROOT/bots|" \
 		-e "s|^  docker run --rm .*livetest/build.sh.*|  bash '$ROOT/rust/livetest/build.sh' \|\| exit 1|" \
 		-e 's/^bash ci\.sh build || exit 1/[ -n "$READY" ] || &/' \
+		-e '/atmoz\/sftp/s|>/dev/null ;;|>/dev/null; for _ in $(seq 60); do docker logs "$N-sftp" 2>\&1 \| grep -q "listening on" \&\& break; sleep 1; done ;; # a slow computer takes a while to make its keys|' \
 		-e 's|docker run -d --init --user|docker run -d --cpus "${APP_CPUS:-3}" --memory 3g --init --user|' "$f" > "$work/scripts/${f##*/}" ;;
 	caller) ;;
 	*) cp -r "$f" "$work/scripts/" ;;

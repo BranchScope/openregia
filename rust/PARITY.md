@@ -24,7 +24,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Encrypted backups (age, post-quantum) | yes | `vault`, t49 |
 | Storage: this disk, S3, SFTP, second copy, local copies | yes | `store`, `store/tests/real.rs` with OpenSSH and SeaweedFS, t7, t8, t9, t17 |
 | Trial mode: nothing leaves, a remote storage is only read | yes | `store::tests::a_trial_never_writes_far_away`, `radio` |
-| The log, on a disk that stops | written | `openregia::log` |
+| The log, on a disk that stops | yes | `openregia::log`, `livetest/stall.sh` |
 
 ## Sound engine
 
@@ -39,7 +39,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Stereo Tool | written | needs a license to be tried |
 | MP3, AAC, Ogg Vorbis, Opus, FLAC | yes | `sound/tests/encoders.rs`: encoded, decoded, compared with the original |
 | Liquidsoap code of the radio | no | it does not run: the text stays, and the station says so |
-| The sound next to the one of Liquidsoap, same schedule | no | |
+| The sound next to the one of Liquidsoap, same schedule | yes | `livetest/compare/run.sh`: same volume, same crossfade. "Soft" and "radio" come out evener, because 1.x applied the volume of a track twice, and "voice" can be heard: in 1.x it left the station silent |
 
 ## On air
 
@@ -71,7 +71,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Guests, their voices one by one, the messages | yes | t29 |
 | The phone number of the station | yes | t66 |
 | Recordings; they wait when the storage does not answer; a recording edited after | yes | t71, t42 |
-| A slow disk does not stop the sound | written | `station::live`, `radio::quick` |
+| A slow disk does not stop the sound | yes | `livetest/stall.sh`: the disk does not answer for 8 seconds in the middle of a track, where two meet and during a recorded live, and nobody hears it |
 | OBS and the like: RTMP, SRT, WHIP | yes | t61 |
 
 ## Video

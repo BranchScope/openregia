@@ -274,8 +274,6 @@ pub enum News {
         /// Their connection could not keep up.
         slow: bool,
     },
-    /// The sound of a DJ can be heard.
-    LiveOnAir(i64),
     LiveOver {
         id: i64,
         bytes: u64,
@@ -293,5 +291,4 @@ pub enum News {
         on: bool,
         why: String,
     },
-    Log(String),
 }

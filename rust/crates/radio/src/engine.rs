@@ -752,13 +752,11 @@ impl Engine {
             }
             News::Mount(m) => self.app.hub.mount_is(self.id, m),
             News::Gone { id, record, bytes, .. } => self.app.gone(self.id, id, record, bytes),
-            News::LiveOnAir(_) => {}
             News::LiveOver { id, bytes, why, recorded } => self.live_over(id, bytes, &why, recorded).await,
             News::LiveBytes { id, bytes } => self.live_bytes(id, bytes),
             News::Relay { id, on, why } => {
                 self.log(&if on { format!("Relay {id}: connected") } else { format!("Relay {id}: {why}") });
             }
-            News::Log(l) => self.log(&l),
             News::Hello { .. } => {}
         }
     }
