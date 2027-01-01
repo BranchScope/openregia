@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -34,7 +35,7 @@ func exportMedia(c *Ctx) error {
 	head := append(append([]string{"id", "path"}, csvText...), "artists")
 	head = append(head, csvNum...)
 	for _, f := range fields {
-		head = append(head, "campo:"+f.ShortName)
+		head = append(head, "field:"+f.ShortName)
 	}
 	head = append(head, "length", "playlists")
 	return c.CSV("music-"+c.Station.ShortName+".csv", head, func(add func(...any)) {
@@ -78,6 +79,30 @@ func cutField(column string) (string, bool) {
 	return strings.CutPrefix(column, "campo:") // files exported by version 1.0
 }
 
+// csvColumns finds the columns by name, also as our own export writes them: in the language of whoever made the file. In
+// some of them artist and artists are the same word: the first column is the artist.
+func csvColumns(head []string, lang string) (best map[string]int) {
+	most := -1
+	for _, l := range append([]string{lang}, i18n.Languages()...) {
+		col, n := map[string]int{}, 0
+		for i, h := range head {
+			h = strings.ToLower(strings.TrimSpace(h))
+			for _, k := range slices.Concat(csvText, []string{"artists"}, csvNum) {
+				if _, taken := col[k]; !taken && (h == k || h == strings.ToLower(i18n.T(l, k))) {
+					h = k
+					n++
+					break
+				}
+			}
+			col[h] = i
+		}
+		if n > most {
+			best, most = col, n
+		}
+	}
+	return best
+}
+
 // importMedia updates only the columns present in the file; empty cells clear the value
 // only with ?empty=1, so an incomplete CSV does not wipe the track details.
 func importMedia(c *Ctx) error {
@@ -98,10 +123,7 @@ func importMedia(c *Ctx) error {
 	if err != nil {
 		return bad("the_csv_file_is_empty")
 	}
-	col := map[string]int{}
-	for i, h := range head {
-		col[strings.ToLower(strings.TrimSpace(h))] = i
-	}
+	col := csvColumns(head, c.Lang())
 	_, hasID := col["id"]
 	_, hasPath := col["path"]
 	if !hasID && !hasPath {

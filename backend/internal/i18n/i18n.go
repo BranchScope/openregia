@@ -104,6 +104,9 @@ func find(lang, id string) (string, bool) {
 	return "", false
 }
 
+// Languages are the codes of those available.
+func Languages() []string { return codes }
+
 // Match returns the available language closest to the requested one, or "".
 func Match(want string) string {
 	want, _, _ = strings.Cut(strings.TrimSpace(want), ";")
