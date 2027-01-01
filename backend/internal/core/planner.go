@@ -181,7 +181,7 @@ func (p *planner) next(at time.Time) []pick {
 		pl  *model.Playlist
 		why string
 	}
-	var special, specialSched, sched, general []cand
+	var special, specialSched, sched, general, blocks []cand
 	for _, pl := range p.pls {
 		if !pl.IsEnabled || pl.Type == model.PlaylistAdvanced || (pl.Source == model.SourceRemote && pl.RemoteType != "playlist") {
 			continue
@@ -202,11 +202,13 @@ func (p *planner) next(at time.Time) []pick {
 		}
 		if has {
 			sched = append(sched, cand{pl, i18n.Note("scheduled_at_this_time")})
-		} else if !inGroup[pl.ID] { // members of a lineup play only from there
-			general = append(general, cand{pl, i18n.Note("in_rotation_lowercase")})
+		} else if c := (cand{pl, i18n.Note("in_rotation_lowercase")}); inGroup[pl.ID] { // from the lineup only, unless there is nothing else
+			blocks = append(blocks, c)
+		} else {
+			general = append(general, c)
 		}
 	}
-	for _, tier := range [][]cand{specialSched, special, sched, general} {
+	for _, tier := range [][]cand{specialSched, special, sched, general, blocks} {
 		for len(tier) > 0 {
 			total := 0
 			for _, c := range tier {

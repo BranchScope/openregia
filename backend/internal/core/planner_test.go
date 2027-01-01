@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"math/rand"
+	"slices"
 	"testing"
 	"time"
 
@@ -178,5 +179,20 @@ func TestInterruptEmptyPlaylist(t *testing.T) {
 	p := newPlanner(&memItems{}, pl)
 	if got := p.fromPlaylist(pl, time.Now(), 0); len(got) != 0 {
 		t.Fatalf("expected no choice, got %d", len(got))
+	}
+}
+
+// The music of a lineup that is over plays by itself, when the station has nothing else.
+func TestNoSilenceAfterLineup(t *testing.T) {
+	it := &memItems{all: map[uint][]plItem{1: songs(1, 50), 2: songs(100, 30)}}
+	g := pl(9, "default")
+	g.Source, g.Members, g.Schedule = "group", []model.GroupMember{{PlaylistID: 1, Count: 2}}, []model.ScheduleItem{{StartTime: 1000, EndTime: 1100}}
+	ids, _ := play(newPlanner(it, pl(1, "default"), g), it, at("2026-12-29 10:52"), 8, 3*time.Minute)
+	if slices.Contains(ids, 0) {
+		t.Errorf("silence: %v", ids)
+	}
+	ids, _ = play(newPlanner(it, pl(1, "default"), pl(2, "default"), g), it, at("2026-12-29 11:00"), 8, 3*time.Minute)
+	if slices.Contains(ids, 1) {
+		t.Errorf("it plays by itself while there is other music: %v", ids)
 	}
 }
