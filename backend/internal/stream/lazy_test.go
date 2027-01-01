@@ -363,3 +363,41 @@ func TestLowDelay(t *testing.T) {
 		t.Error("too late, or not what went on air")
 	}
 }
+
+// A station that restarts while people listen: the lists keep coming at once, and not after waiting for what will never be true.
+func TestLowDelayAfterStop(t *testing.T) {
+	for _, x := range []string{"ffmpeg", "/opt/aac/aac"} {
+		if _, err := exec.LookPath(x); err != nil {
+			t.Skip("this test needs", x)
+		}
+	}
+	h := NewHub()
+	h.Sync(1, map[string]int{"s/.master": 1411})
+	master := h.Mount("s/.master")
+	x := &HLS{Lazy: &Lazy{Format: "aac", Encode: Encode, Master: func() *Mount { return master }}, Seconds: 4, List: 6, Low: true, Qualities: []Quality{{"high", 256}}}
+	defer x.Stop()
+	master.Keep(x.Reserve())
+	on := func(long time.Duration) {
+		pr, pw := io.Pipe()
+		defer pw.Close()
+		go func() { _ = h.Publish(master, Master, pr, func() {}) }()
+		for began, n := time.Now(), 0; time.Since(began) < long; n++ {
+			time.Sleep(time.Until(began.Add(time.Duration(n) * 1024 * time.Second / masterRate)))
+			_, _ = pw.Write(make([]byte, 4096))
+		}
+	}
+	go func() {
+		on(20 * time.Second)
+		time.Sleep(2500 * time.Millisecond)
+		on(20 * time.Second)
+	}()
+	time.Sleep(18 * time.Second)
+	x.File(t.Context(), "high.m3u8", nil)
+	for began := time.Now(); time.Since(began) < 15*time.Second; time.Sleep(500 * time.Millisecond) {
+		asked := time.Now()
+		x.File(t.Context(), "high.m3u8", nil)
+		if took := time.Since(asked); took > 4*time.Second { // the sound was off for two and a half
+			t.Fatalf("%v after the start, the list took %v", time.Since(began).Round(time.Second), took.Round(time.Millisecond))
+		}
+	}
+}
