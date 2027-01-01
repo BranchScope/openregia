@@ -68,7 +68,7 @@ A [standby server](standby-server.md) receives the key from the main one, closed
 
 ## Signed versions
 
-GitHub signs every version, from 1.8.0 on, at the moment it builds it. The signature says which repository, which procedure and which version it comes from. `./openregia.sh install` and `update`, and the button in the control panel, check it before starting anything. If it is not right, nothing is installed and the version you have goes on playing.
+GitHub builds and signs every version, from 1.8.0 on. The signature says which repository, which procedure and which version it comes from. `./openregia.sh install` and `update`, and the button in the control panel, check it before starting anything. If it is not right, nothing is installed and the version you have goes on playing.
 
 The check uses [Cosign](https://docs.sigstore.dev), downloaded for the occasion (about 70 MB) and then removed, and needs to reach the servers of Sigstore. If they do not answer and you do not want to wait, `./openregia.sh update --unsigned` skips it.
 

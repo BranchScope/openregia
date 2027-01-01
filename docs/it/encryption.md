@@ -68,7 +68,7 @@ Un [server di riserva](standby-server.md) riceve la chiave da quello principale,
 
 ## Versioni firmate
 
-GitHub firma ogni versione, dalla 1.8.0 in poi, nel momento in cui la costruisce. La firma dice da quale progetto, da quale procedura e da quale versione viene. `./openregia.sh install` e `update`, e il pulsante nel pannello, la controllano prima di avviare qualsiasi cosa. Se non è giusta non viene installato niente, e la versione che hai continua a suonare.
+GitHub costruisce e firma ogni versione, dalla 1.8.0 in poi. La firma dice da quale progetto, da quale procedura e da quale versione viene. `./openregia.sh install` e `update`, e il pulsante nel pannello, la controllano prima di avviare qualsiasi cosa. Se non è giusta non viene installato niente, e la versione che hai continua a suonare.
 
 Il controllo usa [Cosign](https://docs.sigstore.dev), scaricato per l'occasione (circa 70 MB) e poi tolto, e deve poter raggiungere i server di Sigstore. Se non rispondono e non vuoi aspettare, `./openregia.sh update --unsigned` lo salta.
 

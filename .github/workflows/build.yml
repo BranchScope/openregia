@@ -1,0 +1,51 @@
+# The images of a version, each on a computer with its own kind of processor: nothing is emulated. They go to the registry without a
+# name and without a signature, which only image.yml gives.
+name: Build
+on:
+  workflow_call:
+    outputs:
+      images:
+        value: ${{ jobs.build.outputs.X64 }} ${{ jobs.build.outputs.ARM64 }}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.machine }}
+    permissions: { contents: read, packages: write }
+    outputs: # each of the two fills its own
+      X64: ${{ steps.made.outputs.X64 }}
+      ARM64: ${{ steps.made.outputs.ARM64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: v
+        run: |
+          bash .github/images.sh version >> "$GITHUB_OUTPUT"
+          bash .github/images.sh carrier >> "$GITHUB_OUTPUT"
+      - id: main
+        uses: ./.github/actions/push
+        with: { context: ., scope: buildkit, version: "${{ steps.v.outputs.version }}" }
+      - id: bots
+        uses: ./.github/actions/push
+        with: { context: ./bots, scope: bots, version: "${{ steps.v.outputs.version }}" }
+      - id: updater
+        uses: ./.github/actions/push
+        with: { context: ./updater, scope: updater, version: "${{ steps.v.outputs.version }}" }
+      - id: carrier
+        if: steps.v.outputs.missing
+        uses: ./.github/actions/push
+        with: { context: ., file: carrier/Dockerfile, scope: carrier, version: "${{ steps.v.outputs.version }}" }
+      - id: made
+        env:
+          MAIN: ${{ steps.main.outputs.digest }}
+          BOTS: ${{ steps.bots.outputs.digest }}
+          UPDATER: ${{ steps.updater.outputs.digest }}
+          CARRIER: ${{ steps.carrier.outputs.digest }}
+        run: echo "$RUNNER_ARCH=main=$MAIN bots=$BOTS updater=$UPDATER${CARRIER:+ carrier=$CARRIER}" >> "$GITHUB_OUTPUT"

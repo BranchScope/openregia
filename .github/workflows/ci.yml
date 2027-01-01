@@ -87,12 +87,16 @@ jobs:
       - if: failure()
         run: docker compose logs --tail 200
 
-  # The main branch produces the "edge" image, for those who want to try what is new early.
-  image:
+  # Built while the checks run, signed and given a name only if they all pass. The main branch makes the "edge" image, for those who
+  # want to try what is new early; next/1.2.3 prepares version 1.2.3 before its turn.
+  build:
     if: github.event_name == 'push'
-    needs: [backend, interface, audio, install]
+    uses: ./.github/workflows/build.yml
+    permissions: { contents: read, packages: write }
+
+  image:
+    needs: [backend, interface, audio, install, build]
     uses: ./.github/workflows/image.yml
     permissions: { contents: read, packages: write, id-token: write }
     with:
-      version: edge
-      tags: ghcr.io/branchscope/openregia:edge
+      images: ${{ needs.build.outputs.images }}

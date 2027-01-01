@@ -1,9 +1,9 @@
+# Signs the images and gives them their names. openregia.sh accepts only what this file signed, so it runs after everything else.
 name: Image
 on:
   workflow_call:
     inputs:
-      version: { type: string, required: true }
-      tags: { type: string, required: true }
+      images: { type: string, required: true }
 
 jobs:
   image:
@@ -11,62 +11,12 @@ jobs:
     permissions: { contents: read, packages: write, id-token: write }
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Pushed without a name: people find the new images only at the end, when they are all there and signed.
-      - id: main
-        uses: ./.github/actions/push
-        with: { context: ., scope: buildkit, version: "${{ inputs.version }}" }
-      - id: bots
-        uses: ./.github/actions/push
-        with: { context: ./bots, scope: bots, version: "${{ inputs.version }}" }
-      - id: updater
-        uses: ./.github/actions/push
-        with: { context: ./updater, scope: updater, version: "${{ inputs.version }}" }
-      # The carrier keeps the lives on air while OpenRegia is updated, so its image can't change at every version: it has a number of
-      # its own, and is built when that number is new. When its code changes and the number doesn't, this stops here.
-      - id: carrier
-        run: |
-          image=ghcr.io/branchscope/openregia
-          n=$(sed -n 's/^const Protocol = //p' backend/internal/carry/wire.go)
-          grep -q "openregia:carrier-$n\$" docker-compose.yml || { echo "docker-compose.yml asks for another carrier"; exit 1; }
-          code=$(git ls-files -s -- carrier backend/cmd/carrier backend/internal/carry backend/internal/flv ':!*_test.go' | sha256sum | cut -c1-12)
-          there() { docker buildx imagetools inspect "$image:$1" >/dev/null 2>&1; }
-          if ! there "carrier-$n"; then echo "missing=1" >> "$GITHUB_OUTPUT"
-          elif ! there "carrier-$n-$code"; then echo "The carrier changed: raise Protocol in backend/internal/carry/wire.go"; exit 1; fi
-          echo "tag=$image:carrier-$n" >> "$GITHUB_OUTPUT"; echo "code=$code" >> "$GITHUB_OUTPUT"
-      - if: steps.carrier.outputs.missing
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: carrier/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ${{ steps.carrier.outputs.tag }}
-            ${{ steps.carrier.outputs.tag }}-${{ steps.carrier.outputs.code }}
-      # Signed without a key that could be stolen: GitHub vouches for this workflow, and openregia.sh refuses anything else.
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - env:
-          DIGESTS: ${{ steps.main.outputs.digest }} ${{ steps.bots.outputs.digest }} ${{ steps.updater.outputs.digest }}
-          CARRIER: ${{ steps.carrier.outputs.tag }}
-        run: |
-          again() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; } # the registry stumbles now and then
-          for d in $DIGESTS $(docker buildx imagetools inspect "$CARRIER" --format '{{.Manifest.Digest}}'); do again cosign sign --yes "ghcr.io/branchscope/openregia@$d"; done
-      # The names, with the same version for what lives next to it: openregia:1.2.3, openregia:bots-1.2.3 and openregia:updater-1.2.3.
-      # The main one comes last: whoever sees it finds the others too.
-      - env:
-          TAGS: ${{ inputs.tags }}
-          MAIN: ${{ steps.main.outputs.digest }}
-          BOTS: ${{ steps.bots.outputs.digest }}
-          UPDATER: ${{ steps.updater.outputs.digest }}
-        run: |
-          image=ghcr.io/branchscope/openregia
-          again() { "$@" || { sleep 20; "$@"; } || { sleep 60; "$@"; }; }
-          for t in $TAGS; do again docker buildx imagetools create -t "$image:bots-${t##*:}" "$image@$BOTS"; again docker buildx imagetools create -t "$image:updater-${t##*:}" "$image@$UPDATER"; done
-          for t in $TAGS; do again docker buildx imagetools create -t "$t" "$image@$MAIN"; done
+      - run: bash .github/images.sh publish "$IMAGES"
+        env:
+          IMAGES: ${{ inputs.images }}
