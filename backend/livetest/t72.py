@@ -1,7 +1,7 @@
 """An update that listeners do not notice: the sound goes on, frame after frame, while OpenRegia is replaced. Somebody outside stops and
 starts it when /tmp/t72.go appears."""
 from lib import *
-import array, math, re, socket, threading, urllib.parse, uuid
+import array, itertools, math, re, socket, threading, urllib.parse, uuid
 c=admin(); DOOR=os.environ.get("DOOR","openregia-ci-carrier"); MODE=sys.argv[1] if len(sys.argv)>1 else "plain"; RATE=11025
 def wait(f,t=60,every=.5):
     e=time.time()+t
@@ -130,7 +130,7 @@ def dj():
     """A DJ whose program connects again every time it falls, as they all do."""
     while djs is not None and len(djs)<60:
         p=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i","aevalsrc='0.35*sin(2*PI*2600*t)|0.35*sin(2*PI*2600*t)':s=44100","-c:a","libmp3lame","-b:a","128k","-f","mp3","-content_type","audio/mpeg",f"icecast://mary:secret999@{DOOR}:8000/{name}"],stderr=subprocess.DEVNULL); djs.append(p); p.wait(); time.sleep(3)
-on=lambda: (c.get(f"/api/public/{name}/nowplaying").get("live") or {}).get("name")
+on=lambda: (c.get(S+"/overview").get("live") or {}).get("name")
 if MODE=="live":
     c.post(S+"/streamers",{"username":"mary","password":"secret999","display_name":"Mary Rivers","is_active":True},want=201); threading.Thread(target=dj,daemon=True).start(); check("the DJ is on air",wait(on,30),""); time.sleep(8)
 open("/tmp/t72.go","w").write("now"); t0=time.time(); print("    waiting for somebody to stop OpenRegia")
@@ -140,10 +140,13 @@ def up():
 while up() and time.time()-t0<100: time.sleep(.2)
 off=time.time(); check("it went away",time.time()-t0<100); print(f"    gone after {off-t0:.1f} s")
 time.sleep(1); late={"mp3":Ear(main),"aac":Ear("high.aac",True)}; lateh=Pieces(qs[0])
-check("it is back",wait(lambda: (not up()) or None,1,.1) is None or wait(up,90 if MODE!="long" else 420),"")
-wait(up,90,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
+check("it is back",wait(lambda: (not up()) or None,1,.1) is None or wait(up,90 if MODE not in ("long","twice") else 420),"")
+def steady(n):
+    """Up, and still up after some seconds: a version that goes back to the one before starts twice."""
+    return up() and all(not time.sleep(1) and up() for _ in range(n))
+wait(lambda: steady(1 if MODE not in ("long","twice") else 25),300,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
 n=wait(lambda: len(live())>=8 and not any(e.gone for e in ears.values()) and len(live()),30); check("the listeners are still counted",n,len(live()))
-time.sleep(75 if MODE!="long" else 200)
+time.sleep(75 if MODE not in ("long","twice") else 200)
 after=live(); now=time.time()
 old={(x["user_agent"],x["started_at"][:19]) for x in before}; new={(x["user_agent"],x["started_at"][:19]) for x in after}
 check("the same people, since the same moment",old<=new,(old-new,new))
@@ -156,7 +159,7 @@ if MODE=="live":
             v="DJ" if abs(hz-2600)<15 else "music" if hz else "-"
             if w and w[-1][0]==v: w[-1][2]=t
             else: w.append([v,t,t])
-        w=[[v,round(a,1),round(b-a,1)] for v,a,b in w if b-a>.4]; print("==",k,w); check("the DJ, the music meanwhile, and the DJ again",[v for v,_,_ in w if v!="-"][-3:]==["DJ","music","DJ"],w); check("no hole",all(d<1.3 for v,_,d in w if v=="-"),w)
+        w=[[v,round(a,1),round(b-a,1)] for v,a,b in w if b-a>.4]; print("==",k,w); check("the DJ, the music meanwhile, and the DJ again",[v for v,_ in itertools.groupby(x[0] for x in w if x[0]!="-")][-3:]==["DJ","music","DJ"],w); check("no hole",all(d<1.3 for v,_,d in w if v=="-"),w)
     for k,e in ears.items(): check(f"{k}: connected all the time",not e.gone,e.gone)
     djs=None; done(); sys.exit()
 for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
