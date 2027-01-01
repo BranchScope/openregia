@@ -14,6 +14,7 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
+	"gorm.io/gorm/logger"
 	"gorm.io/gorm/schema"
 
 	"openregia/internal/i18n"
@@ -254,7 +255,8 @@ func (a *App) LockedSecrets() []LockedSecret {
 			continue
 		}
 		var l []LockedSecret
-		a.DB.Table(c.table).Select("id, "+x.station+" AS station, "+x.name+" AS name").
+		// Right after an older backup went back, some of these do not exist yet: nothing to say about that.
+		a.DB.Session(&gorm.Session{Logger: logger.Discard}).Table(c.table).Select("id, "+x.station+" AS station, "+x.name+" AS name").
 			Where(c.text()+" ~ '^enc1:[0-9a-f]{12}:' AND split_part("+c.text()+", ':', 2) NOT IN ?", known).Order("id").Find(&l)
 		for _, s := range l {
 			s.Kind = c.table

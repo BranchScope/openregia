@@ -2690,7 +2690,8 @@
     "these_tracks_changed_reload": "These tracks have changed in the meantime: reload the page and choose again.",
     "there_is_no_cleaned_copy": "There is no cleaned copy yet",
     "recordings_over_n_hours_are_not_cleaned": "Recordings longer than {n} hours are not cleaned up",
-    "cleaning_needs_n_gb_free": "This needs {n} GB free on the disk of the server, and there are {free} GB. Delete something and try again."
+    "cleaning_needs_n_gb_free": "This needs {n} GB free on the disk of the server, and there are {free} GB. Delete something and try again.",
+    "this_backup_is_of_a_newer_version": "This backup was made by OpenRegia {version} and this is {here}: update OpenRegia first, then restore it"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",

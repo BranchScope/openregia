@@ -41,6 +41,7 @@ var backupMu sync.Mutex
 const (
 	backupPrefix = "openregia-"
 	backupEnd    = ".tar.gz"
+	madeBy       = "OPENREGIA.version" // in the header of the database: the version that made the backup
 )
 
 // IsBackup recognizes a backup from its name, encrypted or not.
@@ -146,7 +147,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 		if err != nil {
 			return err
 		}
-		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: fi.Size(), ModTime: fi.ModTime()}); err != nil {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: fi.Size(), ModTime: fi.ModTime(), PAXRecords: map[string]string{madeBy: Version}}); err != nil {
 			return err
 		}
 		_, err = io.CopyN(tw, in, fi.Size())
@@ -341,6 +342,8 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 	return nil
 }
 
+const dropAll = `DO $$ DECLARE t text; BEGIN FOR t IN SELECT format('%I', tablename) FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE 'DROP TABLE IF EXISTS public.' || t || ' CASCADE'; END LOOP; END $$;`
+
 // onlySQL copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay
 // closed behind a key that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
 // Each line is shown to look, if there is one.
@@ -349,6 +352,7 @@ func onlySQL(to io.Writer, from io.Reader, look func(line []byte)) error {
 	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
 	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;")                                              // of the continuous backup: it would stay on the tables this backup does not know
 	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_remember() CASCADE; DROP TABLE IF EXISTS public.openregia_undo;") // how things were has nothing to do with what comes now
+	fmt.Fprintln(w, dropAll)                                                                                                    // a table this backup does not know would hold on to the others, or keep the rows of today
 	for begins := true; ; {
 		b, err := r.ReadSlice('\n')
 		if begins && look != nil {
@@ -425,6 +429,9 @@ func Restore(cfg Config, file string, who *Asker) error {
 			continue
 		}
 		if name == "database.sql" {
+			if v := h.PAXRecords[madeBy]; Newer(v, Version) { // nothing has been touched yet: the database comes first
+				return i18n.Err("this_backup_is_of_a_newer_version", "version", v, "here", Version)
+			}
 			tmp := filepath.Join(cfg.DataDir, "restore.sql")
 			_ = os.Remove(tmp)
 			out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // every secret is in there
@@ -442,7 +449,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 				return err
 			}
 			cmd := exec.Command("psql", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f", tmp)
-			cmd.Env = env
+			cmd.Env = append(env, "PGOPTIONS=-c client_min_messages=warning") // otherwise an error is under a hundred lines about what goes
 			if b, err := cmd.CombinedOutput(); err != nil {
 				return i18n.Err("restoring_the_database_failed_error", "error", strings.TrimSpace(string(b)))
 			}
