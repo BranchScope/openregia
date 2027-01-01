@@ -2,6 +2,23 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 2.0.0
+
+**OpenRegia written again in Rust, with a sound engine of its own**
+
+The pages, the addresses, the music and the settings are the ones you know. What changes is underneath. You move to it with an [ordinary update](docs/upkeep.md#updates), and you [can go back](docs/upkeep.md#going-back-from-20-to-1x).
+
+- 🦀 The server, the sound, the live video and the small programs next to them are one program now, in place of a server in Go and of Liquidsoap. FFmpeg still reads the files and makes the videos
+- 🎚️ **A sound engine of our own.** Crossfades, cue points and jingles are exact to the single sample, and a changed setting is heard without starting the station again. "A restart is needed" is gone
+- 🎛️ The "soft", "radio" and "voice" [processing](docs/sound.md#from-the-file-to-the-listener) do what they say: in 1.x the first two never adjusted the volume, and the third could leave the station silent
+- 🧱 **Every station is a process of its own.** If the control panel stops, or starts again for an update, the stations play on. A fault in one does not reach the others
+- 👥 **[A station for somebody else](docs/hosting.md)**: give it to whoever you like, with limits on space, listeners, quality, bandwidth, memory and processors, and with a domain of its own
+- 🔑 **[Sign in with Google, Keycloak or Authentik](docs/accounts.md#sign-in-with-google-keycloak-or-authentik)**, next to the password
+- 🗝️ **[API keys made to measure](docs/accounts.md#api-keys)**: each with its permissions, its stations and its end. A program can read the tracks and nothing else
+- 🔎 Programs that use the API find the same answers: we asked 1.10.3 and 2.0.0 the same 860 questions, on copies of the same radio
+
+**Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
+
 ## 1.10.3
 
 **Warnings that say what happened, and the first trial of the Windows program**
