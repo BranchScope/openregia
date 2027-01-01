@@ -203,6 +203,9 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 	defer feeding.Unlock()
 	var ms []model.Media
 	var eps []model.Episode
+	if r := a.DB.Select("id").Limit(1).Find(&model.Playlist{}, *p.PlaylistID); r.Error != nil || r.RowsAffected == 0 {
+		return // without its playlist, a podcast keeps the episodes it has
+	}
 	if a.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position`, *p.PlaylistID).Scan(&ms).Error != nil ||
 		a.DB.Where("podcast_id = ?", p.ID).Find(&eps).Error != nil {
 		return // it is not known what is in there: nothing may be deleted for that
