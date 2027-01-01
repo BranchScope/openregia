@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -20,8 +21,9 @@ type UDP struct {
 }
 
 type peer struct {
-	in   *net.UDPConn
-	last time.Time
+	in         *net.UDPConn
+	born, last time.Time
+	inside     atomic.Bool // the server took them in
 }
 
 const (
@@ -77,13 +79,13 @@ func Knock(b []byte) bool { return len(b) >= 64 && binary.BigEndian.Uint32(b) ==
 func (u *UDP) pass(b []byte, from netip.AddrPort) bool {
 	u.mu.Lock()
 	x := u.peers[from]
-	if x == nil && Knock(b) && len(u.peers) < mostPeers {
+	if x == nil && Knock(b) && u.room() {
 		if a, err := net.ResolveUDPAddr("udp", u.srt()); err == nil {
 			if in, err := net.DialUDP("udp", nil, a); err == nil {
 				_, _ = in.SetReadBuffer(1<<20), in.SetWriteBuffer(4<<20)
-				x = &peer{in: in}
+				x = &peer{in: in, born: time.Now()}
 				u.peers[from] = x
-				go u.back(in, from)
+				go u.back(x, from)
 			}
 		}
 	}
@@ -98,13 +100,36 @@ func (u *UDP) pass(b []byte, from netip.AddrPort) bool {
 	return true
 }
 
+// room tells whether one more can come in. When the places are over, who knocked first and never got in leaves theirs: anybody can
+// knock, and from any address. With mu held.
+func (u *UDP) room() bool {
+	if len(u.peers) < mostPeers {
+		return true
+	}
+	var old netip.AddrPort
+	for k, x := range u.peers {
+		if !x.inside.Load() && (!old.IsValid() || x.born.Before(u.peers[old].born)) {
+			old = k
+		}
+	}
+	if !old.IsValid() {
+		return false
+	}
+	u.peers[old].in.Close()
+	delete(u.peers, old)
+	return true
+}
+
 // back takes the answers of the SRT server to who is outside.
-func (u *UDP) back(in *net.UDPConn, to netip.AddrPort) {
+func (u *UDP) back(x *peer, to netip.AddrPort) {
 	b := make([]byte, 2048)
 	for {
-		n, err := in.Read(b)
+		n, err := x.in.Read(b)
 		if err != nil {
 			return
+		}
+		if n > 1 && b[0] == 0x80 && b[1] != 0 { // it says more than its name only to who is in, or is leaving
+			x.inside.Store(b[1] != 5)
 		}
 		_, _ = u.WriteToUDPAddrPort(b[:n], to)
 	}
