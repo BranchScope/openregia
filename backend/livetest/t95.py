@@ -1,5 +1,6 @@
 """A DJ on a line that drops, while each voice is recorded on its own: the voices go on to the end of the show.
-   t95.py restart: OpenRegia starts again in the middle, by docker restart when /tmp/t95.go is there. The voices and the video have both halves."""
+   t95.py restart: OpenRegia starts again in the middle, by docker restart when /tmp/t95.go is there. The voices and the video have both halves.
+   t95.py twice: without the reserve, and the same DJ tries to go on air from a second page."""
 import asyncio, io, os, random, re, struct, urllib.request, zipfile
 import websockets
 from lib import *
@@ -39,6 +40,12 @@ async def main():
         p=await asyncio.create_subprocess_exec("/app/caller","talk","mic.ogg",stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE); sdp=json.loads(await p.stdout.readline())
         await w.send(json.dumps({"type":"line","data":{"sdp":sdp,"layout":{"mic":re.search(r"a=mid:(\S+)",sdp)[1]}}})); m=await hear(w,"line"); p.stdin.write(json.dumps(m["data"]["sdp"]).encode()+b"\n"); await p.stdin.drain(); check("the microphone is connected",(await asyncio.wait_for(p.stdout.readline(),20)).strip()==b"up"); p.stdin.write(b'"go"\n'); await p.stdin.drain(); return w,p
     w,p=await sit()
+    if "twice" in sys.argv:
+        t0=time.time(); l=await websockets.connect(W+"/studio/live",max_size=1<<24,close_timeout=1); await l.send(json.dumps({"type":"hello",**ME}))
+        for n,b in enumerate(pieces):
+            await asyncio.sleep(max(0,t0+n*PIECE-time.time())); await l.send(b)
+            if n==50: x=await websockets.connect(W+"/studio/live",close_timeout=1); await x.send(json.dumps({"type":"hello",**ME})); m=await hear(x,"error"); print("     the second page:",m["message"]); await x.close()
+        await l.send(json.dumps({"type":"stop"})); await asyncio.sleep(6); p.stdin.close(); await w.close(); await l.close(); return
     line="".join(random.choice("abcdef0123456789") for _ in range(24)); t0=time.time(); n=0
     async def on():
         l=await websockets.connect(W+"/studio/live",max_size=1<<24,close_timeout=1); await l.send(json.dumps({"type":"hello",**ME,"line":line,"held":3})); m=await hear(l,"go"); ears.append(asyncio.create_task(listen(l))); return l,m

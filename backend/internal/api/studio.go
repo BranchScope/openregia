@@ -490,7 +490,9 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 		}
 		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 	})
-	s.rooms.offAir(d.ID)
+	if live != nil { // otherwise they are on air from another page
+		s.rooms.offAir(d.ID)
+	}
 	if err != nil {
 		_ = say("error", i18n.Error(c.Lang(), err))
 		ws.Close(websocket.StatusPolicyViolation, "")
