@@ -127,7 +127,7 @@ Una persona ha un voto per ogni brano, anche se preme il pulsante più volte.
 Dalla versione 1.12.0, prima che un brano entri in rotazione puoi chiedere alla gente che cosa ne pensa. Ne sente dieci secondi sulla tua pagina pubblica e preme **Mi piace** o **Non mi piace**. Tu vedi i numeri, e decidi.
 
 1. Apri **Programmazione > Prova d'ascolto** e premi **Scegli i brani**. Al massimo 10 insieme.
-2. OpenRegia prende dieci secondi da dove comincia il canto, se [lo sa](studio.md#parlare-fino-allattacco), oppure da un terzo del brano. Ascoltali, e scegline altri con **Cambia i dieci secondi**, nel menu del brano.
+2. OpenRegia ascolta tutto il brano e prende dieci secondi dal ritornello: il pezzo che torna con la stessa voce e le stesse parole. Se ci sono i testi a tempo, usa anche quelli. Può sbagliare, soprattutto con una canzone senza ritornello. Ascolta i dieci secondi, e scegline altri con **Cambia i dieci secondi**, nel menu del brano. Lì **Trova il ritornello** lo cerca di nuovo. Prima della versione 1.14.1 i dieci secondi partivano da dove comincia il canto.
 3. Accendi **Mostra la prova sulla pagina pubblica**.
 4. Quando hai visto abbastanza, premi **Mettilo in una playlist** o **Lascialo fuori**.
 

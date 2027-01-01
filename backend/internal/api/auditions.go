@@ -91,9 +91,10 @@ var auditions = resource[model.Audition]{
 			return bad("this_track_is_too_short_for_the_test")
 		}
 		x.Media = &m
-		if math.IsNaN(x.Start) || x.Start < 0 && old == nil {
-			x.Start = c.App.PassageOf(&m)
+		if math.IsNaN(x.Start) || x.Start < 0 {
+			x.Start = c.App.PassageOf(c.R.Context(), &m)
 		}
+		x.Sought = true
 		x.Start = clamp(x.Start, 0, m.Length-core.AuditionSeconds)
 		if x.Open && (old == nil || !old.Open) {
 			var l []model.Audition

@@ -46,8 +46,18 @@ func Verdict(yes, no int) string {
 	return "split"
 }
 
-// PassageOf suggests where the ten seconds begin: where somebody starts to sing, when that is known, or a third of the way in.
-func (a *App) PassageOf(m *model.Media) float64 {
+// PassageOf suggests where the ten seconds begin: at the piece that people remember.
+func (a *App) PassageOf(ctx context.Context, m *model.Media) float64 {
+	from, err := a.HookOf(ctx, m, AuditionSeconds)
+	if err != nil {
+		slog.Warn("the refrain was not found", "file", m.Path, "err", err)
+		return a.plainPassage(m)
+	}
+	return max(0, min(from, m.Length-AuditionSeconds))
+}
+
+// plainPassage needs no listening: where somebody starts to sing, when that is known, or a third of the way in.
+func (a *App) plainPassage(m *model.Media) float64 {
 	from := m.Length / 3
 	if s := a.SingingOf(m); s.At != nil {
 		from = *s.At
@@ -98,6 +108,26 @@ func (a *App) AuditionClip(ctx context.Context, x *model.Audition) (string, erro
 		return "", i18n.Err("the_file_isnt_valid_audio_or_its_damaged")
 	}
 	return to, os.Rename(tmp, to)
+}
+
+// seekRefrains gives a better passage to the tests that were there before PassageOf listened to the tracks, where nobody chose it.
+func (a *App) seekRefrains() {
+	var l []model.Audition
+	a.DB.Preload("Media").Where("open AND NOT sought").Find(&l)
+	for _, x := range l {
+		if x.Media == nil {
+			continue
+		}
+		was := x.Clip
+		if x.Start == a.plainPassage(x.Media) {
+			start := x.Start
+			x.Start, x.Clip = a.PassageOf(audio.Behind(context.Background()), x.Media), Token(12)
+			if _, err := a.AuditionClip(context.Background(), &x); err != nil {
+				x.Start, x.Clip = start, was
+			}
+		}
+		a.DB.Model(&x).Where("clip = ?", was).Updates(map[string]any{"start": x.Start, "clip": x.Clip, "sought": true})
+	}
 }
 
 // PublicAudition is a track of the test, as the public page knows it: nothing that leads to the whole of it, and no count of votes.

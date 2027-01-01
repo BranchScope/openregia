@@ -75,6 +75,7 @@ func (a *App) runScheduler() {
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
 		{2, 0, guard("what was recorded on air", a.sendAir)},
 		{2, 1, guard("shows cut by a restart", a.rescue)},
+		{10, 9, guard("the refrains of the listening tests", a.seekRefrains)},
 		{60, 5, guard("cleanup", func() {
 			a.cleanup()
 			a.cleanQuizzes()

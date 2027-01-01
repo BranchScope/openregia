@@ -13,10 +13,11 @@ type Audition struct {
 	StationID uint       `gorm:"index" json:"station_id"`
 	MediaID   uint       `gorm:"index" json:"media_id"`
 	Media     *Media     `gorm:"constraint:OnDelete:CASCADE" json:"-"`
-	Start     float64    `json:"start"`  // the second the passage starts from
-	Clip      string     `json:"-"`      // name of the passage: another one each time it changes
-	Open      bool       `json:"open"`   // people can hear it and vote
-	Choice    string     `json:"choice"` // what the station decided: in, out. Empty: nothing yet
+	Start     float64    `json:"start"`                           // the second the passage starts from
+	Clip      string     `json:"-"`                               // name of the passage: another one each time it changes
+	Sought    bool       `gorm:"not null;default:false" json:"-"` // the passage was looked for in the whole track, or chosen by somebody
+	Open      bool       `json:"open"`                            // people can hear it and vote
+	Choice    string     `json:"choice"`                          // what the station decided: in, out. Empty: nothing yet
 	Yes       int        `json:"yes"`
 	No        int        `json:"no"`
 	CreatedAt time.Time  `json:"created_at"`

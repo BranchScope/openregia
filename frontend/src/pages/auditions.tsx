@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ear, ExternalLink, ListPlus, MoreVertical, Pause, Play, Plus, Scissors, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react'
+import { AudioLines, Ear, ExternalLink, ListPlus, MoreVertical, Pause, Play, Plus, Scissors, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { clock, int } from '@/lib/format'
@@ -228,6 +228,7 @@ function Passage({ x, address, again, onClose }: { x: Audition; address: string;
   const [at, setAt] = useState(x.start)
   const src = `/api${s.base}/media/${x.media_id}/audio`
   const on = pv.is(src)
+  const { run, busy } = useAction()
   useEffect(() => () => preview.stop(), [])
   const hear = () => {
     preview.stop()
@@ -239,9 +240,14 @@ function Passage({ x, address, again, onClose }: { x: Audition; address: string;
       <Field label={t('the_passage_starts_at_time', { time: clock(at) })}>
         <input type="range" min={0} max={Math.max(0, Math.floor((x.track?.length ?? 10) - 10))} step={1} value={at} aria-valuetext={clock(at)} onChange={(e) => (preview.stop(), setAt(Number(e.target.value)))} className="w-full accent-(--c-brand)" />
       </Field>
-      <Button className="justify-self-start" icon={on ? <Pause className="size-4" /> : <Play className="size-4" />} onClick={hear}>
-        {on ? t('stop') : t('hear_the_ten_seconds')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button icon={on ? <Pause className="size-4" /> : <Play className="size-4" />} onClick={hear}>
+          {on ? t('stop') : t('hear_the_ten_seconds')}
+        </Button>
+        <Button icon={<AudioLines className="size-4" />} busy={!!busy} onClick={() => (preview.stop(), void run('find', () => api.put<Audition>(address, { start: -1 }).then((r) => (setAt(r.start), again()))))}>
+          {t('find_the_refrain')}
+        </Button>
+      </div>
       <p className="text-note text-muted">{t('the_votes_stay_when_it_changes')}</p>
     </FormDialog>
   )

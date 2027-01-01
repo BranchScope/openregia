@@ -127,14 +127,10 @@ func voiceSigns(l, r []float64) []sign {
 	return out
 }
 
-// firstWords finds the moment from which the signs of a voice keep coming, more than the song has of its own. The numbers come
-// from songs made up by a program, with voices whose beginning was known.
-func firstWords(signs []sign) float64 {
-	const around, piece = 15, 250 // steps: half a second, and four
+// voiceOf is how much voice there has been up to each moment, a running total.
+func voiceOf(signs []sign) []float64 {
+	const around = 15 // steps: half a second
 	n := len(signs)
-	if n < piece {
-		return -1
-	}
 	color, voice := make([]float64, n+1), make([]float64, n+1) // running totals
 	for i, s := range signs {
 		color[i+1] = color[i] + s.color
@@ -152,6 +148,18 @@ func firstWords(signs []sign) float64 {
 		}
 		voice[i+1] = voice[i] + weight*max(0, min(((color[b]-color[a])/float64(b-a)-2)/1.5, 1))
 	}
+	return voice
+}
+
+// firstWords finds the moment from which the signs of a voice keep coming, more than the song has of its own. The numbers come
+// from songs made up by a program, with voices whose beginning was known.
+func firstWords(signs []sign) float64 {
+	const piece = 250 // steps: four seconds
+	n := len(signs)
+	if n < piece {
+		return -1
+	}
+	voice := voiceOf(signs)
 	pieces := []float64{}
 	for a := 0; a+piece <= n; a += piece / 4 {
 		pieces = append(pieces, (voice[a+piece]-voice[a])/piece)

@@ -127,7 +127,7 @@ A person has one vote for each track, however many times they press the button.
 From version 1.12.0, before a track joins the rotation you can ask people what they think. They hear ten seconds of it on your public page and press **I like it** or **I don't like it**. You see the numbers, and you decide.
 
 1. Open **Programming > Listening test** and press **Choose the tracks**. Up to 10 together.
-2. OpenRegia takes ten seconds from where the singing starts, if it [knows that](studio.md#talk-up-to-the-vocals), or from a third of the way in. Hear them, and choose others with **Change the ten seconds**, in the menu of the track.
+2. OpenRegia listens to the whole track and takes ten seconds from the refrain: the piece that comes back with the same voice and the same words. If the lyrics with their times are there, it uses them too. It can be wrong, above all with a song that has no refrain. Hear the ten seconds, and choose others with **Change the ten seconds**, in the menu of the track. There, **Find the refrain** looks for it again. Before version 1.14.1 the ten seconds began where the singing starts.
 3. Turn on **Show the test on the public page**.
 4. When you have seen enough, press **Put it in a playlist** or **Leave it out**.
 
