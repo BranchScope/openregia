@@ -62,7 +62,7 @@ func giveShow(c *Ctx) error {
 	g.Name, g.Link = sh.Name, c.App.GivenLink(g)
 	c.Audit("create", "shared_show", g.ID, sh.Name, nil)
 	c.mark()
-	c.W.WriteHeader(http.StatusCreated)
+	c.code = http.StatusCreated
 	return c.JSON(g)
 }
 
@@ -105,7 +105,7 @@ func takeShow(c *Ctx) error {
 	}
 	c.Audit("create", "shared_show", t.ID, t.Name+" ("+t.From+")", nil)
 	c.mark()
-	c.W.WriteHeader(http.StatusCreated)
+	c.code = http.StatusCreated
 	return c.JSON(t)
 }
 

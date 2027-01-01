@@ -1,6 +1,7 @@
 package api
 
 import (
+	"compress/gzip"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"gorm.io/gorm"
@@ -27,6 +29,7 @@ type Ctx struct {
 	Session *model.Session
 	Station *model.Station
 	lang    string
+	code    int          // the status of the answer, when it is not the usual one
 	change  *core.Change // what they are doing, when it can be put back
 }
 
@@ -42,9 +45,35 @@ func (c *Ctx) JSON(v any) error {
 		return err
 	}
 	c.mark()
-	_, err = c.W.Write(append(i18n.JSON(c.Lang(), b), '\n'))
-	return err
+	b = append(i18n.JSON(c.Lang(), b), '\n')
+	pack := false
+	if len(b) >= packFrom {
+		c.W.Header().Add("Vary", "Accept-Encoding")
+		if pack = accepts(c.R, "gzip"); pack {
+			c.W.Header().Set("Content-Encoding", "gzip")
+		}
+	}
+	if c.code != 0 {
+		c.W.WriteHeader(c.code)
+	}
+	if !pack {
+		_, err = c.W.Write(b)
+		return err
+	}
+	z := packers.Get().(*gzip.Writer)
+	defer packers.Put(z)
+	z.Reset(c.W)
+	if _, err = z.Write(b); err != nil {
+		return err
+	}
+	return z.Close()
 }
+
+// A playlist of fifty thousand tracks is 15 MB of text, and 2.4 when it is packed: on a phone it is the
+// difference between waiting and not. Short answers stay as they are, there are many more of them and nothing to gain.
+const packFrom = 16 << 10
+
+var packers = sync.Pool{New: func() any { z, _ := gzip.NewWriterLevel(nil, gzip.BestSpeed); return z }}
 
 // Lang returns the language of the person making the request.
 func (c *Ctx) Lang() string {

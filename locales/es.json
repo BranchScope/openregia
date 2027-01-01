@@ -300,7 +300,8 @@
     "broadcast_stopped": "Emisión detenida",
     "podcast": "Pódcast",
     "switch_to_the_light_theme": "Cambiar al tema claro",
-    "switch_to_the_dark_theme": "Cambiar al tema oscuro"
+    "switch_to_the_dark_theme": "Cambiar al tema oscuro",
+    "go_to_the_content": "Ir al contenido"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "El navegador no tiene permiso para usar el micrófono. Permítelo desde el icono junto a la dirección.",
@@ -405,7 +406,8 @@
     "nobody_here_has_that_address": "Nadie aquí tiene esa dirección de correo. Pide una cuenta a un administrador.",
     "that_service_doesnt_vouch_for_your": "Ese servicio no dice que la dirección de correo sea realmente tuya. Entra con tu contraseña y vincula la cuenta en Mi cuenta > Acceso y seguridad.",
     "that_account_is_already_linked_to": "Esa cuenta ya está vinculada a otra persona de aquí.",
-    "that_service_didnt_answer_as_expected": "Ese servicio no ha respondido como se esperaba. El registro de OpenRegia dice por qué."
+    "that_service_didnt_answer_as_expected": "Ese servicio no ha respondido como se esperaba. El registro de OpenRegia dice por qué.",
+    "this_one_takes_over_if_the_other_stops": "Solo si ya tienes OpenRegia en otro servidor y este debe ocupar su lugar cuando aquel se pare:"
   },
   "music": {
     "upload_failed": "La subida ha fallado",
@@ -704,7 +706,7 @@
     "from_now_on_you_sign_in": "Desde ahora entras con tu contraseña o una llave de acceso."
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Franjas horarias de playlists y DJ. Donde no hay nada, suenan las playlists en rotación.",
+    "time_slots_for_playlists_and_djs": "Lo que suena a sus horas: playlists, DJ y programas.",
     "schedule_a_playlist": "Programar una playlist",
     "previous_week": "Semana anterior",
     "next_week": "Semana siguiente",
@@ -739,7 +741,17 @@
     "play_each_track_only_once_then": "Reproducir cada canción una sola vez y volver a la rotación",
     "start_and_end_are_the_same": "El inicio y el fin son iguales: la playlist empieza a esa hora y suena una vez.",
     "add_a_time_slot": "Añadir una franja horaria",
-    "only_in_a_period": "Solo en una época del año"
+    "only_in_a_period": "Solo en una época del año",
+    "see_it_track_by_track": "Ver canción por canción",
+    "in_the_empty_hours": "En las horas libres suenan: {names}.",
+    "change_it": "Cambiar",
+    "see_n_more": {
+      "one": "Ver {n} más",
+      "other": "Ver {n} más"
+    },
+    "all_day_long": "Todo el día",
+    "schedule_something_here": "Programar algo aquí",
+    "how_long_to_rehearse": "Durante cuánto tiempo"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Cada DJ tiene sus propias credenciales. Cuando se conecta, la programación normal deja paso al vivo y luego se reanuda sola.",
@@ -759,7 +771,6 @@
     "active": "Activo",
     "actions_for_username": "Acciones para {username}",
     "delete_username_question": "¿Eliminar {username}?",
-    "they_wont_be_able_to_connect": "No podrá volver a conectarse. Las grabaciones de sus programas se conservan.",
     "dj_deleted": "DJ eliminado",
     "on_air_name": "Nombre en antena",
     "what_listeners_read": "Lo que leen los oyentes.",
@@ -782,13 +793,10 @@
     "field": "Campo",
     "icecast_recommended": "Icecast (recomendado)",
     "copy_what": "Copiar {what}",
-    "past_shows": "Programas anteriores",
-    "automatic_recording_is_off_you_can": "La grabación automática está desactivada: puedes activarla en los ajustes de audio.",
     "no_live_shows_yet": "Todavía no hay programas en vivo",
     "here_youll_find_who_broadcast": "Aquí verás quién ha emitido, cuándo y cuánto tiempo, con la grabación para volver a escucharla.",
     "recording": "Grabación",
     "delete_this_show": "¿Eliminar este programa?",
-    "the_recording_is_deleted_too": "También se elimina la grabación. No se puede deshacer.",
     "clean_up_the_sound": "Limpiar el sonido",
     "clean_up_intro": "Quita el soplido y el eco, pone todas las voces al mismo volumen y deja la música más baja cuando alguien habla. Crea un segundo archivo: la grabación queda como está.",
     "clean_up": "Limpiar",
@@ -825,11 +833,12 @@
     "no_requests_waiting": "No hay peticiones en espera",
     "no_requests_played": "No hay peticiones emitidas",
     "requests_are_turned_off": "Las peticiones están desactivadas en esta emisora.",
-    "from_whom": "De quién",
-    "played_when": "Emitida",
     "deleted_track": "Canción eliminada",
     "request_rejected": "Petición rechazada",
-    "reject": "Rechazar"
+    "reject": "Rechazar",
+    "played_at_when": "En el aire {when}",
+    "from_name": "De {name}",
+    "contacts_comments_and_video": "Contactos, comentarios y vídeo en directo"
   },
   "listeners": {
     "local_network_or_unknown": "Red local o desconocido",
@@ -896,7 +905,9 @@
     "from_source_suffix": ", de {source}",
     "on_air_song_2": "En el aire {song}",
     "nothing_on_air": "Nada en el aire",
-    "the_tape_isnt_moving_the_station": "La cinta no se mueve: la emisora está apagada"
+    "the_tape_isnt_moving_the_station": "La cinta no se mueve: la emisora está apagada",
+    "restart_the_station_question": "¿Reiniciar la emisora?",
+    "the_sound_stops_for_a_few_seconds": "El sonido se para unos segundos y luego empieza otra canción. Los oyentes siguen conectados; un programa en vivo termina."
   },
   "playlists": {
     "running_order_of_count": "Orden de {count}",
@@ -1194,9 +1205,9 @@
     "the_sound_could_not_be_sent": "No se ha podido enviar el sonido allí. Inténtalo de nuevo."
   },
   "queue": {
-    "the_next_tracks_chosen": "Las próximas canciones elegidas por el AutoDJ. Arrástralas para cambiar el orden, quítalas o añade una.",
+    "the_next_tracks_chosen": "Las próximas canciones, elegidas por tus playlists. Arrástralas para cambiar el orden, quítalas o añade una.",
     "rebuild_the_queue_question": "¿Rehacer la cola?",
-    "waiting_tracks_are_chosen_again": "El AutoDJ vuelve a elegir las canciones en espera. Las que añadiste a mano se pierden.",
+    "waiting_tracks_are_chosen_again": "Tus playlists vuelven a elegir las canciones en espera. Las que añadiste a mano se pierden.",
     "queue_rebuilt": "Cola rehecha",
     "add_a_track": "Añadir una canción",
     "no_active_playlist_has_tracks": "Ninguna playlist activa tiene canciones para emitir ahora. Revisa las playlists y la programación.",
@@ -1209,7 +1220,11 @@
     "from_source": "de {source}",
     "already_loaded_by_the_audio_engine": "Ya cargada por el motor de audio: es la siguiente",
     "ready": "Lista",
-    "added_by_hand": "Añadida a mano"
+    "added_by_hand": "Añadida a mano",
+    "place_n_of_total": "Posición {n} de {total}",
+    "how_to_move_with_the_keyboard": "Para moverla, pulsa Espacio, luego las flechas y otra vez Espacio. Esc la deja donde estaba.",
+    "it_is_already_loaded": "Ya está cargada y empieza en un momento. Para que no se oiga, pulsa Saltar la canción cuando empiece.",
+    "the_next_track_starts": "La siguiente canción empieza en un momento"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Tienes cambios sin guardar",
@@ -1383,6 +1398,7 @@
     "name_of_the_new_station": "Nombre de la nueva emisora",
     "address_host_slug": "Dirección: {host}/{slug}",
     "what_to_copy": "Qué copiar",
+    "search_a_station": "Buscar una emisora",
     "give_it_to_somebody": "Dársela a alguien",
     "give_name_to_somebody": "Dar {name} a alguien",
     "give_the_station": "Dar la emisora",
@@ -1526,7 +1542,7 @@
     "day_from_from_to_to": "{day}, de {from} a {to}",
     "no_data": "sin datos",
     "n_listeners_on_average_2": "{n} oyentes de media",
-    "hover_over_a_cell_to_read": "Pasa el ratón por una celda para leer su valor.",
+    "hover_over_a_cell_to_read": "Toca una celda, o pasa el ratón por encima, para leer su valor.",
     "see_the_chart": "Ver el gráfico",
     "see_the_numbers": "Ver los números",
     "yesterday_at_the_same_time_after": "ayer a la misma hora",
@@ -1568,7 +1584,6 @@
     "also_on_telegram": "También en Telegram",
     "to_the_chats_of_the_remote_control": "A las personas de esta emisora que usan el mando a distancia con los avisos activados y pueden ver las estadísticas.",
     "the_language_of_the_server": "El de OpenRegia",
-    "private_link": "Enlace privado",
     "who_has_the_link_sees_the_months": "Quien lo tenga ve los meses terminados, sin cuenta. Va en los mensajes que salen solos.",
     "each_sponsor_sees_only_their_own": "Cada uno ve solo sus anuncios: sin consejos ni otros patrocinadores. El correo sale solo si sonaron ese mes.",
     "email_of_the_sponsor": "Correo del patrocinador",
@@ -2499,7 +2514,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap se ha detenido solo después de {duration} ({error})",
     "the_station_isnt_on_air": "La emisora no está en el aire",
     "the_track_wasnt_prepared_in_time": "La canción no se preparó a tiempo",
-    "a_live_show_is_on_disconnect": "Hay un programa en vivo: desconecta al DJ para volver al AutoDJ",
+    "a_live_show_is_on_disconnect": "Hay un programa en vivo: desconecta al DJ para volver a las playlists",
     "theres_no_next_track_ready_check": "No hay ninguna canción lista: comprueba que las playlists tienen música",
     "chosen_by_hand_right_away": "Elegida a mano: al momento",
     "chosen_by_hand_next_track": "Elegida a mano: siguiente canción",
@@ -2510,10 +2525,10 @@
     "the_audio_engine_restarted_several_times": "El motor de audio se ha reiniciado varias veces",
     "see_the_logs": "Ver los registros",
     "theres_no_music": "No hay música",
-    "upload_some_tracks_to_get": "Sube algunas canciones para poner en marcha el AutoDJ.",
+    "upload_some_tracks_to_get": "Sube algunas canciones: la emisora las pone sola, día y noche.",
     "upload_music": "Subir música",
     "the_playlists_are_empty": "Las playlists están vacías",
-    "the_tracks_are_there": "Las canciones están, pero el AutoDJ solo emite las que están en una playlist activa.",
+    "the_tracks_are_there": "Las canciones están, pero la emisora solo emite las que están en una playlist activa.",
     "assign_the_tracks": "Asignar las canciones",
     "only_n_tracks_in_rotation": "Solo {n} canciones en rotación",
     "with_few_tracks_repeats_are_unavoidable": "Con pocas canciones es inevitable repetir.",
@@ -3786,7 +3801,6 @@
     "delete_the_edited_copy": "¿Eliminar la copia editada?",
     "the_episode_has_the_edited_copy": "El episodio tiene ahora la copia editada",
     "put_it_in_the_episode": "Ponerla en el episodio",
-    "the_edited_copy_becomes_the_episode": "Cuando publiques esta grabación como episodio se usará la copia editada.",
     "without_words_for": "{time} sin palabras",
     "nothing_would_be_left": "No quedaría nada de la grabación",
     "wait_until_the_file_is_ready": "Espera a que el archivo esté listo",
@@ -4262,7 +4276,6 @@
     "no_host_keeps_a_chair_free": "Nadie tiene una silla libre. Pide que enciendan «Dejar una silla libre para otro presentador» en su estudio.",
     "record_each_voice_on_its_own": "Grabar también cada voz por separado",
     "record_each_voice_help": "Quien presenta y cada invitado en un archivo aparte, todos con el mismo comienzo: para volver a mezclar el programa más tarde.",
-    "the_voices_one_by_one": "Las voces, una a una",
     "download_each_voice_of_a_live_show": "Descargar cada voz de un programa en vivo",
     "come_in_from_obs": "Entrar desde OBS",
     "come_in_from_obs_explained": "Haces la realización en OBS, o en cualquier programa que emita, y la emisora lo manda a todas partes: el sonido a la radio, las imágenes al vídeo en directo. Estás en vivo en cuanto el programa empieza a enviar.",
@@ -4929,7 +4942,7 @@
     "announcement_deleted": "Anuncio eliminado",
     "voices_and_weather_come_from": "Las voces, el tiempo y las ciudades vienen de",
     "every_hour_at_minute": "Cada hora a las :{minute}",
-    "announcement_starting_text": "Estás escuchando {station}. {time} En {city} hay {degrees} grados, {sky}.",
+    "announcement_starting_text": "Estás escuchando {station}. {time}",
     "time_and_weather": "Hora y tiempo",
     "voice": "Voz",
     "the_first_time_it_downloads_size": "La primera vez descarga {size}.",
@@ -4980,7 +4993,10 @@
     "sky_heavy_rain": "lluvia intensa",
     "sky_sleet": "aguanieve",
     "sky_snow": "nieve",
-    "sky_thunderstorms": "tormentas"
+    "sky_thunderstorms": "tormentas",
+    "every_hour_on_the_hour": "Cada hora, en punto",
+    "zero_is_the_top_of_the_hour": "0 es la hora en punto, 30 la media.",
+    "jingle_and_music": "Jingle y música"
   },
   "sponsors": {
     "sponsors": "Patrocinadores",
@@ -5017,7 +5033,7 @@
     "choose_from_your_music": "Elegir de tu música",
     "with_more_than_one_they_take_turns": "Si hay más de una, se turnan.",
     "times_a_day": "Veces al día",
-    "spread_over_the_hours": "Repartidas entre las horas que elijas abajo.",
+    "spread_over_the_hours": "Repartidas entre las horas que elijas aquí.",
     "at_any_time_of_the_day": "A cualquier hora del día",
     "only_you_see_them": "Solo las ven quienes gestionan la emisora.",
     "it_did_not_play_in_these_days": "No sonó en estos días.",
@@ -5037,7 +5053,8 @@
     "give_the_sponsor_a_name": "Ponle un nombre al patrocinador",
     "invalid_date": "Fecha no válida",
     "choose_from_1_to_200_plays_a_day": "Elige de 1 a 200 pases al día",
-    "report_for_the_sponsor_format_csv": "Informe para un patrocinador (format=csv para descargarlo)"
+    "report_for_the_sponsor_format_csv": "Informe para un patrocinador (format=csv para descargarlo)",
+    "sector_areas_and_notes": "Sector, zonas y notas"
   },
   "platforms": {
     "platforms": "Plataformas",
@@ -5416,7 +5433,61 @@
     "next_track": "Próxima canción",
     "the_microphone_was_disconnected": "El micrófono ya no está: vuelve a abrirlo cuando esté conectado.",
     "the_camera_was_disconnected": "La cámara ya no está: vuelve a encenderla cuando esté conectada.",
-    "your_microphone_is_gone": "Tu micrófono ya no está. Conecta uno y se abre solo."
+    "your_microphone_is_gone": "Tu micrófono ya no está. Conecta uno y se abre solo.",
+    "nobody_hears_you_until_you_open_it": "Nadie te oye hasta que lo vuelvas a abrir.",
+    "past_shows_and_recordings": "Programas anteriores y grabaciones",
+    "live_shows_are_not_recorded": "Los programas en vivo no se graban. Activa la grabación para volver a escucharlos, editarlos y publicarlos.",
+    "not_recorded": "sin grabar",
+    "download_each_voice_size": "Descargar cada voz ({size})",
+    "download_the_video_size": "Descargar el vídeo ({size})",
+    "watch_the_video": "Ver el vídeo",
+    "its_recording_goes_too": "{title}. Con él se va también la grabación.",
+    "live_show_deleted": "Programa en vivo eliminado",
+    "in_which_podcast": "En qué pódcast",
+    "a_new_podcast": "Un pódcast nuevo",
+    "name_of_the_podcast": "Nombre del pódcast",
+    "title_of_the_episode": "Título del episodio",
+    "it_goes_out_at_once_mind_the_music": "Se publica al momento. Si la grabación tiene música, necesitas una licencia para que se pueda volver a escuchar.",
+    "how_to_connect": "Cómo conectarse",
+    "how_name_connects": "Cómo sale en vivo {name}",
+    "send_these_to_name": "Envía estos datos a {name}: van en los ajustes del programa que usa.",
+    "the_password_is_shown_only_now": "Copia la contraseña ahora: al cerrar esta ventana, nadie podrá volver a leerla.",
+    "with_a_program": "Con un programa, como BUTT o Mixxx",
+    "kind_of_server": "Tipo de servidor",
+    "the_one_you_chose": "la que elegiste",
+    "the_one_you_were_given": "la que te dieron",
+    "if_the_program_only_speaks_shoutcast": "Para un programa que solo entiende Shoutcast: puerto {port} y, como contraseña, {user}:contraseña.",
+    "from_the_browser_nothing_to_install": "Desde el navegador, sin instalar nada",
+    "this_page_asks_username_and_password": "Esta página pide el mismo nombre de usuario y contraseña.",
+    "data_to_go_live_on_station": "{name}, esto es lo que necesitas para salir en vivo en {station}",
+    "copy_it_all": "Copiar todo",
+    "name_will_not_be_able_to_connect": "{name} ya no podrá conectarse.",
+    "they_stay_in_past_shows_as_name": "Se quedan en los programas anteriores, con el nombre de {name}.",
+    "it_frees_size": "Libera {size} cuando salgan de la papelera.",
+    "keep_the_n_recordings": {
+      "one": "Conservar la grabación",
+      "other": "Conservar las {n} grabaciones"
+    },
+    "delete_the_n_recordings_too": {
+      "one": "Eliminar también la grabación",
+      "other": "Eliminar también las {n} grabaciones"
+    },
+    "turn_on_the_recording": "Activar la grabación",
+    "edited_copy_deleted": "Copia editada eliminada",
+    "video_deleted": "Vídeo eliminado",
+    "decks": "Platos",
+    "voice_in_the_studio": "Voz",
+    "guests_in_the_studio": "Invitados",
+    "cameras_short": "Cámaras",
+    "messages_short": "Mensajes",
+    "on_this_page": "En esta página",
+    "open_the_recordings": "Abrir las grabaciones",
+    "the_show_of_name_is_over_recorded": "El programa de {name} ha terminado. La grabación está en los programas anteriores: puedes volver a escucharla, editarla y publicarla.",
+    "the_show_of_name_is_over_not_recorded": "El programa de {name} ha terminado y no se ha grabado. Activa la grabación para tener los próximos.",
+    "share_the_link": "Compartir el enlace",
+    "save_and_send": "Guardar y enviar",
+    "say_first_who_receives_it": "Primero di a quién va: una dirección de correo o Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Quien lo tenga ve, sin cuenta, los meses ya terminados de {name}: solo sus anuncios."
   },
   "extensions": {
     "extensions": "Extensiones",
@@ -5506,7 +5577,6 @@
     "prepare_it_again": "Prepararlo otra vez",
     "the_original_stays_where_it_is": "El original se queda donde está.",
     "the_video_is_deleted_from_the_server": "El vídeo se elimina del servidor.",
-    "video_deleted": "Vídeo eliminado",
     "whoever_watches_reads_it": "Quien mira lo lee en la programación.",
     "empty_means_always": "Vacío significa siempre.",
     "videos_already_here": "Vídeos que ya están aquí",

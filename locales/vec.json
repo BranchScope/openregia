@@ -300,7 +300,8 @@
     "broadcast_stopped": "Trasmission fermada",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Passa al tema ciaro",
-    "switch_to_the_dark_theme": "Passa al tema scuro"
+    "switch_to_the_dark_theme": "Passa al tema scuro",
+    "go_to_the_content": ""
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "El browser no'l pol doparar el microfono. Daghe el permesso da l'icona visin a l'indirisso.",
@@ -405,7 +406,8 @@
     "nobody_here_has_that_address": "",
     "that_service_doesnt_vouch_for_your": "",
     "that_account_is_already_linked_to": "",
-    "that_service_didnt_answer_as_expected": ""
+    "that_service_didnt_answer_as_expected": "",
+    "this_one_takes_over_if_the_other_stops": ""
   },
   "music": {
     "upload_failed": "No son bon de cargar",
@@ -704,7 +706,7 @@
     "from_now_on_you_sign_in": ""
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Fasse orarie de le playlist e dei DJ. 'Ndove che no ghe xe gnente, sona le playlist in rotasion.",
+    "time_slots_for_playlists_and_djs": "",
     "schedule_a_playlist": "Meti na playlist in palinsesto",
     "previous_week": "Setimana passada",
     "next_week": "Setimana che vien",
@@ -739,7 +741,17 @@
     "play_each_track_only_once_then": "Sona ogni toco na volta sola, dopo torna a la rotasion",
     "start_and_end_are_the_same": "Scuminsio e fine i xe conpagni: la playlist la parte a quela ora e la sona na volta.",
     "add_a_time_slot": "Zonta na fassa oraria",
-    "only_in_a_period": ""
+    "only_in_a_period": "",
+    "see_it_track_by_track": "",
+    "in_the_empty_hours": "",
+    "change_it": "",
+    "see_n_more": {
+      "one": "",
+      "other": ""
+    },
+    "all_day_long": "",
+    "schedule_something_here": "",
+    "how_long_to_rehearse": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ el ga le so credensiai. Co el se cone, la programasion normal la ghe lassa el posto a la direta, dopo la riparte da sola.",
@@ -759,7 +771,6 @@
     "active": "Ativo",
     "actions_for_username": "Asion par {username}",
     "delete_username_question": "Vuto scancelar {username}?",
-    "they_wont_be_able_to_connect": "No'l podarà pi conétarse. Le registrasion de le so direte le resta.",
     "dj_deleted": "DJ scancelà",
     "on_air_name": "Nome in onda",
     "what_listeners_read": "Quel che leze chi che scolta.",
@@ -782,13 +793,10 @@
     "field": "Canpo",
     "icecast_recommended": "Icecast (consilià)",
     "copy_what": "Copia {what}",
-    "past_shows": "Direte passàe",
-    "automatic_recording_is_off_you_can": "La registrasion automàtica la xe stuà: te pol inpissarla da le inpostasion audio.",
     "no_live_shows_yet": "'Ncora nissuna direta",
     "here_youll_find_who_broadcast": "Qua te catarè chi che ga trasmesso, quando e par quanto, co la registrasion da scoltar de novo.",
     "recording": "Registrasion",
     "delete_this_show": "Vuto scancelar sta direta?",
-    "the_recording_is_deleted_too": "Se scancela anca la registrasion. No se pol tornar indrìo.",
     "clean_up_the_sound": "",
     "clean_up_intro": "",
     "clean_up": "",
@@ -825,11 +833,12 @@
     "no_requests_waiting": "Nissuna richiesta drio spetar",
     "no_requests_played": "Nissuna richiesta passada",
     "requests_are_turned_off": "Le richieste le xe stuàe par sta stasion.",
-    "from_whom": "Da chi",
-    "played_when": "Passada",
     "deleted_track": "Toco scancelà",
     "request_rejected": "Richiesta rifiutada",
-    "reject": "Rifiuta"
+    "reject": "Rifiuta",
+    "played_at_when": "",
+    "from_name": "",
+    "contacts_comments_and_video": ""
   },
   "listeners": {
     "local_network_or_unknown": "Rete de casa o no se sa",
@@ -896,7 +905,9 @@
     "from_source_suffix": ", da {source}",
     "on_air_song_2": "In onda {song}",
     "nothing_on_air": "Gnente in onda",
-    "the_tape_isnt_moving_the_station": "El nastro no'l se move: la stasion la xe stuà"
+    "the_tape_isnt_moving_the_station": "El nastro no'l se move: la stasion la xe stuà",
+    "restart_the_station_question": "",
+    "the_sound_stops_for_a_few_seconds": ""
   },
   "playlists": {
     "running_order_of_count": "Òrdane de {count}",
@@ -1194,9 +1205,9 @@
     "the_sound_could_not_be_sent": ""
   },
   "queue": {
-    "the_next_tracks_chosen": "I prossimi tochi sielti da l'AutoDJ. Stràssineli par canbiar l'òrdane, càveli o zòntaghene uno.",
+    "the_next_tracks_chosen": "",
     "rebuild_the_queue_question": "Vuto rifar la coa?",
-    "waiting_tracks_are_chosen_again": "I tochi drio spetar i vien sielti de novo da l'AutoDJ. Quei messi a man i se perde.",
+    "waiting_tracks_are_chosen_again": "",
     "queue_rebuilt": "Coa rifada",
     "add_a_track": "Zonta un toco",
     "no_active_playlist_has_tracks": "Desso nissuna playlist inpissà la ga tochi da sonar. Controla playlist e palinsesto.",
@@ -1209,7 +1220,11 @@
     "from_source": "da {source}",
     "already_loaded_by_the_audio_engine": "Zà cargà dal motor audio: el xe el prossimo",
     "ready": "Pronto",
-    "added_by_hand": "Messo a man"
+    "added_by_hand": "Messo a man",
+    "place_n_of_total": "",
+    "how_to_move_with_the_keyboard": "",
+    "it_is_already_loaded": "",
+    "the_next_track_starts": ""
   },
   "station_settings": {
     "you_have_unsaved_changes": "Ghe xe canbiamenti no salvài",
@@ -1383,6 +1398,7 @@
     "name_of_the_new_station": "Nome de la stasion nova",
     "address_host_slug": "Indirisso: {host}/{slug}",
     "what_to_copy": "Cossa copiar",
+    "search_a_station": "",
     "give_it_to_somebody": "",
     "give_name_to_somebody": "",
     "give_the_station": "",
@@ -1526,7 +1542,7 @@
     "day_from_from_to_to": "{day}, da le {from} a le {to}",
     "no_data": "nissun dato",
     "n_listeners_on_average_2": "{n} che scolta in media",
-    "hover_over_a_cell_to_read": "Passa col mouse su na casela par lézar el valor.",
+    "hover_over_a_cell_to_read": "",
     "see_the_chart": "Varda el gràfico",
     "see_the_numbers": "Varda i nùmari",
     "yesterday_at_the_same_time_after": "geri a sta ora",
@@ -1568,7 +1584,6 @@
     "also_on_telegram": "",
     "to_the_chats_of_the_remote_control": "",
     "the_language_of_the_server": "",
-    "private_link": "",
     "who_has_the_link_sees_the_months": "",
     "each_sponsor_sees_only_their_own": "",
     "email_of_the_sponsor": "",
@@ -2499,7 +2514,7 @@
     "liquidsoap_stopped_on_its_own_after": "",
     "the_station_isnt_on_air": "La stasion no la xe in onda",
     "the_track_wasnt_prepared_in_time": "",
-    "a_live_show_is_on_disconnect": "Ghe xe na direta: manda via el DJ par tornar a l'AutoDJ",
+    "a_live_show_is_on_disconnect": "",
     "theres_no_next_track_ready_check": "",
     "chosen_by_hand_right_away": "Sielto a man: sùbito",
     "chosen_by_hand_next_track": "Sielto a man: el prossimo",
@@ -2510,10 +2525,10 @@
     "the_audio_engine_restarted_several_times": "El motor audio el xe ripartìo pi volte",
     "see_the_logs": "Varda i registri",
     "theres_no_music": "No ghe xe musica",
-    "upload_some_tracks_to_get": "Carga qualche toco par far partir l'AutoDJ.",
+    "upload_some_tracks_to_get": "",
     "upload_music": "Carga musica",
     "the_playlists_are_empty": "Le playlist le xe vode",
-    "the_tracks_are_there": "I tochi ghe xe, ma l'AutoDJ el sona solo quei drento na playlist inpissà.",
+    "the_tracks_are_there": "",
     "assign_the_tracks": "Meti i tochi al so posto",
     "only_n_tracks_in_rotation": "Solo {n} tochi in rotasion",
     "with_few_tracks_repeats_are_unavoidable": "Co pochi tochi se ripete par forsa.",
@@ -3786,7 +3801,6 @@
     "delete_the_edited_copy": "",
     "the_episode_has_the_edited_copy": "",
     "put_it_in_the_episode": "",
-    "the_edited_copy_becomes_the_episode": "",
     "without_words_for": "",
     "nothing_would_be_left": "",
     "wait_until_the_file_is_ready": "",
@@ -4262,7 +4276,6 @@
     "no_host_keeps_a_chair_free": "",
     "record_each_voice_on_its_own": "",
     "record_each_voice_help": "",
-    "the_voices_one_by_one": "",
     "download_each_voice_of_a_live_show": "",
     "come_in_from_obs": "Entra da OBS",
     "come_in_from_obs_explained": "",
@@ -4929,7 +4942,7 @@
     "announcement_deleted": "Anuncio scancelà",
     "voices_and_weather_come_from": "Voxi, tenpo e sità i vien da",
     "every_hour_at_minute": "Ogni ora a i :{minute}",
-    "announcement_starting_text": "Te si drio scoltar {station}. {time} A {city} ghe xe {degrees} gradi, {sky}.",
+    "announcement_starting_text": "",
     "time_and_weather": "Ora e tenpo",
     "voice": "Voxe",
     "the_first_time_it_downloads_size": "La prima volta la scarga {size}.",
@@ -4980,7 +4993,10 @@
     "sky_heavy_rain": "piova forte",
     "sky_sleet": "piova e neve",
     "sky_snow": "neve",
-    "sky_thunderstorms": "temporai"
+    "sky_thunderstorms": "temporai",
+    "every_hour_on_the_hour": "",
+    "zero_is_the_top_of_the_hour": "",
+    "jingle_and_music": ""
   },
   "sponsors": {
     "sponsors": "Sponsor",
@@ -5017,7 +5033,7 @@
     "choose_from_your_music": "Siegli da la to mùsica",
     "with_more_than_one_they_take_turns": "Se i xe pi de uno, i fa a turno.",
     "times_a_day": "Volte al dì",
-    "spread_over_the_hours": "Sparpagnà inte le ore che te siegli qua soto.",
+    "spread_over_the_hours": "",
     "at_any_time_of_the_day": "A qualsiasi ora del dì",
     "only_you_see_them": "Li vede solo chi che gestisse la stasion.",
     "it_did_not_play_in_these_days": "In sti dì no'l xe passà.",
@@ -5037,7 +5053,8 @@
     "give_the_sponsor_a_name": "Daghe un nome al sponsor",
     "invalid_date": "Data mia valida",
     "choose_from_1_to_200_plays_a_day": "Siegli da 1 a 200 passagi al dì",
-    "report_for_the_sponsor_format_csv": "Resoconto par un sponsor (format=csv par scargarlo)"
+    "report_for_the_sponsor_format_csv": "Resoconto par un sponsor (format=csv par scargarlo)",
+    "sector_areas_and_notes": ""
   },
   "platforms": {
     "platforms": "Piataforme",
@@ -5416,7 +5433,61 @@
     "next_track": "Pròsimo toco",
     "the_microphone_was_disconnected": "",
     "the_camera_was_disconnected": "",
-    "your_microphone_is_gone": ""
+    "your_microphone_is_gone": "",
+    "nobody_hears_you_until_you_open_it": "",
+    "past_shows_and_recordings": "",
+    "live_shows_are_not_recorded": "",
+    "not_recorded": "",
+    "download_each_voice_size": "",
+    "download_the_video_size": "",
+    "watch_the_video": "",
+    "its_recording_goes_too": "",
+    "live_show_deleted": "",
+    "in_which_podcast": "",
+    "a_new_podcast": "",
+    "name_of_the_podcast": "",
+    "title_of_the_episode": "",
+    "it_goes_out_at_once_mind_the_music": "",
+    "how_to_connect": "",
+    "how_name_connects": "",
+    "send_these_to_name": "",
+    "the_password_is_shown_only_now": "",
+    "with_a_program": "",
+    "kind_of_server": "",
+    "the_one_you_chose": "",
+    "the_one_you_were_given": "",
+    "if_the_program_only_speaks_shoutcast": "",
+    "from_the_browser_nothing_to_install": "",
+    "this_page_asks_username_and_password": "",
+    "data_to_go_live_on_station": "",
+    "copy_it_all": "",
+    "name_will_not_be_able_to_connect": "",
+    "they_stay_in_past_shows_as_name": "",
+    "it_frees_size": "",
+    "keep_the_n_recordings": {
+      "one": "",
+      "other": ""
+    },
+    "delete_the_n_recordings_too": {
+      "one": "",
+      "other": ""
+    },
+    "turn_on_the_recording": "",
+    "edited_copy_deleted": "",
+    "video_deleted": "",
+    "decks": "",
+    "voice_in_the_studio": "",
+    "guests_in_the_studio": "",
+    "cameras_short": "",
+    "messages_short": "",
+    "on_this_page": "",
+    "open_the_recordings": "",
+    "the_show_of_name_is_over_recorded": "",
+    "the_show_of_name_is_over_not_recorded": "",
+    "share_the_link": "",
+    "save_and_send": "",
+    "say_first_who_receives_it": "",
+    "who_has_the_link_sees_the_ads_of_name": ""
   },
   "extensions": {
     "extensions": "",
@@ -5506,7 +5577,6 @@
     "prepare_it_again": "",
     "the_original_stays_where_it_is": "",
     "the_video_is_deleted_from_the_server": "",
-    "video_deleted": "",
     "whoever_watches_reads_it": "",
     "empty_means_always": "",
     "videos_already_here": "",

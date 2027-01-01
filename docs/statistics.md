@@ -34,7 +34,7 @@ Email needs a mail server, under **System > Settings**.
 
 **Each sponsor has their own version.** Choose the sponsor in **Written for**: how many times they were on air, on which days and at what hours, how many people heard them from beginning to end, and where those people were. It says nothing about the other sponsors, and there is no advice. Write the sponsor's address under **Who receives it** and they get it every month they were on air.
 
-**Private links.** The messages carry a link that opens the page without an account. Who has a link sees only the months that are over. Under **Who receives it** you can make a new link, and the one before stops working, or close it.
+**Private links.** The messages carry a link that opens the page without an account. Who has a link sees only the months that are over. **Share the link**, above the page, makes the link, ready to copy. There you can also make a new one, and the one before stops working, or close it. With a sponsor chosen in **Written for**, it is the link of that sponsor.
 
 What to know:
 

@@ -89,7 +89,7 @@ export function ChartPage() {
             {t('it_fills_up_as_people_vote')}
           </Empty>
         ) : (
-          <Table head={['', t('track'), t('compared_to_last_week'), t('votes'), t('requests_header'), t('plays'), t('points')]}>
+          <Table head={['', t('track'), ...[t('compared_to_last_week'), t('votes'), t('requests_header'), t('plays')].map((label) => ({ label, className: 'max-md:hidden' })), t('points')]}>
             {rows.map((r) => (
               <tr key={r.place}>
                 <td className="num w-10 text-right text-lg font-bold">{r.place}</td>
@@ -99,15 +99,18 @@ export function ChartPage() {
                     <div className="min-w-0">
                       <p className="font-semibold">{r.title}</p>
                       <p className="text-note text-muted">{r.artist}</p>
+                      <p className="num text-note text-muted md:hidden">
+                        <Move r={r} /> {t('votes')} {r.votes}, {t('requests_header')} {r.requests}, {t('plays')} {r.plays}
+                      </p>
                     </div>
                   </div>
                 </td>
-                <td>
+                <td className="max-md:hidden">
                   <Move r={r} /> <span className="text-note text-muted">{plural(r.weeks, 'n_weeks_in_the_chart')}</span>
                 </td>
-                <td className="num">{r.votes}</td>
-                <td className="num">{r.requests}</td>
-                <td className="num">{r.plays}</td>
+                <td className="num max-md:hidden">{r.votes}</td>
+                <td className="num max-md:hidden">{r.requests}</td>
+                <td className="num max-md:hidden">{r.plays}</td>
                 <td className="num font-semibold">{r.score}</td>
               </tr>
             ))}

@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, ExternalLink, Gift, Headphones, MoreVertical, Plus, Radio, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { songLabel } from '@/lib/format'
 import { useMe, useStatus } from '@/lib/station'
 import type { NowPlaying, Station } from '@/lib/types'
-import { Art, Checkbox, Empty, ErrorBox, Field, FormDialog, Input, Loading, Menu, Page, Panel, Tag, Textarea, btn, confirm, toast, useForm } from '@/ui'
+import { Art, Button, Checkbox, Empty, ErrorBox, Field, FormDialog, Input, Loading, Menu, Page, Panel, SearchInput, Tag, Textarea, btn, confirm, toast, useForm } from '@/ui'
 import { Give } from './limits'
 
 type Row = Station & { nowplaying: NowPlaying }
@@ -22,7 +22,7 @@ export const slug = (s: string) =>
 export function Stations() {
   const me = useMe().data!
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: ['stations'], queryFn: () => api.get<Row[]>('/stations'), refetchInterval: 10_000 })
+  const q = useQuery({ queryKey: ['stations'], queryFn: () => api.get<Row[]>('/stations'), refetchInterval: (x) => ((x.state.data?.length ?? 0) > 20 ? 30_000 : 10_000) })
   const [create, setCreate] = useState(false)
   const [clone, setClone] = useState<Row | null>(null)
   const admin = me.global.includes('stations')
@@ -30,6 +30,9 @@ export function Stations() {
   const settings = me.global.includes('settings')
   const main = useStatus().data?.main_station
   const setMain = (id: number) => api.put('/settings', { main_station_id: id }).then(() => qc.invalidateQueries({ queryKey: ['status'] }))
+  const [sp, setSp] = useSearchParams()
+  const find = sp.get('q') ?? ''
+  const list = (q.data ?? []).filter((s) => s.name.toLowerCase().includes(find.trim().toLowerCase()))
   const total = q.data?.reduce((a, s) => a + s.nowplaying.listeners.total, 0) ?? 0
   const remove = async (s: Row) => {
     const files = { v: false }
@@ -81,55 +84,69 @@ export function Stations() {
         <Loading />
       ) : !q.data?.length ? (
         <Panel>
-          <Empty title={t('no_stations')} icon={<Radio />}>
+          <Empty
+            title={t('no_stations')}
+            icon={<Radio />}
+            action={
+              admin && (
+                <Button variant="primary" onClick={() => setCreate(true)}>
+                  {t('new_station')}
+                </Button>
+              )
+            }
+          >
             {admin ? t('create_the_first_one_all') : t('your_account_doesnt_have_access')}
           </Empty>
         </Panel>
       ) : (
-        <ul className="grid gap-3">
-          {q.data.map((s) => {
-            const n = s.nowplaying
-            return (
-              <li key={s.id} className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-panel bg-surface p-4 transition hover:bg-brand-soft/40 sm:flex-nowrap">
-                <Art src={n.online && n.now ? n.now.art : `/api/public/${s.short_name}/branding/logo?v=${s.branding.logo}`} className="size-16 rounded-ctl" />
-                <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-6rem)]">
-                  <div className="flex items-center gap-2.5">
-                    <span className="lamp h-3 w-4.5 shrink-0 rounded-[2px]" data-on={n.online} data-live={n.live.active} />
-                    <Link to={`/station/${s.uuid}`} className="truncate text-lg font-bold after:absolute after:inset-0">
-                      {s.name}
-                    </Link>
-                    {main === s.id && <Tag tone="brand">{t('main_station')}</Tag>}
+        <>
+          {q.data.length > 12 && <SearchInput className="max-w-sm" placeholder={t('search_a_station')} value={find} onChange={(v) => setSp(v ? { q: v } : {}, { replace: true })} />}
+          {!list.length && <Empty title={t('nothing_found')} />}
+          <ul className="grid gap-3">
+            {list.map((s) => {
+              const n = s.nowplaying
+              return (
+                <li key={s.id} className="relative flex flex-wrap items-center gap-x-5 gap-y-3 rounded-panel bg-surface p-4 transition hover:bg-brand-soft/40 sm:flex-nowrap">
+                  <Art src={n.online && n.now ? n.now.art : `/api/public/${s.short_name}/branding/logo?v=${s.branding.logo}`} className="size-16 rounded-ctl" />
+                  <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-6rem)]">
+                    <div className="flex items-center gap-2.5">
+                      <span className="lamp h-3 w-4.5 shrink-0 rounded-[2px]" data-on={n.online} data-live={n.live.active} />
+                      <Link to={`/station/${s.uuid}`} className="truncate text-lg font-bold after:absolute after:inset-0">
+                        {s.name}
+                      </Link>
+                      {main === s.id && <Tag tone="brand">{t('main_station')}</Tag>}
+                    </div>
+                    <p className="truncate text-sm text-muted">{!s.is_enabled ? t('disabled') : !n.online ? t('off_station_state') : n.live.active ? t('live_streamer', { streamer: n.live.streamer }) : n.now ? songLabel(n.now) : t('on_air')}</p>
                   </div>
-                  <p className="truncate text-sm text-muted">{!s.is_enabled ? t('disabled') : !n.online ? t('off_station_state') : n.live.active ? t('live_streamer', { streamer: n.live.streamer }) : n.now ? songLabel(n.now) : t('on_air')}</p>
-                </div>
-                <span className="num flex items-center gap-1.5 text-sm font-semibold" title={t('listeners')}>
-                  <Headphones className="size-4 text-muted" />
-                  {n.listeners.total}
-                </span>
-                <div className="relative z-10 flex items-center gap-1 max-sm:ml-auto">
-                  {s.enable_public_page && (
-                    <a href={`/${s.short_name}`} target="_blank" rel="noreferrer" className={btn('plain', true)}>
-                      <ExternalLink className="size-4" />
-                      {t('public_page')}
-                    </a>
-                  )}
-                  {admin && (
-                    <Menu
-                      label={t('more_actions_for_name', { name: s.name })}
-                      icon={<MoreVertical className="size-5" />}
-                      items={[
-                        ...(settings ? [{ label: main === s.id ? t('no_longer_the_main_station') : t('make_it_the_main_station'), icon: <Star />, onClick: () => void setMain(main === s.id ? 0 : s.id) }] : []),
-                        { label: t('duplicate'), icon: <Copy />, onClick: () => setClone(s) },
-                        me.global.includes('users') && { label: t('give_it_to_somebody'), icon: <Gift />, onClick: () => setGive(s) },
-                        { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void remove(s) },
-                      ]}
-                    />
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                  <span className="num flex items-center gap-1.5 text-sm font-semibold" title={t('listeners')}>
+                    <Headphones className="size-4 text-muted" />
+                    {n.listeners.total}
+                  </span>
+                  <div className="relative z-10 flex items-center gap-1 max-sm:ml-auto">
+                    {s.enable_public_page && (
+                      <a href={`/${s.short_name}`} target="_blank" rel="noreferrer" className={btn('plain', true)}>
+                        <ExternalLink className="size-4" />
+                        {t('public_page')}
+                      </a>
+                    )}
+                    {admin && (
+                      <Menu
+                        label={t('more_actions_for_name', { name: s.name })}
+                        icon={<MoreVertical className="size-5" />}
+                        items={[
+                          ...(settings ? [{ label: main === s.id ? t('no_longer_the_main_station') : t('make_it_the_main_station'), icon: <Star />, onClick: () => void setMain(main === s.id ? 0 : s.id) }] : []),
+                          { label: t('duplicate'), icon: <Copy />, onClick: () => setClone(s) },
+                          me.global.includes('users') && { label: t('give_it_to_somebody'), icon: <Gift />, onClick: () => setGive(s) },
+                          { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void remove(s) },
+                        ]}
+                      />
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
       {create && <Create onClose={() => setCreate(false)} />}
       {clone && <Clone s={clone} onClose={() => setClone(null)} />}

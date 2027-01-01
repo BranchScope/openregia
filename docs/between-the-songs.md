@@ -7,7 +7,7 @@ What plays between the songs, who talks between them, and how people choose the 
 Under **Sponsors** add whoever supports the station: the recordings to play, the first and the last day, and how many times a day. OpenRegia spreads them over the hours you choose, always at the end of a song.
 
 - With more than one recording, they take turns.
-- **Sector** keeps competitors apart: two restaurants never play close to each other. You choose the distance in the **Settings** of the station.
+- **Sector**, in **Sector, areas and notes**, keeps competitors apart: two restaurants never play close to each other. You choose the distance in the **Settings** of the station.
 - **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over. Each sponsor can also receive [their own page every month](statistics.md#the-month-on-one-page), by itself.
 
 Sponsors do not appear among the tracks on the public page. Only the people who manage the station see them in the queue and in the history.
@@ -17,7 +17,7 @@ Sponsors do not appear among the tracks on the public page. Only the people who 
 From version 1.11.0 the same break can say different things in different places: who listens from Milan hears the sponsor of Milan, who listens from Naples hears theirs, and everybody else hears the usual one.
 
 1. Open **Sponsors**, add a sponsor or edit one, and put the recording for everybody in **Recordings to play**.
-2. Under **A different ad for some areas** press **Add an area**. Choose one or more cities and how far from them, or some countries.
+2. Open **Sector, areas and notes** and, under **A different ad for some areas**, press **Add an area**. Choose one or more cities and how far from them, or some countries.
 3. Add what they hear. It can last as long as the recording for everybody, at most one second more. If it is shorter, silence fills the rest.
 
 The ads are prepared once, with the same sound as the station, and are joined to what each person is hearing: nothing is encoded again for each listener, and there is no gap. **Report** says how many people heard each one.
@@ -30,7 +30,7 @@ Good to know:
 
 ## Announcements
 
-Under **Announcements** a synthetic voice says the time, the weather or whatever you write, at its minute of the hour. Write the text and add the pieces that change with the buttons: the time, the day, the name of the station, the city, the temperature and the sky. **Hear how it sounds** plays it for you before it goes on air.
+Under **Announcements** a synthetic voice says the time, the weather or whatever you write, at its minute of the hour: 0 is on the hour. Write the text and add the pieces that change with the buttons: the time, the day, the name of the station, the city, the temperature and the sky. **Hear how it sounds** plays it for you before it goes on air.
 
 - **Right now it would say** shows, in the list, the words that would go out at this moment, with the real time and weather in their place.
 - **Play it now** puts an announcement on air at once, without waiting for its minute: the song fades away. **After this track**, in the menu, waits for the end of the song.
@@ -73,7 +73,7 @@ From version 1.7.0 an announcement can read the news. Write its text and press *
 
 - **How many stories** goes up to ten. With more than one site they take turns, starting from the latest. What is older than a day is left out.
 - **The first lines too** reads the beginning of each story, not only the headline.
-- **A jingle before** and **Music under the voice** make it sound like a news bulletin: the music is lowered under the voice and ends with it. They work for every announcement.
+- **A jingle before** and **Music under the voice**, in **Jingle and music**, make it sound like a news bulletin: the music is lowered under the voice and ends with it. They work for every announcement.
 - When there is no news, or the sites do not answer, nothing goes on air.
 
 OpenRegia reads the titles as they are and changes nothing. The words belong to whoever wrote them: use sites that allow it.

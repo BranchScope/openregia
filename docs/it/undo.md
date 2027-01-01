@@ -4,7 +4,7 @@ _Dalla versione 1.11.0._ Ogni modifica fatta nel gestionale si può riportare in
 
 ## Subito
 
-Dopo una modifica compare in basso un messaggio con **Annulla**. Premilo e tutto è come prima: la playlist con i suoi brani e i suoi orari, il brano con il suo file, le impostazioni con i loro valori.
+Dopo una modifica compare in basso un messaggio con **Annulla**. Premilo, o premi Ctrl+Z finché è lì, e tutto è come prima: la playlist con i suoi brani e i suoi orari, il brano con il suo file, le impostazioni con i loro valori.
 
 Se annulli per sbaglio, annulla anche quello.
 

@@ -1,8 +1,8 @@
 package api
 
 import (
-	"cmp"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -33,9 +33,27 @@ func (s *Server) djRoutes() {
 }
 
 var streamers = resource[model.Streamer]{
-	path: "streamers", perm: "streamers", class: "dj", name: func(d *model.Streamer) string { return cmp.Or(d.DisplayName, d.Username) },
+	path: "streamers", perm: "streamers", class: "dj", name: (*model.Streamer).Name,
 	query:    func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule") },
 	defaults: func(_ *Ctx, d *model.Streamer) { d.IsActive, d.RemindMinutes = true, 60 },
+	// The recordings of a DJ stay under their name, unless who deletes the DJ wants them gone too.
+	parting: func(c *Ctx, d *model.Streamer) error {
+		if c.Q("recordings") == "delete" {
+			var list []model.LiveSession
+			if err := c.DB.Where("streamer_id = ? AND ended_at IS NOT NULL", d.ID).Find(&list).Error; err != nil {
+				return err
+			}
+			for i := range list {
+				if err := c.App.DeleteRecording(c.Station, &list[i]); err != nil {
+					return err
+				}
+				if err := c.DB.Delete(&list[i]).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return c.DB.Model(&model.LiveSession{}).Where("streamer_id = ?", d.ID).Updates(map[string]any{"streamer_id": nil, "host": d.Name()}).Error
+	},
 	leaving: func(c *Ctx, d *model.Streamer) func() {
 		c.DB.Where("streamer_id = ? OR taken_by = ?", d.ID, d.ID).Delete(&model.Shift{})
 		c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{})
@@ -96,11 +114,39 @@ func pastShows(c *Ctx) error {
 	if id := c.QInt("streamer", 0, 1<<30); id > 0 {
 		q = q.Where("streamer_id = ?", id)
 	}
-	var total int64
-	q.Count(&total)
+	var all struct {
+		Total, Kept, Size int64
+	}
+	q.Session(&gorm.Session{}).Select(`count(*) AS total, count(*) FILTER (WHERE recording_path <> '' OR video_path <> '') AS kept,
+		coalesce(sum(coalesce(recording_size, 0) + coalesce(edited_size, 0) + coalesce(clean_size, 0) + coalesce(video_size, 0) + coalesce(voices_size, 0)), 0) AS size`).Scan(&all)
 	out := []model.LiveSession{}
 	q.Preload("Streamer").Order("started_at DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
-	return c.JSON(map[string]any{"total": total, "rows": out})
+	inPodcasts(c, out)
+	return c.JSON(map[string]any{"total": all.Total, "kept": all.Kept, "size": all.Size, "rows": out})
+}
+
+// inPodcasts says in which podcast each recording is. An episode that was deleted no longer counts.
+func inPodcasts(c *Ctx, list []model.LiveSession) {
+	var ids []uint
+	for _, l := range list {
+		if l.EpisodeID != nil {
+			ids = append(ids, *l.EpisodeID)
+		}
+	}
+	if ids == nil {
+		return
+	}
+	var eps []model.Episode
+	c.DB.Select("id", "podcast_id").Where("id IN ?", ids).Find(&eps)
+	for i := range list {
+		l := &list[i]
+		k := slices.IndexFunc(eps, func(e model.Episode) bool { return l.EpisodeID != nil && e.ID == *l.EpisodeID })
+		if k < 0 {
+			l.EpisodeID = nil
+		} else {
+			l.PodcastID = eps[k].PodcastID
+		}
+	}
 }
 
 // liveSession is the live show asked for, with its DJ.

@@ -22,6 +22,7 @@ type resource[T any] struct {
 	check             func(c *Ctx, old, v *T) error
 	saved             func(c *Ctx, tx *gorm.DB, old, v *T) error // inside the transaction
 	after             func(c *Ctx, old, v *T)                    // old nil = created, v nil = deleted
+	parting           func(c *Ctx, v *T) error                   // before deleting: an error leaves everything as it is
 	leaving           func(c *Ctx, v *T) func()                  // before deleting; returns what to do afterwards
 	show              func(c *Ctx, list []*T)
 	hide              func(v *T) // takes away what people who may not change it must not read
@@ -95,7 +96,7 @@ func (r resource[T]) create(c *Ctx) error {
 		r.after(c, nil, v)
 	}
 	c.mark()
-	c.W.WriteHeader(http.StatusCreated)
+	c.code = http.StatusCreated
 	return r.answer(c, v)
 }
 
@@ -130,6 +131,11 @@ func (r resource[T]) remove(c *Ctx) error {
 	v, err := r.find(c)
 	if err != nil {
 		return err
+	}
+	if r.parting != nil {
+		if err := r.parting(c, v); err != nil {
+			return err
+		}
 	}
 	then := func() {}
 	if r.leaving != nil {

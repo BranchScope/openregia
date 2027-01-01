@@ -26,6 +26,36 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 
+## 1.11.12
+
+**DJs, recordings and the Studio**
+
+- 🎧 A DJ gets the data to connect in one message, ready to copy: **DJs**, then the name. From the same page you can take them off the air
+- 🎬 Every recording has its editing, its short videos and its podcast next to it
+- 🗑️ Deleting a DJ asks what to do with their recordings. The ones that stay keep the name
+- 🎤 A guest whose microphone is closed or unplugged reads it in large letters. Before, the page went on saying that everybody could hear them
+- 🎛️ At the end of a show the **Studio** says where the recording is. On a phone a row of names takes you to each part of the page
+- 📊 The month has a button to share its link
+- ✂️ On a phone the piece you chose for a short video is on the screen
+
+There is nothing to turn on.
+
+## 1.11.11
+
+**The schedule on a phone, and very large libraries**
+
+- 📅 On a phone a day of the **Schedule** is a list: what is planned, and which playlists play in between. Touch an empty stretch to plan something there. On a computer the week scrolls with the page
+- 🔍 "See it track by track" opens the dress rehearsal of that day, which starts by itself and says why each track was chosen
+- ▶️ **Overview** has a Listen button, next to Skip track. Restarting a station asks first, because the sound stops
+- ⏭️ The **Queue** begins with the track on air and the button to skip it
+- 📣 A new announcement starts from what it says and when. Sponsors and quizzes ask less at first too: the rest is folded
+- 📱 Requests and the chart fit a phone without scrolling sideways
+- 🗃️ A playlist of 50,000 tracks opens in 1.2 seconds. Before, it stopped the browser
+- 🕰️ The start of a rundown is written with the clock of the station, also from another country
+- 🏢 With more than twelve stations there is a search
+
+There is nothing to turn on.
+
 ## 1.11.10
 
 **Music and playlists in everyday words**

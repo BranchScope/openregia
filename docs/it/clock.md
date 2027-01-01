@@ -24,7 +24,7 @@ Senza un orologio non cambia niente.
 
 ## La prova generale
 
-Scegli un giorno e un'ora nelle prossime due settimane, o premi **Sabato sera**, poi **Inizia la prova**. In un secondo leggi cosa andrebbe in onda nelle ore dopo, fino a 24, minuto per minuto, con il motivo di ogni scelta.
+La pagina si apre con le prossime tre ore. Per un altro momento scegli un giorno e un'ora nelle prossime due settimane e premi **Inizia la prova**, oppure premi **Sabato sera**. Nel calendario, **Guarda brano per brano** fa lo stesso per il giorno che stai guardando. In un secondo leggi cosa andrebbe in onda, fino a 24 ore, minuto per minuto. Tocca un brano per leggere perché è stato scelto e per aprire la playlist da cui arriva.
 
 In alto, **Cosa controllare** elenca quello che è meglio sistemare prima:
 

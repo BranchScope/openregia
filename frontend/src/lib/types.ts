@@ -939,6 +939,9 @@ export interface LiveSession {
   clean_state: '' | 'waiting' | 'working' | 'error'
   clean_used: boolean
   client: string
+  host: string
+  episode_id: number | null
+  podcast_id?: number
   streamer?: Streamer
 }
 export interface Mount {
@@ -1194,6 +1197,7 @@ export interface Rehearsed {
   playlist: string
   media_id: number
   cut: boolean
+  log: string[] | null
 }
 export interface Rehearsal {
   from: string

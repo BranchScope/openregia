@@ -1,9 +1,8 @@
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { arrayMove } from '@dnd-kit/sortable'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, GripVertical, ListMusic, Mic, MoreVertical, Pencil, Plus, RotateCcw, Sparkles, Trash2, Upload, X } from 'lucide-react'
-import { Fragment, useState } from 'react'
+import { CalendarClock, Copy, Download, FileUp, Folder, FolderPlus, ListMusic, Mic, MoreVertical, Pencil, Plus, RotateCcw, Sparkles, Trash2, Upload, X } from 'lucide-react'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { plural, rich, t } from '@/lib/i18n'
 
@@ -14,6 +13,7 @@ import { useStation } from '@/lib/station'
 import type { Playlist, PlaylistSong } from '@/lib/types'
 import { Album, Art, Button, Checkbox, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, IconButton, Input, LinkButton, Loading, Menu, Notice, Page, Panel, SearchInput, Segmented, Switch, Table, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
 import { mediaArt } from '@/ui/media-editor'
+import { Sorting, useSorted } from '@/ui/sort'
 import { usePlaylists } from '@/ui/tape'
 import { PlaylistForm, Rest, allDay, whenText } from '@/ui/playlist-form'
 import { slotText } from '@/ui/schedule-editor'
@@ -118,7 +118,7 @@ export function PlaylistsPage() {
                       <div className="flex items-center gap-3">
                         <span className={cx('h-9 w-1.5 shrink-0 rounded-full', !p.is_enabled && 'opacity-40')} style={{ background: p.color }} />
                         <div className="min-w-0">
-                          <Link to={s.link(`playlists/${p.id}`)} className="font-semibold hover:underline">
+                          <Link to={s.link(`playlists/${p.id}`)} className="-my-1 inline-block py-1.5 font-semibold hover:underline">
                             {p.name}
                           </Link>
                           <div className="flex flex-wrap gap-1.5">
@@ -173,7 +173,7 @@ export function PlaylistPage() {
   const [modal, setModal] = useState<null | 'edit' | 'when' | 'add' | 'folder' | { missing: string[]; added: number }>(null)
   const key = [s.id, 'playlist', id, 'songs', view]
   const q = useQuery({ queryKey: key, enabled: p?.source === 'songs', queryFn: () => api.get<PlaylistSong[]>(`${s.base}/playlists/${id}/songs${view === 'round' ? '?view=round' : ''}`) })
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
+
   const can = s.can('playlists')
   const upload = (files: File[]) => uploadFiles(files.map((file) => ({ file, params: { dir: '', playlist: String(id) } })), s.base + '/media/upload', () => (a.again(), void qc.invalidateQueries({ queryKey: [s.id, 'media'] })))
   if (all.data && !p)
@@ -269,7 +269,7 @@ export function PlaylistPage() {
                   <span className="h-7 w-1.5 rounded-full" style={{ background: x?.color }} />
                   <span>
                     {plural(m.count, 'n_tracks')}:{' '}
-                    <Link className="font-semibold hover:underline" to={s.link(`playlists/${m.playlist_id}`)}>
+                    <Link className="inline-block py-1 font-semibold hover:underline" to={s.link(`playlists/${m.playlist_id}`)}>
                       {x?.name}
                     </Link>
                   </span>
@@ -359,24 +359,24 @@ export function PlaylistPage() {
                 {t('add_tracks_one_by_one')}
               </Empty>
             ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={({ active, over }) => {
-                  if (!over || active.id === over.id) return
-                  const next = arrayMove(songs, songs.findIndex((x) => x.id === active.id), songs.findIndex((x) => x.id === over.id))
+              <Rows
+                total={shown.length}
+                drag={drag}
+                ids={drag ? shown.map((x) => x.id) : []}
+                onMove={(from, to) => {
+                  const next = arrayMove(songs, from, to)
                   qc.setQueryData(key, next)
                   void a.run('o', () => api.put(`${s.base}/playlists/${id}/order`, next.map((x) => x.id)))
                 }}
               >
-                <SortableContext items={shown.map((x) => x.id)} strategy={verticalListSortingStrategy} disabled={!drag}>
-                  <ul>
-                    {shown.map((x, i) => (
-                      <SongRow
+                {(n) =>
+                  shown.slice(0, n).map((x, i) => {
+                    const Row = drag ? SortedRow : SongRow
+                    return (
+                      <Row
                         key={x.id}
                         x={x}
                         n={i + 1}
-                        drag={drag}
                         dim={view === 'round' && !x.pending}
                         short={s.overview?.station.short_name ?? ''}
                         sel={sel.has(x.id)}
@@ -399,10 +399,10 @@ export function PlaylistPage() {
                             : undefined
                         }
                       />
-                    ))}
-                  </ul>
-                </SortableContext>
-              </DndContext>
+                    )
+                  })
+                }
+              </Rows>
             )}
           </Panel>
           {p.order !== 'sequential' && songs.length > 1 && can && <Notice tone="neutral" action={<Button small onClick={() => setModal('edit')}>{t('settings')}</Button>}>{t('to_decide_the_sequence_yourself_choose')}</Notice>}
@@ -426,16 +426,57 @@ export function PlaylistPage() {
   )
 }
 
-function SongRow({ x, n, drag, dim, short, sel, onSel, remove, link }: { link?: () => void; x: PlaylistSong; n: number; drag: boolean; dim: boolean; short: string; sel: boolean; onSel?: () => void; remove?: () => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: x.id, disabled: !drag })
+const STEP = 200
+/** Thousands of rows at once would stop the browser for seconds: the others arrive while scrolling. */
+function Rows({ total, drag, ids, onMove, children }: { total: number; drag: boolean; ids: number[]; onMove: (from: number, to: number) => void; children: (n: number) => ReactNode }) {
+  const [n, setN] = useState(STEP)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!end.current) return
+    const o = new IntersectionObserver(([e]) => e.isIntersecting && setN((x) => x + STEP), { rootMargin: '1200px' })
+    o.observe(end.current)
+    return () => o.disconnect()
+  }, [n, total])
+  const list = <ul>{children(n)}</ul>
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0 max-sm:gap-2 max-sm:px-3', isDragging && 'relative z-10 bg-brand-soft', sel && 'bg-brand-soft/60', dim && 'opacity-50')}>
-      {onSel && <Checkbox label={<span className="sr-only">{t('select_title', { title: x.title || x.path })}</span>} checked={sel} onChange={onSel} />}
+    <>
       {drag ? (
-        <button type="button" className="-mx-2 cursor-grab touch-none p-2 text-muted" aria-label={t('move_title', { title: x.title })} {...attributes} {...listeners}>
-          <GripVertical className="size-4" />
-        </button>
-      ) : null}
+        <Sorting ids={ids.slice(0, n)} onMove={onMove}>
+          {list}
+        </Sorting>
+      ) : (
+        list
+      )}
+      {total > n && (
+        <div ref={end} className="px-5 py-3 text-center text-note text-muted">
+          {t('loading')}
+        </div>
+      )}
+    </>
+  )
+}
+
+interface SongProps {
+  x: PlaylistSong
+  n: number
+  dim: boolean
+  short: string
+  sel: boolean
+  onSel?: () => void
+  remove?: () => void
+  link?: () => void
+  grip?: ReactNode
+  item?: ComponentProps<'li'>
+}
+function SortedRow(p: SongProps) {
+  const { ref, style, moving, grip } = useSorted(p.x.id, t('move_title', { title: p.x.title }))
+  return <SongRow {...p} grip={grip} item={{ ref, style, className: moving ? 'relative z-10 bg-brand-soft' : undefined }} />
+}
+function SongRow({ x, n, dim, short, sel, onSel, remove, link, grip, item }: SongProps) {
+  return (
+    <li {...item} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-1.5 last:border-0 max-sm:gap-2 max-sm:px-3', sel && 'bg-brand-soft/60', dim && 'opacity-50', item?.className)}>
+      {onSel && <Checkbox label={<span className="sr-only">{t('select_title', { title: x.title || x.path })}</span>} checked={sel} onChange={onSel} />}
+      {grip}
       <span className="num w-8 text-right text-note text-muted max-sm:w-5">{n}</span>
       <Art src={mediaArt(short, x)} className="size-9 rounded-[4px]" />
       <div className="min-w-0 flex-1">

@@ -379,7 +379,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                 <Folder className="mx-auto size-5 text-brand-ink" />
               </td>
               <td className="py-3!">
-                <button className="font-semibold hover:underline" onClick={() => go({ dir: d.path })}>
+                <button className="-my-1 py-1 text-left font-semibold hover:underline" onClick={() => go({ dir: d.path })}>
                   {d.name}
                 </button>
                 <span className="num ml-2 text-note text-muted">{plural(d.songs, 'n_tracks')}</span>
@@ -420,7 +420,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                   </button>
                 </td>
                 <td className="max-w-80 min-w-44 max-sm:w-full max-sm:max-w-0 max-sm:min-w-0">
-                  <button className="block max-w-full truncate text-left font-semibold hover:underline" onClick={() => open({ media: m.id })}>
+                  <button className="-my-1 block max-w-full truncate py-1 text-left font-semibold hover:underline" onClick={() => open({ media: m.id })}>
                     {mediaTitle(m)}
                   </button>
                   <span className="block truncate text-note text-muted">

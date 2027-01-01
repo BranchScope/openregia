@@ -314,7 +314,8 @@
     "broadcast_stopped": "Transmisie oprită",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Treci la tema luminoasă",
-    "switch_to_the_dark_theme": "Treci la tema întunecată"
+    "switch_to_the_dark_theme": "Treci la tema întunecată",
+    "go_to_the_content": "Sari la conținut"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Browserul nu are voie să folosească microfonul. Permite din pictograma de lângă adresă.",
@@ -419,7 +420,8 @@
     "nobody_here_has_that_address": "Nimeni de aici nu are această adresă de e-mail. Cere un cont unui administrator.",
     "that_service_doesnt_vouch_for_your": "Acest serviciu nu spune că adresa de e-mail este cu adevărat a ta. Conectează-te cu parola și leagă contul în Contul meu > Conectare și securitate.",
     "that_account_is_already_linked_to": "Acest cont este deja legat de altcineva de aici.",
-    "that_service_didnt_answer_as_expected": "Acest serviciu nu a răspuns cum era de așteptat. Jurnalul OpenRegia spune de ce."
+    "that_service_didnt_answer_as_expected": "Acest serviciu nu a răspuns cum era de așteptat. Jurnalul OpenRegia spune de ce.",
+    "this_one_takes_over_if_the_other_stops": "Doar dacă ai deja OpenRegia pe alt server, iar acesta trebuie să-i ia locul când acela se oprește:"
   },
   "music": {
     "upload_failed": "Încărcarea nu a reușit",
@@ -729,7 +731,7 @@
     "from_now_on_you_sign_in": "De acum te conectezi cu parola sau cu o cheie de acces."
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Intervale pentru playlisturi și DJ. Unde nu e nimic, cântă playlisturile din rotație.",
+    "time_slots_for_playlists_and_djs": "Ce se difuzează la ore fixe: playlisturi, DJ și emisiuni.",
     "schedule_a_playlist": "Programează un playlist",
     "previous_week": "Săptămâna trecută",
     "next_week": "Săptămâna viitoare",
@@ -765,7 +767,18 @@
     "play_each_track_only_once_then": "Difuzează fiecare piesă o singură dată, apoi revino la rotație",
     "start_and_end_are_the_same": "Începutul și sfârșitul sunt la fel: playlistul pornește la acea oră și cântă o singură dată.",
     "add_a_time_slot": "Adaugă un interval",
-    "only_in_a_period": "Doar într-o perioadă din an"
+    "only_in_a_period": "Doar într-o perioadă din an",
+    "see_it_track_by_track": "Vezi piesă cu piesă",
+    "in_the_empty_hours": "În orele libere cântă: {names}.",
+    "change_it": "Schimbă",
+    "see_n_more": {
+      "one": "Vezi încă {n}",
+      "few": "Vezi încă {n}",
+      "other": "Vezi încă {n}"
+    },
+    "all_day_long": "Toată ziua",
+    "schedule_something_here": "Programează ceva aici",
+    "how_long_to_rehearse": "Cât timp"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Fiecare DJ are datele lui de conectare. Când se conectează, programul obișnuit face loc emisiunii live, apoi reia singur.",
@@ -785,7 +798,6 @@
     "active": "Activ",
     "actions_for_username": "Acțiuni pentru {username}",
     "delete_username_question": "Ștergi {username}?",
-    "they_wont_be_able_to_connect": "Nu se va mai putea conecta. Înregistrările emisiunilor rămân.",
     "dj_deleted": "DJ șters",
     "on_air_name": "Nume în emisie",
     "what_listeners_read": "Ce citesc ascultătorii.",
@@ -808,13 +820,10 @@
     "field": "Câmp",
     "icecast_recommended": "Icecast (recomandat)",
     "copy_what": "Copiază {what}",
-    "past_shows": "Emisiuni trecute",
-    "automatic_recording_is_off_you_can": "Înregistrarea automată este oprită: o poți porni din setările audio.",
     "no_live_shows_yet": "Nicio emisiune live deocamdată",
     "here_youll_find_who_broadcast": "Aici găsești cine a transmis, când și cât, cu înregistrarea de reascultat.",
     "recording": "Înregistrare",
     "delete_this_show": "Ștergi această emisiune?",
-    "the_recording_is_deleted_too": "Se șterge și înregistrarea. Nu se poate anula.",
     "clean_up_the_sound": "Curăță sunetul",
     "clean_up_intro": "Elimină fâșâitul și ecoul, aduce toate vocile la același volum și ține muzica mai încet sub cel care vorbește. Creează un al doilea fișier: înregistrarea rămâne așa cum e.",
     "clean_up": "Curăță",
@@ -851,11 +860,12 @@
     "no_requests_waiting": "Nicio cerere în așteptare",
     "no_requests_played": "Nicio cerere difuzată",
     "requests_are_turned_off": "Cererile sunt oprite pentru această stație.",
-    "from_whom": "De la cine",
-    "played_when": "Difuzată",
     "deleted_track": "Piesă ștearsă",
     "request_rejected": "Cerere respinsă",
-    "reject": "Respinge"
+    "reject": "Respinge",
+    "played_at_when": "În emisie {when}",
+    "from_name": "De la {name}",
+    "contacts_comments_and_video": "Contacte, comentarii și video live"
   },
   "listeners": {
     "local_network_or_unknown": "Rețea locală sau necunoscut",
@@ -924,7 +934,9 @@
     "from_source_suffix": ", din {source}",
     "on_air_song_2": "În emisie {song}",
     "nothing_on_air": "Nimic în emisie",
-    "the_tape_isnt_moving_the_station": "Banda stă pe loc: stația este oprită"
+    "the_tape_isnt_moving_the_station": "Banda stă pe loc: stația este oprită",
+    "restart_the_station_question": "Repornești stația?",
+    "the_sound_stops_for_a_few_seconds": "Sunetul se oprește câteva secunde, apoi începe o piesă nouă. Ascultătorii rămân conectați, o emisiune live se încheie."
   },
   "playlists": {
     "running_order_of_count": "Ordinea pentru {count}",
@@ -1227,9 +1239,9 @@
     "the_sound_could_not_be_sent": "Sunetul nu a putut fi trimis acolo. Încearcă din nou."
   },
   "queue": {
-    "the_next_tracks_chosen": "Piesele următoare alese de AutoDJ. Trage-le ca să schimbi ordinea, elimină-le sau adaugă una.",
+    "the_next_tracks_chosen": "Piesele următoare, alese de playlisturile tale. Trage-le ca să schimbi ordinea, elimină-le sau adaugă una.",
     "rebuild_the_queue_question": "Refaci coada?",
-    "waiting_tracks_are_chosen_again": "AutoDJ alege din nou piesele în așteptare. Cele adăugate manual se pierd.",
+    "waiting_tracks_are_chosen_again": "Playlisturile tale aleg din nou piesele în așteptare. Cele adăugate manual se pierd.",
     "queue_rebuilt": "Coadă refăcută",
     "add_a_track": "Adaugă o piesă",
     "no_active_playlist_has_tracks": "Niciun playlist activ nu are piese de difuzat acum. Verifică playlisturile și programul.",
@@ -1242,7 +1254,11 @@
     "from_source": "din {source}",
     "already_loaded_by_the_audio_engine": "Deja încărcată de motorul audio: urmează",
     "ready": "Gata",
-    "added_by_hand": "Adăugată manual"
+    "added_by_hand": "Adăugată manual",
+    "place_n_of_total": "Locul {n} din {total}",
+    "how_to_move_with_the_keyboard": "Ca să o muți, apasă Spațiu, apoi săgețile, apoi iar Spațiu. Esc o lasă unde era.",
+    "it_is_already_loaded": "E deja încărcată și începe imediat. Ca să nu se audă, apasă Sari peste piesă când începe.",
+    "the_next_track_starts": "Piesa următoare începe imediat"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Ai modificări nesalvate",
@@ -1417,6 +1433,7 @@
     "name_of_the_new_station": "Numele stației noi",
     "address_host_slug": "Adresă: {host}/{slug}",
     "what_to_copy": "Ce se copiază",
+    "search_a_station": "Caută o stație",
     "give_it_to_somebody": "Dă-o cuiva",
     "give_name_to_somebody": "Dă {name} cuiva",
     "give_the_station": "Dă stația",
@@ -1562,7 +1579,7 @@
     "day_from_from_to_to": "{day}, de la {from} la {to}",
     "no_data": "fără date",
     "n_listeners_on_average_2": "în medie {n} ascultători",
-    "hover_over_a_cell_to_read": "Treci peste o căsuță ca să citești valoarea.",
+    "hover_over_a_cell_to_read": "Atinge o căsuță sau treci peste ea ca să citești valoarea.",
     "see_the_chart": "Vezi graficul",
     "see_the_numbers": "Vezi cifrele",
     "yesterday_at_the_same_time_after": "ieri la aceeași oră",
@@ -1604,7 +1621,6 @@
     "also_on_telegram": "Și pe Telegram",
     "to_the_chats_of_the_remote_control": "Persoanelor din această stație care folosesc telecomanda cu notificările pornite și pot vedea statisticile.",
     "the_language_of_the_server": "Limba OpenRegia",
-    "private_link": "Link privat",
     "who_has_the_link_sees_the_months": "Oricine îl are vede lunile încheiate, fără cont. Se află în mesajele care pleacă singure.",
     "each_sponsor_sees_only_their_own": "Fiecare își vede doar reclamele: fără sfaturi, fără alți sponsori. E-mailul pleacă doar dacă au fost pe post în luna respectivă.",
     "email_of_the_sponsor": "E-mailul sponsorului",
@@ -2550,7 +2566,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap s-a oprit singur după {duration} ({error})",
     "the_station_isnt_on_air": "Stația nu este în emisie",
     "the_track_wasnt_prepared_in_time": "Piesa nu a fost pregătită la timp",
-    "a_live_show_is_on_disconnect": "Este o emisiune live: deconectează DJ-ul ca să revii la AutoDJ",
+    "a_live_show_is_on_disconnect": "Este o emisiune live: deconectează DJ-ul ca să revii la playlisturi",
     "theres_no_next_track_ready_check": "Nicio piesă următoare pregătită: verifică dacă playlisturile au muzică",
     "chosen_by_hand_right_away": "Aleasă manual: imediat",
     "chosen_by_hand_next_track": "Aleasă manual: piesa următoare",
@@ -2561,10 +2577,10 @@
     "the_audio_engine_restarted_several_times": "Motorul audio a repornit de mai multe ori",
     "see_the_logs": "Vezi jurnalele",
     "theres_no_music": "Nu există muzică",
-    "upload_some_tracks_to_get": "Încarcă niște piese ca să pornești AutoDJ.",
+    "upload_some_tracks_to_get": "Încarcă niște piese: stația le difuzează singură, zi și noapte.",
     "upload_music": "Încarcă muzică",
     "the_playlists_are_empty": "Playlisturile sunt goale",
-    "the_tracks_are_there": "Piesele există, dar AutoDJ le difuzează doar pe cele dintr-un playlist activ.",
+    "the_tracks_are_there": "Piesele există, dar stația le difuzează doar pe cele dintr-un playlist activ.",
     "assign_the_tracks": "Repartizează piesele",
     "only_n_tracks_in_rotation": "Piese în rotație: doar {n}",
     "with_few_tracks_repeats_are_unavoidable": "Cu puține piese, repetările sunt inevitabile.",
@@ -3847,7 +3863,6 @@
     "delete_the_edited_copy": "Ștergi copia editată?",
     "the_episode_has_the_edited_copy": "Episodul are acum copia editată",
     "put_it_in_the_episode": "Pune-o în episod",
-    "the_edited_copy_becomes_the_episode": "Când publici această înregistrare ca episod, se folosește copia editată.",
     "without_words_for": "{time} fără cuvinte",
     "nothing_would_be_left": "Nu ar mai rămâne nimic din înregistrare",
     "wait_until_the_file_is_ready": "Așteaptă până când fișierul este gata",
@@ -4328,7 +4343,6 @@
     "no_host_keeps_a_chair_free": "Nimeni nu ține un scaun liber. Cere să se pornească „Ține un scaun liber pentru alt prezentator” în studio.",
     "record_each_voice_on_its_own": "Înregistrează și fiecare voce separat",
     "record_each_voice_help": "Prezentatorul și fiecare invitat într-un fișier al lui, toate cu același început: ca să mixezi din nou emisiunea mai târziu.",
-    "the_voices_one_by_one": "Vocile, una câte una",
     "download_each_voice_of_a_live_show": "Descarcă fiecare voce dintr-o emisiune live",
     "come_in_from_obs": "Intră din OBS",
     "come_in_from_obs_explained": "Faci regia în OBS sau în orice program care transmite, iar stația trimite peste tot: sunetul la radio, imaginile în videoul live. Ești live imediat ce programul începe să trimită.",
@@ -5000,7 +5014,7 @@
     "announcement_deleted": "Anunț șters",
     "voices_and_weather_come_from": "Vocile, vremea și orașele vin de la",
     "every_hour_at_minute": "În fiecare oră la :{minute}",
-    "announcement_starting_text": "Asculți {station}. {time} În {city} sunt {degrees} grade, {sky}.",
+    "announcement_starting_text": "Asculți {station}. {time}",
     "time_and_weather": "Ora și vremea",
     "voice": "Voce",
     "the_first_time_it_downloads_size": "Prima dată descarcă {size}.",
@@ -5051,7 +5065,10 @@
     "sky_heavy_rain": "ploaie puternică",
     "sky_sleet": "lapoviță",
     "sky_snow": "ninsoare",
-    "sky_thunderstorms": "furtuni"
+    "sky_thunderstorms": "furtuni",
+    "every_hour_on_the_hour": "La fiecare oră fixă",
+    "zero_is_the_top_of_the_hour": "0 înseamnă la fix, 30 la și jumătate.",
+    "jingle_and_music": "Jingle și muzică"
   },
   "sponsors": {
     "sponsors": "Sponsori",
@@ -5091,7 +5108,7 @@
     "choose_from_your_music": "Alege din muzica ta",
     "with_more_than_one_they_take_turns": "Dacă sunt mai multe, se difuzează pe rând.",
     "times_a_day": "Ori pe zi",
-    "spread_over_the_hours": "Împărțite pe orele alese mai jos.",
+    "spread_over_the_hours": "Împărțite pe orele pe care le alegi aici.",
     "at_any_time_of_the_day": "La orice oră din zi",
     "only_you_see_them": "Le văd doar cei care administrează postul.",
     "it_did_not_play_in_these_days": "Nu s-a difuzat în aceste zile.",
@@ -5111,7 +5128,8 @@
     "give_the_sponsor_a_name": "Dă-i sponsorului un nume",
     "invalid_date": "Dată nevalidă",
     "choose_from_1_to_200_plays_a_day": "Alege între 1 și 200 de difuzări pe zi",
-    "report_for_the_sponsor_format_csv": "Raport pentru un sponsor (format=csv pentru descărcare)"
+    "report_for_the_sponsor_format_csv": "Raport pentru un sponsor (format=csv pentru descărcare)",
+    "sector_areas_and_notes": "Domeniu, zone și note"
   },
   "platforms": {
     "platforms": "Platforme",
@@ -5494,7 +5512,63 @@
     "next_track": "Piesa următoare",
     "the_microphone_was_disconnected": "Microfonul nu mai este: deschide-l din nou după ce îl conectezi.",
     "the_camera_was_disconnected": "Camera nu mai este: pornește-o din nou după ce o conectezi.",
-    "your_microphone_is_gone": "Microfonul tău nu mai este. Conectează unul și se deschide singur."
+    "your_microphone_is_gone": "Microfonul tău nu mai este. Conectează unul și se deschide singur.",
+    "nobody_hears_you_until_you_open_it": "Nu te aude nimeni până nu îl deschizi din nou.",
+    "past_shows_and_recordings": "Emisiuni trecute și înregistrări",
+    "live_shows_are_not_recorded": "Emisiunile live nu se înregistrează. Pornește înregistrarea ca să le reasculți, să le tai și să le publici.",
+    "not_recorded": "neînregistrată",
+    "download_each_voice_size": "Descarcă fiecare voce separat ({size})",
+    "download_the_video_size": "Descarcă videoul ({size})",
+    "watch_the_video": "Vezi videoul",
+    "its_recording_goes_too": "{title}. Dispare și înregistrarea.",
+    "live_show_deleted": "Emisiune live ștearsă",
+    "in_which_podcast": "În ce podcast",
+    "a_new_podcast": "Un podcast nou",
+    "name_of_the_podcast": "Numele podcastului",
+    "title_of_the_episode": "Titlul episodului",
+    "it_goes_out_at_once_mind_the_music": "Se publică imediat. Dacă în înregistrare e muzică, îți trebuie o licență ca să o poată asculta din nou.",
+    "how_to_connect": "Cum te conectezi",
+    "how_name_connects": "Cum intră {name} live",
+    "send_these_to_name": "Trimite aceste date lui {name}: se trec în setările programului folosit.",
+    "the_password_is_shown_only_now": "Copiază parola acum: după ce închizi fereastra, nimeni nu o mai poate citi.",
+    "with_a_program": "Cu un program, cum ar fi BUTT sau Mixxx",
+    "kind_of_server": "Tipul de server",
+    "the_one_you_chose": "cea aleasă de tine",
+    "the_one_you_were_given": "cea primită",
+    "if_the_program_only_speaks_shoutcast": "Pentru un program care știe doar Shoutcast: portul {port}, iar ca parolă {user}:password.",
+    "from_the_browser_nothing_to_install": "Din browser, fără să instalezi nimic",
+    "this_page_asks_username_and_password": "Pagina aceasta cere același nume de utilizator și aceeași parolă.",
+    "data_to_go_live_on_station": "{name}, iată ce îți trebuie ca să intri live pe {station}",
+    "copy_it_all": "Copiază tot",
+    "name_will_not_be_able_to_connect": "{name} nu se va mai putea conecta.",
+    "they_stay_in_past_shows_as_name": "Rămân printre emisiunile trecute, cu numele {name}.",
+    "it_frees_size": "Eliberează {size} după ce ies din coș.",
+    "keep_the_n_recordings": {
+      "one": "Păstrează înregistrarea",
+      "few": "Păstrează cele {n} înregistrări",
+      "other": "Păstrează cele {n} de înregistrări"
+    },
+    "delete_the_n_recordings_too": {
+      "one": "Șterge și înregistrarea",
+      "few": "Șterge și cele {n} înregistrări",
+      "other": "Șterge și cele {n} de înregistrări"
+    },
+    "turn_on_the_recording": "Pornește înregistrarea",
+    "edited_copy_deleted": "Copia editată a fost ștearsă",
+    "video_deleted": "Clip șters",
+    "decks": "Deckuri",
+    "voice_in_the_studio": "Voce",
+    "guests_in_the_studio": "Invitați",
+    "cameras_short": "Camere",
+    "messages_short": "Mesaje",
+    "on_this_page": "Pe această pagină",
+    "open_the_recordings": "Deschide înregistrările",
+    "the_show_of_name_is_over_recorded": "Emisiunea lui {name} s-a încheiat. Înregistrarea e printre emisiunile trecute: o poți reasculta, tăia și publica.",
+    "the_show_of_name_is_over_not_recorded": "Emisiunea lui {name} s-a încheiat și nu a fost înregistrată. Pornește înregistrarea ca să le ai pe următoarele.",
+    "share_the_link": "Distribuie linkul",
+    "save_and_send": "Salvează și trimite",
+    "say_first_who_receives_it": "Spune mai întâi unde ajunge: o adresă de e-mail sau Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Cine are linkul vede, fără cont, lunile încheiate ale sponsorului {name}: doar spoturile lui și nimic altceva."
   },
   "extensions": {
     "extensions": "Extensii",
@@ -5585,7 +5659,6 @@
     "prepare_it_again": "Pregătește din nou",
     "the_original_stays_where_it_is": "Originalul rămâne unde este.",
     "the_video_is_deleted_from_the_server": "Clipul este șters de pe server.",
-    "video_deleted": "Clip șters",
     "whoever_watches_reads_it": "Cine se uită îl citește în program.",
     "empty_means_always": "Gol înseamnă mereu.",
     "videos_already_here": "Clipuri care sunt deja aici",

@@ -300,7 +300,8 @@
     "broadcast_stopped": "Uitzending gestopt",
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Overschakelen naar het lichte thema",
-    "switch_to_the_dark_theme": "Overschakelen naar het donkere thema"
+    "switch_to_the_dark_theme": "Overschakelen naar het donkere thema",
+    "go_to_the_content": "Naar de inhoud"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "De browser mag de microfoon niet gebruiken. Sta het toe via het pictogram naast het adres.",
@@ -405,7 +406,8 @@
     "nobody_here_has_that_address": "Niemand hier heeft dat e-mailadres. Vraag een beheerder om een account.",
     "that_service_doesnt_vouch_for_your": "Die dienst zegt niet dat het e-mailadres echt van jou is. Log in met je wachtwoord en koppel het account onder Mijn account > Inloggen en beveiliging.",
     "that_account_is_already_linked_to": "Dat account is hier al aan iemand anders gekoppeld.",
-    "that_service_didnt_answer_as_expected": "Die dienst antwoordde niet zoals verwacht. In het logboek van OpenRegia staat waarom."
+    "that_service_didnt_answer_as_expected": "Die dienst antwoordde niet zoals verwacht. In het logboek van OpenRegia staat waarom.",
+    "this_one_takes_over_if_the_other_stops": "Alleen als je OpenRegia al op een andere server hebt, en deze het moet overnemen als die andere stopt:"
   },
   "music": {
     "upload_failed": "Uploaden mislukt",
@@ -704,7 +706,7 @@
     "from_now_on_you_sign_in": "Vanaf nu log je in met je wachtwoord of een passkey."
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Tijden voor playlists en dj's. Waar niets staat, spelen de playlists in rotatie.",
+    "time_slots_for_playlists_and_djs": "Wat op vaste tijden speelt: playlists, dj's en programma's.",
     "schedule_a_playlist": "Playlist inplannen",
     "previous_week": "Vorige week",
     "next_week": "Volgende week",
@@ -739,7 +741,17 @@
     "play_each_track_only_once_then": "Elk nummer één keer spelen, daarna terug naar de rotatie",
     "start_and_end_are_the_same": "Begin en einde zijn gelijk: de playlist begint op dat moment en wordt één keer gespeeld.",
     "add_a_time_slot": "Tijdvak toevoegen",
-    "only_in_a_period": "Alleen in een deel van het jaar"
+    "only_in_a_period": "Alleen in een deel van het jaar",
+    "see_it_track_by_track": "Nummer voor nummer bekijken",
+    "in_the_empty_hours": "In de lege uren spelen: {names}.",
+    "change_it": "Wijzigen",
+    "see_n_more": {
+      "one": "Nog {n} bekijken",
+      "other": "Nog {n} bekijken"
+    },
+    "all_day_long": "Hele dag",
+    "schedule_something_here": "Hier iets inplannen",
+    "how_long_to_rehearse": "Hoelang"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Elke dj heeft eigen inloggegevens. Als een dj verbinding maakt, wijkt de gewone programmering voor de live-uitzending en gaat ze daarna vanzelf verder.",
@@ -759,7 +771,6 @@
     "active": "Actief",
     "actions_for_username": "Acties voor {username}",
     "delete_username_question": "{username} verwijderen?",
-    "they_wont_be_able_to_connect": "Verbinden kan dan niet meer. Opnames van de uitzendingen blijven bewaard.",
     "dj_deleted": "Dj verwijderd",
     "on_air_name": "Naam in de lucht",
     "what_listeners_read": "Wat luisteraars lezen.",
@@ -782,13 +793,10 @@
     "field": "Veld",
     "icecast_recommended": "Icecast (aanbevolen)",
     "copy_what": "{what} kopiëren",
-    "past_shows": "Eerdere uitzendingen",
-    "automatic_recording_is_off_you_can": "Automatisch opnemen staat uit: je kunt het aanzetten in de audio-instellingen.",
     "no_live_shows_yet": "Nog geen live-uitzendingen",
     "here_youll_find_who_broadcast": "Hier zie je wie uitzond, wanneer en hoelang, met de opname om terug te luisteren.",
     "recording": "Opname",
     "delete_this_show": "Deze uitzending verwijderen?",
-    "the_recording_is_deleted_too": "De opname wordt ook verwijderd. Dit kan niet ongedaan worden gemaakt.",
     "clean_up_the_sound": "Geluid opschonen",
     "clean_up_intro": "Haalt ruis en echo weg, zet elke stem op hetzelfde volume en houdt de muziek zachter onder wie praat. Er komt een tweede bestand bij: de opname blijft zoals ze is.",
     "clean_up": "Opschonen",
@@ -825,11 +833,12 @@
     "no_requests_waiting": "Geen wachtende verzoeken",
     "no_requests_played": "Geen gespeelde verzoeken",
     "requests_are_turned_off": "Verzoeken staan uit voor deze zender.",
-    "from_whom": "Van wie",
-    "played_when": "Gespeeld",
     "deleted_track": "Verwijderd nummer",
     "request_rejected": "Verzoek afgewezen",
-    "reject": "Afwijzen"
+    "reject": "Afwijzen",
+    "played_at_when": "In de lucht {when}",
+    "from_name": "Van {name}",
+    "contacts_comments_and_video": "Contact, reacties en livevideo"
   },
   "listeners": {
     "local_network_or_unknown": "Lokaal netwerk of onbekend",
@@ -896,7 +905,9 @@
     "from_source_suffix": ", uit {source}",
     "on_air_song_2": "In de lucht {song}",
     "nothing_on_air": "Niets in de lucht",
-    "the_tape_isnt_moving_the_station": "De band staat stil: de zender staat uit"
+    "the_tape_isnt_moving_the_station": "De band staat stil: de zender staat uit",
+    "restart_the_station_question": "Zender herstarten?",
+    "the_sound_stops_for_a_few_seconds": "Het geluid valt een paar seconden weg, daarna begint een nieuw nummer. Luisteraars blijven verbonden, een live-uitzending stopt."
   },
   "playlists": {
     "running_order_of_count": "Volgorde van {count}",
@@ -1194,9 +1205,9 @@
     "the_sound_could_not_be_sent": "Het geluid kon daar niet naartoe worden gestuurd. Probeer het opnieuw."
   },
   "queue": {
-    "the_next_tracks_chosen": "De volgende nummers, gekozen door de AutoDJ. Sleep om de volgorde te wijzigen, haal ze weg of voeg er een toe.",
+    "the_next_tracks_chosen": "De volgende nummers, gekozen door je playlists. Sleep om de volgorde te wijzigen, haal ze weg of voeg er een toe.",
     "rebuild_the_queue_question": "Wachtrij opnieuw opbouwen?",
-    "waiting_tracks_are_chosen_again": "De AutoDJ kiest de wachtende nummers opnieuw. Wat je met de hand toevoegde, gaat verloren.",
+    "waiting_tracks_are_chosen_again": "Je playlists kiezen de wachtende nummers opnieuw. Wat je met de hand toevoegde, gaat verloren.",
     "queue_rebuilt": "Wachtrij opnieuw opgebouwd",
     "add_a_track": "Nummer toevoegen",
     "no_active_playlist_has_tracks": "Geen actieve playlist heeft nu nummers om te spelen. Controleer de playlists en het schema.",
@@ -1209,7 +1220,11 @@
     "from_source": "uit {source}",
     "already_loaded_by_the_audio_engine": "Al geladen door de audio-engine: het komt hierna",
     "ready": "Klaar",
-    "added_by_hand": "Met de hand toegevoegd"
+    "added_by_hand": "Met de hand toegevoegd",
+    "place_n_of_total": "Plek {n} van {total}",
+    "how_to_move_with_the_keyboard": "Verplaatsen: druk op Spatie, dan de pijltjes, dan weer Spatie. Met Esc blijft het waar het stond.",
+    "it_is_already_loaded": "Het is al geladen en begint zo. Wil je het niet laten horen, druk dan op Nummer overslaan zodra het begint.",
+    "the_next_track_starts": "Het volgende nummer begint zo"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Je hebt niet-opgeslagen wijzigingen",
@@ -1383,6 +1398,7 @@
     "name_of_the_new_station": "Naam van de nieuwe zender",
     "address_host_slug": "Adres: {host}/{slug}",
     "what_to_copy": "Wat te kopiëren",
+    "search_a_station": "Zoek een zender",
     "give_it_to_somebody": "Aan iemand geven",
     "give_name_to_somebody": "{name} aan iemand geven",
     "give_the_station": "De zender geven",
@@ -1526,7 +1542,7 @@
     "day_from_from_to_to": "{day}, van {from} tot {to}",
     "no_data": "geen gegevens",
     "n_listeners_on_average_2": "gemiddeld {n} luisteraars",
-    "hover_over_a_cell_to_read": "Beweeg over een vakje om de waarde te lezen.",
+    "hover_over_a_cell_to_read": "Tik op een vakje of wijs het aan om de waarde te lezen.",
     "see_the_chart": "Grafiek bekijken",
     "see_the_numbers": "Cijfers bekijken",
     "yesterday_at_the_same_time_after": "gisteren om dezelfde tijd",
@@ -1568,7 +1584,6 @@
     "also_on_telegram": "Ook op Telegram",
     "to_the_chats_of_the_remote_control": "Naar de mensen van deze zender die de afstandsbediening met meldingen aan gebruiken en de statistieken mogen zien.",
     "the_language_of_the_server": "Die van OpenRegia",
-    "private_link": "Privélink",
     "who_has_the_link_sees_the_months": "Wie de link heeft, ziet de afgelopen maanden zonder account. Hij staat in de berichten die vanzelf worden verstuurd.",
     "each_sponsor_sees_only_their_own": "Iedereen ziet alleen de eigen reclame: geen tips, geen andere sponsors. De e-mail gaat alleen weg als die reclame die maand is uitgezonden.",
     "email_of_the_sponsor": "E-mail van de sponsor",
@@ -2499,7 +2514,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap stopte uit zichzelf na {duration} ({error})",
     "the_station_isnt_on_air": "De zender is niet in de lucht",
     "the_track_wasnt_prepared_in_time": "Het nummer was niet op tijd klaar",
-    "a_live_show_is_on_disconnect": "Er is een live-uitzending bezig: koppel de dj los om terug te gaan naar de AutoDJ",
+    "a_live_show_is_on_disconnect": "Er is een live-uitzending bezig: koppel de dj los om terug te gaan naar de playlists",
     "theres_no_next_track_ready_check": "Er staat geen volgend nummer klaar: controleer of er muziek in de playlists zit",
     "chosen_by_hand_right_away": "Met de hand gekozen: meteen",
     "chosen_by_hand_next_track": "Met de hand gekozen: volgende nummer",
@@ -2510,10 +2525,10 @@
     "the_audio_engine_restarted_several_times": "De audio-engine is meerdere keren herstart",
     "see_the_logs": "Logboeken bekijken",
     "theres_no_music": "Er is geen muziek",
-    "upload_some_tracks_to_get": "Upload een paar nummers om de AutoDJ op gang te brengen.",
+    "upload_some_tracks_to_get": "Upload een paar nummers: de zender speelt ze vanzelf, dag en nacht.",
     "upload_music": "Muziek uploaden",
     "the_playlists_are_empty": "De playlists zijn leeg",
-    "the_tracks_are_there": "De nummers zijn er, maar de AutoDJ speelt alleen wat in een actieve playlist staat.",
+    "the_tracks_are_there": "De nummers zijn er, maar de zender speelt alleen wat in een actieve playlist staat.",
     "assign_the_tracks": "Nummers toewijzen",
     "only_n_tracks_in_rotation": "Slechts {n} nummers in rotatie",
     "with_few_tracks_repeats_are_unavoidable": "Met weinig nummers is herhaling onvermijdelijk.",
@@ -3786,7 +3801,6 @@
     "delete_the_edited_copy": "De geknipte kopie verwijderen?",
     "the_episode_has_the_edited_copy": "De aflevering heeft nu de geknipte kopie",
     "put_it_in_the_episode": "In de aflevering zetten",
-    "the_edited_copy_becomes_the_episode": "Als je deze opname als aflevering publiceert, wordt de geknipte kopie gebruikt.",
     "without_words_for": "{time} zonder woorden",
     "nothing_would_be_left": "Er zou niets van de opname overblijven",
     "wait_until_the_file_is_ready": "Wacht tot het bestand klaar is",
@@ -4262,7 +4276,6 @@
     "no_host_keeps_a_chair_free": "Niemand houdt een stoel vrij. Vraag om \"Een stoel vrijhouden voor een andere presentator\" aan te zetten in de studio.",
     "record_each_voice_on_its_own": "Ook elke stem apart opnemen",
     "record_each_voice_help": "De presentator en elke gast in een eigen bestand, allemaal met hetzelfde begin: om de uitzending later opnieuw te mixen.",
-    "the_voices_one_by_one": "De stemmen, een voor een",
     "download_each_voice_of_a_live_show": "Elke stem van een live-uitzending downloaden",
     "come_in_from_obs": "Binnenkomen vanuit OBS",
     "come_in_from_obs_explained": "Je regisseert in OBS, of in elk programma dat streamt, en de zender stuurt het overal heen: het geluid naar de radio, het beeld naar de livevideo. Je bent live zodra het programma begint te sturen.",
@@ -4929,7 +4942,7 @@
     "announcement_deleted": "Mededeling verwijderd",
     "voices_and_weather_come_from": "Stemmen, weer en steden komen van",
     "every_hour_at_minute": "Elk uur om :{minute}",
-    "announcement_starting_text": "Je luistert naar {station}. {time} In {city} is het {degrees} graden, {sky}.",
+    "announcement_starting_text": "Je luistert naar {station}. {time}",
     "time_and_weather": "Tijd en weer",
     "voice": "Stem",
     "the_first_time_it_downloads_size": "De eerste keer wordt {size} gedownload.",
@@ -4980,7 +4993,10 @@
     "sky_heavy_rain": "zware regen",
     "sky_sleet": "natte sneeuw",
     "sky_snow": "sneeuw",
-    "sky_thunderstorms": "onweer"
+    "sky_thunderstorms": "onweer",
+    "every_hour_on_the_hour": "Elk heel uur",
+    "zero_is_the_top_of_the_hour": "0 is op het hele uur, 30 op het halve.",
+    "jingle_and_music": "Jingle en muziek"
   },
   "sponsors": {
     "sponsors": "Sponsors",
@@ -5017,7 +5033,7 @@
     "choose_from_your_music": "Uit je muziek kiezen",
     "with_more_than_one_they_take_turns": "Zijn het er meer, dan wisselen ze elkaar af.",
     "times_a_day": "Keer per dag",
-    "spread_over_the_hours": "Verdeeld over de uren die je hieronder kiest.",
+    "spread_over_the_hours": "Verdeeld over de uren die je hier kiest.",
     "at_any_time_of_the_day": "Op elk moment van de dag",
     "only_you_see_them": "Alleen wie het station beheert, ziet ze.",
     "it_did_not_play_in_these_days": "In deze dagen niet gespeeld.",
@@ -5037,7 +5053,8 @@
     "give_the_sponsor_a_name": "Geef de sponsor een naam",
     "invalid_date": "Ongeldige datum",
     "choose_from_1_to_200_plays_a_day": "Kies 1 tot 200 uitzendingen per dag",
-    "report_for_the_sponsor_format_csv": "Rapport voor een sponsor (format=csv om te downloaden)"
+    "report_for_the_sponsor_format_csv": "Rapport voor een sponsor (format=csv om te downloaden)",
+    "sector_areas_and_notes": "Branche, gebieden en notities"
   },
   "platforms": {
     "platforms": "Platforms",
@@ -5416,7 +5433,61 @@
     "next_track": "Volgend nummer",
     "the_microphone_was_disconnected": "De microfoon is weg: zet hem weer aan zodra hij is aangesloten.",
     "the_camera_was_disconnected": "De camera is weg: zet hem weer aan zodra hij is aangesloten.",
-    "your_microphone_is_gone": "Je microfoon is weg. Sluit er een aan, hij gaat vanzelf open."
+    "your_microphone_is_gone": "Je microfoon is weg. Sluit er een aan, hij gaat vanzelf open.",
+    "nobody_hears_you_until_you_open_it": "Niemand hoort je tot je hem weer openzet.",
+    "past_shows_and_recordings": "Eerdere uitzendingen en opnames",
+    "live_shows_are_not_recorded": "Live-uitzendingen worden niet opgenomen. Zet opnemen aan om ze terug te luisteren, te knippen en te publiceren.",
+    "not_recorded": "niet opgenomen",
+    "download_each_voice_size": "Elke stem apart downloaden ({size})",
+    "download_the_video_size": "Video downloaden ({size})",
+    "watch_the_video": "Video bekijken",
+    "its_recording_goes_too": "{title}. De opname verdwijnt mee.",
+    "live_show_deleted": "Live-uitzending verwijderd",
+    "in_which_podcast": "In welke podcast",
+    "a_new_podcast": "Een nieuwe podcast",
+    "name_of_the_podcast": "Naam van de podcast",
+    "title_of_the_episode": "Titel van de aflevering",
+    "it_goes_out_at_once_mind_the_music": "Hij staat meteen online. Zit er muziek in de opname, dan heb je een licentie nodig om die opnieuw te laten horen.",
+    "how_to_connect": "Zo maak je verbinding",
+    "how_name_connects": "Hoe {name} live gaat",
+    "send_these_to_name": "Stuur deze gegevens naar {name}: ze horen in de instellingen van het programma dat die persoon gebruikt.",
+    "the_password_is_shown_only_now": "Kopieer het wachtwoord nu: als je dit venster sluit, kan niemand het meer lezen.",
+    "with_a_program": "Met een programma, zoals BUTT of Mixxx",
+    "kind_of_server": "Servertype",
+    "the_one_you_chose": "het wachtwoord dat je koos",
+    "the_one_you_were_given": "het wachtwoord dat je kreeg",
+    "if_the_program_only_speaks_shoutcast": "Voor een programma dat alleen Shoutcast kent: poort {port}, en als wachtwoord {user}:password.",
+    "from_the_browser_nothing_to_install": "Vanuit de browser, zonder iets te installeren",
+    "this_page_asks_username_and_password": "Deze pagina vraagt dezelfde gebruikersnaam en hetzelfde wachtwoord.",
+    "data_to_go_live_on_station": "{name}, dit heb je nodig om live te gaan op {station}",
+    "copy_it_all": "Alles kopiëren",
+    "name_will_not_be_able_to_connect": "{name} kan geen verbinding meer maken.",
+    "they_stay_in_past_shows_as_name": "Ze blijven bij de eerdere uitzendingen staan, onder de naam {name}.",
+    "it_frees_size": "Er komt {size} vrij zodra ze uit de prullenbak zijn.",
+    "keep_the_n_recordings": {
+      "one": "De opname houden",
+      "other": "De {n} opnames houden"
+    },
+    "delete_the_n_recordings_too": {
+      "one": "Ook de opname verwijderen",
+      "other": "Ook de {n} opnames verwijderen"
+    },
+    "turn_on_the_recording": "Opnemen aanzetten",
+    "edited_copy_deleted": "Geknipte kopie verwijderd",
+    "video_deleted": "Video verwijderd",
+    "decks": "Decks",
+    "voice_in_the_studio": "Stem",
+    "guests_in_the_studio": "Gasten",
+    "cameras_short": "Camera's",
+    "messages_short": "Berichten",
+    "on_this_page": "Op deze pagina",
+    "open_the_recordings": "Opnames openen",
+    "the_show_of_name_is_over_recorded": "De uitzending van {name} is afgelopen. De opname staat bij de eerdere uitzendingen: je kunt hem terugluisteren, knippen en publiceren.",
+    "the_show_of_name_is_over_not_recorded": "De uitzending van {name} is afgelopen en niet opgenomen. Zet opnemen aan om de volgende te bewaren.",
+    "share_the_link": "Link delen",
+    "save_and_send": "Opslaan en versturen",
+    "say_first_who_receives_it": "Geef eerst aan naar wie: een e-mailadres of Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Wie de link heeft, ziet zonder account de afgelopen maanden van {name}: alleen de eigen spots en verder niets."
   },
   "extensions": {
     "extensions": "Extensies",
@@ -5506,7 +5577,6 @@
     "prepare_it_again": "Opnieuw voorbereiden",
     "the_original_stays_where_it_is": "Het origineel blijft waar het is.",
     "the_video_is_deleted_from_the_server": "De video wordt van de server verwijderd.",
-    "video_deleted": "Video verwijderd",
     "whoever_watches_reads_it": "Kijkers lezen hem in het programma.",
     "empty_means_always": "Leeg betekent altijd.",
     "videos_already_here": "Video's die hier al zijn",

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, Music, Pause, Play, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Clapperboard, Download, Music, Pause, Play, Podcast as PodcastIcon, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { useParams } from 'react-router'
@@ -13,6 +13,7 @@ import { cutsOf, hesitations, itemAt, itemsOf, offOf, pauses, songs, total } fro
 import type { Item } from '@/lib/words'
 import { Button, ErrorBox, IconButton, LinkButton, Loading, Meter, Page, Panel, btn, confirm, cx, toast, useAction } from '@/ui'
 import { Begin } from './clips'
+import { Publish } from './recordings'
 
 /** Editing a recording by deleting its words. */
 export function WordsPage() {
@@ -34,9 +35,14 @@ export function WordsPage() {
       title={t('edit_from_the_words')}
       intro={d ? t('short_videos_of', { host: d.recording.host, when: dateTime(d.recording.start, s.overview?.station.timezone) }) : t('edit_from_the_words_intro')}
       actions={
-        <LinkButton to={s.link('shows')} icon={<ArrowLeft className="size-4" />}>
-          {t('shows')}
-        </LinkButton>
+        <>
+          <LinkButton to={s.link('djs#recordings')} icon={<ArrowLeft className="size-4" />}>
+            {t('recordings')}
+          </LinkButton>
+          <LinkButton to={s.link(`shows/recordings/${rec}/videos`)} icon={<Clapperboard className="size-4" />}>
+            {t('short_videos')}
+          </LinkButton>
+        </>
       }
     >
       {(q.error && !d) || (e.error && !e.data) ? (
@@ -44,7 +50,7 @@ export function WordsPage() {
       ) : !d || !e.data ? (
         <Loading />
       ) : d.transcript ? (
-        <Editor rec={rec} x={d.transcript} edit={e.data} again={() => void e.refetch()} />
+        <Editor rec={rec} from={d.recording} x={d.transcript} edit={e.data} again={() => void e.refetch()} />
       ) : (
         <Begin rec={rec} d={d} again={() => void q.refetch()} intro={t('edit_from_the_words_intro')} action={t('write_down_what_is_said')} />
       )}
@@ -56,7 +62,7 @@ type Range = { a: number; b: number }
 const low = (r: Range) => Math.min(r.a, r.b)
 const high = (r: Range) => Math.max(r.a, r.b)
 
-function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: RecordingEdit; again: () => void }) {
+function Editor({ rec, from: show, x, edit, again }: { rec: number; from: { host: string; start: string }; x: Transcript; edit: RecordingEdit; again: () => void }) {
   const s = useStation()
   const qc = useQueryClient()
   const { busy, run } = useAction()
@@ -67,6 +73,7 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
   const [sel, setSel] = useState<Range | null>(null)
   const [now, setNow] = useState(-1)
   const [playing, setPlaying] = useState(false)
+  const [publish, setPublish] = useState(false)
   const sound = useRef<HTMLAudioElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef(false)
@@ -136,13 +143,13 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
     addEventListener('pointerup', up)
     return () => removeEventListener('pointerup', up)
   }, [])
-  const show = (i: number) => box.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' })
+  const reveal = (i: number) => box.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' })
   const key = (e: KeyboardEvent) => {
     const ctrl = e.ctrlKey || e.metaKey
     const move = (by: number) => {
       const i = Math.max(0, Math.min(items.length - 1, (sel?.b ?? -1) + by))
       setSel((o) => (e.shiftKey && o ? { ...o, b: i } : { a: i, b: i }))
-      show(i)
+      reveal(i)
     }
     if (e.key === 'Delete' || e.key === 'Backspace') change(chosen(), 1)
     else if (ctrl && e.key.toLowerCase() === 'z') step(e.shiftKey ? 1 : -1)
@@ -164,9 +171,9 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
       <audio ref={sound} preload="metadata" src={edit.clean ? file + '?clean=1' : file} className="hidden" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       <Panel title={t('everything_that_was_said')} className="max-lg:order-2">
         <p className="mb-3 text-muted">{t('choose_words_and_take_them_out')}</p>
-        <div className="sticky top-0 z-10 -mx-1 mb-4 flex flex-wrap items-center gap-2 bg-surface px-1 py-2" role="toolbar" aria-label={t('edit_from_the_words')}>
+        <div className="sticky top-15 z-10 -mx-1 mb-4 flex flex-wrap items-center gap-2 bg-surface px-1 py-2" role="toolbar" aria-label={t('edit_from_the_words')}>
           <button type="button" className={btn('soft', true)} onClick={toggle}>
-            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />} {t(playing ? 'pause' : 'listen')}
+            {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />} <span className="max-sm:sr-only">{t(playing ? 'pause' : 'listen')}</span>
           </button>
           <button type="button" className={btn('primary', true)} disabled={!some.some((i) => !off[i])} onClick={() => change(some, 1)}>
             <Scissors className="size-4" /> {t('take_out')}
@@ -203,8 +210,9 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
           </div>
         )}
       </Panel>
-      <div className="grid gap-6 max-lg:order-1 lg:sticky lg:top-4">
-        <Panel title={t('all_at_once')}>
+      {/* On a phone: what works by itself, the text, then the copy made from it. */}
+      <div className="grid gap-6 max-lg:contents lg:sticky lg:top-20">
+        <Panel title={t('all_at_once')} className="max-lg:order-1">
           <div className="grid gap-2">
             <Button icon={<Music className="size-4" />} onClick={() => all(songs(items))}>
               {t('take_out_the_songs')}
@@ -213,7 +221,7 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
             <Button onClick={() => all(hesitations(items))}>{t('take_out_the_hesitations')}</Button>
           </div>
         </Panel>
-        <Panel title={t('the_edited_copy')}>
+        <Panel title={t('the_edited_copy')} className="max-lg:order-3">
           <div className="grid gap-4">
             <p className="text-lg font-bold tabular-nums">
               {clock(Math.max(0, x.length - gone))} <span className="text-base font-normal text-muted">{t('of_length', { length: clock(x.length) })}</span>
@@ -260,7 +268,7 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
                       void run('del', async () => {
                         await api.del(`${s.base}/broadcasts/${rec}/edit`)
                         again()
-                      })
+                      }, t('edited_copy_deleted'))
                     }}
                   >
                     <Trash2 className="size-4" /> {t('delete')}
@@ -283,13 +291,16 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
                     {t('put_it_in_the_episode')}
                   </Button>
                 ) : (
-                  <p className="text-sm text-muted">{t('the_edited_copy_becomes_the_episode')}</p>
+                  <Button icon={<PodcastIcon className="size-4" />} onClick={() => setPublish(true)}>
+                    {t('publish_as_an_episode')}
+                  </Button>
                 )}
               </div>
             )}
           </div>
         </Panel>
       </div>
+      {publish && <Publish l={{ id: rec, ...show }} onClose={() => (setPublish(false), again())} />}
     </div>
   )
 }

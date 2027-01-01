@@ -286,7 +286,8 @@
     "broadcast_stopped": "放送を停止しました",
     "podcast": "ポッドキャスト",
     "switch_to_the_light_theme": "ライトテーマに切り替え",
-    "switch_to_the_dark_theme": "ダークテーマに切り替え"
+    "switch_to_the_dark_theme": "ダークテーマに切り替え",
+    "go_to_the_content": "本文へ移動"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "ブラウザーにマイクの使用が許可されていません。アドレスの横のアイコンから許可してください。",
@@ -391,7 +392,8 @@
     "nobody_here_has_that_address": "このメールアドレスの人はここにはいません。管理者にアカウントを頼んでください。",
     "that_service_doesnt_vouch_for_your": "このサービスは、メールアドレスが本当にあなたのものかどうかを示していません。パスワードでログインし、「マイアカウント > ログインとセキュリティ」でアカウントを連携してください。",
     "that_account_is_already_linked_to": "このアカウントは、すでにここの別の人と連携しています。",
-    "that_service_didnt_answer_as_expected": "このサービスから予期した応答がありませんでした。理由は OpenRegia のログにあります。"
+    "that_service_didnt_answer_as_expected": "このサービスから予期した応答がありませんでした。理由は OpenRegia のログにあります。",
+    "this_one_takes_over_if_the_other_stops": "別のサーバーで OpenRegia をすでに使っていて、そちらが止まったときにこのサーバーに引き継がせる場合のみ:"
   },
   "music": {
     "upload_failed": "アップロードに失敗しました",
@@ -679,7 +681,7 @@
     "from_now_on_you_sign_in": "これからはパスワードかパスキーでログインします。"
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "プレイリストとDJの時間枠です。何もないところでは、ローテーション中のプレイリストが流れます。",
+    "time_slots_for_playlists_and_djs": "決まった時間に流れるもの: プレイリスト、DJ、番組。",
     "schedule_a_playlist": "プレイリストを予定に入れる",
     "previous_week": "前の週",
     "next_week": "次の週",
@@ -713,7 +715,16 @@
     "play_each_track_only_once_then": "各曲を1回だけ流し、ローテーションに戻る",
     "start_and_end_are_the_same": "開始と終了が同じです。その時刻に始まり、1回だけ流れます。",
     "add_a_time_slot": "時間枠を追加",
-    "only_in_a_period": "1年のうち特定の期間だけ"
+    "only_in_a_period": "1年のうち特定の期間だけ",
+    "see_it_track_by_track": "1曲ずつ見る",
+    "in_the_empty_hours": "空いている時間に流れるもの: {names}。",
+    "change_it": "変更する",
+    "see_n_more": {
+      "other": "あと{n}件を見る"
+    },
+    "all_day_long": "終日",
+    "schedule_something_here": "ここに予定を入れる",
+    "how_long_to_rehearse": "長さ"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "DJごとに接続情報があります。接続すると通常の番組が生放送に切り替わり、終わると自動で戻ります。",
@@ -733,7 +744,6 @@
     "active": "有効",
     "actions_for_username": "{username} の操作",
     "delete_username_question": "{username} を削除しますか?",
-    "they_wont_be_able_to_connect": "今後は接続できなくなります。放送の録音は残ります。",
     "dj_deleted": "DJを削除しました",
     "on_air_name": "放送での名前",
     "what_listeners_read": "リスナーに表示される名前です。",
@@ -756,13 +766,10 @@
     "field": "項目",
     "icecast_recommended": "Icecast(推奨)",
     "copy_what": "{what}をコピー",
-    "past_shows": "過去の放送",
-    "automatic_recording_is_off_you_can": "自動録音はオフです。音声の設定でオンにできます。",
     "no_live_shows_yet": "まだ生放送はありません",
     "here_youll_find_who_broadcast": "だれがいつ、どのくらい放送したかを、聴き直せる録音と一緒に確認できます。",
     "recording": "録音",
     "delete_this_show": "この放送を削除しますか?",
-    "the_recording_is_deleted_too": "録音も削除されます。元に戻せません。",
     "clean_up_the_sound": "音をきれいにする",
     "clean_up_intro": "ノイズと反響を取り除き、すべての声の音量をそろえ、話している間は音楽を小さくします。別のファイルを作るので、録音はそのまま残ります。",
     "clean_up": "きれいにする",
@@ -799,11 +806,12 @@
     "no_requests_waiting": "待機中のリクエストはありません",
     "no_requests_played": "再生済みのリクエストはありません",
     "requests_are_turned_off": "このステーションはリクエストがオフです。",
-    "from_whom": "送信者",
-    "played_when": "再生済み",
     "deleted_track": "削除された曲",
     "request_rejected": "リクエストを却下しました",
-    "reject": "却下"
+    "reject": "却下",
+    "played_at_when": "放送：{when}",
+    "from_name": "{name}さんから",
+    "contacts_comments_and_video": "連絡先、コメント、ライブ動画"
   },
   "listeners": {
     "local_network_or_unknown": "ローカルネットワークまたは不明",
@@ -868,7 +876,9 @@
     "from_source_suffix": "、{source} から",
     "on_air_song_2": "放送中 {song}",
     "nothing_on_air": "何も放送していません",
-    "the_tape_isnt_moving_the_station": "テープは止まっています。ステーションがオフです"
+    "the_tape_isnt_moving_the_station": "テープは止まっています。ステーションがオフです",
+    "restart_the_station_question": "ステーションを再起動しますか？",
+    "the_sound_stops_for_a_few_seconds": "音が数秒間止まり、新しい曲が始まります。リスナーの接続は切れませんが、生放送は終了します。"
   },
   "playlists": {
     "running_order_of_count": "{count}の再生順",
@@ -1161,9 +1171,9 @@
     "the_sound_could_not_be_sent": "音声を送れませんでした。もう一度お試しください。"
   },
   "queue": {
-    "the_next_tracks_chosen": "AutoDJが選んだこのあとの曲です。ドラッグで並べ替え、削除や追加ができます。",
+    "the_next_tracks_chosen": "プレイリストが選んだこのあとの曲です。ドラッグで並べ替え、削除や追加ができます。",
     "rebuild_the_queue_question": "キューを作り直しますか?",
-    "waiting_tracks_are_chosen_again": "待機中の曲をAutoDJが選び直します。手で追加した曲は失われます。",
+    "waiting_tracks_are_chosen_again": "待機中の曲をプレイリストが選び直します。手で追加した曲は失われます。",
     "queue_rebuilt": "キューを作り直しました",
     "add_a_track": "曲を追加",
     "no_active_playlist_has_tracks": "今流せる曲のある有効なプレイリストがありません。プレイリストと番組表を確認してください。",
@@ -1176,7 +1186,11 @@
     "from_source": "{source} から",
     "already_loaded_by_the_audio_engine": "音声エンジンに読み込み済み。次に流れます",
     "ready": "準備完了",
-    "added_by_hand": "手で追加"
+    "added_by_hand": "手で追加",
+    "place_n_of_total": "{total}件中{n}番目",
+    "how_to_move_with_the_keyboard": "移動するには、スペースキー、矢印キー、もう一度スペースキーの順に押します。Escで元の位置のままになります。",
+    "it_is_already_loaded": "この曲はすでに読み込まれていて、まもなく始まります。流したくない場合は、始まったら「曲をスキップ」を押してください。",
+    "the_next_track_starts": "次の曲がまもなく始まります"
   },
   "station_settings": {
     "you_have_unsaved_changes": "保存していない変更があります",
@@ -1349,6 +1363,7 @@
     "name_of_the_new_station": "新しいステーションの名前",
     "address_host_slug": "アドレス: {host}/{slug}",
     "what_to_copy": "コピーするもの",
+    "search_a_station": "ステーションを検索",
     "give_it_to_somebody": "誰かに渡す",
     "give_name_to_somebody": "{name} を誰かに渡す",
     "give_the_station": "ステーションを渡す",
@@ -1490,7 +1505,7 @@
     "day_from_from_to_to": "{day}、{from}~{to}",
     "no_data": "データなし",
     "n_listeners_on_average_2": "平均リスナー{n}人",
-    "hover_over_a_cell_to_read": "セルにカーソルを合わせると値が表示されます。",
+    "hover_over_a_cell_to_read": "セルをタップするか、カーソルを合わせると値が表示されます。",
     "see_the_chart": "グラフを見る",
     "see_the_numbers": "数字を見る",
     "yesterday_at_the_same_time_after": "昨日の同じ時刻",
@@ -1532,7 +1547,6 @@
     "also_on_telegram": "Telegram にも",
     "to_the_chats_of_the_remote_control": "このステーションで、通知をオンにしてリモコンを使っていて、統計を見られる人に送ります。",
     "the_language_of_the_server": "OpenRegia の言語",
-    "private_link": "専用リンク",
     "who_has_the_link_sees_the_months": "リンクを持っている人は、アカウントなしで終了した月を見られます。自動で送るメッセージに含まれます。",
     "each_sponsor_sees_only_their_own": "それぞれ自分の広告だけが見えます。アドバイスやほかのスポンサーは表示されません。その月に放送された場合だけメールを送ります。",
     "email_of_the_sponsor": "スポンサーのメール",
@@ -2448,7 +2462,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoapが{duration}後に停止しました({error})",
     "the_station_isnt_on_air": "ステーションは放送していません",
     "the_track_wasnt_prepared_in_time": "曲の準備が間に合いませんでした",
-    "a_live_show_is_on_disconnect": "生放送中です。AutoDJに戻すにはDJを切断してください",
+    "a_live_show_is_on_disconnect": "生放送中です。プレイリストに戻すにはDJを切断してください",
     "theres_no_next_track_ready_check": "次の曲がありません。プレイリストに曲があるか確認してください",
     "chosen_by_hand_right_away": "手で選択: すぐに",
     "chosen_by_hand_next_track": "手で選択: 次の曲",
@@ -2459,10 +2473,10 @@
     "the_audio_engine_restarted_several_times": "音声エンジンが何度も再起動しました",
     "see_the_logs": "ログを見る",
     "theres_no_music": "音楽がありません",
-    "upload_some_tracks_to_get": "AutoDJを動かすには、曲をアップロードしてください。",
+    "upload_some_tracks_to_get": "曲をアップロードしてください。ステーションが昼も夜も自動で流します。",
     "upload_music": "音楽をアップロード",
     "the_playlists_are_empty": "プレイリストが空です",
-    "the_tracks_are_there": "曲はありますが、AutoDJは有効なプレイリストの曲だけを流します。",
+    "the_tracks_are_there": "曲はありますが、ステーションは有効なプレイリストの曲だけを流します。",
     "assign_the_tracks": "曲を割り当てる",
     "only_n_tracks_in_rotation": "ローテーションに{n}曲しかありません",
     "with_few_tracks_repeats_are_unavoidable": "曲が少ないと、繰り返しは避けられません。",
@@ -3725,7 +3739,6 @@
     "delete_the_edited_copy": "編集したコピーを削除しますか?",
     "the_episode_has_the_edited_copy": "エピソードが編集したコピーになりました",
     "put_it_in_the_episode": "エピソードに入れる",
-    "the_edited_copy_becomes_the_episode": "この録音をエピソードとして公開すると、編集したコピーが使われます。",
     "without_words_for": "{time} 言葉なし",
     "nothing_would_be_left": "録音に何も残らなくなります",
     "wait_until_the_file_is_ready": "ファイルの準備ができるまでお待ちください",
@@ -4196,7 +4209,6 @@
     "no_host_keeps_a_chair_free": "席を空けている出演者がいません。相手のスタジオで「もう1人の出演者に席を空けておく」をオンにするよう頼んでください。",
     "record_each_voice_on_its_own": "声を1人ずつ別々にも録音する",
     "record_each_voice_help": "出演者とゲストをそれぞれ別のファイルに、同じ開始位置で保存します。あとで番組をミックスし直せます。",
-    "the_voices_one_by_one": "1人ずつの声",
     "download_each_voice_of_a_live_show": "生放送の声を1人ずつダウンロードする",
     "come_in_from_obs": "OBSから入る",
     "come_in_from_obs_explained": "OBSなどの配信ソフトで演出し、ステーションがあらゆる場所へ届けます。音はラジオに、映像はライブ動画に。ソフトが送信を始めると、すぐに生放送になります。",
@@ -4858,7 +4870,7 @@
     "announcement_deleted": "アナウンスを削除しました",
     "voices_and_weather_come_from": "声、天気、都市の提供元",
     "every_hour_at_minute": "毎時 {minute} 分",
-    "announcement_starting_text": "{station} をお聴きいただいています。{time} {city} の気温は {degrees} 度、{sky} です。",
+    "announcement_starting_text": "{station} をお聴きいただいています。{time}",
     "time_and_weather": "時刻と天気",
     "voice": "声",
     "the_first_time_it_downloads_size": "初回は {size} をダウンロードします。",
@@ -4909,7 +4921,10 @@
     "sky_heavy_rain": "大雨",
     "sky_sleet": "みぞれ",
     "sky_snow": "雪",
-    "sky_thunderstorms": "雷雨"
+    "sky_thunderstorms": "雷雨",
+    "every_hour_on_the_hour": "毎時ちょうど",
+    "zero_is_the_top_of_the_hour": "0は毎時ちょうど、30は30分です。",
+    "jingle_and_music": "ジングルと音楽"
   },
   "sponsors": {
     "sponsors": "スポンサー",
@@ -4943,7 +4958,7 @@
     "choose_from_your_music": "自分の音楽から選ぶ",
     "with_more_than_one_they_take_turns": "複数ある場合は順番に流れます。",
     "times_a_day": "1 日の回数",
-    "spread_over_the_hours": "下で選んだ時間帯に振り分けます。",
+    "spread_over_the_hours": "ここで選んだ時間帯に振り分けます。",
     "at_any_time_of_the_day": "終日いつでも",
     "only_you_see_them": "局を管理する人だけに見えます。",
     "it_did_not_play_in_these_days": "この期間には流れていません。",
@@ -4963,7 +4978,8 @@
     "give_the_sponsor_a_name": "スポンサーに名前を付けてください",
     "invalid_date": "日付が正しくありません",
     "choose_from_1_to_200_plays_a_day": "1 日 1 回から 200 回の間で選んでください",
-    "report_for_the_sponsor_format_csv": "スポンサー向けレポート (format=csv でダウンロード)"
+    "report_for_the_sponsor_format_csv": "スポンサー向けレポート (format=csv でダウンロード)",
+    "sector_areas_and_notes": "業種、地域、メモ"
   },
   "platforms": {
     "platforms": "プラットフォーム",
@@ -5338,7 +5354,59 @@
     "next_track": "次の曲",
     "the_microphone_was_disconnected": "マイクが見つかりません。接続し直してから、もう一度オンにしてください。",
     "the_camera_was_disconnected": "カメラの接続が切れました。つなぎ直してからもう一度オンにしてください。",
-    "your_microphone_is_gone": "マイクの接続が切れました。マイクをつなぐと自動的にオンになります。"
+    "your_microphone_is_gone": "マイクの接続が切れました。マイクをつなぐと自動的にオンになります。",
+    "nobody_hears_you_until_you_open_it": "もう一度開くまで、あなたの声は誰にも聞こえません。",
+    "past_shows_and_recordings": "過去の生放送と録音",
+    "live_shows_are_not_recorded": "生放送は録音されていません。録音をオンにすると、聴き直し、編集、公開ができます。",
+    "not_recorded": "録音なし",
+    "download_each_voice_size": "声を1人ずつダウンロード（{size}）",
+    "download_the_video_size": "映像をダウンロード（{size}）",
+    "watch_the_video": "映像を見る",
+    "its_recording_goes_too": "{title}。録音も一緒に削除されます。",
+    "live_show_deleted": "生放送を削除しました",
+    "in_which_podcast": "追加先のポッドキャスト",
+    "a_new_podcast": "新しいポッドキャスト",
+    "name_of_the_podcast": "ポッドキャスト名",
+    "title_of_the_episode": "エピソードのタイトル",
+    "it_goes_out_at_once_mind_the_music": "すぐに公開されます。録音に音楽が含まれる場合、もう一度聴けるようにするには別のライセンスが必要です。",
+    "how_to_connect": "接続方法",
+    "how_name_connects": "{name}さんの生放送のしかた",
+    "send_these_to_name": "{name}さんにこれを送ってください。使っているソフトの設定に入力します。",
+    "the_password_is_shown_only_now": "今すぐパスワードをコピーしてください。この画面を閉じると、二度と確認できません。",
+    "with_a_program": "BUTTやMixxxなどのソフトを使う",
+    "kind_of_server": "サーバーの種類",
+    "the_one_you_chose": "自分で決めたもの",
+    "the_one_you_were_given": "受け取ったもの",
+    "if_the_program_only_speaks_shoutcast": "Shoutcastにしか対応していないソフトの場合: ポートは{port}、パスワードは「{user}:パスワード」です。",
+    "from_the_browser_nothing_to_install": "ブラウザーから（インストール不要）",
+    "this_page_asks_username_and_password": "このページでは同じユーザー名とパスワードを入力します。",
+    "data_to_go_live_on_station": "{name}さん、{station}で生放送するための情報です",
+    "copy_it_all": "すべてコピー",
+    "name_will_not_be_able_to_connect": "{name}さんは接続できなくなります。",
+    "they_stay_in_past_shows_as_name": "過去の生放送には、{name}の名前で残ります。",
+    "it_frees_size": "ごみ箱から消えると、{size}が空きます。",
+    "keep_the_n_recordings": {
+      "other": "{n}件の録音を残す"
+    },
+    "delete_the_n_recordings_too": {
+      "other": "{n}件の録音も削除する"
+    },
+    "turn_on_the_recording": "録音をオンにする",
+    "edited_copy_deleted": "編集したコピーを削除しました",
+    "video_deleted": "動画を削除しました",
+    "decks": "デッキ",
+    "voice_in_the_studio": "声",
+    "guests_in_the_studio": "ゲスト",
+    "cameras_short": "カメラ",
+    "messages_short": "メッセージ",
+    "on_this_page": "このページの内容",
+    "open_the_recordings": "録音を開く",
+    "the_show_of_name_is_over_recorded": "{name}さんの生放送は終了しました。録音は過去の生放送にあります。聴き直し、編集、公開ができます。",
+    "the_show_of_name_is_over_not_recorded": "{name}さんの生放送は終了しましたが、録音されていません。次回から残すには、録音をオンにしてください。",
+    "share_the_link": "リンクを共有",
+    "save_and_send": "保存して送信",
+    "say_first_who_receives_it": "まず送り先を指定してください。メールアドレスか Telegram です。",
+    "who_has_the_link_sees_the_ads_of_name": "リンクを持つ人は、アカウントなしで{name}の終了した月を見られます。表示されるのはそのCMだけです。"
   },
   "extensions": {
     "extensions": "拡張機能",
@@ -5427,7 +5495,6 @@
     "prepare_it_again": "もう一度準備する",
     "the_original_stays_where_it_is": "元の動画はそのまま残ります。",
     "the_video_is_deleted_from_the_server": "動画はサーバーから削除されます。",
-    "video_deleted": "動画を削除しました",
     "whoever_watches_reads_it": "見ている人には番組表に表示されます。",
     "empty_means_always": "空欄はいつでもという意味です。",
     "videos_already_here": "すでにここにある動画",

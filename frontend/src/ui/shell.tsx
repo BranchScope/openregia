@@ -237,7 +237,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
             {pv.is(src) ? <Pause className="size-4.5" /> : <Play className="size-4.5" />}
           </BarButton>
           {s.can('broadcast') && (
-            <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
+            <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'), t('the_next_track_starts'))}>
               <SkipForward className="size-4.5" />
             </BarButton>
           )}
@@ -390,6 +390,13 @@ function Main({ children, ...p }: { className: string; children?: ReactNode; 'da
   )
 }
 
+/** Whoever uses the keyboard does not go through the whole menu on every page. */
+const ToContent = () => (
+  <button type="button" className="fixed top-2 left-2 z-50 rounded-ctl bg-brand px-4 py-2 text-sm font-semibold text-on-brand not-focus:sr-only" onClick={() => document.querySelector('main')?.focus()}>
+    {t('go_to_the_content')}
+  </button>
+)
+
 export function StationShell() {
   const s = useStation()
   const [open, setOpen] = useState(false)
@@ -398,6 +405,7 @@ export function StationShell() {
   const st = s.overview?.station
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+      <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
         <Nav items={[{ to: s.link(), label: t('overview'), icon: <Gauge />, end: true }]} />
@@ -474,6 +482,7 @@ export function SystemShell() {
   const has = (g: string) => me.global.includes(g)
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+      <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <Nav items={[{ to: '/stations', label: t('my_stations'), icon: <LayoutGrid />, end: true }]} />
         <Nav

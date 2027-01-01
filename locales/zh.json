@@ -286,7 +286,8 @@
     "broadcast_stopped": "已停止播出",
     "podcast": "播客",
     "switch_to_the_light_theme": "切换到浅色主题",
-    "switch_to_the_dark_theme": "切换到深色主题"
+    "switch_to_the_dark_theme": "切换到深色主题",
+    "go_to_the_content": "跳到主要内容"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "浏览器无权使用麦克风。请点击地址旁边的图标允许。",
@@ -391,7 +392,8 @@
     "nobody_here_has_that_address": "这里没有人使用这个邮箱地址。请向管理员要一个账号。",
     "that_service_doesnt_vouch_for_your": "这个服务没有说明该邮箱地址确实是你的。请用密码登录,然后在“我的账号 > 登录与安全”中关联账号。",
     "that_account_is_already_linked_to": "这个账号已经关联到这里的另一个人。",
-    "that_service_didnt_answer_as_expected": "这个服务的回应不符合预期。原因写在 OpenRegia 的日志里。"
+    "that_service_didnt_answer_as_expected": "这个服务的回应不符合预期。原因写在 OpenRegia 的日志里。",
+    "this_one_takes_over_if_the_other_stops": "仅当你已在另一台服务器上运行 OpenRegia，并希望它停止时由这台服务器接替："
   },
   "music": {
     "upload_failed": "上传失败",
@@ -679,7 +681,7 @@
     "from_now_on_you_sign_in": "从现在起,你用密码或通行密钥登录。"
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "播放列表和 DJ 的时段。空白处播放轮播中的播放列表。",
+    "time_slots_for_playlists_and_djs": "按固定时间播出的内容：播放列表、DJ 和节目。",
     "schedule_a_playlist": "安排播放列表",
     "previous_week": "上一周",
     "next_week": "下一周",
@@ -713,7 +715,16 @@
     "play_each_track_only_once_then": "每首曲目只播一次,然后恢复轮播",
     "start_and_end_are_the_same": "开始与结束时间相同:播放列表到点开始,只播放一遍。",
     "add_a_time_slot": "添加时段",
-    "only_in_a_period": "仅在一年中的某段时间"
+    "only_in_a_period": "仅在一年中的某段时间",
+    "see_it_track_by_track": "逐首查看",
+    "in_the_empty_hours": "空白时段播放：{names}。",
+    "change_it": "更改",
+    "see_n_more": {
+      "other": "再看 {n} 个"
+    },
+    "all_day_long": "全天",
+    "schedule_something_here": "在这里安排节目",
+    "how_long_to_rehearse": "时长"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "每位 DJ 都有自己的登录凭据。连接后,常规节目让位给直播,结束后自动恢复。",
@@ -733,7 +744,6 @@
     "active": "启用",
     "actions_for_username": "{username} 的操作",
     "delete_username_question": "删除 {username}?",
-    "they_wont_be_able_to_connect": "对方将无法再连接。其直播录音会保留。",
     "dj_deleted": "DJ 已删除",
     "on_air_name": "播出名称",
     "what_listeners_read": "听众看到的名字。",
@@ -756,13 +766,10 @@
     "field": "字段",
     "icecast_recommended": "Icecast(推荐)",
     "copy_what": "复制{what}",
-    "past_shows": "往期直播",
-    "automatic_recording_is_off_you_can": "自动录音已关闭:可在音频设置中开启。",
     "no_live_shows_yet": "还没有直播",
     "here_youll_find_who_broadcast": "这里会显示谁在何时直播、时长多少,并附有可回听的录音。",
     "recording": "录音",
     "delete_this_show": "删除这场直播?",
-    "the_recording_is_deleted_too": "录音也会被删除。此操作无法撤销。",
     "clean_up_the_sound": "净化声音",
     "clean_up_intro": "去除嘶声和回声，把所有人声调到相同音量，并在说话时压低音乐。会生成第二个文件：原录音保持不变。",
     "clean_up": "净化",
@@ -799,11 +806,12 @@
     "no_requests_waiting": "没有等待中的点歌",
     "no_requests_played": "没有已播放的点歌",
     "requests_are_turned_off": "此电台已关闭点歌。",
-    "from_whom": "来自",
-    "played_when": "已播放",
     "deleted_track": "已删除的曲目",
     "request_rejected": "已拒绝点歌",
-    "reject": "拒绝"
+    "reject": "拒绝",
+    "played_at_when": "播出时间：{when}",
+    "from_name": "来自 {name}",
+    "contacts_comments_and_video": "联系方式、评论和视频直播"
   },
   "listeners": {
     "local_network_or_unknown": "本地网络或未知",
@@ -868,7 +876,9 @@
     "from_source_suffix": ",来自 {source}",
     "on_air_song_2": "正在播出 {song}",
     "nothing_on_air": "没有播出内容",
-    "the_tape_isnt_moving_the_station": "磁带没有转动:电台已关闭"
+    "the_tape_isnt_moving_the_station": "磁带没有转动:电台已关闭",
+    "restart_the_station_question": "要重新启动电台吗？",
+    "the_sound_stops_for_a_few_seconds": "声音会中断几秒钟，然后开始播放新的曲目。听众不会断开，正在进行的直播会结束。"
   },
   "playlists": {
     "running_order_of_count": "{count}的播出顺序",
@@ -1161,9 +1171,9 @@
     "the_sound_could_not_be_sent": "无法把声音发送过去。请重试。"
   },
   "queue": {
-    "the_next_tracks_chosen": "AutoDJ 选出的后续曲目。可拖动调整顺序、移除或添加。",
+    "the_next_tracks_chosen": "由你的播放列表选出的后续曲目。可拖动调整顺序、移除或添加。",
     "rebuild_the_queue_question": "重建队列?",
-    "waiting_tracks_are_chosen_again": "AutoDJ 会重新选择等待中的曲目。你手动添加的会丢失。",
+    "waiting_tracks_are_chosen_again": "你的播放列表会重新选择等待中的曲目。手动添加的会丢失。",
     "queue_rebuilt": "队列已重建",
     "add_a_track": "添加曲目",
     "no_active_playlist_has_tracks": "目前没有启用的播放列表有可播曲目。请检查播放列表和节目表。",
@@ -1176,7 +1186,11 @@
     "from_source": "来自 {source}",
     "already_loaded_by_the_audio_engine": "音频引擎已加载:下一首就是它",
     "ready": "就绪",
-    "added_by_hand": "手动添加"
+    "added_by_hand": "手动添加",
+    "place_n_of_total": "第 {n} 位，共 {total} 位",
+    "how_to_move_with_the_keyboard": "要移动它，请按空格键，再按方向键，然后再按一次空格键。按 Esc 则保持原位。",
+    "it_is_already_loaded": "它已经加载，马上就会开始。如果不想让它播出，请在开始时点击“跳过曲目”。",
+    "the_next_track_starts": "下一首马上开始"
   },
   "station_settings": {
     "you_have_unsaved_changes": "你有未保存的更改",
@@ -1349,6 +1363,7 @@
     "name_of_the_new_station": "新电台的名称",
     "address_host_slug": "地址:{host}/{slug}",
     "what_to_copy": "复制内容",
+    "search_a_station": "搜索电台",
     "give_it_to_somebody": "交给别人",
     "give_name_to_somebody": "把 {name} 交给别人",
     "give_the_station": "交出电台",
@@ -1490,7 +1505,7 @@
     "day_from_from_to_to": "{day},{from} 至 {to}",
     "no_data": "无数据",
     "n_listeners_on_average_2": "平均 {n} 位听众",
-    "hover_over_a_cell_to_read": "将鼠标悬停在单元格上查看数值。",
+    "hover_over_a_cell_to_read": "点按单元格，或将鼠标悬停在上面，即可查看数值。",
     "see_the_chart": "查看图表",
     "see_the_numbers": "查看数据",
     "yesterday_at_the_same_time_after": "昨天同一时间",
@@ -1532,7 +1547,6 @@
     "also_on_telegram": "同时发到 Telegram",
     "to_the_chats_of_the_remote_control": "发给本电台中开启通知使用遥控器、且能查看统计的人。",
     "the_language_of_the_server": "OpenRegia 的语言",
-    "private_link": "私密链接",
     "who_has_the_link_sees_the_months": "拥有链接的人无需账号即可查看已结束的月份。自动发送的消息中包含它。",
     "each_sponsor_sees_only_their_own": "每家赞助商只能看到自己的广告：没有建议，也没有其他赞助商。只有当月播出过广告才会发邮件。",
     "email_of_the_sponsor": "赞助商的邮箱",
@@ -2448,7 +2462,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap 在 {duration} 后自行停止({error})",
     "the_station_isnt_on_air": "电台未在播出",
     "the_track_wasnt_prepared_in_time": "曲目未能及时准备好",
-    "a_live_show_is_on_disconnect": "正在直播:断开 DJ 即可恢复 AutoDJ",
+    "a_live_show_is_on_disconnect": "正在直播：断开 DJ 即可恢复播放列表",
     "theres_no_next_track_ready_check": "没有准备好的下一首:请检查播放列表中是否有音乐",
     "chosen_by_hand_right_away": "手动选择:立即播放",
     "chosen_by_hand_next_track": "手动选择:下一首",
@@ -2459,10 +2473,10 @@
     "the_audio_engine_restarted_several_times": "音频引擎多次重新启动",
     "see_the_logs": "查看日志",
     "theres_no_music": "没有音乐",
-    "upload_some_tracks_to_get": "上传一些曲目,让 AutoDJ 运转起来。",
+    "upload_some_tracks_to_get": "上传一些曲目：电台会日夜自动播放。",
     "upload_music": "上传音乐",
     "the_playlists_are_empty": "播放列表为空",
-    "the_tracks_are_there": "曲目已有,但 AutoDJ 只播放已启用的播放列表中的曲目。",
+    "the_tracks_are_there": "曲目已有，但电台只播放已启用的播放列表中的曲目。",
     "assign_the_tracks": "分配曲目",
     "only_n_tracks_in_rotation": "轮播中只有 {n} 首曲目",
     "with_few_tracks_repeats_are_unavoidable": "曲目太少,重复不可避免。",
@@ -3725,7 +3739,6 @@
     "delete_the_edited_copy": "删除剪辑后的副本？",
     "the_episode_has_the_edited_copy": "单集现在使用剪辑后的副本",
     "put_it_in_the_episode": "放进单集",
-    "the_edited_copy_becomes_the_episode": "当你把这段录音发布为单集时，会使用剪辑后的副本。",
     "without_words_for": "{time} 没有人声",
     "nothing_would_be_left": "录音会什么都不剩",
     "wait_until_the_file_is_ready": "请等文件准备好",
@@ -4196,7 +4209,6 @@
     "no_host_keeps_a_chair_free": "没有主持人留出空位。请对方在直播间中开启“为另一位主持人留出空位”。",
     "record_each_voice_on_its_own": "同时单独录制每个人的声音",
     "record_each_voice_help": "主持人和每位嘉宾各存一个文件,起点相同:方便以后重新混音。",
-    "the_voices_one_by_one": "逐个声音",
     "download_each_voice_of_a_live_show": "下载直播中每个人的声音",
     "come_in_from_obs": "从 OBS 接入",
     "come_in_from_obs_explained": "你在 OBS 或任何推流软件中导播,电台负责发送到各处:声音进广播,画面进视频直播。软件一开始推流,你就开播了。",
@@ -4858,7 +4870,7 @@
     "announcement_deleted": "播报已删除",
     "voices_and_weather_come_from": "声音、天气和城市数据来自",
     "every_hour_at_minute": "每小时第 {minute} 分",
-    "announcement_starting_text": "您正在收听 {station}。{time}{city}现在 {degrees} 度，{sky}。",
+    "announcement_starting_text": "您正在收听 {station}。{time}",
     "time_and_weather": "时间和天气",
     "voice": "声音",
     "the_first_time_it_downloads_size": "首次使用会下载 {size}。",
@@ -4909,7 +4921,10 @@
     "sky_heavy_rain": "大雨",
     "sky_sleet": "雨夹雪",
     "sky_snow": "下雪",
-    "sky_thunderstorms": "雷雨"
+    "sky_thunderstorms": "雷雨",
+    "every_hour_on_the_hour": "每小时整点",
+    "zero_is_the_top_of_the_hour": "0 表示整点，30 表示半点。",
+    "jingle_and_music": "片花和音乐"
   },
   "sponsors": {
     "sponsors": "赞助商",
@@ -4943,7 +4958,7 @@
     "choose_from_your_music": "从你的音乐中选择",
     "with_more_than_one_they_take_turns": "如果有多个，它们会轮流播放。",
     "times_a_day": "每天次数",
-    "spread_over_the_hours": "分散在下面选择的时段内。",
+    "spread_over_the_hours": "分散在你在这里选择的时段内。",
     "at_any_time_of_the_day": "一天中的任何时间",
     "only_you_see_them": "只有管理电台的人能看到。",
     "it_did_not_play_in_these_days": "这些天没有播放。",
@@ -4963,7 +4978,8 @@
     "give_the_sponsor_a_name": "请给赞助商起个名字",
     "invalid_date": "日期无效",
     "choose_from_1_to_200_plays_a_day": "请选择每天 1 到 200 次",
-    "report_for_the_sponsor_format_csv": "赞助商报告（format=csv 可下载）"
+    "report_for_the_sponsor_format_csv": "赞助商报告（format=csv 可下载）",
+    "sector_areas_and_notes": "行业、地区和备注"
   },
   "platforms": {
     "platforms": "平台",
@@ -5338,7 +5354,59 @@
     "next_track": "下一首",
     "the_microphone_was_disconnected": "麦克风已断开：重新连接后再打开它。",
     "the_camera_was_disconnected": "摄像头已断开：重新连接后请再次打开。",
-    "your_microphone_is_gone": "您的麦克风已断开。接上一个，它会自动打开。"
+    "your_microphone_is_gone": "您的麦克风已断开。接上一个，它会自动打开。",
+    "nobody_hears_you_until_you_open_it": "在你重新打开之前，没有人能听到你。",
+    "past_shows_and_recordings": "过去的直播和录音",
+    "live_shows_are_not_recorded": "直播目前没有录音。开启录音后，就可以回听、剪辑和发布。",
+    "not_recorded": "未录音",
+    "download_each_voice_size": "分别下载每个人声（{size}）",
+    "download_the_video_size": "下载视频（{size}）",
+    "watch_the_video": "观看视频",
+    "its_recording_goes_too": "{title}。它的录音也会一起删除。",
+    "live_show_deleted": "直播已删除",
+    "in_which_podcast": "放到哪个播客",
+    "a_new_podcast": "新播客",
+    "name_of_the_podcast": "播客名称",
+    "title_of_the_episode": "单集标题",
+    "it_goes_out_at_once_mind_the_music": "会立即发布。如果录音中有音乐，要让人回听，需要专门的许可。",
+    "how_to_connect": "如何连接",
+    "how_name_connects": "{name} 如何开播",
+    "send_these_to_name": "把这些发给 {name}：填写到所用程序的设置里。",
+    "the_password_is_shown_only_now": "请现在复制密码：关闭此窗口后，任何人都无法再查看。",
+    "with_a_program": "使用 BUTT 或 Mixxx 等程序",
+    "kind_of_server": "服务器类型",
+    "the_one_you_chose": "你设置的那个",
+    "the_one_you_were_given": "给你的那个",
+    "if_the_program_only_speaks_shoutcast": "对于只支持 Shoutcast 的程序：端口 {port}，密码填 {user}:密码。",
+    "from_the_browser_nothing_to_install": "用浏览器，无需安装任何东西",
+    "this_page_asks_username_and_password": "此页面使用相同的用户名和密码。",
+    "data_to_go_live_on_station": "{name}，在 {station} 开播需要这些信息",
+    "copy_it_all": "全部复制",
+    "name_will_not_be_able_to_connect": "{name} 将无法再连接。",
+    "they_stay_in_past_shows_as_name": "它们会保留在过去的直播中，署名为 {name}。",
+    "it_frees_size": "从回收站移除后，将释放 {size}。",
+    "keep_the_n_recordings": {
+      "other": "保留 {n} 个录音"
+    },
+    "delete_the_n_recordings_too": {
+      "other": "同时删除 {n} 个录音"
+    },
+    "turn_on_the_recording": "开启录音",
+    "edited_copy_deleted": "剪辑副本已删除",
+    "video_deleted": "视频已删除",
+    "decks": "播放器",
+    "voice_in_the_studio": "声音",
+    "guests_in_the_studio": "嘉宾",
+    "cameras_short": "摄像头",
+    "messages_short": "留言",
+    "on_this_page": "本页内容",
+    "open_the_recordings": "打开录音",
+    "the_show_of_name_is_over_recorded": "{name} 的直播已结束。录音在过去的直播中，可以回听、剪辑和发布。",
+    "the_show_of_name_is_over_not_recorded": "{name} 的直播已结束，但没有录音。要保留以后的直播，请开启录音。",
+    "share_the_link": "分享链接",
+    "save_and_send": "保存并发送",
+    "say_first_who_receives_it": "请先指定发给谁：邮箱地址或 Telegram。",
+    "who_has_the_link_sees_the_ads_of_name": "持有链接的人无需账号，即可查看 {name} 已结束的月份：只能看到自己的广告，别无其他。"
   },
   "extensions": {
     "extensions": "扩展",
@@ -5427,7 +5495,6 @@
     "prepare_it_again": "重新准备",
     "the_original_stays_where_it_is": "原视频留在原处。",
     "the_video_is_deleted_from_the_server": "视频会从服务器上删除。",
-    "video_deleted": "视频已删除",
     "whoever_watches_reads_it": "观看的人会在节目单中看到它。",
     "empty_means_always": "留空表示始终。",
     "videos_already_here": "已经在这里的视频",

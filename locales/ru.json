@@ -314,7 +314,8 @@
     "broadcast_stopped": "Вещание остановлено",
     "podcast": "Подкаст",
     "switch_to_the_light_theme": "Включить светлую тему",
-    "switch_to_the_dark_theme": "Включить тёмную тему"
+    "switch_to_the_dark_theme": "Включить тёмную тему",
+    "go_to_the_content": "Перейти к содержимому"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Браузеру запрещён доступ к микрофону. Разрешите его через значок рядом с адресом.",
@@ -419,7 +420,8 @@
     "nobody_here_has_that_address": "Здесь ни у кого нет такого адреса почты. Попросите учётную запись у администратора.",
     "that_service_doesnt_vouch_for_your": "Эта служба не подтверждает, что адрес почты действительно ваш. Войдите с паролем и привяжите учётную запись в разделе «Моя учётная запись» > «Вход и безопасность».",
     "that_account_is_already_linked_to": "Эта учётная запись уже привязана здесь к другому человеку.",
-    "that_service_didnt_answer_as_expected": "Эта служба ответила не так, как ожидалось. Причина записана в журнале OpenRegia."
+    "that_service_didnt_answer_as_expected": "Эта служба ответила не так, как ожидалось. Причина записана в журнале OpenRegia.",
+    "this_one_takes_over_if_the_other_stops": "Только если у вас уже есть OpenRegia на другом сервере и этот должен заменить его, когда тот остановится:"
   },
   "music": {
     "upload_failed": "Загрузка не удалась",
@@ -729,7 +731,7 @@
     "from_now_on_you_sign_in": "Теперь вы входите с паролем или ключом доступа."
   },
   "schedule": {
-    "time_slots_for_playlists_and_djs": "Временные промежутки для плейлистов и диджеев. Где ничего нет, играют плейлисты в ротации.",
+    "time_slots_for_playlists_and_djs": "То, что идёт в своё время: плейлисты, диджеи и передачи.",
     "schedule_a_playlist": "Запланировать плейлист",
     "previous_week": "Предыдущая неделя",
     "next_week": "Следующая неделя",
@@ -765,7 +767,18 @@
     "play_each_track_only_once_then": "Проиграть каждый трек один раз и вернуться к ротации",
     "start_and_end_are_the_same": "Начало и конец совпадают: плейлист начнётся в это время и прозвучит один раз.",
     "add_a_time_slot": "Добавить промежуток",
-    "only_in_a_period": "Только в определённое время года"
+    "only_in_a_period": "Только в определённое время года",
+    "see_it_track_by_track": "Посмотреть по трекам",
+    "in_the_empty_hours": "В свободные часы играют: {names}.",
+    "change_it": "Изменить",
+    "see_n_more": {
+      "one": "Показать ещё {n}",
+      "few": "Показать ещё {n}",
+      "many": "Показать ещё {n}"
+    },
+    "all_day_long": "Весь день",
+    "schedule_something_here": "Запланировать здесь",
+    "how_long_to_rehearse": "На сколько времени"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "У каждого диджея свои данные для входа. Когда он подключается, обычная программа уступает место прямому эфиру, а потом продолжается сама.",
@@ -785,7 +798,6 @@
     "active": "Активен",
     "actions_for_username": "Действия: {username}",
     "delete_username_question": "Удалить {username}?",
-    "they_wont_be_able_to_connect": "Подключиться он больше не сможет. Записи его эфиров сохранятся.",
     "dj_deleted": "Диджей удалён",
     "on_air_name": "Имя в эфире",
     "what_listeners_read": "Его видят слушатели.",
@@ -808,13 +820,10 @@
     "field": "Поле",
     "icecast_recommended": "Icecast (рекомендуется)",
     "copy_what": "Копировать: {what}",
-    "past_shows": "Прошедшие эфиры",
-    "automatic_recording_is_off_you_can": "Автоматическая запись выключена: её можно включить в настройках звука.",
     "no_live_shows_yet": "Прямых эфиров ещё не было",
     "here_youll_find_who_broadcast": "Здесь будет видно, кто вещал, когда и сколько, вместе с записью.",
     "recording": "Запись",
     "delete_this_show": "Удалить этот эфир?",
-    "the_recording_is_deleted_too": "Запись тоже удалится. Отменить это нельзя.",
     "clean_up_the_sound": "Почистить звук",
     "clean_up_intro": "Убирает шипение и эхо, выравнивает громкость всех голосов и приглушает музыку, пока кто-то говорит. Создаётся второй файл: сама запись остаётся как есть.",
     "clean_up": "Почистить",
@@ -851,11 +860,12 @@
     "no_requests_waiting": "Нет заявок в ожидании",
     "no_requests_played": "Нет прозвучавших заявок",
     "requests_are_turned_off": "Заявки на этой станции выключены.",
-    "from_whom": "От кого",
-    "played_when": "Прозвучала",
     "deleted_track": "Удалённый трек",
     "request_rejected": "Заявка отклонена",
-    "reject": "Отклонить"
+    "reject": "Отклонить",
+    "played_at_when": "В эфире {when}",
+    "from_name": "От: {name}",
+    "contacts_comments_and_video": "Контакты, комментарии и видеотрансляция"
   },
   "listeners": {
     "local_network_or_unknown": "Локальная сеть или неизвестно",
@@ -924,7 +934,9 @@
     "from_source_suffix": ", из «{source}»",
     "on_air_song_2": "В эфире {song}",
     "nothing_on_air": "В эфире ничего нет",
-    "the_tape_isnt_moving_the_station": "Лента не движется: станция выключена"
+    "the_tape_isnt_moving_the_station": "Лента не движется: станция выключена",
+    "restart_the_station_question": "Перезапустить станцию?",
+    "the_sound_stops_for_a_few_seconds": "Звук пропадёт на несколько секунд, потом начнётся новый трек. Слушатели останутся подключены, прямой эфир прервётся."
   },
   "playlists": {
     "running_order_of_count": "Порядок: {count}",
@@ -1227,9 +1239,9 @@
     "the_sound_could_not_be_sent": "Не удалось отправить туда звук. Попробуйте ещё раз."
   },
   "queue": {
-    "the_next_tracks_chosen": "Следующие треки, выбранные автодиджеем. Перетаскивайте их, чтобы изменить порядок, убирайте или добавляйте свои.",
+    "the_next_tracks_chosen": "Следующие треки, выбранные вашими плейлистами. Перетаскивайте их, чтобы изменить порядок, убирайте или добавляйте свои.",
     "rebuild_the_queue_question": "Собрать очередь заново?",
-    "waiting_tracks_are_chosen_again": "Автодиджей заново выберет треки в ожидании. Добавленные вручную пропадут.",
+    "waiting_tracks_are_chosen_again": "Ваши плейлисты заново выберут треки в ожидании. Добавленные вручную пропадут.",
     "queue_rebuilt": "Очередь собрана заново",
     "add_a_track": "Добавить трек",
     "no_active_playlist_has_tracks": "Ни в одном активном плейлисте сейчас нет треков для эфира. Проверьте плейлисты и расписание.",
@@ -1242,7 +1254,11 @@
     "from_source": "из «{source}»",
     "already_loaded_by_the_audio_engine": "Уже загружен звуковым движком: он следующий",
     "ready": "Готов",
-    "added_by_hand": "Добавлен вручную"
+    "added_by_hand": "Добавлен вручную",
+    "place_n_of_total": "Место {n} из {total}",
+    "how_to_move_with_the_keyboard": "Чтобы переместить, нажмите пробел, затем стрелки и снова пробел. Esc оставит всё на месте.",
+    "it_is_already_loaded": "Трек уже загружен и сейчас начнётся. Чтобы он не прозвучал, нажмите «Пропустить трек», когда он начнётся.",
+    "the_next_track_starts": "Следующий трек сейчас начнётся"
   },
   "station_settings": {
     "you_have_unsaved_changes": "Есть несохранённые изменения",
@@ -1417,6 +1433,7 @@
     "name_of_the_new_station": "Название новой станции",
     "address_host_slug": "Адрес: {host}/{slug}",
     "what_to_copy": "Что копировать",
+    "search_a_station": "Найти станцию",
     "give_it_to_somebody": "Передать кому-нибудь",
     "give_name_to_somebody": "Передать {name}",
     "give_the_station": "Передать станцию",
@@ -1562,7 +1579,7 @@
     "day_from_from_to_to": "{day}, с {from} до {to}",
     "no_data": "нет данных",
     "n_listeners_on_average_2": "в среднем слушателей: {n}",
-    "hover_over_a_cell_to_read": "Наведите курсор на ячейку, чтобы увидеть значение.",
+    "hover_over_a_cell_to_read": "Нажмите на ячейку или наведите на неё курсор, чтобы увидеть значение.",
     "see_the_chart": "Посмотреть график",
     "see_the_numbers": "Посмотреть цифры",
     "yesterday_at_the_same_time_after": "вчера в это же время",
@@ -1604,7 +1621,6 @@
     "also_on_telegram": "И в Telegram",
     "to_the_chats_of_the_remote_control": "Людям этой станции, которые пользуются пультом с включёнными уведомлениями и могут смотреть статистику.",
     "the_language_of_the_server": "Язык OpenRegia",
-    "private_link": "Личная ссылка",
     "who_has_the_link_sees_the_months": "Все, у кого она есть, видят прошедшие месяцы без учётной записи. Она есть в письмах, которые отправляются сами.",
     "each_sponsor_sees_only_their_own": "Каждый видит только свою рекламу: без советов и других спонсоров. Письмо уходит, только если в этом месяце она выходила в эфир.",
     "email_of_the_sponsor": "Почта спонсора",
@@ -2550,7 +2566,7 @@
     "liquidsoap_stopped_on_its_own_after": "Liquidsoap остановился сам через {duration} ({error})",
     "the_station_isnt_on_air": "Станция не в эфире",
     "the_track_wasnt_prepared_in_time": "Трек не успели подготовить",
-    "a_live_show_is_on_disconnect": "Идёт прямой эфир: отключите диджея, чтобы вернуться к автодиджею",
+    "a_live_show_is_on_disconnect": "Идёт прямой эфир: отключите диджея, чтобы вернуться к плейлистам",
     "theres_no_next_track_ready_check": "Нет готового следующего трека: проверьте, есть ли музыка в плейлистах",
     "chosen_by_hand_right_away": "Выбран вручную: сразу",
     "chosen_by_hand_next_track": "Выбран вручную: следующим",
@@ -2561,10 +2577,10 @@
     "the_audio_engine_restarted_several_times": "Звуковой движок несколько раз перезапускался",
     "see_the_logs": "Посмотреть журналы",
     "theres_no_music": "Музыки нет",
-    "upload_some_tracks_to_get": "Загрузите несколько треков, чтобы автодиджей заработал.",
+    "upload_some_tracks_to_get": "Загрузите несколько треков: станция будет играть их сама, днём и ночью.",
     "upload_music": "Загрузить музыку",
     "the_playlists_are_empty": "Плейлисты пусты",
-    "the_tracks_are_there": "Треки есть, но автодиджей играет только те, что входят в активный плейлист.",
+    "the_tracks_are_there": "Треки есть, но станция играет только те, что входят в активный плейлист.",
     "assign_the_tracks": "Распределить треки",
     "only_n_tracks_in_rotation": "Треков в ротации всего {n}",
     "with_few_tracks_repeats_are_unavoidable": "Когда треков мало, повторы неизбежны.",
@@ -3847,7 +3863,6 @@
     "delete_the_edited_copy": "Удалить смонтированную копию?",
     "the_episode_has_the_edited_copy": "Теперь в выпуске смонтированная копия",
     "put_it_in_the_episode": "Поставить в выпуск",
-    "the_edited_copy_becomes_the_episode": "Когда вы опубликуете эту запись как выпуск, возьмётся смонтированная копия.",
     "without_words_for": "{time} без слов",
     "nothing_would_be_left": "От записи ничего бы не осталось",
     "wait_until_the_file_is_ready": "Подождите, пока файл будет готов",
@@ -4328,7 +4343,6 @@
     "no_host_keeps_a_chair_free": "Никто не держит свободный стул. Попросите включить «Держать стул для второго ведущего» в студии.",
     "record_each_voice_on_its_own": "Записывать и каждый голос отдельно",
     "record_each_voice_help": "Ведущий и каждый гость в отдельном файле, все с общим началом: чтобы потом свести передачу заново.",
-    "the_voices_one_by_one": "Голоса по отдельности",
     "download_each_voice_of_a_live_show": "Скачать каждый голос прямого эфира",
     "come_in_from_obs": "Войти из OBS",
     "come_in_from_obs_explained": "Вы ведёте режиссуру в OBS или в любой программе для трансляций, а станция отправляет всё повсюду: звук на радио, картинку в видеотрансляцию. Вы в эфире, как только программа начнёт передачу.",
@@ -5000,7 +5014,7 @@
     "announcement_deleted": "Объявление удалено",
     "voices_and_weather_come_from": "Голоса, погода и города взяты у",
     "every_hour_at_minute": "Каждый час в :{minute}",
-    "announcement_starting_text": "Вы слушаете {station}. {time} {city}: {degrees} градусов, {sky}.",
+    "announcement_starting_text": "Вы слушаете {station}. {time}",
     "time_and_weather": "Время и погода",
     "voice": "Голос",
     "the_first_time_it_downloads_size": "В первый раз скачивается {size}.",
@@ -5051,7 +5065,10 @@
     "sky_heavy_rain": "сильный дождь",
     "sky_sleet": "мокрый снег",
     "sky_snow": "снег",
-    "sky_thunderstorms": "грозы"
+    "sky_thunderstorms": "грозы",
+    "every_hour_on_the_hour": "Каждый час, ровно в начале часа",
+    "zero_is_the_top_of_the_hour": "0 — начало часа, 30 — половина.",
+    "jingle_and_music": "Джингл и музыка"
   },
   "sponsors": {
     "sponsors": "Спонсоры",
@@ -5091,7 +5108,7 @@
     "choose_from_your_music": "Выбрать из своей музыки",
     "with_more_than_one_they_take_turns": "Если их несколько, они звучат по очереди.",
     "times_a_day": "Раз в день",
-    "spread_over_the_hours": "Распределены по часам, выбранным ниже.",
+    "spread_over_the_hours": "Распределены по часам, которые вы выберете здесь.",
     "at_any_time_of_the_day": "В любое время дня",
     "only_you_see_them": "Их видят только те, кто управляет станцией.",
     "it_did_not_play_in_these_days": "В эти дни не звучал.",
@@ -5111,7 +5128,8 @@
     "give_the_sponsor_a_name": "Дай спонсору название",
     "invalid_date": "Неверная дата",
     "choose_from_1_to_200_plays_a_day": "Выбери от 1 до 200 выходов в день",
-    "report_for_the_sponsor_format_csv": "Отчёт для спонсора (format=csv, чтобы скачать)"
+    "report_for_the_sponsor_format_csv": "Отчёт для спонсора (format=csv, чтобы скачать)",
+    "sector_areas_and_notes": "Отрасль, зоны и заметки"
   },
   "platforms": {
     "platforms": "Платформы",
@@ -5494,7 +5512,63 @@
     "next_track": "Следующий трек",
     "the_microphone_was_disconnected": "Микрофон пропал: включите его снова, когда он будет подключён.",
     "the_camera_was_disconnected": "Камера отключена: включите её снова, когда она будет подключена.",
-    "your_microphone_is_gone": "Ваш микрофон отключён. Подключите другой, и он включится сам."
+    "your_microphone_is_gone": "Ваш микрофон отключён. Подключите другой, и он включится сам.",
+    "nobody_hears_you_until_you_open_it": "Вас никто не слышит, пока вы снова не откроете.",
+    "past_shows_and_recordings": "Прошедшие эфиры и записи",
+    "live_shows_are_not_recorded": "Прямые эфиры не записываются. Включите запись, чтобы переслушивать, монтировать и публиковать их.",
+    "not_recorded": "не записан",
+    "download_each_voice_size": "Скачать каждый голос отдельно ({size})",
+    "download_the_video_size": "Скачать видео ({size})",
+    "watch_the_video": "Смотреть видео",
+    "its_recording_goes_too": "{title}. Вместе с эфиром удалится и запись.",
+    "live_show_deleted": "Прямой эфир удалён",
+    "in_which_podcast": "В каком подкасте",
+    "a_new_podcast": "Новый подкаст",
+    "name_of_the_podcast": "Название подкаста",
+    "title_of_the_episode": "Название выпуска",
+    "it_goes_out_at_once_mind_the_music": "Выпуск публикуется сразу. Если в записи есть музыка, для повторного прослушивания нужна отдельная лицензия.",
+    "how_to_connect": "Как подключиться",
+    "how_name_connects": "Как {name} выходит в эфир",
+    "send_these_to_name": "Отправьте эти данные: {name} вводит их в настройках своей программы.",
+    "the_password_is_shown_only_now": "Скопируйте пароль сейчас: когда окно закроется, прочитать его будет невозможно.",
+    "with_a_program": "Через программу, например BUTT или Mixxx",
+    "kind_of_server": "Тип сервера",
+    "the_one_you_chose": "тот, что вы задали",
+    "the_one_you_were_given": "тот, что вам дали",
+    "if_the_program_only_speaks_shoutcast": "Для программы, которая понимает только Shoutcast: порт {port}, а в поле пароля — {user}:пароль.",
+    "from_the_browser_nothing_to_install": "Из браузера, ничего не устанавливая",
+    "this_page_asks_username_and_password": "Эта страница спрашивает те же имя пользователя и пароль.",
+    "data_to_go_live_on_station": "{name}, вот что нужно, чтобы выйти в эфир на {station}",
+    "copy_it_all": "Копировать всё",
+    "name_will_not_be_able_to_connect": "{name} больше не сможет подключиться.",
+    "they_stay_in_past_shows_as_name": "Прошедшие эфиры останутся под именем {name}.",
+    "it_frees_size": "Освободится {size}, когда они будут удалены из корзины.",
+    "keep_the_n_recordings": {
+      "one": "Оставить {n} запись",
+      "few": "Оставить {n} записи",
+      "many": "Оставить {n} записей"
+    },
+    "delete_the_n_recordings_too": {
+      "one": "Удалить и {n} запись",
+      "few": "Удалить и {n} записи",
+      "many": "Удалить и {n} записей"
+    },
+    "turn_on_the_recording": "Включить запись",
+    "edited_copy_deleted": "Смонтированная копия удалена",
+    "video_deleted": "Видео удалено",
+    "decks": "Деки",
+    "voice_in_the_studio": "Голос",
+    "guests_in_the_studio": "Гости",
+    "cameras_short": "Камеры",
+    "messages_short": "Сообщения",
+    "on_this_page": "На этой странице",
+    "open_the_recordings": "Открыть записи",
+    "the_show_of_name_is_over_recorded": "Эфир {name} закончился. Запись лежит среди прошедших эфиров: её можно переслушать, смонтировать и опубликовать.",
+    "the_show_of_name_is_over_not_recorded": "Эфир {name} закончился и не был записан. Чтобы сохранять следующие, включите запись.",
+    "share_the_link": "Поделиться ссылкой",
+    "save_and_send": "Сохранить и отправить",
+    "say_first_who_receives_it": "Сначала укажите, кому отправить: адрес почты или Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Тот, у кого есть ссылка, без учётной записи видит завершившиеся месяцы {name}: только ролики этого спонсора и ничего больше."
   },
   "extensions": {
     "extensions": "Расширения",
@@ -5585,7 +5659,6 @@
     "prepare_it_again": "Подготовить ещё раз",
     "the_original_stays_where_it_is": "Оригинал остаётся на своём месте.",
     "the_video_is_deleted_from_the_server": "Видео будет удалено с сервера.",
-    "video_deleted": "Видео удалено",
     "whoever_watches_reads_it": "Зрители видят его в программе.",
     "empty_means_always": "Пусто — значит всегда.",
     "videos_already_here": "Видео, которые уже здесь",

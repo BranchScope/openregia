@@ -7,7 +7,7 @@ Quello che passa tra un brano e l'altro, chi parla nel mezzo, e come la gente sc
 In **Sponsor** aggiungi chi sostiene la stazione: le registrazioni da mandare, il primo e l'ultimo giorno, e quante volte al giorno. OpenRegia le distribuisce nelle ore che scegli, sempre alla fine di un brano.
 
 - Con più registrazioni, fanno a turno.
-- **Settore** tiene lontani i concorrenti: due ristoranti non passano mai vicini. La distanza si regola nelle **Impostazioni** della stazione.
+- **Settore**, in **Settore, zone e note**, tiene lontani i concorrenti: due ristoranti non passano mai vicini. La distanza si regola nelle **Impostazioni** della stazione.
 - **Resoconto** mostra ogni passaggio di uno sponsor e quante persone ascoltavano. Si stampa o si scarica in CSV, pronto da consegnare. Ogni sponsor può anche ricevere da solo [la sua pagina ogni mese](statistics.md#il-mese-in-una-pagina).
 
 Gli sponsor non compaiono tra i brani della pagina pubblica. Li vede solo chi gestisce la stazione, nella coda e nello storico.
@@ -17,7 +17,7 @@ Gli sponsor non compaiono tra i brani della pagina pubblica. Li vede solo chi ge
 Dalla versione 1.11.0 la stessa pausa può dire cose diverse in posti diversi: chi ascolta da Milano sente lo sponsor di Milano, chi ascolta da Napoli il suo, e tutti gli altri quello di sempre.
 
 1. Apri **Sponsor**, aggiungine uno o modificalo, e metti la registrazione per tutti in **Spot da mandare in onda**.
-2. In **Una pubblicità diversa per alcune zone** premi **Aggiungi una zona**. Scegli una o più città e quanto lontano da loro, oppure dei Paesi.
+2. Apri **Settore, zone e note** e, in **Una pubblicità diversa per alcune zone**, premi **Aggiungi una zona**. Scegli una o più città e quanto lontano da loro, oppure dei Paesi.
 3. Aggiungi che cosa sentono. Può durare quanto la registrazione per tutti, al massimo un secondo in più. Se è più corta, il resto è silenzio.
 
 Le pubblicità si preparano una volta sola, con lo stesso suono della stazione, e si attaccano a quello che ognuno sta ascoltando: niente viene codificato di nuovo per ogni ascoltatore, e non si sentono stacchi. Il **Resoconto** dice quante persone hanno sentito ognuna.
@@ -30,7 +30,7 @@ Buono a sapersi:
 
 ## Annunci
 
-In **Annunci** una voce sintetica dice l'ora, il meteo o quello che scrivi, al suo minuto di ogni ora. Scrivi il testo e aggiungi con i pulsanti i pezzi che cambiano: l'ora, il giorno, il nome della stazione, la città, la temperatura e il cielo. **Senti come suona** te lo fa ascoltare prima che vada in onda.
+In **Annunci** una voce sintetica dice l'ora, il meteo o quello che scrivi, al suo minuto di ogni ora: 0 è l'ora in punto. Scrivi il testo e aggiungi con i pulsanti i pezzi che cambiano: l'ora, il giorno, il nome della stazione, la città, la temperatura e il cielo. **Senti come suona** te lo fa ascoltare prima che vada in onda.
 
 - **Adesso direbbe** mostra, nell'elenco, le parole che uscirebbero in questo momento, con l'ora e il meteo veri al loro posto.
 - **Trasmetti adesso** manda in onda un annuncio subito, senza aspettare il suo minuto: il brano sfuma. **Dopo questo brano**, nel menu, aspetta che il brano finisca.
@@ -73,7 +73,7 @@ Dalla versione 1.7.0 un annuncio può leggere le notizie. Scrivi il testo e prem
 
 - **Quante notizie** arriva a dieci. Con più di un sito si alternano, a partire dalle più recenti. Quello che ha più di un giorno resta fuori.
 - **Anche le prime righe** legge l'inizio di ogni notizia, non solo il titolo.
-- **Un jingle prima** e **Musica sotto la voce** lo fanno sembrare un notiziario: la musica si abbassa sotto la voce e finisce con lei. Funzionano con tutti gli annunci.
+- **Un jingle prima** e **Musica sotto la voce**, in **Jingle e musica**, lo fanno sembrare un notiziario: la musica si abbassa sotto la voce e finisce con lei. Funzionano con tutti gli annunci.
 - Quando non ci sono notizie, o i siti non rispondono, non va in onda niente.
 
 OpenRegia legge i titoli come sono e non cambia niente. Le parole sono di chi le ha scritte: usa siti che lo permettono.

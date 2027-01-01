@@ -46,7 +46,7 @@ export const hourSec = (x: T, tz?: string) => new Date(x).toLocaleTimeString(loc
 /** Hours after midnight, with decimals: 14.5 → 2:30 PM or 14:30. */
 export const timeOfDay = (h: number) => hour(Date.UTC(2024, 0, 1, 0, Math.round(h * 60)), 'UTC')
 /** 7:00 – 10:00 AM or 07:00–10:00. Across midnight it is two separate times, or the browser would add the dates. */
-export const hourRange = (a: T, b: T, tz?: string) => (date(a, { timeZone: tz }) === date(b, { timeZone: tz }) ? new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: tz }).formatRange(new Date(a), new Date(b)) : `${hour(a, tz)}–${hour(b, tz)}`)
+export const hourRange = (a: T, b: T, tz?: string) => (date(a, { timeZone: tz }) === date(b, { timeZone: tz }) ? new Intl.DateTimeFormat(locale, { ...CLOCK, timeZone: tz }).formatRange(new Date(a), new Date(b)) : `${hour(a, tz)}${h12 ? '\u2009–\u2009' : '–'}${hour(b, tz)}`)
 /** The same with hours after midnight, decimals included. */
 export const timeRange = (a: number, b: number) => hourRange(Date.UTC(2024, 0, 1, 0, Math.round(a * 60)), Date.UTC(2024, 0, 1, 0, Math.round(b * 60)), 'UTC')
 /** The shortest way to say it, for tight spaces: 7 – 10 AM or 7–10. */
@@ -106,3 +106,14 @@ export const DAYS = Array.from({ length: 7 }, (_, i) => {
   return d[0].toLocaleUpperCase(locale) + d.slice(1)
 })
 export const songLabel = (s: { title: string; artist: string }) => (s.artist ? `${s.artist} – ${s.title}` : s.title)
+
+/** The wall clock of the station as the field wants it, and back. */
+export function wall(at: Date, tz?: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+export function instant(s: string, tz?: string) {
+  const guess = new Date(s + ':00Z')
+  const seen = new Date(wall(guess, tz) + ':00Z')
+  return new Date(+guess - (+seen - +guess))
+}

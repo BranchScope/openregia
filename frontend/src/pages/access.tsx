@@ -20,7 +20,7 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
   }, [title, st])
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(20rem,2fr)_3fr]">
-      <div className="hidden content-between bg-rail p-10 text-rail-ink lg:grid">
+      <header className="hidden content-between bg-rail p-10 text-rail-ink lg:grid">
         <Wordmark name={st?.name} />
         <Bars />
         <p className="text-sm text-rail-muted">
@@ -29,7 +29,7 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
             {t('free_software')}
           </a>
         </p>
-      </div>
+      </header>
       <main className="grid content-center justify-items-center px-5 py-10">
         <div className="grid w-full max-w-md gap-6">
           <div className="grid gap-2">
@@ -288,9 +288,12 @@ export function Setup() {
           </Button>
         </div>
         {step === 1 && (
-          <button type="button" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
-            {t('this_is_a_standby_server_or')}
-          </button>
+          <p className="text-center text-note text-muted">
+            {t('this_one_takes_over_if_the_other_stops')}{' '}
+            <button type="button" className="py-1 font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
+              {t('this_is_a_standby_server_or')}
+            </button>
+          </p>
         )}
       </form>
       {standby && <JoinForm setup={f.v.code} onClose={() => setStandby(false)} />}

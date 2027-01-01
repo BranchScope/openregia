@@ -1,12 +1,12 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, Link2Off, Mail, Printer, RefreshCw, Send } from 'lucide-react'
+import { Link2, Link2Off, Mail, Printer, RefreshCw, Send, Share } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, qs } from '@/lib/api'
 import { dateTime, listed } from '@/lib/format'
 import { LANGUAGES, plural, t } from '@/lib/i18n'
 import { useMe, useStation } from '@/lib/station'
-import { Button, CopyText, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Names, Notice, Select, Switch, confirm, cx, useAction, useForm } from '@/ui'
+import { Button, CopyText, Dialog, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Names, Notice, Select, Switch, confirm, cx, useAction, useForm } from '@/ui'
 import { MonthPaper, monthName } from './month-paper'
 import type { SponsorMonth, StationMonth } from './month-paper'
 
@@ -36,7 +36,8 @@ export function MonthView() {
   const qc = useQueryClient()
   const { busy, run } = useAction()
   const [params, set] = useSearchParams()
-  const [edit, setEdit] = useState(false)
+  const [edit, setEdit] = useState<'who' | 'send'>()
+  const [share, setShare] = useState(false)
   const edits = s.can('profile')
   const sponsor = params.get('sponsor') ?? ''
   const q = useQuery({ queryKey: [s.id, 'month', params.get('m')], placeholderData: keepPreviousData, queryFn: () => api.get<{ months: string[]; page: StationMonth }>(`${s.base}/reports/month${qs({ m: params.get('m') })}`) })
@@ -61,10 +62,10 @@ export function MonthView() {
   const error = q.error ?? (sponsor ? theirs.error : null)
   const page = sponsor ? theirs.data : q.data?.page
   const st = s.overview?.station
-  const send = async () => {
-    const to = [plural(post!.mails.length, 'n_addresses'), post!.telegram && 'Telegram', ...post!.sponsors.filter((x) => x.mail).map((x) => x.name)].filter((x): x is string => !!x)
-    if (!post!.mails.length) to.shift()
-    if (!to.length) return setEdit(true)
+  const send = async (post: Post) => {
+    const to = [plural(post.mails.length, 'n_addresses'), post.telegram && 'Telegram', ...post.sponsors.filter((x) => x.mail).map((x) => x.name)].filter((x): x is string => !!x)
+    if (!post.mails.length) to.shift()
+    if (!to.length) return setEdit('send')
     if (await confirm({ title: t('send_month_now', { month: monthName(month!) }), body: t('it_goes_to_everybody_again', { who: listed(to) }), action: t('send') })) await run('send', () => api.post(s.base + '/reports/month/send', { month }).then(() => qc.invalidateQueries({ queryKey: [s.id, 'month', month, 'post'] })), t('the_month_is_leaving'))
   }
   return (
@@ -97,10 +98,13 @@ export function MonthView() {
           </Button>
           {edits && (
             <>
-              <Button icon={<Mail className="size-4" />} onClick={() => setEdit(true)}>
+              <Button icon={<Link2 className="size-4" />} disabled={!post} onClick={() => setShare(true)}>
+                {t('share_the_link')}
+              </Button>
+              <Button icon={<Mail className="size-4" />} disabled={!post} onClick={() => setEdit('who')}>
                 {t('who_receives_it')}
               </Button>
-              <Button variant="primary" icon={<Send className="size-4" />} busy={busy === 'send'} disabled={!post || !q.data?.page.over} title={q.data?.page.over ? undefined : t('this_month_is_not_over')} onClick={send}>
+              <Button variant="primary" icon={<Send className="size-4" />} busy={busy === 'send'} disabled={!post || !q.data?.page.over} title={q.data?.page.over ? undefined : t('this_month_is_not_over')} onClick={() => send(post!)}>
                 {t('send_it_now')}
               </Button>
             </>
@@ -109,8 +113,48 @@ export function MonthView() {
       </div>
       {post && <Deliveries p={post} />}
       {error ? <ErrorBox error={error} retry={sponsor ? theirs.refetch : q.refetch} /> : !page ? <Loading rows={12} /> : <div className={cx('transition-opacity', q.isPlaceholderData && 'opacity-60')}><MonthPaper m={page} name={st?.name ?? ''} logo={st?.branding.logo ? `/api/public/${st.short_name}/branding/logo?v=${st.branding.logo}` : ''} link={s.link} /></div>}
-      {edit && post && <Receivers p={post} onClose={() => setEdit(false)} onSaved={() => qc.invalidateQueries({ queryKey: [s.id, 'month'] })} />}
+      {edit && post && (
+        <Receivers
+          p={post}
+          sending={edit === 'send'}
+          onClose={() => setEdit(undefined)}
+          onSaved={async () => {
+            await qc.invalidateQueries({ queryKey: [s.id, 'month'] })
+            const now = qc.getQueryData<Post>([s.id, 'month', month, 'post'])
+            if (edit === 'send' && now && (now.telegram || now.mails.length || now.sponsors.some((x) => x.mail))) setTimeout(() => send(now))
+          }}
+        />
+      )}
+      {share && post && <ShareMonths p={post} of={post.sponsors.find((x) => String(x.id) === sponsor)} onClose={() => setShare(false)} />}
     </div>
+  )
+}
+
+/** The link that opens these pages without an account: the station's, or the one of the sponsor they are written for. */
+function ShareMonths({ p, of, onClose }: { p: Post; of?: Post['sponsors'][number]; onClose: () => void }) {
+  const s = useStation()
+  const qc = useQueryClient()
+  const { run } = useAction()
+  const at = `${s.base}/reports/month${of ? '/sponsors/' + of.id : ''}/link`
+  const change = (on: boolean) => run('link', () => (on ? api.post(at) : api.del(at)).then(() => qc.invalidateQueries({ queryKey: [s.id, 'month'] })))
+  const link = of ? of.link : p.link
+  const url = link && new URL(link, location.origin).href // without an address in the settings it has no domain
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={of ? `${t('share_the_link')}: ${of.name}` : t('share_the_link')}
+      footer={
+        url &&
+        !!navigator.share && (
+          <Button variant="primary" icon={<Share className="size-4" />} onClick={() => void navigator.share({ url }).catch(() => undefined)}>
+            {t('share')}
+          </Button>
+        )
+      }
+    >
+      <PrivateLink help={of ? t('who_has_the_link_sees_the_ads_of_name', { name: of.name }) : t('who_has_the_link_sees_the_months')} url={url} onMake={() => change(true)} onClose={() => change(false)} />
+    </Dialog>
   )
 }
 
@@ -133,17 +177,17 @@ function Deliveries({ p }: { p: Post }) {
   )
 }
 
-function Receivers({ p, onClose, onSaved }: { p: Post; onClose: () => void; onSaved: () => Promise<unknown> }) {
+function Receivers({ p, sending, onClose, onSaved }: { p: Post; sending: boolean; onClose: () => void; onSaved: () => Promise<unknown> }) {
   const s = useStation()
   const me = useMe().data
-  const { run } = useAction()
   const f = useForm({ enabled: p.enabled, mails: p.mails, telegram: p.telegram, locale: p.locale })
   const [mails, setMails] = useState<Record<number, string>>(Object.fromEntries(p.sponsors.map((x) => [x.id, x.mail])))
   const save = () => api.put(s.base + '/reports/month/post', { ...f.v, sponsors: p.sponsors.map((x) => ({ id: x.id, mail: mails[x.id] ?? '' })) }).then(onSaved)
-  const link = (of: string, on: boolean) => run('link', () => (on ? api.post(`${s.base}/reports/month${of}/link`) : api.del(`${s.base}/reports/month${of}/link`)).then(onSaved))
+
   const needsMail = !p.mail_ready && (f.v.mails.length > 0 || Object.values(mails).some(Boolean))
   return (
-    <FormDialog open size="lg" title={t('who_receives_it')} onClose={onClose} onSubmit={() => save().then(onClose)}>
+    <FormDialog open size="lg" title={t('who_receives_it')} action={sending ? t('save_and_send') : undefined} onClose={onClose} onSubmit={() => save().then(onClose)}>
+      {sending && <p className="text-sm text-muted">{t('say_first_who_receives_it')}</p>}
       <Switch checked={f.v.enabled} onChange={(v) => f.set('enabled', v)} label={t('send_it_by_itself')} help={t('on_the_first_morning_of_the_month')} />
       {needsMail && (
         <Notice
@@ -173,18 +217,14 @@ function Receivers({ p, onClose, onSaved }: { p: Post; onClose: () => void; onSa
           ))}
         </Select>
       </Field>
-      <PrivateLink title={t('private_link')} help={t('who_has_the_link_sees_the_months')} url={p.link} onMake={() => link('', true)} onClose={() => link('', false)} />
       {p.sponsors.length > 0 && (
         <fieldset className="grid gap-4 border-t border-line pt-5">
           <legend className="float-left w-full font-bold">{t('sponsors')}</legend>
           <p className="-mt-4 text-note text-muted">{t('each_sponsor_sees_only_their_own')}</p>
           {p.sponsors.map((x) => (
-            <div key={x.id} className="grid gap-2 border-b border-line/60 pb-4 last:border-0 last:pb-0">
-              <Field label={x.name}>
-                <Input type="email" placeholder={t('email_of_the_sponsor')} value={mails[x.id] ?? ''} onChange={(e) => setMails((o) => ({ ...o, [x.id]: e.target.value }))} />
-              </Field>
-              <PrivateLink url={x.link} name={x.name} onMake={() => link('/sponsors/' + x.id, true)} onClose={() => link('/sponsors/' + x.id, false)} />
-            </div>
+            <Field key={x.id} label={x.name}>
+              <Input type="email" placeholder={t('email_of_the_sponsor')} value={mails[x.id] ?? ''} onChange={(e) => setMails((o) => ({ ...o, [x.id]: e.target.value }))} />
+            </Field>
           ))}
         </fieldset>
       )}
@@ -192,27 +232,25 @@ function Receivers({ p, onClose, onSaved }: { p: Post; onClose: () => void; onSa
   )
 }
 
-function PrivateLink({ url, title, help, name, onMake, onClose }: { url: string; title?: string; help?: string; name?: string; onMake: () => unknown; onClose: () => unknown }) {
-  const label = (x: string) => (name ? `${x}: ${name}` : x)
+function PrivateLink({ url, help, onMake, onClose }: { url: string; help: string; onMake: () => unknown; onClose: () => unknown }) {
   return (
-    <div className="grid gap-1.5">
-      {title && <p className="text-sm font-semibold">{title}</p>}
+    <div className="grid gap-3">
+      <p className="text-sm text-muted">{help}</p>
       {url ? (
         <div className="flex min-w-0 items-center gap-1">
-          <CopyText text={url} label={label(t('copy_the_private_link'))} />
-          <IconButton type="button" label={label(t('make_a_new_link'))} onClick={async () => (await confirm({ title: t('make_a_new_link'), body: t('the_link_before_stops_working'), action: t('make_a_new_link') })) && onMake()}>
+          <CopyText text={url} label={t('copy_the_private_link')} />
+          <IconButton type="button" label={t('make_a_new_link')} onClick={async () => (await confirm({ title: t('make_a_new_link'), body: t('the_link_before_stops_working'), action: t('make_a_new_link') })) && onMake()}>
             <RefreshCw className="size-4" />
           </IconButton>
-          <IconButton type="button" label={label(t('close_the_link'))} onClick={async () => (await confirm({ title: t('close_the_link'), body: t('nobody_opens_it_any_more'), action: t('close_the_link'), danger: true })) && onClose()}>
+          <IconButton type="button" label={t('close_the_link')} onClick={async () => (await confirm({ title: t('close_the_link'), body: t('nobody_opens_it_any_more'), action: t('close_the_link'), danger: true })) && onClose()}>
             <Link2Off className="size-4" />
           </IconButton>
         </div>
       ) : (
-        <Button type="button" small className="justify-self-start" icon={<Link2 className="size-4" />} onClick={onMake} aria-label={label(t('make_a_private_link'))}>
+        <Button type="button" className="justify-self-start" icon={<Link2 className="size-4" />} onClick={onMake}>
           {t('make_a_private_link')}
         </Button>
       )}
-      {help && <p className="text-note text-muted">{help}</p>}
     </div>
   )
 }

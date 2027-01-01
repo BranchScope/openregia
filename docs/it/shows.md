@@ -10,13 +10,13 @@ La pagina pubblica elenca i programmi e dice quale è in onda. Ogni programma ha
 
 ### Registrazioni che diventano puntate
 
-Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni registrazione dei DJ di un programma compare accanto al programma. **Pubblica come puntata** la mette in un podcast, che OpenRegia crea la prima volta. Può succedere anche da solo, con **Pubblica da sola ogni registrazione**. Se vuoi, prima OpenRegia [ne pulisce il suono](going-live.md#registrazioni-che-suonano-bene-da-sole).
+Se la registrazione delle dirette è accesa, nella pagina **Audio**, ogni registrazione dei DJ di un programma compare accanto al programma. **Pubblica come puntata** la mette in un podcast, che OpenRegia crea la prima volta. Una registrazione senza programma ha lo stesso pulsante in **DJ e registrazioni**: lì scegli il podcast, oppure scrivi il nome di uno nuovo. Può succedere anche da solo, con **Pubblica da sola ogni registrazione**. Se vuoi, prima OpenRegia [ne pulisce il suono](going-live.md#registrazioni-che-suonano-bene-da-sole).
 
 All'inizio l'opzione è spenta: per far riascoltare una registrazione, la musica che c'è dentro di solito richiede una licenza che una web radio non ha. Un programma di solo parlato non ha questo problema.
 
 ### Montare una registrazione dalle parole
 
-Dalla versione 1.8.0. Nelle registrazioni di un programma premi **Monta dalle parole**: il server scrive quello che viene detto, poi lavori sul testo come in una lettera. Trascina su una frase, toglila, e sparisce anche dal suono.
+Dalla versione 1.8.0. In **DJ e registrazioni**, accanto alla registrazione, o tra le registrazioni di un programma, premi **Monta dalle parole**: il server scrive quello che viene detto, poi lavori sul testo come in una lettera. Trascina su una frase, toglila, e sparisce anche dal suono.
 
 ![Il montaggio dal testo: le parole di un programma, con ogni «ehm» barrato, e di fianco la durata della copia montata](../img/it/words.webp)
 
@@ -28,7 +28,7 @@ Le parole vengono dallo stesso sistema dei video brevi, sul tuo server. Le canzo
 
 ### Video brevi per i social
 
-Tra le registrazioni di un programma premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.
+In **DJ e registrazioni**, accanto alla registrazione, o tra le registrazioni di un programma, premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.
 
 - **Le parole si riconoscono sul tuo server.** La registrazione non viene mandata a nessuno. La prima volta OpenRegia scarica quello che serve per ascoltare: 60 MB per **Più veloce**, 190 MB per **Più preciso**.
 - Lavora con la priorità più bassa: la radio viene prima. Un'ora di programma richiede qualche minuto su un buon server, molto di più su uno piccolo.

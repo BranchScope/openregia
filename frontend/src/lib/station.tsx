@@ -31,6 +31,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
   useEffect(() => {
     // The news come in groups: when a track starts there are two or three at once, and each screen asks only one time.
     const old = new Set<string>()
+    let hello = true
     let timer = 0
     const again = (...keys: string[]) => {
       keys.forEach((k) => old.add(k))
@@ -44,8 +45,11 @@ export function StationProvider({ station, children }: { station: Me['stations']
       base + '/events',
       {
         nowplaying: (np: NowPlaying) => {
-          qc.setQueryData<Overview>([id, 'overview'], (o) => (o ? { ...o, nowplaying: np } : o))
-          again('overview', 'queue')
+          const was = qc.getQueryData<Overview>([id, 'overview'])
+          if (was) qc.setQueryData<Overview>([id, 'overview'], { ...was, nowplaying: np })
+          // The channel opens by telling what is on: the page has just asked, and does not ask again.
+          if (!hello || (was && was.nowplaying.now?.started_at !== np.now?.started_at)) again('overview', 'queue')
+          hello = false
         },
         listeners: () => again('overview'),
         queue: () => again('queue', 'overview'),

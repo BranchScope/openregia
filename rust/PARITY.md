@@ -1,6 +1,6 @@
 # What 2.0 does of what 1.x does
 
-One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.11.10.
+One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.11.12.
 
 State: **yes** (there, and proved), **written** (there, not proved against the real thing yet), **no**.
 

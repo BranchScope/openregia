@@ -1,5 +1,4 @@
 import { t } from '@/lib/i18n'
-import { toast } from '@/ui'
 import type { Side } from './camera'
 import { Hall } from './hall'
 import { loudest } from './meter'
@@ -480,6 +479,7 @@ export class Visit {
   error = ''
   air = false
   muted = false
+  gone = false // the microphone was unplugged, and there is no other
   camera?: MediaStream
   side: Side = 'user'
   onchange = () => {}
@@ -537,11 +537,14 @@ export class Visit {
   /** It was unplugged, and the browser closed it for good: the one that is there takes its place, now or as soon as there is one. */
   private async again() {
     const ctx = this.ctx
-    for (let told = false; this.ctx === ctx; told = true) {
+    while (this.ctx === ctx) {
       try {
-        return await this.plug()
+        await this.plug()
+        this.gone = false
+        return this.onchange()
       } catch {
-        if (!told) toast(t('your_microphone_is_gone'), 'error')
+        this.gone = true
+        this.onchange()
       }
       await new Promise((ok) => setTimeout(ok, 1000))
     }
@@ -752,6 +755,7 @@ export class Visit {
     this.sound.srcObject = null
     void this.ctx?.close()
     this.ctx = undefined
+    this.gone = false
     this.air = false
     if (tell || s !== 'off') this.set(s)
   }

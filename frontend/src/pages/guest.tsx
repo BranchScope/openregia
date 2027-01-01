@@ -35,6 +35,7 @@ export function GuestPage() {
   useEffect(() => () => ref.current?.close(), [])
   const v = ref.current
   const inside = v?.state === 'waiting' || v?.state === 'in'
+  const off = v?.state === 'in' && (v.muted || v.gone)
   useAwake(inside)
   useStay(inside)
   const film = async (on: boolean, side?: Side) => {
@@ -72,8 +73,8 @@ export function GuestPage() {
       ) : inside ? (
         <div className={cx('grid gap-6 rounded-panel p-6 text-white transition-colors', v.air ? 'bg-[#8f1d15]' : 'bg-rail')}>
           <div aria-live="polite">
-            <p className="wide text-3xl leading-tight font-extrabold">{v.air ? (v.muted ? t('your_microphone_is_off') : t('youre_on_air')) : v.state === 'in' ? t('youre_in_the_studio') : t('wait_for_the_host')}</p>
-            <p className="mt-2 text-white/80">{v.air ? t('all_the_listeners_hear_you') : v.state === 'in' ? t('the_host_hears_you_listeners_dont_yet') : t('it_starts_by_itself_leave_this_page_open')}</p>
+            <p className="wide text-3xl leading-tight font-extrabold">{off ? t('your_microphone_is_off') : v.air ? t('youre_on_air') : v.state === 'in' ? t('youre_in_the_studio') : t('wait_for_the_host')}</p>
+            <p className="mt-2 text-white/80">{off ? (v.gone ? t('your_microphone_is_gone') : t('nobody_hears_you_until_you_open_it')) : v.air ? t('all_the_listeners_hear_you') : v.state === 'in' ? t('the_host_hears_you_listeners_dont_yet') : t('it_starts_by_itself_leave_this_page_open')}</p>
           </div>
           <Meter get={() => ref.current?.level() ?? 0} label={t('microphone_level')} />
           {v.camera && <video ref={(el) => void (el && el.srcObject !== v.camera && (el.srcObject = v.camera ?? null))} autoPlay muted playsInline className="aspect-video w-full rounded-panel bg-black object-cover" style={{ scale: v.side === 'user' ? '-1 1' : undefined }} />}

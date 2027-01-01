@@ -6,10 +6,10 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { useLeave } from '@/lib/leave'
 import { api } from '@/lib/api'
-import { clock, dayShort, hour } from '@/lib/format'
+import { clock, dayShort, hour, instant, wall } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Rundown, RundownItem, ShowPage } from '@/lib/types'
-import { Button, Dialog, Empty, Field, IconButton, Input, Loading, Menu, Page, Panel, Select, Tag, Textarea, confirm, cx, useAction } from '@/ui'
+import { Button, Dialog, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Menu, Page, Panel, Select, Tag, Textarea, confirm, cx, useAction } from '@/ui'
 import { PhoneLink } from '@/ui/qr'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 
@@ -104,17 +104,12 @@ function Time({ value, onChange, disabled }: { value: number; onChange: (n: numb
   )
 }
 
-const localTime = (s?: string | null) => {
-  if (!s) return ''
-  const d = new Date(s)
-  return new Date(+d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
-}
-
 export function RundownPage() {
   const s = useStation()
   const qc = useQueryClient()
   const id = useParams().id
   const { run, busy } = useAction()
+  const tz = s.overview?.station.timezone
   const q = useQuery({ queryKey: [s.id, 'rundowns', id], queryFn: () => api.get<Rundown>(`${s.base}/rundowns/${id}`) })
   const shows = useQuery({ queryKey: [s.id, 'shows'], queryFn: () => api.get<ShowPage[]>(s.base + '/shows') }).data ?? []
   const [v, setV] = useState<Rundown | null>(null)
@@ -126,7 +121,14 @@ export function RundownPage() {
     if (q.data && !dirty) setV(q.data)
   }, [q.data]) // eslint-disable-line
   useLeave(dirty)
-  if (!v) return <Loading />
+  if (!v)
+    return q.error ? (
+      <Page title={t('rundown')} actions={<LinkButton to={s.link('rundowns')}>{t('all_the_rundowns')}</LinkButton>}>
+        <ErrorBox error={q.error} retry={q.refetch} />
+      </Page>
+    ) : (
+      <Loading />
+    )
   const set = (o: Partial<Rundown>) => {
     setV({ ...v, ...o })
     setDirty(true)
@@ -156,7 +158,7 @@ export function RundownPage() {
     <Page
       title={v.name || t('rundown')}
       intro={
-        <Link to={s.link('rundowns')} className="underline underline-offset-4">
+        <Link to={s.link('rundowns')} className="inline-block py-1 underline underline-offset-4">
           {t('all_the_rundowns')}
         </Link>
       }
@@ -187,7 +189,7 @@ export function RundownPage() {
             </Select>
           </Field>
           <Field label={t('starts_at')} help={t('it_only_shows_the_times')}>
-            <Input type="datetime-local" value={localTime(v.starts_at)} onChange={(e) => set({ starts_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+            <Input type="datetime-local" value={v.starts_at ? wall(new Date(v.starts_at), tz) : ''} onChange={(e) => set({ starts_at: e.target.value ? instant(e.target.value, tz).toISOString() : null })} />
           </Field>
         </div>
       </Panel>
@@ -200,7 +202,7 @@ export function RundownPage() {
               <li key={i} className={cx('border-b border-line/60 last:border-0', v.started_at && v.index === i && 'bg-brand-soft/50')}>
                 <div className="flex items-center gap-2 px-3 py-2 sm:px-5">
                   <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                    <span className="num w-12 shrink-0 text-note text-muted">{v.starts_at ? hour(from) : clock((from - 0) / 1000)}</span>
+                    <span className="num w-12 shrink-0 text-note text-muted">{v.starts_at ? hour(from, tz) : clock((from - 0) / 1000)}</span>
                     <span className="shrink-0 text-muted [&>svg]:size-4.5">{itemIcons[x.kind]}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{x.title || kinds()[x.kind]}</span>
