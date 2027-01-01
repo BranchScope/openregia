@@ -122,6 +122,10 @@ if not any(p["title"] == "For the car" for p in ask("GET", S + "/podcasts")):
     ask("POST", f"{S}/podcasts/{p}/episodes/{e}/audio?{q}", raw=b)
 check("the station is on air", until(lambda: ask("GET", "/api/public/demo/nowplaying")["now"], 60))
 
+# Who opens and who closes, for when something is wrong: the phone is the one that is not on port PORT.
+PORT = SERVER.split(":")[1]
+wire = subprocess.Popen(f"exec sudo -n tcpdump -i lo -nn -q -l 'tcp port {PORT} and tcp[tcpflags] & (tcp-syn|tcp-fin|tcp-rst) != 0' > /tmp/wire.txt 2>/dev/null", shell=True)
+
 # ---- the phone
 release = shell("getprop ro.build.version.sdk").strip()
 print("Android", shell("getprop ro.build.version.release").strip(), "level", release, re.findall(r"versionName=(\S+)", shell("dumpsys package com.google.android.webview com.android.webview"))[:1])
@@ -217,7 +221,10 @@ check("nothing broke", not any(APP in "".join(x) for x in mine), "".join(mine)[:
 if failed:
     print("how busy the computer is:", open("/proc/loadavg").read().strip(), "- the phone:", shell("cat /proc/loadavg").strip())
     said_ = collections.Counter(re.sub(r"\(\s*\d+\)|0x[0-9a-f]+", "", x)[:200] for x in log.splitlines() if re.search(r"MediaPlayer|NuPlayer|GenericSource|MediaHTTP|NuCached|AudioTrack|ForegroundService", x))
-    print("\n".join(f"{n} times {x}" for x, n in said_.most_common(12)))  # few lines: a note on the page of the run has room for no more
+    print("\n".join(f"{n} times {x}" for x, n in said_.most_common(5)))  # few lines: a note on the page of the run has room for no more
+    got = shell(f"(echo 'GET /listen/demo/radio.mp3 HTTP/1.0'; echo; sleep 4) | nc -w 4 10.0.2.2 {PORT} | wc -c", 30)
+    print("the phone without the app, in four seconds:", got.strip()[:200], "bytes")
+    print("\n".join(open("/tmp/wire.txt").read().splitlines()[-5:]))
 subprocess.run("adb exec-out screencap -p > /tmp/phone.png", shell=True)
 print(f"--- {ok} ok, {failed} failed")
 sys.exit(failed > 0)
