@@ -5,10 +5,13 @@ use crate::{Answer, Ctx, Fault, Table, bad, denied};
 use data::{Db, Role, RolePermission, User};
 use radio::{Error, GLOBAL_ACTIONS, STATION_ACTIONS, can_global, can_station, covers, hash_password, is_super, said, valid_password};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub fn routes(r: &mut Table) {
-    r.on("GET", "/api/permissions", "user", "available_permissions", |c| async move { c.json(&json!({"global": GLOBAL_ACTIONS, "station": STATION_ACTIONS})) });
+    r.on("GET", "/api/permissions", "user", "available_permissions", |c| async move {
+        let named = |l: &[(&str, &str)]| -> Value { l.iter().map(|(k, text)| json!([k, c.t(text, &[])])).collect() };
+        c.json(&json!({"global": named(&GLOBAL_ACTIONS), "station": named(&STATION_ACTIONS)}))
+    });
     r.on("GET", "/api/users", "global:users", "list_of_users", |c| async move { c.json(&c.app.users("ORDER BY name, email", &[]).await?) });
     r.on("POST", "/api/users", "global:users", "create_a_user", create);
     r.on("PUT", "/api/users/{id}", "global:users", "edit_a_user", edit);
@@ -83,6 +86,7 @@ async fn save(c: &Ctx, u: &mut User) -> Result<(), Fault> {
     }
     tx.commit().await?;
     u.is_super_role = is_super(u);
+    (u.two_fa, u.has_password) = (!u.totp_secret.is_empty(), !u.password_hash.is_empty());
     Ok(())
 }
 
@@ -109,7 +113,7 @@ async fn delete(c: Ctx) -> Answer {
         return Err(denied());
     }
     let tx = c.app.db.begin().await?;
-    for t in ["sessions", "api_keys", "passkeys", "login_tokens", "user_roles"] {
+    for t in ["sessions", "api_keys", "passkeys", "identities", "login_tokens", "user_roles"] {
         tx.run(&format!("DELETE FROM {t} WHERE user_id = $1"), &[&u.id]).await?;
     }
     tx.delete::<User>(u.id).await?;

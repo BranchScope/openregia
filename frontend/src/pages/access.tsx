@@ -7,6 +7,7 @@ import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { passkeyError, passkeyLogin, passkeySupported } from '@/lib/passkey'
 import { useMe, useStatus } from '@/lib/station'
+import { Ways, useProblem } from '@/lib/ways'
 import { Button, Choice, Field, Input, useForm } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { Wordmark } from '@/ui/shell'
@@ -114,6 +115,7 @@ export function Login() {
     else await enter()
   })
   const me = useMe()
+  const problem = useProblem()
   if (st.data && !st.data.setup_done) return <Navigate to="/setup" replace />
   if (me.data && !me.error && !me.isFetching && !s.busy) return <Navigate to={target} replace />
   if (second || st.data?.needs_2fa)
@@ -142,7 +144,7 @@ export function Login() {
         <Field label={t('password')}>
           <Input type="password" autoComplete="current-password" required {...f.text('password')} />
         </Field>
-        <Err>{s.err}</Err>
+        <Err>{s.err || problem}</Err>
         <Button type="submit" variant="primary" busy={s.busy}>
           {t('sign_in')}
         </Button>
@@ -151,6 +153,7 @@ export function Login() {
             {t('sign_in_with_a_passkey')}
           </Button>
         )}
+        <Ways all={st.data?.ways ?? []} next={target} failed={s.setErr} />
         <Link to="/recover" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline">
           {t('forgot_password')}
         </Link>

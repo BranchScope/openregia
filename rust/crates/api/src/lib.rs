@@ -43,6 +43,7 @@ mod sftp;
 mod shared;
 mod shifts;
 mod shows;
+mod sign_ins;
 mod stage;
 mod standby;
 mod stations;
@@ -300,6 +301,7 @@ impl Server {
             computers::routes,
             stage::routes,
             passkeys::routes,
+            sign_ins::routes,
             bots::routes,
             remote::routes,
             shared::routes,

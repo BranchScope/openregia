@@ -40,6 +40,7 @@ async fn status(c: Ctx) -> Answer {
         v["update"] = c.app.update_ready().into();
     }
     v["needs_2fa"] = c.session.as_ref().is_some_and(|s| !s.two_fa_ok).into();
+    v["ways"] = crate::sign_ins::ways(&c.app).await;
     c.json(&v)
 }
 
@@ -63,7 +64,7 @@ impl Ctx {
 
     /// The address of this installation, to write in a message. The one in the request isn't believed: whoever sends it can write any, and
     /// the link with the key to the account would go there.
-    fn home(&self) -> String {
+    pub(crate) fn home(&self) -> String {
         let s = self.app.settings();
         if !s.base_url.is_empty() {
             return s.base_url.clone();

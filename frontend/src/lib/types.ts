@@ -5,6 +5,7 @@ export interface User {
   locale: string
   theme: 'system' | 'light' | 'dark'
   two_factor: boolean
+  has_password?: boolean // false: they sign in with an account of another service
   is_admin: boolean
   created_at: string
   roles: Role[] | null
@@ -36,6 +37,7 @@ export interface Status {
   mail: boolean
   custom_css: string
   needs_2fa: boolean
+  ways?: { id: number; name: string }[] // other services to sign in with
 }
 
 export interface Broadcast {

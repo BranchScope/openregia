@@ -39,7 +39,7 @@ pub fn tables() -> Vec<(&'static str, &'static [Column])> {
         ($($t:ident)*) => { vec![$(($t::TABLE, $t::COLUMNS)),*] };
     }
     all![
-        User Role RolePermission Session ApiKey Passkey LoginToken SettingRow AuditLog
+        User Role RolePermission Session ApiKey Passkey SignIn Identity LoginToken SettingRow AuditLog
         StorageLocation Station Mount HlsStream Relay
         Media TrackLyrics UnprocessableMedia CustomField Playlist PlaylistMedia PlaylistFolder
         Clock Rundown Goal Gift GiftDoor Computer Streamer Feed PhoneLine ScheduleItem LiveSession QueueItem SongHistory SongRequest

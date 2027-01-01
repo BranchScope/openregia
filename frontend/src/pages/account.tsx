@@ -10,6 +10,7 @@ import { SIZES, applySize, usualSize, useSize } from '@/lib/size'
 import { applyTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
 import { Button, Checkbox, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Switch, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
+import { Linked } from './sign-ins'
 
 export function AccountPage() {
   const me = useMe().data!.user
@@ -210,9 +211,11 @@ export function SecurityPage() {
               })
             }}
           >
-            <Field label={t('current_password')}>
-              <Input type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
-            </Field>
+            {me.has_password !== false && (
+              <Field label={t('current_password')}>
+                <Input type="password" autoComplete="current-password" required value={cur} onChange={(e) => setCur(e.target.value)} />
+              </Field>
+            )}
             <Field label={t('new_password')} help={t('at_least_8_characters_sentence')}>
               <Input type="password" autoComplete="new-password" minLength={8} required value={pw} onChange={(e) => setPw(e.target.value)} />
             </Field>
@@ -221,6 +224,7 @@ export function SecurityPage() {
             </Button>
           </form>
         </Section>
+        <Linked />
         <Section title={t('two_step_verification')} intro={t('besides_the_password_you_need')}>
           <div className="flex flex-wrap items-center gap-3">
             {me.two_factor ? <Tag tone="ok">{t('on')}</Tag> : <Tag>{t('off')}</Tag>}

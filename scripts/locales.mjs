@@ -37,6 +37,8 @@ const SERVER = [
 
 /** What takes the id of a text in Rust. */
 const RUST = /(?<![\w.])(?:said!|refuse!|bad|note)\(\s*"([a-z][a-z0-9_]*)"/g
+/** The line of an address in Rust: who can use it, and what it does. */
+const RUST_ROUTE = /"(?:GET|POST|PUT|DELETE)",[^\n|]*"(?:public|user|super|global:\w+|station:\w+)",\s*"([a-z][a-z0-9_]*)"/g
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]))
 
@@ -79,7 +81,7 @@ function used() {
   }
   for (const f of walk(path.join(root, 'rust/crates')).filter((f) => f.endsWith('.rs') && f.includes(path.sep + 'src' + path.sep))) {
     const src = fs.readFileSync(f, 'utf8').split('#[cfg(test)]\nmod tests')[0].replace(/^\s*\/\/.*$/gm, '')
-    for (const m of src.matchAll(RUST)) found.set(m[1], false)
+    for (const r of [RUST, RUST_ROUTE]) for (const m of src.matchAll(r)) found.set(m[1], false)
     // An id can also travel through a variable or a list: any text that is the same as one counts.
     for (const m of src.matchAll(/"([a-z][a-z0-9_]*)"/g)) if (typeof english.get(m[1]) === 'string') found.set(m[1], false)
       else if (english.has(m[1])) found.set(m[1], true)

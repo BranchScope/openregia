@@ -105,7 +105,9 @@ async fn password(c: Ctx) -> Answer {
         password: String,
     }
     let i: In = c.json_in().await?;
-    c.my_password(&i.current, "the_current_password_isnt_right").await?;
+    if c.me().has_password {
+        c.my_password(&i.current, "the_current_password_isnt_right").await?;
+    }
     valid_password(&i.password)?;
     c.app.db.run("UPDATE users SET password_hash = $2 WHERE id = $1", &[&c.me().id, &hash_password(&i.password).await]).await?;
     // Whoever was signed in elsewhere has to sign in again.

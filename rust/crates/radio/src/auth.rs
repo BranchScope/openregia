@@ -161,6 +161,7 @@ impl App {
             let mine: Vec<i64> = has.iter().filter(|r| r.get::<_, i64>(0) == u.id).map(|r| r.get(1)).collect();
             u.roles = roles.iter().filter(|r| mine.contains(&r.id)).cloned().collect();
             u.is_super_role = is_super(u);
+            (u.two_fa, u.has_password) = (!u.totp_secret.is_empty(), !u.password_hash.is_empty());
         }
         Ok(l)
     }

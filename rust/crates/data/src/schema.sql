@@ -310,6 +310,16 @@ CREATE TABLE hls_streams (
     bitrate bigint,
     PRIMARY KEY (id)
 );
+CREATE TABLE identities (
+    id bigserial,
+    user_id bigint,
+    sign_in_id bigint,
+    subject text,
+    email text DEFAULT '',
+    created_at timestamp with time zone,
+    last_used timestamp with time zone,
+    PRIMARY KEY (id)
+);
 CREATE TABLE listeners (
     id bigserial,
     station_id bigint,
@@ -734,6 +744,18 @@ CREATE TABLE shows (
     announced_for timestamp with time zone,
     PRIMARY KEY (id)
 );
+CREATE TABLE sign_ins (
+    id bigserial,
+    name text,
+    issuer text,
+    client_id text,
+    secret text DEFAULT '',
+    role_id bigint DEFAULT 0,
+    domain text DEFAULT '',
+    trusts_email boolean DEFAULT false,
+    is_enabled boolean DEFAULT false,
+    PRIMARY KEY (id)
+);
 CREATE TABLE song_histories (
     id bigserial,
     station_id bigint,
@@ -1024,6 +1046,8 @@ CREATE UNIQUE INDEX idx_given_shows_hash ON given_shows (hash);
 CREATE INDEX idx_given_shows_show_id ON given_shows (show_id);
 CREATE INDEX idx_given_shows_station_id ON given_shows (station_id);
 CREATE INDEX idx_goals_station_id ON goals (station_id);
+CREATE UNIQUE INDEX idx_identities_sign_in_id ON identities (sign_in_id, subject);
+CREATE INDEX idx_identities_user_id ON identities (user_id);
 CREATE INDEX idx_hist ON song_histories (station_id, started_at);
 CREATE INDEX idx_hist_todo ON song_histories (id) WHERE (listen_seconds IS NULL);
 CREATE INDEX idx_hls_streams_station_id ON hls_streams (station_id);

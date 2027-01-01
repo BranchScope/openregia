@@ -7,6 +7,7 @@ import { day } from '@/lib/format'
 import { useMe } from '@/lib/station'
 import type { Role, User } from '@/lib/types'
 import { Button, Checkbox, ErrorBox, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, confirm, toast, useAction } from '@/ui'
+import { SignIns } from './sign-ins'
 
 type Perms = { global: [string, string][]; station: [string, string][] }
 // Typical roles: they fill in the boxes, which can then be adjusted.
@@ -69,7 +70,7 @@ export function UsersPage() {
                     {!x.roles?.length && <span className="text-muted">{t('none_sees_nothing')}</span>}
                   </span>
                 </td>
-                <td className="max-md:hidden">{x.two_factor ? t('password_and_code') : t('password')}</td>
+                <td className="max-md:hidden">{x.has_password === false ? t('another_account') : x.two_factor ? t('password_and_code') : t('password')}</td>
                 <td className="text-muted max-md:hidden">{day(x.created_at)}</td>
                 <td className="text-right">
                   <Menu
@@ -135,6 +136,7 @@ export function UsersPage() {
           </Table>
         )}
       </Panel>
+      {me.user.is_admin && roles.data && <SignIns roles={roles.data} />}
       {u && roles.data && <UserForm u={u} roles={roles.data} onClose={() => setU(null)} again={again} />}
       {r && perms.data && <RoleForm r={r} perms={perms.data} onClose={() => setR(null)} again={again} />}
     </Page>

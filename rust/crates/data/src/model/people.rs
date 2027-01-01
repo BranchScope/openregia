@@ -33,6 +33,9 @@ pub struct User {
     #[serde(rename = "is_admin")]
     #[col(none)]
     pub is_super_role: bool,
+    /// Without one, they sign in with an account of another service.
+    #[col(none)]
+    pub has_password: bool,
     /// Of the key that it came in with.
     #[serde(skip)]
     #[col(none)]
@@ -129,6 +132,49 @@ pub struct Passkey {
     pub data: Vec<u8>,
     pub created_at: Time,
     pub last_used: Option<Time>,
+}
+
+/// A service where people already have an account, such as Google or Keycloak: with that they sign in here too.
+#[record("sign_ins")]
+pub struct SignIn {
+    pub id: i64,
+    pub name: String,
+    /// Its address, as it writes it in its tokens.
+    pub issuer: String,
+    pub client_id: String,
+    #[serde(skip)]
+    #[col(secret)]
+    pub secret: String,
+    /// Only written, never shown.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    #[col(none)]
+    pub new_secret: String,
+    #[col(none)]
+    pub has_secret: bool,
+    /// Whoever is not here yet comes in with this role. 0: nobody new.
+    pub role_id: i64,
+    /// New people only from this domain.
+    pub domain: String,
+    /// Its addresses are good even when it does not say that they were checked.
+    pub trusts_email: bool,
+    pub is_enabled: bool,
+}
+
+/// The account that a person has there.
+#[record("identities")]
+pub struct Identity {
+    pub id: i64,
+    pub user_id: i64,
+    pub sign_in_id: i64,
+    /// How the service calls them: the address may change, this does not.
+    #[serde(skip)]
+    pub subject: String,
+    pub email: String,
+    pub created_at: Time,
+    pub last_used: Option<Time>,
+    /// Of the service.
+    #[col(none)]
+    pub name: String,
 }
 
 /// For password recovery and single-use sign-in links.
