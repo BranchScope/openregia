@@ -221,3 +221,32 @@ func TestTroubleOnPurpose(t *testing.T) {
 		t.Errorf("%d stops counted after one more", n)
 	}
 }
+
+// Whoever is still hearing the greeting when an address is deleted goes away too, instead of staying where nobody sees them.
+func TestDeletedDuringIntro(t *testing.T) {
+	h := NewHub()
+	h.Sync(1, map[string]int{"s/x": 128})
+	m := h.Mount("s/x")
+	pr, pw := io.Pipe()
+	go h.Publish(m, "audio/mpeg", pr, func() { pr.Close() })
+	frame := append([]byte{0xFF, 0xFB}, bytes.Repeat([]byte{1}, 998)...)
+	pw.Write(frame)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.Serve(w, r, m, "1.2.3.4", Meta{Name: "S", Burst: 1, Intro: bytes.Repeat(frame, 48)}) // three seconds
+	}))
+	defer srv.Close()
+	res, err := http.Get(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	time.Sleep(500 * time.Millisecond)
+	h.Sync(1, map[string]int{})
+	over := make(chan struct{})
+	go func() { io.Copy(io.Discard, res.Body); close(over) }()
+	select {
+	case <-over:
+	case <-time.After(8 * time.Second):
+		t.Error("they are still there")
+	}
+}

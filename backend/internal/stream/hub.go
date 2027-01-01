@@ -168,6 +168,7 @@ type Mount struct {
 
 	mu       sync.Mutex
 	ctype    string
+	gone     bool // deleted: nobody comes in any more
 	title    string
 	src      *source
 	ring     []*chunk
@@ -281,6 +282,7 @@ func (h *Hub) Sync(stationID uint, want map[string]int, lazy ...map[string]*Lazy
 	h.changes.Add(1)
 	for _, m := range gone {
 		m.mu.Lock()
+		m.gone = true
 		if m.src != nil {
 			m.src.close()
 		}
@@ -990,6 +992,10 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	}
 	start := m.wake(meta.Burst)
 	m.mu.Lock()
+	if m.gone { // while the greeting was playing
+		m.mu.Unlock()
+		return
+	}
 	burst := m.tail(meta.Burst)
 	if start > 0 { // its encoder may still be catching up: the rest of the reserve comes in a moment
 		burst = slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool { return b.till <= start })
