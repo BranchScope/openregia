@@ -139,6 +139,7 @@ type certTry struct {
 	next   time.Time // next check
 	ask    time.Time // Let's Encrypt is left alone until this time
 	fails  int
+	looks  int  // checks so far
 	here   bool // at the last check the domain led here
 }
 
@@ -146,6 +147,9 @@ func (a *App) obtain(t *certTry) *Cert {
 	c := &Cert{Domain: t.domain}
 	fail := func(s string) *Cert { c.Error = s; return c }
 	t.next = time.Now().Add(time.Minute)
+	if t.looks++; t.looks < 7 { // when everything has just been turned on, the first looks come before nginx answers
+		t.next = time.Now().Add(10 * time.Second)
+	}
 	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
 	defer cancel()
 	was := a.savedCert(ctx, t.domain)

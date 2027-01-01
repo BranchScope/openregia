@@ -228,12 +228,32 @@ func (e *Engine) Current() *model.Station { return e.st.Load() }
 
 // Mount finds a stream by name; without a name, the main one. Listeners come in even while the database is busy.
 func (e *Engine) Mount(name string) *model.Mount {
-	for _, m := range e.Mounts() {
+	l := e.Mounts()
+	if name == "" {
+		l = e.onAir(l)
+	}
+	for _, m := range l {
 		if name == "" || m.Name == name {
 			return &m
 		}
 	}
 	return nil
+}
+
+// onAir leaves out the addresses that have no sound yet, because the station did not apply the changes: they would be silence for
+// who presses play. When none has any, they all stay.
+func (e *Engine) onAir(l []model.Mount) []model.Mount {
+	st := e.st.Load()
+	var out []model.Mount
+	for _, m := range l {
+		if m.CustomURL != "" || e.app.Hub.Speaks(st.ShortName+"/"+m.Name) {
+			out = append(out, m)
+		}
+	}
+	if len(out) == 0 {
+		return l
+	}
+	return out
 }
 
 // Mounts are the streams of the station, the main one first.

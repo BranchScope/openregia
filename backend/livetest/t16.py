@@ -50,4 +50,11 @@ c.put(N,{"recommend":{"main_link":True}}); check("the main station doesn't link 
 c.put(S,{"recommend":{"main_link":False}})
 for x in (n,K): c.delete(f"/api/stations/{x}?files=1&confirm={x}")
 s=c.get("/api/settings"); check("deleting the main station resets the choice",s["main_station_id"]==0 and not s["main_home"],s.get("main_station_id")); c.put("/api/settings",{"locale":"en"}); check("the settings can still be saved",c.status==200,c.status)
+# An address that was just added has no sound until the changes are applied: the page keeps the ones that have it.
+D="/api/stations/demo"; was=c.get("/api/public/demo/nowplaying"); m=c.post(D+"/mounts",{"name":"just-added","format":"mp3","bitrate":96,"is_visible":True,"is_default":True}); time.sleep(1.5); now=c.get("/api/public/demo/nowplaying")
+check("the page does not send people to an address without sound",m.get("id") and now["listen_url"]==was["listen_url"] and "just-added" not in str(now["mounts"]),(was["listen_url"],now["listen_url"]))
+c.post(D+"/restart"); end=time.time()+40
+while time.time()<end and "just-added" not in str(c.get("/api/public/demo/nowplaying")["listen_url"]): time.sleep(1)
+check("once applied it is the main one","just-added" in c.get("/api/public/demo/nowplaying")["listen_url"])
+c.delete(f"{D}/mounts/{m['id']}"); old=next(x for x in c.get(D+"/mounts")); c.put(f"{D}/mounts/{old['id']}",{**old,"is_default":True}); c.post(D+"/restart"); time.sleep(12)
 done()

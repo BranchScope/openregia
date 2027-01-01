@@ -338,8 +338,10 @@ func (e *Engine) RoomPerson(id uint, mute, ban time.Duration) error {
 // LeaveRoom deletes what somebody wrote, and them too. Of who was muted or banned the key stays, without the nickname, until the time is over.
 func (e *Engine) LeaveRoom(key string, only uint) error {
 	var p model.RoomPerson
-	if e.app.DB.Where("station_id = ? AND key_hash = ?", e.id, HashToken(key)).First(&p).Error != nil {
+	if err := e.app.DB.Where("station_id = ? AND key_hash = ?", e.id, HashToken(key)).First(&p).Error; errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
+	} else if err != nil { // who asked to be forgotten must know that it did not happen
+		return err
 	}
 	if err := e.forgetSaid(p.ID, only); err != nil || only > 0 {
 		return err

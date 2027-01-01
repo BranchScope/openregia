@@ -320,6 +320,23 @@ func (m *Mount) setLazy(l *Lazy, changed bool) { // with mu held
 // Keep sets aside more seconds than usual.
 func (m *Mount) Keep(sec float64) { m.mu.Lock(); m.keep = sec; m.mu.Unlock() }
 
+// Speaks tells whether who opens this address gets sound: one that was just added has none until the changes are applied.
+func (h *Hub) Speaks(key string) bool {
+	m := h.Mount(key)
+	return m != nil && m.kind() != "" && m.speaks()
+}
+
+func (m *Mount) speaks() bool {
+	from := m // who the sound comes from
+	if x := m.sleeper(); x != nil {
+		from = x
+	}
+	from.mu.Lock()
+	online := from.src != nil
+	from.mu.Unlock()
+	return online || time.Since(from.last()) <= SourceGrace
+}
+
 func (h *Hub) Mount(key string) *Mount {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
@@ -884,15 +901,8 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 			return nil
 		}
 	}
-	from := m // who the sound comes from
-	if x := m.sleeper(); x != nil {
-		from = x
-	}
-	from.mu.Lock()
-	online := from.src != nil
-	from.mu.Unlock()
 	ct := m.kind()
-	if ct == "" || (!online && time.Since(from.last()) > SourceGrace) {
+	if ct == "" || !m.speaks() {
 		w.Header().Set("Retry-After", "5")
 		http.Error(w, i18n.T(i18n.Lang(r), "the_station_isnt_broadcasting"), http.StatusServiceUnavailable)
 		return nil

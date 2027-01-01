@@ -2,6 +2,7 @@ package core
 
 import (
 	"cmp"
+	"slices"
 	"strconv"
 	"time"
 
@@ -215,10 +216,7 @@ func (e *Engine) addresses(np *NowPlaying) {
 	st, a := e.st.Load(), e.app
 	c, per := a.Hub.Count(st.ID)
 	np.Listeners.Total, np.Listeners.Unique = c.Total, c.Unique
-	for _, m := range e.Mounts() {
-		if !m.IsVisible {
-			continue
-		}
+	for _, m := range e.onAir(slices.DeleteFunc(slices.Clone(e.Mounts()), func(m model.Mount) bool { return !m.IsVisible })) {
 		u := cmp.Or(m.CustomURL, a.URL("/listen/"+st.ShortName+"/"+m.Name))
 		np.Mounts = append(np.Mounts, MountView{m.ID, cmp.Or(m.DisplayName, m.Name), u, m.Format, m.Bitrate, m.IsDefault, per[st.ShortName+"/"+m.Name].Total, "mount"})
 		np.ListenURL = cmp.Or(np.ListenURL, u)

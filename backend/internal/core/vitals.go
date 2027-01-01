@@ -52,7 +52,6 @@ type vitals struct {
 		silent              time.Duration
 		stuck               float64
 	}
-	told map[string]time.Time // when each warning was given
 	well map[string]time.Time // the last time it was not needed
 	on   map[string]bool
 }
