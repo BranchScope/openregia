@@ -53,6 +53,9 @@ impl Resource for LiveVideo {
             }
         }
         platforms::check_live_video(l)?;
+        if c.st.limits.no_lives && l.is_enabled {
+            return Err(bad("this_station_cant_make_live_videos"));
+        }
         if !l.address.is_empty() {
             c.app.check_address(&l.address).await?;
         }

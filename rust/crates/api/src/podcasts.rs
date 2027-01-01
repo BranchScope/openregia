@@ -200,6 +200,9 @@ async fn sound(c: Ctx, p: Podcast) -> Answer {
         if l.is_some_and(|l| l.quota_bytes > 0 && l.used_bytes + size > l.quota_bytes) {
             return Err(bad("no_space_left_the_podcast_storage"));
         }
+        if !c.app.fits(&c.st, size).await {
+            return Err(bad("no_space_left_the_station_has"));
+        }
         let d = c.app.driver(p.storage_id).await?;
         let to = episode_path(p.id, e.id, &name);
         d.put(&to, &tmp).await?;

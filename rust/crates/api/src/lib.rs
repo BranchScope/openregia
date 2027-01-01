@@ -65,7 +65,10 @@ use bytes::Bytes;
 use data::{Station, User};
 use futures_util::FutureExt;
 use futures_util::future::BoxFuture;
-use http::header::{AUTHORIZATION, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HOST, HeaderName, HeaderValue, ORIGIN, USER_AGENT};
+use http::header::{
+    ACCESS_CONTROL_ALLOW_ORIGIN, AUTHORIZATION, CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HOST, HeaderName, HeaderValue, ORIGIN,
+    USER_AGENT,
+};
 use http::{HeaderMap, StatusCode};
 use http_body_util::combinators::UnsyncBoxBody;
 use http_body_util::{BodyExt, Full};
@@ -203,13 +206,10 @@ impl Table {
             p if p.starts_with("/api/me") || p.starts_with("/api/auth") => "my_account",
             _ => "system",
         };
-        self.routes.push(Route {
-            method,
-            path: path.into(),
-            access: access.into(),
-            summary: if summary.is_empty() { String::new() } else { note(summary, &[]) },
-            group: note(group, &[]),
-        });
+        // Without a text it is for the programs of OpenRegia and for the services that call it: the list is for people.
+        if !summary.is_empty() {
+            self.routes.push(Route { method, path: path.into(), access: access.into(), summary: note(summary, &[]), group: note(group, &[]) });
+        }
         self.router.add(method, path, (access.into(), Arc::new(move |c| h(c).boxed())));
     }
 }
@@ -430,10 +430,16 @@ impl Server {
         let me = self.clone();
         let work = async move {
             let done = AssertUnwindSafe(me.serve(c, &access, h)).catch_unwind().await;
-            match done {
-                Ok(r) => r.unwrap_or_else(|f| me.fail(f, &lang, &path)),
-                Err(_) => me.fail(Fault { code: 500, why: Error::Other("panic".into()), tag: "".into() }, &lang, &path),
+            let f = match done {
+                Ok(Ok(r)) => return r,
+                Ok(Err(f)) => f,
+                Err(_) => Fault { code: 500, why: Error::Other("panic".into()), tag: "".into() },
+            };
+            let mut r = me.fail(f, &lang, &path);
+            if path.starts_with("/api/public/") {
+                r.headers_mut().insert(ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*")); // the pages of other sites read the reason too
             }
+            r
         };
         if reads {
             return work.await;

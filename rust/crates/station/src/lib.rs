@@ -7,7 +7,7 @@ mod fmp4;
 mod frame;
 mod hls;
 mod icy;
-mod limits;
+pub mod limits;
 mod live;
 mod master;
 mod mount;
@@ -141,6 +141,10 @@ impl Station {
         }
         self.master.keep(keep);
         self.crowd.limit.store(new.bandwidth * 125, Ordering::Relaxed);
+        if (old.cores, old.memory) != (new.cores, new.memory) {
+            limits::stay(limits::Cores::some(new.cores, new.station as usize).as_ref());
+            limits::memory(new.memory);
+        }
         let mut gone = vec![];
         {
             let mut mounts = self.mounts.write().unwrap();

@@ -161,6 +161,10 @@ export interface Station {
   pronunciations: Pronunciation[] | null
   history_items: number
   max_listeners: number
+  /** What it may take. 0: no limit. */
+  limits: StationLimits
+  /** Of its own: its page is the first one there. */
+  domain: string
   broadcast: Broadcast
   branding: Branding
   recommend: Recommend
@@ -171,6 +175,16 @@ export interface Station {
   fallback_path: string
   needs_restart: boolean
   is_running: boolean
+}
+
+export interface StationLimits {
+  space_gb: number
+  bandwidth: number // Mbit/s
+  bitrate: number
+  mounts: number
+  cores: number
+  memory: number // MB
+  no_lives: boolean
 }
 
 export interface Song {

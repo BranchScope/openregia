@@ -23,15 +23,15 @@ docker start $N-pebble >/dev/null
 docker run -d --name $N-mail --network $N --network-alias mail -v $N-tls:/tls:ro -e MP_SMTP_TLS_CERT=/tls/mail.pem -e MP_SMTP_TLS_KEY=/tls/mail.key -e MP_SMTP_REQUIRE_STARTTLS=1 -e MP_SMTP_AUTH="radio:letters" axllent/mailpit >/dev/null
 docker run -d --name $N-db --network $N -e POSTGRES_USER=openregia -e POSTGRES_PASSWORD=openregia -e POSTGRES_DB=openregia postgres:17-alpine >/dev/null
 # The domain leads straight to the program, without nginx in between: it takes port 80.
-docker run -d --init --cpus 2 --user 100:101 --name $N-app --network $N --network-alias radio.example.test -e SETUP_CODE=off -e DOMAIN=radio.example.test -e HTTP_ADDR=:80 -e HTTPS_ADDR=:443 -e ACME_DIRECTORY=https://pebble:14000/dir -e SSL_CERT_FILE=/tls/trust.pem \
+docker run -d --init --cpus 2 --user 100:101 --name $N-app --network $N --network-alias radio.example.test --network-alias guest.example.test -e SETUP_CODE=off -e DOMAIN=radio.example.test -e HTTP_ADDR=:80 -e HTTPS_ADDR=:443 -e ACME_DIRECTORY=https://pebble:14000/dir -e SSL_CERT_FILE=/tls/trust.pem \
 	-e "DATABASE_URL=postgres://openregia:openregia@$N-db:5432/openregia?sslmode=disable" -v $N-tls:/tls:ro -v "${BIN:-omega-ci-bin}:/app:ro" -v "$W/frontend/dist:/app-web:ro" -e WEB_DIR=/app-web -v "$W/locales:/app-locales:ro" -e LOCALES_DIR=/app-locales \
 	--entrypoint /app/openregia omega-base serve >/dev/null
 docker run --rm -i --network $N --name $N-tool -v $N-tls:/tls:ro -v "$W/backend/livetest:/t:ro" -e PYTHONPATH=/t -e PYTHONDONTWRITEBYTECODE=1 -e ADMIN_PASS="$(head -c 12 /dev/urandom | od -An -tx1 | tr -d ' \n')" omega-tool python3 -u - $N-app <<'P'
 import sys, time, ssl, socket, json, urllib.request
 sys.argv=["x"]+sys.argv[1:]; import lib; from lib import *
 H="radio.example.test"; way="http"; loose=ssl.create_default_context(); loose.check_hostname=False; loose.verify_mode=ssl.CERT_NONE
-def call(m,p,b=None,ck=""):
-    r=urllib.request.Request(f"{way}://{H}{p}",json.dumps(b).encode() if b is not None else None,{"X-OpenRegia":"1","Content-Type":"application/json","Cookie":ck},method=m)
+def call(m,p,b=None,ck="",at=H):
+    r=urllib.request.Request(f"{way}://{at}{p}",json.dumps(b).encode() if b is not None else None,{"X-OpenRegia":"1","Content-Type":"application/json","Cookie":ck},method=m)
     try: a=urllib.request.urlopen(r,timeout=20,context=loose)
     except urllib.error.HTTPError as e: return e.code,e.read().decode(),""
     return a.status,a.read().decode(),(a.headers.get("Set-Cookie") or "").split(";")[0]
@@ -44,10 +44,16 @@ def wait(f,t=90):
         time.sleep(1)
 wait(lambda: call("GET","/healthz")[0]==200); PWD=os.environ["ADMIN_PASS"]
 s=call("POST","/api/setup",{"name":"A","email":"admin@example.test","password":PWD,"demo":False}); ck=s[2]
-def shown(port=443):
-    with socket.create_connection((H,port),5) as c, loose.wrap_socket(c,server_hostname=H) as t: d=t.getpeercert(True)
+def shown(at=H,port=443):
+    with socket.create_connection((at,port),5) as c, loose.wrap_socket(c,server_hostname=at) as t: d=t.getpeercert(True)
     p=ssl.DER_cert_to_PEM_cert(d); open("/tmp/c.pem","w").write(p); return subprocess.run(["openssl","x509","-in","/tmp/c.pem","-noout","-issuer","-ext","subjectAltName"],capture_output=True,text=True).stdout
 c=wait(shown); check("the certificate arrives by itself",c and H in c and "Pebble" in c,c); way="https"
+# A station with a domain of its own.
+G="guest.example.test"; n=json.loads(call("GET","/api/stations",ck=ck)[1]); n=n[0]["id"] if n else json.loads(call("POST","/api/stations",{"name":"Guest","short_name":"guest"},ck)[1])["id"]
+r=call("PUT",f"/api/stations/{n}",{"domain":G,"short_name":"guest"},ck); check("a station takes a domain",r[0]==200,r)
+c=wait(lambda: shown(G)); check("its certificate arrives too",c and G in c and H not in c and "Pebble" in c,c); check("the one of the server is still its own",H in shown() and G not in shown(),shown())
+p=call("GET","/",at=G); check("there its page is the first one",p[0]==200 and '"/public/guest"' in p[1],p[1][:200])
+k=http.client.HTTPConnection(G,80,timeout=10); k.request("GET","/x?y=1"); a=k.getresponse(); check("who comes without HTTPS goes to the same address with it",a.status==308 and a.getheader("Location")==f"https://{G}/x?y=1",(a.status,a.getheader("Location")))
 st=json.loads(call("GET","/api/settings",ck=ck)[1]); st.update({"smtp_host":"mail","smtp_port":1025,"smtp_secure":True,"smtp_user":"radio","smtp_password":"wrong","smtp_from":"radio@example.test","smtp_from_name":"Radio Però"}); r=call("PUT","/api/settings",st,ck); check("settings",r[0]==200,r)
 r=call("POST","/api/settings/test-email",{"to":"who@example.test"},ck); check("a wrong password is told",r[0]==400 and "535" in r[1],r)
 st["smtp_password"]="letters"; call("PUT","/api/settings",st,ck); r=call("POST","/api/settings/test-email",{"to":"Who <who@example.test>"},ck); check("a letter leaves, encrypted",r[0]==200,r)

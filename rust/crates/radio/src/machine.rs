@@ -70,9 +70,9 @@ pub fn cores() -> i64 {
 }
 
 /// Bytes free for us, and in all.
-pub fn disk(p: &Path) -> Option<(u64, u64)> {
+pub fn disk(p: &Path) -> Option<(u64, u64, u64)> {
     let s = rustix::fs::statvfs(p).ok()?;
-    Some((s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize))
+    Some((s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize, s.f_blocks.saturating_sub(s.f_bfree) * s.f_frsize))
 }
 
 impl Machine {

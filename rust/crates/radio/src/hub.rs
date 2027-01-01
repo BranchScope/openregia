@@ -213,6 +213,9 @@ impl App {
         if st.max_listeners > 0 && self.crowd(station).total >= st.max_listeners {
             refuse!("the_station_has_reached_its_maximum");
         }
+        if !e.has_bandwidth() {
+            refuse!("the_station_has_reached_its_maximum");
+        }
         Ok(())
     }
 

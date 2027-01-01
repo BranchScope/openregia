@@ -1,4 +1,4 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence"""
 from lib import *
 c=admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
@@ -18,6 +18,65 @@ if part=="keys":
     t=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime(time.time()+3)); short=key(None,t)[1]["secret"]; check("a key with an end works",ask(short,"GET","/api/users")==200); time.sleep(4)
     r=ask(short,"GET","/api/users",whole=True); check("and then no more",r[0]==401 and "expired" in json.dumps(r[1]),r)
     for x in c.get("/api/me/keys"): c.delete(f"/api/me/keys/{x['id']}")
+    done()
+elif part=="fence": # a station with limits, in somebody else's hands
+    import uuid
+    for x in c.get("/api/stations"):
+        if x["short_name"]=="guest": c.delete(f"/api/stations/{x['id']}?confirm=guest&files=1")
+    for x in c.get("/api/roles"):
+        if "Guest radio" in x["name"]: c.delete(f"/api/roles/{x['id']}")
+    for x in c.get("/api/users"):
+        if x["email"].endswith("@radio.example"): c.delete(f"/api/users/{x['id']}")
+    st=c.post("/api/stations",{"name":"Guest radio","short_name":"guest"}); G=f"/api/stations/{st['id']}"; check("another station",c.status in (200,201),st)
+    c.put("/api/settings",{"base_url":f"http://{HOST}:8080"})
+    def sound(secs,name,kbps=128):
+        subprocess.run(["ffmpeg","-y","-v","error","-f","lavfi","-i",f"sine=frequency=500:duration={secs}","-b:a",f"{kbps}k","-metadata",f"title={name}","/tmp/g.mp3"],check=True); return open("/tmp/g.mp3","rb").read()
+    def up(who,b,name): r=who.req("POST",G+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":name,"dir":""}),raw=b); return who.status,r
+    def wait(f,t=30):
+        e=time.time()+t
+        while time.time()<e:
+            v=f()
+            if v: return v
+            time.sleep(.4)
+        return f()
+    # In somebody else's hands.
+    r=c.post(G+"/give",{"name":"Gina","email":"gina@radio.example"}); check("the station is given away",c.status==200 and r["new"] and "/recover?token=" in r["link"],r)
+    g=C(); g.post("/api/auth/reset",{"token":r["link"].split("token=")[1],"password":PW+"g"}); check("the link chooses a password",g.status==200,g.status); g.post("/api/auth/login",{"email":"gina@radio.example","password":PW+"g"})
+    m=g.get("/api/me"); check("they see that station and nothing else",[x["short_name"] for x in g.get("/api/stations")]==["guest"] and m["global"]==[] and not m["user"]["is_admin"],m)
+    check("they manage it",g.get(G+"/streamers")==[] and g.put(G,{"description":"Mine"})["description"]=="Mine"); g.get(S+"/media"); check("the others stay closed",g.status in (403,404),g.status); g.get("/api/users"); check("and the people too",g.status==403)
+    r=c.post(G+"/give",{"name":"Ugo","email":"ugo@radio.example"}); rs=[x for x in c.get("/api/roles") if "Guest radio" in x["name"]]; check("for a second person the role is the same",len(rs)==1,rs)
+    r=c.post(G+"/give",{"name":"Gina","email":"gina@radio.example"}); check("who has an account signs in as always",c.status==200 and not r["new"] and r["link"].endswith("/login"),r)
+    g.post(G+"/give",{"name":"Eve","email":"eve@radio.example"}); check("they cannot give it to others",g.status==403)
+    # The limits.
+    lim=lambda **k: c.put(G,{"limits":{"space_gb":0,"bandwidth":0,"bitrate":0,"mounts":0,"cores":0,"memory":0,"no_lives":False,**k}})
+    r=lim(cores=1,memory=10); check("a limit that makes no sense is put right",r["limits"]["memory"]==256 and r["limits"]["cores"]==1,r["limits"])
+    r=g.put(G,{"limits":{"space_gb":99},"domain":"mine.example.com","max_listeners":9}); check("who manages it does not move them",r["limits"]["cores"]==1 and r["limits"]["space_gb"]==0 and r["domain"]=="" and r["max_listeners"]==0,r)
+    t=g.get(G+"/limits"); check("but sees what is taken",g.status==200 and t["now"]["space"]==0 and t["now"]["mounts"]>0 and t["limits"]["cores"]==1,t)
+    b=sound(20,"One"); n=len(b); check("a track goes in",up(g,b,"one.mp3")[0]==200); wait(lambda: g.get(G+"/limits")["now"]["space"]>=n*.9); t=g.get(G+"/limits")["now"]; check("and it is counted",abs(t["space"]-n)<9000,(t,n))
+    lim(space_gb=(n*1.5)/2**30); s,r=up(g,sound(20,"Two"),"two.mp3"); check("no room for another one",s==400 and "limit" in json.dumps(r),(s,r)); lim(); check("with room it goes in",up(g,sound(20,"Two"),"two.mp3")[0]==200)
+    check("on air",wait(lambda: (g.get("/api/public/guest/nowplaying") or {}).get("now"),40))
+    lim(bitrate=96); r=g.post(G+"/mounts",{"name":"high.mp3","format":"mp3","bitrate":192}); check("no address above the highest quality",g.status==400 and "96" in json.dumps(r),r); g.post(G+"/mounts",{"name":"lossless.flac","format":"flac"}); check("nor without loss",g.status==400)
+    def listen(secs,path="/listen/guest/radio.mp3"):
+        k=http.client.HTTPConnection(HOST,8080,timeout=20); k.request("GET",path,headers={"User-Agent":"VLC/3.0"}); a=k.getresponse(); got=b""; e=time.time()+secs
+        while a.status==200 and time.time()<e: got+=a.read(2048)
+        def shut(): a.close(); k.close() # the answer holds the connection too
+        return shut,a.status,got
+    time.sleep(2); k,s,b=listen(5); open("/tmp/h.mp3","wb").write(b[-40000:]); k()
+    rate=subprocess.run(["ffprobe","-v","error","-show_entries","stream=bit_rate","-of","csv=p=0","/tmp/h.mp3"],capture_output=True,text=True).stdout.strip(); check("what was there already comes down to it",s==200 and rate.startswith("96"),(s,rate,len(b)))
+    now_=g.get(G+"/limits")["now"]["mounts"]; lim(mounts=now_); r=g.post(G+"/mounts",{"name":"more.mp3","format":"mp3","bitrate":64}); check("no more addresses than it may have",g.status==400 and str(now_) in json.dumps(r),r)
+    lim(no_lives=True); live={"name":"TV","platform":"custom","address":"rtmp://openregia-ci-tool:1951/live","key":"k","is_enabled":True}; r=g.post(G+"/lives",live); check("no live videos",g.status==400,r); lim(); r=g.post(G+"/lives",{**live,"is_enabled":False}); check("without the limit they can be set up",g.status==201,r)
+    lim(bandwidth=1); wait(lambda: g.get(G+"/limits")["now"]["listeners"]==0); rate=next(x for x in g.get(G+"/mounts") if x["is_default"])["bitrate"]; fit=1000//rate; hold=[listen(.3) for _ in range(fit+2)]; check("so many people fit in the bandwidth, and no more",[h[1] for h in hold]==[200]*fit+[403]*2,(rate,[h[1] for h in hold],g.get(G+"/limits")["now"])); [h[0]() for h in hold]; lim()
+    wait(lambda: g.get(G+"/limits")["now"]["listeners"]==0); before=g.get("/api/public/guest/nowplaying")["now"]
+    lim(cores=1,memory=300); k,s,b=listen(6); k(); check("with one processor and little memory it still plays",s==200 and len(b)>60000,(s,len(b))); t=g.get(G+"/limits")["now"]; check("its memory is known, and below the limit",0<t["memory"]<300,t)
+    # An address of its own.
+    r=c.put(G,{"domain":"not a domain"}); check("a domain that is not one",c.status==400,r); r=c.put(G,{"domain":"Guest.Example.com"}); check("its own domain",c.status==200 and r["domain"]=="guest.example.com",r); r=c.put(S,{"domain":"guest.example.com"}); check("no two stations at the same one",c.status==400,r)
+    o=C(); page=o.get("/",headers={"Host":"guest.example.com"}).decode(); check("there its page is the first one",'"/public/guest"' in page,page[:300]); check("and the programs know",o.get("/api/status",headers={"Host":"guest.example.com:8080"})["home_station"]=="guest")
+    page=C().get("/").decode(); check("elsewhere nothing changes",'"/public/guest"' not in page); u=c.get("/api/public/guest/nowplaying")["public_url"]; check("its links use it",u=="http://guest.example.com/",u)
+    c.delete(f"{G}?confirm=guest&files=1"); check("the station goes away",c.status==200)
+    for x in c.get("/api/users"):
+        if x["email"].endswith("@radio.example"): c.delete(f"/api/users/{x['id']}")
+    for x in c.get("/api/roles"):
+        if "Guest radio" in x["name"]: c.delete(f"/api/roles/{x['id']}")
     done()
 elif part=="ways": # a make-believe service on this computer: it says whatever the test wants it to say
     import base64, hashlib, hmac, http.server, threading

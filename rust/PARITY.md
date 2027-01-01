@@ -11,7 +11,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 
 | Function | State | Proof |
 |---|---|---|
-| The addresses of the API, their permissions and descriptions | yes | `/api/openapi.json` of 1.10.2 and of this server, compared: the same 459 |
+| The addresses of the API, their permissions and descriptions | yes | `livetest/same/run.sh`: 860 questions to 1.10.3 and to this server, on copies of the same radio. The same addresses, answers, refusals and headers |
 | Levels, rates, Fourier, FLV | yes | `base` |
 | Texts in every language, plurals, times | yes | `base::i18n`, t15, `scripts/locales.mjs` reads the Rust code too |
 | Weekly schedule, across midnight and daylight saving | yes | `base::schedule` |
@@ -19,7 +19,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | A database of any version is brought up to date | yes | `livetest/migrate/run.sh`, from 1.0.0 on |
 | A backup before the first start on a radio of 1.x | yes | the same |
 | Back to the version of before | yes | the same: directly from 1.8 on, with that backup before |
-| The update with `openregia.sh` and with the button | written | `livetest/migrate/script.sh` |
+| The update with `openregia.sh` and with the button | yes | `livetest/migrate/script.sh` |
 | Secrets sealed with the key of 1.x, recovery code, password | yes | `vault`, t49, `livetest/migrate/run.sh` |
 | Encrypted backups (age, post-quantum) | yes | `vault`, t49 |
 | Storage: this disk, S3, SFTP, second copy, local copies | yes | `store`, `store/tests/real.rs` with OpenSSH and SeaweedFS, t7, t8, t9, t17 |
@@ -110,3 +110,12 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Bots in Rust: voices, simple and natural | yes | t48, t69, `crates/bots` |
 | Bots in Rust: calls of Discord | written | `discord::tests`, with a make-believe Discord and the real library of the voice; not with a real account yet |
 | Bots in Rust: calls of Telegram, sound and video | written | `telegram::tests`, with a make-believe Telegram that speaks its language and a call that receives the packets; not with a real account yet |
+
+## Only in 2.0
+
+| Function | State | Proof |
+|---|---|---|
+| API keys with chosen permissions, chosen stations and an end | yes | `livetest/new.py keys`, `radio::auth` |
+| Signing in with Google, Keycloak, Authentik and whatever speaks OpenID Connect | yes | `livetest/new.py ways`, with a make-believe service; not with a real account of Google yet |
+| A fence around each station: processors, memory, bandwidth, space, quality, addresses, live videos | yes | `livetest/new.py fence`, `station::limits` |
+| A station given to somebody, with a domain of its own | yes | the same. Its certificate: `livetest/outside.sh` |

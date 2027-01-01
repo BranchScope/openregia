@@ -272,7 +272,7 @@ impl Engine {
                 timezone: st.timezone.clone(),
             },
             online: on,
-            public_url: app.url(&format!("/{}", st.short_name)),
+            public_url: app.page_of(&st),
             time: Time::now(),
             ..Default::default()
         };

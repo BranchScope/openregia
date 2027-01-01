@@ -24,6 +24,9 @@ pub struct Config {
     pub live_reserve: f64,
     /// What the listeners may take together, in kbps. 0: no limit.
     pub bandwidth: u64,
+    /// How many processors it may use, and how many MB. 0: no limit of its own.
+    pub cores: usize,
+    pub memory: u64,
     pub agent: String,
 }
 

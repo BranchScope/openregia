@@ -1,7 +1,7 @@
 //! The files of the interface; any other address opens the application.
 
 use crate::rules::{ANY_SCRIPT, page_rules};
-use crate::{Answer, Ctx, Response, Server, auth, plain, public, send};
+use crate::{Answer, Ctx, Response, Server, auth, host, plain, public, send};
 use data::Show;
 use http::HeaderMap;
 use http::header::*;
@@ -62,7 +62,10 @@ impl Server {
         if let [station, "podcast", id, "feed"] = seg[..] {
             return self.feed(h, station, id, secure).await;
         }
-        let st = if seg[0].is_empty() && app.settings().main_home { self.main_station() } else { self.station_by_name(seg[0]) };
+        let st = match seg[0] {
+            "" => app.station_at(host(h)).or_else(|| self.main_station().filter(|_| app.settings().main_home)),
+            name => self.station_by_name(name),
+        };
         // The studio can be installed on a phone, as the page of the station can.
         let desk = seg.len() == 2 && seg[1] == "dj";
         let mut rules = None;
@@ -105,7 +108,7 @@ impl Server {
             if st.enable_public_page && st.is_enabled && !desk {
                 // What the page would ask first: see first.ts. It comes before the script of index.html, which reads it.
                 let mut first = Map::new();
-                first.insert("/status".into(), auth::about(self));
+                first.insert("/status".into(), auth::about(self, host(h)));
                 first.insert(format!("/public/{}", st.short_name), public::station_page(self, &st).await.unwrap_or_default());
                 page = page.replacen("<head>", &format!("<head><script type=\"application/json\" id=\"openregia-first\">{}</script>", inside(&Value::Object(first))), 1);
             }

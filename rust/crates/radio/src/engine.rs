@@ -284,7 +284,7 @@ impl Engine {
         let (db, st) = (&self.app.db, self.st());
         let b = &st.broadcast;
         let sleeps = |format: &str| b.encode_on_demand && matches!(format, "mp3" | "aac" | "aacplus");
-        let kbps = |n: i64| n.clamp(0, 2000) as u32;
+        let kbps = |n: i64| self.most(n).clamp(0, 2000) as u32;
         let mounts = self.mounts();
         let hls: Vec<HlsStream> = if st.enable_hls { db.all("WHERE station_id = $1 ORDER BY bitrate", &[&self.id]).await? } else { vec![] };
         let relays: Vec<Relay> = if self.app.cfg.trial { vec![] } else { db.all("WHERE station_id = $1 ORDER BY id", &[&self.id]).await? };
@@ -355,7 +355,10 @@ impl Engine {
             }),
             reserve: b.listen_buffer,
             live_reserve: b.dj_buffer.max(0.5),
-            bandwidth: 0,
+            // Nobody is let in beyond the limit. This is the wall behind it, with some room for who has just come in.
+            bandwidth: st.limits.bandwidth.max(0) as u64 * 1250,
+            cores: st.limits.cores.max(0) as usize,
+            memory: st.limits.memory.max(0) as u64,
             agent: format!("OpenRegia/{}", crate::VERSION),
         })
     }

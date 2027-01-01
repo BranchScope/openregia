@@ -168,7 +168,7 @@ impl App {
     fn check_machine(&self) -> Vec<Check> {
         let mut out = vec![];
         let small = || plain("lower_the_quality_of_the_video_or_get_a_bigger_server");
-        if let Some((free, total)) = machine::disk(&self.cfg.data) {
+        if let Some((free, total, _)) = machine::disk(&self.cfg.data) {
             let title = note("n_gb_free_on_the_disk", &[("free", &gb(free)), ("total", &gb(total))]);
             let bad = |level| Check::new(level, title.clone(), plain("when_the_disk_is_full_everything_stops"), "/system/status", "server_status");
             out.push(match free {

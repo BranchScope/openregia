@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, ExternalLink, Headphones, MoreVertical, Plus, Radio, Star, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, Gift, Headphones, MoreVertical, Plus, Radio, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -8,6 +8,7 @@ import { songLabel } from '@/lib/format'
 import { useMe, useStatus } from '@/lib/station'
 import type { NowPlaying, Station } from '@/lib/types'
 import { Art, Checkbox, Empty, ErrorBox, Field, FormDialog, Input, Loading, Menu, Page, Panel, Tag, Textarea, btn, confirm, toast, useForm } from '@/ui'
+import { Give } from './limits'
 
 type Row = Station & { nowplaying: NowPlaying }
 export const slug = (s: string) =>
@@ -25,6 +26,7 @@ export function Stations() {
   const [create, setCreate] = useState(false)
   const [clone, setClone] = useState<Row | null>(null)
   const admin = me.global.includes('stations')
+  const [give, setGive] = useState<Row | null>(null)
   const settings = me.global.includes('settings')
   const main = useStatus().data?.main_station
   const setMain = (id: number) => api.put('/settings', { main_station_id: id }).then(() => qc.invalidateQueries({ queryKey: ['status'] }))
@@ -118,6 +120,7 @@ export function Stations() {
                       items={[
                         ...(settings ? [{ label: main === s.id ? t('no_longer_the_main_station') : t('make_it_the_main_station'), icon: <Star />, onClick: () => void setMain(main === s.id ? 0 : s.id) }] : []),
                         { label: t('duplicate'), icon: <Copy />, onClick: () => setClone(s) },
+                        me.global.includes('users') && { label: t('give_it_to_somebody'), icon: <Gift />, onClick: () => setGive(s) },
                         { label: t('delete'), icon: <Trash2 />, danger: true, onClick: () => void remove(s) },
                       ]}
                     />
@@ -130,6 +133,7 @@ export function Stations() {
       )}
       {create && <Create onClose={() => setCreate(false)} />}
       {clone && <Clone s={clone} onClose={() => setClone(null)} />}
+      {give && <Give id={give.id} name={give.name} onClose={() => setGive(null)} />}
     </Page>
   )
 }

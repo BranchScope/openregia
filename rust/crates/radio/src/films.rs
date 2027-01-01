@@ -89,7 +89,7 @@ impl Engine {
         if !self.st().video.keep_shows {
             return;
         }
-        if crate::machine::disk(&self.app.cfg.data).is_some_and(|(free, _)| free < ROOM) {
+        if crate::machine::disk(&self.app.cfg.data).is_some_and(|(free, ..)| free < ROOM) {
             tracing::warn!(station = self.id, "video of the show not kept: the disk is almost full");
             return;
         }

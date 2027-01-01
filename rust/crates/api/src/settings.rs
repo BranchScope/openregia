@@ -175,7 +175,7 @@ async fn save_field(c: &Ctx, mut f: CustomField) -> Answer {
 
 async fn activity(c: Ctx) -> Answer {
     let q = c.q("q");
-    let like = radio::like(&q.to_lowercase());
+    let like = format!("%{}%", radio::like(&q.to_lowercase()));
     let which = "WHERE ($1 = '' OR lower(user_name) LIKE $2 OR lower(target) LIKE $2 OR lower(class) LIKE $2)";
     let total = c.app.db.count::<AuditLog>(which, &[&q, &like]).await?;
     let (limit, from) = (c.q_int("limit", 50, 200), c.q_int("offset", 0, 1 << 30));

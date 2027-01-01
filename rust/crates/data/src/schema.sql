@@ -844,6 +844,8 @@ CREATE TABLE stations (
     host jsonb,
     chart jsonb,
     pronunciations jsonb,
+    limits jsonb,
+    domain text DEFAULT '',
     media_storage_id bigint,
     recordings_storage_id bigint,
     podcasts_storage_id bigint,

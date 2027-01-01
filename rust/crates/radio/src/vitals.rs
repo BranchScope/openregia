@@ -477,7 +477,7 @@ impl App {
 
     /// The ones to show now.
     pub fn warnings(&self) -> Vec<Warning> {
-        let (free, total) = disk(&self.cfg.data).unwrap_or_default();
+        let (free, total, _) = disk(&self.cfg.data).unwrap_or_default();
         let mut out = {
             let v = self.vitals.0.lock().unwrap();
             troubles(&v.last, v.work.video, free, total)
@@ -541,7 +541,7 @@ impl App {
             one(&mut b, "machine_memory_used_bytes", "gauge", "Memory in use on the machine.", all.saturating_sub(*free) as f64);
             one(&mut b, "machine_memory_bytes", "gauge", "Memory of the machine.", *all as f64);
         }
-        if let Some((free, total)) = disk(&self.cfg.data) {
+        if let Some((free, total, _)) = disk(&self.cfg.data) {
             one(&mut b, "disk_free_bytes", "gauge", "Free space where OpenRegia keeps its files.", free as f64);
             one(&mut b, "disk_bytes", "gauge", "Space where OpenRegia keeps its files.", total as f64);
         }

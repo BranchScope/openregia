@@ -26,6 +26,12 @@ pub fn routes(r: &mut Table) {
     r.on("POST", &at("/branding/{kind}"), "station:profile", "upload_a_logo_background_or_default", upload_brand);
     r.on("DELETE", &at("/branding/{kind}"), "station:profile", "remove_an_image", remove_brand);
     r.on("POST", &at("/pictures"), "station:profile", "upload_a_picture_for_a_theme", upload_picture);
+    r.on("GET", &at("/limits"), "station:profile", "what_the_station_takes_and_may_take", |c| async move {
+        let now = c.app.engine(c.st.id).taken().await?;
+        let cert = if c.st.domain.is_empty() { None } else { c.app.cert_of(&c.st.domain) };
+        c.json(&json!({"now": now, "max_listeners": c.st.max_listeners, "limits": c.st.limits, "cert": cert.as_deref(), "cores": radio::cores(), "most_memory": c.cfg().station_memory, "own_https": !c.app.settings().https_domain.is_empty()}))
+    });
+    r.on("POST", &at("/give"), "global:users", "give_the_station_to_somebody", crate::users::give);
     r.on("GET", &at("/calendar"), "station:view", "schedule_for_a_range_of_dates", station_calendar);
 }
 
@@ -33,6 +39,9 @@ pub fn routes(r: &mut Table) {
 pub fn view(st: &Station, e: &Arc<Engine>) -> Station {
     Station { is_running: e.running(), needs_restart: false, ..st.clone() }
 }
+
+/// MB: with less, a station with a few addresses would not even start.
+const LEAST_MEMORY: i64 = 256;
 
 fn one_of(s: &str, l: &[&str]) -> bool {
     l.contains(&s)
@@ -98,6 +107,29 @@ fn check(c: &Ctx, old: &Station, st: &mut Station) -> Result<(), Fault> {
     Ok(())
 }
 
+/// Keeps the limits within what makes sense, and refuses a domain that somebody else has.
+async fn check_fence(c: &Ctx, st: &mut Station) -> Result<(), Fault> {
+    let l = &mut st.limits;
+    l.space_gb = if l.space_gb.is_finite() { l.space_gb.clamp(0.0, 1e6) } else { 0.0 };
+    (l.bandwidth, l.mounts, l.cores) = (l.bandwidth.clamp(0, 100_000), l.mounts.clamp(0, 100), l.cores.clamp(0, 1024));
+    l.bitrate = if l.bitrate > 0 { l.bitrate.clamp(32, 320) } else { 0 };
+    l.memory = if l.memory > 0 { l.memory.clamp(LEAST_MEMORY, 1 << 20) } else { 0 };
+    st.max_listeners = st.max_listeners.max(0);
+    st.domain = st.domain.trim().trim_end_matches('.').to_lowercase();
+    if st.domain.is_empty() {
+        return Ok(());
+    }
+    if !crate::settings::is_domain(&st.domain) {
+        return Err(bad("only_write_the_domain_for_example"));
+    }
+    let s = c.app.settings();
+    let main = url::Url::parse(&s.base_url).ok().and_then(|u| u.host_str().map(str::to_string));
+    if st.domain == s.https_domain || Some(&st.domain) == main.as_ref() || c.app.db.count::<Station>("WHERE domain = $1 AND id <> $2", &[&st.domain, &st.id]).await? > 0 {
+        return Err(bad("this_domain_is_already_in_use"));
+    }
+    Ok(())
+}
+
 async fn list(c: Ctx) -> Answer {
     let mut out = vec![];
     for st in c.app.db.all::<Station>("ORDER BY name", &[]).await? {
@@ -129,6 +161,7 @@ async fn create(c: Ctx) -> Answer {
         return Err(bad("give_the_station_a_name"));
     }
     check(&c, &Station::default(), &mut st)?;
+    check_fence(&c, &mut st).await?;
     if !store(&c, st.media_storage_id, STORE_MEDIA).await? {
         st.media_storage_id = 0;
     }
@@ -184,6 +217,7 @@ async fn edit(c: Ctx) -> Answer {
     if !admin {
         // Whoever manages only the profile cannot move the station.
         (st.is_enabled, st.short_name, st.max_listeners) = (old.is_enabled, old.short_name.clone(), old.max_listeners);
+        (st.limits, st.domain) = (old.limits.clone(), old.domain.clone());
         (st.media_storage_id, st.recordings_storage_id, st.podcasts_storage_id) = (old.media_storage_id, old.recordings_storage_id, old.podcasts_storage_id);
     }
     if st.name.trim().is_empty() {
@@ -194,6 +228,9 @@ async fn edit(c: Ctx) -> Answer {
         return Err(bad("unknown_time_zone"));
     }
     check(&c, old, &mut st)?;
+    if admin {
+        check_fence(&c, &mut st).await?;
+    }
     radio::voice::check_host(&mut st.host)?;
     radio::check_chart(&mut st.chart, &old.chart);
     st.pronunciations = radio::voice::check_pronunciations(&st.pronunciations);

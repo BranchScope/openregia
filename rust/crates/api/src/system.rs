@@ -69,8 +69,8 @@ async fn status(c: Ctx) -> Answer {
         "analysis_pending": c.app.jobs.pending(), "work": c.app.work(), "warnings": c.app.warnings(), "mem_used": l.memory, "mem_total": l.total,
         "load": radio::waiting()[0],
     });
-    if let Some((free, total)) = disk(&c.cfg().data) {
-        (v["disk_free"], v["disk_total"], v["disk_used"]) = (free.into(), total.into(), total.saturating_sub(free).into());
+    if let Some((free, total, used)) = disk(&c.cfg().data) {
+        (v["disk_free"], v["disk_total"], v["disk_used"]) = (free.into(), total.into(), used.into());
     }
     let mut l: Vec<Value> = vec![];
     for st in c.app.db.all::<Station>("ORDER BY name", &[]).await? {

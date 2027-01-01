@@ -42,17 +42,20 @@ pub fn page_rules(scripts: &str, secure: bool, embeddable: bool) -> String {
 /// Sends whoever comes without HTTPS to the right address, when the administrator wants it.
 pub fn only_https(app: &App, h: &Parts, secure: bool) -> (Option<(HeaderName, HeaderValue)>, Option<Response>) {
     let s = app.settings();
-    if s.https_domain.is_empty() || !host(h).eq_ignore_ascii_case(&s.https_domain) {
+    // The domain of a station does as the one of the server.
+    let here = radio::bare(host(h));
+    let domain = if here.eq_ignore_ascii_case(&s.https_domain) { s.https_domain.clone() } else { app.station_at(here).map(|s| s.domain.clone()).unwrap_or_default() };
+    if s.https_domain.is_empty() || domain.is_empty() {
         return (None, None);
     }
     let rule = |v: &'static str| (Some((STRICT_TRANSPORT_SECURITY, HeaderValue::from_static(v))), None);
     match secure {
-        true if !s.force_https => rule("max-age=0"),         // whoever changed their mind must be able to come back
-        true if app.cert_ready() => rule("max-age=2592000"), // as long as a certificate has left when it is renewed
-        false if s.force_https && app.cert_ready() => {
+        true if !s.force_https => rule("max-age=0"),                  // whoever changed their mind must be able to come back
+        true if app.domain_ready(&domain) => rule("max-age=2592000"), // as long as a certificate has left when it is renewed
+        false if s.force_https && app.domain_ready(&domain) => {
             let mut r = Response::new(empty());
             *r.status_mut() = StatusCode::PERMANENT_REDIRECT;
-            let to = format!("https://{}{}", s.https_domain, h.uri.path_and_query().map_or("/", |p| p.as_str()));
+            let to = format!("https://{domain}{}", h.uri.path_and_query().map_or("/", |p| p.as_str()));
             r.headers_mut().insert(LOCATION, HeaderValue::from_str(&to).unwrap_or(HeaderValue::from_static("/")));
             (None, Some(r))
         }

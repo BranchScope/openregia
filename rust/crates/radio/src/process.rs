@@ -24,6 +24,8 @@ pub const LOG_NAME: &str = "station.log";
 
 pub struct Process {
     out: Outbox,
+    /// Its number, for who looks at how much it takes.
+    id: Option<rustix::process::Pid>,
     waiting: Mutex<Option<HashMap<u32, oneshot::Sender<Letter>>>>, // None: it is gone
     last: AtomicU32,
 }
@@ -31,8 +33,10 @@ pub struct Process {
 impl Process {
     /// Speaks with the process of a station, if there is one in this folder.
     pub fn find(folder: &Path) -> Result<(Arc<Process>, mpsc::UnboundedReceiver<News>)> {
-        let (out, mut inbox) = wire::link(UnixStream::connect(folder.join(station::SOCKET))?)?;
-        let me = Arc::new(Process { out, waiting: Mutex::new(Some(HashMap::new())), last: AtomicU32::new(0) });
+        let socket = UnixStream::connect(folder.join(station::SOCKET))?;
+        let id = rustix::net::sockopt::socket_peercred(&socket).ok().map(|c| c.pid);
+        let (out, mut inbox) = wire::link(socket)?;
+        let me = Arc::new(Process { out, id, waiting: Mutex::new(Some(HashMap::new())), last: AtomicU32::new(0) });
         let (tx, rx) = mpsc::unbounded_channel();
         let it = me.clone();
         std::thread::Builder::new().name("station".into()).stack_size(256 << 10).spawn(move || {
@@ -75,6 +79,14 @@ impl Process {
             .stderr(log)
             .process_group(0)
             .spawn()?)
+    }
+
+    /// The memory that it holds, in MB.
+    pub fn memory(&self) -> i64 {
+        let Some(id) = self.id else { return 0 };
+        let all = std::fs::read_to_string(format!("/proc/{}/status", id.as_raw_nonzero())).unwrap_or_default();
+        let kb = all.lines().find_map(|l| l.strip_prefix("VmRSS:")?.split_whitespace().next()?.parse::<i64>().ok());
+        kb.unwrap_or(0) / 1024
     }
 
     pub fn order(&self, o: &Order) -> bool {

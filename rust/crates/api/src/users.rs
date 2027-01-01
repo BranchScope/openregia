@@ -2,8 +2,9 @@
 
 use crate::auth::email;
 use crate::{Answer, Ctx, Fault, Table, bad, denied};
-use data::{Db, Role, RolePermission, User};
-use radio::{Error, GLOBAL_ACTIONS, STATION_ACTIONS, can_global, can_station, covers, hash_password, is_super, said, valid_password};
+use base::{Time, i18n};
+use data::{Db, Identity, LoginToken, Role, RolePermission, User};
+use radio::{Error, GLOBAL_ACTIONS, Noted, STATION_ACTIONS, can_global, can_station, covers, hash_password, hash_token, is_super, said, token, valid_password};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -95,6 +96,74 @@ async fn create(c: Ctx) -> Answer {
     save(&c, &mut u).await?;
     c.audit("create", "user", u.id, &u.email, Default::default()).await;
     c.json(&u)
+}
+
+/// Gives a station to somebody: they can do everything there, and nothing anywhere else. Who is not here yet receives a link to choose a
+/// password.
+pub async fn give(c: Ctx) -> Answer {
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct In {
+        name: String,
+        email: String,
+    }
+    let i: In = c.json_in().await?;
+    let (db, email) = (&c.app.db, email(&i.email)?);
+    let home = c.home();
+    if home.is_empty() {
+        return Err(bad("the_public_address_is_missing"));
+    }
+    // One role for each station, whoever it is given to.
+    let all: Vec<String> = STATION_ACTIONS.iter().map(|a| a.0.to_string()).collect();
+    let fits = |r: &Role| !r.is_super && r.global.is_empty() && matches!(&r.permissions[..], [p] if p.station_id == c.st.id && all.iter().all(|a| p.actions.contains(a)));
+    let found = c.app.roles("ORDER BY id", &[]).await?.into_iter().find(fits);
+    let new = Role {
+        name: c.t("station_manager_of_station", &[("station", c.st.name.clone())]),
+        permissions: vec![RolePermission { station_id: c.st.id, actions: all.clone(), ..Default::default() }],
+        ..Default::default()
+    };
+    let mut role = found.unwrap_or(new);
+    if !covers(c.me(), std::slice::from_ref(&role)) {
+        return Err(denied());
+    }
+    let here = db.one::<User>("WHERE email = $1", &[&email]).await?;
+    let mut u = here.unwrap_or_else(|| User { name: i.name.trim().into(), email, theme: "system".into(), ..Default::default() });
+    let tx = db.begin().await?;
+    if role.id == 0 {
+        let p = std::mem::take(&mut role.permissions);
+        tx.insert(&mut role).await?;
+        for mut p in p {
+            p.role_id = role.id;
+            tx.insert(&mut p).await?;
+        }
+    }
+    if u.id == 0 {
+        tx.insert(&mut u).await?;
+    }
+    tx.run("INSERT INTO user_roles (user_id, role_id) SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM user_roles WHERE user_id = $1 AND role_id = $2)", &[&u.id, &role.id])
+        .await?;
+    // Whoever has a way in already keeps it.
+    let way_in = !u.password_hash.is_empty() || tx.count::<Identity>("WHERE user_id = $1", &[&u.id]).await? > 0;
+    let mut link = format!("{home}/login");
+    if !way_in {
+        let t = token(32);
+        tx.insert(&mut LoginToken { user_id: u.id, hash: hash_token(&t), expires_at: Time::now().plus(7.0 * 86400.0), ..Default::default() }).await?;
+        link = format!("{home}/recover?token={t}");
+    }
+    tx.commit().await?;
+    c.audit("update", "user", u.id, &u.email, Default::default()).await;
+    let s = c.app.settings();
+    let mail = s.mail_ready() && {
+        let lang = i18n::matching(&u.locale).unwrap_or_else(|| s.locale.clone());
+        let what = if way_in { "hi_name_station_is_yours_too" } else { "hi_name_station_is_yours" };
+        let text = i18n::t(&lang, what, &[("name", u.name.clone()), ("station", c.st.name.clone()), ("address", link.clone())]);
+        c.app
+            .send_mail(&[&u.email], &i18n::t(&lang, "station_is_yours", &[("station", c.st.name.clone())]), &text)
+            .await
+            .noted("the letter for whoever gets a station")
+            .is_some()
+    };
+    c.json(&json!({"link": link, "new": !way_in, "mailed": mail}))
 }
 
 async fn edit(c: Ctx) -> Answer {

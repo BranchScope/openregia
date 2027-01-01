@@ -269,7 +269,7 @@ impl Engine {
         let kind = if c.kind.is_empty() { "audio/mpeg".to_string() } else { c.kind };
         let started = c.session.as_ref().map_or(Time::now(), |s| s.started_at);
         let resume = crate::either(&c.after, &st.broadcast.after_live) != "next";
-        let recording = st.broadcast.record_streams;
+        let recording = st.broadcast.record_streams && self.app.fits(&st, 0).await;
         let record = if recording && !c.recorded_elsewhere {
             self.app.cfg.data.join("tmp").join(format!("rec-{}.{}", crate::token(8), ending(&kind))).to_string_lossy().into_owned()
         } else {

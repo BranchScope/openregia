@@ -381,6 +381,7 @@ impl App {
         if l.quota_bytes > 0 && l.used_bytes + size > l.quota_bytes {
             refuse!("no_space_left_the_storage_has");
         }
+        self.fits_in_library(storage, size).await?;
         let d = self.store.get(&l)?;
         // Checked before saving: a file that is not valid is not left in the storage.
         if files::probe(tmp).await.is_err() {

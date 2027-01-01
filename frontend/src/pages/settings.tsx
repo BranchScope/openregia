@@ -11,6 +11,7 @@ import { Art, Button, Checkbox, CopyText, Field, FilePick, IconButton, Input, Lo
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
+import { Limits } from './limits'
 import { ThemePicker } from './themes'
 
 /** Bar that only appears when there are changes to save. */
@@ -271,6 +272,7 @@ export function SettingsPage() {
             </div>
           </Section>
         )}
+        <Limits v={f.v} set={f.set} edit={!!admin} />
       </Sections>
       {f.bar}
     </Page>

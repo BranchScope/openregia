@@ -147,8 +147,9 @@ impl Engine {
             let (state, _) = self.ask::<wire::State>(&Question::Status).await.unwrap_or_default();
             hls.out = hub.hls_out(self.id).kbps;
             for v in db.all::<HlsStream>("WHERE station_id = $1 ORDER BY bitrate", &[&self.id]).await? {
-                let kbps = state.qualities.iter().find(|q| q.0 == v.name).map_or(0, |q| q.1);
-                let online = (kbps > 0 || state.hls_asleep) && status.running;
+                let made = state.qualities.iter().find(|q| q.0 == v.name);
+                let kbps = made.map_or(0, |q| q.1); // nothing in the first seconds: it is counted over some of them
+                let online = (made.is_some() || state.hls_asleep) && status.running;
                 hls.listeners += here(&v.name);
                 audio.push(Audio {
                     kind: "hls",

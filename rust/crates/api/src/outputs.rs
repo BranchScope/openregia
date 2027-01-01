@@ -4,7 +4,7 @@ use crate::auth::valid_url;
 use crate::crud::{Resource, register};
 use crate::{Answer, Ctx, Fault, Table, bad};
 use data::{HlsStream, Mount, Relay, Tx};
-use radio::{either, slug};
+use radio::{either, said, slug};
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Map, json};
@@ -46,6 +46,18 @@ impl Ctx {
     pub async fn reloaded(&self) -> Answer {
         self.engine().reload().await?;
         self.ok()
+    }
+
+    /// Refuses an address that goes beyond what the station may have.
+    async fn allowed(&self, new: bool, kbps: i64) -> Result<(), Fault> {
+        let l = &self.st.limits;
+        if l.bitrate > 0 && kbps > l.bitrate {
+            return Err(said!("this_station_can_have_up_to_kbps", "kbps" = l.bitrate).into());
+        }
+        if new && l.mounts > 0 && self.engine().taken().await?.mounts >= l.mounts {
+            return Err(said!("this_station_can_have_up_to_count", "count" = l.mounts).into());
+        }
+        Ok(())
     }
 
     /// The track that is heard when nothing else can play.
@@ -98,6 +110,7 @@ impl Resource for Mount {
             return Err(bad("unsupported_audio_format"));
         }
         m.bitrate = m.bitrate.clamp(16, 320);
+        c.allowed(m.id == 0, if m.format == "flac" { i64::MAX } else { m.bitrate }).await?;
         for u in [&m.relay_url, &m.custom_url].into_iter().filter(|u| !u.is_empty()) {
             valid_url(u)?;
         }
@@ -156,6 +169,14 @@ async fn quality(c: Ctx) -> Answer {
         return Err(bad("unknown_set_of_qualities"));
     }
     let on = i.hls.unwrap_or(true);
+    if let Some(q) = set {
+        let most = q.steps.iter().filter(|_| on).copied().max().unwrap_or(0).max(q.main);
+        c.allowed(false, most).await?;
+        let (l, n) = (&c.st.limits, 1 + if on { q.steps.len() as i64 } else { 0 });
+        if l.mounts > 0 && n > l.mounts {
+            return Err(said!("this_station_can_have_up_to_count", "count" = l.mounts).into());
+        }
+    }
     let tx = c.app.db.begin().await?;
     if let Some(q) = set {
         radio::apply_quality(&tx, c.st.id, q).await?;
@@ -186,6 +207,7 @@ impl Resource for HlsStream {
             return Err(bad("give_the_quality_a_name"));
         }
         (h.format, h.bitrate) = ("aac".into(), h.bitrate.clamp(24, 320));
+        c.allowed(h.id == 0, h.bitrate).await?;
         if c.app.db.count::<HlsStream>("WHERE station_id = $1 AND name = $2 AND id <> $3", &[&c.st.id, &h.name, &h.id]).await? > 0 {
             return Err(bad("a_quality_with_this_name_already"));
         }

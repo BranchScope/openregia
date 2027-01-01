@@ -62,6 +62,11 @@ pub struct Station {
     pub chart: ChartConfig,
     #[col(json)]
     pub pronunciations: Vec<Pronunciation>,
+    /// What it may take, decided by whoever manages the stations.
+    #[col(json)]
+    pub limits: StationLimits,
+    /// A domain of its own, where its page is the first one.
+    pub domain: String,
 
     pub media_storage_id: i64,
     pub recordings_storage_id: i64,
@@ -80,6 +85,23 @@ pub struct Station {
     pub needs_restart: bool,
     #[col(none)]
     pub is_running: bool,
+}
+
+/// The fence around a station. 0: no limit. The listeners are in `max_listeners`, which 1.x has too.
+#[shape]
+pub struct StationLimits {
+    pub space_gb: f64,
+    /// Mbit/s to all its listeners together.
+    pub bandwidth: i64,
+    /// kbit/s of each address.
+    pub bitrate: i64,
+    /// Addresses and steps of the automatic quality.
+    pub mounts: i64,
+    /// Processors.
+    pub cores: i64,
+    /// MB for its process.
+    pub memory: i64,
+    pub no_lives: bool,
 }
 
 /// How the synthetic voices say a word that they get wrong.

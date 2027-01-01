@@ -185,8 +185,8 @@ impl Engine {
     }
 
     async fn facts(&self) -> Facts {
-        let away = self.app.may_leave().is_ok();
-        Facts { st: self.st(), lives: if away { self.all_lives().await } else { Arc::default() }, calls: if away { self.bots_video().await } else { None } }
+        let (away, st) = (self.app.may_leave().is_ok(), self.st());
+        Facts { lives: if away && !st.limits.no_lives { self.all_lives().await } else { Arc::default() }, calls: if away { self.bots_video().await } else { None }, st }
     }
 
     /// The places that must get the video now.
@@ -284,13 +284,14 @@ impl Engine {
             }
             want
         };
+        let cores = self.cores();
         if !want.is_empty() || watched {
-            self.video_works();
+            station::limits::within(cores.as_ref(), || self.video_works());
         }
         if let Some(v) = self.video() {
             let count = || async { Ok(self.app.db.count::<Computer>("WHERE station_id = $1 AND is_enabled", &[&self.id]).await?) };
             v.expect(self.screen.computers.get(LIVES_KEPT, count).await > 0);
-            v.set(&want, watched);
+            station::limits::within(cores.as_ref(), || v.set(&want, watched));
             self.keep_up(&v);
         }
         let here = f.st.video.on_device() && self.page_here();

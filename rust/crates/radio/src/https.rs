@@ -2,7 +2,7 @@
 //! the finished files; this server uses the same ones on its own ports.
 
 use crate::{App, Noted, Result, other};
-use arc_swap::ArcSwapOption;
+use arc_swap::ArcSwap;
 use base::{Time, note};
 use instant_acme::{Account, AccountCredentials, AuthorizationStatus, ChallengeType, Identifier, LetsEncrypt, NewAccount, NewOrder, OrderStatus, RetryPolicy};
 use rustls::pki_types::pem::PemObject;
@@ -28,27 +28,32 @@ pub struct Cert {
 }
 
 pub struct Https {
-    cert: ArcSwapOption<Cert>,
+    /// How each domain is doing. The first is the one of this server, the others belong to the stations.
+    certs: ArcSwap<Vec<Arc<Cert>>>,
     key: Arc<Shown>,
     answers: Mutex<HashMap<String, String>>, // to the questions of who issues the certificates
     /// Secret answer: whoever gives it when the domain is called is this server.
     probe: String,
 }
 
-/// The certificate shown to whoever comes in with TLS.
+/// The certificates shown to whoever comes in with TLS, by domain.
 #[derive(Debug, Default)]
-struct Shown(ArcSwapOption<(String, Arc<CertifiedKey>)>);
+struct Shown(ArcSwap<Vec<(String, Arc<CertifiedKey>)>>);
 
 impl ResolvesServerCert for Shown {
     fn resolve(&self, h: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
-        let c = self.0.load_full()?;
-        h.server_name().is_none_or(|n| n.eq_ignore_ascii_case(&c.0)).then(|| c.1.clone())
+        let all = self.0.load();
+        let mine = match h.server_name() {
+            Some(n) => all.iter().find(|c| n.eq_ignore_ascii_case(&c.0)),
+            None => all.first(),
+        };
+        mine.map(|c| c.1.clone())
     }
 }
 
 impl Default for Https {
     fn default() -> Https {
-        Https { cert: Default::default(), key: Default::default(), answers: Default::default(), probe: crate::token(16) }
+        Https { certs: Default::default(), key: Default::default(), answers: Default::default(), probe: crate::token(16) }
     }
 }
 
@@ -76,13 +81,37 @@ impl App {
         &self.https.probe[..8]
     }
 
+    /// How the certificate of this server is doing.
     pub fn cert(&self) -> Option<Arc<Cert>> {
-        self.https.cert.load_full()
+        self.cert_of(&self.settings().https_domain)
+    }
+
+    pub fn cert_of(&self, domain: &str) -> Option<Arc<Cert>> {
+        self.https.certs.load().iter().find(|c| !domain.is_empty() && c.domain == domain).cloned()
     }
 
     /// The domain has a valid certificate, so people can be sent there.
     pub fn cert_ready(&self) -> bool {
-        self.cert().is_some_and(|c| c.error.is_empty() && c.domain == self.settings().https_domain)
+        self.domain_ready(&self.settings().https_domain)
+    }
+
+    pub fn domain_ready(&self, domain: &str) -> bool {
+        self.cert_of(domain).is_some_and(|c| c.error.is_empty())
+    }
+
+    /// The domains to keep a certificate for. Without one for this server, HTTPS is the work of somebody else: for the stations too.
+    fn domains(&self) -> Vec<String> {
+        let mut all = vec![self.settings().https_domain.clone()];
+        if all[0].is_empty() {
+            return vec![];
+        }
+        for e in self.engines() {
+            let d = e.st().domain.clone();
+            if !d.is_empty() && !all.contains(&d) {
+                all.push(d);
+            }
+        }
+        all
     }
 
     /// Answers at /.well-known/acme-challenge/.
@@ -118,33 +147,42 @@ impl App {
         let first = chain.first().ok_or_else(|| other("no certificate"))?;
         let until = expiry(first).ok_or_else(|| other("a certificate that cannot be read"))?;
         let key = rustls::crypto::aws_lc_rs::sign::any_supported_type(&key).map_err(other)?;
-        self.https.key.0.store(Some(Arc::new((domain.into(), Arc::new(CertifiedKey::new(chain, key))))));
+        let (new, main) = (Arc::new(CertifiedKey::new(chain, key)), self.settings().https_domain == domain);
+        self.https.key.0.rcu(|all| {
+            let mut all: Vec<_> = all.iter().filter(|c| c.0 != domain).cloned().collect();
+            all.insert(if main { 0 } else { all.len() }, (domain.to_string(), new.clone()));
+            all
+        });
         Ok(until)
     }
 
     pub(crate) async fn keep_certificate(self: Arc<Self>) {
-        let mut t = Try::default();
+        let mut tries: HashMap<String, Try> = HashMap::new();
         loop {
-            let d = self.settings().https_domain.clone();
-            if d != t.domain {
-                t = Try { domain: d.clone(), ..Default::default() };
-                self.https.cert.store(None);
-            }
-            if !d.is_empty() && !self.cfg.trial && Time::now() > t.next {
-                let c = self.obtain(&mut t).await;
-                let old = self.cert();
+            let all = self.domains();
+            tries.retain(|d, _| all.contains(d));
+            self.https.key.0.rcu(|l| l.iter().filter(|c| all.contains(&c.0)).cloned().collect::<Vec<_>>());
+            self.https.certs.rcu(|l| l.iter().filter(|c| all.contains(&c.domain)).cloned().collect::<Vec<_>>());
+            for d in all.iter().filter(|_| !self.cfg.trial) {
+                let t = tries.entry(d.clone()).or_insert_with(|| Try { domain: d.clone(), ..Default::default() });
+                if Time::now() <= t.next {
+                    continue;
+                }
+                let c = self.obtain(t).await;
+                let old = self.cert_of(d);
                 if !c.error.is_empty() && old.as_ref().is_none_or(|o| o.error != c.error) {
                     tracing::warn!(domain = d, reason = c.error, "HTTPS certificate not obtained");
                 } else if c.error.is_empty() && old.is_none_or(|o| !o.error.is_empty()) {
                     tracing::info!(domain = d, "HTTPS certificate ready");
                 }
-                self.https.cert.store(Some(Arc::new(c)));
+                let c = Arc::new(c);
+                self.https.certs.rcu(|l| l.iter().filter(|x| x.domain != *d).cloned().chain([c.clone()]).collect::<Vec<_>>());
             }
             let s = self.settings();
             if self.cert_ready() && s.setup_done && temporary(&s.base_url) {
                 // Until now the links used the IP address.
                 self.update_settings(|s| {
-                    s.base_url = format!("https://{d}");
+                    s.base_url = format!("https://{}", s.https_domain);
                     Ok(())
                 })
                 .await
@@ -177,7 +215,7 @@ impl App {
         }
         let still = || have.map(|u| Cert { domain: t.domain.clone(), expires: Some(u), ..Default::default() });
         if now < t.ask {
-            return still().or_else(|| self.cert().map(|c| (*c).clone())).unwrap_or_default();
+            return still().or_else(|| self.cert_of(&t.domain).map(|c| (*c).clone())).unwrap_or_else(|| Cert { domain: t.domain.clone(), ..Default::default() });
         }
         match self.ask_certificate(&t.domain).await {
             Ok(until) => {
