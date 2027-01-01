@@ -26,7 +26,7 @@ func (d *busyDoor) Accept() (net.Conn, error) {
 }
 
 func TestDoorsOpenAgainAfterACrowd(t *testing.T) {
-	a := &App{Cfg: Config{DataDir: t.TempDir()}}
+	a := Bare(Config{DataDir: t.TempDir()})
 	if err := os.Mkdir(a.Path("keys"), 0o755); err != nil {
 		t.Fatal(err)
 	}
