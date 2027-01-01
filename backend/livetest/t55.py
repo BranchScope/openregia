@@ -22,6 +22,7 @@ def follow():
             elif x.startswith("data:"): ev.setdefault(e,[]).append(json.loads(x[5:]))
     except Exception: pass
 threading.Thread(target=follow,daemon=True).start()
+check("a page that comes back hears that there is no quiz, no vote and no goal too",wait(lambda: all(ev.get(k)==[None] for k in ("quiz","next-vote","goal")),8),ev)
 
 print("== dedications")
 free=[r for r in v.get(P+"/requests?limit=50")["rows"] if r["length"]>20]; ask=free[0]; r=v.post(P+"/requests",{"id":ask["id"],"name":"Marco","message":"To Anna, who is driving home"}); check("asked, with a few words",v.status==200,(v.status,r))

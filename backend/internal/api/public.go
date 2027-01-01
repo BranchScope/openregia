@@ -148,15 +148,10 @@ func nowPlayingText(c *Ctx) error {
 func (s *Server) publicEvents(c *Ctx) error {
 	return s.sse(c, c.Station.ID, func(e *core.Event) bool { return e.Public }, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
-		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
-			send("next-vote", b)
-		}
-		if q := core.QuizView(c.App.Engine(c.Station.ID).Quiz()); q != nil {
-			send("quiz", q)
-		}
-		if g := c.App.Engine(c.Station.ID).PublicGoal(); g != nil {
-			send("goal", g)
-		}
+		// Also when there are none: a page that comes back after a while may still be showing one that is over.
+		send("next-vote", c.App.Engine(c.Station.ID).NextVote())
+		send("quiz", core.QuizView(c.App.Engine(c.Station.ID).Quiz()))
+		send("goal", c.App.Engine(c.Station.ID).PublicGoal())
 	})
 }
 
