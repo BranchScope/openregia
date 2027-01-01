@@ -41,6 +41,7 @@ type Line struct {
 
 	now    lineState
 	part   *os.File
+	full   bool   // this part cannot grow any more
 	sound  []byte // decoded, not on air yet
 	dec    *lineDecoder
 	last   *lineDecoder // the one before it may still have something to say
@@ -117,7 +118,7 @@ func (e *Engine) Line(dj *model.Streamer, id string, held float64, late bool) (*
 	} else {
 		l.now = lineState{Station: e.id, DJ: dj.ID, Keep: e.Station().Broadcast.RecordStreams}
 		if err := os.MkdirAll(l.dir, 0o700); err != nil {
-			return nil, err
+			slog.Error("the show will not be recorded", "station", e.id, "err", err)
 		}
 	}
 	if a.lines.m == nil {
@@ -195,18 +196,12 @@ func (l *Line) Take(conn int, n int64, begins bool, b []byte) (have int64, again
 		}
 		l.now.Parts++
 		l.now.Size = 0
+		l.full = false
 	}
-	if l.now.Keep {
-		if l.part == nil {
-			if l.part, err = os.OpenFile(l.partName(l.now.Parts), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err != nil {
-				return l.now.Have, false, err
-			}
-		}
-		if at, _ := l.part.Seek(0, io.SeekEnd); at > lineMost {
-			return l.now.Have, false, i18n.Err("this_file_is_too_large")
-		}
-		if _, err := l.part.Write(b); err != nil {
-			return l.now.Have, false, err
+	if l.now.Keep && !l.full {
+		if err := l.keep(b); err != nil { // the disk is full, perhaps: the show is on air all the same
+			slog.Error("recording interrupted", "station", l.e.id, "err", err)
+			l.full = true
 		}
 	}
 	l.now.Have = n
@@ -224,6 +219,23 @@ func (l *Line) Take(conn int, n int64, begins bool, b []byte) (have int64, again
 		again = true
 	}
 	return n, again, nil
+}
+
+// keep writes a piece: all of it, or nothing.
+func (l *Line) keep(b []byte) (err error) {
+	if l.part == nil {
+		if l.part, err = os.OpenFile(l.partName(l.now.Parts), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600); err != nil {
+			return err
+		}
+	}
+	at, _ := l.part.Seek(0, io.SeekEnd)
+	if at > lineMost {
+		return errors.New("too long")
+	}
+	if _, err = l.part.Write(b); err != nil {
+		_ = l.part.Truncate(at)
+	}
+	return err
 }
 
 func (l *Line) partName(n int) string { return filepath.Join(l.dir, fmt.Sprintf("%04d.part", n)) }
@@ -634,6 +646,7 @@ func (l *Line) finish() error {
 	}
 	// What was missing may have come later: then it takes the place of the one before.
 	if err := l.e.saveRecording(&sess, l.dj, out, "mp3"); err != nil {
+		os.Remove(out)
 		return err
 	}
 	l.mu.Lock()

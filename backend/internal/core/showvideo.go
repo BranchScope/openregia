@@ -27,9 +27,16 @@ type filming struct {
 	quality video.Quality
 	file    string
 	closing bool // somebody is already putting it in the storage
+	full    bool // it ends here: see fits
 }
 
 const roomLeft = 3 << 30 // bytes: below this the music needs the disk more
+
+// fits tells whether a video can go on. At the end it is written once more, in the form that goes to the storage.
+func (f *filming) fits(free uint64) bool {
+	fi, err := os.Stat(f.file)
+	return err != nil || free > roomLeft/3+uint64(fi.Size())
+}
 
 // filmShow starts keeping the video of a live show, when the station wants it.
 func (e *Engine) filmShow(sess *model.LiveSession) {
@@ -64,7 +71,7 @@ func (e *Engine) filmShow(sess *model.LiveSession) {
 // keepShow closes the video of a show and puts it in the storage. The pictures are some seconds behind the sound. If the program
 // ended and began again during the show, there is a file for each time.
 func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer) {
-	if e.app.ctx.Err() != nil { // the same
+	if e.app.ctx.Err() != nil { // the show may go on after the restart: see rescue
 		return
 	}
 	e.vmu.Lock()
@@ -106,12 +113,20 @@ func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer) {
 		list += "file 'file:" + strings.ReplaceAll(filepath.ToSlash(p), "'", `'\''`) + "'\n"
 	}
 	out := e.app.Path("tmp", name+".mp4")
+	failed := false
 	defer func() {
 		os.Remove(out)
-		if e.app.ctx.Err() == nil { // otherwise rescue does it, at the next start
-			for _, p := range files {
-				os.Remove(p)
+		if e.app.ctx.Err() != nil { // it is for the next start
+			return
+		}
+		if failed { // the disk is full, perhaps. What is still wrong after a day will always be
+			if fi, err := os.Stat(files[0]); err == nil && time.Since(fi.ModTime()) < 24*time.Hour {
+				e.app.later(cutFile{"show", sess.ID, files[0]})
+				return
 			}
+		}
+		for _, p := range files {
+			os.Remove(p)
 		}
 	}()
 	if size < 1<<20 || sess.EndedAt == nil && time.Since(sess.StartedAt) < 20*time.Second {
@@ -123,10 +138,12 @@ func (e *Engine) keepShow(sess *model.LiveSession, s *model.Streamer) {
 	c.Stdin = strings.NewReader(list)
 	if b, err := c.CombinedOutput(); err != nil {
 		slog.Error("video of the show not finished", "station", e.id, "error", err, "said", short(string(b), 300))
+		failed = true
 		return
 	}
 	p := path.Join(SafeName(s.Username), sess.StartedAt.In(e.Loc()).Format("2006-01-02_15-04-05")+".mp4")
 	if err := e.app.keep(leftover{e.id, sess.ID, "video", p}, out); err != nil {
 		slog.Error("video of the show not saved", "station", e.id, "error", err)
+		failed = true
 	}
 }

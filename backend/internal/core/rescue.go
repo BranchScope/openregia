@@ -40,13 +40,24 @@ func (a *App) emptyTmp() {
 	}
 }
 
+// later leaves something for the next round of rescue: the disk is full, perhaps.
+func (a *App) later(c ...cutFile) {
+	a.cutting.Lock()
+	defer a.cutting.Unlock()
+	a.cut = append(a.cut, c...)
+}
+
 // rescue sends to the storage what the shows left in tmp. One that its DJ can still go on with waits for the end.
 func (a *App) rescue() {
-	if len(a.cut) == 0 {
+	a.cutting.Lock()
+	list := a.cut
+	a.cut = nil
+	a.cutting.Unlock()
+	if len(list) == 0 {
 		return
 	}
 	open := a.openShows()
-	a.cut = slices.DeleteFunc(a.cut, func(c cutFile) bool {
+	a.later(slices.DeleteFunc(list, func(c cutFile) bool {
 		if open[c.show] {
 			return false
 		}
@@ -62,14 +73,14 @@ func (a *App) rescue() {
 		}
 		switch e := a.Engine(l.StationID); c.kind {
 		case "rec":
-			_ = e.saveRecording(&l, l.Streamer, c.path, filepath.Ext(c.path)[1:])
+			return e.saveRecording(&l, l.Streamer, c.path, filepath.Ext(c.path)[1:]) == nil
 		case "show":
 			e.keepShow(&l, l.Streamer)
 		case "voices":
 			e.KeepVoices(l.ID)
 		}
 		return true
-	})
+	})...)
 }
 
 // openShows are the ones over a shaky line that have given a sign of life in the last minutes.

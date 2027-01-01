@@ -157,7 +157,8 @@ type appState struct {
 	lines     lines
 	quick     quick
 	leaving   leaving
-	cut       []cutFile
+	cutting   sync.Mutex
+	cut       []cutFile                   // with cutting held
 	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
 	stored    map[string]*comeback        // what people are hearing since OpenRegia left
 	Started   time.Time

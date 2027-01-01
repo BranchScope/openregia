@@ -2,6 +2,7 @@ package core
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -36,5 +37,23 @@ func TestOpenShows(t *testing.T) {
 	put("lines/b/line.json", `{"session":8}`, time.Hour)
 	if o := a.openShows(); !o[7] || o[8] {
 		t.Error("the shows that can go on:", o)
+	}
+}
+
+func TestFilmFits(t *testing.T) {
+	f := &filming{file: filepath.Join(t.TempDir(), "show.mkv")}
+	if !f.fits(1) {
+		t.Error("it has not begun")
+	}
+	w, err := os.Create(f.file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if err := w.Truncate(2 << 30); err != nil { // nothing is really written
+		t.Skip(err)
+	}
+	if !f.fits(4<<30) || f.fits(2<<30) {
+		t.Error("its copy for the storage has to fit too")
 	}
 }
