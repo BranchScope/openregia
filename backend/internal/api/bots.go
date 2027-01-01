@@ -170,7 +170,11 @@ func (s *Server) botsSync(c *Ctx) error {
 			m[uint(id)] = r
 		}
 	}
-	return c.JSON(map[string]any{"accounts": c.App.SyncBots(m), "speech": c.App.SpeechWork(), "natural": c.App.NaturalSoon()})
+	work, err := c.App.SyncBots(m)
+	if err != nil {
+		return err
+	}
+	return c.JSON(map[string]any{"accounts": work, "speech": c.App.SpeechWork(), "natural": c.App.NaturalSoon()})
 }
 
 func (s *Server) botsSpoke(c *Ctx) error {
