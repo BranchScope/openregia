@@ -2,6 +2,20 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.12
+
+**DJs, recordings and the Studio**
+
+- 🎧 A DJ gets the data to connect in one message, ready to copy: **DJs**, then the name. From the same page you can take them off the air
+- 🎬 Every recording has its editing, its short videos and its podcast next to it
+- 🗑️ Deleting a DJ asks what to do with their recordings. The ones that stay keep the name
+- 🎤 A guest whose microphone is closed or unplugged reads it in large letters. Before, the page went on saying that everybody could hear them
+- 🎛️ At the end of a show the **Studio** says where the recording is. On a phone a row of names takes you to each part of the page
+- 📊 The month has a button to share its link
+- ✂️ On a phone the piece you chose for a short video is on the screen
+
+There is nothing to turn on.
+
 ## 1.11.11
 
 **The schedule on a phone, and very large libraries**
