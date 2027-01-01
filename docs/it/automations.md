@@ -10,6 +10,7 @@ Premi **Nuova automazione**, dalle un nome, scegli quando parte e aggiungi che c
 - La registrazione di una diretta è pronta.
 - Un programma sta per cominciare.
 - Ci sono almeno tanti ascoltatori.
+- Ascoltano [molte meno persone del solito](statistics.md#quanti-sabato-sera), dalla versione 1.16.0.
 - A un'ora del giorno, nei giorni che scegli.
 - La stazione resta in silenzio, o il suono torna.
 - La stazione si accende o si spegne.

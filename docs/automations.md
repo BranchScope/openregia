@@ -10,6 +10,7 @@ Press **New automation**, give it a name, choose when it starts and add what to 
 - The recording of a show is ready.
 - A show is about to start.
 - There are at least so many listeners.
+- [Far fewer people than usual](statistics.md#how-many-on-saturday-night) are listening, from version 1.16.0.
 - At a time of the day, on the days you choose.
 - The station goes silent, or the sound comes back.
 - The station turns on or off.
