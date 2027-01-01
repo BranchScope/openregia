@@ -800,7 +800,13 @@ func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Pa
 	done := make([][]stream.Page, len(parts))
 	var wg sync.WaitGroup
 	for i, x := range parts {
-		wg.Go(func() { done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Samples(x.from, x.to)) })
+		wg.Go(func() {
+			lead := 0
+			if m.m.Format == "opus" && !x.turn {
+				lead = sampleRate / 10
+			}
+			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Samples(x.from-int64(lead), x.to), lead)
+		})
 	}
 	wg.Wait()
 	return done

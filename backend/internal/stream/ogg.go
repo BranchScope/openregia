@@ -18,6 +18,7 @@ const hushSamples = 480
 // opusChain puts it at the beginning of each track of a stream.
 type opusChain struct {
 	on, began bool
+	lead      int64 // samples to be skipped too
 }
 
 // page returns what takes the place of a page: with the first sound of a track there is one more.
@@ -28,7 +29,7 @@ func (o *opusChain) page(p []byte) []byte {
 		if o.on = bytes.HasPrefix(p[body:], []byte("OpusHead")) && len(p) >= body+12; o.on {
 			o.began = false
 			skip := p[body+10:]
-			binary.LittleEndian.PutUint16(skip, binary.LittleEndian.Uint16(skip)+hushSamples)
+			binary.LittleEndian.PutUint16(skip, binary.LittleEndian.Uint16(skip)+hushSamples+uint16(o.lead))
 			seal(p)
 		}
 		return p

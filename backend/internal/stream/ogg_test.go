@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"slices"
 	"testing"
+	"time"
 )
 
 // Many encoders one after the other, in the middle of a note that climbs: whoever goes on with the same decoder hears no click.
@@ -24,7 +25,7 @@ func TestOpusChains(t *testing.T) {
 	var all []byte
 	pages := 0
 	for _, pcm := range slices.Collect(slices.Chunk(tone, masterRate*masterBlock)) {
-		l, err := Pages(t.Context(), "opus", 64, pcm)
+		l, err := Pages(t.Context(), "opus", 64, pcm, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -66,5 +67,55 @@ func TestOpusChains(t *testing.T) {
 		if v := int16(binary.LittleEndian.Uint16(b[i*2:])); v > 14000 || v < -14000 {
 			t.Fatalf("a click of %d at %.3f s", v, float64(i)/48000)
 		}
+	}
+}
+
+// An encoder that takes over in the middle of a sound goes on from where the other one was.
+func TestOpusTakesOver(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("no ffmpeg")
+	}
+	const hz = 523.0
+	var tone []byte
+	for i := range 3 * masterRate {
+		v := uint16(int16(9000 * math.Sin(2*math.Pi*hz*float64(i)/masterRate)))
+		tone = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(tone, v), v)
+	}
+	first, err := Pages(t.Context(), "opus", 64, tone, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first = first[:7]                                          // it was stopped here, as an update does
+	heard := int(first[6].Till*48000/time.Second) - 312        // what the encoder keeps for itself
+	at := int(math.Round(float64(heard) * masterRate / 48000)) // in the samples of the tone
+	join := func(lead int) float64 {
+		next, err := Pages(t.Context(), "opus", 64, tone[(at-lead)*masterBlock:], lead)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d, want := next[len(next)-1].Till.Seconds(), 3-float64(at)/masterRate; math.Abs(d-want) > .03 {
+			t.Errorf("it lasts %v s and not %v", d, want)
+		}
+		var all []byte
+		for _, p := range slices.Concat(first, next) {
+			all = append(all, p.Data...)
+		}
+		cmd := exec.Command("ffmpeg", "-v", "fatal", "-i", "pipe:0", "-ac", "1", "-ar", "48000", "-f", "s16le", "pipe:1")
+		cmd.Stdin = bytes.NewReader(all)
+		b, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		x := func(i int) float64 { return float64(int16(binary.LittleEndian.Uint16(b[i*2:]))) }
+		worst := 0.0
+		for i := heard - 2400; i < heard+2400; i++ { // a tone is always twice the cosine of the last sample, less the one before
+			worst = max(worst, math.Abs(x(i)-2*math.Cos(2*math.Pi*hz/48000)*x(i-1)+x(i-2)))
+		}
+		return worst / 9000
+	}
+	without, with := join(0), join(masterRate/10)
+	t.Logf("out of tune by %.3f, and by %.3f without hearing what was before", with, without)
+	if with > .1 || with > without {
+		t.Error("a click where it takes over")
 	}
 }

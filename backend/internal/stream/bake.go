@@ -65,7 +65,9 @@ type Page struct {
 }
 
 // Pages encodes some samples as an Ogg stream. The first one is the headers.
-func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, error) {
+// lead: how many samples of pcm have been heard already. Opus needs them to begin in the middle of a sound without a click, and who
+// listens does not hear them again.
+func Pages(ctx context.Context, format string, kbps int, pcm []byte, lead int) ([]Page, error) {
 	codec, rate := []string{"libvorbis", "-b:a", strconv.Itoa(kbps) + "k"}, OggRate(format)
 	switch format {
 	case "opus":
@@ -81,7 +83,7 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 		return nil, err
 	}
 	out := []Page{{}}
-	var chain opusChain
+	chain := opusChain{lead: int64(lead) * rate / masterRate}
 	for r := bytes.NewReader(b); ; {
 		p, err := readPage(r)
 		if err != nil {
@@ -93,7 +95,7 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 			out[0].Data = append(out[0].Data, p...)
 			continue
 		}
-		out = append(out, Page{p, time.Duration(max(at, 0)) * time.Second / time.Duration(rate)})
+		out = append(out, Page{p, time.Duration(max(at-chain.lead, 0)) * time.Second / time.Duration(rate)})
 	}
 	if len(out) < 2 {
 		return nil, errors.New("no sound came out")
