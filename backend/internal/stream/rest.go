@@ -41,3 +41,30 @@ func (h *Hub) Anybody(station uint) bool {
 	}
 	return false
 }
+
+// Reading is somebody who takes the samples of a station one after the other, each with its place in the broadcast.
+type Reading struct {
+	sound <-chan *chunk
+	Stop  func()
+}
+
+// Read begins from a place: first what is still set aside, then what comes.
+func (m *Mount) Read(from int64) *Reading {
+	sound, stop := m.follow(from)
+	return &Reading{sound, stop}
+}
+
+// Next waits for the next piece, and tells when it ended and at which place. Without a piece, something else happened first. ok is
+// false when whoever reads did not keep up: it can begin again from there.
+func (r *Reading) Next(tick <-chan time.Time, quit <-chan struct{}) (pcm []byte, at time.Time, pos int64, ok bool) {
+	select {
+	case c, more := <-r.sound:
+		if more {
+			return c.data, c.at, c.till, true
+		}
+		return
+	case <-tick:
+	case <-quit:
+	}
+	return nil, at, 0, true
+}

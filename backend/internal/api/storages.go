@@ -178,7 +178,8 @@ func editStorage(c *Ctx) error {
 func storageFree(c *Ctx, id uint) error {
 	var n int64
 	c.DB.Raw(`SELECT (SELECT count(*) FROM stations WHERE media_storage_id = @id OR recordings_storage_id = @id OR podcasts_storage_id = @id)
-		+ (SELECT count(*) FROM podcasts WHERE storage_id = @id)`, map[string]any{"id": id}).Scan(&n)
+		+ (SELECT count(*) FROM podcasts WHERE storage_id = @id) + (SELECT count(*) FROM stations WHERE (air_log->>'storage_id')::bigint = @id)
+		+ (SELECT count(*) FROM air_parts WHERE storage_id = @id)`, map[string]any{"id": id}).Scan(&n)
 	if n > 0 {
 		return bad("the_storage_is_used")
 	}

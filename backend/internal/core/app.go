@@ -150,26 +150,27 @@ type appState struct {
 		mu sync.Mutex
 		t  *time.Timer
 	}
-	headlines headlines
-	autos     automations
-	farOff    *http.Client // the same, for streams that never end
-	weathers  weathers
-	lyrics    lyricsDesk
-	moments   Moments
-	hooks     hookTurns
-	apart     apart
-	crowd     pretenders
-	trying    atomic.Pointer[TrialWork] // the trial of the backups
-	lines     lines
-	quick     quick
-	leaving   leaving
-	cutting   sync.Mutex
-	cut       []cutFile                   // with cutting held
-	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
-	stored    map[string]*comeback        // what people are hearing since OpenRegia left
-	Started   time.Time
-	ctx       context.Context
-	stop      context.CancelFunc
+	headlines  headlines
+	autos      automations
+	farOff     *http.Client // the same, for streams that never end
+	weathers   weathers
+	lyrics     lyricsDesk
+	moments    Moments
+	hooks      hookTurns
+	apart      apart
+	crowd      pretenders
+	trying     atomic.Pointer[TrialWork] // the trial of the backups
+	lines      lines
+	quick      quick
+	leaving    leaving
+	airSending sync.Mutex // the files of what goes on air leave one at a time
+	cutting    sync.Mutex
+	cut        []cutFile                   // with cutting held
+	doors      atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
+	stored     map[string]*comeback        // what people are hearing since OpenRegia left
+	Started    time.Time
+	ctx        context.Context
+	stop       context.CancelFunc
 }
 
 func (a *App) Path(parts ...string) string {

@@ -177,6 +177,9 @@ func (e *Engine) keepsAwake() (why []string) {
 	if len(e.Calls()) > 0 {
 		why = append(why, "calls")
 	}
+	if st.AirLog.On {
+		why = append(why, "recording")
+	}
 	now := time.Now()
 	for _, t := range e.taken.get(5*time.Minute, e.readTaken) {
 		if slices.ContainsFunc(t.Times, func(s model.SharedTime) bool {

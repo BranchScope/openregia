@@ -50,6 +50,7 @@ type Station struct {
 	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
 	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
 	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-"`
+	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`

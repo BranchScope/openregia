@@ -119,6 +119,11 @@ func (e *Engine) Health() []Check {
 	if hasStore && l.QuotaBytes > 0 && l.UsedBytes > l.QuotaBytes*9/10 {
 		add("warning", i18n.Note("space_for_music_is_almost_full"), i18n.Note("percent_percent_used", "percent", l.UsedBytes*100/l.QuotaBytes), "music", i18n.Note("free_up_space"))
 	}
+	if s, _ := e.recording.Load().(string); st.AirLog.On && s == AirFull {
+		add("error", i18n.Note("the_recording_of_the_air_has_stopped"), i18n.Note("free_some_room_on_the_disk"), "on-air", i18n.Note("open_the_recording_of_the_air"))
+	} else if st.AirLog.On && s == AirFailing {
+		add("error", i18n.Note("the_recording_of_the_air_has_stopped"), i18n.Note("the_file_cannot_be_written"), "on-air", i18n.Note("open_the_recording_of_the_air"))
+	}
 	if l := e.Live(); l != nil && l.unheard.Load() {
 		add("error", i18n.Note("nobody_hears_the_live_of_name", "name", l.Name), i18n.Note("the_audio_engine_cannot_read_their_sound"), "logs", i18n.Note("see_the_logs"))
 	}

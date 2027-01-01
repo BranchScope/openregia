@@ -141,6 +141,11 @@ type Engine struct {
 
 	quit chan struct{}
 	once sync.Once
+
+	air       *tape         // what records all that goes on air. Only for the loop: see airlog.go
+	recording atomic.Value  // what it is doing
+	recorded  atomic.Int64  // the moment it has got to, in milliseconds
+	looped    chan struct{} // closed when the loop is over
 }
 
 type OnAir struct {
@@ -167,7 +172,7 @@ type OnAir struct {
 }
 
 func newEngine(a *App, id uint) *Engine {
-	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{})}
+	e := &Engine{app: a, id: id, sent: map[uint]model.QueueItem{}, fired: map[uint]time.Time{}, quit: make(chan struct{}), looped: make(chan struct{})}
 	e.st.Store(&model.Station{ID: id})
 	e.opus.Master = e.master
 	e.Reload()
@@ -529,6 +534,10 @@ func (e *Engine) leaving() bool { return e.app.ctx.Err() != nil }
 func (e *Engine) shutdown(back bool) {
 	e.once.Do(func() { close(e.quit) })
 	e.stopVideo(back)
+	select { // the record of what goes on air ends first
+	case <-e.looped:
+	case <-time.After(5 * time.Second):
+	}
 	e.StopProc()
 }
 
@@ -598,6 +607,8 @@ func (e *Engine) loop() {
 	for n := 0; ; n++ {
 		select {
 		case <-e.quit:
+			e.stopAir()
+			close(e.looped)
 			return
 		case <-t.C:
 			if s := e.nap.Load(); s != nil {
@@ -623,6 +634,7 @@ func (e *Engine) loop() {
 			if n%3 == 0 {
 				e.safely(e.syncVideo)
 			}
+			e.safely(e.tendAir)
 			if n%600 == 599 && e.on.Load() {
 				e.writeEmergency()
 			}

@@ -45,6 +45,7 @@ var StationActions = [][2]string{
 	{"webhooks", i18n.Note("manage_integrations")},
 	{"podcasts", i18n.Note("manage_podcasts")},
 	{"studio", i18n.Note("use_the_studio_live")},
+	{"record", i18n.Note("hear_the_recording_of_everything_on_air")},
 	{"practice", i18n.Note("practice_in_the_studio_nobody_hears")}, // who uses the studio, or manages the DJs, can too
 	{"room", i18n.Note("keep_order_in_the_room")},
 }

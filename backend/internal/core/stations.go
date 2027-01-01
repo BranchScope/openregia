@@ -139,6 +139,12 @@ func (a *App) DeleteStation(id uint, files bool) error {
 		a.DropMessage(&messages[i])
 	}
 	a.DropPractices("station_id = ?", id)
+	if files {
+		var air []model.AirPart
+		a.DB.Where("station_id = ?", id).Find(&air)
+		a.DropAir(air)
+	}
+	os.RemoveAll(a.Path("air", utoa(id)))
 	a.DropAsks("station_id = ?", id)
 	a.DB.Model(&model.TelegramChat{}).Where("station_id = ?", id).Update("station_id", 0)
 	a.DB.Model(&model.Podcast{}).Where("station_id = ?", id).Pluck("id", &pods)
@@ -155,7 +161,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	}
 	a.DB.Exec(`DELETE FROM schedule_items WHERE playlist_id IN (SELECT id FROM playlists WHERE station_id = ?) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ?)`, id, id)
 	for _, m := range []any{&model.BoardItem{}, &model.QueueItem{}, &model.Playlist{}, &model.LiveSession{}, &model.GuestConsent{}, &model.Feed{}, &model.PhoneLine{}, &model.Streamer{}, &model.Clock{}, &model.RotationDate{}, &model.Passage{}, &model.Rundown{}, &model.Goal{}, &model.Gift{}, &model.GiftDoor{}, &model.Computer{}, &model.Fetch{}, &model.Mount{}, &model.HlsStream{}, &model.Relay{}, &model.SongHistory{}, &model.SongRequest{}, &model.SongVote{}, &model.ChartWeek{}, &model.GivenShow{}, &model.TakenShow{}, &model.Quiz{}, &model.MonthPost{}, &model.MonthSponsor{}, &model.MonthPage{}, &model.MonthSent{}, &model.Campaign{}, &model.Announcement{},
-		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.RolePermission{}} {
+		&model.StudioMessage{}, &model.Pad{}, &model.Jingle{}, &model.Audition{}, &model.Shift{}, &model.DJChat{}, &model.Automation{}, &model.Alarm{}, &model.Listener{}, &model.Analytics{}, &model.Webhook{}, &model.LiveVideo{}, &model.ViewerSample{}, &model.Show{}, &model.PushSub{}, &model.HeartList{}, &model.RoomMessage{}, &model.RoomPerson{}, &model.Event{}, &model.BotCall{}, &model.BotAccount{}, &model.SftpUser{}, &model.Podcast{}, &model.AirPart{}, &model.RolePermission{}} {
 		if err := a.DB.Where("station_id = ?", id).Delete(m).Error; err != nil {
 			return err
 		}
@@ -199,6 +205,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
 	n.Alexa = model.Alexa{} // a skill belongs to one station
 	n.FallbackPath = ""
+	n.AirLog = model.AirLog{} // it takes room on the disk: the other station chooses for itself
 	n.Words, n.Consent.Since = model.WordsHunt{}, nil
 	if n.Consent.On { // the questions are the same, the answers belong to who gave them to the other station
 		n.Consent.Since = new(time.Now())

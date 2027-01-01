@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, BookOpen, CalendarDays, ChevronsUpDown, Disc3, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -449,6 +449,7 @@ export function StationShell() {
             { to: s.link('listeners'), label: t('listeners'), icon: <Headphones />, show: s.can('reports') },
             { to: s.link('stats'), label: t('statistics'), icon: <Activity />, show: s.can('reports') },
             { to: s.link('history'), label: t('played_tracks'), icon: <History />, show: s.can('reports') },
+            { to: s.link('on-air'), label: t('record_of_the_air'), icon: <Disc3 />, show: s.can('record') },
             { to: s.link('shows'), label: t('shows'), icon: <Mic2 /> },
             { to: s.link('events'), label: t('events'), icon: <PartyPopper /> },
             { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },

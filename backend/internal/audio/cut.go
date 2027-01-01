@@ -2,6 +2,7 @@ package audio
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -257,7 +258,24 @@ func fade(before, after []byte, ch int) {
 
 func (c Cut) String() string { return fmt.Sprintf("%.2f-%.2f", c[0], c[1]) }
 
+// Play writes a piece of a file somewhere, and tells how many bytes: 16 bits, in stereo, 44100 a second.
+func Play(ctx context.Context, p string, from, long float64, w io.Writer) (int64, error) {
+	cmd := Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", strconv.FormatFloat(long, 'f', 3, 64)}, In(p), []string{"-vn", "-ar", "44100", "-ac", "2", "-f", "s16le", "pipe:1"})...)
+	out, err := cmd.StdoutPipe()
+	if err == nil {
+		err = cmd.Start()
+	}
+	if err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(w, out)
+	out.Close()
+	return n, errors.Join(err, cmd.Wait())
+}
+
 // Samples gives a piece of a file as it goes on air: 16 bits, in stereo, 44100 a second. Somebody is waiting for it.
 func Samples(ctx context.Context, p string, from, long float64) ([]byte, error) {
-	return Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", strconv.FormatFloat(long, 'f', 3, 64)}, In(p), []string{"-vn", "-ar", "44100", "-ac", "2", "-f", "s16le", "pipe:1"})...).Output()
+	var b bytes.Buffer
+	_, err := Play(ctx, p, from, long, &b)
+	return b.Bytes(), err
 }

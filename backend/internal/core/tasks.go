@@ -71,10 +71,12 @@ func (a *App) runScheduler() {
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
+		{2, 0, guard("what was recorded on air", a.sendAir)},
 		{2, 1, guard("shows cut by a restart", a.rescue)},
 		{60, 5, guard("cleanup", func() {
 			a.cleanup()
 			a.cleanQuizzes()
+			a.oldAir(time.Now())
 			a.tendEvents()
 			a.tendBin()
 			a.tendChanges()

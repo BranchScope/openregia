@@ -360,6 +360,8 @@ func (a *App) switchStorage(ctx context.Context, id, to uint, dst storage.Driver
 		}
 		for _, q := range []string{
 			"UPDATE podcasts SET storage_id = ? WHERE storage_id = ?",
+			"UPDATE air_parts SET storage_id = ? WHERE storage_id = ?",
+			"UPDATE stations SET air_log = jsonb_set(air_log, '{storage_id}', to_jsonb(?::bigint)) WHERE (air_log->>'storage_id')::bigint = ?",
 			"UPDATE stations SET media_storage_id = ? WHERE media_storage_id = ?",
 			"UPDATE stations SET recordings_storage_id = ? WHERE recordings_storage_id = ?",
 			"UPDATE stations SET podcasts_storage_id = ? WHERE podcasts_storage_id = ?",

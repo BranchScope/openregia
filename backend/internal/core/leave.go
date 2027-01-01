@@ -89,7 +89,7 @@ func (a *App) Leave(ctx context.Context) {
 	}
 	var wg sync.WaitGroup
 	for _, e := range a.running() {
-		if n, _ := a.Hub.Count(e.id); n.Total == 0 && !e.sendsVideo() {
+		if n, _ := a.Hub.Count(e.id); n.Total == 0 && !e.sendsVideo() && !e.Current().AirLog.On {
 			continue
 		}
 		wg.Go(func() {
