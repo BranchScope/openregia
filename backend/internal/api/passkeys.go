@@ -16,8 +16,9 @@ import (
 )
 
 type waUser struct {
-	u     *model.User
-	creds []webauthn.Credential
+	u      *model.User
+	creds  []webauthn.Credential
+	handle []byte // what the passkey calls the account
 }
 
 func (c *Ctx) waUser(u *model.User) waUser {
@@ -34,6 +35,9 @@ func (c *Ctx) waUser(u *model.User) waUser {
 }
 
 func (w waUser) WebAuthnID() []byte {
+	if w.handle != nil {
+		return w.handle
+	}
 	return []byte(core.HashToken("openregia-user-" + w.u.Email + w.u.CreatedAt.UTC().Format(time.RFC3339)))[:32]
 }
 
@@ -129,14 +133,16 @@ func finishPasskeySignIn(c *Ctx) error {
 	}
 	var pk model.Passkey
 	var u model.User
-	cr, err := wa.FinishDiscoverableLogin(func(raw, _ []byte) (webauthn.User, error) {
+	cr, err := wa.FinishDiscoverableLogin(func(raw, handle []byte) (webauthn.User, error) {
 		if err := c.DB.Where("cred_id = ?", raw).First(&pk).Error; err != nil {
 			return nil, err
 		}
 		if err := c.DB.First(&u, pk.UserID).Error; err != nil {
 			return nil, err
 		}
-		return c.waUser(&u), nil
+		w := c.waUser(&u)
+		w.handle = handle // it was made out of the email, which can have changed: the key itself says whose it is
+		return w, nil
 	}, *ses, c.R)
 	if err != nil {
 		return &Error{401, i18n.Err("passkey_not_recognized"), ""}
