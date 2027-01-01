@@ -2,6 +2,19 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.8
+
+**Large stations open in a moment**
+
+We tried OpenRegia with 20 million listens in the archive, as a large radio has after some years.
+
+- 💿 The list for royalties took more than five minutes for two days of music. Now 0.6 seconds, and 3 seconds for a month
+- 💡 The advice in **Statistics** took two minutes. Now 10 seconds
+- 🚀 Starting, and the cleanup of every hour, no longer read all the past listens: 4 to 8 GB less from the disk each time
+- 🎶 Many people can open the list of the tracks to request at the same time without slowing the radio: it is read once every five seconds, and not once for each of them
+
+There is nothing to turn on.
+
 ## 1.11.7
 
 **The server notices by itself when something goes wrong**
