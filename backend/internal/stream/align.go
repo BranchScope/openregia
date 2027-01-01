@@ -77,7 +77,7 @@ func Locate(x, in []byte, near, within int) (at int, alike float64) {
 
 // Decode turns a piece of a stream into samples like those of the master. The frames that depend on others that are
 // missing may not be there: what counts is where it ends.
-func Decode(ctx context.Context, format string, b []byte) ([]byte, error) {
+func Decode(ctx context.Context, format string, b []byte, hz Hz) ([]byte, error) {
 	kind := "aac"
 	switch {
 	case format == "mp3":
@@ -85,7 +85,7 @@ func Decode(ctx context.Context, format string, b []byte) ([]byte, error) {
 	case LazyFormats[format] == "":
 		kind = "ogg"
 	}
-	cmd := audio.Command(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "pipe:1")
+	cmd := audio.Command(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "pipe:1")
 	cmd.Stdin = bytes.NewReader(b)
 	return cmd.Output()
 }
@@ -128,24 +128,24 @@ func (w *Watch) Tail(rate int64, most time.Duration) (b []byte, serial uint32, l
 }
 
 // OggRate is how many samples a second the pages count.
-func OggRate(format string) int64 {
+func OggRate(format string, hz Hz) int64 {
 	if format == "opus" {
-		return 48000
+		return opusRate
 	}
-	return masterRate
+	return int64(hz.Num())
 }
 
-var delays sync.Map // format and bitrate -> how many samples late a decoder gives back what the encoder got
+var delays sync.Map // format, bitrate and rate -> how many samples late a decoder gives back what the encoder got
 
 // Delay measures it, once for each encoder. It uses a whistle that rises: in what is on air there can be a silence just now.
-func Delay(ctx context.Context, format string, kbps int, encode Encoder) (int, error) {
-	key := format + strconv.Itoa(kbps)
+func Delay(ctx context.Context, format string, kbps int, hz Hz, encode Encoder) (int, error) {
+	key := format + strconv.Itoa(kbps) + "@" + hz.String()
 	if v, ok := delays.Load(key); ok {
 		return v.(int), nil
 	}
-	t := whistle((preroll*2048)/masterRate + 9)
-	from := t.began + preroll*2048 + masterRate
-	fs, err := t.Frames(ctx, format, kbps, encode, from, from+6*masterRate)
+	t := whistle(9, hz)
+	from := t.began + preroll*2048 + hz.Of(1)
+	fs, err := t.Frames(ctx, format, kbps, encode, from, from+hz.Of(6))
 	if err != nil || len(fs) == 0 {
 		return 0, errors.Join(err, errors.New("no frames"))
 	}
@@ -161,14 +161,14 @@ func Delay(ctx context.Context, format string, kbps int, encode Encoder) (int, e
 	return d, nil
 }
 
-func whistle(seconds int) *Tape {
-	b := make([]byte, 0, seconds*masterRate*masterBlock)
-	for i := range seconds * masterRate {
-		t := float64(i) / masterRate
+func whistle(seconds int, hz Hz) *Tape {
+	b := make([]byte, 0, seconds*hz.Num()*masterBlock)
+	for i := range seconds * hz.Num() {
+		t := hz.Sec(int64(i))
 		v := uint16(int16(11000 * math.Sin(2*math.Pi*(300*t+20*t*t))))
 		b = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(b, v), v)
 	}
-	return NewTape(b, 0, time.Now(), func(int64) string { return "" })
+	return NewTape(b, hz, 0, time.Now(), func(int64) string { return "" })
 }
 
 func join(fs []Frame) (b []byte) {
@@ -180,17 +180,18 @@ func join(fs []Frame) (b []byte) {
 
 // End tells up to which place of the tape one hears, decoding a piece of a stream. near is about where.
 func (t *Tape) End(ctx context.Context, format string, b []byte, near int64) (end int64, alike float64, err error) {
-	pcm, err := Decode(ctx, format, b)
+	hz := t.m.Hz()
+	pcm, err := Decode(ctx, format, b, hz)
 	if err != nil {
 		return 0, 0, err
 	}
-	const most = 3 * masterRate * masterBlock
-	if len(pcm) < masterRate*masterBlock {
+	second := hz.Num() * masterBlock
+	if len(pcm) < second {
 		return 0, 0, errors.New("there is not enough of it")
 	}
-	pcm = pcm[max(len(pcm)-most, 0)/masterBlock*masterBlock:]
+	pcm = pcm[max(len(pcm)-3*second, 0)/masterBlock*masterBlock:]
 	n := int64(len(pcm) / masterBlock)
-	at, alike := t.find(pcm, near-n, 2*masterRate)
+	at, alike := t.find(pcm, near-n, 2*hz.Num())
 	return at + n, alike, nil
 }
 

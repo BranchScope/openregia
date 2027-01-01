@@ -21,6 +21,7 @@ import (
 
 // Tape is what the station is going to play, and what there is to see meanwhile.
 type Tape struct {
+	Hz      stream.Hz                   // samples a second
 	Till    int64                       // it ends here, in the count of the broadcast
 	Samples func(from, to int64) []byte // as the master: see stream.Stretch
 	Scenes  []Scene                     // what changes, in order
@@ -37,13 +38,25 @@ type Scene struct {
 
 const (
 	farthest = 45 * time.Second // how long the video can run ahead
-	masters  = 44100            // samples per second of the master
-	mingle   = masters / 50     // what was prepared takes the place of the station in this many samples
-	together = 2 * masters      // a video begins at a multiple of this: who takes its place has the complete pictures at the same moments
+	mingle   = 50               // what was prepared takes the place of the station in such a part of a second
+	together = 2                // a video begins at a multiple of so many seconds: who takes its place has the complete pictures at the same moments
 )
 
-// resampled turns a place of the master, which is a multiple of 147, into the same one at the rate of the videos.
-func resampled(pos int64) int64 { return pos / 147 * 160 }
+// resampled turns a place of the master, which is a multiple of meet, into the same one at the rate of the videos.
+func resampled(pos int64, hz stream.Hz) int64 {
+	if hz == stream.HighRate {
+		return pos
+	}
+	return pos / 147 * 160
+}
+
+// meet is every how many samples of the master there is one of the videos at the same moment.
+func meet(hz stream.Hz) int64 {
+	if hz == stream.HighRate {
+		return 1
+	}
+	return 147
+}
 
 // moment is when a sample of the videos is on air, from the beginning of the count.
 func moment(at int64) time.Duration { return time.Duration(at) * 62500 / 3 }
@@ -103,11 +116,6 @@ func (e *Engine) WaitAhead(ctx context.Context, far, most time.Duration) {
 func (e *Engine) pour(ctx context.Context, sound <-chan stream.Stretch, next int64, j *jar) int64 {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	// The places of the two rates meet every 147 samples.
-	begin := func(pos int64) int64 { return (pos + 146) / 147 * 147 }
-	if next < 0 {
-		begin = func(pos int64) int64 { return (pos + together - 1) / together * together }
-	}
 	var first stream.Stretch
 	select {
 	case first = <-sound:
@@ -117,15 +125,24 @@ func (e *Engine) pour(ctx context.Context, sound <-chan stream.Stretch, next int
 	if len(first.PCM) == 0 {
 		return next
 	}
-	next = begin(max(next, first.Pos))
+	hz := first.Hz
+	every := meet(hz)
+	if next < 0 {
+		every = hz.Of(together)
+	}
+	next = (max(next, first.Pos) + every - 1) / every * every
 	var got atomic.Int64
 	got.Store(next)
 	e.placed.Store(true)
 	defer e.placed.Store(false)
 	// Without "nobuffer": it throws away the first 4096 samples, and everything would be earlier than its place.
-	e.decode(ctx, []string{"-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", "44100", "-ac", "2"}, j, resampled(next), func(in io.Writer) {
+	e.decode(ctx, []string{"-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", hz.String(), "-ac", "2"}, j, resampled(next, hz), func(in io.Writer) {
 		next := next
 		for s := first; ; {
+			if s.Hz != hz { // the station came back with another rate, and its places are counted with it
+				got.Store(-1)
+				return
+			}
 			size := int64(len(s.PCM) / 4)
 			if s.Pos > next { // a hole: it starts again from the other side of it
 				got.Store(s.Pos)
@@ -162,12 +179,12 @@ func (e *Engine) pour(ctx context.Context, sound <-chan stream.Stretch, next int
 // runOn goes on with what was prepared. b is what the station plays at that place: for a moment one hears both.
 func (e *Engine) runOn(ctx context.Context, t *Tape, at int64, b []byte, in io.Writer) {
 	e.Log.Info("the video runs ahead")
-	const part = masters / 10
+	part, mix := t.Hz.Of(.1), t.Hz.Num()/mingle
 	for ; at < t.Till && ctx.Err() == nil; at += part {
 		x := t.Samples(at, min(at+part, t.Till))
-		for i := 0; i+3 < len(b) && i+3 < len(x) && i/4 < mingle; i++ {
+		for i := 0; i+3 < len(b) && i+3 < len(x) && i/4 < mix; i++ {
 			if i%2 == 0 {
-				k := float64(i/4) / mingle
+				k := float64(i/4) / float64(mix)
 				v := math.Round(float64(int16(uint16(b[i])|uint16(b[i+1])<<8))*(1-k) + float64(int16(uint16(x[i])|uint16(x[i+1])<<8))*k)
 				x[i], x[i+1] = byte(int16(v)), byte(uint16(int16(v))>>8)
 			}
@@ -190,13 +207,13 @@ func (e *Engine) notTooFar(ctx context.Context, start time.Time, n int64) {
 // scene is what the video shows at a place, while it runs. nil: the same as before.
 func (t *Tape) scene(at int64, show *shown, n int64) *shown {
 	var out *shown
-	for len(t.Scenes) > 0 && resampled(t.Scenes[0].Pos) <= at {
+	for len(t.Scenes) > 0 && resampled(t.Scenes[0].Pos, t.Hz) <= at {
 		s := t.Scenes[0]
 		t.Scenes = t.Scenes[1:]
 		out = &shown{version: show.version, look: s.Look, card: s.Card}
 		if c := s.Clip; c != nil {
 			out.start = c.Start
-			out.clip = &located{path: c.Path, mute: c.Sound, n: n, at: c.Start + float64(at-resampled(s.Pos))/Rate}
+			out.clip = &located{path: c.Path, mute: c.Sound, n: n, at: c.Start + float64(at-resampled(s.Pos, t.Hz))/Rate}
 		}
 	}
 	return out

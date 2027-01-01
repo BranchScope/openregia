@@ -34,7 +34,6 @@ const (
 	preparedLong = 6 * time.Hour
 	TalkMost     = 20 * time.Minute // in one go
 
-	showRate = 44100
 	// The same numbers are in frontend/src/lib/pieces.ts: what people hear in advance is what goes on air.
 	underVoice = 0.2 // a track while somebody talks
 	duckIn     = 0.4 // seconds to go down
@@ -62,7 +61,7 @@ func (a *App) AddTalk(p *model.PreparedShow, key, tmp string) (model.ShowPiece, 
 	defer cancel()
 	out := to + ".new.flac"
 	defer os.Remove(out)
-	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", strconv.Itoa(showRate), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
+	if b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-y"}, audio.In(tmp), []string{"-vn", "-map_metadata", "-1", "-ac", "1", "-af", "aresample=async=1:first_pts=0,highpass=f=70,acompressor=threshold=-21dB:ratio=2.5:attack=6:release=180", "-ar", a.Engine(p.StationID).hz().String(), "-sample_fmt", "s16", out})...).CombinedOutput(); err != nil {
 		slog.Warn("a voice could not be read", "show", p.ID, "error", err, "said", string(b))
 		return x, i18n.Err("the_recording_cant_be_read")
 	}
@@ -127,8 +126,8 @@ type showClip struct {
 }
 
 // arrange tells how each piece of a show that has been laid out comes and goes.
-func arrange(l []model.ShowPiece) []*showClip {
-	f := func(s float64) int64 { return int64(math.Round(s * showRate)) }
+func arrange(l []model.ShowPiece, hz float64) []*showClip {
+	f := func(s float64) int64 { return int64(math.Round(s * hz)) }
 	out := make([]*showClip, len(l))
 	for i, x := range l {
 		c := &showClip{at: f(x.At), end: f(x.At + x.Length), talk: x.Talk(), in: f(0.01), out: f(0.01)}
@@ -152,9 +151,9 @@ func arrange(l []model.ShowPiece) []*showClip {
 }
 
 // ducked is how loud the tracks are at a moment, because of who talks.
-func ducked(talks [][2]int64, at int64) float64 {
+func ducked(talks [][2]int64, at int64, hz float64) float64 {
 	g := 1.0
-	const in, out = int64(duckIn * showRate), int64(duckOut * showRate)
+	in, out := int64(duckIn*hz), int64(duckOut*hz)
 	for _, t := range talks {
 		switch {
 		case at < t[0]-in/2 || at > t[1]+out/3:
@@ -170,7 +169,7 @@ func ducked(talks [][2]int64, at int64) float64 {
 }
 
 // mixPieces writes the whole show as stereo floats.
-func mixPieces(ctx context.Context, w io.Writer, list []*showClip, told func(done, of int64)) error {
+func mixPieces(ctx context.Context, w io.Writer, list []*showClip, hz int, told func(done, of int64)) error {
 	var end int64
 	var talks [][2]int64
 	for _, c := range list {
@@ -221,7 +220,7 @@ func mixPieces(ctx context.Context, w io.Writer, list []*showClip, told func(don
 					g *= math.Sin(math.Pi / 2 * float64(d) / float64(c.out))
 				}
 				if !c.talk {
-					g *= ducked(talks, at)
+					g *= ducked(talks, at, float64(hz))
 				}
 				i, k := (at-from)*8, (at-pos)*2
 				sum[k] += float32(g) * math.Float32frombits(binary.LittleEndian.Uint32(b[i:]))
@@ -306,7 +305,9 @@ func (a *App) makeShow(p *model.PreparedShow) error {
 			return i18n.Err("a_voice_is_missing_record_it_again")
 		}
 		at, long := x.From, x.Length
-		from[i] = func(ctx context.Context) (io.Reader, func(), error) { return pieceSound(ctx, file, at, long, db) }
+		from[i] = func(ctx context.Context) (io.Reader, func(), error) {
+			return pieceSound(ctx, file, b.Hz(), at, long, db)
+		}
 	}
 	cross := 0.0
 	if b.CrossfadeType != "none" {
@@ -316,13 +317,13 @@ func (a *App) makeShow(p *model.PreparedShow) error {
 	if long > preparedLong.Seconds() {
 		return i18n.Err("a_show_lasts_n_hours_at_most", "n", int(preparedLong.Hours()))
 	}
-	list := arrange(made)
+	list := arrange(made, float64(b.Hz()))
 	for i := range list {
 		list[i].open = from[i]
 	}
 	tmp := a.Path("tmp", "prepared-"+Token(8)+".mp3")
 	defer os.Remove(tmp)
-	if err := a.encodeShow(ctx, tmp, list, func(done, of int64) {
+	if err := a.encodeShow(ctx, tmp, list, b.Hz(), func(done, of int64) {
 		if n := int(done * 100 / of); n >= p.Progress+4 {
 			p.Progress = n
 			a.DB.Model(p).Update("progress", n)
@@ -359,9 +360,9 @@ func (a *App) makeShow(p *model.PreparedShow) error {
 }
 
 // pieceSound decodes a part of a file, at a volume.
-func pieceSound(ctx context.Context, file string, from, long, db float64) (io.Reader, func(), error) {
+func pieceSound(ctx context.Context, file string, hz int, from, long, db float64) (io.Reader, func(), error) {
 	ctx, cancel := context.WithCancel(ctx)
-	cmd := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", fmt.Sprintf("%.3f", from), "-t", fmt.Sprintf("%.3f", long)}, audio.In(file), []string{"-vn", "-af", fmt.Sprintf("volume=%.2fdB", db), "-ar", strconv.Itoa(showRate), "-ac", "2", "-f", "f32le", "-"})...)
+	cmd := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", fmt.Sprintf("%.3f", from), "-t", fmt.Sprintf("%.3f", long)}, audio.In(file), []string{"-vn", "-af", fmt.Sprintf("volume=%.2fdB", db), "-ar", strconv.Itoa(hz), "-ac", "2", "-f", "f32le", "-"})...)
 	out, err := cmd.StdoutPipe()
 	if err == nil {
 		err = cmd.Start()
@@ -373,8 +374,8 @@ func pieceSound(ctx context.Context, file string, from, long, db float64) (io.Re
 	return out, func() { cancel(); _ = cmd.Wait() }, nil
 }
 
-func (a *App) encodeShow(ctx context.Context, to string, list []*showClip, told func(done, of int64)) error {
-	cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", strconv.Itoa(showRate), "-ac", "2", "-i", "pipe:0", "-af", "alimiter=limit=0.89:level=false:attack=3:release=60", "-c:a", "libmp3lame", "-b:a", "320k", to)
+func (a *App) encodeShow(ctx context.Context, to string, list []*showClip, hz int, told func(done, of int64)) error {
+	cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", strconv.Itoa(hz), "-ac", "2", "-i", "pipe:0", "-af", "alimiter=limit=0.89:level=false:attack=3:release=60", "-c:a", "libmp3lame", "-b:a", "320k", to)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return err
@@ -385,7 +386,7 @@ func (a *App) encodeShow(ctx context.Context, to string, list []*showClip, told 
 		return err
 	}
 	w := bufio.NewWriterSize(in, 1<<18)
-	err = errors.Join(mixPieces(ctx, w, list, told), w.Flush(), in.Close())
+	err = errors.Join(mixPieces(ctx, w, list, hz, told), w.Flush(), in.Close())
 	if e := cmd.Wait(); e != nil {
 		err = errors.Join(err, e, errors.New(said.String()))
 	}

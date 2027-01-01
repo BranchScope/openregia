@@ -7,16 +7,16 @@ import (
 )
 
 func tone(hz, amp float64, seconds int) []byte {
-	b := make([]byte, 0, seconds*rate*4)
-	for i := range seconds * rate {
-		s := uint16(int16(math.Round(amp * 32767 * math.Sin(2*math.Pi*hz*float64(i)/rate))))
+	b := make([]byte, 0, seconds*44100*4)
+	for i := range seconds * 44100 {
+		s := uint16(int16(math.Round(amp * 32767 * math.Sin(2*math.Pi*hz*float64(i)/44100))))
 		b = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(b, s), s)
 	}
 	return b
 }
 
 func TestLoudness(t *testing.T) {
-	m := New()
+	m := New(44100)
 	if r, _, _ := m.Read(); r.Loudness != Floor {
 		t.Error("silence at the start")
 	}

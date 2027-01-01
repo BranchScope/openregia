@@ -1,6 +1,5 @@
 import { api, here } from './api'
 
-const RATE = 44100
 const FRAME = 1024
 /** Frames of the piece before that are decoded again, so that there is no click where two pieces meet. */
 const LEAD = 4
@@ -14,6 +13,8 @@ export interface TogetherState {
   behind: number
 }
 interface Room {
+  /** Samples a second of the station. */
+  rate: number
   line: number
   next: number
   from: number
@@ -64,7 +65,7 @@ class Clock {
 }
 
 /** The AAC frames of a piece, each with its own header: this is how they come, or in the boxes of an MP4. */
-export function frames(b: Uint8Array): Uint8Array[] {
+export function frames(b: Uint8Array, rate = 44100): Uint8Array[] {
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
   const out: Uint8Array[] = []
   if (b[0] === 0x49) b = b.subarray(10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9])) // ID3
@@ -90,7 +91,7 @@ export function frames(b: Uint8Array): Uint8Array[] {
         for (const s of sizes) {
           const f = new Uint8Array(s + 7)
           const all = s + 7
-          f.set([0xff, 0xf1, 0x50, 0x80 | (all >> 11), (all >> 3) & 255, ((all & 7) << 5) | 31, 0xfc]) // AAC-LC, 44.1 kHz, stereo
+          f.set([0xff, 0xf1, rate === 48000 ? 0x4c : 0x50, 0x80 | (all >> 11), (all >> 3) & 255, ((all & 7) << 5) | 31, 0xfc]) // AAC-LC, stereo
           f.set(b.subarray(at, at + s), 7)
           out.push(f)
           at += s
@@ -106,7 +107,7 @@ export function frames(b: Uint8Array): Uint8Array[] {
 /** Some samples of a sound made to last a little more or a little less. The speed of an AudioBufferSourceNode would do the same, but in
  *  Firefox every change is a click. */
 function slice(c: AudioContext, sound: AudioBuffer, from: number, n: number, long: number) {
-  const out = c.createBuffer(sound.numberOfChannels, long, RATE)
+  const out = c.createBuffer(sound.numberOfChannels, long, c.sampleRate)
   for (let ch = 0; ch < sound.numberOfChannels; ch++) {
     const x = sound.getChannelData(ch)
     const y = out.getChannelData(ch)
@@ -149,7 +150,7 @@ export class TogetherPlayer {
   private asked = 0
   /** How far from where it should be the sound was scheduled last, in milliseconds. */
   off = 0
-  constructor(private short: string, private hls: string, private code: string, private nudge: number, private volume: number, private tell: (s: TogetherState) => void) {
+  constructor(private short: string, private hls: string, private rate: number, private code: string, private nudge: number, private volume: number, private tell: (s: TogetherState) => void) {
     this.clock = new Clock(here(`/api/public/${short}/together/clock`))
   }
   private set(p: Partial<TogetherState>) {
@@ -161,7 +162,7 @@ export class TogetherPlayer {
   async start() {
     const session = (navigator as any).audioSession
     if (session) session.type = 'playback' // an iPhone on silent would keep quiet
-    const ctx = (this.ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'playback' }))
+    const ctx = (this.ctx = new AudioContext({ sampleRate: this.rate, latencyHint: 'playback' }))
     this.gain = ctx.createGain()
     this.gain.gain.value = this.volume
     this.gain.connect(ctx.destination)
@@ -218,6 +219,7 @@ export class TogetherPlayer {
     try {
       const r = await api.post<Room>(`/public/${this.short}/together`, { code: this.code, device: this.me, ready: this.ready })
       if (!this.ctx) return
+      if (r.rate !== this.rate) return this.set({ state: 'lost' }) // the station has just changed: a tap starts again
       this.room = r
       this.asked = Date.now()
       this.set({ devices: r.devices, behind: Math.round(r.behind / 1000) })
@@ -229,7 +231,7 @@ export class TogetherPlayer {
   private line = (now: number) => (this.room ? (now >= this.room.from ? this.room.next : this.room.line) : 0)
   private place = (q: string, n: number) => this.room!.places[q]?.[n] ?? n * this.room!.long
   /** The frame of the context at which a sample of the broadcast has to start, to be heard when everybody hears it. */
-  private frame = (pos: number, now: number) => ((this.line(now) + (pos * 1000) / RATE - this.nudge - this.clock.off - this.beat) * RATE) / 1000
+  private frame = (pos: number, now: number) => ((this.line(now) + (pos * 1000) / this.rate - this.nudge - this.clock.off - this.beat) * this.rate) / 1000
   private async fetch() {
     const c = this.ctx
     if (!c || this.busy || !this.room) return
@@ -249,11 +251,11 @@ export class TogetherPlayer {
       if (this.last > end + 3) this.again() // the broadcast began again
       const due = this.now() - this.line(this.now()) // what is playing now, in milliseconds from the first sample
       for (const f of files) {
-        if (f.n <= this.last || this.place(q.name, f.n) + this.room.long < (due / 1000) * RATE) continue
+        if (f.n <= this.last || this.place(q.name, f.n) + this.room.long < (due / 1000) * this.rate) continue
         const t = performance.now()
         const r = await fetch(base + f.url, { signal: AbortSignal.timeout(15_000) })
         if (!r.ok) break
-        const l = frames(new Uint8Array(await r.arrayBuffer()))
+        const l = frames(new Uint8Array(await r.arrayBuffer()), this.rate)
         const took = performance.now() - t
         if (!l.length || this.ctx !== c) break
         const lead = f.n === this.last + 1 ? this.tail : []
@@ -265,11 +267,11 @@ export class TogetherPlayer {
         const gone = Math.max(0, all.length * FRAME - sound.length)
         this.pieces.push({ n: f.n, q: q.name, sound, skip: lead.length * FRAME - gone, length: l.length * FRAME })
         this.tail = l.slice(-LEAD)
-        const line = this.now() - (this.place(q.name, f.n) * 1000) / RATE + 700
+        const line = this.now() - (this.place(q.name, f.n) * 1000) / this.rate + 700
         if (f.n === end) this.readies = [...this.readies.filter((x) => t - x.at < 40_000), { at: t, line }]
         this.ready = Math.max(0, ...this.readies.map((x) => x.line))
         this.last = f.n
-        const long = (this.room.long / RATE) * 1000
+        const long = (this.room.long / this.rate) * 1000
         this.good = took < long * 0.12 ? this.good + 1 : 0
         if (took > long * 0.45 && this.level > 0) {
           this.level--
@@ -310,21 +312,21 @@ export class TogetherPlayer {
   private schedule() {
     const c = this.ctx
     if (!c || !this.room || c.state !== 'running' || this.maps.length < 5 || !this.clock.ready) return
-    const ahead = (document.hidden ? 2.5 : 1) * RATE
-    const soon = c.currentTime * RATE + 0.06 * RATE
+    const ahead = (document.hidden ? 2.5 : 1) * this.rate
+    const soon = c.currentTime * this.rate + 0.06 * this.rate
     for (let guard = 0; guard < 40; guard++) {
       const now = this.now()
       const at = this.at
       let p = at ? this.pieces.find((x) => x.n === at.n) : undefined
       let off = at?.off ?? 0
       const begin = (x: Piece) => this.place(x.q, x.n)
-      const due = (x: Piece, o: number) => this.frame(begin(x) + o, now + Math.max(0, ((at?.frame ?? soon) - soon) / RATE) * 1000)
-      if (p && at && Math.abs(due(p, off) - at.frame) > 0.04 * RATE) {
+      const due = (x: Piece, o: number) => this.frame(begin(x) + o, now + Math.max(0, ((at?.frame ?? soon) - soon) / this.rate) * 1000)
+      if (p && at && Math.abs(due(p, off) - at.frame) > 0.04 * this.rate) {
         this.hush(c) // too far to get there little by little
         p = this.at = undefined as any
       }
       let when = at?.frame ?? 0
-      if (!p || when < soon - 0.05 * RATE) {
+      if (!p || when < soon - 0.05 * this.rate) {
         // It starts from the sample that everybody will be hearing in a moment.
         p = this.pieces.find((x) => due(x, x.length - SLICE / 2) > soon)
         if (!p) break
@@ -335,15 +337,15 @@ export class TogetherPlayer {
       } else if (when > soon + ahead) break
       const n = Math.min(SLICE, p.length - off)
       const error = due(p, off) - when
-      this.off = (error / RATE) * 1000
+      this.off = (error / this.rate) * 1000
       // A little faster or slower, and always a whole number of frames: nobody hears it, and no click where two slices meet.
-      const turn = Math.abs(error) < 0.001 * RATE ? 0 : Math.round(Math.max(-0.003 * n, Math.min(0.003 * n, error / 2)))
+      const turn = Math.abs(error) < 0.001 * this.rate ? 0 : Math.round(Math.max(-0.003 * n, Math.min(0.003 * n, error / 2)))
       const src = c.createBufferSource()
       src.buffer = slice(c, p.sound, p.skip + off, n, n + turn)
       src.connect(this.gain)
-      src.start(when / RATE)
+      src.start(when / this.rate)
       this.live = [...this.live.slice(-6), src]
-      this.heard = performance.now() + ((when + n) / RATE - c.currentTime) * 1000
+      this.heard = performance.now() + ((when + n) / this.rate - c.currentTime) * 1000
       this.at = off + n >= p.length ? { n: p.n + 1, off: 0, frame: when + n + turn } : { n: p.n, off: off + n, frame: when + n + turn }
       const keep = this.at.n
       this.pieces = this.pieces.filter((x) => x.n >= keep)

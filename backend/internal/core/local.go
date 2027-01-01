@@ -174,7 +174,8 @@ func (e *Engine) trimmed(ctx context.Context, id uint) ([]byte, *model.Media, er
 	if err != nil {
 		return nil, nil, err
 	}
-	kept := e.app.Path("ads", key+".pcm")
+	hz := e.hz()
+	kept := e.app.Path("ads", key+atRate(hz)+".pcm")
 	if b, err := os.ReadFile(kept); err == nil && len(b) > 0 {
 		now := time.Now()
 		_ = os.Chtimes(kept, now, now)
@@ -183,16 +184,24 @@ func (e *Engine) trimmed(ctx context.Context, id uint) ([]byte, *model.Media, er
 	in, out := cues(m, e.Station().Broadcast)
 	const cut = "silenceremove=start_periods=1:start_threshold=-50dB:detection=peak"
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-ss", fmt.Sprintf("%.3f", in), "-t", fmt.Sprintf("%.3f", min(out-in, localMost)), "-i", file, "-vn", "-map", "0:a:0",
-		"-af", "aresample=44100,"+cut+",areverse,"+cut+",areverse", "-f", "s16le", "-ar", "44100", "-ac", "2", "pipe:1")
+		"-af", "aresample="+hz.String()+","+cut+",areverse,"+cut+",areverse", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "pipe:1")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	b, err := cmd.Output()
 	if err != nil {
 		return nil, nil, err
 	}
-	if b = b[:len(b)/4*4]; len(b) < sampleRate*4/2 {
+	if b = b[:len(b)/4*4]; len(b) < hz.Num()*4/2 {
 		return nil, nil, errors.New("there is no sound in the recording")
 	}
 	return b, m, e.keepSound(kept, b)
+}
+
+// atRate keeps the sounds of a station apart from those made before its rate was changed.
+func atRate(hz stream.Hz) string {
+	if hz.Num() == 44100 {
+		return ""
+	}
+	return "-" + hz.String()
 }
 
 func (e *Engine) keepSound(file string, b []byte) error {
@@ -210,6 +219,7 @@ func (e *Engine) keepSound(file string, b []byte) error {
 func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from float64, qualities map[string]localQuality) (map[string][][]byte, error) {
 	out := map[string][][]byte{}
 	played := map[string][]byte{} // with each sound
+	hz := e.hz()
 	for q, of := range qualities {
 		m, src, key, err := e.spotFile(id, of.own)
 		if err != nil {
@@ -218,7 +228,7 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from fl
 		if from >= 0 {
 			key += fmt.Sprintf("-%d", int(from*1000))
 		}
-		file := e.app.Path("ads", fmt.Sprintf("%s-%d-%s", key, long, q))
+		file := e.app.Path("ads", fmt.Sprintf("%s-%d-%s", key+atRate(hz), long, q))
 		if b, err := os.ReadFile(file); err == nil {
 			if l, err := stream.Split(b); err == nil {
 				now := time.Now()
@@ -230,7 +240,7 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from fl
 		if played[key] == nil {
 			var raw []byte
 			if from >= 0 {
-				raw, err = songPart(ctx, src, from, long)
+				raw, err = songPart(ctx, src, from, long, hz)
 			} else {
 				raw, _, err = e.trimmed(ctx, id)
 			}
@@ -241,7 +251,7 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from fl
 				return nil, err
 			}
 		}
-		l, err := stream.Prepare(ctx, of.format, of.kbps, played[key])
+		l, err := stream.Prepare(ctx, of.format, of.kbps, hz, played[key])
 		if err != nil {
 			return nil, err
 		}
@@ -255,13 +265,14 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from fl
 
 // asOnAir plays a recording as the station would, or an address of its own.
 func (e *Engine) asOnAir(ctx context.Context, m *model.Media, raw []byte, long int64, own *liq.Own) ([]byte, error) {
-	if most := int(long+sampleRate/20) * 4; len(raw) > most { // the end of what is too long fades in a moment
+	hz := e.hz()
+	if most := (int(long) + hz.Num()/20) * 4; len(raw) > most { // the end of what is too long fades in a moment
 		raw = bytes.Clone(raw[:most])
-		const fade = sampleRate / 20
+		fade := hz.Num() / 20
 		for i := range fade {
 			at := most - (i+1)*4
 			for c := at; c < at+4; c += 2 {
-				binary.LittleEndian.PutUint16(raw[c:], uint16(int16(float64(int16(binary.LittleEndian.Uint16(raw[c:])))*float64(i)/fade)))
+				binary.LittleEndian.PutUint16(raw[c:], uint16(int16(float64(int16(binary.LittleEndian.Uint16(raw[c:])))*float64(i)/float64(fade))))
 			}
 		}
 	}
@@ -271,9 +282,10 @@ func (e *Engine) asOnAir(ctx context.Context, m *model.Media, raw []byte, long i
 	}
 	defer os.RemoveAll(dir)
 	wav, script, file := filepath.Join(dir, "ad.wav"), filepath.Join(dir, "ad.liq"), filepath.Join(dir, "ad.pcm")
-	const around = sampleRate * 3 / 10
+	around := hz.Num() * 3 / 10
 	b := e.Station().Broadcast
-	if err := writeWav(wav, around, raw, around); err != nil {
+	b.SampleRate = hz.Num()
+	if err := writeWav(wav, hz, around, raw, around); err != nil {
 		return nil, err
 	}
 	if own != nil {
@@ -303,13 +315,13 @@ func (e *Engine) asOnAir(ctx context.Context, m *model.Media, raw []byte, long i
 		return nil, errors.New("the recording did not play to its end")
 	}
 	from := min(whole, len(pcm)-whole+around*4)
-	return bytes.Clone(pcm[from+(around-sampleRate/10)*4:]), nil // a tenth of a second of silence stays before it
+	return bytes.Clone(pcm[from+(around-hz.Num()/10)*4:]), nil // a tenth of a second of silence stays before it
 }
 
 // writeWav writes some samples, with silence around them.
-func writeWav(file string, before int, pcm []byte, after int) error {
+func writeWav(file string, hz stream.Hz, before int, pcm []byte, after int) error {
 	size := uint32((before+after)*4 + len(pcm))
-	h := stream.MasterHead()
+	h := stream.MasterHead(hz)
 	binary.LittleEndian.PutUint32(h[4:], size+uint32(len(h))-8)
 	binary.LittleEndian.PutUint32(h[len(h)-4:], size)
 	return os.WriteFile(file, slices.Concat(h, make([]byte, before*4), pcm, make([]byte, after*4)), 0o600)
@@ -361,12 +373,13 @@ func (e *Engine) localSpot(q *model.QueueItem, m *model.Media, file string) (*mo
 		}
 	}
 	air := filepath.Join(dir, fmt.Sprintf("air-%d-%d.wav", e.id, q.ID))
-	const before = int((localCross + localLead) * sampleRate)
-	if err := writeWav(air, before, pcm, int(localPause*sampleRate)); err != nil {
+	hz := e.hz()
+	before := int(hz.Of(localCross + localLead))
+	if err := writeWav(air, hz, before, pcm, int(hz.Of(localPause))); err != nil {
 		return m, file
 	}
 	x := *m
-	x.Length = float64(before+len(pcm)/4)/sampleRate + localPause
+	x.Length = hz.Sec(int64(before+len(pcm)/4)) + localPause
 	none, next := 0., x.Length-localCross
 	x.CueIn, x.CueOut, x.AutoCueIn, x.AutoCueOut, x.FadeIn, x.FadeOut, x.StartNext = nil, nil, nil, nil, &none, &none, &next
 	q.Duration = x.Length
@@ -388,7 +401,7 @@ func (e *Engine) beginLocal(qid uint) {
 		return
 	}
 	at := master.Until()
-	sec := func(s float64) int64 { return int64(s * sampleRate) }
+	sec := master.Hz().Of
 	x := &stream.Local{Versions: len(ad.sounds), Long: ad.long, After: at - sec(0.2), Until: at + sec(localLead+0.5),
 		Of: func(ear string) int {
 			if _, ip, ok := strings.Cut(ear, " "); ok {
@@ -438,7 +451,7 @@ func (e *Engine) heardLocal(qid uint, ad *localAd, x *stream.Local) {
 		e.app.DB.Model(&model.SongHistory{ID: id}).Select("areas").Updates(&model.SongHistory{Areas: n})
 	}
 	if m := ad.music; free > 0 && m != nil {
-		e.app.DB.Create(&model.InsteadPlay{StationID: e.id, StartedAt: time.Now().Add(-3 * time.Second), MediaID: m.ID, Title: m.Title, Artist: m.Artist, Album: m.Album, Seconds: float64(ad.long) / sampleRate, Listeners: free})
+		e.app.DB.Create(&model.InsteadPlay{StationID: e.id, StartedAt: time.Now().Add(-3 * time.Second), MediaID: m.ID, Title: m.Title, Artist: m.Artist, Album: m.Album, Seconds: e.hz().Sec(ad.long), Listeners: free})
 	}
 }
 

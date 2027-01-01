@@ -229,13 +229,14 @@ own_%[1]s.on_connect(synchronous=true, fun() -> own_%[1]s_since := source.time(r
 server.register(namespace="openregia", "own_%[1]s_on", fun(_) -> begin own_%[1]s.start() "OK" end)
 server.register(namespace="openregia", "own_%[1]s_off", fun(_) -> begin own_%[1]s_since := -1. own_%[1]s.stop() "OK" end)
 server.register(namespace="openregia", "own_%[1]s_at", fun(_) -> if own_%[1]s_since() < 0. then "NO" else "#{own_%[1]s_since() - openregia_since()}" end)
-`, o.ID, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+OwnMount(o.ID)))
+`, o.ID, masterFormat(p.Station.Broadcast.Hz()), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+OwnMount(o.ID)))
 }
 
-const (
-	rawFile      = `%wav(stereo=true, samplerate=44100, samplesize=16, header=false)`
-	masterFormat = rawFile + `, format="` + stream.Master + `"`
-)
+func rawFile(hz int) string {
+	return fmt.Sprintf(`%%wav(stereo=true, samplerate=%d, samplesize=16, header=false)`, hz)
+}
+
+func masterFormat(hz int) string { return rawFile(hz) + `, format="` + stream.Hz(hz).Kind() + `"` }
 
 // Try writes a script that plays some music at the pace of who listens, twice at the same moment: as an address sounds now, and as it
 // would. Each goes into a file of samples, which is a pipe. It is made of the same pieces as the station, away from the air.
@@ -252,7 +253,7 @@ settings.server.telnet := false
 settings.server.socket := true
 settings.server.socket.path := %s
 settings.server.timeout := 30.
-settings.frame.audio.samplerate := 44100
+settings.frame.audio.samplerate := %d
 settings.request.prefetch := 1
 tracks = ref([%s])
 def following() =
@@ -271,7 +272,7 @@ end
 server.register(namespace="openregia", "play", openregia_play)
 radio = (mksafe(amplify(override="liq_amplify", 1., played)):source)
 openregia_untouched = %s
-`, Q(socket), strings.Join(l, ", "), untouched(&c))
+`, Q(socket), c.Hz(), strings.Join(l, ", "), untouched(&c))
 	earFunctions(b)
 	process(b, c)
 	for _, s := range []struct {
@@ -284,7 +285,7 @@ openregia_untouched = %s
 server.register(namespace="openregia", "%[1]s", fun(v) -> begin how_%[1]s := v "OK" end)
 sound_%[1]s = switch(track_sensitive=false, [({how_%[1]s() == "ear"}, (ear_%[1]s:source)), ({how_%[1]s() == "plain"}, (openregia_untouched:source)), ({true}, (radio:source))])
 output.file(id="try_%[1]s", fallible=true, flush=true, %[3]s, %[4]s, sound_%[1]s)
-`, s.id, Q(s.own.how()), rawFile, Q(s.file))
+`, s.id, Q(s.own.how()), rawFile(c.Hz()), Q(s.file))
 	}
 	return b.String()
 }

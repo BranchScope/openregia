@@ -497,6 +497,17 @@ function Sound({ f, admin }: { f: Form; admin: boolean }) {
           </div>
         )}
       </Section>
+      <Section title={t('sample_rate_title')} intro={t('sample_rate_intro')}>
+        <Choice
+          value={v.sample_rate === 48000 ? '48' : '44'}
+          onChange={(x) => b.set('sample_rate', x === '48' ? 48000 : 0)}
+          options={[
+            { value: '44', label: t('rate_441'), help: t('rate_441_help') },
+            { value: '48', label: t('rate_48'), help: t('rate_48_help') },
+          ]}
+        />
+        {(v.sample_rate || 0) !== (f.saved().broadcast.sample_rate || 0) && <p role="status" className="text-sm text-muted">{t('rate_changes_note')}</p>}
+      </Section>
     </Sections>
   )
 }

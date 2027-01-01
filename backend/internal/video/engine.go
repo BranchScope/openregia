@@ -2,6 +2,7 @@ package video
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/binary"
 	"io"
@@ -299,7 +300,7 @@ func (e *Engine) follow(ctx context.Context, j *jar) {
 		if e.Follow != nil {
 			from := next
 			if from < 0 { // at once all that is needed, and some more to choose where to begin
-				from = -(together + masters*5/4)
+				from = -3250
 			}
 			if sound, stop, ok := e.Follow(from); ok {
 				next = e.pour(ctx, sound, next, j)
@@ -332,7 +333,11 @@ func (e *Engine) listen(ctx context.Context, sound <-chan []byte, format string,
 	defer better.Stop()
 	stopped := time.NewTimer(15 * time.Second)
 	defer stopped.Stop()
-	e.decode(ctx, []string{"-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format}, j, -1, func(in io.Writer) {
+	from := []string{"-fflags", "nobuffer", "-probesize", "64k", "-analyzeduration", "500000", "-f", format}
+	if rate, ok := strings.CutPrefix(format, "pcm"); ok { // see stream.Master
+		from = []string{"-fflags", "nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", cmp.Or(rate, "44100"), "-ac", "2"}
+	}
+	e.decode(ctx, from, j, -1, func(in io.Writer) {
 		for {
 			select {
 			case b, ok := <-sound:

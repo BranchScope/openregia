@@ -644,7 +644,7 @@ func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after str
 		return e.goLate(n, s, audio.Pipe(), i18n.Note("browser_studio"), after, r, closeFn, ready)
 	}
 	cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, audio.Pipe(),
-		[]string{"-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"})...)
+		[]string{"-vn", "-ac", "2", "-ar", e.hz().String(), "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"})...)
 	cmd.Stdin = r
 	out, err := cmd.StdoutPipe()
 	if err != nil {

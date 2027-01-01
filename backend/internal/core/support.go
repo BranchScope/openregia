@@ -219,7 +219,7 @@ func (e *Engine) supported() bool {
 
 // instead prepares some music as long as an ad, for who hears none. The piece of the last ad goes on, if it was a moment ago.
 func (e *Engine) instead(ctx context.Context, long int64) (*model.Media, map[string][][]byte, error) {
-	s, need := &e.support, float64(long)/sampleRate+1
+	s, need := &e.support, e.hz().Sec(long)+1
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	m := (*model.Media)(nil)
@@ -246,22 +246,22 @@ func (e *Engine) instead(ctx context.Context, long int64) (*model.Media, map[str
 		s.media = 0
 		return nil, nil, err
 	}
-	s.at, s.till = from+float64(long)/sampleRate, time.Now()
+	s.at, s.till = from+e.hz().Sec(long), time.Now()
 	return m, out, nil
 }
 
 // songPart cuts some samples out of a track, with soft ends.
-func songPart(ctx context.Context, file string, from float64, long int64) ([]byte, error) {
-	sec := float64(long) / sampleRate
+func songPart(ctx context.Context, file string, from float64, long int64, hz stream.Hz) ([]byte, error) {
+	sec := hz.Sec(long)
 	n := func(f float64) string { return strconv.FormatFloat(f, 'f', 3, 64) }
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-ss", n(from), "-t", n(sec), "-i", file, "-vn", "-map", "0:a:0",
-		"-af", "aresample=44100,afade=t=in:d=0.4,afade=t=out:st="+n(max(sec-1.2, 0))+":d=1.1", "-f", "s16le", "-ar", "44100", "-ac", "2", "pipe:1")
+		"-af", "aresample="+hz.String()+",afade=t=in:d=0.4,afade=t=out:st="+n(max(sec-1.2, 0))+":d=1.1", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "pipe:1")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	b, err := cmd.Output()
 	if err != nil {
 		return nil, err
 	}
-	if b = b[:len(b)/4*4]; len(b) < sampleRate*4/2 {
+	if b = b[:len(b)/4*4]; len(b) < hz.Num()*4/2 {
 		return nil, errors.New("there is no sound in the track")
 	}
 	return b, nil

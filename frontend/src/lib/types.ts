@@ -57,6 +57,7 @@ export interface Broadcast {
   safety_seconds: number; safety_jingle: number // model/station.go
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
+  sample_rate?: number // 48000, or nothing for 44100
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'ear' | 'stereotool'
   ear?: Ear
   hls_sound?: '' | 'plain' | 'ear'
@@ -437,6 +438,7 @@ export interface NowPlaying {
   listen_url: string
   hls_url: string
   low_delay?: boolean
+  sample_rate?: number // of hls_url, when it is not 44100
   /** When people can watch the station: the address of a video, or it is drawn right here. */
   video_url?: string
   video_on_device?: boolean

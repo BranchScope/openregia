@@ -50,26 +50,26 @@ func F(v float64) string {
 	return s
 }
 
-func encoder(format string, bitrate int) string {
+func encoder(format string, bitrate, hz int) string {
 	bitrate = model.Bitrate(format, bitrate)
 	switch format {
 	case "aac":
-		return aac(bitrate)
+		return aac(bitrate, hz)
 	case "aacplus":
-		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bitrate=%d, afterburner=true, aot="mpeg4_he_aac", transmux="adts", sbr_mode=true)`, bitrate)
+		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=%d, bitrate=%d, afterburner=true, aot="mpeg4_he_aac", transmux="adts", sbr_mode=true)`, hz, bitrate)
 	case "ogg":
-		return fmt.Sprintf(`%%vorbis.cbr(samplerate=44100, channels=2, bitrate=%d)`, bitrate)
+		return fmt.Sprintf(`%%vorbis.cbr(samplerate=%d, channels=2, bitrate=%d)`, hz, bitrate)
 	case "opus":
 		return fmt.Sprintf(`%%opus(samplerate=48000, channels=2, bitrate=%d, vbr="constrained", application="audio", complexity=8, signal="music")`, bitrate)
 	case "flac":
-		return `%ogg(%flac(samplerate=44100, channels=2, compression=5, bits_per_sample=16))`
+		return fmt.Sprintf(`%%ogg(%%flac(samplerate=%d, channels=2, compression=5, bits_per_sample=16))`, hz)
 	}
 	// The effort goes where the bits are few. From 256 kbps on, twice the work leaves the same distance from the original.
 	effort := 2
 	if bitrate >= 256 {
 		effort = 5
 	}
-	return fmt.Sprintf(`%%mp3(samplerate=44100, stereo=true, bitrate=%d, internal_quality=%d, id3v2=false)`, bitrate, effort)
+	return fmt.Sprintf(`%%mp3(samplerate=%d, stereo=true, bitrate=%d, internal_quality=%d, id3v2=false)`, hz, bitrate, effort)
 }
 
 // aac is the same for a stream and for the pieces of the automatic quality (HLS), which are plain AAC: in an MPEG
@@ -77,7 +77,7 @@ func encoder(format string, bitrate int) string {
 //
 // The encoder of ffmpeg stays further from the original at every bitrate and takes three times as much of the
 // processor, seventeen times at 320 kbps.
-func aac(bitrate int) string {
+func aac(bitrate, hz int) string {
 	highest := `"auto"` // Hz. Left alone, the encoder throws away everything above 17 kHz, however many bits it may use
 	switch {
 	case bitrate >= 256:
@@ -85,7 +85,7 @@ func aac(bitrate int) string {
 	case bitrate >= 160:
 		highest = "19000"
 	}
-	return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bandwidth=%s, bitrate=%d, afterburner=true, aot="mpeg4_aac_lc", transmux="adts", sbr_mode=false)`, highest, bitrate)
+	return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=%d, bandwidth=%s, bitrate=%d, afterburner=true, aot="mpeg4_aac_lc", transmux="adts", sbr_mode=false)`, hz, highest, bitrate)
 }
 
 // OnDemand tells whether a stream is encoded only while somebody listens: then it is not made here (see internal/stream).
@@ -113,10 +113,10 @@ settings.server.telnet := false
 settings.server.socket := true
 settings.server.socket.path := %s
 settings.server.timeout := 30.
-settings.frame.audio.samplerate := 44100
+settings.frame.audio.samplerate := %d
 settings.request.prefetch := 1
 settings.crossfade.assume_autocue := false
-`, Q(p.SocketPath))
+`, Q(p.SocketPath), c.Hz())
 	section(b, "start", c.CustomTop)
 	w(`
 # ------------------------------------------------- talking to OpenRegia
@@ -339,7 +339,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 			continue
 		}
 		w(`output.icecast(id="mount_%d", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, %s)`,
-			m.ID, encoder(m.Format, m.Bitrate), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus", cmp.Or(sounds[strconv.FormatUint(uint64(m.ID), 10)], "radio"))
+			m.ID, encoder(m.Format, m.Bitrate, c.Hz()), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/"+m.Name), m.Format == "mp3" || m.Format == "aac" || m.Format == "aacplus", cmp.Or(sounds[strconv.FormatUint(uint64(m.ID), 10)], "radio"))
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
 	master := ""
@@ -347,7 +347,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		master = "master = "
 	}
 	w(`%soutput.icecast(id="master", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		master, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.OnDemand() || p.Station.LocalAds)
+		master, masterFormat(c.Hz()), p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.OnDemand() || p.Station.LocalAds)
 	if master != "" {
 		w("openregia_since = ref(0.)\nmaster.on_connect(synchronous=true, fun() -> openregia_since := source.time(radio))")
 	}
@@ -369,7 +369,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		w(`apart_%[1]d = buffer(id="apart_%[1]d", buffer=1., max=10., fallible=true, radio)`, r.ID)
 		if r.Type == "icecast" {
 			w(`output.icecast(id="relay_%d", %s, host=%s, port=%d, user=%s, password=%s, mount=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, apart_%[1]d)`,
-				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(user), Q(r.SourcePassword), Q("/"+strings.TrimPrefix(r.SourceMount, "/")), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
+				r.ID, encoder(r.Format, r.Bitrate, c.Hz()), Q(r.SourceHost), r.SourcePort, Q(user), Q(r.SourcePassword), Q("/"+strings.TrimPrefix(r.SourceMount, "/")), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		} else {
 			pass := r.SourcePassword
 			if r.SourceUser != "" {
@@ -379,7 +379,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 				pass += ":#" + strings.TrimPrefix(r.SourceMount, "#")
 			}
 			w(`output.shoutcast(id="relay_%d", %s, host=%s, port=%d, password=%s, name=%s, genre=%s, public=%t, encoding="UTF-8", fallible=true, apart_%[1]d)`,
-				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
+				r.ID, encoder(r.Format, r.Bitrate, c.Hz()), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		}
 	}
 

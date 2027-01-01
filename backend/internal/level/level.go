@@ -7,11 +7,7 @@ import (
 	"sync"
 )
 
-const (
-	rate  = 44100
-	block = rate / 10 // a tenth of a second
-	Floor = -90.0     // what silence reads, in dB
-)
+const Floor = -90.0 // what silence reads, in dB
 
 // Reading is one tenth of a second of sound.
 type Reading struct {
@@ -20,9 +16,10 @@ type Reading struct {
 	Full        int64   // samples at full scale so far: many in a row mean the sound is cut
 }
 
-// Meter follows ITU-R BS.1770. Give it samples of 16 bits, in stereo, 44100 per second.
+// Meter follows ITU-R BS.1770. Give it samples of 16 bits, in stereo.
 type Meter struct {
 	mu     sync.Mutex
+	block  int // samples in a tenth of a second
 	ch     [2]channel
 	n      int
 	recent [30]float64 // power of the last three seconds, a tenth each
@@ -47,7 +44,7 @@ func (f *biquad) next(x float64) float64 {
 }
 
 // The two filters of the standard, worked out for this sample rate.
-func filters() (shelf, high biquad) {
+func filters(rate float64) (shelf, high biquad) {
 	const f0, g, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
 	k := math.Tan(math.Pi * f0 / rate)
 	vh := math.Pow(10, g/20)
@@ -61,10 +58,11 @@ func filters() (shelf, high biquad) {
 	return
 }
 
-func New() *Meter {
-	m := &Meter{ready: make(chan struct{}), now: Reading{Left: Floor, Right: Floor, Loudness: Floor}}
+// New wants how many samples a second there are.
+func New(rate int) *Meter {
+	m := &Meter{block: rate / 10, ready: make(chan struct{}), now: Reading{Left: Floor, Right: Floor, Loudness: Floor}}
 	for i := range m.ch {
-		m.ch[i].shelf, m.ch[i].high = filters()
+		m.ch[i].shelf, m.ch[i].high = filters(float64(rate))
 	}
 	return m
 }
@@ -83,14 +81,14 @@ func (m *Meter) Add(pcm []byte) {
 			y := c.high.next(c.shelf.next(x))
 			c.sum += y * y
 		}
-		if m.n++; m.n == block {
+		if m.n++; m.n == m.block {
 			m.close()
 		}
 	}
 }
 
 func (m *Meter) close() {
-	m.recent[m.at] = (m.ch[0].sum + m.ch[1].sum) / block
+	m.recent[m.at] = (m.ch[0].sum + m.ch[1].sum) / float64(m.block)
 	m.at, m.filled = (m.at+1)%len(m.recent), min(m.filled+1, len(m.recent))
 	sum := 0.0
 	for _, p := range m.recent[:m.filled] {

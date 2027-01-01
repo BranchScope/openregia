@@ -20,7 +20,7 @@ settings.log.file := false
 settings.log.level := 2
 settings.server.telnet := false
 settings.server.socket := false
-settings.frame.audio.samplerate := 44100
+settings.frame.audio.samplerate := %d
 settings.request.prefetch := 1
 tracks = ref([%s])
 def following() =
@@ -40,16 +40,16 @@ radio.on_track(synchronous=true, fun(m) -> begin
   print("BEGINS #{source.time(radio)} #{m[\"openregia_qid\"]}")
 end)
 thread.run(delay=10., fun() -> if not began() then shutdown(code=1) end) # files that are not there any more
-`, strings.Join(l, ", "))
+`, c.Hz(), strings.Join(l, ", "))
 	if needsEar(&c, nil) {
 		earFunctions(b)
 	}
 	process(b, c)
 	fmt.Fprintf(b, `
-written = output.file(fallible=true, %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), %s, radio)
+written = output.file(fallible=true, %s, %s, radio)
 written.on_stop(synchronous=true, fun() -> shutdown())
 source.run(every=1., radio, fun() -> if source.time(radio) > %s then shutdown() end)
 clock.assign_new(sync="none", [written])
-`, Q(file), F(most))
+`, rawFile(c.Hz()), Q(file), F(most))
 	return b.String()
 }

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"math"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,13 +32,14 @@ type HLS struct {
 	Qualities []Quality
 	Always    bool // also when nobody asks: who comes first does not wait
 
-	upTo   int64 // the last piece to make. Zero: it never ends. See Bake
+	end    int64 // the place where the sound ends. Zero: it never does. See Bake
+	turn   int   // how many times the sound has changed its rate
 	mu     sync.Mutex
 	asked  time.Time
 	cancel context.CancelFunc
 	pieces map[string][]*hlsPiece
 	open   map[string]*hlsPiece // the one being made, with Low
-	heads  map[string][]byte    // what to know before the first piece, with Low
+	heads  map[string][]byte    // what to know before the first piece, with Low, by file name
 	lists  map[string][]byte    // the playlists as they are now
 	news   chan struct{}        // closed when there is something new
 	shift  map[string]int64     // samples between where the next piece begins and where its number says: the sound had stopped for a while
@@ -49,6 +51,8 @@ type hlsPiece struct {
 	data   []byte
 	began  time.Time // when its first sample was on air
 	pos    int64     // the place of that sample in the broadcast
+	hz     Hz
+	turn   int // of the HLS, when it was made
 	bits   [][]byte
 
 	local  *Local // part of it is not the same for everybody
@@ -61,15 +65,16 @@ const (
 )
 
 // frames is how many fit in a piece.
-func (h *HLS) frames() int64 {
+func (h *HLS) frames() int64 { return h.framesAt(h.Lazy.hz()) }
+func (h *HLS) framesAt(hz Hz) int64 {
 	if h.Low {
-		return max(int64(math.Round(h.Seconds*masterRate/1024/bitFrames)), 2) * bitFrames
+		return max(int64(math.Round(h.Seconds*float64(hz.Num())/1024/bitFrames)), 2) * bitFrames
 	}
-	return max(int64(math.Round(h.Seconds*masterRate/1024)), 1)
+	return max(int64(math.Round(h.Seconds*float64(hz.Num())/1024)), 1)
 }
 
 // Reserve is how many seconds of the master it needs set aside: a player starts three pieces before the live moment.
-func (h *HLS) Reserve() float64 { return float64(h.frames()*1024)/masterRate*4 + 1 }
+func (h *HLS) Reserve() float64 { return h.Lazy.hz().Sec(h.frames()*1024)*4 + 1 }
 
 // StayAwake turns the encoders on, if they have to be on all the time.
 func (h *HLS) StayAwake() {
@@ -108,22 +113,30 @@ func (h *HLS) wake() { // with mu held
 		h.shift = map[string]int64{}
 	}
 	h.news = make(chan struct{})
-	h.open, h.heads, h.lists, h.reach = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}, map[string]int64{}
-	long := h.frames() * 1024
+	if h.heads == nil {
+		h.heads = map[string][]byte{}
+	}
+	h.open, h.lists, h.reach = map[string]*hlsPiece{}, map[string][]byte{}, map[string]int64{}
+	hz := h.Lazy.hz()
+	long := h.framesAt(hz) * 1024
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
 	first := (max(master.oldest()+preroll*2048, master.position()-4*long) + long - 1) / long
 	for _, q := range h.Qualities {
 		from := first
 		if l := h.pieces[q.Name]; len(l) > 0 {
-			switch last := l[len(l)-1].number; {
-			case last+1 >= first && last < first+int64(h.List): // it goes on from there
-				from = last + 1
+			last := l[len(l)-1]
+			next := last.number + 1
+			switch at := next*long + h.shift[q.Name]; {
+			case last.turn != h.turn && time.Since(last.began) < time.Minute:
+				from, h.shift[q.Name] = next, (first-next)*long
+			case last.turn == h.turn && at >= first*long && at <= (first+int64(h.List))*long: // it goes on from there
+				from = next
 			default:
 				delete(h.pieces, q.Name)
 				delete(h.shift, q.Name)
 			}
 		}
-		go h.encode(ctx, q, from, from*long+h.shift[q.Name], long)
+		go h.encode(ctx, q, hz, h.turn, from, from*long+h.shift[q.Name])
 	}
 	go func() {
 		t := time.NewTicker(Rest / 10)
@@ -145,20 +158,27 @@ func (h *HLS) wake() { // with mu held
 	}()
 }
 
-func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
-	count := int64(0)
+func (h *HLS) encode(ctx context.Context, q Quality, hz Hz, turn int, number, next int64) {
+	count, long := int64(0), h.framesAt(hz)*1024
 	var piece *hlsPiece
 	var bit [][]byte
 	var own bits // those of the versions
 	var x *Local
 	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
+		if h.Lazy.hz() != hz {
+			h.turned(ctx)
+			return
+		}
 		began := time.Now()
 		err := h.Lazy.pour(ctx, q.Kbps, next, func(b []byte, samples int, p place) bool {
+			if h.Lazy.hz() != hz {
+				return false
+			}
 			next = p.pos + int64(samples)
 			if count == 0 {
-				piece = &hlsPiece{number: number, began: p.at.Add(-time.Duration(samples) * time.Second / masterRate), pos: p.pos}
+				piece = &hlsPiece{number: number, began: p.at.Add(-hz.Time(int64(samples))), pos: p.pos, hz: hz, turn: turn}
 				if !h.Low {
-					piece.data = append(make([]byte, 0, int(float64(q.Kbps*125)*h.Seconds*1.1)+256), id3(number*long, p.title)...)
+					piece.data = append(make([]byte, 0, int(float64(q.Kbps*125)*h.Seconds*1.1)+256), id3(number*long, hz, p.title)...)
 				}
 			}
 			count += int64(samples)
@@ -177,18 +197,18 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 						title = p.title
 					}
 					n := number*long/1024/bitFrames + int64(len(piece.bits))
-					one := mp4Piece(uint32(n), n*bitFrames*1024, bit, title)
+					one := mp4Piece(uint32(n), hz, n*bitFrames*1024, bit, title)
 					theirs := map[int][]byte{}
 					for v, l := range own {
-						theirs[v] = mp4Piece(uint32(n), n*bitFrames*1024, l, title)
+						theirs[v] = mp4Piece(uint32(n), hz, n*bitFrames*1024, l, title)
 					}
 					h.mu.Lock()
 					if ctx.Err() != nil {
 						h.mu.Unlock()
 						return false
 					}
-					if h.heads[q.Name] == nil {
-						h.heads[q.Name] = mp4Head(b)
+					if k := headOf(q.Name, turn); h.heads[k] == nil {
+						h.heads[k] = mp4Head(b)
 					}
 					for v := range own {
 						piece.other(x, v)
@@ -237,17 +257,20 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 				delete(h.open, q.Name)
 			}
 			l := append(h.pieces[q.Name], piece)
-			if h.upTo == 0 {
+			if h.end == 0 {
 				l = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
 			}
 			h.pieces[q.Name] = l
 			h.told(q.Name, next)
 			number, count = number+1, 0
 			h.shift[q.Name] = next - number*long
-			return h.upTo == 0 || number <= h.upTo
+			return h.end == 0 || next+long <= h.end
 		})
-		if ctx.Err() != nil || h.upTo > 0 && number > h.upTo {
+		if ctx.Err() != nil || h.end > 0 && next-count+long > h.end {
 			return
+		}
+		if h.Lazy.hz() != hz {
+			continue
 		}
 		if len(bit) > 0 { // it goes on from the first frame that has not gone out
 			next -= int64(len(bit)) * 1024
@@ -264,6 +287,50 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 			return
 		}
 	}
+}
+
+// headOf names what comes before the pieces of a quality.
+func headOf(quality string, turn int) string {
+	if turn == 0 {
+		return quality + "_init.mp4"
+	}
+	return fmt.Sprintf("%s_init%d.mp4", quality, turn)
+}
+
+// turned: the sound comes at another rate now. What people have stays in the list, and the next pieces follow it: whoever asks for them
+// turns the encoders on again. All the qualities go on from the same number.
+func (h *HLS) turned(ctx context.Context) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if ctx.Err() != nil { // another quality was here first
+		return
+	}
+	h.cancel()
+	h.cancel, h.open, h.lists = nil, nil, nil
+	last := int64(math.MaxInt64)
+	for _, q := range h.Qualities {
+		n := int64(0)
+		if l := h.pieces[q.Name]; len(l) > 0 {
+			n = l[len(l)-1].number
+		}
+		last = min(last, n)
+	}
+	for q, l := range h.pieces {
+		if l = slices.DeleteFunc(l, func(p *hlsPiece) bool { return p.number > last }); len(l) > 0 {
+			h.pieces[q] = l
+		} else {
+			delete(h.pieces, q)
+		}
+	}
+	if l := h.pieces[h.Qualities[0].Name]; len(l) == 0 || l[len(l)-1].turn == h.turn {
+		h.turn++
+	} else { // it changed twice, and nothing came in between
+		for _, q := range h.Qualities {
+			delete(h.heads, headOf(q.Name, h.turn))
+		}
+	}
+	close(h.news)
+	h.news = make(chan struct{})
 }
 
 func (h *HLS) told(quality string, reach int64) { // with mu held
@@ -287,8 +354,9 @@ func id3All(tags ...[]byte) []byte {
 }
 
 // id3 opens every piece: when it begins, in the time of an MPEG stream, and what is playing.
-func id3(sample int64, title string) []byte {
-	at := id3Tag("PRIV", binary.BigEndian.AppendUint64([]byte("com.apple.streaming.transportStreamTimestamp\x00"), uint64(sample/masterRate*90000+sample%masterRate*90000/masterRate)&(1<<33-1)))
+func id3(sample int64, hz Hz, title string) []byte {
+	rate := int64(hz.Num())
+	at := id3Tag("PRIV", binary.BigEndian.AppendUint64([]byte("com.apple.streaming.transportStreamTimestamp\x00"), uint64(sample/rate*90000+sample%rate*90000/rate)&(1<<33-1)))
 	if title == "" {
 		return id3All(at)
 	}
@@ -352,15 +420,18 @@ func (h *HLS) local() *Local {
 
 // bit finds a part of a piece ("120.3"), a whole one ("120") or what comes before all of them ("init"). With mu held.
 func (h *HLS) bit(ctx context.Context, ip, quality, name, ext string) (data []byte, local bool) {
-	if name == "init" && ext == "mp4" {
-		h.until(ctx, readyWithin, func() bool { return h.heads[quality] != nil })
-		return h.heads[quality], false
+	if strings.HasPrefix(name, "init") && ext == "mp4" {
+		name = quality + "_" + name + ".mp4"
+		if name == headOf(quality, h.turn) {
+			h.until(ctx, readyWithin, func() bool { return h.heads[name] != nil })
+		}
+		return h.heads[name], false
 	}
 	n, err := strconv.ParseInt(name, 10, 64)
 	part, isPart := -1, false
 	if s, ok := strings.CutSuffix(ext, ".m4s"); ok {
 		isPart = true
-		if part, err = strconv.Atoi(s); part < 0 || int64(part) >= h.frames()/bitFrames {
+		if part, err = strconv.Atoi(s); part < 0 {
 			return nil, false
 		}
 	} else if ext != "m4s" {
@@ -376,6 +447,7 @@ func (h *HLS) bit(ctx context.Context, ip, quality, name, ext string) (data []by
 			}
 			switch {
 			case p.number != n:
+			case isPart && part >= len(p.bits):
 			case isPart:
 				return p.bits[part]
 			default:
@@ -388,7 +460,7 @@ func (h *HLS) bit(ctx context.Context, ip, quality, name, ext string) (data []by
 		}
 		return nil
 	}
-	if b := find(); b != nil || !isPart {
+	if b := find(); b != nil || !isPart || int64(part) >= h.frames()/bitFrames {
 		return b, local
 	}
 	if m, k := h.last(quality); m == 0 || n != m && (n != m+1 || part > 0) || n == m && part != k+1 { // only the next one is worth waiting for
@@ -416,7 +488,7 @@ func (h *HLS) close(quality string) bool {
 	if !h.Low || master == nil {
 		return true
 	}
-	return h.reach[quality]+bitFrames*1024 > master.position()-masterRate/4
+	return h.reach[quality]+bitFrames*1024 > master.position()-master.Hz().Of(.25)
 }
 
 // until waits for something to come true. With mu held.
@@ -490,8 +562,8 @@ func (h *HLS) write(quality string) []byte { // with mu held
 		return nil
 	}
 	l = l[max(0, len(l)-h.List):]
-	long := float64(h.frames()*1024) / masterRate
-	bit := float64(bitFrames*1024) / masterRate
+	hz := h.Lazy.hz()
+	long, bit := hz.Sec(h.frames()*1024), max(hz.Sec(bitFrames*1024), l[len(l)-1].hz.Sec(bitFrames*1024))
 	var b strings.Builder
 	version := 3
 	if h.Low {
@@ -502,19 +574,35 @@ func (h *HLS) write(quality string) []byte { // with mu held
 		fmt.Fprintf(&b, "#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=%.3f\n#EXT-X-PART-INF:PART-TARGET=%.5f\n", bit*bitHold, bit)
 	}
 	fmt.Fprintf(&b, "#EXT-X-MEDIA-SEQUENCE:%d\n", l[0].number)
-	if h.Low {
-		fmt.Fprintf(&b, "#EXT-X-MAP:URI=\"%s_init.mp4\"\n", quality)
+	turn := l[0].turn
+	if turn > 0 {
+		fmt.Fprintf(&b, "#EXT-X-DISCONTINUITY-SEQUENCE:%d\n", turn)
+	}
+	head := func() {
+		if h.Low {
+			fmt.Fprintf(&b, "#EXT-X-MAP:URI=\"%s\"\n", headOf(quality, turn))
+		}
+	}
+	head()
+	follow := func(now int) { // a player has to know where the rate changes: it would go on with the one of before, out of tune
+		if turn != now {
+			turn = now
+			b.WriteString("#EXT-X-DISCONTINUITY\n")
+			head()
+		}
 	}
 	when := func(p *hlsPiece) {
 		fmt.Fprintf(&b, "#EXT-X-PROGRAM-DATE-TIME:%s\n", p.began.UTC().Format("2006-01-02T15:04:05.000Z"))
 	}
 	parts := func(p *hlsPiece) {
 		for i := range p.bits {
-			fmt.Fprintf(&b, "#EXT-X-PART:DURATION=%.5f,INDEPENDENT=YES,URI=\"%s_%d.%d.m4s\"\n", bit, quality, p.number, i)
+			fmt.Fprintf(&b, "#EXT-X-PART:DURATION=%.5f,INDEPENDENT=YES,URI=\"%s_%d.%d.m4s\"\n", p.hz.Sec(bitFrames*1024), quality, p.number, i)
 		}
 	}
 	for i, p := range l {
+		follow(p.turn)
 		when(p)
+		long := p.hz.Sec(h.framesAt(p.hz) * 1024)
 		if !h.Low {
 			fmt.Fprintf(&b, "#EXTINF:%.5f,\n%s_%d.aac\n", long, quality, p.number)
 			continue
@@ -526,6 +614,7 @@ func (h *HLS) write(quality string) []byte { // with mu held
 	}
 	if h.Low {
 		n, k := l[len(l)-1].number+1, 0
+		follow(h.turn)
 		if p := h.open[quality]; p != nil && p.number == n {
 			when(p)
 			parts(p)
@@ -549,7 +638,7 @@ func (h *HLS) Began() (ms float64, ok bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, c := range m.ring {
-		if at := float64(c.at.UnixMicro())/1000 - float64(c.till)*1000/masterRate; c.till > 0 && (!ok || at < ms) {
+		if at := float64(c.at.UnixMicro())/1000 - float64(c.till)*1000/float64(m.Hz().Num()); c.till > 0 && (!ok || at < ms) {
 			ms, ok = at, true
 		}
 	}
@@ -562,7 +651,7 @@ func (h *HLS) Places() map[string]map[int64]int64 {
 	defer h.mu.Unlock()
 	out := map[string]map[int64]int64{}
 	note := func(q string, p *hlsPiece) {
-		if p != nil && p.pos != 0 && p.pos != p.number*h.Long() {
+		if p != nil && p.turn == h.turn && p.pos != 0 && p.pos != p.number*h.Long() {
 			if out[q] == nil {
 				out[q] = map[int64]int64{}
 			}
@@ -589,7 +678,7 @@ func (h *HLS) Kbps(quality string) (kbps int, asleep bool) {
 		size += len(p.data)
 	}
 	if n := len(h.pieces[quality]); n > 0 {
-		kbps = int(float64(size) * 8 / 1000 / (float64(int64(n)*h.frames()*1024) / masterRate))
+		kbps = int(float64(size) * 8 / 1000 / h.Lazy.hz().Sec(int64(n)*h.frames()*1024))
 	}
 	return kbps, h.cancel == nil
 }

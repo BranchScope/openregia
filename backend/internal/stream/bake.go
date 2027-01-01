@@ -31,8 +31,9 @@ const TapeEnd = 2 * masterRate * masterBlock
 
 // NewTape puts some samples at a place of the broadcast. They are not copied, if there is room after them for a little silence: what
 // changes in them changes in the tape. titles tells what is playing at a sample.
-func NewTape(pcm []byte, pos int64, at time.Time, titles func(pos int64) string) *Tape {
+func NewTape(pcm []byte, hz Hz, pos int64, at time.Time, titles func(pos int64) string) *Tape {
 	t := &Tape{m: &Mount{ctype: Master, pos: pos, lastData: time.Now().Add(time.Hour), src: &source{close: func() {}}}, began: pos, at: at}
+	t.m.hz.Store(int64(hz))
 	const step = TapeEnd / 20
 	for b := range slices.Chunk(append(pcm, make([]byte, TapeEnd)...), step) {
 		title := titles(t.m.pos)
@@ -42,14 +43,17 @@ func NewTape(pcm []byte, pos int64, at time.Time, titles func(pos int64) string)
 	return t
 }
 
+// Hz is the rate of its samples.
+func (t *Tape) Hz() Hz { return t.m.Hz() }
+
 // When tells when a sample is on air.
 func (t *Tape) When(pos int64) time.Time {
-	return t.at.Add(time.Duration(pos-t.began) * time.Second / masterRate)
+	return t.at.Add(t.Hz().Time(pos - t.began))
 }
 
 // Place is the sample that is on air at a moment.
 func (t *Tape) Place(at time.Time) int64 {
-	return t.began + int64(at.Sub(t.at).Seconds()*masterRate)
+	return t.began + t.Hz().Of(at.Sub(t.at).Seconds())
 }
 
 // Samples is a piece of it.
@@ -71,15 +75,15 @@ type Page struct {
 // Pages encodes some samples as an Ogg stream. The first one is the headers.
 // lead: how many samples of pcm have been heard already. Opus needs them to begin in the middle of a sound without a click, and who
 // listens does not hear them again.
-func Pages(ctx context.Context, format string, kbps int, pcm []byte, lead int) ([]Page, error) {
-	codec, rate := []string{"libvorbis", "-b:a", strconv.Itoa(kbps) + "k"}, OggRate(format)
+func Pages(ctx context.Context, format string, kbps int, hz Hz, pcm []byte, lead int) ([]Page, error) {
+	codec, rate := []string{"libvorbis", "-b:a", strconv.Itoa(kbps) + "k"}, OggRate(format, hz)
 	switch format {
 	case "opus":
 		codec = []string{"libopus", "-b:a", strconv.Itoa(kbps) + "k", "-vbr", "on"}
 	case "flac":
 		codec = []string{"flac"}
 	}
-	args := slices.Concat([]string{"-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a"}, codec, []string{"-page_duration", "200000", "-f", "ogg", "pipe:1"})
+	args := slices.Concat([]string{"-v", "error", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a"}, codec, []string{"-page_duration", "200000", "-f", "ogg", "pipe:1"})
 	cmd := audio.Command(ctx, "ffmpeg", args...)
 	cmd.Stdin = bytes.NewReader(pcm)
 	b, err := cmd.Output()
@@ -87,7 +91,7 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte, lead int) (
 		return nil, err
 	}
 	out := []Page{{}}
-	chain := opusChain{lead: int64(lead) * rate / masterRate}
+	chain := opusChain{lead: int64(lead) * rate / int64(hz.Num())}
 	for r := bytes.NewReader(b); ; {
 		p, err := readPage(r)
 		if err != nil {
@@ -108,8 +112,8 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte, lead int) (
 }
 
 // Raw encodes some sound in AAC for a live video, and returns each piece as it goes in there.
-func Raw(ctx context.Context, rate, kbps int, pcm []byte) (out [][]byte, err error) {
-	cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-ar", strconv.Itoa(rate), "-f", "adts", "pipe:1")
+func Raw(ctx context.Context, rate, kbps int, hz Hz, pcm []byte) (out [][]byte, err error) {
+	cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-ar", strconv.Itoa(rate), "-f", "adts", "pipe:1")
 	cmd.Stdin = bytes.NewReader(pcm)
 	b, err := cmd.Output()
 	if err != nil {
@@ -167,38 +171,47 @@ func (h *HLS) Ready() HLSPieces {
 	return out
 }
 
-// Shift is how far the next piece of each quality begins from where its number says.
-func (h *HLS) Shift() map[string]int64 {
+// Shift is how far the next piece of each quality begins from where its number says, and how many times the rate has changed.
+func (h *HLS) Shift() (shift map[string]int64, turn int) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return maps.Clone(h.shift)
+	return maps.Clone(h.shift), h.turn
 }
 
 // Seed gives the pieces that were made by somebody else: the next ones go on from there.
-func (h *HLS) Seed(p HLSPieces, shift map[string]int64) {
+func (h *HLS) Seed(p HLSPieces, shift map[string]int64, turn int) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.cancel == nil && len(p) > 0 {
-		h.pieces, h.shift = p, maps.Clone(shift)
+		h.pieces, h.shift, h.turn = p, maps.Clone(shift), turn
+		for q, l := range p {
+			for _, x := range l {
+				x.pos, x.hz, x.turn = x.number*h.Long()+shift[q], h.Lazy.hz(), turn
+			}
+		}
 	}
 }
 
 // Bake makes the pieces of a tape from a place to another, and everything a player asks for meanwhile. before is what it has already.
 func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int64, encode Encoder, began time.Time, path string) []carry.File {
+	hz := t.Hz()
 	long := h.frames() * 1024
-	x := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Qualities: h.Qualities, upTo: to/long - 1,
+	shift, turn := h.Shift()
+	x := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Qualities: h.Qualities, end: to, turn: turn,
 		Lazy: &Lazy{Format: "aac", Encode: encode, Master: func() *Mount { return t.m }}, pieces: map[string][]*hlsPiece{}, open: map[string]*hlsPiece{}, heads: map[string][]byte{}, news: make(chan struct{}), shift: map[string]int64{}, reach: map[string]int64{}}
-	shift := h.Shift()
 	var wg sync.WaitGroup
 	for _, q := range h.Qualities {
 		first := (from-preroll*2048)/long + 1
 		if l := before[q.Name]; len(l) > 0 {
+			if l[len(l)-1].turn != turn { // the rate has just changed, and nothing has come yet
+				continue
+			}
 			first = l[len(l)-1].number + 1
 		} else {
 			first = max(first-int64(h.List), (t.began+preroll*2048)/long+1) // as if somebody had been listening
 		}
-		if first <= x.upTo {
-			wg.Go(func() { x.encode(ctx, q, first, first*long+shift[q.Name], long) })
+		if at := first*long + shift[q.Name]; at+long <= to {
+			wg.Go(func() { x.encode(ctx, q, hz, turn, first, at) })
 		}
 	}
 	wg.Wait()
@@ -215,9 +228,7 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 	const list = "application/vnd.apple.mpegurl"
 	file("live.m3u8", list, began, time.Time{}, 0, h.master())
 	h.mu.Lock()
-	for q, b := range h.heads {
-		x.heads[q] = b
-	}
+	maps.Copy(x.heads, h.heads)
 	h.mu.Unlock()
 	for _, q := range h.Qualities {
 		type step struct {
@@ -226,22 +237,24 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 			list []byte
 		}
 		var steps []step
-		view := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, pieces: map[string][]*hlsPiece{q.Name: before[q.Name]}, open: map[string]*hlsPiece{}}
+		view := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Lazy: x.Lazy, turn: turn, pieces: map[string][]*hlsPiece{q.Name: before[q.Name]}, open: map[string]*hlsPiece{}}
 		say := func(at time.Time, mark int64) {
 			if b := view.write(q.Name); b != nil {
 				steps = append(steps, step{at, mark, b})
 			}
 		}
-		if h.Low && x.heads[q.Name] != nil {
-			file(q.Name+"_init.mp4", "video/mp4", began, time.Time{}, 0, x.heads[q.Name])
+		for name, b := range x.heads {
+			if strings.HasPrefix(name, q.Name+"_init") {
+				file(name, "video/mp4", began, time.Time{}, 0, b)
+			}
 		}
 		for _, p := range before[q.Name] {
 			piece(q.Name, p, h.Low, func(name, kind string, _ int, b []byte) { file(name, kind, began, time.Time{}, 0, b) })
 		}
 		say(began, 0)
 		for _, p := range x.pieces[q.Name] {
-			bit := time.Duration(bitFrames*1024) * time.Second / masterRate
-			whole := p.began.Add(time.Duration(long) * time.Second / masterRate)
+			bit := hz.Time(bitFrames * 1024)
+			whole := p.began.Add(hz.Time(long))
 			piece(q.Name, p, h.Low, func(name, kind string, k int, b []byte) {
 				if k < 0 {
 					file(name, kind, whole, time.Time{}, 0, b)
@@ -250,7 +263,7 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 				at := p.began.Add(time.Duration(k+1) * bit)
 				file(name, kind, at, time.Time{}, 0, b)
 				if k < len(p.bits)-1 {
-					view.open[q.Name] = &hlsPiece{number: p.number, began: p.began, bits: p.bits[:k+1]}
+					view.open[q.Name] = &hlsPiece{number: p.number, began: p.began, hz: p.hz, turn: p.turn, bits: p.bits[:k+1]}
 					say(at, p.number*1000+int64(k))
 				}
 			})
@@ -286,12 +299,12 @@ func (h *HLS) Pieces(files []carry.File, path string, began, now time.Time) HLSP
 	out := HLSPieces{}
 	byName := map[string]*hlsPiece{}
 	bits := int(h.frames() / bitFrames)
-	long := time.Duration(h.frames()*1024) * time.Second / masterRate
+	long := h.Lazy.hz().Time(h.frames() * 1024)
 	var known time.Time // when the piece number zero would have begun
 	for i := range files {
 		f := &files[i]
 		name, ok := strings.CutPrefix(f.Path, path)
-		if !ok || strings.HasSuffix(name, ".m3u8") || strings.HasSuffix(name, "_init.mp4") || began.Add(f.From).After(now) {
+		if !ok || strings.HasSuffix(name, ".m3u8") || strings.Contains(name, "_init") || began.Add(f.From).After(now) {
 			continue
 		}
 		base, ext, _ := strings.Cut(name, ".")

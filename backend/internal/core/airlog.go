@@ -51,20 +51,20 @@ type tape struct {
 	quit chan struct{}
 	done chan struct{}
 
-	conf   model.AirLog
-	part   *model.AirPart
-	in     io.WriteCloser
-	wait   func() error
-	n      int64     // samples written in this file
-	turn   time.Time // when the next file begins
-	till   time.Time // nothing before this is missing
-	held   []byte    // what came after a hole, while it may still not be one
-	since  time.Time // the first of it
-	again  time.Time // after something went wrong, when to try once more
-	ending sync.WaitGroup
+	conf    model.AirLog
+	part    *model.AirPart
+	in      io.WriteCloser
+	wait    func() error
+	n       int64     // samples written in this file
+	hz      stream.Hz // how many a second come
+	stocked stream.Hz // the same, in what was left before an update
+	turn    time.Time // when the next file begins
+	till    time.Time // nothing before this is missing
+	held    []byte    // what came after a hole, while it may still not be one
+	since   time.Time // the first of it
+	again   time.Time // after something went wrong, when to try once more
+	ending  sync.WaitGroup
 }
-
-func lasts(samples int64) time.Duration { return time.Duration(samples) * time.Second / sampleRate }
 
 // tendAir starts and stops the record as the station wants. Only the loop of the station calls it.
 func (e *Engine) tendAir() {
@@ -103,6 +103,11 @@ func (t *tape) run() {
 		if r == nil {
 			if m := t.e.master(); m != nil {
 				r = m.Read(pos)
+				if hz := m.Hz(); hz != t.hz { // a file has one rate
+					t.flush()
+					t.end()
+					t.hz = hz
+				}
 			}
 		}
 		var next *stream.Reading // nothing to read: only the clock goes on
@@ -127,7 +132,9 @@ func (t *tape) run() {
 		case pcm != nil:
 			pos = end
 			if stock != nil {
-				t.fill(stock, at.Add(-lasts(int64(len(pcm)/4))))
+				if t.stocked == t.hz {
+					t.fill(stock, at.Add(-t.hz.Time(int64(len(pcm)/4))))
+				}
 				stock.Close()
 				stock = nil
 			}
@@ -166,16 +173,16 @@ func airConf(st *model.Station) model.AirLog {
 }
 
 // now is the moment that the file has got to.
-func (t *tape) now() time.Time { return t.part.Begins.Add(lasts(t.n)) }
+func (t *tape) now() time.Time { return t.part.Begins.Add(t.hz.Time(t.n)) }
 
 // take gets some sound, and when it ended.
 func (t *tape) take(pcm []byte, at time.Time) {
-	begins := at.Add(-lasts(int64(len(pcm) / 4)))
+	begins := at.Add(-t.hz.Time(int64(len(pcm) / 4)))
 	if t.part == nil {
 		if time.Now().Before(t.again) {
 			return
 		}
-		if skip := int64(t.till.Sub(begins).Seconds() * sampleRate); skip > 0 && skip < 60*sampleRate {
+		if skip := t.hz.Of(t.till.Sub(begins).Seconds()); skip > 0 && skip < t.hz.Of(60) {
 			if skip >= int64(len(pcm)/4) {
 				return
 			}
@@ -185,7 +192,7 @@ func (t *tape) take(pcm []byte, at time.Time) {
 			return
 		}
 	}
-	gap := begins.Sub(t.now()) - lasts(int64(len(t.held)/4))
+	gap := begins.Sub(t.now()) - t.hz.Time(int64(len(t.held)/4))
 	switch {
 	case gap > airSilence:
 		t.flush()
@@ -210,7 +217,7 @@ func (t *tape) take(pcm []byte, at time.Time) {
 	t.e.app.DB.Model(t.part).Select("holes").Updates(t.part)
 	held := t.held
 	t.held = nil
-	t.write(make([]byte, int64(gap.Seconds()*sampleRate)*4))
+	t.write(make([]byte, t.hz.Of(gap.Seconds())*4))
 	t.write(held)
 }
 
@@ -224,7 +231,7 @@ func (t *tape) flush() {
 
 func (t *tape) write(pcm []byte) {
 	for len(pcm) > 0 && t.part != nil {
-		left := int64(t.turn.Sub(t.now()).Seconds()*sampleRate) * 4
+		left := t.hz.Of(t.turn.Sub(t.now()).Seconds()) * 4
 		if left <= 0 {
 			at := t.turn
 			t.end()
@@ -271,7 +278,7 @@ func (t *tape) open(at time.Time) bool {
 		})
 	}
 	if err == nil {
-		t.in, t.wait, err = stream.ToFile(t.conf.Format, t.conf.Kbps, p.File)
+		t.in, t.wait, err = stream.ToFile(t.conf.Format, t.conf.Kbps, t.hz, p.File)
 	}
 	if err != nil {
 		if p.ID > 0 {
@@ -355,17 +362,18 @@ func (t *tape) stock() *os.File {
 		f.Close()
 		return nil
 	}
+	t.stocked = stream.Hz(c.note.Hz.Num())
 	return f
 }
 
 // fill records the stock, up to where the sound begins again.
 func (t *tape) fill(stock *os.File, to time.Time) {
-	left := int64(to.Sub(t.till).Seconds()*sampleRate) * 4
-	b := make([]byte, sampleRate*4)
+	left := t.hz.Of(to.Sub(t.till).Seconds()) * 4
+	b := make([]byte, t.hz.Of(1)*4)
 	for at := t.till; left > 0; {
 		k, err := io.ReadFull(stock, b[:min(left, int64(len(b)))])
 		if k /= 4; k > 0 {
-			at = at.Add(lasts(int64(k)))
+			at = at.Add(t.hz.Time(int64(k)))
 			t.take(b[:k*4], at)
 		}
 		if left -= int64(k) * 4; err != nil {
@@ -554,7 +562,8 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 			return i18n.Err("the_storage_cant_be_reached_error", "error", Explain(err))
 		}
 	}
-	in, out, err := stream.Encode(audio.Behind(ctx), "mp3", 128)
+	hz := e.hz()
+	in, out, err := stream.Encode(audio.Behind(ctx), "mp3", 128, hz)
 	if err != nil {
 		return err
 	}
@@ -563,8 +572,8 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 		defer in.Close()
 		at := from
 		quiet := func(until time.Time) error {
-			n, err := io.Copy(in, io.LimitReader(silence{}, int64(until.Sub(at).Seconds()*sampleRate)*4))
-			at = at.Add(lasts(n / 4))
+			n, err := io.Copy(in, io.LimitReader(silence{}, hz.Of(until.Sub(at).Seconds())*4))
+			at = at.Add(hz.Time(n / 4))
 			return err
 		}
 		for i := range parts {
@@ -579,8 +588,8 @@ func (e *Engine) AirCut(ctx context.Context, from, to time.Time, w io.Writer) er
 			if !end.After(at) {
 				continue
 			}
-			n, err := audio.Play(audio.Behind(ctx), files[i], at.Sub(p.Begins).Seconds(), end.Sub(at).Seconds(), in)
-			if at = at.Add(lasts(n / 4)); err != nil {
+			n, err := audio.Play(audio.Behind(ctx), files[i], hz.Num(), at.Sub(p.Begins).Seconds(), end.Sub(at).Seconds(), in)
+			if at = at.Add(hz.Time(n / 4)); err != nil {
 				return
 			}
 		}

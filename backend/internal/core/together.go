@@ -17,6 +17,7 @@ type Together struct {
 	From    float64                    `json:"from"`
 	Behind  float64                    `json:"behind"` // the studio
 	Devices int                        `json:"devices"`
+	Rate    int                        `json:"rate"`   // samples a second
 	Long    int64                      `json:"long"`   // samples in a piece
 	Places  map[string]map[int64]int64 `json:"places"` // of the pieces that are not where their number says
 }
@@ -52,10 +53,11 @@ func (a *App) Together(st *model.Station, code, device string, ready float64) *T
 	if !ok {
 		return nil
 	}
+	hz := a.Engine(st.ID).hz()
 	long := h.Long()
-	r := a.lounges.meet(strconv.Itoa(int(st.ID))+"|"+code, device, began, began+float64(long)/44.1+2000, ready, float64(time.Now().UnixMicro())/1000)
+	r := a.lounges.meet(strconv.Itoa(int(st.ID))+"|"+code, device, began, began+hz.Sec(long)*1000+2000, ready, float64(time.Now().UnixMicro())/1000)
 	if r != nil {
-		r.Long, r.Places = long, h.Places()
+		r.Rate, r.Long, r.Places = hz.Num(), long, h.Places()
 	}
 	return r
 }

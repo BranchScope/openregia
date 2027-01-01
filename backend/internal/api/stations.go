@@ -82,6 +82,9 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	if !oneOf(br.CrossfadeType, "none", "normal", "smart") || !oneOf(br.Processing, "none", "soft", "radio", "voice", "ear", "stereotool") || !oneOf(br.HLSSound, "", "plain", "ear") {
 		return bad("invalid_audio_setting")
 	}
+	if br.SampleRate != int(stream.HighRate) {
+		br.SampleRate = 0
+	}
 	br.Ear.Kept()
 	br.HLSEar.Kept()
 	br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))

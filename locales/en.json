@@ -3374,7 +3374,14 @@
     "awake_for_recording": "the recording of everything that goes on air",
     "seconds_of_safety_help": "Live shows go out this late, and a key throws away what nobody has heard yet. From 5 to 20 seconds. 0: they go out at once.",
     "what_covers_what_you_throw_away": "What plays in place of what is thrown away",
-    "what_covers_what_you_throw_away_help": "A jingle as long as the seconds of safety is the best: they are all back when it ends. If you choose nothing, it is some of your music."
+    "what_covers_what_you_throw_away_help": "A jingle as long as the seconds of safety is the best: they are all back when it ends. If you choose nothing, it is some of your music.",
+    "sample_rate_title": "Sample rate",
+    "sample_rate_intro": "How many times a second the sound is measured, from the files to the listeners. If you are not sure, leave 44.1 kHz.",
+    "rate_441": "44.1 kHz",
+    "rate_441_help": "As CDs and most music are.",
+    "rate_48": "48 kHz",
+    "rate_48_help": "As video, calls and Opus are: one conversion less for them. Choose it if most of your music is recorded at 48 kHz or more.",
+    "rate_changes_note": "It takes effect when the station restarts. Who is listening hears a few seconds of silence, and some players outside your page may have to press play again."
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Tell other services when something happens on air: a new track, a DJ going live, a silence.",

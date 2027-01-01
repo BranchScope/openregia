@@ -193,6 +193,7 @@ type Mount struct {
 	StationID uint
 	Key       string // station/mount
 	Bitrate   int
+	hz        atomic.Int64 // see Hz
 
 	mu       sync.Mutex
 	ctype    string
@@ -228,14 +229,15 @@ type Mount struct {
 }
 
 // Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
-// stereo, 44100 per second. It stays inside this server.
+// stereo, as many per second as the station has (see Hz). It stays inside this server.
 const Master = "audio/wav"
 
 // MasterHead is what a WAV file without an end starts with.
-func MasterHead() []byte {
+func MasterHead(hz Hz) []byte {
+	rate := uint32(hz.Num())
 	b := append([]byte("RIFF"), 0xff, 0xff, 0xff, 0xff)
 	b = append(b, "WAVEfmt "...)
-	for _, v := range []uint32{16, 1 | 2<<16, 44100, 44100 * 4, 4 | 16<<16} {
+	for _, v := range []uint32{16, 1 | 2<<16, rate, rate * masterBlock, 4 | 16<<16} {
 		b = binary.LittleEndian.AppendUint32(b, v)
 	}
 	return append(append(b, "data"...), 0xff, 0xff, 0xff, 0xff)
@@ -533,9 +535,17 @@ func isOgg(ct string) bool { return strings.Contains(ct, "ogg") || strings.Conta
 // previous one: it avoids getting stuck on a dead connection.
 func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error {
 	s := &source{close: closeFn, since: time.Now()}
+	ctype, hz := masterHz(ctype)
 	m.mu.Lock()
 	if m.src != nil {
 		m.src.close()
+	}
+	if ctype == Master && hz != m.Hz() {
+		if m.standin != nil { // what plays in its place cannot go on into it
+			m.standin.over <- time.Now()
+			m.standin = nil
+		}
+		m.tune(hz)
 	}
 	m.src, m.ctype, m.lastData, m.awake, m.resting = s, ctype, time.Now(), false, false
 	if m.leaving {
@@ -546,7 +556,7 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 	}
 	if m.standin != nil { // the count is theirs
 	} else if ctype == Master { // it never goes back: the pieces of the automatic quality take their numbers from here
-		m.pos = max(m.pos, time.Now().UnixMilli()*masterRate/1000)
+		m.pos = max(m.pos, hz.now())
 	}
 	if m.stopped {
 		m.sounded, m.stopped = time.Time{}, false
@@ -647,8 +657,8 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 		}
 		m.pos += int64(len(d) / masterBlock)
 		c.till = m.pos
-		if x := m.local(); x != nil && x.hear(c) {
-			time.AfterFunc(time.Duration(x.Long)*time.Second/masterRate+localKept, func() { m.hub.forget(m.StationID, x) })
+		if x := m.local(); x != nil && x.hear(c, m.Hz()) {
+			time.AfterFunc(m.Hz().Time(x.Long)+localKept, func() { m.hub.forget(m.StationID, x) })
 		}
 	}
 	m.lead(c)

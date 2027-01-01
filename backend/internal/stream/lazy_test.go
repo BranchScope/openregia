@@ -167,7 +167,7 @@ func TestOnDemand(t *testing.T) {
 			h := NewHub()
 			lazy := &Lazy{Format: x.format, Encode: Encode, Reserve: 2, Master: func() *Mount { return h.Mount("s/.master") }}
 			h.Sync(1, map[string]int{"s/.master": 1411, "s/lazy": x.kbps, "s/on": x.kbps}, map[string]*Lazy{"s/lazy": lazy})
-			in, out, err := Encode(t.Context(), x.format, x.kbps)
+			in, out, err := Encode(t.Context(), x.format, x.kbps, 0)
 			if err != nil {
 				t.Skip(err)
 			}
@@ -213,13 +213,13 @@ func TestOnDemand(t *testing.T) {
 func TestEncoderDies(t *testing.T) {
 	h := NewHub()
 	starts := atomic.Int32{}
-	lazy := &Lazy{Format: "aac", Reserve: 2, Master: func() *Mount { return h.Mount("s/.master") }, Encode: func(ctx context.Context, format string, kbps int) (io.WriteCloser, io.ReadCloser, error) {
+	lazy := &Lazy{Format: "aac", Reserve: 2, Master: func() *Mount { return h.Mount("s/.master") }, Encode: func(ctx context.Context, format string, kbps int, hz Hz) (io.WriteCloser, io.ReadCloser, error) {
 		if starts.Add(1) == 1 {
 			var cancel context.CancelFunc
 			ctx, cancel = context.WithTimeout(ctx, 2500*time.Millisecond)
 			t.Cleanup(cancel)
 		}
-		return Encode(ctx, format, kbps)
+		return Encode(ctx, format, kbps, hz)
 	}}
 	h.Sync(1, map[string]int{"s/.master": 1411, "s/lazy": 256}, map[string]*Lazy{"s/lazy": lazy})
 	b := onAir(t, h)

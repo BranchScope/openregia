@@ -4,7 +4,7 @@ Cosa succede a un brano fra il tuo file e chi ascolta, come tenerlo al meglio e 
 
 ## Dal file all'ascoltatore
 
-1. **Il file viene aperto.** Un MP3 torna a essere suono puro, come fa il lettore del tuo computer. Se ha una frequenza diversa, viene portato a 44,1 kHz.
+1. **Il file viene aperto.** Un MP3 torna a essere suono puro, come fa il lettore del tuo computer. Se ha una frequenza diversa, viene portato a 44,1 kHz, o a 48 [se scegli così](#441-o-48-khz).
 2. **Il volume viene pareggiato.** Se **Porta tutti i brani allo stesso volume** è attivo, ogni brano viene alzato o abbassato una volta sola, della stessa misura dall'inizio alla fine. Niente viene schiacciato: i passaggi piano e quelli forti mantengono la loro distanza.
 3. **I brani vengono uniti**: dissolvenze, jingle, dirette.
 4. **Il trattamento che hai scelto**, se c'è. Con **Nessun trattamento** il suono resta com'è. **Leggero**, **Da radio FM**, **Parlato** e **Regolato a orecchio** lo cambiano apposta. Un indirizzo può avere un [suono suo](#un-suono-diverso-per-ogni-indirizzo).
@@ -61,6 +61,29 @@ Da sapere:
 - Il suono che provi arriva al tuo browser senza compressione: circa 3 Mbit/s. Con una connessione lenta la pagina te lo dice e si ferma.
 - Su un server possono provare un suono tre persone insieme, mezz'ora ciascuna. Lavora a bassa priorità, e finisce quando lasci la pagina.
 - Prende il posto della scelta fatta in **Audio > Suono**: una stazione ha l'una o l'altra.
+
+## 44,1 o 48 kHz
+
+La frequenza di campionamento dice quante volte al secondo il suono viene misurato. I CD e quasi tutti gli MP3 usano 44,1 kHz, i video e quasi tutte le registrazioni fatte con un computer o un telefono usano 48. OpenRegia lavora a 44,1. In **Audio > Suono**, in **Frequenza di campionamento**, puoi portare a 48 tutta la catena: mescolanza, dirette, ogni indirizzo, HLS, Opus, video, telefonate e registrazioni. Vale dal prossimo avvio della stazione.
+
+Cosa cambia, misurato con un tono che sale da 20 Hz fino in cima, sull'indirizzo FLAC e su Opus a 192 kbit/s:
+
+| | A 44,1 kHz | A 48 kHz |
+|---|---|---|
+| File a 44,1, in FLAC | uguale fino a 21 kHz | 0,5 dB in meno a 20 kHz, 2 dB a 21 |
+| File a 48, in FLAC | 1,2 dB in meno a 20 kHz, 4 dB a 21 | uguale fino a 23 kHz |
+| File a 48, in Opus | 22 dB in meno a 20 kHz | 0,8 dB in meno a 20 kHz |
+| Rumore e toni falsi, per la musica fino a 20 kHz | 88 dB sotto o meglio | 90 dB sotto o meglio |
+
+Quindi:
+
+- Scegli 48 se la tua musica è a 48 o 96 kHz, o se la maggior parte ascolta in Opus o guarda il video: c'è una conversione in meno.
+- Lascia 44,1 se la tua musica viene da CD e MP3. A 48 ognuno di quei brani viene convertito una volta, e nessuno ci guadagna.
+- Pochi adulti sentono qualcosa sopra i 17 kHz. Non aspettarti una differenza come quella fra due bitrate.
+
+Quanto costa: niente che siamo riusciti a misurare nell'uso del processore, con MP3, AAC, Opus e HLS sempre codificati, con e senza trattamento. Un indirizzo FLAC occupa fino al 9% di traffico in più; gli altri tengono il bitrate che hai scelto.
+
+Quando la cambi la stazione riparte: chi ascolta sente qualche secondo di silenzio, e in qualche programma fuori dalla tua pagina bisogna premere di nuovo play. Una radio da tavolo che conosce solo i 44,1 kHz potrebbe non suonare gli indirizzi MP3 e AAC a 48: prova la tua prima di lasciarla così.
 
 ## Un suono diverso per ogni indirizzo
 

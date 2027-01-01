@@ -12,7 +12,6 @@ export interface EarView {
 }
 export const silent: EarView = { on: 'off', title: '', artist: '', louder: 0, cut: false, error: '' }
 
-const RATE = 44100
 const ASIDE = 0.25 // seconds: little, because what one hears has to follow the hand that moves a slider
 
 /**
@@ -20,15 +19,17 @@ const ASIDE = 0.25 // seconds: little, because what one hears has to follow the 
  * takes no time. It is made of short pieces one after the other, because an AudioWorklet wants HTTPS and many radios do not have it.
  */
 export class EarPlayer {
-  private ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'interactive' })
-  private sides = [this.ctx.createGain(), this.ctx.createGain()]
+  private ctx: AudioContext
+  private sides: GainNode[]
   private ws: WebSocket
   private next = 0
   private view: EarView = { ...silent, on: 'starting' }
   private was = { cut: 0, at: 0 }
   private loud = [0, 0] // dB, to hear them at the same volume
 
-  constructor(url: string, trial: EarTrial, private after: boolean, private even: boolean, private tell: (v: EarView) => void, media = 0) {
+  constructor(url: string, private rate: number, trial: EarTrial, private after: boolean, private even: boolean, private tell: (v: EarView) => void, media = 0) {
+    this.ctx = new AudioContext({ sampleRate: rate, latencyHint: 'interactive' })
+    this.sides = [this.ctx.createGain(), this.ctx.createGain()]
     for (const g of this.sides) g.connect(this.ctx.destination)
     void this.ctx.resume()
     this.mix(0)
@@ -66,7 +67,7 @@ export class EarPlayer {
     if (this.next < now + 0.02) this.next = now + ASIDE
     if (this.next > now + 1.5) return // it came all together, after a stop
     this.sides.forEach((out, side) => {
-      const b = this.ctx.createBuffer(2, n, RATE)
+      const b = this.ctx.createBuffer(2, n, this.rate)
       for (let c = 0; c < 2; c++) {
         const to = b.getChannelData(c)
         for (let i = 0, k = side * 2 + c; i < n; i++, k += 4) to[i] = x[k] / 32768
@@ -76,7 +77,7 @@ export class EarPlayer {
       s.connect(out)
       s.start(this.next)
     })
-    this.next += n / RATE
+    this.next += n / this.rate
     if (this.view.on !== 'playing') this.say({ on: 'playing' })
   }
 

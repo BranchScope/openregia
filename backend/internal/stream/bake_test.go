@@ -17,7 +17,7 @@ func TestBake(t *testing.T) {
 		long := x.frames() * 1024
 		from, to := 40*long, 50*long
 		began := time.Now()
-		tape := NewTape(make([]byte, (to-20*long)*masterBlock), 20*long, began.Add(-time.Duration(20*long)*time.Second/masterRate), func(int64) string { return "" })
+		tape := NewTape(make([]byte, (to-20*long)*masterBlock), 0, 20*long, began.Add(-time.Duration(20*long)*time.Second/masterRate), func(int64) string { return "" })
 		n := map[string]int{}
 		for _, f := range x.Bake(t.Context(), tape, nil, from, to, Encode, began, "/hls/s/") {
 			for _, q := range x.Qualities {

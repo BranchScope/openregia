@@ -455,9 +455,10 @@ func (n *nap) standIn() *comeback {
 		next = &dream{next.q, next.s, on.ends(e)}
 		tracks = append(tracks, next)
 	}
+	hz := e.hz()
 	c := &comeback{e: e, song: 1, waking: true, change: make(chan struct{}), open: make(chan struct{}), caught: make(chan struct{}),
 		stock: &carry.Stock{Station: e.Current().ShortName, Began: now},
-		note:  meanwhile{Station: e.id, Pos: from.UnixMilli() * sampleRate / 1000, At: from}}
+		note:  meanwhile{Station: e.id, Hz: hz, Pos: from.UnixMilli() * int64(hz.Num()) / 1000, At: from}}
 	e.locked(func() {
 		if e.visible != nil {
 			v := *e.visible
@@ -486,7 +487,7 @@ func (n *nap) standIn() *comeback {
 	if was != nil && was.s.media != nil {
 		tracks = append([]*dream{was}, tracks...)
 	}
-	pcm, err := e.soundOf(tracks, from, to)
+	pcm, err := e.soundOf(tracks, hz, from, to)
 	if err == nil {
 		err = os.WriteFile(e.dir(meanwhileFile), pcm, 0o600)
 	}
@@ -498,11 +499,11 @@ func (n *nap) standIn() *comeback {
 }
 
 // soundOf puts together what plays between two moments.
-func (e *Engine) soundOf(tracks []*dream, from, to time.Time) ([]byte, error) {
+func (e *Engine) soundOf(tracks []*dream, hz stream.Hz, from, to time.Time) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
 	b := e.Current().Broadcast
-	mix := make([]float32, int(to.Sub(from).Seconds()*sampleRate)*2)
+	mix := make([]float32, hz.Of(to.Sub(from).Seconds())*2)
 	sounds, errs := make([][]byte, len(tracks)), make([]error, len(tracks))
 	var wg sync.WaitGroup
 	for i, d := range tracks {
@@ -517,7 +518,7 @@ func (e *Engine) soundOf(tracks []*dream, from, to time.Time) ([]byte, error) {
 			continue
 		}
 		wg.Go(func() {
-			sounds[i], errs[i] = audio.Samples(ctx, d.s.file, d.s.in+start.Sub(d.at).Seconds(), end.Sub(start).Seconds())
+			sounds[i], errs[i] = audio.Samples(ctx, d.s.file, hz.Num(), d.s.in+start.Sub(d.at).Seconds(), end.Sub(start).Seconds())
 		})
 	}
 	wg.Wait()
@@ -537,9 +538,9 @@ func (e *Engine) soundOf(tracks []*dream, from, to time.Time) ([]byte, error) {
 			in, out = 0, 0
 		}
 		began, long := max(from.Sub(d.at).Seconds(), 0), d.s.out-d.s.in
-		first := int(max(d.at.Sub(from).Seconds(), 0) * sampleRate)
+		first := int(hz.Of(max(d.at.Sub(from).Seconds(), 0)))
 		for j := 0; j+1 < len(sounds[i])/2 && (first+j/2)*2+1 < len(mix); j += 2 {
-			at := began + float64(j/2)/sampleRate
+			at := began + hz.Sec(int64(j/2))
 			v := k
 			if at < in {
 				v *= at / in

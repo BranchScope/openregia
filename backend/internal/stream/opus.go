@@ -24,6 +24,7 @@ type Opus struct {
 	stop context.CancelFunc // nil while it sleeps
 	head []byte             // the two pages every Ogg stream begins with
 	last []Said             // the pages of the last moments
+	hz   Hz                 // of the sound they were made from
 	out  map[chan Said]struct{}
 	left time.Time // when the last one went away
 }
@@ -44,7 +45,7 @@ const (
 	opusReserve = 2                // seconds that whoever arrives receives at once
 	opusPages   = opusReserve * 50 // one packet per page
 	opusRest    = 10 * time.Second
-	opusStep    = masterRate / 50 // samples of the master in a packet: every encoder begins at a multiple of these
+	opusEvery   = 50 // packets a second: every encoder begins at a multiple of their samples
 	// OpusLead is how much the sound that comes out is later than the one that went in.
 	OpusLead = 312 * time.Second / opusRate
 )
@@ -107,7 +108,7 @@ func (o *Opus) run(ctx context.Context, cancel func(), m *Mount) {
 
 func (o *Opus) encode(ctx context.Context, cancel func(), m *Mount) error {
 	// Without "nobuffer": it throws away the first 4096 samples, and what is in each packet would not be what its number says.
-	args := []string{"-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-af", OpusFilter}
+	args := []string{"-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", m.Hz().String(), "-ac", "2", "-i", "pipe:0", "-af", OpusFilter}
 	cmd := exec.CommandContext(ctx, "ffmpeg", append(append(args, OpusArgs()...), "-page_duration", "20000", "-flush_packets", "1", "-f", "ogg", "pipe:1")...)
 	together(cmd)
 	in, err := cmd.StdinPipe()
@@ -122,8 +123,11 @@ func (o *Opus) encode(ctx context.Context, cancel func(), m *Mount) error {
 		return err
 	}
 	m.wake(opusReserve)
-	sound, leave := m.follow(max(m.position()-opusReserve*masterRate, 0))
-	var clock opusClock
+	sound, leave := m.follow(max(m.position()-m.Hz().Of(opusReserve), 0))
+	clock := opusClock{hz: m.Hz()}
+	o.mu.Lock()
+	o.hz = clock.hz
+	o.mu.Unlock()
 	go func() {
 		skip := int64(-1)
 		defer cancel()
@@ -138,8 +142,9 @@ func (o *Opus) encode(ctx context.Context, cancel func(), m *Mount) error {
 					continue
 				}
 				if skip < 0 {
-					skip = (opusStep - c.begins()%opusStep) % opusStep
-					clock.start((c.begins() + skip) / opusStep)
+					step := clock.step()
+					skip = (step - c.begins()%step) % step
+					clock.start((c.begins() + skip) / step)
 				}
 				n := min(skip, int64(len(c.data)/masterBlock))
 				skip -= n
@@ -178,18 +183,22 @@ func (o *Opus) encode(ctx context.Context, cancel func(), m *Mount) error {
 
 // opusClock knows when each packet is on air. The sound arrives in pieces, some of them late: the ones that were not tell the time.
 type opusClock struct {
+	hz    Hz
 	mu    sync.Mutex
 	first int64        // the number of the first packet
 	zero  [2]time.Time // when sample 0 of the broadcast was on air, as the last seconds say
 	since time.Time
 }
 
+// step is how many samples there are in a packet.
+func (c *opusClock) step() int64 { return int64(c.hz.Num() / opusEvery) }
+
 func (c *opusClock) start(first int64) { c.mu.Lock(); c.first = first; c.mu.Unlock() }
 
 func (c *opusClock) heard(at time.Time, till int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	zero := at.Add(-samples(till))
+	zero := at.Add(-c.hz.Time(till))
 	if zero.Sub(c.zero[0]) > 250*time.Millisecond { // the station was silent for a while
 		c.zero = [2]time.Time{}
 	}
@@ -209,18 +218,14 @@ func (c *opusClock) of(packet int64) (n int64, at time.Time) {
 		zero = old
 	}
 	n = c.first + packet
-	return n, zero.Add(samples(n*opusStep) - OpusLead)
-}
-
-// samples is how long some samples of the master last.
-func samples(n int64) time.Duration {
-	return time.Duration(n/masterRate)*time.Second + time.Duration(n%masterRate)*time.Second/masterRate
+	return n, zero.Add(time.Duration(n)*time.Second/opusEvery - OpusLead)
 }
 
 // OpusNumber is the first packet that begins at a place of the broadcast or later, and where that is.
-func OpusNumber(pos int64) (n, at int64) {
-	n = (pos + opusStep - 1) / opusStep
-	return n, n * opusStep
+func OpusNumber(pos int64, hz Hz) (n, at int64) {
+	step := int64(hz.Num() / opusEvery)
+	n = (pos + step - 1) / step
+	return n, n * step
 }
 
 // When tells when a place of the broadcast is on air, as the packets for the calls say. Zero: nobody is listening to them.
@@ -229,14 +234,14 @@ func (o *Opus) When(pos int64) (at time.Time) {
 	defer o.mu.Unlock()
 	if n := len(o.last); o.stop != nil && n > 0 {
 		s := o.last[n-1]
-		at = s.At.Add(OpusLead + samples(pos-s.N*opusStep))
+		at = s.At.Add(OpusLead + o.hz.Time(pos-s.N*int64(o.hz.Num()/opusEvery)))
 	}
 	return
 }
 
 // OpusPackets encodes some samples of the master in packets for the calls.
-func OpusPackets(ctx context.Context, kbps int, pcm []byte) (out [][]byte, err error) {
-	cmd := audio.Command(ctx, "ffmpeg", append(append([]string{"-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-af", OpusFilter}, opusArgs(kbps)...), "-page_duration", "20000", "-f", "ogg", "pipe:1")...)
+func OpusPackets(ctx context.Context, kbps int, hz Hz, pcm []byte) (out [][]byte, err error) {
+	cmd := audio.Command(ctx, "ffmpeg", append(append([]string{"-v", "error", "-f", "s16le", "-ar", hz.String(), "-ac", "2", "-i", "pipe:0", "-af", OpusFilter}, opusArgs(kbps)...), "-page_duration", "20000", "-f", "ogg", "pipe:1")...)
 	cmd.Stdin = bytes.NewReader(pcm)
 	b, err := cmd.Output()
 	if err != nil {

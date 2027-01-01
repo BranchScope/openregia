@@ -142,7 +142,7 @@ func TestOwnMeanwhile(t *testing.T) {
 	h := NewHub()
 	h.Sync(1, map[string]int{"a/.master": 1411})
 	m := h.Mount("a/.master")
-	in := m.StandIn(1000)
+	in := m.StandIn(1000, 0)
 	o := &Own{Name: "x", On: func() bool { return false }, Off: func() {}, After: func() (int64, bool) { return 0, false }}
 	in.Play(ramp(0, 441, 0), map[string][]byte{"x": ramp(0, 441, 1)}, "", time.Now())
 	out, done := o.Open(m)

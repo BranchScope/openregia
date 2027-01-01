@@ -25,13 +25,13 @@ func TestLocalFindsTheSilence(t *testing.T) {
 	found := false
 	for i := 0; i < len(pcm); i += 4096 {
 		end := min(i+4096, len(pcm))
-		found = x.hear(&chunk{data: pcm[i:end], till: int64(end / masterBlock)}) || found
+		found = x.hear(&chunk{data: pcm[i:end], till: int64(end / masterBlock)}, 0) || found
 	}
 	from, till := x.place()
-	if !found || from < masterRate+silenceFor || from > masterRate+masterRate/2 {
+	if !found || from < masterRate+masterRate/5 || from > masterRate+masterRate/2 {
 		t.Fatalf("it begins at %d", from)
 	}
-	if want := int64(masterRate + masterRate/2 + long + localTail); till < want-50 || till > want+50 {
+	if want := int64(masterRate + masterRate/2 + long + masterRate/8); till < want-50 || till > want+50 {
 		t.Fatalf("it ends at %d, not %d", till, want)
 	}
 }
@@ -39,13 +39,13 @@ func TestLocalFindsTheSilence(t *testing.T) {
 func TestLocalNeedsSilence(t *testing.T) {
 	pcm := tone(300, 3*masterRate)
 	x := &Local{Long: masterRate, After: 1000, Until: masterRate}
-	x.hear(&chunk{data: pcm, till: 3 * masterRate})
+	x.hear(&chunk{data: pcm, till: 3 * masterRate}, 0)
 	if x.Began() {
 		t.Fatal("it began in the middle of the sound")
 	}
 	y := &Local{Long: masterRate}
 	y.Stop(100)
-	y.hear(&chunk{data: make([]byte, masterRate*masterBlock), till: masterRate})
+	y.hear(&chunk{data: make([]byte, masterRate*masterBlock), till: masterRate}, 0)
 	if y.Began() {
 		t.Fatal("it began after it was stopped")
 	}

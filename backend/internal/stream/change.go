@@ -473,9 +473,10 @@ type StandIn struct {
 }
 
 // StandIn begins from a place in the broadcast, which goes on from there when the station takes over.
-func (m *Mount) StandIn(pos int64) *StandIn {
+func (m *Mount) StandIn(pos int64, hz Hz) *StandIn {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.tune(hz)
 	m.standin, m.resting = &StandIn{m: m, over: make(chan time.Time, 1)}, false
 	m.ctype, m.pos = Master, pos
 	m.ring, m.ringSize = nil, 0

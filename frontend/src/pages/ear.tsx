@@ -70,7 +70,7 @@ export function ByEar() {
   const set = (x: Partial<Ear>) => put({ sound: 'ear', ear: { ...d.ear, ...x } })
   const listen = (id = at, x: Draft = d) => {
     player.current?.stop()
-    player.current = new EarPlayer(`${location.origin}/api${s.base}/ear/try`, { target: id, ...x }, after, even, setView)
+    player.current = new EarPlayer(`${location.origin}/api${s.base}/ear/try`, b?.sample_rate || 44100, { target: id, ...x }, after, even, setView)
   }
   const stop = () => {
     player.current?.stop()

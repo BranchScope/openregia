@@ -14,7 +14,7 @@ import (
 // So whoever arrives finds the same reserve, and is as far from the live moment as if the encoder had never stopped.
 
 // Encoder starts a program that reads samples (see Master) and writes a format. It ends with the context.
-type Encoder func(ctx context.Context, format string, kbps int) (in io.WriteCloser, out io.ReadCloser, err error)
+type Encoder func(ctx context.Context, format string, kbps int, hz Hz) (in io.WriteCloser, out io.ReadCloser, err error)
 
 // Lazy is how an address that sleeps gets its sound.
 type Lazy struct {
@@ -37,12 +37,21 @@ func (l *Lazy) Kind() string {
 	return l.Format + "-" + l.Own.Name
 }
 
+// hz is the rate of its samples.
+func (l *Lazy) hz() Hz {
+	if l != nil && l.Master != nil {
+		if m := l.Master(); m != nil {
+			return m.Hz()
+		}
+	}
+	return masterRate
+}
+
 // LazyFormats tells the content type of what can be encoded on demand. An Ogg stream carries the titles inside, and has to
 // begin again at every track: those stay on.
 var LazyFormats = map[string]string{"mp3": "audio/mpeg", "aac": "audio/aac", "aacplus": "audio/aacp"}
 
 const (
-	masterRate  = 44100
 	masterBlock = 4 // bytes of a sample, for both sides
 	// preroll frames are encoded and thrown away: the first ones of an encoder start from silence.
 	preroll = 4
@@ -50,6 +59,9 @@ const (
 
 // Rest is how long the encoder goes on after the last listener.
 var Rest = 2 * time.Minute
+
+// adtsRates are the rates of AAC, by the number that says which.
+var adtsRates = [...]int{96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350, 0, 0, 0}
 
 // frame measures the MP3 or AAC frame at the beginning of b: its bytes, and how many samples of the master it lasts.
 // 0: there is not enough of it yet. Below zero: this is not a frame.
@@ -61,17 +73,20 @@ func frame(b []byte) (size, samples int) {
 		return -1, 0
 	}
 	if b[1]&0xF6 == 0xF0 { // AAC
-		rate := [...]int{96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350, 0, 0, 0}[b[2]>>2&15]
+		rate := adtsRates[b[2]>>2&15]
 		if size = int(b[3]&3)<<11 | int(b[4])<<3 | int(b[5])>>5; size < 7 || rate == 0 {
 			return -1, 0
 		}
-		samples = 1024 * masterRate / rate
+		if samples = 1024; rate < 32000 { // AAC+: its frames are of half the rate
+			samples = 2048
+		}
 	} else if b[1]&0xFE == 0xFA { // MP3
 		kbps := [...]int{0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0}[b[2]>>4]
-		if kbps == 0 || b[2]>>2&3 != 0 {
+		hz := [...]int{44100, 48000, 0, 0}[b[2]>>2&3]
+		if kbps == 0 || hz == 0 {
 			return -1, 0
 		}
-		size, samples = 144000*kbps/masterRate+int(b[2]>>1&1), 1152
+		size, samples = 144000*kbps/hz+int(b[2]>>1&1), 1152
 	} else {
 		return -1, 0
 	}
@@ -141,12 +156,13 @@ func (m *Mount) follow(from int64) (<-chan *chunk, func()) {
 type Stretch struct {
 	PCM []byte
 	Pos int64
+	Hz  Hz
 }
 
-// Follow is follow for who works on plain samples. Below zero from counts back from now.
+// Follow is follow for who works on plain samples. Below zero from counts back from now, in milliseconds.
 func (m *Mount) Follow(from int64) (<-chan Stretch, func()) {
 	if from < 0 {
-		from += m.position()
+		from = m.position() - m.Hz().Of(float64(-from)/1000)
 	}
 	sound, stop := m.follow(from)
 	out, done := make(chan Stretch), make(chan struct{})
@@ -154,7 +170,7 @@ func (m *Mount) Follow(from int64) (<-chan Stretch, func()) {
 		defer close(out)
 		for c := range sound {
 			select {
-			case out <- Stretch{c.data, c.begins()}:
+			case out <- Stretch{c.data, c.begins(), m.Hz()}:
 			case <-done:
 				return
 			}
@@ -206,7 +222,8 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	in, out, err := l.Encode(ctx, l.Format, kbps)
+	hz := master.Hz()
+	in, out, err := l.Encode(ctx, l.Format, kbps, hz)
 	if err != nil {
 		return err
 	}
@@ -217,6 +234,9 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 	}
 	sound, stop := master.follow(start)
 	defer stop()
+	if master.Hz() != hz { // it has just changed
+		return errBehind
+	}
 
 	type mark struct {
 		fed  int64 // samples given to the encoder up to the end of this chunk
@@ -314,9 +334,10 @@ func (m *Mount) kind() string {
 // wake makes sure that the encoder of an address is on, and tells from where in the broadcast somebody who wants these seconds
 // of the past has to listen. 0: the address is always on.
 func (m *Mount) wake(sec float64) int64 {
-	start := int64(1)
+	start, hz := int64(1), Hz(0)
 	if x := m.sleeper(); x != nil { // before the lock: it goes through the list of the mounts
-		start = max(x.position()-int64((sec+pieceLength)*masterRate)-m.behind(), 1) // as much as an address that is always on would give
+		hz = x.Hz()
+		start = max(x.position()-hz.Of(sec+pieceLength)-m.behind(hz), 1) // as much as an address that is always on would give
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -332,7 +353,7 @@ func (m *Mount) wake(sec float64) int64 {
 	m.ctype = LazyFormats[m.lazy.Format]
 	m.src = &source{close: cancel, since: time.Now()}
 	m.ring, m.ringSize = nil, 0
-	go m.encode(ctx, m.src, start-int64(max(m.lazy.Reserve-sec, 0)*masterRate))
+	go m.encode(ctx, m.src, start-hz.Of(max(m.lazy.Reserve-sec, 0)))
 	return start
 }
 
@@ -375,10 +396,11 @@ func (m *Mount) encode(ctx context.Context, s *source, next int64) {
 	lasts := 0
 	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
 		began := time.Now()
+		enough := l.hz().Of(pieceLength)
 		err := l.pour(ctx, kbps, next, func(b []byte, samples int, p place) bool {
 			next = p.pos + int64(samples)
 			piece, lasts = append(piece, b...), lasts+samples
-			if float64(lasts) < pieceLength*masterRate {
+			if int64(lasts) < enough {
 				return true
 			}
 			m.mu.Lock()

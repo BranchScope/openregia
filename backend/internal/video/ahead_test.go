@@ -17,12 +17,15 @@ import (
 )
 
 // station plays a tone that climbs, in pieces of a tenth of a second, from a place of its broadcast on.
-type station struct{ began time.Time }
+type station struct {
+	began time.Time
+	hz    stream.Hz
+}
 
 func (s *station) pcm(from, to int64) []byte {
 	b := make([]byte, 0, (to-from)*4)
 	for i := from; i < to; i++ {
-		t := float64(i) / masters
+		t := s.hz.Sec(i)
 		v := uint16(int16(12000 * math.Sin(2*math.Pi*(300*t+10*t*t))))
 		b = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(b, v), v)
 	}
@@ -30,22 +33,22 @@ func (s *station) pcm(from, to int64) []byte {
 }
 
 func (s *station) follow(from int64) (<-chan stream.Stretch, func(), bool) {
-	const part = masters / 10
-	now := int64(time.Since(s.began).Seconds() * masters)
-	if from < 0 {
-		from = max(now+from, 0)
+	part := s.hz.Of(.1)
+	now := s.hz.Of(time.Since(s.began).Seconds())
+	if from < 0 { // milliseconds
+		from = max(now+s.hz.Of(float64(from)/1000), 0)
 	}
 	ch, quit := make(chan stream.Stretch), make(chan struct{})
 	go func() {
 		defer close(ch)
 		for at := from / part * part; ; at += part {
 			select {
-			case <-time.After(time.Until(s.began.Add(time.Duration(at+part) * time.Second / masters))):
+			case <-time.After(time.Until(s.began.Add(s.hz.Time(at + part)))):
 			case <-quit:
 				return
 			}
 			select {
-			case ch <- stream.Stretch{PCM: s.pcm(at, at+part), Pos: at}:
+			case ch <- stream.Stretch{PCM: s.pcm(at, at+part), Pos: at, Hz: s.hz}:
 			case <-quit:
 				return
 			}
@@ -93,7 +96,13 @@ func TestAhead(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("ffmpeg is missing")
 	}
-	s := &station{began: time.Now().Add(-10 * time.Second)}
+	for _, hz := range []stream.Hz{0, stream.HighRate} {
+		t.Run(hz.String(), func(t *testing.T) { t.Parallel(); testAhead(t, hz) })
+	}
+}
+
+func testAhead(t *testing.T, hz stream.Hz) {
+	s := &station{began: time.Now().Add(-10 * time.Second), hz: hz}
 	q := Quality{Size: Size{W: 320, H: 180}, Video: 300, Audio: 64, Seconds: true}
 	begin := func() (*Engine, <-chan []byte) {
 		e := &Engine{Log: slog.Default(), Follow: s.follow, Count: 9}
@@ -110,8 +119,8 @@ func TestAhead(t *testing.T) {
 	one, a := begin()
 	end := time.Now().Add(4 * time.Second)
 	first := listenTo(a, func(r received) bool { return time.Now().After(end) })
-	now := int64(time.Since(s.began).Seconds() * masters)
-	if !one.Ahead(&Tape{Till: now + 60*masters, Samples: s.pcm, Scenes: []Scene{{Pos: now + 5*masters, Card: Card{Title: "Two", Started: time.Now().Add(5 * time.Second), Length: 60}}}}) {
+	now := s.hz.Of(time.Since(s.began).Seconds())
+	if !one.Ahead(&Tape{Hz: s.hz, Till: now + s.hz.Of(60), Samples: s.pcm, Scenes: []Scene{{Pos: now + s.hz.Of(5), Card: Card{Title: "Two", Started: time.Now().Add(5 * time.Second), Length: 60}}}}) {
 		t.Fatal("it does not run")
 	}
 	ran := time.Now()
@@ -218,7 +227,7 @@ func TestRunOn(t *testing.T) {
 	}
 	var got []byte
 	in := writer(func(b []byte) { got = append(got, b...); stop() })
-	e.runOn(ctx, &Tape{Till: masters, Samples: func(from, to int64) []byte { return level(-9000, int(to-from)) }}, 0, level(9000, 2000), in)
+	e.runOn(ctx, &Tape{Till: 44100, Samples: func(from, to int64) []byte { return level(-9000, int(to-from)) }}, 0, level(9000, 2000), in)
 	was := int16(9000)
 	for i := 0; i < len(got); i += 4 {
 		v := int16(binary.LittleEndian.Uint16(got[i:]))
@@ -239,9 +248,9 @@ func TestPlaceOfSound(t *testing.T) {
 	}
 	e, j := &Engine{Log: slog.Default()}, newJar()
 	var b []byte
-	for i := range 2 * masters {
+	for i := range 2 * 44100 {
 		v := int16(9000)
-		if i >= masters { // two channels: from half a second on
+		if i >= 44100 { // two channels: from half a second on
 			v = -9000
 		}
 		b = binary.LittleEndian.AppendUint16(b, uint16(v))

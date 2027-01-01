@@ -83,9 +83,10 @@ func (e *Engine) goLate(seconds float64, s *model.Streamer, in []string, client,
 	}
 	ctx, cancel := context.WithCancel(e.app.ctx)
 	defer cancel()
-	d := &cushion{Delay: safety.New(seconds, e.filmMoves), hang: closeFn, poured: make(chan struct{})}
+	hz := e.hz()
+	d := &cushion{Delay: safety.New(seconds, hz.Num(), e.filmMoves), hang: closeFn, poured: make(chan struct{})}
 	defer d.Close()
-	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder...)
+	cmd := exec.CommandContext(ctx, "ffmpeg", lateEncoder(hz.String())...)
 	cmd.Stdin = d
 	out, err := cmd.StdoutPipe()
 	if err != nil {
@@ -109,7 +110,9 @@ func (e *Engine) goLate(seconds float64, s *model.Streamer, in []string, client,
 	return err
 }
 
-var lateEncoder = []string{"-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"}
+func lateEncoder(rate string) []string {
+	return []string{"-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"}
+}
 
 // joins puts a new connection in the place of the one that dropped.
 func (e *Engine) joins(l *Live, in []string, r io.Reader, closeFn func(), ready func(*Live) error) error {
@@ -135,7 +138,7 @@ func (e *Engine) pour(ctx context.Context, in []string, r io.Reader, d *cushion)
 	defer close(done)
 	defer d.End()
 	cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, in,
-		[]string{"-vn", "-ac", "2", "-ar", "44100", "-f", "s16le", "-flush_packets", "1", "pipe:1"})...)
+		[]string{"-vn", "-ac", "2", "-ar", strconv.Itoa(d.Rate()), "-f", "s16le", "-flush_packets", "1", "pipe:1"})...)
 	cmd.Stdin, cmd.Stdout = r, d
 	cmd.WaitDelay = 5 * time.Second // who sends may hold the connection open after the sound cannot be read any more
 	if err := cmd.Run(); err != nil && ctx.Err() == nil {
@@ -223,7 +226,7 @@ func (e *Engine) prepareCover(l *Live) {
 	in, out := cues(&m, st.Broadcast)
 	g, _ := gain(&m, st.Broadcast)
 	long = min(long, out-in)
-	pcm, err := pieceOf(e.app.ctx, file, in, long, g, titled != "" || long == longCover)
+	pcm, err := pieceOf(e.app.ctx, file, l.late.Rate(), in, long, g, titled != "" || long == longCover)
 	if err != nil {
 		slog.Warn("what covers a show is not ready", "station", e.id, "err", err)
 		return
@@ -234,14 +237,14 @@ func (e *Engine) prepareCover(l *Live) {
 }
 
 // pieceOf decodes some seconds of a track, at a volume. fades: it does not end by itself.
-func pieceOf(ctx context.Context, file string, from, long, db float64, fades bool) ([]int16, error) {
+func pieceOf(ctx context.Context, file string, rate int, from, long, db float64, fades bool) ([]int16, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
 	how := fmt.Sprintf("volume=%.2fdB,alimiter=limit=0.89:level=false", db)
 	if fades {
 		how += fmt.Sprintf(",afade=t=in:d=0.2,afade=t=out:st=%.2f:d=0.8", max(0, long-0.8))
 	}
-	b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", fmt.Sprintf("%.3f", from), "-t", fmt.Sprintf("%.3f", long)}, audio.In(file), []string{"-vn", "-af", how, "-ar", "44100", "-ac", "2", "-f", "s16le", "-"})...).Output()
+	b, err := audio.Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", fmt.Sprintf("%.3f", from), "-t", fmt.Sprintf("%.3f", long)}, audio.In(file), []string{"-vn", "-af", how, "-ar", strconv.Itoa(rate), "-ac", "2", "-f", "s16le", "-"})...).Output()
 	if err != nil {
 		return nil, err
 	}
@@ -339,9 +342,9 @@ func (s *Seen) drop() {
 }
 
 // filmMoves keeps the lips with the voice while the delay changes.
-func (e *Engine) filmMoves(frames int) {
+func (e *Engine) filmMoves(sec float64) {
 	if s := e.seen.Load(); s != nil {
-		s.cam.Shift(float64(frames) / safety.Rate)
+		s.cam.Shift(sec)
 	}
 }
 

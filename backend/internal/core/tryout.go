@@ -59,7 +59,7 @@ type Tryout struct {
 const (
 	tryoutsMost = 3 // at the same time, on a server
 	tryoutLong  = 30 * time.Minute
-	tryoutPiece = 3528 // samples that travel together: 80 ms
+	tryoutPiece = 3528 // samples that travel together: 80 ms, or a little less
 )
 
 type tryouts struct {
@@ -149,7 +149,7 @@ func (x *Tryout) start(ctx context.Context, t EarTrial, over func()) (err error)
 		if x.pipes[i], err = os.OpenFile(files[i], os.O_RDWR|syscall.O_NONBLOCK, 0); err != nil { // for writing too: it does not wait for the other end
 			return err
 		}
-		x.levels[i] = level.New()
+		x.levels[i] = level.New(x.set.Hz())
 	}
 	script := filepath.Join(x.dir, "try.liq")
 	if err = os.WriteFile(script, []byte(liq.Try(x.set, tracks, x.before, t.own(), x.socket(), files[0], files[1])), 0o600); err != nil {

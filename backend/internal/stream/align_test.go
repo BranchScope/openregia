@@ -54,20 +54,20 @@ func TestTheSoundGoesOnFromAnotherEncoder(t *testing.T) {
 	ctx := context.Background()
 	m := music(30, 5)
 	pos := int64(1_000_000_007)
-	tape := NewTape(m, pos, time.Now(), func(int64) string { return "x" })
+	tape := NewTape(m, 0, pos, time.Now(), func(int64) string { return "x" })
 	for _, c := range []struct {
 		format string
 		kbps   int
 		size   int64
 	}{{"mp3", 128, 1152}, {"mp3", 320, 1152}, {"aac", 128, 1024}, {"aacplus", 64, 2048}} {
 		// The other encoder began at some other moment: its frames are on another grid.
-		other := NewTape(m[7777*4:], pos+7777, time.Now(), func(int64) string { return "" })
+		other := NewTape(m[7777*4:], 0, pos+7777, time.Now(), func(int64) string { return "" })
 		fs, err := other.Frames(ctx, c.format, c.kbps, Encode, pos+masterRate, pos+12*masterRate)
 		if err != nil {
 			t.Log(c.format, err)
 			continue
 		}
-		d, err := Delay(ctx, c.format, c.kbps, Encode)
+		d, err := Delay(ctx, c.format, c.kbps, 0, Encode)
 		if err != nil {
 			t.Fatal(c.format, err)
 		}
@@ -84,7 +84,7 @@ func TestTheSoundGoesOnFromAnotherEncoder(t *testing.T) {
 			t.Error(c.format, next[0].Pos-fs[len(fs)-1].Last, err)
 		}
 		// All of it, one after the other, is the music.
-		pcm, _ := Decode(ctx, c.format, append(join(fs), join(next)...))
+		pcm, _ := Decode(ctx, c.format, append(join(fs), join(next)...), 0)
 		cut := int(next[0].Pos-fs[0].Pos) - d // where it changes hands
 		for k := -3; k <= 3; k++ {
 			a := (cut + k*500) * 4

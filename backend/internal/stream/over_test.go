@@ -107,7 +107,7 @@ func TestSmaller(t *testing.T) {
 		for _, v := range note(1000, 0.5, pos, n, masterRate) {
 			b = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(b, uint16(v)), uint16(v))
 		}
-		at, out := smaller(&chunk{data: b, till: pos + n})
+		at, out := smaller(&chunk{data: b, till: pos + n}, 0)
 		if at != next {
 			t.Fatalf("after %d comes %d", next, at)
 		}

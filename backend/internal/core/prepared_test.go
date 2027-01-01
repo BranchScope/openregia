@@ -36,23 +36,23 @@ func TestLayOut(t *testing.T) {
 func TestMixPieces(t *testing.T) {
 	l := []model.ShowPiece{track(20), said(10, 4, 3), track(20)}
 	long := LayOut(l, 0)
-	c := arrange(l)
+	c := arrange(l, 44100)
 	for i, v := range []float32{1, 0, 1} {
 		raw := make([]byte, 8)
 		binary.LittleEndian.PutUint32(raw, math.Float32bits(v))
 		c[i].open = func(context.Context) (io.Reader, func(), error) {
-			return bytes.NewReader(bytes.Repeat(raw, int(l[i].Length*showRate))), func() {}, nil
+			return bytes.NewReader(bytes.Repeat(raw, int(l[i].Length*44100))), func() {}, nil
 		}
 	}
 	var b bytes.Buffer
-	if err := mixPieces(t.Context(), &b, c, nil); err != nil {
+	if err := mixPieces(t.Context(), &b, c, 44100, nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := float64(b.Len()) / 8 / showRate; math.Abs(got-long) > .001 || long != 43 {
+	if got := float64(b.Len()) / 8 / 44100; math.Abs(got-long) > .001 || long != 43 {
 		t.Fatalf("%.3f s instead of %.3f", got, long)
 	}
 	at := func(s float64) float64 {
-		return float64(math.Float32frombits(binary.LittleEndian.Uint32(b.Bytes()[8*int(s*showRate):])))
+		return float64(math.Float32frombits(binary.LittleEndian.Uint32(b.Bytes()[8*int(s*44100):])))
 	}
 	for s, want := range map[float64]float64{5: 1, 15.5: 1, 16.5: underVoice, 19.5: underVoice, 21: 0, 24.5: underVoice, 27: 1, 40: 1} {
 		if math.Abs(at(s)-want) > .02 {

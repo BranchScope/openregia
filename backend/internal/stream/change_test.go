@@ -67,7 +67,7 @@ func TestWatchPlaceOfTheLastFrame(t *testing.T) {
 // The station takes the place of who stood in with its first sound, without the silence it starts with.
 func TestStandInYields(t *testing.T) {
 	m := &Mount{}
-	x := m.StandIn(1000)
+	x := m.StandIn(1000, 0)
 	sound := tone(440, 100)
 	if x.instead(&chunk{data: sound}) != nil {
 		t.Fatal("it left before being asked")

@@ -18,6 +18,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 )
 
 // The joints between the tracks of a day that has to come, one after the other. They are played by the same engine as the station,
@@ -309,7 +310,7 @@ func (e *Engine) Hear(ctx context.Context, h JointAsk) (string, error) {
 	tracks := [2][][2]string{append(title(a, jingles[0]), put(ma, "liq_cue_in", begin)...), append(title(b, jingles[1]), put(mb, "liq_cue_out", end)...)}
 	key := HashToken(fmt.Sprint(tracks, a.UniqueID, a.Mtime, a.Size, b.UniqueID, b.Mtime, b.Size, c.CrossfadeType, c.CrossfadeSeconds, c.Processing, c.StereoToolPreset, trim))[:24]
 	dir := e.app.Path("tmp", "joints")
-	file := filepath.Join(dir, utoa(e.id)+"-"+key+".mp3")
+	file := filepath.Join(dir, utoa(e.id)+"-"+key+atRate(stream.Hz(c.SampleRate))+".mp3")
 	if _, err := os.Stat(file); err == nil {
 		now := time.Now()
 		_ = os.Chtimes(file, now, now)

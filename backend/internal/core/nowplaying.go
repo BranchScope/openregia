@@ -54,7 +54,8 @@ type NowPlaying struct {
 	Online    bool      `json:"online"`
 	ListenURL string    `json:"listen_url"`
 	HLSURL    string    `json:"hls_url"`
-	LowDelay  bool      `json:"low_delay"` // that address is about three seconds behind
+	LowDelay  bool      `json:"low_delay"`             // that address is about three seconds behind
+	Rate      int       `json:"sample_rate,omitempty"` // of its sound, when it is not 44100
 	// To watch the station, when the public page offers it: the address of a video, or whoever plays the sound draws
 	// it with the events of /stage.
 	VideoURL      string         `json:"video_url,omitempty"`
@@ -231,6 +232,9 @@ func (e *Engine) NowPlaying() *NowPlaying {
 	e.addresses(np)
 	if st.EnableHLS {
 		np.HLSURL, np.LowDelay = a.URL("/hls/"+st.ShortName+"/live.m3u8"), st.Broadcast.LowDelay
+		if hz := e.hz().Num(); hz != 44100 {
+			np.Rate = hz
+		}
 	}
 	if np.Online {
 		np.Back = e.back(st)

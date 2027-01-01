@@ -51,6 +51,7 @@ type waiting struct {
 	Calls    bool
 	Seconds  int
 	Loudness float64
+	Hz       stream.Hz `json:",omitempty"` // samples a second, when they are not 44100
 }
 
 type spareTrack struct {
@@ -233,6 +234,9 @@ func (e *Engine) waiting(room int) waiting {
 		kbps += 128
 	}
 	w.Seconds = int(min(time.Duration(room/125/max(kbps, 1))*time.Second, spareMost).Seconds()) * 9 / 10 // what is around the sound takes some too
+	if hz := e.hz(); hz == stream.HighRate {
+		w.Hz = hz
+	}
 	w.Tracks = e.spareTracks(float64(w.Seconds))
 	return w
 }
@@ -280,26 +284,27 @@ func (e *Engine) spareTracks(seconds float64) (out []spareTrack) {
 
 // sound is the music itself, and what is playing at each place of it.
 func (w *waiting) sound(ctx context.Context) (pcm []byte, titles []awayTitle, err error) {
-	most := w.Seconds * sampleRate * 4
+	rate := w.Hz.Num()
+	most := w.Seconds * rate * 4
 	for _, t := range w.Tracks {
 		args := []string{"-v", "error"}
 		if t.In > 0 {
 			args = append(args, "-ss", strconv.FormatFloat(t.In, 'f', 3, 64))
 		}
-		long := float64(most-len(pcm)) / 4 / sampleRate
+		long := float64(most-len(pcm)) / 4 / float64(rate)
 		if t.Out > t.In {
 			long = min(long, t.Out-t.In)
 		}
-		args = append(args, "-t", strconv.FormatFloat(long, 'f', 3, 64), "-i", t.File, "-vn", "-map", "0:a:0", "-af", fmt.Sprintf("volume=%.2fdB,alimiter=limit=0.89:level=false", t.Gain), "-f", "s16le", "-ar", strconv.Itoa(sampleRate), "-ac", "2", "pipe:1")
+		args = append(args, "-t", strconv.FormatFloat(long, 'f', 3, 64), "-i", t.File, "-vn", "-map", "0:a:0", "-af", fmt.Sprintf("volume=%.2fdB,alimiter=limit=0.89:level=false", t.Gain), "-f", "s16le", "-ar", w.Hz.String(), "-ac", "2", "pipe:1")
 		b, err := audio.Command(ctx, "ffmpeg", args...).Output()
 		if ctx.Err() != nil {
 			return nil, nil, ctx.Err()
 		}
-		if err != nil || len(b) < sampleRate*4 {
+		if err != nil || len(b) < rate*4 {
 			continue
 		}
 		titles = append(titles, awayTitle{int64(len(pcm) / 4), t.Title})
-		if pcm = append(pcm, b[:len(b)/4*4]...); len(pcm) >= most-sampleRate*4 {
+		if pcm = append(pcm, b[:len(b)/4*4]...); len(pcm) >= most-rate*4 {
 			break
 		}
 	}
@@ -309,12 +314,18 @@ func (w *waiting) sound(ctx context.Context) (pcm []byte, titles []awayTitle, er
 		louden(pcm, min(w.Loudness+16.2, 5)) // it is at -16.2, and its peaks at -6
 		if len(pcm) > most {
 			pcm = pcm[:max(most/phrase, 1)*phrase]
-			fadeEnds(pcm)
+			fadeEnds(pcm, 0)
 		}
-		return pcm, titles, nil
+		if w.Hz == stream.HighRate {
+			cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-f", "s16le", "-ar", w.Hz.String(), "-ac", "2", "pipe:1")
+			cmd.Stdin = bytes.NewReader(pcm)
+			pcm, err = cmd.Output()
+			pcm = pcm[:len(pcm)/4*4]
+		}
+		return pcm, titles, err
 	}
-	fadeEnds(pcm)
-	for once := pcm; len(pcm) < int(spareLeast.Seconds())*sampleRate*4; { // a jingle goes round more than once
+	fadeEnds(pcm, w.Hz)
+	for once := pcm; len(pcm) < int(spareLeast.Seconds())*rate*4; { // a jingle goes round more than once
 		pcm = append(pcm, once...)
 	}
 	return pcm, titles, nil
@@ -335,9 +346,9 @@ func louden(pcm []byte, db float64) {
 }
 
 // fadeEnds lets the sound come and go, so that its end can be followed by its beginning.
-func fadeEnds(pcm []byte) {
+func fadeEnds(pcm []byte, hz stream.Hz) {
 	n := len(pcm) / 4
-	in, out := min(sampleRate/2, n/4), min(3*sampleRate, n/4)
+	in, out := min(hz.Num()/2, n/4), min(3*hz.Num(), n/4)
 	scale := func(i int, g float64) {
 		for k := i * 4; k < i*4+4; k += 2 {
 			binary.LittleEndian.PutUint16(pcm[k:], uint16(int16(float64(int16(binary.LittleEndian.Uint16(pcm[k:])))*g)))
@@ -371,14 +382,14 @@ func (e *Engine) makeSpare(ctx context.Context, w waiting) (*carry.Spare, error)
 		return now
 	}
 	st := e.Current()
-	s := &carry.Spare{Station: w.Station, Long: time.Duration(n) * time.Second / sampleRate, Reels: map[string]*carry.Reel{}}
+	s := &carry.Spare{Station: w.Station, Long: w.Hz.Time(n), Reels: map[string]*carry.Reel{}}
 	for _, m := range w.Mounts { // one after the other: nobody is in a hurry
 		key := w.Station + "/" + m.Name
 		kind := stream.LazyFormats[m.Format]
 		if h := e.app.Hub.Mount(key); h != nil && kind == "" {
 			kind = h.Kind()
 		}
-		r, err := spareReel(ctx, pcm, n, title, m, cmp.Or(kind, "application/ogg"), e.listenMeta(st, model.Mount{}))
+		r, err := spareReel(ctx, pcm, w.Hz, n, title, m, cmp.Or(kind, "application/ogg"), e.listenMeta(st, model.Mount{}))
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
@@ -392,16 +403,16 @@ func (e *Engine) makeSpare(ctx context.Context, w waiting) (*carry.Spare, error)
 	if w.Lives {
 		s.Lives = map[int][][]byte{}
 		for _, rate := range []int{44100, 48000} {
-			if s.Lives[rate], err = stream.Raw(ctx, rate, 128, pcm); err != nil {
+			if s.Lives[rate], err = stream.Raw(ctx, rate, 128, w.Hz, pcm); err != nil {
 				return nil, err
 			}
 		}
 	}
 	if w.Calls {
-		if s.Calls, err = stream.OpusPackets(ctx, 128, pcm); err != nil {
+		if s.Calls, err = stream.OpusPackets(ctx, 128, w.Hz, pcm); err != nil {
 			return nil, err
 		}
-		s.Calls = s.Calls[:min(len(s.Calls), int(n*50/sampleRate))]
+		s.Calls = s.Calls[:min(len(s.Calls), int(n*50/int64(w.Hz.Num())))]
 	}
 	if len(s.Reels)+len(s.Lives)+len(s.Calls) == 0 {
 		return nil, errors.New("no sound came out")
@@ -409,10 +420,10 @@ func (e *Engine) makeSpare(ctx context.Context, w waiting) (*carry.Spare, error)
 	return s, nil
 }
 
-func spareReel(ctx context.Context, pcm []byte, n int64, title func(int64) string, m spareMount, kind string, meta stream.Meta) (*carry.Reel, error) {
+func spareReel(ctx context.Context, pcm []byte, hz stream.Hz, n int64, title func(int64) string, m spareMount, kind string, meta stream.Meta) (*carry.Reel, error) {
 	r := &carry.Reel{Head: listenHead(meta, kind, m.Bitrate, false)}
 	if stream.LazyFormats[m.Format] == "" {
-		pages, err := stream.Pages(ctx, m.Format, m.Bitrate, pcm, 0)
+		pages, err := stream.Pages(ctx, m.Format, m.Bitrate, hz, pcm, 0)
 		if err != nil {
 			return nil, err
 		}
@@ -426,7 +437,7 @@ func spareReel(ctx context.Context, pcm []byte, n int64, title func(int64) strin
 		return r, nil
 	}
 	r.Titled = listenHead(meta, kind, m.Bitrate, true)
-	tape := stream.NewTape(slices.Clone(pcm), 0, time.Unix(0, 0), title)
+	tape := stream.NewTape(slices.Clone(pcm), hz, 0, time.Unix(0, 0), title)
 	frames, err := tape.Frames(ctx, m.Format, m.Bitrate, aheadEncoder, 0, n)
 	if len(frames) == 0 {
 		return nil, cmp.Or(err, errors.New("no sound came out"))
@@ -435,8 +446,8 @@ func spareReel(ctx context.Context, pcm []byte, n int64, title func(int64) strin
 	from := frames[0].Pos
 	for i, f := range frames {
 		p.Data, p.Title = append(p.Data, f.Data...), f.Title
-		if f.Last-from >= reelPiece || i == len(frames)-1 || frames[i+1].Title != f.Title {
-			p.At = time.Duration(f.Last) * time.Second / sampleRate
+		if f.Last-from >= hz.Of(.25) || i == len(frames)-1 || frames[i+1].Title != f.Title {
+			p.At = hz.Time(f.Last)
 			r.Pieces = append(r.Pieces, p)
 			p, from = carry.Piece{}, f.Last
 		}

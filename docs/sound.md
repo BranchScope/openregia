@@ -4,7 +4,7 @@ What happens to a track between your file and the people who listen, how to keep
 
 ## From the file to the listener
 
-1. **The file is opened.** An MP3 becomes plain sound again, the same way a player on your computer does it. If the file has a different sample rate, it is brought to 44.1 kHz.
+1. **The file is opened.** An MP3 becomes plain sound again, the same way a player on your computer does it. If the file has a different sample rate, it is brought to 44.1 kHz, or to 48 [if you choose so](#441-or-48-khz).
 2. **The volume is evened out.** If **Bring all tracks to the same volume** is on, each track is turned up or down once, by the same amount from start to end. Nothing is squeezed: quiet and loud passages keep their distance.
 3. **The tracks are joined**: crossfades, jingles, live shows.
 4. **The processing you chose**, if any. With **No processing**, the sound stays as it is. **Light**, **FM radio**, **Speech** and **Set by ear** change it on purpose. An address can have a [sound of its own](#a-different-sound-for-each-address).
@@ -61,6 +61,29 @@ Good to know:
 - The sound you try travels to your browser without compression: about 3 Mbit/s. On a slow connection the page tells you and stops.
 - Three people on a server can try a sound at the same time, each for half an hour. It works at low priority, and ends when you leave the page.
 - It replaces the choice made in **Audio > Sound**: a station has one or the other.
+
+## 44.1 or 48 kHz
+
+The sample rate says how many times a second the sound is measured. CDs and most MP3s use 44.1 kHz, video and most recordings made on a computer or a phone use 48. OpenRegia works at 44.1. In **Audio > Sound**, under **Sample rate**, you can bring the whole chain to 48: mixing, live shows, every address, HLS, Opus, video, calls and recordings. It counts from the next start of the station.
+
+What changes, measured with a tone that climbs from 20 Hz to the top, on the FLAC address and on Opus at 192 kbit/s:
+
+| | At 44.1 kHz | At 48 kHz |
+|---|---|---|
+| File at 44.1, in FLAC | the same up to 21 kHz | 0.5 dB less at 20 kHz, 2 dB at 21 |
+| File at 48, in FLAC | 1.2 dB less at 20 kHz, 4 dB at 21 | the same up to 23 kHz |
+| File at 48, in Opus | 22 dB less at 20 kHz | 0.8 dB less at 20 kHz |
+| Noise and false tones, for music up to 20 kHz | 88 dB below or better | 90 dB below or better |
+
+So:
+
+- Choose 48 if your music is at 48 or 96 kHz, or if most people listen in Opus or watch the video: there is one conversion less.
+- Leave 44.1 if your music comes from CDs and MP3s. At 48 each of those tracks is converted once, and nobody gains anything.
+- Few adults hear anything above 17 kHz. Do not expect a difference like the one between two bitrates.
+
+What it costs: nothing we could measure in processor use, with MP3, AAC, Opus and HLS always encoded, with and without processing. A FLAC address takes up to 9% more traffic; the others keep the bitrate you chose.
+
+When you change it, the station restarts: whoever is listening hears a few seconds of silence, and some players outside your page need play pressed again. A hardware radio that only knows 44.1 kHz may not play the MP3 and AAC addresses at 48: try yours before you leave it on.
 
 ## A different sound for each address
 

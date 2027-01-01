@@ -41,10 +41,10 @@ type coming struct {
 }
 
 const (
-	ownKept = 3 * masterRate          // samples that wait for their moment
+	ownKept = 3                       // seconds of it that wait for their moment
 	ownLate = 500 * time.Millisecond  // how long a piece of the station waits for the same piece of this sound
-	ownJoin = masterRate * 3 / 100    // samples in which one takes the place of the other
-	ownWarm = masterRate / 4          // what the filters need to settle, at its beginning
+	ownJoin = 0.03                    // seconds in which one takes the place of the other
+	ownWarm = 0.25                    // seconds that the filters need to settle, at its beginning
 	ownGone = 1500 * time.Millisecond // without anything new, it has stopped
 )
 
@@ -57,6 +57,7 @@ func (o *Own) Open(master *Mount) (m *Mount, close func()) {
 		o.end, o.news = cancel, make(chan struct{}, 1)
 		master.mu.Lock()
 		o.m = &Mount{ctype: Master, Bitrate: master.Bitrate, keep: master.keep, pos: master.pos, ringSize: master.ringSize}
+		o.m.hz.Store(int64(master.Hz()))
 		for _, c := range master.ring {
 			if b := c.also[o.Name]; len(b) == len(c.data) {
 				x := *c
@@ -145,6 +146,10 @@ func (o *Own) Receive(r io.Reader, hang func()) {
 		o.come.hang()
 	}
 	o.come = c
+	kept := int(Hz(0).Of(ownKept))
+	if o.m != nil {
+		kept = int(o.m.Hz().Of(ownKept))
+	}
 	o.mu.Unlock()
 	buf := make([]byte, 4096)
 	for {
@@ -155,7 +160,7 @@ func (o *Own) Receive(r io.Reader, hang func()) {
 			return
 		}
 		c.pcm, c.last = append(c.pcm, buf[:n/masterBlock*masterBlock]...), time.Now()
-		if old := len(c.pcm)/masterBlock - ownKept; old > 0 {
+		if old := len(c.pcm)/masterBlock - kept; old > 0 {
 			c.pcm, c.first = append([]byte(nil), c.pcm[old*masterBlock:]...), c.first+int64(old)
 		}
 		if err != nil {
@@ -179,6 +184,9 @@ func (o *Own) play(ctx context.Context, master, out *Mount, news <-chan struct{}
 	own := true // what went out last. At the beginning there is nothing to join to
 	from := out.position()
 	for ctx.Err() == nil {
+		out.mu.Lock()
+		out.tune(master.Hz())
+		out.mu.Unlock()
 		sound, stop := master.follow(from)
 		for open := true; open; {
 			select {
@@ -200,7 +208,7 @@ func (o *Own) play(ctx context.Context, master, out *Mount, news <-chan struct{}
 				}
 				c := *wait[0]
 				if c.data = b; mine && !own {
-					c.data = joined(wait[0].data, b)
+					c.data = joined(wait[0].data, b, int(master.Hz().Of(ownJoin)))
 				}
 				own, from, wait = mine, c.till, wait[1:]
 				out.mu.Lock()
@@ -227,16 +235,18 @@ func (o *Own) instead(master *Mount, c *chunk) (b []byte, mine, ok bool) {
 		return c.data, false, true
 	}
 	from, till := c.begins(), c.till
+	hz := master.Hz()
+	kept, warm := hz.Of(ownKept), hz.Of(ownWarm)
 	first := zero + x.after + x.first
 	last := first + int64(len(x.pcm)/masterBlock)
 	switch {
-	case from < zero+x.after+ownWarm && last >= from:
+	case from < zero+x.after+warm && last >= from:
 	case first <= from && last >= till:
 		at := (from - first) * masterBlock
 		b = slices.Clone(x.pcm[at : at+int64(len(c.data))])
 		x.pcm, x.first = x.pcm[at+int64(len(c.data)):], x.first+till-first
 		return b, true, true
-	case last < till-ownKept || first > till+ownKept:
+	case last < till-kept || first > till+kept:
 		x.lost = true
 	case first <= from && time.Since(c.at) < ownLate:
 		return nil, false, false
@@ -256,9 +266,9 @@ func (m *Mount) zero() (pos int64, src *source, sure bool) {
 }
 
 // joined begins with a sound and ends with another.
-func joined(a, b []byte) []byte {
+func joined(a, b []byte, long int) []byte {
 	b = slices.Clone(b)
-	n := min(ownJoin, len(b)/masterBlock)
+	n := min(long, len(b)/masterBlock)
 	for i := range n {
 		k := float64(i) / float64(n)
 		for x := i * masterBlock; x < (i+1)*masterBlock; x += 2 {

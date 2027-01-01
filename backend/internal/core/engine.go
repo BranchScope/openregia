@@ -238,9 +238,6 @@ func (e *Engine) Reload() {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
-	if slices.ContainsFunc(mounts, func(m model.Mount) bool { return !introFits(m) }) {
-		go e.safely(func() { e.fitIntros(mounts) })
-	}
 	e.app.RenewSpares()
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.syncSites(&st)
@@ -252,12 +249,18 @@ func (e *Engine) Reload() {
 		for _, m := range mounts {
 			want[st.ShortName+"/"+m.Name] = m.Bitrate
 		}
-		want[st.ShortName+"/"+masterMount] = 1411
+		want[st.ShortName+"/"+masterMount] = e.hz().Kbps()
 	}
 	e.syncOwns(&st, mounts)
 	lazy := e.onDemand(&st, mounts)
 	e.syncLanguages(&st, want, lazy)
 	e.app.Hub.Sync(e.id, want, lazy)
+	if m := e.app.Hub.Mount(st.ShortName + "/" + masterMount); m != nil {
+		m.SetHz(stream.Hz(st.Broadcast.Hz()))
+	}
+	if hz := e.hz(); slices.ContainsFunc(mounts, func(m model.Mount) bool { return !introFits(m, hz) }) {
+		go e.safely(func() { e.fitIntros(mounts, hz) })
+	}
 	e.syncHLS(&st)
 	e.syncPast(&st, mounts)
 	if e.Running() {

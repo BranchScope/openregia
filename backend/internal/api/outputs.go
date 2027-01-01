@@ -13,6 +13,7 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/core"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 )
 
 // outputRoutes: the streams, the qualities, the other servers, and what is heard when nothing else can play.
@@ -94,8 +95,9 @@ func uploadIntro(c *Ctx) error {
 	if !core.HasIntro(m.Format) {
 		return bad("only_mp3_and_aac_can_have_an_intro")
 	}
-	dst := c.App.IntroPath(m)
-	if err := receiveAudio(c, dst, m.Format, m.Bitrate); err != nil {
+	hz := stream.Hz(c.Station.Broadcast.Hz())
+	dst := c.App.IntroPath(m, hz)
+	if err := receiveAudio(c, dst, m.Format, m.Bitrate, "-ar", hz.String()); err != nil {
 		return err
 	}
 	c.App.DropIntro(m, dst)
@@ -134,14 +136,14 @@ func removeFallback(c *Ctx) error {
 }
 
 // receiveAudio receives an audio file and converts it to the requested format.
-func receiveAudio(c *Ctx, dst, format string, bitrate int) error {
+func receiveAudio(c *Ctx, dst, format string, bitrate int, more ...string) error {
 	tmp, err := saveTemp(c, 200<<20)
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp)
 	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
-	if err := audio.Convert(tmp, dst+".tmp", format, bitrate); err != nil {
+	if err := audio.Convert(tmp, dst+".tmp", format, bitrate, more...); err != nil {
 		os.Remove(dst + ".tmp")
 		return bad("the_file_isnt_valid_audio")
 	}

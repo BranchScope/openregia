@@ -22,6 +22,7 @@ import (
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/safety"
+	"openregia/internal/stream"
 )
 
 // A live show over a line that drops, as from a phone. The browser numbers the pieces of its recording, and keeps each until it is
@@ -79,12 +80,11 @@ type lineState struct {
 	Saved   int64     `json:"saved"`          // how many are in the recording
 	Keep    bool      `json:"keep"`           // the station records its shows
 	Cuts    []lineCut `json:"cuts,omitempty"` // what was thrown away before anybody heard it
+	Hz      stream.Hz `json:"hz,omitempty"`   // samples a second, once it is decoded
 }
 
 const (
-	lineRate    = 44100
-	lineBytes   = lineRate * 4
-	linePiece   = lineBytes / 20
+	linePiece   = 0.05                    // seconds given out at a time
 	lineDry     = 1500 * time.Millisecond // without sound for so long, the music comes back
 	lineForgets = 10 * time.Minute        // without news for so long, the show is over
 	lineKeeps   = 48 * time.Hour          // what is missing can still arrive
@@ -97,6 +97,10 @@ var ErrLineGone = errors.New("nothing is missing")
 var lineID = regexp.MustCompile(`^[a-z0-9]{16,40}$`)
 
 func (l *Line) told() { close(l.news); l.news = make(chan struct{}) } // with mu held
+
+// bytes is how many there are in some seconds of its sound, and lasts is the opposite.
+func (l *Line) bytes(sec float64) int   { return int(l.now.Hz.Of(sec)) * 4 }
+func (l *Line) lasts(bytes int) float64 { return l.now.Hz.Sec(int64(bytes / 4)) }
 
 // Line finds the show that a browser is sending, or begins it. late: the show is over, and what is missing from its recording
 // arrives now.
@@ -127,7 +131,7 @@ func (e *Engine) Line(dj *model.Streamer, id string, held float64, late bool) (*
 	} else if late {
 		return nil, ErrLineGone
 	} else {
-		l.now = lineState{Station: e.id, DJ: dj.ID, Keep: e.Station().Broadcast.RecordStreams}
+		l.now = lineState{Station: e.id, DJ: dj.ID, Hz: e.hz(), Keep: e.Station().Broadcast.RecordStreams}
 		if err := os.MkdirAll(l.dir, 0o700); err != nil {
 			slog.Error("the show will not be recorded", "station", e.id, "err", err)
 		}
@@ -331,7 +335,7 @@ func (l *Line) State() LineState {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.save()
-	return LineState{l.now.Have, l.live != nil, float64(len(l.sound)) / lineBytes, l.kicked, l.why}
+	return LineState{l.now.Have, l.live != nil, l.lasts(len(l.sound)), l.kicked, l.why}
 }
 
 // ---------------------------------------------------------------- on air
@@ -376,7 +380,7 @@ func (l *Line) decode() { // with mu held
 		defer close(d.done)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, audio.Pipe(),
-			[]string{"-vn", "-ac", "2", "-ar", "44100", "-f", "s16le", "-flush_packets", "1", "pipe:1"})...)
+			[]string{"-vn", "-ac", "2", "-ar", l.now.Hz.String(), "-f", "s16le", "-flush_packets", "1", "pipe:1"})...)
 		in, err1 := cmd.StdinPipe()
 		out, err2 := cmd.StdoutPipe()
 		if err := errors.Join(err1, err2, cmd.Start()); err != nil {
@@ -467,7 +471,7 @@ func (l *Line) enough() bool {
 			l.mu.Unlock()
 			return false
 		}
-		size := float64(len(l.sound)) / lineBytes
+		size := l.lasts(len(l.sound))
 		all := l.now.Total > 0 && l.now.Have >= l.now.Total
 		if size >= l.Held || all && size > 0.2 {
 			l.mu.Unlock()
@@ -502,7 +506,7 @@ func isClosed(c <-chan struct{}) bool {
 func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	ctx, cancel := context.WithCancel(l.e.app.ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", l.now.Hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
 	r := &lineReader{l: l, ctx: ctx, began: time.Now()}
 	l.mu.Lock()
 	after, wants := l.after, l.Late
@@ -510,7 +514,7 @@ func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	cmd.Stdin = r
 	var d *cushion
 	if n := Lateness(l.e.Current(), wants); n > 0 {
-		d = &cushion{Delay: safety.New(n, l.e.filmMoves), line: l, hang: func() {}}
+		d = &cushion{Delay: safety.New(n, l.now.Hz.Num(), l.e.filmMoves), line: l, hang: func() {}}
 		defer d.Close()
 		cmd.Stdin = d
 		go l.pour(r, d)
@@ -556,7 +560,7 @@ type lineReader struct {
 }
 
 func (r *lineReader) Read(b []byte) (int, error) {
-	due := r.began.Add(time.Duration(float64(r.given) / lineBytes * float64(time.Second)))
+	due := r.began.Add(r.l.now.Hz.Time(r.given / 4))
 	select {
 	case <-time.After(time.Until(due)):
 	case <-r.ctx.Done():
@@ -565,10 +569,10 @@ func (r *lineReader) Read(b []byte) (int, error) {
 	dry := time.Now().Add(lineDry)
 	for {
 		r.l.mu.Lock()
-		if most := int((r.l.Held*1.5 + 2) * lineRate); len(r.l.sound)/4 > most { // after a long drop: it goes on from now
-			r.l.sound = r.l.sound[len(r.l.sound)-int(r.l.Held*lineRate)*4:]
+		if len(r.l.sound) > r.l.bytes(r.l.Held*1.5+2) { // after a long drop: it goes on from now
+			r.l.sound = r.l.sound[len(r.l.sound)-r.l.bytes(r.l.Held):]
 		}
-		n := min(len(r.l.sound)/4*4, linePiece, len(b)/4*4)
+		n := min(len(r.l.sound)/4*4, r.l.bytes(linePiece), len(b)/4*4)
 		if n > 0 {
 			copy(b, r.l.sound[:n])
 			r.turn, r.place = r.l.turn, r.l.total-int64(len(r.l.sound)/4)
@@ -668,7 +672,7 @@ func (l *Line) finish() error {
 	out := a.Path("tmp", "line-"+Token(8)+".mp3")
 	ctx, cancel := context.WithTimeout(a.ctx, 2*time.Hour)
 	defer cancel()
-	enc := exec.CommandContext(ctx, "nice", "-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3", "-y", out)
+	enc := exec.CommandContext(ctx, "nice", "-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", l.now.Hz.String(), "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-f", "mp3", "-y", out)
 	in, err := enc.StdinPipe()
 	if err != nil {
 		return err
@@ -681,7 +685,7 @@ func (l *Line) finish() error {
 		if err != nil {
 			continue
 		}
-		dec := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error"}, audio.Pipe(), []string{"-vn", "-ac", "2", "-ar", "44100", "-f", "s16le", "pipe:1"})...)
+		dec := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error"}, audio.Pipe(), []string{"-vn", "-ac", "2", "-ar", l.now.Hz.String(), "-f", "s16le", "pipe:1"})...)
 		dec.Stdin, dec.Stdout = f, now.without(i, in)
 		if err := dec.Run(); err != nil { // a part cut at the end is still worth keeping
 			slog.Warn("a part of the recording has something wrong", "station", l.e.id, "err", err)
@@ -772,7 +776,7 @@ func (l *Line) pour(r *lineReader, d *cushion) {
 	l.mu.Lock()
 	l.air0 = nil
 	l.mu.Unlock()
-	b := make([]byte, linePiece)
+	b := make([]byte, l.bytes(linePiece))
 	var out int64
 	for {
 		n, err := r.Read(b)
@@ -805,7 +809,7 @@ func (l *Line) rescue(d *safety.Delay, cover []int16, upto int64) float64 {
 			break
 		}
 	}
-	gone := d.Drop(cover, 0) + float64(len(l.sound))/lineBytes
+	gone := d.Drop(cover, 0) + l.lasts(len(l.sound))
 	l.sound = nil
 	l.turn++
 	if upto <= 0 {
@@ -840,7 +844,7 @@ func (l *Line) throws() bool {
 
 // without leaves out of a part what was thrown away.
 func (s *lineState) without(part int, w io.Writer) io.Writer {
-	c := &cutter{w: w}
+	c := &cutter{w: w, soft: s.Hz.Of(.01)}
 	for _, x := range s.Cuts {
 		if part < x.From.Part || x.To.Part > 0 && part > x.To.Part {
 			continue
@@ -863,13 +867,13 @@ func (s *lineState) without(part int, w io.Writer) io.Writer {
 // cutter writes everything but some pieces, and lets the sound leave and come back softly around them.
 type cutter struct {
 	w    io.Writer
+	soft int64 // samples it takes to leave and to come back
 	cuts [][2]int64
 	at   int64
 	rest []byte
 }
 
 func (c *cutter) Write(b []byte) (int, error) {
-	const soft = lineRate / 100
 	n := len(b)
 	b = append(c.rest, b...)
 	out := b[:0:0]
@@ -880,9 +884,9 @@ func (c *cutter) Write(b []byte) (int, error) {
 			case c.at >= x[0] && c.at < x[1]:
 				v = 0
 			case c.at < x[0]:
-				v = min(v, float64(x[0]-c.at)/soft)
+				v = min(v, float64(x[0]-c.at)/float64(c.soft))
 			default:
-				v = min(v, float64(c.at-x[1])/soft)
+				v = min(v, float64(c.at-x[1])/float64(c.soft))
 			}
 		}
 		switch {

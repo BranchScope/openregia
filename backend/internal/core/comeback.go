@@ -112,11 +112,11 @@ func (e *Engine) resume() {
 }
 
 func (c *comeback) when(pos int64) time.Time {
-	return c.note.At.Add(time.Duration(pos-c.note.Pos) * time.Second / sampleRate)
+	return c.note.At.Add(c.note.Hz.Time(pos - c.note.Pos))
 }
 
 func (c *comeback) place(at time.Time) int64 {
-	return c.note.Pos + int64(at.Sub(c.note.At).Seconds()*sampleRate)
+	return c.note.Pos + c.note.Hz.Of(at.Sub(c.note.At).Seconds())
 }
 
 func (c *comeback) changed() { close(c.change); c.change = make(chan struct{}) } // with mu held
@@ -151,7 +151,7 @@ func (c *comeback) play() {
 	} else {
 		defer f.Close()
 	}
-	pos := max(c.note.Pos, c.place(time.Now())-12*sampleRate)
+	pos := max(c.note.Pos, c.place(time.Now())-c.note.Hz.Of(12))
 	if c.waking {
 		pos = c.note.Pos
 	}
@@ -164,7 +164,7 @@ func (c *comeback) play() {
 	var others map[string]*os.File
 	if f != nil {
 		_, _ = f.Seek((pos-c.note.Pos)*4, io.SeekStart)
-		c.in = master.StandIn(pos)
+		c.in = master.StandIn(pos, c.note.Hz)
 		others = c.others(pos)
 		defer func() {
 			for _, f := range others {
@@ -174,7 +174,7 @@ func (c *comeback) play() {
 		c.seed()
 		defer c.keepOwns(master)()
 	}
-	buf := make([]byte, sampleRate/10*4)
+	buf := make([]byte, c.note.Hz.Of(.1)*4)
 	for f != nil {
 		stop, ok, change := c.stops()
 		if c.left() {
@@ -337,7 +337,7 @@ func (c *comeback) fillPast(k *keeping) {
 // seed gives the automatic quality the pieces that people have already: the next ones follow.
 func (c *comeback) seed() {
 	if h := c.e.hls.Load(); h != nil {
-		h.Seed(h.Pieces(c.stock.Files, "/hls/"+c.stock.Station+"/", c.stock.Began, time.Now()), c.note.Shift)
+		h.Seed(h.Pieces(c.stock.Files, "/hls/"+c.stock.Station+"/", c.stock.Began, time.Now()), c.note.Shift, c.note.Rates)
 		h.StayAwake()
 	}
 }

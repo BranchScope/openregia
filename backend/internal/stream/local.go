@@ -33,8 +33,8 @@ type Local struct {
 
 const (
 	silent     = 33              // the loudest a sample of silence can be: -60 dB
-	silenceFor = masterRate / 5  // how much of it there must be
-	localTail  = masterRate / 8  // how far into the silence after it everybody is together again
+	silenceFor = 0.2             // how much of it there must be, in seconds
+	localTail  = 0.125           // how far into the silence after it, in seconds, everybody is together again
 	localKept  = 2 * time.Minute // who connects later hears a few seconds of the past too
 )
 
@@ -67,7 +67,7 @@ func (m *Mount) Localized() bool {
 }
 
 // hear looks for the silence in the sound of the station, before anybody gets it.
-func (x *Local) hear(c *chunk) (found bool) {
+func (x *Local) hear(c *chunk, hz Hz) (found bool) {
 	x.mu.Lock()
 	defer x.mu.Unlock()
 	if x.over || x.till > 0 {
@@ -80,7 +80,7 @@ func (x *Local) hear(c *chunk) (found bool) {
 		switch {
 		case x.from > 0:
 			if loud {
-				x.till = at + x.Long + localTail
+				x.till = at + x.Long + hz.Of(localTail)
 				return true
 			}
 		case at < x.After:
@@ -90,7 +90,7 @@ func (x *Local) hear(c *chunk) (found bool) {
 		case loud:
 			x.quiet = 0
 		default:
-			if x.quiet++; x.quiet == silenceFor {
+			if x.quiet++; x.quiet == hz.Of(silenceFor) {
 				x.from = c.till
 				return false
 			}
@@ -204,16 +204,16 @@ func (m *Mount) own(c *Client, l []*chunk) []*chunk {
 }
 
 // Prepare encodes a version: samples like those of the master, with silence at the end.
-func Prepare(ctx context.Context, format string, kbps int, pcm []byte) (out [][]byte, err error) {
+func Prepare(ctx context.Context, format string, kbps int, hz Hz, pcm []byte) (out [][]byte, err error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	in, sound, err := Encode(ctx, format, kbps)
+	in, sound, err := Encode(ctx, format, kbps, hz)
 	if err != nil {
 		return nil, err
 	}
 	defer sound.Close()
 	go func() {
-		_, _ = io.Copy(in, io.MultiReader(bytes.NewReader(pcm), bytes.NewReader(make([]byte, masterRate*masterBlock/2))))
+		_, _ = io.Copy(in, io.MultiReader(bytes.NewReader(pcm), bytes.NewReader(make([]byte, hz.Num()*masterBlock/2))))
 		in.Close()
 	}()
 	b, err := io.ReadAll(sound)

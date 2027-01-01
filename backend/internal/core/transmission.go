@@ -139,9 +139,9 @@ func (p *probed) of(a *App, m *model.Media) *audio.Format {
 
 func (e *Engine) Transmission() Transmission {
 	st, status := e.Station(), e.Status()
-	b := st.Broadcast
+	b, hz := st.Broadcast, e.hz().Num()
 	t := Transmission{Running: status.Running, Since: status.StartedAt, Audio: []AirAudio{}, Server: e.app.serverLoad(),
-		Station: AirStation{Rate: 44100, Processing: cmp.Or(b.Processing, "none"), Level: b.LoudnessEnabled, Target: b.LoudnessTarget,
+		Station: AirStation{Rate: hz, Processing: cmp.Or(b.Processing, "none"), Level: b.LoudnessEnabled, Target: b.LoudnessTarget,
 			Custom: b.CustomTop+b.CustomBeforeFade+b.CustomBeforeLive+b.CustomBeforeOutput+b.CustomBottom != ""}}
 	if b.CrossfadeType != "none" {
 		t.Station.Crossfade = b.CrossfadeSeconds
@@ -153,7 +153,7 @@ func (e *Engine) Transmission() Transmission {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", st.ID).Order("is_default DESC, id").Find(&mounts)
 	for _, m := range mounts {
-		x := AirAudio{Kind: "mount", Name: cmp.Or(m.DisplayName, m.Name), Format: m.Format, Bitrate: m.Bitrate, Rate: 44100, Listeners: per[st.ShortName+"/"+m.Name].Total}
+		x := AirAudio{Kind: "mount", Name: cmp.Or(m.DisplayName, m.Name), Format: m.Format, Bitrate: m.Bitrate, Rate: hz, Listeners: per[st.ShortName+"/"+m.Name].Total}
 		if m.Format == "opus" {
 			x.Rate = 48000
 		}
@@ -168,7 +168,7 @@ func (e *Engine) Transmission() Transmission {
 		e.app.DB.Where("station_id = ?", st.ID).Order("bitrate").Find(&vs)
 		t.HLS.Out = hub.HLSOut(st.ID).Kbps
 		for _, v := range vs {
-			x := AirAudio{Kind: "hls", Name: v.Name, Format: v.Format, Bitrate: v.Bitrate, Rate: 44100}
+			x := AirAudio{Kind: "hls", Name: v.Name, Format: v.Format, Bitrate: v.Bitrate, Rate: hz}
 			if h := e.hls.Load(); h != nil {
 				x.Kbps, x.Asleep = h.Kbps(v.Name)
 			}
@@ -181,7 +181,7 @@ func (e *Engine) Transmission() Transmission {
 	e.app.DB.Where("station_id = ?", st.ID).Order("id").Find(&relays)
 	for _, r := range relays {
 		s := e.app.relays.get(r.ID)
-		t.Audio = append(t.Audio, AirAudio{Kind: "relay", Name: relayName(r), Format: r.Format, Bitrate: r.Bitrate, Rate: 44100, Online: status.Running, Listeners: s.Total})
+		t.Audio = append(t.Audio, AirAudio{Kind: "relay", Name: relayName(r), Format: r.Format, Bitrate: r.Bitrate, Rate: hz, Online: status.Running, Listeners: s.Total})
 	}
 	t.Video = e.airVideo(&st)
 	return t
@@ -254,7 +254,7 @@ func (e *Engine) Levels() (m *level.Meter, stop func(), ok bool) {
 		return nil, nil, false
 	}
 	ch, stop := src.Tap()
-	m = level.New()
+	m = level.New(src.Hz().Num())
 	go func() {
 		for b := range ch {
 			m.Add(b)

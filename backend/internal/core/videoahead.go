@@ -22,10 +22,10 @@ func (e *Engine) runVideo(t *stream.Tape, songs []awaySong, till, end int64, roo
 	if v == nil || e.isLive() {
 		return
 	}
-	ahead := &video.Tape{Till: end, Samples: t.Samples, Room: room}
+	ahead := &video.Tape{Hz: t.Hz(), Till: end, Samples: t.Samples, Room: room}
 	np := *e.NowPlaying()
 	for i, s := range songs {
-		if s.Begin <= till-2*sampleRate || s.Item.IsJingle {
+		if s.Begin <= till-t.Hz().Of(2) || s.Item.IsJingle {
 			continue
 		}
 		at := t.When(s.Begin)
@@ -37,7 +37,7 @@ func (e *Engine) runVideo(t *stream.Tape, songs []awaySong, till, end int64, roo
 				break
 			}
 		}
-		if s.Begin-till > 60*sampleRate { // the video does not get there
+		if s.Begin-till > t.Hz().Of(60) { // the video does not get there
 			break
 		}
 		look, card, clip := e.sceneOf(&np)
@@ -49,16 +49,19 @@ func (e *Engine) runVideo(t *stream.Tape, songs []awaySong, till, end int64, roo
 	v.Ahead(ahead)
 }
 
-// voiceStep is a number of samples of the master in which the pieces of sound of a video, whatever their rate, begin and end together.
-const voiceStep = 4704 * 32
-
 // voicesFrom is where the sound of the lives begins while nobody makes their video: where a piece of it does, and some have already
 // been on air.
-func voicesFrom(till int64) int64 { return till / voiceStep * voiceStep }
+func voicesFrom(till int64, hz stream.Hz) int64 {
+	step := int64(147 * 1024) // in so many samples the pieces of sound of a video begin and end together, whatever their rate
+	if hz == stream.HighRate {
+		step = 160 * 1024
+	}
+	return till / step * step
+}
 
 // placeTime is the moment of a place of the broadcast, for who counts from its beginning: see carry.Moment.
-func placeTime(pos int64) time.Time {
-	return time.Unix(pos/sampleRate, pos%sampleRate*int64(time.Second)/sampleRate)
+func placeTime(pos int64, hz stream.Hz) time.Time {
+	return time.Unix(0, 0).Add(hz.Time(pos))
 }
 
 // shelf are the pieces of a video for who takes it from here. nil: there are none.

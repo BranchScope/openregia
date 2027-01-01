@@ -18,8 +18,9 @@ type Over struct {
 	users  int
 	end    context.CancelFunc
 	m      *Mount // what one hears
+	hz     Hz     // that of the station
 	under  float64
-	voice  []float32 // not heard yet, one channel at masterRate
+	voice  []float32 // not heard yet, one channel at the rate of the station
 	first  int64     // the place of the first one
 	spoken []span    // when they talk
 	loud   float64   // how loud they usually are
@@ -32,8 +33,8 @@ type span struct{ from, till int64 }
 const (
 	OverRate  = 24000           // samples a second of the voice and of what the interpreter hears, one channel
 	OverLate  = 2 * time.Second // how far behind the station it is
-	overSoon  = masterRate / 4  // the station goes down this long before a word
-	overStays = masterRate      // and stays down this long after it
+	overSoon  = 0.25            // the station goes down this long before a word, in seconds
+	overStays = 1               // and stays down this long after it, in seconds
 	overVoice = 0.14            // how loud the voice is brought to, about -17 dB
 	overFaint = 0.006           // below it nobody is talking
 )
@@ -51,6 +52,8 @@ func (o *Over) Open(master *Mount) (m *Mount, close func()) {
 		o.voice, o.spoken = nil, nil
 		master.mu.Lock()
 		o.m = &Mount{ctype: Master, Bitrate: master.Bitrate, keep: master.keep}
+		o.hz = master.Hz()
+		o.m.hz.Store(int64(o.hz))
 		for _, c := range master.ring {
 			if time.Since(c.at) < OverLate {
 				break
@@ -79,6 +82,14 @@ func (o *Over) Open(master *Mount) (m *Mount, close func()) {
 func (o *Over) play(ctx context.Context, master, out *Mount) {
 	from := out.position()
 	for ctx.Err() == nil {
+		if hz := master.Hz(); hz != out.Hz() {
+			o.mu.Lock()
+			o.hz, o.voice, o.spoken = hz, nil, nil // their places were others
+			o.mu.Unlock()
+			out.mu.Lock()
+			out.tune(hz)
+			out.mu.Unlock()
+		}
 		sound, stop := master.follow(from)
 		for open := true; open; {
 			select {
@@ -120,6 +131,7 @@ func (o *Over) over(c *chunk) []byte {
 		return c.data
 	}
 	b, n := slices.Clone(c.data), 0
+	second := float64(o.hz.Num())
 	k := 1.0
 	if o.loud > 0 { // a phone far from the mouth, or one too close
 		k = min(max(overVoice/o.loud, 0.4), 5)
@@ -133,9 +145,9 @@ func (o *Over) over(c *chunk) []byte {
 			want = o.under
 		}
 		if o.gain > want { // down in a quarter of a second, up in a whole one
-			o.gain = max(want, o.gain-(1-o.under)/overSoon)
+			o.gain = max(want, o.gain-(1-o.under)/(overSoon*second))
 		} else if o.gain < want {
-			o.gain = min(want, o.gain+(1-o.under)/masterRate)
+			o.gain = min(want, o.gain+(1-o.under)/second)
 		}
 		v := 0.0
 		if i := p - o.first; i >= 0 && i < int64(len(o.voice)) {
@@ -165,18 +177,19 @@ func (o *Over) Say(at int64, pcm []int16) {
 	if len(pcm) == 0 {
 		return
 	}
-	from := at * masterRate / OverRate
-	n := (at+int64(len(pcm)))*masterRate/OverRate - from // the next one begins where this one ends: what is rounded does not add up
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.m == nil {
 		return
 	}
+	hz, rate := o.hz, int64(o.hz.Num())
+	from := at * rate / OverRate
+	n := (at+int64(len(pcm)))*rate/OverRate - from // the next one begins where this one ends: what is rounded does not add up
 	heard := o.m.position()
 	if len(o.voice) == 0 {
 		o.first = max(from, heard)
 	}
-	if from > heard+int64(masterRate*30) { // a place that does not exist yet
+	if from > heard+rate*30 { // a place that does not exist yet
 		return
 	}
 	if skip := max(o.first, heard) - from; skip >= n {
@@ -190,7 +203,7 @@ func (o *Over) Say(at int64, pcm []int16) {
 	}
 	e := 0.0
 	for i := range n {
-		x := max(0, float64(from+i)*OverRate/masterRate-float64(at))
+		x := max(0, float64(from+i)*OverRate/float64(rate)-float64(at))
 		j := int(x)
 		a := float64(pcm[min(j, len(pcm)-1)])
 		v := (a + (float64(pcm[min(j+1, len(pcm)-1)])-a)*(x-float64(j))) / 32768
@@ -205,8 +218,8 @@ func (o *Over) Say(at int64, pcm []int16) {
 	if o.loud == 0 {
 		o.loud = e
 	}
-	o.loud += (e - o.loud) * min(1, float64(n)/(2*masterRate))
-	s := span{from - overSoon, from + n + overStays}
+	o.loud += (e - o.loud) * min(1, float64(n)/float64(2*rate))
+	s := span{from - hz.Of(overSoon), from + n + hz.Of(overStays)}
 	if l := len(o.spoken); l > 0 && o.spoken[l-1].till >= s.from {
 		o.spoken[l-1].till = max(o.spoken[l-1].till, s.till)
 	} else {
@@ -220,7 +233,7 @@ func (o *Over) Late() time.Duration {
 	defer o.mu.Unlock()
 	n := o.late
 	o.late = 0
-	return time.Duration(n) * time.Second / masterRate
+	return o.hz.Time(n)
 }
 
 // Hear hands over the sound of the station as it comes, for the interpreter: where each piece begins, counting its own samples
@@ -242,7 +255,7 @@ func Hear(ctx context.Context, master func() *Mount, to func(at int64, pcm []int
 				open = false
 			case c, ok := <-sound:
 				if open = ok; ok {
-					to(smaller(c))
+					to(smaller(c, m.Hz()))
 				}
 			}
 		}
@@ -251,15 +264,16 @@ func Hear(ctx context.Context, master func() *Mount, to func(at int64, pcm []int
 }
 
 // smaller is a piece at OverRate, in one channel.
-func smaller(c *chunk) (at int64, out []int16) {
+func smaller(c *chunk, hz Hz) (at int64, out []int16) {
+	rate := int64(hz.Num())
 	from, n := c.begins(), len(c.data)/masterBlock
 	one := func(i int) float64 {
 		x := c.data[min(max(i, 0), n-1)*masterBlock:]
 		return (float64(int16(binary.LittleEndian.Uint16(x))) + float64(int16(binary.LittleEndian.Uint16(x[2:])))) / 2
 	}
-	at = (from*OverRate + masterRate - 1) / masterRate
-	for k := at; k*masterRate < c.till*OverRate; k++ {
-		x := float64(k)*masterRate/OverRate - float64(from)
+	at = (from*OverRate + rate - 1) / rate
+	for k := at; k*rate < c.till*OverRate; k++ {
+		x := float64(k)*float64(rate)/OverRate - float64(from)
 		i := int(x)
 		// The sample and its two neighbors: what this rate cannot hold would come back as a whistle.
 		a := (one(i-1) + 2*one(i) + one(i+1)) / 4
@@ -270,11 +284,11 @@ func smaller(c *chunk) (at int64, out []int16) {
 }
 
 // behind is how far from the station the sound of an address is.
-func (m *Mount) behind() int64 {
+func (m *Mount) behind(hz Hz) int64 {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.lazy == nil || m.lazy.Over == nil {
 		return 0
 	}
-	return int64(OverLate.Seconds() * masterRate)
+	return hz.Of(OverLate.Seconds())
 }

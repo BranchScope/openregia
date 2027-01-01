@@ -102,8 +102,8 @@ func (e *Engine) prepareCalls(ctx context.Context, t *stream.Tape, till, end int
 	if !e.talks() {
 		return
 	}
-	n, from := stream.OpusNumber(till)
-	calls, err := stream.OpusPackets(ctx, voiceKbps, t.Samples(from, end))
+	n, from := stream.OpusNumber(till, t.Hz())
+	calls, err := stream.OpusPackets(ctx, voiceKbps, t.Hz(), t.Samples(from, end))
 	if err != nil {
 		slog.Warn("the calls will be silent for a moment", "station", e.id, "err", err)
 		return

@@ -25,7 +25,7 @@ func TestOpusChains(t *testing.T) {
 	var all []byte
 	pages := 0
 	for _, pcm := range slices.Collect(slices.Chunk(tone, masterRate*masterBlock)) {
-		l, err := Pages(t.Context(), "opus", 64, pcm, 0)
+		l, err := Pages(t.Context(), "opus", 64, 0, pcm, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -81,7 +81,7 @@ func TestOpusTakesOver(t *testing.T) {
 		v := uint16(int16(9000 * math.Sin(2*math.Pi*hz*float64(i)/masterRate)))
 		tone = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(tone, v), v)
 	}
-	first, err := Pages(t.Context(), "opus", 64, tone, 0)
+	first, err := Pages(t.Context(), "opus", 64, 0, tone, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestOpusTakesOver(t *testing.T) {
 	heard := int(first[6].Till*48000/time.Second) - 312        // what the encoder keeps for itself
 	at := int(math.Round(float64(heard) * masterRate / 48000)) // in the samples of the tone
 	join := func(lead int) float64 {
-		next, err := Pages(t.Context(), "opus", 64, tone[(at-lead)*masterBlock:], lead)
+		next, err := Pages(t.Context(), "opus", 64, 0, tone[(at-lead)*masterBlock:], lead)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,9 +125,9 @@ func TestEndOfOpus(t *testing.T) {
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		t.Skip("no ffmpeg")
 	}
-	tape := whistle(40)
+	tape := whistle(40, 0)
 	for from := tape.began; from < tape.began+30*masterRate; from += 200003 {
-		pages, err := Pages(t.Context(), "opus", 128, tape.Samples(from, from+5*masterRate), 0)
+		pages, err := Pages(t.Context(), "opus", 128, 0, tape.Samples(from, from+5*masterRate), 0)
 		if err != nil {
 			t.Fatal(err)
 		}

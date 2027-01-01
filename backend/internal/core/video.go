@@ -592,6 +592,15 @@ func (e *Engine) master() *stream.Mount {
 	return nil
 }
 
+// hz is how many samples a second the sound of the station has now. A new choice counts from when the station starts again.
+func (e *Engine) hz() stream.Hz {
+	st := e.Current()
+	if m := e.app.Hub.Mount(st.ShortName + "/" + masterMount); m != nil {
+		return m.Hz()
+	}
+	return stream.Hz(st.Broadcast.Hz())
+}
+
 // masterSound is the sound as it leaves the station, with its place in the broadcast.
 func (e *Engine) masterSound(from int64) (<-chan stream.Stretch, func(), bool) {
 	m := e.master()

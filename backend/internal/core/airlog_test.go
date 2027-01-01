@@ -21,9 +21,9 @@ func TestTape(t *testing.T) {
 		p := &model.AirPart{StationID: e.id, Begins: zero, Ends: zero, Open: true, Holes: []model.AirHole{}}
 		a.DB.Create(p)
 		s := &sink{}
-		return &tape{e: e, part: p, in: s, turn: zero.Add(time.Hour)}, s
+		return &tape{hz: 44100, e: e, part: p, in: s, turn: zero.Add(time.Hour)}, s
 	}
-	const tenth = sampleRate / 10
+	const tenth = 44100 / 10
 	said := bytes.Repeat([]byte{1}, tenth*4)
 	// play sends some tenths of a second, the first of which begins at from; each one comes later than it should.
 	play := func(x *tape, from, n int, late time.Duration) {
@@ -61,7 +61,7 @@ func TestTape(t *testing.T) {
 	if h := x.part.Holes; len(h) != 1 || h[0].From.Sub(zero) != 5*time.Second || h[0].To.Sub(zero).Round(time.Millisecond) != 9*time.Second {
 		t.Fatalf("four seconds are missing: %v", h)
 	}
-	if got := x.now().Sub(zero).Round(time.Millisecond); got != 14*time.Second || quiet(s) != 4*sampleRate || !bytes.Equal(s.Bytes()[9*sampleRate*4:][:len(said)], said) {
+	if got := x.now().Sub(zero).Round(time.Millisecond); got != 14*time.Second || quiet(s) != 4*44100 || !bytes.Equal(s.Bytes()[9*44100*4:][:len(said)], said) {
 		t.Fatalf("the sound is not where the clock says: %v, %d of silence", got, quiet(s))
 	}
 	var kept model.AirPart

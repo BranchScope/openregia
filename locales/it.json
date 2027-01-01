@@ -3374,7 +3374,14 @@
     "awake_for_recording": "la registrazione di tutto quello che va in onda",
     "seconds_of_safety_help": "Le dirette escono con questo ritardo, e un tasto butta via quello che nessuno ha ancora sentito. Da 5 a 20 secondi. 0: escono subito.",
     "what_covers_what_you_throw_away": "Cosa si sente al posto di quello che butti via",
-    "what_covers_what_you_throw_away_help": "L’ideale è un jingle lungo quanto i secondi di sicurezza: quando finisce sono di nuovo tutti lì. Se non scegli niente, parte un po’ della tua musica."
+    "what_covers_what_you_throw_away_help": "L’ideale è un jingle lungo quanto i secondi di sicurezza: quando finisce sono di nuovo tutti lì. Se non scegli niente, parte un po’ della tua musica.",
+    "sample_rate_title": "Frequenza di campionamento",
+    "sample_rate_intro": "Quante volte al secondo il suono viene misurato, dai file fino a chi ascolta. Se non sei sicuro, lascia 44,1 kHz.",
+    "rate_441": "44,1 kHz",
+    "rate_441_help": "Come i CD e quasi tutta la musica.",
+    "rate_48": "48 kHz",
+    "rate_48_help": "Come i video, le chiamate e Opus: per loro c'è una conversione in meno. Sceglilo se quasi tutta la tua musica è registrata a 48 kHz o più.",
+    "rate_changes_note": "Vale dal riavvio della stazione. Chi ascolta sente qualche secondo di silenzio, e con qualche programma fuori dalla tua pagina può servire premere di nuovo play."
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Avvisa altri servizi quando succede qualcosa in onda: un nuovo brano, un DJ in diretta, un silenzio.",

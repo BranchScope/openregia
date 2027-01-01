@@ -50,15 +50,22 @@ func TestQuoting(t *testing.T) {
 func TestGenerate(t *testing.T) {
 	dir := os.Getenv("LIQ_OUT")
 	for _, cf := range []string{"none", "normal", "smart"} {
-		for _, pr := range []string{"none", "soft", "radio", "voice", "ear", "none bare", "soft bare", "radio bare", "voice bare", "ear bare"} {
+		for _, pr := range []string{"none", "soft", "radio", "voice", "ear", "none bare", "soft bare", "radio bare", "voice bare", "ear bare", "none high", "soft high", "radio high", "voice high", "ear high"} {
 			p := sample()
-			name, bare := strings.CutSuffix(pr, " bare")
+			name, high := strings.CutSuffix(pr, " high")
+			if high {
+				p.Station.Broadcast.SampleRate = 48000
+			}
+			name, bare := strings.CutSuffix(name, " bare")
 			p.Station.Broadcast.CrossfadeType, p.Station.Broadcast.Processing = cf, name
 			if bare { // without what other parts of the script add on the way
 				b := &p.Station.Broadcast
 				b.SilenceSeconds, b.CrossfadeSeconds, b.AutoCue, b.LoudnessEnabled, p.Station.EnableHLS, p.Mounts, p.Relays, p.Remotes = 0, 0, false, false, false, p.Mounts[:1], nil, nil
 			}
 			s := Generate(p)
+			if high == strings.Contains(s, "44100") {
+				t.Fatal("the whole chain has one rate")
+			}
 			if strings.Contains(s, "#{evil}") || strings.Contains(s, `"relay"`) {
 				t.Fatal("unescaped text, or relay mount included")
 			}

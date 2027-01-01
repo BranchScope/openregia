@@ -45,6 +45,7 @@ const (
 
 // meanwhile is what OpenRegia writes to itself.
 type meanwhile struct {
+	Hz        stream.Hz             `json:"hz,omitempty"` // samples a second
 	Station   uint                  `json:"station"`
 	Pos       int64                 `json:"pos"`   // place in the broadcast of the first sample that it left in the file
 	At        time.Time             `json:"at"`    // when that one is on air
@@ -59,6 +60,7 @@ type meanwhile struct {
 	Shift     map[string]int64      `json:"shift"`   // see stream.HLS
 	Shelves   map[string]video.Left `json:"shelves"` // the videos in pieces, by output
 	Count     uint64                `json:"count"`   // which one Pos belongs to: see video.Engine
+	Rates     int                   `json:"rates"`
 }
 
 // awaySong is a track that plays meanwhile.
@@ -168,6 +170,8 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 	if master == nil || !master.Online() {
 		return errors.New("there is no sound")
 	}
+	hz := master.Hz()
+	second := hz.Num() * 4 // bytes
 	live := master.Collect()
 	defer live.Stop()
 	var mounts []*leavingMount
@@ -184,27 +188,26 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 	}
 	defer os.RemoveAll(p.dir)
 	for range 30 { // it needs a few seconds of what is on air to compare them
-		if pcm, _, _, _ := live.Now(); len(pcm) > 5*sampleRate*4 {
+		if pcm, _, _, _ := live.Now(); len(pcm) > 5*second {
 			break
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
 	heard, from, till, at := live.Now()
-	if len(heard) < sampleRate*4 {
+	if len(heard) < second {
 		return errors.New("there is no sound")
 	}
-	const part = 3 * sampleRate * 4
-	x := heard[max(len(heard)-part, 0)/4*4:]
+	x := heard[max(len(heard)-3*second, 0)/4*4:]
 	place := int64(-1) // of the first sample of p.pcm, in the count of the broadcast
 	left := 0          // samples of what was prepared that are not used
 	if base != nil {
-		near := int((elapsed.Seconds() + time.Unix(0, at).Sub(base.at).Seconds() + base.span.in - p.from) * sampleRate)
-		i, alike := stream.Locate(x, p.pcm, near-len(x)/4, 3*sampleRate)
+		near := int(hz.Of(elapsed.Seconds() + time.Unix(0, at).Sub(base.at).Seconds() + base.span.in - p.from))
+		i, alike := stream.Locate(x, p.pcm, near-len(x)/4, 3*hz.Num())
 		if alike > 0.6 {
 			place = till - int64(len(x)/4) - int64(i)
-			asLoudAs(p.pcm, x, i, int(till-place))
+			asLoudAs(p.pcm, x, i, int(till-place), hz)
 		}
-		slog.Info("the sound prepared for the listeners", "station", e.id, "alike", math.Round(alike*1000)/1000, "off_ms", (i+len(x)/4-near)*1000/sampleRate)
+		slog.Info("the sound prepared for the listeners", "station", e.id, "alike", math.Round(alike*1000)/1000, "off_ms", (i+len(x)/4-near)*1000/hz.Num())
 	}
 	if place < 0 { // it cannot go on from what is playing: the next track begins, a moment from now
 		skip := 0
@@ -220,14 +223,14 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 			p.begins[i] -= b
 		}
 		base, left = nil, b
-		place = till + int64(12*sampleRate)
+		place = till + hz.Of(12)
 	}
 	// All of it, in the count of the broadcast: what has been heard, and what comes.
 	end := place + int64(len(p.pcm)/4)
 	tape := make([]byte, (end-from)*4, int(end-from)*4+stream.TapeEnd)
 	copy(tape[max(place-from, 0)*4:], p.pcm[max(from-place, 0)*4:])
 	copy(tape, heard)
-	n := meanwhile{Station: e.id, Songs: p.songs, Count: e.count}
+	n := meanwhile{Station: e.id, Hz: hz, Songs: p.songs, Count: e.count}
 	var titles []string
 	var begins []int64
 	title := e.saying()
@@ -244,10 +247,10 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 		}
 	}
 	p.pcm = nil
-	n.Turns = append(n.Turns, p.middle(place, end, till)...)
+	n.Turns = append(n.Turns, p.middle(place, end, till, hz)...)
 	slices.SortFunc(n.Turns, func(x, y turn) int { return cmp.Compare(x.Pos, y.Pos) })
 	taped := func(pcm []byte) *stream.Tape {
-		return stream.NewTape(pcm, from, time.Unix(0, at).Add(-time.Duration(till-from)*time.Second/sampleRate), func(pos int64) string {
+		return stream.NewTape(pcm, hz, from, time.Unix(0, at).Add(-hz.Time(till-from)), func(pos int64) string {
 			now := was
 			for i, b := range begins {
 				if pos >= b {
@@ -261,7 +264,7 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 	e.runVideo(t, n.Songs, till, end, pictures)
 	sounds := map[string][]byte{} // of the addresses that have one of their own
 	for _, o := range owns {
-		if b := e.ownTape(o, tape, p, left, from, place, till); b != nil {
+		if b := e.ownTape(o, tape, p, left, from, place, till, hz); b != nil {
 			sounds[o.ID] = b
 		}
 	}
@@ -284,7 +287,8 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 	var files []carry.File
 	now := time.Now()
 	if hls != nil {
-		before, n.Shift = hls.Ready(), hls.Shift()
+		before = hls.Ready()
+		n.Shift, n.Rates = hls.Shift()
 		sound := t
 		if b := sounds[liq.OwnHLS]; b != nil {
 			sound = taped(b)
@@ -310,7 +314,7 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 			n.Shelves[id], files = l, append(files, pieces...)
 		}
 	}
-	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files, Lives: lives, Voiced: placeTime(voicesFrom(till)), Calls: calls.Calls, CallsN: calls.CallsN, CallsAt: calls.CallsAt}
+	s := &carry.Stock{Station: st.ShortName, Began: now, Reels: map[string]*carry.Reel{}, Files: files, Lives: lives, Voiced: placeTime(voicesFrom(till, hz), hz), Calls: calls.Calls, CallsN: calls.CallsN, CallsAt: calls.CallsAt}
 	for _, x := range n.Turns {
 		s.Marks = append(s.Marks, t.When(x.Pos).Sub(now))
 	}
@@ -328,7 +332,7 @@ func (e *Engine) leave(ctx context.Context, room, pictures int) error {
 		}
 	}
 	_, _, n.Cut, _ = live.Now()
-	n.Pos = max(n.Cut-10*sampleRate, from)
+	n.Pos = max(n.Cut-hz.Of(10), from)
 	n.At = t.When(n.Pos)
 	n.Listeners = e.app.Hub.Guests(e.id)
 	e.mu.Lock()
@@ -394,7 +398,7 @@ func (e *Engine) ownsHeard(st *model.Station) []liq.Own {
 }
 
 // ownTape is the same minutes as tape, with the sound of an address that has one of its own. nil: there is none.
-func (e *Engine) ownTape(own liq.Own, tape []byte, p *prepared, left int, from, place, till int64) []byte {
+func (e *Engine) ownTape(own liq.Own, tape []byte, p *prepared, left int, from, place, till int64, hz stream.Hz) []byte {
 	out := make([]byte, len(tape), len(tape)+stream.TapeEnd)
 	copy(out, tape) // where there is nothing better
 	var heard []byte
@@ -413,14 +417,14 @@ func (e *Engine) ownTape(own liq.Own, tape []byte, p *prepared, left int, from, 
 		defer f.Close()
 		_, _ = f.ReadAt(out[max(place-from, 0)*4:], (int64(left)+max(from-place, 0))*4)
 	}
-	if len(heard) <= sampleRate*4 {
+	if len(heard) <= hz.Num()*4 {
 		return out
 	}
 	if err != nil { // from here on it is the station: at first as loud as what one was hearing
-		ease(out, int(till-from), louder(tape, heard, int(at-from)))
+		ease(out, int(till-from), louder(tape, heard, int(at-from), hz), hz)
 		return out
 	}
-	asLoudAs(out, heard, int(at-from), int(till-from))
+	asLoudAs(out, heard, int(at-from), int(till-from), hz)
 	return out
 }
 
@@ -434,10 +438,8 @@ func (e *Engine) saying() string {
 	return songText(e.visible.Artist, e.visible.Title)
 }
 
-const sampleRate = 44100
-
 // louder is by how much some sound is louder than what is at a place of pcm. 0: nobody can tell.
-func louder(pcm, x []byte, at int) float64 {
+func louder(pcm, x []byte, at int, hz stream.Hz) float64 {
 	power := func(b []byte) (e float64) {
 		for i := 0; i+1 < len(b); i += 2 {
 			v := float64(int16(binary.LittleEndian.Uint16(b[i:])))
@@ -445,7 +447,7 @@ func louder(pcm, x []byte, at int) float64 {
 		}
 		return e
 	}
-	last := min(len(x), 2*sampleRate*4)
+	last := min(len(x), 2*hz.Num()*4)
 	a, b := power(x[len(x)-last:]), power(pcm[(at*4 + len(x) - last):][:last])
 	if a == 0 || b == 0 {
 		return 0
@@ -454,23 +456,23 @@ func louder(pcm, x []byte, at int) float64 {
 }
 
 // asLoudAs makes what was prepared as loud as what is on air where one takes the place of the other, and then lets it go back.
-func asLoudAs(pcm, x []byte, at, till int) {
-	if g := louder(pcm, x, at); g >= 0.5 && g <= 2 && (g <= 0.99 || g >= 1.01) {
-		ease(pcm, till, g)
+func asLoudAs(pcm, x []byte, at, till int, hz stream.Hz) {
+	if g := louder(pcm, x, at, hz); g >= 0.5 && g <= 2 && (g <= 0.99 || g >= 1.01) {
+		ease(pcm, till, g, hz)
 	}
 }
 
 // ease makes what comes louder or quieter for a while, and then lets it go back little by little. 0: nobody can tell by how much.
-func ease(pcm []byte, till int, g float64) {
+func ease(pcm []byte, till int, g float64, hz stream.Hz) {
 	if g == 0 {
 		return
 	}
 	g = max(.2, min(2, g))
-	const hold, ease = 15 * sampleRate, 10 * sampleRate
-	for i := till; i < min(till+hold+ease, len(pcm)/4); i++ {
+	hold, back := 15*hz.Num(), 10*hz.Num()
+	for i := till; i < min(till+hold+back, len(pcm)/4); i++ {
 		k := g
 		if past := i - till - hold; past > 0 {
-			k = g + (1-g)*float64(past)/ease
+			k = g + (1-g)*float64(past)/float64(back)
 		}
 		for c := i * 4; c < i*4+4; c += 2 {
 			v := float64(int16(binary.LittleEndian.Uint16(pcm[c:]))) * k
@@ -606,6 +608,8 @@ func (e *Engine) prepare(ctx context.Context, base *onItsOwn, elapsed time.Durat
 	octx, stop := context.WithTimeout(ctx, 25*time.Second) // then the encoders need the processor: without them people have to connect again
 	defer stop()
 	b := e.Station().Broadcast
+	hz := e.hz()
+	b.SampleRate = hz.Num() // what people hear now, also if another one has been chosen meanwhile
 	var wg sync.WaitGroup
 	said := ""
 	first := make(chan struct{})
@@ -657,11 +661,11 @@ func (e *Engine) prepare(ctx context.Context, base *onItsOwn, elapsed time.Durat
 			zero = at
 		}
 		i := slices.IndexFunc(p.songs, func(s awaySong) bool { return s.Item.ID == id })
-		if i < 0 || (at-zero)*sampleRate >= float64(len(p.pcm)/4) {
+		if i < 0 || int(hz.Of(at-zero)) >= len(p.pcm)/4 {
 			continue
 		}
 		songsIn, spansIn = append(songsIn, p.songs[i]), append(spansIn, p.spans[i])
-		p.begins = append(p.begins, quietest(p.pcm, int(math.Round((at-zero)*sampleRate))))
+		p.begins = append(p.begins, quietest(p.pcm, int(math.Round((at-zero)*float64(hz.Num()))), hz))
 	}
 	if len(songsIn) == 0 || base != nil && songsIn[0].Item.ID != base.q.ID {
 		return nil, errors.New("no sound was prepared")
@@ -681,8 +685,8 @@ func (e *Engine) render(ctx context.Context, b model.BroadcastConfig, uris []str
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	out, err := cmd.Output()
 	if err != nil {
-		const enough = (leadIn + 150) * sampleRate * 4
-		if fi, bad := os.Stat(file); ctx.Err() == nil || bad != nil || float64(fi.Size()) < enough {
+		enough := stream.Hz(b.Hz()).Of(leadIn+150) * 4
+		if fi, bad := os.Stat(file); ctx.Err() == nil || bad != nil || fi.Size() < enough {
 			os.Remove(file)
 			e.logf("The sound of the update could not be prepared: %s", bytes.TrimSpace(out[max(0, len(out)-2000):]))
 			return "", fmt.Errorf("liquidsoap: %w: %s", err, bytes.TrimSpace(out[max(0, len(out)-300):]))
@@ -697,8 +701,8 @@ func (e *Engine) render(ctx context.Context, b model.BroadcastConfig, uris []str
 }
 
 // quietest looks around a place for the moment between two tracks: what is known of it is only in which fiftieth of a second it is.
-func quietest(pcm []byte, at int) int {
-	const around, size = sampleRate / 50, sampleRate / 500
+func quietest(pcm []byte, at int, hz stream.Hz) int {
+	around, size := hz.Num()/50, hz.Num()/500
 	best, least := at, math.Inf(1)
 	for i := max(at-around, 0); i+size <= len(pcm)/4 && i <= at+around; i += size / 2 {
 		sum := 0.0
@@ -714,22 +718,22 @@ func quietest(pcm []byte, at int) int {
 }
 
 // middle finds other moments to change hands, where a track is so long that its end is far away.
-func (p *prepared) middle(place, end, till int64) (out []turn) {
-	const far = 6 * 60 * sampleRate
+func (p *prepared) middle(place, end, till int64, hz stream.Hz) (out []turn) {
+	minute := hz.Of(60)
 	for i := range p.songs {
 		b, stop := place+int64(p.begins[i]), end
 		if i+1 < len(p.begins) {
 			stop = place + int64(p.begins[i+1])
 		}
-		if stop-max(b, till) < far {
+		if stop-max(b, till) < 6*minute {
 			continue
 		}
 		in := p.spans[i].in
 		if i == 0 && p.from > in {
 			in = p.from
 		}
-		for at := max(b, till) + 60*sampleRate; at < stop-30*sampleRate; at += 60 * sampleRate {
-			out = append(out, turn{Pos: at, Song: i, Offset: in + float64(at-b)/sampleRate})
+		for at := max(b, till) + minute; at < stop-minute/2; at += minute {
+			out = append(out, turn{Pos: at, Song: i, Offset: in + hz.Sec(at-b)})
 		}
 	}
 	return out
@@ -766,11 +770,11 @@ type leavingMount struct {
 
 // aheadEncoder is the one of every day, except that no MP3 frame keeps something for the next ones: the first one that somebody
 // hears comes after those of another encoder.
-func aheadEncoder(ctx context.Context, format string, kbps int) (w io.WriteCloser, r io.ReadCloser, err error) {
+func aheadEncoder(ctx context.Context, format string, kbps int, hz stream.Hz) (w io.WriteCloser, r io.ReadCloser, err error) {
 	if format == "mp3" {
 		format = "mp3 alone"
 	}
-	return stream.Encode(ctx, format, kbps)
+	return stream.Encode(ctx, format, kbps, hz)
 }
 
 // encodeAhead does it for every address, a few at a time.
@@ -810,7 +814,7 @@ func (e *Engine) encodeLives(ctx context.Context, t *stream.Tape, till, end int6
 	out, made := map[string][][]byte{}, map[int][][]byte{}
 	for id, rate := range v.Lives() {
 		if made[rate] == nil {
-			b, err := stream.Raw(ctx, rate, 128, t.Samples(voicesFrom(till), end))
+			b, err := stream.Raw(ctx, rate, 128, t.Hz(), t.Samples(voicesFrom(till, t.Hz()), end))
 			if err != nil {
 				slog.Warn("the live videos will be silent for a moment", "station", e.id, "err", err)
 				return nil
@@ -837,12 +841,12 @@ func (m *leavingMount) encode(ctx context.Context, till int64) error {
 	case m.onDemand: // it is encoded here: the count is the same
 		from, m.heard = cmp.Or(m.hub.Until(), till), -1
 	case m.heard > 0:
-		d, err := stream.Delay(ctx, m.m.Format, m.m.Bitrate, aheadEncoder)
+		d, err := stream.Delay(ctx, m.m.Format, m.m.Bitrate, m.tape.Hz(), aheadEncoder)
 		if err != nil {
 			return err
 		}
 		last := heard[max(len(heard)-5*m.kbps()*125, 0):]
-		at, alike, err := m.tape.End(ctx, m.m.Format, last, till-sampleRate/2)
+		at, alike, err := m.tape.End(ctx, m.m.Format, last, till-m.tape.Hz().Of(.5))
 		if err != nil {
 			return err
 		}
@@ -867,13 +871,14 @@ func (m *leavingMount) level(ctx context.Context, heard []byte, at, till int64) 
 	if m.pcm == nil {
 		return
 	}
-	pcm, err := stream.Decode(ctx, m.m.Format, heard)
-	if pcm = pcm[max(len(pcm)-2*sampleRate*4, 0)/4*4:]; err == nil && at-int64(len(pcm)/4) >= m.from {
-		was, next := int(at-m.from)-len(pcm)/4, int(max(at, till-sampleRate)-m.from)
+	hz := m.tape.Hz()
+	pcm, err := stream.Decode(ctx, m.m.Format, heard, hz)
+	if pcm = pcm[max(len(pcm)-2*hz.Num()*4, 0)/4*4:]; err == nil && at-int64(len(pcm)/4) >= m.from {
+		was, next := int(at-m.from)-len(pcm)/4, int(max(at, till-hz.Of(1))-m.from)
 		if m.other {
-			ease(m.pcm, next, louder(m.pcm, pcm, was))
+			ease(m.pcm, next, louder(m.pcm, pcm, was, hz), hz)
 		} else {
-			asLoudAs(m.pcm, pcm, was, next)
+			asLoudAs(m.pcm, pcm, was, next, hz)
 		}
 	}
 }
@@ -896,11 +901,10 @@ func (m *leavingMount) cut() {
 	}
 }
 
-const reelPiece = sampleRate / 4
-
 // reel puts in order what the carrier sends.
 func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *carry.Reel {
 	r := &carry.Reel{}
+	hz := m.tape.Hz()
 	late := m.cutAt.Sub(began)
 	if m.ogg() {
 		if !m.pagesFrom(r, began) {
@@ -921,7 +925,7 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 		}
 		flush := func(end int64) {
 			if len(p.Data) > 0 {
-				p.At = late + time.Duration(end-start)*time.Second/sampleRate
+				p.At = late + hz.Time(end-start)
 				r.Pieces = append(r.Pieces, p)
 				p, size = carry.Piece{}, 0
 			}
@@ -937,7 +941,7 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 			}
 			p.Title = f.Title
 			p.Data = append(p.Data, f.Data...)
-			if size += f.Last - f.Pos; size >= reelPiece {
+			if size += f.Last - f.Pos; size >= hz.Of(.25) {
 				flush(f.Last)
 			}
 		}
@@ -967,8 +971,8 @@ type oggPart struct {
 	turn     bool // the stations can take over where it begins
 }
 
-// bridge is how much of an Ogg stream is encoded after the cut, when it is known where it begins. The rest is ready before.
-const bridge = 30 * sampleRate
+// bridge is how much of an Ogg stream is encoded after the cut, in seconds, when it is known where it begins. The rest is ready before.
+const bridge = 30
 
 // partsFrom divides what comes after a place where the tracks begin, as Liquidsoap does.
 func (m *leavingMount) partsFrom(from int64, turn bool) (out []oggPart) {
@@ -991,9 +995,9 @@ func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Pa
 		wg.Go(func() {
 			lead := 0
 			if m.m.Format == "opus" && !x.turn {
-				lead = sampleRate / 10
+				lead = m.tape.Hz().Num() / 10
 			}
-			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Samples(x.from-int64(lead), x.to), lead)
+			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Hz(), m.tape.Samples(x.from-int64(lead), x.to), lead)
 		})
 	}
 	wg.Wait()
@@ -1002,14 +1006,15 @@ func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Pa
 
 // encodeOgg prepares all but the first seconds, and finds out how far the listeners are.
 func (m *leavingMount) encodeOgg(ctx context.Context, till int64) error {
-	rate := stream.OggRate(m.m.Format)
+	hz := m.tape.Hz()
+	rate := stream.OggRate(m.m.Format, hz)
 	if b, serial, last := m.watch.Tail(rate, 6*time.Second); b != nil {
-		if at, alike, err := m.tape.End(ctx, m.m.Format, b, till-sampleRate/2); err == nil && alike > 0.5 {
-			m.serial, m.begins = serial, at-last*sampleRate/rate
+		if at, alike, err := m.tape.End(ctx, m.m.Format, b, till-m.tape.Hz().Of(.5)); err == nil && alike > 0.5 {
+			m.serial, m.begins = serial, at-last*int64(hz.Num())/rate
 			m.level(ctx, b, at, till)
 		}
 	}
-	m.bridge = till + bridge
+	m.bridge = till + m.tape.Hz().Of(bridge)
 	for _, x := range m.turns {
 		if x.Pos > till && x.Pos < m.bridge {
 			m.bridge = x.Pos
@@ -1023,9 +1028,10 @@ func (m *leavingMount) encodeOgg(ctx context.Context, till int64) error {
 // pagesFrom puts together an Ogg stream: a new one for every track.
 func (m *leavingMount) pagesFrom(r *carry.Reel, began time.Time) bool {
 	from := m.tape.Place(m.cutAt)
-	rate := stream.OggRate(m.m.Format)
+	hz := m.tape.Hz()
+	rate := stream.OggRate(m.m.Format, hz)
 	if _, serial, last := m.watch.Tail(rate, 0); last > 0 && serial == m.serial {
-		from = m.begins + last*sampleRate/rate
+		from = m.begins + last*int64(hz.Num())/rate
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

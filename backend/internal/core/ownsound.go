@@ -30,7 +30,7 @@ func (e *Engine) syncOwns(st *model.Station, mounts []model.Mount) {
 			After: func() (int64, bool) {
 				s, err := ask("at")
 				v, bad := strconv.ParseFloat(strings.TrimSpace(s), 64)
-				return int64(math.Round(v * sampleRate)), err == nil && bad == nil
+				return int64(math.Round(v * float64(e.hz().Num()))), err == nil && bad == nil
 			}}
 	}
 	e.owns.Store(&now)

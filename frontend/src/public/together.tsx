@@ -58,7 +58,7 @@ export function PublicTogether() {
       return
     }
     radio.stop()
-    player.current = new TogetherPlayer(station, np.hls_url, code, nudge, volume, setS)
+    player.current = new TogetherPlayer(station, np.hls_url, np.sample_rate || 44100, code, nudge, volume, setS)
     void player.current.start()
   }
   const move = (ms: number) => {

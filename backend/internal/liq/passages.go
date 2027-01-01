@@ -2,6 +2,7 @@ package liq
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"openregia/internal/model"
@@ -22,13 +23,13 @@ settings.log.file := false
 settings.log.level := 2
 settings.server.telnet := false
 settings.server.socket := false
-settings.frame.audio.samplerate := 44100
+settings.frame.audio.samplerate := %d
 settings.request.prefetch := 1
 settings.crossfade.assume_autocue := false
 openregia_drop = ref(false)
 openregia_quick = ref(false)
 left = ref(%d)
-`, len(l))
+`, c.Hz(), len(l))
 	fades := c.CrossfadeType != "none" && c.CrossfadeSeconds > 0
 	if fades {
 		crossing(b, c)
@@ -56,7 +57,7 @@ def joint(n, tracks, file) =
 	}
 	process(b, c)
 	b.WriteString(`
-  written = output.file(id="file_#{n}", fallible=true, %wav(stereo=true, samplerate=44100, samplesize=16), file, radio)
+  written = output.file(id="file_#{n}", fallible=true, %wav(stereo=true, samplerate=` + strconv.Itoa(c.Hz()) + `, samplesize=16), file, radio)
   written.on_stop(synchronous=true, fun() -> begin
     print("DONE #{n}")
     left := left() - 1

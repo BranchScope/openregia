@@ -11,21 +11,26 @@ import (
 	"time"
 )
 
-const (
-	Rate  = 44100
-	Bytes = Rate * 4 // of a second: 16 bits, two channels
+const slower = 0.03 // of the time, while the delay grows or shrinks
 
-	piece     = Rate / 20         // frames given out at a time
-	slower    = 0.03              // of the time, while the delay grows or shrinks
-	blend     = Rate * 15 / 1000  // how long a joint is
-	shortest  = Rate * 8 / 1000   // of what is heard twice
-	longest   = Rate * 40 / 1000  // the same
-	opening   = Rate * 250 / 1000 // what has to be here before the first sound goes out
-	soft      = Rate * 10 / 1000  // how the sound leaves and comes back around what was thrown away
-	enough    = Rate / 50         // the delay is as long as it has to be, more or less this
-	tooMuch   = Rate * 3 / 10
-	mostAhead = 30 * Rate // after the longest jingle there is a little less
-)
+// sizes are in frames: they depend on how many there are in a second.
+type sizes struct {
+	rate      int
+	piece     int // given out at a time
+	blend     int // how long a joint is
+	shortest  int // of what is heard twice
+	longest   int // the same
+	opening   int // what has to be here before the first sound goes out
+	soft      int // how the sound leaves and comes back around what was thrown away
+	enough    int // the delay is as long as it has to be, more or less this
+	tooMuch   int
+	mostAhead int // after the longest jingle there is a little less
+}
+
+func sizesAt(rate int) sizes {
+	return sizes{rate: rate, piece: rate / 20, blend: rate * 15 / 1000, shortest: rate * 8 / 1000, longest: rate * 40 / 1000,
+		opening: rate * 250 / 1000, soft: rate * 10 / 1000, enough: rate / 50, tooMuch: rate * 3 / 10, mostAhead: 30 * rate}
+}
 
 // What happens to something that waits for its sound, when the sound is thrown away. See At.
 const (
@@ -42,6 +47,7 @@ type mark struct {
 
 // Delay is a show on its way to the listeners. Write what arrives, read what goes out.
 type Delay struct {
+	sizes
 	mu    sync.Mutex
 	news  chan struct{} // closed when something changes
 	want  int           // frames
@@ -63,9 +69,10 @@ type Delay struct {
 	moved func(frames int)
 }
 
-// New wants the seconds of delay. moved is told how many frames later than before the sound goes out, each time that changes.
-func New(seconds float64, moved func(frames int)) *Delay {
-	d := &Delay{news: make(chan struct{}), want: int(seconds * Rate), due: make(chan []func(), 1024), moved: moved}
+// New wants the seconds of delay, and how many frames a second there are. moved is told how many seconds later
+// than before the sound goes out, each time that changes.
+func New(seconds float64, rate int, moved func(sec float64)) *Delay {
+	d := &Delay{sizes: sizesAt(rate), news: make(chan struct{}), want: int(seconds * float64(rate)), due: make(chan []func(), 1024), moved: func(frames int) { moved(float64(frames) / float64(rate)) }}
 	if moved == nil {
 		d.moved = func(int) {}
 	}
@@ -78,6 +85,12 @@ func New(seconds float64, moved func(frames int)) *Delay {
 	}()
 	return d
 }
+
+// Rate is how many frames a second there are.
+func (d *Delay) Rate() int { return d.rate }
+
+// sec is how many seconds some frames last.
+func (d *Delay) sec(frames int) float64 { return float64(frames) / float64(d.rate) }
 
 func (d *Delay) told() { close(d.news); d.news = make(chan struct{}) } // with mu held
 
@@ -97,7 +110,7 @@ func (d *Delay) Write(b []byte) (int, error) {
 		}
 		d.mute = time.Time{}
 	}
-	if past := longest + blend; d.at > past+4*Rate { // what went out is of no use any more, except the end of it
+	if past := d.longest + d.blend; d.at > past+4*d.rate { // what went out is of no use any more, except the end of it
 		n := d.at - past
 		d.in = append(d.in[:0], d.in[2*n:]...)
 		d.at, d.gone = past, d.gone+int64(n)
@@ -106,7 +119,7 @@ func (d *Delay) Write(b []byte) (int, error) {
 		d.in = append(d.in, int16(binary.LittleEndian.Uint16(b[i:])), int16(binary.LittleEndian.Uint16(b[i+2:])))
 	}
 	d.told()
-	for d.have() > d.want+mostAhead && !d.shut && !d.over { // a program that sends a file faster than it is heard
+	for d.have() > d.want+d.mostAhead && !d.shut && !d.over { // a program that sends a file faster than it is heard
 		news := d.news
 		d.mu.Unlock()
 		select {
@@ -142,7 +155,7 @@ func (d *Delay) Again() bool {
 		return false
 	}
 	d.over = false
-	n := min(soft, d.have())
+	n := min(d.soft, d.have())
 	for i := range n { // what was broken off in the middle of a word
 		v := float64(n-i) / float64(n)
 		for c := range 2 {
@@ -215,23 +228,23 @@ func (d *Delay) Drop(cover []int16, deaf time.Duration) float64 {
 	}
 	d.marks = keep
 	past := d.in[:2*d.at]
-	if least := int((deaf + 500*time.Millisecond).Seconds() * Rate); d.cover == nil || len(d.cover)/2 < least {
+	if least := int((deaf + 500*time.Millisecond).Seconds() * float64(d.rate)); d.cover == nil || len(d.cover)/2 < least {
 		whole := make([]int16, 2*max(least, len(cover)/2))
 		copy(whole, cover)
-		for i := range min(soft, len(cover)/2) { // it ends where the show begins again
+		for i := range min(d.soft, len(cover)/2) { // it ends where the show begins again
 			for c := range 2 {
 				p := &whole[len(cover)/2*2-2*(i+1)+c]
-				*p = int16(float64(*p) * float64(i) / soft)
+				*p = int16(float64(*p) * float64(i) / float64(d.soft))
 			}
 		}
-		for i := range min(soft, d.at) { // what was going out leaves backwards: it is the only sound here that may be heard
-			v := 1 - float64(i)/soft
+		for i := range min(d.soft, d.at) { // what was going out leaves backwards: it is the only sound here that may be heard
+			v := 1 - float64(i)/float64(d.soft)
 			for c := range 2 {
 				whole[2*i+c] = clip(float64(whole[2*i+c])*(1-v) + float64(past[2*(d.at-1-i)+c])*v)
 			}
 		}
 		if d.cover != nil { // pressed again: the one in progress was about to end
-			fade(whole, d.cover)
+			fade(whole, d.cover, d.soft)
 		}
 		d.cover = whole
 	}
@@ -245,11 +258,11 @@ func (d *Delay) Drop(cover []int16, deaf time.Duration) float64 {
 	}
 	d.moved(-n)
 	d.told()
-	return float64(n) / Rate
+	return d.sec(n)
 }
 
 // fade lets what was playing leave over the beginning of something else.
-func fade(to, was []int16) {
+func fade(to, was []int16, soft int) {
 	n := min(soft, len(was)/2)
 	for i := range n {
 		v := 1 - float64(i)/float64(n)
@@ -270,19 +283,19 @@ type State struct {
 func (d *Delay) State() State {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	return State{float64(d.have()) / Rate, float64(d.want) / Rate, float64(len(d.cover)/2) / Rate, time.Now().Before(d.mute)}
+	return State{d.sec(d.have()), d.sec(d.want), d.sec(len(d.cover) / 2), time.Now().Before(d.mute)}
 }
 
 // Read gives out the show at the speed of a clock.
 func (d *Delay) Read(b []byte) (int, error) {
-	n := min(len(b)/4, piece)
+	n := min(len(b)/4, d.piece)
 	if n == 0 {
 		return 0, io.ErrShortBuffer
 	}
 	if d.began.IsZero() {
 		d.began = time.Now()
 	}
-	due := d.began.Add(time.Duration(float64(d.given) / Rate * float64(time.Second)))
+	due := d.began.Add(time.Duration(float64(d.given) / float64(d.rate) * float64(time.Second)))
 	time.Sleep(time.Until(due))
 	for {
 		d.mu.Lock()
@@ -344,16 +357,16 @@ func (d *Delay) take(n int) []int16 {
 		d.moved(n)
 		return out
 	}
-	if h := d.have(); h == 0 || !d.up && h < opening && !d.over {
+	if h := d.have(); h == 0 || !d.up && h < d.opening && !d.over {
 		return nil
 	}
 	d.up = true
 	out := d.stretch(n)
 	if d.cut {
 		d.cut = false
-		for i := range min(soft, len(out)/2) {
+		for i := range min(d.soft, len(out)/2) {
 			for c := range 2 {
-				out[2*i+c] = int16(float64(out[2*i+c]) * float64(i) / soft)
+				out[2*i+c] = int16(float64(out[2*i+c]) * float64(i) / float64(d.soft))
 			}
 		}
 	}
@@ -368,22 +381,22 @@ func (d *Delay) stretch(n int) []int16 {
 	n = min(n, h)
 	gap := d.want - h
 	out := make([]int16, 0, 2*n)
-	if d.over || -tooMuch < gap && gap < enough {
+	if d.over || -d.tooMuch < gap && gap < d.enough {
 		d.spare = 0
 		out = append(out, d.in[2*d.at:2*(d.at+n)]...)
 		d.at += n
 		return out
 	}
-	d.spare = min(d.spare+float64(n)*slower, 2*longest)
+	d.spare = min(d.spare+float64(n)*slower, 2*float64(d.longest))
 	way := -1 // back, to hear it twice
 	if gap < 0 {
 		way = 1
 	}
 	best, by, from := -1., 0, 0
-	if d.spare >= shortest && n == piece {
-		most := min(longest, int(d.spare), max(shortest, gap*-way))
-		for at := d.at; at < d.at+piece-blend; at += piece / 5 {
-			if way < 0 && at < most || at+blend+most > len(d.in)/2 {
+	if d.spare >= float64(d.shortest) && n == d.piece {
+		most := min(d.longest, int(d.spare), max(d.shortest, gap*-way))
+		for at := d.at; at < d.at+d.piece-d.blend; at += d.piece / 5 {
+			if way < 0 && at < most || at+d.blend+most > len(d.in)/2 {
 				continue
 			}
 			if like, l := d.alike(at, way, most); like > best {
@@ -392,20 +405,20 @@ func (d *Delay) stretch(n int) []int16 {
 		}
 	}
 	// It waits for a good place, and is less and less hard to please.
-	if best < 0.97-0.9*max(0, d.spare-longest)/longest {
+	if best < 0.97-0.9*max(0, d.spare-float64(d.longest))/float64(d.longest) {
 		out = append(out, d.in[2*d.at:2*(d.at+n)]...)
 		d.at += n
 		return out
 	}
 	out = append(out, d.in[2*d.at:2*from]...)
 	to := from + way*by
-	for i := range blend {
-		v := float64(i) / blend
+	for i := range d.blend {
+		v := float64(i) / float64(d.blend)
 		for c := range 2 {
 			out = append(out, clip(float64(d.in[2*(from+i)+c])*(1-v)+float64(d.in[2*(to+i)+c])*v))
 		}
 	}
-	d.at = to + blend
+	d.at = to + d.blend
 	d.spare -= float64(by)
 	d.moved(-way * by)
 	rest := min(n-len(out)/2, d.have())
@@ -419,7 +432,7 @@ const coarse = 4
 // alike looks for how far from a place, in a direction, the sound is the most like it. 1 is the same sound.
 func (d *Delay) alike(at, way, most int) (float64, int) {
 	mono := func(i int) float64 { return float64(d.in[2*i]) + float64(d.in[2*i+1]) }
-	lo, hi := at, at+blend
+	lo, hi := at, at+d.blend
 	if way < 0 {
 		lo -= most
 	} else {
@@ -431,7 +444,7 @@ func (d *Delay) alike(at, way, most int) (float64, int) {
 			thin[i] += mono(lo + i*coarse + j)
 		}
 	}
-	const n = blend / coarse
+	n := d.blend / coarse
 	a := thin[(at-lo)/coarse:]
 	a = a[:min(n, len(a))]
 	var ea float64
@@ -441,8 +454,8 @@ func (d *Delay) alike(at, way, most int) (float64, int) {
 	if math.Sqrt(ea/float64(len(a))) < 30*2*coarse { // a pause: -60 dB
 		return 1, most
 	}
-	best, by := -1., shortest
-	for l := shortest / coarse; l <= most/coarse; l++ {
+	best, by := -1., d.shortest
+	for l := d.shortest / coarse; l <= most/coarse; l++ {
 		s := (at-lo)/coarse + way*l
 		if s < 0 || s+len(a) > len(thin) {
 			continue
@@ -458,9 +471,9 @@ func (d *Delay) alike(at, way, most int) (float64, int) {
 		}
 	}
 	top, exact := -1., by
-	for l := max(shortest, by-coarse); l <= min(most, by+coarse); l++ { // to the single sample: the high notes need it
+	for l := max(d.shortest, by-coarse); l <= min(most, by+coarse); l++ { // to the single sample: the high notes need it
 		var x, e1, e2 float64
-		for i := range blend {
+		for i := range d.blend {
 			v, w := mono(at+i), mono(at+way*l+i)
 			x += v * w
 			e1 += v * v

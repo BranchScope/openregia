@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"cmp"
+	"time"
+)
 
 type Station struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
@@ -172,9 +175,10 @@ type BroadcastConfig struct {
 	RecordVoices       bool    `json:"record_voices"`    // the host and each guest also on their own
 	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording
 	LiveMessage        string  `json:"live_message"`
-	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
-	CuePoints          string  `json:"cue_points"` // who changes the points of the tracks in the studio: empty whoever goes live there, music who manages the music
-	Processing         string  `json:"processing"` // none, soft, radio, voice, ear, stereotool
+	AfterLive          string  `json:"after_live"`  // the track that a live show interrupted: empty goes on from where it was, next leaves it there
+	CuePoints          string  `json:"cue_points"`  // who changes the points of the tracks in the studio: empty whoever goes live there, music who manages the music
+	SampleRate         int     `json:"sample_rate"` // of the whole chain: 48000, or 0 for 44100
+	Processing         string  `json:"processing"`  // none, soft, radio, voice, ear, stereotool
 	Ear                Ear     `json:"ear"`
 	HLSSound           string  `json:"hls_sound"` // of the automatic quality, as in Mount
 	HLSEar             Ear     `json:"hls_ear"`
@@ -199,6 +203,9 @@ type BroadcastConfig struct {
 	VotesWeight        int     `json:"votes_weight"` // how much the votes change the rotation, 0 (not at all) to 100
 	AdsGap             int     `json:"ads_gap"`      // minutes between two sponsors that compete
 }
+
+// Hz is how many samples a second the station has.
+func (b *BroadcastConfig) Hz() int { return cmp.Or(b.SampleRate, 44100) }
 
 // OnDemand tells whether the qualities rest while nobody listens. Those of a station that sleeps always do.
 func (b *BroadcastConfig) OnDemand() bool { return b.EncodeOnDemand || b.SleepMinutes > 0 }
