@@ -18,8 +18,16 @@ for say in "$lang" "$lang-natural"; do
   ffmpeg -v error -y -i "/showcase/voice/$say.mp3" -ac 1 -ar 44100 -c:a pcm_s16le -fflags +bitexact -map_metadata -1 "$tmp/$say.wav"
 done
 node /showcase/music.mjs "$tmp/scenes.json" "$tmp/music.wav" "voice=1.2=$tmp/$lang.wav" "natural=0.7=$tmp/$lang-natural.wav"
-ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list" -i "$tmp/music.wav" -c:v libx264 -preset slower -crf "${CRF:-27}" -tune animation -pix_fmt yuv420p \
-  -af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 112k -shortest -movflags +faststart "/out/$lang-$shape.mp4"
+film() { # the quality asked for, then what the sound wants
+  ffmpeg -v error -y -f concat -safe 0 -i "$tmp/list" -i "$tmp/music.wav" -c:v libx264 -preset slower -tune animation -pix_fmt yuv420p "$@"
+}
+sound=(-af loudnorm=I=-15:TP=-1.5:LRA=11 -ar 48000 -c:a aac -b:a 112k -shortest -movflags +faststart "/out/$lang-$shape.mp4")
+film -crf "${CRF:-27}" "${sound[@]}"
+if [ "$(stat -c %s "/out/$lang-$shape.mp4")" -gt 20000000 ]; then # jsDelivr, which the README points to, does not serve more than 20 MB
+  rate=$(node -p "Math.floor(19300000 * 8 / require('$tmp/scenes.json').length - 118000)")
+  film -b:v "$rate" -pass 1 -passlogfile "$tmp/pass" -an -f null -
+  film -b:v "$rate" -pass 2 -passlogfile "$tmp/pass" "${sound[@]}"
+fi
 if [ "$shape" = post ]; then
   mkdir -p /out/stills
   draw stills "$lang" post /out/stills 0.88
