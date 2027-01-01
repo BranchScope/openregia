@@ -16,7 +16,7 @@ Carichi la musica, componi il palinsesto, vai in diretta dal browser e vedi che 
   <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp">
   <source media="(max-width: 700px)" type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-tall.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.avif">
-  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp" width="100%" alt="OpenRegia in circa cinque minuti: installazione, musica, playlist che si riempiono da sole, studio per le dirette, jingle, ospiti, messaggi vocali, voti, diretta video con le telecamere, telecomando, automazioni, temi, programmi, video brevi, sponsor, quiz, classifica della settimana, montaggio dal testo, programmi in comune con un'altra radio, chiavi cifrate e statistiche">
+  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/it-wide.webp" width="100%" alt="OpenRegia in circa sei minuti: installazione, musica, file controllati uno per uno, energia della giornata, suono regolato a orecchio, studio per le dirette, jingle fatti da soli, conto alla rovescia fino alla voce, ospiti, messaggi vocali, voti, diretta video con le telecamere, telecomando, temi, programmi, video brevi, chiavi cifrate e statistiche">
 </picture></a>
 
 <p align="center">Guardalo con l'audio: <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-wide.mp4">orizzontale</a> o <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/it-tall.mp4">per il telefono</a></p>

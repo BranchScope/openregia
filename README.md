@@ -16,7 +16,7 @@ Upload music, build the schedule, go live from the browser and see what people a
   <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp">
   <source media="(max-width: 700px)" type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-tall.avif">
   <source type="image/avif" srcset="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.avif">
-  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp" width="100%" alt="A tour of OpenRegia in about five minutes: installing it, the music, playlists that fill themselves, the live studio, jingles, guests, voice messages, votes, live video with cameras, remote control, automations, themes, shows, short videos, sponsors, quizzes, a weekly chart, editing a recording from its words, shows in common with another station, encrypted keys and statistics">
+  <img src="https://raw.githubusercontent.com/BranchScope/openregia/showcase/en-wide.webp" width="100%" alt="A tour of OpenRegia in about six minutes: installing it, the music, files checked one by one, the energy of the day, the sound set by ear, the live studio, jingles made by themselves, talking up to the vocals, guests, voice messages, votes, live video with cameras, remote control, themes, shows, short videos, encrypted keys and statistics">
 </picture></a>
 
 <p align="center">Watch it with sound: <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/en-wide.mp4">wide</a> or <a href="https://cdn.jsdelivr.net/gh/BranchScope/openregia@showcase/en-tall.mp4">for the phone</a></p>
