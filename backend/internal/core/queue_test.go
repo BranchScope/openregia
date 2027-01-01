@@ -1,6 +1,7 @@
 package core
 
 import (
+	"math"
 	"slices"
 	"testing"
 	"time"
@@ -148,6 +149,18 @@ func TestWhenTheNextOneStarts(t *testing.T) {
 	for i, q := range e.rows() {
 		if want := start.Add(180*time.Second - cross + time.Duration(i)*(200*time.Second-cross)); cross == 0 || q.PlayAt.Sub(want).Abs() > time.Second {
 			t.Errorf("number %d at %v instead of %v", i+1, q.PlayAt.Sub(start), want.Sub(start))
+		}
+	}
+	rows := e.rows()
+	a.DB.Model(&rows[0]).Updates(map[string]any{"is_jingle": true, "duration": 10})
+	e.locked(func() { // a jingle is not eaten by the crossfade: what comes after it waits for its end
+		e.now.Jingle = true
+		e.fill()
+	})
+	rows = e.rows()
+	for i, want := range []float64{180 - .6, 180 - .6 + 10 - .6, 180 - .6 + 10 - .6 + 200 - cross.Seconds()} {
+		if got := rows[i].PlayAt.Sub(start).Seconds(); math.Abs(got-want) > 1 {
+			t.Errorf("after a jingle, number %d at %.1f instead of %.1f", i+1, got, want)
 		}
 	}
 	e.locked(func() { // almost over: never in the past

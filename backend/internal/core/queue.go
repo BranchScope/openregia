@@ -123,6 +123,15 @@ func (e *Engine) overlap() time.Duration {
 	return time.Duration(b.CrossfadeSeconds * float64(time.Second))
 }
 
+// crossing is how long something really plays together with what comes next: a jingle, or a very short track, is not eaten by
+// the crossfade (see annotate).
+func (e *Engine) crossing(jingle bool, seconds float64) time.Duration {
+	if jingle || seconds < 15 {
+		return min(e.overlap(), 600*time.Millisecond)
+	}
+	return e.overlap()
+}
+
 // fill brings the queue to the wanted length and recalculates the expected times. Call it with e.mu held.
 func (e *Engine) fill() { e.fillPast(nil) }
 
@@ -130,7 +139,10 @@ func (e *Engine) fill() { e.fillPast(nil) }
 func (e *Engine) fillPast(stuck []uint) {
 	defer e.songs.forget()
 	rows := e.rows()
-	at := e.currentEnd().Add(-e.overlap())
+	at := e.currentEnd()
+	if e.now != nil {
+		at = at.Add(-e.crossing(e.now.Jingle, e.now.Duration))
+	}
 	if now := time.Now(); at.Before(now) {
 		at = now
 	}
@@ -140,7 +152,7 @@ func (e *Engine) fillPast(stuck []uint) {
 			rows[i].PlayAt = at
 			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", rows[i].ID).UpdateColumn("play_at", at)
 		}
-		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap())
+		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.crossing(rows[i].IsJingle, rows[i].Duration))
 		if !rows[i].Sent && !slices.Contains(stuck, rows[i].ID) {
 			unsent++
 		}
@@ -161,7 +173,7 @@ func (e *Engine) fillPast(stuck []uint) {
 			q.PlayAt = time.Now()
 		}
 		e.app.DB.Create(q)
-		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.overlap())
+		at = at.Add(time.Duration(q.Duration*float64(time.Second)) - e.crossing(q.IsJingle, q.Duration))
 		unsent++
 	}
 	for guard := 0; unsent < want && guard < 40; guard++ {
