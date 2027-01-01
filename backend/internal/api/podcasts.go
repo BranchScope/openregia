@@ -297,7 +297,7 @@ type podView struct {
 
 func viewPodcast(c *Ctx, p *model.Podcast) podView {
 	v := podView{p.ID, p.Title, p.Description, p.Author, p.Categories, fmt.Sprintf("/api/public/%s/podcasts/%d/art.jpg?v=%d", c.Station.ShortName, p.ID, p.ArtAt), fmt.Sprintf("/%s/podcast/%d/feed", c.Station.ShortName, p.ID), p.Explicit, 0, p.AllowDownload}
-	c.DB.Model(&model.Episode{}).Where("podcast_id = ? AND (publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)", p.ID).Count(&v.Episodes)
+	c.DB.Model(&model.Episode{}).Where("podcast_id = ? AND "+core.PublishedRows, p.ID).Count(&v.Episodes)
 	return v
 }
 
@@ -337,7 +337,7 @@ func podcastPage(c *Ctx) error {
 		return err
 	}
 	var es []model.Episode
-	c.DB.Where("podcast_id = ? AND (publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)", p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Limit(500).Find(&es)
+	c.DB.Where("podcast_id = ? AND "+core.PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC, id DESC").Limit(500).Find(&es)
 	eps := []map[string]any{}
 	for _, e := range es {
 		d := e.CreatedAt

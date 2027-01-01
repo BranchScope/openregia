@@ -15,6 +15,9 @@ func Published(e *model.Episode) bool {
 	return (e.MediaPath != "" || e.MediaID != nil) && (e.PublishAt == nil || !e.PublishAt.After(time.Now()))
 }
 
+// PublishedRows is the same, for the database.
+const PublishedRows = `(publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)`
+
 // EpisodeFile returns storage, path and name of the audio file of an episode.
 func (a *App) EpisodeFile(p *model.Podcast, ep *model.Episode) (storage uint, path, name string, ok bool) {
 	if ep.MediaID != nil {
@@ -91,7 +94,10 @@ type enclosure struct {
 
 func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]byte, error) {
 	var eps []model.Episode
-	a.DB.Where("podcast_id = ?", p.ID).Order("coalesce(publish_at, created_at) DESC").Limit(1000).Find(&eps)
+	// Without the error, a database that fails for a moment would be an empty feed: and podcast apps take away what is no longer in there.
+	if err := a.DB.Where("podcast_id = ? AND "+PublishedRows, p.ID).Order("coalesce(publish_at, created_at) DESC").Limit(1000).Find(&eps).Error; err != nil {
+		return nil, err
+	}
 	page := fmt.Sprintf("%s/%s/podcast/%d", base, st.ShortName, p.ID)
 	api := fmt.Sprintf("%s/api/public/%s/podcasts/%d", base, st.ShortName, p.ID)
 	link := p.Link
@@ -118,9 +124,6 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 	}
 	for i := range eps {
 		e := &eps[i]
-		if !Published(e) {
-			continue
-		}
 		d := e.CreatedAt
 		if e.PublishAt != nil {
 			d = *e.PublishAt
@@ -155,9 +158,11 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 		return
 	}
 	var ms []model.Media
-	a.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position`, *p.PlaylistID).Scan(&ms)
 	var eps []model.Episode
-	a.DB.Where("podcast_id = ?", p.ID).Find(&eps)
+	if a.DB.Raw(`SELECT m.* FROM media m JOIN playlist_media pm ON pm.media_id = m.id WHERE pm.playlist_id = ? ORDER BY pm.position`, *p.PlaylistID).Scan(&ms).Error != nil ||
+		a.DB.Where("podcast_id = ?", p.ID).Find(&eps).Error != nil {
+		return // it is not known what is in there: nothing may be deleted for that
+	}
 	have := map[uint]bool{}
 	in := map[uint]bool{}
 	for _, m := range ms {
