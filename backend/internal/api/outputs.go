@@ -5,8 +5,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
-	"time"
 
 	"gorm.io/gorm"
 
@@ -75,7 +75,7 @@ var mounts = resource[model.Mount]{
 	},
 	after: func(c *Ctx, old, m *model.Mount) {
 		if m == nil && old.IntroPath != "" {
-			c.App.DiscardLocal(old.IntroPath)
+			c.App.DropIntro(old, "")
 		}
 		reloadStation(c)
 	},
@@ -87,10 +87,14 @@ func uploadIntro(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	dst := c.App.Path("stations", itoa(c.Station.ID), "intro-"+itoa(m.ID))
+	if !core.HasIntro(m.Format) {
+		return bad("only_mp3_and_aac_can_have_an_intro")
+	}
+	dst := c.App.IntroPath(m)
 	if err := receiveAudio(c, dst, m.Format, m.Bitrate); err != nil {
 		return err
 	}
+	c.App.DropIntro(m, dst)
 	c.DB.Model(m).Update("intro_path", dst)
 	reloadStation(c)
 	return c.OK()
@@ -101,27 +105,25 @@ func removeIntro(c *Ctx) error {
 	if err != nil {
 		return err
 	}
-	os.Remove(m.IntroPath)
+	c.App.DropIntro(m, "")
 	c.DB.Model(m).Update("intro_path", "")
 	reloadStation(c)
 	return c.OK()
 }
 
 func uploadFallback(c *Ctx) error {
-	dst := c.App.Path("stations", itoa(c.Station.ID), "courtesy-"+itoa(uint(time.Now().Unix()))+".mp3")
+	dst := c.App.Path("stations", itoa(c.Station.ID), "courtesy-"+core.Token(8)+".mp3")
 	if err := receiveAudio(c, dst, "mp3", 192); err != nil {
 		return err
 	}
-	if c.Station.FallbackPath != "" {
-		os.Remove(c.Station.FallbackPath)
-	}
+	c.App.DropFallback(c.Station)
 	c.DB.Model(c.Station).Update("fallback_path", dst)
 	reloadStation(c)
 	return c.OK()
 }
 
 func removeFallback(c *Ctx) error {
-	os.Remove(c.Station.FallbackPath)
+	c.App.DropFallback(c.Station)
 	c.DB.Model(c.Station).Update("fallback_path", "")
 	reloadStation(c)
 	return c.OK()
@@ -188,7 +190,11 @@ var hlsQualities = resource[model.HlsStream]{
 	path: "hls", perm: "mounts", class: "hls_quality", name: func(h *model.HlsStream) string { return h.Name },
 	defaults: func(_ *Ctx, h *model.HlsStream) { h.Format, h.Bitrate = "aac", 128 },
 	check: func(c *Ctx, _, h *model.HlsStream) error {
-		h.Name = strings.ReplaceAll(core.Slug(h.Name), "-", "_")
+		if s := core.Slug(h.Name); s != "" || strings.TrimSpace(h.Name) == "" {
+			h.Name = strings.ReplaceAll(s, "-", "_")
+		} else { // written in letters an address cannot have
+			h.Name = "aac_" + strconv.Itoa(h.Bitrate)
+		}
 		if h.Name == "" || h.Name == "live" {
 			return bad("give_the_quality_a_name")
 		}

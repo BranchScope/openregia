@@ -287,6 +287,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
   const f = useForm<Partial<Mount>>({ name: '', display_name: '', format: 'mp3', bitrate: 128, is_visible: true, is_default: false, relay_url: '', custom_url: '', max_listener_hours: 0, ...m })
   const [intro, setIntro] = useState<File | null>(null)
   const [drop, setDrop] = useState(false)
+  const canIntro = ['mp3', 'aac', 'aacplus'].includes(f.v.format!)
   const suggested = `${f.v.format}${f.v.format === 'flac' ? '' : `-${f.v.bitrate}`}.${EXT[f.v.format!]}`
   return (
     <FormDialog
@@ -297,7 +298,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       onSubmit={async () => {
         const v = { ...f.v, name: f.v.name || suggested }
         const r = m.id ? await api.put(`${s.base}/mounts/${m.id}`, v) : await api.post(s.base + '/mounts', v)
-        if (intro) await api.upload(`${s.base}/mounts/${r.id}/intro`, intro)
+        if (intro && canIntro) await api.upload(`${s.base}/mounts/${r.id}/intro`, intro)
         else if (drop) await api.del(`${s.base}/mounts/${r.id}/intro`)
         again()
         onClose()
@@ -330,8 +331,8 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       <Switch {...f.flag('is_default')} label={t('its_the_main_address')} help={t('the_one_that_starts_when_you')} />
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('intro')}</p>
-        <p className="text-note text-muted">{t('a_file_every_listener_hears')}</p>
-        <div className="flex flex-wrap items-center gap-2">
+        <p className="text-note text-muted">{canIntro ? t('a_file_every_listener_hears') : t('only_mp3_and_aac_can_have_an_intro')}</p>
+        <div className={cx('flex flex-wrap items-center gap-2', !canIntro && 'hidden')}>
           <FilePick accept="audio/*" onFiles={(x) => setIntro(x[0])}>
             <Upload className="size-4" />
             {intro ? intro.name : m.intro_path && !drop ? t('replace') : t('choose_a_file')}

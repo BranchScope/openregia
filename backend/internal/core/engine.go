@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,7 @@ type Engine struct {
 	pastSongs kept[[]SongView]
 	past      atomic.Pointer[keeping]
 	pastMu    sync.Mutex
+	fitting   sync.Mutex // one at a time makes the openings again
 	crowd     crowd
 
 	mu       sync.Mutex // queue, track on air and schedule
@@ -195,6 +197,9 @@ func (e *Engine) Reload() {
 	var mounts []model.Mount
 	e.app.DB.Where("station_id = ?", e.id).Order("is_default DESC, id").Find(&mounts)
 	e.mounts.Store(&mounts)
+	if slices.ContainsFunc(mounts, func(m model.Mount) bool { return !introFits(m) }) {
+		go e.safely(func() { e.fitIntros(mounts) })
+	}
 	e.refused.Store(playersLike(st.Access.BannedAgents))
 	e.relays.forget()
 	e.songs.forget()
@@ -357,6 +362,7 @@ func (e *Engine) spawn() error { // with pmu held
 	e.writeEmergency()
 	e.earMu.Lock()
 	defer e.earMu.Unlock()
+	e.tidyFallbacks()
 	s, ears := e.script(), e.ears()
 	if err := os.WriteFile(e.ConfigPath(), []byte(s), 0o600); err != nil {
 		return err

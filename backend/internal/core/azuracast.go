@@ -419,17 +419,7 @@ func (a *App) moveStation(db dump, s, place row, dir string, stores map[int]uint
 			break
 		}
 	}
-	base := cmp.Or(Slug(s["short_name"]), Slug(st.Name), "radio")
-	for i := 1; ; i++ {
-		st.ShortName = base
-		if i > 1 {
-			st.ShortName = base + "-" + strconv.Itoa(i)
-		}
-		var n int64
-		if a.DB.Model(&model.Station{}).Where("short_name = ?", st.ShortName).Count(&n); n == 0 {
-			break
-		}
-	}
+	st.ShortName = a.freeShortName(cmp.Or(Slug(s["short_name"]), Slug(st.Name), "radio"))
 	if err := a.CreateStation(st); err != nil {
 		return err
 	}

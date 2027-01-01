@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "The one that starts when you press play.",
     "intro": "Intro",
     "a_file_every_listener_hears": "A file every listener hears when they connect, before the station.",
+    "only_mp3_and_aac_can_have_an_intro": "Only MP3 and AAC streams can have an intro.",
     "replace": "Replace",
     "choose_a_file": "Choose a file",
     "advanced_options": "Advanced options",

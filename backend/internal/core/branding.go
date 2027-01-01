@@ -40,15 +40,17 @@ func (a *App) copyBranding(from, to *model.Station) {
 	}
 }
 
-func copyFile(from, to string) {
+func copyFile(from, to string) bool {
 	b, err := os.ReadFile(from)
 	if err != nil {
-		return // there is no such image
+		return false // there is no such file
 	}
 	_ = os.MkdirAll(filepath.Dir(to), 0o755)
 	if err := os.WriteFile(to, b, 0o644); err != nil {
-		slog.Warn("image not copied", "err", err)
+		slog.Warn("file not copied", "err", err)
+		return false
 	}
+	return true
 }
 
 // PicturePath is where a picture used by the themes of a station is.
