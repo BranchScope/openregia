@@ -43,6 +43,7 @@ const (
 
 // meanwhile is what OpenRegia writes to itself.
 type meanwhile struct {
+	Station   uint             `json:"station"`
 	Pos       int64            `json:"pos"`   // place in the broadcast of the first sample that it left in the file
 	At        time.Time        `json:"at"`    // when that one is on air
 	Cut       int64            `json:"cut"`   // where the carrier begins
@@ -206,7 +207,7 @@ func (e *Engine) leave(ctx context.Context) error {
 	} else {
 		tape = append(slices.Clone(heard), p.pcm[(till-place)*4:]...)
 	}
-	n := meanwhile{Songs: p.songs}
+	n := meanwhile{Station: e.id, Songs: p.songs}
 	var titles []string
 	var begins []int64
 	title := e.saying()
@@ -650,7 +651,7 @@ func (m *leavingMount) encode(ctx context.Context, till int64) error {
 	case m.onDemand: // it is encoded here: the count is the same
 		from, m.heard = cmp.Or(m.hub.Until(), till), -1
 	case m.heard > 0:
-		d, err := m.tape.Delay(ctx, m.m.Format, m.m.Bitrate, aheadEncoder)
+		d, err := stream.Delay(ctx, m.m.Format, m.m.Bitrate, aheadEncoder)
 		if err != nil {
 			return err
 		}

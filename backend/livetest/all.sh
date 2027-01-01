@@ -98,8 +98,8 @@ one() { # one test, with what it needs around it
       docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v storage="$sto" < t57.sql
       try t57.py advice ;;
     t78) # two months of a station, made up
-      a=$(try t78.py new); echo "$a"; read -r _ st sp sto <<< "$(echo "$a" | grep '^STATION ')"
-      docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v sponsor="$sp" -v storage="$sto" < t78.sql
+      a=$(try t78.py new); echo "$a"; read -r _ st pl ev sto shop rival _ <<< "$(echo "$a" | grep '^STATION ')"
+      docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v evening="$ev" -v storage="$sto" -v shop="$shop" -v rival="$rival" < t78.sql
       T=600 try t78.py month ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;

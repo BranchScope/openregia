@@ -67,7 +67,7 @@ func TestTheSoundGoesOnFromAnotherEncoder(t *testing.T) {
 			t.Log(c.format, err)
 			continue
 		}
-		d, err := tape.Delay(ctx, c.format, c.kbps, Encode)
+		d, err := Delay(ctx, c.format, c.kbps, Encode)
 		if err != nil {
 			t.Fatal(c.format, err)
 		}

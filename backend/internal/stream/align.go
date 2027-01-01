@@ -147,12 +147,13 @@ func OggRate(format string) int64 {
 
 var delays sync.Map // format and bitrate -> how many samples late a decoder gives back what the encoder got
 
-// Delay measures it with a piece of sound.
-func (t *Tape) Delay(ctx context.Context, format string, kbps int, encode Encoder) (int, error) {
+// Delay measures it, once for each encoder. It uses a whistle that rises: in what is on air there can be a silence just now.
+func Delay(ctx context.Context, format string, kbps int, encode Encoder) (int, error) {
 	key := format + strconv.Itoa(kbps)
 	if v, ok := delays.Load(key); ok {
 		return v.(int), nil
 	}
+	t := whistle((preroll*2048)/masterRate + 9)
 	from := t.began + preroll*2048 + masterRate
 	fs, err := t.Frames(ctx, format, kbps, encode, from, from+6*masterRate)
 	if err != nil || len(fs) == 0 {
@@ -168,6 +169,16 @@ func (t *Tape) Delay(ctx context.Context, format string, kbps int, encode Encode
 	d := int(fs[len(fs)-1].Last - end)
 	delays.Store(key, d)
 	return d, nil
+}
+
+func whistle(seconds int) *Tape {
+	b := make([]byte, 0, seconds*masterRate*masterBlock)
+	for i := range seconds * masterRate {
+		t := float64(i) / masterRate
+		v := uint16(int16(11000 * math.Sin(2*math.Pi*(300*t+20*t*t))))
+		b = binary.LittleEndian.AppendUint16(binary.LittleEndian.AppendUint16(b, v), v)
+	}
+	return NewTape(b, 0, time.Now(), func(int64) string { return "" })
 }
 
 func join(fs []Frame) (b []byte) {

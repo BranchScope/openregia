@@ -84,7 +84,8 @@ func (a *App) awayListeners() (stations, songs []uint) {
 func (e *Engine) resume() {
 	st := e.Current()
 	c := e.app.stored[st.ShortName]
-	if c == nil || !st.IsEnabled || e.app.Cfg.DisableEngines {
+	// Somebody can give a new station the name of one that was deleted.
+	if c == nil || c.e != nil || c.note.Station != e.id || !st.IsEnabled || e.app.Cfg.DisableEngines {
 		return
 	}
 	c.e = e
