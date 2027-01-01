@@ -2,6 +2,42 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.12.0
+
+**The music: how it sounds, in what order it comes, and what is missing from it**
+
+All ten ideas planned for this version are here. Nothing you have changes by itself: what is new is off, or is a button.
+
+**The sound**
+
+- 🎚️ [The sound of the station, set by ear](docs/sound.md#the-sound-of-the-station-set-by-ear): an equalizer and a compressor to move while you listen to your own tracks. Only you hear the before and the after: it goes on air when you save. In **Audio > By ear**
+- 📻 [A different sound for each address](docs/sound.md#a-different-sound-for-each-address): compact for who is in the car, soft for the night, untouched in FLAC. An extra sound is made only if you ask for it, and if you want only while somebody listens. In **Audio > By ear > Which sound**
+- 🎧 [Transitions, heard in advance](docs/clock.md#the-transitions-heard-in-advance): the joints between the tracks of tomorrow, one after the other, in a few minutes. Fix the one you don't like, and from then on it always goes that way. In **Schedule > Transitions**
+
+**What plays, and when**
+
+- 🔥 [The rotation of a big station](docs/clock.md#the-rotation-of-a-big-station): new music plays often, then less and less, then becomes a classic. You decide the groups, the weeks and the plays a day, and two tracks too much alike never follow each other. In **Schedule > Rotation**
+- 🌡️ [The energy of the day](docs/clock.md#the-energy-of-the-day): draw a curve, quiet in the morning and loud on Saturday night, and the music follows it. In **Schedule > Energy of the day**
+- 🧪 [Listening test](docs/listeners.md#listening-test): before a track joins the rotation, listeners hear ten seconds of it on your page and say whether they like it. You see the numbers and decide. In **Programming > Listening test**
+
+**Your library**
+
+- 🩻 [An X-ray of your files](docs/playlists.md#files-with-something-wrong): finds the 320 kbit/s that come from smaller files, the tracks that are cut or distorted and those with a silent channel, and tells you which are worth replacing. In **Music > Tidy up**
+- 🏷️ [Missing details](docs/playlists.md#details-that-are-missing): year, genre, cover, album, label, composer and ISRC code, looked for in MusicBrainz, an open encyclopedia. They arrive as proposals: nothing changes without your yes. We tried it with 22 famous songs: NUMBERS. In **Music > Tidy up**
+- 🧹 **Music** has a new button, **Tidy up**: duplicates, X-ray, missing details and where the singing starts are on one page, with how much is left to decide
+
+**Voices**
+
+- ⏱️ [Talk up to the vocals](docs/studio.md#talk-up-to-the-vocals): OpenRegia finds where the singing starts. In the **Studio** you see the seconds left, and the automatic host ends its sentence just in time. In our test it found the point within a second in 8 tracks out of 10, and you can correct it
+- 🎺 [Jingle factory](docs/between-the-songs.md#jingle-factory): write the line, choose the voice, the music and an effect, and the jingle is ready. If the tagline changes, they are all made again together. In **Programming > Jingle factory**
+
+**And also**
+
+- 🗣️ A sentence of the host, or a link recorded in the **Studio**, that stays over the next track longer than the crossfade is no longer cut. During long talks the music stays low, and comes back up at the end
+- 🔀 Two tracks with the same beat can now overlap for longer than the usual crossfade. Before, they were cut to that length
+- 📥 A station that was off in AzuraCast arrives off, and a number that makes no sense in its backup is skipped
+- 🌍 All the new texts are in 14 languages from the start
+
 ## 1.11.14
 
 **A DJ is always heard**
