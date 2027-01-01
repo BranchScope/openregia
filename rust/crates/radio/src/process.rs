@@ -81,11 +81,12 @@ impl Process {
             .spawn()?)
     }
 
-    /// The memory that it holds, in MB.
-    pub fn memory(&self) -> i64 {
+    /// The memory that it holds, in MB. `asked`: what it has asked for, which is what a limit looks at: always a bit more.
+    pub fn memory(&self, asked: bool) -> i64 {
         let Some(id) = self.id else { return 0 };
         let all = std::fs::read_to_string(format!("/proc/{}/status", id.as_raw_nonzero())).unwrap_or_default();
-        let kb = all.lines().find_map(|l| l.strip_prefix("VmRSS:")?.split_whitespace().next()?.parse::<i64>().ok());
+        let which = if asked { "VmData:" } else { "VmRSS:" };
+        let kb = all.lines().find_map(|l| l.strip_prefix(which)?.split_whitespace().next()?.parse::<i64>().ok());
         kb.unwrap_or(0) / 1024
     }
 

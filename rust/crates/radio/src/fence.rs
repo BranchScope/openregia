@@ -111,7 +111,7 @@ impl Engine {
             listeners: self.app.crowd(self.id).total,
             flow: self.flow(),
             mounts: self.mounts().len() as i64 + if st.enable_hls { steps } else { 0 },
-            memory: self.process().map_or(0, |p| p.memory()),
+            memory: self.process().map_or(0, |p| p.memory(st.limits.memory > 0)),
         })
     }
 

@@ -20,6 +20,8 @@ interface Taken {
   own_https: boolean
 }
 const QUALITIES = [64, 96, 128, 192, 256, 320]
+/** "3 of 20 Mbit/s": the unit once, when it is the same. */
+const bare = (x: string, y: string) => (x.split(' ')[1] && x.split(' ')[1] === y.split(' ')[1] ? x.split(' ')[0] : x)
 
 /** What a station takes and how much it may take. Whoever manages the stations decides, its people read. */
 export function Limits({ v, set, edit }: { v: Station; set: <K extends keyof Station>(k: K, x: Station[K]) => void; edit: boolean }) {
@@ -49,7 +51,7 @@ export function Limits({ v, set, edit }: { v: Station; set: <K extends keyof Sta
             <div key={label} className="grid content-start gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm">
                 <dt className="font-semibold">{label}</dt>
-                <dd className="num text-muted">{now === undefined ? '…' : most > 0 ? t('used_of_most', { used: say(now), most: say(most) }) : say(now)}</dd>
+                <dd className="num text-muted">{now === undefined ? '…' : most > 0 ? t('used_of_most', { used: bare(say(now), say(most)), most: say(most) }) : say(now)}</dd>
               </div>
               {most > 0 && <Meter value={now ?? 0} max={most} label={label} />}
             </div>

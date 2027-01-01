@@ -222,7 +222,7 @@ NEW=re.compile(r"\.(domain|limits|ways|has_password|expires_at)$|paths\./api/(au
 # What is another thing on purpose, or is different every time it is asked.
 MEANT=[re.compile(x) for x in (
     r"^GET /api/me/sessions \| \[",r"^GET /api/system/logs \| \.text",r"^GET /api/system \| \.(go|cpus|disk_\w+|mem_used):",r"^GET /api/metrics \| \.text",           # of the server and of the moment; 2.0 counts the processors it may use
-    r"/transmission \| \.(audio\[\]\.kbps|server\.cores):",r"/demo/(logs|config) \| \.text",r"/rehearsal",r"/gifts/services \| \.addresses",r"/me/keys \| \.(id|secret)",  # another engine, drawn by lot, new keys
+    r"/transmission \| \.(audio\[\]\.kbps|server\.cores):",r"/demo/(logs|config) \| \.text",r"/(rehearsal|queue|announcements/now) ",r"\.pending:",r"/gifts/services \| \.addresses",r"/me/keys \| \.(id|secret)",  # another engine, drawn by lot, new keys
     r"^GET /[^ ]* \| (\.text: '<!doctype|content-security-policy)",r"manifest\.webmanifest \| content-type",                                                                  # the pages are built again each time
     r"passkeys?/begin \| 500 became 200",r"\| access-control-allow-origin: None became '\*'")]                                                                          # without a public address; who reads from another site learns why not
 HEADS=("content-type","cache-control","content-disposition","content-security-policy","x-frame-options","access-control-allow-origin","x-content-type-options","referrer-policy","permissions-policy","vary","allow","location","content-language","www-authenticate","retry-after")
