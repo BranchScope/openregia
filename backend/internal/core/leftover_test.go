@@ -9,7 +9,7 @@ import (
 )
 
 func TestWaiting(t *testing.T) {
-	a := &App{Cfg: Config{DataDir: t.TempDir()}}
+	a := &App{appState: &appState{Cfg: Config{DataDir: t.TempDir()}}}
 	if len(a.waiting()) != 0 || a.waits(7, "recording") {
 		t.Error("nothing has been left behind yet")
 	}

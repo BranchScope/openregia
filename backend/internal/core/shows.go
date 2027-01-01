@@ -149,7 +149,7 @@ func (a *App) ReplaceEpisode(st *model.Station, l *model.LiveSession) error {
 		return err
 	}
 	if old != "" && old != e.MediaPath {
-		if d, err := a.Driver(e.Podcast.StorageID); err == nil && d.Delete(old) == nil {
+		if d, err := a.Driver(e.Podcast.StorageID); err == nil && a.Discard(e.Podcast.StorageID, d, old) == nil {
 			a.DB.Exec("UPDATE storage_locations SET used_bytes = greatest(used_bytes - ?, 0) WHERE id = ?", size, e.Podcast.StorageID)
 		}
 	}
@@ -215,7 +215,7 @@ func (a *App) publishLive(l *model.LiveSession) {
 
 // DeleteShow removes what a show leaves behind. Its podcast stays.
 func (a *App) DeleteShow(sh *model.Show) {
-	os.Remove(filepath.Clean(a.ShowArt(sh.ID)))
+	a.discardLocal(filepath.Clean(a.ShowArt(sh.ID)))
 	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE station_id = ?", sh.ID, sh.StationID)
 	a.DB.Where("station_id = ? AND shows = '[]'", sh.StationID).Delete(&model.PushSub{})
 }

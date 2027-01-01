@@ -1029,6 +1029,7 @@ export interface StorageLocation {
   path: string
   quota_bytes: number
   used_bytes: number
+  bin_bytes: number
   s3_endpoint: string
   s3_region: string
   s3_bucket: string

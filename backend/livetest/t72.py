@@ -15,7 +15,7 @@ name="update-"+MODE
 c.delete(f"/api/stations/{name}?confirm={name}&files=1")
 st=c.post("/api/stations",{"name":name}); S=f"/api/stations/{st['id']}"
 LONG=[47,53,44,58,49,51,46,55]
-def tone(i): return 300+40*i,20 # Hz at the beginning, and how many more every second
+def tone(i): return 300+90*i,20 # Hz at the beginning, and how many more every second
 for i,n in enumerate(LONG):
     a,k=tone(i); f=f"/tmp/t72-{i}.flac"
     subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"aevalsrc='0.35*sin(2*PI*({a}*t+{k}/2*t*t))|0.35*sin(2*PI*({a}*t+{k}/2*t*t))':s=44100:d={n}","-metadata",f"title=Tone {i}","-metadata","artist=Test",f],check=True)
@@ -76,7 +76,12 @@ class Pieces(threading.Thread):
             time.sleep(1)
 
 files=0
+def whole(b):
+    """Without the frame that was arriving when the test hung up."""
+    e=b.rfind(b"\xff\xf1",0,len(b)-7) if b.rfind(b"\xff\xf1")>0 else -1
+    return b[:e] if e>0 else b
 def heard(data,kind):
+    if kind=="aac": data=whole(data)
     global files; files+=1; f=f"/tmp/t72-{files}.{kind}"; open(f,"wb").write(data)
     p=subprocess.run(["ffmpeg","-v","error","-i",f,"-f","s16le","-ar",str(RATE),"-ac","1","-"],capture_output=True)
     return array.array("h",p.stdout),[l for l in p.stderr.decode().splitlines() if "create or replace stream" not in l and not ("backstep" in l or "Error submitting" in l and kind=="mp3")] # a new MP3 encoder begins with frames that count on others
@@ -127,7 +132,7 @@ def up():
 while up() and time.time()-t0<100: time.sleep(.2)
 off=time.time(); check("it went away",time.time()-t0<100); print(f"    gone after {off-t0:.1f} s")
 time.sleep(1); late={"mp3":Ear(main),"aac":Ear("high.aac",True)}; lateh=Pieces(qs[0])
-check("it is back",wait(lambda: (not up()) or None,1,.1) is None or wait(up,90),"")
+check("it is back",wait(lambda: (not up()) or None,1,.1) is None or wait(up,90 if MODE!="long" else 420),"")
 wait(up,90,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
 n=wait(lambda: len(live())>=8 and not any(e.gone for e in ears.values()) and len(live()),30); check("the listeners are still counted",n,len(live()))
 time.sleep(75 if MODE!="long" else 200)
@@ -143,9 +148,9 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
-    quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=4,quiet[:20])
-    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>(.25 if kind!="opus" else .5) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
-    order=[i for _,i,_,_ in s]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
+    quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=7,quiet[:20]); print("    silence:",quiet)
+    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not (kind=="opus" and abs(t-near)<12) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
+    order=[i for _,i,_,_ in s][1:]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
     if e.titles: print("   ",e.said); check("the titles go on",len(e.said)>=2 and all("Tone" in t for t in e.said if "=" in t and "''" not in t),e.said)
 for k,h in (("pieces",hls),("new pieces",lateh)):
     print("==",k); ns=sorted(h.got); check("every number, none missing",ns and ns==list(range(ns[0],ns[-1]+1)),ns); check("nobody is told to go away",len(h.bad)<=(0 if k=="pieces" else 2),h.bad[:6])

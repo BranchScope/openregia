@@ -88,8 +88,13 @@ func LoadConfig() Config {
 }
 
 type App struct {
+	*appState
+	DB *gorm.DB // see With
+}
+
+// appState is all the rest, the same for everybody.
+type appState struct {
 	Cfg   Config
-	DB    *gorm.DB
 	Store *storage.Manager
 	Keys  *keyring // seals the secrets in the database
 
@@ -180,6 +185,9 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("database not reachable: %w", err)
 	}
+	if err := tellChanges(db); err != nil {
+		return nil, nil, err
+	}
 	if s, err := db.DB(); err == nil {
 		s.SetMaxOpenConns(40)
 		s.SetMaxIdleConns(10)
@@ -235,7 +243,7 @@ func Migrate(db *gorm.DB) error {
 			return err
 		}
 	}
-	return nil
+	return keepChanges(db)
 }
 
 func New(cfg Config) (*App, error) {
@@ -252,8 +260,8 @@ func New(cfg Config) (*App, error) {
 	if err := Migrate(db); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
-	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
-		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}
+	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
+		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	if err := a.fillArtists(); err != nil {
@@ -445,6 +453,7 @@ type Settings struct {
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
+	BinDays        int    `json:"bin_days"`     // what was deleted can be put back for this long. 0: it is deleted at once
 	UpdateCheck    bool   `json:"update_check"` // asks GitHub once a day whether a new version is out
 	CacheGB        int    `json:"cache_gb"`     // local copies of each remote storage
 	GeoAuto        bool   `json:"geo_auto"`
@@ -497,7 +506,7 @@ func (a *App) StunServer() string {
 }
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, BinDays: 7, CacheGB: 5,
 		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, Secret: Token(24)}
 }
 
@@ -576,12 +585,19 @@ func (a *App) URL(p string) string { return strings.TrimRight(a.Settings().BaseU
 func (a *App) T(text string, args ...any) string { return i18n.T(a.Settings().Locale, text, args...) }
 
 func (a *App) Audit(user *model.User, op, class, id, target string, station uint, changes map[string]any) {
-	l := &model.AuditLog{Operation: op, Class: i18n.Note(class), TargetID: id, Target: target, StationID: station, Changes: changes}
+	if class != "" {
+		class = i18n.Note(class)
+	}
+	l := &model.AuditLog{Operation: op, Class: class, TargetID: id, Target: target, StationID: station, Changes: changes}
 	if user != nil {
 		l.UserID, l.UserName = user.ID, user.Name
 		if l.UserName == "" {
 			l.UserName = user.Email
 		}
+	}
+	if c := a.change(); c != nil {
+		l.Change, l.Access = c.ID, c.Access
+		c.said.Store(true)
 	}
 	a.DB.Create(l)
 }
@@ -594,7 +610,7 @@ func Attach(cfg Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
+	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	return a, a.loadSettings()

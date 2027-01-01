@@ -230,7 +230,7 @@ func (a *App) removeMedia(ids []uint) {
 			continue
 		}
 		for i := range ms {
-			os.Remove(a.MediaArt(&ms[i]))
+			a.discardLocal(a.MediaArt(&ms[i]))
 			os.Remove(a.waveformPath(&ms[i]))
 		}
 	}
@@ -590,6 +590,7 @@ func (a *App) SaveImage(r io.Reader, dst string, max int) error {
 	if err != nil {
 		return i18n.Err("the_image_cant_be_read_use")
 	}
+	a.discardLocal(dst)
 	return os.Rename(out, dst)
 }
 

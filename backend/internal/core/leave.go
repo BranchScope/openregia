@@ -632,7 +632,7 @@ func (m *leavingMount) cut() {
 	case m.ogg():
 		return
 	case m.heard < 0:
-		at := cmp.Or(m.hub.Until(), m.tape.Place(m.cutAt))
+		at := cmp.Or(m.watch.Till(), m.tape.Place(m.cutAt))
 		for m.first < len(m.frames) && m.frames[m.first].Pos < at-100 {
 			m.first++
 		}

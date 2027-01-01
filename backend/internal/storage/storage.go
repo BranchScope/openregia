@@ -40,6 +40,9 @@ type Driver interface {
 	IsLocal() bool
 }
 
+// BinDir is where what was deleted waits. Nobody finds it by looking through a storage: only who knows the path.
+const BinDir = ".openregia-bin"
+
 var ErrPath = i18n.Err("invalid_path")
 
 // Clean normalizes a path received from outside: it can never leave the root.

@@ -95,7 +95,7 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	var pods, lives []uint
 	a.DB.Model(&model.LiveSession{}).Where("station_id = ?", id).Pluck("id", &lives)
 	for _, l := range lives {
-		_ = os.Remove(a.transcriptPath(l))
+		a.discardLocal(a.transcriptPath(l))
 	}
 	var messages []model.StudioMessage
 	a.DB.Where("station_id = ? AND length > 0", id).Find(&messages)
@@ -120,10 +120,10 @@ func (a *App) DeleteStation(id uint, files bool) error {
 	if a.Settings().MainStationID == id {
 		_ = a.UpdateSettings(func(s *Settings) error { s.MainStationID, s.MainHome = 0, false; return nil })
 	}
-	os.RemoveAll(a.Path("stations", strconv.FormatUint(uint64(id), 10)))
-	os.RemoveAll(a.Path("branding", "pictures", strconv.FormatUint(uint64(id), 10)))
+	a.discardLocal(a.Path("stations", strconv.FormatUint(uint64(id), 10)))
+	a.discardLocal(a.Path("branding", "pictures", strconv.FormatUint(uint64(id), 10)))
 	for _, k := range brandKinds {
-		os.Remove(a.BrandPath(&st, k))
+		a.discardLocal(a.BrandPath(&st, k))
 	}
 	for _, sid := range []uint{st.MediaStorageID, st.RecordingsStorageID, st.PodcastsStorageID} {
 		var used int64

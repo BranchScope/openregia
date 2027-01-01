@@ -370,7 +370,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			return err
 		}
 	}
-	a := &App{Cfg: cfg}
+	a := &App{appState: &appState{Cfg: cfg}}
 	f, err := OpenBackup(cfg, file, who)
 	if err != nil {
 		return err

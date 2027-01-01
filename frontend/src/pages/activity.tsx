@@ -1,0 +1,93 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { Undo2 } from 'lucide-react'
+import { useState } from 'react'
+import { api, qs } from '@/lib/api'
+import { dateTime } from '@/lib/format'
+import { t } from '@/lib/i18n'
+import { putBack } from '@/lib/undo'
+import { Button, Empty, Loading, Page, Pager, Panel, SearchInput, confirm } from '@/ui'
+
+interface Entry {
+  id: number
+  created_at: string
+  user_name: string
+  operation: string
+  class: string
+  target: string
+  changes: Record<string, any> | null
+  change: number
+  can_undo: boolean
+  undone_at: string | null
+}
+const ops: Record<string, string> = { create: t('created_lowercase'), update: t('edited'), edit: t('edited'), delete: t('deleted_lowercase'), action: t('ran'), undo: t('put_back_lowercase') }
+const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes_lowercase') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
+
+export function AuditPage() {
+  return (
+    <Page title={t('activity_log')} intro={t('who_changed_what_and_when')}>
+      <Activity base="/audit" />
+    </Page>
+  )
+}
+
+/** What people did, with the way back. */
+export function Activity({ base }: { base: string }) {
+  const [text, setText] = useState('')
+  const [offset, setOffset] = useState(0)
+  const q = useQuery({ queryKey: ['audit', base, text, offset], placeholderData: keepPreviousData, queryFn: () => api.get<{ total: number; rows: Entry[] }>(`${base}${qs({ q: text, offset, limit: 50 })}`) })
+  const back = async (a: Entry) => {
+    if (await confirm({ title: t('put_this_back_as_it_was'), body: t('what_was_changed_goes_back'), action: t('put_it_back') })) await putBack(a.change)
+  }
+  return (
+    <>
+      <SearchInput className="max-w-sm" value={text} onChange={(v) => (setText(v), setOffset(0))} placeholder={t('person_object_or_type')} />
+      <Panel flush>
+        {!q.data ? (
+          <Loading />
+        ) : !q.data.rows.length ? (
+          <Empty title={t('no_activity')} />
+        ) : (
+          <ul>
+            {q.data.rows.map((a) => {
+              const ch = a.operation === 'undo' ? [] : Object.entries(a.changes ?? {})
+              const line = (
+                <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 py-1">
+                  <span className="num w-44 shrink-0 whitespace-nowrap text-muted">{dateTime(a.created_at)}</span>
+                  <span className="min-w-0 flex-1 basis-56">
+                    <strong>{a.user_name || t('system')}</strong> {ops[a.operation] ?? a.operation} {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
+                    {a.undone_at && <span className="block text-note text-muted">{t('put_back_on_date', { date: dateTime(a.undone_at) })}</span>}
+                  </span>
+                </span>
+              )
+              return (
+                <li key={a.id} className="flex flex-wrap items-start justify-end gap-x-2 border-b border-line/60 px-5 py-1.5 text-sm last:border-0">
+                  {ch.length ? (
+                    <details className="min-w-0 flex-1 basis-72">
+                      <summary className="flex cursor-pointer rounded-ctl hover:bg-brand-soft/40">{line}</summary>
+                      <dl className="grid gap-1 pt-1 pb-3 text-note sm:pl-48">
+                        {ch.map(([k, v]) => (
+                          <div key={k} className="flex flex-wrap gap-x-2">
+                            <dt className="text-muted">{k}:</dt>
+                            <dd className="break-all">{Array.isArray(v) && v.length === 2 ? t('from_show_to_show2', { show: show(v[0]), show2: show(v[1]) }) : show(v)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 basis-72">{line}</div>
+                  )}
+                  {a.can_undo && (
+                    <Button small icon={<Undo2 className="size-4" />} onClick={() => void back(a)}>
+                      {t('put_it_back')}
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {q.data && <Pager total={q.data.total} limit={50} offset={offset} onChange={setOffset} />}
+      </Panel>
+    </>
+  )
+}

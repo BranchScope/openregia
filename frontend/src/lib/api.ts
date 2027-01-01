@@ -12,6 +12,9 @@ export class ApiError extends Error {
 
 type Body = unknown
 
+/** The last thing that was changed and can go back, for the message that says it is done. */
+export const changed = { id: '', at: 0 }
+
 async function request<T>(method: string, path: string, body?: Body, raw?: BodyInit): Promise<T> {
   let res: Response
   try {
@@ -31,6 +34,8 @@ async function request<T>(method: string, path: string, body?: Body, raw?: BodyI
     /* text response */
   }
   if (!res.ok) throw new ApiError(data?.error || t('something_went_wrong'), res.status, data?.code)
+  const id = res.headers.get('X-Change')
+  if (id) Object.assign(changed, { id, at: Date.now() })
   return data as T
 }
 

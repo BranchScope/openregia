@@ -27,6 +27,7 @@ type Ctx struct {
 	Session *model.Session
 	Station *model.Station
 	lang    string
+	change  *core.Change // what they are doing, when it can be put back
 }
 
 type Handler func(c *Ctx) error
@@ -40,6 +41,7 @@ func (c *Ctx) JSON(v any) error {
 	if err != nil {
 		return err
 	}
+	c.mark()
 	_, err = c.W.Write(append(i18n.JSON(c.Lang(), b), '\n'))
 	return err
 }
@@ -116,6 +118,13 @@ func (c *Ctx) Audit(op, class string, id any, target string, changes map[string]
 		st = c.Station.ID
 	}
 	c.App.Audit(c.User, op, class, fmt.Sprint(id), target, st, changes)
+}
+
+// mark tells the page that what it asked for can be put back.
+func (c *Ctx) mark() {
+	if c.change != nil && c.W.Header().Get("X-Change") == "" && c.App.Kept(c.change) {
+		c.W.Header().Set("X-Change", strconv.FormatInt(c.change.ID, 10))
+	}
 }
 
 // CSV writes a file that Excel opens correctly in the reader's language: UTF-8 with BOM, and

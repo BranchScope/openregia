@@ -4,7 +4,8 @@ import type { ButtonHTMLAttributes, ComponentProps, InputHTMLAttributes, ReactEl
 import { createPortal } from 'react-dom'
 import { Link, NavLink } from 'react-router'
 import { locale, t } from '@/lib/i18n'
-import { here } from '@/lib/api'
+import { changed, here } from '@/lib/api'
+import { putBack } from '@/lib/undo'
 import { useScale } from '@/lib/size'
 
 const narrow = matchMedia('(width < 40rem)')
@@ -324,6 +325,7 @@ interface Toast {
   id: number
   text: string
   kind: 'ok' | 'error'
+  change?: string // it can go back
 }
 let toasts: Toast[] = []
 let seq = 0
@@ -335,9 +337,11 @@ const sub = (f: () => void) => {
 }
 export function toast(text: string, kind: Toast['kind'] = 'ok') {
   const id = ++seq
-  toasts = [...toasts.slice(-3), { id, text, kind }]
+  const change = kind === 'ok' && Date.now() - changed.at < 2500 ? changed.id : ''
+  changed.at = 0
+  toasts = [...toasts.slice(-3), { id, text, kind, change }]
   emit()
-  setTimeout(() => drop(id), kind === 'error' ? 8000 : 3500)
+  setTimeout(() => drop(id), kind === 'error' || change ? 8000 : 3500)
 }
 const drop = (id: number) => {
   if (!toasts.some((x) => x.id === id)) return
@@ -387,6 +391,18 @@ export function Overlays() {
         {list.map((toast) => (
           <div key={toast.id} className={cx('flex items-start gap-2 rounded-ctl py-1.5 pr-1.5 pl-4 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
             <span className="min-w-0 flex-1 py-1.5">{toast.text}</span>
+            {toast.change && (
+              <button
+                type="button"
+                className="min-h-8 shrink-0 rounded-ctl px-2.5 font-semibold underline underline-offset-2 hover:bg-white/15"
+                onClick={() => {
+                  drop(toast.id)
+                  void putBack(toast.change!)
+                }}
+              >
+                {t('undo')}
+              </button>
+            )}
             <button type="button" aria-label={t('close')} title={t('close')} className="grid size-8 shrink-0 place-items-center rounded-ctl hover:bg-white/15" onClick={() => drop(toast.id)}>
               <X className="size-4" />
             </button>

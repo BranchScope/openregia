@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -92,6 +93,17 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 		if err := checkWords(w, r); err != nil {
 			s.fail(w, r, err)
 			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && c.User != nil && access != "public" {
+			ctx, change := core.WithChange(r.Context(), access)
+			c.change, c.DB, c.App = change, s.app.DB.WithContext(ctx), s.app.With(context.WithoutCancel(ctx))
+			defer func() {
+				st := uint(0)
+				if c.Station != nil {
+					st = c.Station.ID
+				}
+				s.app.Closed(change, c.User, i18n.Note(summary), st)
+			}()
 		}
 		if err := h(c); err != nil {
 			s.fail(w, r, err)

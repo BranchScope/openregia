@@ -56,6 +56,7 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 		_ = d.Rename(to, from)
 		return err
 	}
+	a.movedFile(storageID, from, to)
 	a.relinkFolders(storageID, moved)
 	a.storageChanged(storageID)
 	return nil
@@ -71,7 +72,7 @@ func (a *App) DeletePath(storageID uint, p string) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(p); err != nil {
+	if err := a.Discard(storageID, d, p); err != nil {
 		return err
 	}
 	var ids []uint

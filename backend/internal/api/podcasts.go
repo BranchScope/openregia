@@ -30,10 +30,10 @@ func podcastArt(c *Ctx, p *model.Podcast) string {
 func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
 	if e.MediaPath != "" { // the file in the music library stays where it is
 		if d, err := c.App.Driver(p.StorageID); err == nil {
-			_ = d.Delete(e.MediaPath)
+			_ = c.App.Discard(p.StorageID, d, e.MediaPath)
 		}
 	}
-	os.Remove(episodeArt(c, e))
+	c.App.DiscardLocal(episodeArt(c, e))
 	c.DB.Delete(e)
 }
 
@@ -101,9 +101,9 @@ var podcasts = resource[model.Podcast]{
 	},
 	after: func(c *Ctx, old, p *model.Podcast) {
 		if p == nil {
-			os.Remove(podcastArt(c, old))
+			c.App.DiscardLocal(podcastArt(c, old))
 			if d, err := c.App.Driver(old.StorageID); err == nil {
-				_ = d.Delete("podcast-" + itoa(old.ID))
+				_ = c.App.Discard(old.StorageID, d, "podcast-"+itoa(old.ID))
 			}
 		} else if p.Source == "playlist" {
 			c.App.SyncPodcast(p)
@@ -242,7 +242,7 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 		return err
 	}
 	if e.MediaPath != "" {
-		_ = d.Delete(e.MediaPath)
+		_ = c.App.Discard(p.StorageID, d, e.MediaPath)
 	}
 	if info.HasArt && e.ArtAt == 0 && audio.ExtractArt(tmp, episodeArt(c, e), info) == nil {
 		e.ArtAt = time.Now().Unix()

@@ -61,7 +61,7 @@ func (a *App) runScheduler() {
 		{60, 2, guard("updates", a.checkUpdates)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
-		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes() })},
+		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes(); a.tendBin(); a.tendChanges() })},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
 	a.autostart()
@@ -218,10 +218,10 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(s.RecordingPath); err != nil {
+	if err := a.Discard(st.RecordingsStorageID, d, s.RecordingPath); err != nil {
 		return err
 	}
-	_ = os.Remove(a.transcriptPath(s.ID)) // the short videos made from it stay
+	a.discardLocal(a.transcriptPath(s.ID)) // the short videos made from it stay
 	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
 }
 
@@ -234,7 +234,7 @@ func (a *App) DeleteShowVideo(st *model.Station, s *model.LiveSession) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(s.VideoPath); err != nil {
+	if err := a.Discard(st.RecordingsStorageID, d, s.VideoPath); err != nil {
 		return err
 	}
 	return a.DB.Model(s).Updates(map[string]any{"video_path": "", "video_size": 0}).Error

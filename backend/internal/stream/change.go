@@ -22,6 +22,7 @@ type Watch struct {
 	Kind string // the content type
 	Head []byte // what comes before the data, in an Ogg stream
 	data []byte
+	till int64 // where in the broadcast the last piece that went out ends, for what is encoded here
 
 	sync, next int // the first frame, and the first one that has not been measured yet
 	cut, done  bool
@@ -34,7 +35,7 @@ func (m *Mount) Watch() *Watch {
 	defer m.mu.Unlock()
 	w := &Watch{m: m, Kind: m.ctype, Head: m.head, over: make(chan struct{})}
 	for _, c := range m.ring {
-		w.data = append(w.data, c.data...)
+		w.data, w.till = append(w.data, c.data...), c.till
 	}
 	if !isOgg(w.Kind) {
 		w.sync = syncOffset(w.data)
@@ -93,10 +94,12 @@ func (w *Watch) add(c *chunk) *chunk {
 	was := len(w.data)
 	w.data = append(w.data, c.data...)
 	if !w.cut {
+		w.till = c.till
 		return c
 	}
 	end := w.edge(was, true)
 	if end < 0 || end > len(w.data) {
+		w.till = c.till
 		return c
 	}
 	w.end(end)
@@ -112,6 +115,9 @@ func (w *Watch) end(at int) {
 	w.data, w.done = w.data[:at], true
 	close(w.over)
 }
+
+// Till is the place of the broadcast up to which the listeners of an address that is encoded here have received it. 0: not known.
+func (w *Watch) Till() int64 { w.m.mu.Lock(); defer w.m.mu.Unlock(); return w.till }
 
 // Cut stops the sound of the address at the end of a frame. It returns all that the listeners received since Watch.
 func (w *Watch) Cut() []byte {

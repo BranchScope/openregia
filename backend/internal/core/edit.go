@@ -108,7 +108,7 @@ func (a *App) edit(l *model.LiveSession, cuts []audio.Cut, set func(string, floa
 		return r.Error
 	}
 	if old != "" {
-		_ = d.Delete(old)
+		_ = a.Discard(st.RecordingsStorageID, d, old)
 	}
 	return nil
 }
@@ -120,7 +120,7 @@ func (a *App) ForgetEdit(st *model.Station, l *model.LiveSession) error {
 		if err != nil {
 			return err
 		}
-		if err := d.Delete(l.EditedPath); err != nil {
+		if err := a.Discard(st.RecordingsStorageID, d, l.EditedPath); err != nil {
 			return err
 		}
 	}

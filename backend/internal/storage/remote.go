@@ -81,7 +81,7 @@ func (s *s3driver) Walk(ctx context.Context, fn func(Info) error) error {
 			return o.Err
 		}
 		rel := s.rel(strings.TrimSuffix(o.Key, "/"))
-		if rel == "" {
+		if rel == "" || Under(rel, BinDir) {
 			continue
 		}
 		isDir := strings.HasSuffix(o.Key, "/")

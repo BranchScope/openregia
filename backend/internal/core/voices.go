@@ -72,7 +72,7 @@ func (a *App) DropVoices(st *model.Station, l *model.LiveSession) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(l.VoicesPath); err != nil {
+	if err := a.Discard(st.RecordingsStorageID, d, l.VoicesPath); err != nil {
 		return err
 	}
 	l.VoicesPath, l.VoicesSize = "", 0

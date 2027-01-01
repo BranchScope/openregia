@@ -59,7 +59,9 @@ func goBack(c *Ctx) error {
 func listStorage(c *Ctx) error {
 	out := []model.StorageLocation{}
 	c.DB.Order("type, id").Find(&out)
+	bin := c.App.BinSize()
 	for i := range out {
+		out[i].BinBytes = bin[out[i].ID]
 		c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", out[i].ID, out[i].ID, out[i].ID).Count(&out[i].Stations)
 		if t := c.App.Transfer(out[i].ID); t != nil {
 			out[i].Transfer = t

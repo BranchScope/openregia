@@ -665,6 +665,6 @@ func (a *App) resumeClips() {
 }
 
 func (a *App) DeleteClip(c *model.Clip) error {
-	_ = os.Remove(a.ClipPath(c.ID))
+	a.discardLocal(a.ClipPath(c.ID))
 	return a.DB.Delete(c).Error
 }

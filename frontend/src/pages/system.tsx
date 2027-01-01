@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, ArrowRightLeft, BookOpen, CircleOff, Copy, Download, MapPin, MoreVertical, Pencil, Plus, RefreshCw, Send, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -7,7 +7,7 @@ import { ApiError, api, qs } from '@/lib/api'
 import { ago, bytes, dateTime, day, dec, fromHhmm, hhmm, int, span } from '@/lib/format'
 import { useMe } from '@/lib/station'
 import type { CustomField, StorageLocation } from '@/lib/types'
-import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Pager, Panel, SearchInput, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
+import { Button, Checkbox, Choice, CopyText, Dialog, Empty, ErrorBox, Field, FilePick, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tag, Textarea, confirm, cx, toast, useAction, useForm } from '@/ui'
 import { KeyPanel, useKeys } from './keys'
 import { Continuous, GoBack } from './moments'
 import { Prometheus, ServerHistory, Warnings, WhoWorks, type Warning, type Work } from './server'
@@ -28,6 +28,7 @@ export interface Settings {
   history_days: number
   listener_days: number
   sync_minutes: number
+  bin_days: number
   cache_gb: number
   geo_auto: boolean
   custom_css: string
@@ -260,6 +261,9 @@ export function SystemPage() {
           <Field label={t('look_for_new_files')} help={t('uploads_from_openregia_and_over_sftp')} className="max-w-64">
             <NumberInput unit="min" {...f.num('sync_minutes')} />
           </Field>
+          <Field label={t('keep_what_is_deleted')} help={t('deleted_files_wait_in_a_bin')} className="max-w-96">
+            <NumberInput unit={t('days_lowercase')} min={0} max={30} {...f.num('bin_days')} />
+          </Field>
           <Field label={t('space_for_the_music_kept_ready')} help={t('for_every_external_storage_the_tracks')} className="max-w-96">
             <NumberInput unit="GB" {...f.num('cache_gb')} />
           </Field>
@@ -289,6 +293,9 @@ export function StoragePage() {
   const mirrorOf = (id: number) => q.data?.find((x) => x.mirror_id === id)
   const remove = async (l: StorageLocation) => {
     if (await confirm({ title: t('delete_the_storage_name', { name: l.name }), body: t('openregia_forgets_about'), action: t('delete'), danger: true })) await run('d', () => api.del(`/storage/${l.id}`).then(again), t('storage_deleted'))
+  }
+  const empty = async (l: StorageLocation) => {
+    if (await confirm({ title: t('empty_the_bin_of_name', { name: l.name }), body: t('size_will_be_gone_for_good', { size: bytes(l.bin_bytes) }), action: t('empty_the_bin'), danger: true })) await run('b', () => api.post(`/storage/${l.id}/bin/empty`).then(again), t('the_bin_is_empty'))
   }
   const erase = async (l: StorageLocation) => {
     if (await confirm({ title: t('delete_name_and_its_files', { name: l.name }), body: t('size_are_freed_on_this_server', { size: bytes(l.used_bytes) }), action: t('delete_the_files_too'), danger: true })) await run('d', () => api.del(`/storage/${l.id}?files=true`).then(again), t('storage_and_files_deleted'))
@@ -333,6 +340,7 @@ export function StoragePage() {
                     {bytes(l.used_bytes)}
                     {l.quota_bytes > 0 && t('of_size', { size: bytes(l.quota_bytes) })}
                   </span>
+                  {l.bin_bytes > 0 && <span className="block text-note text-muted">{t('size_in_the_bin', { size: bytes(l.bin_bytes) })}</span>}
                   {l.quota_bytes > 0 && <Meter value={l.used_bytes} max={l.quota_bytes} label={t('space_used_in_name', { name: l.name })} />}
                 </td>
                 <td className="text-right">
@@ -345,6 +353,7 @@ export function StoragePage() {
                       l.type !== 'backup' && l.stations > 0 && !l.mirror_id && { label: t('keep_a_second_copy'), icon: <Copy />, disabled: !!l.move_to, onClick: () => setCopy({ l, kind: 'mirror' }) },
                       l.mirror_id > 0 && { label: t('update_the_second_copy_now'), icon: <RefreshCw />, disabled: !!l.transfer && !l.transfer.error, onClick: () => void run('c', () => api.post(`/storage/${l.id}/mirror`, { to: l.mirror_id }).then(again), t('copy_started')) },
                       l.mirror_id > 0 && { label: t('stop_keeping_a_second_copy'), icon: <CircleOff />, onClick: () => void run('c', () => api.post(`/storage/${l.id}/mirror`, { to: 0 }).then(again), t('the_files_already_copied_stay_where')) },
+                      l.bin_bytes > 0 && { label: t('empty_the_bin'), icon: <Trash2 />, onClick: () => void empty(l) },
                       { label: t('delete'), icon: <Trash2 />, danger: true, disabled: l.stations > 0 || !!mirrorOf(l.id), onClick: () => void remove(l) },
                       l.adapter === 'local' && !l.stations && !mirrorOf(l.id) && { label: t('delete_the_files_too'), icon: <Trash2 />, danger: true, onClick: () => void erase(l) },
                     ]}
@@ -866,65 +875,3 @@ export function StatusPage() {
   )
 }
 
-interface Audit {
-  id: number
-  created_at: string
-  user_name: string
-  operation: string
-  class: string
-  target: string
-  changes: Record<string, any> | null
-}
-const ops: Record<string, string> = { create: t('created_lowercase'), update: t('edited'), delete: t('deleted_lowercase'), action: t('ran') }
-const show = (v: any): string => (v === null || v === undefined || v === '' ? t('empty') : v === true ? t('yes_lowercase') : v === false ? t('no') : typeof v === 'object' ? JSON.stringify(v).slice(0, 160) : String(v).slice(0, 160))
-export function AuditPage() {
-  const [text, setText] = useState('')
-  const [offset, setOffset] = useState(0)
-  const q = useQuery({ queryKey: ['audit', text, offset], placeholderData: keepPreviousData, queryFn: () => api.get<{ total: number; rows: Audit[] }>(`/audit${qs({ q: text, offset, limit: 50 })}`) })
-  return (
-    <Page title={t('activity_log')} intro={t('who_changed_what_and_when')}>
-      <SearchInput className="max-w-sm" value={text} onChange={(v) => (setText(v), setOffset(0))} placeholder={t('person_object_or_type')} />
-      <Panel flush>
-        {!q.data ? (
-          <Loading />
-        ) : !q.data.rows.length ? (
-          <Empty title={t('no_activity')} />
-        ) : (
-          <ul>
-            {q.data.rows.map((a) => {
-              const ch = Object.entries(a.changes ?? {})
-              const line = (
-                <>
-                  <span className="num w-44 shrink-0 whitespace-nowrap text-muted">{dateTime(a.created_at)}</span>
-                  <span className="min-w-0 flex-1">
-                    <strong>{a.user_name || t('system')}</strong> {ops[a.operation] ?? a.operation} {a.class.charAt(1) === a.class.charAt(1).toUpperCase() ? a.class : a.class.charAt(0).toLowerCase() + a.class.slice(1)} <strong className="font-semibold">{a.target}</strong>
-                  </span>
-                </>
-              )
-              return (
-                <li key={a.id} className="border-b border-line/60 text-sm last:border-0">
-                  {ch.length ? (
-                    <details>
-                      <summary className="flex cursor-pointer flex-wrap gap-x-4 px-5 py-2.5 hover:bg-brand-soft/40">{line}</summary>
-                      <dl className="grid gap-1 px-5 pb-3 text-note sm:pl-46">
-                        {ch.map(([k, v]) => (
-                          <div key={k} className="flex flex-wrap gap-x-2">
-                            <dt className="text-muted">{k}:</dt>
-                            <dd className="break-all">{Array.isArray(v) && v.length === 2 ? t('from_show_to_show2', { show: show(v[0]), show2: show(v[1]) }) : show(v)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </details>
-                  ) : (
-                    <div className="flex flex-wrap gap-x-4 px-5 py-2.5">{line}</div>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {q.data && <Pager total={q.data.total} limit={50} offset={offset} onChange={setOffset} />}
-      </Panel>
-    </Page>
-  )
-}
