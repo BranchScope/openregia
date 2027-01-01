@@ -58,10 +58,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make 
  && rustup target add "$([ "$TARGETARCH" = arm64 ] && echo aarch64 || echo x86_64)-unknown-linux-gnu"
 ARG VERSION
 ENV OPENREGIA_VERSION=${VERSION} CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
-WORKDIR /src
+WORKDIR /src/rust
+COPY apps /src/apps
 COPY rust/Cargo.toml rust/Cargo.lock ./
 COPY rust/crates ./crates
-RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/target \
+RUN --mount=type=cache,target=/usr/local/cargo/registry --mount=type=cache,target=/src/rust/target \
     t="$([ "$TARGETARCH" = arm64 ] && echo aarch64 || echo x86_64)-unknown-linux-gnu" && cargo build --release --locked --target "$t" -p openregia && install -D "target/$t/release/openregia" /out/openregia
 
 # 6. The program for the computers of people, for every system: one compiler makes them all

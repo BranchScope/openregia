@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { clock, date, hour, hourRange, hourTick, timeRange } from '@/lib/format'
+import { app as phone } from '@/lib/phone'
 import { remember, useRadio } from '@/lib/radio'
 import { useNow } from '@/lib/station'
 import { useDark } from '@/lib/theme'
@@ -501,7 +502,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
   )
 }
 
-export function Foot({ b, np, short, djs, home, synthetic }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean }) {
+export function Foot({ app, b, np, short, djs, home, synthetic }: { app?: boolean; b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean }) {
   const link = 'font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = /^https?:\/\//.test(b.privacy.trim())
@@ -509,6 +510,11 @@ export function Foot({ b, np, short, djs, home, synthetic }: { b: Brand; np: Now
   return (
     <footer className="mx-auto grid max-w-6xl gap-4 border-t border-line px-5 pt-8 text-sm @min-[40rem]:px-8">
       <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {app && !phone && (
+          <Link className={link} to={`/${short}/app`}>
+            {t('get_the_app')}
+          </Link>
+        )}
         {np.station.url && (
           <a className={link} href={safe(np.station.url)}>
             {t('website')}

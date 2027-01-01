@@ -101,6 +101,11 @@ impl Texts {
     }
 }
 
+/// The codes of the languages that are there.
+pub fn codes() -> Vec<String> {
+    texts().codes.clone()
+}
+
 /// The available language closest to the requested one.
 pub fn matching(want: &str) -> Option<String> {
     let t = texts();

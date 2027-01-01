@@ -1,0 +1,24 @@
+name: Send the app to Apple
+on: workflow_dispatch
+
+jobs:
+  app:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - env:
+          TEAM: ${{ secrets.TEAM }}
+          KEY_ID: ${{ secrets.KEY_ID }}
+          KEY_ISSUER: ${{ secrets.KEY_ISSUER }}
+          KEY: ${{ secrets.KEY }}
+        run: |
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.p8"
+          who=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$KEY_ISSUER")
+          xcodebuild archive -project Station.xcodeproj -scheme Station -destination 'generic/platform=iOS' -archivePath app.xcarchive DEVELOPMENT_TEAM="$TEAM" "${who[@]}"
+          cat > how.plist <<'END'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string></dict></plist>
+          END
+          xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist how.plist "${who[@]}"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

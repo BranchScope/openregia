@@ -10,3 +10,5 @@ backend/livetest/.pass?*
 backend/livetest/.times
 backend/livetest/.results/
 *.tsbuildinfo
+apps/android/test/*.apk
+apps/made/

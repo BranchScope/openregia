@@ -3,6 +3,7 @@
 
 mod advice;
 mod agent;
+mod apps;
 mod artists;
 mod asked;
 mod auth;
@@ -437,6 +438,8 @@ impl App {
         self.on.store(true, Ordering::Relaxed);
         let me = self.arc();
         tokio::spawn(async move { me.tend_phones().await });
+        let me = self.arc();
+        tokio::spawn(async move { me.refresh_apps().await });
         for e in self.engines() {
             e.run();
             if !playing.contains(&e.id) && e.st().is_enabled && !self.passive() {

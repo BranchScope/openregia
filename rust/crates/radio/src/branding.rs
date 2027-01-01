@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub const BRANDS: [&str; 3] = ["logo", "background", "default_art"];
+pub const BRANDS: [&str; 4] = ["logo", "background", "default_art", "app_icon"];
 
 async fn copy(from: &Path, to: &Path) {
     if !tokio::fs::try_exists(from).await.unwrap_or(false) {
@@ -31,7 +31,7 @@ fn id_of(p: &Path) -> String {
 impl App {
     /// Where the logo, the background and the default cover of a station are.
     pub fn brand_path(&self, st: &Station, kind: &str) -> PathBuf {
-        let ext = if kind == "logo" { "png" } else { "jpg" };
+        let ext = if kind == "logo" || kind == "app_icon" { "png" } else { "jpg" };
         self.path("branding").join(format!("{}-{}-{kind}.{ext}", slug(&st.short_name), st.id))
     }
 

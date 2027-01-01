@@ -273,6 +273,8 @@ fn brand(c: &Ctx) -> Result<(&'static str, u32), Fault> {
             2400
         } else if *k == "logo" {
             600
+        } else if *k == "app_icon" {
+            1024
         } else {
             1200
         },
@@ -297,6 +299,7 @@ async fn set_brand(c: &Ctx, kind: &str, v: String) -> Answer {
     match kind {
         "default_art" => b.default_art = v,
         "background" => b.background = v,
+        "app_icon" => b.app_icon = v,
         _ => b.logo = v,
     }
     c.app.db.update(&mut st, &["branding"]).await?;

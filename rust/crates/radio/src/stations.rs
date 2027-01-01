@@ -195,6 +195,7 @@ impl App {
 
 /// What belongs to a station and goes away with it.
 const OF_A_STATION: &[&str] = &[
+    "station_apps",
     "tv_airings",
     "tv_channels",
     "tv_lists",

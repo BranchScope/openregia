@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A program for the tests: it asks the app of a station what a car asks it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.openregia.drive" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
+    <queries>
+        <intent>
+            <action android:name="android.media.browse.MediaBrowserService" />
+        </intent>
+    </queries>
+    <application android:label="Drive" />
+    <instrumentation android:name=".Drive" android:targetPackage="org.openregia.drive" />
+</manifest>

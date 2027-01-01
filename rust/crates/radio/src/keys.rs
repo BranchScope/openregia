@@ -84,6 +84,7 @@ fn lockable(table: &str) -> Option<(&'static str, &'static str, &'static str)> {
         "bot_accounts" => ("kind", "station_id", "is_enabled = false"),
         "phone_lines" => ("number", "station_id", "is_enabled = false"),
         "gift_doors" => ("''", "station_id", ""),
+        "station_apps" => ("name", "station_id", ""),
         "relays" => ("display_name", "station_id", ""),
         "storage_locations" => ("name", "0", ""),
         "sign_ins" => ("name", "0", "is_enabled = false"),

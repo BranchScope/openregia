@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { later } from '@/lib/later'
+import { app, paint } from '@/lib/phone'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Source } from '@/lib/radio'
@@ -212,6 +213,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     if (!bar) return
     const root = document.documentElement.style // what shows when the page is pulled past its end
     root.setProperty('--c-bg', x.page)
+    paint(getComputedStyle(document.body).backgroundColor)
     return () => void root.removeProperty('--c-bg')
   }, [x, bar])
   useEffect(() => {
@@ -287,6 +289,14 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                     <figcaption className="text-sm text-muted">{np.now.dedication.from ? t('a_dedication_from_name', { name: np.now.dedication.from }) : t('a_dedication')}</figcaption>
                   </figure>
                 )}
+                {app && !app.store && !!pub.app && pub.app > app.version && (
+                  <p className="mb-12 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-panel bg-sunken px-5 py-4">
+                    <span className="flex-1 basis-48 font-semibold">{t('there_is_a_new_version_of_the_app')}</span>
+                    <Link to={`/${short}/app`} className="font-semibold underline underline-offset-4">
+                      {t('get_the_app')}
+                    </Link>
+                  </p>
+                )}
                 {pub.tv && <TvNow short={short} />}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
@@ -303,7 +313,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </div>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} />
+              <Foot app={!!pub.app} b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} />
             </>
           )}
         </div>

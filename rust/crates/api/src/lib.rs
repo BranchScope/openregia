@@ -1,6 +1,7 @@
 //! OpenRegia over HTTP: the API, the pages, and whoever comes to listen or to go live.
 
 mod account;
+mod apps;
 mod auth;
 mod bots;
 mod broadcast;
@@ -299,6 +300,7 @@ impl Server {
             studio::routes,
             clips::routes,
             tv::routes,
+            apps::routes,
             find::routes,
             feeds::routes,
             livevideo::routes,

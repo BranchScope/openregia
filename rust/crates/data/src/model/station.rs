@@ -291,6 +291,8 @@ pub struct Branding {
     pub default_art: String,
     pub background: String,
     pub logo: String,
+    /// The picture of the app. Empty: the logo.
+    pub app_icon: String,
     pub public_css: String,
     pub public_js: String,
     pub tagline: String,

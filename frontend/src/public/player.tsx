@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { clock } from '@/lib/format'
+import { app } from '@/lib/phone'
 import { remember, useRadio } from '@/lib/radio'
 import type { Source } from '@/lib/radio'
 import { useNow } from '@/lib/station'
@@ -236,7 +237,7 @@ const Select = ({ className, ...o }: ComponentProps<'select'>) => (
 const plainSelect = 'min-h-9 rounded-ctl border border-current bg-brand pl-2 font-semibold'
 const mountName = (m: NowPlaying['mounts'][number]) => (/kbps|flac/i.test(m.name) ? m.name : `${m.name}, ${m.format === 'flac' ? 'FLAC' : `${m.bitrate} kbps`}`)
 /** The qualities on offer, the automatic one last. */
-export const qualities = (np: NowPlaying) => [...np.mounts.map((m) => ({ id: `${m.kind}-${m.id}`, name: mountName(m) })), ...(np.hls_url ? [{ id: 'hls', name: np.low_delay ? t('automatic_three_seconds_behind') : t('automatic_for_unstable_networks') }] : [])]
+export const qualities = (np: NowPlaying) => [...np.mounts.map((m) => ({ id: `${m.kind}-${m.id}`, name: mountName(m) })), ...(np.hls_url && (!app || app.apple) ? [{ id: 'hls', name: np.low_delay ? t('automatic_three_seconds_behind') : t('automatic_for_unstable_networks') }] : [])]
 export function Quality({ h, select = plainSelect }: { h: Hero; select?: string }) {
   if (!h.many) return null
   return (

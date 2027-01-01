@@ -4,6 +4,7 @@ import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { first } from '@/lib/first'
+import { app } from '@/lib/phone'
 import { remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
@@ -43,6 +44,8 @@ export interface Pub {
   podcasts: number
   shows: number
   tv?: boolean
+  /** The version of the app of the station, if people can get it. */
+  app?: number | null
   djs: boolean
   synthetic?: boolean
   recommends: boolean
@@ -111,7 +114,7 @@ export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id:
   const [id, setId] = useState(() => remember.read('openregia-quality', ''))
   const list = useMemo(() => {
     const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url) }))
-    if (np?.hls_url) l.push({ id: 'hls', url: here(np.hls_url), hls: true, low: np.low_delay })
+    if (np?.hls_url && (!app || app.apple)) l.push({ id: 'hls', url: here(np.hls_url), hls: true, low: np.low_delay })
     return l
   }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay]) // eslint-disable-line
   return [

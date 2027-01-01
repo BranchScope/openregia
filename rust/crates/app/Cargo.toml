@@ -1,0 +1,18 @@
+[package]
+name = "app"
+description = "Turns the templates of the phone apps into the app of a station, and signs them"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+aws-lc-rs = { version = "1", default-features = false }
+base64.workspace = true
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }
+serde_json.workspace = true
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[lints]
+workspace = true

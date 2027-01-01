@@ -1,0 +1,102 @@
+# The app of a station, on phones: what people do with it on an emulated Android and on a simulated iPhone.
+name: Phone apps
+on:
+  push:
+    branches: [v2]
+    paths: [apps/**, rust/crates/app/**, rust/crates/radio/src/apps.rs, frontend/src/lib/phone.ts, frontend/src/lib/radio.ts, .github/workflows/apps.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+env: { CPUS: 4, MEMORY: 14g, APP_CPUS: 3 }
+
+jobs:
+  template: # the template in the repository is the one that its sources make
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          java() { docker run --rm -v "$PWD/apps:/apps" -v tools:/tools eclipse-temurin:21-jdk bash "/apps/android/$1" /apps/made; }
+          java build.sh && git diff --stat --exit-code -- apps/android
+          mkdir -p apps/made && OMEGA_ARGS="-e APPS=/src/apps/made" bash .github/loud.sh rust/dev.sh sh -c 'cd rust && cargo test -p app'
+          java check.sh
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - run: bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh build && docker build -q -t omega-tool backend/livetest
+      - run: |
+          docker save omega-base omega-carrier omega-tool | zstd -T0 > images.tar.zst
+          docker run --rm -v omega-ci-bin:/b --entrypoint tar omega-base -C /b -c . | zstd -T0 > programs.tar.zst
+          tar -c frontend/dist | zstd > interface.tar.zst
+      - uses: actions/upload-artifact@v7
+        with: { name: phones, path: "*.zst", compression-level: 0, retention-days: 1 }
+
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { level: 26, image: default }
+          - { level: 34, image: google_apis, look: page }
+          - { level: 36, image: google_apis, look: page }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: phones }
+      - run: bash rust/livetest/unpack.sh
+      - run: |
+          docker run --rm -v "$PWD/apps/android:/src" -v tools:/tools eclipse-temurin:21-jdk bash -c 'bash /src/build.sh && bash /src/test/build.sh'
+          bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh start
+          cd rust/livetest/.work/scripts && bash tool.sh t1.py && bash tool.sh t2.py | tail -3
+      - name: A phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          image="system-images;android-${{ matrix.level }};${{ matrix.image }};x86_64"; bin=$ANDROID_HOME/cmdline-tools/latest/bin
+          $bin/sdkmanager --install emulator platform-tools "$image" < /dev/null | tail -3
+          echo no | $bin/avdmanager create avd -n phone -k "$image" -d pixel_6
+          nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'; adb shell input keyevent 82
+      - run: bash .github/loud.sh python3 apps/android/test/phone.py 127.0.0.1:18190 "$(cat rust/livetest/.work/scripts/.pass)" ${{ matrix.look }}
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "phone-${{ matrix.level }}", path: "/tmp/phone.png", retention-days: 7, if-no-files-found: ignore }
+
+  record: # the iPhone simulator lives where the server cannot run: it gets what a real one answered
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: phones }
+      - run: bash rust/livetest/unpack.sh
+      - run: |
+          bash .github/loud.sh bash rust/livetest/run.sh -- ci.sh start
+          (cd rust/livetest/.work/scripts && bash tool.sh t1.py && bash tool.sh t2.py | tail -3)
+          bash .github/loud.sh bash apps/ios/test/record.sh 127.0.0.1:18190 "$(cat rust/livetest/.work/scripts/.pass)" station 8123
+      - uses: actions/upload-artifact@v7
+        with: { name: station, path: station, retention-days: 1 }
+
+  iphone:
+    needs: record
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { name: station, path: station }
+      - run: bash .github/loud.sh bash apps/ios/test/phone.sh station 8123
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: iphone, path: "/tmp/iphone*", retention-days: 7, if-no-files-found: ignore }

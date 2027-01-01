@@ -1,4 +1,4 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share|tv"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share|tv|app"""
 from lib import *
 c=None if sys.argv[1]=="share" else admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
@@ -122,6 +122,40 @@ elif part=="shop": # what others share: run.sh puts SHOP_URL at this container, 
     json.dump(j,open(W+"/index.json","w")); code,r=again(); check("what is written badly is left out",code==200 and len(r)==len(l),[x["id"] for x in r])
     json.dump({"format":2,"items":[]},open(W+"/index.json","w")); code,r=again(); check("a list of the future asks for a newer OpenRegia",code==400 and "newer" in str(r),r)
     web.shutdown(); web.server_close(); code,r=again(); check("without the shop there is a sentence, not a fault",code==400 and "answer" in str(r),(code,r))
+    done()
+elif part=="app": # the app for the phones, with the name and the icon of the station
+    import hashlib,io,re,zipfile,struct,zlib
+    A=S+"/app"; P="/api/public/demo/app"; out=C(); raw=lambda who,p: who.req("GET",p,raw=b"")
+    was=c.get(A)
+    if was["there"]: c.delete(A)
+    d=c.get(A); check("before it is made, it says how it would be",not d["there"] and d["app"]["name"]==c.get(S)["name"][:30] and d["app"]["package"].endswith(".demo") and d["fingerprint"]=="",d)
+    base=c.get("/api/settings")["base_url"]; c.put("/api/settings",{"base_url":""}); c.put(A,{}); check("without an address there is nothing to open",c.status==400,c.status); c.put("/api/settings",{"base_url":f"http://{HOST}:8080"})
+    raw(out,P); check("nobody finds it",out.status==404 and not c.get("/api/public/demo")["app"])
+    for bad in ("radio","Com.Example.radio","com.example.","com.1.x","com.example.a b"): c.put(A,{"package":bad}); check(f"{bad!r} is not an id",c.status==400)
+    c.put(A,{"play_url":"javascript:alert(1)"}); check("a store has an address",c.status==400)
+    d=c.put(A,{"name":"Radio Città & \"Co\"","package":"com.example.radio.demo"}); check("made",c.status==200 and d["there"] and d["app"]["version"]==1 and re.fullmatch("([0-9A-F]{2}:){31}[0-9A-F]{2}",d["fingerprint"]),d)
+    def signer(b): # the certificate in the signature, scheme 2
+        end=b.rindex(b"PK\5\6"); at=struct.unpack("<I",b[end+16:end+20])[0]; assert b[at-16:at]==b"APK Sig Block 42"; size=struct.unpack("<Q",b[at-24:at-16])[0]; p=at-size-8+8; n,i=struct.unpack("<QI",b[p:p+12]); assert i==0x7109871a; v=b[p+12:p+8+n]
+        cut=lambda v: (v[4:4+struct.unpack("<I",v[:4])[0]],v[4+struct.unpack("<I",v[:4])[0]:]); data=cut(cut(cut(v)[0])[0])[0]; return cut(cut(cut(data)[1])[0])[0]
+    def look(b):
+        z=zipfile.ZipFile(io.BytesIO(b)); return z.testzip() is None,z.read("AndroidManifest.xml").decode("utf-16-le","ignore"),json.loads(z.read("assets/station.json")),z
+    a=raw(out,P+"/android.apk"); ok,m,about,z=look(a); check("people download it",out.status==200 and ok and "package-archive" in out.headers.get("Content-Type",""),(out.status,out.headers))
+    check("it has the name and the id",'Radio Città & "Co"' in m and "com.example.radio.demo" in m and "PACKAGE" not in m and "LABEL" not in m); check("it knows its station",about["station"]=="demo" and about["address"]==f"http://{HOST}:8080" and about["texts"]["it"]["stop"]=="Ferma",about["address"])
+    check("its key is the one the page shows",":".join(f"{x:02X}" for x in hashlib.sha256(signer(a)).digest())==d["fingerprint"])
+    icon=z.read("res/mipmap-nodpi-v4/icon.png"); check("with an icon",icon[:4]==b"\x89PNG" and struct.unpack(">II",icon[16:24])==(192,192))
+    o=raw(out,P); check("the page knows how big it is",o["size"]==len(a) and o["version"]==1 and "private_key" not in json.dumps(c.get(A)),o); check("and tells the apps that are out there",c.get("/api/public/demo")["app"]==o["code"])
+    c.put(A,{}); check("saving again changes nothing",raw(out,P)["code"]==o["code"] and raw(out,P+"/android.apk")==a)
+    c.put(A,{"name":"Radio Due"}); n=raw(out,P); b=raw(out,P+"/android.apk"); check("another name is a new version, with the same key",n["version"]==2 and n["code"]>o["code"] and signer(b)==signer(a) and "Radio Due" in look(b)[1],n)
+    row=lambda c: b"\0"+bytes(c)*300; ch=lambda k,v: struct.pack(">I",len(v))+k+v+struct.pack(">I",zlib.crc32(k+v)); png=b"\x89PNG\r\n\x1a\n"+ch(b"IHDR",struct.pack(">IIBBBBB",300,300,8,2,0,0,0))+ch(b"IDAT",zlib.compress(row((20,120,220))*300))+ch(b"IEND",b"")
+    c.req("POST",S+"/branding/app_icon",raw=png); check("an icon of its own",c.status==200,c.status); x=raw(out,P+"/android.apk"); check("goes in the app",look(x)[3].read("res/mipmap-nodpi-v4/icon.png")!=icon and raw(out,P)["version"]==3)
+    for f in ("/android.aab","/iphone.zip"): raw(out,A+f); check("only who manages the station gets "+f[1:],out.status==401,out.status)
+    b=raw(c,A+"/android.aab"); z=zipfile.ZipFile(io.BytesIO(b)); open("/tmp/a.sf","wb").write(z.read("META-INF/STATION.SF")); open("/tmp/a.rsa","wb").write(z.read("META-INF/STATION.RSA"))
+    r=subprocess.run(["openssl","smime","-verify","-inform","DER","-in","/tmp/a.rsa","-content","/tmp/a.sf","-noverify","-out","/dev/null"],capture_output=True,text=True); check("the one for Google Play is signed",c.status==200 and "successful" in r.stderr,r.stderr); check("and has the id",b"com.example.radio.demo" in z.read("base/manifest/AndroidManifest.xml"))
+    z=zipfile.ZipFile(io.BytesIO(raw(c,A+"/iphone.zip"))); p=z.read("Station.xcodeproj/project.pbxproj").decode(); check("the project for the iPhone is whole",'"com.example.radio.demo"' in p and "@ID@" not in p and z.read("App/Assets.xcassets/AppIcon.appiconset/icon.png")[16:24]==struct.pack(">II",1024,1024) and "microfono" not in z.read("App/Info.plist").decode() and len([n for n in z.namelist() if n.endswith(".lproj/InfoPlist.strings")])>10,z.namelist())
+    f=c.get(A)["fingerprint"]; c.put(A,{"package":"com.example.other"}); check("another id is another app, with another key",c.get(A)["fingerprint"] not in ("",f))
+    c.put(A,{"is_enabled":False}); raw(out,P); check("when it is hidden nobody finds it",out.status==404 and not c.get("/api/public/demo")["app"]); raw(out,P+"/android.apk"); check("not even the file",out.status==404)
+    c.put("/api/settings",{"base_url":base})
+    c.delete(S+"/branding/app_icon"); c.delete(A); check("deleted",c.status==200 and not c.get(A)["there"])
     done()
 elif part=="tv": # the TV: videos prepared once, and sent as they are
     import re,uuid,os

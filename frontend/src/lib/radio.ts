@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { here } from './api'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
+import { Phone, app } from './phone'
 
 interface Track {
   url: string
@@ -47,7 +48,12 @@ const write = (k: string, v: string) => {
 
 /** One player for live streams and files. Live streams reconnect by themselves when they drop. */
 class RadioPlayer {
-  private el = new Audio()
+  private phone = app && new Phone((o) => {
+    this.want = true
+    this.from = null
+    this.set({ file: o.live ? null : { url: o.url, title: o.title ?? '', artist: o.artist ?? '', art: o.art ?? '' }, past: false })
+  })
+  private el = (this.phone as unknown as HTMLAudioElement) ?? new Audio()
   private hls: any = null
   private src: Source | null = null
   /** Address of the standby server: used when this one stops answering. */
@@ -60,7 +66,7 @@ class RadioPlayer {
   private quiet = 0
   private chase: Chase | null = null
   private feed: Feed | null = null
-  private native = !canFeed()
+  private native = !canFeed() || !!app
   /** Tells the server which connection this is: see heard. */
   private tag = ''
   /** Where in the past this connection starts from, in milliseconds. */
@@ -92,7 +98,7 @@ class RadioPlayer {
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
     setInterval(() => this.watch(), 2000)
     setInterval(() => this.s.state === 'on' && this.chase?.tick(), 500)
-    const ms = navigator.mediaSession
+    const ms = this.phone ? undefined : navigator.mediaSession
     if (ms) {
       ms.setActionHandler('play', () => (this.s.file ? this.resume() : this.src && this.play(this.src)))
       ms.setActionHandler('pause', () => (this.s.file ? this.el.pause() : this.stop()))
@@ -134,6 +140,7 @@ class RadioPlayer {
     this.subs.forEach((f) => f())
   }
   private watch() {
+    if (this.phone) return // it looks after itself, also when this page is asleep
     if (this.s.sleepAt && Date.now() > this.s.sleepAt) return this.fade()
     if (!this.want || this.s.file || this.s.state === 'retry') return
     const time = this.el.currentTime
@@ -177,7 +184,7 @@ class RadioPlayer {
     }
     // Chrome plays these lists by itself too, but not in bits: only Apple's devices do.
     const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !(s.low && 'MediaSource' in window && !('getStartDate' in this.el))
-    if (s.hls && !alone) {
+    if (s.hls && !alone && !this.phone) {
       const { default: Hls } = await import('hls.js/light')
       if (this.src !== s || !this.want) return
       const h = new Hls(s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
@@ -200,6 +207,7 @@ class RadioPlayer {
     this.start()
   }
   private start() {
+    if (this.phone) this.phone.standby = this.standby
     this.el.play().catch((e) => {
       if (e.name !== 'NotAllowedError') return
       this.want = false
@@ -258,6 +266,7 @@ class RadioPlayer {
   }
   sleep(min: number) {
     this.set({ sleepAt: min ? Date.now() + min * 60_000 : null })
+    this.phone?.sleep(this.s.sleepAt)
   }
   private fade() {
     const v = this.s.volume
@@ -273,7 +282,8 @@ class RadioPlayer {
   }
   /** Title and cover on the lock screen and in the car. */
   info(info: Omit<Track, 'url'>) {
-    if (!navigator.mediaSession || typeof MediaMetadata === 'undefined') return
+    if (this.phone) this.phone.about = { title: info.title, artist: info.artist, art: info.art }
+    if (this.phone || !navigator.mediaSession || typeof MediaMetadata === 'undefined') return
     navigator.mediaSession.metadata = new MediaMetadata({ title: info.title, artist: info.artist, artwork: info.art ? [{ src: new URL(here(info.art), location.href).href }] : [] })
   }
 }

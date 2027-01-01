@@ -79,6 +79,7 @@ export interface Branding {
   default_art: string
   background: string
   logo: string
+  app_icon?: string
   public_css: string
   public_js: string
   tagline: string

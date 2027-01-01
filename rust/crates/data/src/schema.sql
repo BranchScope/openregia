@@ -973,6 +973,22 @@ CREATE TABLE track_lyrics (
     checked_at timestamp with time zone,
     PRIMARY KEY (media_id)
 );
+CREATE TABLE station_apps (
+    id bigserial,
+    station_id bigint,
+    is_enabled boolean,
+    name text,
+    package text,
+    color text,
+    play_url text,
+    apple_url text,
+    version bigint,
+    code bigint,
+    made text,
+    private_key text,
+    certificate text,
+    PRIMARY KEY (id)
+);
 CREATE TABLE tv_airings (
     id bigserial,
     station_id bigint,
