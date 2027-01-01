@@ -58,6 +58,7 @@ func (a *App) runScheduler() {
 		{10, 0, guard("podcast", a.SyncPodcasts)},
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
+		{10, 8, guard("doubles", a.resumeDoubles)},
 		{60, 2, guard("updates", a.checkUpdates)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
@@ -70,6 +71,7 @@ func (a *App) runScheduler() {
 	if !a.Passive() {
 		a.resumeMoves()
 		a.resumeClips()
+		go a.resumeDoubles()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()

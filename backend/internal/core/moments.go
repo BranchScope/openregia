@@ -54,8 +54,8 @@ const (
 	momentsBatch = 2000
 )
 
-// notCopied are the tables whose changes do not leave: how the computer is doing, and who is signed in. The daily copy has them.
-var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens"}
+// notCopied are the tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
+var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds"}
 
 // Moments is the continuous backup of this server.
 type Moments struct {

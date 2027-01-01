@@ -247,6 +247,7 @@ func New(app *core.App) *Server {
 	s.clipRoutes()
 	s.djRoutes()
 	s.mediaRoutes()
+	s.doubleRoutes()
 	s.playlistRoutes()
 	s.clockRoutes()
 	s.rundownRoutes()

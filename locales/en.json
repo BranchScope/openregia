@@ -536,7 +536,65 @@
     "fade_out": "Fade out",
     "measured_loudness_lufs": "Measured: {loudness} LUFS",
     "search_by_title_artist_or_album": "Search by title, artist or album",
-    "no_tracks_found_sentence": "No tracks found."
+    "no_tracks_found_sentence": "No tracks found.",
+    "doubles": "Doubles",
+    "find_doubles": "Find the doubles by their sound",
+    "find_doubles_help": "These tracks have the same title and artist. Doubles recognizes the same recording from its sound, even under other names.",
+    "doubles_intro": "The same recording more than once in the library, even under different names. Choose the copy that stays: it takes the place of the others in playlists, requests and statistics.",
+    "doubles_how": "OpenRegia listens to every track once, in the background, and then tells you which ones are the same recording. Nothing is deleted until you say so.",
+    "look_for_doubles": "Look for doubles",
+    "listening_to_the_library": "{done} tracks of {total} listened to.",
+    "about_time_to_go": "About {time} to go.",
+    "doubles_in_the_background": "One track at a time, when the server has nothing better to do. You can close this page: if the server restarts, it goes on from here.",
+    "n_tracks_not_listened_to": {
+      "one": "{n} track hasn't been listened to yet.",
+      "other": "{n} tracks haven't been listened to yet."
+    },
+    "n_tracks_listened_to": {
+      "one": "The only track there is has been listened to.",
+      "other": "All {n} tracks have been listened to."
+    },
+    "listen_to_new_tracks_too": "Listen to the new tracks too",
+    "listen_to_new_tracks_help": "Within ten minutes of a track arriving you find here whether you already had it.",
+    "same_recording": "Same recording",
+    "similar_not_the_same": "Similar, not the same",
+    "set_apart": "Set apart",
+    "similar_explained": "Two versions of a song: an edit, a longer one, one with a word covered. They are here only to listen to.",
+    "n_recordings_take": {
+      "one": "{n} recording has other copies, which take {size}",
+      "other": "{n} recordings have other copies, which take {size}"
+    },
+    "no_doubles": "Nothing to show",
+    "nobody_has_looked_yet": "Press Look for doubles to start.",
+    "nothing_set_apart": "You haven't set any tracks apart",
+    "suggested": "Suggested",
+    "was_saved_at": "Sounds like {kbps} kbit/s",
+    "was_saved_at_help": "There is no sound above {khz} kHz, while another copy has it: this file was made from a worse one.",
+    "lacks_seconds": "{n} s of music missing",
+    "keep_this_copy": "Keep {file}",
+    "names_say_versions": "The names talk about different versions, such as live or remix. Listen to them before choosing.",
+    "it_will_be_called": "It will be called {name}, as in the other copy.",
+    "delete_n_files": {
+      "one": "Delete {n} file?",
+      "other": "Delete {n} files?"
+    },
+    "keep_explained": "{file} stays, and takes the place of the other copies in playlists, requests, votes and statistics. It gets the details and the cue points it doesn't have. The other files are deleted.",
+    "keep_all_explained": "For each recording on this page the copy you see chosen stays, and takes the place of the others everywhere. The other files are deleted. Groups whose names talk about different versions are left alone.",
+    "keep_and_delete": "Keep and delete",
+    "keep_and_delete_others": {
+      "one": "Keep the chosen one, delete the other",
+      "other": "Keep the chosen one, delete the other {n}"
+    },
+    "they_are_not_the_same": "They are not the same",
+    "this_one_is_not_the_same": "This one is not the same",
+    "compare_them_again": "Put them back together",
+    "they_differ_from": "They begin to differ at {time}.",
+    "remembered": "Remembered",
+    "keep_all_intro": "Done listening? You can keep the chosen copy of all the recordings on this page at once.",
+    "keep_for_n": {
+      "one": "Keep the chosen copy of {n} recording",
+      "other": "Keep the chosen copies of {n} recordings"
+    }
   },
   "my_account": {
     "my_profile": "My profile",
@@ -2309,7 +2367,8 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "Confirm the SFTP server's fingerprint: {fingerprint}",
     "the_storage_path_is_missing": "The storage path is missing",
     "unknown_storage_type_type": "Unknown storage type: {type}",
-    "the_station_isnt_broadcasting": "The station isn't broadcasting"
+    "the_station_isnt_broadcasting": "The station isn't broadcasting",
+    "these_tracks_changed_reload": "These tracks have changed in the meantime: reload the page and choose again."
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -2475,7 +2534,11 @@
     "try_everything": "Try the sound, the address, the ports, the platforms and the server",
     "poster_of_a_show": "Picture that announces a show: ?shape=square, story or wide",
     "show_a_comment_in_the_video": "Show a comment in the live video for a few seconds",
-    "where_the_pieces_of_the_live_video_are": "Where the pieces of the live video are"
+    "where_the_pieces_of_the_live_video_are": "Where the pieces of the live video are",
+    "the_same_recordings_in_the_library": "The same recordings in the library: kind is same, similar or apart",
+    "look_for_the_same_recordings": "Look for the same recordings: mode is once, always or empty to stop",
+    "keep_one_copy_of_a_recording": "Keep one copy of a recording and delete the others",
+    "say_that_two_tracks_are_not_the_same": "Say that two tracks are not the same recording"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

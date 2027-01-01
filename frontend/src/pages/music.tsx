@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, ArrowDown, ArrowUp, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
+import { Search, ArrowDown, ArrowUp, CopyCheck, Folder, FolderInput, FolderPlus, HardDrive, ListMusic, ListPlus, MoreVertical, Music, Pause, Pencil, Play, RefreshCw, Tags, Trash2, Upload, Wand2, X, Download, FileUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { bytes, clock, date, songLabel, span } from '@/lib/format'
@@ -37,6 +37,7 @@ export function MusicPage() {
   const s = useStation()
   const qc = useQueryClient()
   const [sp, setSp] = useSearchParams()
+  const open = useNavigate()
   const p = { dir: sp.get('dir') ?? '', q: sp.get('q') ?? '', filter: sp.get('filter') ?? '', playlist: sp.get('playlist') ?? '', sort: sp.get('sort') ?? '', desc: sp.get('desc') ?? '', offset: Number(sp.get('offset') ?? 0) }
   const go = (o: Record<string, string | number>) => {
     const n = new URLSearchParams(sp)
@@ -121,6 +122,7 @@ export function MusicPage() {
                         toast(t('found_found_files_added_new_removed', { found: r.found, added: r.added, removed: r.removed, updated: r.updated }))
                       }),
                   },
+                  { label: t('find_doubles'), icon: <CopyCheck />, onClick: () => void open(s.link('music/doubles')) },
                   { label: t('upload_over_sftp'), icon: <HardDrive />, onClick: () => setModal('sftp') },
                   { label: t('export_track_details_csv'), icon: <Download />, onClick: () => (location.href = `/api${s.base}/media/export`) },
                   { label: t('import_track_details_csv'), icon: <FileUp />, onClick: () => setModal('csv') },
@@ -156,6 +158,7 @@ export function MusicPage() {
           )}
         </div>
         {!bad && (p.dir || !flat) && <Crumbs dir={p.dir} go={(d) => go({ dir: d })} />}
+        {p.filter === 'duplicates' && can && <Notice action={<LinkButton small to={s.link('music/doubles')}>{t('find_doubles')}</LinkButton>}>{t('find_doubles_help')}</Notice>}
         {!!b?.pending && !bad && <Notice>{plural(b.pending, 'measuring_volume_and_silence_of_n')}</Notice>}
         {list.error && <ErrorBox error={list.error} retry={list.refetch} />}
         {bad ? (

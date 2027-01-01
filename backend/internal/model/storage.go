@@ -40,5 +40,6 @@ type StorageLocation struct {
 	MirrorID    uint       `json:"mirror_id"` // second copy, used when this storage does not respond
 	MirrorAt    *time.Time `json:"mirror_at"`
 	MirrorError string     `json:"mirror_error"`
+	Doubles     string     `json:"-"`                           // look for the same recordings: once, always. Empty: no
 	Transfer    any        `gorm:"-" json:"transfer,omitempty"` // progress of a copy under way
 }

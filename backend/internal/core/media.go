@@ -232,6 +232,7 @@ func (a *App) removeMedia(ids []uint) {
 		for i := range ms {
 			os.Remove(a.MediaArt(&ms[i]))
 			os.Remove(a.waveformPath(&ms[i]))
+			os.Remove(a.printPath(&ms[i]))
 		}
 	}
 }
@@ -315,6 +316,7 @@ func (a *App) ImportFile(storageID uint, p string) (*model.Media, error) {
 	if m.Size != info.Size || m.Length != pr.Duration {
 		m.Analyzed, m.Measured, m.BPM, m.Key, m.Beats = false, false, 0, "", model.MediaBeats{}
 		os.Remove(a.waveformPath(&m))
+		a.forgetSound(&m)
 	}
 	m.Length, m.Size, m.Mtime, m.SongID = pr.Duration, info.Size, info.Mtime, SongID(m.Artist, m.Title)
 	m.HasVideo = pr.HasVideo
