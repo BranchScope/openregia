@@ -17,6 +17,7 @@ mod ctx;
 mod details;
 mod djs;
 mod doubles;
+mod ear;
 mod events;
 mod extensions;
 mod feeds;
@@ -308,6 +309,7 @@ impl Server {
             xray::routes,
             details::routes,
             auditions::routes,
+            ear::routes,
             jingles::routes,
             programming::routes,
             singing::routes,

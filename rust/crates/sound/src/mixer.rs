@@ -20,6 +20,9 @@ pub struct Settings {
     /// Of overlap between two tracks, in seconds.
     pub seconds: f64,
     pub processing: Processing,
+    /// The sound before the processing is needed too: some addresses have a sound of their own.
+    #[serde(default)]
+    pub untouched: bool,
     /// Seconds of silence before the alarm. 0: no alarm.
     pub silence: f64,
     /// A list of files for when nobody says what comes next.
@@ -40,7 +43,15 @@ pub enum Crossfade {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { crossfade: Crossfade::Normal, seconds: 3.0, processing: Processing::None, silence: 0.0, emergency: String::new(), courtesy: String::new() }
+        Settings {
+            crossfade: Crossfade::Normal,
+            seconds: 3.0,
+            processing: Processing::None,
+            untouched: false,
+            silence: 0.0,
+            emergency: String::new(),
+            courtesy: String::new(),
+        }
     }
 }
 
@@ -438,6 +449,7 @@ pub struct Engine {
     chain: Chain,
     silence: Option<Silence>,
     spare: Vec<Frame>,
+    untouched: Vec<Frame>,
 }
 
 impl Engine {
@@ -464,14 +476,18 @@ impl Engine {
             emergency: None,
             missing: 0,
             spare: Vec::new(),
+            untouched: Vec::new(),
         }
+    }
+
+    /// The last samples before the processing, when somebody needs them.
+    pub fn untouched(&self) -> Option<&[Frame]> {
+        self.settings.untouched.then_some(&self.untouched)
     }
 
     /// Changes what has changed, and nothing else: the sound goes on.
     pub fn apply(&mut self, s: Settings) {
-        if s.processing != self.settings.processing {
-            self.chain = Chain::new(&s.processing);
-        }
+        self.chain.set(&s.processing);
         if s.silence != self.settings.silence {
             self.silence = (s.silence > 0.0).then(|| Silence::new(s.silence));
         }
@@ -611,6 +627,10 @@ impl Engine {
             if !fade.over() {
                 self.gone = Some((old, fade));
             }
+        }
+        if self.settings.untouched {
+            self.untouched.clear();
+            self.untouched.extend_from_slice(out);
         }
         self.chain.apply(out);
         if let Some(on) = self.silence.as_mut().and_then(|s| s.hear(out)) {

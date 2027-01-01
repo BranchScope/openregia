@@ -2,7 +2,8 @@
 
 use crate::ads::Ad;
 use crate::frame::{Frame, frame};
-use crate::master::{Block, Master, Shown};
+use crate::master::{Block, Shown};
+use crate::tone::Ears;
 use sound::encode::{Codec, Encoder, Piece, encoder};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -67,20 +68,20 @@ impl Marks {
 }
 
 /// Encodes frame by frame. It wakes up when the broadcast gets to a multiple of `step`, so what ends there leaves at once. It goes on until `each` answers no, or `stop` is true.
-pub fn pour(master: &Master, codec: Codec, kbps: u32, from: i64, step: i64, stop: &AtomicBool, each: &mut dyn FnMut(&[u8], Place) -> bool) -> Result<(), String> {
+pub fn pour(ears: &mut Ears, codec: Codec, kbps: u32, from: i64, step: i64, stop: &AtomicBool, each: &mut dyn FnMut(&[u8], Place) -> bool) -> Result<(), String> {
     let mut e = encoder(codec, kbps)?;
     // The frames begin exactly at `from`, and at every frame before and after it.
     let mut next = (from - lead(codec)).max(0);
     let mut marks = Marks::default();
     let (mut out, mut data) = (vec![], Vec::with_capacity(8192));
     while !stop.load(Ordering::Relaxed) {
-        let blocks = master.read_ahead(next, (next / step + 1) * step, Duration::from_secs(2));
+        let blocks = ears.master.read_ahead(next, (next / step + 1) * step, Duration::from_secs(2));
         let Some(last) = blocks.last() else { continue };
         for b in &blocks {
             let skip = (next - b.from).clamp(0, b.pcm.len() as i64) as usize;
             marks.fed(b, b.pcm.len() - skip);
             next = b.till();
-            e.encode(&b.pcm[skip..], &mut out)?;
+            e.encode(&ears.hear(b)[skip..], &mut out)?;
         }
         e.settle(&mut out);
         debug_assert_eq!(next, last.till());
@@ -106,7 +107,7 @@ pub fn pour(master: &Master, codec: Codec, kbps: u32, from: i64, step: i64, stop
 
 /// The same for what carries its titles inside: it starts from now, and every title begins a new stream.
 pub fn pour_ogg(
-    master: &Master,
+    ears: &mut Ears,
     mut e: Box<dyn Encoder>,
     from: i64,
     step: i64,
@@ -118,14 +119,14 @@ pub fn pour_ogg(
     let mut shown: Option<Arc<Shown>> = None;
     let mut out = vec![];
     while !stop.load(Ordering::Relaxed) {
-        for b in master.read_ahead(next, next + step, Duration::from_secs(2)) {
+        for b in ears.master.read_ahead(next, next + step, Duration::from_secs(2)) {
             if titles && shown.as_ref() != Some(&b.shown) {
                 e.title(&b.shown.names, &mut out)?;
                 shown = Some(b.shown.clone());
             }
             let skip = (next - b.from).clamp(0, b.pcm.len() as i64) as usize;
             next = b.till();
-            e.encode(&b.pcm[skip..], &mut out)?;
+            e.encode(&ears.hear(&b)[skip..], &mut out)?;
             for p in out.drain(..) {
                 let place = Place { from: done, samples: if p.head { 0 } else { next - done }, at: b.at, shown: b.shown.clone(), ad: None };
                 if !p.head {

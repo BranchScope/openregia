@@ -30,11 +30,14 @@ struct Frames {
 /// A quality of the ad, for each area. None: that of everybody.
 type Sounds = Arc<Vec<Option<Frames>>>;
 
+/// A way of encoding, and which address has a sound of its own. Empty: that of the station.
+pub type Encoded = (Codec, u32, String);
+
 pub struct Ad {
     pub id: i64,
     long: i64,
     areas: Vec<Area>,
-    sounds: HashMap<(Codec, u32), Sounds>,
+    sounds: HashMap<Encoded, Sounds>,
     /// The places of the broadcast where the others go on air, and where they end. 0: not known yet.
     from: AtomicI64,
     till: AtomicI64,
@@ -46,9 +49,9 @@ impl Ad {
         let mut sounds = HashMap::<_, Vec<Option<Frames>>>::new();
         let many = w.versions.len();
         for (i, v) in w.versions.iter().enumerate() {
-            for (codec, kbps, file) in &v.sounds {
+            for (codec, kbps, own, file) in &v.sounds {
                 let f = Frames::new(std::fs::read(file)?, w.long + LATEST + QUIET + TAIL);
-                sounds.entry((*codec, *kbps)).or_insert_with(|| (0..many).map(|_| None).collect())[i] = f;
+                sounds.entry((*codec, *kbps, own.clone())).or_insert_with(|| (0..many).map(|_| None).collect())[i] = f;
             }
         }
         Ok(Ad {
@@ -109,9 +112,9 @@ pub struct Stretch {
 
 impl Stretch {
     /// The frame that begins in a place.
-    pub fn new(ad: Arc<Ad>, codec: Codec, kbps: u32, place: i64, samples: i64) -> Stretch {
+    pub fn new(ad: Arc<Ad>, how: Encoded, place: i64, samples: i64) -> Stretch {
         let first = ((place - ad.from.load(Ordering::Acquire)).max(0) / samples) as usize;
-        Stretch { sounds: ad.sounds.get(&(codec, kbps)).cloned(), ad, first, frames: 1 }
+        Stretch { sounds: ad.sounds.get(&how).cloned(), ad, first, frames: 1 }
     }
 
     /// One more.
@@ -211,7 +214,7 @@ mod tests {
         let file = dir.join("one");
         std::fs::write(&file, frames("abcdefgh.")).unwrap();
         let area = Area { countries: vec!["FR".into()], ..Default::default() };
-        let sounds = vec![(Codec::Aac, 96, file.to_string_lossy().into_owned())];
+        let sounds = vec![(Codec::Aac, 96, String::new(), file.to_string_lossy().into_owned())];
         let long = 10 * BLOCK as i64;
         let ad = Arc::new(Ad::read(wire::Ad { id: 7, long, versions: vec![wire::Version { area, sounds }] }).unwrap());
         let (fr, it) = (Spot { country: "FR".into(), ..Default::default() }, Spot { country: "IT".into(), ..Default::default() });
@@ -237,13 +240,13 @@ mod tests {
         }
         assert_eq!(ad.till.load(Ordering::Relaxed), 1000 + 13 * BLOCK as i64 + long + TAIL);
 
-        let mut s = Stretch::new(ad.clone(), Codec::Aac, 96, from + 2 * 1024 + 10, 1024);
+        let mut s = Stretch::new(ad.clone(), (Codec::Aac, 96, String::new()), from + 2 * 1024 + 10, 1024);
         s.grow();
         s.grow();
         assert_eq!(said(s.of(Some(0)).unwrap()), "cde");
         assert!(s.of(None).is_none());
-        assert!(Stretch::new(ad.clone(), Codec::Mp3, 128, from, 1152).of(Some(0)).is_none());
-        assert_eq!(said(Stretch::new(ad.clone(), Codec::Aac, 96, from + 30 * 1024, 1024).of(Some(0)).unwrap()), ".");
+        assert!(Stretch::new(ad.clone(), (Codec::Mp3, 128, String::new()), from, 1152).of(Some(0)).is_none());
+        assert_eq!(said(Stretch::new(ad.clone(), (Codec::Aac, 96, String::new()), from + 30 * 1024, 1024).of(Some(0)).unwrap()), ".");
 
         t.next(None, from + 5000); // it was skipped
         assert!(ad.covers(from + 4999) && !ad.covers(from + 5000) && !t.on());

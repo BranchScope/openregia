@@ -196,7 +196,7 @@ impl Leaving<'_> {
             while let Some((_, e)) = self.later.pop_front_if(|e| e.0 <= b.from) {
                 self.st.event(e, 0);
             }
-            self.st.master.push(b.pcm, &b.shown, b.ad);
+            self.st.master.push(b.pcm, b.raw, &b.shown, b.ad);
             self.clock.gave(BLOCK);
             let place = self.st.master.place();
             self.mounts.iter().for_each(|m| m.release(place));
@@ -237,7 +237,7 @@ impl Leaving<'_> {
                 let _ = self.ads.hear(&pcm, here);
             }
         }
-        self.tape.push(&pcm, self.shown.clone(), self.ads.ad())?;
+        self.tape.push(&pcm, self.engine.untouched(), self.shown.clone(), self.ads.ad())?;
         let (place, last) = (here + BLOCK as i64, self.tape.turns().last().copied());
         let Some((id, offset)) = self.engine.alone() else { return Ok(()) };
         if self.songs.last().is_some_and(|s| s.0 == id) {
@@ -469,6 +469,10 @@ impl Station {
         let when = |place: i64| r.at + (place - r.opens) * 1000 / RATE as i64;
         let place_now = || r.opens + (Time::now().millis() - r.at) * RATE as i64 / 1000;
         let file = std::fs::File::open(&r.file).inspect_err(|e| tracing::warn!(err = %e, "the sound left before the update is not there")).ok();
+        // The sound before the station changed it goes with it, when it is of the same moment.
+        let size = |f: &std::fs::File| f.metadata().map_or(0, |m| m.len());
+        let raw = std::fs::File::open(tape::untouched(std::path::Path::new(&r.file))).ok();
+        let raw = raw.filter(|f| file.as_ref().is_some_and(|p| size(f) == size(p) * 2));
         if r.turn == 0 {
             self.hurry();
         }
@@ -503,11 +507,12 @@ impl Station {
                 self.hurry(); // it is over, and the station is not ready yet
                 vec![[0; 2]; n]
             });
+            let raw = raw.as_ref().and_then(|f| tape::read_raw(f, place - r.opens, n).ok());
             if clock.left() > Duration::ZERO {
                 clock.wait();
             }
             place += n as i64;
-            self.master.push_late(pcm, &shown, None, when(place));
+            self.master.push_late(pcm, raw, &shown, None, when(place));
             clock.due += Duration::from_secs_f64(n as f64 / RATE as f64);
             if self.engine.lock().unwrap().is_none() {
                 return None; // the station was turned off

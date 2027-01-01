@@ -141,7 +141,7 @@ impl Control {
 }
 
 fn config(p: &Process) -> Config {
-    let mount = |name: &str, codec, kbps, sleeps| Mount { name: name.into(), codec, kbps, sleeps, from: None };
+    let mount = |name: &str, codec, kbps, sleeps| Mount { name: name.into(), codec, kbps, sleeps, from: None, own: name.into(), tone: Default::default() };
     let mut c = Config { station: 1, name: "Test".into(), reserve: 2.0, live_reserve: 1.0, ..Default::default() };
     c.sound.seconds = 1.0;
     c.mounts = vec![
@@ -151,7 +151,7 @@ fn config(p: &Process) -> Config {
         mount("flac", Codec::Flac, 0, true),
         mount("ogg", Codec::Ogg, 128, true),
     ];
-    c.hls = Some(Hls { seconds: 2.0, list: 5, low: true, sleeps: true, qualities: vec![("hi".into(), 128), ("lo".into(), 48)] });
+    c.hls = Some(Hls { seconds: 2.0, list: 5, low: true, sleeps: true, qualities: vec![("hi".into(), 128), ("lo".into(), 48)], tone: Default::default() });
     c.past = Some(Past { mount: "radio.mp3".into(), seconds: 60.0, folder: p.folder.join("past").display().to_string() });
     c
 }

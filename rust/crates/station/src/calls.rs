@@ -3,6 +3,7 @@
 use crate::Station;
 use crate::mount::thread;
 use crate::pour::pour_ogg;
+use crate::tone::Ears;
 use sound::encode::Opus;
 use sound::frames;
 use std::collections::VecDeque;
@@ -73,7 +74,7 @@ impl Calls {
         let from = st.master.place() - frames(RESERVE) as i64;
         let stop = AtomicBool::new(false);
         let result = Opus::for_calls(sound::RATE).and_then(|e| {
-            pour_ogg(&st.master, Box::new(e), from, 1, false, &stop, &mut |p, _| {
+            pour_ogg(&mut Ears::of_station(&st.master), Box::new(e), from, 1, false, &stop, &mut |p, _| {
                 let mut s = self.state.lock().unwrap();
                 if s.turn != turn || s.users == 0 && s.left.is_some_and(|l| l.elapsed() > REST) {
                     return false;

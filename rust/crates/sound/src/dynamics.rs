@@ -1,5 +1,6 @@
 //! What makes a station sound the same from a track to another: automatic volume, compressor, limiter, Stereo Tool.
 
+use crate::ear::{ByEar, Ear};
 use crate::{Frame, RATE, from_db, power};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
@@ -13,6 +14,7 @@ pub enum Processing {
     Soft,
     Radio,
     Voice,
+    Ear(Ear),
     StereoTool {
         library: String,
         key: String,
@@ -20,17 +22,38 @@ pub enum Processing {
     },
 }
 
-pub struct Chain(Vec<Box<dyn Effect>>);
+pub struct Chain {
+    how: Processing,
+    effects: Effects,
+    /// What is going away, and how many samples it still has.
+    old: Option<(Effects, usize)>,
+    spare: Vec<Frame>,
+}
 
-trait Effect: Send {
+type Effects = Vec<Box<dyn Effect>>;
+
+/// Samples in which a sound takes the place of another.
+const JOIN: usize = RATE / 20;
+
+pub(crate) trait Effect: Send {
     fn apply(&mut self, sound: &mut [Frame]);
+
+    /// Takes other numbers without beginning again. No: it cannot.
+    fn tune(&mut self, _e: &Ear) -> bool {
+        false
+    }
 }
 
 impl Chain {
     pub fn new(p: &Processing) -> Chain {
+        Chain { how: p.clone(), effects: Chain::made_of(p), old: None, spare: vec![] }
+    }
+
+    fn made_of(p: &Processing) -> Effects {
         let agc = |target, up, down, low, high| Box::new(Normalizer::new(target, up, down, low, high)) as Box<dyn Effect>;
         let comp = |threshold, ratio, attack, release, knee, gain| Box::new(Compressor::new(threshold, ratio, attack, release, knee, gain)) as Box<dyn Effect>;
-        Chain(match p {
+        match p {
+            Processing::Ear(e) => vec![Box::new(ByEar::new(e))],
             Processing::None => vec![],
             Processing::Soft => vec![agc(-15.0, 8.0, 1.0, -6.0, 6.0), comp(-1.5, 20.0, 5.0, 80.0, 1.0, 0.0)],
             Processing::Radio => vec![agc(-14.0, 4.0, 0.5, -8.0, 8.0), comp(-18.0, 3.0, 15.0, 180.0, 4.0, 4.0), comp(-1.0, 20.0, 3.0, 60.0, 1.0, 0.0)],
@@ -42,19 +65,44 @@ impl Chain {
                     vec![]
                 }
             },
-        })
+        }
+    }
+
+    /// Changes the character while it plays: nobody hears a jump.
+    pub fn set(&mut self, p: &Processing) {
+        if *p == self.how {
+            return;
+        }
+        let tuned = matches!((p, &self.how), (Processing::Ear(e), Processing::Ear(_)) if self.effects.iter_mut().all(|x| x.tune(e)));
+        if !tuned {
+            self.old = Some((std::mem::replace(&mut self.effects, Chain::made_of(p)), JOIN));
+        }
+        self.how = p.clone();
     }
 
     pub fn apply(&mut self, sound: &mut [Frame]) {
-        for e in &mut self.0 {
-            e.apply(sound);
+        let mut old = self.old.take();
+        if let Some((l, _)) = &mut old {
+            self.spare.clear();
+            self.spare.extend_from_slice(sound);
+            l.iter_mut().for_each(|e| e.apply(&mut self.spare));
+        }
+        self.effects.iter_mut().for_each(|e| e.apply(sound));
+        if let Some((l, left)) = old {
+            for (i, (f, o)) in sound.iter_mut().zip(&self.spare).enumerate() {
+                let k = left.saturating_sub(i) as f32 / JOIN as f32;
+                *f = [o[0] * k + f[0] * (1.0 - k), o[1] * k + f[1] * (1.0 - k)];
+            }
+            self.old = left.checked_sub(sound.len()).filter(|n| *n > 0).map(|n| (l, n));
         }
     }
 }
 
 /// Brings the sound towards a volume, quickly when it is too loud and slowly when it is too quiet. It goes on from a track to the next:
 /// beginning again at each one, as Liquidsoap does, makes the volume jump.
-struct Normalizer {
+pub(crate) struct Normalizer {
+    /// It lets the sound go as it is.
+    resting: bool,
     target: f64,
     up: f64,
     down: f64,
@@ -70,8 +118,16 @@ impl Normalizer {
     const WINDOW: usize = RATE / 2;
     const THRESHOLD: f64 = 0.01; // -40 dB: under it the sound is a pause, not a quiet track
 
-    fn new(target: f64, up: f64, down: f64, low: f64, high: f64) -> Self {
-        Normalizer { target: from_db(target), up, down, low: from_db(low), high: from_db(high), gain: 1.0, recent: VecDeque::new(), held: 0, sum: 0.0 }
+    pub fn rest(&mut self, on: bool) {
+        self.resting = on;
+    }
+
+    pub fn aim(&mut self, db: f64) {
+        self.target = from_db(db);
+    }
+
+    pub fn new(target: f64, up: f64, down: f64, low: f64, high: f64) -> Self {
+        Normalizer { resting: false, target: from_db(target), up, down, low: from_db(low), high: from_db(high), gain: 1.0, recent: VecDeque::new(), held: 0, sum: 0.0 }
     }
 }
 
@@ -89,7 +145,15 @@ impl Effect for Normalizer {
         }
         let rms = (self.sum.max(0.0) / self.held as f64).sqrt();
         let before = self.gain;
-        if rms >= Self::THRESHOLD {
+        if self.resting {
+            if before == 1.0 {
+                return;
+            }
+            self.gain += (1.0 - (-(n as f64) / RATE as f64 / 0.2).exp()) * (1.0 - before);
+            if (self.gain - 1.0).abs() < 1e-5 {
+                self.gain = 1.0;
+            }
+        } else if rms >= Self::THRESHOLD {
             let slow = if self.gain * rms <= self.target { self.up } else { self.down };
             let k = 1.0 - (-(n as f64) / RATE as f64 / slow).exp();
             self.gain = (self.gain + k * (self.target / rms - self.gain)).clamp(self.low, self.high);
@@ -104,7 +168,7 @@ impl Effect for Normalizer {
 }
 
 /// Makes the loud parts less loud. With a high ratio it is a limiter.
-struct Compressor {
+pub(crate) struct Compressor {
     threshold: f32,
     slope: f32,
     attack: f32,
@@ -115,17 +179,17 @@ struct Compressor {
 }
 
 impl Compressor {
-    fn new(threshold: f64, ratio: f64, attack: f64, release: f64, knee: f64, makeup: f64) -> Self {
+    pub fn new(threshold: f64, ratio: f64, attack: f64, release: f64, knee: f64, makeup: f64) -> Self {
+        let mut c = Compressor { threshold: 0.0, slope: 0.0, attack: 0.0, release: 0.0, knee: knee as f32, makeup: 0.0, gain: 0.0 };
+        c.set(threshold, ratio, attack, release, makeup);
+        c
+    }
+
+    /// Other numbers: the sound goes on.
+    pub fn set(&mut self, threshold: f64, ratio: f64, attack: f64, release: f64, makeup: f64) {
         let k = |ms: f64| (1.0 - (-1.0 / (ms / 1000.0 * RATE as f64)).exp()) as f32;
-        Compressor {
-            threshold: threshold as f32,
-            slope: (1.0 / ratio - 1.0) as f32,
-            attack: k(attack),
-            release: k(release),
-            knee: knee as f32,
-            makeup: makeup as f32,
-            gain: 0.0,
-        }
+        (self.threshold, self.slope, self.makeup) = (threshold as f32, (1.0 / ratio - 1.0) as f32, makeup as f32);
+        (self.attack, self.release) = (k(attack), k(release));
     }
 }
 

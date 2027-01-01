@@ -111,6 +111,7 @@ mod together;
 mod transfer;
 mod transmission;
 mod trial;
+pub mod tryout;
 pub mod tv;
 mod undo;
 mod updates;

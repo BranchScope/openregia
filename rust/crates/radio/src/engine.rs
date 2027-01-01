@@ -15,6 +15,7 @@ use jiff::tz::TimeZone;
 use regex::Regex;
 use serde::Serialize;
 use sound::dynamics::Processing;
+use sound::ear::Tone;
 use sound::mixer::Crossfade;
 use std::collections::HashMap;
 use std::panic::AssertUnwindSafe;
@@ -291,6 +292,17 @@ impl Engine {
         }
         self.refused.store(Arc::new(players_like(&st.access.banned_agents)));
         let enabled = st.is_enabled;
+        // The ads that change with the place are made in advance, with the sound of each address.
+        let sounds = |b: &BroadcastConfig, l: &[Mount]| {
+            (sound_of(b).processing, tone_of(&b.hls_sound, &b.hls_ear, b), l.iter().map(|m| tone_of(&m.sound, &m.ear, b)).collect::<Vec<_>>())
+        };
+        if st.local_ads && sounds(&st.broadcast, &mounts) != sounds(&self.st().broadcast, &self.mounts()) {
+            let e = self.app.engine(self.id);
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                e.safely(e.ready_ads()).await;
+            });
+        }
         self.st.store(Arc::new(st));
         let unfit: Vec<Mount> = mounts.iter().filter(|m| !m.intro_path.is_empty() && has_intro(&m.format) && !intro_fits(m)).cloned().collect();
         if !unfit.is_empty() {
@@ -331,6 +343,8 @@ impl Engine {
                     kbps: kbps(m.bitrate),
                     sleeps: m.relay_url.is_empty() && sleeps(&m.format),
                     from: Some(m.relay_url.clone()).filter(|u| !u.is_empty()),
+                    own: m.id.to_string(),
+                    tone: if m.relay_url.is_empty() { tone_of(&m.sound, &m.ear, b) } else { Tone::Station },
                 })
                 .collect(),
             hls: Some(wire::Hls {
@@ -339,6 +353,7 @@ impl Engine {
                 low: b.low_delay,
                 sleeps: b.encode_on_demand || b.low_delay,
                 qualities: hls.iter().map(|h| (h.name.clone(), kbps(h.bitrate))).collect(),
+                tone: tone_of(&b.hls_sound, &b.hls_ear, b),
             })
             .filter(|h| !h.qualities.is_empty()),
             relays: (relays.into_iter())
@@ -370,6 +385,7 @@ impl Engine {
             memory: st.limits.memory.max(0) as u64,
             agent: format!("OpenRegia/{}", crate::VERSION),
         };
+        c.sound.untouched = c.mounts.iter().map(|m| m.tone).chain(c.hls.iter().map(|h| h.tone)).any(|t| t != Tone::Station);
         if self.app.carrying() {
             // The second server, while it waits: the addresses of the main one, and nothing of its own.
             for m in &mut c.mounts {
@@ -810,6 +826,8 @@ impl Engine {
                 let me = self.clone();
                 tokio::spawn(async move { me.safely(me.heard_by_area(id)).await });
             }
+            News::Tone { of, on: true } => self.log(&format!("[own_{of}:3] Connection setup was successful: somebody listens, and its sound is made")),
+            News::Tone { of, .. } => self.log(&format!("[own_{of}:3] Closing: nobody listens to it")),
             News::Ad { .. } => self.log("There was no silence before the ad, and everybody heard the same"),
             News::Mount(m) => self.app.hub.mount_is(self.id, m),
             News::Gone { id, record, bytes, .. } => self.app.gone(self.id, id, record, bytes),
@@ -855,6 +873,21 @@ fn players_like(names: &[String]) -> Vec<Regex> {
     (names.iter().map(|n| n.trim()).filter(|n| !n.is_empty())).filter_map(|n| Regex::new(&format!("(?is)^{}$", regex::escape(n).replace(r"\*", ".*"))).ok()).collect()
 }
 
+/// The numbers of a sound that was set by ear.
+pub(crate) fn ear_of(e: &data::Ear, b: &BroadcastConfig) -> sound::ear::Ear {
+    let level = if b.loudness_enabled { b.loudness_target } else { sound::ear::LEVEL };
+    sound::ear::Ear { eq: e.eq, squeeze: e.squeeze, speed: e.speed, louder: e.louder, even: e.even, level }
+}
+
+/// How an address sounds, by its settings.
+pub(crate) fn tone_of(sound: &str, ear: &data::Ear, b: &BroadcastConfig) -> Tone {
+    match sound {
+        "ear" => Tone::Ear(ear_of(ear, b)),
+        "plain" if sound_of(b).processing != Processing::None => Tone::Plain,
+        _ => Tone::Station,
+    }
+}
+
 /// What the sound of a station is like, by its settings.
 pub(crate) fn sound_of(b: &BroadcastConfig) -> sound::Settings {
     sound::Settings {
@@ -868,6 +901,7 @@ pub(crate) fn sound_of(b: &BroadcastConfig) -> sound::Settings {
             "soft" => Processing::Soft,
             "radio" => Processing::Radio,
             "voice" => Processing::Voice,
+            "ear" => Processing::Ear(ear_of(&b.ear, b)),
             "stereotool" if !b.stereo_tool_library.is_empty() => {
                 Processing::StereoTool { library: b.stereo_tool_library.clone(), key: b.stereo_tool_key.clone(), preset: b.stereo_tool_preset.clone() }
             }

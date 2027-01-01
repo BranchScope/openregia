@@ -2,6 +2,7 @@
 
 use base::area::{Area, Spot};
 use serde::{Deserialize, Serialize};
+use sound::ear::Tone;
 use sound::encode::{Codec, Names};
 use sound::mixer::Status;
 use sound::{Settings, Track};
@@ -41,7 +42,15 @@ pub struct Mount {
     pub sleeps: bool,
     /// It carries the stream of somebody else, as it is.
     pub from: Option<String>,
+    /// Its number, and how it sounds.
+    #[serde(default)]
+    pub own: String,
+    #[serde(default)]
+    pub tone: Tone,
 }
+
+/// The name of the sound of the automatic quality, among those of the addresses.
+pub const AUTO: &str = "auto";
 
 /// The automatic quality.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -53,6 +62,8 @@ pub struct Hls {
     pub low: bool,
     pub sleeps: bool,
     pub qualities: Vec<(String, u32)>,
+    #[serde(default)]
+    pub tone: Tone,
 }
 
 /// Another server that receives the station.
@@ -236,8 +247,8 @@ pub struct Ad {
 #[serde(default)]
 pub struct Version {
     pub area: Area,
-    /// The files with its frames, for each way of encoding them.
-    pub sounds: Vec<(Codec, u32, String)>,
+    /// The files with its frames, for each way of encoding them and each address with a sound of its own.
+    pub sounds: Vec<(Codec, u32, String, String)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -398,6 +409,11 @@ pub enum News {
         why: String,
     },
     Silence(bool),
+    /// The sound of its own of an address is being made, or is not any more.
+    Tone {
+        of: String,
+        on: bool,
+    },
     /// This ad changes with the place now. No: everybody hears the same, because there was no silence before it.
     Ad {
         id: i64,

@@ -3,11 +3,11 @@
 
 use crate::ads::Ad;
 use crate::master::{BLOCK, Block, Shown};
-use sound::{RATE, bytes_of};
+use sound::{Frame, RATE, bytes_of};
 use std::fs::File;
 use std::io::{Result, Write};
 use std::os::unix::fs::FileExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
@@ -23,6 +23,8 @@ pub struct Turn {
 
 pub struct Tape {
     file: File,
+    /// The samples before the station changed them, if some address has a sound of its own.
+    raw: Option<File>,
     /// The place of the first sample of the file, and of the first that nobody has heard yet.
     pub opens: i64,
     pub start: i64,
@@ -42,10 +44,19 @@ impl Tape {
     /// It begins with what has just been heard. `at`: when the next block is due, in milliseconds.
     pub fn create(path: &Path, heard: &[Arc<Block>], start: i64, at: i64) -> Result<Tape> {
         let mut file = File::options().read(true).write(true).create(true).truncate(true).open(path)?;
+        let other = untouched(path);
+        let _ = std::fs::remove_file(&other);
+        let mut raw = match heard.last() {
+            Some(b) if b.raw.is_some() => Some(File::options().read(true).write(true).create(true).truncate(true).open(other)?),
+            _ => None,
+        };
         for b in heard {
             file.write_all(bytes_of(&b.pcm))?;
+            if let Some(f) = &mut raw {
+                write_raw(f, b.raw.as_deref(), &b.pcm)?;
+            }
         }
-        Ok(Tape { file, opens: heard.first().map_or(start, |b| b.from), start, at, state: Mutex::default(), more: Condvar::new() })
+        Ok(Tape { file, raw, opens: heard.first().map_or(start, |b| b.from), start, at, state: Mutex::default(), more: Condvar::new() })
     }
 
     /// When the sound up to a place has been on air, in milliseconds.
@@ -54,8 +65,11 @@ impl Tape {
     }
 
     /// Adds a block.
-    pub fn push(&self, pcm: &[[i16; 2]], shown: Arc<Shown>, ad: Option<Arc<Ad>>) -> Result<()> {
+    pub fn push(&self, pcm: &[[i16; 2]], raw: Option<&[Frame]>, shown: Arc<Shown>, ad: Option<Arc<Ad>>) -> Result<()> {
         (&self.file).write_all(bytes_of(pcm))?;
+        if let Some(mut f) = self.raw.as_ref() {
+            write_raw(&mut f, raw, pcm)?;
+        }
         self.state.lock().unwrap().notes.push((shown, ad));
         self.more.notify_all();
         Ok(())
@@ -94,7 +108,8 @@ impl Tape {
         let (shown, ad) = self.state.lock().unwrap().notes.get(i)?.clone();
         let from = self.start + (i * BLOCK) as i64;
         let pcm = read(&self.file, from - self.opens, BLOCK).ok()?;
-        Some(Block { from, at: self.when(from + BLOCK as i64), pcm, shown, ad })
+        let raw = self.raw.as_ref().and_then(|f| read_raw(f, from - self.opens, BLOCK).ok());
+        Some(Block { from, at: self.when(from + BLOCK as i64), pcm, raw, shown, ad })
     }
 
     /// The same as `Master::read`.
@@ -121,6 +136,26 @@ impl Tape {
         }
         all
     }
+}
+
+/// Where the other samples are, next to a tape.
+pub fn untouched(path: &Path) -> PathBuf {
+    path.with_extension("untouched")
+}
+
+fn write_raw(to: &mut impl Write, raw: Option<&[Frame]>, pcm: &[[i16; 2]]) -> Result<()> {
+    let all: Vec<u8> = match raw {
+        Some(r) => r.iter().flatten().flat_map(|v| v.to_le_bytes()).collect(),
+        None => pcm.iter().flatten().flat_map(|v| (*v as f32 / 32767.0).to_le_bytes()).collect(),
+    };
+    to.write_all(&all)
+}
+
+pub fn read_raw(f: &File, from: i64, samples: usize) -> Result<Vec<Frame>> {
+    let mut b = vec![0; samples * 8];
+    f.read_exact_at(&mut b, from as u64 * 8)?;
+    let v = |c: &[u8]| f32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+    Ok(b.chunks_exact(8).map(|c| [v(&c[..4]), v(&c[4..])]).collect())
 }
 
 /// Some samples of a file like this, from a place on.

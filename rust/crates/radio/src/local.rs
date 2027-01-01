@@ -11,6 +11,7 @@ use base::area::area_of;
 use data::{Campaign, Media, Mount, QueueItem, SongHistory};
 use sound::ad::{self, Job};
 use sound::dynamics::Processing;
+use sound::ear::Tone;
 use sound::encode::Codec;
 use sound::{RATE, frames};
 use std::collections::BTreeMap;
@@ -31,9 +32,8 @@ const NOW: Duration = Duration::from_secs(20);
 
 /// How the sounds have to be.
 struct How {
-    processing: Processing,
-    /// By name: "mp3-128".
-    qualities: BTreeMap<String, (Codec, u32)>,
+    /// By name: "mp3-128". Who has a sound of its own is there too.
+    qualities: BTreeMap<String, (wire::Mount, Processing)>,
 }
 
 /// A recording of an ad.
@@ -84,7 +84,7 @@ impl App {
 }
 
 impl Engine {
-    async fn ready_ads(&self) {
+    pub(crate) async fn ready_ads(&self) {
         if !self.st().local_ads {
             return;
         }
@@ -102,11 +102,18 @@ impl Engine {
     async fn ad_sounds(&self, c: &Campaign, spot: usize) -> Result<(wire::Ad, PathBuf)> {
         let _one = self.ads.lock().await; // each one is made once
         let config = self.config().await?;
-        let mounts = config.mounts.iter().filter(|m| m.from.is_none() && !m.codec.is_ogg()).map(|m| (m.codec, m.kbps));
-        let hls = config.hls.iter().flat_map(|h| &h.qualities).map(|q| (Codec::Aac, q.1));
-        let name = |(codec, kbps): (Codec, u32)| (format!("{codec:?}-{kbps}").to_lowercase(), (codec, kbps));
-        let how = How { qualities: mounts.chain(hls).map(name).collect(), processing: config.sound.processing };
-        let (all, long) = self.trimmed(&self.spot(c.spots[spot], &how).await?).await?;
+        let mounts = config.mounts.iter().filter(|m| m.from.is_none() && !m.codec.is_ogg()).cloned();
+        let auto = |h: &wire::Hls, kbps| wire::Mount { name: String::new(), codec: Codec::Aac, kbps, sleeps: true, from: None, own: wire::AUTO.into(), tone: h.tone };
+        let hls = config.hls.iter().flat_map(|h| h.qualities.iter().map(move |q| auto(h, q.1)));
+        let name = |mut m: wire::Mount| {
+            if m.tone == Tone::Station {
+                m.own.clear();
+            }
+            let processing = m.tone.processing(&config.sound.processing);
+            (format!("{:?}-{}-{}", m.codec, m.kbps, m.own), (m, processing))
+        };
+        let how = How { qualities: mounts.chain(hls).map(name).collect() };
+        let (all, long) = self.trimmed(&self.spot(c.spots[spot]).await?).await?;
         let mut versions = vec![];
         for (v, area) in c.versions.iter().zip(c.areas()) {
             let sounds = if v.spots.is_empty() { vec![] } else { self.version(v.spots[spot % v.spots.len()], long, &how).await? };
@@ -115,14 +122,13 @@ impl Engine {
         Ok((wire::Ad { id: 0, long: long as i64, versions }, all))
     }
 
-    async fn spot(&self, id: i64, how: &How) -> Result<Spot> {
+    async fn spot(&self, id: i64) -> Result<Spot> {
         let media: Media = self.app.db.get(id).await?.ok_or(crate::Error::Missing)?;
         let file = self.app.driver(media.storage_id).await?.local(&media.path).await?;
         let st = self.st();
         let (b, gain) = (&st.broadcast, gain(&media, &st.broadcast));
-        let what = (1, media.storage_id, &media.path, media.size, media.mtime, cues(&media, b), gain);
-        let sound = (&b.processing, &b.stereo_tool_library, &b.stereo_tool_preset, how.processing != Processing::None);
-        let key = hash_token(&serde_json::to_string(&(what, sound))?)[..24].to_string();
+        let what = (2, media.storage_id, &media.path, media.size, media.mtime, cues(&media, b), gain);
+        let key = hash_token(&serde_json::to_string(&what)?)[..24].to_string();
         Ok(Spot { media, file, gain, key })
     }
 
@@ -150,20 +156,24 @@ impl Engine {
     }
 
     /// The sounds of a version in every quality, as long as everybody's recording at most.
-    async fn version(&self, id: i64, long: usize, how: &How) -> Result<Vec<(Codec, u32, String)>> {
-        let s = self.spot(id, how).await?;
-        let (mut all, mut missing) = (vec![], vec![]);
-        for (name, (codec, kbps)) in &how.qualities {
-            let file = self.app.path("ads").join(format!("{}-{long}-{name}", s.key));
+    async fn version(&self, id: i64, long: usize, how: &How) -> Result<Vec<(Codec, u32, String, String)>> {
+        let s = self.spot(id).await?;
+        let (mut all, mut wanted) = (vec![], BTreeMap::<String, (Processing, Vec<(Codec, u32, PathBuf)>)>::new());
+        for (m, processing) in how.qualities.values() {
+            let sound = hash_token(&serde_json::to_string(processing)?)[..12].to_string();
+            let file = self.app.path("ads").join(format!("{}-{long}-{:?}-{}-{sound}", s.key, m.codec, m.kbps).to_lowercase());
             if !used(&file).await {
-                missing.push((*codec, *kbps, file.clone()));
+                let l = &mut wanted.entry(sound).or_insert_with(|| (processing.clone(), vec![])).1;
+                if !l.iter().any(|x| x.2 == file) {
+                    l.push((m.codec, m.kbps, file.clone()));
+                }
             }
-            all.push((*codec, *kbps, file.to_string_lossy().into_owned()));
+            all.push((m.codec, m.kbps, m.own.clone(), file.to_string_lossy().into_owned()));
         }
-        if !missing.is_empty() {
+        for (processing, missing) in wanted.into_values() {
             let from = self.trimmed(&s).await?.0.to_string_lossy().into_owned();
             let to = missing.iter().map(|(c, k, f)| (*c, *k, format!("{}.tmp", f.display()))).collect();
-            prepare(&Job { from, most: long, gain: s.gain, processing: how.processing.clone(), to }).await?;
+            prepare(&Job { from, most: long, gain: s.gain, processing, to }).await?;
             for (.., f) in missing {
                 tokio::fs::rename(format!("{}.tmp", f.display()), &f).await?;
             }

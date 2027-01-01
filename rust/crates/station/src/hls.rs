@@ -3,28 +3,35 @@
 //! The number of a piece comes from its place in the broadcast. So it is the one it would have had if the encoders had never stopped, and
 //! all the qualities agree on it.
 
+use crate::Tell;
 use crate::ads::{Ad, Stretch};
 use crate::fmp4;
 use crate::master::Master;
 use crate::mount::{REST, thread};
 use crate::pour::{LONGEST, PREROLL, pour};
+use crate::tone::Ears;
 use base::Time;
 use base::area::Spot;
 use sound::RATE;
+use sound::ear::Tone;
 use sound::encode::Codec;
 use std::collections::{HashMap, VecDeque};
 use std::fmt::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
+use wire::AUTO as OWN;
 
 const BIT: i64 = 32; // frames of AAC in a bit of a piece: about three quarters of a second
 const HOLD: f64 = 3.0; // how many bits a player stays behind: what the standard asks for
 const READY: Duration = Duration::from_secs(8);
 
 pub struct Hls {
+    /// Without its tone, which can change while it runs.
     pub want: wire::Hls,
+    tone: Mutex<Tone>,
     master: Arc<Master>,
+    tell: Tell,
     state: Mutex<State>,
     news: Condvar,
 }
@@ -129,8 +136,15 @@ type Served = (Arc<Vec<u8>>, bool);
 type Guard<'a> = MutexGuard<'a, State>;
 
 impl Hls {
-    pub fn new(want: wire::Hls, master: Arc<Master>) -> Arc<Hls> {
-        Arc::new(Hls { want, master, state: Mutex::default(), news: Condvar::new() })
+    pub fn new(want: wire::Hls, master: Arc<Master>, tell: Tell) -> Arc<Hls> {
+        let tone = Mutex::new(want.tone);
+        Arc::new(Hls { want: wire::Hls { tone: Tone::Station, ..want }, tone, master, tell, state: Mutex::default(), news: Condvar::new() })
+    }
+
+    /// Takes the new settings, if it can without beginning again.
+    pub fn takes(&self, want: &wire::Hls) -> bool {
+        *self.tone.lock().unwrap() = want.tone;
+        self.want == wire::Hls { tone: Tone::Station, ..want.clone() }
     }
 
     /// How many frames fit in a piece.
@@ -200,12 +214,15 @@ impl Hls {
                 let long = if self.want.low { p.bits.len() as i64 * BIT * 1024 } else { long };
                 p.began + long * 1000 / RATE as i64 > Time::now().millis() + 500 // it comes from the tape
             };
-            let result = pour(&self.master, Codec::Aac, kbps, number * long, step, stop, &mut |b, at| {
+            let tone = || *self.tone.lock().unwrap();
+            let own = || if tone() == Tone::Station { String::new() } else { OWN.to_string() };
+            let mut ears = Ears::of_address(&self.master, &self.tell, OWN, tone);
+            let result = pour(&mut ears, Codec::Aac, kbps, number * long, step, stop, &mut |b, at| {
                 if self.alone(stop) {
                     return false;
                 }
                 let p = piece.get_or_insert_with(|| Piece::new(number, at.at - at.samples * 1000 / RATE as i64));
-                let other = at.ad.map(|ad| Stretch::new(ad, Codec::Aac, kbps, at.from, at.samples));
+                let other = at.ad.map(|ad| Stretch::new(ad, (Codec::Aac, kbps, own()), at.from, at.samples));
                 if count == 0 && !self.want.low {
                     data = Vec::with_capacity((kbps as f64 * 125.0 * self.want.seconds * 1.1) as usize + 256);
                     data.extend_from_slice(&fmp4::opening(number * long, &at.shown.text));
@@ -259,6 +276,7 @@ impl Hls {
                 (number, count) = (number + 1, 0);
                 true
             });
+            drop(ears);
             if stop.load(Ordering::Relaxed) {
                 return;
             }

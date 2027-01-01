@@ -18,6 +18,7 @@ mod people;
 mod pour;
 mod relay;
 mod tape;
+mod tone;
 mod web;
 
 pub use mount::{MOST_BURST, codec_of};
@@ -32,6 +33,7 @@ use mount::{Mount, PIECE, thread};
 use past::Past;
 use people::People;
 use rustix::fd::OwnedFd;
+use sound::ear::Tone;
 use sound::encode::{Codec, Names};
 use sound::{Engine, Event, RATE, SILENCE, to_16};
 use std::collections::HashMap;
@@ -146,11 +148,14 @@ impl Station {
         let mut keep = MOST_BURST + 1.0;
         {
             let mut mine = self.hls.write().unwrap();
-            if mine.as_ref().map(|h| &h.want) != hls.as_ref() {
-                if let Some(h) = mine.take() {
-                    h.stop();
+            match (&*mine, hls) {
+                (Some(h), Some(w)) if h.takes(&w) => {}
+                (_, w) => {
+                    if let Some(h) = mine.take() {
+                        h.stop();
+                    }
+                    *mine = w.map(|w| Hls::new(w, self.master.clone(), self.tell.clone()));
                 }
-                *mine = hls.map(|h| Hls::new(h, self.master.clone()));
             }
             if let Some(h) = &*mine {
                 keep = keep.max(h.reserve());
@@ -218,14 +223,14 @@ impl Station {
 
     fn new_mount(self: &Arc<Self>, w: wire::Mount, reserve: f64) -> Arc<Mount> {
         let crowd = self.crowd.clone();
-        Mount::new(w, reserve, self.master.clone(), Box::new(move || crowd.ring()))
+        Mount::new(w, reserve, self.master.clone(), self.tell.clone(), Box::new(move || crowd.ring()))
     }
 
     /// An address with this sound, or an encoder that nobody sees.
     pub fn encoded(self: &Arc<Self>, codec: Codec, kbps: u32) -> Arc<Mount> {
         let same = |m: &&Arc<Mount>| {
             let w = m.want();
-            w.from.is_none() && w.codec == codec && w.kbps == kbps
+            w.from.is_none() && w.codec == codec && w.kbps == kbps && w.tone == Tone::Station
         };
         if let Some(m) = self.mounts.read().unwrap().iter().find(same) {
             return m.clone();
@@ -234,7 +239,7 @@ impl Station {
         if let Some(m) = hidden.iter().find(same) {
             return m.clone();
         }
-        let m = self.new_mount(wire::Mount { name: format!(".{codec:?}-{kbps}"), codec, kbps, sleeps: true, from: None }, 0.0);
+        let m = self.new_mount(wire::Mount { name: format!(".{codec:?}-{kbps}"), codec, kbps, sleeps: true, from: None, own: String::new(), tone: Tone::Station }, 0.0);
         hidden.push(m.clone());
         m
     }
@@ -348,7 +353,7 @@ impl Station {
                 }
             }
             let shown = self.shown.lock().unwrap().clone();
-            self.master.push(pcm, &shown, turn.ad());
+            self.master.push(pcm, engine.untouched().map(<[_]>::to_vec), &shown, turn.ad());
             clock.gave(BLOCK);
             clock.wait();
         }

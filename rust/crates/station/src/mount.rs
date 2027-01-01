@@ -3,10 +3,13 @@
 //! The master is always there, so an encoder does not have to be: the first listener starts it, and it goes through the last seconds
 //! of the master in an instant. Whoever arrives finds the same reserve as if it had never stopped.
 
+use crate::Tell;
 use crate::ads::Stretch;
 use crate::master::{Block, Master, Shown};
 use crate::pour::{lead, pour, pour_ogg, size};
+use crate::tone::Ears;
 use base::rate::Meter;
+use sound::ear::Tone;
 use sound::encode::{Codec, encoder};
 use sound::{frames, seconds};
 use std::collections::VecDeque;
@@ -57,6 +60,7 @@ pub struct Mount {
     state: Mutex<State>,
     news: Condvar,
     master: Arc<Master>,
+    tell: Tell,
     /// Called at every new piece.
     bell: Box<dyn Fn() + Send + Sync>,
 }
@@ -88,7 +92,7 @@ pub struct Start {
 }
 
 impl Mount {
-    pub fn new(want: wire::Mount, reserve: f64, master: Arc<Master>, bell: Box<dyn Fn() + Send + Sync>) -> Arc<Mount> {
+    pub fn new(want: wire::Mount, reserve: f64, master: Arc<Master>, tell: Tell, bell: Box<dyn Fn() + Send + Sync>) -> Arc<Mount> {
         let state = State {
             want: want.clone(),
             reserve,
@@ -112,6 +116,7 @@ impl Mount {
             state: Mutex::new(state),
             news: Condvar::new(),
             master,
+            tell,
             bell,
         });
         m.stay();
@@ -230,8 +235,12 @@ impl Mount {
         let step = frames(PIECE) as i64;
         let mut next = from;
         let mut wait = Duration::from_millis(100);
+        // It can change while this runs: nobody has to begin again.
+        let tone = || self.state.lock().unwrap().want.tone;
+        let own = || if tone() == Tone::Station { String::new() } else { want.own.clone() };
         loop {
             let began = Instant::now();
+            let mut ears = Ears::of_address(&self.master, &self.tell, &want.own, tone);
             let result = if want.codec.is_ogg() {
                 let resumes = self.state.lock().unwrap().resumes.filter(|r| *r >= self.master.oldest());
                 let from = resumes.unwrap_or_else(|| self.master.place());
@@ -241,10 +250,13 @@ impl Mount {
                         let past = (from - frames(0.1) as i64).max(self.master.oldest());
                         let blocks = self.master.read(past, from, Duration::ZERO);
                         let place = |b: &Block, i: i64| (i - b.from).clamp(0, b.pcm.len() as i64) as usize;
-                        let heard: Vec<_> = blocks.iter().flat_map(|b| &b.pcm[place(b, past)..place(b, from)]).copied().collect();
+                        let mut heard = vec![];
+                        for b in &blocks {
+                            heard.extend_from_slice(&ears.hear(b)[place(b, past)..place(b, from)]);
+                        }
                         e.before(&heard);
                     }
-                    pour_ogg(&self.master, e, from, frames(0.05) as i64, true, stop, &mut |p, at| {
+                    pour_ogg(&mut ears, e, from, frames(0.05) as i64, true, stop, &mut |p, at| {
                         self.push(
                             Chunk { data: p.data, shown: at.shown, at: at.at, till: at.from + at.samples, long: seconds(at.samples as usize), head: p.head, other: None },
                             stop,
@@ -254,7 +266,7 @@ impl Mount {
             } else {
                 let mut piece: Option<Chunk> = None;
                 let resumes = self.state.lock().unwrap().resumes;
-                pour(&self.master, want.codec, want.kbps, next, step, stop, &mut |b, at| {
+                pour(&mut ears, want.codec, want.kbps, next, step, stop, &mut |b, at| {
                     next = at.from + at.samples;
                     // A piece is either the same for everybody, or all of an ad that is not.
                     let same = |p: &Chunk| p.other.as_ref().map(|o| Arc::as_ptr(&o.ad)) == at.ad.as_ref().map(Arc::as_ptr);
@@ -277,7 +289,7 @@ impl Mount {
                     });
                     match (&mut p.other, at.ad) {
                         (Some(o), _) => o.grow(),
-                        (None, Some(ad)) => p.other = Some(Stretch::new(ad, want.codec, want.kbps, at.from, at.samples)),
+                        (None, Some(ad)) => p.other = Some(Stretch::new(ad, (want.codec, want.kbps, own()), at.from, at.samples)),
                         _ => {}
                     }
                     p.data.extend_from_slice(b);
@@ -286,6 +298,7 @@ impl Mount {
                     p.long < PIECE - 0.03 || self.push(piece.take().unwrap(), stop)
                 })
             };
+            drop(ears);
             if stop.load(Ordering::Relaxed) {
                 return;
             }

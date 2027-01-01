@@ -7,6 +7,7 @@ pub mod ad;
 pub mod deck;
 pub mod decode;
 pub mod dynamics;
+pub mod ear;
 pub mod encode;
 pub mod fade;
 pub mod fifo;

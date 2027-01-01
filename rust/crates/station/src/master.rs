@@ -3,7 +3,7 @@
 use crate::ads::Ad;
 use crate::tape::Tape;
 use sound::encode::Names;
-use sound::{RATE, frames};
+use sound::{Frame, RATE, frames};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::thread::Thread;
@@ -32,6 +32,8 @@ pub struct Block {
     /// When its last sample was ready, in milliseconds.
     pub at: i64,
     pub pcm: Vec<[i16; 2]>,
+    /// The same before the station changed it, when some address has a sound of its own.
+    pub raw: Option<Vec<Frame>>,
     pub shown: Arc<Shown>,
     /// The ad that may be on air, when it is not the same everywhere.
     pub ad: Option<Arc<Ad>>,
@@ -93,12 +95,12 @@ impl Master {
         self.0.lock().unwrap().keep
     }
 
-    pub fn push(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>) {
-        self.push_late(pcm, shown, ad, base::Time::now().millis());
+    pub fn push(&self, pcm: Vec<[i16; 2]>, raw: Option<Vec<Frame>>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>) {
+        self.push_late(pcm, raw, shown, ad, base::Time::now().millis());
     }
 
     /// The same, for a sound that was on air at another moment.
-    pub fn push_late(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>, at: i64) {
+    pub fn push_late(&self, pcm: Vec<[i16; 2]>, raw: Option<Vec<Frame>>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>, at: i64) {
         let now = Instant::now();
         let mut s = self.0.lock().unwrap();
         if let Some(gap) = s.last.map(|l| now - l).filter(|g| *g >= Duration::from_secs(1) && *g < OFF) {
@@ -106,7 +108,7 @@ impl Master {
             s.silent += gap;
         }
         s.last = Some(now);
-        let b = Block { from: s.at, at, pcm, shown: shown.clone(), ad };
+        let b = Block { from: s.at, at, pcm, raw, shown: shown.clone(), ad };
         s.at = b.till();
         s.ring.push_back(Arc::new(b));
         while s.ring.len() * BLOCK > s.keep + BLOCK {
@@ -204,7 +206,7 @@ mod tests {
         };
         let shown = Arc::new(Shown::default());
         for _ in 0..100 {
-            m.push(vec![[1, 1]; BLOCK], &shown, None);
+            m.push(vec![[1, 1]; BLOCK], None, &shown, None);
             std::thread::sleep(Duration::from_micros(200));
         }
         let got = reader.join().unwrap();
