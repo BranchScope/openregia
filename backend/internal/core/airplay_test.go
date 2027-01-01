@@ -78,7 +78,12 @@ func aged(groups []model.RotationGroup, pls map[uint][]*draftRow, now time.Time)
 func station(now time.Time, groups []model.RotationGroup, lists map[uint][]*draftRow, pls ...*model.Playlist) (*planner, *drafted) {
 	rnd := rand.New(rand.NewSource(3))
 	p := newPlanner(&memItems{}, pls...)
-	d := &drafted{rows: lists, rnd: rnd}
+	d := &drafted{rows: lists, byID: map[uint]*draftRow{}, rnd: rnd}
+	for id, rows := range lists {
+		for _, r := range rows {
+			r.PlaylistID, d.byID[r.Item.RowID] = id, r
+		}
+	}
 	for _, pl := range pls {
 		d.sort(pl)
 	}
