@@ -2,6 +2,32 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.14.2
+
+**Somebody else's trouble is no longer yours**
+
+**On air**
+
+- 🧊 When you also send the station to another Icecast or Shoutcast server and that server freezes, your listeners no longer notice. Before, everybody heard silence for up to 30 seconds at a time, over and over. They are in **Station > Audio**, under **External servers**. The same goes for another station that plays inside yours, from a playlist with an address
+- 🔁 Another station that plays inside yours comes back by itself after a restart or an update. Before, it could stay away until its next time in the schedule
+- 🖼️ In the live video made by a computer, the photo in the background and the logo stay in their place. Before, they could disappear after about 200 covers
+
+**Time**
+
+- 🌍 A station created from Chrome in India, Ukraine, Argentina or Vietnam gets its own time zone. Before, it was on UTC without saying so. If yours was made that way, correct it in **Settings > Time zone**
+- 🕛 Where the clocks go forward at midnight, as in Chile or in the Azores, the programs at midnight and the announcements of the day go out on that night too. Times that you write for the night the clocks change no longer move by an hour
+- 📅 In the statistics, in the listeners and in the royalties, "Today" is the day where the station is, not where you are
+- 🐧 A new installation on Debian 13 or Fedora finds the time zone of the server. If yours is already there and the backup of the night starts at the wrong hour, write for example `TZ=Europe/Rome` in the `.env` file, then `./openregia.sh start`
+
+**On the public page**
+
+- 🎵 When many people ask for a track in the same moment, each request is checked in its turn: no doubles, and nobody has more of them than allowed
+- 🔌 After an update or a break in the connection, a quiz, a vote or a goal that is over goes away from the page and from the video on a phone. Who opens a podcast, a show or an event while the server starts again reads that the connection was lost, and then sees the page. Before, they read that the station did not exist
+
+**Underneath**
+
+- ⚡ The checks on GitHub and the making of a version take about half the time. Every image is still signed, and only after all the checks
+
 ## 1.14.1
 
 **The refrain, not the first seconds**
