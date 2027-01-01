@@ -1,15 +1,14 @@
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core'
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { arrayMove } from '@dnd-kit/sortable'
 import { useQueryClient } from '@tanstack/react-query'
-import { GripVertical, HelpCircle, Mic, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { HelpCircle, Mic, Plus, RefreshCw, SkipForward, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { clock, hourSec, songLabel } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { QueueItem } from '@/lib/types'
-import { Album, Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, useAction } from '@/ui'
+import { Album, Button, Dialog, Empty, ErrorBox, IconButton, Loading, Page, Panel, Tag, confirm, cx, toast, useAction } from '@/ui'
+import { Sorting, useSorted } from '@/ui/sort'
 import { usePlaylists, useQueue } from '@/ui/tape'
 import { VoiceDialog, type LinkPlace } from '@/ui/voice'
 import { SongPicker } from '@/ui/song-picker'
@@ -23,8 +22,8 @@ export function QueuePage() {
   const [why, setWhy] = useState<QueueItem | null>(null)
   const [add, setAdd] = useState(false)
   const [link, setLink] = useState<LinkPlace | null>(null)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
   const can = s.can('broadcast')
+  const on = s.overview?.status.running ? s.overview.on_air : null
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'queue'] })
   const free = (q.data ?? []).filter((x) => !x.sent)
   const sent = (q.data ?? []).filter((x) => x.sent)
@@ -66,31 +65,36 @@ export function QueuePage() {
         ) : !q.data?.length ? (
           <Empty title={t('nothing_in_the_queue')}>{s.overview?.status.running ? t('no_active_playlist_has_tracks') : t('the_queue_fills_up')}</Empty>
         ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={({ active, over }) => {
-              if (!over || active.id === over.id) return
-              const next = arrayMove(
-                free,
-                free.findIndex((x) => x.id === active.id),
-                free.findIndex((x) => x.id === over.id),
-              )
+          <Sorting
+            ids={free.map((x) => x.id)}
+            disabled={!can}
+            onMove={(from, to) => {
+              const next = arrayMove(free, from, to)
               qc.setQueryData([s.id, 'queue'], [...sent, ...next])
               void run('order', () => api.put(s.base + '/queue/order', next.map((x) => x.id)).finally(again))
             }}
           >
-            <SortableContext items={free.map((x) => x.id)} strategy={verticalListSortingStrategy}>
-              <ul className="pt-2">
-                {sent.map((x) => (
-                  <Row key={x.id} {...row(x)} />
-                ))}
-                {free.map((x) => (
-                  <Sortable key={x.id} {...row(x)} can={can} />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
+            <ul className="pt-2">
+              {on && (
+                <li className="flex items-center gap-3 border-b border-line/60 bg-brand-soft/40 px-5 py-2.5 max-sm:gap-2 max-sm:px-3">
+                  <span className="lamp ml-1 h-3 w-4 shrink-0 rounded-[3px]" data-on data-live={!!on.is_live} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{songLabel(on)}</p>
+                    <p className="text-note text-muted">{t('on_air')}</p>
+                  </div>
+                  {can && !s.overview?.live && (
+                    <Button small icon={<SkipForward className="size-4" />} busy={busy === 'skip'} onClick={() => void run('skip', () => api.post(s.base + '/skip').then(again), t('the_next_track_starts'))}>
+                      {t('skip_track')}
+                    </Button>
+                  )}
+                </li>
+              )}
+              {sent.map((x) => (
+                <Row key={x.id} {...row(x)} />
+              ))}
+              {free.map((x) => (can ? <Sortable key={x.id} {...row(x)} /> : <Row key={x.id} {...row(x)} />))}
+            </ul>
+          </Sorting>
         )}
       </Panel>
       <Dialog open={!!why} onClose={() => setWhy(null)} title={t('why_this_track')} size="sm">
@@ -132,9 +136,17 @@ interface RowProps {
   item?: React.ComponentProps<'li'>
 }
 function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
+  const tags = (
+    <>
+      {x.sent && <Tag tone="ok" title={t('already_loaded_by_the_audio_engine')}>{t('ready')}</Tag>}
+      {x.request_id && <Tag tone="brand">{t('request')}</Tag>}
+      {x.manual && !x.request_id && <Tag>{t('added_by_hand')}</Tag>}
+      {x.is_jingle && <Tag>{t('jingle')}</Tag>}
+    </>
+  )
   return (
     <li {...item} className={cx('flex items-center gap-3 border-b border-line/60 px-5 py-2.5 last:border-0 max-sm:gap-2 max-sm:px-3', item?.className)}>
-      <span className="grid w-5 shrink-0 place-items-center">{grip}</span>
+      <span className={cx('grid w-5 shrink-0 place-items-center', !grip && 'max-sm:hidden')}>{grip}</span>
       <span className="num w-22 shrink-0 text-sm whitespace-nowrap text-muted max-sm:hidden">{hourSec(x.play_at, tz)}</span>
       <span className="h-9 w-1.5 shrink-0 rounded-full" style={{ background: color }} />
       <div className="min-w-0 flex-1">
@@ -144,17 +156,13 @@ function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
           {x.artist}
           {x.source && <span className={x.artist ? 'ml-3' : ''}>{t('from_source', { source: x.source })}</span>}
         </p>
+        <span className="flex flex-wrap gap-1.5 sm:hidden">{tags}</span>
         <Album name={x.album} className="mt-0.5 lg:hidden" />
       </div>
       <div className="w-[24%] max-lg:hidden">
         <Album name={x.album} />
       </div>
-      <span className="flex flex-wrap gap-1.5 max-sm:hidden lg:w-32 lg:shrink-0 lg:justify-end">
-        {x.sent && <Tag tone="ok" title={t('already_loaded_by_the_audio_engine')}>{t('ready')}</Tag>}
-        {x.request_id && <Tag tone="brand">{t('request')}</Tag>}
-        {x.manual && !x.request_id && <Tag>{t('added_by_hand')}</Tag>}
-        {x.is_jingle && <Tag>{t('jingle')}</Tag>}
-      </span>
+      <span className="flex flex-wrap gap-1.5 max-sm:hidden lg:w-32 lg:shrink-0 lg:justify-end">{tags}</span>
       <span className="num w-12 shrink-0 text-right text-sm text-muted max-sm:hidden">{clock(x.duration)}</span>
       <span className="flex lg:w-30 lg:shrink-0 lg:justify-end">
         {link && (
@@ -166,7 +174,7 @@ function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
           <HelpCircle className="size-4" />
         </IconButton>
         {remove && (
-          <IconButton label={t('remove_from_the_queue')} onClick={remove} disabled={x.sent}>
+          <IconButton label={t('remove_from_the_queue')} aria-disabled={x.sent} className={x.sent ? 'opacity-40' : ''} onClick={x.sent ? () => toast(t('it_is_already_loaded'), 'error') : remove}>
             <Trash2 className="size-4" />
           </IconButton>
         )}
@@ -174,19 +182,7 @@ function Row({ x, color, tz, why, remove, link, grip, item }: RowProps) {
     </li>
   )
 }
-function Sortable({ can, ...p }: RowProps & { can: boolean }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: p.x.id, disabled: !can })
-  return (
-    <Row
-      {...p}
-      item={{ ref: setNodeRef, style: { transform: CSS.Translate.toString(transform), transition }, className: isDragging ? 'relative z-10 bg-brand-soft' : undefined }}
-      grip={
-        can && (
-          <button type="button" className="cursor-grab touch-none text-muted" aria-label={t('move_title', { title: p.x.title })} {...attributes} {...listeners}>
-            <GripVertical className="size-4" />
-          </button>
-        )
-      }
-    />
-  )
+function Sortable(p: RowProps) {
+  const { ref, style, moving, grip } = useSorted(p.x.id, t('move_title', { title: p.x.title }))
+  return <Row {...p} item={{ ref, style, className: moving ? 'relative z-10 bg-brand-soft' : undefined }} grip={grip} />
 }

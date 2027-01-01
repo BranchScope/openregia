@@ -8,7 +8,7 @@ import { api } from '@/lib/api'
 import { DAYS, hourMark, hourTick } from '@/lib/format'
 import { useNow, useStation } from '@/lib/station'
 import type { Announcement, ClockSlot, Playlist, RadioClock } from '@/lib/types'
-import { Button, Empty, Field, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Select, Switch, confirm, cx, useAction } from '@/ui'
+import { Button, Empty, Field, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Select, Switch, confirm, cx, useAction, useNarrow } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleTabs } from './calendar'
 
@@ -96,20 +96,32 @@ function Week({ mine, others, color, onChange, disabled }: { mine: number[]; oth
     const h = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.dataset.hour
     if (h) put(Number(h))
   }
+  const cols = useNarrow() ? 12 : 24 // on a phone a day takes two lines, or the hours are too thin for a finger
+  const grid = cols === 12 ? 'grid grid-cols-[2.6rem_repeat(12,minmax(0,1fr))] gap-px' : 'grid grid-cols-[2.6rem_repeat(24,minmax(0,1fr))] gap-px'
+  const [at, setAt] = useState(mine[0] ?? 0) // one stop for the keyboard: the arrows go from there
+  const box = useRef<HTMLDivElement>(null)
+  const arrows: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -24, ArrowDown: 24 }
   return (
-    <div className="grid touch-none gap-px select-none" onPointerMove={under} onPointerUp={() => (paint.current = null)} onPointerLeave={() => (paint.current = null)}>
-      <div className="grid grid-cols-[2.6rem_repeat(24,minmax(0,1fr))] gap-px text-center text-[0.65rem] text-muted">
+    <div ref={box} className="grid gap-px select-none" onPointerMove={under} onPointerUp={() => (paint.current = null)} onPointerLeave={() => (paint.current = null)}>
+      <div className={cx(grid, 'text-center text-[0.65rem] text-muted')}>
         <span />
-        {Array.from({ length: 24 }, (_, h) => (
+        {Array.from({ length: cols }, (_, h) => (
           <span key={h} className="num">
             {h % 3 ? '' : hourTick(h)}
           </span>
         ))}
       </div>
       {DAYS.map((d, k) => (
-        <div key={d} className="grid grid-cols-[2.6rem_repeat(24,minmax(0,1fr))] gap-px">
-          <span className="self-center truncate text-note text-muted">{d.slice(0, 3)}</span>
-          {Array.from({ length: 24 }, (_, h) => {
+        <div key={d} className={cx(grid, cols === 12 && 'mb-1')}>
+          {Array.from({ length: 24 + 24 / cols }, (_, c) => {
+            const line = Math.floor(c / (cols + 1))
+            const h = c - 1 - line
+            if (c % (cols + 1) === 0)
+              return (
+                <span key={'l' + line} className={cx('self-center truncate text-muted', line ? 'text-[0.65rem]' : 'text-note')}>
+                  {line ? hourMark(12) : d.slice(0, 3)}
+                </span>
+              )
             const n = k * 24 + h
             const on = mine.includes(n)
             const other = others.get(n)
@@ -127,14 +139,20 @@ function Week({ mine, others, color, onChange, disabled }: { mine: number[]; oth
                   paint.current = !on
                   put(n)
                 }}
+                tabIndex={n === at ? 0 : -1}
+                onFocus={() => setAt(n)}
                 onKeyDown={(e) => {
+                  if (arrows[e.key]) {
+                    e.preventDefault()
+                    box.current?.querySelector<HTMLElement>(`[data-hour="${n + arrows[e.key]}"]`)?.focus()
+                  }
                   if (e.key !== ' ' && e.key !== 'Enter') return
                   e.preventDefault()
                   paint.current = !on
                   put(n)
                   paint.current = null
                 }}
-                className="h-7 rounded-[3px] bg-line/40 hover:outline-2 hover:outline-ink/40"
+                className="h-7 touch-none rounded-[3px] bg-line/40 hover:outline-2 hover:outline-ink/40"
                 style={on ? { background: color } : other ? { background: `color-mix(in srgb, ${other.color} 35%, transparent)` } : undefined}
               />
             )

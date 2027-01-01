@@ -24,7 +24,7 @@ Without a clock nothing changes.
 
 ## The dress rehearsal
 
-Choose a day and an hour in the next two weeks, or press **Saturday night**, then **Start the rehearsal**. In a second you read what would go on air in the next hours, up to 24, minute by minute, with the reason for each choice.
+The page opens with the next three hours. For another time choose a day and an hour in the next two weeks and press **Start the rehearsal**, or press **Saturday night**. In the calendar, **See it track by track** does the same for the day you are looking at. In a second you read what would go on air, up to 24 hours, minute by minute. Touch a track to read why it was chosen and to open the playlist it comes from.
 
 At the top, **What to look at** lists what is better fixed first:
 

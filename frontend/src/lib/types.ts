@@ -1171,6 +1171,7 @@ export interface Rehearsed {
   playlist: string
   media_id: number
   cut: boolean
+  log: string[] | null
 }
 export interface Rehearsal {
   from: string

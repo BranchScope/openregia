@@ -4,7 +4,7 @@ _From version 1.11.0._ Every change made in the control panel can be put back, a
 
 ## At once
 
-After a change a message appears at the bottom with **Undo**. Press it and everything is as it was: the playlist with its tracks and its hours, the track with its file, the settings with their values.
+After a change a message appears at the bottom with **Undo**. Press it, or Ctrl+Z while it is there, and everything is as it was: the playlist with its tracks and its hours, the track with its file, the settings with their values.
 
 If you undo by mistake, undo that too.
 

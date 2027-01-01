@@ -45,7 +45,7 @@ const howOf = (p: Playlist): How => (p.type === 'advanced' ? 'code' : p.type !==
 export const allDay = (all: Playlist[], but?: number) =>
   all.filter((x) => x.id !== but && x.is_enabled && x.type === 'default' && !x.schedule.length && !all.some((y) => y.is_enabled && y.source === 'group' && y.members?.some((m) => m.playlist_id === x.id)))
 /** "A, B and 3 others" */
-const named = (l: Playlist[]) => new Intl.ListFormat(locale).format(l.length > 4 ? [...l.slice(0, 3).map((x) => x.name), plural(l.length - 3, 'n_more_playlists')] : l.map((x) => x.name))
+export const named = (l: Playlist[]) => new Intl.ListFormat(locale).format(l.length > 4 ? [...l.slice(0, 3).map((x) => x.name), plural(l.length - 3, 'n_more_playlists')] : l.map((x) => x.name))
 
 /** What plays outside the hours of a playlist. */
 export function Rest({ all, but }: { all: Playlist[]; but?: number }) {

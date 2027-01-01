@@ -237,7 +237,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
             {pv.is(src) ? <Pause className="size-4.5" /> : <Play className="size-4.5" />}
           </BarButton>
           {s.can('broadcast') && (
-            <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
+            <BarButton label={t('skip_track')} disabled={!on || live || busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'), t('the_next_track_starts'))}>
               <SkipForward className="size-4.5" />
             </BarButton>
           )}

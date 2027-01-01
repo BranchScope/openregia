@@ -112,7 +112,7 @@ function OnAirBand() {
                       {t('end_the_show')}
                     </BandButton>
                   ) : (
-                    <BandButton icon={<SkipForward className="size-4" />} disabled={busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'))}>
+                    <BandButton icon={<SkipForward className="size-4" />} disabled={busy === 'skip'} onClick={() => run('skip', () => api.post(s.base + '/skip'), t('the_next_track_starts'))}>
                       {t('skip_track')}
                     </BandButton>
                   )}
