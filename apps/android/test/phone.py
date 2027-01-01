@@ -26,7 +26,11 @@ def ask(method, path, body=None, raw=None):
 
 
 def adb(*a, wait=60):
-    p = subprocess.run(["adb", *a], capture_output=True, timeout=wait)
+    try:
+        p = subprocess.run(["adb", *a], capture_output=True, timeout=wait)
+    except subprocess.TimeoutExpired as e:  # the checks say what is wrong, and the log at the end says why
+        print(f"       no answer after {wait} s: {' '.join(a)[:120]}", flush=True)
+        return ((e.stdout or b"") + (e.stderr or b"")).decode("utf-8", "replace")
     return (p.stdout + p.stderr).decode("utf-8", "replace")
 
 

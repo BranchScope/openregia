@@ -37,8 +37,10 @@ url() { [ "$1" = azura ] && echo http://$N-azura/listen/azuratest_radio/radio.mp
 all="old new ${AZURA:+azura}"; for v in $all; do docker stop -t 30 $(who $v) >/dev/null; done; sleep 10
 for v in $all; do
 	name=$v; [ $v = old ] && name=$old; [ $v = new ] && name=2.0; net=$(net $v); url=$(url $v); echo "== $name"
-	for k in 1 2 3; do # the wait begins inside a container that is already there, so that its own start does not count
-		docker rm -f $N-wait >/dev/null 2>&1 || true; docker run -d --name $N-wait --network "$net" -v "$here/bench.py:/bench.py:ro" omega-tool python3 /bench.py air "$url" >/dev/null; sleep 2
+	# The wait begins inside a container that is already there, so that its own start does not count. It gives up on a name after a second:
+	# Docker takes four to eight to say that a container is not there yet, and that is what would be measured.
+	for k in 1 2 3; do
+		docker rm -f $N-wait >/dev/null 2>&1 || true; docker run -d --name $N-wait --network "$net" --dns-opt timeout:1 --dns-opt attempts:1 -v "$here/bench.py:/bench.py:ro" omega-tool python3 /bench.py air "$url" >/dev/null; sleep 2
 		t=$(date +%s%N); docker start $(who $v) >/dev/null; docker wait $N-wait >/dev/null; echo "    on air after $(( ($(date +%s%N)-t)/1000000 )) ms"; docker rm $N-wait >/dev/null; [ $k = 3 ] || { sleep 5; docker stop -t 30 $(who $v) >/dev/null; sleep 3; }
 	done
 	sleep 90; echo "    nobody listening: $(meas $v "$T")"
