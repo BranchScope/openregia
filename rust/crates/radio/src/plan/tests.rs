@@ -32,7 +32,10 @@ impl Shelves {
 
 #[async_trait]
 impl Shelf for Shelves {
-    async fn left(&self, pl: &Playlist, _: i64) -> Vec<Track> {
+    async fn back(&self, _: &Playlist, _: &Want) -> bool {
+        false
+    }
+    async fn left(&self, pl: &Playlist, _: i64, _: &Want) -> Vec<Track> {
         if pl.order == kind::RANDOM && self.0.lock().unwrap().shuffle.is_some() {
             self.again(pl, Time::ZERO).await;
         }
@@ -55,7 +58,7 @@ fn songs(from: i64, n: i64) -> Vec<Track> {
     (from..from + n).map(|i| Track { row: i, media: i, song: format!("s{i}"), title: format!("T{i}"), artist: format!("A{i}"), ..Default::default() }).collect()
 }
 
-fn pl(id: i64, r#type: &str) -> Playlist {
+pub(super) fn pl(id: i64, r#type: &str) -> Playlist {
     Playlist {
         id,
         name: format!("P{id}"),
@@ -69,7 +72,7 @@ fn pl(id: i64, r#type: &str) -> Playlist {
     }
 }
 
-fn at(s: &str) -> Time {
+pub(super) fn at(s: &str) -> Time {
     Time::from(&s.parse::<DateTime>().unwrap().in_tz("Europe/Rome").unwrap())
 }
 

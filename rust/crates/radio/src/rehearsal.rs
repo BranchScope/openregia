@@ -1,20 +1,18 @@
 //! The dress rehearsal: what would go on air, worked out by the same planner that does it for real, on a copy of its notes.
 
+use crate::draft::{Copy, Draft};
 use crate::engine::Engine;
 use crate::plan::clock::{LATE, clock_at, due, hour_of};
-use crate::plan::{Hours, Pick, Planner, Shelf, Track, artist_key};
-use crate::queue::track_of;
+use crate::plan::{Hours, Pick, Planner, artist_key};
 use crate::{Result, refuse};
-use async_trait::async_trait;
 use base::note;
 use base::schedule::{active, between, current};
 use data::{ClockSlot, Playlist, QueueItem, TakenShow, Time, kind};
 use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::seq::SliceRandom;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 /// How far ahead it can look, and how much it tells at a time, in seconds.
 const FAR: f64 = 14.0 * 86400.0;
@@ -42,6 +40,12 @@ pub struct Rehearsed {
     slot: Option<ClockSlot>,
     #[serde(skip)]
     queued: bool,
+    /// 0: it is not from a playlist.
+    #[serde(skip)]
+    pub(crate) list: i64,
+    /// Its playlist puts the tracks on the beat.
+    #[serde(skip)]
+    pub(crate) mixes: bool,
 }
 
 /// Something to look at before it happens.
@@ -61,81 +65,6 @@ pub struct Rehearsal {
     pub to: Time,
     pub items: Vec<Rehearsed>,
     pub remarks: Vec<Remark>,
-}
-
-/// The playlists copied in memory: the rehearsal takes tracks from here, and the real ones stay where they are.
-struct Draft(Mutex<(HashMap<i64, Vec<Row>>, StdRng)>);
-
-struct Row {
-    item: Track,
-    position: i64,
-    shuffle: i64,
-    pending: bool,
-}
-
-fn sort(l: &mut [Row], sequential: bool) {
-    l.sort_by_key(|r| (if sequential { r.position } else { r.shuffle }, r.item.row));
-}
-
-impl Draft {
-    async fn read(e: &Engine, pls: &[Playlist], luck: StdRng) -> Result<Draft> {
-        let ids: Vec<i64> = pls.iter().map(|p| p.id).collect();
-        let sql = "SELECT pm.id, m.id, m.song_id, m.title, m.artist, m.artists, m.bpm::float8, m.music_key, m.length::float8, pm.playlist_id, pm.position::bigint,
-            pm.shuffle_pos::bigint, pm.pending FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = ANY ($1) AND m.length > 0";
-        let mut all: HashMap<i64, Vec<Row>> = HashMap::new();
-        for r in e.app.db.rows(sql, &[&ids]).await? {
-            let row = Row { item: track_of(&r), position: r.get(10), shuffle: r.get(11), pending: r.get(12) };
-            all.entry(r.get(9)).or_default().push(row);
-        }
-        for p in pls {
-            if let Some(l) = all.get_mut(&p.id) {
-                sort(l, p.order == kind::SEQUENTIAL);
-            }
-        }
-        Ok(Draft(Mutex::new((all, luck))))
-    }
-
-    fn has(&self, playlist: i64) -> bool {
-        self.0.lock().unwrap().0.get(&playlist).is_some_and(|l| !l.is_empty())
-    }
-
-    fn take(&self, playlist: i64, row: i64) {
-        if let Some(l) = self.0.lock().unwrap().0.get_mut(&playlist) {
-            l.iter_mut().filter(|r| r.item.row == row).for_each(|r| r.pending = false);
-        }
-    }
-}
-
-struct Copy(Arc<Draft>);
-
-#[async_trait]
-impl Shelf for Copy {
-    async fn left(&self, pl: &Playlist, limit: i64) -> Vec<Track> {
-        let mut g = self.0.0.lock().unwrap();
-        let (all, luck) = &mut *g;
-        let Some(l) = all.get(&pl.id) else { return vec![] };
-        if pl.order == kind::RANDOM {
-            let mut at: Vec<usize> = (0..l.len()).collect();
-            at.shuffle(luck);
-            return at.into_iter().take(limit as usize).map(|i| l[i].item.clone()).collect();
-        }
-        l.iter().filter(|r| r.pending).take(limit as usize).map(|r| r.item.clone()).collect()
-    }
-
-    async fn again(&self, pl: &Playlist, _: Time) {
-        let mut g = self.0.0.lock().unwrap();
-        let (all, luck) = &mut *g;
-        if let Some(l) = all.get_mut(&pl.id) {
-            for r in l.iter_mut() {
-                (r.pending, r.shuffle) = (true, rand::Rng::random_range(luck, 0..i64::MAX));
-            }
-            sort(l, pl.order == kind::SEQUENTIAL);
-        }
-    }
-
-    async fn pass(&self, pl: &Playlist, it: &Track) {
-        self.0.take(pl.id, it.row);
-    }
 }
 
 /// A stretch of air that belongs to somebody else: a DJ, or another radio.
@@ -197,15 +126,17 @@ impl Engine {
         }
         let (pls, rows) = (self.read_playlists().await?, self.rows().await);
         let seed = (now.unix() / 3600) as u64; // asked twice, it gives the same answer
-        let d = Arc::new(Draft::read(self, &pls, StdRng::seed_from_u64(seed ^ 1)).await?);
+        let copy = pls.clone();
         let mut p = self.planner(pls, &rows).await;
+        let d = Draft::read(self, &copy, StdRng::seed_from_u64(seed ^ 1), p.tuned).await?;
         (p.luck, p.shelf) = (StdRng::seed_from_u64(seed), Box::new(Copy(d.clone())));
         let blocks = self.blocks(now, to).await?;
         let mut r = Work { e: self, p, d, blocks, out: Rehearsal { from, to, items: vec![], remarks: vec![] } };
         let mut at = self.next_start(&*self.deck.lock().await);
         for q in rows {
             // Already in the queue: these are certain.
-            let playlist = q.playlist_id.and_then(|id| r.p.playlist(id)).map(|p| p.name.clone()).unwrap_or_default();
+            let from = q.playlist_id.and_then(|id| r.p.playlist(id));
+            let (playlist, mixes) = from.map(|p| (p.name.clone(), p.mix)).unwrap_or_default();
             let kind = kind_of(&q);
             at = r.add(Rehearsed {
                 at,
@@ -217,6 +148,8 @@ impl Engine {
                 media_id: q.media_id.unwrap_or(0),
                 log: q.log,
                 queued: true,
+                list: q.playlist_id.unwrap_or(0),
+                mixes,
                 ..Default::default()
             });
         }
@@ -327,6 +260,8 @@ impl Work<'_> {
             seconds: k.item.length,
             log: k.log.clone(),
             slot: k.slot.clone(),
+            list: k.playlist,
+            mixes: pl.is_some_and(|p| p.mix),
             ..Default::default()
         };
         if let Some(a) = &k.announce {

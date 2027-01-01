@@ -1,13 +1,22 @@
 //! The queue of a station, and how it fills up.
 
+use crate::airplay::{Tuned, arrived, tuned};
 use crate::engine::{Deck, Engine, OnAir};
-use crate::plan::{Pick, Planner, Played, Shelf, Track};
+use crate::plan::{Pick, Planner, Played, Shelf, Track, Want};
 use crate::{App, Noted, Result, token};
 use async_trait::async_trait;
 use base::note;
 use data::{BroadcastConfig, Media, Playlist, QueueItem, SongRequest, Time, kind};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+
+/// What `track_of` reads.
+pub(crate) const TRACK: &str = "pm.id, m.id, m.song_id, m.title, m.artist, m.artists, m.bpm::float8, m.music_key, m.length::float8";
+
+/// A track with its age and its energy, which come right after the rest.
+pub(crate) fn aged_track(r: &data::Row) -> Track {
+    Track { since: r.get(9), energy: r.get(10), ..track_of(r) }
+}
 
 /// A track, from a row that begins with what it needs.
 pub(crate) fn track_of(r: &data::Row) -> Track {
@@ -21,26 +30,54 @@ pub(crate) fn track_of(r: &data::Row) -> Track {
         bpm: r.get::<_, Option<f64>>(6).unwrap_or_default(),
         key: r.get::<_, Option<String>>(7).unwrap_or_default(),
         length: r.get(8),
+        ..Default::default()
     }
 }
 
-/// Connects the planner to the database.
-pub struct Shelves(pub Arc<App>);
+/// Connects the planner to the database. Where the age and the energy of the tracks matter, it also reads those.
+pub struct Shelves(pub Arc<App>, pub Option<Tuned>);
 
 #[async_trait]
 impl Shelf for Shelves {
-    async fn left(&self, pl: &Playlist, limit: i64) -> Vec<Track> {
+    async fn left(&self, pl: &Playlist, limit: i64, w: &Want) -> Vec<Track> {
         let (pending, order) = match &*pl.order {
             kind::SEQUENTIAL => ("AND pm.pending", "pm.position, pm.id"),
             kind::RANDOM => ("", "random()"),
             _ => ("AND pm.pending", "pm.shuffle_pos, pm.id"),
         };
+        let Some(t) = self.1 else {
+            let sql = format!(
+                "SELECT {TRACK} FROM playlist_media pm JOIN media m ON m.id = pm.media_id WHERE pm.playlist_id = $1 {pending} AND m.length > 0 ORDER BY {order} LIMIT $2"
+            );
+            let rows = self.0.db.rows(&sql, &[&pl.id, &limit]).await.noted("the tracks of a playlist").unwrap_or_default();
+            return rows.iter().map(track_of).collect();
+        };
+        // Those that were not measured yet come after the ones that fit; the closest to an energy first, when nothing fits.
+        let ((cols, joins), day) = (tuned("$3", "$4"), arrived("$4"));
         let sql = format!(
-            "SELECT pm.id, m.id, m.song_id, m.title, m.artist, m.artists, m.bpm::float8, m.music_key, m.length::float8 FROM playlist_media pm JOIN media m ON m.id = pm.media_id
-			WHERE pm.playlist_id = $1 {pending} AND m.length > 0 ORDER BY {order} LIMIT $2"
+            "SELECT {TRACK}{cols} FROM playlist_media pm JOIN media m ON m.id = pm.media_id {joins} WHERE pm.playlist_id = $1 {pending} AND m.length > 0
+			AND ($5::timestamptz IS NULL OR {day} <= $5) AND ($7 = 0::float8 OR coalesce(me.energy, -1) < 0 OR me.energy BETWEEN $6::float8 AND $7)
+			ORDER BY CASE WHEN $7 > 0 THEN CASE WHEN me.energy >= 0 THEN 0 ELSE 1 END WHEN $8 > 0::float8 THEN CASE WHEN me.energy >= 0 THEN abs(me.energy - $8) ELSE 15 END ELSE 0 END, {order} LIMIT $2"
         );
-        let rows = self.0.db.rows(&sql, &[&pl.id, &limit]).await.noted("the tracks of a playlist").unwrap_or_default();
-        rows.iter().map(track_of).collect()
+        self.0
+            .db
+            .rows(&sql, &[&pl.id, &limit, &t.station, &t.from, &w.until, &w.low, &w.high, &w.near])
+            .await
+            .noted("the tracks of a playlist")
+            .unwrap_or_default()
+            .iter()
+            .map(aged_track)
+            .collect()
+    }
+
+    async fn back(&self, pl: &Playlist, w: &Want) -> bool {
+        let Some(t) = self.1.filter(|_| pl.order != kind::RANDOM) else { return false };
+        let ((_, joins), day) = (tuned("$2", "$3"), arrived("$3"));
+        let sql = format!(
+            "UPDATE playlist_media pm SET pending = true, shuffle_pos = floor(random()*2000000000)::int FROM media m {joins} WHERE pm.media_id = m.id AND pm.playlist_id = $1
+			AND NOT pm.pending AND m.length > 0 AND me.energy >= 0 AND ($4::timestamptz IS NULL OR {day} <= $4) AND ($6 = 0::float8 OR me.energy BETWEEN $5::float8 AND $6)"
+        );
+        self.0.db.run(&sql, &[&pl.id, &t.station, &t.from, &w.until, &w.low, &w.high]).await.noted("a new round of some tracks").unwrap_or(0) > 0
     }
 
     async fn again(&self, pl: &Playlist, at: Time) {
@@ -152,7 +189,7 @@ impl Engine {
         let st = self.st();
         let b = &st.broadcast;
         let mixes = pls.iter().any(|p| p.mix);
-        let mut p = Planner::new(pls, Box::new(Shelves(self.app.clone())), self.zone());
+        let mut p = Planner::new(pls, Box::new(Shelves(self.app.clone(), None)), self.zone());
         p.recent = self.recent(queue).await.into();
         p.apart = 60.0 * b.duplicate_window as f64;
         p.ads_gap = 60.0 * b.ads_gap as f64;
@@ -168,6 +205,10 @@ impl Engine {
         }
         if st.host.enabled && self.app.bots_on() {
             p.host = Some(st.host.clone());
+        }
+        self.tune(&mut p).await.noted("the age and the energy of the music");
+        if p.tuned.is_some() {
+            p.shelf = Box::new(Shelves(self.app.clone(), p.tuned));
         }
         // A playlist "every 900 tracks" looks farther back than that.
         let since = Time::now().plus(-self.memory());

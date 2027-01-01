@@ -3,14 +3,18 @@
 //! The planner does not touch the counters of the database: when something last played is always worked out from the history and the
 //! queue, so a queue that is emptied leaves nothing wrong behind.
 
+mod aging;
 pub(crate) mod clock;
 mod mix;
 mod special;
 
+pub use aging::{Aged, Aging, Lately, Want, group_at, group_name, weeks};
 pub use clock::{ANNOUNCEMENT, PLAYLIST, ROTATION, clock_at, sharp};
 pub use mix::{Mix, plan_mix};
 pub use special::{Ads, Hours};
 
+use crate::airplay::Tuned;
+use crate::energy::Mood;
 use async_trait::async_trait;
 use base::note;
 use base::schedule::{self, Occurrence};
@@ -19,6 +23,7 @@ use jiff::tz::TimeZone;
 use rand::rngs::StdRng;
 use rand::{Rng, SeedableRng};
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::OnceLock;
 
 /// A track of a playlist that could play.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -32,6 +37,9 @@ pub struct Track {
     pub bpm: f64,
     pub key: String,
     pub length: f64,
+    /// The day it counts from, and how charged it is: only where the station looks at them, see `airplay`.
+    pub since: Time,
+    pub energy: f64,
 }
 
 impl Track {
@@ -44,12 +52,14 @@ impl Track {
 /// Where the tracks of the playlists are.
 #[async_trait]
 pub trait Shelf: Send + Sync {
-    /// The tracks still to be played in this round, in order.
-    async fn left(&self, pl: &Playlist, limit: i64) -> Vec<Track>;
+    /// The tracks still to be played in this round, among those that are wanted, in order.
+    async fn left(&self, pl: &Playlist, limit: i64, w: &Want) -> Vec<Track>;
     /// The round begins again.
     async fn again(&self, pl: &Playlist, at: Time);
     /// Leaves a track out of this round.
     async fn pass(&self, pl: &Playlist, it: &Track);
+    /// The round begins again only for the tracks with a wanted energy. False: there are none that had already played.
+    async fn back(&self, pl: &Playlist, w: &Want) -> bool;
 }
 
 /// Something that has played, or is in the queue. The latest comes first.
@@ -65,6 +75,8 @@ pub struct Played {
     pub host: bool,
     pub bpm: f64,
     pub key: String,
+    pub title: String,
+    pub energy: f64,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -106,6 +118,17 @@ pub struct Planner {
     /// None when it cannot talk.
     pub host: Option<HostConfig>,
     pub clocks: Vec<Clock>,
+    heard: OnceLock<Lately>,
+    /// None: every track plays as often as the others.
+    pub aging: Option<Aging>,
+    /// None: every hour is the same.
+    pub mood: Option<Mood>,
+    /// What the two above need to know about each track.
+    pub tuned: Option<Tuned>,
+    /// Rather nothing than the same artist again: another playlist may have somebody else.
+    strict: bool,
+    /// None of the new tracks has its turn now.
+    looked: bool,
 }
 
 /// At full weight a favorite comes back within the same round 6 times out of 10, and a disliked track is left out of 8 rounds out of
@@ -144,6 +167,12 @@ impl Planner {
             announce: vec![],
             host: None,
             clocks: vec![],
+            heard: OnceLock::new(),
+            aging: None,
+            mood: None,
+            tuned: None,
+            strict: false,
+            looked: false,
         }
     }
 
@@ -242,22 +271,52 @@ impl Planner {
             };
             tiers[tier].push((pl.id, pl.weight.max(1), why));
         }
-        for mut tier in tiers {
-            while !tier.is_empty() {
-                let mut r = self.luck.random_range(0..tier.iter().map(|c| c.1).sum::<i64>());
-                let i = tier
-                    .iter()
-                    .position(|c| {
-                        r -= c.1;
-                        r < 0
-                    })
-                    .unwrap_or(tier.len() - 1);
-                let (id, _, why) = tier.remove(i);
-                let mut out = self.from_playlist(id, at).await;
+        for tier in tiers {
+            if self.aging.is_none() {
+                let out = self.draw(tier, at).await;
                 if !out.is_empty() {
-                    self.explain(&mut out, id, &why);
                     return out;
                 }
+                continue;
+            }
+            let pls: Vec<i64> = tier.iter().map(|c| c.0).filter(|id| self.playlist(*id).is_some_and(|p| p.r#type == kind::DEFAULT)).collect();
+            if let Some(k) = self.newer(&pls, at, false) {
+                return vec![k];
+            }
+            self.strict = true;
+            let mut out = self.draw(tier.clone(), at).await;
+            self.strict = false;
+            if out.is_empty() {
+                out = self.draw(tier, at).await;
+            }
+            if out.is_empty() {
+                out.extend(self.newer(&pls, at, true));
+            }
+            if !out.is_empty() {
+                return out;
+            }
+        }
+        vec![]
+    }
+
+    /// Draws one of some playlists, by weight, until one has something to play.
+    async fn draw(&mut self, mut tier: Vec<(i64, i64, String)>, at: Time) -> Vec<Pick> {
+        while !tier.is_empty() {
+            let mut r = self.luck.random_range(0..tier.iter().map(|c| c.1).sum::<i64>());
+            let i = tier
+                .iter()
+                .position(|c| {
+                    r -= c.1;
+                    r < 0
+                })
+                .unwrap_or(tier.len() - 1);
+            let (id, _, why) = tier.remove(i);
+            self.looked = self.playlist(id).is_some_and(|p| p.r#type == kind::DEFAULT && p.source != kind::GROUP);
+            let mut out = self.from_playlist(id, at).await;
+            self.looked = false;
+            if !out.is_empty() {
+                self.explain(&mut out, id, &why);
+                return out;
             }
         }
         vec![]
@@ -303,7 +362,15 @@ impl Planner {
     }
 
     pub fn remember(&mut self, playlist: i64, jingle: bool, it: &Track, at: Time) {
-        self.recent.push_front(Played { playlist, song: it.song.clone(), artists: it.who(), at, jingle, bpm: it.bpm, key: it.key.clone(), ..Default::default() });
+        let (title, energy) = (it.title.clone(), it.energy);
+        let new = Played { playlist, song: it.song.clone(), artists: it.who(), at, jingle, bpm: it.bpm, key: it.key.clone(), title, energy, ..Default::default() };
+        if let Some(h) = self.heard.get_mut() {
+            h.add(&new);
+        }
+        if let Some(p) = self.aging.as_mut().and_then(|a| a.played.as_mut()) {
+            p.insert(it.song.clone(), at);
+        }
+        self.recent.push_front(new);
     }
 
     async fn begin_again(&mut self, pl: &Playlist, at: Time) {
@@ -322,22 +389,39 @@ impl Planner {
         if once && w.slot.is_some_and(|(o, _)| pl.queue_reset_at < o.start) {
             self.begin_again(pl, at).await; // a new time slot: from the beginning
         }
-        let mut list = self.shelf.left(pl, MANY).await;
-        if list.is_empty() && !once {
-            self.begin_again(pl, at).await;
-            list = self.shelf.left(pl, MANY).await;
+        let aged = self.aging.is_some() && self.takes_age(pl, at);
+        let alone = aged && !self.looked;
+        if alone && let Some(k) = self.newer(&[pl.id], at, false) {
+            return Some(k);
         }
+        let mut list = if !aged || self.has_classics(pl.id, at) { self.songs(pl, at, once).await } else { vec![] };
         if list.is_empty() {
+            if alone && let Some(k) = self.newer(&[pl.id], at, true) {
+                return Some(k);
+            }
             self.starved.insert(pl.id);
             return None;
         }
-        if list.len() == 1 && self.weight > 0.0 && self.heard(&list[0].song, at) {
+        if list.len() == 1 && self.weight > 0.0 && self.mood.is_none() && self.just_heard(&list[0].song, at) {
             // A favorite, left alone at the end of the round.
             self.shelf.pass(pl, &list[0]).await;
             self.begin_again(pl, at).await;
-            let again = self.shelf.left(pl, MANY).await;
+            let again = self.songs(pl, at, once).await;
             if !again.is_empty() {
                 list = again;
+            }
+        }
+        if !once && self.round_ends(pl, &list, at) {
+            self.begin_again(pl, at).await;
+            let again = self.songs(pl, at, once).await;
+            if !again.is_empty() {
+                list = again;
+            }
+        }
+        if aged {
+            list = self.spaced(pl, list, at);
+            if list.is_empty() {
+                return None;
             }
         }
         self.by_taste(pl, &mut list);
@@ -348,6 +432,12 @@ impl Planner {
         loop {
             let (item, why) = self.choose(pl, &list, at);
             let mut k = Pick { playlist: pl.id, jingle: pl.is_jingle, item, log: vec![why], ..Default::default() };
+            if aged {
+                k.log.push(note("a_classic_plays_in_the_time_left", &[]));
+            }
+            if let Some(m) = self.mood.as_ref().filter(|_| !pl.is_jingle && pl.order != kind::SEQUENTIAL) {
+                k.log.push(m.says(k.item.energy, at));
+            }
             let o = self.opinion(pl, &k.item);
             if pl.order == kind::SHUFFLE && list.len() > 1 {
                 let luck: f64 = self.luck.random();
@@ -374,22 +464,10 @@ impl Planner {
         if pl.is_jingle || list.len() == 1 {
             return (list[0].clone(), note("first_available", &[]));
         }
-        let (mut song_at, mut artist_at) = (HashMap::<&str, Time>::new(), HashMap::<String, Time>::new());
-        for h in &self.recent {
-            if !h.song.is_empty() {
-                song_at.entry(&h.song).or_insert(h.at);
-            }
-            for a in &h.artists {
-                let a = artist_key(a);
-                if !a.is_empty() {
-                    artist_at.entry(a).or_insert(h.at);
-                }
-            }
-        }
-        let last = self.recent.front().map_or("", |h| &h.song);
+        let h = self.lately();
         let mixed = |may: &dyn Fn(&Track) -> bool| if pl.mix { self.goes_with(list, may) } else { None };
         if !pl.avoid_duplicates || self.apart <= 0.0 {
-            let new = |it: &Track| it.song != last;
+            let new = |it: &Track| it.song != h.last;
             if let Some(it) = mixed(&new) {
                 return (it.clone(), mix::said(it));
             }
@@ -398,19 +476,18 @@ impl Planner {
                 None => (list[0].clone(), note("only_track_left", &[])),
             };
         }
-        let old = |t: Option<&Time>| t.is_none_or(|t| at.since(*t) >= self.apart);
-        let fresh = |it: &Track| it.song.is_empty() || old(song_at.get(&*it.song));
-        let good = |it: &Track| fresh(it) && it.who().iter().all(|a| old(artist_at.get(&artist_key(a))));
-        if let Some(it) = mixed(&good).or_else(|| mixed(&fresh)) {
+        let fresh = |it: &Track| self.rested(&h.song, &it.song, at);
+        let good = |it: &Track| self.may(pl, it, at);
+        if let Some(it) = mixed(&good).or_else(|| mixed(&|it| fresh(it) && !self.same_artist(it))).or_else(|| mixed(&fresh)) {
             return (it.clone(), mix::said(it));
         }
         if let Some(it) = list.iter().find(|it| good(it)) {
             return (it.clone(), note("track_and_artist_not_heard_recently", &[]));
         }
-        if let Some(it) = list.iter().find(|it| fresh(it)) {
-            return (it.clone(), note("artist_heard_recently_new_track", &[]));
+        if let Some((it, why)) = self.closer(list, at) {
+            return (it.clone(), note(why, &[]));
         }
-        let oldest = list.iter().min_by_key(|it| song_at.get(&*it.song).copied().unwrap_or(Time::ZERO)).unwrap_or(&list[0]);
+        let oldest = list.iter().min_by_key(|it| h.song.get(&it.song).copied().unwrap_or(Time::ZERO)).unwrap_or(&list[0]);
         (oldest.clone(), note("every_track_is_recent_chose", &[]))
     }
 
@@ -438,10 +515,12 @@ impl Planner {
     }
 
     /// Whether a track played a short while ago.
-    fn heard(&self, song: &str, at: Time) -> bool {
+    fn just_heard(&self, song: &str, at: Time) -> bool {
         !song.is_empty() && self.recent.iter().find(|h| h.song == song).is_some_and(|h| at.since(h.at) < self.apart.max(3600.0))
     }
 }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod whole_days;

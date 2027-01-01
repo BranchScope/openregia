@@ -5,6 +5,9 @@ use base::schedule::Slot;
 use jiff::civil::Date;
 use jiff::{ToSpan, ZonedDateTime};
 
+/// How long before the end of its hours the last ad is due.
+const LAST_TRACK: f64 = 360.0;
+
 /// An advertiser with its recordings, played in turn.
 #[derive(Clone, Debug, Default)]
 pub struct Ads {
@@ -102,10 +105,13 @@ impl Planner {
             if near || today >= n {
                 continue;
             }
-            // The plays are spread over the hours: the first one half a step in, then one at every step.
-            let step = o.seconds() / n as f64;
+            // The plays are spread over the hours: the first one half a step in, then one at every step. They are all out some minutes before
+            // the end: the track on air then may be long.
+            let all = o.seconds();
+            let step = (all - LAST_TRACK.min(all / 4.0)) / n as f64;
             let wait = at.since(o.start) - (step * today as f64 + step / 2.0);
-            if wait < 0.0 || today > 0 && at.since(last) < step / 2.0 {
+            // Late, and little time left: closer together.
+            if wait < 0.0 || today > 0 && at.since(last) < (step / 2.0).min(o.end.since(at) / (n - today + 1) as f64) {
                 continue;
             }
             if best.is_none_or(|b| wait / step > b.1) {

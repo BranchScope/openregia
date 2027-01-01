@@ -3,6 +3,7 @@
 
 mod advice;
 mod agent;
+pub mod airplay;
 pub mod alexa;
 pub mod alexa_pack;
 mod apart;
@@ -32,6 +33,7 @@ mod crowd;
 mod demo;
 mod details;
 mod doubles;
+mod draft;
 mod encyclopedia;
 pub mod energy;
 pub mod engine;

@@ -599,7 +599,7 @@ impl App {
     /// Starts the round of a playlist again, with a new shuffle.
     pub async fn reset_playlist(&self, p: &Playlist) {
         use crate::plan::Shelf;
-        crate::queue::Shelves(self.arc()).again(p, Time::now()).await;
+        crate::queue::Shelves(self.arc(), None).again(p, Time::now()).await;
         self.engine(p.station_id).mark_dirty().await;
     }
 
