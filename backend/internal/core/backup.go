@@ -342,7 +342,9 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 	return nil
 }
 
-const dropAll = `DO $$ DECLARE t text; BEGIN FOR t IN SELECT format('%I', tablename) FROM pg_tables WHERE schemaname = 'public' LOOP EXECUTE 'DROP TABLE IF EXISTS public.' || t || ' CASCADE'; END LOOP; END $$;`
+// dropAll takes away every table, except the ones an extension of the database brought.
+const dropAll = `DO $$ DECLARE t text; BEGIN FOR t IN SELECT format('%I', relname) FROM pg_class c WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') ` +
+	`AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e') LOOP EXECUTE 'DROP TABLE IF EXISTS public.' || t || ' CASCADE'; END LOOP; END $$;`
 
 // onlySQL copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay
 // closed behind a key that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
