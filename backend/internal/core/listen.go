@@ -26,6 +26,7 @@ import (
 
 	"golang.org/x/text/encoding/charmap"
 
+	"openregia/internal/guard"
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
@@ -713,7 +714,10 @@ func letIn(l net.Listener, serve func(net.Conn)) error {
 			time.Sleep(time.Second)
 			continue
 		}
-		go serve(c)
+		go func() {
+			defer guard.Catch(l.Addr().String(), c)
+			serve(c)
+		}()
 	}
 }
 

@@ -20,6 +20,8 @@ import (
 
 	"github.com/emiago/sipgo"
 	"github.com/emiago/sipgo/sip"
+
+	"openregia/internal/guard"
 )
 
 // Account is what the provider gives.
@@ -234,7 +236,10 @@ func (l *Line) serve(ctx context.Context) error {
 	_, _ = rand.Read(secret)
 	d := &desk{l: l, ctx: ctx, host: host, to: to, mine: mine, secret: hex.EncodeToString(secret), ua: &sipgo.DialogUA{Client: cl, RewriteContact: true}}
 	d.contact(mine.String(), port)
-	srv.OnInvite(d.invite)
+	srv.OnInvite(func(r *sip.Request, tx sip.ServerTransaction) {
+		defer guard.Catch("phone")
+		d.invite(r, tx)
+	})
 	srv.OnAck(func(r *sip.Request, tx sip.ServerTransaction) {
 		if c := l.find1(r); c != nil {
 			_ = c.dlg.ReadAck(r, tx)

@@ -215,6 +215,9 @@ func (r *rtmp) read() (*message, error) {
 			x.delta = uint32(h[0])<<16 | uint32(h[1])<<8 | uint32(h[2])
 			x.long = x.delta == 0xffffff
 			if how < 2 {
+				if !fresh { // what it had begun would never end
+					return nil, errors.New("a message started inside another one")
+				}
 				x.n, x.kind = int(h[3])<<16|int(h[4])<<8|int(h[5]), h[6]
 			}
 			if how == 0 {

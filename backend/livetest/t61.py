@@ -62,6 +62,15 @@ print("== the connection drops and comes back")
 p=send("rtmp",f["key"],40); wait(live,15); a=live(); time.sleep(3); p.kill(); time.sleep(.3); p=send("rtmp",f["key"],12); time.sleep(5); b=live(); check("the new one takes its place at once",b and b["started_at"]!=a["started_at"],(a,b))
 c.post(S+"/studio/feed",{"renew":True}); check("a new key sends away who has the old one",wait(lambda: not live(),10)); p.communicate(timeout=30); check("the key is another",c.get(S+"/studio/feed")["key"]!=f["key"])
 print("== sealed with a password"); k=c.get(S+"/studio/feed")["key"]; p=subprocess.Popen(["ffmpeg","-v","error","-re","-i","film.mp4","-t","8","-c","copy","-f","mpegts",f"srt://{HOST}:8000?streamid=demo/{k}&passphrase={k}"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); check("SRT, encrypted",wait(live,12)); out=p.communicate(timeout=30)[0]
+print("== a visitor who speaks RTMP badly")
+def piece(n): return b"\x03\0\0\0"+n.to_bytes(3,"big")+b"\x14\0\0\0\0"
+k=socket.create_connection((HOST,8000),5); k.settimeout(5); k.sendall(b"\x03"+bytes(1536)); k.recv(4096); k.sendall(bytes(1536)+piece(300)+bytes(128)+piece(1)+bytes(200))
+try:
+    while k.recv(9000): pass
+    gone=True
+except ConnectionError: gone=True
+except OSError: gone=False
+check("only their connection is closed",gone)
 print("== the port still does what it did"); check("listening",subprocess.run(["curl","-s","-m","3","-o","/dev/null","-w","%{http_code}",f"http://{HOST}:8000/demo/radio.mp3"],capture_output=True,text=True).stdout=="200")
 wait(lambda: not live(),15); p=subprocess.Popen(["ffmpeg","-v","error","-re","-i","film.mp4","-t","10","-vn","-c:a","libmp3lame","-b:a","128k","-f","mp3","-content_type","audio/mpeg",f"icecast://obs-dj:dora-secret@{HOST}:8000/demo"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True); check("a DJ with Icecast",wait(live,12)); p.communicate(timeout=30)
 c.delete(f"{S}/streamers/{d['id']}"); done()

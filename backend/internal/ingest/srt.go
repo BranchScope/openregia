@@ -16,6 +16,7 @@ import (
 	srt "github.com/datarhei/gosrt"
 
 	"openregia/internal/flv"
+	"openregia/internal/guard"
 )
 
 // SRT serves the programs that send this way, on an address inside this computer: see gate.UDP. Until the first one comes
@@ -36,7 +37,10 @@ func SRT(addr string, door Door) (stop func(), err error) {
 			if req == nil {
 				continue
 			}
-			go serveSRT(req, door)
+			go func() {
+				defer guard.Catch("SRT")
+				serveSRT(req, door)
+			}()
 		}
 	}()
 	return ln.Close, nil

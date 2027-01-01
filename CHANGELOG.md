@@ -2,6 +2,14 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.13.3
+
+**Update soon: a message from outside could stop a station**
+
+- 🛡️ A message written badly on purpose, sent to the address where people listen, could stop the program, and every station with it, until it started again. No password was needed. Now that connection is closed and nothing else happens
+- 🧯 A net under every door: if something unexpected happens while serving a visitor, a phone call or a DJ, only that connection ends. Before, it could take everybody off the air
+- 🎲 We found it by sending millions of messages made at random to what reads live shows and sound. These tests are now part of the project, and run at every change
+
 ## 1.13.2
 
 **Settings tried at random, until nothing stays silent**
