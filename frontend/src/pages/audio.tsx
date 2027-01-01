@@ -526,6 +526,12 @@ function LiveAndDelay({ f }: { f: Form }) {
             <option value="next">{t('a_new_track_starts')}</option>
           </Select>
         </Field>
+        <Field label={t('who_changes_the_points')} help={t('who_changes_the_points_help')} className="max-w-sm">
+          <Select value={v.cue_points ?? ''} onChange={(e) => b.set('cue_points', e.target.value as '' | 'music')}>
+            <option value="">{t('whoever_goes_live_in_the_studio')}</option>
+            <option value="music">{t('only_who_manages_the_music')}</option>
+          </Select>
+        </Field>
         <Field label={t('title_when_the_dj_doesnt_send')}>
           <Input {...b.text('live_message')} />
         </Field>

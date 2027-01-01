@@ -219,6 +219,8 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 		`UPDATE song_histories SET media_id = @keep, song_id = @song, title = @title, artist = @artist, album = @album WHERE media_id IN @gone OR media_id = @keep AND song_id IN @songs`,
 		`UPDATE pads SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE jingles SET bed_id = @keep WHERE bed_id IN @gone`,
+		// The points of the one that stays count first. Two that go may have the same key.
+		`UPDATE media_points SET media_id = @keep WHERE id IN (SELECT DISTINCT ON (n) id FROM media_points x WHERE media_id IN @gone AND NOT EXISTS (SELECT 1 FROM media_points k WHERE k.media_id = @keep AND k.n = x.n) ORDER BY n, media_id)`,
 		`UPDATE auditions SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE fetches SET media_id = @keep WHERE media_id IN @gone`,
 		`UPDATE episodes SET media_id = @keep, media_name = @name, mime = @mime, size = @size, length = @length WHERE media_id IN @gone`,

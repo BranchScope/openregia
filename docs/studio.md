@@ -62,6 +62,29 @@ The guests share one strip: each of them still has their own volume. Who sits be
 
 Press **MIDI keys** in the same row, then press what you want to do on the page: a button, or the name of a knob. Now press the key, or turn the knob, of the controller. **Done** ends the lesson. The browser remembers the keys, and a controller with two halves can use the same key on each of them. It works where the jingle buttons learn theirs: Chrome, Edge and Firefox.
 
+## Points, loops and two tracks at the same beat
+
+From version 1.15.0 you can mark the chorus and go back to it with a key, repeat four bars, and bring two tracks to the same beat. In **Live shows > Studio**, open **Points and loops** under the decks. Each deck has its own half.
+
+**Points.** A track has up to eight. An empty button puts a point where the track is now, a full one goes there. On the keyboard it is **Shift** with **1** to **8** for deck A, and **Shift** with **Q W E R T Y U I** for deck B, as long as the panel is open. **Edit** gives a point a name, moves it or takes it away.
+
+The points stay with the track in your library, for everybody and on every computer. They survive new details, a new name of the file, undo and backups. A file from your computer keeps its points only in that browser. Whoever goes live can change them: to leave that to those who manage the music, choose it under **Audio > Live shows and delay > Who marks the points of the tracks**. The others still use them.
+
+**Loops.** **1**, **2**, **4** or **8** bars repeat from the beat you are on, until you press again. Then the track goes on from there. We measured four bars for a minute, as they arrive on air: every beat was within a fifth of a thousandth of a second of its place.
+
+**Same beat.** The button brings a deck to the speed of the other one and lines up their beats, without changing the pitch. The two small arrows move it by a hundredth of a second, the two big ones by a whole beat. **Its own speed** takes it back slowly. Between a track at 120 BPM and one at 126, the beats were at most 9 thousandths of a second apart for half a minute.
+
+**Stay on the beat when I mark a point, jump or repeat** is on from the start. Turn it off to be free of the beat.
+
+What to expect:
+
+- The beat is measured the first time you put a track on a deck with the panel open, in a few seconds. If it is not found, **tap the beat eight times** while the track plays.
+- A bar is always four beats. A waltz needs the points.
+- A track played by people speeds up and slows down: after a while the beats move apart, and you correct them with the arrows.
+- Two speeds too far apart are refused, because one track would sound wrong.
+- Loops and speed keep the whole track in the memory of the browser, about 10 MB a minute. Over 12 minutes, only the points work.
+- With the panel closed none of this happens, and the track plays as it always did.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

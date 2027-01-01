@@ -560,7 +560,47 @@
     "the_other_output_is_a_little_late": "Un’altra uscita arriva qualche centesimo di secondo dopo. Per mettere a tempo due brani a orecchio, usa un orecchio per ciascuno.",
     "how_loud_you_hear_it": "Quanto forte lo senti",
     "headphones_help": "«Nelle mie cuffie» non manda in onda un brano: lo fa il volume del suo deck. Se il deck è fermo quel volume scende a zero, e chi ascolta sente il brano quando lo alzi.",
-    "that_output_is_not_there": "Quell’uscita non c’è più: senti il brano nell’orecchio sinistro"
+    "that_output_is_not_there": "Quell’uscita non c’è più: senti il brano nell’orecchio sinistro",
+    "points_and_loops": "Punti e ripetizioni",
+    "points_and_loops_help": "Segna fino a otto punti in ogni brano e tornaci con un tasto. Ripeti qualche battuta, o porta i due deck allo stesso ritmo.",
+    "stay_on_the_beat": "Resta a tempo quando segno un punto, salto o ripeto",
+    "put_point_n_here": "Metti qui il punto {n}, {deck}",
+    "go_to_point_n": "Vai al punto {n}, {name}, {deck}",
+    "change_point_n": "Modifica il punto {n}, {name}, {deck}",
+    "point_n_of_name": "Punto {n}, {name}",
+    "the_chorus": "Il ritornello",
+    "where_it_is": "Dove si trova",
+    "repeat": "Ripeti",
+    "repeat_these_bars": "Ripeti qualche battuta, {name}",
+    "n_bars": {
+      "one": "{n} battuta",
+      "many": "{n} battute",
+      "other": "{n} battute"
+    },
+    "no_room_for_these_bars": "Il brano finisce prima di queste battute",
+    "same_beat_as_name": "Stesso ritmo di {name}",
+    "the_beat_of_name_is_not_known": "Il ritmo di {name} non si conosce: mettici un brano, o battine il tempo",
+    "these_two_are_too_far_apart": "Questi due brani vanno a velocità troppo diverse: uno dei due suonerebbe male",
+    "one_beat_back": "Un tempo indietro",
+    "a_hair_back": "Un centesimo di secondo indietro",
+    "a_hair_on": "Un centesimo di secondo avanti",
+    "one_beat_on": "Un tempo avanti",
+    "speed": "Velocità",
+    "speed_of_name": "Velocità, {name}",
+    "its_own_speed": "La sua velocità",
+    "n_bpm": "{n} BPM",
+    "n_percent": "{n}%",
+    "getting_the_track_ready": "Preparo il brano…",
+    "looking_for_the_beat": "Cerco il suo ritmo…",
+    "no_beat_was_found": "Il suo ritmo non è stato trovato. Mentre suona battilo tu: così funzionano le ripetizioni e lo stesso ritmo.",
+    "tap_the_beat_eight_times": "Batti il tempo otto volte",
+    "go_on_n_more": "Continua: ancora {n}",
+    "too_long_for_loops": "Questo brano dura più di 12 minuti: i punti funzionano, ripetizioni e velocità no.",
+    "this_track_cannot_be_kept_in_memory": "Il browser non è riuscito a tenere in memoria questo brano: i punti funzionano, ripetizioni e velocità no.",
+    "who_changes_the_points": "Chi segna i punti dei brani",
+    "who_changes_the_points_help": "Nello Studio, in Punti e ripetizioni. Restano con il brano, per tutti.",
+    "whoever_goes_live_in_the_studio": "Chi va in diretta nello Studio",
+    "only_who_manages_the_music": "Solo chi gestisce la musica"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Accesso annullato",
@@ -3840,7 +3880,9 @@
     "other_pieces_are_being_prepared": "Altri pezzi sono in preparazione: riprova tra un minuto",
     "the_recording_of_the_air_has_stopped": "La registrazione 24 ore si è fermata",
     "free_some_room_on_the_disk": "Il disco è quasi pieno. Riparte da sola quando ci sono almeno 2 GB liberi.",
-    "open_the_recording_of_the_air": "Apri la registrazione"
+    "open_the_recording_of_the_air": "Apri la registrazione",
+    "only_who_manages_the_music_changes_the_points": "In questa radio solo chi gestisce la musica può cambiare i punti di un brano",
+    "this_point_is_outside_the_track": "Questo punto è fuori dal brano"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4136,7 +4178,10 @@
     "the_clock_of_the_server": "L'orologio del server, in millisecondi",
     "the_link_to_listen_together": "Il link di una stanza per ascoltare insieme, con il suo codice QR",
     "http3_and_whether_it_gets_through": "HTTP/3, e se riesce a passare",
-    "turn_http3_on_or_off": "Accendi o spegni HTTP/3"
+    "turn_http3_on_or_off": "Accendi o spegni HTTP/3",
+    "points_and_beat_of_a_track": "I punti di un brano a cui torna un DJ, e il suo ritmo: first e period in secondi",
+    "put_a_point_in_a_track": "Metti uno degli otto punti in un brano: at in secondi, e un nome",
+    "take_a_point_away_from_a_track": "Togli un punto da un brano"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

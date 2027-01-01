@@ -94,6 +94,9 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	if err := core.CheckSites(&st.Access); err != nil {
 		return &Error{400, err, ""}
 	}
+	if br.CuePoints != "music" {
+		br.CuePoints = ""
+	}
 	br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
 	st.BackMinutes = int(clamp(float64(st.BackMinutes), 0, 60))
 	st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))

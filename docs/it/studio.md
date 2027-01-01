@@ -62,6 +62,29 @@ Gli ospiti hanno una striscia sola: ognuno conserva il suo volume. Chi sta accan
 
 Premi **Tasti MIDI** nella stessa riga, poi premi nella pagina quello che vuoi fare: un pulsante, o il nome di una manopola. Ora premi il tasto, o gira la manopola, del controller. **Fatto** chiude la lezione. Il browser ricorda i tasti, e un controller con due metà può usare lo stesso tasto su ognuna. Funziona dove i jingle imparano i loro: Chrome, Edge e Firefox.
 
+## Punti, ripetizioni e due brani allo stesso ritmo
+
+Dalla versione 1.15.0 puoi segnare il ritornello e tornarci con un tasto, ripetere quattro battute e portare due brani allo stesso ritmo. In **Dirette > Studio**, apri **Punti e ripetizioni** sotto i deck. Ogni deck ha la sua metà.
+
+**Punti.** Un brano ne ha fino a otto. Un pulsante vuoto mette un punto dove si trova il brano in quel momento, uno pieno ci va. Sulla tastiera è **Maiusc** con i numeri da **1** a **8** per il deck A, e **Maiusc** con **Q W E R T Y U I** per il deck B, finché il pannello è aperto. **Modifica** dà un nome a un punto, lo sposta o lo toglie.
+
+I punti restano con il brano nella tua musica, per tutti e su ogni computer. Resistono ai nuovi dati del brano, a un nuovo nome del file, all'annullamento e alle copie di sicurezza. Un file del tuo computer tiene i suoi punti solo in quel browser. Li cambia chiunque va in diretta: per lasciarlo fare solo a chi gestisce la musica, sceglilo in **Audio > Dirette e ritardo > Chi segna i punti dei brani**. Gli altri continuano a usarli.
+
+**Ripetizioni.** **1**, **2**, **4** o **8** battute si ripetono dal colpo in cui sei, finché non premi di nuovo. Poi il brano prosegue da lì. Abbiamo misurato quattro battute per un minuto, come arrivano in onda: ogni colpo era al suo posto, con un errore sotto un quinto di millesimo di secondo.
+
+**Stesso ritmo.** Il pulsante porta un deck alla velocità dell'altro e allinea i colpi, senza cambiare l'intonazione. Le due frecce piccole lo spostano di un centesimo di secondo, le due grandi di un colpo intero. **La sua velocità** lo riporta indietro piano piano. Tra un brano a 120 BPM e uno a 126, per mezzo minuto i colpi sono rimasti a 9 millesimi di secondo al massimo l'uno dall'altro.
+
+**Resta a tempo quando segno un punto, salto o ripeto** è attivo dall'inizio. Spegnilo per non seguire il tempo.
+
+Che cosa aspettarsi:
+
+- Il ritmo viene misurato la prima volta che metti un brano su un deck con il pannello aperto, in pochi secondi. Se non viene trovato, **batti il tempo otto volte** mentre il brano suona.
+- Una battuta è sempre di quattro colpi. Per un valzer servono i punti.
+- Un brano suonato da persone accelera e rallenta: dopo un po' i colpi si allontanano, e li correggi con le frecce.
+- Due velocità troppo lontane vengono rifiutate, perché uno dei brani suonerebbe male.
+- Ripetizioni e velocità tengono tutto il brano nella memoria del browser, circa 10 MB al minuto. Oltre i 12 minuti funzionano solo i punti.
+- Con il pannello chiuso non succede niente di tutto questo, e il brano suona come ha sempre fatto.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

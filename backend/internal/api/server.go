@@ -279,6 +279,7 @@ func New(app *core.App) *Server {
 	s.xrayRoutes()
 	s.detailRoutes()
 	s.singingRoutes()
+	s.pointRoutes()
 	s.jingleRoutes()
 	s.auditionRoutes()
 	s.cleanRoutes()

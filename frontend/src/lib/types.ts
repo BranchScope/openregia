@@ -51,6 +51,7 @@ export interface Broadcast {
   sleep_minutes: number
   dj_timeout: number
   after_live?: '' | 'next'
+  cue_points?: '' | 'music'
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'ear' | 'stereotool'

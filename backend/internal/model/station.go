@@ -158,6 +158,7 @@ type BroadcastConfig struct {
 	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording
 	LiveMessage        string  `json:"live_message"`
 	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
+	CuePoints          string  `json:"cue_points"` // who changes the points of the tracks in the studio: empty whoever goes live there, music who manages the music
 	Processing         string  `json:"processing"` // none, soft, radio, voice, ear, stereotool
 	Ear                Ear     `json:"ear"`
 	HLSSound           string  `json:"hls_sound"` // of the automatic quality, as in Mount

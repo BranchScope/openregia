@@ -146,7 +146,7 @@ var undoTables = map[string][]string{
 	"alarms": nil, "announcements": nil, "auditions": {"yes", "no"}, "board_items": {"reminded"}, "automations": {"last_run", "last_error"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "campaigns": nil, "clips": nil, "clocks": nil,
 	"computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "episodes": nil, "events": {"reminded_at", "went"}, "eyes": {"seen_at", "system", "state", "until", "deaf", "error", "own_hash"}, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil,
 	"given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil, "jingles": nil, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil,
-	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil, "passages": nil,
+	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_points": nil, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil, "passages": nil,
 	"phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil,
 	"quizzes": {"status", "opened_at", "closes_at", "closed_at", "winner_id", "passed"}, "relays": nil, "role_permissions": nil, "roles": nil, "rotation_dates": nil, "rundowns": nil, "schedule_items": nil, "setting_rows": nil,
 	"sftp_users": {"password_hash"}, "shifts": nil, "shows": {"announced_for", "alerted_at"}, "stations": {"local_ads"}, "storage_locations": {"used_bytes", "mirror_at", "mirror_error", "doubles", "xray", "details", "acoust_id", "singing"},
@@ -312,7 +312,7 @@ func (a *App) Undo(change int64, force bool) (*PutBack, error) {
 var errConflicts = errors.New("changed again")
 
 // belongs are the tables whose rows need another one to be there first.
-var belongs = []string{"media_xrays", "media_details", "playlist_media", "playlist_folders", "schedule_items", "user_roles", "role_permissions", "live_sessions", "pads", "jingles", "auditions", "given_shows", "episodes", "board_items"}
+var belongs = []string{"media_xrays", "media_details", "media_points", "playlist_media", "playlist_folders", "schedule_items", "user_roles", "role_permissions", "live_sessions", "pads", "jingles", "auditions", "given_shows", "episodes", "board_items"}
 
 // sort looks at what a change did to each row in the end, whatever it went through: what it deleted, edited and added.
 func (u *undoing) sort(rows []undoRow) (gone, edited, added []undoRow) {

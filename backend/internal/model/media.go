@@ -88,3 +88,13 @@ type MediaSinging struct {
 	Media   *Media `gorm:"constraint:OnDelete:CASCADE"`
 	At      float64
 }
+
+// MediaPoint is a place of a track that a DJ goes back to with a key: the chorus, the drop. It belongs to the library.
+type MediaPoint struct {
+	ID      uint    `gorm:"primaryKey" json:"-"`
+	MediaID uint    `gorm:"uniqueIndex:idx_media_point,priority:1" json:"-"`
+	Media   *Media  `gorm:"constraint:OnDelete:CASCADE" json:"-"`
+	N       int     `gorm:"uniqueIndex:idx_media_point,priority:2" json:"n"` // its key, from 1
+	At      float64 `json:"at"`
+	Name    string  `json:"name"`
+}

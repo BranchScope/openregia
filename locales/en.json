@@ -560,7 +560,46 @@
     "the_other_output_is_a_little_late": "Another output is a few hundredths of a second late. To match two tracks by ear, use one ear each.",
     "how_loud_you_hear_it": "How loud you hear it",
     "headphones_help": "“In my headphones” does not put a track on air: the volume of its deck does. If the deck is still, that volume goes down to zero, and listeners hear the track when you raise it.",
-    "that_output_is_not_there": "That output is not there any more: you hear the track in your left ear"
+    "that_output_is_not_there": "That output is not there any more: you hear the track in your left ear",
+    "points_and_loops": "Points and loops",
+    "points_and_loops_help": "Mark up to eight points in each track and go back to them with a key. Repeat some bars, or bring the two decks to the same beat.",
+    "stay_on_the_beat": "Stay on the beat when I mark a point, jump or repeat",
+    "put_point_n_here": "Put point {n} here, {deck}",
+    "go_to_point_n": "Go to point {n}, {name}, {deck}",
+    "change_point_n": "Change point {n}, {name}, {deck}",
+    "point_n_of_name": "Point {n}, {name}",
+    "the_chorus": "The chorus",
+    "where_it_is": "Where it is",
+    "repeat": "Repeat",
+    "repeat_these_bars": "Repeat some bars, {name}",
+    "n_bars": {
+      "one": "{n} bar",
+      "other": "{n} bars"
+    },
+    "no_room_for_these_bars": "The track ends before these bars do",
+    "same_beat_as_name": "Same beat as {name}",
+    "the_beat_of_name_is_not_known": "The beat of {name} is not known: put a track on it, or tap its beat",
+    "these_two_are_too_far_apart": "These two tracks are too far apart: one of them would sound wrong",
+    "one_beat_back": "One beat back",
+    "a_hair_back": "A hundredth of a second back",
+    "a_hair_on": "A hundredth of a second forward",
+    "one_beat_on": "One beat forward",
+    "speed": "Speed",
+    "speed_of_name": "Speed, {name}",
+    "its_own_speed": "Its own speed",
+    "n_bpm": "{n} BPM",
+    "n_percent": "{n}%",
+    "getting_the_track_ready": "Getting the track ready…",
+    "looking_for_the_beat": "Looking for its beat…",
+    "no_beat_was_found": "Its beat was not found. While it plays, tap it: loops and the same beat begin to work.",
+    "tap_the_beat_eight_times": "Tap the beat eight times",
+    "go_on_n_more": "Go on: {n} more",
+    "too_long_for_loops": "This track is longer than 12 minutes: its points work, loops and speed do not.",
+    "this_track_cannot_be_kept_in_memory": "The browser could not keep this track in memory: its points work, loops and speed do not.",
+    "who_changes_the_points": "Who marks the points of the tracks",
+    "who_changes_the_points_help": "In the Studio, under Points and loops. They are kept with the track, for everybody.",
+    "whoever_goes_live_in_the_studio": "Whoever goes live in the Studio",
+    "only_who_manages_the_music": "Only those who manage the music"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",
@@ -3832,7 +3871,9 @@
     "other_pieces_are_being_prepared": "Other pieces are being prepared: try again in a minute",
     "the_recording_of_the_air_has_stopped": "The 24-hour recording has stopped",
     "free_some_room_on_the_disk": "The disk is nearly full. It starts again by itself when there are at least 2 GB free.",
-    "open_the_recording_of_the_air": "Open the recording"
+    "open_the_recording_of_the_air": "Open the recording",
+    "only_who_manages_the_music_changes_the_points": "In this station only those who manage the music can change the points of a track",
+    "this_point_is_outside_the_track": "This point is outside the track"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4128,7 +4169,10 @@
     "the_clock_of_the_server": "The clock of the server, in milliseconds",
     "the_link_to_listen_together": "The link of a room to listen together, with its QR code",
     "http3_and_whether_it_gets_through": "HTTP/3, and whether it gets through",
-    "turn_http3_on_or_off": "Turn HTTP/3 on or off"
+    "turn_http3_on_or_off": "Turn HTTP/3 on or off",
+    "points_and_beat_of_a_track": "The points of a track that a DJ goes back to, and its beat: first and period in seconds",
+    "put_a_point_in_a_track": "Put one of the eight points in a track: at in seconds, and a name",
+    "take_a_point_away_from_a_track": "Take a point away from a track"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

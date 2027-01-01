@@ -1,4 +1,4 @@
-import { Cable, ChevronRight, SlidersVertical } from 'lucide-react'
+import { Cable, ChevronRight, ListMusic, SlidersVertical } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { act, hearMidi, keyName, learning, useAct, useLearning } from '@/lib/acts'
@@ -7,6 +7,7 @@ import { midiSupported } from '@/lib/midi'
 import type { Mixer } from '@/lib/mixer'
 import { FullMixer } from './full-mixer'
 import { busyTyping } from './pads'
+import { PointsAndLoops } from './points'
 import { Button, IconButton, cx, toast } from '.'
 
 // What only some people need, under the decks: folded until somebody opens it, and then it stays as they left it.
@@ -18,6 +19,7 @@ export interface Tool {
 const KEY = 'openregia-desk'
 const tools: [string, () => string, ReactNode, ComponentType<Tool>][] = [
   ['mixer', () => t('full_mixer'), <SlidersVertical className="size-4" />, FullMixer],
+  ['points', () => t('points_and_loops'), <ListMusic className="size-4" />, PointsAndLoops],
 ]
 
 export function DeskTools({ mixer, m }: Tool) {
