@@ -177,6 +177,9 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 			a.DB.Model(&k).UpdateColumn("mtime", f.Mtime)
 			continue
 		}
+		if badAt[k.Path] == f.Mtime && f.Mtime != 0 { // damaged, and already looked at
+			continue
+		}
 		if f.Mtime != k.Mtime || f.Size != k.Size {
 			jobs = append(jobs, job{f, &k})
 			res.Updated++
