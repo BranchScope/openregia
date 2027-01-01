@@ -105,6 +105,10 @@ var campaigns = resource[model.Campaign]{
 		return checkHours(m.Days, m.StartTime, m.EndTime)
 	},
 	after: func(c *Ctx, old, now *model.Campaign) {
+		if now == nil { // its months go with it
+			c.DB.Where("station_id = ? AND campaign_id = ?", c.Station.ID, old.ID).Delete(&model.MonthPage{})
+			c.DB.Where("station_id = ? AND campaign_id = ?", c.Station.ID, old.ID).Delete(&model.MonthSent{})
+		}
 		c.App.Engine(c.Station.ID).MarkDirty()
 		if old != nil && len(old.Versions) > 0 || now != nil && len(now.Versions) > 0 {
 			c.App.SyncLocal(c.Station.ID)

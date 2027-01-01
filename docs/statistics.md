@@ -21,3 +21,26 @@ For everything that goes on air OpenRegia knows how many people were listening a
 Advice says what happened together, not why. If people leave during the track before the news, it may be the news. Listen, change one thing at a time, and look again after a few weeks.
 
 The statistics have to be on, under **System > Settings**. The anonymous ones are enough. Kinds of music come from the **Genre** of the files, so it helps to fill it in.
+
+## The month on one page
+
+**Statistics > Month**, from version 1.11.0, tells a whole month on one page: hours listened, different people, how long they stay, the best day and the best hour, the shows and tracks heard most, what makes people leave, where they listen from, what was new, and up to three things to try next month. Everything is compared with the month before and, once there is one, with the same month a year earlier. Months of different lengths are compared by the day.
+
+It reads well on a phone, and **Print or save as PDF** puts it on two sheets.
+
+**It can arrive by itself.** Press **Who receives it**, turn on the sending and write the addresses. On the 1st of every month at 8:00 in the morning, in the time zone of the station, the page of the month that just ended leaves by email, and on the [remote control on Telegram](remote-control.md) for whoever can see the statistics. Each page leaves once. If the server was off at that hour it leaves when it is back, and if the email server refuses it OpenRegia tries again for about two days and then shows the reason. The first page after you turn it on is the one of the current month. **Send it now** sends the last one right away.
+
+Email needs a mail server, under **System > Settings**.
+
+**Each sponsor has their own version.** Choose the sponsor in **Written for**: how many times they were on air, on which days and at what hours, how many people heard them from beginning to end, and where those people were. It says nothing about the other sponsors, and there is no advice. Write the sponsor's address under **Who receives it** and they get it every month they were on air.
+
+**Private links.** The messages carry a link that opens the page without an account. Who has a link sees only the months that are over. Under **Who receives it** you can make a new link, and the one before stops working, or close it.
+
+What to know:
+
+- With few listens the page says that people are too few, and doesn't invent a best day.
+- A month that is over is counted once and then kept as it is, even after the single listens are deleted. Of a month whose listens were already deleted only the hours are left.
+- With the anonymous statistics nobody can tell whether somebody came back another day: the page shows how many people there are in a day, on average. Places are missing too.
+- A sponsor doesn't see places with fewer than three people.
+- Who follows on another platform counts in the hours, not among the different people.
+- On a very large station, with hundreds of thousands of listens a month, the first opening of a month can take a minute.

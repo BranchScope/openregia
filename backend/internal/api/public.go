@@ -72,6 +72,9 @@ func (s *Server) publicRoutes() {
 	pub("POST", "/quiz/{id}", "answer_a_quiz", false, s.answerQuiz)
 	pub("GET", "/chart", "the_last_weekly_chart", true, publicChart)
 	pub("GET", "/day", "what_went_on_air_in_a_day", false, s.publicDay)
+	pub("GET", "/month/{key}", "the_page_of_a_month_through_its_link", true, s.openMonth)
+	pub("POST", "/alexa", "what_alexa_asks", true, s.alexa)
+	pub("GET", "/alexa/{file}", "the_pictures_alexa_shows", true, alexaPicture)
 
 	// ------------------------------------------------ on demand
 	pub("GET", "/ondemand", "tracks_to_listen_to_on_demand", false, onDemand)

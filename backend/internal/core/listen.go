@@ -236,6 +236,9 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_active"), http.StatusServiceUnavailable)
 		return
 	}
+	if ua := r.UserAgent(); r.URL.Query().Get("on") == "alexa" && !strings.Contains(ua, "Alexa") { // the skill says so, the device does not always
+		r.Header.Set("User-Agent", strings.TrimSpace("Alexa "+ua))
+	}
 	meta := stream.Meta{Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
 		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
 	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay

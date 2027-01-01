@@ -59,6 +59,7 @@ func (a *App) runScheduler() {
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
 		{60, 2, guard("updates", a.checkUpdates)},
+		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
 		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes(); a.tendBin(); a.tendChanges(); a.tendLocal() })},

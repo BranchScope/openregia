@@ -144,7 +144,7 @@ check("it is back",wait(lambda: (not up()) or None,1,.1) is None or wait(up,90 i
 def steady(n):
     """Up, and still up after some seconds: a version that goes back to the one before starts twice."""
     return up() and all(not time.sleep(1) and up() for _ in range(n))
-wait(lambda: steady(1 if MODE not in ("long","twice") else 25),300,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
+wait(lambda: steady(1 if MODE not in ("long","twice") else 25 if MODE=="long" else 45),300,.2); back=time.time(); print(f"    away for {back-off:.1f} s"); c=admin()
 n=wait(lambda: len(live())>=8 and not any(e.gone for e in ears.values()) and len(live()),30); check("the listeners are still counted",n,len(live()))
 time.sleep(75 if MODE not in ("long","twice") else 200)
 after=live(); now=time.time()

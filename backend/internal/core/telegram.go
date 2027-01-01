@@ -177,24 +177,39 @@ func (a *App) TelegramFile(ctx context.Context, b Bot, id string, to io.Writer) 
 	return err
 }
 
+// chat is somebody who wants to know what happens at a station.
+type chat struct {
+	model.TelegramChat
+	lang string
+}
+
+func (a *App) chatsOf(station uint, action string) (out []chat) {
+	var l []model.TelegramChat
+	a.DB.Where("alerts").Order("id").Find(&l)
+	for _, c := range l {
+		if u, err := a.UserByID(c.UserID); err == nil && CanStation(u, station, action) {
+			out = append(out, chat{c, cmp.Or(u.Locale, c.Locale)})
+		}
+	}
+	return out
+}
+
+func (a *App) writeTo(c *chat, text string) error {
+	err := a.Telegram(a.ctx, a.TelegramBot(), "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text}, nil)
+	if errors.Is(err, ErrTelegramGone) {
+		a.DB.Delete(&c.TelegramChat)
+	}
+	return err
+}
+
 // Tell writes to the people of a station who want to know, each in their own language. It returns at once.
 func (a *App) Tell(station uint, action string, text func(lang string) string) {
-	b := a.TelegramBot()
-	if b.Token == "" {
+	if a.TelegramBot().Token == "" {
 		return
 	}
 	go func() {
-		var chats []model.TelegramChat
-		a.DB.Where("alerts").Find(&chats)
-		for _, c := range chats {
-			u, err := a.UserByID(c.UserID)
-			if err != nil || !CanStation(u, station, action) {
-				continue
-			}
-			err = a.Telegram(a.ctx, b, "sendMessage", map[string]any{"chat_id": c.ChatID, "text": text(cmp.Or(u.Locale, c.Locale))}, nil)
-			if errors.Is(err, ErrTelegramGone) {
-				a.DB.Delete(&c)
-			}
+		for _, c := range a.chatsOf(station, action) {
+			_ = a.writeTo(&c, text(c.lang))
 		}
 	}()
 }

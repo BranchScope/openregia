@@ -97,6 +97,10 @@ one() { # one test, with what it needs around it
       a=$(try t57.py new); echo "$a"; read -r _ st pl sto <<< "$(echo "$a" | grep '^STATION ')"
       docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v storage="$sto" < t57.sql
       try t57.py advice ;;
+    t78) # two months of a station, made up
+      a=$(try t78.py new); echo "$a"; read -r _ st sp sto <<< "$(echo "$a" | grep '^STATION ')"
+      docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v sponsor="$sp" -v storage="$sto" < t78.sql
+      T=600 try t78.py month ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
     t59|t61) try "$1.py"; try "$1.py" far ;; # made by the server, then by a computer somewhere else

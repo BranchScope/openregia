@@ -14,6 +14,7 @@ import type { Layer } from '@/ui/charts'
 import { usePeriod } from '@/ui/period'
 import type { Period, PeriodWords } from '@/ui/period'
 import { AdviceView } from './advice'
+import { MonthView } from './month'
 
 interface Count {
   name: string
@@ -171,7 +172,7 @@ export function StatsPage() {
       }
     >
       <div className="grid gap-4">
-        {view !== 'advice' && picker}
+        {view !== 'advice' && view !== 'month' && picker}
         <Tabs
           items={[
             { to: to(''), label: t('trends'), end: true },
@@ -181,10 +182,11 @@ export function StatsPage() {
             { to: to('audience'), label: t('audience') },
             { to: to('platforms'), label: t('platforms') },
             { to: to('advice'), label: t('advice') },
+            { to: to('month'), label: t('month') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
     </Page>
   )
 }

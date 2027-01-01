@@ -62,6 +62,7 @@ type Config struct {
 	PublicIP       string // where browsers find this server, when it cannot tell by itself
 	DisableEngines bool
 	CloudflareAPI  string // only for the tests
+	AlexaCerts     string // the same: where the certificates of Amazon are, with root.pem next to them
 }
 
 func env(k, def string) string {
@@ -81,7 +82,7 @@ func LoadConfig() Config {
 		InternalAddr: "127.0.0.1:6010", SRTAddr: "127.0.0.1:6011", PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
-		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
+		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
 		Proxy: os.Getenv("TRUSTED_PROXY"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		HarborBase: 10000,
 	}
@@ -120,8 +121,10 @@ type appState struct {
 	upd      updates
 	speech   speech
 	viewers  viewers
+	alexa    alexa
 	push     pushKey
 	telegram telegram
+	monthly  kept[[]model.MonthPost] // who receives the page of the month
 	lookups  lookups
 	posters  posters
 	kick     kickKey
@@ -132,6 +135,8 @@ type appState struct {
 
 	converting sync.Mutex // voice messages, one at a time
 	measuring  sync.Mutex // tempo and key, the same
+	counting   sync.Mutex // the page of a month, the same
+	posting    sync.Mutex // and its copies for everybody
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex

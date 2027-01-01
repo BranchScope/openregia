@@ -254,6 +254,7 @@ func New(app *core.App) *Server {
 	s.broadcastRoutes()
 	s.outputRoutes()
 	s.integrationRoutes()
+	s.alexaRoutes()
 	s.videoRoutes()
 	s.botRoutes()
 	s.clipRoutes()

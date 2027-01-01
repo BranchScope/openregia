@@ -21,3 +21,26 @@ Di tutto quello che va in onda OpenRegia sa quanta gente ascoltava e quanta se n
 I consigli dicono cosa è successo insieme, non perché. Se la gente se ne va durante il brano prima del notiziario, magari è per il notiziario. Ascolta, cambia una cosa alla volta e ricontrolla dopo qualche settimana.
 
 Le statistiche devono essere accese, in **Sistema > Impostazioni**. Bastano quelle anonime. I generi vengono dal campo **Genere** dei file: conviene compilarlo.
+
+## Il mese in una pagina
+
+**Statistiche > Mese**, dalla versione 1.11.0, racconta un mese intero in una pagina: ore ascoltate, persone diverse, quanto restano, il giorno e l'ora migliori, i programmi e i brani più ascoltati, cosa fa andare via la gente, da dove ascoltano, le novità e fino a tre cose da provare il mese dopo. Tutto è confrontato con il mese prima e, quando c'è, con lo stesso mese di un anno prima. I mesi di lunghezza diversa si confrontano al giorno.
+
+Si legge bene dal telefono, e **Stampa o salva in PDF** la mette su due fogli.
+
+**Può arrivare da sola.** Premi **Chi la riceve**, accendi l'invio e scrivi gli indirizzi. Il 1º di ogni mese alle 8:00 del mattino, nel fuso orario della stazione, la pagina del mese appena finito parte per email, e sul [telecomando Telegram](remote-control.md) per chi può vedere le statistiche. Ogni pagina parte una volta sola. Se a quell'ora il server era spento parte quando torna, e se il server di posta la rifiuta OpenRegia riprova per circa due giorni e poi mostra il motivo. La prima pagina dopo l'accensione è quella del mese in corso. **Mandala adesso** invia subito l'ultima.
+
+Per le email serve un server di posta, in **Sistema > Impostazioni**.
+
+**Ogni sponsor ha la sua versione.** Scegli lo sponsor in **Scritta per**: quante volte è andato in onda, in quali giorni e a che ore, quante persone l'hanno sentito dall'inizio alla fine e da dove. Non dice niente degli altri sponsor e non contiene consigli. Scrivi l'indirizzo dello sponsor in **Chi la riceve** e gli arriva ogni mese in cui è andato in onda.
+
+**Link privati.** I messaggi contengono un link che apre la pagina senza account. Chi ha il link vede solo i mesi finiti. In **Chi la riceve** puoi crearne uno nuovo, e quello di prima smette di funzionare, oppure chiuderlo.
+
+Da sapere:
+
+- Con pochi ascolti la pagina dice che le persone sono troppo poche, e non si inventa un giorno migliore.
+- Un mese finito viene contato una volta e poi resta com'è, anche dopo che i singoli ascolti sono stati cancellati. Di un mese con gli ascolti già cancellati restano solo le ore.
+- Con le statistiche anonime non si può sapere se qualcuno è tornato un altro giorno: la pagina mostra quante persone ci sono in un giorno, in media. Mancano anche i luoghi.
+- Uno sponsor non vede i luoghi con meno di tre persone.
+- Chi segue da un'altra piattaforma conta nelle ore, non fra le persone diverse.
+- In una radio molto grande, con centinaia di migliaia di ascolti al mese, la prima apertura di un mese può richiedere un minuto.

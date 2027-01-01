@@ -1,4 +1,4 @@
-import { ChevronDown, Moon, MonitorPlay, Pause, Play, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
+import { Cast, ChevronDown, Moon, MonitorPlay, Pause, Play, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
@@ -267,6 +267,7 @@ export const Next = ({ h, className }: { h: Hero; className?: string }) =>
 export const Extras = ({ h, className, select = 'min-h-9 max-w-full rounded-ctl border border-line bg-surface pl-2 font-semibold text-ink' }: { h: Hero; className?: string; select?: string }) => (
   <div className={cx('flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-sm', className)}>
     <Quality h={h} select={select} />
+    <SendTo />
     <Sleep select={select} />
     <Alarm short={h.short} name={h.name} />
     <GoBack h={h} />
@@ -295,6 +296,29 @@ export const Jumps = ({ h, className }: { h: Hero; className: string }) =>
       {j.label}
     </a>
   ))
+
+/** Only when the browser can send the sound to a speaker or a TV that is around. */
+export function SendTo({ small }: { small?: boolean }) {
+  const [r, p] = useRadio()
+  const [msg, setMsg] = useState('')
+  useEffect(() => setMsg(''), [r.cast])
+  if (!r.cast || r.file || r.state === 'off') return null
+  const label = r.cast === 'on' ? t('it_plays_on_another_device') : t('play_on_a_speaker_or_tv')
+  const send = async () => {
+    const sent = await p.send()
+    setMsg(sent === 'none' ? t('no_speaker_or_tv_found') : sent === 'error' ? t('the_sound_could_not_be_sent') : '')
+  }
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-2">
+      <button className={cx('inline-flex min-h-9 items-center gap-2 font-semibold', !small && 'underline underline-offset-4')} aria-label={label} title={label} onClick={() => void send()}>
+        <Cast className="size-5 shrink-0" aria-hidden /> {!small && label}
+      </button>
+      <span role="status" className="text-sm empty:hidden">
+        {msg}
+      </span>
+    </span>
+  )
+}
 
 export function Sleep({ select = plainSelect }: { select?: string }) {
   const [r, p] = useRadio()

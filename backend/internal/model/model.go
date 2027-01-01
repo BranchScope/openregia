@@ -8,6 +8,6 @@ func All() []any {
 		&StorageLocation{}, &Station{}, &Mount{}, &HlsStream{}, &Relay{},
 		&Media{}, &TrackLyrics{}, &UnprocessableMedia{}, &CustomField{}, &Playlist{}, &PlaylistMedia{}, &PlaylistFolder{},
 		&Clock{}, &Rundown{}, &Goal{}, &Gift{}, &GiftDoor{}, &Computer{}, &Streamer{}, &Feed{}, &PhoneLine{}, &ScheduleItem{}, &LiveSession{}, &QueueItem{}, &SongHistory{}, &SongRequest{}, &SongVote{}, &Campaign{}, &Announcement{}, &StudioMessage{}, &Pad{}, &Shift{}, &DJChat{}, &Automation{}, &Alarm{},
-		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &ChartWeek{}, &GivenShow{}, &TakenShow{}, &Quiz{}, &QuizAnswer{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{}, &Vital{}, &MusicSource{}, &Fetch{},
+		&Listener{}, &Analytics{}, &Webhook{}, &LiveVideo{}, &ViewerSample{}, &ChartWeek{}, &GivenShow{}, &TakenShow{}, &Quiz{}, &QuizAnswer{}, &MonthPost{}, &MonthSponsor{}, &MonthPage{}, &MonthSent{}, &BotAccount{}, &BotCall{}, &SftpUser{}, &Podcast{}, &Episode{}, &Show{}, &Clip{}, &PushSub{}, &TelegramChat{}, &Vital{}, &MusicSource{}, &Fetch{},
 	}
 }

@@ -42,7 +42,11 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	if seg[0] == "" && s.app.Settings().MainHome {
 		st = s.app.MainStation()
 	}
-	desk := len(seg) == 2 && seg[1] == "dj"         // it can be installed on a phone, as the page of the station can
+	desk := len(seg) == 2 && seg[1] == "dj" // it can be installed on a phone, as the page of the station can
+	if len(seg) == 3 && seg[1] == "month" { // a private link says nothing of what it opens, and no search engine keeps it
+		w.Header().Set("X-Robots-Tag", "noindex")
+		st = nil
+	}
 	if st != nil && (st.EnablePublicPage || desk) { // preview shown when the link is shared
 		desc := st.Description
 		if desc == "" {

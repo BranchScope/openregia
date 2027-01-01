@@ -65,5 +65,7 @@ undo(a); check("the station is back",wait_for(lambda: c.get(S+"/overview")["stat
 # ---- the bin
 c.post(S+"/media/batch",{"do":"delete","ids":[ids[3]]}); a=last(); sid=c.get(S)["media_storage_id"]; l=next(x for x in c.get("/api/storage") if x["id"]==sid); check("the bin says how much it weighs",l.get("bin_bytes",0)>20000,l.get("bin_bytes"))
 c.post(f"/api/storage/{sid}/bin/empty"); l=next(x for x in c.get("/api/storage") if x["id"]==sid); check("the bin can be emptied",not l.get("bin_bytes"),l.get("bin_bytes")); check("then it cannot be put back",not last()["can_undo"],last())
+c.put(S+"/month/post",{"enabled":True,"mails":["ann@example.com"]}); c.put(S+"/month/post",{"mails":["bob@example.com"]}); undo(last()); p=c.get(S+"/month/post"); check("who receives the month is as before",p["mails"]==["ann@example.com"] and p["enabled"],p)
+q=c.get(S+"/alexa"); c.put(S+"/alexa",{"name":"radio river","locale":"en-US"}); undo(last()); check("the name for Alexa too",c.get(S+"/alexa")["name"]==q["name"],q)
 c.delete(f"/api/users/{u['id']}"); c.delete(f"/api/stations/{name}?confirm={name}&files=1")
 done()
