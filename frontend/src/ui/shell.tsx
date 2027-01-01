@@ -576,7 +576,7 @@ function Dock() {
 function PreviewBar({ title, live, src, playing }: { title: string; live: boolean; src: string; playing: boolean }) {
   const time = usePreviewTime()
   return (
-    <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
+    <div role="region" aria-label={t('preview')} className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-panel border border-line bg-surface p-2 shadow-xl">
       <IconButton label={playing ? t('pause') : t('play')} onClick={() => preview.toggle({ src, title, live })}>
         {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
       </IconButton>

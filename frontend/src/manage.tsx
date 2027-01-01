@@ -60,6 +60,9 @@ const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
 const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
+const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
+const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
+const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPage')
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
@@ -220,6 +223,9 @@ export function Manage() {
           <Route path="schedule" element={<CalendarPage />} />
           <Route path="schedule/clock" element={<ClocksPage />} />
           <Route path="schedule/rehearsal" element={<RehearsalPage />} />
+          <Route path="schedule/rotation" element={<RotationPage />} />
+          <Route path="schedule/energy" element={<EnergyPage />} />
+          <Route path="schedule/transitions" element={<TransitionsPage />} />
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="studio" element={<StudioPage />} />

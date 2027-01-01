@@ -1221,3 +1221,74 @@ export interface Computer {
   /** What it can make besides H.264. */
   newer: NewerCodec[] | null
 }
+/** How often the new music plays. What is past the last group is a classic. */
+export interface RotationGroup {
+  name: string
+  weeks: number
+  per_day: number
+}
+export interface Rotation {
+  enabled: boolean
+  style: string
+  groups: RotationGroup[]
+  from: string | null
+}
+export interface Measured {
+  done: number
+  total: number
+  left: number
+}
+export interface RotationReport {
+  groups: { tracks: number; played: number }[]
+  classics: number
+  total: number
+  slower: number
+  tracks: { media_id: number; title: string; artist: string; group: number; until: string; played: number; by_hand: boolean }[]
+  measured: Measured
+}
+/** How calm or charged the music should be, hour by hour, from Monday. */
+export interface EnergyState {
+  enabled: boolean
+  days: number[][]
+  saved: boolean
+  measured: Measured
+  samples: { media_id: number; title: string; artist: string; energy: number }[][]
+}
+export interface PlayedEnergy {
+  at: string
+  seconds: number
+  energy: number
+  title: string
+  artist: string
+}
+/** A track that goes into the next one. */
+export interface JointSide {
+  media_id: number
+  title: string
+  artist: string
+  jingle: boolean
+  length: number
+  in: number
+  out: number
+}
+export interface Joint {
+  at: string
+  from: JointSide
+  to: JointSide
+  long: number
+  how: 'usual' | 'smart' | 'beat' | 'hand' | 'apart'
+  fixed: boolean
+  times: number
+}
+export interface FixedJoint {
+  id: number
+  from_id: number
+  to_id: number
+  out: number
+  in: number
+  long: number
+  from_title: string
+  from_artist: string
+  to_title: string
+  to_artist: string
+}
