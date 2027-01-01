@@ -27,8 +27,8 @@ import (
 
 	"golang.org/x/text/encoding/charmap"
 
-	"openregia/internal/guard"
 	"openregia/internal/eye"
+	"openregia/internal/guard"
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"

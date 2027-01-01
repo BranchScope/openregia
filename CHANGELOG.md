@@ -26,6 +26,13 @@ All ten ideas planned for this version are here. Nothing changes by itself: what
 - 📄 [The settings in a file](docs/backups.md#the-settings-in-a-file) that you can read: compare it with yesterday's, copy it to another station, keep it in Git. Passwords and keys are never in it. In **Station > Settings > In a file**
 - 🔗 [On the sites of others](docs/listeners.md#on-the-sites-of-others): choose which sites can have your station in their pages. On the others people hear an invitation to come to yours. In **Station > Settings**
 - 📦 [From Mixxx, RadioBOSS and SAM Broadcaster](docs/playlists.md#bringing-them-from-another-program): playlists, times, jingles and cue points come over, and you choose which ones after seeing them. In **Programming > Playlists > From another program**
+
+**If something breaks, it breaks alone**
+
+- 🧯 More than fifty jobs that work on their own, such as lyrics, clips, messages, webhooks and copies, now have a net under them. If one of them breaks it ends there, and the station stays on air
+- 🌙 A station with nothing to play yet no longer looks through its playlists three times a second: every two seconds is enough, and the first track you upload still goes on air right away
+- 🎲 What reads files and messages made by others is tried with data made at random: news, lyrics, playlists, live shows, phone calls, donations. We also called the addresses of the API 25,000 times with wrong data, without a single internal error
+
 ## 1.13.4
 
 **The music always comes back, and the voices read numbers better**
