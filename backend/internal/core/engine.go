@@ -427,6 +427,9 @@ func (e *Engine) StopProc() {
 	if cmd == nil {
 		return
 	}
+	if m := e.master(); m != nil {
+		m.Stopped()
+	}
 	_ = cmd.Process.Signal(syscall.SIGTERM)
 	select {
 	case <-done:

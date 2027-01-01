@@ -193,3 +193,31 @@ func TestCrowdFromOneAddress(t *testing.T) {
 		t.Errorf("listeners counted: %v", n)
 	}
 }
+
+// A stop that somebody asked for is not counted among the times the sound stopped.
+func TestTroubleOnPurpose(t *testing.T) {
+	h := NewHub()
+	h.Sync(1, map[string]int{"s/.master": 1411})
+	m := h.Mount("s/.master")
+	play := func() {
+		if err := h.Publish(m, Master, bytes.NewReader(make([]byte, 8192)), func() {}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	play()
+	time.Sleep(1100 * time.Millisecond)
+	play() // it stopped by itself
+	m.Stopped()
+	play() // what was still on its way
+	m.Stopped()
+	time.Sleep(1100 * time.Millisecond)
+	play()
+	if n, _, _ := h.Trouble(); n != 1 {
+		t.Errorf("%d stops counted", n)
+	}
+	time.Sleep(1100 * time.Millisecond)
+	play()
+	if n, _, _ := h.Trouble(); n != 2 {
+		t.Errorf("%d stops counted after one more", n)
+	}
+}

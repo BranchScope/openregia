@@ -182,6 +182,7 @@ type Mount struct {
 	keep      float64                  // seconds set aside, when MaxBurst is not enough
 	pos       int64                    // of the master: the samples of the broadcast up to now
 	sounded   time.Time                // the last sound of the master, whoever sent it
+	stopped   bool                     // on purpose: the silence until the next source is not a fault
 	followers map[chan *chunk]struct{} // who encodes the master, or keeps the last minutes
 	lazy      *Lazy                    // nil: always on
 	leaving   bool                     // from now on it is always on, once its sound arrives
@@ -497,6 +498,9 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 	} else if ctype == Master { // it never goes back: the pieces of the automatic quality take their numbers from here
 		m.pos = max(m.pos, time.Now().UnixMilli()*masterRate/1000)
 	}
+	if m.stopped {
+		m.sounded, m.stopped = time.Time{}, false
+	}
 	if !isOgg(ctype) {
 		m.head = nil
 	}
@@ -540,6 +544,13 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 			return err
 		}
 	}
+}
+
+// Stopped says that somebody is stopping the station, or starting it again: see Trouble.
+func (m *Mount) Stopped() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.stopped = true
 }
 
 // piece is the size of what travels together, at the quality of the mount.
