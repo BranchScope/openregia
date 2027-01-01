@@ -483,6 +483,7 @@ radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., k
 radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
 	case "ear":
 		ear(b, EarStation, "radio", "radio", c.Ear, &c)
+		w("radio = source.methods(radio)") // what follows asks it about its tracks
 	case "stereotool":
 		if c.StereoToolLibrary != "" {
 			w("\n# Processing: Stereo Tool\nradio = stereotool(library_file=%s, license_key=%s, preset=%s, radio)", Q(c.StereoToolLibrary), Q(c.StereoToolKey), Q(c.StereoToolPreset))

@@ -38,15 +38,20 @@ func TestQuoting(t *testing.T) {
 func TestGenerate(t *testing.T) {
 	dir := os.Getenv("LIQ_OUT")
 	for _, cf := range []string{"none", "normal", "smart"} {
-		for _, pr := range []string{"none", "soft", "radio", "voice"} {
+		for _, pr := range []string{"none", "soft", "radio", "voice", "ear", "none bare", "soft bare", "radio bare", "voice bare", "ear bare"} {
 			p := sample()
-			p.Station.Broadcast.CrossfadeType, p.Station.Broadcast.Processing = cf, pr
+			name, bare := strings.CutSuffix(pr, " bare")
+			p.Station.Broadcast.CrossfadeType, p.Station.Broadcast.Processing = cf, name
+			if bare { // without what other parts of the script add on the way
+				b := &p.Station.Broadcast
+				b.SilenceSeconds, b.CrossfadeSeconds, b.AutoCue, b.LoudnessEnabled, p.Station.EnableHLS, p.Mounts, p.Relays, p.Remotes = 0, 0, false, false, false, p.Mounts[:1], nil, nil
+			}
 			s := Generate(p)
 			if strings.Contains(s, "#{evil}") || strings.Contains(s, `"relay"`) {
 				t.Fatal("unescaped text, or relay mount included")
 			}
 			if dir != "" {
-				os.WriteFile(dir+"/"+cf+"_"+pr+".liq", []byte(s), 0o644)
+				os.WriteFile(dir+"/"+cf+"_"+strings.ReplaceAll(pr, " ", "_")+".liq", []byte(s), 0o644)
 			}
 		}
 	}
