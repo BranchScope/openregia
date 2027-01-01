@@ -241,6 +241,14 @@ impl Engine {
         self.close();
     }
 
+    /// The lives that go on without this program, and how many samples a second their sound has.
+    pub fn lives(&self) -> Vec<(String, i64)> {
+        if !crate::carry::apart() {
+            return vec![];
+        }
+        self.state().outputs.values().filter(|p| matches!(p.out.to, To::Platform(_))).map(|p| (p.out.id.clone(), p.out.quality.rate() as i64)).collect()
+    }
+
     /// Ends everything, and gives every platform the time to hear it.
     pub fn close(&self) {
         self.set(&[], false);

@@ -1,6 +1,7 @@
 //! The sound of the station before any encoder. The engine writes it, and whoever needs it reads it at their own pace.
 
 use crate::ads::Ad;
+use crate::tape::Tape;
 use sound::encode::Names;
 use sound::{RATE, frames};
 use std::collections::VecDeque;
@@ -55,6 +56,7 @@ struct State {
     holes: i64,
     silent: Duration,
     waiting: Vec<(i64, Thread)>,
+    tape: Option<Arc<Tape>>,
 }
 
 /// A gap longer than this means that the station was off, not in trouble.
@@ -63,11 +65,15 @@ const OFF: Duration = Duration::from_secs(90);
 impl Master {
     /// The station goes on air, or off.
     pub fn set_on(&self, on: bool) {
+        self.set_on_at(on, base::Time::now().millis() * RATE as i64 / 1000);
+    }
+
+    /// The same, from a place: the pieces of the automatic quality take their numbers from there.
+    pub fn set_on_at(&self, on: bool, place: i64) {
         let mut s = self.0.lock().unwrap();
         s.on = on;
         if on {
-            // The pieces of the automatic quality take their numbers from here.
-            s.at = s.at.max(base::Time::now().millis() * RATE as i64 / 1000);
+            s.at = s.at.max(place);
         }
         s.ring.clear();
         s.wake(i64::MAX);
@@ -82,7 +88,17 @@ impl Master {
         self.0.lock().unwrap().keep = frames(seconds);
     }
 
+    /// How many samples it sets aside.
+    pub fn kept(&self) -> usize {
+        self.0.lock().unwrap().keep
+    }
+
     pub fn push(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>) {
+        self.push_late(pcm, shown, ad, base::Time::now().millis());
+    }
+
+    /// The same, for a sound that was on air at another moment.
+    pub fn push_late(&self, pcm: Vec<[i16; 2]>, shown: &Arc<Shown>, ad: Option<Arc<Ad>>, at: i64) {
         let now = Instant::now();
         let mut s = self.0.lock().unwrap();
         if let Some(gap) = s.last.map(|l| now - l).filter(|g| *g >= Duration::from_secs(1) && *g < OFF) {
@@ -90,7 +106,7 @@ impl Master {
             s.silent += gap;
         }
         s.last = Some(now);
-        let b = Block { from: s.at, at: base::Time::now().millis(), pcm, shown: shown.clone(), ad };
+        let b = Block { from: s.at, at, pcm, shown: shown.clone(), ad };
         s.at = b.till();
         s.ring.push_back(Arc::new(b));
         while s.ring.len() * BLOCK > s.keep + BLOCK {
@@ -117,7 +133,7 @@ impl Master {
         let mut s = self.0.lock().unwrap();
         loop {
             let now = Instant::now();
-            if s.at >= till || now >= late {
+            if s.at >= till || now >= late || s.tape.as_ref().is_some_and(|t| till > t.start && from < t.start) {
                 let first = s.ring.partition_point(|b| b.till() <= from);
                 return s.ring.range(first..).cloned().collect();
             }
@@ -128,6 +144,24 @@ impl Master {
             let me = std::thread::current().id();
             s.waiting.retain(|(_, t)| t.id() != me);
         }
+    }
+
+    /// From now on the encoders go on with what is on the tape, before its time.
+    pub fn go_on_with(&self, tape: Arc<Tape>) {
+        let mut s = self.0.lock().unwrap();
+        s.tape = Some(tape);
+        s.wake(i64::MAX);
+    }
+
+    /// The same as `read`, for an encoder: what comes next may be there already.
+    pub fn read_ahead(&self, from: i64, till: i64, patience: Duration) -> Vec<Arc<Block>> {
+        let tape = self.0.lock().unwrap().tape.clone().filter(|t| from >= t.start);
+        tape.map_or_else(|| self.read(from, till, patience), |t| t.read(from, till, patience))
+    }
+
+    /// Whether a piece has to end between two places, because there the sound can change hands.
+    pub fn cuts(&self, after: i64, till: i64) -> bool {
+        self.0.lock().unwrap().tape.as_ref().is_some_and(|t| t.turns_in(after, till))
     }
 
     /// Lets go of whoever is waiting.

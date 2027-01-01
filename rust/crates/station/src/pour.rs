@@ -13,6 +13,21 @@ use std::time::Duration;
 pub const PREROLL: i64 = 4;
 pub const LONGEST: i64 = 2048; // samples of a frame
 
+/// Samples of a frame.
+pub fn size(codec: Codec) -> i64 {
+    match codec {
+        Codec::Mp3 => 1152,
+        Codec::AacPlus => 2048,
+        _ => 1024,
+    }
+}
+
+/// What an encoder hears before the first sound that counts.
+pub fn lead(codec: Codec) -> i64 {
+    let size = size(codec);
+    (PREROLL * LONGEST + size - 1) / size * size
+}
+
 pub struct Place {
     /// Of the first sample.
     pub from: i64,
@@ -54,11 +69,12 @@ impl Marks {
 /// Encodes frame by frame. It wakes up when the broadcast gets to a multiple of `step`, so what ends there leaves at once. It goes on until `each` answers no, or `stop` is true.
 pub fn pour(master: &Master, codec: Codec, kbps: u32, from: i64, step: i64, stop: &AtomicBool, each: &mut dyn FnMut(&[u8], Place) -> bool) -> Result<(), String> {
     let mut e = encoder(codec, kbps)?;
-    let mut next = (from - PREROLL * LONGEST).max(0);
+    // The frames begin exactly at `from`, and at every frame before and after it.
+    let mut next = (from - lead(codec)).max(0);
     let mut marks = Marks::default();
     let (mut out, mut data) = (vec![], Vec::with_capacity(8192));
     while !stop.load(Ordering::Relaxed) {
-        let blocks = master.read(next, (next / step + 1) * step, Duration::from_secs(2));
+        let blocks = master.read_ahead(next, (next / step + 1) * step, Duration::from_secs(2));
         let Some(last) = blocks.last() else { continue };
         for b in &blocks {
             let skip = (next - b.from).clamp(0, b.pcm.len() as i64) as usize;
@@ -102,7 +118,7 @@ pub fn pour_ogg(
     let mut shown: Option<Arc<Shown>> = None;
     let mut out = vec![];
     while !stop.load(Ordering::Relaxed) {
-        for b in master.read(next, next + step, Duration::from_secs(2)) {
+        for b in master.read_ahead(next, next + step, Duration::from_secs(2)) {
             if titles && shown.as_ref() != Some(&b.shown) {
                 e.title(&b.shown.names, &mut out)?;
                 shown = Some(b.shown.clone());

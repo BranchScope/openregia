@@ -66,7 +66,7 @@ mod web;
 mod ws;
 
 pub use ctx::{Answer, Ctx};
-pub use gate::{Door, serve};
+pub use gate::{Door, doors, serve};
 pub use sftp::sftp;
 
 use base::{Message, i18n, note};

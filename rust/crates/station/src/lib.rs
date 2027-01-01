@@ -1,13 +1,13 @@
 //! The process of a station: it makes its sound and gives it to whoever listens, whatever happens to the rest of OpenRegia.
 
 mod ads;
+mod ahead;
 mod calls;
 mod calm;
 mod crowd;
 mod fmp4;
 mod frame;
 mod hls;
-mod icy;
 pub mod limits;
 mod live;
 mod master;
@@ -17,11 +17,13 @@ mod past;
 mod people;
 mod pour;
 mod relay;
+mod tape;
 mod web;
 
 pub use mount::{MOST_BURST, codec_of};
 
 use ads::{Ad, Turn};
+use ahead::{Clock, Wish};
 use base::Time;
 use crowd::Crowd;
 use hls::Hls;
@@ -35,11 +37,11 @@ use sound::{Engine, Event, RATE, SILENCE, to_16};
 use std::collections::HashMap;
 use std::io::Result;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex, RwLock};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
+use std::time::Duration;
 use wire::{Config, Found, Kind, Letter, News, Order, Outbox, Question, State};
 
 /// Speaks to the control process, when there is one.
@@ -79,6 +81,12 @@ pub struct Station {
     shown: Mutex<Arc<Shown>>,
     told: Mutex<HashMap<String, (bool, String, String)>>,
     ads: Mutex<Vec<Arc<Ad>>>, // that wait for their turn
+    folder: OnceLock<PathBuf>,
+    // For when OpenRegia is replaced: see `ahead`.
+    wish: Mutex<Option<Wish>>,
+    songs: Mutex<Vec<(i64, i64)>>,
+    parted: Mutex<Option<(Arc<porter::Doors>, String)>>,
+    hurries: AtomicI64, // 1: somebody does not want to wait. Below zero: the station plays by itself
 }
 
 impl Station {
@@ -107,6 +115,11 @@ impl Station {
             shown: Mutex::default(),
             told: Mutex::default(),
             ads: Mutex::default(),
+            folder: OnceLock::new(),
+            wish: Mutex::default(),
+            songs: Mutex::default(),
+            parted: Mutex::default(),
+            hurries: AtomicI64::new(-1),
         }))
     }
 
@@ -253,6 +266,10 @@ impl Station {
 
     /// On air, or off. Whoever is listening stays, and waits for the sound to come back.
     pub fn air(self: &Arc<Self>, on: bool) {
+        self.air_from(on, None);
+    }
+
+    fn air_from(self: &Arc<Self>, on: bool, back: Option<(i64, wire::Return)>) {
         let _one = self.air.lock().unwrap();
         if on == self.engine.lock().unwrap().is_some() {
             return;
@@ -263,9 +280,12 @@ impl Station {
             *self.engine.lock().unwrap() = Some(tx);
             self.since.store(Time::now().millis(), Ordering::Relaxed);
             *self.shown.lock().unwrap() = Arc::default();
-            self.master.set_on(true);
+            match &back {
+                Some((from, _)) => self.master.set_on_at(true, *from),
+                None => self.master.set_on(true),
+            }
             let me = self.clone();
-            thread("engine", 1024, move || me.run(engine, &rx));
+            thread("engine", 1024, move || me.run(engine, &rx, back.map(|b| b.1)));
             if let Some(h) = self.hls.read().unwrap().as_ref().filter(|h| !h.want.sleeps) {
                 h.wake();
             }
@@ -288,9 +308,12 @@ impl Station {
     }
 
     /// Makes the sound, at the pace of the clock.
-    fn run(self: Arc<Self>, mut engine: Engine, work: &Receiver<Work>) {
-        let block = Duration::from_secs_f64(BLOCK as f64 / RATE as f64);
-        let mut due = Instant::now();
+    fn run(self: Arc<Self>, mut engine: Engine, work: &Receiver<Work>, back: Option<wire::Return>) {
+        let mut clock = Clock::new();
+        if let Some(r) = back {
+            let Some(e) = self.stand_in(r, engine, work, &mut clock) else { return };
+            engine = e;
+        }
         let mut sound = [SILENCE; BLOCK];
         let mut events = vec![];
         let mut turn = Turn::default();
@@ -301,6 +324,10 @@ impl Station {
                     Err(std::sync::mpsc::TryRecvError::Empty) => break,
                     Err(_) => return,
                 }
+            }
+            let wish = self.wish.lock().unwrap().take();
+            if let Some(Wish::Ahead(seconds, tx)) = wish {
+                return self.leave(engine, work, clock, seconds, &tx);
             }
             let at = engine.at();
             engine.render(&mut sound, &mut events);
@@ -322,12 +349,8 @@ impl Station {
             }
             let shown = self.shown.lock().unwrap().clone();
             self.master.push(pcm, &shown, turn.ad());
-            due += block;
-            let now = Instant::now();
-            if now > due + Duration::from_secs(5) {
-                due = now; // the computer was asleep: what was lost is lost
-            }
-            std::thread::sleep(due.saturating_duration_since(now));
+            clock.gave(BLOCK);
+            clock.wait();
         }
     }
 
@@ -347,10 +370,8 @@ impl Station {
             Event::Failed { id, why } => self.tell.note(News::Failed { id, why }),
             Event::Silence(on) => self.tell.note(News::Silence(on)),
             Event::OnAir { at, id, tags } => {
-                let of = |k: &str| tags.iter().find(|t| t.0 == k).map_or(String::new(), |t| t.1.clone());
-                if of("openregia_jingle") != "1" {
-                    // Jingles do not change what people see.
-                    self.show(Names { title: of("title"), artist: of("artist"), album: of("album") });
+                if let Some(n) = ahead::names(&tags) {
+                    self.show(n);
                 }
                 let n = News::OnAir { at: Time::now().millis() + (at.saturating_sub(block) * 1000 / RATE as u64) as i64, id, tags };
                 *self.now.lock().unwrap() = Some(n.clone());
@@ -393,6 +414,8 @@ impl Station {
         match o {
             Order::Config(c) => self.configure(*c),
             Order::Air(on) => self.air(on),
+            Order::Return(r) => self.come_back(*r),
+            Order::Hurry => self.hurry(),
             Order::Track { turn, track } => {
                 self.want.lock().unwrap().take_if(|w| *w == turn);
                 self.play(move |e| e.load(turn, track));
@@ -405,7 +428,10 @@ impl Station {
                 }
                 Err(e) => tracing::error!(err = %e, "the versions of an ad cannot be read: everybody hears the same"),
             },
-            Order::Skip => self.play(|e| e.skip()),
+            Order::Skip => {
+                self.hurry();
+                self.play(|e| e.skip());
+            }
             Order::Refresh => self.play(|e| e.refresh()),
             Order::Resume(on) => self.play(move |e| e.set_resume(on)),
             Order::Leave => self.play(|e| e.leave()),
@@ -429,6 +455,7 @@ impl Station {
             }
             Order::Live(show) => {
                 let Some(socket) = files.next() else { return };
+                self.hurry();
                 self.end_live();
                 let id = show.id;
                 match live::receive(self, show, socket, letter.bytes) {
@@ -499,6 +526,14 @@ impl Station {
                     hls_asleep,
                 };
                 to.answer(id, &s, vec![]);
+            }
+            Question::Ahead(seconds) => {
+                let (me, to) = (self.clone(), to.clone());
+                thread("ahead", 256, move || _ = to.answer(id, &me.get_ready(seconds), vec![]));
+            }
+            Question::Cut(c) => {
+                let (me, to) = (self.clone(), to.clone());
+                thread("cut", 512, move || _ = to.answer(id, &me.cut(*c), vec![]));
             }
             Question::Present => drop(to.answer(id, &self.people.present(), vec![])),
             Question::Heard(tag) => drop(to.answer(id, &self.people.heard(&tag), vec![])),
@@ -573,6 +608,7 @@ pub fn run(folder: &Path, memory: u64) -> Result<()> {
     let _ = std::fs::remove_file(&path);
     let door = UnixListener::bind(&path)?;
     let st = Station::new()?;
+    let _ = st.folder.set(folder.to_path_buf());
     // Somebody else's streams come and go on their own: once in a while it looks at how they are.
     let watch = st.clone();
     thread("watch", 128, move || {

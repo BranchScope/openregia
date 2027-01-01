@@ -2,7 +2,7 @@
 //! station; the same for a DJ. Everything else goes to the web server.
 
 use crate::listen::Heard;
-use crate::{Body, Request, Response, Server, Way, language, plain, plain_as_is};
+use crate::{Body, Request, Response, Server, Way, agent_of, ctx::query, language, plain, plain_as_is};
 use base::i18n;
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
@@ -14,6 +14,7 @@ use hyper::body::Incoming;
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto;
+use porter::{Arrival, Doors, Listener};
 use radio::feed::DJS;
 use radio::live::{Coming, client_name};
 use radio::{Line, one_line, song_text};
@@ -73,6 +74,51 @@ pub async fn serve(s: Arc<Server>, l: TcpListener, d: Door) {
             }
         });
     }
+}
+
+/// Takes care of whoever comes through the doors of the carrier, where there is one: who knocks there, and who was waiting for OpenRegia to
+/// come back from an update.
+pub fn doors(s: Arc<Server>) {
+    let here = tokio::runtime::Handle::current();
+    let run = move || {
+        let _in = here.enter();
+        let tls = s.app.tls(true).ok();
+        let mut told = false;
+        loop {
+            if let Ok(d) = Doors::knock().map(Arc::new) {
+                s.app.attached(Some(d.clone()));
+                let each = |a| match a {
+                    Arrival::In(door, c) => {
+                        let d = if door == porter::WEB { Door::Web } else { Door::Stream };
+                        if let Some((c, peer)) = known(c) {
+                            let (s, tls) = (s.clone(), tls.clone().filter(|_| d == Door::Stream));
+                            here.spawn(async move { s.meet(c, peer, d, tls).await });
+                        }
+                    }
+                    Arrival::Back(l, c) => drop(here.spawn(s.clone().back(*l, c))),
+                    Arrival::All(station) => s.app.all_back(&station),
+                };
+                if d.attach().is_ok() {
+                    if !std::mem::replace(&mut told, true) {
+                        tracing::info!("listeners come in through the carrier");
+                    }
+                    let _ = d.run(each);
+                }
+                s.app.attached(None);
+            }
+            std::thread::sleep(Duration::from_secs(3));
+        }
+    };
+    let _ = std::thread::Builder::new().name("doors".into()).spawn(run);
+}
+
+/// A connection that was opened by somebody else, and who is at the other end.
+fn known(c: OwnedFd) -> Option<(TcpStream, SocketAddr)> {
+    let c = std::net::TcpStream::from(c);
+    c.set_nonblocking(true).ok()?;
+    let _ = c.set_nodelay(true);
+    let peer = c.peer_addr().ok()?;
+    Some((TcpStream::from_std(c).ok()?, peer))
 }
 
 /// Gives back first what was already read.
@@ -198,6 +244,19 @@ fn split_password(s: &str) -> Option<(&str, &str)> {
 const TITLE_TAKEN: &str = r#"<?xml version="1.0"?><iceresponse><message>Metadata update successful</message><return>1</return></iceresponse>"#;
 
 impl Server {
+    /// A listener who was with the carrier.
+    async fn back(self: Arc<Self>, l: Listener, c: OwnedFd) {
+        if l.new {
+            let peer = std::net::TcpStream::from(c);
+            let (Ok(at), Some(mut h)) = (peer.peer_addr(), request_of(&l.asked)) else { return };
+            unbelieved(&mut h.headers, at);
+            let (ip, _) = self.app.who_calls(at, &h.headers, false).await;
+            let new = Some((ip, agent_of(&h.headers).to_string(), query(h.uri.query().unwrap_or_default(), "tag")));
+            return self.app.welcome_back(l, new, peer.into()).await;
+        }
+        self.app.welcome_back(l, None, c).await;
+    }
+
     async fn meet(self: Arc<Self>, c: TcpStream, peer: SocketAddr, d: Door, tls: Option<Arc<rustls::ServerConfig>>) {
         let Some((first, end)) = (if d == Door::Https { Some((vec![TLS], None)) } else { look(&c, false).await }) else { return };
         match first[0] {

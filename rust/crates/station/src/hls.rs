@@ -32,17 +32,21 @@ pub struct Hls {
 #[derive(Default)]
 struct State {
     asked: Option<Instant>,
-    on: Option<Arc<AtomicBool>>, // true: the encoders must stop
+    on: Option<Arc<AtomicBool>>,         // true: the encoders must stop
+    ahead: bool,                         // they work before the time
+    before: HashMap<String, Vec<Piece>>, // what the OpenRegia before this one made
     qualities: HashMap<String, Quality>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Quality {
     pieces: VecDeque<Piece>,
-    open: Option<Piece>, // the one being made, when bits are given out
+    open: Option<Piece>,    // the one being made, when bits are given out
+    ahead: VecDeque<Piece>, // the ones that are ready before their time
     head: Arc<Vec<u8>>,
 }
 
+#[derive(Clone)]
 struct Piece {
     number: i64,
     data: Arc<Vec<u8>>,
@@ -169,7 +173,10 @@ impl Hls {
         // From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
         let first = (self.master.oldest() + PREROLL * LONGEST).max(self.master.place() - 4 * long).div_euclid(long) + 1;
         for (name, kbps) in self.want.qualities.clone() {
-            s.qualities.insert(name.clone(), Quality::default());
+            let old = s.before.remove(&name).unwrap_or_default();
+            // The numbers go on from there, if there is still the sound for it.
+            let first = old.last().map_or(first, |p| first.max(p.number + 1));
+            s.qualities.insert(name.clone(), Quality { pieces: old.into(), ..Default::default() });
             let (me, stop) = (self.clone(), stop.clone());
             thread("quality", 512, move || me.encode(&name, kbps, first, &stop));
         }
@@ -188,6 +195,10 @@ impl Hls {
             let mut piece: Option<Piece> = None;
             let mut data: Vec<u8> = vec![];
             let mut bit: Vec<(Vec<u8>, Option<Stretch>)> = vec![];
+            let early = |p: &Piece| {
+                let long = if self.want.low { p.bits.len() as i64 * BIT * 1024 } else { long };
+                p.began + long * 1000 / RATE as i64 > Time::now().millis() + 500 // it comes from the tape
+            };
             let result = pour(&self.master, Codec::Aac, kbps, number * long, step, stop, &mut |b, at| {
                 if self.alone(stop) {
                     return false;
@@ -213,8 +224,10 @@ impl Hls {
                         if q.head.is_empty() {
                             q.head = Arc::new(fmp4::head(b));
                         }
-                        q.open = Some(Piece { bits: p.bits.clone(), ..Piece::new(number, p.began) });
-                        self.news.notify_all();
+                        if !early(p) {
+                            q.open = Some(Piece { bits: p.bits.clone(), ..Piece::new(number, p.began) });
+                            self.news.notify_all();
+                        }
                     }
                 } else {
                     match (p.others.last_mut(), other) {
@@ -234,12 +247,12 @@ impl Hls {
                 p.data = Arc::new(if self.want.low { p.bits.iter().flat_map(|b| b.data.iter().copied()).collect() } else { std::mem::take(&mut data) });
                 let mut s = self.state.lock().unwrap();
                 let Some(q) = s.qualities.get_mut(name).filter(|_| !stop.load(Ordering::Relaxed)) else { return false };
-                q.open = None;
-                q.pieces.push_back(p);
-                while q.pieces.len() > self.list() + 4 {
-                    q.pieces.pop_front(); // a few more than in the list, for who is slow
+                if early(&p) {
+                    q.ahead.push_back(p);
+                } else {
+                    q.add(p, self.list());
+                    self.news.notify_all();
                 }
-                self.news.notify_all();
                 (number, count) = (number + 1, 0);
                 true
             });
@@ -254,7 +267,7 @@ impl Hls {
 
     /// Nobody has asked for anything for a while: everything stops.
     fn alone(&self, stop: &AtomicBool) -> bool {
-        if !self.want.sleeps {
+        if !self.want.sleeps || self.state.lock().unwrap().ahead {
             return false;
         }
         let mut s = self.state.lock().unwrap();
@@ -404,7 +417,118 @@ impl Hls {
         Some(b)
     }
 
+    /// From now on the encoders work before the time, and the pieces wait for `release`.
+    pub fn go_ahead(self: &Arc<Self>) {
+        self.state.lock().unwrap().ahead = true;
+        self.wake();
+    }
+
+    /// Lets the pieces go that end before a place.
+    pub fn release(&self, till: i64) {
+        let long = self.frames() * 1024;
+        let mut s = self.state.lock().unwrap();
+        let mut any = false;
+        for q in s.qualities.values_mut() {
+            while q.ahead.front().is_some_and(|p| (p.number + 1) * long <= till) {
+                let p = q.ahead.pop_front().unwrap();
+                q.add(p, self.list());
+                any = true;
+            }
+            let Some(p) = q.ahead.front().filter(|_| self.want.low) else { continue };
+            let ready = ((till - p.number * long) / (BIT * 1024)).max(0) as usize;
+            if ready > q.open.as_ref().map_or(0, |o| o.bits.len()) {
+                q.open = Some(Piece { bits: p.bits[..ready].to_vec(), ..Piece::new(p.number, p.began) });
+                any = true;
+            }
+        }
+        if any {
+            self.news.notify_all();
+        }
+    }
+
+    /// How far the pieces that are ready go.
+    pub fn ahead(&self) -> i64 {
+        let long = self.frames() * 1024;
+        let s = self.state.lock().unwrap();
+        s.qualities.values().map(|q| q.ahead.back().map_or(0, |p| (p.number + 1) * long)).min().unwrap_or(i64::MAX)
+    }
+
     /// The kbps of each quality, measured on its pieces, and whether nobody is asking for them.
+    /// Everything that a player asks for from now on, while nobody makes other pieces. `path` is what comes before the names.
+    pub fn files(&self, path: &str, now: i64) -> Vec<porter::File> {
+        const LIST: &str = "application/vnd.apple.mpegurl";
+        let s = self.state.lock().unwrap();
+        let (low, bit, long) = (self.want.low, BIT * 1024 * 1000, self.frames() * 1024 * 1000);
+        let mut all = vec![];
+        // In milliseconds.
+        let mut file = |name: String, kind: &str, from: i64, until: Option<i64>, mark: i64, data: Vec<u8>| {
+            let at = |ms: i64| (ms - now).max(0) * 1_000_000;
+            if until.is_none_or(|u| u > now) {
+                all.push(porter::File { path: format!("{path}{name}"), kind: kind.into(), from: at(from), until: until.map_or(0, at), mark, data });
+            }
+        };
+        if s.qualities.values().any(|q| !q.pieces.is_empty()) {
+            file("live.m3u8".into(), LIST, now, None, 0, self.all().into_bytes());
+        }
+        for (name, q) in &s.qualities {
+            if low && !q.head.is_empty() {
+                file(format!("{name}_init.mp4"), "video/mp4", now, None, 0, q.head.to_vec());
+            }
+            // The list changes every time there is something new.
+            let mut lists = vec![(now, 0, self.write(name, q))];
+            let mut view = Quality { ahead: VecDeque::new(), ..q.clone() };
+            let given = q.open.as_ref().map_or(0, |o| o.bits.len());
+            for (i, p) in q.pieces.iter().chain(&q.ahead).enumerate() {
+                let (number, new) = (p.number, i >= q.pieces.len());
+                for (k, b) in p.bits.iter().enumerate() {
+                    let at = p.began + (k as i64 + 1) * bit / RATE as i64;
+                    let there = !new || i == q.pieces.len() && k < given;
+                    file(format!("{name}_{number}.{k}.m4s"), "video/iso.segment", if there { now } else { at }, None, 0, b.data.to_vec());
+                    if !there && k + 1 < p.bits.len() {
+                        view.open = Some(Piece { bits: p.bits[..=k].to_vec(), ..Piece::new(number, p.began) });
+                        lists.push((at, number * 1000 + k as i64, self.write(name, &view)));
+                    }
+                }
+                let whole = p.began + long / RATE as i64;
+                let (ext, kind) = if low { ("m4s", "video/iso.segment") } else { ("aac", "audio/aac") };
+                file(format!("{name}_{number}.{ext}"), kind, if new { whole } else { now }, None, 0, p.data.to_vec());
+                if new {
+                    view.add(p.clone(), self.list());
+                    lists.push((whole, number * 1000 + 999, self.write(name, &view)));
+                }
+            }
+            let ends: Vec<Option<i64>> = lists.iter().skip(1).map(|l| Some(l.0)).chain([None]).collect();
+            for ((at, mark, list), until) in lists.into_iter().zip(ends) {
+                if let Some(l) = list {
+                    file(format!("{name}.m3u8"), LIST, at, until, mark, l.into_bytes());
+                }
+            }
+        }
+        all
+    }
+
+    /// Takes the pieces that people have already had from the OpenRegia before this one: the next ones go on from there. `when`: the moment of
+    /// a place of the broadcast, in milliseconds.
+    pub fn resume(&self, files: &[porter::File], path: &str, began: i64, when: &dyn Fn(i64) -> i64) {
+        let now = Time::now().millis();
+        let long = self.frames() * 1024;
+        let mut all = HashMap::<String, std::collections::BTreeMap<i64, Piece>>::new();
+        for f in files.iter().filter(|f| began + f.from / 1_000_000 <= now) {
+            let Some((base, ext)) = f.path.strip_prefix(path).and_then(|n| n.split_once('.')) else { continue };
+            let Some((quality, number)) = base.rsplit_once('_').and_then(|(q, n)| Some((q, n.parse::<i64>().ok()?))) else { continue };
+            let p = all.entry(quality.into()).or_default().entry(number).or_insert_with(|| Piece::new(number, when(number * long)));
+            let data = Arc::new(f.data.clone());
+            match ext.strip_suffix(".m4s").map(str::parse::<usize>) {
+                Some(Ok(k)) if k == p.bits.len() => p.bits.push(Bit { data, made: None }),
+                Some(_) => {}
+                None => p.data = data,
+            }
+        }
+        // The one that was not whole yet is made again.
+        let whole = |l: std::collections::BTreeMap<i64, Piece>| l.into_values().filter(|p| !p.data.is_empty()).collect();
+        self.state.lock().unwrap().before = all.into_iter().map(|(q, l)| (q, whole(l))).collect();
+    }
+
     pub fn measures(&self) -> (Vec<(String, i64)>, bool) {
         let s = self.state.lock().unwrap();
         let long = (self.frames() * 1024) as f64 / RATE as f64;
@@ -417,6 +541,14 @@ impl Hls {
 }
 
 impl Quality {
+    fn add(&mut self, p: Piece, list: usize) {
+        self.open = None;
+        self.pieces.push_back(p);
+        while self.pieces.len() > list + 4 {
+            self.pieces.pop_front(); // a few more than in the list, for who is slow
+        }
+    }
+
     /// The number of the last piece that has something in it, and of its last bit.
     fn last(&self) -> Option<(i64, usize)> {
         let p = self.open.as_ref().or(self.pieces.back())?;

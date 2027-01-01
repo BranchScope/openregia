@@ -4,10 +4,10 @@
 use crate::Station;
 use crate::crowd::Joining;
 use crate::frame;
-use crate::icy::Icy;
 use crate::mount::{Mount, thread};
 use crate::past::{Past, began};
-use crate::people::Person;
+use crate::people::{self, Person};
+use porter::Titles;
 use rustix::fd::{AsFd, OwnedFd};
 use rustix::net::SendFlags;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ const HOLD: i64 = 2000;
 struct Guest {
     socket: OwnedFd,
     person: Arc<Person>,
-    icy: Option<Icy>,
+    icy: Option<Titles>,
     until: Option<Instant>,
 }
 
@@ -86,7 +86,10 @@ fn patience(socket: &OwnedFd) {
 pub fn receive(st: &Arc<Station>, socket: OwnedFd, person: Arc<Person>, mount: Arc<Mount>, hello: Vec<u8>) {
     let v = &person.visitor;
     let past = st.past().filter(|p| v.from > 0 && p.want.mount == mount.name);
-    let icy = (v.icy && !mount.is_ogg()).then(Icy::default);
+    let icy = match &v.back {
+        Some(b) => b.titled.then(|| b.titles.clone()),
+        None => (v.icy && !mount.is_ogg()).then(Titles::default),
+    };
     if past.is_none() && v.part.is_empty() && (v.intro.is_empty() || mount.is_ogg()) {
         st.crowd.join(Joining { socket, person, mount, hello, icy });
         return;
@@ -100,7 +103,7 @@ pub fn receive(st: &Arc<Station>, socket: OwnedFd, person: Arc<Person>, mount: A
         let mut g = Guest { socket, person: person.clone(), icy, until };
         mount.users.fetch_add(1, Ordering::Relaxed);
         let result = g.raw(&hello).and_then(|()| match past {
-            Some(p) => back(&mut g, &p),
+            Some(p) => back(&st, &mut g, &p, &mount),
             None if !person.visitor.part.is_empty() => part(&st, &mut g, &mount),
             None => intro(&mut g, &mount),
         });
@@ -133,13 +136,20 @@ fn intro(g: &mut Guest, mount: &Mount) -> Result<(), ()> {
 }
 
 /// The broadcast from a moment on, at the speed it had. Where the station was silent it goes straight on.
-fn back(g: &mut Guest, past: &Past) -> Result<(), ()> {
+fn back(st: &Station, g: &mut Guest, past: &Past, mount: &Mount) -> Result<(), ()> {
     let mut n = past.find(g.person.visitor.from);
-    let mut due = Instant::now() - base::time::seconds(g.person.visitor.burst.max(2.0));
+    let mut due = Instant::now() - base::time::seconds(if g.person.visitor.back.is_some() { 0.3 } else { g.person.visitor.burst.max(2.0) });
     let mut first = true;
     loop {
         // If it is gone, it was paused for too long: the player knows where it was, and asks again.
         let p = past.get(n).ok_or(())?;
+        if let Some((doors, station)) = &*st.parted.lock().unwrap() {
+            // OpenRegia is being replaced: they go on from here afterwards.
+            if people::direct(&g.socket) && doors.keep(&g.person.listener(station, mount, g.icy.take(), Some(p.from)), &g.socket).is_ok() {
+                st.people.forget(&g.person);
+            }
+            return Err(());
+        }
         let b = p.read().map_err(|_| ())?;
         let mut b = &b[..];
         if first {

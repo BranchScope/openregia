@@ -32,12 +32,7 @@ impl Guest {
     /// The beginning of an answer without a length and without pieces, as every radio does.
     pub fn hello(&self, version: Version) -> Vec<u8> {
         let v = if version == Version::HTTP_10 { "1.0" } else { "1.1" };
-        let mut s = format!("HTTP/{v} 200 OK\r\n");
-        for (k, v) in &self.headers {
-            s += &format!("{k}: {v}\r\n");
-        }
-        s += "Connection: close\r\n\r\n";
-        s.into_bytes()
+        radio::sound_head(v, &self.headers).into_bytes()
     }
 }
 
@@ -62,11 +57,6 @@ fn reserve(chosen: f64, kbps: i64, ogg: bool, player: &str) -> f64 {
 
 fn ogg(kind: &str) -> bool {
     kind.contains("ogg") || kind.contains("opus")
-}
-
-/// A header holds one line, and not every letter.
-fn line(s: &str) -> String {
-    radio::one_line(s)
 }
 
 fn address(station: &str, mount: &str) -> String {
@@ -195,23 +185,7 @@ impl Server {
             return Heard::Said(sent_there(&format!("{there}{}", address(&st.short_name, &m.name)), h.uri.query()));
         }
         v.icy = h.headers.get("icy-metadata").is_some_and(|x| x == "1") && !ogg;
-        let mut headers = vec![
-            ("Content-Type", state.kind.clone()),
-            ("Cache-Control", "no-cache, no-store".into()),
-            ("Access-Control-Allow-Origin", "*".into()),
-            ("Access-Control-Expose-Headers", "Icy-MetaInt, Icy-Name, Icy-Br".into()),
-            ("X-Accel-Buffering", "no".into()),
-            ("X-Content-Type-Options", "nosniff".into()),
-            ("Accept-Ranges", "none".into()),
-            ("icy-name", line(&st.name)),
-            ("icy-genre", line(&st.genre)),
-            ("icy-description", line(&st.description)),
-            ("icy-url", line(&st.url)),
-            ("icy-br", m.bitrate.to_string()),
-        ];
-        if v.icy {
-            headers.push(("icy-metaint", wire::ICY_EVERY.to_string()));
-        }
+        let headers = radio::sound_headers(&st, &m, &state.kind, v.icy);
         let g = Guest { station: st.id, visitor: v, headers };
         if h.method == "HEAD" {
             return Heard::Said(with_headers(&g));
@@ -242,7 +216,7 @@ impl Server {
         // Players go to the second address when the first one does not answer.
         let all: Vec<String> =
             [own.trim_end_matches('/').to_string(), self.app.standby_address().await].into_iter().filter(|a| !a.is_empty()).map(|a| format!("{a}{end}")).collect();
-        let title = line(&st.name);
+        let title = radio::one_line(&st.name);
         let (kind, text) = if name.ends_with(".pls") {
             let mut s = format!("[playlist]\nNumberOfEntries={}\n", all.len());
             for (i, a) in all.iter().enumerate() {

@@ -1,6 +1,7 @@
 //! Who is listening, and to which address. The sound goes out from the process of the station: here people are counted, let in, and
 //! written down.
 
+use crate::away::Guest as Gone;
 use crate::together::{Guest, SECOND, THERE};
 use crate::{App, Noted, Result, agent, clean, clip, hash_token, refuse};
 use base::Time;
@@ -53,6 +54,10 @@ struct Crowd {
     hls: HashMap<String, Arc<Client>>,
     /// Who listens from the second server.
     there: BTreeMap<u64, Arc<Client>>,
+    /// Who is with the carrier, while the station comes back from an update.
+    elsewhere: Vec<Arc<Client>>,
+    /// They take the pieces from there too.
+    waits: bool,
     away: HashSet<String>, // sent away from the automatic quality
     mounts: HashMap<String, MountState>,
     count: Option<(Counts, Arc<HashMap<String, Counts>>)>,
@@ -76,6 +81,13 @@ impl Client {
         Client { id, mount, kind: "stream", ip, agent, hash, started, bytes: AtomicI64::new(bytes), tag: String::new(), record, seen }
     }
 
+    /// Somebody that the program before this one knew.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn known(mount: String, pieces: bool, ip: String, agent: String, tag: String, started: Time, bytes: i64, record: i64) -> Client {
+        let kind = if pieces { "hls" } else { "stream" };
+        Client { kind, tag, record: AtomicI64::new(record), ..Client::new(0, hash_of(&ip, &agent), mount, ip, agent, started, bytes) }
+    }
+
     /// For one tap Safari opens the address twice, on iPhones and on Macs, and keeps both: they are one listener.
     pub(crate) fn record(&self) -> i64 {
         self.record.load(Ordering::Relaxed)
@@ -91,7 +103,7 @@ impl Crowd {
     fn each(&self) -> Vec<&Arc<Client>> {
         let mut seen = HashSet::new();
         let here = self.people.values().filter(|c| c.tag != SECOND && c.group().is_none_or(|g| seen.insert(g)));
-        here.chain(self.hls.values()).chain(self.there.values()).collect()
+        here.chain(self.hls.values()).chain(self.there.values()).chain(&self.elsewhere).collect()
     }
 
     fn count(&mut self) -> (Counts, Arc<HashMap<String, Counts>>) {
@@ -180,6 +192,42 @@ impl Hub {
         self.with(station, |c| c.count().0.total - c.there.len() as i64)
     }
 
+    /// Who is with the carrier now. It tells who was.
+    pub(crate) fn elsewhere(&self, station: i64, now: Vec<Client>) -> Vec<Arc<Client>> {
+        self.with(station, |c| {
+            let (mut pieces, mut l) = (vec![], vec![]);
+            for mut x in now {
+                x.id = self.last.fetch_add(1, Ordering::Relaxed) + 1;
+                if x.kind == "hls" { pieces.push(Arc::new(x)) } else { l.push(Arc::new(x)) }
+            }
+            c.waits = !pieces.is_empty() || !l.is_empty();
+            c.hls.extend(pieces.into_iter().map(|x| (x.hash.clone(), x)));
+            c.count = None;
+            std::mem::replace(&mut c.elsewhere, l)
+        })
+    }
+
+    /// The station has its listeners back, or is about to.
+    pub(crate) fn here_again(&self, station: i64) {
+        self.with(station, |c| {
+            c.waits = false;
+            c.hls.values().for_each(|x| *x.seen.lock().unwrap() = Instant::now());
+        });
+    }
+
+    pub(crate) fn comes_back(&self, station: i64, g: &Gone) {
+        self.with(station, |c| {
+            if let Some(i) = c.elsewhere.iter().position(|x| g.is(x)) {
+                c.elsewhere.remove(i);
+                c.count = None;
+            }
+        });
+    }
+
+    pub(crate) fn guests_by_pieces(&self, station: i64, name: &str) -> Vec<Gone> {
+        self.with(station, |c| c.hls.values().map(|x| Gone::of(x, name)).collect())
+    }
+
     /// Who listens from the second server now. It tells who came, and who left.
     pub(crate) fn there(&self, station: i64, now: Vec<Guest>) -> (Vec<Arc<Client>>, Vec<Arc<Client>>) {
         self.with(station, |c| {
@@ -266,6 +314,21 @@ impl App {
         if v.pretend {
             return e.process().is_some_and(|p| p.give(&Order::Listen(v), head, socket)); // it is nobody
         }
+        let Some((c, first)) = self.let_in(station, v, head, socket) else { return false };
+        if first {
+            self.arrived(station, c);
+        }
+        true
+    }
+
+    /// The same for a person, without telling anybody. It says whether they are somebody new: the same player may connect twice.
+    pub(crate) fn let_in(&self, station: i64, mut v: Visitor, head: Vec<u8>, socket: std::os::fd::OwnedFd) -> Option<(Arc<Client>, bool)> {
+        let e = self.engine(station);
+        if v.id == 0 {
+            v.id = self.hub.last.fetch_add(1, Ordering::Relaxed) + 1;
+            v.spot = self.geo.look(&v.ip).spot();
+        }
+        let b = v.back.as_deref().cloned().unwrap_or_default();
         let c = Arc::new(Client {
             id: v.id,
             mount: v.mount.clone(),
@@ -273,10 +336,10 @@ impl App {
             hash: hash_of(&v.ip, &v.agent),
             ip: v.ip.clone(),
             agent: v.agent.clone(),
-            started: Time::now(),
-            bytes: AtomicI64::new(0),
+            started: if b.since > 0 { Time::from_millis(b.since) } else { Time::now() },
+            bytes: AtomicI64::new(b.bytes as i64),
             tag: v.tag.clone(),
-            record: AtomicI64::new(0),
+            record: AtomicI64::new(b.record),
             seen: Mutex::new(Instant::now()),
         });
         let first = self.hub.with(station, |x| {
@@ -290,12 +353,9 @@ impl App {
                 x.people.remove(&c.id);
                 x.count = None;
             });
-            return false;
+            return None;
         }
-        if first {
-            self.arrived(station, c);
-        }
-        true
+        Some((c, first))
     }
 
     /// Writes down a new listener, and tells whoever wants to know.
@@ -497,7 +557,7 @@ impl App {
     /// Those who stopped asking for the automatic quality are gone.
     pub(crate) fn sweep_hls(&self) {
         let mut out = vec![];
-        for (id, x) in self.hub.all.lock().unwrap().iter_mut() {
+        for (id, x) in self.hub.all.lock().unwrap().iter_mut().filter(|(_, x)| !x.waits) {
             let before = x.hls.len();
             x.hls.retain(|k, c| {
                 let stays = c.seen.lock().unwrap().elapsed() < HLS_GONE;

@@ -416,7 +416,7 @@ impl App {
         let _ = tokio::fs::remove_file(self.standby_file()).await;
         self.forget_standby().await.noted("the pairing");
         if was.is_some_and(|s| !s.active) {
-            self.close_open(&[], &[]).await?;
+            self.close_open(&[], &[], &[]).await?;
         }
         self.engines_again().await
     }
@@ -633,7 +633,7 @@ impl App {
         let _still = self.stop_copy().await;
         tracing::warn!(forced, "the standby server goes on air");
         self.change_standby(|s| (s.active, s.forced) = (true, forced));
-        self.close_open(&[], &[]).await.noted("what was open");
+        self.close_open(&[], &[], &[]).await.noted("what was open");
         self.engines_again().await.noted("the stations of the standby server");
         self.tell_admins("the_standby_server_is_on_air", "the_main_server_address_doesnt_answer", &st.set.main);
     }

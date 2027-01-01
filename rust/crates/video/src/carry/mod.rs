@@ -105,3 +105,14 @@ fn hello_at(at: &std::path::Path) {
         let _ = send(&mut c, ORDER, b"{}");
     }
 }
+
+/// The pieces of a sound made of AAC, without what comes before each.
+pub fn raw_sound(mut b: &[u8]) -> impl Iterator<Item = &[u8]> {
+    std::iter::from_fn(move || {
+        let h = b.get(..7).filter(|h| h[0] == 0xFF && h[1] & 0xF0 == 0xF0)?;
+        let (head, long) = (if h[1] & 1 == 0 { 9 } else { 7 }, (h[3] as usize & 3) << 11 | (h[4] as usize) << 3 | h[5] as usize >> 5);
+        let piece = b.get(head..long)?;
+        b = &b[long..];
+        Some(piece)
+    })
+}

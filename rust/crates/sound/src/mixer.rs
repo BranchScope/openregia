@@ -124,12 +124,13 @@ struct Playing {
     rise: Option<Fade>,
     fall: Option<Fade>,
     alone: bool, // the next one waits for its end
+    done: usize, // samples
 }
 
 impl Playing {
     fn new(track: Track) -> Playing {
         let feed = Feed::open(&track.file, track.from, track.to);
-        Playing { gain: from_db(track.gain) as f32, track, feed, rise: None, fall: None, alone: false }
+        Playing { gain: from_db(track.gain) as f32, track, feed, rise: None, fall: None, alone: false, done: 0 }
     }
 
     /// Adds its next samples to a piece.
@@ -151,6 +152,7 @@ impl Playing {
         }
         self.rise.take_if(|f| f.over());
         self.feed.drop_first(n);
+        self.done += n;
         n
     }
 
@@ -469,6 +471,39 @@ impl Engine {
             self.courtesy = Loop::one(&s.courtesy);
         }
         self.settings = s;
+    }
+
+    /// From now on it waits for the decoders, as in a simulation, or for nobody.
+    pub fn set_patient(&mut self, on: bool) {
+        self.wait = on;
+    }
+
+    /// Its questions have other numbers than those of another engine.
+    pub fn count_from(&mut self, n: u64) {
+        self.tracks.turn = n;
+    }
+
+    /// The first track, for an engine that has not made any sound yet.
+    pub fn start_with(&mut self, t: Track) {
+        self.tracks.next = Some(Playing::new(t));
+    }
+
+    /// Whatever comes before the tracks goes away.
+    pub fn only_tracks(&mut self) {
+        self.set_live(None);
+        self.set_shared(None);
+        self.remotes.clear();
+        self.leave_in = None;
+    }
+
+    /// The track on air, when nothing else can be heard and its end is not near, and the moment of its file that comes next. Who starts it from
+    /// there goes on from here, and nobody hears it.
+    pub fn alone(&self) -> Option<(i64, f64)> {
+        let t = &self.tracks;
+        let p = t.now.as_ref().filter(|p| p.rise.is_none() && p.fall.is_none() && t.tails.is_empty() && !t.skip)?;
+        let alone = self.on_tracks() && self.came.is_none() && self.gone.is_none();
+        let near = p.feed.left().is_some_and(|l| l < Tracks::overlap(&p.track, &self.settings) + 10 * RATE);
+        (alone && !near).then(|| (p.track.id, p.track.from + seconds(p.done)))
     }
 
     /// Answers a `Want`.

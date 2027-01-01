@@ -25,6 +25,7 @@ hyper-util = { version = "0.1", features = ["http1", "http2", "server", "server-
 image = { version = "0.25", default-features = false, features = ["png"] }
 jiff.workspace = true
 percent-encoding = "2"
+porter.workspace = true
 radio = { path = "../radio" }
 qrcodegen = "1.8"
 regex.workspace = true

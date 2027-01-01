@@ -194,6 +194,7 @@ dependencies = [
  "image",
  "jiff 1.1.1",
  "percent-encoding",
+ "porter",
  "qrcodegen",
  "radio",
  "regex",
@@ -5099,6 +5100,7 @@ dependencies = [
  "maxminddb",
  "md-5 0.11.0",
  "percent-encoding",
+ "porter",
  "rand 0.9.5",
  "rcgen",
  "regex",
@@ -6588,6 +6590,7 @@ dependencies = [
  "base",
  "base64 0.22.1",
  "libc",
+ "porter",
  "rustix",
  "rustls 0.23.49",
  "serde",
@@ -8533,6 +8536,7 @@ name = "wire"
 version = "2.0.0-dev"
 dependencies = [
  "base",
+ "porter",
  "rustix",
  "serde",
  "serde_json",

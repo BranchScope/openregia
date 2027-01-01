@@ -758,7 +758,7 @@ impl App {
         } else {
             self.stop_engines().await;
         }
-        self.close_open(&[], &[]).await
+        self.close_open(&[], &[], &[]).await
     }
 
     pub(crate) async fn stop_engines(&self) {

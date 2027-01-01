@@ -308,3 +308,28 @@ fn a_day_of_radio_is_quick_and_never_silent() {
     assert_eq!(r.began().len(), 11);
     let _ = Shape::Linear;
 }
+
+#[test]
+fn another_engine_goes_on_from_the_very_next_sample() {
+    let d = Folder::new("goes-on");
+    let climb: Vec<[i16; 2]> = (0..frames(40.0)).map(|i| [(12000.0 * (0.03 * i as f64 + 3e-8 * (i * i) as f64).sin()) as i16; 2]).collect();
+    let file = d.wav("climb.wav", &climb);
+    for processing in [sound::dynamics::Processing::None, sound::dynamics::Processing::Radio] {
+        let s = Settings { processing, seconds: 2.0, ..Settings::default() };
+        let t = Track { from: 3.0, ..track(1, file.clone()) };
+        let mut r = Radio::new(s.clone(), vec![t.clone()]);
+        r.play(22.0);
+        let (id, at) = r.engine.alone().unwrap();
+        assert_eq!(id, 1);
+        r.sound.clear();
+        r.play(4.0);
+        // The same seconds, by an engine that heard the ones before.
+        let mut next = Radio::new(s, vec![]);
+        next.engine.start_with(Track { from: at - 15.0, ..t });
+        next.play(15.0);
+        next.sound.clear();
+        next.play(4.0);
+        let far = r.sound.iter().zip(&next.sound).map(|(a, b)| (a[0] - b[0]).abs()).fold(0.0, f32::max);
+        assert!(far < 0.01, "{far}");
+    }
+}

@@ -5,7 +5,7 @@
 
 use crate::ads::Stretch;
 use crate::master::{Master, Shown};
-use crate::pour::{pour, pour_ogg};
+use crate::pour::{lead, pour, pour_ogg, size};
 use base::rate::Meter;
 use sound::encode::{Codec, encoder};
 use sound::{frames, seconds};
@@ -73,6 +73,10 @@ struct State {
     kind: String,   // what somebody else's stream says it is
     last: Option<Instant>,
     outside: Option<Arc<AtomicBool>>,
+    /// Pieces that are ready before their time.
+    ahead: Option<VecDeque<Chunk>>,
+    /// Who listened to the OpenRegia before this one goes on from this place.
+    resumes: Option<i64>,
 }
 
 /// What a listener gets first.
@@ -97,6 +101,8 @@ impl Mount {
             kind: String::new(),
             last: None,
             outside: None,
+            ahead: None,
+            resumes: None,
         };
         let m = Arc::new(Mount {
             name: want.name,
@@ -197,13 +203,25 @@ impl Mount {
             let stop = Arc::new(AtomicBool::new(false));
             s.encoder = Some(stop.clone());
             s.since = base::Time::now().millis();
-            let from = after - frames((s.reserve - burst).max(0.0)) as i64;
+            let mut from = after - frames((s.reserve - burst).max(0.0)) as i64;
+            if let Some(r) = s.resumes {
+                // Its frames begin where theirs do.
+                let size = size(s.want.codec);
+                from = (from.min(r).max(self.master.oldest() + lead(s.want.codec)) - r + size - 1).div_euclid(size) * size + r;
+            }
             let me = self.clone();
             thread("encoder", 512, move || me.encode(from, &stop));
         }
         let headed = s.ring.iter().rposition(|c| c.head).map_or(0, |i| i + 1); // a new title has headers of its own
         let i = s.ring.partition_point(|c| c.till <= after).max(headed);
         Start { after, next: s.first + i as u64, head: s.head.clone() }
+    }
+
+    /// Where somebody begins who has the sound up to a place.
+    pub fn start_after(&self, after: i64) -> Start {
+        let s = self.state.lock().unwrap();
+        let i = s.ring.partition_point(|c| c.till <= after && !(c.head && c.till == after));
+        Start { after, next: s.first + i as u64, head: None }
     }
 
     fn encode(self: Arc<Self>, from: i64, stop: &AtomicBool) {
@@ -215,7 +233,8 @@ impl Mount {
         loop {
             let began = Instant::now();
             let result = if want.codec.is_ogg() {
-                let from = self.master.place();
+                let resumes = self.state.lock().unwrap().resumes.filter(|r| *r >= self.master.oldest());
+                let from = resumes.unwrap_or_else(|| self.master.place());
                 encoder(want.codec, want.kbps).and_then(|e| {
                     pour_ogg(&self.master, e, from, frames(0.05) as i64, true, stop, &mut |p, at| {
                         self.push(
@@ -226,11 +245,17 @@ impl Mount {
                 })
             } else {
                 let mut piece: Option<Chunk> = None;
+                let resumes = self.state.lock().unwrap().resumes;
                 pour(&self.master, want.codec, want.kbps, next, step, stop, &mut |b, at| {
                     next = at.from + at.samples;
                     // A piece is either the same for everybody, or all of an ad that is not.
                     let same = |p: &Chunk| p.other.as_ref().map(|o| Arc::as_ptr(&o.ad)) == at.ad.as_ref().map(Arc::as_ptr);
-                    if piece.as_ref().is_some_and(|p| !same(p)) && !self.push(piece.take().unwrap(), stop) {
+                    // And it begins where the sound can change hands.
+                    let turns = |p: &Chunk| {
+                        let began = p.till - frames(p.long) as i64;
+                        self.master.cuts(began, at.from) || resumes.is_some_and(|r| r > began && r <= at.from)
+                    };
+                    if piece.as_ref().is_some_and(|p| !same(p) || turns(p)) && !self.push(piece.take().unwrap(), stop) {
                         return false;
                     }
                     let p = piece.get_or_insert_with(|| Chunk {
@@ -270,7 +295,7 @@ impl Mount {
         if stop.load(Ordering::Relaxed) {
             return false;
         }
-        if s.want.sleeps {
+        if s.want.sleeps && s.ahead.is_none() {
             if self.users.load(Ordering::Relaxed) > 0 {
                 s.quiet = Instant::now();
             } else if s.quiet.elapsed() > REST {
@@ -283,6 +308,16 @@ impl Mount {
     }
 
     fn add(&self, mut s: std::sync::MutexGuard<State>, c: Chunk) {
+        if let Some(a) = s.ahead.as_mut().filter(|a| !a.is_empty() || c.at > base::Time::now().millis()) {
+            return a.push_back(c);
+        }
+        self.put(&mut s, c);
+        drop(s);
+        self.news.notify_all();
+        (self.bell)();
+    }
+
+    fn put(&self, s: &mut State, c: Chunk) {
         self.made.add(c.data.len());
         s.last = Some(Instant::now());
         let c = Arc::new(c);
@@ -296,9 +331,65 @@ impl Mount {
             s.ring.pop_front();
             s.first += 1;
         }
+    }
+
+    /// From now on what is ready before its time waits for `release`.
+    pub fn go_ahead(self: &Arc<Self>) {
+        let mut s = self.state.lock().unwrap();
+        if s.want.from.is_none() {
+            s.ahead = Some(VecDeque::new());
+            drop(s);
+            self.wake(0.0);
+        }
+    }
+
+    /// Lets the pieces go that end before a place.
+    pub fn release(&self, till: i64) {
+        let mut s = self.state.lock().unwrap();
+        let mut any = false;
+        while let Some(c) = s.ahead.as_mut().filter(|a| a.front().is_some_and(|c| c.till <= till)).and_then(|a| a.pop_front()) {
+            self.put(&mut s, c);
+            any = true;
+        }
         drop(s);
-        self.news.notify_all();
-        (self.bell)();
+        if any {
+            self.news.notify_all();
+            (self.bell)();
+        }
+    }
+
+    /// How far the pieces that are ready go.
+    pub fn ahead(&self) -> i64 {
+        self.state.lock().unwrap().ahead.as_ref().and_then(|a| a.back()).map_or(0, |c| c.till)
+    }
+
+    /// What is not on air yet, what has just been, and the headers that were needed to hear it.
+    pub fn leave(&self) -> (Vec<Chunk>, Vec<Arc<Chunk>>, Option<Arc<Chunk>>) {
+        let mut s = self.state.lock().unwrap();
+        if let Some(e) = &s.encoder {
+            e.store(true, Ordering::Relaxed);
+        }
+        (s.ahead.take().unwrap_or_default().into(), s.ring.iter().cloned().collect(), s.head.clone())
+    }
+
+    /// Who was listening to the OpenRegia before this one arrives with the sound up to a place.
+    pub fn resume(&self, at: i64) {
+        self.state.lock().unwrap().resumes = Some(at);
+    }
+
+    /// The same, when that place changes at the last moment.
+    pub fn begin_again(self: &Arc<Self>, at: i64) {
+        let mut s = self.state.lock().unwrap();
+        if s.want.from.is_some() {
+            return;
+        }
+        let on = s.encoder.is_some();
+        s.stop();
+        s.resumes = Some(at);
+        drop(s);
+        if on {
+            self.wake(0.0);
+        }
     }
 
     /// A piece of somebody else's stream. No: the address does not carry it any more.

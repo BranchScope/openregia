@@ -119,7 +119,7 @@ impl Engine {
     }
 
     /// The file to play, and the track it belongs to. `Err(None)`: it is still on its way.
-    async fn file_of(self: &Arc<Self>, q: &mut QueueItem, limit: Instant) -> std::result::Result<(Option<Media>, String), Option<crate::Error>> {
+    pub(crate) async fn file_of(self: &Arc<Self>, q: &mut QueueItem, limit: Instant) -> std::result::Result<(Option<Media>, String), Option<crate::Error>> {
         let Some(id) = q.media_id else {
             if q.host || q.announce_id.is_some() || q.message_id.is_some() || q.says.is_some() {
                 let (m, file) = self.said(q).await.map_err(Some)?;
@@ -156,7 +156,7 @@ impl Engine {
     }
 
     /// A track with its title, its start and end, its fades and its volume.
-    async fn track(&self, d: &mut Deck, q: &mut QueueItem, m: Option<&Media>, file: String) -> Track {
+    pub(crate) async fn track(&self, d: &mut Deck, q: &mut QueueItem, m: Option<&Media>, file: String) -> Track {
         let mut t = Track { id: q.id, file, title: q.title.clone(), artist: q.artist.clone(), album: q.album.clone(), jingle: q.is_jingle, ..Default::default() };
         let Some(m) = m else { return t };
         let st = self.st();

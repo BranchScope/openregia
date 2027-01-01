@@ -262,7 +262,7 @@ impl Engine {
 
     /// Puts a DJ on air. From here on their connection belongs to the process of the station.
     pub async fn go_live(self: &Arc<Self>, s: &Streamer, c: Coming) -> Result<Arc<Live>> {
-        if !self.running() {
+        if !self.running() || self.parting.load(Ordering::Relaxed) {
             refuse!("the_station_is_off");
         }
         let st = self.st();

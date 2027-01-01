@@ -538,7 +538,7 @@ impl App {
         self.bag(|b| b.trip = Some(Trip { id: token(16).replace('_', "-"), since: Time::now(), from, ..Default::default() }));
         tracing::info!("the backpack leaves");
         self.set_active(true);
-        self.close_open(&[], &[]).await.noted("what was open");
+        self.close_open(&[], &[], &[]).await.noted("what was open");
         self.engines_again().await
     }
 
@@ -548,7 +548,7 @@ impl App {
             return Ok(());
         }
         futures_util::future::join_all(self.engines().iter().map(|e| e.stop())).await;
-        self.close_open(&[], &[]).await?;
+        self.close_open(&[], &[], &[]).await?;
         self.on_trip(|t| t.until = Some(Time::now()));
         Ok(())
     }

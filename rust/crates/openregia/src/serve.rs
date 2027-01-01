@@ -75,6 +75,7 @@ async fn serve(cfg: Config) -> Result<bool> {
         Err(e) => tracing::warn!(service = "sftp", err = %e, "not available"),
     }
     app.start().await?;
+    api::doors(s.clone());
     s.start();
     tracing::info!(version = radio::VERSION, "OpenRegia is ready");
     let end = tokio::select! {
@@ -90,6 +91,10 @@ async fn serve(cfg: Config) -> Result<bool> {
             Ok(true)
         }
         _ => {
+            // Who is listening goes on while the next program starts.
+            if matches!(end, End::Whole) && tokio::time::timeout(Duration::from_secs(75), app.hand_over()).await.is_err() {
+                tracing::warn!("the sound for who listens was not ready in time");
+            }
             // Everything is written while it happens: this is only a goodbye.
             if tokio::time::timeout(Duration::from_secs(15), app.stop()).await.is_err() {
                 tracing::warn!("something did not stop in time");

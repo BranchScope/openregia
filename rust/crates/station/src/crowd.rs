@@ -5,9 +5,9 @@
 
 use crate::Tell;
 use crate::frame;
-use crate::icy::Icy;
 use crate::mount::{Chunk, GRACE, Mount};
-use crate::people::{People, Person};
+use crate::people::{self, People, Person};
+use porter::{Doors, Titles};
 use rustix::event::{EventfdFlags, Timespec, epoll, eventfd};
 use rustix::fd::{AsFd, OwnedFd};
 use rustix::io::Errno;
@@ -23,6 +23,8 @@ const BELL: u64 = u64::MAX;
 const FIRST: usize = 4;
 /// How long a connection may refuse everything.
 const STUCK: Duration = Duration::from_secs(30);
+/// How long who is a little behind has to take in the last piece, before OpenRegia goes away.
+const PARTING: Duration = Duration::from_secs(2);
 
 pub struct Joining {
     pub socket: OwnedFd,
@@ -30,12 +32,26 @@ pub struct Joining {
     pub mount: Arc<Mount>,
     /// What they receive before the sound.
     pub hello: Vec<u8>,
-    pub icy: Option<Icy>,
+    pub icy: Option<Titles>,
+}
+
+/// Everybody goes to who looks after them while OpenRegia is replaced.
+pub struct Parting {
+    pub doors: Arc<Doors>,
+    /// The short name of the station.
+    pub station: String,
+    /// Told when nobody is left.
+    pub done: Sender<()>,
+}
+
+enum Message {
+    Join(Box<Joining>),
+    Part(Parting),
 }
 
 #[derive(Clone)]
 pub struct Crowd {
-    to: Sender<Joining>,
+    to: Sender<Message>,
     bell: Arc<OwnedFd>,
     pub dropped: Arc<AtomicU64>,
     /// Bytes per second for everybody together. 0: as many as they want.
@@ -52,6 +68,7 @@ impl Crowd {
         let mut hall = Hall {
             poll,
             from,
+            parting: None,
             bell: c.bell.clone(),
             seats: vec![],
             free: vec![],
@@ -72,8 +89,13 @@ impl Crowd {
         let _ = rustix::io::write(&*self.bell, &1u64.to_ne_bytes());
     }
 
+    pub fn part(&self, p: Parting) {
+        let _ = self.to.send(Message::Part(p));
+        self.ring();
+    }
+
     pub fn join(&self, j: Joining) {
-        let _ = self.to.send(j);
+        let _ = self.to.send(Message::Join(Box::new(j)));
         self.ring();
     }
 }
@@ -104,7 +126,8 @@ struct Room {
 
 struct Hall {
     poll: OwnedFd,
-    from: Receiver<Joining>,
+    from: Receiver<Message>,
+    parting: Option<(Parting, Instant)>,
     bell: Arc<OwnedFd>,
     seats: Vec<Option<Seat>>,
     free: Vec<usize>,
@@ -131,7 +154,8 @@ impl Hall {
         let mut looked = Instant::now();
         loop {
             // With nobody here it sleeps until somebody rings.
-            let wait = (self.seats.len() > self.free.len()).then_some(Timespec { tv_sec: 1, tv_nsec: 0 });
+            let wait = if self.parting.is_some() { Timespec { tv_sec: 0, tv_nsec: 50_000_000 } } else { Timespec { tv_sec: 1, tv_nsec: 0 } };
+            let wait = (self.parting.is_some() || self.seats.len() > self.free.len()).then_some(wait);
             let events = match epoll::wait(&self.poll, &mut buffer[..], wait.as_ref()) {
                 Ok(n) => n,
                 Err(Errno::INTR) => continue,
@@ -163,6 +187,7 @@ impl Hall {
                 self.welcome();
                 self.share();
             }
+            self.part();
             if looked.elapsed() >= Duration::from_secs(1) {
                 looked = Instant::now();
                 self.look();
@@ -171,8 +196,19 @@ impl Hall {
     }
 
     fn welcome(&mut self) {
-        while let Ok(mut who) = self.from.try_recv() {
-            let start = who.mount.wake(who.person.visitor.burst);
+        while let Ok(m) = self.from.try_recv() {
+            let mut who = match m {
+                Message::Join(j) => *j,
+                Message::Part(p) => {
+                    self.parting = Some((p, Instant::now()));
+                    continue;
+                }
+            };
+            let mut start = who.mount.wake(who.person.visitor.burst);
+            let back = who.person.visitor.back.as_ref().filter(|b| b.after > 0);
+            if let Some(b) = back {
+                start = who.mount.start_after(b.after);
+            }
             who.mount.users.fetch_add(1, Ordering::Relaxed);
             if start.next > 0
                 && let Some(h) = &start.head
@@ -197,7 +233,7 @@ impl Hall {
                 at: 0,
                 extra,
                 extra_at: 0,
-                begun: false,
+                begun: back.is_some(), // they are where a frame begins
                 full: None,
                 fed: Instant::now(),
                 until,
@@ -303,14 +339,46 @@ impl Hall {
         }
     }
 
-    fn leave(&mut self, i: usize, slow: bool) {
-        let Some(s) = self.seats[i].take() else { return };
+    fn stand_up(&mut self, i: usize) -> Option<Seat> {
+        let s = self.seats[i].take()?;
         self.free.push(i);
         let _ = epoll::delete(&self.poll, &s.who.socket);
         if let Some(r) = self.rooms.get_mut(&s.who.mount.name) {
             r.seats.retain(|x| *x != i);
         }
         s.who.mount.users.fetch_sub(1, Ordering::Relaxed);
+        Some(s)
+    }
+
+    /// Hands over whoever has all of the sound. After a while the others have to connect again.
+    fn part(&mut self) {
+        let Some((p, since)) = self.parting.take() else { return };
+        let late = since.elapsed() > PARTING;
+        for i in 0..self.seats.len() {
+            self.serve(i); // up to the last piece
+            let Some(s) = self.seats[i].as_mut() else { continue };
+            let end = self.rooms.get(&s.who.mount.name).map_or(0, |r| r.first + r.pieces.len() as u64);
+            if s.full.is_none() && s.piece.is_none() && s.extra_at == s.extra.len() && s.next >= end && !s.who.person.visitor.pretend {
+                let l = s.who.person.listener(&p.station, &s.who.mount, s.who.icy.take(), None);
+                if people::direct(&s.who.socket) && p.doors.keep(&l, &s.who.socket).is_ok() {
+                    let Some(s) = self.stand_up(i) else { continue };
+                    self.people.forget(&s.who.person);
+                    continue;
+                }
+            } else if !late {
+                continue;
+            }
+            self.leave(i, late);
+        }
+        if self.seats.len() > self.free.len() {
+            self.parting = Some((p, since));
+        } else {
+            let _ = p.done.send(());
+        }
+    }
+
+    fn leave(&mut self, i: usize, slow: bool) {
+        let Some(s) = self.stand_up(i) else { return };
         if slow && !s.who.person.visitor.pretend {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }

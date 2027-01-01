@@ -12,6 +12,7 @@ mod asked;
 mod audience;
 mod auth;
 pub mod automations;
+mod away;
 pub mod azuracast;
 pub mod backpack;
 mod backup;
@@ -112,6 +113,7 @@ pub use artists::{clean_credit, credit, split_artists};
 pub use asked::REQUESTABLE;
 pub use audience::pretend;
 pub use auth::*;
+pub use away::{sound_head, sound_headers};
 pub use backup::{Asker, BackupFile, is_backup, open_backup, restore};
 pub use bots::{BotReport, BotStep, check_bot_account, check_bot_call};
 pub use branding::BRANDS;
@@ -194,6 +196,10 @@ pub struct App {
     keys: keys::Keys,
     secrets_new: watch::Sender<u64>,
     engines: RwLock<BTreeMap<i64, Arc<Engine>>>,
+    /// Who answers at the doors, when it is a separate program.
+    doors: arc_swap::ArcSwapOption<porter::Doors>,
+    /// Stations that were left to it, and that nobody takes back.
+    strays: Mutex<Vec<String>>,
     known: updates::Known,
     pub(crate) machine: machine::Machine,
     speech: voice::Speech,
@@ -303,6 +309,8 @@ impl App {
             keys: keys::Keys::default(),
             secrets_new: watch::Sender::new(0),
             engines: RwLock::default(),
+            doors: Default::default(),
+            strays: Default::default(),
             known: Default::default(),
             machine: Default::default(),
             speech: Default::default(),
@@ -434,16 +442,17 @@ impl App {
 
     /// Ends what a sudden stop, or a copy of the main server, left open. The stations that are still playing are left alone, with those who
     /// listen to them.
-    pub(crate) async fn close_open(&self, playing: &[i64], present: &[i64]) -> Result<()> {
+    pub(crate) async fn close_open(&self, playing: &[i64], away: &[i64], present: &[i64]) -> Result<()> {
         // After a power cut the computer may come back hours later, and nobody was listening in the meantime. A row of these is written
         // when its five minutes are over: the server was on for another five, at most.
         let last: Option<Time> = self.db.rows("SELECT max(moment) FROM vitals", &[]).await?.first().and_then(|r| r.get(0));
         let now = Time::now();
         let end = last.map_or(now, |t| t.plus(600.0).min(now));
-        for table in ["live_sessions", "song_histories"] {
-            let sql = format!("UPDATE {table} SET ended_at = GREATEST(started_at, $1) WHERE ended_at IS NULL AND station_id <> ALL($2)");
-            self.db.run(&sql, &[&end, &playing]).await?;
-        }
+        self.db.run("UPDATE live_sessions SET ended_at = GREATEST(started_at, $1) WHERE ended_at IS NULL AND station_id <> ALL($2)", &[&end, &playing]).await?;
+        // Of a station that was left to the carrier, what was on goes on.
+        let sql = "UPDATE song_histories SET ended_at = GREATEST(started_at, $1) WHERE ended_at IS NULL AND station_id <> ALL($2)
+			AND id NOT IN (SELECT max(id) FROM song_histories WHERE ended_at IS NULL AND station_id = ANY($3) GROUP BY station_id)";
+        self.db.run(sql, &[&end, &playing, &away]).await?;
         self.db.run("UPDATE listeners SET ended_at = GREATEST(started_at, $1) WHERE ended_at IS NULL AND id <> ALL($2)", &[&end, &present]).await?;
         self.db.run("UPDATE queue_items SET sent = false WHERE sent AND station_id <> ALL($1)", &[&playing]).await?;
         // Before 1.9.1 requests joined the queue by themselves: these go back to wait for a yes.
@@ -469,7 +478,9 @@ impl App {
                 }
             }
         }
-        self.close_open(&playing, &present).await?;
+        let (away, rows) = self.take_stock(&playing).await;
+        present.extend(rows);
+        self.close_open(&playing, &away, &present).await?;
         self.watch_main(!playing.is_empty());
         self.start_bots();
         self.start_jobs();
@@ -520,7 +531,10 @@ impl App {
         self.keep_vital().await;
         let all = self.engines().into_iter().map(|e| async move { e.shut().await });
         futures_util::future::join_all(all).await;
-        let _ = tokio::time::timeout(Duration::from_secs(2), self.db.run("UPDATE listeners SET ended_at = now() WHERE ended_at IS NULL", &[])).await;
+        let left = self.left();
+        let _ =
+            tokio::time::timeout(Duration::from_secs(2), self.db.run("UPDATE listeners SET ended_at = now() WHERE ended_at IS NULL AND station_id <> ALL($1)", &[&left]))
+                .await;
     }
 }
 

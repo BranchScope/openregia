@@ -1,5 +1,6 @@
 //! What keeps a station on air: it starts its process, gives it the tracks, follows the schedule.
 
+use crate::away::Away;
 use crate::now::{Airing, NowPlaying, SongView};
 use crate::onair::Dedication;
 use crate::process::{self, Process};
@@ -65,6 +66,10 @@ pub struct Engine {
     pub(crate) tv: crate::tv::Tv,
     pub(crate) host_turn: std::sync::atomic::AtomicUsize,
     changed: Notify, // the process has to be looked after now
+    /// For when OpenRegia is replaced: see `away`.
+    pub(crate) away: ArcSwapOption<Away>,
+    pub(crate) parting: AtomicBool,
+    pub(crate) left: AtomicBool,
     gone: AtomicBool,
 }
 
@@ -212,6 +217,9 @@ impl Engine {
             tv: Default::default(),
             host_turn: Default::default(),
             changed: Notify::new(),
+            away: ArcSwapOption::empty(),
+            parting: AtomicBool::new(false),
+            left: AtomicBool::new(false),
             gone: AtomicBool::new(false),
         })
     }
@@ -407,6 +415,9 @@ impl Engine {
     // ------------------------------------------------------------ the process
 
     pub(crate) fn order(&self, o: &Order) -> bool {
+        if matches!(o, Order::Skip) {
+            self.hurry();
+        }
         self.process.load().as_ref().is_some_and(|p| p.order(o))
     }
 
@@ -502,7 +513,11 @@ impl Engine {
     /// The station is being deleted, or it comes back when OpenRegia starts again.
     async fn end(self: &Arc<Self>, back: bool) {
         self.gone.store(true, Ordering::Relaxed);
-        tokio::join!(self.stop(), self.stop_video(back), self.stop_tv());
+        if self.left.load(Ordering::Relaxed) {
+            tokio::join!(self.stop_video(back), self.stop_tv()); // for who listens nothing ends
+        } else {
+            tokio::join!(self.stop(), self.stop_video(back), self.stop_tv());
+        }
         self.order(&Order::Bye);
         self.changed.notify_one();
     }
@@ -540,7 +555,7 @@ impl Engine {
     }
 
     async fn second(self: &Arc<Self>, n: u64) {
-        if self.running() {
+        if self.running() && !self.parting.load(Ordering::Relaxed) {
             self.tick().await;
             self.share().await;
             self.poll().await;
@@ -696,7 +711,7 @@ impl Engine {
     }
 
     /// Finds again what was on air when this process of ours ended.
-    async fn come_back(self: &Arc<Self>, now: Option<Box<News>>) -> Result<()> {
+    pub(crate) async fn come_back(self: &Arc<Self>, now: Option<Box<News>>) -> Result<()> {
         let sql = "WHERE station_id = $1 AND ended_at IS NULL ORDER BY started_at DESC";
         let Some(h) = self.app.db.one::<data::SongHistory>(sql, &[&self.id]).await? else { return Ok(()) };
         let mut d = self.deck.lock().await;
@@ -745,16 +760,34 @@ impl Engine {
 
     async fn turn(self: &Arc<Self>, p: &Arc<Process>, on: bool) {
         if on {
+            let mut back = None;
+            if let Some(a) = self.was_left() {
+                back = self.resume(&a).await.noted("the sound left before the update").map(|r| (a.clone(), r));
+                if back.is_none() {
+                    self.goes_on(0, true).await;
+                }
+            }
             {
                 let mut d = self.deck.lock().await;
                 (d.sched_key, d.remote_on) = (String::new(), 0);
                 self.shared_reset();
-                self.app.db.run("UPDATE queue_items SET sent = false WHERE station_id = $1 AND sent", &[&self.id]).await.noted("the queue");
+                if back.is_none() {
+                    self.app.db.run("UPDATE queue_items SET sent = false WHERE station_id = $1 AND sent", &[&self.id]).await.noted("the queue");
+                }
             }
             self.air.lock().unwrap().since = Some(Time::now());
             self.on.store(true, Ordering::Relaxed);
-            p.order(&Order::Air(true));
-            self.announce("station_online");
+            match back {
+                Some((a, r)) => {
+                    p.order(&Order::Return(Box::new(r)));
+                    self.resumed(&a);
+                    self.publish().await; // for who listens nothing has happened
+                }
+                None => {
+                    p.order(&Order::Air(true));
+                    self.announce("station_online");
+                }
+            }
         } else {
             p.order(&Order::Air(false));
             self.on.store(false, Ordering::Relaxed);
@@ -765,6 +798,7 @@ impl Engine {
 
     async fn hear(self: &Arc<Self>, n: News) {
         match n {
+            News::Resumes { at, hurried } => self.goes_on(at, hurried).await,
             News::Want(turn) => {
                 let me = self.clone();
                 tokio::spawn(async move { me.safely(me.answer(turn)).await });

@@ -112,6 +112,87 @@ pub struct Visitor {
     pub pretend: bool,
     /// Where they are, as far as it is known.
     pub spot: Spot,
+    /// They were listening to the OpenRegia before this one.
+    pub back: Option<Box<Returning>>,
+}
+
+/// Somebody who was listening to the OpenRegia before this one.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Returning {
+    /// They have the sound up to this place of the broadcast. 0: they waited in silence.
+    pub after: i64,
+    pub titled: bool,
+    pub titles: porter::Titles,
+    /// In milliseconds.
+    pub since: i64,
+    pub heard: i64,
+    pub bytes: u64,
+    pub record: i64,
+}
+
+/// What a station has made ready before OpenRegia is replaced.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ready {
+    /// The places of the first sample of the file, of the first that was not on air yet, and of the last.
+    pub opens: i64,
+    pub start: i64,
+    pub end: i64,
+    /// When the first one was on air, in milliseconds.
+    pub at: i64,
+    /// Each with the place where it begins. The first one was on already.
+    pub songs: Vec<(i64, i64)>,
+    /// When the sound can change hands: where, in which song, and at what second of its file.
+    pub turns: Vec<(i64, usize, f64)>,
+}
+
+/// The sound changes hands now.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cut {
+    /// The short name of the station.
+    pub station: String,
+    /// What answers who arrives at each address, without the titles and with them.
+    pub heads: Vec<(String, String, String)>,
+    /// What OpenRegia writes to itself.
+    pub note: serde_json::Value,
+    /// A file with the sound of the live videos, one piece of AAC after the other from `start`, with how many samples a second each has.
+    pub lives: String,
+    pub rates: Vec<(String, i64)>,
+}
+
+/// A station goes on from where the one before it was.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Return {
+    /// The sound that people are hearing, and the place and the moment of its first sample.
+    pub file: String,
+    pub opens: i64,
+    pub at: i64,
+    /// What plays in it, and from where.
+    pub songs: Vec<Song>,
+    /// Where this station takes over. 0: as soon as it can.
+    pub turn: i64,
+    /// What it plays from there, and for how many seconds of it nobody hears it.
+    pub track: Option<Track>,
+    pub lead: f64,
+    /// Where the next piece of each address begins.
+    pub edges: Vec<(String, i64)>,
+    /// A file with the rest: the pieces of the automatic quality, and what the address with the last minutes has sent.
+    pub rest: String,
+    pub began: i64,
+    pub station: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Song {
+    pub begin: i64,
+    pub id: i64,
+    /// It is already known that it is on.
+    pub told: bool,
+    pub tags: Vec<(String, String)>,
 }
 
 /// A listener who is there.
@@ -173,6 +254,10 @@ pub enum Order {
     Config(Box<Config>),
     /// On air, or off. Whoever is listening stays for a while.
     Air(bool),
+    /// On air, from where the OpenRegia before this one left the station.
+    Return(Box<Return>),
+    /// Somebody does not want to wait for the end of what the one before left.
+    Hurry,
     /// The answer to `News::Want`. None: nothing to play, ask again in a moment.
     Track {
         turn: u64,
@@ -222,6 +307,10 @@ pub enum Order {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Question {
     Status,
+    /// OpenRegia is about to be replaced: make the sound of this many seconds ready.
+    Ahead(f64),
+    /// The sound changes hands. It answers when nobody is listening here any more.
+    Cut(Box<Cut>),
     Present,
     Mounts,
     /// Which moment of the broadcast the player with this tag heard first, in milliseconds. 0: it is not there.
@@ -276,6 +365,11 @@ pub struct State {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum News {
+    /// After a `Return`: the station takes over at this place. Not where it was told to, when somebody was in a hurry.
+    Resumes {
+        at: i64,
+        hurried: bool,
+    },
     /// The first thing a station says to whoever connects: a control process that starts again finds everything as it was.
     Hello {
         version: String,

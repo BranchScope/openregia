@@ -18,6 +18,8 @@ use wire::{Kind, Letter, News, Order, Outbox, Question};
 /// How long an answer may take. Whoever waits for a piece of the automatic quality is given more.
 const PATIENCE: Duration = Duration::from_secs(5);
 const WAIT_PIECE: Duration = Duration::from_secs(20);
+/// Minutes of sound, before an update.
+const WAIT_SOUND: Duration = Duration::from_secs(75);
 /// What a station writes, before the file begins again.
 const LOG: u64 = 8 << 20;
 pub const LOG_NAME: &str = "station.log";
@@ -107,7 +109,11 @@ impl Process {
         let id = self.last.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
         self.waiting.lock().unwrap().as_mut()?.insert(id, tx);
-        let most = if matches!(q, Question::File { .. }) { WAIT_PIECE } else { PATIENCE };
+        let most = match q {
+            Question::File { .. } | Question::Cut(_) => WAIT_PIECE,
+            Question::Ahead(_) => WAIT_SOUND,
+            _ => PATIENCE,
+        };
         let said = if self.out.send(Kind::Question, id, q, vec![], vec![]) { tokio::time::timeout(most, rx).await.ok().and_then(|r| r.ok()) } else { None };
         if said.is_none()
             && let Some(w) = self.waiting.lock().unwrap().as_mut()
