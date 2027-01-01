@@ -2,6 +2,22 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.1
+
+**Who can see what, and nobody signed out by mistake**
+
+After 1.11.0 we went through the whole program again, page by page, as somebody who wants to break it. What we found comes out in several small versions, the most urgent first.
+
+- 🔒 People who may only look at a station no longer receive what belongs to who manages it: passwords of relays, email addresses, the right answers of the quizzes, what listeners write. If you gave somebody this permission, change the passwords they could have seen
+- 🗝️ A link to choose a new password stops working as soon as the password or the email changes
+- 🔑 Passkeys still open the door after you change your email
+- 🚪 If you take a person off the staff, or turn off a DJ, while they are live, they go off the air at once. Before, the show went on until they ended it
+- 💾 If the database didn't answer for a moment, everybody was signed out, and who was live from the browser went off the air. Now the page waits and tries again
+- 🔎 A search with hundreds of words on the public page could keep the database busy for 19 seconds. Now it looks for the first ten
+- 🎼 A station no longer sees what is in the playlists of another one that shares its storage
+
+There is nothing to turn on.
+
 ## 1.11.0
 
 **The music goes on while OpenRegia updates, and every change can be undone**
