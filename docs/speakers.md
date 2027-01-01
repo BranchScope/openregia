@@ -47,8 +47,8 @@ What people can say, besides opening it:
 
 What it needs:
 
-- **A domain with HTTPS**, on the usual port (443). Amazon doesn't call an address with numbers, or another port. Without it the page says so, and there is no package to download.
-- **An MP3 or AAC stream, up to 384 kbps.**
+- **A domain with HTTPS**, on the usual port (443). Amazon doesn't call an address with numbers, or another port. Without it the page says so, and the package can't be downloaded yet.
+- **An MP3 or AAC stream, up to 384 kbps.** If there is none, Alexa gets the automatic quality, when the station has it.
 - **German, English, Spanish, French, Italian, Japanese, Dutch or Portuguese.** Alexa doesn't speak the other languages of OpenRegia. To be in two languages, prepare the package twice and add the second one to the same skill.
 
 What to know:
