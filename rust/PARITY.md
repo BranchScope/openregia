@@ -45,7 +45,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 
 | Function | State | Proof |
 |---|---|---|
-| A station of its own process, which goes on when the control process stops | written | `radio/tests/station.rs` |
+| A station of its own process, which goes on when the control process stops, dies or hangs | yes | `livetest/own.sh` |
 | Listening: ICY, Icecast and Shoutcast addresses, the first second, one person on two connections | yes | `station`, t7, t9, t68 |
 | HLS, AAC only while somebody listens, automatic quality, pieces in bits | yes | t50, t63 |
 | Going back while listening | yes | t54 |
@@ -102,8 +102,8 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Standby server | yes | t18 |
 | Moving from AzuraCast | yes | t35 |
 | Remote control on Telegram | yes | t34 |
-| Certificates by themselves (ACME) | written | `radio::https`; a real authority: not tried yet |
-| Mail | written | `radio::mail`; a real server: not tried yet |
+| Certificates by themselves (ACME) | yes | `livetest/outside.sh`, with the authority that Let's Encrypt gives out for tests |
+| Mail | yes | `livetest/outside.sh`, with a real server, encrypted |
 | The database stops, wrong requests, hostile files | yes | t30, t33, t46 |
 | Bots: calls of Telegram and Discord, voices | written | t20, with the Python program of 1.x |
 | Bots in Rust | no | |
