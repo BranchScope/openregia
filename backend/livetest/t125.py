@@ -34,7 +34,7 @@ def put(pod,title,f):
     e=c.post(f"{S}/podcasts/{pod}/episodes",{"title":title})["id"]; sound(pod,e,f); return e
 def sound(pod,e,f): b=open(f,"rb").read(); r=c.req("POST",f"{S}/podcasts/{pod}/episodes/{e}/audio?id={uuid.uuid4()}&offset=0&total={len(b)}&name=t125.mp3",raw=b); check("  the sound is up",r.get("done"),r)
 for x in c.get("/api/stations"):
-    if x["short_name"]=="t125": c.delete(f"/api/stations/{x['id']}")
+    if x["short_name"]=="t125": c.delete(f"/api/stations/{x['id']}?confirm=t125")
 st=c.post("/api/stations",{"name":"T125","short_name":"t125"}); S=f"/api/stations/{st['id']}"; W=S+"/words"; base=state(); check("a new station has nothing to write",base["left"]==0 and base["done"]==0 and base["mode"]=="",base)
 
 print("== nothing written yet")
@@ -99,4 +99,4 @@ check("only who looks after the podcasts",got==[401,403,403,403,403,403],got)
 for u in c.get("/api/users"):
     if u["email"]=="t125-eyes@example.test": c.delete(f"/api/users/{u['id']}")
 c.delete(f"/api/roles/{ro['id']}"); c.delete(f"{S}/podcasts/{pod}"); check("without the podcast its words are gone",find("sindaco")["total"]==0 and state()["done"]==base["done"],state())
-c.delete(S); done()
+c.delete(S+"?confirm=t125"); done()
