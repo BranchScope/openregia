@@ -12,6 +12,7 @@ import type { Room } from '@/lib/guests'
 import { useNow } from '@/lib/station'
 import { Camera, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
+import { DeskTools } from './desk-tools'
 import { Guests } from './guests'
 import { DjPads, StationPads } from './pads'
 import { StagePanel } from './stage'
@@ -197,6 +198,7 @@ export function Console({ url, creds, library, room, after, short, phone, head }
           </div>
         </Panel>
       </div>
+      {!far && <DeskTools mixer={mixer} m={own} />}
       {creds ? short && <DjPads short={short} creds={creds} mixer={table} m={m} /> : <StationPads mixer={table} m={m} />}
       {room && <Guests {...room} phone={phone} room={call} beside={beside.current} sit={sit} creds={creds} mixer={mixer} m={own} live={live} far={far} golive={() => goLive()} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
       {!head && !far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}

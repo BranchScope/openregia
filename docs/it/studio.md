@@ -37,6 +37,31 @@ Quante volte ci prende il suono: l'abbiamo misurato su 600 canzoni fatte da un p
 
 Ascolta un brano alla volta, con la priorità più bassa, e aspetta quando il processore è occupato. Lo stesso punto può usarlo lo [speaker automatico](between-the-songs.md#speaker-automatico).
 
+## Il mixer completo e le tue cuffie
+
+Dalla versione 1.15.0 la console ha bassi, medi, acuti e un filtro per ogni canale, e ti fa sentire un brano prima di chi ti ascolta. Tutto è dov'era: in **Dirette > Studio**, sotto i deck, c'è una nuova riga di pulsanti chiusi. Premi **Mixer completo** per aprire il primo. Il browser ricorda che cosa hai lasciato aperto.
+
+Ogni canale (i due deck, il microfono, i jingle e gli ospiti tutti insieme) ha la sua striscia:
+
+- **Guadagno**, da −12 a +12 dB, e un indicatore di quanto è forte il canale.
+- **Bassi**, **Medi** e **Acuti**, da −24 a +9 dB. **Togli** elimina quella parte del suono: i bassi scendono di circa 50 dB a 60 Hz, gli acuti di 44 dB a 8.000 Hz e i medi di 34 dB a 800 Hz.
+- **Filtro**: a sinistra restano solo i suoni gravi, a destra solo quelli acuti. Al centro non fa niente.
+
+Un doppio clic su una manopola la riporta al centro, e la freccia rotonda di una striscia le riporta tutte. Con tutto al centro il suono passa come prima, e la striscia non ritarda mai il tuo microfono.
+
+**Nelle mie cuffie** ti fa sentire un brano mentre un altro è in onda. Non lo manda in onda: lo fa il volume del suo deck. Se quel deck è fermo, il suo volume scende a zero. Premi **Riproduci**, cerca il punto giusto, poi alza il volume: da lì lo sente chi ti ascolta, e parte anche il titolo.
+
+Dove lo senti:
+
+- **Con una sola uscita**, il brano che prepari è nell'orecchio sinistro e la diretta nel destro. Funziona in tutti i browser.
+- **Con una seconda uscita**, per esempio una scheda audio oltre a quella del computer, sceglila in **Dove senti il brano che prepari**. L'elenco compare dopo che hai aperto il microfono una volta. Quell'uscita è in ritardo di qualche centesimo di secondo: per mettere a tempo due brani a orecchio, usa un orecchio per ciascuno. Safari non fa scegliere l'uscita.
+
+Gli ospiti hanno una striscia sola: ognuno conserva il suo volume. Chi sta accanto al conduttore di un'altra diretta non vede questi pulsanti. Ci sono anche nello [studio di prova](#lo-studio-di-prova).
+
+### Con un controller MIDI
+
+Premi **Tasti MIDI** nella stessa riga, poi premi nella pagina quello che vuoi fare: un pulsante, o il nome di una manopola. Ora premi il tasto, o gira la manopola, del controller. **Fatto** chiude la lezione. Il browser ricorda i tasti, e un controller con due metà può usare lo stesso tasto su ognuna. Funziona dove i jingle imparano i loro: Chrome, Edge e Firefox.
+
 ## Lo studio di prova
 
 Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.

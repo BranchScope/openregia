@@ -1,9 +1,12 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import { handheld } from './camera'
+import { Player } from './deck'
 import { Line, PIECE } from './line'
 import type { LineView } from './line'
 import { loudest } from './meter'
+import { Phones } from './phones'
+import { Strip } from './strip'
 import { VoiceChain } from './voice'
 import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
@@ -22,6 +25,8 @@ export interface DeckTrack {
 }
 export type Channel = 'mic' | 'a' | 'b'
 export type Side = 'a' | 'b'
+/** Those of the full mixer. */
+export type Lane = Channel | 'fx' | 'guests'
 /** What is on a deck, and what comes after it. */
 export interface DeckState {
   list: DeckTrack[]
@@ -89,6 +94,7 @@ interface Playing {
 }
 const PATIENCE = 120_000 // how long a dropped live show tries to come back
 const SHORT = 60 // seconds: up to here a jingle waits in memory, and starts the moment the button is pressed
+const CLOSED = 0.1 // the volume of a deck that nobody hears
 
 export const mixerSupported = () => typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 export const mime = () => ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'].find((m) => MediaRecorder.isTypeSupported(m))
@@ -129,7 +135,11 @@ export class Mixer implements Table {
   private meters: Record<Channel | 'out', AnalyserNode>
   private limiter = this.ctx.createDynamicsCompressor()
   private dest = this.ctx.createMediaStreamDestination()
-  private players: Record<Side, HTMLAudioElement>
+  readonly players: Record<Side, Player>
+  /** The knobs of each channel, and what the host hears: see strip.ts and phones.ts. */
+  readonly strips: Record<Lane, Strip>
+  readonly phones: Phones
+  private unsaid: Partial<Record<Side, boolean>> = {} // tracks that only the host hears for now
   private crowd?: MediaStreamAudioDestinationNode // see together
   private lone?: MediaStreamAudioDestinationNode // see alone
   private mics = this.ctx.createGain() // the microphone as guests hear it
@@ -172,14 +182,17 @@ export class Mixer implements Table {
     this.limiter.ratio.value = 20
     this.limiter.attack.value = 0.003
     this.limiter.release.value = 0.1
+    const s = () => new Strip(this.ctx)
+    this.strips = { a: s(), b: s(), mic: s(), fx: s(), guests: s() }
+    this.phones = new Phones(this.ctx, { a: this.strips.a.output, b: this.strips.b.output })
     const deck = (k: Side) => {
-      const el = new Audio()
-      el.preload = 'auto'
-      this.ctx.createMediaElementSource(el).connect(this.gains[k])
+      const el = new Player(this.ctx)
+      el.out.connect(this.strips[k].input)
+      this.strips[k].output.connect(this.gains[k])
       this.gains[k].connect(this.music)
       this.gains[k].connect(this.meters[k])
       el.addEventListener('ended', () => this.next(k, this.deck[k].auto))
-      for (const e of ['play', 'pause', 'loadedmetadata']) el.addEventListener(e, () => this.onchange())
+      for (const e of ['play', 'pause', 'loadedmetadata', 'ready', 'change']) el.addEventListener(e, () => this.onchange())
       return el
     }
     this.players = { a: deck('a'), b: deck('b') }
@@ -192,15 +205,16 @@ export class Mixer implements Table {
     this.voice.channelCount = 1
     this.voice.channelCountMode = 'explicit'
     this.voice.connect(this.tone.input)
-    this.tone.output.connect(this.gains.mic)
-    this.tone.output.connect(this.mics)
-    this.tone.output.connect(this.meters.mic)
+    this.tone.output.connect(this.strips.mic.input)
+    for (const n of [this.gains.mic, this.mics, this.meters.mic]) this.strips.mic.output.connect(n)
     if (this.tone.now.clean || this.tone.now.tone !== 'off') void this.tone.set(this.tone.now).catch(() => undefined)
+    this.strips.fx.output.connect(this.fx)
+    this.strips.guests.output.connect(this.bus)
     this.fx.connect(this.bus)
-    this.fx.connect(this.ctx.destination)
+    this.fx.connect(this.phones.program)
     this.gains.mic.connect(this.bus)
     this.music.connect(this.bus)
-    this.music.connect(this.ctx.destination) // headphones get the music only: hearing your own voice would echo
+    this.music.connect(this.phones.program) // headphones get the music only: hearing your own voice would echo
     this.bus.connect(this.limiter)
     this.limiter.connect(this.dest)
     this.limiter.connect(this.meters.out)
@@ -213,6 +227,10 @@ export class Mixer implements Table {
   /** Everything that goes on air. */
   get air() {
     return this.dest.stream
+  }
+  /** The same, for what listens to it in this page. */
+  get program(): AudioNode {
+    return this.limiter
   }
   /** The voice of the host as it is in there, without the rest. */
   spoken(): MediaStream {
@@ -233,7 +251,10 @@ export class Mixer implements Table {
   setVol(c: Channel, v: number) {
     this.vol[c] = v
     if (c === 'mic') this.apply()
-    else this.ramp(this.gains[c].gain, v, 0.03)
+    else {
+      this.ramp(this.gains[c].gain, v, 0.03)
+      if (this.unsaid[c] && v > CLOSED && this.plays(c)) this.announce(c)
+    }
     this.onchange()
   }
   setDuck(v: boolean) {
@@ -321,7 +342,7 @@ export class Mixer implements Table {
   async hearMe(seconds = 5, deviceId?: string, step = (_: 'talk' | 'listen') => {}) {
     if (!this.mic) await this.openMic(deviceId)
     const to = this.ctx.createMediaStreamDestination()
-    this.tone.output.connect(to)
+    this.strips.mic.output.connect(to)
     const rec = new MediaRecorder(to.stream, { mimeType: mime(), audioBitsPerSecond: 256_000 })
     const parts: Blob[] = []
     rec.ondataavailable = (e) => parts.push(e.data)
@@ -331,7 +352,7 @@ export class Mixer implements Table {
     await new Promise((ok) => setTimeout(ok, seconds * 1000))
     rec.stop()
     await over
-    this.tone.output.disconnect(to)
+    this.strips.mic.output.disconnect(to)
     step('listen')
     const src = this.ctx.createBufferSource()
     src.buffer = await this.ctx.decodeAudioData(await new Blob(parts).arrayBuffer())
@@ -341,7 +362,7 @@ export class Mixer implements Table {
   }
 
   // ---- buttons with jingles and effects
-  private sound(p: Pad): Promise<AudioBuffer> {
+  sound(p: Pad): Promise<AudioBuffer> {
     let b = this.sounds.get(p.media_id)
     if (!b) {
       b = fetch(p.audio)
@@ -363,7 +384,7 @@ export class Mixer implements Table {
     if (was && p.mode === 'loop') return
     const gain = this.ctx.createGain()
     gain.gain.value = p.volume
-    gain.connect(this.fx)
+    gain.connect(this.strips.fx.input)
     let halt = () => {}
     const x: Playing = {
       gain,
@@ -458,8 +479,8 @@ export class Mixer implements Table {
     const others = this.ctx.createGain() // to the other guests and to the headphones of the host, on air or not
     gain.gain.value = 0
     const meter = Object.assign(this.ctx.createAnalyser(), { fftSize: 1024 })
-    gain.connect(this.bus)
-    others.connect(this.ctx.destination)
+    gain.connect(this.strips.guests.input)
+    others.connect(this.phones.program)
     this.music.connect(minus)
     this.mics.connect(minus)
     this.fx.connect(minus)
@@ -542,7 +563,25 @@ export class Mixer implements Table {
     const x = this.deck[k].cur
     if (!x) return
     void this.players[k].play().catch(() => undefined)
-    this.title(x.artist, x.title)
+    // In the headphones of the host and nowhere else: listeners read its title once they hear it.
+    if (this.phones.on[k] && this.vol[k] <= CLOSED) this.unsaid[k] = true
+    else this.announce(k)
+  }
+  private announce(k: Side) {
+    const x = this.deck[k].cur
+    this.unsaid[k] = false
+    if (x) this.title(x.artist, x.title)
+  }
+  /** Listens to a deck in the headphones. One that is still is closed on air: who prepares a track does not want it heard. */
+  hear(k: Side, on: boolean) {
+    this.phones.hear(k, on)
+    if (on && !this.plays(k) && this.vol[k] > CLOSED) this.setVol(k, 0)
+    this.onchange()
+  }
+  /** To a point of the track. A deck that is still begins to play from there. */
+  async jump(k: Side, at: number, keep: boolean) {
+    await this.players[k].jump(at, keep)
+    if (!this.plays(k)) this.play(k)
   }
   pause(k: Side) {
     this.players[k].pause()
@@ -560,14 +599,8 @@ export class Mixer implements Table {
     this.onchange()
   }
   private load(k: Side, track: DeckTrack | null) {
-    const el = this.players[k]
     this.deck[k].cur = track
-    if (track) el.src = track.src
-    else {
-      el.pause()
-      el.removeAttribute('src')
-      el.load()
-    }
+    this.players[k].open(track?.src ?? '', track?.length)
   }
 
   /** Whether the track interrupted by the live show goes on when it ends. It can change until then. */
@@ -810,6 +843,7 @@ export class Mixer implements Table {
     this.mic?.stream.getTracks().forEach((track) => track.stop())
     this.load('a', null)
     this.load('b', null)
+    this.phones.close()
     void this.ctx.close()
   }
 }

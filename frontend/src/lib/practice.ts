@@ -73,7 +73,7 @@ export class Take {
   }
   private close(k: Side, at: number) {
     const x = this.now[k]?.x
-    if (x && at - x.from > 0.5) this.tracks.push({ ...x, to: at })
+    if (x && at - x.from > 0.5 && this.tracks.length < 1000) this.tracks.push({ ...x, to: at })
     delete this.now[k]
   }
   async stop(): Promise<Taken> {

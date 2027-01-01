@@ -37,6 +37,31 @@ How often the sound is right: we measured it on 600 songs made by a program, 516
 
 It listens to one track at a time, with the lowest priority, and waits while the processor is busy. The [automatic host](between-the-songs.md#automatic-host) can use the same point.
 
+## The full mixer and your headphones
+
+From version 1.15.0 the desk has bass, mids, treble and a filter for every channel, and lets you hear a track before your listeners do. Everything is where it was: in **Live shows > Studio**, under the decks, there is a new row of closed buttons. Press **Full mixer** to open the first one. The browser remembers what you left open.
+
+Each channel (the two decks, the microphone, the jingles, and the guests all together) has its own strip:
+
+- **Gain**, from −12 to +12 dB, and a meter of how loud the channel is.
+- **Bass**, **Mids** and **Treble**, from −24 to +9 dB. **Cut** takes that part of the sound away: the bass drops by about 50 dB at 60 Hz, the treble by 44 dB at 8,000 Hz and the mids by 34 dB at 800 Hz.
+- **Filter**: to the left only the deep sounds are left, to the right only the sharp ones. In the middle it does nothing.
+
+A double click on a knob puts it back in the middle, and the round arrow of a strip puts all of them back. With everything in the middle the sound goes through as it did before, and the strip never delays your microphone.
+
+**In my headphones** lets you hear a track while another one is on air. It does not put it on air: the volume of its deck does. If that deck is still, its volume goes down to zero. Press **Play**, look for the right point, then raise the volume: from there your listeners hear it, and its title goes out.
+
+Where you hear it:
+
+- **With one output**, the track you prepare is in your left ear and the show in your right one. It works in every browser.
+- **With a second output**, for example a sound card beside the one of the computer, choose it in **Where you hear the track you prepare**. The list appears after you open the microphone once. That output is a few hundredths of a second late, so to match two tracks by ear use one ear each. Safari has no choice of output.
+
+The guests share one strip: each of them still has their own volume. Who sits beside the host of another show does not see these buttons. The [practice studio](#the-practice-studio) has them too.
+
+### With a MIDI controller
+
+Press **MIDI keys** in the same row, then press what you want to do on the page: a button, or the name of a knob. Now press the key, or turn the knob, of the controller. **Done** ends the lesson. The browser remembers the keys, and a controller with two halves can use the same key on each of them. It works where the jingle buttons learn theirs: Chrome, Edge and Firefox.
+
 ## The practice studio
 
 From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.

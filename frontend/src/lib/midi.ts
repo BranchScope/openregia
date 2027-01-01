@@ -1,8 +1,9 @@
-/** Buttons and keys of a MIDI controller: 1 to 128 are the keys, 129 to 256 the other buttons. */
-type Hear = (key: number, down: boolean) => void
+/** Buttons and keys of a MIDI controller: 1 to 128 are the keys, 129 to 256 the other buttons. Each half of a controller has a
+    channel of its own, and a knob says where it is, from 0 to 1. Who answers true keeps that key for itself. */
+type Hear = (key: number, down: boolean, channel: number, value: number) => boolean | void
 
 const KEY = 'openregia-midi'
-const ears = new Set<Hear>()
+let ears: Hear[] = []
 let access: Promise<MIDIAccess> | undefined
 
 export const midiSupported = () => 'requestMIDIAccess' in navigator
@@ -19,7 +20,7 @@ export async function connectMidi(): Promise<string[]> {
           const kind = status & 0xf0
           if (kind !== 0x80 && kind !== 0x90 && kind !== 0xb0) return
           const key = n + (kind === 0xb0 ? 129 : 1)
-          for (const f of [...ears]) f(key, kind !== 0x80 && v > 0)
+          ears.some((f) => f(key, kind !== 0x80 && v > 0, status & 0x0f, v / 127))
         }
       })
     a.onstatechange = plug
@@ -31,8 +32,8 @@ export async function connectMidi(): Promise<string[]> {
     throw e
   }
 }
-/** Calls back at every key pressed or released. The last who listens hears it first. */
-export function onMidi(f: Hear) {
-  ears.add(f)
-  return () => void ears.delete(f)
+/** Calls back at every key pressed or released. Who asks to be first hears it before the others. */
+export function onMidi(f: Hear, first = false) {
+  ears = first ? [f, ...ears] : [...ears, f]
+  return () => void (ears = ears.filter((x) => x !== f))
 }

@@ -13,9 +13,9 @@ import { Button, Checkbox, Field, FormDialog, IconButton, Input, Panel, Select, 
 import { SongPicker } from './song-picker'
 
 const KEYS = '1234567890qwertyuiopasdfghjklzxcvbnm'
-const COLORS = ['#e4572e', '#2f6f73', '#7a4fb5', '#c98a1b', '#2a7de1', '#c2347a', '#4b8b3b', '#5b6472']
+export const COLORS = ['#e4572e', '#2f6f73', '#7a4fb5', '#c98a1b', '#2a7de1', '#c2347a', '#4b8b3b', '#5b6472']
 
-const busyTyping = () => {
+export const busyTyping = () => {
   const el = document.activeElement as HTMLElement | null
   if (document.querySelector('dialog[open], [role=dialog]')) return true
   return !!el && (el.isContentEditable || el.matches('textarea, select, input:not([type=range]):not([type=checkbox]):not([type=radio])'))
