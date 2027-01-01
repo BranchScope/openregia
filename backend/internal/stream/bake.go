@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"slices"
 	"strconv"
@@ -65,10 +66,10 @@ type Page struct {
 
 // Pages encodes some samples as an Ogg stream. The first one is the headers.
 func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, error) {
-	codec, rate := []string{"libvorbis", "-b:a", strconv.Itoa(kbps) + "k"}, int64(masterRate)
+	codec, rate := []string{"libvorbis", "-b:a", strconv.Itoa(kbps) + "k"}, OggRate(format)
 	switch format {
 	case "opus":
-		codec, rate = []string{"libopus", "-b:a", strconv.Itoa(kbps) + "k", "-vbr", "on"}, 48000
+		codec = []string{"libopus", "-b:a", strconv.Itoa(kbps) + "k", "-vbr", "on"}
 	case "flac":
 		codec = []string{"flac"}
 	}
@@ -133,12 +134,19 @@ func (h *HLS) Ready() HLSPieces {
 	return out
 }
 
+// Shift is how far the next piece of each quality begins from where its number says.
+func (h *HLS) Shift() map[string]int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return maps.Clone(h.shift)
+}
+
 // Seed gives the pieces that were made by somebody else: the next ones go on from there.
-func (h *HLS) Seed(p HLSPieces) {
+func (h *HLS) Seed(p HLSPieces, shift map[string]int64) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.cancel == nil && len(p) > 0 {
-		h.pieces = p
+		h.pieces, h.shift = p, maps.Clone(shift)
 	}
 }
 
@@ -146,7 +154,8 @@ func (h *HLS) Seed(p HLSPieces) {
 func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int64, encode Encoder, began time.Time, path string) []carry.File {
 	long := h.frames() * 1024
 	x := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Qualities: h.Qualities, upTo: to/long - 1,
-		Lazy: &Lazy{Format: "aac", Encode: encode, Master: func() *Mount { return t.m }}, pieces: map[string][]*hlsPiece{}, open: map[string]*hlsPiece{}, heads: map[string][]byte{}, news: make(chan struct{})}
+		Lazy: &Lazy{Format: "aac", Encode: encode, Master: func() *Mount { return t.m }}, pieces: map[string][]*hlsPiece{}, open: map[string]*hlsPiece{}, heads: map[string][]byte{}, news: make(chan struct{}), shift: map[string]int64{}}
+	shift := h.Shift()
 	var wg sync.WaitGroup
 	for _, q := range h.Qualities {
 		first := (from-preroll*2048)/long + 1
@@ -156,7 +165,7 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 			first = max(first-int64(h.List), (t.began+preroll*2048)/long+1) // as if somebody had been listening
 		}
 		if first <= x.upTo {
-			wg.Go(func() { x.encode(ctx, q, first, long) })
+			wg.Go(func() { x.encode(ctx, q, first, first*long+shift[q.Name], long) })
 		}
 	}
 	wg.Wait()

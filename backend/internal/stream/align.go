@@ -7,8 +7,10 @@ import (
 	"errors"
 	"math"
 	"os/exec"
+	"slices"
 	"strconv"
 	"sync"
+	"time"
 )
 
 // To go on from a sound with another copy of the same one, one has to know where it is in the copy, to the sample.
@@ -83,16 +85,64 @@ func Locate(x, in []byte, near, within int) (at int, alike float64) {
 	return from + i - fine, alike
 }
 
-// Decode turns a piece of an MP3 or AAC stream into samples like those of the master. The frames that depend on others that are
+// Decode turns a piece of a stream into samples like those of the master. The frames that depend on others that are
 // missing may not be there: what counts is where it ends.
 func Decode(ctx context.Context, format string, b []byte) ([]byte, error) {
 	kind := "aac"
-	if format == "mp3" {
+	switch {
+	case format == "mp3":
 		kind = "mp3"
+	case LazyFormats[format] == "":
+		kind = "ogg"
 	}
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "pipe:1")
 	cmd.Stdin = bytes.NewReader(b)
 	return cmd.Output()
+}
+
+// Tail is the end of an Ogg stream, with its headers, so that it can be opened. Its pages say how many samples come before their
+// end, counted from the beginning of the track: last is that of the last one.
+func (w *Watch) Tail(rate int64, most time.Duration) (b []byte, serial uint32, last int64) {
+	w.m.mu.Lock()
+	data, head := w.data[:len(w.data):len(w.data)], w.m.head
+	w.m.mu.Unlock()
+	type page struct {
+		data   []byte
+		serial uint32
+		pos    int64
+	}
+	var all []page
+	for r := bytes.NewReader(data); ; {
+		p, err := readPage(r)
+		if err != nil {
+			break
+		}
+		all = append(all, page{p, binary.LittleEndian.Uint32(p[14:]), int64(binary.LittleEndian.Uint64(p[6:]))})
+	}
+	if len(all) == 0 || len(head) < 27 {
+		return nil, 0, 0
+	}
+	end := all[len(all)-1]
+	if end.serial != binary.LittleEndian.Uint32(head[14:]) || end.pos <= 0 {
+		return nil, 0, 0
+	}
+	from := len(all) - 1
+	for from > 0 && all[from-1].serial == end.serial && end.pos-all[from-1].pos < int64(most.Seconds()*float64(rate)) {
+		from--
+	}
+	b = slices.Clone(head)
+	for _, p := range all[from:] {
+		b = append(b, p.data...)
+	}
+	return b, end.serial, end.pos
+}
+
+// OggRate is how many samples a second the pages count.
+func OggRate(format string) int64 {
+	if format == "opus" {
+		return 48000
+	}
+	return masterRate
 }
 
 var delays sync.Map // format and bitrate -> how many samples late a decoder gives back what the encoder got

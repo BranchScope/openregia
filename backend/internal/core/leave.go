@@ -43,15 +43,16 @@ const (
 
 // meanwhile is what OpenRegia writes to itself.
 type meanwhile struct {
-	Pos       int64          `json:"pos"`   // place in the broadcast of the first sample that it left in the file
-	At        time.Time      `json:"at"`    // when that one is on air
-	Cut       int64          `json:"cut"`   // where the carrier begins
-	Songs     []awaySong     `json:"songs"` // the first one was already on
-	Turns     []turn         `json:"turns"` // one for each mark of the stock
-	Listeners []stream.Guest `json:"listeners"`
-	On        *OnAir         `json:"on"`
-	OnID      uint           `json:"on_id"`
-	Visible   *OnAir         `json:"visible"`
+	Pos       int64            `json:"pos"`   // place in the broadcast of the first sample that it left in the file
+	At        time.Time        `json:"at"`    // when that one is on air
+	Cut       int64            `json:"cut"`   // where the carrier begins
+	Songs     []awaySong       `json:"songs"` // the first one was already on
+	Turns     []turn           `json:"turns"` // one for each mark of the stock
+	Listeners []stream.Guest   `json:"listeners"`
+	On        *OnAir           `json:"on"`
+	OnID      uint             `json:"on_id"`
+	Visible   *OnAir           `json:"visible"`
+	Shift     map[string]int64 `json:"shift"` // see stream.HLS
 }
 
 // awaySong is a track that plays meanwhile.
@@ -185,7 +186,8 @@ func (e *Engine) leave(ctx context.Context) error {
 	n := meanwhile{Songs: p.songs}
 	var titles []string
 	var begins []int64
-	title := master.Title()
+	title := e.saying()
+	was := title
 	for i, s := range p.songs {
 		b := place + int64(p.begins[i])
 		n.Songs[i].Begin = b
@@ -200,7 +202,6 @@ func (e *Engine) leave(ctx context.Context) error {
 	end := place + int64(len(p.pcm)/4)
 	n.Turns = append(n.Turns, p.middle(place, end, till)...)
 	slices.SortFunc(n.Turns, func(x, y turn) int { return cmp.Compare(x.Pos, y.Pos) })
-	was := master.Title()
 	t := stream.NewTape(tape, from, time.Unix(0, at).Add(-time.Duration(till-from)*time.Second/sampleRate), func(pos int64) string {
 		now := was
 		for i, b := range begins {
@@ -210,14 +211,14 @@ func (e *Engine) leave(ctx context.Context) error {
 		}
 		return now
 	})
-	if err := e.encodeAhead(ctx, st, mounts, t, till, end); err != nil {
+	if err := e.encodeAhead(ctx, st, mounts, t, n.Turns, till, end); err != nil {
 		return err
 	}
 	hls, before := e.hls.Load(), stream.HLSPieces(nil)
 	var files []carry.File
 	now := time.Now()
 	if hls != nil {
-		before = hls.Ready()
+		before, n.Shift = hls.Ready(), hls.Shift()
 		files = hls.Bake(ctx, t, before, till, end, aheadEncoder, now, "/hls/"+st.ShortName+"/")
 	}
 	if base == nil {
@@ -277,6 +278,16 @@ func (e *Engine) leave(ctx context.Context) error {
 		m.Part()
 	}
 	return os.WriteFile(e.dir(meanwhileFile), tape[(n.Pos-from)*4:], 0o600)
+}
+
+// saying is the title the players show now.
+func (e *Engine) saying() string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.visible == nil {
+		return ""
+	}
+	return songText(e.visible.Artist, e.visible.Title)
 }
 
 const sampleRate = 44100
@@ -528,6 +539,14 @@ type leavingMount struct {
 	end    int64 // of the tape
 	first  int   // the frame that comes after the cut
 	cutAt  time.Time
+	turns  []turn
+
+	// Of an Ogg stream.
+	serial uint32 // of the track that is on
+	begins int64  // where it does
+	bridge int64  // from here on it is ready
+	parts  []oggPart
+	ready  [][]stream.Page
 }
 
 // aheadEncoder is the one of every day, except that no MP3 frame keeps something for the next ones: the first one that somebody
@@ -540,13 +559,13 @@ func aheadEncoder(ctx context.Context, format string, kbps int) (w io.WriteClose
 }
 
 // encodeAhead does it for every address, a few at a time.
-func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*leavingMount, t *stream.Tape, till, end int64) error {
+func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*leavingMount, t *stream.Tape, turns []turn, till, end int64) error {
 	sem := make(chan struct{}, max(runtime.NumCPU()-1, 1))
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var bad error
 	for _, m := range mounts {
-		m.tape, m.end = t, end
+		m.tape, m.end, m.turns = t, end, turns
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
@@ -570,8 +589,8 @@ func (e *Engine) encodeAhead(ctx context.Context, st *model.Station, mounts []*l
 func (m *leavingMount) ogg() bool { return stream.LazyFormats[m.m.Format] == "" }
 
 func (m *leavingMount) encode(ctx context.Context, till int64) error {
-	if m.ogg() { // where it begins is known only at the cut, and there the tracks are separate: see reel
-		return nil
+	if m.ogg() { // there the tracks are separate
+		return m.encodeOgg(ctx, till)
 	}
 	from := till
 	heard := m.watch.Heard()
@@ -629,7 +648,7 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 	r := &carry.Reel{}
 	late := m.cutAt.Sub(began)
 	if m.ogg() {
-		if !m.pagesFrom(r, late, turns) {
+		if !m.pagesFrom(r, began) {
 			return nil
 		}
 	} else {
@@ -691,49 +710,87 @@ func (m *leavingMount) reel(began time.Time, turns []turn, meta stream.Meta) *ca
 	return r
 }
 
-// pagesFrom encodes an Ogg stream, a new one for every track as Liquidsoap does.
-func (m *leavingMount) pagesFrom(r *carry.Reel, late time.Duration, turns []turn) bool {
-	from := m.tape.Place(m.cutAt)
-	type part struct{ from, to int64 }
-	var parts []part
-	for _, x := range turns {
-		if x.Pos <= from {
-			r.Marks = append(r.Marks, 0)
-			continue
+// oggPart is a piece of the tape that becomes an Ogg stream of its own.
+type oggPart struct {
+	from, to int64
+	turn     bool // the stations can take over where it begins
+}
+
+// bridge is how much of an Ogg stream is encoded after the cut, when it is known where it begins. The rest is ready before.
+const bridge = 30 * sampleRate
+
+// partsFrom divides what comes after a place where the tracks begin, as Liquidsoap does.
+func (m *leavingMount) partsFrom(from int64, turn bool) (out []oggPart) {
+	for _, x := range m.turns {
+		if x.Pos > from && x.Pos < m.end {
+			out = append(out, oggPart{from, x.Pos, turn})
+			from, turn = x.Pos, true
 		}
-		if x.Pos >= m.end {
-			break
-		}
-		last := from
-		if n := len(parts); n > 0 {
-			last = parts[n-1].to
-		}
-		parts = append(parts, part{last, x.Pos})
 	}
-	last := from
-	if n := len(parts); n > 0 {
-		last = parts[n-1].to
+	if from < m.end {
+		out = append(out, oggPart{from, m.end, turn})
 	}
-	if last < m.end {
-		parts = append(parts, part{last, m.end})
-	}
+	return out
+}
+
+func (m *leavingMount) pages(ctx context.Context, parts []oggPart) [][]stream.Page {
 	done := make([][]stream.Page, len(parts))
 	var wg sync.WaitGroup
 	for i, x := range parts {
-		wg.Go(func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-			defer cancel()
-			done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Samples(x.from, x.to))
-		})
+		wg.Go(func() { done[i], _ = stream.Pages(ctx, m.m.Format, m.m.Bitrate, m.tape.Samples(x.from, x.to)) })
 	}
 	wg.Wait()
+	return done
+}
+
+// encodeOgg prepares all but the first seconds, and finds out how far the listeners are.
+func (m *leavingMount) encodeOgg(ctx context.Context, till int64) error {
+	rate := stream.OggRate(m.m.Format)
+	if b, serial, last := m.watch.Tail(rate, 6*time.Second); b != nil {
+		if at, alike, err := m.tape.End(ctx, m.m.Format, b, till-sampleRate/2); err == nil && alike > 0.5 {
+			m.serial, m.begins = serial, at-last*sampleRate/rate
+		}
+	}
+	m.bridge = till + bridge
+	for _, x := range m.turns {
+		if x.Pos > till && x.Pos < m.bridge {
+			m.bridge = x.Pos
+		}
+	}
+	m.parts = m.partsFrom(m.bridge, slices.ContainsFunc(m.turns, func(x turn) bool { return x.Pos == m.bridge }))
+	m.ready = m.pages(ctx, m.parts)
+	return nil
+}
+
+// pagesFrom puts together an Ogg stream: a new one for every track.
+func (m *leavingMount) pagesFrom(r *carry.Reel, began time.Time) bool {
+	from := m.tape.Place(m.cutAt)
+	rate := stream.OggRate(m.m.Format)
+	if _, serial, last := m.watch.Tail(rate, 0); last > 0 && serial == m.serial {
+		from = m.begins + last*sampleRate/rate
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	parts, done := m.parts, m.ready
+	if from < m.bridge {
+		first := []oggPart{{from, m.bridge, false}}
+		parts, done = append(first, parts...), append(m.pages(ctx, first), done...)
+	} else {
+		parts = m.partsFrom(from, false)
+		done = m.pages(ctx, parts)
+	}
+	for _, x := range m.turns {
+		if x.Pos <= from {
+			r.Marks = append(r.Marks, 0)
+		}
+	}
 	r.Opens = map[int][]byte{}
 	for i, pages := range done {
 		if len(pages) == 0 {
 			return false
 		}
 		n := len(r.Pieces)
-		if i > 0 {
+		if parts[i].turn {
 			r.Marks = append(r.Marks, n)
 		}
 		r.Opens[n] = pages[0].Data
@@ -741,10 +798,10 @@ func (m *leavingMount) pagesFrom(r *carry.Reel, late time.Duration, turns []turn
 			if k == 0 {
 				p.Data = append(slices.Clone(pages[0].Data), p.Data...)
 			}
-			r.Pieces = append(r.Pieces, carry.Piece{At: late + time.Duration(parts[i].from-from)*time.Second/sampleRate + p.Till, Data: p.Data})
+			r.Pieces = append(r.Pieces, carry.Piece{At: m.tape.When(parts[i].from).Add(p.Till).Sub(began), Data: p.Data})
 		}
 	}
-	for len(r.Marks) < len(turns) {
+	for len(r.Marks) < len(m.turns) {
 		r.Marks = append(r.Marks, len(r.Pieces))
 	}
 	return true

@@ -75,10 +75,11 @@ class Pieces(threading.Thread):
             except Exception as e: s.bad.append((time.time(),repr(e)))
             time.sleep(1)
 
+files=0
 def heard(data,kind):
-    f=f"/tmp/t72.{kind}"; open(f,"wb").write(data)
+    global files; files+=1; f=f"/tmp/t72-{files}.{kind}"; open(f,"wb").write(data)
     p=subprocess.run(["ffmpeg","-v","error","-i",f,"-f","s16le","-ar",str(RATE),"-ac","1","-"],capture_output=True)
-    return array.array("h",p.stdout),[l for l in p.stderr.decode().splitlines() if "timestamps" not in l and "Header missing" not in l and "Reserved bit" not in l]
+    return array.array("h",p.stdout),[l for l in p.stderr.decode().splitlines() if "create or replace stream" not in l and not ("backstep" in l or "Error submitting" in l and kind=="mp3")] # a new MP3 encoder begins with frames that count on others
 def listen(x,label,clicks=0,skip=1.5):
     """What one hears: which tracks, and where the sound is not that of a tone that climbs."""
     w=RATE//20; spots=[]; pitch=[]
@@ -102,6 +103,16 @@ def story(p):
             a,k=tone(i); s=(hz-a)/k
             if -0.3<s<LONG[i]+.3 and (not here or s<4):
                 here=(i,t-s); out.append([t,i,t,[]]); break
+    return [x for x in out if x[2]-x[0]>3] # where two tracks fade one into the other there are two pitches at once
+def jumps(s):
+    """Where the tone is earlier or later than it was a moment before, and stays so."""
+    out=[]; mid=lambda l: sorted(l)[len(l)//2]
+    for a,i,b,l in s:
+        for n in range(10,len(l)-10):
+            t=l[n][0]
+            if t-a<1 or b-t<2.5: continue
+            d=mid([v for _,v in l[n:n+10]])-mid([v for _,v in l[n-10:n]])
+            if abs(d)>.012 and not (out and t-out[-1][0]<1): out.append((round(t,2),round(d*1000)))
     return out
 
 ears={"mp3":Ear(main),"mp3 titles":Ear(main,True),"aac":Ear("high.aac"),"aacplus":Ear("small.aac"),"opus":Ear("open.opus")}
@@ -131,7 +142,7 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     x,err=heard(e.data,kind); p=listen(x,k); s=story(p); tot=len(x)/RATE
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
-    inside=[(round(t,2),round(d*1000)) for a,i,b,l in s for (t,d),(u,v) in zip(l,l[1:]) if abs(v-d)>.02]; check("no sound too many or too few",not inside,inside[:8])
+    inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
     quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=4,quiet[:20])
     clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>(.25 if kind!="opus" else .5) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
     order=[i for _,i,_,_ in s]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
@@ -139,7 +150,7 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
 for k,h in (("pieces",hls),("new pieces",lateh)):
     print("==",k); ns=sorted(h.got); check("every number, none missing",ns and ns==list(range(ns[0],ns[-1]+1)),ns); check("nobody is told to go away",len(h.bad)<=(0 if k=="pieces" else 2),h.bad[:6])
     x,err=heard((h.init or b"")+b"".join(h.got[n] for n in ns),"mp4" if h.init else "aac"); p=listen(x,k); s=story(p); print(f"    {len(x)/RATE:.1f} s, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
-    inside=[(round(t,2),round(d*1000)) for a,i,b,l in s for (t,d),(u,v) in zip(l,l[1:]) if abs(v-d)>.03]; check("no sound too many or too few",not inside,inside[:8])
+    inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
 h=c.get(S+"/reports/timeline?limit=12"); h=h if isinstance(h,list) else h["rows"]; t=[(x["title"],x["started_at"][11:19],round(x.get("duration") or 0)) for x in h]; print("   ",t[:8])
 check("every track is in the history once",all(a[0]!=b[0] for a,b in zip(t,t[1:])),t[:8])
 done()

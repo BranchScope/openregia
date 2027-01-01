@@ -297,6 +297,9 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 		c.who().Bytes.Add(int64(n))
 		return err == nil
 	}
+	if !isOgg(v.kind) {
+		v.send = fromFrame(v.send)
+	}
 	v.give = func(held bool, from int64) { // another update, right after this one
 		t := plain(conn)
 		if h.Hand == nil || t == nil {
@@ -344,17 +347,36 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 	h.flow(gone, m, v, at.Most, lazy, true, nil)
 }
 
+// fromFrame leaves out what comes before the first whole frame.
+func fromFrame(send func([]byte, string) bool) func([]byte, string) bool {
+	var first []byte
+	found := false
+	return func(b []byte, title string) bool {
+		if found {
+			return send(b, title)
+		}
+		first = append(first, b...)
+		at, sure := syncPoint(first)
+		if !sure && len(first) < 16<<10 {
+			return true
+		}
+		b, first, found = first[at:], nil, true
+		return send(b, title)
+	}
+}
+
 // StandIn plays in the place of a station that is not ready yet, and gives way at a moment that is right for both.
 type StandIn struct {
 	m      *Mount
 	yields time.Time // from when on the sound of the station takes the place. Zero: not yet
+	over   chan time.Time
 }
 
 // StandIn begins from a place in the broadcast, which goes on from there when the station takes over.
 func (m *Mount) StandIn(pos int64) *StandIn {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.standin = &StandIn{m: m}
+	m.standin = &StandIn{m: m, over: make(chan time.Time, 1)}
 	m.ctype, m.pos = Master, pos
 	m.ring, m.ringSize = nil, 0
 	return m.standin
@@ -370,11 +392,18 @@ func (x *StandIn) Play(b []byte, title string, at time.Time) {
 	}
 }
 
-// Yield leaves the place to the first sound of the station that arrives.
-func (x *StandIn) Yield() { x.m.mu.Lock(); x.yields = time.Now(); x.m.mu.Unlock() }
-
-// Over tells whether the station is on.
-func (x *StandIn) Over() bool { x.m.mu.Lock(); defer x.m.mu.Unlock(); return x.m.standin != x }
+// Yield leaves the place to the first sound of the station that arrives. It returns the moment that happened.
+func (x *StandIn) Yield() time.Time {
+	x.m.mu.Lock()
+	x.yields = time.Now()
+	x.m.mu.Unlock()
+	select {
+	case at := <-x.over:
+		return at
+	case <-time.After(1500 * time.Millisecond):
+		return x.yields
+	}
+}
 
 // Quit leaves at once, whatever the station is doing.
 func (x *StandIn) Quit() {
@@ -402,6 +431,7 @@ func (x *StandIn) instead(c *chunk) *chunk {
 	if quiet < len(c.data) {
 		c.data = c.data[quiet:]
 	}
+	x.over <- time.Now()
 	return c
 }
 

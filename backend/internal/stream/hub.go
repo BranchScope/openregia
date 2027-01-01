@@ -771,7 +771,10 @@ func aligned(first []*chunk) []byte {
 }
 
 // syncOffset finds the first frame.
-func syncOffset(b []byte) int {
+func syncOffset(b []byte) int { at, _ := syncPoint(b); return at }
+
+// syncPoint also tells whether there is enough to be sure.
+func syncPoint(b []byte) (int, bool) {
 	const row = 4 // frames, one after the other
 	best, most := 0, 0
 	for i := 0; i+1 < len(b) && i < 16<<10; i++ {
@@ -790,13 +793,13 @@ func syncOffset(b []byte) int {
 			n, at = n+1, at+size
 		}
 		if n == row {
-			return i
+			return i, true
 		}
 		if n > most { // there is not enough of it to be sure
 			best, most = i, n
 		}
 	}
-	return best
+	return best, false
 }
 
 // visit is a listener who has just come in.

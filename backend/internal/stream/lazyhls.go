@@ -40,6 +40,7 @@ type HLS struct {
 	heads  map[string][]byte    // what to know before the first piece, with Low
 	lists  map[string][]byte    // the playlists as they are now
 	news   chan struct{}        // closed when there is something new
+	shift  map[string]int64     // samples between where the next piece begins and where its number says: the sound had stopped for a while
 }
 
 type hlsPiece struct {
@@ -80,7 +81,7 @@ func (h *HLS) Stop() {
 	defer h.mu.Unlock()
 	if h.cancel != nil {
 		h.cancel()
-		h.cancel, h.pieces, h.open, h.heads, h.lists = nil, nil, nil, nil, nil
+		h.cancel, h.pieces, h.open, h.heads, h.lists, h.shift = nil, nil, nil, nil, nil, nil
 	}
 }
 
@@ -98,6 +99,9 @@ func (h *HLS) wake() { // with mu held
 	if h.pieces == nil { // or they come from before: see Seed
 		h.pieces = map[string][]*hlsPiece{}
 	}
+	if h.shift == nil {
+		h.shift = map[string]int64{}
+	}
 	h.news = make(chan struct{})
 	h.open, h.heads, h.lists = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}
 	long := h.frames() * 1024
@@ -111,9 +115,10 @@ func (h *HLS) wake() { // with mu held
 				from = last + 1
 			default:
 				delete(h.pieces, q.Name)
+				delete(h.shift, q.Name)
 			}
 		}
-		go h.encode(ctx, q, from, long)
+		go h.encode(ctx, q, from, from*long+h.shift[q.Name], long)
 	}
 	go func() {
 		t := time.NewTicker(Rest / 10)
@@ -135,8 +140,8 @@ func (h *HLS) wake() { // with mu held
 	}()
 }
 
-func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
-	next, count := number*long, int64(0)
+func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
+	count := int64(0)
 	var piece *hlsPiece
 	var bit [][]byte
 	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
@@ -196,6 +201,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 			h.pieces[q.Name] = l
 			h.told(q.Name)
 			number, count = number+1, 0
+			h.shift[q.Name] = next - number*long
 			return h.upTo == 0 || number <= h.upTo
 		})
 		if ctx.Err() != nil || h.upTo > 0 && number > h.upTo {

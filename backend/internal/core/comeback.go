@@ -218,11 +218,12 @@ func (c *comeback) begin(pos int64) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	c.since = time.Now().Add(-150 * time.Millisecond)
+	c.since = time.Now()
 	if c.in != nil {
-		c.in.Yield()
-		time.AfterFunc(3*time.Second, c.in.Quit)
+		c.since = c.in.Yield()
+		c.in.Quit()
 	}
+	c.since = c.since.Add(-15 * time.Millisecond) // what was encoded in the same moment, and arrived before
 	c.release()
 	slog.Info("the station goes on by itself", "station", e.id, "away", time.Since(c.stock.Began).Round(time.Second))
 }
@@ -272,7 +273,7 @@ func (c *comeback) fillPast(k *keeping) {
 // seed gives the automatic quality the pieces that people have already: the next ones follow.
 func (c *comeback) seed() {
 	if h := c.e.hls.Load(); h != nil {
-		h.Seed(h.Pieces(c.stock.Files, "/hls/"+c.stock.Station+"/", c.stock.Began, time.Now()))
+		h.Seed(h.Pieces(c.stock.Files, "/hls/"+c.stock.Station+"/", c.stock.Began, time.Now()), c.note.Shift)
 		h.StayAwake()
 	}
 }
