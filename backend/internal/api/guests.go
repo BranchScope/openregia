@@ -141,6 +141,13 @@ func (p *seat) send(m roomMsg) {
 	}
 }
 
+// pass hands on what a guest writes. However much they write, there is room for what the server has to say.
+func (p *seat) pass(m roomMsg) {
+	if len(p.out) < cap(p.out)/2 {
+		p.send(m)
+	}
+}
+
 // enter gives the room of a host, the same as before if it has not been too long.
 func (r *rooms) enter(owner, name string, station, dj uint, host *seat, renew bool) (x *room, token string) {
 	r.mu.Lock()
@@ -298,8 +305,9 @@ func (s *Server) ice(name string) []iceServer {
 	return out
 }
 
-// talk opens the line with one of the two sides. The first message says who it is.
-func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMsg), sound func([]byte)) {
+// talk opens the line with one of the two sides. The first message says who it is. Of what arrives beyond so many bytes a second
+// nothing is done.
+func (s *Server) talk(c *Ctx, most int, hello func(roomMsg, *seat) error, each func(roomMsg), sound func([]byte)) {
 	ws, err := websocket.Accept(c.W, c.R, nil)
 	if err != nil {
 		return
@@ -364,13 +372,14 @@ func (s *Server) talk(c *Ctx, hello func(roomMsg, *seat) error, each func(roomMs
 		if err != nil {
 			return
 		}
+		if now := time.Now().Unix(); now != second {
+			second, heard = now, 0
+		}
+		if heard += len(b); heard > most {
+			continue
+		}
 		if kind == websocket.MessageBinary {
-			if now := time.Now().Unix(); now != second {
-				second, heard = now, 0
-			}
-			if heard += len(b); heard <= soundMax*maxGuests {
-				sound(b)
-			}
+			sound(b)
 			continue
 		}
 		var m roomMsg
@@ -385,7 +394,7 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 	var x *room
 	var me *seat
 	var side *person // who sits beside another host
-	s.talk(c, func(m roomMsg, p *seat) error {
+	s.talk(c, soundMax*maxGuests, func(m roomMsg, p *seat) error {
 		d, owner, err := who(m)
 		if err != nil {
 			return err
@@ -639,7 +648,7 @@ func (s *Server) fromBeside(c *Ctx, x *room, g *person, m roomMsg) {
 		}
 	case "do", "signal":
 		if h := s.rooms.hostOf(x); h != nil {
-			h.send(roomMsg{Type: m.Type, ID: g.id, Data: m.Data})
+			h.pass(roomMsg{Type: m.Type, ID: g.id, Data: m.Data})
 		}
 	}
 }
@@ -750,7 +759,7 @@ func (s *Server) guestRoom(c *Ctx) error {
 	var x *room
 	var me *person
 	var mine *seat
-	s.talk(c, func(m roomMsg, p *seat) error {
+	s.talk(c, soundMax, func(m roomMsg, p *seat) error {
 		name := strings.TrimSpace(m.Name)
 		if r := []rune(name); len(r) > 40 {
 			name = string(r[:40])
@@ -780,7 +789,7 @@ func (s *Server) guestRoom(c *Ctx) error {
 			s.openLine(c, me.line, mine, m)
 		case "signal":
 			if h != nil {
-				h.send(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
+				h.pass(roomMsg{Type: "signal", ID: me.id, Data: m.Data})
 			}
 		}
 	}, func(b []byte) {
