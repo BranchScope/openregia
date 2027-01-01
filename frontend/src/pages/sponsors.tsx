@@ -237,12 +237,13 @@ function Recordings({ title, note, value, onChange }: { title: string; note?: st
   )
 }
 
+/** Every country once: the codes of those that changed name lead to the one of today. */
 const COUNTRIES = () => {
   const az = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
   const not = ['EU', 'EZ', 'UN', 'XA', 'XB', 'ZZ', 'QO']
   return az
     .flatMap((a) => az.map((b) => a + b))
-    .filter((c) => !not.includes(c) && country(c) !== c)
+    .filter((c) => !not.includes(c) && country(c) !== c && Intl.getCanonicalLocales('und-' + c)[0] === 'und-' + c)
     .map((c) => ({ code: c, name: country(c) }))
     .sort((a, b) => a.name.localeCompare(b.name))
 }
