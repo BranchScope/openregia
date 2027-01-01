@@ -115,7 +115,9 @@ export function wall(at: Date, tz?: string) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
 }
 export function instant(s: string, tz?: string) {
-  const guess = new Date(s + ':00Z')
-  const seen = new Date(wall(guess, tz) + ':00Z')
-  return new Date(+guess - (+seen - +guess))
+  const at = Date.parse(s + ':00Z')
+  const ahead = (x: number) => Date.parse(wall(new Date(x), tz) + ':00Z') - x
+  const first = at - ahead(at) // near the night the clocks change, the first guess may have fallen on the other side of it
+  const second = at - ahead(first)
+  return new Date(wall(new Date(second), tz) === s ? second : Math.max(first, second)) // an hour that is skipped is the one after it
 }
