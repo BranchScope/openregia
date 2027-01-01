@@ -1,4 +1,6 @@
 # To publish a new version: git tag v1.2.3 && git push origin v1.2.3
+# It takes a minute if the checks of the branch next/1.2.3 have already passed on this very commit: what they built is what comes out.
+# Otherwise the images are built here.
 name: Release
 on:
   push:
@@ -8,19 +10,34 @@ permissions:
   contents: read
 
 jobs:
+  ready:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.ready.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        continue-on-error: true # without it, the images are built here
+      - id: ready
+        run: bash .github/images.sh ready >> "$GITHUB_OUTPUT"
+
   build:
+    needs: ready
+    if: ${{ !cancelled() && !needs.ready.outputs.images }}
     uses: ./.github/workflows/build.yml
     permissions: { contents: read, packages: write }
 
-  image:
-    needs: build
+  image: # without these conditions GitHub would skip what comes after a job that was not needed
+    needs: [ready, build]
+    if: ${{ !cancelled() && (needs.ready.outputs.images || needs.build.result == 'success') }}
     uses: ./.github/workflows/image.yml
     permissions: { contents: read, packages: write, id-token: write }
     with:
-      images: ${{ needs.build.outputs.images }}
+      images: ${{ needs.ready.outputs.images || needs.build.outputs.images }}
 
   publish: # only once the image is there: anyone updating at that moment must find it
     needs: image
+    if: ${{ !cancelled() && needs.image.result == 'success' }}
     runs-on: ubuntu-latest
     permissions: { contents: write, id-token: write }
     steps:

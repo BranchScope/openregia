@@ -3,6 +3,7 @@
 # from, which is what openregia.sh looks at when it checks a signature: nobody can ask for a name from the wrong place.
 #   images.sh version           the version written inside
 #   images.sh carrier           missing=1 when the carrier has to be built
+#   images.sh ready             the images that the checks of next/1.2.3 prepared for this very commit: "main=sha256:… bots=…", or nothing
 #   images.sh publish IMAGES    joins the two processors ("main=sha256:… main=sha256:… bots=…"), signs and gives the names
 set -euo pipefail
 image=${IMAGE:-ghcr.io/branchscope/openregia}
@@ -30,6 +31,17 @@ case "$1" in
   version) echo "version=$version" ;;
   carrier) carrier || echo "missing=1" ;;
 
+  ready) # the signature says which workflow made it, from which branch and commit: it is given only after all the checks
+    kinds="main bots updater"; carrier || kinds+=" carrier"; out=
+    for k in $kinds; do
+      d=$(digest "$(named "$k" "next-$version")") || { echo "$k was not prepared" >&2; exit 0; }
+      cosign verify --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+        --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/image.yml@refs/heads/next/$version" \
+        --certificate-github-workflow-sha "$GITHUB_SHA" -a "image=$k" "$image@$d" >/dev/null || { echo "$k was prepared for another commit" >&2; exit 0; }
+      out+="$k=$d "
+    done
+    echo "images=$out" ;;
+
   publish)
     declare -A parts=() whole=()
     for x in $2; do parts[${x%%=*}]+=" $image@${x#*=}"; done
@@ -38,7 +50,7 @@ case "$1" in
       [ -z "${whole[$k]:-}" ] || continue
       read -ra p <<< "${parts[$k]:-}"; t=$(named "$k" "next-$version")
       case ${#p[@]} in
-        1) whole[$k]=${p[0]#*@} ;;
+        1) whole[$k]=${p[0]#*@} ;; # ready
         2) again docker buildx imagetools create -t "$image:$t" "${p[@]}"; whole[$k]=$(again digest "$t") ;;
         *) echo "The image $k is missing" >&2; exit 1 ;;
       esac

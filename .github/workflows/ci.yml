@@ -88,7 +88,7 @@ jobs:
         run: docker compose logs --tail 200
 
   # Built while the checks run, signed and given a name only if they all pass. The main branch makes the "edge" image, for those who
-  # want to try what is new early; next/1.2.3 prepares version 1.2.3 before its turn.
+  # want to try what is new early; next/1.2.3 prepares version 1.2.3, and its release takes it from there.
   build:
     if: github.event_name == 'push'
     uses: ./.github/workflows/build.yml
