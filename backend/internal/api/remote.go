@@ -211,7 +211,7 @@ type tgUpdate struct {
 
 // listenTelegram asks Telegram for news. Nothing has to be reachable from outside.
 func (s *Server) listenTelegram() {
-	ctx, offset, said := s.app.Context(), int64(0), ""
+	ctx, offset, said, whose := s.app.Context(), int64(0), "", ""
 	pause := func(d time.Duration, changed <-chan struct{}) {
 		select {
 		case <-ctx.Done():
@@ -225,6 +225,9 @@ func (s *Server) listenTelegram() {
 			pause(time.Minute, changed)
 			continue
 		}
+		if b.Name != whose { // each bot counts on its own
+			offset, whose = 0, b.Name
+		}
 		var news []tgUpdate
 		err := s.app.Telegram(ctx, b, "getUpdates", map[string]any{"offset": offset, "timeout": 50, "allowed_updates": []string{"message", "callback_query"}}, &news)
 		if err != nil {
@@ -235,7 +238,7 @@ func (s *Server) listenTelegram() {
 			pause(10*time.Second, changed)
 			continue
 		}
-		said = ""
+		said, offset = "", 0 // told once, it is enough: after a quiet week Telegram begins to count from another number, maybe a lower one
 		for _, u := range news {
 			offset = u.ID + 1
 			s.answer(ctx, b, &u)
