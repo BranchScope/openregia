@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
@@ -11,6 +12,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"math/big"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -183,5 +186,34 @@ func TestAlexaModel(t *testing.T) {
 				t.Errorf("%s: %q is not one of the sentences", l, x)
 			}
 		}
+	}
+}
+
+// Whoever asks and hangs up must not leave an error to the next one, and the next one finds the certificate ready.
+func TestAlexaSigner(t *testing.T) {
+	now := time.Now()
+	root, rootPEM := (*authority)(nil).sign(t, &x509.Certificate{Subject: pkix.Name{CommonName: "Root"}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour), IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign})
+	good, goodPEM := root.sign(t, &x509.Certificate{DNSNames: []string{alexaCert}, NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour)})
+	fetched := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/root.pem" {
+			_, _ = w.Write(rootPEM)
+			return
+		}
+		fetched++
+		_, _ = w.Write(goodPEM)
+	}))
+	defer srv.Close()
+	a := &App{HTTP: srv.Client()}
+	a.Cfg.AlexaCerts = srv.URL
+	gone, hangUp := context.WithCancel(t.Context())
+	hangUp()
+	for _, ctx := range []context.Context{gone, t.Context()} {
+		if k, err := a.alexaSigner(ctx, "https://s3.amazonaws.com/echo.api/cert.pem", func() bool { return true }); err != nil || !k.Equal(&good.key.PublicKey) {
+			t.Error(err)
+		}
+	}
+	if fetched != 1 {
+		t.Errorf("fetched %d times", fetched)
 	}
 }

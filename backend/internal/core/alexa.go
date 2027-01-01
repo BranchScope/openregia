@@ -130,6 +130,7 @@ func (a *App) alexaSigner(ctx context.Context, at string, may func() bool) (*rsa
 	}
 	x.fetch.Lock()
 	defer x.fetch.Unlock()
+	ctx = context.WithoutCancel(ctx) // who hangs up halfway must not leave an error to the others
 	if s := known(); s != nil {
 		return s.key, s.err
 	}
