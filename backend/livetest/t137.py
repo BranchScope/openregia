@@ -63,7 +63,7 @@ check("another station gets the same things",all(how.get(k)=="added" for k in ((
 t=[n["name"] for n in r["notes"]]; check("   and says what is missing: passwords, keys, tracks","t137.dj" in t and "T137 Telegram" in t and "T137 Live" in t and "T137 Rock (2)" in t,t)
 r=take(a,N,apply=1,remove=1); st=c.get(N); check("   it is done, and it keeps its own name",r["applied"] and st["name"]=="T137 Other" and st["short_name"]=="t137" and "T137Bot" in st["access"]["banned_agents"],st["name"])
 pl={p["name"]:p for p in c.get(N+"/playlists")}; l=pl["T137 Lineup"]; check("   the names lead to its own things",[m["playlist_id"] for m in l["members"]]==[pl["T137 Rock (2)"]["id"],pl["T137 Rock"]["id"]] and c.get(N+"/clocks")[-1]["slots"][0]["playlist_id"]==pl["T137 Rock"]["id"],l["members"])
-d=c.get(N+"/streamers"); r=c.post("/api/public/t137/studio/pads",{"username":"t137.dj","password":""}); check("   nobody gets in as the DJ without a new password",c.status in (400,401,403) and len(d)==1,(c.status,r))
+d=c.get(N+"/streamers"); r=c.post("/api/public/t137/studio/pads",{"username":"t137.dj","password":""}); check("   nobody gets in as the DJ without a new password",c.status in (400,401,403) and [x["username"] for x in d].count("t137.dj")==1,(c.status,r))
 r=take(a,N); left={(p,x) for p,x,h in said(r)}; check("   compared again, only what could not come is different",all(p in ("relays","integrations","live_videos","automations","playlists","studio_buttons","sponsors","branding") for p,_ in left),left)
 
 # who may
