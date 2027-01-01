@@ -95,7 +95,7 @@ func browseMedia(c *Ctx) error {
 	}
 	q = searchMedia(q, text)
 	if pl > 0 {
-		q = q.Where("id IN (SELECT media_id FROM playlist_media WHERE playlist_id = ?)", pl)
+		q = q.Where("id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.id = ? AND p.station_id = ?)", pl, c.Station.ID)
 	}
 	switch filter {
 	case "no-playlist":
