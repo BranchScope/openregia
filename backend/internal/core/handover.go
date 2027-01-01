@@ -28,14 +28,14 @@ func (e *Engine) next() string {
 	}
 	skip := []uint{0}
 	warned := false
-	for limit := time.Now().Add(35 * time.Second); len(skip) <= 10 && time.Now().Before(limit); {
+	for limit, tries := time.Now().Add(35*time.Second), 0; tries < 10 && time.Now().Before(limit); tries++ {
 		var q model.QueueItem
 		var m *model.Media
 		var d storage.Driver
 		var err error
 		found := false
 		e.locked(func() {
-			e.fill()
+			e.fillPast(skip)
 			if found = e.app.DB.Where("station_id = ? AND NOT sent AND id NOT IN ?", e.id, skip).Order("position, id").First(&q).Error == nil; found {
 				m, d, err = e.source(&q)
 			}
@@ -55,6 +55,12 @@ func (e *Engine) next() string {
 				continue
 			}
 		}
+		down := errors.Is(err, storage.ErrDown)
+		if down && (q.Manual || q.RequestID != nil) { // somebody asked for it: it waits for the storage to come back
+			skip, warned = append(skip, q.ID), true
+			tries--
+			continue
+		}
 		if err != nil && !warned {
 			slog.Warn("track skipped", "station", e.id, "title", q.Title, "err", err)
 			warned = true
@@ -70,11 +76,26 @@ func (e *Engine) next() string {
 			if err != nil {
 				e.logf("Track skipped: %s – %s (%v)", q.Artist, q.Title, err)
 				e.app.DB.Delete(&q)
+				if down && q.PlaylistID != nil && q.MediaID != nil {
+					if e.unheard == nil {
+						e.unheard = map[[2]uint]bool{}
+					}
+					e.unheard[[2]uint{*q.PlaylistID, *q.MediaID}] = true
+				}
 				if q.RequestID != nil {
 					e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
 				}
 				skip = append(skip, q.ID)
 				return
+			}
+			if len(e.unheard) > 0 && d != nil && !storage.Down(d) { // it is back: what could not play has still to
+				for x := range e.unheard {
+					e.app.DB.Model(&model.PlaylistMedia{}).Where("playlist_id = ? AND media_id = ?", x[0], x[1]).Update("pending", true)
+				}
+				e.unheard = nil
+				if e.clearAuto(false); !q.Manual {
+					return
+				}
 			}
 			uri = e.annotate(&q, m, file)
 			e.app.DB.Model(&q).Updates(map[string]any{"sent": true, "sent_at": time.Now(), "duration": q.Duration})

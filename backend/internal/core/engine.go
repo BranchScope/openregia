@@ -56,6 +56,7 @@ type Engine struct {
 	now      *OnAir
 	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
+	unheard  map[[2]uint]bool // playlist and track of what was passed over because the storage did not answer
 	block    string
 	dirtyAt  time.Time
 	schedKey string
