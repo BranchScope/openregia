@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clapperboard, ListPlus, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug } from 'lucide-react'
+import { Bell, Clapperboard, Disc3, ListPlus, MessageSquare, Mic, MonitorPlay, Pause, Play, Radio, Trash2, Unplug, Users, Video, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { t } from '@/lib/i18n'
@@ -9,7 +9,7 @@ import { desk } from '@/lib/mixer'
 import { preview, usePreview } from '@/lib/player'
 import { useMessages, useStation } from '@/lib/station'
 import type { Station, StudioMessage } from '@/lib/types'
-import { Button, Empty, IconButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
+import { Button, Empty, IconButton, LinkButton, Notice, Page, Panel, Tag, cx, useAction } from '@/ui'
 import { Console } from '@/ui/console'
 import { FeedDialog } from '@/ui/feed'
 import { PhoneDialog } from '@/ui/phone'
@@ -46,6 +46,8 @@ export function StudioPage() {
       }
     >
       {o && !o.status.running && <Notice tone="amber">{t('the_station_is_off_turn')}</Notice>}
+      <Over />
+      <Places />
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
           phone={s.can('streamers') ? () => setPhone(true) : undefined}
@@ -75,6 +77,78 @@ export function StudioPage() {
       {phone && <PhoneDialog base={s.base} onClose={() => setPhone(false)} />}
       {obs && <FeedDialog id="mine" load={() => api.get(s.base + '/studio/feed')} change={(o) => api.post(s.base + '/studio/feed', o)} onClose={() => setObs(false)} />}
     </Page>
+  )
+}
+
+/** Once a show is over: where its recording is. */
+function Over() {
+  const s = useStation()
+  const live = s.overview?.live
+  const last = useRef<{ name: string; recording: boolean }>(null)
+  const [over, setOver] = useState<{ name: string; recording: boolean } | null>(null)
+  useEffect(() => {
+    if (!s.overview) return
+    if (!live && last.current) setOver(last.current)
+    else if (live) setOver(null)
+    last.current = live ? { name: live.name, recording: live.recording } : null
+  }, [!!live, live?.recording]) // eslint-disable-line
+  if (!over || (!over.recording && !s.can('profile'))) return null
+  return (
+    <div role="status">
+      <Notice
+        tone={over.recording ? 'ok' : 'neutral'}
+        action={
+          <span className="flex items-center gap-1">
+            {over.recording ? s.can('reports') && <LinkButton small to={s.link('djs#recordings')}>{t('open_the_recordings')}</LinkButton> : <LinkButton small to={s.link('audio/live')}>{t('turn_on_the_recording')}</LinkButton>}
+            <IconButton label={t('close')} onClick={() => setOver(null)}>
+              <X className="size-4" />
+            </IconButton>
+          </span>
+        }
+      >
+        {t(over.recording ? 'the_show_of_name_is_over_recorded' : 'the_show_of_name_is_over_not_recorded', { name: over.name })}
+      </Notice>
+    </div>
+  )
+}
+
+/** The studio is a long page, above all on a phone: what is in it, always at hand. */
+function Places() {
+  const rows = useMessages().data?.rows
+  const top = Math.max(0, ...(rows ?? []).map((m) => m.id))
+  const [seen, setSeen] = useState(-1) // the last message that was on the screen
+  const panel = (title: string) => [...document.querySelectorAll('main h2')].find((h) => h.textContent === title)?.closest('section')
+  useEffect(() => {
+    if (!rows) return
+    if (seen < 0) return setSeen(top)
+    const o = new IntersectionObserver(([x]) => x.isIntersecting && setSeen(top))
+    const p = panel(t('messages_from_listeners'))
+    if (p) o.observe(p)
+    return () => o.disconnect()
+  }, [top, !rows]) // eslint-disable-line
+  const fresh = seen < 0 ? 0 : (rows ?? []).filter((m) => m.id > seen).length
+  const go = (title: string) => {
+    const p = panel(title)
+    if (p) scrollTo({ top: p.getBoundingClientRect().top + scrollY - 130, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  const list = [
+    { icon: <Disc3 />, name: t('decks'), to: t('deck_a') },
+    { icon: <Mic />, name: t('voice_in_the_studio'), to: t('microphone') },
+    { icon: <Bell />, name: t('jingles'), to: t('jingles_on_the_buttons') },
+    { icon: <Users />, name: t('guests_in_the_studio'), to: t('the_call_with_your_guests') },
+    { icon: <Video />, name: t('cameras_short'), to: t('cameras_in_the_video') },
+    { icon: <MessageSquare />, name: t('messages_short'), to: t('messages_from_listeners') },
+  ]
+  return (
+    <nav aria-label={t('on_this_page')} className="sticky top-14 z-10 -my-2 grid grid-cols-6 gap-1 bg-bg py-1 sm:top-17 sm:flex 2xl:hidden">
+      {list.map((x) => (
+        <button key={x.name} type="button" onClick={() => go(x.to)} className="relative flex min-w-0 flex-col items-center gap-0.5 rounded-ctl px-1 py-1.5 text-[0.6875rem] font-semibold text-muted transition hover:bg-sunken hover:text-ink sm:flex-row sm:gap-2 sm:px-3 sm:text-note [&>svg]:size-4.5 sm:[&>svg]:size-4">
+          {x.icon}
+          <span className="max-w-full truncate">{x.name}</span>
+          {x.icon.type === MessageSquare && fresh > 0 && <span className="num rounded-full bg-[#d32f25] px-1.5 text-xs leading-4.5 font-bold text-white max-sm:absolute max-sm:top-0 max-sm:right-1">{fresh}</span>}
+        </button>
+      ))}
+    </nav>
   )
 }
 
