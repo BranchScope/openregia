@@ -6,7 +6,7 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104)
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81 t82 t83 t84 t85 t86 t87 t88 t89 t90 t91 t92 t93 t94 t95 t96 t97 t99 t100 t101 t102 t103 t104 t117 t118)
 alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
@@ -53,6 +53,7 @@ one() { # one test, with what it needs around it
     t72) # an update while people listen: when the test says so, the program is replaced
       for p in plain demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
     t92) try t92.py; during /tmp/t92.go "docker restart -t 20 $N-app" t92.py app; healthy; during /tmp/t92.go "docker restart -t 20 $N-db" t92.py db; healthy ;;
+    t118) for p in mp3 vorbis opus flac browser rtmp; do during /tmp/t118.go "bash killaudio.sh $N-app" t118.py $p; done; try t118.py noise ;;
     t95) try t95.py; during /tmp/t95.go "docker restart -t 90 $N-app" t95.py restart; healthy; try t95.py twice ;;
     t96) for p in "restart -t 90" kill; do try t96.py open; docker $p "$N-app" >/dev/null; docker start "$N-app" >/dev/null; healthy; try t96.py back; done ;;
     t86) bash spare.sh; try t86.py; bash spare.sh rm ;;
