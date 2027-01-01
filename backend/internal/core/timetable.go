@@ -60,7 +60,7 @@ func (e *Engine) moment(now time.Time) (m moment) {
 		var start time.Time
 		switch {
 		case pl.Type == model.PlaylistPerHour && (active || always):
-			start = time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), pl.PerHourMinute, 0, 0, local.Location())
+			start = hourOf(local).Add(time.Duration(pl.PerHourMinute) * time.Minute)
 		case pl.Type == model.PlaylistDefault && active:
 			start = slot.Start
 		}

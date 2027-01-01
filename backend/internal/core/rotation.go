@@ -173,7 +173,7 @@ func (p *planner) special(at time.Time) *pick {
 		if !ok || p.clockSays(a.ID, local) {
 			continue
 		}
-		due := time.Date(local.Year(), local.Month(), local.Day(), local.Hour(), a.Minute, 0, 0, p.loc)
+		due := hourOf(local).Add(time.Duration(a.Minute) * time.Minute)
 		if due.After(local) {
 			due = due.Add(-time.Hour)
 		}

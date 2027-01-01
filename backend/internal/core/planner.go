@@ -141,7 +141,7 @@ func (p *planner) due(pl *model.Playlist, at time.Time) (bool, string) {
 		return !ever || at.Sub(last) >= m, i18n.Note("every_n_minutes", "n", pl.PerMinutes)
 	case model.PlaylistPerHour:
 		l := at.In(p.loc)
-		target := time.Date(l.Year(), l.Month(), l.Day(), l.Hour(), pl.PerHourMinute, 0, 0, p.loc)
+		target := hourOf(l).Add(time.Duration(pl.PerHourMinute) * time.Minute)
 		if target.After(l) {
 			target = target.Add(-time.Hour)
 		}
