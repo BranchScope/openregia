@@ -171,6 +171,21 @@ func (c *Camera) Show(t Turn) {
 	}
 }
 
+// Hide takes the camera away from what is on air now.
+func (c *Camera) Hide() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.shown = append(c.shown, Turn{At: c.seen})
+	c.changed()
+}
+
+// Shift says that the sound goes out some seconds later than before, or earlier: the pictures follow it.
+func (c *Camera) Shift(seconds float64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.lag -= seconds
+}
+
 // Lag tells how many seconds pass between the camera and the video, once they are in step.
 func (c *Camera) Lag() (seconds float64, ok bool) {
 	c.mu.Lock()

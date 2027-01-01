@@ -3,6 +3,7 @@ import type { Call, Guest, Room } from './guests'
 import { Hall } from './hall'
 import type { LineView } from './line'
 import { loudest } from './meter'
+import type { Safety } from './safety'
 import type { Channel, DeckState, DeckTrack, MixState, Mixer, Pad, Side, Table } from './mixer'
 
 // Two hosts in two places with the same desk. The desk is one, in the browser of who opened the studio: who sits beside
@@ -15,6 +16,7 @@ interface Seen {
   live: number // seconds
   duck: boolean
   resumes?: boolean
+  safety?: Safety
   vol: Record<Channel, number>
   deck: Record<Side, DeckState & { at: number; len: number; plays: boolean }>
   pads: [number, number][] // which ones play, and how much of them is left
@@ -42,6 +44,7 @@ export function describe(m: Mixer, r: Room, pads: Pad[]): Seen {
     live: m.since ? (Date.now() - m.since) / 1000 : 0,
     duck: m.duck,
     resumes: m.resumes,
+    safety: m.safety,
     vol: m.vol,
     deck: { a: deck('a'), b: deck('b') },
     pads: pads.filter((p) => m.isPlaying(p.id)).map((p) => [p.id, m.padLeft(p.id)]),
@@ -95,6 +98,9 @@ export function obey(m: Mixer, r: Room, id: string, x: any, live: () => void) {
       break
     case 'resume':
       m.resume(!!x.on)
+      break
+    case 'rescue':
+      m.rescue()
       break
     case 'stop':
       m.stop()
@@ -357,6 +363,12 @@ export class Beside implements Table, Call {
   }
   resume(on: boolean) {
     this.ask('resume', { on })
+  }
+  get safety() {
+    return this.seen.safety
+  }
+  rescue() {
+    this.ask('rescue')
   }
   live() {
     this.ask('live')

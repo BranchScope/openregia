@@ -9,6 +9,7 @@ import { useNow, useStation } from '@/lib/station'
 import type { HealthCheck } from '@/lib/types'
 import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction, useTitle } from '@/ui'
 import { AreaChart, ChartPanel } from '@/ui/charts'
+import { PanelSafety } from '@/ui/safety'
 import { Tape, useQueue } from '@/ui/tape'
 import { usePower } from '@/ui/shell'
 
@@ -141,6 +142,7 @@ function OnAirBand() {
             </div>
           )}
         </div>
+        <PanelSafety />
         <Tape tall />
       </div>
     </section>

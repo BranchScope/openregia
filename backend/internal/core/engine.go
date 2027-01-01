@@ -92,6 +92,7 @@ type Engine struct {
 
 	vmu       sync.Mutex // video
 	video     atomic.Pointer[video.Engine]
+	seen      atomic.Pointer[Seen]
 	paces     paces         // guarded by vmu
 	camera    *video.Camera // of the host, while they are live from the browser
 	delay     float64       // of the last camera that was in step with its sound: see video.Camera

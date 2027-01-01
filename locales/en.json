@@ -622,7 +622,23 @@
     "moment_of_time": "Moment of {time}",
     "it_goes_in_your_music_and_on_a_button": "It goes in your music, in the Jingles folder, and on a new jingle button.",
     "the_goal_of_the_evening": "The goal of the evening",
-    "it_is_on_the_last_button": "Saved: it is on the last jingle button"
+    "it_is_on_the_last_button": "Saved: it is on the last jingle button",
+    "seconds_of_safety": "Seconds of safety",
+    "throw_away_what_was_just_said": "Throw away what was just said",
+    "n_of_m_seconds_of_safety": "{n} seconds of {m} can be thrown away. Keyboard: Delete",
+    "the_safety_grows_by_itself": "It grows by itself, a little at a time. Nobody hears it.",
+    "the_safety_is_all_there": "All the seconds are there.",
+    "wait_this_is_thrown_away_too": "Wait a moment: what you say now is thrown away too.",
+    "talk_it_is_heard_after_the_jingle": "Nobody heard it. Go on with the show: you will be heard after the jingle.",
+    "it_goes_as_soon_as_the_line_is_back": "The line is down. It is thrown away as soon as the line is back.",
+    "n_seconds_thrown_away": {
+      "one": "{n} second thrown away: nobody heard it",
+      "other": "{n} seconds thrown away: nobody heard them"
+    },
+    "none_they_hear_you_at_once": "None: listeners hear you at once",
+    "n_seconds_and_a_key_to_throw_away": "{n} seconds late, and a key to throw them away",
+    "n_seconds_as_the_station_wants": "{n} seconds, as the station wants",
+    "im_live_from_another_program": "I am live from another program: show me the key"
   },
   "sign_in_and_setup": {
     "sign_in_canceled": "Sign-in canceled",
@@ -3085,7 +3101,10 @@
     "awake_for_relays": "an external server that gets the sound",
     "awake_for_standby": "the standby server",
     "awake_for_sponsors": "the plays promised to a sponsor for today",
-    "awake_for_recording": "the recording of everything that goes on air"
+    "awake_for_recording": "the recording of everything that goes on air",
+    "seconds_of_safety_help": "Live shows go out this late, and a key throws away what nobody has heard yet. From 5 to 20 seconds. 0: they go out at once.",
+    "what_covers_what_you_throw_away": "What plays in place of what is thrown away",
+    "what_covers_what_you_throw_away_help": "A jingle as long as the seconds of safety is the best: they are all back when it ends. If you choose nothing, it is some of your music."
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Tell other services when something happens on air: a new track, a DJ going live, a silence.",
@@ -3896,7 +3915,10 @@
     "free_some_room_on_the_disk": "The disk is nearly full. It starts again by itself when there are at least 2 GB free.",
     "open_the_recording_of_the_air": "Open the recording",
     "only_who_manages_the_music_changes_the_points": "In this station only those who manage the music can change the points of a track",
-    "this_point_is_outside_the_track": "This point is outside the track"
+    "this_point_is_outside_the_track": "This point is outside the track",
+    "this_show_goes_out_at_once": "This show goes out at once: there is nothing that can still be thrown away. Choose the seconds of safety before going live.",
+    "you_are_not_live": "You are not live right now",
+    "rescue": "Threw away what had just been said live"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4195,7 +4217,10 @@
     "turn_http3_on_or_off": "Turn HTTP/3 on or off",
     "points_and_beat_of_a_track": "The points of a track that a DJ goes back to, and its beat: first and period in seconds",
     "put_a_point_in_a_track": "Put one of the eight points in a track: at in seconds, and a name",
-    "take_a_point_away_from_a_track": "Take a point away from a track"
+    "take_a_point_away_from_a_track": "Take a point away from a track",
+    "seconds_that_can_be_thrown_away": "Seconds of the live show that can still be thrown away",
+    "throw_away_what_was_not_heard": "Throw away what was just said live",
+    "throw_away_what_a_dj_said": "Throw away what was just said live, with the DJ’s name and password"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

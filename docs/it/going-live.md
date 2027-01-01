@@ -63,6 +63,33 @@ sudo ufw allow 8000/udp
 
 Se il server è dietro un router, inoltra anche la porta 8000 UDP. Se ha un indirizzo interno e non riesce a riconoscere da solo quello pubblico, scrivilo nel file `.env` come `PUBLIC_IP=`, poi lancia `./openregia.sh restart`.
 
+## Il tasto che ti salva
+
+_Dalla versione 1.15.0._ La diretta esce con qualche secondo di ritardo. Se qualcuno dice quello che non doveva, premi il tasto: **tutto quello che nessuno ha ancora sentito viene buttato via**, e al suo posto parte un jingle o un po’ della tua musica. Quando finisce si torna a sentire te.
+
+All’inizio è spento. Lo accendi per tutti in **Audio > Dirette e ritardo > Secondi di sicurezza**, da 5 a 20. Lì scegli anche **Cosa si sente al posto di quello che butti via**. Oppure lo sceglie ogni DJ per sé, nello **Studio**, con **Secondi di sicurezza** prima di andare in diretta. Può chiederne più della radio, non di meno.
+
+Il tasto **Butta via quello che hai appena detto** si trova:
+
+- nello **Studio**, nel riquadro rosso, per chi va in diretta dal browser. Ce l’ha anche chi siede accanto a chi conduce. Fa lo stesso il tasto `Canc` della tastiera, e un pulsante di un controller MIDI, se gliene assegni uno;
+- nello **Studio** e nella **Panoramica** di chi gestisce la radio, quando il DJ usa un altro programma;
+- nella pagina dei DJ, `tuo-dominio/radio/dj`, con **Sono in diretta da un altro programma: mostrami il tasto**.
+
+Accanto al tasto leggi quanti secondi si possono buttare via in quel momento.
+
+**I secondi crescono mentre parli.** All’inizio il ritardo è quasi niente. OpenRegia fa durare il suono fino al 3% in più, senza cambiare le voci né le note, finché i secondi ci sono tutti: circa due minuti e tre quarti per 5 secondi, cinque e mezzo per 10. Dopo il tasto si fa prima, perché quello che dici mentre suona il jingle viene tenuto per dopo. Con un jingle lungo quanto i secondi di sicurezza, tornano quasi tutti subito. Per averli dall’inizio, vai in diretta e premi il tasto prima di dire qualcosa.
+
+Quello che va insieme al suono ritarda con lui: i titoli, la telecamera, il conto alla rovescia del cantato nel video. Quello che butti via non c’è negli stream, non c’è nelle dirette video e non c’è nelle registrazioni della puntata. Nelle [voci una per una](#le-voci-una-per-una) al suo posto c’è silenzio.
+
+**Da sapere**
+
+- Può buttare via solo quello che dice l’indicatore. Se segna 3 secondi, quello che è stato detto 4 secondi fa è già uscito.
+- **Gli ospiti, le telefonate e chi siede accanto a te sentono la puntata senza ritardo**, altrimenti non potreste parlarvi. Quindi sentono anche quello che butti via. Chi telefona deve abbassare la radio di casa: è indietro di qualche secondo.
+- Da un altro programma viene buttato via anche quello che si dice nei due secondi dopo il tasto, perché non si sa con quanto ritardo arriva. Dal browser è preciso.
+- Se quando lo premi la tua linea è caduta, l’ordine parte appena torna. Nel frattempo esce quello che era già arrivato.
+- I titoli scritti dentro un suono Ogg non vengono letti finché la sicurezza è accesa. Quelli mandati nel modo solito funzionano.
+- Il suono viene codificato una volta in più, a 320 kbps, prima di arrivare alla radio. Con 0 secondi non cambia niente, nemmeno un istante di ritardo.
+
 ## Due conduttori con la stessa regia
 
 Due persone in due città possono condurre la stessa puntata, con gli stessi piatti, jingle, volumi e ospiti.

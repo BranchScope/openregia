@@ -1,3 +1,4 @@
+import type { Safety } from './safety'
 export interface User {
   id: number
   email: string
@@ -52,6 +53,7 @@ export interface Broadcast {
   dj_timeout: number
   after_live?: '' | 'next'
   cue_points?: '' | 'music'
+  safety_seconds: number; safety_jingle: number // model/station.go
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
   live_message: string
   processing: 'none' | 'soft' | 'radio' | 'voice' | 'ear' | 'stereotool'
@@ -540,6 +542,7 @@ interface LiveView {
   bytes: number
   kbps: number
   recording: boolean
+  safety?: Safety
 }
 export interface Overview {
   station: Station

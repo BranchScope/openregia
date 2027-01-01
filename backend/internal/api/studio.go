@@ -20,6 +20,7 @@ import (
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/safety"
 	"openregia/internal/storage"
 	"openregia/internal/video"
 )
@@ -304,8 +305,10 @@ type helloMsg struct {
 	Again    bool   // the connection dropped: this one takes its place
 	Line     string // the show has numbered pieces, and does not end with the connection: see core.Line
 	Held     float64
-	Late     bool  // only what is missing from the recording
-	Total    int64 // with stop: how many pieces the show is made of
+	Late     bool    // only what is missing from the recording
+	Total    int64   // with stop: how many pieces the show is made of
+	Safety   float64 // seconds late that the host wants to be: see core.Rescue
+	Upto     int64   // with rescue: the last piece recorded when the key was pressed
 }
 
 // dj finds the DJ who signs in with their own name and password. Whoever keeps guessing has to wait. The check says
@@ -342,6 +345,10 @@ func fromDesk(ctx context.Context, ws *websocket.Conn, e *core.Engine, d *model.
 		e.SetLiveTitle(l, t)
 	case "after":
 		_ = tell(ctx, ws, map[string]any{"type": "after", "back": e.AfterLive(l, m.After != "next")})
+	case "rescue":
+		if gone, err := e.Rescue(m.Upto); err == nil {
+			_ = tell(ctx, ws, map[string]any{"type": "rescued", "gone": gone})
+		}
 	}
 }
 
@@ -363,7 +370,7 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 	if err != nil {
 		return refuse(err)
 	}
-	conn, have, fresh := l.Join(hi.After)
+	conn, have, fresh := l.Join(hi.After, hi.Safety)
 	defer l.Leave(conn)
 	if tell(ctx, ws, map[string]any{"type": "go", "have": have, "fresh": fresh && !hi.Late}) != nil {
 		return nil
@@ -404,7 +411,8 @@ func (s *Server) lineDJ(ctx context.Context, c *Ctx, ws *websocket.Conn, d *mode
 			if tell(ctx, ws, struct {
 				Type string `json:"type"`
 				core.LineState
-			}{"state", x}) != nil {
+				Safety *safety.State `json:"safety,omitempty"`
+			}{"state", x, e.Live().Safety()}) != nil {
 				cancel()
 				return
 			}
@@ -484,12 +492,15 @@ func (s *Server) webDJ(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) err
 		e.LeaveLive(d.ID)
 	}
 	var live *core.Live
-	err := e.GoLiveBrowser(ctx, d, hi.After, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
+	err := e.GoLiveBrowser(ctx, d, hi.After, hi.Safety, pr, func() { pr.CloseWithError(errors.New("closed")) }, func(l *core.Live) error {
 		live = l
 		s.rooms.onAir(d.ID)
 		after := "resume"
 		if !l.Resumes() {
 			after = "next"
+		}
+		if l.Safety() != nil {
+			go sayHowSafe(ctx, ws, e, l)
 		}
 		return tell(ctx, ws, map[string]string{"type": "ready", "after": after})
 	})
@@ -554,12 +565,14 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return nil
 	}
-	cam := e.NewCamera(func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) })
+	again := func() { _ = tell(ctx, ws, map[string]string{"type": "again"}) }
+	cam := e.NewCamera(again)
+	to := e.See(cam, again) // the pictures wait as long as the sound does
 	e.Film(cam, nil)
 	came, size, kind := time.Now(), 0, ""
 	defer func() {
 		took := time.Since(came)
-		e.FilmEnds(cam)
+		to.End()
 		// the only way to know what a phone really sent
 		sound, pictures, said := cam.Report()
 		_, found := cam.Lag()
@@ -589,7 +602,7 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		if typ == websocket.MessageBinary {
 			if begun {
 				size += len(b)
-				cam.Write(b)
+				to.Write(b)
 			}
 			continue
 		}
@@ -604,9 +617,9 @@ func (s *Server) camera(c *Ctx, auth func(helloMsg) (*model.Streamer, error)) er
 		switch m.Type {
 		case "start":
 			begun, kind = true, m.Kind[:min(len(m.Kind), 60)]
-			cam.Start(m.At)
+			to.Start(m.At)
 		case "show":
-			cam.Show(m.Turn)
+			to.Show(m.Turn)
 		}
 	}
 }

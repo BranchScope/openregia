@@ -14,6 +14,7 @@ import { Camera, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { DeskTools } from './desk-tools'
 import { Guests } from './guests'
+import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
 import { StagePanel } from './stage'
 import { tones, voiceSettings } from '@/lib/voice'
@@ -21,7 +22,7 @@ import type { Tone } from '@/lib/voice'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
 /** The desk: two decks, microphone, output and the red button. With a head of its own it is the desk of who practices, and has no red button. */
-export function Console({ url, creds, library, room, after, short, phone, head }: { url: string; head?: (mixer: () => Mixer, m: Mixer | null) => ReactNode; phone?: () => void; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+export function Console({ url, creds, library, room, after, late, short, phone, head }: { url: string; head?: (mixer: () => Mixer, m: Mixer | null) => ReactNode; phone?: () => void; short?: string; after?: string; late?: number; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -145,6 +146,7 @@ export function Console({ url, creds, library, room, after, short, phone, head }
                 </label>
               )
             )}
+            {onAir ? m?.safety && <SafetyKey at={m.safety} waits={!far && !!own?.stuck} press={() => table().rescue()} /> : !far && <SafetyChoice least={late} />}
           </div>
           <button
             type="button"

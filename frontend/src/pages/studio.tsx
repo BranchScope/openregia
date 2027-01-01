@@ -14,6 +14,7 @@ import { Button, Empty, IconButton, LinkButton, Notice, Page, Panel, Tag, cx, us
 import { Handover } from '@/ui/board'
 import { Console } from '@/ui/console'
 import { FeedDialog } from '@/ui/feed'
+import { PanelSafety } from '@/ui/safety'
 import { PhoneDialog } from '@/ui/phone'
 import { Dedications, RequestsToApprove } from '@/ui/dedications'
 import { RundownPanel } from '@/ui/rundown'
@@ -55,6 +56,7 @@ export function StudioPage() {
     >
       {o && !o.status.running && <Notice tone="amber">{t('the_station_is_off_turn')}</Notice>}
       <Over />
+      <PanelSafety />
       <Places />
       <div className="grid items-start gap-5 2xl:grid-cols-[1fr_22rem]">
         <Console
@@ -62,6 +64,7 @@ export function StudioPage() {
           url={`${location.origin}/api${s.base}/studio/live`}
           short={o?.station.short_name}
           after={st?.broadcast.after_live}
+          late={st?.broadcast.safety_seconds}
           room={o ? { url: `${location.origin}/api${s.base}/studio/room`, link: `${location.origin}/${o.station.short_name}/guest` } : undefined}
           library={(add, close) => (
             <SongPicker

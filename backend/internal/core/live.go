@@ -22,6 +22,7 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/safety"
 )
 
 // Live is a live show in progress. The state belongs to OpenRegia, not to Liquidsoap: when
@@ -39,6 +40,7 @@ type Live struct {
 	cut        atomic.Bool // see CanReturn
 	shut       atomic.Bool // somebody closed it: see closedByOthers
 	unheard    atomic.Bool // see hearing
+	late       *cushion    // nil: it goes out at once. See safety.go
 
 	mu     sync.Mutex
 	title  string
@@ -85,6 +87,8 @@ type LiveView struct {
 	Bytes      int64     `json:"bytes"`
 	Kbps       int       `json:"kbps"`
 	Recording  bool      `json:"recording"`
+
+	Safety *safety.State `json:"safety,omitempty"` // of a show that goes out a few seconds late
 }
 
 func (l *Live) View() *LiveView {
@@ -93,7 +97,7 @@ func (l *Live) View() *LiveView {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	v := &LiveView{l.SessionID, l.StreamerID, l.Name, l.Client, l.title, l.Started, l.Bytes.Load(), 0, l.Recording}
+	v := &LiveView{l.SessionID, l.StreamerID, l.Name, l.Client, l.title, l.Started, l.Bytes.Load(), 0, l.Recording, l.Safety()}
 	if s := time.Since(l.Started).Seconds(); s > 1 {
 		v.Kbps = int(float64(v.Bytes) * 8 / 1000 / s)
 	}
@@ -112,6 +116,13 @@ func (l *Live) closedByOthers() bool { return l.shut.Load() }
 // LeaveLive closes the connection that a DJ has lost and is about to open again: it may look alive for a while.
 func (e *Engine) LeaveLive(streamer uint) {
 	if l := e.Live(); l != nil && l.StreamerID == streamer {
+		if l.late != nil && l.late.line == nil { // the last words have still to go out, and the next connection goes on from there
+			l.late.mu.Lock()
+			hang := l.late.hang
+			l.late.mu.Unlock()
+			hang()
+			return
+		}
 		l.close()
 	}
 }
@@ -209,11 +220,14 @@ func liveExt(ct string) string {
 //
 // after is what follows: "resume", "next", or nothing to do as the station prefers.
 func (e *Engine) GoLive(s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
-	return e.goLive(nil, s, ctype, client, after, r, closeFn, ready)
+	if n := Lateness(e.Current(), 0); n > 0 && e.Running() {
+		return e.goLate(n, s, lateInput(ctype), client, after, r, closeFn, ready)
+	}
+	return e.goLive(nil, nil, s, ctype, client, after, r, closeFn, ready)
 }
 
 // goLive is the same. With a line, the recording is made by it, and a show that was broken off goes on as the same show.
-func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
+func (e *Engine) goLive(line *Line, d *cushion, s *model.Streamer, ctype, client, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	if !e.Running() {
 		return i18n.Err("the_station_is_off")
 	}
@@ -221,7 +235,7 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		ctype = "audio/mpeg"
 	}
 	st := e.Station()
-	l := &Live{StreamerID: s.ID, Name: djName(s), ArtAt: s.ArtAt, Client: client, Started: time.Now(), Recording: st.Broadcast.RecordStreams}
+	l := &Live{StreamerID: s.ID, Name: djName(s), ArtAt: s.ArtAt, Client: client, Started: time.Now(), Recording: st.Broadcast.RecordStreams, late: d}
 	l.resume = cmp.Or(after, st.Broadcast.AfterLive) != "next"
 	l.left = !l.resume
 	var once sync.Once
@@ -237,9 +251,9 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 			e.lmu.Unlock()
 			break
 		}
-		other := e.live.Name
+		other, leaving := e.live.Name, e.live.leaving()
 		e.lmu.Unlock()
-		if time.Now().After(deadline) {
+		if time.Now().After(deadline) && !leaving {
 			return i18n.Err("name_is_already_live", "name", other)
 		}
 		time.Sleep(150 * time.Millisecond)
@@ -287,7 +301,10 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		}
 	}
 	e.logf("Live: %s connected (%s)", l.Name, client)
-	e.SetLiveTitle(l, "")
+	e.liveTitle(l, "")
+	if d != nil {
+		go e.safely(func() { e.prepareCover(l) })
+	}
 	go e.app.Fire(e.id, "live_connect", nil)
 	go e.safely(func() { e.filmShow(sess) })
 	if !goesOn {
@@ -529,9 +546,24 @@ func (e *Engine) redialHarbor(ctype, pass string, stop chan struct{}) net.Conn {
 	return nil
 }
 
-// SetLiveTitle records the track announced by the DJ. If the program sends no titles, the
-// name of whoever is on air is shown instead of an empty field.
+// SetLiveTitle records the track announced by the DJ, when its sound goes out.
 func (e *Engine) SetLiveTitle(l *Live, title string) {
+	if d := l.late; d != nil {
+		d.mu.Lock()
+		d.asked = title
+		d.mu.Unlock()
+		d.At(safety.Last, func() { e.liveTitle(l, title) })
+		return
+	}
+	e.liveTitle(l, title)
+}
+
+// liveTitle is the title of what is on air. If the program sends no titles, the name of whoever is on air is shown instead of an
+// empty field.
+func (e *Engine) liveTitle(l *Live, title string) {
+	if l.late != nil && e.Live() != l { // it was waiting for a sound that never went out
+		return
+	}
 	title = OneLine(title)
 	l.mu.Lock()
 	if title != "" && title == l.title {
@@ -573,11 +605,15 @@ func (e *Engine) SetLiveTitle(l *Live, title string) {
 	e.announceSong()
 }
 
-// GoLiveBrowser receives the microphone audio from the browser (WebM/Opus, Ogg or MP4) and converts it.
-func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after string, r io.Reader, closeFn func(), ready func(*Live) error) error {
+// GoLiveBrowser receives the microphone audio from the browser (WebM/Opus, Ogg or MP4) and converts it. late is how many seconds
+// late the host wants to be.
+func (e *Engine) GoLiveBrowser(ctx context.Context, s *model.Streamer, after string, late float64, r io.Reader, closeFn func(), ready func(*Live) error) error {
 	ctx, cancel := context.WithCancel(ctx)
 	hang := func() { closeFn(); cancel() }
 	defer hang()
+	if n := Lateness(e.Current(), late); n > 0 && e.Running() {
+		return e.goLate(n, s, audio.Pipe(), i18n.Note("browser_studio"), after, r, closeFn, ready)
+	}
 	cmd := exec.CommandContext(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-loglevel", "error", "-fflags", "+nobuffer", "-probesize", "4096", "-analyzeduration", "0"}, audio.Pipe(),
 		[]string{"-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1"})...)
 	cmd.Stdin = r

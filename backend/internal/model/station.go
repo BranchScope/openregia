@@ -153,6 +153,8 @@ type BroadcastConfig struct {
 	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
 	SleepMinutes       int     `json:"sleep_minutes"`    // without anybody listening, before the station sleeps. 0: it never does
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
+	SafetySeconds      float64 `json:"safety_seconds"`   // how late a live show goes out, so that something can still be thrown away. 0: at once
+	SafetyJingle       uint    `json:"safety_jingle"`    // the track that takes its place. 0: some of the music
 	RecordStreams      bool    `json:"record_streams"`
 	RecordVoices       bool    `json:"record_voices"`    // the host and each guest also on their own
 	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording

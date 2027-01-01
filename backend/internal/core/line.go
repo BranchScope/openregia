@@ -1,12 +1,15 @@
 package core
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +21,7 @@ import (
 	"openregia/internal/audio"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/safety"
 )
 
 // A live show over a line that drops, as from a phone. The browser numbers the pieces of its recording, and keeps each until it is
@@ -32,6 +36,7 @@ import (
 type Line struct {
 	ID   string
 	Held float64 // seconds of reserve
+	Late float64 // seconds that the host wants to be able to throw away: see safety.go
 
 	e    *Engine
 	dj   *model.Streamer
@@ -43,6 +48,12 @@ type Line struct {
 	part   *os.File
 	full   bool   // this part cannot grow any more
 	sound  []byte // decoded, not on air yet
+	total  int64  // frames decoded since the program started
+	begins []linePlace
+	deafTo int64     // what is said up to this piece is thrown away
+	deaf   time.Time // and a little after it has arrived, because it takes some time to decode
+	turn   int       // grows when something is thrown away
+	air0   []lineMark
 	dec    *lineDecoder
 	last   *lineDecoder // the one before it may still have something to say
 	seen   time.Time    // the last sign of life
@@ -58,15 +69,16 @@ type Line struct {
 
 // lineState is what a new start of the program has to know.
 type lineState struct {
-	Station uint  `json:"station"`
-	DJ      uint  `json:"dj"`
-	Session uint  `json:"session"`
-	Have    int64 `json:"have"` // pieces, in order
-	Parts   int   `json:"parts"`
-	Size    int64 `json:"size"`  // of the last part
-	Total   int64 `json:"total"` // how many they are, when the show is over
-	Saved   int64 `json:"saved"` // how many are in the recording
-	Keep    bool  `json:"keep"`  // the station records its shows
+	Station uint      `json:"station"`
+	DJ      uint      `json:"dj"`
+	Session uint      `json:"session"`
+	Have    int64     `json:"have"` // pieces, in order
+	Parts   int       `json:"parts"`
+	Size    int64     `json:"size"`           // of the last part
+	Total   int64     `json:"total"`          // how many they are, when the show is over
+	Saved   int64     `json:"saved"`          // how many are in the recording
+	Keep    bool      `json:"keep"`           // the station records its shows
+	Cuts    []lineCut `json:"cuts,omitempty"` // what was thrown away before anybody heard it
 }
 
 const (
@@ -155,11 +167,11 @@ func (l *Line) save() { // with mu held
 
 // Join is a new connection of the browser. have is how many pieces are here. fresh: the browser has to begin a new recording,
 // because the old one cannot be understood from the middle.
-func (l *Line) Join(after string) (conn int, have int64, fresh bool) {
+func (l *Line) Join(after string, late float64) (conn int, have int64, fresh bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.conn++
-	l.seen, l.after = time.Now(), after
+	l.seen, l.after, l.Late = time.Now(), after, late
 	l.told()
 	return l.conn, l.now.Have, l.dec == nil && l.now.Have > 0
 }
@@ -338,6 +350,7 @@ func (d *lineDecoder) put(b []byte) bool {
 }
 
 func (l *Line) decode() { // with mu held
+	part := l.now.Parts
 	before := l.dec
 	if before != nil {
 		before.end()
@@ -378,13 +391,21 @@ func (l *Line) decode() { // with mu held
 			<-before.done
 		}
 		b := make([]byte, 32768)
-		for {
-			n, err := io.ReadAtLeast(out, b, 4)
-			if n > 0 {
+		l.mu.Lock()
+		l.begins = append(l.begins, linePlace{part, l.total})
+		l.mu.Unlock()
+		for odd := 0; ; {
+			n, err := io.ReadAtLeast(out, b[odd:], 4)
+			n += odd
+			if odd = n % 4; n-odd > 0 {
 				l.mu.Lock()
-				l.sound = append(l.sound, b[:n]...)
+				l.total += int64(n-odd) / 4
+				if !l.throws() {
+					l.sound = append(l.sound, b[:n-odd]...)
+				}
 				l.told()
 				l.mu.Unlock()
+				copy(b, b[n-odd:n])
 			}
 			if err != nil {
 				break
@@ -470,7 +491,18 @@ func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	ctx, cancel := context.WithCancel(l.e.app.ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "s16le", "-ar", "44100", "-ac", "2", "-i", "pipe:0", "-c:a", "libmp3lame", "-b:a", "320k", "-flush_packets", "1", "-f", "mp3", "pipe:1")
-	cmd.Stdin = &lineReader{l: l, ctx: ctx, began: time.Now()}
+	r := &lineReader{l: l, ctx: ctx, began: time.Now()}
+	l.mu.Lock()
+	after, wants := l.after, l.Late
+	l.mu.Unlock()
+	cmd.Stdin = r
+	var d *cushion
+	if n := Lateness(l.e.Current(), wants); n > 0 {
+		d = &cushion{Delay: safety.New(n, l.e.filmMoves), line: l, hang: func() {}}
+		defer d.Close()
+		cmd.Stdin = d
+		go l.pour(r, d)
+	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return nil, err
@@ -478,10 +510,13 @@ func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	l.mu.Lock()
-	after := l.after
-	l.mu.Unlock()
-	err = l.e.goLive(l, l.dj, "audio/mpeg", i18n.Note("browser_studio"), after, out, cancel, func(x *Live) error {
+	stop := func() {
+		if d != nil {
+			d.Close()
+		}
+		cancel()
+	}
+	err = l.e.goLive(l, d, l.dj, "audio/mpeg", i18n.Note("browser_studio"), after, out, stop, func(x *Live) error {
 		live = x
 		x.Held = l.Held
 		l.mu.Lock()
@@ -493,7 +528,7 @@ func (l *Line) air(ready func(*Live)) (live *Live, err error) {
 		}
 		return nil
 	})
-	cancel()
+	stop()
 	_ = cmd.Wait()
 	return live, err
 }
@@ -504,6 +539,8 @@ type lineReader struct {
 	ctx   context.Context
 	began time.Time
 	given int64
+	turn  int   // of the line, when the last piece was taken
+	place int64 // the frame it began with
 }
 
 func (r *lineReader) Read(b []byte) (int, error) {
@@ -522,6 +559,7 @@ func (r *lineReader) Read(b []byte) (int, error) {
 		n := min(len(r.l.sound)/4*4, linePiece, len(b)/4*4)
 		if n > 0 {
 			copy(b, r.l.sound[:n])
+			r.turn, r.place = r.l.turn, r.l.total-int64(len(r.l.sound)/4)
 			r.l.sound = r.l.sound[n:]
 			r.l.mu.Unlock()
 			r.given += int64(n)
@@ -632,7 +670,7 @@ func (l *Line) finish() error {
 			continue
 		}
 		dec := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "10", "ffmpeg", "-hide_banner", "-loglevel", "error"}, audio.Pipe(), []string{"-vn", "-ac", "2", "-ar", "44100", "-f", "s16le", "pipe:1"})...)
-		dec.Stdin, dec.Stdout = f, in
+		dec.Stdin, dec.Stdout = f, now.without(i, in)
 		if err := dec.Run(); err != nil { // a part cut at the end is still worth keeping
 			slog.Warn("a part of the recording has something wrong", "station", l.e.id, "err", err)
 		}
@@ -686,4 +724,165 @@ func (a *App) cleanLines() {
 		}
 		_ = os.RemoveAll(a.Path("lines", x.Name()))
 	}
+}
+
+// ---------------------------------------------------------------- what is thrown away
+
+// linePlace is a frame of a part.
+type linePlace struct {
+	Part int   `json:"part"`
+	At   int64 `json:"at"`
+}
+
+// lineCut is a piece that must not be in the recording. To with no part: up to the end.
+type lineCut struct {
+	From linePlace `json:"from"`
+	To   linePlace `json:"to"`
+}
+
+// lineMark ties the frames of the delay to those of the line, from one on.
+type lineMark struct{ out, in int64 }
+
+// place tells in which part a frame is. With l.mu held.
+func (l *Line) place(frame int64) linePlace {
+	p := linePlace{Part: 1}
+	for _, b := range l.begins {
+		if b.At <= frame {
+			p = linePlace{b.Part, frame - b.At}
+		}
+	}
+	return p
+}
+
+// pour gives the sound to the delay. A drop of the line shorter than what is in there is not heard.
+func (l *Line) pour(r *lineReader, d *cushion) {
+	defer d.End()
+	l.mu.Lock()
+	l.air0 = nil
+	l.mu.Unlock()
+	b := make([]byte, linePiece)
+	var out int64
+	for {
+		n, err := r.Read(b)
+		if n > 0 {
+			l.mu.Lock()
+			if r.turn == l.turn { // otherwise it was thrown away in the meantime
+				if k := len(l.air0); k == 0 || l.air0[k-1].in+out-l.air0[k-1].out != r.place {
+					l.air0 = append(l.air0, lineMark{out, r.place})
+				}
+				_, _ = d.Write(b[:n])
+				out += int64(n / 4)
+			}
+			l.mu.Unlock()
+		}
+		if err != nil && (r.ctx.Err() != nil || l.over() || d.State().Has == 0) {
+			return
+		}
+	}
+}
+
+// rescue throws away what nobody has heard yet, up to a piece that may still be on its way.
+func (l *Line) rescue(d *safety.Delay, cover []int16, upto int64) float64 {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	from := l.total - int64(len(l.sound)/4)
+	at := d.Place() // the oldest frame in there
+	for i := len(l.air0) - 1; i >= 0; i-- {
+		if m := l.air0[i]; m.out <= at {
+			from = min(from, m.in+at-m.out)
+			break
+		}
+	}
+	gone := d.Drop(cover, 0) + float64(len(l.sound))/lineBytes
+	l.sound = nil
+	l.turn++
+	if upto <= 0 {
+		upto = l.now.Have + 8 // two seconds
+	}
+	l.deafTo, l.deaf = min(upto, l.now.Have+2400), time.Time{}
+	if k := len(l.now.Cuts); k == 0 || l.now.Cuts[k-1].To.Part > 0 {
+		l.now.Cuts = append(l.now.Cuts, lineCut{From: l.place(from)})
+	}
+	l.save()
+	return gone
+}
+
+// throws tells whether what has just been decoded is still part of what was thrown away. With l.mu held.
+func (l *Line) throws() bool {
+	if l.deafTo == 0 {
+		return false
+	}
+	if l.now.Have >= l.deafTo {
+		if l.deaf.IsZero() {
+			l.deaf = time.Now().Add(400 * time.Millisecond)
+		} else if time.Now().After(l.deaf) {
+			l.deafTo = 0
+			if k := len(l.now.Cuts); k > 0 {
+				l.now.Cuts[k-1].To = l.place(l.total)
+			}
+			return false
+		}
+	}
+	return true
+}
+
+// without leaves out of a part what was thrown away.
+func (s *lineState) without(part int, w io.Writer) io.Writer {
+	c := &cutter{w: w}
+	for _, x := range s.Cuts {
+		if part < x.From.Part || x.To.Part > 0 && part > x.To.Part {
+			continue
+		}
+		from, to := int64(0), int64(math.MaxInt64)
+		if part == x.From.Part {
+			from = x.From.At
+		}
+		if part == x.To.Part {
+			to = x.To.At
+		}
+		c.cuts = append(c.cuts, [2]int64{from, to})
+	}
+	if len(c.cuts) == 0 {
+		return w
+	}
+	return c
+}
+
+// cutter writes everything but some pieces, and lets the sound leave and come back softly around them.
+type cutter struct {
+	w    io.Writer
+	cuts [][2]int64
+	at   int64
+	rest []byte
+}
+
+func (c *cutter) Write(b []byte) (int, error) {
+	const soft = lineRate / 100
+	n := len(b)
+	b = append(c.rest, b...)
+	out := b[:0:0]
+	for ; len(b) >= 4; b, c.at = b[4:], c.at+1 {
+		v := 1.
+		for _, x := range c.cuts {
+			switch {
+			case c.at >= x[0] && c.at < x[1]:
+				v = 0
+			case c.at < x[0]:
+				v = min(v, float64(x[0]-c.at)/soft)
+			default:
+				v = min(v, float64(c.at-x[1])/soft)
+			}
+		}
+		switch {
+		case v >= 1:
+			out = append(out, b[:4]...)
+		case v > 0:
+			for i := 0; i < 4; i += 2 {
+				out = binary.LittleEndian.AppendUint16(out, uint16(int16(float64(int16(binary.LittleEndian.Uint16(b[i:])))*v)))
+			}
+		}
+	}
+	c.rest = bytes.Clone(b)
+	_, err := c.w.Write(out)
+	return n, err
 }

@@ -7,6 +7,8 @@ import type { LineView } from './line'
 import { loudest } from './meter'
 import { Phones } from './phones'
 import { Strip } from './strip'
+import { safetyAsked, thrownAway } from './safety'
+import type { Safety } from './safety'
 import { VoiceChain } from './voice'
 import type { VoiceSettings } from './voice'
 // Mixing desk in the browser: microphone and two decks mixed into a single stream,
@@ -57,6 +59,8 @@ export interface Table {
   drop(k: Side, i: number): void
   setVol(c: Channel, v: number): void
   setDuck(on: boolean): void
+  readonly safety?: Safety
+  rescue(): void
   level(c: Channel | 'out'): number
   prepare(pads: Pad[]): void
   press(p: Pad): Promise<void>
@@ -616,6 +620,31 @@ export class Mixer implements Table {
     this.players[k].open(track?.src ?? '', track?.length)
   }
 
+  // ---- the key that saves who talks: see safety.ts
+  safety?: Safety
+  /** The last piece that the key throws away, until the server says that it did: the line may be down. */
+  plea = 0
+  /** It was pressed, and the line is down. */
+  get stuck() {
+    return !!this.plea && !(this.wire ? this.wire.view.on : this.ws?.readyState === WebSocket.OPEN)
+  }
+  rescue() {
+    this.plea = (this.wire?.newest ?? 0) + 2
+    this.beg()
+    this.onchange()
+  }
+  private beg() {
+    if (this.plea) this.say({ type: 'rescue', upto: this.plea })
+  }
+  private safer(m: any) {
+    if (m.type === 'rescued') {
+      this.plea = 0
+      thrownAway(m.gone)
+    } else if (m.safety || this.safety) this.safety = m.safety
+    else return
+    this.onchange()
+  }
+
   /** Whether the track interrupted by the live show goes on when it ends. It can change until then. */
   resumes?: boolean
   resume(on: boolean) {
@@ -626,7 +655,8 @@ export class Mixer implements Table {
   async live(url: string, user = '', password = '') {
     if (this.practice) return
     await this.ctx.resume()
-    this.since = this.lost = 0
+    this.since = this.lost = this.plea = 0
+    this.safety = undefined
     this.said = { artist: '', title: this.named }
     this.rate = 256_000
     this.set('connecting')
@@ -653,7 +683,7 @@ export class Mixer implements Table {
     this.onchange()
   }
   private overLine(url: string, user: string, password: string) {
-    const l = new Line(url, { user, password, held: this.held, after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' })
+    const l = new Line(url, { user, password, held: this.held, safety: safetyAsked(), after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' })
     this.wire = l
     let calm = 0
     l.onchange = () => {
@@ -679,6 +709,7 @@ export class Mixer implements Table {
         this.since = Date.now()
       }
       this.tell()
+      this.beg()
     }
     l.onword = (m) => {
       if (this.wire !== l) return
@@ -688,6 +719,7 @@ export class Mixer implements Table {
         this.onchange()
       }
       if (m.type === 'after') this.back(m.back)
+      if (m.type === 'state' || m.type === 'rescued') this.safer(m)
     }
     l.onend = (why) => {
       if (this.wire !== l) return void (l.close(), (this.leaving = 0), this.onchange())
@@ -765,7 +797,7 @@ export class Mixer implements Table {
       this.retry = window.setTimeout(() => this.dial(url, user, password, tries + 1), Math.min(15_000, 500 * 2 ** tries))
       this.set('again')
     }
-    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, again: this.state === 'again', after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', user, password, again: this.state === 'again', safety: safetyAsked(), after: this.resumes === undefined ? '' : this.resumes ? 'resume' : 'next' }))
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.type === 'ready') {
@@ -775,6 +807,7 @@ export class Mixer implements Table {
       if (m.type === 'error') refused = m.message
       if (m.type === 'ended' && !m.again) ended = t('the_live_show_was_closed')
       if (m.type === 'after') this.back(m.back)
+      if (m.type === 'safety' || m.type === 'rescued') this.safer(m)
     }
     ws.onclose = over
   }
@@ -798,6 +831,7 @@ export class Mixer implements Table {
     this.since ||= Date.now()
     this.set('live')
     this.tell()
+    this.beg()
   }
   /** Leaves the connection and what was feeding it. */
   private hang() {

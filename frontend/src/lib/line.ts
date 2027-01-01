@@ -77,7 +77,7 @@ export class Line {
 
   constructor(
     private url: string,
-    private hello: { user: string; password: string; held: number; after?: string },
+    private hello: { user: string; password: string; held: number; after?: string; safety?: number },
     private late?: Show,
   ) {
     this.id = late?.id ?? [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -108,6 +108,10 @@ export class Line {
     quiet(store('pieces', 'readwrite', (s) => s.put({ id: this.id, ...p })))
     this.pump()
     this.count()
+  }
+  /** The number of the last piece. */
+  get newest() {
+    return this.last
   }
   say(m: object) {
     if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(m))
@@ -184,6 +188,7 @@ export class Line {
           break
         case 'state':
           this.arrived(m.have)
+          this.onword(m)
           if (this.view.air !== m.air) {
             this.view = { ...this.view, air: m.air }
             this.onchange()

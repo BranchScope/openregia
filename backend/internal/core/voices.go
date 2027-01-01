@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"openregia/internal/model"
@@ -23,9 +24,19 @@ func (e *Engine) KeepVoices(session uint) {
 	}
 	dirs, _ := filepath.Glob(e.app.Path("tmp", "voices-"+utoa(session)+"-*"))
 	var list []rtc.Voice
+	var moments []byte // what was thrown away before anybody heard it
 	for _, d := range dirs {
 		list = append(list, rtc.Found(d)...)
+		b, _ := os.ReadFile(filepath.Join(d, silenced))
+		moments = append(moments, b...)
 	}
+	list = slices.DeleteFunc(list, func(v rtc.Voice) bool {
+		err := hush(e.app.ctx, v.Path, string(moments))
+		if err != nil {
+			slog.Error("a voice of the show is not kept: what was thrown away is still in it", "station", e.id, "error", err)
+		}
+		return err != nil
+	})
 	var l model.LiveSession
 	if len(list) > 0 && e.app.DB.Preload("Streamer").First(&l, session).Error == nil && time.Since(l.StartedAt) >= 10*time.Second {
 		who := "show"

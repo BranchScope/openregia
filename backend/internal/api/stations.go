@@ -98,6 +98,14 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 		br.CuePoints = ""
 	}
 	br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
+	if br.SafetySeconds = min(br.SafetySeconds, core.MostSafety); !(br.SafetySeconds > 0) {
+		br.SafetySeconds = 0
+	} else {
+		br.SafetySeconds = core.Lateness(st, 0)
+	}
+	if br.SafetyJingle > 0 && c.DB.Where("storage_id = ?", st.MediaStorageID).First(&model.Media{}, br.SafetyJingle).Error != nil {
+		br.SafetyJingle = 0
+	}
 	st.BackMinutes = int(clamp(float64(st.BackMinutes), 0, 60))
 	st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))
 	return nil

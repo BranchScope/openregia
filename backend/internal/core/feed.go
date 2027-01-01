@@ -91,7 +91,8 @@ type incoming struct {
 	group []ingest.Piece // from the last complete picture
 	size  int
 	cam   *video.Camera
-	fresh bool // a recording begins with the next complete picture
+	to    *Seen // where its pictures go
+	fresh bool  // a recording begins with the next complete picture
 	live  bool
 	over  bool
 }
@@ -135,7 +136,8 @@ func (in *incoming) Piece(p ingest.Piece) {
 		in.group, in.size = append(in.group[:0:0], p), len(p.Data)
 		if in.cam == nil {
 			in.cam = in.e.NewCamera(in.again)
-			in.cam.Show(video.Turn{On: true, Bare: in.bare})
+			in.to = in.e.See(in.cam, in.later)
+			in.to.Show(video.Turn{On: true, Bare: in.bare})
 			go in.e.Film(in.cam, nil)
 		}
 		if in.fresh {
@@ -152,17 +154,24 @@ func (in *incoming) Piece(p ingest.Piece) {
 		}
 	}
 	if !in.fresh {
-		in.cam.Write(p.Data)
+		in.to.Write(p.Data)
 	}
+}
+
+// later begins a recording from the next complete picture: those of before have been thrown away.
+func (in *incoming) later() {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	in.group, in.size, in.fresh = nil, 0, true
 }
 
 // begin starts a recording from the last complete picture. With in.mu held.
 func (in *incoming) begin() {
 	in.fresh = false
-	in.cam.Start(float64(in.group[0].At) / 1000)
-	in.cam.Write(in.head)
+	in.to.Start(float64(in.group[0].At) / 1000)
+	in.to.Write(in.head)
 	for _, p := range in.group {
-		in.cam.Write(p.Data)
+		in.to.Write(p.Data)
 	}
 }
 
@@ -187,7 +196,7 @@ func (in *incoming) end() {
 	in.play.Close()
 	in.group = nil
 	if in.cam != nil {
-		go in.e.FilmEnds(in.cam)
+		in.to.End()
 	}
 }
 

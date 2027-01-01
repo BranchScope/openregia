@@ -9,6 +9,7 @@ import { hour, int, listed } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
+import { SafetySettings } from '@/ui/safety'
 import { ByEar } from './ear'
 import { useStationForm } from './settings'
 
@@ -526,6 +527,7 @@ function LiveAndDelay({ f }: { f: Form }) {
             <option value="next">{t('a_new_track_starts')}</option>
           </Select>
         </Field>
+        <SafetySettings seconds={v.safety_seconds} jingle={v.safety_jingle} set={b.set} />
         <Field label={t('who_changes_the_points')} help={t('who_changes_the_points_help')} className="max-w-sm">
           <Select value={v.cue_points ?? ''} onChange={(e) => b.set('cue_points', e.target.value as '' | 'music')}>
             <option value="">{t('whoever_goes_live_in_the_studio')}</option>

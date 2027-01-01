@@ -63,6 +63,33 @@ sudo ufw allow 8000/udp
 
 If the server is behind a router, forward port 8000 UDP as well. If it has an internal address that it cannot recognize by itself, write the public one in the `.env` file as `PUBLIC_IP=`, then run `./openregia.sh restart`.
 
+## The key that saves you
+
+_From version 1.15.0._ The show goes out some seconds late. If somebody says what they should not, press the key: **everything nobody has heard yet is thrown away**, and a jingle or some of your music takes its place. Your voice comes back when it ends.
+
+It is off to begin with. Turn it on for everybody in **Audio > Live shows and delay > Seconds of safety**, from 5 to 20. There you also choose **What plays in place of what is thrown away**. Or each DJ chooses for themselves, in the **Studio**, with **Seconds of safety** before going live. They can ask for more than the station does, not for less.
+
+The key **Throw away what was just said** is:
+
+- in the **Studio**, in the red box, for who goes live from the browser. Who sits beside the host has it too. The `Delete` key of the keyboard does the same, and so does a button of a MIDI controller, if you assign one;
+- in the **Studio** and in the **Overview** of who manages the station, when the DJ uses another program;
+- on the page of the DJs, `your-domain/station/dj`, with **I am live from another program: show me the key**.
+
+Next to the key you read how many seconds can be thrown away at that moment.
+
+**The seconds grow while you talk.** At the beginning the delay is nearly nothing. OpenRegia makes the sound last up to 3% longer, without changing the voices or the notes, until all the seconds are there: about two minutes and three quarters for 5 seconds, five and a half for 10. After the key it is quicker, because what you say while the jingle plays is kept for later. With a jingle as long as the seconds of safety, they are nearly all back at once. To begin with them, go live and press the key before you say anything.
+
+What goes with the sound goes late with it: the titles, the camera, the count of the vocals in the video. What you throw away is not in the streams, not in the live videos, and not in the recordings of the show. In the [voices one by one](#the-voices-one-by-one) there is silence in its place.
+
+**What to know**
+
+- It can only throw away what the gauge says. If it shows 3 seconds, what was said 4 seconds ago is already out.
+- **Guests, phone calls and who sits beside you hear the show without delay**, or they could not talk with you. So they hear what you throw away. Who calls must turn down the radio at home: it is some seconds behind.
+- From another program, what is said in the two seconds after the key is thrown away too, because we do not know how late it arrives. From the browser it is exact.
+- If your line is down when you press it, the order leaves as soon as the line is back. What had already arrived goes out in the meantime.
+- Titles written inside an Ogg sound are not read while the safety is on. The ones sent in the usual way work.
+- The sound is encoded once more, at 320 kbps, before it reaches the station. With 0 seconds nothing changes, not even one instant of delay.
+
 ## Two hosts with the same desk
 
 Two people in two cities can host the same show, with the same decks, jingles, volumes and guests.

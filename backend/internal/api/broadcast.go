@@ -38,6 +38,7 @@ func (s *Server) broadcastRoutes() {
 		}
 		return nil
 	})
+	s.safetyRoutes()
 	s.handle("GET", station+"/overview", "station:view", "overview_on_air_listeners_live_show", overview)
 	s.handle("POST", station+"/checkup", "station:broadcast", "try_everything", checkUp)
 	s.handle("GET", station+"/health", "station:view", "station_checks", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Health()) })
