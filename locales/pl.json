@@ -424,7 +424,7 @@
     "without_an_artist": "Bez wykonawcy",
     "without_a_cover": "Bez okładki",
     "delete_what": "Usunąć {what}?",
-    "the_files_are_deleted": "Pliki zostaną usunięte z biblioteki i ze wszystkich playlist. Tego nie da się cofnąć.",
+    "the_files_are_deleted": "Znikną z biblioteki i ze wszystkich playlist. Dopóki są w koszu, możesz je odzyskać: przyciskiem Cofnij albo z dziennika działań.",
     "upload_tracks": "Prześlij utwory",
     "more_music_actions": "Więcej działań na muzyce",
     "found_found_files_added_new_removed": "Znaleziono plików: {found}; nowych {added}, usuniętych {removed}, zaktualizowanych {updated}",
@@ -556,7 +556,7 @@
     "measured_loudness_lufs": "Zmierzono: {loudness} LUFS",
     "search_by_title_artist_or_album": "Szukaj po tytule, wykonawcy lub albumie",
     "no_tracks_found_sentence": "Nie znaleziono utworów.",
-    "find_doubles": "Szukaj duplikatów po brzmieniu",
+    "find_doubles": "Znajdź duplikaty",
     "doubles_intro": "To samo nagranie więcej niż raz w bibliotece, nawet pod różnymi nazwami. Wybierz kopię, która zostaje: zastąpi pozostałe w playlistach, prośbach i statystykach.",
     "doubles_how": "OpenRegia raz odsłuchuje w tle każdy utwór, a potem mówi, które to to samo nagranie. Nic nie zostanie usunięte, dopóki o tym nie zdecydujesz.",
     "look_for_doubles": "Szukaj duplikatów",
@@ -617,7 +617,15 @@
       "one": "Zostaw wybraną kopię {n} nagrania",
       "few": "Zostaw wybrane kopie {n} nagrań",
       "many": "Zostaw wybrane kopie {n} nagrań"
-    }
+    },
+    "only_the_first_are_shown": "Pierwsze {n} z {total}: wpisz kilka słów, aby znaleźć pozostałe.",
+    "same_title_and_artist": "Ten sam tytuł i wykonawca",
+    "same_title_explained": "Te utwory mają ten sam tytuł i wykonawcę. Mimo to mogą się różnić: wersja koncertowa, remiks. Posłuchaj, zanim któryś usuniesz.",
+    "choose_the_files_on_this_device": "Wybierz pliki z tego urządzenia: tytuł, wykonawca i okładka zostaną z nich odczytane.",
+    "what_you_upload_goes_on_air": "To, co prześlesz, samo trafia na antenę w playliście {name}.",
+    "playlists_of_this_track": "W których playlistach",
+    "lyrics_and_rights": "Tekst i prawa",
+    "label_composer_isrc": "Wytwórnia, kompozytor, ISRC"
   },
   "my_account": {
     "my_profile": "Mój profil",
@@ -733,7 +741,8 @@
     "to_the_day": "Do dnia",
     "play_each_track_only_once_then": "Zagraj każdy utwór tylko raz, potem wróć do rotacji",
     "start_and_end_are_the_same": "Początek i koniec są takie same: playlista zaczyna się o tej porze i gra jeden raz.",
-    "add_a_time_slot": "Dodaj porę"
+    "add_a_time_slot": "Dodaj porę",
+    "only_in_a_period": "Tylko w części roku"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Każdy DJ ma własne dane logowania. Gdy się połączy, zwykły program ustępuje audycji na żywo, a potem sam wraca.",
@@ -908,7 +917,7 @@
     "the_round_starts_again": "Runda zaczyna się od początku",
     "the_tracks_stay_in_your_music": "Utwory zostają w Twojej muzyce. Znika playlista i jej pory w ramówce.",
     "playlist_deleted": "Playlista usunięta",
-    "each_playlist_decides_what_plays": "Każda playlista decyduje, co i kiedy gra. Te w rotacji zmieniają się według wagi; te z ustaloną porą mają pierwszeństwo.",
+    "each_playlist_decides_what_plays": "Każda playlista decyduje, co i kiedy gra. Te grające cały dzień zmieniają się na zmianę; te z własnymi godzinami mają pierwszeństwo.",
     "new_playlist": "Nowa playlista",
     "no_playlists": "Brak playlist",
     "without_an_active_playlist_the_station": "Bez aktywnej playlisty stacja nie wie, co grać. Utwórz ją i dodaj swoje utwory.",
@@ -1014,7 +1023,31 @@
     "can_be_requested": "Można o nią prosić",
     "if_listener_requests_are_turned_on": "Jeśli prośby słuchaczy są włączone.",
     "can_be_listened_to_on_demand": "Można słuchać na życzenie",
-    "if_listening_to_single_tracks": "Jeśli na stronie publicznej włączono słuchanie pojedynczych utworów."
+    "if_listening_to_single_tracks": "Jeśli na stronie publicznej włączono słuchanie pojedynczych utworów.",
+    "plays_all_day": "Cały dzień, na zmianę z innymi",
+    "plays_all_day_help": "Zwykła muzyka stacji.",
+    "plays_at_certain_times": "Tylko w określonych godzinach",
+    "plays_at_certain_times_help": "Na przykład co wieczór od 20 do 22. W tych godzinach zastępuje pozostałe.",
+    "plays_now_and_then": "Co jakiś czas, między utworami",
+    "plays_now_and_then_help": "Na dżingle, wiadomości i sygnał czasu.",
+    "how_often": "Jak często",
+    "how_often_weight": "Jak często jest wybierana: waga {weight}",
+    "share_of_the_tracks": "Około {percent}% utworów pochodzi stąd, pozostałe z: {names}.",
+    "the_only_one_all_day": "Żadna inna playlista nie gra cały dzień: cała muzyka pochodzi stąd.",
+    "the_rest_of_the_time": "Przez resztę czasu grają: {names}.",
+    "nothing_the_rest_of_the_time": "Przez resztę czasu nie ma czego grać: żadna inna playlista nie gra cały dzień. Utwórz ją, inaczej stacja będzie milczeć.",
+    "n_more_playlists": {
+      "one": "jeszcze {n}",
+      "few": "jeszcze {n}",
+      "many": "jeszcze {n}"
+    },
+    "if_two_play_at_the_same_time": "Gdy o tej samej porze gra inna",
+    "they_take_turns_by_weight": "Grają na zmianę: im wyższa waga, tym częściej jest wybierana.",
+    "only_from_a_lineup_or_the_code": "Tylko z układu lub z kodu audio",
+    "turned_off_group": "Wyłączone",
+    "search_a_playlist": "Szukaj playlisty",
+    "no_playlist_plays_all_day": "Żadna playlista nie gra cały dzień: w godzinach bez playlisty nie ma czego grać.",
+    "to_add_many_at_once": "Aby dodać wiele naraz, zaznacz je w <a>Muzyce</a> i naciśnij Playlisty."
   },
   "podcasts": {
     "arts": "Sztuka",
@@ -1308,7 +1341,7 @@
     "download_button_too": "Także przycisk pobierania"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Znikają playlisty, ramówka, DJ-e, historia i statystyki. Tego nie da się cofnąć.",
+    "playlists_schedule_djs_history_and_statistics": "Znikają playlisty, ramówka, DJ-e, historia i statystyki. Dopóki stacja jest w koszu, możesz ją przywrócić przyciskiem Cofnij, ale bez historii i statystyk.",
     "delete_the_station": "Usuń stację",
     "name_deleted": "{name}: usunięto",
     "count_right_now": "{count} w tej chwili.",

@@ -410,7 +410,7 @@
     "without_an_artist": "Sem artista",
     "without_a_cover": "Sem capa",
     "delete_what": "Apagar {what}?",
-    "the_files_are_deleted": "Os arquivos são apagados da biblioteca e removidos de todas as playlists. Não dá para desfazer.",
+    "the_files_are_deleted": "Eles somem da biblioteca e de todas as playlists. Enquanto estiverem na lixeira, você pode recuperá-los: com Desfazer ou pelo Registro de atividades.",
     "upload_tracks": "Enviar faixas",
     "more_music_actions": "Mais ações da música",
     "found_found_files_added_new_removed": "{found} arquivos encontrados: {added} novos, {removed} sumidos, {updated} atualizados",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Medido: {loudness} LUFS",
     "search_by_title_artist_or_album": "Buscar por título, artista ou álbum",
     "no_tracks_found_sentence": "Nenhuma faixa encontrada.",
-    "find_doubles": "Achar os duplicados pelo som",
+    "find_doubles": "Achar duplicados",
     "doubles_intro": "A mesma gravação mais de uma vez na biblioteca, mesmo com nomes diferentes. Escolha a cópia que fica: ela toma o lugar das outras nas playlists, nos pedidos e nas estatísticas.",
     "doubles_how": "O OpenRegia ouve cada faixa uma única vez, em segundo plano, e depois diz quais são a mesma gravação. Nada é apagado enquanto você não mandar.",
     "look_for_doubles": "Procurar duplicados",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "Manter a cópia escolhida de {n} gravação",
       "other": "Manter as cópias escolhidas de {n} gravações"
-    }
+    },
+    "only_the_first_are_shown": "As primeiras {n} de {total}: escreva algumas palavras para achar as outras.",
+    "same_title_and_artist": "Mesmo título e artista",
+    "same_title_explained": "Estas faixas têm o mesmo título e artista. Mesmo assim podem ser diferentes: uma versão ao vivo, um remix. Ouça antes de apagar uma.",
+    "choose_the_files_on_this_device": "Escolha os arquivos neste aparelho: o título, o artista e a capa são lidos deles.",
+    "what_you_upload_goes_on_air": "O que você enviar vai ao ar sozinho, na playlist {name}.",
+    "playlists_of_this_track": "Em quais playlists",
+    "lyrics_and_rights": "Letra e direitos",
+    "label_composer_isrc": "Gravadora, compositor, ISRC"
   },
   "my_account": {
     "my_profile": "Meu perfil",
@@ -707,7 +715,8 @@
     "to_the_day": "Até o dia",
     "play_each_track_only_once_then": "Tocar cada faixa só uma vez e depois voltar à rotação",
     "start_and_end_are_the_same": "O início e o fim são iguais: a playlist começa nessa hora e toca uma vez.",
-    "add_a_time_slot": "Adicionar um horário"
+    "add_a_time_slot": "Adicionar um horário",
+    "only_in_a_period": "Só em um período do ano"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Cada DJ tem os seus próprios dados de acesso. Quando ele se conecta, a programação normal dá lugar ao programa ao vivo e depois volta sozinha.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "A rodada recomeça do início",
     "the_tracks_stay_in_your_music": "As faixas ficam na sua música. A playlist e os horários dela na programação somem.",
     "playlist_deleted": "Playlist apagada",
-    "each_playlist_decides_what_plays": "Cada playlist decide o que toca e quando. As em rotação se alternam conforme o peso; as com horário vêm primeiro.",
+    "each_playlist_decides_what_plays": "Cada playlist decide o que toca e quando. As que tocam o dia todo se revezam; as com horário próprio vêm primeiro.",
     "new_playlist": "Nova playlist",
     "no_playlists": "Nenhuma playlist",
     "without_an_active_playlist_the_station": "Sem uma playlist ativa, a estação não sabe o que tocar. Crie uma e adicione as suas faixas.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Pode ser pedida",
     "if_listener_requests_are_turned_on": "Se os pedidos dos ouvintes estiverem ligados.",
     "can_be_listened_to_on_demand": "Pode ser ouvida quando quiser",
-    "if_listening_to_single_tracks": "Se ouvir faixas avulsas estiver ligado na página pública."
+    "if_listening_to_single_tracks": "Se ouvir faixas avulsas estiver ligado na página pública.",
+    "plays_all_day": "O dia todo, revezando com as outras",
+    "plays_all_day_help": "A música de sempre da estação.",
+    "plays_at_certain_times": "Só em certos horários",
+    "plays_at_certain_times_help": "Por exemplo, toda noite das 20h às 22h. Nesse horário, ela toma o lugar das outras.",
+    "plays_now_and_then": "De vez em quando, entre as faixas",
+    "plays_now_and_then_help": "Para vinhetas, notícias e a hora certa.",
+    "how_often": "De quanto em quanto tempo",
+    "how_often_weight": "Com que frequência é escolhida: peso {weight}",
+    "share_of_the_tracks": "Cerca de {percent}% das faixas vêm daqui, as outras de {names}.",
+    "the_only_one_all_day": "Nenhuma outra playlist toca o dia todo: toda a música vem daqui.",
+    "the_rest_of_the_time": "No resto do tempo tocam: {names}.",
+    "nothing_the_rest_of_the_time": "No resto do tempo não há nada para tocar: nenhuma outra playlist toca o dia todo. Crie uma, ou a estação fica em silêncio.",
+    "n_more_playlists": {
+      "one": "mais {n}",
+      "other": "mais {n}"
+    },
+    "if_two_play_at_the_same_time": "Se outra tocar no mesmo horário",
+    "they_take_turns_by_weight": "Elas se alternam: quanto maior o peso, mais vezes é escolhida.",
+    "only_from_a_lineup_or_the_code": "Só a partir de uma sequência ou do código de áudio",
+    "turned_off_group": "Desligadas",
+    "search_a_playlist": "Buscar uma playlist",
+    "no_playlist_plays_all_day": "Nenhuma playlist toca o dia todo: nos horários sem playlist não há nada para tocar.",
+    "to_add_many_at_once": "Para adicionar várias de uma vez, marque-as em <a>Música</a> e aperte Playlists."
   },
   "podcasts": {
     "arts": "Artes",
@@ -1276,7 +1308,7 @@
     "download_button_too": "O botão de baixar também"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Somem as playlists, a programação, os DJs, o histórico e as estatísticas. Não dá para desfazer.",
+    "playlists_schedule_djs_history_and_statistics": "Somem as playlists, a programação, os DJs, o histórico e as estatísticas. Enquanto estiver na lixeira, você pode recuperá-la com Desfazer, mas sem histórico nem estatísticas.",
     "delete_the_station": "Apagar a estação",
     "name_deleted": "{name} apagada",
     "count_right_now": "{count} agora.",

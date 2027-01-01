@@ -396,7 +396,7 @@
     "without_an_artist": "アーティストなし",
     "without_a_cover": "カバーなし",
     "delete_what": "{what}を削除しますか?",
-    "the_files_are_deleted": "ファイルはライブラリから削除され、すべてのプレイリストから外れます。元に戻せません。",
+    "the_files_are_deleted": "ライブラリとすべてのプレイリストから消えます。ごみ箱にある間は、「元に戻す」または操作の記録から戻せます。",
     "upload_tracks": "曲をアップロード",
     "more_music_actions": "音楽のその他の操作",
     "found_found_files_added_new_removed": "{found}個のファイル: 新規{added}、削除{removed}、更新{updated}",
@@ -518,7 +518,7 @@
     "measured_loudness_lufs": "測定値: {loudness} LUFS",
     "search_by_title_artist_or_album": "タイトル、アーティスト、アルバムで検索",
     "no_tracks_found_sentence": "曲が見つかりません。",
-    "find_doubles": "音からダブりを見つける",
+    "find_doubles": "ダブりを見つける",
     "doubles_intro": "名前が違っていても、同じ録音がライブラリに複数あるものです。残すコピーを選んでください。プレイリスト、リクエスト、統計で、ほかのコピーの代わりになります。",
     "doubles_how": "OpenRegia は裏で全曲を1回ずつ聴いて、どれが同じ録音かを知らせます。指示があるまで何も削除しません。",
     "look_for_doubles": "ダブりを探す",
@@ -567,7 +567,15 @@
     "keep_all_intro": "聴き終わりましたか? このページのすべての録音で、選んだコピーをまとめて残せます。",
     "keep_for_n": {
       "other": "{n}件の録音で選んだコピーを残す"
-    }
+    },
+    "only_the_first_are_shown": "{total}件中、最初の{n}件を表示しています。ほかを探すには、言葉を入力してください。",
+    "same_title_and_artist": "タイトルとアーティストが同じ",
+    "same_title_explained": "これらの曲はタイトルとアーティストが同じです。それでもライブ版やリミックスなど、別のものかもしれません。削除する前に聴いて確かめてください。",
+    "choose_the_files_on_this_device": "この端末のファイルを選んでください。タイトル、アーティスト、カバーはファイルから読み取ります。",
+    "what_you_upload_goes_on_air": "アップロードした曲は、プレイリスト「{name}」で自動的に放送されます。",
+    "playlists_of_this_track": "入っているプレイリスト",
+    "lyrics_and_rights": "歌詞と権利",
+    "label_composer_isrc": "レーベル、作曲者、ISRC"
   },
   "my_account": {
     "my_profile": "マイプロフィール",
@@ -681,7 +689,8 @@
     "to_the_day": "終了日",
     "play_each_track_only_once_then": "各曲を1回だけ流し、ローテーションに戻る",
     "start_and_end_are_the_same": "開始と終了が同じです。その時刻に始まり、1回だけ流れます。",
-    "add_a_time_slot": "時間枠を追加"
+    "add_a_time_slot": "時間枠を追加",
+    "only_in_a_period": "1年のうち特定の期間だけ"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "DJごとに接続情報があります。接続すると通常の番組が生放送に切り替わり、終わると自動で戻ります。",
@@ -850,7 +859,7 @@
     "the_round_starts_again": "一巡を最初から始めます",
     "the_tracks_stay_in_your_music": "曲は音楽に残ります。プレイリストと番組表の時間枠は削除されます。",
     "playlist_deleted": "プレイリストを削除しました",
-    "each_playlist_decides_what_plays": "何をいつ流すかはプレイリストが決めます。ローテーション中のものは重みに応じて交代で流れ、時間枠のあるものが優先されます。",
+    "each_playlist_decides_what_plays": "何をいつ流すかはプレイリストが決めます。終日流れるものは交代で流れ、時間が決まっているものが優先されます。",
     "new_playlist": "新しいプレイリスト",
     "no_playlists": "プレイリストがありません",
     "without_an_active_playlist_the_station": "有効なプレイリストがないと、何を流せばよいか分かりません。作成して曲を追加してください。",
@@ -950,7 +959,29 @@
     "can_be_requested": "リクエスト可能",
     "if_listener_requests_are_turned_on": "リスナーのリクエストがオンの場合。",
     "can_be_listened_to_on_demand": "個別に聴ける",
-    "if_listening_to_single_tracks": "公開ページで曲ごとの試聴がオンの場合。"
+    "if_listening_to_single_tracks": "公開ページで曲ごとの試聴がオンの場合。",
+    "plays_all_day": "終日、ほかと交代で",
+    "plays_all_day_help": "ステーションのふだんの音楽です。",
+    "plays_at_certain_times": "決まった時間だけ",
+    "plays_at_certain_times_help": "たとえば毎晩20時から22時まで。その時間は、ほかのプレイリストの代わりに流れます。",
+    "plays_now_and_then": "ときどき、曲の合間に",
+    "plays_now_and_then_help": "ジングル、ニュース、時報向けです。",
+    "how_often": "頻度",
+    "how_often_weight": "選ばれる頻度: 重み {weight}",
+    "share_of_the_tracks": "曲の約{percent}%がここから流れ、残りは{names}からです。",
+    "the_only_one_all_day": "終日流れるプレイリストはほかにありません。音楽はすべてここから流れます。",
+    "the_rest_of_the_time": "それ以外の時間に流れるもの: {names}。",
+    "nothing_the_rest_of_the_time": "それ以外の時間に流すものがありません。終日流れるプレイリストがないためです。作成しないと、ステーションは無音になります。",
+    "n_more_playlists": {
+      "other": "ほか{n}件"
+    },
+    "if_two_play_at_the_same_time": "ほかと時間が重なる場合",
+    "they_take_turns_by_weight": "交代で流れます。重みが大きいほど、多く選ばれます。",
+    "only_from_a_lineup_or_the_code": "構成または音声コードからのみ",
+    "turned_off_group": "オフ",
+    "search_a_playlist": "プレイリストを検索",
+    "no_playlist_plays_all_day": "終日流れるプレイリストがありません。どのプレイリストの時間でもないときは、流すものがありません。",
+    "to_add_many_at_once": "まとめて追加するには、<a>音楽</a>で曲にチェックを入れて「プレイリスト」を押してください。"
   },
   "podcasts": {
     "arts": "アート",
@@ -1244,7 +1275,7 @@
     "download_button_too": "ダウンロードボタンも"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "プレイリスト、番組表、DJ、履歴、統計が削除されます。元に戻せません。",
+    "playlists_schedule_djs_history_and_statistics": "プレイリスト、番組表、DJ、履歴、統計が削除されます。ごみ箱にある間は「元に戻す」で戻せますが、履歴と統計は戻りません。",
     "delete_the_station": "ステーションを削除",
     "name_deleted": "{name} を削除しました",
     "count_right_now": "現在{count}。",

@@ -424,7 +424,7 @@
     "without_an_artist": "Fără artist",
     "without_a_cover": "Fără copertă",
     "delete_what": "Ștergi {what}?",
-    "the_files_are_deleted": "Fișierele sunt șterse din bibliotecă și scoase din toate playlisturile. Nu se poate anula.",
+    "the_files_are_deleted": "Dispar din bibliotecă și din toate playlisturile. Cât timp sunt în coș le poți recupera: cu Anulează sau din jurnalul de activitate.",
     "upload_tracks": "Încarcă piese",
     "more_music_actions": "Mai multe acțiuni pentru muzică",
     "found_found_files_added_new_removed": "Fișiere găsite: {found}; noi {added}, dispărute {removed}, actualizate {updated}",
@@ -556,7 +556,7 @@
     "measured_loudness_lufs": "Măsurat: {loudness} LUFS",
     "search_by_title_artist_or_album": "Caută după titlu, artist sau album",
     "no_tracks_found_sentence": "Nicio piesă găsită.",
-    "find_doubles": "Găsește duplicatele după sunet",
+    "find_doubles": "Găsește duplicatele",
     "doubles_intro": "Aceeași înregistrare de mai multe ori în bibliotecă, chiar și sub nume diferite. Alege copia care rămâne: ea le ia locul celorlalte în playlisturi, cereri și statistici.",
     "doubles_how": "OpenRegia ascultă fiecare piesă o singură dată, în fundal, apoi îți spune care sunt aceeași înregistrare. Nimic nu se șterge până nu spui tu.",
     "look_for_doubles": "Caută duplicate",
@@ -617,7 +617,15 @@
       "one": "Păstrează copia aleasă pentru {n} înregistrare",
       "few": "Păstrează copiile alese pentru {n} înregistrări",
       "other": "Păstrează copiile alese pentru {n} de înregistrări"
-    }
+    },
+    "only_the_first_are_shown": "Primele {n} din {total}: scrie câteva cuvinte ca să le găsești pe celelalte.",
+    "same_title_and_artist": "Același titlu și artist",
+    "same_title_explained": "Aceste piese au același titlu și artist. Pot fi totuși diferite: o versiune live, un remix. Ascultă înainte să ștergi vreuna.",
+    "choose_the_files_on_this_device": "Alege fișierele de pe acest dispozitiv: titlul, artistul și coperta se citesc din ele.",
+    "what_you_upload_goes_on_air": "Ce încarci intră singur în emisie, în playlistul {name}.",
+    "playlists_of_this_track": "În ce playlisturi",
+    "lyrics_and_rights": "Versuri și drepturi",
+    "label_composer_isrc": "Casă de discuri, compozitor, ISRC"
   },
   "my_account": {
     "my_profile": "Profilul meu",
@@ -733,7 +741,8 @@
     "to_the_day": "Până în ziua",
     "play_each_track_only_once_then": "Difuzează fiecare piesă o singură dată, apoi revino la rotație",
     "start_and_end_are_the_same": "Începutul și sfârșitul sunt la fel: playlistul pornește la acea oră și cântă o singură dată.",
-    "add_a_time_slot": "Adaugă un interval"
+    "add_a_time_slot": "Adaugă un interval",
+    "only_in_a_period": "Doar într-o perioadă din an"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Fiecare DJ are datele lui de conectare. Când se conectează, programul obișnuit face loc emisiunii live, apoi reia singur.",
@@ -908,7 +917,7 @@
     "the_round_starts_again": "Runda reia de la început",
     "the_tracks_stay_in_your_music": "Piesele rămân în muzica ta. Dispar playlistul și intervalele lui din program.",
     "playlist_deleted": "Playlist șters",
-    "each_playlist_decides_what_plays": "Fiecare playlist hotărăște ce și când cântă. Cele din rotație alternează după pondere; cele cu interval au prioritate.",
+    "each_playlist_decides_what_plays": "Fiecare playlist hotărăște ce și când cântă. Cele care cântă toată ziua alternează; cele cu ore proprii au prioritate.",
     "new_playlist": "Playlist nou",
     "no_playlists": "Niciun playlist",
     "without_an_active_playlist_the_station": "Fără un playlist activ stația nu știe ce să difuzeze. Creează unul și adaugă-ți piesele.",
@@ -1014,7 +1023,31 @@
     "can_be_requested": "Poate fi cerut",
     "if_listener_requests_are_turned_on": "Dacă cererile ascultătorilor sunt pornite.",
     "can_be_listened_to_on_demand": "Poate fi ascultat la cerere",
-    "if_listening_to_single_tracks": "Dacă ascultarea pieselor individuale este pornită pe pagina publică."
+    "if_listening_to_single_tracks": "Dacă ascultarea pieselor individuale este pornită pe pagina publică.",
+    "plays_all_day": "Toată ziua, pe rând cu celelalte",
+    "plays_all_day_help": "Muzica obișnuită a stației.",
+    "plays_at_certain_times": "Doar la anumite ore",
+    "plays_at_certain_times_help": "De exemplu, în fiecare seară de la 20 la 22. În acele ore ia locul celorlalte.",
+    "plays_now_and_then": "Din când în când, între piese",
+    "plays_now_and_then_help": "Pentru jingle-uri, știri și semnalul orar.",
+    "how_often": "Cât de des",
+    "how_often_weight": "Cât de des e ales: pondere {weight}",
+    "share_of_the_tracks": "Cam {percent}% din piese vin de aici, restul de la {names}.",
+    "the_only_one_all_day": "Niciun alt playlist nu cântă toată ziua: toată muzica vine de aici.",
+    "the_rest_of_the_time": "În restul timpului cântă: {names}.",
+    "nothing_the_rest_of_the_time": "În restul timpului nu e nimic de difuzat: niciun alt playlist nu cântă toată ziua. Creează unul, altfel stația rămâne în tăcere.",
+    "n_more_playlists": {
+      "one": "încă {n}",
+      "few": "încă {n}",
+      "other": "încă {n}"
+    },
+    "if_two_play_at_the_same_time": "Dacă altul cântă în același timp",
+    "they_take_turns_by_weight": "Alternează: cu cât ponderea e mai mare, cu atât e ales mai des.",
+    "only_from_a_lineup_or_the_code": "Doar dintr-o succesiune sau din codul audio",
+    "turned_off_group": "Oprite",
+    "search_a_playlist": "Caută un playlist",
+    "no_playlist_plays_all_day": "Niciun playlist nu cântă toată ziua: în orele fără playlist nu e nimic de difuzat.",
+    "to_add_many_at_once": "Ca să adaugi mai multe deodată, bifează-le în <a>Muzică</a> și apasă Playlisturi."
   },
   "podcasts": {
     "arts": "Arte",
@@ -1308,7 +1341,7 @@
     "download_button_too": "Și butonul de descărcare"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Dispar playlisturile, programul, DJ-ii, istoricul și statisticile. Nu se poate anula.",
+    "playlists_schedule_djs_history_and_statistics": "Dispar playlisturile, programul, DJ-ii, istoricul și statisticile. Cât timp stația e în coș o poți recupera cu Anulează, dar fără istoric și statistici.",
     "delete_the_station": "Șterge stația",
     "name_deleted": "{name} a fost ștearsă",
     "count_right_now": "{count} chiar acum.",

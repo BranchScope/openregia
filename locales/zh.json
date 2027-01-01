@@ -396,7 +396,7 @@
     "without_an_artist": "没有艺人",
     "without_a_cover": "没有封面",
     "delete_what": "删除 {what}?",
-    "the_files_are_deleted": "文件会从曲库中删除,并从所有播放列表中移除。此操作无法撤销。",
+    "the_files_are_deleted": "它们会从曲库和所有播放列表中消失。在回收站期间可以找回：点击“撤销”，或从操作记录中恢复。",
     "upload_tracks": "上传曲目",
     "more_music_actions": "更多音乐操作",
     "found_found_files_added_new_removed": "找到 {found} 个文件:新增 {added},消失 {removed},更新 {updated}",
@@ -518,10 +518,10 @@
     "measured_loudness_lufs": "测得:{loudness} LUFS",
     "search_by_title_artist_or_album": "按标题、艺人或专辑搜索",
     "no_tracks_found_sentence": "未找到曲目。",
-    "find_doubles": "按声音查找重复录音",
+    "find_doubles": "查找重复曲目",
     "doubles_intro": "同一个录音在曲库中出现多次，名称可能不同。选择要保留的副本：它会在播放列表、点歌和统计中取代其他副本。",
     "doubles_how": "OpenRegia 会在后台把每首曲目听一遍，然后告诉你哪些是同一个录音。在你确认之前不会删除任何内容。",
-    "look_for_doubles": "查找重复录音",
+    "look_for_doubles": "查找重复曲目",
     "listening_to_the_library": "已听 {done} 首，共 {total} 首。",
     "about_time_to_go": "大约还需 {time}。",
     "doubles_in_the_background": "服务器空闲时一次处理一首。你可以关闭此页面：如果服务器重启，会从中断处继续。",
@@ -541,7 +541,7 @@
       "other": "{n} 个录音还有其他副本，占用 {size}"
     },
     "no_doubles": "没有可显示的内容",
-    "nobody_has_looked_yet": "点击“查找重复录音”开始。",
+    "nobody_has_looked_yet": "点击“查找重复曲目”开始。",
     "nothing_set_apart": "你还没有分开任何曲目",
     "suggested": "推荐",
     "was_saved_at": "听起来像 {kbps} kbit/s",
@@ -567,7 +567,15 @@
     "keep_all_intro": "听完了？你可以一次保留本页所有录音的选中副本。",
     "keep_for_n": {
       "other": "保留 {n} 个录音的选中副本"
-    }
+    },
+    "only_the_first_are_shown": "仅显示前 {n} 个，共 {total} 个：输入几个词来查找其他的。",
+    "same_title_and_artist": "标题和艺人相同",
+    "same_title_explained": "这些曲目的标题和艺人相同，但仍可能不一样：现场版、混音版。删除前请先听一听。",
+    "choose_the_files_on_this_device": "选择本设备上的文件：标题、艺人和封面会从文件中读取。",
+    "what_you_upload_goes_on_air": "你上传的内容会在播放列表 {name} 中自动播出。",
+    "playlists_of_this_track": "所在的播放列表",
+    "lyrics_and_rights": "歌词与版权",
+    "label_composer_isrc": "厂牌、作曲、ISRC"
   },
   "my_account": {
     "my_profile": "我的资料",
@@ -681,7 +689,8 @@
     "to_the_day": "截止日",
     "play_each_track_only_once_then": "每首曲目只播一次,然后恢复轮播",
     "start_and_end_are_the_same": "开始与结束时间相同:播放列表到点开始,只播放一遍。",
-    "add_a_time_slot": "添加时段"
+    "add_a_time_slot": "添加时段",
+    "only_in_a_period": "仅在一年中的某段时间"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "每位 DJ 都有自己的登录凭据。连接后,常规节目让位给直播,结束后自动恢复。",
@@ -850,7 +859,7 @@
     "the_round_starts_again": "新一轮从头开始",
     "the_tracks_stay_in_your_music": "曲目会保留在你的音乐中。播放列表及其在节目表中的时段会被删除。",
     "playlist_deleted": "播放列表已删除",
-    "each_playlist_decides_what_plays": "每个播放列表决定播什么、何时播。轮播中的列表按权重轮流播放;设有时段的列表优先。",
+    "each_playlist_decides_what_plays": "每个播放列表决定播什么、何时播。全天播放的列表轮流播放；有固定时间的列表优先。",
     "new_playlist": "新建播放列表",
     "no_playlists": "没有播放列表",
     "without_an_active_playlist_the_station": "没有启用的播放列表,电台就不知道播什么。创建一个并添加你的曲目吧。",
@@ -950,7 +959,29 @@
     "can_be_requested": "可以点播",
     "if_listener_requests_are_turned_on": "前提是已开启听众点歌。",
     "can_be_listened_to_on_demand": "可以随时单独收听",
-    "if_listening_to_single_tracks": "前提是公开页面已开启单曲收听。"
+    "if_listening_to_single_tracks": "前提是公开页面已开启单曲收听。",
+    "plays_all_day": "全天播放，与其他列表轮流",
+    "plays_all_day_help": "电台的日常音乐。",
+    "plays_at_certain_times": "仅在特定时间",
+    "plays_at_certain_times_help": "例如每晚 20 点到 22 点。在这些时段，它会取代其他列表。",
+    "plays_now_and_then": "不时穿插在曲目之间",
+    "plays_now_and_then_help": "适用于片花、新闻和整点报时。",
+    "how_often": "频率",
+    "how_often_weight": "被选中的频率：权重 {weight}",
+    "share_of_the_tracks": "约 {percent}% 的曲目来自这里，其余来自 {names}。",
+    "the_only_one_all_day": "没有其他全天播放的列表：所有音乐都来自这里。",
+    "the_rest_of_the_time": "其余时间播放：{names}。",
+    "nothing_the_rest_of_the_time": "其余时间没有可播放的内容：没有全天播放的列表。请创建一个，否则电台会没有声音。",
+    "n_more_playlists": {
+      "other": "另外 {n} 个"
+    },
+    "if_two_play_at_the_same_time": "如果与其他列表同时段",
+    "they_take_turns_by_weight": "它们轮流播放：权重越高，被选中得越频繁。",
+    "only_from_a_lineup_or_the_code": "仅由编排或音频代码调用",
+    "turned_off_group": "已关闭",
+    "search_a_playlist": "搜索播放列表",
+    "no_playlist_plays_all_day": "没有全天播放的列表：在没有列表安排的时段，没有可播放的内容。",
+    "to_add_many_at_once": "要一次添加多首，请在<a>音乐</a>中勾选它们，然后点击“播放列表”。"
   },
   "podcasts": {
     "arts": "艺术",
@@ -1244,7 +1275,7 @@
     "download_button_too": "同时显示下载按钮"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "播放列表、节目表、DJ、播放记录和统计都会被删除。此操作无法撤销。",
+    "playlists_schedule_djs_history_and_statistics": "播放列表、节目表、DJ、播放记录和统计都会消失。电台在回收站期间可以用“撤销”找回，但不含播放记录和统计。",
     "delete_the_station": "删除电台",
     "name_deleted": "{name} 已删除",
     "count_right_now": "目前{count}。",

@@ -410,7 +410,7 @@
     "without_an_artist": "Sanatçısı yok",
     "without_a_cover": "Kapağı yok",
     "delete_what": "{what} silinsin mi?",
-    "the_files_are_deleted": "Dosyalar arşivden silinir ve tüm çalma listelerinden çıkarılır. Bu geri alınamaz.",
+    "the_files_are_deleted": "Arşivden ve tüm çalma listelerinden kaldırılır. Çöp kutusunda oldukları sürece geri alabilirsin: Geri al ile ya da etkinlik günlüğünden.",
     "upload_tracks": "Parça yükle",
     "more_music_actions": "Diğer müzik işlemleri",
     "found_found_files_added_new_removed": "{found} dosya bulundu: {added} yeni, {removed} silinmiş, {updated} güncellenmiş",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Ölçülen: {loudness} LUFS",
     "search_by_title_artist_or_album": "Başlık, sanatçı ya da albüm ara",
     "no_tracks_found_sentence": "Parça bulunamadı.",
-    "find_doubles": "Çiftleri seslerinden bul",
+    "find_doubles": "Kopyaları bul",
     "doubles_intro": "Aynı kaydın arşivde birden fazla kez, farklı adlarla bile bulunması. Kalacak kopyayı seç: çalma listelerinde, isteklerde ve istatistiklerde diğerlerinin yerini alır.",
     "doubles_how": "OpenRegia her parçayı arka planda bir kez dinler, sonra hangilerinin aynı kayıt olduğunu söyler. Sen söylemeden hiçbir şey silinmez.",
     "look_for_doubles": "Çiftleri ara",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "{n} kaydın seçili kopyasını tut",
       "other": "{n} kaydın seçili kopyalarını tut"
-    }
+    },
+    "only_the_first_are_shown": "{total} parçanın ilk {n} tanesi: diğerlerini bulmak için birkaç kelime yaz.",
+    "same_title_and_artist": "Aynı başlık ve sanatçı",
+    "same_title_explained": "Bu parçaların başlığı ve sanatçısı aynı. Yine de farklı olabilirler: canlı bir kayıt, bir remiks. Birini silmeden önce dinle.",
+    "choose_the_files_on_this_device": "Bu cihazdaki dosyaları seç: başlık, sanatçı ve kapak dosyalardan okunur.",
+    "what_you_upload_goes_on_air": "Yüklediklerin {name} çalma listesinde kendiliğinden yayına girer.",
+    "playlists_of_this_track": "Hangi çalma listelerinde",
+    "lyrics_and_rights": "Şarkı sözleri ve haklar",
+    "label_composer_isrc": "Plak şirketi, besteci, ISRC"
   },
   "my_account": {
     "my_profile": "Profilim",
@@ -707,7 +715,8 @@
     "to_the_day": "Son gün",
     "play_each_track_only_once_then": "Her parçayı bir kez çal, sonra dönüşüme dön",
     "start_and_end_are_the_same": "Başlangıç ve bitiş aynı: liste o saatte başlar ve bir kez çalınır.",
-    "add_a_time_slot": "Zaman dilimi ekle"
+    "add_a_time_slot": "Zaman dilimi ekle",
+    "only_in_a_period": "Yalnızca yılın bir döneminde"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Her DJ'in kendi giriş bilgileri vardır. Bağlandığında normal program yerini canlı yayına bırakır, sonra kendiliğinden devam eder.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "Tur baştan başlıyor",
     "the_tracks_stay_in_your_music": "Parçalar müziklerinde kalır. Liste ve yayın akışındaki dilimleri silinir.",
     "playlist_deleted": "Çalma listesi silindi",
-    "each_playlist_decides_what_plays": "Neyin ne zaman çalacağına çalma listeleri karar verir. Dönüşümdekiler ağırlıklarına göre sırayla çalar; zaman dilimi olanlar önce gelir.",
+    "each_playlist_decides_what_plays": "Neyin ne zaman çalacağına çalma listeleri karar verir. Tüm gün çalanlar sırayla çalar; kendi saatleri olanlar önce gelir.",
     "new_playlist": "Yeni çalma listesi",
     "no_playlists": "Çalma listesi yok",
     "without_an_active_playlist_the_station": "Etkin bir liste yoksa istasyon ne çalacağını bilemez. Bir tane oluştur ve parçalarını ekle.",
@@ -982,7 +991,30 @@
     "can_be_requested": "İstenebilir",
     "if_listener_requests_are_turned_on": "Dinleyici istekleri açıksa.",
     "can_be_listened_to_on_demand": "İstendiğinde dinlenebilir",
-    "if_listening_to_single_tracks": "Herkese açık sayfada tek parça dinleme açıksa."
+    "if_listening_to_single_tracks": "Herkese açık sayfada tek parça dinleme açıksa.",
+    "plays_all_day": "Tüm gün, diğerleriyle sırayla",
+    "plays_all_day_help": "İstasyonun olağan müziği.",
+    "plays_at_certain_times": "Yalnızca belirli saatlerde",
+    "plays_at_certain_times_help": "Örneğin her akşam 20'den 22'ye. Bu saatlerde diğerlerinin yerini alır.",
+    "plays_now_and_then": "Ara sıra, parçaların arasında",
+    "plays_now_and_then_help": "Jingle'lar, haberler ve saat sinyali için.",
+    "how_often": "Ne sıklıkla",
+    "how_often_weight": "Ne sıklıkla seçildiği: ağırlık {weight}",
+    "share_of_the_tracks": "Parçaların yaklaşık %{percent} kadarı buradan, kalanı şuralardan gelir: {names}.",
+    "the_only_one_all_day": "Tüm gün çalan başka çalma listesi yok: müziğin tamamı buradan geliyor.",
+    "the_rest_of_the_time": "Kalan zamanda çalanlar: {names}.",
+    "nothing_the_rest_of_the_time": "Kalan zamanda çalacak bir şey yok: tüm gün çalan başka çalma listesi yok. Bir tane oluştur, yoksa istasyon sessiz kalır.",
+    "n_more_playlists": {
+      "one": "{n} tane daha",
+      "other": "{n} tane daha"
+    },
+    "if_two_play_at_the_same_time": "Aynı saatte başka bir liste çalıyorsa",
+    "they_take_turns_by_weight": "Sırayla çalarlar: ağırlık ne kadar yüksekse o kadar sık seçilir.",
+    "only_from_a_lineup_or_the_code": "Yalnızca bir dizilimden ya da ses kodundan",
+    "turned_off_group": "Kapalı",
+    "search_a_playlist": "Çalma listesi ara",
+    "no_playlist_plays_all_day": "Tüm gün çalan çalma listesi yok: listesi olmayan saatlerde çalacak bir şey yok.",
+    "to_add_many_at_once": "Birçoğunu birden eklemek için <a>Müzik</a> bölümünde işaretle ve Çalma listeleri'ne bas."
   },
   "podcasts": {
     "arts": "Sanat",
@@ -1276,7 +1308,7 @@
     "download_button_too": "İndirme düğmesi de"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Çalma listeleri, yayın akışı, DJ'ler, geçmiş ve istatistikler silinir. Bu geri alınamaz.",
+    "playlists_schedule_djs_history_and_statistics": "Çalma listeleri, yayın akışı, DJ'ler, geçmiş ve istatistikler silinir. İstasyon çöp kutusundayken Geri al ile geri getirebilirsin, ama geçmiş ve istatistikler olmadan.",
     "delete_the_station": "İstasyonu sil",
     "name_deleted": "{name} silindi",
     "count_right_now": "Şu anda {count}.",

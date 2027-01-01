@@ -2,6 +2,19 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.10
+
+**Music and playlists in everyday words**
+
+- 🗓️ A playlist now asks when it plays like this: all day in turn with the others, only at certain times, or now and then between the tracks. Before there were "rotation", "weight" and "time slots". It also says how many of the tracks come from it
+- 📂 The list of the **Playlists** is in the same groups, with a search when they are many. An empty playlist offers what fills it: tracks, files or a folder
+- 🎼 An empty library has the button to upload right there, and says in which playlist the tracks go
+- 👯 "Doubles" and "Duplicates" are one page, **Music > Duplicates**, with what to compare at the top: the same recording, or the same title
+- 🏷️ The menu of a track also says which playlists it is in. Lyrics, label and the codes for the rights are folded
+- 🗑️ Deleting a track no longer says that it can't be undone: it can, from the bin
+
+Your playlists play as before: only the words changed.
+
 ## 1.11.9
 
 **The panel keeps your place**

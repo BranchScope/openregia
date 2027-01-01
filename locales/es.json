@@ -410,7 +410,7 @@
     "without_an_artist": "Sin artista",
     "without_a_cover": "Sin portada",
     "delete_what": "¿Eliminar {what}?",
-    "the_files_are_deleted": "Los archivos se eliminan de la biblioteca y se quitan de todas las playlists. No se puede deshacer.",
+    "the_files_are_deleted": "Desaparecen de la biblioteca y de todas las playlists. Mientras estén en la papelera puedes recuperarlos: con Deshacer o desde el Registro de actividad.",
     "upload_tracks": "Subir canciones",
     "more_music_actions": "Más acciones de música",
     "found_found_files_added_new_removed": "{found} archivos encontrados: {added} nuevos, {removed} desaparecidos, {updated} actualizados",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Medido: {loudness} LUFS",
     "search_by_title_artist_or_album": "Buscar por título, artista o álbum",
     "no_tracks_found_sentence": "No se han encontrado canciones.",
-    "find_doubles": "Buscar duplicados por el sonido",
+    "find_doubles": "Buscar duplicados",
     "doubles_intro": "La misma grabación repetida en la biblioteca, aunque tenga nombres distintos. Elige la copia que se queda: ocupa el lugar de las otras en playlists, peticiones y estadísticas.",
     "doubles_how": "OpenRegia escucha cada canción una sola vez, en segundo plano, y luego te dice cuáles son la misma grabación. No se elimina nada hasta que lo digas.",
     "look_for_doubles": "Buscar duplicados",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "Conservar la copia elegida de {n} grabación",
       "other": "Conservar las copias elegidas de {n} grabaciones"
-    }
+    },
+    "only_the_first_are_shown": "Las primeras {n} de {total}: escribe unas palabras para encontrar las demás.",
+    "same_title_and_artist": "Mismo título y artista",
+    "same_title_explained": "Estas canciones tienen el mismo título y artista. Aun así pueden ser distintas: una versión en vivo, un remix. Escúchalas antes de eliminar una.",
+    "choose_the_files_on_this_device": "Elige los archivos de este dispositivo: el título, el artista y la portada se leen de ahí.",
+    "what_you_upload_goes_on_air": "Lo que subes sale al aire solo, en la playlist {name}.",
+    "playlists_of_this_track": "En qué playlists",
+    "lyrics_and_rights": "Letra y derechos",
+    "label_composer_isrc": "Sello, compositor, ISRC"
   },
   "my_account": {
     "my_profile": "Mi perfil",
@@ -707,7 +715,8 @@
     "to_the_day": "Hasta el día",
     "play_each_track_only_once_then": "Reproducir cada canción una sola vez y volver a la rotación",
     "start_and_end_are_the_same": "El inicio y el fin son iguales: la playlist empieza a esa hora y suena una vez.",
-    "add_a_time_slot": "Añadir una franja horaria"
+    "add_a_time_slot": "Añadir una franja horaria",
+    "only_in_a_period": "Solo en una época del año"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Cada DJ tiene sus propias credenciales. Cuando se conecta, la programación normal deja paso al vivo y luego se reanuda sola.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "La vuelta empieza de nuevo desde el principio",
     "the_tracks_stay_in_your_music": "Las canciones se quedan en tu música. Desaparecen la playlist y sus franjas horarias en la programación.",
     "playlist_deleted": "Playlist eliminada",
-    "each_playlist_decides_what_plays": "Cada playlist decide qué suena y cuándo. Las que están en rotación se turnan según su peso; las que tienen franja horaria van primero.",
+    "each_playlist_decides_what_plays": "Cada playlist decide qué suena y cuándo. Las que suenan todo el día se turnan; las que tienen horario propio van primero.",
     "new_playlist": "Nueva playlist",
     "no_playlists": "No hay playlists",
     "without_an_active_playlist_the_station": "Sin una playlist activa la emisora no sabe qué emitir. Crea una y añade tus canciones.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Se puede pedir",
     "if_listener_requests_are_turned_on": "Si las peticiones de los oyentes están activadas.",
     "can_be_listened_to_on_demand": "Se puede escuchar a la carta",
-    "if_listening_to_single_tracks": "Si la escucha de canciones sueltas está activada en la página pública."
+    "if_listening_to_single_tracks": "Si la escucha de canciones sueltas está activada en la página pública.",
+    "plays_all_day": "Todo el día, por turnos con las demás",
+    "plays_all_day_help": "La música habitual de la emisora.",
+    "plays_at_certain_times": "Solo a ciertas horas",
+    "plays_at_certain_times_help": "Por ejemplo, cada noche de 20 a 22. En esas horas ocupa el lugar de las demás.",
+    "plays_now_and_then": "De vez en cuando, entre canciones",
+    "plays_now_and_then_help": "Para jingles, noticias y la señal horaria.",
+    "how_often": "Cada cuánto",
+    "how_often_weight": "Con qué frecuencia se elige: peso {weight}",
+    "share_of_the_tracks": "Cerca del {percent}% de las canciones salen de aquí; las demás, de {names}.",
+    "the_only_one_all_day": "Ninguna otra playlist suena todo el día: toda la música sale de aquí.",
+    "the_rest_of_the_time": "El resto del tiempo suenan: {names}.",
+    "nothing_the_rest_of_the_time": "El resto del tiempo no hay nada que emitir: ninguna otra playlist suena todo el día. Crea una o la emisora quedará en silencio.",
+    "n_more_playlists": {
+      "one": "{n} más",
+      "other": "{n} más"
+    },
+    "if_two_play_at_the_same_time": "Si otra suena al mismo tiempo",
+    "they_take_turns_by_weight": "Se turnan: cuanto más alto el peso, más veces se elige.",
+    "only_from_a_lineup_or_the_code": "Solo desde una secuencia o desde el código de audio",
+    "turned_off_group": "Desactivadas",
+    "search_a_playlist": "Buscar una playlist",
+    "no_playlist_plays_all_day": "Ninguna playlist suena todo el día: en las horas sin una playlist no hay nada que emitir.",
+    "to_add_many_at_once": "Para añadir muchas a la vez, márcalas en <a>Música</a> y pulsa Playlists."
   },
   "podcasts": {
     "arts": "Arte",
@@ -1276,7 +1308,7 @@
     "download_button_too": "También el botón de descargar"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Desaparecen playlists, programación, DJ, historial y estadísticas. No se puede deshacer.",
+    "playlists_schedule_djs_history_and_statistics": "Desaparecen playlists, programación, DJ, historial y estadísticas. Mientras esté en la papelera puedes recuperarla con Deshacer, pero sin historial ni estadísticas.",
     "delete_the_station": "Eliminar la emisora",
     "name_deleted": "{name} eliminada",
     "count_right_now": "{count} ahora mismo.",

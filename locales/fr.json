@@ -410,7 +410,7 @@
     "without_an_artist": "Sans artiste",
     "without_a_cover": "Sans pochette",
     "delete_what": "Supprimer {what} ?",
-    "the_files_are_deleted": "Les fichiers sont supprimés de la bibliothèque et retirés de toutes les playlists. C'est irréversible.",
+    "the_files_are_deleted": "Ils disparaissent de la bibliothèque et de toutes les playlists. Tant qu'ils sont dans la corbeille, vous pouvez les reprendre : avec Annuler ou depuis le Journal d'activité.",
     "upload_tracks": "Envoyer des titres",
     "more_music_actions": "Autres actions sur la musique",
     "found_found_files_added_new_removed": "{found} fichiers trouvés : {added} nouveaux, {removed} disparus, {updated} mis à jour",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Mesuré : {loudness} LUFS",
     "search_by_title_artist_or_album": "Rechercher par titre, artiste ou album",
     "no_tracks_found_sentence": "Aucun titre trouvé.",
-    "find_doubles": "Trouver les doublons à l'oreille",
+    "find_doubles": "Trouver les doublons",
     "doubles_intro": "Le même enregistrement présent plusieurs fois dans la bibliothèque, même sous des noms différents. Choisissez la copie qui reste : elle prend la place des autres dans les playlists, les demandes et les statistiques.",
     "doubles_how": "OpenRegia écoute chaque titre une seule fois, en arrière-plan, puis vous dit lesquels sont le même enregistrement. Rien n'est supprimé tant que vous ne le dites pas.",
     "look_for_doubles": "Chercher les doublons",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "Garder la copie choisie de {n} enregistrement",
       "other": "Garder les copies choisies de {n} enregistrements"
-    }
+    },
+    "only_the_first_are_shown": "Les {n} premiers sur {total} : tapez quelques mots pour trouver les autres.",
+    "same_title_and_artist": "Même titre et même artiste",
+    "same_title_explained": "Ces titres ont le même nom et le même artiste. Ils peuvent quand même être différents : une version live, un remix. Écoutez avant d'en supprimer un.",
+    "choose_the_files_on_this_device": "Choisissez les fichiers sur cet appareil : le titre, l'artiste et la pochette y sont lus.",
+    "what_you_upload_goes_on_air": "Ce que vous envoyez passe à l'antenne tout seul, dans la playlist {name}.",
+    "playlists_of_this_track": "Dans quelles playlists",
+    "lyrics_and_rights": "Paroles et droits",
+    "label_composer_isrc": "Label, compositeur, ISRC"
   },
   "my_account": {
     "my_profile": "Mon profil",
@@ -707,7 +715,8 @@
     "to_the_day": "Jusqu'au",
     "play_each_track_only_once_then": "Jouer chaque titre une seule fois, puis revenir à la rotation",
     "start_and_end_are_the_same": "Le début et la fin sont identiques : la playlist démarre à cette heure et passe une seule fois.",
-    "add_a_time_slot": "Ajouter un créneau"
+    "add_a_time_slot": "Ajouter un créneau",
+    "only_in_a_period": "Seulement à une période de l'année"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Chaque DJ a ses propres identifiants. Quand il se connecte, la programmation laisse la place au direct, puis reprend toute seule.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "Le tour recommence depuis le début",
     "the_tracks_stay_in_your_music": "Les titres restent dans votre musique. La playlist et ses créneaux dans la grille disparaissent.",
     "playlist_deleted": "Playlist supprimée",
-    "each_playlist_decides_what_plays": "Chaque playlist décide ce qui passe et quand. Celles en rotation alternent selon leur poids ; celles avec un créneau passent avant.",
+    "each_playlist_decides_what_plays": "Chaque playlist décide ce qui passe et quand. Celles qui jouent toute la journée alternent ; celles qui ont leurs heures passent avant.",
     "new_playlist": "Nouvelle playlist",
     "no_playlists": "Aucune playlist",
     "without_an_active_playlist_the_station": "Sans playlist active, la station ne sait pas quoi jouer. Créez-en une et ajoutez vos titres.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Peut être demandée",
     "if_listener_requests_are_turned_on": "Si les demandes des auditeurs sont activées.",
     "can_be_listened_to_on_demand": "Peut être écoutée à la demande",
-    "if_listening_to_single_tracks": "Si l'écoute des titres un par un est activée sur la page publique."
+    "if_listening_to_single_tracks": "Si l'écoute des titres un par un est activée sur la page publique.",
+    "plays_all_day": "Toute la journée, en alternance avec les autres",
+    "plays_all_day_help": "La musique habituelle de la station.",
+    "plays_at_certain_times": "Seulement à certaines heures",
+    "plays_at_certain_times_help": "Par exemple chaque soir de 20 h à 22 h. À ces heures, elle prend la place des autres.",
+    "plays_now_and_then": "De temps en temps, entre les titres",
+    "plays_now_and_then_help": "Pour les jingles, les informations et le signal horaire.",
+    "how_often": "À quelle fréquence",
+    "how_often_weight": "Fréquence à laquelle elle est choisie : poids {weight}",
+    "share_of_the_tracks": "Environ {percent}% des titres viennent d'ici, les autres de {names}.",
+    "the_only_one_all_day": "Aucune autre playlist ne joue toute la journée : toute la musique vient d'ici.",
+    "the_rest_of_the_time": "Le reste du temps passent : {names}.",
+    "nothing_the_rest_of_the_time": "Le reste du temps, il n'y a rien à jouer : aucune autre playlist ne joue toute la journée. Créez-en une, sinon la station reste silencieuse.",
+    "n_more_playlists": {
+      "one": "{n} autre",
+      "other": "{n} autres"
+    },
+    "if_two_play_at_the_same_time": "Si une autre joue en même temps",
+    "they_take_turns_by_weight": "Elles alternent : plus le poids est élevé, plus elle est choisie.",
+    "only_from_a_lineup_or_the_code": "Seulement depuis une séquence ou le code audio",
+    "turned_off_group": "Désactivées",
+    "search_a_playlist": "Chercher une playlist",
+    "no_playlist_plays_all_day": "Aucune playlist ne joue toute la journée : aux heures sans playlist, il n'y a rien à jouer.",
+    "to_add_many_at_once": "Pour en ajouter beaucoup d'un coup, cochez-les dans <a>Musique</a> et appuyez sur Playlists."
   },
   "podcasts": {
     "arts": "Arts",
@@ -1276,7 +1308,7 @@
     "download_button_too": "Le bouton de téléchargement aussi"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Les playlists, la grille, les DJ, l'historique et les statistiques disparaissent. C'est irréversible.",
+    "playlists_schedule_djs_history_and_statistics": "Les playlists, la grille, les DJ, l'historique et les statistiques disparaissent. Tant qu'elle est dans la corbeille, vous pouvez la reprendre avec Annuler, mais sans l'historique ni les statistiques.",
     "delete_the_station": "Supprimer la station",
     "name_deleted": "{name} supprimée",
     "count_right_now": "{count} en ce moment.",

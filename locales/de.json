@@ -410,7 +410,7 @@
     "without_an_artist": "Ohne Künstler",
     "without_a_cover": "Ohne Cover",
     "delete_what": "{what} löschen?",
-    "the_files_are_deleted": "Die Dateien werden aus der Mediathek gelöscht und aus allen Playlists entfernt. Das lässt sich nicht rückgängig machen.",
+    "the_files_are_deleted": "Sie verschwinden aus der Mediathek und aus allen Playlists. Solange sie im Papierkorb sind, kannst du sie zurückholen: mit Rückgängig oder über das Aktivitätsprotokoll.",
     "upload_tracks": "Titel hochladen",
     "more_music_actions": "Weitere Aktionen für die Musik",
     "found_found_files_added_new_removed": "{found} Dateien gefunden: {added} neu, {removed} weg, {updated} aktualisiert",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Gemessen: {loudness} LUFS",
     "search_by_title_artist_or_album": "Nach Titel, Künstler oder Album suchen",
     "no_tracks_found_sentence": "Keine Titel gefunden.",
-    "find_doubles": "Dubletten am Klang erkennen",
+    "find_doubles": "Dubletten finden",
     "doubles_intro": "Dieselbe Aufnahme mehrmals in der Mediathek, auch unter verschiedenen Namen. Wähle die Kopie, die bleibt: Sie ersetzt die anderen in Playlists, Wünschen und Statistik.",
     "doubles_how": "OpenRegia hört sich jeden Titel einmal im Hintergrund an und sagt dir dann, welche dieselbe Aufnahme sind. Nichts wird gelöscht, bevor du es sagst.",
     "look_for_doubles": "Dubletten suchen",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "Ausgewählte Kopie von {n} Aufnahme behalten",
       "other": "Ausgewählte Kopien von {n} Aufnahmen behalten"
-    }
+    },
+    "only_the_first_are_shown": "Die ersten {n} von {total}: Gib ein paar Wörter ein, um die anderen zu finden.",
+    "same_title_and_artist": "Gleicher Titel und Interpret",
+    "same_title_explained": "Diese Titel haben denselben Namen und Interpreten. Sie können trotzdem verschieden sein: eine Liveversion, ein Remix. Hör sie an, bevor du einen löschst.",
+    "choose_the_files_on_this_device": "Wähle die Dateien auf diesem Gerät: Titel, Interpret und Cover werden daraus gelesen.",
+    "what_you_upload_goes_on_air": "Was du hochlädst, läuft von selbst auf Sendung, in der Playlist {name}.",
+    "playlists_of_this_track": "In welchen Playlists",
+    "lyrics_and_rights": "Liedtext und Rechte",
+    "label_composer_isrc": "Label, Komponist, ISRC"
   },
   "my_account": {
     "my_profile": "Mein Profil",
@@ -707,7 +715,8 @@
     "to_the_day": "Bis zum Tag",
     "play_each_track_only_once_then": "Jeden Titel nur einmal spielen, dann zurück zur Rotation",
     "start_and_end_are_the_same": "Anfang und Ende sind gleich: Die Playlist startet zu dieser Zeit und läuft einmal.",
-    "add_a_time_slot": "Sendezeit hinzufügen"
+    "add_a_time_slot": "Sendezeit hinzufügen",
+    "only_in_a_period": "Nur in einer Zeit des Jahres"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Jeder DJ hat eigene Zugangsdaten. Wenn er sich verbindet, macht das normale Programm der Livesendung Platz und läuft danach von selbst weiter.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "Die Runde beginnt wieder von vorn",
     "the_tracks_stay_in_your_music": "Die Titel bleiben in deiner Musik. Die Playlist und ihre Sendezeiten verschwinden.",
     "playlist_deleted": "Playlist gelöscht",
-    "each_playlist_decides_what_plays": "Jede Playlist entscheidet, was wann läuft. Die in Rotation wechseln sich nach ihrem Gewicht ab; die mit Sendezeit gehen vor.",
+    "each_playlist_decides_what_plays": "Jede Playlist entscheidet, was wann läuft. Die ganztägigen wechseln sich ab; die mit eigenen Zeiten gehen vor.",
     "new_playlist": "Neue Playlist",
     "no_playlists": "Keine Playlists",
     "without_an_active_playlist_the_station": "Ohne aktive Playlist weiß der Sender nicht, was er spielen soll. Leg eine an und füge deine Titel hinzu.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Kann gewünscht werden",
     "if_listener_requests_are_turned_on": "Wenn Hörerwünsche eingeschaltet sind.",
     "can_be_listened_to_on_demand": "Kann einzeln angehört werden",
-    "if_listening_to_single_tracks": "Wenn das Anhören einzelner Titel auf der öffentlichen Seite eingeschaltet ist."
+    "if_listening_to_single_tracks": "Wenn das Anhören einzelner Titel auf der öffentlichen Seite eingeschaltet ist.",
+    "plays_all_day": "Den ganzen Tag, im Wechsel mit den anderen",
+    "plays_all_day_help": "Die normale Musik des Senders.",
+    "plays_at_certain_times": "Nur zu bestimmten Zeiten",
+    "plays_at_certain_times_help": "Zum Beispiel jeden Abend von 20 bis 22 Uhr. In diesen Stunden ersetzt sie die anderen.",
+    "plays_now_and_then": "Ab und zu, zwischen den Titeln",
+    "plays_now_and_then_help": "Für Jingles, Nachrichten und die Zeitansage.",
+    "how_often": "Wie oft",
+    "how_often_weight": "Wie oft sie gewählt wird: Gewicht {weight}",
+    "share_of_the_tracks": "Etwa {percent}% der Titel kommen von hier, die anderen aus {names}.",
+    "the_only_one_all_day": "Keine andere Playlist läuft den ganzen Tag: Die ganze Musik kommt von hier.",
+    "the_rest_of_the_time": "In der übrigen Zeit laufen: {names}.",
+    "nothing_the_rest_of_the_time": "In der übrigen Zeit gibt es nichts zu spielen: Keine andere Playlist läuft den ganzen Tag. Lege eine an, sonst bleibt der Sender stumm.",
+    "n_more_playlists": {
+      "one": "{n} weitere",
+      "other": "{n} weitere"
+    },
+    "if_two_play_at_the_same_time": "Wenn eine andere zur selben Zeit läuft",
+    "they_take_turns_by_weight": "Sie wechseln sich ab: Je höher das Gewicht, desto öfter wird sie gewählt.",
+    "only_from_a_lineup_or_the_code": "Nur aus einem Ablaufplan oder aus dem Audiocode",
+    "turned_off_group": "Ausgeschaltet",
+    "search_a_playlist": "Playlist suchen",
+    "no_playlist_plays_all_day": "Keine Playlist läuft den ganzen Tag: Wenn keine eine eigene Zeit hat, gibt es nichts zu spielen.",
+    "to_add_many_at_once": "Um viele auf einmal hinzuzufügen, hake sie in <a>Musik</a> an und drücke auf Playlists."
   },
   "podcasts": {
     "arts": "Kunst",
@@ -1276,7 +1308,7 @@
     "download_button_too": "Auch der Knopf zum Herunterladen"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Playlists, Sendeplan, DJs, Verlauf und Statistik verschwinden. Das lässt sich nicht rückgängig machen.",
+    "playlists_schedule_djs_history_and_statistics": "Playlists, Sendeplan, DJs, Verlauf und Statistik verschwinden. Solange der Sender im Papierkorb ist, holst du ihn mit Rückgängig zurück, aber ohne Verlauf und Statistik.",
     "delete_the_station": "Sender löschen",
     "name_deleted": "{name} gelöscht",
     "count_right_now": "{count} gerade.",

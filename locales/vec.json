@@ -410,7 +410,7 @@
     "without_an_artist": "Sensa artista",
     "without_a_cover": "Sensa copertina",
     "delete_what": "Vuto scancelar {what}?",
-    "the_files_are_deleted": "I file i vien scancelài da la libraria e cavài da tute le playlist. No se pol tornar indrìo.",
+    "the_files_are_deleted": "",
     "upload_tracks": "Carga tochi",
     "more_music_actions": "Altre asion de la musica",
     "found_found_files_added_new_removed": "Catài {found} file: {added} novi, {removed} sparìi, {updated} agiornài",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "",
       "other": ""
-    }
+    },
+    "only_the_first_are_shown": "",
+    "same_title_and_artist": "",
+    "same_title_explained": "",
+    "choose_the_files_on_this_device": "",
+    "what_you_upload_goes_on_air": "",
+    "playlists_of_this_track": "",
+    "lyrics_and_rights": "",
+    "label_composer_isrc": ""
   },
   "my_account": {
     "my_profile": "El me profilo",
@@ -707,7 +715,8 @@
     "to_the_day": "Al dì",
     "play_each_track_only_once_then": "Sona ogni toco na volta sola, dopo torna a la rotasion",
     "start_and_end_are_the_same": "Scuminsio e fine i xe conpagni: la playlist la parte a quela ora e la sona na volta.",
-    "add_a_time_slot": "Zonta na fassa oraria"
+    "add_a_time_slot": "Zonta na fassa oraria",
+    "only_in_a_period": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogni DJ el ga le so credensiai. Co el se cone, la programasion normal la ghe lassa el posto a la direta, dopo la riparte da sola.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "El giro el scuminsia da capo",
     "the_tracks_stay_in_your_music": "I tochi i resta in te la to musica. Va via la playlist e le so fasse orarie.",
     "playlist_deleted": "Playlist scancelada",
-    "each_playlist_decides_what_plays": "Ogni playlist la decide cossa che sona e quando. Quele in rotasion le fa a turno col peso; quele co na fassa oraria le passa davanti.",
+    "each_playlist_decides_what_plays": "",
     "new_playlist": "Playlist nova",
     "no_playlists": "Nissuna playlist",
     "without_an_active_playlist_the_station": "Sensa na playlist inpissà la stasion no la sa cossa sonar. Crèaghene una e mètighe drento i to tochi.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Se pol domandar",
     "if_listener_requests_are_turned_on": "Se le richieste de chi che scolta le xe inpissàe.",
     "can_be_listened_to_on_demand": "Se pol scoltar co se vol",
-    "if_listening_to_single_tracks": "Se su la pagina pùblica se pol scoltar i tochi un a la volta."
+    "if_listening_to_single_tracks": "Se su la pagina pùblica se pol scoltar i tochi un a la volta.",
+    "plays_all_day": "",
+    "plays_all_day_help": "",
+    "plays_at_certain_times": "",
+    "plays_at_certain_times_help": "",
+    "plays_now_and_then": "",
+    "plays_now_and_then_help": "",
+    "how_often": "",
+    "how_often_weight": "",
+    "share_of_the_tracks": "",
+    "the_only_one_all_day": "",
+    "the_rest_of_the_time": "",
+    "nothing_the_rest_of_the_time": "",
+    "n_more_playlists": {
+      "one": "",
+      "other": ""
+    },
+    "if_two_play_at_the_same_time": "",
+    "they_take_turns_by_weight": "",
+    "only_from_a_lineup_or_the_code": "",
+    "turned_off_group": "",
+    "search_a_playlist": "",
+    "no_playlist_plays_all_day": "",
+    "to_add_many_at_once": ""
   },
   "podcasts": {
     "arts": "Arte",
@@ -1276,7 +1308,7 @@
     "download_button_too": "Anca el boton par descargarli"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Va via playlist, palinsesto, DJ, storia e statìsteghe. No se pol tornar indrìo.",
+    "playlists_schedule_djs_history_and_statistics": "",
     "delete_the_station": "Scancela la stasion",
     "name_deleted": "{name} scancelada",
     "count_right_now": "{count} desso.",

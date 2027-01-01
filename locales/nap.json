@@ -410,7 +410,7 @@
     "without_an_artist": "Senza artista",
     "without_a_cover": "Senza cupertina",
     "delete_what": "Vuó scancellà {what}?",
-    "the_files_are_deleted": "'E file veneno scancellate d''a museca e luvate 'a tutte 'e playlist. Nun se pò turnà arreto.",
+    "the_files_are_deleted": "",
     "upload_tracks": "Carreca piezze",
     "more_music_actions": "Ate azziune p''a museca",
     "found_found_files_added_new_removed": "Truvate {found} file: {added} nuove, {removed} sparute, {updated} aggiornate",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "",
       "other": ""
-    }
+    },
+    "only_the_first_are_shown": "",
+    "same_title_and_artist": "",
+    "same_title_explained": "",
+    "choose_the_files_on_this_device": "",
+    "what_you_upload_goes_on_air": "",
+    "playlists_of_this_track": "",
+    "lyrics_and_rights": "",
+    "label_composer_isrc": ""
   },
   "my_account": {
     "my_profile": "'O profilo mio",
@@ -707,7 +715,8 @@
     "to_the_day": "'O juorno",
     "play_each_track_only_once_then": "Sona ogne piezzo na vota sola, po' torna a 'a rotazzione",
     "start_and_end_are_the_same": "Accumencia e fernisce so' eguale: 'a playlist parte a chell'ora e sona na vota.",
-    "add_a_time_slot": "Agghiugne na fascia oraria"
+    "add_a_time_slot": "Agghiugne na fascia oraria",
+    "only_in_a_period": ""
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Ogne DJ tene 'e credenziale soje. Quanno se cullega, 'a prugrammazzione normale lassa 'o posto â diretta, e po' riparte sola.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "'O giro accumencia n'ata vota 'a capo",
     "the_tracks_stay_in_your_music": "'E piezze rummaneno dint'â museca toja. Se ne vanno 'a playlist e 'e fasce orarie soje.",
     "playlist_deleted": "Playlist scancellata",
-    "each_playlist_decides_what_plays": "Ogne playlist decide che sona e quanno. Chelle 'n rotazzione vanno a turno cu 'o pisu; chelle cu na fascia oraria passano annanze.",
+    "each_playlist_decides_what_plays": "",
     "new_playlist": "Playlist nova",
     "no_playlists": "Nisciuna playlist",
     "without_an_active_playlist_the_station": "Senza na playlist appicciata 'a stazione nun sape che sunà. Creane una e miettece 'e piezze.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Se pò addimannà",
     "if_listener_requests_are_turned_on": "Si 'e richieste 'e chi sente stanno appicciate.",
     "can_be_listened_to_on_demand": "Se pò sentì quanno se vo'",
-    "if_listening_to_single_tracks": "Si dint'â paggena pubbreca se ponno sentì 'e piezze uno 'a vota."
+    "if_listening_to_single_tracks": "Si dint'â paggena pubbreca se ponno sentì 'e piezze uno 'a vota.",
+    "plays_all_day": "",
+    "plays_all_day_help": "",
+    "plays_at_certain_times": "",
+    "plays_at_certain_times_help": "",
+    "plays_now_and_then": "",
+    "plays_now_and_then_help": "",
+    "how_often": "",
+    "how_often_weight": "",
+    "share_of_the_tracks": "",
+    "the_only_one_all_day": "",
+    "the_rest_of_the_time": "",
+    "nothing_the_rest_of_the_time": "",
+    "n_more_playlists": {
+      "one": "",
+      "other": ""
+    },
+    "if_two_play_at_the_same_time": "",
+    "they_take_turns_by_weight": "",
+    "only_from_a_lineup_or_the_code": "",
+    "turned_off_group": "",
+    "search_a_playlist": "",
+    "no_playlist_plays_all_day": "",
+    "to_add_many_at_once": ""
   },
   "podcasts": {
     "arts": "Arte",
@@ -1276,7 +1308,7 @@
     "download_button_too": "Pure 'o tasto pe' scarrecarle"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Se ne vanno playlist, palinsesto, DJ, storia e statisteche. Nun se pò turnà arreto.",
+    "playlists_schedule_djs_history_and_statistics": "",
     "delete_the_station": "Scancella 'a stazione",
     "name_deleted": "{name} scancellata",
     "count_right_now": "{count} mo mo.",

@@ -410,7 +410,7 @@
     "without_an_artist": "Zonder artiest",
     "without_a_cover": "Zonder hoes",
     "delete_what": "{what} verwijderen?",
-    "the_files_are_deleted": "De bestanden worden uit de bibliotheek en uit alle playlists verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "the_files_are_deleted": "Ze verdwijnen uit de bibliotheek en uit alle playlists. Zolang ze in de prullenbak zitten, kun je ze terughalen: met Ongedaan maken of via het activiteitenlogboek.",
     "upload_tracks": "Nummers uploaden",
     "more_music_actions": "Meer muziekacties",
     "found_found_files_added_new_removed": "{found} bestanden gevonden: {added} nieuw, {removed} weg, {updated} bijgewerkt",
@@ -537,7 +537,7 @@
     "measured_loudness_lufs": "Gemeten: {loudness} LUFS",
     "search_by_title_artist_or_album": "Zoeken op titel, artiest of album",
     "no_tracks_found_sentence": "Geen nummers gevonden.",
-    "find_doubles": "Dubbele nummers vinden op klank",
+    "find_doubles": "Dubbele nummers vinden",
     "doubles_intro": "Dezelfde opname meer dan eens in de bibliotheek, ook onder andere namen. Kies de kopie die blijft: die neemt de plaats van de andere in, in playlists, verzoeken en statistieken.",
     "doubles_how": "OpenRegia beluistert elk nummer één keer, op de achtergrond, en vertelt je daarna welke dezelfde opname zijn. Er wordt niets verwijderd tot jij het zegt.",
     "look_for_doubles": "Dubbele zoeken",
@@ -592,7 +592,15 @@
     "keep_for_n": {
       "one": "Gekozen kopie van {n} opname houden",
       "other": "Gekozen kopieën van {n} opnames houden"
-    }
+    },
+    "only_the_first_are_shown": "De eerste {n} van {total}: typ een paar woorden om de andere te vinden.",
+    "same_title_and_artist": "Zelfde titel en artiest",
+    "same_title_explained": "Deze nummers hebben dezelfde titel en artiest. Ze kunnen toch verschillen: een liveversie, een remix. Luister eerst voor je er een verwijdert.",
+    "choose_the_files_on_this_device": "Kies de bestanden op dit apparaat: titel, artiest en hoes worden eruit gelezen.",
+    "what_you_upload_goes_on_air": "Wat je uploadt, gaat vanzelf de lucht in, in de playlist {name}.",
+    "playlists_of_this_track": "In welke playlists",
+    "lyrics_and_rights": "Songtekst en rechten",
+    "label_composer_isrc": "Label, componist, ISRC"
   },
   "my_account": {
     "my_profile": "Mijn profiel",
@@ -707,7 +715,8 @@
     "to_the_day": "Tot en met de dag",
     "play_each_track_only_once_then": "Elk nummer één keer spelen, daarna terug naar de rotatie",
     "start_and_end_are_the_same": "Begin en einde zijn gelijk: de playlist begint op dat moment en wordt één keer gespeeld.",
-    "add_a_time_slot": "Tijdvak toevoegen"
+    "add_a_time_slot": "Tijdvak toevoegen",
+    "only_in_a_period": "Alleen in een deel van het jaar"
   },
   "djs": {
     "each_dj_has_their_own_credentials": "Elke dj heeft eigen inloggegevens. Als een dj verbinding maakt, wijkt de gewone programmering voor de live-uitzending en gaat ze daarna vanzelf verder.",
@@ -879,7 +888,7 @@
     "the_round_starts_again": "De ronde begint weer van voren af aan",
     "the_tracks_stay_in_your_music": "De nummers blijven in je muziek. De playlist en de tijdvakken in het schema verdwijnen.",
     "playlist_deleted": "Playlist verwijderd",
-    "each_playlist_decides_what_plays": "Elke playlist bepaalt wat er speelt en wanneer. Die in rotatie wisselen elkaar af naar gewicht; die met een tijdvak gaan voor.",
+    "each_playlist_decides_what_plays": "Elke playlist bepaalt wat er speelt en wanneer. Die de hele dag spelen, wisselen elkaar af; die met eigen tijden gaan voor.",
     "new_playlist": "Nieuwe playlist",
     "no_playlists": "Geen playlists",
     "without_an_active_playlist_the_station": "Zonder actieve playlist weet de zender niet wat hij moet spelen. Maak er een en voeg je nummers toe.",
@@ -982,7 +991,30 @@
     "can_be_requested": "Mag aangevraagd worden",
     "if_listener_requests_are_turned_on": "Als verzoeken van luisteraars aan staan.",
     "can_be_listened_to_on_demand": "Op aanvraag te beluisteren",
-    "if_listening_to_single_tracks": "Als losse nummers beluisteren aan staat voor de openbare pagina."
+    "if_listening_to_single_tracks": "Als losse nummers beluisteren aan staat voor de openbare pagina.",
+    "plays_all_day": "De hele dag, om de beurt met de andere",
+    "plays_all_day_help": "De gewone muziek van de zender.",
+    "plays_at_certain_times": "Alleen op bepaalde tijden",
+    "plays_at_certain_times_help": "Bijvoorbeeld elke avond van 20 tot 22 uur. In die uren neemt hij de plaats van de andere in.",
+    "plays_now_and_then": "Af en toe, tussen de nummers",
+    "plays_now_and_then_help": "Voor jingles, nieuws en tijdsein.",
+    "how_often": "Hoe vaak",
+    "how_often_weight": "Hoe vaak hij wordt gekozen: gewicht {weight}",
+    "share_of_the_tracks": "Ongeveer {percent}% van de nummers komt hieruit, de rest uit {names}.",
+    "the_only_one_all_day": "Geen andere playlist speelt de hele dag: alle muziek komt hieruit.",
+    "the_rest_of_the_time": "De rest van de tijd spelen: {names}.",
+    "nothing_the_rest_of_the_time": "De rest van de tijd is er niets om te spelen: geen andere playlist speelt de hele dag. Maak er een, anders blijft de zender stil.",
+    "n_more_playlists": {
+      "one": "nog {n}",
+      "other": "nog {n}"
+    },
+    "if_two_play_at_the_same_time": "Als er tegelijk een andere speelt",
+    "they_take_turns_by_weight": "Ze wisselen elkaar af: hoe hoger het gewicht, hoe vaker hij wordt gekozen.",
+    "only_from_a_lineup_or_the_code": "Alleen via een opbouw of de audiocode",
+    "turned_off_group": "Uitgeschakeld",
+    "search_a_playlist": "Zoek een playlist",
+    "no_playlist_plays_all_day": "Geen playlist speelt de hele dag: op tijden zonder playlist is er niets om te spelen.",
+    "to_add_many_at_once": "Wil je er veel tegelijk toevoegen, vink ze dan aan in <a>Muziek</a> en druk op Playlists."
   },
   "podcasts": {
     "arts": "Kunst",
@@ -1276,7 +1308,7 @@
     "download_button_too": "Ook de downloadknop"
   },
   "stations": {
-    "playlists_schedule_djs_history_and_statistics": "Playlists, schema, dj's, geschiedenis en statistieken verdwijnen. Dit kan niet ongedaan worden gemaakt.",
+    "playlists_schedule_djs_history_and_statistics": "Playlists, schema, dj's, geschiedenis en statistieken verdwijnen. Zolang de zender in de prullenbak zit, kun je hem terughalen met Ongedaan maken, maar zonder geschiedenis en statistieken.",
     "delete_the_station": "Zender verwijderen",
     "name_deleted": "{name} verwijderd",
     "count_right_now": "{count} op dit moment.",
