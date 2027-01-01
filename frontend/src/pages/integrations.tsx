@@ -119,7 +119,7 @@ function Notifications() {
       )}
       <Dialog open={pick} onClose={() => setPick(false)} title={t('where_do_you_want_to_send')} size="lg">
         <ul className="grid gap-2 sm:grid-cols-2">
-          {types?.types.map((kind) => (
+          {[...(types?.types ?? [])].sort((a, b) => +(a.type === 'generic') - +(b.type === 'generic')).map((kind) => (
             <li key={kind.type}>
               <button
                 className="grid size-full content-start gap-0.5 rounded-ctl border border-line p-3 text-left transition hover:border-brand hover:bg-brand-soft/50"
