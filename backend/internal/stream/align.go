@@ -1,0 +1,198 @@
+package stream
+
+import (
+	"bytes"
+	"context"
+	"encoding/binary"
+	"errors"
+	"math"
+	"os/exec"
+	"strconv"
+	"sync"
+)
+
+// To go on from a sound with another copy of the same one, one has to know where it is in the copy, to the sample.
+
+// mono makes one side of two, and keeps a sample every step, each the mean of those it stands for.
+func mono(pcm []byte, step int) []float32 {
+	out := make([]float32, len(pcm)/masterBlock/step)
+	for i := range out {
+		sum := 0
+		for k := i * step * masterBlock; k < (i+1)*step*masterBlock; k += 2 {
+			sum += int(int16(binary.LittleEndian.Uint16(pcm[k:])))
+		}
+		out[i] = float32(sum) / float32(2*step)
+	}
+	return out
+}
+
+// best slides a piece of sound over a longer one, from a place to another, and returns where they are most alike: from -1 to 1.
+func best(x, in []float32, from, to int, near func(at int) float64) (at int, alike float64) {
+	from, to = max(from, 0), min(to, len(in)-len(x))
+	var ex, e float64
+	for _, v := range x {
+		ex += float64(v) * float64(v)
+	}
+	top := math.Inf(-1)
+	for i := from; i <= to; i++ {
+		if i == from {
+			for _, v := range in[i : i+len(x)] {
+				e += float64(v) * float64(v)
+			}
+		} else {
+			e += float64(in[i+len(x)-1])*float64(in[i+len(x)-1]) - float64(in[i-1])*float64(in[i-1])
+		}
+		var s float32
+		y := in[i : i+len(x)]
+		for k, v := range x {
+			s += v * y[k]
+		}
+		c := float64(s) / math.Sqrt(max(ex*e, 1))
+		if w := c * near(i); w > top {
+			top, at, alike = w, i, c
+		}
+	}
+	return at, alike
+}
+
+// Locate finds a piece of sound in another, near a place: both in samples. Music repeats itself, so between two places that sound
+// the same the nearest wins. alike goes from -1 to 1: below 0.5 it is not there.
+func Locate(x, in []byte, near, within int) (at int, alike float64) {
+	const step = 16
+	from := max(near-within, 0) / step * step
+	part := in[min(from*masterBlock, len(in)):min(max(near+within+len(x)/masterBlock, 0)*masterBlock, len(in))]
+	a, b := mono(x, step), mono(part, step)
+	if len(a) == 0 || len(b) < len(a) {
+		return 0, 0
+	}
+	rough, _ := best(a, b, 0, len(b), func(i int) float64 { return 1 - 0.03*math.Abs(float64(from+i*step-near))/masterRate })
+	// Then to the sample, with the second of it that is loudest.
+	fine, size := 0, min(masterRate, len(x)/masterBlock)
+	loud := -1.0
+	for i := 0; i+size <= len(x)/masterBlock; i += size / 2 {
+		e := 0.0
+		for _, v := range mono(x[i*masterBlock:(i+size)*masterBlock], 8) {
+			e += float64(v) * float64(v)
+		}
+		if e > loud {
+			loud, fine = e, i
+		}
+	}
+	y, whole := mono(x[fine*masterBlock:(fine+size)*masterBlock], 1), mono(part, 1)
+	i, alike := best(y, whole, rough*step+fine-3*step, rough*step+fine+3*step, func(int) float64 { return 1 })
+	return from + i - fine, alike
+}
+
+// Decode turns a piece of an MP3 or AAC stream into samples like those of the master. The frames that depend on others that are
+// missing may not be there: what counts is where it ends.
+func Decode(ctx context.Context, format string, b []byte) ([]byte, error) {
+	kind := "aac"
+	if format == "mp3" {
+		kind = "mp3"
+	}
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "pipe:1")
+	cmd.Stdin = bytes.NewReader(b)
+	return cmd.Output()
+}
+
+var delays sync.Map // format and bitrate -> how many samples late a decoder gives back what the encoder got
+
+// Delay measures it with a piece of sound.
+func (t *Tape) Delay(ctx context.Context, format string, kbps int, encode Encoder) (int, error) {
+	key := format + strconv.Itoa(kbps)
+	if v, ok := delays.Load(key); ok {
+		return v.(int), nil
+	}
+	from := t.began + preroll*2048 + masterRate
+	fs, err := t.Frames(ctx, format, kbps, encode, from, from+6*masterRate)
+	if err != nil || len(fs) == 0 {
+		return 0, errors.Join(err, errors.New("no frames"))
+	}
+	end, alike, err := t.End(ctx, format, join(fs), fs[len(fs)-1].Last)
+	if err != nil {
+		return 0, err
+	}
+	if alike < 0.8 {
+		return 0, errors.New("the encoder changes the sound too much to find it again")
+	}
+	d := int(fs[len(fs)-1].Last - end)
+	delays.Store(key, d)
+	return d, nil
+}
+
+func join(fs []Frame) (b []byte) {
+	for _, f := range fs {
+		b = append(b, f.Data...)
+	}
+	return b
+}
+
+// End tells up to which place of the tape one hears, decoding a piece of a stream. near is about where.
+func (t *Tape) End(ctx context.Context, format string, b []byte, near int64) (end int64, alike float64, err error) {
+	pcm, err := Decode(ctx, format, b)
+	if err != nil {
+		return 0, 0, err
+	}
+	const most = 3 * masterRate * masterBlock
+	if len(pcm) < masterRate*masterBlock {
+		return 0, 0, errors.New("there is not enough of it")
+	}
+	pcm = pcm[max(len(pcm)-most, 0)/masterBlock*masterBlock:]
+	n := int64(len(pcm) / masterBlock)
+	at, alike := t.find(pcm, near-n, 2*masterRate)
+	return at + n, alike, nil
+}
+
+// find is Locate in the count of the master.
+func (t *Tape) find(pcm []byte, near int64, within int) (int64, float64) {
+	from := near - int64(within)
+	var in []byte
+	start := int64(-1)
+	for _, c := range t.m.ring {
+		if c.till > from && c.begins() < near+int64(within+len(pcm)/masterBlock) {
+			if start < 0 {
+				start = c.begins()
+			}
+			in = append(in, c.data...)
+		}
+	}
+	at, alike := Locate(pcm, in, int(near-start), within)
+	return start + int64(at), alike
+}
+
+// Collect keeps the sound of the master from now on, for a while.
+type Collect struct {
+	mu   sync.Mutex
+	pcm  []byte
+	from int64
+	last *chunk
+	stop func()
+}
+
+func (m *Mount) Collect() *Collect {
+	sound, stop := m.follow(0)
+	c := &Collect{stop: stop}
+	go func() {
+		for x := range sound {
+			c.mu.Lock()
+			if c.last == nil {
+				c.from = x.begins()
+			}
+			c.pcm, c.last = append(c.pcm, x.data...), x
+			c.mu.Unlock()
+		}
+	}()
+	return c
+}
+
+func (c *Collect) Stop() { c.stop() }
+
+// Now returns what it has, the place where it begins, and that of the last sample with the moment it arrived.
+func (c *Collect) Now() (pcm []byte, from, till int64, at int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.last == nil {
+		return nil, 0, 0, 0
+	}
+	return c.pcm[:len(c.pcm):len(c.pcm)], c.from, c.last.till, c.last.at.UnixNano()
+}

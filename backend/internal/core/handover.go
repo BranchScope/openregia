@@ -21,6 +21,11 @@ import (
 // next hands Liquidsoap the address of the next track. Files on a remote storage are
 // downloaded without keeping the station locked, and with a time limit.
 func (e *Engine) next() string {
+	if c := e.away.Load(); c != nil {
+		if uri := c.first(); uri != "" {
+			return uri
+		}
+	}
 	skip := []uint{0}
 	warned := false
 	for limit := time.Now().Add(35 * time.Second); len(skip) <= 10 && time.Now().Before(limit); {
@@ -163,6 +168,16 @@ func (e *Engine) annotate(q *model.QueueItem, m *model.Media, file string) strin
 		meta = append(meta, [2]string{"openregia_mix", f(long)}, [2]string{"openregia_mix_after", f(after)})
 		q.Duration = out - in
 	}
+	if e.spans == nil || len(e.spans) > 60 {
+		old := e.spans
+		e.spans = map[uint]span{}
+		for id, s := range old { // the one on air has to be there
+			if id+40 > q.ID {
+				e.spans[id] = s
+			}
+		}
+	}
+	e.spans[q.ID] = span{in, out, file, m}
 	if in > 0 {
 		meta = append(meta, [2]string{"liq_cue_in", f(in)})
 	}

@@ -219,6 +219,8 @@ func serve() error {
 		handler.ServeHTTP(w, r)
 	}), ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, ErrorLog: quiet}
 	run("web", web, l)
+	webDoor := core.NewDoor(l.Addr()) // the carrier brings people here: see internal/carry
+	run("web", web, webDoor)
 	if l, err := listen("https", cfg.HTTPSAddr); err == nil { // answers only if a domain has been configured
 		run("https", &http.Server{Handler: handler, ReadHeaderTimeout: 15 * time.Second, IdleTimeout: 2 * time.Minute, ErrorLog: quiet}, tls.NewListener(l, app.TLSConfig()))
 	} else {
@@ -233,6 +235,8 @@ func serve() error {
 	ss.ErrorLog = quiet
 	calls := gate.NewQueue(l.Addr())
 	run("streaming", ss, stream.IceListener{Listener: l, Secure: app.StreamTLS(), Video: app.ServeRTMP, Rtc: calls.Put})
+	streamDoor := core.NewDoor(l.Addr())
+	run("streaming", ss, stream.IceListener{Listener: streamDoor, Secure: app.StreamTLS(), Video: app.ServeRTMP, Rtc: calls.Put})
 	if err := app.OpenDoor(cfg.StreamAddr, calls); err != nil {
 		slog.Warn("SRT and WebRTC not available", "err", err)
 	}
@@ -251,6 +255,7 @@ func serve() error {
 		slog.Warn("SFTP not available", "err", err)
 	}
 
+	app.OpenDoors(webDoor, streamDoor)
 	app.Start()
 	slog.Info("OpenRegia is ready", "version", core.Version)
 
@@ -262,6 +267,9 @@ func serve() error {
 		again = true
 	}
 	slog.Info("shutting down")
+	lctx, left := context.WithTimeout(context.Background(), 60*time.Second)
+	app.Leave(lctx) // while it is still on air
+	left()
 	stopped := make(chan struct{})
 	go func() { app.Stop(); close(stopped) }()
 	select {

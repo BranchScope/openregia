@@ -48,24 +48,7 @@ func (e *Engine) feedback(body []byte) {
 		if !ok && e.app.DB.First(&q, qid).Error != nil {
 			q = model.QueueItem{ID: qid, Title: m["title"], Artist: m["artist"], Album: m["album"]}
 		}
-		o = &OnAir{QID: qid, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
-			RequestID: q.RequestID, CampaignID: q.CampaignID, AnnounceID: q.AnnounceID, Host: q.Host, Duration: q.Duration, Jingle: q.IsJingle}
-		e.block = q.Block
-		// An item handed over before this one but never played becomes available again.
-		for _, r := range e.rows() {
-			if r.Sent && r.ID != qid && r.SentAt != nil && q.SentAt != nil && r.SentAt.Before(*q.SentAt) {
-				if r.Manual {
-					e.app.DB.Model(&r).UpdateColumn("sent", false)
-				} else {
-					e.restore(r)
-				}
-			}
-		}
-		e.app.DB.Delete(&model.QueueItem{}, qid)
-		if q.RequestID != nil {
-			e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
-			o.Dedication = e.dedicationOf(*q.RequestID)
-		}
+		e.airs(q, time.Time{})
 	} else {
 		if m["title"] == "" && m["artist"] == "" {
 			e.mu.Unlock()
@@ -87,13 +70,38 @@ func (e *Engine) feedback(body []byte) {
 		}
 		shared = true
 	}
-	if t := e.sharedCalled(); shared && t != nil {
-		o.PlaylistName = t.Name + " (" + t.From + ")"
+	if o != nil {
+		if t := e.sharedCalled(); shared && t != nil {
+			o.PlaylistName = t.Name + " (" + t.From + ")"
+		}
+		e.startSong(o)
 	}
-	e.startSong(o)
 	e.fill()
 	e.mu.Unlock()
 	e.announceSong()
+}
+
+// airs puts on air an item of the queue, from now or from a moment of a while ago. With e.mu held.
+func (e *Engine) airs(q model.QueueItem, at time.Time) {
+	o := &OnAir{QID: q.ID, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
+		RequestID: q.RequestID, CampaignID: q.CampaignID, AnnounceID: q.AnnounceID, Host: q.Host, Duration: q.Duration, Jingle: q.IsJingle, StartedAt: at}
+	e.block = q.Block
+	// An item handed over before this one but never played becomes available again.
+	for _, r := range e.rows() {
+		if r.Sent && r.ID != q.ID && r.SentAt != nil && q.SentAt != nil && r.SentAt.Before(*q.SentAt) {
+			if r.Manual {
+				e.app.DB.Model(&r).UpdateColumn("sent", false)
+			} else {
+				e.restore(r)
+			}
+		}
+	}
+	e.app.DB.Delete(&model.QueueItem{}, q.ID)
+	if q.RequestID != nil {
+		e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
+		o.Dedication = e.dedicationOf(*q.RequestID)
+	}
+	e.startSong(o)
 }
 
 // tags reads what Liquidsoap knows about a track: a list of pairs, or an object.
@@ -118,7 +126,7 @@ func (e *Engine) goOn(qid uint) {
 		e.mu.Unlock()
 		return
 	}
-	e.endSong()
+	e.endSong(time.Now())
 	o.StartedAt = o.StartedAt.Add(time.Since(e.pausedAt))
 	// As if it had started later: otherwise the time of the show would count for the track too, and be listened to twice.
 	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Updates(map[string]any{"started_at": o.StartedAt, "ended_at": nil, "listen_seconds": nil})
@@ -149,8 +157,10 @@ func (e *Engine) announceSong() {
 
 // startSong closes the previous track and opens the new one. With e.mu held.
 func (e *Engine) startSong(o *OnAir) {
-	e.endSong()
-	o.StartedAt = time.Now()
+	if o.StartedAt.IsZero() {
+		o.StartedAt = time.Now()
+	}
+	e.endSong(o.StartedAt)
 	c, _ := e.app.Hub.Count(e.id)
 	from := o.PlaylistName // of another radio
 	if o.PlaylistID != nil {
@@ -174,14 +184,13 @@ func (e *Engine) startSong(o *OnAir) {
 	}
 }
 
-func (e *Engine) endSong() {
+func (e *Engine) endSong(now time.Time) {
 	if e.now == nil {
 		return
 	}
 	c, _ := e.app.Hub.Count(e.id)
 	var h model.SongHistory
 	if e.app.DB.First(&h, e.now.HistoryID).Error == nil {
-		now := time.Now()
 		if d := now.Sub(h.StartedAt); d < 2*time.Second && d.Seconds() < h.Duration/2 && !e.now.Live { // skipped before it even started
 			e.app.DB.Delete(&h)
 			e.now = nil
@@ -192,7 +201,7 @@ func (e *Engine) endSong() {
 	e.now = nil
 }
 
-func (e *Engine) closeSong() { e.mu.Lock(); e.endSong(); e.visible = nil; e.mu.Unlock() }
+func (e *Engine) closeSong() { e.mu.Lock(); e.endSong(time.Now()); e.visible = nil; e.mu.Unlock() }
 
 // OnAirNow returns what is really playing, jingles included (management area only).
 func (e *Engine) OnAirNow() *OnAir {

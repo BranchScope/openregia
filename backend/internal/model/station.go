@@ -175,8 +175,3 @@ type AccessRules struct {
 	BannedCountries []string `json:"banned_countries"`
 	BannedAgents    []string `json:"banned_agents"`
 }
-
-// OwnHLS tells whether the automatic quality is made here, piece by piece (see internal/stream), and not by Liquidsoap.
-func (s *Station) OwnHLS() bool {
-	return s.EnableHLS && (s.Broadcast.EncodeOnDemand || s.Broadcast.LowDelay)
-}

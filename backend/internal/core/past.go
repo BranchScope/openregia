@@ -48,13 +48,20 @@ func (e *Engine) syncPast(st *model.Station, mounts []model.Mount) {
 	if want.mount == nil {
 		return
 	}
-	p, err := want.mount.KeepPast(e.dir("past"), time.Duration(want.minutes)*time.Minute)
+	p, err := want.mount.KeepPast(e.dir("past"), time.Duration(want.minutes)*time.Minute, e.returning())
 	if err != nil {
 		slog.Error("the last minutes of the station cannot be kept", "station", st.ShortName, "err", err)
 		return
 	}
 	want.past = p
 	e.past.Store(&want)
+}
+
+// returning tells whether the listeners of the station are still with the carrier: see comeback.
+func (e *Engine) returning() bool {
+	st := e.Current()
+	c := e.app.stored[st.ShortName]
+	return c != nil && !c.left() && st.IsEnabled && !e.app.Cfg.DisableEngines
 }
 
 // back is how far people can go back right now, or nil.

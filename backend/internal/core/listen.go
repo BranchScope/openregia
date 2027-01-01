@@ -305,7 +305,7 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		return
 	}
 	e := a.Engine(st.ID)
-	if h := e.lazyHLS(); h != nil && !watch {
+	if h := e.hls.Load(); h != nil && !watch {
 		if b := h.File(r.Context(), file, r.URL.Query()); b == nil {
 			http.NotFound(w, r)
 		} else if a.countHLS(w, r, st, file, int64(len(b))) {
@@ -314,12 +314,12 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		}
 		return
 	}
-	dir := e.HLSDir()
-	if watch {
-		dir = e.VideoDir()
-		e.watchedAt.Store(time.Now().UnixMilli())
+	if !watch {
+		http.NotFound(w, r)
+		return
 	}
-	a.serveHLS(w, r, st, dir, file)
+	e.watchedAt.Store(time.Now().UnixMilli())
+	a.serveHLS(w, r, st, e.VideoDir(), file)
 }
 
 // ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file. Discord

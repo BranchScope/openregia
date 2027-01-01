@@ -97,3 +97,11 @@ type readAhead struct {
 }
 
 func (c *readAhead) Read(p []byte) (int, error) { return c.r.Read(p) }
+
+// Plain is the connection as it comes from outside, if nothing was changed on the way: only such a one can go to another program.
+func (c *iceConn) Plain() net.Conn {
+	if c.taken || c.r != nil && c.r.Buffered() > 0 {
+		return nil
+	}
+	return c.Conn
+}

@@ -141,6 +141,8 @@ type App struct {
 	lines     lines
 	quick     quick
 	leaving   leaving
+	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
+	stored    map[string]*comeback        // what people are hearing since OpenRegia left
 	Started   time.Time
 	ctx       context.Context
 	stop      context.CancelFunc
@@ -283,6 +285,7 @@ func New(cfg Config) (*App, error) {
 	a.initHTTPS()
 	a.loadStandby()
 	a.startBots()
+	a.takeStock()
 	if err := a.seed(); err != nil {
 		return nil, err
 	}
@@ -318,8 +321,16 @@ func (a *App) closeOpen() {
 			end = at
 		}
 	}
+	stations, songs := a.awayListeners() // after an update these are still there
 	for _, m := range []any{&model.Listener{}, &model.LiveSession{}, &model.SongHistory{}} {
-		a.DB.Model(m).Where("ended_at IS NULL").Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
+		q := a.DB.Model(m).Where("ended_at IS NULL")
+		switch m.(type) {
+		case *model.Listener:
+			q = q.Where("station_id NOT IN ?", append(stations, 0))
+		case *model.SongHistory:
+			q = q.Where("id NOT IN ?", append(songs, 0))
+		}
+		q.Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
 	}
 	a.DB.Model(&model.QueueItem{}).Where("sent").Updates(map[string]any{"sent": false})
 	// Before 1.9.1 requests joined the queue by themselves: these go back to wait for a yes.
@@ -332,6 +343,7 @@ func (a *App) Start() {
 	for _, id := range ids {
 		a.Engine(id)
 	}
+	a.callBack()
 	a.Jobs.Start()
 	go a.runFinder()
 	go a.runHelper()
@@ -348,6 +360,15 @@ func (a *App) Start() {
 
 func (a *App) Stop() {
 	a.stop()
+	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
+		d.Close()
+	}
+	kept := []uint{0}
+	for _, e := range a.Engines() {
+		if e.gone.Load() {
+			kept = append(kept, e.id)
+		}
+	}
 	var wg sync.WaitGroup
 	wg.Go(a.TendPhones)
 	for _, e := range a.Engines() {
@@ -357,7 +378,7 @@ func (a *App) Stop() {
 	now := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second) // if the database is gone, closeOpen does it at the next start
 	defer cancel()
-	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
+	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL AND station_id NOT IN ?", kept).Update("ended_at", now)
 }
 
 // Engines are the stations of this server, in order.

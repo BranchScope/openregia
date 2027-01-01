@@ -153,6 +153,14 @@ function Start-Radio {
   }
 }
 
+function Update-Front($before) { # nginx reads its file again only if it is another one. Who is connected stays connected
+  docker compose up -d --wait nginx
+  if ($LASTEXITCODE -ne 0) { return }
+  if ($before -and (Get-FileHash "$before\nginx\nginx.conf").Hash -eq (Get-FileHash nginx\nginx.conf).Hash) { return }
+  docker compose exec -T nginx nginx -t -q
+  if ($LASTEXITCODE -eq 0) { docker compose exec -T nginx nginx -s reload }
+}
+
 function Show-Address {
   $port = Get-Setting 'HTTP_PORT'
   $url = if ($port -and $port -ne '80') { "http://localhost:$port" } else { 'http://localhost' }
@@ -202,7 +210,7 @@ function Update-Radio {
   if ($FromSource) {
     Write-Host 'Source install: update with git pull; rebuilding what is here.'
     Start-Radio
-    docker compose up -d --force-recreate --wait nginx
+    Update-Front
     Show-Address
     return
   }
@@ -218,7 +226,7 @@ function Update-Radio {
       Stop-Script "The new version was not installed, and nothing was changed. $Why"
     }
     docker compose up -d --wait --remove-orphans
-    if ($LASTEXITCODE -eq 0) { docker compose up -d --force-recreate --wait nginx }
+    if ($LASTEXITCODE -eq 0) { Update-Front $before }
     if ($LASTEXITCODE -ne 0) {
       if (-not $images) { Stop-Script 'It did not start: look at .\openregia.ps1 logs' }
       Write-Host "`nThe new version did not start: going back to the one before."

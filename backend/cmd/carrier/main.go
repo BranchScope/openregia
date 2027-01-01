@@ -27,7 +27,8 @@ func main() {
 		slog.Error("the carrier can't start", "err", err)
 		os.Exit(1)
 	}
-	s := &carry.Server{}
+	s := &carry.Server{Porter: &carry.Porter{}}
+	openDoors(s.Porter)
 	end := make(chan os.Signal, 1)
 	signal.Notify(end, syscall.SIGTERM, syscall.SIGINT)
 	go func() {
@@ -37,4 +38,26 @@ func main() {
 	slog.Info("the carrier is ready", "protocol", carry.Protocol)
 	_ = s.Serve(at)
 	s.Close()
+}
+
+// openDoors lets the listeners in. Without doors OpenRegia has its own, and the lives stay on air.
+func openDoors(p *carry.Porter) {
+	_ = os.Remove(carry.DoorSocket)
+	at, err := net.ListenUnix("unixpacket", &net.UnixAddr{Name: carry.DoorSocket, Net: "unixpacket"})
+	if err == nil {
+		err = os.Chmod(carry.DoorSocket, 0o666)
+	}
+	if err != nil {
+		slog.Error("the doors stay closed", "err", err)
+		return
+	}
+	go func() { _ = p.Serve(at) }()
+	for door, address := range carry.Addresses {
+		l, err := net.Listen("tcp", address)
+		if err != nil {
+			slog.Error("a door stays closed", "address", address, "err", err)
+			continue
+		}
+		go func() { _ = p.Answer(door, l) }()
+	}
 }

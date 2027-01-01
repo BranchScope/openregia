@@ -19,14 +19,16 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
+	"openregia/internal/carry"
 	"openregia/internal/i18n"
 	"openregia/internal/rate"
 )
 
 const (
-	metaInt = 16000
+	metaInt = carry.TitleEvery
 	// pieceLength is how many seconds of sound travel together. The encoder hands them over a few milliseconds at a time:
 	// sending those one by one to every listener would cost the processor several times as much, for the same sound.
 	pieceLength  = 0.25
@@ -185,6 +187,10 @@ type Mount struct {
 	quiet     time.Time // the last time somebody was there
 
 	past atomic.Pointer[Past] // the last minutes, if one can go back
+
+	watch   *Watch        // OpenRegia is about to leave: see Cut
+	parted  chan struct{} // closed when the listeners have to go with somebody else
+	standin *StandIn      // what plays in place of the master
 }
 
 // Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
@@ -207,11 +213,12 @@ type source struct {
 }
 
 type Hub struct {
-	mu     sync.RWMutex
-	mounts map[string]*Mount
-	hls    map[string]*Client
-	hlsOut sync.Map // station -> *rate.Meter
-	nextID atomic.Uint64
+	mu        sync.RWMutex
+	mounts    map[string]*Mount
+	hls       map[string]*Client
+	elsewhere map[uint][]*Client // who is coming back after an update: see Elsewhere
+	hlsOut    sync.Map           // station -> *rate.Meter
+	nextID    atomic.Uint64
 
 	holes, silent, dropped atomic.Int64 // see Trouble
 
@@ -223,6 +230,8 @@ type Hub struct {
 
 	OnConnect    func(*Client)
 	OnDisconnect func(*Client)
+	// Hand gives the connection of a listener to who looks after them while OpenRegia is away.
+	Hand func(station uint, l carry.Listener, c syscall.Conn) error
 	// Allow decides whether a listener may join (blocks, limits).
 	Allow func(stationID uint, ip, ua string) error
 }
@@ -260,7 +269,7 @@ func (h *Hub) Sync(stationID uint, want map[string]int, lazy ...map[string]*Lazy
 			m.setLazy(lazyOf(lazy, k), changed)
 			m.mu.Unlock()
 		} else {
-			h.mounts[k] = &Mount{hub: h, StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}, lazy: lazyOf(lazy, k)}
+			h.mounts[k] = &Mount{hub: h, StationID: stationID, Key: k, Bitrate: br, clients: map[*Client]struct{}{}, lazy: lazyOf(lazy, k), parted: make(chan struct{})}
 		}
 	}
 	h.mu.Unlock()
@@ -345,6 +354,11 @@ func (h *Hub) Clients(stationID uint) []*Client {
 			out = append(out, c)
 		}
 	}
+	for id, l := range h.elsewhere {
+		if stationID == 0 || id == stationID {
+			out = append(out, l...)
+		}
+	}
 	return out
 }
 
@@ -401,7 +415,7 @@ func (m *Mount) Online() bool {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.src != nil && time.Since(m.lastData) < 15*time.Second
+	return (m.src != nil || m.standin != nil) && time.Since(m.lastData) < 15*time.Second
 }
 
 // Tap hands the sound of an address to a part of OpenRegia, which does not count as a listener.
@@ -469,8 +483,11 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 	if m.leaving {
 		m.lazy, m.leaving = nil, false
 	}
-	m.ring, m.ringSize = nil, 0
-	if ctype == Master { // it never goes back: the pieces of the automatic quality take their numbers from here
+	if m.standin == nil {
+		m.ring, m.ringSize = nil, 0
+	}
+	if m.standin != nil { // the count is theirs
+	} else if ctype == Master { // it never goes back: the pieces of the automatic quality take their numbers from here
 		m.pos = max(m.pos, time.Now().UnixMilli()*masterRate/1000)
 	}
 	if !isOgg(ctype) {
@@ -535,6 +552,16 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 	if m.src != s {
 		return false
 	}
+	if x := m.standin; x != nil {
+		if c = x.instead(c); c == nil { // not yet
+			return true
+		}
+	}
+	m.deliver(c, header)
+	return true
+}
+
+func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 	d := c.data
 	m.lastData = time.Now()
 	m.in.Add(len(d))
@@ -572,6 +599,11 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 			close(t)
 		}
 	}
+	if m.watch != nil && !header {
+		if c = m.watch.add(c); c == nil { // the listeners stop here
+			return
+		}
+	}
 	for cl := range m.clients {
 		if cl.ch == nil { // listening to the past
 			continue
@@ -585,7 +617,6 @@ func (m *Mount) send(s *source, c *chunk, header bool) bool { // with mu held
 			cl.Kick()
 		}
 	}
-	return true
 }
 
 const maxHead = 8 << 20 // of an Ogg stream: covers can be in there
@@ -774,6 +805,8 @@ type visit struct {
 	kind  string // of the sound
 	rc    *http.ResponseController
 	send  func(b []byte, title string) bool
+	flush func() error
+	give  func(held bool, from int64) // to who looks after the listeners while OpenRegia is away
 	leave func()
 }
 
@@ -800,28 +833,14 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 		return nil
 	}
 	icy := r.Header.Get("Icy-MetaData") == "1" && !isOgg(ct)
-	hd := w.Header()
-	hd.Set("Content-Type", ct)
-	hd.Set("Cache-Control", "no-cache, no-store")
-	hd.Set("Access-Control-Allow-Origin", "*")
-	hd.Set("Access-Control-Expose-Headers", "Icy-MetaInt, Icy-Name, Icy-Br")
-	hd.Set("X-Accel-Buffering", "no")
-	hd.Set("Accept-Ranges", "none")
-	hd["icy-name"] = []string{oneLine(meta.Name)}
-	hd["icy-genre"] = []string{oneLine(meta.Genre)}
-	hd["icy-description"] = []string{oneLine(meta.Description)}
-	hd["icy-url"] = []string{oneLine(meta.URL)}
-	hd["icy-br"] = []string{strconv.Itoa(m.Bitrate)}
-	if icy {
-		hd["icy-metaint"] = []string{strconv.Itoa(metaInt)}
-	}
+	ListenHead(w.Header(), meta, ct, m.Bitrate, icy)
 	if r.Method == http.MethodHead {
 		return nil
 	}
-	hd.Set("Transfer-Encoding", "identity") // neither a length nor chunks, as every radio does: each piece leaves in one go
+	w.Header().Set("Transfer-Encoding", "identity") // neither a length nor chunks, as every radio does: each piece leaves in one go
 	w.WriteHeader(http.StatusOK)
 	rc := http.NewResponseController(w)
-	out := &icyWriter{w: w, icy: icy, left: metaInt, rc: rc}
+	out := &icyWriter{w: w, icy: icy, said: carry.Titles{Left: metaInt}, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
 	c.Tag = meta.Tag
@@ -829,22 +848,48 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 	if first && h.OnConnect != nil {
 		h.OnConnect(c)
 	}
-	leave := func() {
-		m.mu.Lock()
-		delete(m.clients, c)
-		m.mu.Unlock()
-		h.changes.Add(1)
-		if h.leave(key) && h.OnDisconnect != nil {
-			h.OnDisconnect(c.who())
-		}
-	}
-	send := func(b []byte, title string) bool {
+	v := &visit{c: c, kind: ct, rc: rc, flush: rc.Flush}
+	given := false
+	v.leave = h.leaver(m, c, key, &given)
+	v.send = func(b []byte, title string) bool {
 		out.title = title
 		n, err := out.Write(b)
 		c.who().Bytes.Add(int64(n))
 		return err == nil
 	}
-	return &visit{c, ct, rc, send, leave}
+	v.give = func(held bool, from int64) { given = h.hand(m, c, rc, icy, out.said, held, from) }
+	return v
+}
+
+// ListenHead writes what a player gets before the sound.
+func ListenHead(hd http.Header, meta Meta, ct string, kbps int, icy bool) {
+	hd.Set("Content-Type", ct)
+	hd.Set("Cache-Control", "no-cache, no-store")
+	hd.Set("Access-Control-Allow-Origin", "*")
+	hd.Set("Access-Control-Expose-Headers", "Icy-MetaInt, Icy-Name, Icy-Br")
+	hd.Set("X-Accel-Buffering", "no")
+	hd.Set("Accept-Ranges", "none")
+	hd["icy-name"] = []string{carry.OneLine(meta.Name)}
+	hd["icy-genre"] = []string{carry.OneLine(meta.Genre)}
+	hd["icy-description"] = []string{carry.OneLine(meta.Description)}
+	hd["icy-url"] = []string{carry.OneLine(meta.URL)}
+	hd["icy-br"] = []string{strconv.Itoa(kbps)}
+	if icy {
+		hd["icy-metaint"] = []string{strconv.Itoa(metaInt)}
+	}
+}
+
+// leaver forgets a listener. Who is given to somebody else is still listening.
+func (h *Hub) leaver(m *Mount, c *Client, key string, given *bool) func() {
+	return func() {
+		m.mu.Lock()
+		delete(m.clients, c)
+		m.mu.Unlock()
+		h.changes.Add(1)
+		if h.leave(key) && h.OnDisconnect != nil && !*given {
+			h.OnDisconnect(c.who())
+		}
+	}
 }
 
 // Serve sends the audio to a listener for as long as they stay connected.
@@ -863,12 +908,12 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		m.clients[v.c] = struct{}{}
 		m.mu.Unlock()
 		h.changes.Add(1)
-		p.play(r.Context(), v, meta)
+		p.play(r.Context(), m, v, meta)
 		return
 	}
-	c, ct, rc, send := v.c, v.kind, v.rc, v.send
+	c, ct, send := v.c, v.kind, v.send
 	c.ch = make(chan *chunk, clientBuffer)
-	if len(meta.Intro) > 0 && !isOgg(ct) && !h.playIntro(r, c, send, meta.Intro, m.Bitrate, meta.Burst) {
+	if len(meta.Intro) > 0 && !isOgg(ct) && !h.playIntro(r, m, v, meta.Intro, meta.Burst) {
 		// The intro uses the client already registered: it joins the mount only afterwards.
 		return
 	}
@@ -905,34 +950,51 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 			return
 		}
 	}
-	if rc.Flush() != nil {
+	if v.flush() != nil {
 		return
 	}
+	h.flow(r.Context().Done(), m, v, meta.MaxDuration, start, len(burst) > 0, begins)
+}
+
+// flow passes on the sound as it comes, until somebody has had enough.
+func (h *Hub) flow(gone <-chan struct{}, m *Mount, v *visit, most time.Duration, start int64, heard bool, begins func(*chunk)) {
+	c := v.c
 	var deadline <-chan time.Time
-	if meta.MaxDuration > 0 {
-		t := time.NewTimer(meta.MaxDuration)
+	if most > 0 {
+		t := time.NewTimer(most)
 		defer t.Stop()
 		deadline = t.C
 	}
 	idle := time.NewTimer(SourceGrace)
 	defer idle.Stop()
-	for heard := len(burst) > 0; ; {
+	next := func(b *chunk) bool {
+		if b.till > 0 && b.till <= start { // older than the reserve that was asked
+			return true
+		}
+		if !heard { // the encoder has just started: this is its first piece, and comes from before
+			begins(b)
+			heard = true
+		}
+		idle.Reset(SourceGrace)
+		return v.send(b.data, b.title) && v.flush() == nil
+	}
+	for {
 		select {
 		case b := <-c.ch:
-			if b.till > 0 && b.till <= start { // older than the reserve that was asked
-				continue
-			}
-			if !heard { // the encoder has just started: this is its first piece, and comes from before
-				begins(b)
-				heard = true
-			}
-			if !send(b.data, b.title) || rc.Flush() != nil {
+			if !next(b) {
 				return
 			}
-			idle.Reset(SourceGrace)
+		case <-m.parted:
+			for len(c.ch) > 0 {
+				if !next(<-c.ch) {
+					return
+				}
+			}
+			v.give(false, c.from.Load())
+			return
 		case <-c.kick:
 			return
-		case <-r.Context().Done():
+		case <-gone:
 			return
 		case <-deadline:
 			return
@@ -1003,24 +1065,27 @@ func (m *Mount) sleeper() *Mount {
 
 func (m *Mount) last() time.Time { m.mu.Lock(); defer m.mu.Unlock(); return m.lastData }
 
-func (h *Hub) playIntro(r *http.Request, c *Client, send func([]byte, string) bool, intro []byte, bitrate int, burst float64) bool {
-	per := max(bitrate, 64) * 125 // bytes per second
+func (h *Hub) playIntro(r *http.Request, m *Mount, v *visit, intro []byte, burst float64) bool {
+	per := max(m.Bitrate, 64) * 125 // bytes per second
 	for off, first := 0, true; off < len(intro); first = false {
 		n := per
 		if first {
 			n = int(float64(per) * max(burst, 1))
 		}
 		end := min(off+n, len(intro))
-		if !send(intro[off:end], "") {
+		if !v.send(intro[off:end], "") {
 			return false
 		}
 		off = end
 		if off < len(intro) {
 			select {
 			case <-time.After(time.Second):
+			case <-m.parted: // the music is already elsewhere
+				v.give(false, time.Now().UnixMilli())
+				return false
 			case <-r.Context().Done():
 				return false
-			case <-c.kick:
+			case <-v.c.kick:
 				return false
 			}
 		}
@@ -1028,23 +1093,12 @@ func (h *Hub) playIntro(r *http.Request, c *Client, send func([]byte, string) bo
 	return true
 }
 
-func oneLine(s string) string {
-	return strings.Map(func(r rune) rune {
-		if r < 32 {
-			return ' '
-		}
-		return r
-	}, s)
-}
-
 type icyWriter struct {
 	w     io.Writer
 	rc    *http.ResponseController
 	icy   bool
-	left  int
 	title string
-	sent  string
-	begun bool
+	said  carry.Titles
 }
 
 func (o *icyWriter) Write(b []byte) (int, error) {
@@ -1052,54 +1106,18 @@ func (o *icyWriter) Write(b []byte) (int, error) {
 	if !o.icy {
 		return o.w.Write(b)
 	}
-	total := 0
-	for len(b) > 0 {
-		n := min(o.left, len(b))
-		k, err := o.w.Write(b[:n])
-		total += k
-		if err != nil {
-			return total, err
-		}
-		b = b[n:]
-		o.left -= n
-		if o.left == 0 {
-			if _, err := o.w.Write(o.block()); err != nil {
-				return total, err
-			}
-			o.left = metaInt
-		}
-	}
-	return total, nil
-}
-
-func (o *icyWriter) block() []byte {
-	if o.begun && o.title == o.sent {
-		return []byte{0}
-	}
-	o.begun, o.sent = true, o.title
-	return icyBlock(o.title)
-}
-
-func icyBlock(title string) []byte {
-	t := strings.ReplaceAll(oneLine(title), "';", "’;")
-	s := "StreamTitle='" + t + "';"
-	if len(s) > 255*16 {
-		s = "StreamTitle='';"
-	}
-	n := (len(s) + 15) / 16
-	b := make([]byte, 1+n*16)
-	b[0] = byte(n)
-	copy(b[1:], s)
-	return b
+	return o.said.Write(o.w.Write, b, o.title)
 }
 
 // ---------------------------------------------------------------- HLS
 
 const hlsPerIP = 60 // listeners behind the same address: a school, an office
 
+func hlsKey(station uint, ip, ua string) string { return fmt.Sprintf("%d|%s", station, Hash(ip, ua)) }
+
 // TouchHLS records the activity of HLS listeners, where there is no permanent connection.
 func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
-	k := fmt.Sprintf("%d|%s", station, Hash(ip, ua))
+	k := hlsKey(station, ip, ua)
 	h.mu.RLock()
 	c := h.hls[k]
 	if at, err := netip.ParseAddr(ip); c == nil && err == nil && !at.Unmap().IsPrivate() && !at.Unmap().IsLoopback() { // whoever changes the name of the player at every request would look like a crowd

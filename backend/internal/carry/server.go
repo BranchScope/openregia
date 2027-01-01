@@ -24,6 +24,8 @@ type Server struct {
 	mu    sync.Mutex
 	lines map[string]*line
 	open  func(to string) (platform, error) // for the tests; empty is ffmpeg
+
+	Porter *Porter // who looks after the listeners; only in the separate program
 }
 
 // Serve answers OpenRegia until the listener is closed.
@@ -76,6 +78,10 @@ func (c *source) tell(e Event) {
 func (s *Server) handle(conn net.Conn) {
 	r := bufio.NewReaderSize(conn, 1<<16)
 	kind, b, err := receive(r)
+	if err == nil && s.Porter != nil && (kind == stockIn || kind == stockOut) {
+		s.Porter.stock(conn, r, kind)
+		return
+	}
 	var o Order
 	if err != nil || kind != order || json.Unmarshal(b, &o) != nil {
 		conn.Close()

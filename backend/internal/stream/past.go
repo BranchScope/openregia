@@ -2,7 +2,9 @@ package stream
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"math"
 	"os"
@@ -22,6 +24,8 @@ type Past struct {
 	parts []part // about one per second
 	first int64  // the number of the first of them, counting from the beginning
 	more  chan struct{}
+	ready chan struct{} // closed when the sound of the address is the one to keep
+	goes  sync.Once
 }
 
 // part is a second or so of sound, inside one of the files.
@@ -41,20 +45,94 @@ const (
 func Rewindable(format string) bool { return format == "mp3" || format == "aac" || format == "aacplus" }
 
 // KeepPast sets aside the last minutes of an address, in a folder of their own. While it does, the address never sleeps.
-func (m *Mount) KeepPast(dir string, keep time.Duration) (*Past, error) {
-	os.RemoveAll(dir) // of the last time: nobody knows any longer when it was
+func (m *Mount) KeepPast(dir string, keep time.Duration, goesOn bool) (*Past, error) {
+	var old []part
+	if goesOn {
+		old = saved(dir)
+	}
+	if old == nil {
+		os.RemoveAll(dir) // of the last time: nobody knows any longer when it was
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	p := &Past{Keep: keep, dir: dir, more: make(chan struct{}), stop: func() { cancel(); <-done }}
+	p := &Past{Keep: keep, dir: dir, more: make(chan struct{}), ready: make(chan struct{}), parts: old, stop: func() { cancel(); <-done }}
+	if !goesOn {
+		p.Go()
+	}
 	m.past.Store(p)
 	go func() {
 		defer close(done)
-		p.record(ctx, m)
+		select {
+		case <-p.ready:
+			p.record(ctx, m)
+		case <-ctx.Done():
+		}
 	}()
 	return p, nil
+}
+
+// Go starts keeping the sound of the address, for who had to wait: see KeepPast.
+func (p *Past) Go() { p.goes.Do(func() { close(p.ready) }) }
+
+// saved reads what Save wrote, once.
+func saved(dir string) (out []part) {
+	name := filepath.Join(dir, savedName)
+	b, err := os.ReadFile(name)
+	os.Remove(name)
+	var l []savedPart
+	if err != nil || json.Unmarshal(b, &l) != nil {
+		return nil
+	}
+	for _, x := range l {
+		out = append(out, part{x.From, x.Till, x.Title, filepath.Join(dir, x.File), x.At, x.Size})
+	}
+	return out
+}
+
+const savedName = "parts.json"
+
+type savedPart struct {
+	From, Till  time.Time
+	Title, File string
+	At, Size    int64
+}
+
+// Save writes what there is in the files, for the program that comes after this one.
+func (p *Past) Save() error {
+	p.mu.Lock()
+	var l []savedPart
+	for _, x := range p.parts {
+		l = append(l, savedPart{x.from, x.till, x.title, filepath.Base(x.file), x.at, x.size})
+	}
+	p.mu.Unlock()
+	b, _ := json.Marshal(l)
+	return os.WriteFile(filepath.Join(p.dir, savedName), b, 0o600)
+}
+
+// Insert adds a piece that was sent by somebody else, before Go.
+func (p *Past) Insert(b []byte, till time.Time, title string) {
+	p.mu.Lock()
+	from := till
+	if n := len(p.parts); n > 0 && till.Sub(p.parts[n-1].till) < 2*time.Second {
+		from = p.parts[n-1].till
+	}
+	p.mu.Unlock()
+	name := filepath.Join(p.dir, fmt.Sprintf("%d.part", till.Truncate(fileLength).UnixMilli()+1))
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	at, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return
+	}
+	if _, err = f.Write(b); err == nil {
+		p.add(part{from, till, title, name, at, int64(len(b))})
+	}
 }
 
 // Close forgets everything. Whoever was listening to the past is disconnected, and their player comes back live.
@@ -209,7 +287,7 @@ func (x part) read() ([]byte, error) {
 }
 
 // play sends the broadcast from a moment on, at the speed it had. Where the station was silent it goes straight on.
-func (p *Past) play(ctx context.Context, v *visit, meta Meta) {
+func (p *Past) play(ctx context.Context, m *Mount, v *visit, meta Meta) {
 	n := p.find(meta.From)
 	var end <-chan time.Time
 	if meta.MaxDuration > 0 {
@@ -221,6 +299,9 @@ func (p *Past) play(ctx context.Context, v *visit, meta Meta) {
 		for wait != nil {
 			select {
 			case <-wait:
+			case <-m.parted:
+				v.give(true, meta.From.UnixMilli())
+				return
 			case <-time.After(SourceGrace):
 				return
 			case <-v.c.kick:
@@ -241,12 +322,16 @@ func (p *Past) play(ctx context.Context, v *visit, meta Meta) {
 			v.c.from.Store(x.from.UnixMilli())
 			b, first = b[syncOffset(b):], false
 		}
-		if !v.send(b, x.title) || v.rc.Flush() != nil {
+		if !v.send(b, x.title) || v.flush() != nil {
 			return
 		}
+		meta.From = x.till
 		due = due.Add(x.till.Sub(x.from))
 		select {
 		case <-time.After(time.Until(due)):
+		case <-m.parted:
+			v.give(true, x.till.UnixMilli())
+			return
 		case <-v.c.kick:
 			return
 		case <-ctx.Done():

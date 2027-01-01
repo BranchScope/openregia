@@ -48,7 +48,7 @@ func TestPast(t *testing.T) {
 	h.Sync(1, map[string]int{"a/x": 128})
 	m := h.Mount("a/x")
 	dir := filepath.Join(t.TempDir(), "past")
-	p, err := m.KeepPast(dir, time.Minute)
+	p, err := m.KeepPast(dir, time.Minute, false)
 	if err != nil {
 		t.Fatal(err)
 	}

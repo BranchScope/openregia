@@ -134,6 +134,13 @@ address() { # how to reach this server
   echo "http://$ip$port"
 }
 
+front() { # nginx reads its file again only if it is another one. Who is connected stays connected
+  dc up -d --wait nginx || return 1
+  [ -z "${1:-}" ] || ! cmp -s "$1/nginx/nginx.conf" nginx/nginx.conf || return 0
+  dc config nginx | grep -q '^ *- nginx$' || { dc up -d --force-recreate --wait nginx; return; } # somebody starts it their own way
+  dc exec -T nginx nginx -t -q && dc exec -T nginx nginx -s reload
+}
+
 finish() {
   local url dom port st; url=$(address); dom=$(get DOMAIN)
   echo
@@ -193,7 +200,7 @@ cmd_update() {
   fi
   if from_source; then
     say "Source install: update with git pull; rebuilding what is here."
-    up; dc up -d --force-recreate --wait nginx; finish; return
+    up; front; finish; return
   fi
   local v; v=$(get OPENREGIA_VERSION)
   if [ -n "$new" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$new; fi # who follows "latest" goes on following it
@@ -203,7 +210,7 @@ cmd_update() {
     [ -z "$images" ] || while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
   }
   if ! dc pull || ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
-  if ! (up; dc up -d --force-recreate --wait nginx); then
+  if ! (up; front "$before"); then
     if [ -z "$images" ]; then rm -rf "$before"; exit 1; fi # it was not running before either
     say "
 The new version did not start: going back to the one before."
@@ -288,7 +295,7 @@ main() {
     update) shift; cmd_update "$@" ;;
     start) need_docker; dc up -d --wait; finish ;;
     stop) need_docker; dc stop ;;
-    restart) need_docker; dc ps --services | grep -vx carrier | xargs $DOCKER compose restart; finish ;; # the carrier keeps the lives on air
+    restart) need_docker; dc ps --services | grep -vx 'carrier\|nginx' | xargs $DOCKER compose restart; front; finish ;; # those two keep listeners and lives connected
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;
     backup) need_docker; shift; cmd_backup "$@" ;;

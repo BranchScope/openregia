@@ -163,9 +163,10 @@ func (l *Lazy) pour(ctx context.Context, kbps int, from int64, each func(b []byt
 		return err
 	}
 	defer out.Close()
-	// How long a frame lasts is known only once one is out: what is fed before "from" is enough for the longest.
-	const longest = 2048
-	start := from - preroll*longest
+	start := from - preroll*2048 // four frames of AAC+, eight of AAC
+	if l.Format == "mp3" {
+		start = from - 2*preroll*1152
+	}
 	sound, stop := master.follow(start)
 	defer stop()
 

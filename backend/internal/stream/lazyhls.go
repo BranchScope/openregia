@@ -29,7 +29,9 @@ type HLS struct {
 	List      int     // pieces in the list
 	Low       bool    // each piece is given out in bits, as they are ready: who listens is about three seconds behind
 	Qualities []Quality
+	Always    bool // also when nobody asks: who comes first does not wait
 
+	upTo   int64 // the last piece to make. Zero: it never ends. See Bake
 	mu     sync.Mutex
 	asked  time.Time
 	cancel context.CancelFunc
@@ -63,6 +65,15 @@ func (h *HLS) frames() int64 {
 // Reserve is how many seconds of the master it needs set aside: a player starts three pieces before the live moment.
 func (h *HLS) Reserve() float64 { return float64(h.frames()*1024)/masterRate*4 + 1 }
 
+// StayAwake turns the encoders on, if they have to be on all the time.
+func (h *HLS) StayAwake() {
+	if h.Always {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.wake()
+	}
+}
+
 // Stop turns the encoders off.
 func (h *HLS) Stop() {
 	h.mu.Lock()
@@ -84,13 +95,25 @@ func (h *HLS) wake() { // with mu held
 	}
 	var ctx context.Context
 	ctx, h.cancel = context.WithCancel(context.Background())
-	h.pieces, h.news = map[string][]*hlsPiece{}, make(chan struct{})
+	if h.pieces == nil { // or they come from before: see Seed
+		h.pieces = map[string][]*hlsPiece{}
+	}
+	h.news = make(chan struct{})
 	h.open, h.heads, h.lists = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}
 	long := h.frames() * 1024
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
 	first := (max(master.oldest()+preroll*2048, master.position()-4*long) + long - 1) / long
 	for _, q := range h.Qualities {
-		go h.encode(ctx, q, first, long)
+		from := first
+		if l := h.pieces[q.Name]; len(l) > 0 {
+			switch last := l[len(l)-1].number; {
+			case last+1 >= first && last < first+int64(h.List): // it goes on from there
+				from = last + 1
+			default:
+				delete(h.pieces, q.Name)
+			}
+		}
+		go h.encode(ctx, q, from, long)
 	}
 	go func() {
 		t := time.NewTicker(Rest / 10)
@@ -167,12 +190,15 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 				delete(h.open, q.Name)
 			}
 			l := append(h.pieces[q.Name], piece)
-			h.pieces[q.Name] = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
+			if h.upTo == 0 {
+				l = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
+			}
+			h.pieces[q.Name] = l
 			h.told(q.Name)
 			number, count = number+1, 0
-			return true
+			return h.upTo == 0 || number <= h.upTo
 		})
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || h.upTo > 0 && number > h.upTo {
 			return
 		}
 		if len(bit) > 0 { // it goes on from the first frame that has not gone out

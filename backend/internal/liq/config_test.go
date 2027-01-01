@@ -10,10 +10,9 @@ import (
 
 func sample() Params {
 	st := &model.Station{ID: 1, Name: `Radio "Però" #{evil}`, ShortName: "pero", ApiSecret: "k", HarborPass: "h", EnableHLS: true, Broadcast: model.DefaultBroadcast()}
-	return Params{Station: st, APIURL: "http://127.0.0.1:6010/internal/1", StreamPort: 8000, HarborPort: 10001, SocketPath: "/tmp/x.sock", HLSDir: "/tmp/hls", Emergency: "/tmp/e.m3u",
+	return Params{Station: st, APIURL: "http://127.0.0.1:6010/internal/1", StreamPort: 8000, HarborPort: 10001, SocketPath: "/tmp/x.sock", Emergency: "/tmp/e.m3u",
 		Mounts: []model.Mount{{ID: 1, Name: "radio.mp3", Format: "mp3", Bitrate: 128}, {ID: 2, Name: "aac", Format: "aac", Bitrate: 96}, {ID: 3, Name: "plus", Format: "aacplus", Bitrate: 48},
 			{ID: 4, Name: "opus", Format: "opus", Bitrate: 64}, {ID: 5, Name: "ogg", Format: "ogg", Bitrate: 128}, {ID: 6, Name: "flac", Format: "flac"}, {ID: 7, Name: "relay", RelayURL: "http://x"}},
-		HLS:     []model.HlsStream{{ID: 1, Name: "aac_high", Format: "aac", Bitrate: 128}, {ID: 2, Name: "aac_low", Format: "aac", Bitrate: 48}},
 		Relays:  []model.Relay{{ID: 1, Type: "icecast", EnableAutodj: true, SourceHost: "h", SourcePort: 8000, SourceMount: "/x", Format: "mp3", Bitrate: 128}, {ID: 2, Type: "shoutcast2", EnableAutodj: true, SourceHost: "h", SourcePort: 8000, SourceMount: "2", Format: "mp3", Bitrate: 128}},
 		Remotes: []model.Playlist{{ID: 9, Name: "Rete", RemoteURL: "http://example.org/stream"}}}
 }
