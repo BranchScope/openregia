@@ -17,6 +17,8 @@ import (
 	"github.com/emiago/sipgo"
 	"github.com/emiago/sipgo/sip"
 	"github.com/pion/rtp"
+
+	"openregia/internal/guard"
 )
 
 // The two ways the telephone network has to write the sound. Every phone knows one of them, nearly all of them both.
@@ -291,6 +293,7 @@ func (c *Call) Say(p *rtp.Packet) {
 }
 
 func (c *Call) read() {
+	defer guard.Catch("phone")
 	b := make([]byte, 1600)
 	heard := time.Now()
 	from := netip.AddrPort{}

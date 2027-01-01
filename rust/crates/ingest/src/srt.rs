@@ -682,14 +682,29 @@ mod tests {
     #[test]
     fn nothing_that_arrives_breaks_it() {
         let name = Bytes::from_static(b"emed#!::olnoitatr=cod/at-e-hyekfo-eht--d"); // in words, backward
-        let hello = Hello { version: 5, cipher: 2, more: 5, first: 9, size: 1500, window: 8192, kind: CONCLUSION, id: 7, cookie: 1, extra: vec![(1, Bytes::from_static(&[0; 12])), (5, name)] };
+        let hello = Hello {
+            version: 5,
+            cipher: 2,
+            more: 5,
+            first: 9,
+            size: 1500,
+            window: 8192,
+            kind: CONCLUSION,
+            id: 7,
+            cookie: 1,
+            extra: vec![(1, Bytes::from_static(&[0; 12])), (5, name)],
+        };
         noise::spoil(&[&hello.write()], 50_000, |b| {
             if let Some(h) = Hello::read(Bytes::copy_from_slice(b)) {
                 address(&h.name());
                 h.write();
             }
         });
-        noise::spoil(&[&[0x12, 0x20, 0x29, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 4, 4, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 7, 6, 6, 6, 6, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8]], 3000, |b| drop(Seal::open(b, "the-key-of-the-dj")));
+        noise::spoil(
+            &[&[0x12, 0x20, 0x29, 0, 0, 0, 0, 0, 2, 0, 2, 0, 0, 0, 4, 4, 9, 9, 9, 9, 8, 8, 8, 8, 7, 7, 7, 7, 6, 6, 6, 6, 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8]],
+            3000,
+            |b| drop(Seal::open(b, "the-key-of-the-dj")),
+        );
     }
 
     #[test]

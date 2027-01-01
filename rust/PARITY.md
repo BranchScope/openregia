@@ -1,6 +1,6 @@
 # What 2.0 does of what 1.x does
 
-One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.13.2.
+One line for each function: whether it is there, and what proves it. The measure is the newest release of 1.x, 1.13.3.
 
 State: **yes** (there, and proved), **written** (there, not proved against the real thing yet), **no**.
 
@@ -162,6 +162,7 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Podcasts with chapters | yes | t126; `radio::chapters`, `files::chapters` |
 | The consent of the guests | yes | t127; `radio::consent` |
 | The fixes of 1.13.1 | yes | t121, t16; `radio::text` |
+| One connection cannot stop the others (1.13.3) | yes | t61; `ingest::rtmp`, `base::guard`. `noise` spoils the samples of RTMP, FLV, MPEG-TS, SRT, SIP, SDP, RTP, STUN, DNS, MP3, AAC, feeds and lists of tracks, at every `rust/test.sh` |
 | A bitrate that the format does not have becomes the closest one, and the other fixes of 1.13.2 | yes | t16, t113; `base::bitrate`. The others were faults of Liquidsoap, which is not here |
 
 ## Done in another way

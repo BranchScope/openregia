@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.13.2"
+var Version = "1.13.4"
 
 type Config struct {
 	DatabaseURL    string

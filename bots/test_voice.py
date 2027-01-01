@@ -15,7 +15,15 @@ def said(t, lang):
 
 for lang, text, want in (
     ("it", "Sono le 15 e 5, 21 gradi.", "Sono le quindici e cinque, ventuno gradi."),
-    ("it", "Costa 12,50 € e -3 gradi", "Costa dodici virgola cinque zero euro e meno tre gradi"),
+    ("it", "Costa 12,50 € e -3 gradi", "Costa dodici euro e cinquanta e meno tre gradi"),
+    ("it", "Ridotto 5,00 euro, in cassa €12,05", "Ridotto cinque euro, in cassa dodici euro e cinque"),
+    ("en", "It is $8.50 or 20.00 pounds", "It is eight dollars fifty or twenty pounds"),
+    ("fr", "8,50 euros", "huit euros cinquante"),
+    ("it", "Chiama lo 0532 417 208 o il +39 347 123 4567", "Chiama lo zero cinque tre due, quattro uno sette, due zero otto o il tre nove, tre quattro sette, uno due tre, quattro cinque sei sette"),
+    ("fr", "01 23 45 67 89, 1 250 personnes", "zéro un, deux trois, quatre cinq, six sept, huit neuf, mille deux cent cinquante personnes"),
+    ("en", "100 200 300", "one hundred two hundred three hundred"),
+    ("it", "Il dott. Bianchi e la sig.ra Neri, musica, ecc. Poi basta", "Il dottor Bianchi e la signora Neri, musica, eccetera. Poi basta"),
+    ("en", "Dr. Lee vs. Mr. Hall", "Doctor Lee versus Mister Hall"),
     ("it", "Il 45% del 1.250", "Il quarantacinque per cento del milleduecentocinquanta"),
     ("it", "Scrivi a ciao@radio.it", "Scrivi a ciao chiocciola radio punto it"),
     ("en", "It's 3:05 PM, 1,250 people", "It's 3:05 PM, one thousand, two hundred and fifty people"),

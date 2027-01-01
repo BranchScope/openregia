@@ -488,7 +488,10 @@ mod tests {
 
     #[test]
     fn no_list_that_arrives_breaks_it() {
-        let (a, b) = ("\u{feff}#EXTM3U\r\n#EXTINF:215,Artist - Título\r\nC:\\Music\\a.mp3\r\n\r\nb=c.mp3\n", "[playlist]\nFile1=/x/y.flac\nTitle1=Something\nLength1=12\nNumberOfEntries=1\nVersion=2\n");
+        let (a, b) = (
+            "\u{feff}#EXTM3U\r\n#EXTINF:215,Artist - Título\r\nC:\\Music\\a.mp3\r\n\r\nb=c.mp3\n",
+            "[playlist]\nFile1=/x/y.flac\nTitle1=Something\nLength1=12\nNumberOfEntries=1\nVersion=2\n",
+        );
         noise::spoil(&[a.as_bytes(), b.as_bytes()], 20_000, |b| {
             read_list(&String::from_utf8_lossy(b)).iter().for_each(|(p, _)| _ = common_tail(p, "/Mùsica/a.mp3"));
         });

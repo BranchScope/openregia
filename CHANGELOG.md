@@ -26,6 +26,23 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 
+## 1.13.4
+
+**The music always comes back, and the voices read numbers better**
+
+- 🎙️ A live show of about one second, for example a wrong click in the Studio, could leave the station silent until the next show. Now the music comes back every time
+- ☎️ The natural voices read a telephone number digit by digit, in its groups and with its zeros. Before, "0532 417 208" became three quantities
+- 💶 Prices are read the way people say them: "8,50 euro" is "otto euro e cinquanta", and "$8.50" is "eight dollars fifty". Before, they said "eight point five"
+- ✍️ Words written short are read whole: "dott." is "dottor", "sig.ra" is "signora", "Mr." is "mister". This works in Italian, English, German, Spanish, Portuguese and French. The voices are in **Programming > Announcements**
+
+## 1.13.3
+
+**Update soon: a message from outside could stop a station**
+
+- 🛡️ A message written badly on purpose, sent to the address where people listen, could stop the program, and every station with it, until it started again. No password was needed. Now that connection is closed and nothing else happens
+- 🧯 A net under every door: if something unexpected happens while serving a visitor, a phone call or a DJ, only that connection ends. Before, it could take everybody off the air
+- 🎲 We found it by sending millions of messages made at random to what reads live shows and sound. These tests are now part of the project, and run at every change
+
 ## 1.13.2
 
 **Settings tried at random, until nothing stays silent**

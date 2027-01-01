@@ -8,6 +8,8 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"openregia/internal/guard"
 )
 
 // IceListener makes the oldest encoders understandable to net/http: they write "SOURCE /point ICE/1.0"
@@ -59,7 +61,10 @@ func (c *iceConn) begin() {
 		if to != nil {
 			c.taken = true
 			_ = c.SetDeadline(time.Time{})
-			go to(&readAhead{c.Conn, c.r})
+			go func() {
+				defer guard.Catch("streaming", c)
+				to(&readAhead{c.Conn, c.r})
+			}()
 			return
 		}
 	}
