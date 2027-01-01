@@ -2691,7 +2691,8 @@
     "these_tracks_changed_reload": "Estas canciones han cambiado entretanto: recarga la página y elige de nuevo.",
     "there_is_no_cleaned_copy": "Todavía no hay ninguna copia limpia",
     "recordings_over_n_hours_are_not_cleaned": "Las grabaciones de más de {n} horas no se limpian",
-    "cleaning_needs_n_gb_free": "Hacen falta {n} GB libres en el disco del servidor, y hay {free} GB. Elimina algo e inténtalo de nuevo."
+    "cleaning_needs_n_gb_free": "Hacen falta {n} GB libres en el disco del servidor, y hay {free} GB. Elimina algo e inténtalo de nuevo.",
+    "this_backup_is_of_a_newer_version": "Esta copia se hizo con OpenRegia {version} y aquí está la {here}: primero actualiza OpenRegia y luego restáurala"
   },
   "api_reference": {
     "change_the_settings": "Cambiar los ajustes",

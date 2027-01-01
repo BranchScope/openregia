@@ -2691,7 +2691,8 @@
     "these_tracks_changed_reload": "Bu parçalar bu arada değişti: sayfayı yenile ve yeniden seç.",
     "there_is_no_cleaned_copy": "Henüz temizlenmiş kopya yok",
     "recordings_over_n_hours_are_not_cleaned": "{n} saatten uzun kayıtlar temizlenmez",
-    "cleaning_needs_n_gb_free": "Bunun için sunucu diskinde {n} GB boş yer gerekiyor, {free} GB var. Bir şeyler sil ve yeniden dene."
+    "cleaning_needs_n_gb_free": "Bunun için sunucu diskinde {n} GB boş yer gerekiyor, {free} GB var. Bir şeyler sil ve yeniden dene.",
+    "this_backup_is_of_a_newer_version": "Bu yedek OpenRegia {version} ile alınmış, burada ise {here} var: önce OpenRegia’yı güncelleyin, sonra geri yükleyin"
   },
   "api_reference": {
     "change_the_settings": "Ayarları değiştir",

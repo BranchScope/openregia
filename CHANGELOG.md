@@ -31,6 +31,8 @@ All ten ideas planned for this version are here. Nothing you have changes by its
 **And also**
 
 - 🎵 On Opus addresses browsers could make a click where one track ends and the next begins. Now they don't
+- 🧰 A backup made by an older version goes back on this one. Before, the restore could stop with an error
+- 🛟 If an update stops halfway, because the network or the room on the disk is over, the station stays on air as it was
 - 📏 Speeds of the sound are written in kbit/s everywhere
 - 🌍 All the new texts are in 14 languages from the start
 

@@ -2740,7 +2740,8 @@
     "these_tracks_changed_reload": "Piesele acestea s-au schimbat între timp: reîncarcă pagina și alege din nou.",
     "there_is_no_cleaned_copy": "Încă nu există o copie curățată",
     "recordings_over_n_hours_are_not_cleaned": "Înregistrările mai lungi de {n} ore nu se curăță",
-    "cleaning_needs_n_gb_free": "E nevoie de {n} GB liberi pe discul serverului, dar sunt {free} GB. Șterge ceva și încearcă din nou."
+    "cleaning_needs_n_gb_free": "E nevoie de {n} GB liberi pe discul serverului, dar sunt {free} GB. Șterge ceva și încearcă din nou.",
+    "this_backup_is_of_a_newer_version": "Această copie a fost făcută de OpenRegia {version}, iar aici este {here}: actualizează întâi OpenRegia, apoi restaureaz-o"
   },
   "api_reference": {
     "change_the_settings": "Schimbă setările",

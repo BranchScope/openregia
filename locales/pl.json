@@ -2740,7 +2740,8 @@
     "these_tracks_changed_reload": "Te utwory w międzyczasie się zmieniły: odśwież stronę i wybierz ponownie.",
     "there_is_no_cleaned_copy": "Nie ma jeszcze oczyszczonej kopii",
     "recordings_over_n_hours_are_not_cleaned": "Nagrania dłuższe niż {n} godz. nie są oczyszczane",
-    "cleaning_needs_n_gb_free": "Potrzeba {n} GB wolnego miejsca na dysku serwera, a jest {free} GB. Usuń coś i spróbuj ponownie."
+    "cleaning_needs_n_gb_free": "Potrzeba {n} GB wolnego miejsca na dysku serwera, a jest {free} GB. Usuń coś i spróbuj ponownie.",
+    "this_backup_is_of_a_newer_version": "Ta kopia pochodzi z OpenRegia {version}, a tutaj działa {here}: najpierw zaktualizuj OpenRegia, a potem ją przywróć"
   },
   "api_reference": {
     "change_the_settings": "Zmień ustawienia",

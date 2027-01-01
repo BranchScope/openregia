@@ -2691,7 +2691,8 @@
     "these_tracks_changed_reload": "Deze nummers zijn intussen veranderd: laad de pagina opnieuw en kies nog eens.",
     "there_is_no_cleaned_copy": "Er is nog geen opgeschoonde kopie",
     "recordings_over_n_hours_are_not_cleaned": "Opnames langer dan {n} uur worden niet opgeschoond",
-    "cleaning_needs_n_gb_free": "Hiervoor is {n} GB vrije ruimte op de schijf van de server nodig, en er is {free} GB. Verwijder iets en probeer opnieuw."
+    "cleaning_needs_n_gb_free": "Hiervoor is {n} GB vrije ruimte op de schijf van de server nodig, en er is {free} GB. Verwijder iets en probeer opnieuw.",
+    "this_backup_is_of_a_newer_version": "Deze back-up is gemaakt met OpenRegia {version} en hier draait {here}: werk eerst OpenRegia bij en zet hem dan terug"
   },
   "api_reference": {
     "change_the_settings": "De instellingen wijzigen",
