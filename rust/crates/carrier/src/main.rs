@@ -1,7 +1,9 @@
-//! The carrier keeps the connections with the video platforms open while OpenRegia is updated: see `video::carry`.
+//! The carrier keeps the connections with the video platforms open while OpenRegia is updated, and keeps the music going for
+//! who listens: see `video::carry` and `porter`.
 //!
 //! Its image has a number of its own, `PROTOCOL`, and is built again only when that changes.
 
+use porter::Porter;
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::process::ExitCode;
@@ -28,7 +30,9 @@ fn run() -> std::io::Result<()> {
     let door = UnixListener::bind(&at)?;
     std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o666))?; // only the containers with this volume can reach it
     let mut end = signal_hook::iterator::Signals::new([signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT])?;
-    let lives = Arc::new(Server::default());
+    let porter = Arc::new(Porter::default());
+    porter.open();
+    let lives = Arc::new(Server::with_porter(porter));
     let them = lives.clone();
     std::thread::spawn(move || {
         if end.forever().next().is_some() {

@@ -7,6 +7,7 @@ use base::Time;
 use base::flv::{self, Codec, FACTS, PICTURE, SOUND, Tag};
 use bytes::Bytes;
 use film::program::thread;
+use porter::Porter;
 use std::collections::HashMap;
 use std::io::{BufReader, Write};
 use std::net::Shutdown;
@@ -28,6 +29,8 @@ struct Lives {
     lines: Mutex<HashMap<String, Handle>>,
     count: AtomicU64,
     open: Open,
+    /// Who looks after the listeners: only in the separate program.
+    porter: Option<Arc<Porter>>,
 }
 
 /// How to reach the thread of a line.
@@ -66,13 +69,18 @@ impl Source {
 
 impl Default for Server {
     fn default() -> Self {
-        Server::with(Arc::new(connect))
+        Server::with(Arc::new(connect), None)
     }
 }
 
 impl Server {
-    fn with(open: Open) -> Server {
-        Server(Arc::new(Lives { lines: Mutex::default(), count: AtomicU64::new(1), open }))
+    /// The one that looks after the listeners too.
+    pub fn with_porter(p: Arc<Porter>) -> Server {
+        Server::with(Arc::new(connect), Some(p))
+    }
+
+    fn with(open: Open, porter: Option<Arc<Porter>>) -> Server {
+        Server(Arc::new(Lives { lines: Mutex::default(), count: AtomicU64::new(1), open, porter }))
     }
 
     /// Answers OpenRegia, for ever.
@@ -95,7 +103,13 @@ impl Server {
         let Ok(c) = conn.try_clone() else { return };
         let _ = c.set_write_timeout(Some(Duration::from_secs(2)));
         let mut r = BufReader::with_capacity(1 << 16, conn);
-        let Ok((ORDER, b)) = receive(&mut r) else { return };
+        let Ok((kind, b)) = receive(&mut r) else { return };
+        match (kind, &self.0.porter) {
+            (ORDER, _) => {}
+            (porter::STOCK_IN, Some(p)) => return p.take_in(&c, &mut r),
+            (porter::STOCK_OUT, Some(p)) => return p.give_out(&c),
+            _ => return,
+        }
         let Ok(o) = serde_json::from_slice::<Order>(&b) else { return };
         if o.id.is_empty() {
             // OpenRegia started again.
@@ -153,7 +167,7 @@ impl Lives {
         thread("carry-line", move || {
             let _here = gone.lock();
             let _ = ready.send(());
-            Line::new(o.clone(), s.open.clone()).run(from);
+            Line::new(o.clone(), s.open.clone(), s.porter.clone()).run(from);
             s.forget(&o.id, n);
         });
         let _ = begun.recv();
@@ -196,6 +210,7 @@ impl Still {
 struct Line {
     order: Order,
     open: Open,
+    porter: Option<Arc<Porter>>,
     news: (Sender<News>, Receiver<News>),
     out: Option<Box<dyn Platform>>,
     codec: Option<Codec>,
@@ -217,6 +232,7 @@ struct Line {
     from: i64,
     hushed: i64, // the same for the silence
     hush: i64,
+    voice: std::vec::IntoIter<Vec<u8>>, // the sound of the station, in the place of the silence: what is still to be sent
     until: Option<Instant>,
 }
 
@@ -230,11 +246,12 @@ enum End {
 }
 
 impl Line {
-    fn new(order: Order, open: Open) -> Line {
+    fn new(order: Order, open: Open, porter: Option<Arc<Porter>>) -> Line {
         let now = Instant::now();
         Line {
             order,
             open,
+            porter,
             news: channel(),
             out: None,
             codec: None,
@@ -256,6 +273,7 @@ impl Line {
             from: 0,
             hushed: 0,
             hush: 0,
+            voice: vec![].into_iter(),
             until: None,
         }
     }
@@ -272,8 +290,12 @@ impl Line {
         n * 1000 / self.fps()
     }
 
+    fn rate(&self) -> i64 {
+        if self.order.rate > 0 { self.order.rate } else { 48000 }
+    }
+
     fn sound(&self, n: i64) -> i64 {
-        n * 1024 * 1000 / if self.order.rate > 0 { self.order.rate } else { 48000 }
+        n * 1024 * 1000 / self.rate()
     }
 
     fn now(&self) -> i64 {
@@ -462,6 +484,10 @@ impl Line {
         self.from = (self.last + self.step()).max(self.now() - self.lag as i64);
         self.hush = (self.last_sound + self.sound(1)).max(self.from);
         (self.drawn, self.hushed) = (0, 0);
+        if let Some(p) = &self.porter {
+            let ago = (self.now() - self.hush - self.lag as i64) as f64 / 1000.0;
+            self.voice = p.voice(&self.order.id, self.rate(), Time::now().plus(-ago)).into_iter();
+        }
         self.show()
     }
 
@@ -484,7 +510,8 @@ impl Line {
                 if at > now {
                     return Ok(());
                 }
-                self.write(tag(SOUND, at, &s.silence).0)?;
+                let said = self.voice.next();
+                self.write(tag(SOUND, at, said.as_deref().unwrap_or(&s.silence)).0)?;
                 self.last_sound = at;
                 self.hushed += 1;
             }
@@ -556,16 +583,23 @@ mod tests {
 
     impl City {
         fn new() -> City {
+            City::with(None)
+        }
+
+        fn with(porter: Option<Arc<Porter>>) -> City {
             let dir = tempfile::tempdir().unwrap();
             let at = dir.path().join("s");
             let l = UnixListener::bind(&at).unwrap();
             let seen: Arc<Mutex<Vec<Arc<Mutex<Paper>>>>> = Arc::default();
             let s = seen.clone();
-            let server = Server::with(Arc::new(move |_, _, news| {
-                let p = Arc::new(Mutex::new(Paper { news: Some(news), ..Default::default() }));
-                s.lock().unwrap().push(p.clone());
-                Ok(Box::new(Hand(p)) as Box<dyn Platform>)
-            }));
+            let server = Server::with(
+                Arc::new(move |_, _, news| {
+                    let p = Arc::new(Mutex::new(Paper { news: Some(news), ..Default::default() }));
+                    s.lock().unwrap().push(p.clone());
+                    Ok(Box::new(Hand(p)) as Box<dyn Platform>)
+                }),
+                porter,
+            );
             std::thread::spawn(move || server.serve(&l));
             City { seen, at, dir }
         }
@@ -720,6 +754,28 @@ mod tests {
     }
 
     /// Little stops are nobody's business; a long one shows the card, then the live goes on.
+    /// While the card is on, the music of the station goes on: each piece at its time.
+    #[test]
+    fn the_music_goes_on() {
+        let porter = Arc::new(Porter::default());
+        let pieces = (0..2000i32).map(|n| [&[0xaf, 1, 0x77][..], &n.to_be_bytes()].concat()).collect();
+        let began = Time::now();
+        porter.put(porter::Stock { station: "demo".into(), began, lives: [("7".into(), pieces)].into(), ..Default::default() });
+        let c = City::with(Some(porter));
+        let (live, card) = (c.film("testsrc2=", "320x180", "8"), raw(&c.film("color=c=navy:", "320x180", "2")));
+        let l = c.begin(&order("7", "a", 60), &live, Some(&card));
+        let left = began.ago();
+        l.hang_up(Shutdown::Both);
+        sleep(3000);
+        let p = c.seen.lock().unwrap()[0].clone();
+        let all = flv::split(Bytes::copy_from_slice(&p.lock().unwrap().b[flv::OPENING.len()..]));
+        let said: Vec<i32> =
+            all.iter().filter(|t| t.kind() == SOUND && t.0.get(13) == Some(&0x77)).map(|t| i32::from_be_bytes(t.0[14..18].try_into().unwrap())).collect();
+        assert!(said.len() > 90 && said.windows(2).all(|w| w[1] == w[0] + 1), "{said:?}");
+        let first = said[0] as f64 * 1024.0 / 48000.0;
+        assert!((left - 1.5..left + 0.3).contains(&first), "it began from {first:.2} s, and the program left after {left:.2} s");
+    }
+
     #[test]
     fn a_stall() {
         let c = City::new();

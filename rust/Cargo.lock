@@ -614,6 +614,7 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 name = "carrier"
 version = "2.0.0-dev"
 dependencies = [
+ "porter",
  "signal-hook",
  "tracing",
  "tracing-subscriber",
@@ -4790,6 +4791,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "porter"
+version = "2.0.0-dev"
+dependencies = [
+ "base",
+ "base64 0.22.1",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "postgres-derive"
 version = "0.4.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7892,6 +7905,7 @@ dependencies = [
  "film",
  "image",
  "libc",
+ "porter",
  "serde",
  "serde_json",
  "sound",

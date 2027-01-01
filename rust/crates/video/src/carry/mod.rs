@@ -19,7 +19,7 @@ use std::sync::LazyLock;
 
 /// Goes in the name of the image. An update replaces the program only when this number changes, so change it only when something in
 /// this module, or in the image, really has to change: that update interrupts the lives.
-pub const PROTOCOL: i64 = 1;
+pub const PROTOCOL: i64 = 2;
 
 /// Where the program waits. Only the containers with that volume can get there.
 pub fn socket() -> PathBuf {

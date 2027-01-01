@@ -11,6 +11,7 @@ bytes.workspace = true
 files.workspace = true
 film.workspace = true
 libc = "0.2"
+porter.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sound.workspace = true

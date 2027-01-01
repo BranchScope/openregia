@@ -16,6 +16,7 @@ data = { path = "crates/data" }
 files = { path = "crates/files" }
 film = { path = "crates/film" }
 jiff = "1"
+porter = { path = "crates/porter" }
 postgres-types = { version = "0.2", features = ["derive", "with-serde_json-1"] }
 record = { path = "crates/record" }
 regex = "1"
