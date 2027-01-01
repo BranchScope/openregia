@@ -50,7 +50,7 @@ time.sleep(1); l=day(); am=[x for x in l if here(x["at"]).hour<12]; pm=[x for x 
 check("calm until noon",a>.85,a); check("charged after one",b>.85,b); check("and it says so",all(any("Energy" in g for g in x["log"]) for x in l[5:]),l[6]["log"]); check("not always the same few",len({x["title"] for x in pm})>=9 and len({x["title"] for x in am})>=9,(len({x["title"] for x in pm}),len({x["title"] for x in am})))
 check("no track twice in a row",all(x["title"]!=y["title"] for x,y in zip(l,l[1:])))
 want="Calm"; c.put(E,{"enabled":True,"days":flat(5)},want=200); c.delete(S+"/queue"); # the same at any hour: near noon the curve is already on its way up
- q=wait(lambda: (lambda l: l if l and sum(x["title"][:4]==want for x in l if not x["sent"])>=max(1,.6*sum(not x["sent"] for x in l)) else None)(c.get(S+"/queue")),30); check("the queue, which is what goes on air, does the same",bool(q),[(x["title"],x["sent"]) for x in c.get(S+"/queue")])
+q=wait(lambda: (lambda l: l if l and sum(x["title"][:4]==want for x in l if not x["sent"])>=max(1,.6*sum(not x["sent"] for x in l)) else None)(c.get(S+"/queue")),30); check("the queue, which is what goes on air, does the same",bool(q),[(x["title"],x["sent"]) for x in c.get(S+"/queue")])
 q=c.get(S+"/queue"); check("and it is the one of the rehearsal",[x["title"] for x in q]==[x["title"] for x in day(1)][:len(q)])
 
 print("== with the rotation")
