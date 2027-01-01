@@ -48,16 +48,18 @@ export function StationPads(desk: Desk) {
         pads={pads}
         arrange={arrange ? { open: setEdit, move } : undefined}
         actions={
-          <>
-            {pads.length > 0 && (
-              <Button small variant={arrange ? 'primary' : 'soft'} icon={<Pencil className="size-4" />} onClick={() => setArrange(!arrange)}>
-                {arrange ? t('done') : t('edit')}
+          s.can('studio') && (
+            <>
+              {pads.length > 0 && (
+                <Button small variant={arrange ? 'primary' : 'soft'} icon={<Pencil className="size-4" />} onClick={() => setArrange(!arrange)}>
+                  {arrange ? t('done') : t('edit')}
+                </Button>
+              )}
+              <Button small icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
+                {t('add')}
               </Button>
-            )}
-            <Button small icon={<Plus className="size-4" />} onClick={() => setPick(true)}>
-              {t('add')}
-            </Button>
-          </>
+            </>
+          )
         }
       />
       {pick && (

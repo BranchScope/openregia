@@ -14,7 +14,8 @@ type Perms = { global: [string, string][]; station: [string, string][] }
 const TEMPLATES: Record<string, string[]> = {
   [t('live_shows_only')]: ['view', 'studio'],
   [t('music_editor')]: ['view', 'reports', 'media', 'playlists', 'studio'],
-  [t('station_manager')]: ['view', 'reports', 'logs', 'profile', 'broadcast', 'streamers', 'mounts', 'relays', 'media', 'playlists', 'webhooks', 'podcasts', 'studio'],
+  [t('station_manager')]: ['view', 'reports', 'logs', 'profile', 'broadcast', 'streamers', 'mounts', 'relays', 'media', 'playlists', 'webhooks', 'podcasts', 'studio', 'room'],
+  [t('only_the_listeners_room')]: ['room'],
   [t('view_only')]: ['view', 'reports'],
 }
 
@@ -242,7 +243,7 @@ function RoleForm({ r, perms, onClose, again, onNew }: { r: Partial<Role>; perms
   const flip = (id: number, a: string, on: boolean) => {
     const cur = st[id] ?? []
     // Without "view" the other permissions are useless, so this keeps things consistent.
-    const next = on ? [...new Set([...cur, 'view', a])] : a === 'view' ? [] : cur.filter((x) => x !== a)
+    const next = on ? [...new Set([...cur, ...(a === 'room' ? [] : ['view']), a])] : cur.filter((x) => x !== a && (a !== 'view' || x === 'room')) // the listeners' room can do without
     setSt({ ...st, [id]: next })
   }
   return (

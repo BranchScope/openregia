@@ -124,7 +124,7 @@ function Day({ boxes, free, now, open, add }: { boxes: Box[]; free: string; now:
     </ul>
   )
 }
-const colorOf = (it: CalItem) => (it.kind === 'streamer' ? '#e0352b' : it.kind === 'shared' ? '#7a4fd0' : it.color || '#2f6f73')
+const colorOf = (it: CalItem) => (it.kind === 'streamer' ? '#e0352b' : it.kind === 'shared' ? '#7a4fd0' : it.kind === 'event' ? '#c2410c' : it.color || '#2f6f73')
 
 export function CalendarPage() {
   const H = Math.round(36 * useScale()) // height of one hour: the day is about as tall as a screen
@@ -171,6 +171,7 @@ export function CalendarPage() {
   const open = (it: CalItem) => {
     if (it.kind === 'streamer') nav(s.link('djs'))
     else if (it.kind === 'shared') nav(s.link('shows'))
+    else if (it.kind === 'event') nav(s.link('events'))
     else setEdit(pls.find((p) => p.id === it.id) ?? null)
   }
   return (

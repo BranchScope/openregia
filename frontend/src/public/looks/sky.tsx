@@ -124,7 +124,7 @@ export default function Sky({ h, video }: { h: Hero; video?: ReactNode }) {
             </a>
           ))}
           <Watch h={h} className="sky-pill" />
-          {h.votes && now?.song_id && <Vote short={h.short} song={now} button="grid size-12 place-items-center rounded-full border-[1.5px] border-white/65 transition hover:bg-white hover:text-[#2c1745] aria-pressed:bg-white aria-pressed:text-[#2c1745]" />}
+          {(h.votes || h.hearts) && now?.song_id && <Vote h={h} song={now} button="grid size-12 place-items-center rounded-full border-[1.5px] border-white/65 transition hover:bg-white hover:text-[#2c1745] aria-pressed:bg-white aria-pressed:text-[#2c1745]" />}
         </div>
         <PlayerState />
         <div className="flex max-w-full flex-wrap items-center justify-center gap-x-6 gap-y-2">

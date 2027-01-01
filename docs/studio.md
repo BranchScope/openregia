@@ -37,6 +37,28 @@ How often the sound is right: we measured it on 600 songs made by a program, 516
 
 It listens to one track at a time, with the lowest priority, and waits while the processor is busy. The [automatic host](between-the-songs.md#automatic-host) can use the same point.
 
+## The practice studio
+
+From version 1.13.0 a new DJ can learn on the real desk without an audience. **Live shows > Practice studio** has the decks, your music, the jingle buttons, the microphone with its voices and the seconds before the singing, as in the Studio. What is missing is the way on air: the page has no button that goes live, and the desk refuses to. It is blue instead of red, and it says **Practice: nobody hears you** the whole time.
+
+1. Put some tracks on the decks and press **Start the practice**. Do your show as if it were real, for two hours at most. Stay on that page until the end: leaving it throws the practice away.
+2. Press **Finish and listen**. The recording goes to the server, which measures it at the lowest priority.
+3. The report opens by itself. You hear the practice again over a picture of your voice and of the music, with a dot wherever something is worth hearing. Press a time and it plays from there.
+
+What the report looks for:
+
+- **You talked over the singing**: from which second, and for how long. It needs the point where the singing starts, so it says how many tracks did not have one. Nobody knows where the singing stops for a while in the middle of a song: there you have to judge. The last 30 seconds of a track are not counted, because they are there to be talked over.
+- **Your voice was too low**, or **too loud**, and by how many dB. Between −27 and −12 dB it is fine.
+- **The music covered your voice**: it was less than 4 dB under it.
+- **Nothing was heard**: more than two and a half seconds of silence between the first sound and the last.
+- **You stopped right before the singing**: less than three seconds before. That one is a compliment.
+
+**Who can practice.** Whoever uses the Studio already can. For somebody who must not go live yet, make a role under **Users and roles** with only **Practice in the studio, where nobody hears you**: they see the station and the practice studio, and every door that leads on air stays closed to them. It takes an account: the DJs who come in from the page of the studio, with a user name of their own, have no practice yet.
+
+**Who hears it.** Who made it, and who can **Manage DJs**: they find everybody's practices on the same page and can leave a note under each one. Nobody else, not even who manages the music. Of a practice the server keeps the recording, the name of who made it, the tracks and the report, for 30 days; each person can keep 30. Deleting it, or deleting the account of that person, deletes the recording for good. Backups do not contain the recordings.
+
+If you are on air in another window of the same browser, the practice does not start. If you go on air while you practice, it stops.
+
 ## Voice messages from listeners
 
 People can leave a message of up to a minute from the public page, next to the written ones. Turn it on under **Settings > What listeners can do**: **Write to the studio**, then **Voice messages too**. It is off to begin with.
@@ -56,3 +78,23 @@ If a DJ has hours in **DJs and recordings**, OpenRegia knows when it is their tu
 - **Subscribe to the calendar** puts the shifts in the calendar of the phone or the computer, where they follow every change. The address works without a password, so it is better not to share it. A new password changes it.
 
 Whoever manages the station sees everybody's shifts under **DJs and recordings > Next shifts**, and can give one that nobody took to anyone.
+
+## The team's board
+
+From version 1.13.0, under **The team's board**, right below **Overview**, the people of the station write to each other instead of losing things in a chat. There are three kinds of things:
+
+- **Something to do**, for somebody or for nobody in particular, with a day if there is one.
+- **For the next shift**: what whoever comes next has to know. It also shows beside the mixer of **Live shows > Studio**, where **Leave word** writes to the one after you.
+- **A note**, which stays until somebody deletes it. If it is about a track, it shows where the track is: in **Programming > Music** (a small yellow sheet beside the title, and the text in the window of the track) and on the deck of the Studio when you load it. Notes on an episode are written in the window of the episode, under **Programming > Podcasts**.
+
+Everybody who can enter the station reads the board, writes on it and ticks what is done. Only who wrote something, or who has the permission for the profile of the station, can change it or delete it. The number beside the menu counts what is waiting for you.
+
+**Who has to act gets a message**, once, and again at 9 in the morning of the day you chose:
+
+- on Telegram, if they connected it in their account (see [Remote control on Telegram](remote-control.md)), or else by email, if the server can send them
+- DJs without an account only on Telegram, if they connected it with **Remind me on Telegram**. They find the board in their page, `your-domain/station/dj`, under **My shifts**: what is left for their shift, and **Leave word**
+- what is for the next shift and for nobody in particular goes to the DJ of the next turn, if the DJs have hours. Whoever writes never gets their own message. Without hours nobody gets a message, and it waits on the board
+
+While you choose a person, the window says how the message reaches them. If nothing can reach them, it says that too.
+
+What is done stays under **Done** (the last 50 are shown) until somebody deletes it. A note on a track or an episode goes away with it, and comes back if you undo. It is a board, not a project manager: no steps, no files, no comments, and at most 500 open things.

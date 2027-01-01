@@ -1,13 +1,14 @@
-# Idee per la versione 1.13.0: il pubblico e la squadra
+# Idee per la versione 1.14.0: sotto il cofano
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.12.0](../../CHANGELOG.md#1120) è uscita con tutte le sue dieci idee. Poi vengono la [1.14.0](ideas-1.14.md) e la [1.15.0](ideas-1.15.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.13.0](../../CHANGELOG.md#1130) è uscita con tutte le sue nove idee. Poi vengono la [1.15.0](ideas-1.15.md) e la [1.16.0](ideas-1.16.md).
 
-1. ❤️ **I miei brani**: chi ascolta mette un cuore e ritrova la sua lista, anche il mese dopo, senza registrarsi. Tu vedi che cosa resta nel cuore e che cosa no.
-2. 💬 **La stanza di chi ascolta**: una chat accanto al player. Di base ogni messaggio aspetta il tuo sì. Se vuoi, la lasci libera e scegli chi tiene l'ordine.
-3. 🎓 **Studio di prova**: un DJ nuovo si allena in uno studio vero, che però non va in onda. Alla fine riascolta tutto e legge dove la voce era bassa, o dove ha parlato sopra il canto.
-4. 🗂️ **La bacheca della squadra**: cose da fare, consegne tra un turno e l'altro, note su un brano o su una puntata. Con un avviso su Telegram a chi tocca.
-5. 🔎 **Cerca nelle parole**: «quando abbiamo parlato del festival?». Trova la frase in tutte le registrazioni e le apre in quel punto.
-6. 📑 **Podcast con i capitoli**: dalle parole della puntata nascono i capitoli, un titolo e una descrizione. Li correggi e li pubblichi.
-7. ✍️ **Il consenso degli ospiti**: prima di entrare, l'ospite legge che cosa farai della registrazione e accetta. Resta scritto chi, quando e per che cosa.
-8. 🤝 **Lo sponsor fa da solo**: riceve un indirizzo tutto suo, dove carica lo spot, chiede i giorni e legge i suoi risultati. In onda non va niente senza il tuo sì.
-9. 🎟️ **Eventi**: serate, concerti e dirette speciali sulla tua pagina. Chi vuole dice che ci sarà, lo mette nel calendario del telefono e riceve un promemoria.
+1. 🛏️ **Stazioni che dormono**: una stazione che nessuno ascolta si spegne del tutto, e riparte quando arriva qualcuno, al punto giusto della scaletta. Con dieci stazioni sullo stesso server fa la differenza. Chi entra per primo aspetta un paio di secondi (stima).
+2. 🧪 **Canale di prova**: un indirizzo nascosto dove senti un suono nuovo, una playlist o una fascia oraria prima di mandarli in onda. La radio intanto va avanti come sempre.
+3. 👁️ **Un occhio da fuori**: il tuo PC, o un'altra OpenRegia, ascolta la radio da un'altra linea. Se non si sente più ti avvisa su Telegram, anche quando il server è spento del tutto.
+4. 🗄️ **Il registro di tutto ciò che va in onda**: giorno e notte, per i mesi che chiede la legge del tuo paese. Scegli un minuto e lo riascolti. A 48 kbit/s occupa circa mezzo GB al giorno.
+5. 🌙 **Si aggiorna da sola di notte**: sceglie il momento con meno persone in ascolto. Poi controlla che il suono ci sia, e se qualcosa non va torna da sola alla versione di prima.
+6. 🚀 **HTTP/3**: la pagina si apre prima sulle reti dei telefoni, e l'ascolto automatico non si ferma passando dal Wi-Fi al 5G.
+7. 🕰️ **Tutti allo stesso istante**: telefono in cucina, computer in salotto e TV in camera suonano insieme, senza eco. Funziona anche tra amici lontani, con un link.
+8. 📄 **La stazione in un file**: tutte le impostazioni in un testo che si legge. Lo confronti con quello di ieri, lo copi su un'altra stazione o lo tieni in Git. Chiavi e password non ci finiscono mai.
+9. 🛡️ **Il tuo ascolto non si prende senza permesso**: scegli quali siti possono mettere la tua radio nelle loro pagine. Negli altri si sente un invito a venire da te.
+10. 🚚 **Arrivare da altri programmi**: playlist, orari, sigle e punti di attacco da Mixxx, RadioBOSS e SAM Broadcaster. Con AzuraCast si può già.

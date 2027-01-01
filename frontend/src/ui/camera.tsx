@@ -203,7 +203,8 @@ function Preview({ short, c, plan, put, title, live }: { short: string; c: Camer
         style={{ '--u': `${u}px`, '--air': redOn(photo ? '#282828' : paper), background: photo ? undefined : paper, color: photo ? undefined : inkOn(paper) } as CSSProperties}
       >
         {photo && <img src={here(photo)} alt="" className="absolute inset-0 -z-10 size-full object-cover opacity-33" />}
-        <div className="pointer-events-none absolute inset-0">
+        {/* These letters are a tenth of the real ones: here they all have the full color of the text, and only the dot on air is red. */}
+        <div className="pointer-events-none absolute inset-0 [&_.on-air-sign]:text-inherit! [&_.on-air-sign>i]:bg-(--air) [&_.opacity-80]:opacity-100">
           <Scene pieces={pieces} d={d} />
         </div>
         {n > 0 && plan.spot === 'full' && <div className="absolute bg-[#101416]" style={{ left: 0, width: '100%', top: `${whole[1] * 100}%`, height: `${whole[3] * 100}%` }} />}

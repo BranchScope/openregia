@@ -16,6 +16,7 @@ interface Ctx {
   base: string // API path of the station
   link: (p?: string) => string
   can: (action: string) => boolean
+  room: boolean // the listeners' room is on
   overview?: Overview
 }
 const StationCtx = createContext<Ctx | null>(null)
@@ -25,7 +26,8 @@ export function StationProvider({ station, children }: { station: Me['stations']
   const qc = useQueryClient()
   const { id, uuid } = station
   const base = `/stations/${uuid}`
-  const overview = useQuery({ queryKey: [id, 'overview'], queryFn: () => api.get<Overview>(base + '/overview'), refetchInterval: 30_000 })
+  const view = station.permissions.includes('view') // who only keeps order in the listeners' room sees nothing else
+  const overview = useQuery({ queryKey: [id, 'overview'], enabled: view, queryFn: () => api.get<Overview>(base + '/overview'), refetchInterval: 30_000 })
 
   // A single real-time channel: each event refreshes the screens that need it.
   useEffect(() => {
@@ -42,7 +44,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
       }, 200)
     }
     const close = listen(
-      base + '/events',
+      base + (view ? '/events' : '/room/events'),
       {
         nowplaying: (np: NowPlaying) => {
           const was = qc.getQueryData<Overview>([id, 'overview'])
@@ -60,10 +62,14 @@ export function StationProvider({ station, children }: { station: Me['stations']
         request: () => (again('requests'), again('messages')),
         message: () => again('messages'),
         chat: () => again('chat'),
+        'room-desk': () => again('room'),
         clips: () => again('clips'),
         tv: () => again('tv'),
         automations: () => again('automations'),
         rundown: () => again('rundowns'),
+        practice: () => again('practices'),
+        board: () => again('board'),
+        sponsors: () => again('sponsor-asks'),
         gifts: () => again('goals', 'gifts'),
         shifts: () => again('shifts', 'calendar'),
       },
@@ -75,7 +81,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
     }
   }, [id]) // eslint-disable-line
 
-  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${uuid}${p ? '/' + p : ''}`, can: (a) => station.permissions.includes(a), overview: overview.data }}>{children}</StationCtx.Provider>
+  return <StationCtx.Provider value={{ id, base, link: (p = '') => `/station/${uuid}${p ? '/' + p : ''}`, can: (a) => station.permissions.includes(a), room: station.room, overview: overview.data }}>{children}</StationCtx.Provider>
 }
 
 /** Shared clock for progress bars and countdowns. */

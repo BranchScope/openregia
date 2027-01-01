@@ -21,7 +21,7 @@ export interface Role {
 export interface Me {
   user: User
   global: string[]
-  stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; permissions: string[] }[]
+  stations: { id: number; uuid: string; name: string; short_name: string; is_enabled: boolean; accent: string; room: boolean; permissions: string[] }[]
   locked: boolean // some secrets of the server need a key that is not there
 }
 export interface Status {
@@ -100,7 +100,7 @@ export interface Branding {
 }
 export type Look = 'classic' | 'dial' | 'poster' | 'cassette' | 'sky' | 'sleeve'
 export type FontId = 'archivo' | 'saira' | 'anybody' | 'shantell' | 'forum' | 'hanken'
-export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'chart' | 'messages' | 'podcasts' | 'shows' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
+export type BlockKind = 'schedule' | 'about' | 'history' | 'requests' | 'chart' | 'messages' | 'podcasts' | 'shows' | 'events' | 'ondemand' | 'others' | 'text' | 'picture' | 'link'
 export interface Block {
   id: string
   kind: BlockKind
@@ -157,6 +157,7 @@ export interface Station {
   back_minutes: number
   enable_hls: boolean
   enable_votes: boolean
+  enable_hearts: boolean
   enable_messages: boolean
   enable_voice_messages: boolean
   transcribe_messages: boolean
@@ -183,6 +184,7 @@ export interface Station {
   fallback_path: string
   needs_restart: boolean
   is_running: boolean
+  asks_guests: boolean
 }
 
 export interface StationLimits {
@@ -569,6 +571,41 @@ export interface Overview {
   unique: number
   elsewhere: Elsewhere[]
 }
+/** The listeners' room, as everybody sees it. */
+export interface RoomLine {
+  id: number
+  nick: string
+  text: string
+  staff: boolean
+  at: string
+}
+export interface RoomRules {
+  free: boolean
+  links: boolean
+  paused: boolean
+  slow: number // seconds
+  keep: number // hours
+  welcome: string
+}
+export interface RoomNews {
+  add?: RoomLine[]
+  gone?: number[]
+  empty?: boolean
+  rules?: RoomRules
+  off?: boolean
+}
+/** And as who keeps order does. */
+export interface RoomDesk extends Omit<RoomRules, 'links' | 'welcome'> {
+  enabled: boolean
+  waiting: DeskLine[]
+  count: number
+  lines: DeskLine[]
+  people: { id: number; nick: string; muted_until: string | null; banned_until: string | null }[]
+}
+export interface DeskLine extends RoomLine {
+  person: number
+  again: boolean // from the connection of somebody who was banned
+}
 /** A live or a call in progress on another platform. */
 export interface Elsewhere {
   kind: 'live' | 'call' | 'tv'
@@ -726,7 +763,7 @@ export interface PlaylistSong {
   key: string
 }
 export interface CalItem {
-  kind: 'playlist' | 'streamer' | 'shared'
+  kind: 'playlist' | 'streamer' | 'shared' | 'event'
   id: number
   item_id: number
   title: string
@@ -738,6 +775,29 @@ export interface CalItem {
   loop_once: boolean
   /** The show with a page of its own, on the public schedule. */
   show?: number
+}
+/** A night, a concert or a special show, with a page of its own. */
+export interface Event {
+  id: number
+  title: string
+  text: string
+  starts_at: string
+  ends_at: string
+  place: string
+  address: string
+  tickets: string
+  on_air: boolean
+  /** Who is live: it becomes one of their shifts. */
+  streamer_id: number | null
+  counted: boolean
+  /** Minutes before the start. 0: no reminder. */
+  remind: number
+  canceled: boolean
+  is_enabled: boolean
+  art: string
+  art_updated_at: number
+  going: number
+  followers: number
 }
 /** A show of this radio that another one broadcasts too. */
 export interface GivenShow {
@@ -781,6 +841,15 @@ export interface ShowPage {
   next: string | null
   followers: number
 }
+/** What a recording can become, that the guests are asked about. */
+export type Use = 'replay' | 'podcast' | 'clips'
+/** What a guest said no to. Waiting: nobody has asked them yet. */
+export interface Said {
+  id: number
+  name: string
+  no: Use[]
+  waiting: boolean
+}
 export interface ShowRecording {
   id: number
   start: string
@@ -804,7 +873,7 @@ export interface Transcript {
   best: { from: number; to: number }[]
 }
 export interface TranscriptState {
-  state: { status: 'none' | 'waiting' | 'downloading' | 'listening' | 'ready' | 'error'; progress: number; error: string }
+  state: { status: 'none' | 'waiting' | 'downloading' | 'listening' | 'paused' | 'ready' | 'error'; progress: number; error: string }
   transcript: Transcript | null
   able: boolean
   fast: number
@@ -1037,6 +1106,11 @@ export interface Podcast {
   art_updated_at: number
   episodes: number
 }
+/** A part of an episode, from a second on. */
+export interface Chapter {
+  at: number
+  title: string
+}
 export interface Episode {
   id: number
   title: string
@@ -1054,6 +1128,7 @@ export interface Episode {
   length: number
   art_updated_at: number
   is_published: boolean
+  chapters: Chapter[] | null
 }
 export interface Listener {
   id: number

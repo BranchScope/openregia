@@ -5,12 +5,14 @@ import type { Sent } from './cast'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
 import { Phone, app } from './phone'
+import type { Chapter } from './types'
 
 interface Track {
   url: string
   title: string
   artist: string
   art: string
+  chapters?: Chapter[]
 }
 export interface Source {
   id: string
@@ -306,8 +308,13 @@ class RadioPlayer {
     if (s && this.want && !this.s.file) this.play(s)
     return !!s
   }
-  playFile(f: Track) {
-    if (this.s.file?.url === f.url) return this.s.state === 'on' ? this.el.pause() : this.resume()
+  /** With from, it starts there, in seconds. Without, the second time it pauses. */
+  playFile(f: Track, from?: number) {
+    if (this.s.file?.url === f.url) {
+      if (from !== undefined) this.el.currentTime = from
+      else if (this.s.state === 'on') return this.el.pause()
+      return this.resume()
+    }
     this.want = true
     this.from = null
     this.tries = 0
@@ -315,7 +322,7 @@ class RadioPlayer {
     clearTimeout(this.timer)
     this.el.src = f.url
     this.stay()
-    this.set({ file: f, state: 'wait', time: 0, length: 0, past: false })
+    this.set({ file: f, state: 'wait', time: from ?? 0, length: 0, past: false })
     this.info(f)
     this.start()
   }

@@ -45,6 +45,8 @@ var StationActions = [][2]string{
 	{"webhooks", i18n.Note("manage_integrations")},
 	{"podcasts", i18n.Note("manage_podcasts")},
 	{"studio", i18n.Note("use_the_studio_live")},
+	{"practice", i18n.Note("practice_in_the_studio_nobody_hears")}, // who uses the studio, or manages the DJs, can too
+	{"room", i18n.Note("keep_order_in_the_room")},
 }
 
 func Token(n int) string {
@@ -122,7 +124,7 @@ func CanStation(u *model.User, station uint, action string) bool {
 	}
 	for _, r := range u.Roles {
 		for _, p := range r.Permissions {
-			if p.StationID == station && (slices.Contains(p.Actions, "all") || slices.Contains(p.Actions, action) || (action == "view" && len(p.Actions) > 0)) {
+			if p.StationID == station && (slices.Contains(p.Actions, "all") || slices.Contains(p.Actions, action) || action == "view" && slices.ContainsFunc(p.Actions, func(a string) bool { return a != "room" }) || action == "practice" && (slices.Contains(p.Actions, "studio") || slices.Contains(p.Actions, "streamers"))) { // who only keeps order in the room sees nothing else
 				return true
 			}
 		}

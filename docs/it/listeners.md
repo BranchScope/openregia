@@ -9,6 +9,9 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 | [Richieste dei brani](#richieste-dei-brani) | Impostazioni | Spento |
 | [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
+| [I miei brani](#i-miei-brani) | Impostazioni | Spento |
+| [La stanza degli ascoltatori](#la-stanza-degli-ascoltatori) | Dirette > Stanza degli ascoltatori | Spento |
+| [Eventi](shows.md#eventi) | Pubblico > Eventi | Quando ne aggiungi uno |
 | [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
 | [Prova d'ascolto](#prova-dascolto) | Programmazione > Prova d'ascolto | Spento |
@@ -40,6 +43,53 @@ Sotto gli ultimi brani della pagina pubblica c'è un link, **Che canzone era?**.
 - tutto il resto viene cercato fra titoli e artisti degli ultimi tre mesi.
 
 Capisce la lingua della pagina. Da qui non si può riascoltare niente: è solo un elenco.
+
+## I miei brani
+
+Dalla versione 1.13.0. Con **I miei brani**, in **Impostazioni > Cosa possono fare gli ascoltatori**, compare un cuore accanto al brano in onda, agli ultimi brani e nella pagina di ogni giorno. Chi lo preme ritrova quel brano in **I miei brani**, anche un mese dopo, senza iscriversi. Il link è sotto gli ultimi brani e in fondo alla pagina.
+
+- **Su un altro dispositivo**: nella lista, **Mostra il link privato** dà un indirizzo e un quadrato da inquadrare con il telefono. Chi ha il link vede la lista e può cambiarla, quindi non è da condividere. Se l'altro dispositivo ha già una lista, le due si possono unire.
+- **Cosa resta**: il browser ricorda la lista e la sua chiave. Il tuo server tiene i brani e il giorno in cui ognuno è stato scelto, e della chiave solo un'impronta. Non ci sono nome, email o indirizzo della connessione, quindi né tu né altri potete sapere di chi è una lista.
+- **Per quanto tempo**: finché la persona non preme **Cancella i miei brani**, che toglie la lista da ogni dispositivo e dai tuoi numeri. Una lista che nessuno apre per due anni si cancella da sola.
+- Chi svuota i dati del browser, senza avere il link da un'altra parte, perde la lista: nessuno può ridargliela, perché nessuno sa di chi era.
+
+Un cuore non è un voto: non cambia niente di quello che va in onda, a meno che tu non [ne faccia una playlist](statistics.md#cuori).
+
+## La stanza degli ascoltatori
+
+Dalla versione 1.13.0. Una chat accanto al player: sul computer resta di fianco alla pagina, sul telefono un pulsante la apre sopra la pagina mentre la radio continua. La accendi in **Dirette > Stanza degli ascoltatori**, con **Accendi la stanza degli ascoltatori**.
+
+**Niente appare senza il tuo sì.** Ogni messaggio aspetta in **Dirette > Stanza degli ascoltatori**, e nello **Studio** accanto alla console, con due pulsanti: **Fallo passare** e **Rifiuta**. Chi l'ha scritto vede che è in attesa, e viene avvisato se lo rifiuti. Il numero accanto al nome della pagina dice quanti aspettano.
+
+Se preferisci, **Quando appare un messaggio** può essere **Subito**. In quel caso assicurati che ci sia qualcuno: la pagina elenca chi può tenere in ordine.
+
+### Chi tiene in ordine
+
+Tenere in ordine è un permesso a sé, **Tenere in ordine la stanza degli ascoltatori**, in **Sistema > Utenti e ruoli**. Chi ha solo quello vede la stanza e nient'altro del pannello di controllo, quindi puoi darlo a un ascoltatore di cui ti fidi. Gli amministratori ce l'hanno già; a tutti gli altri devi darlo tu, anche ai responsabili della radio.
+
+**Aprila da sola** mostra solo la stanza, con pulsanti grandi: sul telefono, aggiungi quella pagina alla schermata principale. Accanto a ogni messaggio un menu permette di:
+
+- **zittire** chi l'ha scritto per dieci minuti, un'ora o un giorno: la persona sa quanto deve aspettare;
+- **allontanare** la persona per un giorno, un mese o un anno: tutto quello che ha scritto sparisce. Se torna con un altro soprannome dalla stessa connessione, i suoi messaggi aspettano un sì anche in una stanza libera, e tu lo sai. Non viene chiusa fuori subito, perché una scuola intera o un intero operatore telefonico possono avere una connessione sola.
+
+Sopra i messaggi ci sono **Ferma la stanza**, quando non può più scrivere nessuno tranne te, l'attesa tra due messaggi della stessa persona, e **Svuota la stanza**. Quello che scrivi tu appare subito, a nome della radio o tuo, con un'etichetta che nessun altro può avere.
+
+### Cosa viene accettato
+
+- **Soprannomi**: nessuno può prendere il nome della radio o di uno dei tuoi DJ, nemmeno scritto con altre lettere che sembrano uguali, né uno che sta usando qualcun altro.
+- **I link** vengono rifiutati, a meno che tu non accenda **I messaggi possono avere link**.
+- **Parole mai accettate**: una per riga. Un asterisco alla fine vale per tutto quello che comincia così. Lettere staccate, ripetute o cambiate con un numero non bastano ad aggirarla. Non può conoscere ogni trucco, quindi non prende il posto di una persona.
+- Un messaggio ha al massimo 300 lettere. Della stessa persona possono aspettare un sì al massimo cinque messaggi.
+
+### Cosa resta, e per quanto
+
+Non c'è nessun account. Il tuo server tiene il soprannome, i messaggi e due impronte, una di una chiave che conosce solo quel browser e una della sua connessione, che serve a riconoscere chi è stato allontanato. L'indirizzo vero e proprio non viene mai tenuto.
+
+**I messaggi si cancellano dopo** il tempo che scegli, da un'ora a 30 giorni, 24 ore all'inizio. Alla fine escono dalla pagina, ed entro dieci minuti anche dal database, insieme al soprannome di chi non ha più scritto. Non sono nei [backup](backups.md). Un allontanamento resta finché non finisce il suo tempo.
+
+Ogni persona può cancellare un suo messaggio, o tutto con **Cancella quello che ho scritto**, anche quando la stanza è spenta.
+
+Mille persone con la pagina aperta e dieci messaggi al secondo occupano circa il 6% di un core del processore e 35 MB di memoria in più rispetto alla sola radio, e il suono arriva come prima: l'abbiamo misurato. Un messaggio è sulla pagina di tutti entro un secondo.
 
 ## Dediche
 

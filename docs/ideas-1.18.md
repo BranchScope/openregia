@@ -1,6 +1,6 @@
 # Ideas for version 1.18.0: making things
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.13.0](ideas.md) to [1.17.0](ideas-1.17.md). Then [1.19.0](ideas-1.19.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.14.0](ideas.md) to [1.17.0](ideas-1.17.md). Then [1.19.0](ideas-1.19.md).
 
 1. 🎚️ **Editing desk**: voice, music and effects on several tracks, in the browser. Cut, move, fade, and the finished piece goes to the library or into an episode. Nothing to install.
 2. 🎹 **Music beds**: the music under your voice lasts exactly as long as you talk. When you finish, it closes with its own final hit, not halfway.

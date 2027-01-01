@@ -19,6 +19,7 @@ import type { Pub } from './data'
 import Classic from './looks/classic'
 import { NextVote } from './nextvote'
 import { Audition } from './audition'
+import { Events } from './events'
 import { Goal } from './goal'
 import { Quiz } from './quiz'
 import { Chart } from './chart'
@@ -51,6 +52,7 @@ export const FILES = {
   sky: () => import('./looks/sky'),
   sleeve: () => import('./looks/sleeve'),
 }
+const Room = later<{ short: string; src?: Source; low: boolean }>(() => import('./room'), 'Room')
 type Player = { h: Hero; video?: ReactNode }
 /** If it does not arrive the station can still be heard, with the classic one. */
 const player = (load: () => Promise<any>) => later<Player>(() => load().catch(() => ({ default: Classic })))
@@ -114,12 +116,19 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
     case 'history':
       return np.history.length ? (
         <Block title={x.title || t('recently_played')}>
-          <History np={np} again={pub.on_demand} download={pub.on_demand_download} />
-          {pub.days && (
-            <Link to={`/${short}/songs`} className="min-h-9 justify-self-start text-sm font-semibold underline underline-offset-4">
-              {t('what_song_was_that')}
-            </Link>
-          )}
+          <History np={np} again={pub.on_demand} download={pub.on_demand_download} hearts={pub.hearts} />
+          <div className="flex flex-wrap gap-x-6 text-sm font-semibold underline underline-offset-4 empty:hidden">
+            {pub.days && (
+              <Link to={`/${short}/songs`} className="min-h-9">
+                {t('what_song_was_that')}
+              </Link>
+            )}
+            {pub.hearts && (
+              <Link to={`/${short}/my-tracks`} className="min-h-9">
+                {t('my_tracks')}
+              </Link>
+            )}
+          </div>
         </Block>
       ) : (
         empty
@@ -144,6 +153,8 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
       )
     case 'shows':
       return pub.shows ? <Shows short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
+    case 'events':
+      return pub.events ? <Events short={short} tz={np.station.timezone} title={x.title} empty={empty} /> : empty
     case 'podcasts':
       return pub.podcasts ? <Podcasts short={short} title={x.title} empty={empty} /> : empty
     case 'ondemand':
@@ -260,6 +271,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     many: d.list.length > 1,
     pick: d.pick,
     votes: pub.votes && !r.past,
+    hearts: pub.hearts,
     main: rec?.main,
     watching: watch,
     watch: () => {
@@ -276,9 +288,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
   const close = () => setWatch(false)
   const video = !watch ? undefined : url ? <Screen url={here(url)} onClose={close} onSound={heard} /> : np.video_on_device ? <Stage h={h} controls={x.look === 'classic' ? 'all' : x.look === 'sky' ? 'play' : undefined} onClose={close} /> : undefined
   const hero = ready && <Player h={h} video={video} />
+  const low = !!r.file || (away && np.online)
   return (
     <div style={x.style as CSSProperties} data-theme={x.look} className={cx('themed min-h-dvh', x.dark ? 'shade-dark' : 'shade-light')}>
       <Suspense fallback={<div className="min-h-dvh" aria-busy />}>
+        <div className={cx(pub.room && bar && 'grid grid-cols-[minmax(0,1fr)_auto]')}>
         <div className={cx('@container', bar && 'pb-28')}>
           <header ref={top}>{player ? player(hero) : hero}</header>
           {ready && (
@@ -303,6 +317,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
                 {!!pub.auditions?.length && <Audition short={short} list={pub.auditions} src={d.src} />}
+                {!!pub.events && !has('events') && ( // a theme made before there were events
+                  <div className="mb-12 empty:hidden">
+                    <Events short={short} tz={np.station.timezone} />
+                  </div>
+                )}
                 {arrange ? (
                   arrange(blocks)
                 ) : (
@@ -315,12 +334,18 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </div>
                 )}
               </main>
-              <Foot app={!!pub.app} b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} />
+              <Foot app={!!pub.app} b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} />
             </>
           )}
         </div>
+        {pub.room && bar && ready && (
+          <Suspense fallback={null}>
+            <Room short={short} src={np.online ? d.src : undefined} low={low} />
+          </Suspense>
+        )}
+        </div>
       </Suspense>
-      {bar && (r.file || (away && np.online)) && <Bar np={np} src={d.src} />}
+      {bar && low && <Bar np={np} src={d.src} />}
     </div>
   )
 }

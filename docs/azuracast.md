@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Rust and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.12.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.13.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -51,6 +51,15 @@ This page compares OpenRegia 1.12.0 with AzuraCast 0.24.5, both as they were in 
 | [Goals and thanks](goals.md) for who supports the station | A bar and the names, on the page and in the video | No |
 | [Quizzes, dedications and a weekly chart](listeners.md) | On the page, in the comments of the lives and on air | No |
 | [Listening test](listeners.md#listening-test) | Listeners hear ten seconds of a new track and say if they like it | No |
+| [My tracks](listeners.md#my-tracks) | A heart, a list that stays without signing up, and [what you learn from it](statistics.md#hearts) | No |
+| [A chat next to the player](listeners.md#the-listeners-room) | Every message waits for your yes, or you choose who keeps order | No |
+| [Events](shows.md#events) | With "I'll be there", the calendar and a reminder | No |
+| [Practice studio](studio.md#the-practice-studio) | The real desk without an audience, and a report at the end | No |
+| [The team's board](studio.md#the-teams-board) | Things to do, a word for the next shift, notes on tracks and episodes | No |
+| [Search what was said](shows.md#searching-what-was-said) | In every recording and podcast, and it plays from there | No |
+| [Chapters of a podcast](shows.md#chapters-of-an-episode) | By hand, or proposed from the words | No |
+| [Consent of the guests](shows.md#what-may-be-done-with-the-recording) | Asked before they come in, and kept in writing | No |
+| [A page for each sponsor](between-the-songs.md#a-page-of-their-own) | They send the ad and read their results | No |
 | ["What song was that?"](listeners.md#what-song-was-that) | A page for each day, that you can search | The last tracks |
 | [Speakers and TVs](speakers.md) | Chromecast and AirPlay from the public page, and a skill for Alexa | No |
 | [Going back](listeners.md#going-back) while listening | Yes, if the station turns it on | No |
@@ -98,14 +107,14 @@ Before pointing your domain here, let the two servers play together for a day. W
 
 We measured both on the same computer, side by side, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
 
-| | OpenRegia 1.12.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.13.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processor, nobody listening | 2.6% | 6.9% |
-| Processor, 500 listeners | 13.2% | 19.8% |
-| Memory, nobody listening | 206 MB | 849 MB |
-| Memory, 500 listeners | 270 MB | 928 MB |
-| From the start to the first song | 4.4 s | 11.5 s |
-| To download, everything included | 568 MB | 861 MB |
+| Processor, nobody listening | 2.6% | 7.3% |
+| Processor, 500 listeners | 12.9% | 19.0% |
+| Memory, nobody listening | 218 MB | 848 MB |
+| Memory, 500 listeners | 291 MB | 933 MB |
+| From the start to the first song | 4.6 s | 11.4 s |
+| To download, everything included | 569 MB | 861 MB |
 
 Measured on January 1, 2027. The time to the first song is the middle one of three starts.
 

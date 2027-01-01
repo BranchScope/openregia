@@ -24,6 +24,14 @@ const (
 	loudness = 100   // measures of the sound per second, to find it
 )
 
+// Loudness is how many measures a second Loud gives.
+const Loudness = loudness
+
+// Loud measures how loud a file is, for the whole of it: each measure goes from 0 to 32768.
+func Loud(ctx context.Context, src string) ([]float32, error) {
+	return loudAt(ctx, src, func(float64) {})
+}
+
 // TidyCuts puts the pieces in order and joins those that touch. What is not a piece of the recording disappears.
 func TidyCuts(cuts []Cut, length float64) []Cut {
 	out := []Cut{}

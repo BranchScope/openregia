@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) ha mostrato che chiunque può tenere una radio sul proprio server, e OpenRegia si ispira a lui. L'idea è la stessa: una sola installazione, più stazioni, tutto dal browser. Il motore è nuovo, scritto in Rust e React, e non contiene codice, testi o grafica di AzuraCast.
 
-Questa pagina confronta OpenRegia 1.12.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
+Questa pagina confronta OpenRegia 1.13.0 con AzuraCast 0.24.5, com'erano a gennaio 2027. Se qualcosa è sbagliato o è cambiato, [diccelo](https://github.com/BranchScope/openregia/issues).
 
 ## Che cosa aggiunge OpenRegia
 
@@ -51,6 +51,15 @@ Questa pagina confronta OpenRegia 1.12.0 con AzuraCast 0.24.5, com'erano a genna
 | [Obiettivi e grazie](goals.md) per chi sostiene la stazione | Una barra e i nomi, sulla pagina e nel video | No |
 | [Quiz, dediche e classifica della settimana](listeners.md) | Sulla pagina, nei commenti delle dirette e in onda | No |
 | [Prova d'ascolto](listeners.md#prova-dascolto) | Chi ascolta sente dieci secondi di un brano nuovo e dice se gli piace | No |
+| [I miei brani](listeners.md#i-miei-brani) | Un cuore, una lista che resta senza iscriversi, e [quello che ne impari](statistics.md#cuori) | No |
+| [Una chat accanto al player](listeners.md#la-stanza-degli-ascoltatori) | Ogni messaggio aspetta il tuo sì, oppure scegli chi tiene in ordine | No |
+| [Eventi](shows.md#eventi) | Con «Ci sarò», il calendario e un promemoria | No |
+| [Studio di prova](studio.md#lo-studio-di-prova) | La console vera senza pubblico, e un resoconto alla fine | No |
+| [La bacheca della squadra](studio.md#la-bacheca-della-squadra) | Cose da fare, una parola per il turno dopo, appunti su brani e puntate | No |
+| [Cercare quello che è stato detto](shows.md#cercare-in-quello-che-è-stato-detto) | In tutte le registrazioni e i podcast, e si ascolta da lì | No |
+| [Capitoli di un podcast](shows.md#i-capitoli-di-una-puntata) | A mano, o proposti dalle parole | No |
+| [Consenso degli ospiti](shows.md#cosa-si-può-fare-della-registrazione) | Chiesto prima che entrino, e resta scritto | No |
+| [Una pagina per ogni sponsor](between-the-songs.md#una-pagina-tutta-loro) | Mandano la pubblicità e leggono i loro risultati | No |
 | [«Che canzone era?»](listeners.md#che-canzone-era) | Una pagina per ogni giorno, dove si può cercare | Gli ultimi brani |
 | [Casse e TV](speakers.md) | Chromecast e AirPlay dalla pagina pubblica, e una skill per Alexa | No |
 | [Tornare indietro](listeners.md#tornare-indietro) mentre si ascolta | Sì, se la stazione lo accende | No |
@@ -98,14 +107,14 @@ Prima di puntare qui il dominio, lascia suonare i due server insieme per un gior
 
 Li abbiamo misurati sullo stesso computer, fianco a fianco, con lo stesso lavoro: una stazione, gli stessi otto brani, un indirizzo MP3 a 192 kbit/s, due secondi di dissolvenza, HLS spento. Gli ascoltatori erano collegamenti veri, dall'indirizzo pubblico di ognuno.
 
-| | OpenRegia 1.12.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.13.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processore, nessuno in ascolto | 2,6% | 6,9% |
-| Processore, 500 ascoltatori | 13,2% | 19,8% |
-| Memoria, nessuno in ascolto | 206 MB | 849 MB |
-| Memoria, 500 ascoltatori | 270 MB | 928 MB |
-| Dall'avvio alla prima canzone | 4,4 s | 11,5 s |
-| Da scaricare, tutto compreso | 568 MB | 861 MB |
+| Processore, nessuno in ascolto | 2,6% | 7,3% |
+| Processore, 500 ascoltatori | 12,9% | 19,0% |
+| Memoria, nessuno in ascolto | 218 MB | 848 MB |
+| Memoria, 500 ascoltatori | 291 MB | 933 MB |
+| Dall'avvio alla prima canzone | 4,6 s | 11,4 s |
+| Da scaricare, tutto compreso | 569 MB | 861 MB |
 
 Misurato il 1° gennaio 2027. Il tempo fino alla prima canzone è quello di mezzo fra tre avvii.
 

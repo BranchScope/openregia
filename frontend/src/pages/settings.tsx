@@ -142,6 +142,7 @@ export function SettingsPage() {
             </div>
           )}
           <Switch {...f.flag('enable_votes')} label={t('vote_for_the_track_on_air')} help={t('like_or_dislike_once_per_track')} />
+          <Switch {...f.flag('enable_hearts')} label={t('my_tracks')} help={t('a_heart_keeps_a_track_to_find_it')} />
           <Switch {...n.flag('enabled')} label={t('choose_the_next_track')} help={t('every_so_often_listeners_vote')} />
           {n.v.enabled && (
             <div className="grid gap-4 border-l-2 border-line pl-5">

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
+import { ExternalLink, ListVideo, MessageSquareQuote, MoreVertical, Pencil, Plus, Podcast as PodIcon, Trash2, Upload, Music } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { inside, locale, plural, t } from '@/lib/i18n'
@@ -9,6 +9,7 @@ import { useStation } from '@/lib/station'
 import type { Episode, Podcast } from '@/lib/types'
 import { uploadFiles } from '@/lib/upload'
 import { Art, Button, CopyText, Empty, ErrorBox, Field, FilePick, FormDialog, Input, LinkButton, Loading, Menu, Notice, Page, Panel, Select, Switch, Table, Tag, Textarea, btn, confirm, toast, useAction, useForm } from '@/ui'
+import { BoardNotes, NoteMark } from '@/ui/board'
 import { usePlaylists } from '@/ui/tape'
 import { SongPicker } from '@/ui/song-picker'
 import { AUDIO } from './music'
@@ -47,9 +48,14 @@ export function PodcastsPage() {
       intro={t('publish_shows_people_can_listen')}
       actions={
         s.can('podcasts') && (
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
-            {t('new_podcast')}
-          </Button>
+          <>
+            <LinkButton to={s.link('words')} icon={<MessageSquareQuote className="size-4" />}>
+              {t('search_the_words')}
+            </LinkButton>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdd(true)}>
+              {t('new_podcast')}
+            </Button>
+          </>
         )
       }
     >
@@ -299,6 +305,7 @@ export function PodcastPage() {
                       {e.number > 0 && t('episode_n', { n: e.number })}
                     </span>
                   )}
+                  <NoteMark about={{ episode_id: e.id }} />
                 </td>
                 <td className="num whitespace-nowrap text-muted max-md:hidden">{dateTime(e.publish_at ?? e.created_at)}</td>
                 <td className="num">{e.length ? clock(e.length) : '–'}</td>
@@ -310,6 +317,7 @@ export function PodcastPage() {
                       icon={<MoreVertical className="size-4" />}
                       items={[
                         { label: t('edit'), icon: <Pencil />, onClick: () => setModal({ e }) },
+                        { label: t('chapters_and_words'), icon: <ListVideo />, onClick: () => nav(s.link(`podcasts/${id}/episodes/${e.id}`)) },
                         {
                           label: t('delete'),
                           icon: <Trash2 />,
@@ -392,6 +400,7 @@ function EpisodeForm({ pod, e, onClose, again }: { pod: number; e: Partial<Episo
         {pic ? pic.name : t('episode_image_optional')}
       </FilePick>
       <Switch {...f.flag('explicit')} label={t('explicit_content')} />
+      {e.id && <BoardNotes about={{ episode_id: e.id }} />}
     </FormDialog>
   )
 }

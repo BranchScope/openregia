@@ -2,16 +2,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Clapperboard, Download, Music, Pause, Play, Podcast as PodcastIcon, Redo2, Scissors, Trash2, Undo2 } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { useStay } from '@/lib/awake'
 import { bytes, clock, dateTime, dec } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { RecordingEdit, Transcript, TranscriptState } from '@/lib/types'
-import { cutsOf, hesitations, itemAt, itemsOf, offOf, pauses, songs, total } from '@/lib/words'
+import { beingWritten, cutsOf, hesitations, itemAt, itemsOf, offOf, pauses, songs, total } from '@/lib/words'
 import type { Item } from '@/lib/words'
 import { Button, ErrorBox, IconButton, LinkButton, Loading, Meter, Page, Panel, btn, confirm, cx, toast, useAction } from '@/ui'
+import { SaidNotice } from '@/ui/said'
 import { Begin } from './clips'
 import { Publish } from './recordings'
 
@@ -22,7 +23,7 @@ export function WordsPage() {
   const q = useQuery({
     queryKey: [s.id, 'transcript', rec],
     queryFn: () => api.get<TranscriptState>(`${s.base}/broadcasts/${rec}/transcript`),
-    refetchInterval: (x) => (['waiting', 'downloading', 'listening'].includes(x.state.data?.state.status ?? '') ? 1500 : false),
+    refetchInterval: (x) => (beingWritten(x.state.data) ? 1500 : false),
   })
   const e = useQuery({
     queryKey: [s.id, 'edit', rec],
@@ -45,6 +46,7 @@ export function WordsPage() {
         </>
       }
     >
+      <SaidNotice show={rec} use="podcast" cut />
       {(q.error && !d) || (e.error && !e.data) ? (
         <ErrorBox error={q.error ?? e.error} />
       ) : !d || !e.data ? (
@@ -52,7 +54,7 @@ export function WordsPage() {
       ) : d.transcript ? (
         <Editor rec={rec} from={d.recording} x={d.transcript} edit={e.data} again={() => void e.refetch()} />
       ) : (
-        <Begin rec={rec} d={d} again={() => void q.refetch()} intro={t('edit_from_the_words_intro')} action={t('write_down_what_is_said')} />
+        <Begin at={'/broadcasts/' + rec} d={d} again={() => void q.refetch()} intro={t('edit_from_the_words_intro')} action={t('write_down_what_is_said')} />
       )}
     </Page>
   )
@@ -143,7 +145,20 @@ function Editor({ rec, from: show, x, edit, again }: { rec: number; from: { host
     addEventListener('pointerup', up)
     return () => removeEventListener('pointerup', up)
   }, [])
-  const reveal = (i: number) => box.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block: 'nearest' })
+  const reveal = (i: number, block: ScrollLogicalPosition = 'nearest') => box.current?.querySelector(`[data-i="${i}"]`)?.scrollIntoView({ block })
+  // From a search: that sentence, chosen and ready to be heard.
+  const [sp] = useSearchParams()
+  const start = Number(sp.get('at') ?? -1)
+  useEffect(() => {
+    const a = start < 0 ? -1 : items.findIndex((i) => i.kind === 'word' && i.to > start)
+    if (a < 0) return
+    const end = x.phrases.find((p) => p.to > items[a].from)?.to ?? items[a].to
+    let b = a
+    while (b + 1 < items.length && items[b + 1].kind === 'word' && items[b + 1].from < end) b++
+    setSel({ a, b })
+    reveal(a, 'center')
+    if (sound.current) sound.current.currentTime = items[a].from
+  }, [start, items]) // eslint-disable-line
   const key = (e: KeyboardEvent) => {
     const ctrl = e.ctrlKey || e.metaKey
     const move = (by: number) => {

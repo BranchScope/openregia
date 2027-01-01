@@ -18,12 +18,16 @@ const PublicShow = later(pub, 'PublicShow')
 const PublicDay = later(() => import('./public/day'), 'PublicDay')
 const PublicTv = later(() => import('./public/tv'), 'PublicTv')
 const PublicApp = later(() => import('./public/app'), 'PublicApp')
+const MyTracks = later(() => import('./public/tracks'), 'MyTracks')
+const EventPage = later(() => import('./public/event'), 'EventPage')
 const EmbedPage = later(pub, 'EmbedPage')
 // These say much more than the others: their texts come first.
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
+const AnswerPage = later(() => allTexts().then(() => import('./pages/answer')), 'AnswerPage')
 const MonthPage = later(() => allTexts().then(() => import('./pages/month-open')), 'MonthPage')
+const SponsorPage = later(() => allTexts().then(() => import('./pages/sponsor-open')), 'SponsorPage')
 const Manage = later(() => allTexts().then(() => import('./manage')), 'Manage')
 
 /** Brings what a listener is about to see, so that the first thing shown is the page and not an empty one. */
@@ -73,13 +77,17 @@ export function App() {
         <Route path="/:station/embed" element={<EmbedPage />} />
         <Route path="/:station/dj" element={<PublicDj />} />
         <Route path="/:station/guest" element={<GuestPage />} />
+        <Route path="/:station/answer" element={<AnswerPage />} />
         <Route path="/:station/prompter" element={<PrompterPage />} />
         <Route path="/:station/podcast/:id" element={<PublicPodcast />} />
         <Route path="/:station/show/:id" element={<PublicShow />} />
+        <Route path="/:station/event/:id" element={<EventPage />} />
         <Route path="/:station/songs" element={<PublicDay />} />
         <Route path="/:station/tv" element={<PublicTv />} />
         <Route path="/:station/app" element={<PublicApp />} />
+        <Route path="/:station/my-tracks" element={<MyTracks />} />
         <Route path="/:station/month/:key" element={<MonthPage />} />
+        <Route path="/:station/sponsor/:key" element={<SponsorPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

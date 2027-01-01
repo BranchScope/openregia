@@ -13,6 +13,7 @@ import { Art, Input, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { Again } from './blocks'
 import { useExtras, usePub } from './data'
+import { HeartButton } from './hearts'
 import { Missing } from './page'
 import { Bar } from './player'
 import { dress, useFont } from './themes'
@@ -152,6 +153,7 @@ export function PublicDay() {
                   <span className="block truncate text-sm text-muted">{s.artist}</span>
                 </span>
                 {s.play && <Again short={station} id={s.play} song={s} download={pub.data!.on_demand_download} />}
+                {pub.data!.hearts && s.song_id && <HeartButton short={station} song={s} />}
               </li>
             ))}
           </ol>

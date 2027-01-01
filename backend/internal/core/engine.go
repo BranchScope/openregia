@@ -107,6 +107,7 @@ type Engine struct {
 	watchedAt atomic.Int64 // when the last one left, in milliseconds
 
 	quiz     quiz
+	room     room
 	goals    goals
 	card     card    // what the video shows over the picture. See cards.go
 	sharing  sharing // the show of another radio

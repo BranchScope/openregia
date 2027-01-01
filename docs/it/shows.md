@@ -26,6 +26,34 @@ Dalla versione 1.8.0. In **DJ e registrazioni**, accanto alla registrazione, o t
 
 Le parole vengono dallo stesso sistema dei video brevi, sul tuo server. Le canzoni vengono riconosciute come tali, ma i loro confini non sono sempre esatti all'istante: riascolta i passaggi prima di pubblicare.
 
+### Cercare in quello che è stato detto
+
+«Quando abbiamo parlato del festival?» Dalla versione 1.13.0, **DJ e registrazioni > Cerca nelle parole**, o lo stesso pulsante in **Podcast**, lo cerca in tutto quello che è stato detto nelle registrazioni e nelle puntate. Accanto a ogni frase, il pulsante rotondo la fa sentire da quel secondo. **Apri in quel punto** ti porta alla registrazione in **Monta dalle parole**, con la frase già scelta, oppure alla pagina della puntata.
+
+- Scrivi qualche parola, o una domanda intera. Accenti e maiuscole non contano, e basta l'inizio di una parola, da quattro lettere in su. Le parole possono stare in frasi vicine, entro venti secondi.
+- **Tra virgolette** le parole devono essere proprio quelle, una dopo l'altra: `"il porto vecchio"`.
+- In una domanda di quattro parole o più contano solo quelle rare, perché «quando» e «abbiamo» sono dappertutto. Se nessun punto ha tutte le parole, qualcuna viene lasciata fuori. In tutti e due i casi la pagina dice quali.
+- Una puntata nata da una registrazione ha le stesse parole, senza quello che hai tolto. Se cancelli la registrazione, la puntata le tiene.
+
+La ricerca trova solo quello che è già stato scritto. **Le parole in cui cercare** dice quante registrazioni e puntate non hanno ancora le parole: **Scrivile tutte** lo fa in un colpo solo, una alla volta, quando nessuno è in diretta e il processore è libero. Puoi fermarlo, e dopo un riavvio continua da solo. **Scrivi anche le parole di quelle nuove** fa lo stesso dopo ogni diretta; all'inizio è spento. Le parole di una sola puntata sono nel suo menu, in **Podcast**, alla voce **Capitoli e parole**.
+
+Cosa non sa fare: conosce le parole, non il loro significato. Se cerchi «concerto» non trova «esibizione». E trova quello che il server ha capito: un nome può essere scritto in un altro modo, quindi prova con un pezzo, o con una parola vicina. **Più preciso** sbaglia meno di **Più veloce**, e ci mette circa il triplo.
+
+Le parole restano sul tuo server, nella cartella del programma, e ogni backup le contiene. Se ne vanno insieme alla registrazione o alla puntata.
+
+### I capitoli di una puntata
+
+Dalla versione 1.13.0, **Podcast**, apri il podcast, poi **Capitoli e parole** nel menu di una puntata. Con i capitoli chi ascolta va dritto alla parte che gli interessa. Puoi scriverli in due modi, anche insieme:
+
+- **A mano**: ascolta la puntata, e dove comincia un argomento nuovo premi **Aggiungi un capitolo a 3:20** (il minuto è quello che stai sentendo), poi scrivi il titolo. Il minuto si può correggere, e i capitoli si mettono in ordine da soli.
+- **Dalle parole**: se le parole della puntata sono state scritte, **Proponili dalle parole** la divide dove cambia l'argomento, e suggerisce anche un titolo e una descrizione. **Meno** e **Di più** riprovano. Niente viene pubblicato finché non premi **Salva e pubblica**.
+
+I capitoli escono nella tua pagina pubblica, dove ognuno è un pulsante, nel lettore, che dice in quale ti trovi, e nelle app per i podcast. Le app li leggono in uno di tre posti, e OpenRegia li riempie tutti e tre: il feed (`podcast:chapters`), l'MP3 stesso e, per le app che non conoscono nessuno dei due, un elenco di minuti in fondo alla descrizione. Se lì hai già scritto dei minuti, come 12:30, l'elenco non viene aggiunto. Solo un MP3 può portarli dentro di sé: con gli altri formati stanno nel feed e nella pagina. Il file sul server non viene mai cambiato.
+
+Se togli altri pezzi dalla registrazione e aggiorni la puntata, i capitoli si spostano insieme alle loro parole.
+
+**Quanto è buona la proposta?** OpenRegia non capisce quello che si dice, e non lo chiede a nessuno fuori. Guarda quali parole ritornano: dove cambiano, soprattutto dopo una pausa o una canzone, comincia un capitolo, e le parole dette lì più che altrove diventano il titolo. L'abbiamo provata su 219 pezzi delle nostre guide, in inglese e in italiano, incollati a sei a sei come se fossero puntate, con una parola sbagliata ogni sette frasi. Ha trovato da 94 a 97 cambi di argomento su 100 entro trenta secondi, e da 87 a 91 su 100 di quelli proposti erano giusti. I titoli sono la parte debole: circa uno su tre aveva una parola del titolo vero, e gli altri dicono di cosa si parla in modo un po' goffo. Quelli però sono testi scritti, con argomenti netti: in una chiacchierata tra amici, che salta di qua e di là, aspettati di peggio. Conosce le parole comuni di inglese, italiano, spagnolo, francese, tedesco e portoghese. Nelle altre lingue i titoli sono più poveri, e in cinese e giapponese hai solo i minuti.
+
 ### Video brevi per i social
 
 In **DJ e registrazioni**, accanto alla registrazione, o tra le registrazioni di un programma, premi **Video brevi**. OpenRegia ascolta la registrazione, scrive quello che è stato detto e propone i momenti migliori. Scegline uno, oppure indica tu la prima e l'ultima frase, e premi **Crea il video**: ottieni un video verticale o orizzontale con le parole che si accendono mentre vengono dette, pronto per Reels, TikTok e Shorts.
@@ -72,6 +100,35 @@ Chi apre la pagina di un programma può premere **Avvisami quando comincia**. Qu
 - **Su iPhone e iPad** la pagina deve prima stare nella schermata Home: Condividi, poi Aggiungi alla schermata Home. Apple permette le notifiche solo lì.
 - Gli avvisi passano dal servizio di chi fa il browser, come Apple, Google o Mozilla. Sono cifrati: quel servizio non li legge.
 
+## Eventi
+
+Dalla versione 1.13.0 serate, concerti e programmi speciali hanno una pagina tutta loro. Le persone dicono che ci saranno, mettono l'evento nel calendario del telefono e chiedono un promemoria, tutto senza iscriversi.
+
+Vai in **Pubblico > Eventi** e premi **Nuovo evento**. Servono un titolo, un inizio e una fine. Il resto lo decidi tu: luogo e indirizzo, due parole, un'immagine e il **Link per i biglietti**, che apre il sito che li vende. OpenRegia non tocca mai soldi.
+
+Gli eventi compaiono sulla pagina pubblica dal più vicino. In un tema tuo, trascina il blocco **Eventi** dove vuoi; senza il blocco stanno sopra a tutti gli altri. Quando un evento è finito sparisce da solo dalla pagina, e lo trovi in **Eventi passati**, pronto per **Duplica**. La sua pagina resta e dice che è finito, perché qualcuno potrebbe aver condiviso il link. Chi gestisce podcast e programmi gestisce anche gli eventi.
+
+### In onda
+
+Accendi **Va in onda** e l'evento sta anche nel palinsesto, sulla tua pagina e in **Programmazione > Palinsesto**. Con **Chi è in diretta** diventa un turno di quel DJ: lo vede nella sua pagina, riceve il solito promemoria, e può andare in diretta a quell'ora anche se di solito entra solo nei suoi orari. Se cambi o elimini l'evento, cambia anche il turno. Per scegliere il DJ serve il permesso di gestire i DJ.
+
+Non cambia quello che suonano le playlist: se nessuno va in diretta, la radio continua come sempre. Un evento in onda dura meno di 24 ore.
+
+### Chi ci sarà, il calendario e il promemoria
+
+- **Ci sarò** conta le persone con un tocco, e un altro tocco lo toglie. La pagina mostra quanti sono. Chi sono non lo sa nessuno, nemmeno tu. Senza un account nessuno può essere sicuro che siano tutte persone diverse: prendi il numero come un'idea, non come una lista di invitati. Una connessione può aggiungerne 30 in un'ora.
+- **Aggiungi al calendario** dà un file che i calendari di telefoni e computer aprono. Se poi cambi l'ora, il calendario di chi l'aveva già aggiunto non lo sa.
+- **Ricordamelo** manda una sola notifica, con l'anticipo che scegli in **Promemoria sul telefono**. Chiede le stesse cose degli [avvisi](#avvisi-sul-telefono): HTTPS, e la schermata Home su iPhone e iPad.
+- Se segni l'evento come **annullato**, resta sulla pagina con quella scritta, e chi ha chiesto il promemoria viene avvisato appena salvi. Se lo elimini non viene avvisato nessuno.
+
+### Cosa resta salvato, e per quanto
+
+Per **Ci sarò** OpenRegia tiene una chiave a caso, che conosce solo il browser che ha premuto, e l'ora. Sette giorni dopo l'evento le chiavi vengono cancellate e resta solo il numero. Per il promemoria tiene l'indirizzo che il browser dà per le notifiche, e lo dimentica quando l'evento è finito: fino ad allora potresti ancora annullarlo, e devono saperlo. Per far cancellare il proprio, basta premere di nuovo lo stesso pulsante. Se elimini un evento e poi lo rimetti, chi aveva premuto i due pulsanti non torna.
+
+### Motori di ricerca
+
+La pagina di ogni evento si descrive nel modo che i motori di ricerca capiscono (schema.org), con giorno, luogo, immagine e biglietti, così può comparire tra gli eventi di una città. Se e quando succede lo decidono loro.
+
 ## Sveglia
 
 Dalla versione 1.7.0, **Sveglia** sulla pagina pubblica fa svegliare la gente con la tua stazione. Ognuno sceglie l'ora e i giorni, fino a cinque sveglie. A quell'ora arriva un avviso, e toccandolo parte la radio, con un pulsante grande nel caso il telefono chieda un altro tocco.
@@ -93,6 +150,25 @@ Ognuno nella chiamata ha il suo riquadro, e il primo è il tuo. Mostra la sua te
 - **Parla con gli ospiti anche a microfono chiuso** serve a mettersi d'accordo mentre va un brano.
 - Il link vale per tutto il programma, e anche se chiudi la pagina e ci torni. **Crea un nuovo link** lascia fuori chi aveva quello vecchio.
 - Le cuffie fanno la differenza: senza, il browser dell'ospite toglie l'eco e con l'eco se ne va un po' di voce.
+
+### Cosa si può fare della registrazione
+
+Dalla versione 1.13.0. Un ospite che viene a parlare in diretta magari non vuole restare per sempre in un podcast. **DJ e registrazioni > Consenso degli ospiti** glielo chiede prima. All'inizio è spento.
+
+Accendi **Chiedi prima che entrino**, scegli cosa chiedere (rimandare in onda la registrazione, un podcast, video brevi) e premi **Salva**. Togli quello che non fai mai. Da quel momento chi apre il tuo invito legge un testo nella sua lingua e risponde sì o no a ogni domanda. Nessuna risposta è già scelta, e senza tutte le risposte non entra nessuno. Un no va bene: si entra lo stesso. Andare in diretta non è una domanda, perché entrano per quello, e il pulsante lo dice.
+
+- **Il testo può essere il tuo**, in quante lingue vuoi. Chi legge in una lingua in cui non hai scritto niente trova il tuo testo in inglese, se c'è, o quello solito di OpenRegia. Il testo solito per ora è in inglese e in italiano.
+- **Mentre sei in diretta**, il riquadro di ogni ospite dice a cosa ha detto no.
+- **Prima di pubblicare**, la registrazione mostra chi ha detto no e a cosa: nell'elenco, nella finestra in cui la pubblichi, in **Monta dalle parole**, dove puoi togliere quello che dice, e in **Video brevi**. È un avviso: la scelta resta tua. Si ferma solo **Pubblica da sola ogni registrazione**, quando un ospite ha detto no al podcast o non gli è stato chiesto.
+- **Al telefono** non c'è una pagina da leggere. Chi chiama entra, e risulta non ancora chiesto finché non glielo chiedi a voce e scrivi la risposta con **Scrivi la sua risposta**. Per chi è in studio di persona c'è **Scrivi una risposta**.
+
+**Risposte** conserva chi ha risposto, quando, come, il testo che ha letto, le dirette in cui c'era, e le puntate e i video brevi che ne sono nati. **Scarica CSV** salva tutto in un file. Nessuno della radio può trasformare un no in un sì: può farlo solo l'ospite, rispondendo di nuovo.
+
+**Se un ospite cambia idea.** Una volta dentro trova il link a una pagina tutta sua, dove può rileggere la risposta e ritirarla, tutta o in parte. Chi l'ha persa può scriverti, e la ritiri tu. La registrazione lo mostra subito, e se hai [il bot su Telegram](remote-control.md) ti avvisa. Quello che è già online resta lì finché non lo togli.
+
+**Cosa resta**: il nome che ha scritto, l'ora, la lingua, il testo e le risposte. Nessun indirizzo, nessuna email e, per chi telefona, non il numero. Resta finché non lo cancelli, anche quando la registrazione non c'è più, perché la puntata può essere ancora fuori. Se qualcuno ti chiede di dimenticarlo, **Elimina** lo fa subito e per sempre, tranne che nelle copie dei tuoi [backup](backups.md), che se ne vanno insieme a loro.
+
+Questo ti aiuta a chiedere e a ricordare. Non è un parere legale: il testo solito può non bastare per il tuo Paese o per quello che fai, e per i minori servono i genitori.
 
 ### Come viaggiano le voci
 

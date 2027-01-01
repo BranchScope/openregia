@@ -34,7 +34,7 @@ func (s *Server) djRoutes() {
 
 var streamers = resource[model.Streamer]{
 	path: "streamers", perm: "streamers", class: "dj", name: (*model.Streamer).Name,
-	query:    func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule") },
+	query:    func(_ *Ctx, q *gorm.DB) *gorm.DB { return q.Preload("Schedule", "event_id IS NULL") },
 	defaults: func(_ *Ctx, d *model.Streamer) { d.IsActive, d.RemindMinutes = true, 60 },
 	// The recordings of a DJ stay under their name, unless who deletes the DJ wants them gone too.
 	parting: func(c *Ctx, d *model.Streamer) error {
@@ -58,6 +58,7 @@ var streamers = resource[model.Streamer]{
 		c.DB.Where("streamer_id = ? OR taken_by = ?", d.ID, d.ID).Delete(&model.Shift{})
 		c.DB.Where("streamer_id = ?", d.ID).Delete(&model.DJChat{})
 		c.DB.Where("streamer_id = ?", d.ID).Delete(&model.Feed{})
+		c.DB.Model(&model.Event{}).Where("streamer_id = ?", d.ID).Update("streamer_id", nil)
 		return func() {}
 	},
 	check: func(c *Ctx, old, d *model.Streamer) error {

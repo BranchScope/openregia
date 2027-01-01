@@ -34,7 +34,7 @@ export default function Classic({ h, video }: { h: Hero; video?: React.ReactNode
             {now && <Progress song={now} skew={h.skew} />}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
               <PlayButton big src={np.online ? h.src : undefined} className="bg-(--c-on-brand) text-brand shadow-lg" />
-              {h.votes && now?.song_id && <Vote short={h.short} song={now} />}
+              {(h.votes || h.hearts) && now?.song_id && <Vote h={h} song={now} />}
               <Volume className="@max-[40rem]:hidden" />
               <Watch h={h} />
               <PlayerState />

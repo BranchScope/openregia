@@ -37,6 +37,28 @@ Quante volte ci prende il suono: l'abbiamo misurato su 600 canzoni fatte da un p
 
 Ascolta un brano alla volta, con la priorità più bassa, e aspetta quando il processore è occupato. Lo stesso punto può usarlo lo [speaker automatico](between-the-songs.md#speaker-automatico).
 
+## Lo studio di prova
+
+Dalla versione 1.13.0 un nuovo DJ può imparare sulla console vera, senza pubblico. **Dirette > Studio di prova** ha i deck, la tua musica, la pulsantiera dei jingle, il microfono con le sue voci e i secondi prima del canto, come nello Studio. Quello che manca è la strada per andare in onda: nella pagina non c'è nessun pulsante per la diretta, e la console si rifiuta di farla. È blu invece che rossa, e per tutto il tempo dice **Prova: nessuno ti sente**.
+
+1. Metti dei brani sui deck e premi **Inizia la prova**. Fai la tua diretta come se fosse vera, per due ore al massimo. Resta su quella pagina fino alla fine: se la lasci, la prova si perde.
+2. Premi **Finisci e riascolta**. La registrazione va al server, che la misura con la priorità più bassa.
+3. Il resoconto si apre da solo. Riascolti la prova sopra un disegno della tua voce e della musica, con un puntino dove c'è qualcosa da risentire. Premi un orario e parte da lì.
+
+Cosa cerca il resoconto:
+
+- **Hai parlato sopra il canto**: da quale secondo, e per quanto. Gli serve il punto in cui comincia il canto, quindi dice quanti brani non ce l'avevano. Dove il canto si interrompe a metà canzone non lo sa nessuno: lì giudichi tu. Gli ultimi 30 secondi di un brano non contano, perché sono fatti per parlarci sopra.
+- **La tua voce era troppo bassa**, o **troppo forte**, e di quanti dB. Tra −27 e −12 dB va bene.
+- **La musica copriva la tua voce**: era meno di 4 dB sotto.
+- **Non si sentiva niente**: più di due secondi e mezzo di silenzio tra il primo suono e l'ultimo.
+- **Ti sei fermato appena prima del canto**: meno di tre secondi prima. Questo è un complimento.
+
+**Chi può fare pratica.** Chi usa lo Studio può già. Per chi non deve ancora andare in diretta, crea in **Utenti e ruoli** un ruolo con il solo permesso **Fare pratica nello studio, dove nessuno ti sente**: vede la radio e lo studio di prova, e ogni porta che manda in onda resta chiusa. Serve un account: i DJ che entrano dalla pagina dello studio, con un nome utente tutto loro, per ora non hanno le prove.
+
+**Chi la sente.** Chi l'ha fatta, e chi può **Gestire i DJ**: trova le prove di tutti nella stessa pagina e può lasciare una nota sotto ognuna. Nessun altro, nemmeno chi gestisce la musica. Di una prova il server tiene la registrazione, il nome di chi l'ha fatta, i brani e il resoconto, per 30 giorni; ogni persona può tenerne 30. Eliminarla, o eliminare l'account di quella persona, elimina la registrazione per sempre. I backup non contengono le registrazioni.
+
+Se sei in onda in un'altra finestra dello stesso browser, la prova non comincia. Se vai in onda mentre fai la prova, si ferma.
+
 ## Messaggi vocali degli ascoltatori
 
 Dalla pagina pubblica si può lasciare un messaggio fino a un minuto, accanto a quelli scritti. Si accende in **Impostazioni > Cosa possono fare gli ascoltatori**: **Scrivere allo studio**, poi **Anche messaggi vocali**. All'inizio è spento.
@@ -56,3 +78,23 @@ Se i DJ hanno degli orari in **DJ e registrazioni**, OpenRegia sa quando tocca a
 - **Abbonati al calendario** mette i turni nel calendario del telefono o del computer, dove seguono ogni cambiamento. L'indirizzo funziona senza password, quindi meglio non darlo in giro. Una nuova password lo cambia.
 
 Chi gestisce la stazione vede i turni di tutti in **DJ e registrazioni > Prossimi turni**, e può dare a chi vuole quello che nessuno ha preso.
+
+## La bacheca della squadra
+
+Dalla versione 1.13.0, in **La bacheca della squadra**, subito sotto **Panoramica**, chi lavora in stazione si scrive le cose invece di perderle in una chat. Ce ne sono di tre tipi:
+
+- **Una cosa da fare**, per qualcuno o per nessuno in particolare, con un giorno se c'è.
+- **Per il prossimo turno**: quello che deve sapere chi viene dopo. Si vede anche accanto al mixer in **Dirette > Studio**, dove **Lascia detto** scrive a chi arriva dopo di te.
+- **Una nota**, che resta finché qualcuno non la cancella. Se riguarda un brano si vede dove c'è il brano: in **Programmazione > Musica** (un foglietto giallo accanto al titolo, e il testo nella finestra del brano) e sul piatto dello Studio quando lo carichi. Le note su un episodio si scrivono nella finestra dell'episodio, in **Programmazione > Podcast**.
+
+Chiunque può entrare nella stazione legge la bacheca, ci scrive e spunta quello che è fatto. Modificare o cancellare può farlo solo chi ha scritto, o chi ha il permesso per il profilo della stazione. Il numero accanto al menu conta quello che aspetta te.
+
+**Chi deve fare qualcosa riceve un messaggio**, una volta sola, e un promemoria alle 9 di mattina del giorno che hai scelto:
+
+- su Telegram, se l'ha collegato nel proprio account (vedi [Telecomando su Telegram](remote-control.md)), altrimenti per email, se il server può mandarle
+- i DJ senza account solo su Telegram, se l'hanno collegato con **Ricordamelo su Telegram**. Trovano la bacheca nella loro pagina, `tuo-dominio/stazione/dj`, in **I miei turni**: quello che è stato lasciato per il loro turno, e **Lascia detto**
+- quello che è per il prossimo turno e per nessuno in particolare arriva al DJ del turno successivo, se i DJ hanno degli orari. Chi scrive non riceve mai il proprio messaggio. Senza orari non parte nessun messaggio, e la cosa aspetta in bacheca
+
+Mentre scegli una persona, la finestra dice come le arriva il messaggio. Se niente può raggiungerla, dice anche quello.
+
+Quello che è fatto resta in **Fatto** (si vedono gli ultimi 50) finché qualcuno non lo cancella. La nota su un brano o un episodio se ne va insieme a lui, e torna se annulli. È una bacheca, non un programma per gestire progetti: niente passaggi, niente file, niente commenti, e al massimo 500 cose aperte.

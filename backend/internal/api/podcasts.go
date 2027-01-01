@@ -3,10 +3,13 @@ package api
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +38,7 @@ func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
 		}
 	}
 	c.App.DiscardLocal(episodeArt(c, e))
+	c.App.ForgetWords(e)
 	c.DB.Delete(e)
 	c.App.CountPodcasts(p.StorageID)
 }
@@ -45,7 +49,7 @@ func (s *Server) podcastRoutes() {
 	const base = station + "/podcasts/{id}"
 	on := func(method, sub, summary string, fn func(*Ctx, *model.Podcast) error) {
 		perm := "podcasts"
-		if method == "GET" {
+		if method == "GET" && !strings.HasPrefix(sub, "/episodes/") {
 			perm = "view"
 		}
 		s.handle(method, base+sub, "station:"+perm, summary, func(c *Ctx) error {
@@ -59,13 +63,16 @@ func (s *Server) podcastRoutes() {
 
 	on("POST", "/art", "upload_the_cover", uploadPodcastArt)
 	on("GET", "/episodes", "episodes", listEpisodes)
-
+	on("GET", "/episodes/{episode}/audio", "listen_to_an_episode", hearEpisode)
+	on("GET", "/episodes/{episode}/transcript", "what_is_said_in_an_episode", episodeTranscript)
+	on("GET", "/episodes/{episode}/draft", "chapters_title_and_description_from_the_words", draftEpisode)
 	on("POST", "/episodes", "create_an_episode", createEpisode)
 	on("POST", "/episodes/from-media", "create_episodes_from_tracks", episodesFromMedia)
 	on("PUT", "/episodes/{episode}", "edit_an_episode", editEpisode)
 	on("DELETE", "/episodes/{episode}", "delete_an_episode", deleteEpisode)
 	on("POST", "/episodes/{episode}/art", "episode_cover", uploadEpisodeArt)
 	on("POST", "/episodes/{episode}/audio", "upload_the_audio_in_parts", uploadEpisodeAudio)
+	on("POST", "/episodes/{episode}/transcript", "write_down_what_is_said_in_an_episode", writeEpisodeTranscript)
 }
 
 var podcasts = resource[model.Podcast]{
@@ -101,6 +108,7 @@ var podcasts = resource[model.Podcast]{
 		}
 		return nil
 	},
+	parting: func(c *Ctx, p *model.Podcast) error { c.App.ForgetPodcastWords(p.ID); return nil },
 	after: func(c *Ctx, old, p *model.Podcast) {
 		if p == nil {
 			c.App.DiscardLocal(podcastArt(c, old))
@@ -149,8 +157,14 @@ func saveEpisode(c *Ctx, e *model.Episode) error {
 		return err
 	}
 	old := *e
+	old.Chapters = slices.Clone(e.Chapters)
 	if err := patch(e, b); err != nil {
 		return err
+	}
+	if !slices.Equal(e.Chapters, old.Chapters) {
+		if err := core.SetChapters(&old, e.Chapters); err != nil {
+			return err
+		}
 	}
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID, e.PodcastID, e.ArtAt = old.MediaPath, old.MediaName, old.Mime, old.Size, old.Length, old.MediaID, old.PodcastID, old.ArtAt
 	if strings.TrimSpace(e.Title) == "" {
@@ -158,7 +172,7 @@ func saveEpisode(c *Ctx, e *model.Episode) error {
 	}
 	q := c.DB
 	if e.ID != 0 { // its sound or its cover can be arriving right now
-		q = q.Omit("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "ArtAt")
+		q = q.Omit("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "ArtAt", "RecordingID", "Cuts")
 	}
 	if err := q.Save(e).Error; err != nil {
 		return err
@@ -265,7 +279,7 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 		e.ArtAt = time.Now().Unix()
 		c.DB.Model(e).Update("art_at", e.ArtAt)
 	}
-	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil
+	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID, e.RecordingID, e.Cuts = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil, nil, nil
 	if err := c.App.SaveSound(p, e); err != nil {
 		return err
 	}
@@ -369,7 +383,7 @@ func podcastPage(c *Ctx) error {
 		}
 		ext := strings.ToLower(path.Ext(e.MediaName))
 		b := fmt.Sprintf("/api/public/%s/podcasts/%d/episodes/%d", c.Station.ShortName, p.ID, e.ID)
-		eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + cmp.Or(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt)})
+		eps = append(eps, map[string]any{"id": e.ID, "title": e.Title, "description": e.Description, "date": d, "length": e.Length, "season": e.Season, "number": e.Number, "explicit": e.Explicit, "audio": b + "/audio" + cmp.Or(ext, ".mp3"), "art": fmt.Sprintf("%s/art.jpg?v=%d", b, e.ArtAt), "chapters": core.Marks(&e)})
 	}
 	return c.JSON(map[string]any{"podcast": viewPodcast(c, p), "episodes": eps})
 }
@@ -392,6 +406,17 @@ func episodeFile(c *Ctx) error {
 		}
 		return defaultArt(c)
 	}
+	if c.R.PathValue("file") == "chapters.json" {
+		return chapterFile(c, e)
+	}
+	cache := ""
+	if core.Published(e) {
+		cache = "public, max-age=3600"
+	}
+	return serveEpisode(c, p, e, cache, p.AllowDownload && c.Q("download") == "1")
+}
+
+func serveEpisode(c *Ctx, p *model.Podcast, e *model.Episode, cache string, download bool) error {
 	sid, file, name, ok := c.App.EpisodeFile(p, e)
 	if !ok {
 		return errNotFound
@@ -401,8 +426,66 @@ func episodeFile(c *Ctx) error {
 		return err
 	}
 	c.W.Header().Set("Content-Type", cmp.Or(e.Mime, audio.Mime(file)))
-	if core.Published(e) {
-		c.W.Header().Set("Cache-Control", "public, max-age=3600")
+	c.W.Header().Set("Cache-Control", cmp.Or(cache, "private, no-cache"))
+	if !core.InFile(e, file) {
+		return serveFile(c, d, file, name, download)
 	}
-	return serveFile(c, d, file, name, p.AllowDownload && c.Q("download") == "1")
+	i, err := d.Stat(file)
+	if err != nil || i.Dir {
+		return errNotFound
+	}
+	f, err := d.Open(file)
+	if err != nil {
+		return errNotFound
+	}
+	defer f.Close()
+	x, err := core.WithChapters(e, f)
+	if err != nil {
+		return err
+	}
+	if download {
+		c.W.Header().Set("Content-Disposition", contentDisposition(name))
+	}
+	h := sha256.New()
+	fmt.Fprint(h, file, i.Mtime, e.Length, e.Chapters)
+	c.W.Header().Set("ETag", fmt.Sprintf(`"%x"`, h.Sum(nil)[:12])) // other chapters are another file, for who goes on with half a download
+	http.ServeContent(c.W, c.R, name, time.Time{}, x)
+	return nil
+}
+
+// chapterFile is what the apps read next to the sound (the Podcasting 2.0 format).
+func chapterFile(c *Ctx, e *model.Episode) error {
+	l := core.Marks(e)
+	if len(l) == 0 {
+		return errNotFound
+	}
+	out := make([]map[string]any, len(l))
+	for i, x := range l {
+		out[i] = map[string]any{"startTime": x.At, "title": x.Title}
+	}
+	c.W.Header().Set("Content-Type", "application/json+chapters")
+	c.W.Header().Set("Access-Control-Allow-Origin", "*")
+	c.W.Header().Set("Cache-Control", "public, max-age=300")
+	return json.NewEncoder(c.W).Encode(map[string]any{"version": "1.2.0", "title": e.Title, "chapters": out})
+}
+
+func draftEpisode(c *Ctx, p *model.Podcast) error {
+	e, err := findEpisode(c, p)
+	if err != nil {
+		return err
+	}
+	t, _ := c.App.EpisodeWords(e)
+	if t == nil {
+		return bad("first_write_down_what_is_said")
+	}
+	many := map[string]int{"fewer": -1, "more": 1}[c.Q("how_many")]
+	return c.JSON(t.Draft(many))
+}
+
+func hearEpisode(c *Ctx, p *model.Podcast) error {
+	e, err := findEpisode(c, p)
+	if err != nil {
+		return err
+	}
+	return serveEpisode(c, p, e, "", false)
 }

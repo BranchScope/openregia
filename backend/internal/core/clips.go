@@ -21,6 +21,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -74,16 +76,27 @@ type Moment struct {
 
 // Listening tells how the transcription of a recording is going.
 type Listening struct {
-	Status   string  `json:"status"` // none, waiting, downloading, listening, ready, error
+	Status   string  `json:"status"` // none, waiting, downloading, listening, paused, ready, error
 	Progress float64 `json:"progress"`
 	Error    string  `json:"error"`
+	wanted   bool    // somebody is waiting for it
 }
 
 type clips struct {
 	mu    sync.Mutex
-	now   map[uint]*Listening // recordings being listened to
-	edits map[uint]*Listening // and those being edited
-	turn  sync.Mutex          // one thing at a time, or the music would suffer
+	now   map[string]*Listening // what is being listened to: see recordingKey
+	edits map[uint]*Listening   // and the recordings being edited
+	turn  sync.Mutex            // one thing at a time, or the music would suffer
+	asked atomic.Int32          // people who wait for the turn
+}
+
+// mine waits for the turn, for something that a person asked for: what the server does by itself steps aside. It returns how to give
+// the turn back.
+func (c *clips) mine() func() {
+	c.asked.Add(1)
+	c.turn.Lock()
+	c.asked.Add(-1)
+	return c.turn.Unlock
 }
 
 // Hears says whether this installation can recognize speech, and what each way of doing it has to download first.
@@ -102,11 +115,25 @@ func (a *App) Hears() (able bool, fast, precise int64) {
 // Precise tells which way suits this server.
 func Precise() bool { return runtime.NumCPU() >= 6 }
 
-func (a *App) transcriptPath(rec uint) string { return a.Path("transcripts", utoa(rec)+".json") }
+// wanted tells whether somebody has asked for words that the server was writing by itself.
+func (c *clips) wanted(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	x := c.now[key]
+	return x != nil && x.wanted
+}
 
-func (a *App) TranscriptOf(rec uint) (*Transcript, Listening) {
+// The words of a recording have its number for a name, those of an episode with a sound of its own have an "e" in front.
+func recordingKey(id uint) string { return utoa(id) }
+func episodeKey(id uint) string   { return "e" + utoa(id) }
+
+func (a *App) transcriptPath(key string) string { return a.Path("transcripts", key+".json") }
+
+func (a *App) TranscriptOf(rec uint) (*Transcript, Listening) { return a.transcript(recordingKey(rec)) }
+
+func (a *App) transcript(key string) (*Transcript, Listening) {
 	a.clips.mu.Lock()
-	l := a.clips.now[rec]
+	l := a.clips.now[key]
 	var now Listening
 	if l != nil {
 		now = *l
@@ -115,7 +142,7 @@ func (a *App) TranscriptOf(rec uint) (*Transcript, Listening) {
 	if l != nil {
 		return nil, now
 	}
-	b, err := os.ReadFile(a.transcriptPath(rec))
+	b, err := os.ReadFile(a.transcriptPath(key))
 	var t Transcript
 	if err != nil || json.Unmarshal(b, &t) != nil {
 		return nil, Listening{Status: "none"}
@@ -125,42 +152,60 @@ func (a *App) TranscriptOf(rec uint) (*Transcript, Listening) {
 
 // ListenTo starts to write down what is said in a recording. It goes on by itself: ask TranscriptOf how it is going.
 func (a *App) ListenTo(l *model.LiveSession, precise bool) error {
-	if able, _, _ := a.Hears(); !able {
-		return i18n.Err("this_installation_cannot_recognize_speech")
-	}
 	if l.RecordingPath == "" {
 		return i18n.Err("this_show_was_not_recorded")
 	}
-	a.clips.mu.Lock()
-	defer a.clips.mu.Unlock()
-	if x := a.clips.now[l.ID]; x != nil && x.Status != "error" {
+	rec := *l
+	return a.askWords(recordingKey(l.ID), precise, func() (string, func(), error) { return a.recording(&rec) })
+}
+
+// askWords is for who asks for the words of one thing. file gives its sound.
+func (a *App) askWords(key string, precise bool, file func() (string, func(), error)) error {
+	if able, _, _ := a.Hears(); !able {
+		return i18n.Err("this_installation_cannot_recognize_speech")
+	}
+	set, end := a.hearing(key)
+	if set == nil {
 		return nil
 	}
-	if a.clips.now == nil {
-		a.clips.now = map[uint]*Listening{}
-	}
-	x := &Listening{Status: "waiting"}
-	a.clips.now[l.ID] = x
-	set := func(status string, p float64) {
-		a.clips.mu.Lock()
-		x.Status, x.Progress = status, p
-		a.clips.mu.Unlock()
-	}
-	rec := *l
 	go func() {
-		a.clips.turn.Lock()
-		defer a.clips.turn.Unlock()
-		err := a.listen(&rec, precise, set)
-		a.clips.mu.Lock()
-		defer a.clips.mu.Unlock()
-		if err != nil {
-			slog.Warn("recording not transcribed", "recording", rec.ID, "error", err)
-			x.Status, x.Error = "error", i18n.Pack(err)
-			return
-		}
-		delete(a.clips.now, rec.ID)
+		defer a.clips.mine()()
+		end(a.listen(a.ctx, key, precise, file, set, nil))
 	}()
 	return nil
+}
+
+// hearing says that somebody is writing down these words: set tells how it is going, end how it went. Nothing when somebody is
+// already at it.
+func (a *App) hearing(key string) (set func(string, float64), end func(error)) {
+	a.clips.mu.Lock()
+	defer a.clips.mu.Unlock()
+	if x := a.clips.now[key]; x != nil && x.Status != "error" {
+		x.wanted = true
+		return nil, nil
+	}
+	if a.clips.now == nil {
+		a.clips.now = map[string]*Listening{}
+	}
+	x := &Listening{Status: "waiting"}
+	a.clips.now[key] = x
+	set = func(status string, p float64) {
+		a.clips.mu.Lock()
+		if x.Status = status; p >= 0 {
+			x.Progress = p
+		}
+		a.clips.mu.Unlock()
+	}
+	return set, func(err error) {
+		a.clips.mu.Lock()
+		defer a.clips.mu.Unlock()
+		if err == nil || errors.Is(err, context.Canceled) {
+			delete(a.clips.now, key)
+			return
+		}
+		slog.Warn("words not written down", "of", key, "error", err)
+		x.Status, x.Error = "error", i18n.Pack(err)
+	}
 }
 
 // recording copies a recording to this server, when it is somewhere else.
@@ -170,8 +215,11 @@ func (a *App) recording(l *model.LiveSession) (file string, done func(), err err
 
 // near gives a file of a show on this disk.
 func (a *App) near(l *model.LiveSession, name string) (file string, done func(), err error) {
-	st := a.Engine(l.StationID).Station()
-	d, err := a.Driver(st.RecordingsStorageID)
+	return a.nearFile(a.Engine(l.StationID).Station().RecordingsStorageID, name)
+}
+
+func (a *App) nearFile(storage uint, name string) (file string, done func(), err error) {
+	d, err := a.Driver(storage)
 	if err != nil {
 		return "", nil, err
 	}
@@ -200,16 +248,21 @@ func (a *App) near(l *model.LiveSession, name string) (file string, done func(),
 	return tmp.Name(), func() { _ = os.Remove(tmp.Name()) }, nil
 }
 
-func (a *App) listen(l *model.LiveSession, precise bool, set func(string, float64)) error {
-	src, done, err := a.recording(l)
+// listen writes down the words of one thing. The caller holds the turn.
+func (a *App) listen(ctx context.Context, key string, precise bool, file func() (string, func(), error), set func(string, float64), free func() bool) error {
+	src, done, err := file()
 	if err != nil {
 		return err
 	}
 	defer done()
-	t, err := a.words(src, precise, set)
+	t, err := a.words(ctx, src, precise, set, free)
 	if err != nil {
 		return err
 	}
+	return a.keepWords(key, t)
+}
+
+func (a *App) keepWords(key string, t *Transcript) error {
 	b, err := json.Marshal(t)
 	if err != nil {
 		return err
@@ -217,12 +270,17 @@ func (a *App) listen(l *model.LiveSession, precise bool, set func(string, float6
 	if err := os.MkdirAll(a.Path("transcripts"), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(a.transcriptPath(l.ID), b, 0o644)
+	tmp := a.Path("transcripts", "."+key+".part") // a search may be reading the old ones
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, a.transcriptPath(key))
 }
 
-// words writes down what is said in a file. The caller holds the turn.
-func (a *App) words(src string, precise bool, set func(string, float64)) (*Transcript, error) {
-	h, err := a.hearing(precise, func(p float64) { set("downloading", p) })
+// words writes down what is said in a file. The caller holds the turn. When it can wait, free tells whether the server has nothing
+// better to do: the rest of the time it stands still.
+func (a *App) words(ctx context.Context, src string, precise bool, set func(string, float64), free func() bool) (*Transcript, error) {
+	h, err := a.hearingFile(ctx, precise, func(p float64) { set("downloading", p) })
 	if err != nil {
 		return nil, err
 	}
@@ -233,16 +291,21 @@ func (a *App) words(src string, precise bool, set func(string, float64)) (*Trans
 	}
 	defer os.RemoveAll(dir)
 	wav := filepath.Join(dir, "a.wav")
-	if b, err := exec.CommandContext(a.ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
+	if b, err := exec.CommandContext(ctx, "nice", slices.Concat([]string{"-n", "19", "ffmpeg", "-y", "-v", "error"}, audio.In(src), []string{"-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav})...).CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("%w: %s", err, short(string(b), 300))
 	}
-	cmd := exec.CommandContext(a.ctx, "nice", "-n", "19", whisperAt, "-m", h, "-f", wav, "-l", "auto", "-t", strconv.Itoa(max(1, min(8, runtime.NumCPU()/2))), "-ojf", "-of", filepath.Join(dir, "a"), "-np", "-pp", "-sns")
+	cmd := exec.CommandContext(ctx, "nice", "-n", "19", whisperAt, "-m", h, "-f", wav, "-l", "auto", "-t", strconv.Itoa(max(1, min(8, runtime.NumCPU()/2))), "-ojf", "-of", filepath.Join(dir, "a"), "-np", "-pp", "-sns")
 	out, err := cmd.StderrPipe()
 	if err != nil {
 		return nil, err
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, err
+	}
+	if free != nil {
+		over := make(chan struct{})
+		defer close(over)
+		go standStill(cmd.Process, free, func() { set("paused", -1) }, over)
 	}
 	said := ""
 	for in := bufio.NewScanner(out); in.Scan(); {
@@ -254,6 +317,9 @@ func (a *App) words(src string, precise bool, set func(string, float64)) (*Trans
 		}
 	}
 	if err := cmd.Wait(); err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, fmt.Errorf("%w: %s", err, short(said, 300))
 	}
 	f, err := os.Open(filepath.Join(dir, "a.json"))
@@ -274,17 +340,43 @@ func (a *App) words(src string, precise bool, set func(string, float64)) (*Trans
 
 var percent = regexp.MustCompile(`progress =\s*(\d+)%`)
 
-// hearing downloads the file that recognizes speech, the first time.
-func (a *App) hearing(precise bool, progress func(float64)) (string, error) {
+// standStill stops a program while the server has something better to do.
+func standStill(p *os.Process, free func() bool, still func(), over chan struct{}) {
+	look := time.NewTicker(5 * time.Second)
+	defer look.Stop()
+	for stopped := false; ; {
+		select {
+		case <-over:
+			return
+		case <-look.C:
+		}
+		if now := !free(); now != stopped {
+			if stopped = now; stopped {
+				still()
+				_ = p.Signal(syscall.SIGSTOP)
+			} else {
+				_ = p.Signal(syscall.SIGCONT)
+			}
+		}
+	}
+}
+
+var errNoEars = i18n.Err("the_download_did_not_work")
+
+// hearingFile downloads the file that recognizes speech, the first time.
+func (a *App) hearingFile(ctx context.Context, precise bool, progress func(float64)) (string, error) {
 	h := hearings[precise]
 	p := a.Path("speech", h.File)
 	if fi, err := os.Stat(p); err == nil && fi.Size() == h.Size {
 		return p, nil
 	}
 	progress(0)
-	if err := download(a.ctx, speechURL+h.File, p, sha256.New(), h.Sum, h.Size, func(got int64) { progress(float64(got) / float64(h.Size)) }); err != nil {
+	if err := download(ctx, speechURL+h.File, p, sha256.New(), h.Sum, h.Size, func(got int64) { progress(float64(got) / float64(h.Size)) }); err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		slog.Warn("the file that recognizes speech did not arrive", "error", err)
-		return "", i18n.Err("the_download_did_not_work")
+		return "", errNoEars
 	}
 	return p, nil
 }
@@ -592,8 +684,7 @@ func (a *App) ClipPath(id uint) string { return a.Path("clips", utoa(id)+".mp4")
 // MakeClip draws the video of a piece of a recording. Words are in seconds of the recording.
 func (a *App) MakeClip(c *model.Clip) {
 	go func() {
-		a.clips.turn.Lock()
-		defer a.clips.turn.Unlock()
+		defer a.clips.mine()()
 		set := func(v map[string]any) {
 			a.DB.Model(&model.Clip{}).Where("id = ?", c.ID).Updates(v)
 			a.Bus.Publish(c.StationID, "clips", c.ID, false)

@@ -8,7 +8,7 @@ import { app } from '@/lib/phone'
 import { radio, remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
-import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
+import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
 import type { Tried } from './audition'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
@@ -33,6 +33,8 @@ export interface Pub {
   branding: Brand
   standby: string
   votes: boolean
+  hearts: boolean
+  room: boolean
   messages: boolean
   voice_messages: boolean
   next_vote: boolean
@@ -48,6 +50,7 @@ export interface Pub {
   tv?: boolean
   /** The version of the app of the station, if people can get it. */
   app?: number | null
+  events: number
   djs: boolean
   synthetic?: boolean
   recommends: boolean
@@ -70,6 +73,10 @@ export function usePub(short: string) {
   return q
 }
 
+/** The news of the listeners' room arrive on the same line as all the others, and the file of the room is only brought where there is one. */
+export const ROOM = 'openregia-room'
+const room = (n: RoomNews | null) => void dispatchEvent(new CustomEvent(ROOM, { detail: n }))
+
 /** What is on air, in real time. `skew` corrects listeners' wrong clocks. */
 export function useLive(short: string, first?: NowPlaying) {
   const [v, setV] = useState<{ np: NowPlaying; skew: number } | null>(null)
@@ -82,7 +89,7 @@ export function useLive(short: string, first?: NowPlaying) {
     const timer = setTimeout(() => setThanks(null), 12_000)
     return () => clearTimeout(timer)
   }, [thanks])
-  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, thanks: setThanks }) : undefined), [short])
+  useEffect(() => (short ? listen(`/public/${short}/events`, { nowplaying: (np: NowPlaying) => setV({ np, skew: Date.parse(np.time) - Date.now() }), 'next-vote': setBallot, quiz: setQuiz, goal: setGoal, thanks: setThanks, room }, () => room(null)) : undefined), [short])
   const now = v ?? (first ? { np: first, skew: Date.parse(first.time) - Date.now() } : null)
   const np = now?.np
   const shown = useMemo(() => np && (ballot?.open ? { ...np, next: null } : np), [np, ballot?.open]) // while people choose the next track, nobody knows it

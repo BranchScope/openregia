@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, BellRing, CalendarPlus } from 'lucide-react'
+import { ArrowLeftRight, BellRing, CalendarPlus, Pin } from 'lucide-react'
 import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { dayShort, hourRange } from '@/lib/format'
+import type { BoardItem } from '@/lib/board'
+import { ago, dayShort, hourRange } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Streamer, Turn } from '@/lib/types'
-import { Button, CopyText, Field, FormDialog, Input, Panel, Select, Tag, useAction } from '.'
+import { Button, CopyText, Field, FormDialog, Input, Panel, Select, Tag, Textarea, useAction } from '.'
 
 export const remindTimes = (now: number): [number, string][] =>
   [...new Set([0, 15, 30, 60, 120, 1440, now])]
@@ -74,6 +75,7 @@ interface Mine {
   connected: boolean
   remind_minutes: number
   timezone: string
+  board: BoardItem[]
 }
 /** The page of a DJ: their shifts, the ones left by the others, the calendar and the reminders. */
 export function MyShifts({ short, creds }: { short: string; creds: () => { user: string; password: string } }) {
@@ -81,6 +83,7 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
   const [ask, setAsk] = useState<Turn | null>(null)
   const [note, setNote] = useState('')
   const [link, setLink] = useState('')
+  const [hand, setHand] = useState(false)
   const { run, busy } = useAction()
   const go = (what = '', more: object = {}) => api.post<Mine>(`/public/${short}/studio/shifts${what && '/' + what}`, { ...creds(), ...more }).then(setV)
   if (!v)
@@ -95,6 +98,32 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
   const url = location.origin + v.calendar
   return (
     <Panel title={t('shifts_of_name', { name: v.name })} flush>
+      <div className="grid gap-3 border-b border-line/60 px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">{t('for_this_shift')}</h3>
+          <Button small icon={<Pin className="size-4" />} onClick={() => (setNote(''), setHand(true))}>
+            {t('leave_word')}
+          </Button>
+        </div>
+        {v.board.length ? (
+          v.board.map((x) => (
+            <div key={x.id} className="flex flex-wrap items-start gap-3 text-sm">
+              <div className="min-w-0 flex-1 basis-56">
+                <p className="whitespace-pre-line wrap-anywhere">{x.text}</p>
+                <p className="text-note text-muted">
+                  {t('name_when', { name: x.by_name, when: ago(x.created_at) })}
+                  {x.track && `, ${[x.track.artist, x.track.title].filter(Boolean).join(' – ')}`}
+                </p>
+              </div>
+              <Button small busy={busy === 'b' + x.id} onClick={() => void run('b' + x.id, () => go('done', { id: x.id }))}>
+                {t('done')}
+              </Button>
+            </div>
+          ))
+        ) : (
+          <p className="text-sm text-muted">{t('nobody_left_anything_for_you')}</p>
+        )}
+      </div>
       {!v.turns.length ? (
         <p className="px-5 pb-4 text-sm text-muted">{t('no_shifts_in_the_next_four_weeks')}</p>
       ) : (
@@ -206,6 +235,23 @@ export function MyShifts({ short, creds }: { short: string; creds: () => { user:
             <Input autoFocus maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
           <p className="text-sm text-muted">{t('until_somebody_takes_it_it_stays_yours')}</p>
+        </FormDialog>
+      )}
+      {hand && (
+        <FormDialog
+          open
+          size="sm"
+          title={t('for_the_next_shift')}
+          action={t('leave_word')}
+          onClose={() => setHand(false)}
+          onSubmit={async () => {
+            await go('hand', { note })
+            setHand(false)
+          }}
+        >
+          <Field label={t('text')} help={t('whoever_goes_on_air_next_is_told')}>
+            <Textarea autoFocus required rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
         </FormDialog>
       )}
     </Panel>

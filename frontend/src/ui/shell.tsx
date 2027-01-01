@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import {
   Download, Ear, Megaphone,
-  Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
+  Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, MessagesSquare, Mic, Mic2, MicOff, Music, Palette, PartyPopper, Pause, Pin, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, Smartphone, Store, SkipForward, Stethoscope, UserRound, Trophy, Tv, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -9,8 +9,10 @@ import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { useForMe } from '@/lib/board'
 import { clock, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
+import { useAsks } from '@/lib/sponsor'
 import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
 import { SIZES, applySize, useScale, useSize } from '@/lib/size'
 import { applyTheme, useDark } from '@/lib/theme'
@@ -18,6 +20,7 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
+import { useDesk } from './room'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
 
@@ -304,7 +307,7 @@ function SizeButton({ className }: { className?: string }) {
 }
 
 /** Shows the theme a click switches to: the moon while the light one is on, the sun while the dark one is on. */
-function ThemeButton({ className }: { className?: string }) {
+export function ThemeButton({ className }: { className?: string }) {
   const dark = useDark()
   const qc = useQueryClient()
   const { run } = useAction()
@@ -330,12 +333,12 @@ function ThemeButton({ className }: { className?: string }) {
 function LockedNotice() {
   if (!useMe().data?.locked) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
-      <span>{t('some_keys_and_passwords_are_locked')}</span>
+    <section aria-labelledby="locked-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+      <span id="locked-notice">{t('some_keys_and_passwords_are_locked')}</span>
       <Link className="font-semibold text-brand-ink hover:underline" to="/system/backups">
         {t('open_them')}
       </Link>
-    </div>
+    </section>
   )
 }
 
@@ -345,14 +348,14 @@ function StandbyNotice() {
   if (!s?.standby) return null
   const out = s.backpack === 'out'
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+    <section aria-labelledby="standby-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{s.backpack ? t('this_is_the_radio_in_the') : t('this_is_the_standby_server')}</strong> {out ? t('what_you_change_here_isnt_brought') : t('make_changes_on_the_main_one')}
+        <strong id="standby-notice">{s.backpack ? t('this_is_the_radio_in_the') : t('this_is_the_standby_server')}</strong> {out ? t('what_you_change_here_isnt_brought') : t('make_changes_on_the_main_one')}
       </span>
       <Link className="font-semibold text-brand-ink hover:underline" to="/system/standby">
         {t('see_how_it_is_doing')}
       </Link>
-    </div>
+    </section>
   )
 }
 
@@ -362,21 +365,21 @@ function RestartNotice() {
   const st = s.overview?.station
   if (!st?.needs_restart || !s.overview?.status.running || !s.can('broadcast')) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
+    <section aria-labelledby="restart-notice" className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-amber-soft px-4 py-2.5 text-sm sm:px-8">
       <span>
-        <strong>{t('some_changes_arent_on_air_yet')}</strong> {t('applying_them_causes_a_pause')}
+        <strong id="restart-notice">{t('some_changes_arent_on_air_yet')}</strong> {t('applying_them_causes_a_pause')}
       </span>
       <Button small variant="primary" icon={<RefreshCw className="size-4" />} busy={busy === 'r'} onClick={() => run('r', () => api.post(s.base + '/restart'), t('changes_on_air'))}>
         {t('apply_the_changes')}
       </Button>
-    </div>
+    </section>
   )
 }
 
 /** Changes when something went back: the page begins again. Not the Studio, where somebody may be talking. */
 function useAgain() {
   const n = useSyncExternalStore(undone.sub, undone.get)
-  return useLocation().pathname.endsWith('/studio') ? -1 : n
+  return /\/(studio|practice)$/.test(useLocation().pathname) ? -1 : n
 }
 
 function Main({ children, ...p }: { className: string; children?: ReactNode; 'data-corner'?: boolean }) {
@@ -402,13 +405,19 @@ export function StationShell() {
   const [open, setOpen] = useState(false)
   const mail = useMessages().data
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
+  const room = useDesk().data
   const st = s.overview?.station
   return (
     <div className="lg:grid lg:grid-cols-[15rem_1fr]">
       <ToContent />
       <Rail open={open} close={() => setOpen(false)}>
         <StationSwitch />
-        <Nav items={[{ to: s.link(), label: t('overview'), icon: <Gauge />, end: true }]} />
+        <Nav
+          items={[
+            { to: s.link(), label: t('overview'), icon: <Gauge />, end: true },
+            { to: s.link('board'), label: t('the_teams_board'), icon: <Pin />, badge: useForMe().length },
+          ]}
+        />
         <Nav
           title={t('programming')}
           items={[
@@ -420,7 +429,7 @@ export function StationShell() {
             { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
             { to: s.link('auditions'), label: t('listening_test'), icon: <Ear /> },
-            { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro /> },
+            { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro />, badge: useAsks()?.waiting.length },
             { to: s.link('tv'), label: t('tv'), icon: <Tv /> },
           ]}
         />
@@ -428,9 +437,11 @@ export function StationShell() {
           title={t('live_shows')}
           items={[
             { to: s.link('studio'), label: t('studio'), icon: <Mic />, show: s.can('studio') },
+            { to: s.link('practice'), label: t('practice_studio'), icon: <MicOff />, show: s.can('practice') },
             { to: s.link('rundowns'), label: t('rundowns'), icon: <ScrollText />, show: s.can('studio') },
             { to: s.link('djs'), label: t('djs_and_recordings'), icon: <AudioLines /> },
             { to: s.link('inbox'), label: t('messages_and_requests'), icon: <MessageSquare />, badge: unread },
+            { to: s.link('room'), label: t('listeners_room_title'), icon: <MessagesSquare />, badge: room?.count, show: s.can('room') || s.can('profile') },
             { to: s.link('quizzes'), label: t('quizzes'), icon: <Gift />, show: s.can('studio') },
             { to: s.link('goals'), label: t('goals_and_thanks'), icon: <HandCoins />, show: s.can('studio') },
           ]}
@@ -442,6 +453,7 @@ export function StationShell() {
             { to: s.link('stats'), label: t('statistics'), icon: <Activity />, show: s.can('reports') },
             { to: s.link('history'), label: t('played_tracks'), icon: <History />, show: s.can('reports') },
             { to: s.link('shows'), label: t('shows'), icon: <Mic2 /> },
+            { to: s.link('events'), label: t('events'), icon: <PartyPopper /> },
             { to: s.link('podcasts'), label: t('podcasts'), icon: <Podcast /> },
           ]}
         />

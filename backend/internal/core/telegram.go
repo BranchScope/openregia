@@ -220,19 +220,20 @@ func (a *App) Tell(station uint, action string, text func(lang string) string) {
 	if a.TelegramBot().Token == "" {
 		return
 	}
-	go func() {
-		who := a.chatsOf(station, action)
-		for _, wait := range append([]time.Duration{0}, tellAgain...) { // a notice is written once: when the line is down it must not get lost
-			select {
-			case <-a.ctx.Done():
-				return
-			case <-time.After(wait):
-			}
-			who = slices.DeleteFunc(who, func(c chat) bool { return !errors.As(a.writeTo(&c, text(c.lang)), new(later)) })
-			if len(who) == 0 {
-				return
-			}
+	go func() { a.tellAll(a.chatsOf(station, action), text) }()
+}
+
+func (a *App) tellAll(who []chat, text func(lang string) string) {
+	for _, wait := range append([]time.Duration{0}, tellAgain...) { // a notice is written once: when the line is down it must not get lost
+		select {
+		case <-a.ctx.Done():
+			return
+		case <-time.After(wait):
 		}
-		slog.Warn("a notice on Telegram did not get through", "people", len(who))
-	}()
+		who = slices.DeleteFunc(who, func(c chat) bool { return !errors.As(a.writeTo(&c, text(c.lang)), new(later)) })
+		if len(who) == 0 {
+			return
+		}
+	}
+	slog.Warn("a notice on Telegram did not get through", "people", len(who))
 }

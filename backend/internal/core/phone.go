@@ -20,6 +20,8 @@ type Phones struct {
 	Ring func(station uint, c *phone.Call) bool
 	// Tell is called when a line begins to work, or stops.
 	Tell func(station uint)
+	// Present is called when a DJ goes live: the guests who are already in their studio are in the show.
+	Present func(dj uint)
 
 	mu   sync.Mutex
 	open map[uint]*openPhone

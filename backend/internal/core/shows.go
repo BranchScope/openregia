@@ -27,7 +27,7 @@ func utoa(n uint) string { return strconv.FormatUint(uint64(n), 10) }
 // ShowTimes puts together the times of the playlists and of the DJs of a show.
 func (a *App) ShowTimes(sh *model.Show) []model.ScheduleItem {
 	var out []model.ScheduleItem
-	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
+	a.DB.Where(`playlist_id IN (SELECT id FROM playlists WHERE station_id = ? AND id IN ? AND is_enabled) OR event_id IS NULL AND streamer_id IN (SELECT id FROM streamers WHERE station_id = ? AND id IN ? AND is_active)`,
 		sh.StationID, append(sh.Playlists, 0), sh.StationID, append(sh.Streamers, 0)).Order("id").Find(&out)
 	return out
 }
@@ -216,6 +216,14 @@ func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSes
 	}
 	name := SafeName(e.Title) + ext
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), size, info.Duration, nil
+	var cuts []audio.Cut
+	if l.EditedPath != "" {
+		cuts = l.Cuts
+	}
+	if e.RecordingID != nil && *e.RecordingID == l.ID {
+		e.Chapters = moveChapters(e.Chapters, e.Cuts, cuts)
+	}
+	e.RecordingID, e.Cuts = &l.ID, cuts
 	return a.SaveSound(p, e)
 }
 
@@ -224,6 +232,10 @@ func (a *App) publishLive(l *model.LiveSession) {
 	var list []model.Show
 	a.DB.Where("station_id = ? AND is_enabled AND auto_publish AND streamers @> ?::jsonb", l.StationID, "["+utoa(l.StreamerID)+"]").Order("id").Limit(1).Find(&list)
 	for _, sh := range list {
+		if no := a.Against(l.StationID, l.ID, "podcast"); no > 0 {
+			slog.Info("recording not published by itself: not every guest agrees", "station", l.StationID, "recording", l.ID, "guests", no)
+			return
+		}
 		if _, err := a.ShowEpisode(&sh, l); err != nil {
 			slog.Error("recording not published", "station", l.StationID, "show", sh.ID, "err", err)
 		}
@@ -233,6 +245,6 @@ func (a *App) publishLive(l *model.LiveSession) {
 // DeleteShow removes what a show leaves behind. Its podcast stays.
 func (a *App) DeleteShow(sh *model.Show) {
 	a.discardLocal(filepath.Clean(a.ShowArt(sh.ID)))
-	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE station_id = ?", sh.ID, sh.StationID)
-	a.DB.Where("station_id = ? AND shows = '[]'", sh.StationID).Delete(&model.PushSub{})
+	a.DB.Exec("UPDATE push_subs SET shows = coalesce((SELECT jsonb_agg(x) FROM jsonb_array_elements(shows) x WHERE x <> to_jsonb(?::int)), '[]') WHERE "+followsShow, sh.ID, sh.StationID, "["+utoa(sh.ID)+"]")
+	a.DB.Where("station_id = ? AND "+followsNone, sh.StationID).Delete(&model.PushSub{})
 }

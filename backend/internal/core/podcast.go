@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/xml"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -24,11 +25,13 @@ func (a *App) CountPodcasts(storage uint) {
 	a.DB.Exec(`UPDATE storage_locations SET used_bytes = (SELECT coalesce(sum(e.size), 0) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.storage_id = storage_locations.id AND e.media_path <> '') WHERE id = ?`, storage)
 }
 
-// SaveSound writes down only the sound of an episode: while it was arriving somebody may have changed the title.
+// SaveSound writes down only the sound of an episode: while it was arriving somebody may have changed the title. The words of the
+// one it had before go away.
 func (a *App) SaveSound(p *model.Podcast, e *model.Episode) error {
-	if err := a.DB.Model(e).Select("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID").Updates(e).Error; err != nil {
+	if err := a.DB.Model(e).Select("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "RecordingID", "Cuts", "Chapters").Updates(e).Error; err != nil {
 		return err
 	}
+	a.ForgetWords(e)
 	a.CountPodcasts(p.StorageID)
 	return nil
 }
@@ -120,6 +123,11 @@ type item struct {
 	Season      int         `xml:"itunes:season,omitempty"`
 	Episode     int         `xml:"itunes:episode,omitempty"`
 	Image       itunesImage `xml:"itunes:image"`
+	Chapters    *chapters   `xml:"podcast:chapters"`
+}
+type chapters struct {
+	URL  string `xml:"url,attr"`
+	Type string `xml:"type,attr"`
 }
 type guid struct {
 	Perma string `xml:"isPermaLink,attr"`
@@ -130,6 +138,8 @@ type enclosure struct {
 	Length int64  `xml:"length,attr"` // in bytes, as the standard requires: not in seconds
 	Type   string `xml:"type,attr"`
 }
+
+var clockTime = regexp.MustCompile(`\d:[0-5]\d`)
 
 func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]byte, error) {
 	var eps []model.Episode
@@ -176,8 +186,18 @@ func (a *App) PodcastFeed(st *model.Station, p *model.Podcast, base string) ([]b
 		if l == "" {
 			l = fmt.Sprintf("%s?episode=%d", page, e.ID)
 		}
-		f.Channel.Items = append(f.Channel.Items, item{Title: e.Title, Link: l, Description: e.Description, GUID: guid{"false", e.GUID}, PubDate: d.UTC().Format(time.RFC1123Z),
-			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), e.Size, e.Mime}, Duration: int(e.Length + .5), Explicit: strconv.FormatBool(e.Explicit || p.Explicit),
+		about, size, marks := e.Description, e.Size, (*chapters)(nil)
+		if m := Marks(e); len(m) > 0 {
+			marks = &chapters{fmt.Sprintf("%s/episodes/%d/chapters.json", api, e.ID), "application/json+chapters"}
+			if !clockTime.MatchString(about) { // who already wrote the times by hand keeps their own
+				about = strings.TrimSpace(about + "\n\n" + ChapterList(m))
+			}
+			if InFile(e, e.MediaName) {
+				size += audio.ChapterBytes(fileMarks(e), e.Length)
+			}
+		}
+		f.Channel.Items = append(f.Channel.Items, item{Title: e.Title, Link: l, Description: about, Chapters: marks, GUID: guid{"false", e.GUID}, PubDate: d.UTC().Format(time.RFC1123Z),
+			Enclosure: enclosure{fmt.Sprintf("%s/episodes/%d/audio.%s", api, e.ID, ext), size, e.Mime}, Duration: int(e.Length + .5), Explicit: strconv.FormatBool(e.Explicit || p.Explicit),
 			Season: e.Season, Episode: e.Number, Image: itunesImage{fmt.Sprintf("%s/episodes/%d/art.jpg?v=%d", api, e.ID, e.ArtAt)}})
 	}
 	b, err := xml.MarshalIndent(f, "", "  ")
@@ -219,6 +239,7 @@ func (a *App) SyncPodcast(p *model.Podcast) (added int) {
 		if e.MediaID != nil {
 			have[*e.MediaID] = true
 			if !in[*e.MediaID] {
+				a.ForgetWords(&e)
 				a.DB.Delete(&model.Episode{}, e.ID)
 			}
 		}

@@ -22,6 +22,18 @@ I consigli dicono cosa è successo insieme, non perché. Se la gente se ne va du
 
 Le statistiche devono essere accese, in **Sistema > Impostazioni**. Bastano quelle anonime. I generi vengono dal campo **Genere** dei file: conviene compilarlo.
 
+## Cuori
+
+**Statistiche > Cuori**, dalla versione 1.13.0, mostra quali brani restano nel cuore delle persone, quando [I miei brani](listeners.md#i-miei-brani) è acceso. Ci sono tre elenchi:
+
+- **Nel cuore delle persone**: quante persone tengono ogni brano tra i loro, oggi.
+- **Lasciati in questo periodo**: solo i cuori lasciati nei giorni che hai scelto sopra.
+- **Molto sentiti, pochi cuori**: brani che hanno sentito in molti e quasi nessuno tiene. OpenRegia calcola quanti cuori avrebbe un brano se fosse come gli altri, da quante persone ascoltavano ogni volta che è passato. Un brano è qui solo quando il caso non basta quasi mai a spiegare la differenza: meno di una volta su cento. In una radio piccola questo elenco resta vuoto per un po', ed è la risposta onesta.
+
+**Fanne una playlist** ne crea una che si riempie da sola con i brani che hanno almeno i cuori che dici tu, e si tiene aggiornata. All'inizio è spenta, così prima puoi guardarla. La stessa regola, **Cuori**, c'è per ogni [playlist che si riempie da sola](playlists.md#si-riempie-da-sola).
+
+Ricorda di chi sono questi cuori: di chi apre la tua pagina, non di tutti quelli che ascoltano. Quando qualcuno cancella la sua lista, i suoi cuori escono anche da questi numeri.
+
 ## Il mese in una pagina
 
 **Statistiche > Mese**, dalla versione 1.11.0, racconta un mese intero in una pagina: ore ascoltate, persone diverse, quanto restano, il giorno e l'ora migliori, i programmi e i brani più ascoltati, cosa fa andare via la gente, da dove ascoltano, le novità e fino a tre cose da provare il mese dopo. Tutto è confrontato con il mese prima e, quando c'è, con lo stesso mese di un anno prima. I mesi di lunghezza diversa si confrontano al giorno.

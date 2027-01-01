@@ -54,7 +54,7 @@ export default function Dial({ h, video }: { h: Hero; video?: ReactNode }) {
         </button>
         <div className="grid min-w-0 gap-6">
           <div className="flex flex-wrap items-center gap-x-8 gap-y-5 @max-[48rem]:justify-center">
-            {h.votes && now?.song_id && <Vote short={h.short} song={now} button="dial-key" className="flex-wrap" />}
+            {(h.votes || h.hearts) && now?.song_id && <Vote h={h} song={now} button="dial-key" className="flex-wrap" />}
             {!!h.jumps.length && (
               <div className="dial-keys justify-center">
                 <Jumps h={h} className="dial-key" />

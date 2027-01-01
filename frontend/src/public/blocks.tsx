@@ -14,6 +14,7 @@ import type { CalItem, NowPlaying } from '@/lib/types'
 import { Art, Field, Input, Segmented, cx } from '@/ui'
 import { Preferences } from '@/ui/preferences'
 import { say } from './data'
+import { HeartButton } from './hearts'
 import { Recorder } from './recorder'
 import type { Brand, Row } from './data'
 import { colors } from './themes'
@@ -167,8 +168,8 @@ export function Schedule({ short, tz, title, empty = null }: { short: string; tz
                 return (
                   <li key={i} className={cx('absolute overflow-hidden rounded-ctl px-2.5 py-1.5', live ? 'bg-brand text-on-brand' : 'bg-sunken')} style={{ left: x(s.a), width: `calc(${x(s.b - s.a)} - 3px)`, top: s.lane * 72, height: 66 }} title={`${s.it.title}, ${timeRange(s.a, s.b)}`}>
                     <p className="line-clamp-2 text-sm leading-tight font-bold">
-                      {s.it.show ? (
-                        <Link to={`/${short}/show/${s.it.show}`} className="after:absolute after:inset-0 hover:underline">
+                      {s.it.show || s.it.kind === 'event' ? (
+                        <Link to={`/${short}/${s.it.show ? `show/${s.it.show}` : `event/${s.it.id}`}`} className="after:absolute after:inset-0 hover:underline">
                           {s.it.title}
                         </Link>
                       ) : (
@@ -202,7 +203,7 @@ export function Schedule({ short, tz, title, empty = null }: { short: string; tz
 
 // ---------------------------------------------------------------- blocks
 
-export function History({ np, again, download, limit = 50, className = 'grid grid-cols-1 gap-3' }: { np: NowPlaying; again?: boolean; download?: boolean; limit?: number; className?: string }) {
+export function History({ np, again, download, hearts, limit = 50, className = 'grid grid-cols-1 gap-3' }: { np: NowPlaying; again?: boolean; download?: boolean; hearts?: boolean; limit?: number; className?: string }) {
   return (
     <ol className={className}>
       {np.history.slice(0, limit).map((s, i) => (
@@ -214,6 +215,7 @@ export function History({ np, again, download, limit = 50, className = 'grid gri
           </span>
           <span className="num text-sm text-muted">{hour(s.started_at!, np.station.timezone)}</span>
           {again && s.play && <Again short={np.station.short_name} id={s.play} song={s} download={download} />}
+          {hearts && s.song_id && <HeartButton short={np.station.short_name} song={s} />}
         </li>
       ))}
     </ol>
@@ -503,7 +505,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
   )
 }
 
-export function Foot({ app, b, np, short, djs, home, synthetic }: { app?: boolean; b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean }) {
+export function Foot({ app, b, np, short, djs, home, synthetic, hearts }: { app?: boolean; b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean }) {
   const link = 'inline-flex min-h-9 items-center font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
   const url = /^https?:\/\//.test(b.privacy.trim())
@@ -514,6 +516,11 @@ export function Foot({ app, b, np, short, djs, home, synthetic }: { app?: boolea
         {app && !phone && (
           <Link className={link} to={`/${short}/app`}>
             {t('get_the_app')}
+          </Link>
+        )}
+        {hearts && (
+          <Link className={link} to={`/${short}/my-tracks`}>
+            {t('my_tracks')}
           </Link>
         )}
         {np.station.url && (

@@ -8,9 +8,11 @@ import type { Beside } from '@/lib/beside'
 import { Room, guestsSupported } from '@/lib/guests'
 import type { Call, Guest } from '@/lib/guests'
 import type { Mixer, Pad } from '@/lib/mixer'
+import { listed } from '@/lib/format'
 import { Shot } from './camera'
 import { Meter } from './console'
 import { BesidePanel } from './beside'
+import { nameOfUse } from './said'
 import { Button, Checkbox, CopyText, IconButton, Notice, Panel, Tag, confirm, cx, toast } from '.'
 
 const state = (g: Guest) =>
@@ -244,6 +246,7 @@ export function Guests({ url, link, creds, mixer, m, live, far, golive, room, be
                     </>
                   }
                 >
+                  {g.said && (g.said.waiting || g.said.no.length > 0) && <p className="rounded-ctl bg-amber-soft px-3 py-2 text-note">{g.said.waiting ? t('ask_them_by_voice') : t('said_no_to', { uses: listed(g.said.no.map(nameOfUse)) })}</p>}
                   <Meter get={() => r?.loud(g.id) ?? 0} label={t('level_of_name', { name: g.name })} />
                   <label className="flex items-center gap-3 text-muted">
                     <Volume2 className="size-4 shrink-0" />

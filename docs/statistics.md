@@ -22,6 +22,18 @@ Advice says what happened together, not why. If people leave during the track be
 
 The statistics have to be on, under **System > Settings**. The anonymous ones are enough. Kinds of music come from the **Genre** of the files, so it helps to fill it in.
 
+## Hearts
+
+**Statistics > Hearts**, from version 1.13.0, shows which tracks stay in people's hearts, once [My tracks](listeners.md#my-tracks) is on. There are three lists:
+
+- **In people's hearts**: how many people keep each track among their own, today.
+- **Left in this period**: only the hearts left in the days you chose above.
+- **Heard a lot, few hearts**: tracks that many people heard and hardly anybody keeps. OpenRegia works out how many hearts a track would have if it were like the others, from how many people were listening each time it played. A track is here only when chance can hardly explain the difference: less than once in a hundred. On a small station this list stays empty for a while, and that is the honest answer.
+
+**Make a playlist** makes one that fills by itself with the tracks that have at least as many hearts as you say, and keeps itself up to date. It starts turned off, so you can look at it first. The same rule, **Hearts**, is there for any [playlist that fills by itself](playlists.md#it-fills-by-itself).
+
+Remember whose hearts they are: of the people who open your page, not of everybody who listens. When somebody deletes their list, its hearts leave these numbers too.
+
 ## The month on one page
 
 **Statistics > Month**, from version 1.11.0, tells a whole month on one page: hours listened, different people, how long they stay, the best day and the best hour, the shows and tracks heard most, what makes people leave, where they listen from, what was new, and up to three things to try next month. Everything is compared with the month before and, once there is one, with the same month a year earlier. Months of different lengths are compared by the day.

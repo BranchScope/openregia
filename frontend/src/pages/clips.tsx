@@ -7,7 +7,9 @@ import { api, here } from '@/lib/api'
 import { bytes, clock, dateTime } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Clip, SpokenPhrase, Transcript, TranscriptState } from '@/lib/types'
+import { beingWritten } from '@/lib/words'
 import { Button, Choice, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Meter, Page, Panel, Segmented, Switch, Tag, btn, confirm, cx, toast, useAction } from '@/ui'
+import { SaidNotice } from '@/ui/said'
 
 /** Short videos made from the recording of a show: what was said becomes text, a piece is chosen, the server draws it. */
 export function ClipsPage() {
@@ -16,7 +18,7 @@ export function ClipsPage() {
   const q = useQuery({
     queryKey: [s.id, 'transcript', rec],
     queryFn: () => api.get<TranscriptState>(`${s.base}/broadcasts/${rec}/transcript`),
-    refetchInterval: (x) => (['waiting', 'downloading', 'listening'].includes(x.state.data?.state.status ?? '') ? 1500 : false),
+    refetchInterval: (x) => (beingWritten(x.state.data) ? 1500 : false),
   })
   const d = q.data
   return (
@@ -34,14 +36,15 @@ export function ClipsPage() {
         </>
       }
     >
-      {q.error && !d ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
+      <SaidNotice show={rec} use="clips" />
+      {q.error && !d ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin at={'/broadcasts/' + rec} d={d} again={() => void q.refetch()} />}
       <Made rec={rec} />
     </Page>
   )
 }
 
 /** Before anything else the server has to listen to the recording. */
-export function Begin({ rec, d, again, intro = t('short_videos_intro'), action = t('find_the_best_moments') }: { rec: number; d: TranscriptState; again: () => void; intro?: string; action?: string }) {
+export function Begin({ at: of, d, again, intro = t('short_videos_intro'), action = t('find_the_best_moments'), gone = t('the_recording_is_no_longer_there') }: { at: string; d: TranscriptState; again: () => void; intro?: string; action?: string; gone?: string }) {
   const s = useStation()
   const { busy, run } = useAction()
   const [way, setWay] = useState<'precise' | 'fast'>(d.prefer_precise ? 'precise' : 'fast')
@@ -49,11 +52,11 @@ export function Begin({ rec, d, again, intro = t('short_videos_intro'), action =
   if (!d.able || !d.recording.here)
     return (
       <Panel>
-        <Empty title={t(d.able ? 'the_recording_is_no_longer_there' : 'this_installation_cannot_recognize_speech')} icon={<Clapperboard />} />
+        <Empty title={d.able ? gone : t('this_installation_cannot_recognize_speech')} icon={<Clapperboard />} />
       </Panel>
     )
-  if (at === 'waiting' || at === 'downloading' || at === 'listening') {
-    const what = t(at === 'waiting' ? 'waiting_for_its_turn' : at === 'downloading' ? 'downloading_what_is_needed' : 'listening_to_the_recording')
+  if (beingWritten(d)) {
+    const what = t(at === 'waiting' ? 'waiting_for_its_turn' : at === 'downloading' ? 'downloading_what_is_needed' : at === 'paused' ? 'paused_for_now' : 'listening_to_the_recording')
     return (
       <Panel>
         <div className="mx-auto grid w-full max-w-xl gap-3 py-8 text-center">
@@ -91,7 +94,7 @@ export function Begin({ rec, d, again, intro = t('short_videos_intro'), action =
             busy={!!busy}
             onClick={() =>
               run('go', async () => {
-                await api.post(`${s.base}/broadcasts/${rec}/transcript`, { precise: way === 'precise' })
+                await api.post(`${s.base}${of}/transcript`, { precise: way === 'precise' })
                 again()
               })
             }

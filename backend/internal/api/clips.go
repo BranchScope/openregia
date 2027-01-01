@@ -10,7 +10,6 @@ import (
 	"unicode"
 
 	"openregia/internal/audio"
-	"openregia/internal/core"
 	"openregia/internal/model"
 )
 
@@ -39,9 +38,7 @@ func getTranscript(c *Ctx) error {
 		return err
 	}
 	t, now := c.App.TranscriptOf(l.ID)
-	able, fast, precise := c.App.Hears()
-	return c.JSON(map[string]any{"state": now, "transcript": t, "able": able, "fast": fast, "precise": precise, "prefer_precise": core.Precise(),
-		"recording": map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": l.Who(), "here": l.RecordingPath != "", "clean": l.Sound() != l.RecordingPath}})
+	return c.spokenState(t, now, map[string]any{"id": l.ID, "start": l.StartedAt, "end": l.EndedAt, "host": l.Who(), "here": l.RecordingPath != "", "clean": l.Sound() != l.RecordingPath})
 }
 
 func makeTranscript(c *Ctx) error {

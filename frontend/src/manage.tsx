@@ -46,7 +46,13 @@ const PlaylistPage = page(playlists, 'PlaylistPage')
 const CalendarPage = page(() => import('./pages/calendar'), 'CalendarPage')
 const DjsPage = page(() => import('./pages/djs'), 'DjsPage')
 const StudioPage = page(() => import('./pages/studio'), 'StudioPage')
+const BoardPage = page(() => import('./pages/board'), 'BoardPage')
+const PracticePage = page(() => import('./pages/practice'), 'PracticePage')
+const PracticeReportPage = page(() => import('./pages/practice'), 'PracticeReportPage')
 const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
+const room = () => import('./pages/room')
+const RoomPage = page(room, 'RoomPage')
+const RoomAlone = page(room, 'RoomAlone')
 const GoalsPage = page(() => import('./pages/goals'), 'GoalsPage')
 const QuizzesPage = page(() => import('./pages/quizzes'), 'QuizzesPage')
 const ChartPage = page(() => import('./pages/chart'), 'ChartPage')
@@ -59,6 +65,9 @@ const podcasts = () => import('./pages/podcasts')
 const PodcastsPage = page(podcasts, 'PodcastsPage')
 const PodcastPage = page(podcasts, 'PodcastPage')
 const WordsPage = page(() => import('./pages/words'), 'WordsPage')
+const SaidPage = page(() => import('./pages/said'), 'SaidPage')
+const ConsentPage = page(() => import('./pages/consent'), 'ConsentPage')
+const EpisodePage = page(() => import('./pages/episode'), 'EpisodePage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
 const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
@@ -68,6 +77,7 @@ const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPa
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
+const EventsPage = page(() => import('./pages/events'), 'EventsPage')
 const SponsorsPage = page(() => import('./pages/sponsors'), 'SponsorsPage')
 const TvPage = page(() => import('./pages/tv'), 'TvPage')
 const AppPage = page(() => import('./pages/app'), 'AppPage')
@@ -188,6 +198,7 @@ function StationRoot({ bare }: { bare?: boolean }) {
       </div>
     )
   if (station.uuid !== ref) return <Navigate to={pathname.replace(ref, station.uuid) + search} replace /> // links saved when stations had a number
+  if (!bare && !station.permissions.includes('view')) return <Navigate to={`/station/${station.uuid}/keep-order`} replace />
   return (
     <StationProvider key={station.id} station={station}>
       {bare ? <Outlet /> : <StationShell />}
@@ -239,8 +250,12 @@ export function Manage() {
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
           <Route path="studio" element={<StudioPage />} />
+          <Route path="board" element={<BoardPage />} />
+          <Route path="practice" element={<PracticePage />} />
+          <Route path="practice/:practice" element={<PracticeReportPage />} />
           <Route path="djs" element={<DjsPage />} />
           <Route path="inbox" element={<InboxPage />} />
+          <Route path="room" element={<RoomPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="quizzes" element={<QuizzesPage />} />
           <Route path="chart" element={<ChartPage />} />
@@ -250,6 +265,7 @@ export function Manage() {
           <Route path="checkup" element={<CheckupPage />} />
           <Route path="royalties" element={<RoyaltiesPage />} />
           <Route path="shows" element={<ShowsPage />} />
+          <Route path="events" element={<EventsPage />} />
           <Route path="shows/recordings/:recording/videos" element={<ClipsPage />} />
           <Route path="shows/recordings/:recording/words" element={<WordsPage />} />
           <Route path="sponsors" element={<SponsorsPage />} />
@@ -260,6 +276,9 @@ export function Manage() {
           <Route path="auditions" element={<AuditionsPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:id" element={<PodcastPage />} />
+          <Route path="podcasts/:id/episodes/:episode" element={<EpisodePage />} />
+          <Route path="words" element={<SaidPage />} />
+          <Route path="consent" element={<ConsentPage />} />
           <Route path="streams" element={<Navigate to="../audio" replace />} />
           <Route path="integrations/:view?" element={<IntegrationsPage />} />
           <Route path="public-page" element={<BrandingPage />} />
@@ -316,6 +335,18 @@ export function Manage() {
         }
       >
         <Route index element={<VideoEditor />} />
+      </Route>
+      <Route
+        path="/station/:station/keep-order"
+        element={
+          <Private>
+            <StationRoot bare />
+          </Private>
+        }
+      >
+        <Route element={<Body />}>
+          <Route index element={<RoomAlone />} />
+        </Route>
       </Route>
       <Route
         path="/station/:station/transmission"

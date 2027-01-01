@@ -19,8 +19,8 @@ import { tones, voiceSettings } from '@/lib/voice'
 import type { Tone } from '@/lib/voice'
 import { Button, Checkbox, Field, FilePick, IconButton, Notice, Panel, Select, cx, toast } from '.'
 
-/** The desk: two decks, microphone, output and the red button. */
-export function Console({ url, creds, library, room, after, short, phone }: { url: string; phone?: () => void; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
+/** The desk: two decks, microphone, output and the red button. With a head of its own it is the desk of who practices, and has no red button. */
+export function Console({ url, creds, library, room, after, short, phone, head }: { url: string; head?: (mixer: () => Mixer, m: Mixer | null) => ReactNode; phone?: () => void; short?: string; after?: string; room?: { url: string; link: string }; creds?: () => { user: string; password: string }; library?: (add: (track: DeckTrack) => void, close: () => void) => ReactNode }) {
   const [, draw] = useReducer((n: number) => n + 1, 0)
   const mx = useRef<Mixer | null>(null)
   const cam = useRef<Camera | null>(null)
@@ -33,12 +33,13 @@ export function Console({ url, creds, library, room, after, short, phone }: { ur
   const mixer = useCallback(() => {
     if (!mx.current) {
       desk.mixer = mx.current = new Mixer()
+      mx.current.practice = !!head
       mx.current.onchange = () => (cam.current?.sync(), draw())
       setReady(true)
     }
     void mx.current.ctx.resume()
     return mx.current
-  }, [])
+  }, []) // eslint-disable-line
   const camera = useCallback(() => {
     if (!cam.current) {
       cam.current = new Camera(mixer(), url.replace(/live$/, 'camera'), creds)
@@ -98,65 +99,67 @@ export function Console({ url, creds, library, room, after, short, phone }: { ur
     <div className="grid gap-5">
       {m?.state === 'error' && <Notice tone="lamp">{m.error}</Notice>}
       {left > 0 && <Notice tone="amber">{t('keep_this_page_open_n_seconds', { n: left })}</Notice>}
-      {!onAir && !left && <LeftBehind url={url} creds={creds} />}
-      <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', onAir ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
-        <div className="grid gap-3">
-          <p role={live ? undefined : 'status'} className="wide text-2xl font-extrabold">
-            {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}
-          </p>
-          <Meter key={far ? 'far' : 'near'} get={ready ? () => (far ?? mx.current)?.level('out') ?? 0 : undefined} label={t('output')} />
-          <form
-            className="flex max-w-lg gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              table().name(title)
-              toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'))
-            }}
-          >
-            <input aria-label={t('title_on_air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('title_shown_to_listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
-            <button className="rounded-ctl border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">{t('update')}</button>
-          </form>
-          <label className="flex w-fit items-center gap-2.5 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-white"
-              checked={m?.resumes ?? after !== 'next'}
-              onChange={(e) => table().resume(e.target.checked)}
-            />
-            {t('afterwards_the_interrupted_track_goes_on')}
-          </label>
-          {live && m?.line ? (
-            <p role="status" className="max-w-[60ch] text-sm leading-snug">
-              {!m.line.on ? t('the_line_is_gone_go_on_talking', { n: m.line.waiting }) : !m.line.air ? t('listeners_hear_you_in_a_moment') : m.line.waiting > 3 ? t('n_seconds_are_still_leaving', { n: m.line.waiting }) : t('a_short_drop_goes_unheard')}
+      {!head && !onAir && !left && <LeftBehind url={url} creds={creds} />}
+      {head?.(mixer, own) ?? (
+        <section className={cx('grid gap-5 rounded-panel p-5 transition-colors lg:grid-cols-[1fr_auto] lg:items-center', onAir ? 'bg-[#8f1d15] text-white' : 'bg-rail text-rail-ink')}>
+          <div className="grid gap-3">
+            <p role={live ? undefined : 'status'} className="wide text-2xl font-extrabold">
+              {live ? t('youve_been_live_for_time', { time: clock((now - m!.since) / 1000) }) : onAir ? t('connection_lost_reconnecting') : m?.state === 'connecting' ? t('connecting') : t('ready_to_go_live')}
             </p>
-          ) : (
-            !onAir &&
-            !far && (
-              <label className="grid w-fit max-w-full gap-1 text-sm">
-                {t('the_line_of_this_device')}
-                <select className="max-w-full rounded-ctl border border-white/25 bg-[#1b1f22] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-white" value={own?.held ?? lineHeld()} onChange={(e) => mixer().setHeld(+e.target.value)}>
-                  <option value={0}>{t('steady_listeners_hear_you_at_once')}</option>
-                  <option value={4}>{t('it_may_drop_n_seconds', { n: 4 })}</option>
-                  <option value={10}>{t('it_drops_often_n_seconds', { n: 10 })}</option>
-                </select>
-              </label>
-            )
-          )}
-        </div>
-        <button
-          type="button"
-          disabled={m?.state === 'connecting'}
-          onClick={() => {
-            const x = mixer()
-            if (far) onAir ? far.stop() : far.live()
-            else if (onAir) x.stop()
-            else goLive()
-          }}
-          className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', onAir ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
-        >
-          {onAir ? t('end_the_show') : m?.state === 'connecting' ? t('one_moment') : t('go_live')}
-        </button>
-      </section>
+            <Meter key={far ? 'far' : 'near'} get={ready ? () => (far ?? mx.current)?.level('out') ?? 0 : undefined} label={t('output')} />
+            <form
+              className="flex max-w-lg gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                table().name(title)
+                toast(live ? t('title_updated') : t('the_title_updates_once_youre_live'))
+              }}
+            >
+              <input aria-label={t('title_on_air')} className="min-w-0 flex-1 rounded-ctl border border-white/25 bg-white/10 px-3 py-2 text-white placeholder:text-white/60 focus-visible:outline-2 focus-visible:outline-white" placeholder={t('title_shown_to_listeners')} value={title} onChange={(e) => setTitle(e.target.value)} />
+              <button className="rounded-ctl border border-white/25 px-4 text-sm font-semibold hover:bg-white/10">{t('update')}</button>
+            </form>
+            <label className="flex w-fit items-center gap-2.5 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-white"
+                checked={m?.resumes ?? after !== 'next'}
+                onChange={(e) => table().resume(e.target.checked)}
+              />
+              {t('afterwards_the_interrupted_track_goes_on')}
+            </label>
+            {live && m?.line ? (
+              <p role="status" className="max-w-[60ch] text-sm leading-snug">
+                {!m.line.on ? t('the_line_is_gone_go_on_talking', { n: m.line.waiting }) : !m.line.air ? t('listeners_hear_you_in_a_moment') : m.line.waiting > 3 ? t('n_seconds_are_still_leaving', { n: m.line.waiting }) : t('a_short_drop_goes_unheard')}
+              </p>
+            ) : (
+              !onAir &&
+              !far && (
+                <label className="grid w-fit max-w-full gap-1 text-sm">
+                  {t('the_line_of_this_device')}
+                  <select className="max-w-full rounded-ctl border border-white/25 bg-[#1b1f22] px-3 py-2 text-white focus-visible:outline-2 focus-visible:outline-white" value={own?.held ?? lineHeld()} onChange={(e) => mixer().setHeld(+e.target.value)}>
+                    <option value={0}>{t('steady_listeners_hear_you_at_once')}</option>
+                    <option value={4}>{t('it_may_drop_n_seconds', { n: 4 })}</option>
+                    <option value={10}>{t('it_drops_often_n_seconds', { n: 10 })}</option>
+                  </select>
+                </label>
+              )
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={m?.state === 'connecting'}
+            onClick={() => {
+              const x = mixer()
+              if (far) onAir ? far.stop() : far.live()
+              else if (onAir) x.stop()
+              else goLive()
+            }}
+            className={cx('min-h-20 rounded-panel px-8 text-xl font-extrabold transition [font-variation-settings:"wdth"_118] disabled:opacity-60', onAir ? 'bg-white text-[#8f1d15]' : 'bg-[#d32f25] text-white hover:brightness-110')}
+          >
+            {onAir ? t('end_the_show') : m?.state === 'connecting' ? t('one_moment') : t('go_live')}
+          </button>
+        </section>
+      )}
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
         <Deck k="a" name={t('deck_a')} mixer={table} m={m} library={library} now={now} near={!far} />
         <Deck k="b" name={t('deck_b')} mixer={table} m={m} library={library} now={now} near={!far} />
@@ -196,8 +199,8 @@ export function Console({ url, creds, library, room, after, short, phone }: { ur
       </div>
       {creds ? short && <DjPads short={short} creds={creds} mixer={table} m={m} /> : <StationPads mixer={table} m={m} />}
       {room && <Guests {...room} phone={phone} room={call} beside={beside.current} sit={sit} creds={creds} mixer={mixer} m={own} live={live} far={far} golive={() => goLive()} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
-      {!far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}
-      {!far && <StagePanel camera={camera} c={cam.current} live={live} short={short} />}
+      {!head && !far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}
+      {!head && !far && <StagePanel camera={camera} c={cam.current} live={live} short={short} />}
     </div>
   )
 }
@@ -342,6 +345,7 @@ function Deck({ k, name, mixer, m, library, now, near }: { k: 'a' | 'b'; name: s
           <p className="truncate font-bold">{cur?.title ?? t('no_track')}</p>
           <p className="truncate text-sm text-muted">{cur ? cur.artist || t('unknown_artist') : t('add_tracks_from_your_music')}</p>
         </div>
+        {cur?.note && <p className="border-l-4 border-amber bg-amber-soft px-3 py-2 text-sm leading-snug whitespace-pre-line">{cur.note}</p>}
         {cur?.sings != null && cur.sings >= 0 && <Countdown sings={cur.sings} playing={playing} at={() => m?.at(k) ?? 0} />}
         <input type="range" aria-label={t('position_in_name', { name })} disabled={!cur} min={0} max={len || 1} step={0.1} value={at} onChange={(e) => m?.seek(k, Number(e.target.value))} className="w-full accent-(--c-brand)" />
         <div className="flex items-center gap-2">

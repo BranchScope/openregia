@@ -28,6 +28,27 @@ Good to know:
 - It works on MP3 and AAC addresses and on the automatic quality of the player. On Opus, FLAC and relays everybody hears the recording for everybody, and so does who goes back in time.
 - While a sponsor has areas, those addresses are encoded inside OpenRegia, as with [**Only while somebody listens**](sound.md#encoded-only-while-somebody-listens). Without areas nothing changes.
 
+### A page of their own
+
+From version 1.13.0 a sponsor can look after themselves: send the recording, ask for days and hours, and read how it goes. In **Programming > Sponsors**, open the menu of a sponsor and choose **Their own page**, then **Open the page**. Copy the address and give it to them. It needs no account and no password.
+
+On that page the sponsor:
+
+- uploads a recording of up to 5 minutes and 60 MB, in any common sound format. OpenRegia reads it from the beginning to the end and refuses what is not a sound, is too long or is only silence. They hear it again and then press **Send it to the station**. The file travels in pieces of 8 MB, and goes on from where it was if the connection drops
+- asks for days and hours, and for how many times a day
+- reads how many times they were on air and how many people were listening, and downloads it as CSV
+
+**Nothing goes on air without your yes.** What they send appears at the top of **Programming > Sponsors**, with a button to hear it and, for the hours, those of today beside those they ask for. Who manages the sponsors and connected [Telegram](remote-control.md) gets a message, and the menu shows how many are waiting. **Say yes** puts the recording in your music, in the folder of the sponsors, and on air for that sponsor only, or changes the days and the hours. **Say no** changes nothing. Either way you can add a few words. The sponsor reads the answer on their page, and by email if you wrote an address in **Their own page** and the server can send emails.
+
+Good to know:
+
+- The address is a long random code: whoever has it gets in. **Change the address** makes the old one stop at once, **Close the page** leaves none. Search engines are told not to keep the page.
+- A sponsor sees only what is theirs: never the other sponsors, the notes you wrote about them, or the rest of the station. The totals of who was listening are the same as in **Report**, with no names or addresses.
+- At most ten requests wait for each sponsor. After that they have to wait for an answer, or take one back.
+- What goes on air is a copy in MP3 at 256 kbit/s made by OpenRegia, not the file they sent.
+- What is kept: the address for the answers until you change it, the recording until you answer, and the request with its answer for 180 days. A refused recording is deleted at once, one uploaded and never sent, or that never arrived whole, after a day. Deleting the sponsor deletes all of it, for good: undoing brings back the sponsor but not the requests, and the page has to be opened again. An accepted recording stays in your music until you delete it there.
+- Recordings that wait for an answer are not in the backup. After a restore the requests are there, and the sponsor has to send the sound again.
+
 ## Announcements
 
 Under **Announcements** a synthetic voice says the time, the weather or whatever you write, at its minute of the hour: 0 is on the hour. Write the text and add the pieces that change with the buttons: the time, the day, the name of the station, the city, the temperature and the sky. **Hear how it sounds** plays it for you before it goes on air.

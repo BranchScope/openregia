@@ -575,7 +575,7 @@ func rowsNow(tx *gorm.DB, t keyedTable, keys []string, to *bytes.Buffer) error {
 
 // newFiles adds the pictures changed since a moment.
 func (a *App) newFiles(tw *tar.Writer, since time.Time) error {
-	for _, d := range []string{"art", "branding", "keys"} {
+	for _, d := range alwaysKept {
 		err := filepath.WalkDir(a.Path(d), func(p string, e fs.DirEntry, err error) error {
 			if err != nil || !e.Type().IsRegular() || strings.HasPrefix(e.Name(), ".") {
 				return nil

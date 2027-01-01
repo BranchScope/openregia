@@ -24,7 +24,7 @@ type smartField struct {
 	kind string // text, number, bool
 }
 
-// what each rule looks at: m is the track, h its history on the station, v its votes.
+// what each rule looks at: m is the track, h its history on the station, v its votes, kept its hearts.
 var smartFields = map[string]smartField{
 	"title":     {"m.title", "text"},
 	"artist":    {"m.artist", "text"},
@@ -39,12 +39,13 @@ var smartFields = map[string]smartField{
 	"played":    {"coalesce(extract(epoch FROM now() - h.last) / 86400, 100000)", "number"},
 	"plays":     {"coalesce(h.month, 0)", "number"},
 	"likes":     {"coalesce(v.n, 0)", "number"},
+	"hearts":    {"coalesce(kept.n, 0)", "number"},
 	"has_video": {"m.has_video", "bool"},
 }
 
 var smartSorts = map[string]string{
 	"newest": "m.uploaded_at DESC", "oldest": "m.uploaded_at",
-	"liked": "coalesce(v.n, 0) DESC", "most_played": "coalesce(h.month, 0) DESC", "least_played": "coalesce(h.month, 0)",
+	"liked": "coalesce(v.n, 0) DESC", "loved": "coalesce(kept.n, 0) DESC", "most_played": "coalesce(h.month, 0) DESC", "least_played": "coalesce(h.month, 0)",
 }
 
 // like makes a text safe inside a LIKE.
@@ -159,6 +160,9 @@ func (a *App) smartQuery(station, storage uint, r *model.SmartRules) *gorm.DB {
 	}
 	if strings.Contains(look, "v.") {
 		q = q.Joins("LEFT JOIN (SELECT song_id, sum(value) AS n FROM song_votes WHERE station_id = ? GROUP BY song_id) v ON v.song_id = m.song_id", station)
+	}
+	if strings.Contains(look, "kept.") {
+		q = q.Joins("LEFT JOIN (SELECT song_id, count(*) AS n FROM hearts WHERE station_id = ? GROUP BY song_id) kept ON kept.song_id = m.song_id", station)
 	}
 	return q
 }

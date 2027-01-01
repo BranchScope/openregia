@@ -594,7 +594,7 @@ func (t *tester) read(in io.Reader) (rows map[string]int, err error) {
 			}
 		case first == "art" || first == "branding":
 			t.part.Pictures++
-		case first != "keys":
+		case !slices.Contains(alwaysKept, first):
 			if t.part.Partial {
 				return rows, nil
 			}

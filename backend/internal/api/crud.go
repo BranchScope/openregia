@@ -186,13 +186,13 @@ func (r resource[T]) answer(c *Ctx, v *T) error {
 	return c.JSON(v)
 }
 
-// saveSchedule replaces the time slots of a playlist or a DJ.
+// saveSchedule replaces the time slots of a playlist or a DJ. Those of the events stay: they change with the event.
 func saveSchedule(tx *gorm.DB, playlist, streamer *uint, items []model.ScheduleItem) error {
 	q := tx.Where("playlist_id = ?", playlist)
 	if streamer != nil {
 		q = tx.Where("streamer_id = ?", streamer)
 	}
-	if err := q.Delete(&model.ScheduleItem{}).Error; err != nil {
+	if err := q.Where("event_id IS NULL").Delete(&model.ScheduleItem{}).Error; err != nil {
 		return err
 	}
 	for i := range items {

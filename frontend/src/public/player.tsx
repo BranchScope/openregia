@@ -15,6 +15,7 @@ import { Alarm } from './alarm'
 import type { CoverColors } from './cover'
 import { onAir, say } from './data'
 import type { Brand } from './data'
+import { HeartButton } from './hearts'
 import { GoBack } from './past'
 import type { Dressed } from './themes'
 
@@ -34,6 +35,7 @@ export interface Hero {
   many: boolean
   pick: (id: string) => void
   votes: boolean
+  hearts: boolean
   main?: { name: string; short_name: string } | null
   watching: boolean
   watch: () => void
@@ -191,7 +193,8 @@ export function Progress({ song, skew }: { song: Song; skew: number }) {
     </div>
   )
 }
-export function Vote({ short, song, button, className }: { short: string; song: Song; button?: string; className?: string }) {
+/** What one thinks of the track: a vote for the station, a heart to find it again. */
+export function Vote({ h: { short, votes, hearts }, song, button, className }: { h: Hero; song: Song; button?: string; className?: string }) {
   const key = `openregia-vote-${short}`
   const read = () => {
     const [id, v] = remember.read(key, '').split('|')
@@ -214,12 +217,17 @@ export function Vote({ short, song, button, className }: { short: string; song: 
   const cls = (on: boolean) => button ?? cx('grid size-11 place-items-center rounded-full border-2 border-current transition', on && 'bg-(--c-on-brand) text-brand')
   return (
     <div className={cx('flex items-center', className ?? 'gap-2')}>
-      <button aria-pressed={mine === 1} aria-label={t('i_like_it')} className={cls(mine === 1)} onClick={() => vote(1)}>
-        <ThumbsUp className="size-5" />
-      </button>
-      <button aria-pressed={mine === -1} aria-label={t('i_dont_like_it')} className={cls(mine === -1)} onClick={() => vote(-1)}>
-        <ThumbsDown className="size-5" />
-      </button>
+      {votes && (
+        <>
+          <button aria-pressed={mine === 1} aria-label={t('i_like_it')} className={cls(mine === 1)} onClick={() => vote(1)}>
+            <ThumbsUp className="size-5" />
+          </button>
+          <button aria-pressed={mine === -1} aria-label={t('i_dont_like_it')} className={cls(mine === -1)} onClick={() => vote(-1)}>
+            <ThumbsDown className="size-5" />
+          </button>
+        </>
+      )}
+      {hearts && <HeartButton short={short} song={song} className={cls(false)} />}
       <span role="status" className="text-sm empty:hidden">
         {msg}
       </span>
@@ -366,7 +374,7 @@ export function Bar({ np, src }: { np?: NowPlaying; src?: Source }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{f ? f.title : np?.now?.title || np?.station.name}</p>
-          <p className="truncate text-sm">{f ? f.artist : np?.now?.artist || (np && onAir(np))}</p>
+          <p className="truncate text-sm">{f ? [f.chapters?.findLast((c) => c.at <= r.time + 0.5)?.title, f.artist].filter(Boolean).join(' · ') : np?.now?.artist || (np && onAir(np))}</p>
         </div>
         {f ? (
           <>

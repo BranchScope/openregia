@@ -85,24 +85,18 @@ var campaigns = resource[model.Campaign]{
 			return bad("give_the_sponsor_a_name")
 		}
 		m.Sector = strings.TrimSpace(m.Sector)
-		for _, d := range []string{m.StartDate, m.EndDate} {
-			if d != "" && !isDate.MatchString(d) {
-				return bad("invalid_date")
-			}
-		}
-		if m.StartDate != "" && m.EndDate != "" && m.EndDate < m.StartDate {
-			return bad("the_end_of_the_period_comes")
-		}
-		if m.PerDay < 1 || m.PerDay > 200 {
-			return bad("choose_from_1_to_200_plays_a_day")
+		if err := checkPlan(m); err != nil {
+			return err
 		}
 		var ids []uint
 		c.DB.Model(&model.Media{}).Where("id IN ? AND storage_id = ?", append(m.Spots, 0), c.Station.MediaStorageID).Pluck("id", &ids)
 		m.Spots = slices.DeleteFunc(m.Spots, func(id uint) bool { return !slices.Contains(ids, id) })
-		if err := checkVersions(c, m); err != nil {
-			return err
-		}
-		return checkHours(m.Days, m.StartTime, m.EndTime)
+		return checkVersions(c, m)
+	},
+	parting: func(c *Ctx, m *model.Campaign) error {
+		c.App.DropAsks("campaign_id = ?", m.ID)
+		c.App.DropAdParts(m.ID, 0)
+		return nil
 	},
 	after: func(c *Ctx, old, now *model.Campaign) {
 		if now == nil { // its months go with it
@@ -140,6 +134,22 @@ var campaigns = resource[model.Campaign]{
 			c.DB.Raw(`SELECT count(*) AS total, count(*) FILTER (WHERE started_at >= ?) AS today FROM song_histories WHERE station_id = ? AND campaign_id = ?`, today, c.Station.ID, m.ID).Row().Scan(&m.Total, &m.Today)
 		}
 	},
+}
+
+// checkPlan checks the days, the hours and how many times.
+func checkPlan(m *model.Campaign) error {
+	for _, d := range []string{m.StartDate, m.EndDate} {
+		if d != "" && !isDate.MatchString(d) {
+			return bad("invalid_date")
+		}
+	}
+	if m.StartDate != "" && m.EndDate != "" && m.EndDate < m.StartDate {
+		return bad("the_end_of_the_period_comes")
+	}
+	if m.PerDay < 1 || m.PerDay > 200 {
+		return bad("choose_from_1_to_200_plays_a_day")
+	}
+	return checkHours(m.Days, m.StartTime, m.EndTime)
 }
 
 var isCountry = regexp.MustCompile(`^[A-Z]{2}$`)
@@ -205,6 +215,11 @@ func campaignReport(c *Ctx) error {
 	if err != nil {
 		return err
 	}
+	return sendReport(c, m)
+}
+
+// sendReport is the same for who runs the station and for the sponsor.
+func sendReport(c *Ctx, m *model.Campaign) error {
 	w, err := c.window(30)
 	if err != nil {
 		return err

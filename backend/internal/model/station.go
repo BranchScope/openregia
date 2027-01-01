@@ -26,8 +26,9 @@ type Station struct {
 	BackMinutes            int  `json:"back_minutes"` // how far back people can go while listening. 0: they cannot
 	EnableHLS              bool `json:"enable_hls"`
 	EnableVotes            bool `json:"enable_votes"`
-	Dedications            bool `json:"dedications"` // the words of those who request a track, once approved, are for everybody
-	HideDays               bool `json:"hide_days"`   // no page with what went on air day by day
+	EnableHearts           bool `json:"enable_hearts"` // listeners keep the tracks they like in a list of their own
+	Dedications            bool `json:"dedications"`   // the words of those who request a track, once approved, are for everybody
+	HideDays               bool `json:"hide_days"`     // no page with what went on air day by day
 	EnableMessages         bool `json:"enable_messages"`
 	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say
 	TranscribeMessages     bool `json:"transcribe_messages"`   // and the server writes it down
@@ -44,8 +45,11 @@ type Station struct {
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
+	Room           RoomConfig      `gorm:"serializer:json;type:jsonb" json:"-"` // this too
 	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-"` // these two as well
 	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
+	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
+	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
@@ -58,12 +62,19 @@ type Station struct {
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`
+	AsksGuests   bool `gorm:"-" json:"asks_guests"` // there may be answers of the guests to look at
 }
 
 // Pronunciation is how the synthetic voices say a word that they get wrong.
 type Pronunciation struct {
 	Word string `json:"word"`
 	Say  string `json:"say"`
+}
+
+// WordsHunt is whether the server writes down by itself what is said in the recordings.
+type WordsHunt struct {
+	Mode    string `json:"mode"` // empty: no. once: those there are now. always: the new ones too
+	Precise bool   `json:"precise"`
 }
 
 // NextVote lets the listeners choose the next track among some.

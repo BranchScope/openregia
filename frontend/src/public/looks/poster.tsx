@@ -58,7 +58,7 @@ export default function Poster({ h, video }: { h: Hero; video?: ReactNode }) {
               {play.label}
             </button>
             <Jumps h={h} className="min-h-8 content-center underline decoration-2 underline-offset-[0.375rem]" />
-            {h.votes && now?.song_id && <Vote short={h.short} song={now} button="grid size-11 place-items-center rounded-full border-2 border-current aria-pressed:bg-ink aria-pressed:text-bg" />}
+            {(h.votes || h.hearts) && now?.song_id && <Vote h={h} song={now} button="grid size-11 place-items-center rounded-full border-2 border-current aria-pressed:bg-ink aria-pressed:text-bg" />}
             <Watch h={h} />
             <Volume className="@max-[48rem]:hidden" />
             <PlayerState />

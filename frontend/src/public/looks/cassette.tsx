@@ -5,6 +5,7 @@ import { cx } from '@/ui'
 import { Again, DayPicker, useDays } from '../blocks'
 import { inkOn, lch, readable, toLch } from '../color'
 import { onAir } from '../data'
+import { HeartButton } from '../hearts'
 import { Extras, Jumps, Masthead, PlayIcon, PlayerState, Volume, Vote, Watch, titleOf, useElapsed, usePlay } from '../player'
 import type { Hero } from '../player'
 import './cassette.css'
@@ -51,8 +52,8 @@ export default function Cassette({ h, video }: { h: Hero; video?: ReactNode }) {
           </button>
           <Jumps h={h} className="tape-key only-of-type:col-span-full" />
           <Watch h={h} className="tape-key col-span-full" />
-          {h.votes && now?.song_id && (
-            <Vote short={h.short} song={now} className="col-span-full flex-wrap gap-3" button="tape-key flex-1" />
+          {(h.votes || h.hearts) && now?.song_id && (
+            <Vote h={h} song={now} className="col-span-full flex-wrap gap-3" button="tape-key flex-1" />
           )}
           <PlayerState />
         </div>
@@ -133,6 +134,11 @@ function Card({ h }: { h: Hero }) {
                 {s.play && h.again && (
                   <span className="self-center [font-family:var(--f-body)]">
                     <Again short={h.short} id={s.play} song={s} download={h.download} />
+                  </span>
+                )}
+                {h.hearts && s.song_id && (
+                  <span className="self-center">
+                    <HeartButton short={h.short} song={s} />
                   </span>
                 )}
                 {s.started_at && <span className="num shrink-0 font-medium">{hour(s.started_at, h.np.station.timezone)}</span>}

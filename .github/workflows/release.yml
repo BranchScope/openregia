@@ -45,6 +45,8 @@ jobs:
       - run: for f in openregia-install.tar.gz openregia-install.zip; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - run: |
           node .github/announce.mjs notes "${GITHUB_REF_NAME#v}" > notes.md # from CHANGELOG.md
-          gh release create "$GITHUB_REF_NAME" openregia-install.* --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"
+          publish() { gh release create "$GITHUB_REF_NAME" openregia-install.* --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"; }
+          for wait in 20 60 180; do publish && exit; sleep $wait; done # GitHub stumbles now and then
+          publish
         env:
           GH_TOKEN: ${{ github.token }}

@@ -26,6 +26,34 @@ From version 1.8.0. Under **DJs and recordings**, next to the recording, or in t
 
 The words come from the same system as the short videos, on your server. Songs are recognized as such, but their edges are not always exact to the instant: listen to the passages before you publish.
 
+### Searching what was said
+
+"When did we talk about the festival?" From version 1.13.0, **DJs and recordings > Search the words**, or the same button in **Podcasts**, looks for it in everything that was said in your recordings and in your episodes. Next to each sentence, the round button plays it from that second. **Open it there** takes you to the recording in **Edit from the words**, with that sentence already chosen, or to the page of the episode.
+
+- Write some words, or a whole question. Accents and capitals don't matter, and the beginning of a word is enough, from four letters on. The words can be in sentences that follow each other, within twenty seconds.
+- **Between quotation marks** the words have to be exactly those, one after the other: `"the old harbor"`.
+- In a question of four words or more only the rare ones count, because "when" and "about" are everywhere. If no place has all the words, some are left out. In both cases the page says which ones.
+- An episode made from a recording has the same words, without what you took out. If you delete the recording, the episode keeps them.
+
+A search finds only what has been written down. **The words to search in** says how many recordings and episodes have no words yet: **Write them all** does it in one go, one at a time, when nobody is live and the processor is free. You can stop it, and it goes on by itself after a restart. **Write the words of the new ones too** does the same after every show; it is off to begin with. The words of a single episode are in its menu, in **Podcasts**, under **Chapters and words**.
+
+What it cannot do: it knows the words, not their meaning. If you look for "concert" it doesn't find "gig". It also finds what the server understood, and a name can be written in another way: try with a piece of it, or with a word nearby. **More accurate** makes fewer mistakes than **Faster**, and takes about three times as long.
+
+The words stay on your server, in the folder of the program, and every backup has them. They go away with the recording or the episode.
+
+### Chapters of an episode
+
+From version 1.13.0, **Podcasts**, open the podcast, then **Chapters and words** in the menu of an episode. Chapters let people go straight to the part they care about. You can write them in two ways, also together:
+
+- **By hand**: play the episode, and where a new subject begins press the button **Add a chapter at 3:20** (the minute is the one you are hearing), then write its title. You can correct the minute, and the chapters put themselves in order.
+- **From the words**: if the words of the episode have been written, **Propose them from the words** divides it where the subject changes, and suggests a title and a description too. **Fewer** and **More** try again. Nothing is published until you press **Save and publish**.
+
+The chapters come out on your public page, where each one is a button, in the player, which says which one you are in, and in the apps for podcasts. Those read them in one of three places, and OpenRegia fills all three: the feed (`podcast:chapters`), the MP3 itself, and, for the apps that know neither, a list of times at the end of the description. If you already wrote some times there, like 12:30, the list is not added. Only an MP3 can carry them inside: with the other formats they are in the feed and on the page. Your file on the server is never changed.
+
+If you take other pieces out of the recording and update the episode, the chapters move with their words.
+
+**How good is the proposal?** OpenRegia doesn't understand what is said, and doesn't ask anyone outside. It looks at which words come back: where they change, above all after a pause or a song, a chapter begins, and the words said there more than anywhere else become its title. We tried it on 219 pieces of our own guides, in English and in Italian, glued six at a time as if they were episodes, with one wrong word in every seven sentences. It found 94 to 97 changes of subject out of 100 within thirty seconds, and 87 to 91 of 100 that it proposed were right. Titles are the weak part: about one in three had a word of the real title, and the others say what is talked about in a clumsy way. Those are written texts, though, with clear subjects: in a chat among friends, which jumps back and forth, expect worse. It knows the common words of English, Italian, Spanish, French, German and Portuguese. In other languages the titles are poorer, and in Chinese and Japanese you get only the minutes.
+
 ### Short videos for social media
 
 Under **DJs and recordings**, next to the recording, or in the recordings of a show, press **Short videos**. OpenRegia listens to the recording, writes down what was said and suggests the best moments. Pick one, or choose the first and the last sentence yourself, and press **Make the video**: you get a vertical or horizontal video with the words lighting up as they are spoken, ready for Reels, TikTok and Shorts.
@@ -72,6 +100,35 @@ Whoever opens the page of a show can press **Tell me when it starts**. When the 
 - **On iPhone and iPad** the page has to be on the Home Screen first: Share, then Add to Home Screen. Apple allows notifications only there.
 - Alerts pass through the service of whoever makes the browser, such as Apple, Google or Mozilla. They are encrypted: that service does not read them.
 
+## Events
+
+From version 1.13.0, nights, concerts and special shows have a page of their own. People say they will be there, add the event to the calendar of their phone and ask for a reminder, all without signing up.
+
+Go to **Audience > Events** and press **New event**. It needs a title, a start and an end. Everything else is up to you: place and address, a few words, a picture, and the **Link for the tickets**, which opens the site that sells them. OpenRegia never handles money.
+
+Events appear on the public page from the nearest. In a theme of your own, drag the **Events** block where you want it; without the block they stay above all the others. When an event is over it leaves the page by itself, and you find it under **Past events**, ready for **Duplicate**. Its own page stays and says that it is over, because people may have shared the link. Whoever manages the podcasts and the shows manages the events too.
+
+### On air
+
+Turn on **It goes on air** and the event is also in the schedule, on your page and under **Programming > Schedule**. With **Who is live** it becomes a shift of that DJ: they see it on their page, get the usual reminder, and can go live at that time even if they are only allowed in at their own times. Changing or deleting the event changes the shift too. Choosing the DJ takes the permission to manage DJs.
+
+It does not change what the playlists play: if nobody goes live, the radio goes on as usual. An event on air lasts less than 24 hours.
+
+### Who will be there, the calendar and the reminder
+
+- **I'll be there** counts people with one tap, and another tap takes it back. The page shows how many they are. Nobody knows who, not even you. Without an account nobody can be sure that each one is a different person: take the number as an idea, not as a guest list. One connection can add 30 in an hour.
+- **Add to the calendar** gives a file that the calendars of phones and computers open. If you change the time later, the calendar of who already added it does not know.
+- **Remind me** sends one notification, as long before as you choose in **Reminder on the phone**. It asks for the same things as the [alerts](#alerts-on-the-phone): HTTPS, and the Home Screen on iPhone and iPad.
+- If you mark the event as **canceled**, it stays on the page with that word, and people who asked for the reminder are told as soon as you save. Deleting it tells nobody.
+
+### What is kept, and for how long
+
+For **I'll be there** OpenRegia keeps a random key, known only to the browser that pressed it, and the time. Seven days after the event the keys are deleted and only the number stays. For the reminder it keeps the address that the browser gives for notifications, and forgets it when the event is over: until then you may still cancel it, and they have to know. To have their own deleted, people press the same button again. If you delete an event and put it back, who had pressed the two buttons does not come back.
+
+### Search engines
+
+The page of each event describes itself in the way search engines understand (schema.org), with day, place, picture and tickets, so it can appear among the events of a town. Whether and when it does is up to them.
+
 ## Alarm clock
 
 From version 1.7.0, **Alarm clock** on the public page wakes people up with your station. They choose the time and the days, up to five alarms. At that time an alert arrives, and touching it starts the radio, with a large button in case the phone asks for one more touch.
@@ -93,6 +150,25 @@ Everybody in the call has a card, and yours is the first one. It shows their cam
 - **Talk to guests even with the microphone closed** lets you agree on things while a track plays.
 - The link works for the whole show, and again if you close the page and come back. **Make a new link** leaves out everyone who had the old one.
 - Headphones make a difference: without them the browser of the guest removes the echo, and some of the voice goes with it.
+
+### What may be done with the recording
+
+From version 1.13.0. A guest who comes in to talk live may not want to be in a podcast forever. **DJs and recordings > Consent of the guests** asks them first. It is off to begin with.
+
+Turn on **Ask before they come in**, choose what to ask about (broadcasting the recording again, a podcast, short videos), and press **Save**. Leave out what you never do. From then on, whoever opens your invitation reads a text in their own language and says yes or no to each question. No answer is chosen for them, and without all the answers nobody comes in. A no is fine: they come in all the same. Going live is not a question, because it is what they come in for, and the button says so.
+
+- **The text can be yours**, in as many languages as you like. Who reads in a language where you wrote nothing finds your English text, if there is one, or the usual one of OpenRegia. The usual text is in English and Italian for now.
+- **While you are live**, the card of each guest says what they said no to.
+- **Before you publish**, the recording shows who said no and to what: in the list, in the window where you publish it, in **Edit from the words**, where you can take out what they say, and in **Short videos**. It is a warning: the choice stays yours. Only **Publish every recording by itself** stops, when a guest said no to the podcast or was not asked.
+- **On the phone** there is no page to read. Callers come in, and count as not asked until you ask them out loud and write the answer with **Write their answer**. For who is in the studio in person there is **Write an answer**.
+
+**Answers** keeps who answered, when, how, the text they read, the shows they were in, and the episodes and short videos made from them. **Download CSV** saves it all in a file. Nobody at the radio can turn a no into a yes: only the guest, by answering again.
+
+**When a guest changes their mind.** Once inside, they find a link to a page of their own, where they can read their answer and withdraw it, all of it or one part. Who has lost it can write to you, and you withdraw it for them. The recording shows it at once, and if you have [the bot on Telegram](remote-control.md) it tells you. What is already online stays there until you take it down.
+
+**What is kept**: the name they wrote, the time, the language, the text and the answers. No address, no email, and for who calls, not the number. It stays until you delete it, also when the recording is gone, because the episode may still be out. If somebody asks you to forget them, **Delete** does it at once and for good, except for the copies in your [backups](backups.md), which go away with them.
+
+This helps you to ask and to remember. It is not legal advice: the usual text may not be enough for your country or for what you do, and for minors you need their parents.
 
 ### How the voices travel
 

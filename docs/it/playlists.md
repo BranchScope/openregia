@@ -6,7 +6,7 @@ Due cose che una playlist sa fare dalla versione 1.7.0. Sono tutte e due nella s
 
 Scegli **Si riempie da sola** e scrivi le regole, per esempio «genere contiene jazz», «anno almeno 1990», «ultima volta in onda almeno 7 giorni fa». I brani che le rispettano entrano, ed escono quando non le rispettano più. Mentre scrivi, la finestra dice quanti sono.
 
-- Una regola può guardare titolo, artista, album, genere, casa discografica, cartella e nome del file, anno, durata, velocità del ritmo, quanti giorni fa il brano è stato aggiunto o trasmesso, passaggi negli ultimi 30 giorni, mi piace meno non mi piace, e se ha un video.
+- Una regola può guardare titolo, artista, album, genere, casa discografica, cartella e nome del file, anno, durata, velocità del ritmo, quanti giorni fa il brano è stato aggiunto o trasmesso, passaggi negli ultimi 30 giorni, mi piace meno non mi piace, [cuori](statistics.md#cuori), e se ha un video.
 - Decidi se un brano deve rispettare **Tutte le regole** o **Almeno una**.
 - **Quanti brani al massimo** tiene solo i primi, nell'ordine che scegli: i più nuovi, i più vecchi, i più amati, i più o i meno trasmessi.
 - I brani che aggiungi a mano restano, qualunque cosa dicano le regole.

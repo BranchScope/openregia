@@ -23,6 +23,7 @@ const FIELDS = (): Record<string, [string, Kind, string?]> => ({
   played: [t('last_time_on_air'), 'number', t('days_ago')],
   plays: [t('plays_in_the_last_30_days'), 'number'],
   likes: [t('likes_minus_dislikes'), 'number'],
+  hearts: [t('hearts'), 'number'],
   has_video: [t('it_has_a_video'), 'flag'],
 })
 const OPS = (): Record<Kind, [string, string][]> => ({
@@ -129,6 +130,7 @@ export function Smart({ value, onChange }: { value: SmartRules; onChange: (v: Sm
                   <option value="newest">{t('the_newest_ones')}</option>
                   <option value="oldest">{t('the_oldest_ones')}</option>
                   <option value="liked">{t('the_most_liked_ones')}</option>
+                  <option value="loved">{t('those_with_most_hearts')}</option>
                   <option value="most_played">{t('the_most_played_ones')}</option>
                   <option value="least_played">{t('the_least_played_ones')}</option>
                 </Select>

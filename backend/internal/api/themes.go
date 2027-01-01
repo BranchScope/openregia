@@ -13,7 +13,7 @@ var (
 	looks     = []string{"classic", "dial", "poster", "cassette", "sky", "sleeve"}
 	fonts     = []string{"", "archivo", "saira", "anybody", "shantell", "forum", "hanken"}
 	corners   = []string{"", "square", "soft", "round"}
-	blocks    = []string{"schedule", "about", "history", "requests", "chart", "messages", "podcasts", "shows", "ondemand", "others", "text", "picture", "link"}
+	blocks    = []string{"schedule", "about", "history", "requests", "chart", "messages", "podcasts", "shows", "events", "ondemand", "others", "text", "picture", "link"}
 	themeID   = regexp.MustCompile(`^[a-z0-9]{4,24}$`)
 	pictureID = regexp.MustCompile(`^[a-zA-Z0-9_-]{8,64}$`)
 )

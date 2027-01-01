@@ -36,6 +36,7 @@ type PushSub struct {
 	Key       string
 	Auth      string
 	Shows     []uint `gorm:"serializer:json;type:jsonb"`
+	Events    []uint `gorm:"serializer:json;type:jsonb"` // the ones to be reminded of
 	Locale    string
 	CreatedAt time.Time
 }

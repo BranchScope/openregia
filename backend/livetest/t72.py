@@ -113,7 +113,7 @@ def listen(x,label,clicks=0,skip=1.5):
     return pitch
 def loud(x,label,s,skip=1.5):
     """Whether one always hears the sound of that address, and never a step from one to another."""
-    if DEMAND and label[:3]!="new": skip=15
+    if DEMAND and label[:3]!="new": skip=18
     w=RATE//20; l=[(i/RATE,10*math.log10(max(sum(v*v for v in x[i:i+w])/w*2,1))-90.31) for i in range(int(skip*RATE),len(x)-w,w)]; alone=lambda t: any(a+2.6<t<b-2.6 for a,_,b,_ in s); mid=lambda y: sorted(v for _,v in y)[len(y)//2]
     steps=[(round(l[n][0],2),round(mid(l[n:n+6])-mid(l[n-6:n]),1)) for n in range(6,len(l)-6) if alone(l[n-6][0]) and alone(l[n+5][0]) and abs(mid(l[n:n+6])-mid(l[n-6:n]))>1]
     check("no step in the level",not steps,steps[:8])

@@ -37,7 +37,7 @@ export default function Sleeve({ h, video }: { h: Hero; video?: ReactNode }) {
             <button className="grid size-20 place-items-center rounded-full bg-brand text-on-brand transition hover:scale-105 disabled:opacity-45 motion-reduce:transition-none @min-[56rem]:size-23" {...play.button}>
               <PlayIcon on={play.on} className="size-9" />
             </button>
-            {h.votes && now?.song_id && <Vote short={h.short} song={now} button="grid size-11 place-items-center rounded-full border-2 border-current transition aria-pressed:bg-ink aria-pressed:text-bg" />}
+            {(h.votes || h.hearts) && now?.song_id && <Vote h={h} song={now} button="grid size-11 place-items-center rounded-full border-2 border-current transition aria-pressed:bg-ink aria-pressed:text-bg" />}
             <Jumps h={h} className="border-b-2 border-ink/35 pb-0.5 hover:border-ink" />
             <Watch h={h} />
             <Volume className="@max-[56rem]:hidden" />
@@ -47,7 +47,7 @@ export default function Sleeve({ h, video }: { h: Hero; video?: ReactNode }) {
           {!!h.np.history.length && (
             <section className="border-t border-line pt-5 @min-[56rem]:mt-auto">
               <h2 className="mb-3 font-bold">{t('recently_played')}</h2>
-              <History np={h.np} again={h.again} download={h.download} limit={4} />
+              <History np={h.np} again={h.again} download={h.download} hearts={h.hearts} limit={4} />
             </section>
           )}
         </div>

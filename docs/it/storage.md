@@ -68,10 +68,10 @@ Dalla versione 1.10.2 aspettano anche le registrazioni, i video delle dirette e 
 
 | Cosa | Spazio |
 |---|---|
-| 1.000 canzoni in MP3 a 320 kbps | circa 9 GB |
+| 1.000 canzoni in MP3 a 320 kbit/s | circa 9 GB |
 | 1.000 canzoni in FLAC | circa 30 GB |
 | 100 video musicali in 1080p, di 4 minuti l'uno | da 15 a 20 GB circa |
-| Un'ora di registrazione in diretta a 192 kbps | circa 85 MB |
+| Un'ora di registrazione in diretta a 192 kbit/s | circa 85 MB |
 
 Passare dal FLAC a un buon MP3 o AAC è il modo più facile per spendere meno: la trasmissione è comunque compressa.
 
