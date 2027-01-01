@@ -74,6 +74,7 @@ type planner struct {
 	pls     []*model.Playlist
 	items   itemSource
 	recent  []played
+	before  map[uint]int // tracks played before those, since a playlist that is not among them
 	dup     time.Duration
 	rnd     *rand.Rand
 	loc     *time.Location
@@ -98,7 +99,7 @@ func (p *planner) lastPlayed(id uint) (time.Time, int, bool) {
 			songs++
 		}
 	}
-	return time.Time{}, songs, false
+	return time.Time{}, songs + p.before[id], false
 }
 
 // scheduled tells whether the playlist has a time slot and whether now is its moment.

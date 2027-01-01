@@ -57,9 +57,16 @@ func (e *Engine) rows() []model.QueueItem {
 	return q
 }
 
+// memory is how far back the AutoDJ looks: a day and a bit, for what plays a number of times in a day, or as long as the
+// station does not want to hear the same track again.
+func (e *Engine) memory() time.Duration {
+	return max(26*time.Hour, min(time.Duration(e.st.Load().Broadcast.DuplicateWindow)*time.Minute, 14*24*time.Hour))
+}
+
 func (e *Engine) recent(queue []model.QueueItem) []played {
 	var hist []model.SongHistory
-	e.app.DB.Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-26*time.Hour)).Order("started_at DESC").Limit(600).Find(&hist)
+	e.app.DB.Select("song_id", "media_id", "artist", "started_at", "visible", "playlist_id", "campaign_id", "announce_id", "host").
+		Where("station_id = ? AND started_at > ?", e.id, time.Now().Add(-e.memory())).Order("started_at DESC").Find(&hist)
 	ids := make([]uint, 0, len(hist)+len(queue))
 	for _, h := range hist {
 		if h.MediaID != nil {
