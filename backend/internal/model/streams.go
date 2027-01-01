@@ -7,7 +7,8 @@ type Mount struct {
 	DisplayName      string `json:"display_name"`
 	IsDefault        bool   `json:"is_default"`
 	IsVisible        bool   `json:"is_visible"`
-	Format           string `json:"format"` // mp3, aac, aacplus, ogg, opus, flac
+	OnlySupporters   bool   `json:"only_supporters"` // only with the code of somebody who gave
+	Format           string `json:"format"`          // mp3, aac, aacplus, ogg, opus, flac
 	Bitrate          int    `json:"bitrate"`
 	RelayURL         string `json:"relay_url" file:"url"`
 	CustomURL        string `json:"custom_url" file:"url"`

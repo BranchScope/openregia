@@ -1,15 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { EyeOff, Heart, HandCoins, Megaphone, MoreVertical, Pencil, Play, Plug, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { EyeOff, Heart, HandCoins, Megaphone, MoreVertical, Pencil, Play, Plug, Plus, RefreshCw, Ticket, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { dateTime, money } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Gift, Goal } from '@/lib/types'
-import { Button, CopyText, Dialog, Empty, ErrorBox, Field, FormDialog, Input, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm } from '@/ui'
+import { Button, CopyText, Dialog, Empty, ErrorBox, Field, FormDialog, Input, LinkButton, Loading, Menu, Meter, Notice, NumberInput, Page, Panel, Segmented, Select, Switch, Table, Tag, Textarea, confirm, toast, useAction, useForm } from '@/ui'
 
 const EMPTY: Partial<Goal> = { title: '', target: 0, currency: '', before: 0, link: '', page: true, video: 'sometimes', thanks: true, amounts: false, ask: true, is_enabled: true }
-const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'HUF', 'INR', 'JPY', 'MXN', 'NOK', 'PLN', 'RON', 'RUB', 'SEK', 'TRY', 'UAH']
+export const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'AUD', 'BRL', 'CAD', 'CNY', 'CZK', 'DKK', 'HUF', 'INR', 'JPY', 'MXN', 'NOK', 'PLN', 'RON', 'RUB', 'SEK', 'TRY', 'UAH']
 
 const useGoals = () => {
   const s = useStation()
@@ -40,6 +40,11 @@ export function GoalsPage() {
       intro={t('say_what_you_need_money_for')}
       actions={
         <>
+          {s.can('profile') && (
+            <LinkButton to={s.link('supporters')} icon={<Ticket className="size-4" />}>
+              {t('who_supports_you')}
+            </LinkButton>
+          )}
           {s.can('webhooks') && (
             <Button icon={<Plug className="size-4" />} onClick={() => setDoors(true)}>
               {t('connect_a_service')}

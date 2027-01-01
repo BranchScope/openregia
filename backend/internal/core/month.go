@@ -615,7 +615,7 @@ func (e *Engine) whoHeard(c *model.Campaign, m *SponsorMonth) (map[uint]int64, e
 		People int64
 	}
 	err := e.app.DB.Raw(`WITH x AS MATERIALIZED (SELECT h.id, l.hash, l.country, CASE WHEN l.city = '' THEN '' ELSE l.city || ', ' || l.country END AS city
-			FROM song_histories h JOIN listeners l ON l.station_id = h.station_id AND l.device <> 'bot' AND `+ListenSpan("l")+` && tstzrange(h.started_at, h.ended_at) AND l.started_at <= h.started_at AND (l.ended_at IS NULL OR l.ended_at >= h.ended_at)
+			FROM song_histories h JOIN listeners l ON l.station_id = h.station_id AND l.device <> 'bot' AND NOT l.no_ads AND `+ListenSpan("l")+` && tstzrange(h.started_at, h.ended_at) AND l.started_at <= h.started_at AND (l.ended_at IS NULL OR l.ended_at >= h.ended_at)
 			WHERE h.station_id = @id AND h.campaign_id = @campaign AND h.started_at >= @from AND h.started_at < @to AND h.ended_at > h.started_at)
 		SELECT grouping(id, country, city) AS part, coalesce(id, 0) AS play, coalesce(country, city, '') AS name, count(*) AS times, count(DISTINCT hash) AS people FROM x GROUP BY GROUPING SETS ((), (id), (country), (city)) ORDER BY 1, people DESC, name`,
 		map[string]any{"id": e.id, "campaign": c.ID, "from": m.From, "to": m.To}).Scan(&rows).Error

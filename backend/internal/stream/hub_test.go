@@ -180,10 +180,10 @@ func TestOggHeadersForLateListeners(t *testing.T) {
 func TestCrowdFromOneAddress(t *testing.T) {
 	h := NewHub()
 	for i := range 200 {
-		if err := h.TouchHLS(1, "live", "203.0.113.7", fmt.Sprint("player ", i), 10); err != nil {
+		if err := h.TouchHLS(1, "live", "203.0.113.7", fmt.Sprint("player ", i), "", 10); err != nil {
 			t.Fatal(err)
 		}
-		_ = h.TouchHLS(2, "live", "192.168.1.1", fmt.Sprint("player ", i), 10) // a proxy we don't know: they may be many people
+		_ = h.TouchHLS(2, "live", "192.168.1.1", fmt.Sprint("player ", i), "", 10) // a proxy we don't know: they may be many people
 	}
 	n := map[uint]int{}
 	for _, c := range h.hls {

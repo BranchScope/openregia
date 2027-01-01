@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
@@ -301,7 +302,7 @@ type climber struct {
 func (a *App) runCrowd(ctx context.Context, e *Engine) (*CrowdRun, error) {
 	began := time.Now()
 	st := e.Station()
-	m := e.Mounts()[0]
+	m := cmp.Or(e.Mount(""), &e.Mounts()[0])
 	key := HashToken(Token(24))
 	a.crowd.key.Store(&key)
 	defer a.crowd.key.Store(nil)

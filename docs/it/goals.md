@@ -37,6 +37,31 @@ Quando arriva un dono, un cartello con il nome appare per dodici secondi nella p
 
 **Il nome lo controlli prima tu.** Come nome si può scrivere qualsiasi cosa, quindi aspetta che tu prema **Ringrazia**, in questa pagina o nello **Studio**. Se lo spegni, i nomi escono da soli. Chi non lascia un nome viene ringraziato senza, e **Togli il nome dalla pagina** ne leva uno quando vuoi. L'importo si dice solo se lo scegli tu.
 
+## Un indirizzo tutto suo per chi dona
+
+_Dalla versione 1.16.0._ Chi dona la cifra che scegli, o di più, riceve un codice. Con quello ascolta la radio senza pubblicità, o con una qualità che hanno solo loro. È spento finché non lo accendi: **Dirette > Obiettivi e grazie > Chi ti sostiene**, per chi può modificare il profilo della radio.
+
+1. Accendi **Dai un indirizzo a chi dona**, e scegli la cifra, la valuta e quanti giorni dura. Un'altra donazione con la stessa email lo allunga.
+2. **Senza pubblicità**: mentre gli altri sentono lo spot, loro sentono un po' di musica, da una tua playlist o un brano qualsiasi. Non finisce nell'elenco dei brani trasmessi, quindi nemmeno nel rapporto per la licenza musicale: meglio musica tua, o libera.
+3. **Una qualità che hanno solo loro**: in **Stazione > Audio** aggiungi una qualità e accendi **Solo per chi sostiene la radio**. Gli altri non la vedono, e il suo indirizzo senza codice non si apre.
+4. Copia l'indirizzo della pagina dove trovano il codice, e mettilo nei ringraziamenti del servizio dove si dona. Su Stripe usa quello più lungo come pagina dopo il pagamento: il codice appare da solo.
+
+**Come arriva il codice.** Se hanno lasciato un'email al servizio e il tuo server può mandare email (**Sistema > Impostazioni**), parte per email. Altrimenti scrivono in quella pagina il numero del pagamento. Ko-fi, PayPal, Stripe e Buy Me a Coffee comunicano l'email solo se la persona ne ha lasciata una.
+
+**Come si usa.** Nella pagina pubblica scrivono il codice una volta, e quel dispositivo lo ricorda. Per una radio, una cassa o un'app c'è un indirizzo, come `https://radio.example.com/listen/radio/ABCDEFGHJKLM`, che non ha bisogno d'altro. Finiti i giorni non resta muto: suona quello che sentono tutti.
+
+**Se un indirizzo gira.** Quando suona insieme in più posti di quanti ne permetti, te lo dice la Panoramica, e anche [Telegram](notifications.md) se lo usi. Chi sta nella stessa casa conta come un posto, e un telefono che passa dal Wi-Fi alla rete mobile può contare come due per un momento. **Dai un indirizzo nuovo** chiude subito quello vecchio, ovunque stia suonando, e manda il nuovo. Niente si chiude da solo.
+
+Puoi anche dare un indirizzo a mano, a un amico o a chi ha donato in contanti, con o senza una fine.
+
+### Cosa sapere
+
+- Senza pubblicità funziona sulle qualità MP3 e AAC e su quella automatica. Su FLAC, Ogg Vorbis e Opus, e su un flusso che arriva da altrove, gli spot restano.
+- Prima e dopo ogni spot tutti sentono circa un secondo di silenzio, solo mentre un sostenitore è in ascolto. Chi si collega nei pochi secondi prima di uno spot può sentire quello.
+- Le donazioni in un'altra valuta, o più piccole, non danno un codice da sole. E una seconda donazione senza email non allunga la prima: crea un codice nuovo.
+- Di un abbonamento su Stripe o Buy Me a Coffee arriva qui solo il primo pagamento: aggiungi i giorni a mano, o chiedi una donazione ogni volta.
+- Il nome e l'email di chi dona restano qui finché non elimini la persona dall'elenco. Se ne vanno con la radio quando la elimini.
+
 ## Prima di chiedere soldi
 
 In alcuni paesi una raccolta fondi ha le sue regole: sulle tasse, su chi la può fare, su cosa va dichiarato. OpenRegia non le conosce: informati prima. E un annuncio in onda che chiede soldi può contare come pubblicità per la tua licenza musicale.

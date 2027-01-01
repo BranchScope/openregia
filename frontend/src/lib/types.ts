@@ -1042,6 +1042,7 @@ export interface Mount {
   display_name: string
   is_default: boolean
   is_visible: boolean
+  only_supporters: boolean
   format: string
   bitrate: number
   relay_url: string

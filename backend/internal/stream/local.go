@@ -17,7 +17,7 @@ import (
 
 // Local is a piece that is not the same for everybody.
 type Local struct {
-	Of       func(ip string) int                               // the version for a listener. Below zero: that of everybody
+	Of       func(ear string) int                              // the version for an address, or for a pass. Below zero: that of everybody
 	Sound    func(version int, kind string, kbps int) [][]byte // the frames of a version, for a kind of address: see Lazy. The last one is silent
 	Versions int                                               // how many
 	Long     int64                                             // samples of everybody's piece, without the silence around it
@@ -192,7 +192,7 @@ func (m *Mount) own(c *Client, l []*chunk) []*chunk {
 	if x == nil || m.lazy == nil {
 		return l
 	}
-	v := x.Version(c.IP)
+	v := x.Version(c.ear())
 	if v < 0 {
 		return l
 	}

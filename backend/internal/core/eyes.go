@@ -80,6 +80,9 @@ func (e *Engine) eyeTarget() (t eye.Target) {
 	st := e.Station()
 	best := -1
 	for _, m := range e.Mounts() {
+		if m.OnlySupporters {
+			continue
+		}
 		n := 0
 		for i, good := range []bool{m.IsDefault, m.Format == "mp3", m.IsVisible} {
 			if good {

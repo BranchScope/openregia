@@ -108,6 +108,9 @@ func (a *App) hookListeners() {
 			}()
 		}
 		a.Engine(c.StationID).crowdChanged("listener_gained")
+		if c.Pass != "" {
+			go a.Engine(c.StationID).passUsed(c)
+		}
 	}
 	a.Hub.OnDisconnect = func(c *stream.Client) {
 		go func() {
@@ -161,7 +164,7 @@ func (a *App) describe(c *stream.Client) *model.Listener {
 		mount = m
 	}
 	return &model.Listener{StationID: c.StationID, Mount: mount, Kind: c.Kind, IP: c.IP, Hash: c.Hash, UserAgent: Clip(Clean(c.UserAgent), 400), Client: d.Client, OS: d.OS, Device: d.Device,
-		Country: g.Country, Region: g.Region, City: g.City, Lat: g.Lat, Lon: g.Lon, StartedAt: c.Started}
+		Country: g.Country, Region: g.Region, City: g.City, Lat: g.Lat, Lon: g.Lon, StartedAt: c.Started, NoAds: c.Pass != "" && a.Engine(c.StationID).SupportPlan().NoAds}
 }
 
 // LiveListeners lists who is connected right now.
@@ -234,12 +237,24 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		return
 	}
 	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")
-	m := a.Engine(st.ID).Mount(base)
+	m, pass := a.Engine(st.ID).Mount(base), a.Engine(st.ID).pass(r.URL.Query().Get("code"))
 	if m == nil {
 		m = a.Engine(st.ID).languageMount(base)
 	}
 	if m == nil {
+		if pass = a.Engine(st.ID).pass(base); pass != nil {
+			if m = a.Engine(st.ID).passMount(pass); m != nil && base != mount { // the file has to say the same address
+				x := *m
+				x.Name, x.OnlySupporters, m = base, false, &x
+			}
+		}
+	}
+	if m == nil {
 		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_found"), http.StatusNotFound)
+		return
+	}
+	if m.OnlySupporters && (pass == nil || !pass.Good) {
+		http.Error(w, i18n.T(i18n.Lang(r), "this_quality_is_for_who_supports"), http.StatusForbidden)
 		return
 	}
 	if base != mount {
@@ -261,7 +276,7 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		r.Header.Set("User-Agent", strings.TrimSpace("Alexa "+ua))
 	}
 	meta := stream.Meta{Pretend: a.pretends(r), Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
-		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
+		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag"), Pass: pass.mark()}
 	look := strings.HasPrefix(r.UserAgent(), eye.Agent) // see internal/eye: only what is on air right now, and not for long
 	if look {
 		meta.Unseen, meta.Burst, meta.MaxDuration = true, 0, eye.Longest
@@ -327,7 +342,8 @@ func servePlaylistFile(w http.ResponseWriter, r *http.Request, a *App, st *model
 
 var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 
-func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
+// ServeHLS hands the pieces of the automatic quality. code: of who has an address of their own, or nothing.
+func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, code, file string) {
 	st := a.StationByName(station)
 	a.WaitForAir(r, st, startsIn)
 	if st != nil {
@@ -349,9 +365,14 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		if a.allowListener(st.ID, a.ClientIP(r), r.UserAgent()) == nil {
 			e.Arouse(r.Context(), true)
 		}
-		if b, local := h.FileFor(r.Context(), a.ClientIP(r), file, r.URL.Query()); b == nil {
+		pass := e.pass(code)
+		if code != "" && pass == nil {
 			http.NotFound(w, r)
-		} else if a.countHLS(w, r, st, file, int64(len(b))) {
+			return
+		}
+		if b, local := h.FileFor(r.Context(), stream.Ear(pass.mark(), a.ClientIP(r)), file, r.URL.Query()); b == nil {
+			http.NotFound(w, r)
+		} else if a.countHLS(w, r, st, file, pass.mark(), int64(len(b))) {
 			if local { // who listens from elsewhere gets another one
 				w.Header().Set("Cache-Control", "private, max-age=60")
 			}
@@ -360,7 +381,7 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 		}
 		return
 	}
-	if !watch {
+	if !watch || code != "" {
 		http.NotFound(w, r)
 		return
 	}
@@ -388,13 +409,13 @@ func (a *App) serveHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		http.NotFound(w, r)
 		return
 	}
-	if a.countHLS(w, r, st, file, fi.Size()) {
+	if a.countHLS(w, r, st, file, "", fi.Size()) {
 		http.ServeFile(w, r, p)
 	}
 }
 
 // countHLS describes the file that is about to go out, and remembers who listens. false: they may not.
-func (a *App) countHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file string, size int64) bool {
+func (a *App) countHLS(w http.ResponseWriter, r *http.Request, st *model.Station, file, pass string, size int64) bool {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Content-Type", hlsTypes[path.Ext(file)])
 	if strings.HasSuffix(file, ".m3u8") {
@@ -408,7 +429,7 @@ func (a *App) countHLS(w http.ResponseWriter, r *http.Request, st *model.Station
 		if a.pretends(r) {
 			return true
 		}
-		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), size); err != nil {
+		if err := a.Hub.TouchHLS(st.ID, name, a.ClientIP(r), r.UserAgent(), pass, size); err != nil {
 			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
 			return false
 		}

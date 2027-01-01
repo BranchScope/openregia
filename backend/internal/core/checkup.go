@@ -94,6 +94,9 @@ func (e *Engine) checkSound(ctx context.Context) []Check {
 		name := cmp.Or(m.DisplayName, m.Name)
 		jobs = append(jobs, func() []Check {
 			u := (&url.URL{Scheme: "http", Host: "127.0.0.1:" + port, Path: "/listen/" + st.ShortName + "/" + strings.TrimPrefix(m.Name, "/")}).String()
+			if m.OnlySupporters {
+				u += "?code=" + ownPass()
+			}
 			lufs, err := audio.Hear(ctx, u, 6*time.Second)
 			switch {
 			case err != nil:

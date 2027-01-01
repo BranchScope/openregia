@@ -115,6 +115,7 @@ type Engine struct {
 	quiz     quiz
 	room     room
 	goals    goals
+	support  support
 	card     card    // what the video shows over the picture. See cards.go
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
@@ -262,7 +263,7 @@ func (e *Engine) Current() *model.Station { return e.st.Load() }
 func (e *Engine) Mount(name string) *model.Mount {
 	l := e.Mounts()
 	if name == "" {
-		l = e.onAir(l)
+		l = e.onAir(slices.DeleteFunc(slices.Clone(l), func(m model.Mount) bool { return m.OnlySupporters }))
 	}
 	for _, m := range l {
 		if name == "" || m.Name == name {

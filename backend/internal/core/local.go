@@ -38,17 +38,18 @@ const (
 // localAd is an ad with its versions, ready to go on air.
 type localAd struct {
 	campaign *model.Campaign
-	names    []string
+	names    []string              // "": who hears no ads
 	sounds   []map[string][][]byte // of each version, by kind of address and quality
 	long     int64                 // samples of everybody's recording
+	free     int                   // the version of who hears no ads. Below zero: there is none
 }
 
 func soundKey(kind string, kbps int) string { return kind + "-" + strconv.Itoa(kbps) }
 
-// SyncLocal writes down whether a station has ads that change with the place: its addresses are encoded here then.
+// SyncLocal writes down whether a station has ads that change with the place, or with who listens: its addresses are encoded here then.
 func (a *App) SyncLocal(station uint) {
 	a.DB.Exec(`UPDATE stations SET local_ads = EXISTS (SELECT 1 FROM campaigns WHERE station_id = stations.id AND is_enabled
-		AND jsonb_typeof(versions) = 'array' AND jsonb_array_length(versions) > 0) WHERE id = ?`, station)
+		AND jsonb_typeof(versions) = 'array' AND jsonb_array_length(versions) > 0) OR EXISTS (SELECT 1 FROM support_plans WHERE station_id = stations.id AND is_enabled AND no_ads) WHERE id = ?`, station)
 	e := a.Engine(station)
 	e.Reload()
 	go e.safely(e.readyLocal)
@@ -74,25 +75,33 @@ func (e *Engine) readyLocal() {
 	}
 }
 
-// localSounds prepares a recording of a sponsor: everybody's, as samples, and its versions.
-func (e *Engine) localSounds(ctx context.Context, c *model.Campaign, spot int) (ad *localAd, all []byte, m *model.Media, err error) {
-	for !e.localMu.TryLock() { // each one is made once. The music does not wait for the others
+// lockLocal waits for its turn: each sound is made once. The music does not wait for the others.
+func (e *Engine) lockLocal(ctx context.Context) error {
+	for !e.localMu.TryLock() {
 		select {
 		case <-ctx.Done():
-			return nil, nil, nil, ctx.Err()
+			return ctx.Err()
 		case <-time.After(50 * time.Millisecond):
 		}
+	}
+	return nil
+}
+
+// localSounds prepares a recording of a sponsor: everybody's, as samples, and its versions.
+func (e *Engine) localSounds(ctx context.Context, c *model.Campaign, spot int) (ad *localAd, all []byte, m *model.Media, err error) {
+	if err = e.lockLocal(ctx); err != nil {
+		return nil, nil, nil, err
 	}
 	defer e.localMu.Unlock()
 	if all, m, err = e.trimmed(ctx, c.Spots[spot]); err != nil {
 		return nil, nil, nil, err
 	}
-	ad = &localAd{campaign: c, long: int64(len(all) / 4)}
+	ad = &localAd{campaign: c, long: int64(len(all) / 4), free: -1}
 	qualities := e.localQualities()
 	for _, v := range c.Versions {
 		sounds := map[string][][]byte{}
 		if len(v.Spots) > 0 {
-			if sounds, err = e.versionSounds(ctx, v.Spots[spot%len(v.Spots)], ad.long, qualities); err != nil {
+			if sounds, err = e.versionSounds(ctx, v.Spots[spot%len(v.Spots)], ad.long, -1, qualities); err != nil {
 				return nil, nil, nil, fmt.Errorf("%s: %w", v.Name, err)
 			}
 		}
@@ -195,14 +204,18 @@ func (e *Engine) keepSound(file string, b []byte) error {
 	return os.Rename(file+".tmp", file)
 }
 
-// versionSounds are the frames of a version in every quality, as long as everybody's recording at most.
-func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualities map[string]localQuality) (map[string][][]byte, error) {
+// versionSounds are the frames of a version in every quality, as long as everybody's recording at most. from: the second of a track
+// where it begins. Below zero it is a recording, whole and without the silence around it.
+func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, from float64, qualities map[string]localQuality) (map[string][][]byte, error) {
 	out := map[string][][]byte{}
 	played := map[string][]byte{} // with each sound
 	for q, of := range qualities {
-		m, _, key, err := e.spotFile(id, of.own)
+		m, src, key, err := e.spotFile(id, of.own)
 		if err != nil {
 			return nil, err
+		}
+		if from >= 0 {
+			key += fmt.Sprintf("-%d", int(from*1000))
 		}
 		file := e.app.Path("ads", fmt.Sprintf("%s-%d-%s", key, long, q))
 		if b, err := os.ReadFile(file); err == nil {
@@ -214,7 +227,16 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualiti
 			}
 		}
 		if played[key] == nil {
-			if played[key], err = e.asOnAir(ctx, m, long, of.own); err != nil {
+			var raw []byte
+			if from >= 0 {
+				raw, err = songPart(ctx, src, from, long)
+			} else {
+				raw, _, err = e.trimmed(ctx, id)
+			}
+			if err != nil {
+				return nil, err
+			}
+			if played[key], err = e.asOnAir(ctx, m, raw, long, of.own); err != nil {
 				return nil, err
 			}
 		}
@@ -231,11 +253,7 @@ func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualiti
 }
 
 // asOnAir plays a recording as the station would, or an address of its own.
-func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64, own *liq.Own) ([]byte, error) {
-	raw, _, err := e.trimmed(ctx, m.ID)
-	if err != nil {
-		return nil, err
-	}
+func (e *Engine) asOnAir(ctx context.Context, m *model.Media, raw []byte, long int64, own *liq.Own) ([]byte, error) {
 	if most := int(long+sampleRate/20) * 4; len(raw) > most { // the end of what is too long fades in a moment
 		raw = bytes.Clone(raw[:most])
 		const fade = sampleRate / 20
@@ -303,7 +321,8 @@ func (e *Engine) localSpot(q *model.QueueItem, m *model.Media, file string) (*mo
 		return m, file
 	}
 	c, err := first[model.Campaign](e.app, *q.CampaignID)
-	if err != nil || len(c.Versions) == 0 {
+	free := e.supported()
+	if err != nil || len(c.Versions) == 0 && !free {
 		return m, file
 	}
 	i := slices.Index(c.Spots, *q.MediaID)
@@ -316,6 +335,21 @@ func (e *Engine) localSpot(q *model.QueueItem, m *model.Media, file string) (*mo
 	if err != nil {
 		e.logf("The versions of %s for each area are not ready: everybody hears the same (%v)", c.Name, err)
 		return m, file
+	}
+	if free {
+		if err = e.lockLocal(ctx); err == nil {
+			var sounds map[string][][]byte
+			if sounds, err = e.instead(ctx, ad.long); err == nil {
+				ad.free, ad.names, ad.sounds = len(ad.sounds), append(ad.names, ""), append(ad.sounds, sounds)
+			}
+			e.localMu.Unlock()
+		}
+		if err != nil {
+			e.logf("There is no music for who hears no ads: everybody hears %s (%v)", c.Name, err)
+			if len(c.Versions) == 0 {
+				return m, file
+			}
+		}
 	}
 	dir := e.app.Path("ads")
 	if l, err := filepath.Glob(filepath.Join(dir, fmt.Sprintf("air-%d-*.wav", e.id))); err == nil {
@@ -355,7 +389,15 @@ func (e *Engine) beginLocal(qid uint) {
 	at := master.Until()
 	sec := func(s float64) int64 { return int64(s * sampleRate) }
 	x := &stream.Local{Versions: len(ad.sounds), Long: ad.long, After: at - sec(0.2), Until: at + sec(localLead+0.5),
-		Of:    func(ip string) int { return ad.campaign.VersionFor(e.app.Geo.Lookup(ip).Spot()) },
+		Of: func(ear string) int {
+			if _, ip, ok := strings.Cut(ear, " "); ok {
+				if ad.free >= 0 {
+					return ad.free
+				}
+				ear = ip
+			}
+			return ad.campaign.VersionFor(e.app.Geo.Lookup(ear).Spot())
+		},
 		Sound: func(v int, kind string, kbps int) [][]byte { return ad.sounds[v][soundKey(kind, kbps)] }}
 	e.airing, e.airingID = x, qid
 	e.app.Hub.SetLocal(e.id, x)
@@ -375,7 +417,7 @@ func (e *Engine) heardLocal(qid uint, ad *localAd, x *stream.Local) {
 				continue
 			}
 		}
-		if v := x.Version(c.IP); v >= 0 && len(ad.sounds[v]) > 0 {
+		if v := c.Hears(x); v >= 0 && len(ad.sounds[v]) > 0 && ad.names[v] != "" {
 			n[ad.names[v]]++
 		}
 	}

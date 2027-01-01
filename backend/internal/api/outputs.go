@@ -47,6 +47,9 @@ var mounts = resource[model.Mount]{
 		if !oneOf(m.Sound, "", "plain", "ear") {
 			return bad("invalid_audio_setting")
 		}
+		if err := checkOnlySupporters(c, m); err != nil {
+			return err
+		}
 		m.Ear.Kept()
 		m.Bitrate = model.Bitrate(m.Format, m.Bitrate)
 		for _, u := range []string{m.RelayURL, m.CustomURL} {

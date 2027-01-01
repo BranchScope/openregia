@@ -10,6 +10,7 @@ import type { Source } from '@/lib/radio'
 import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
 import type { Tried } from './audition'
+import type { Gives } from './supporter'
 
 export const say = (e: any): string => (e.status === 429 ? t('too_many_attempts_try_again') : e.message)
 
@@ -52,6 +53,7 @@ export interface Pub {
   djs: boolean
   synthetic?: boolean
   recommends: boolean
+  gives?: Gives | null
 }
 export interface Row {
   id: string

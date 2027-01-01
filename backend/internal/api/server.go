@@ -306,6 +306,7 @@ func New(app *core.App) *Server {
 	s.programRoutes()
 	s.gameRoutes()
 	s.goalRoutes()
+	s.supporterRoutes()
 	s.languageRoutes()
 	s.matchRoutes()
 	s.cameraRoutes()
@@ -342,7 +343,10 @@ func New(app *core.App) *Server {
 	s.mux.HandleFunc("GET /listen/{station}/{mount...}", listen)
 	s.mux.HandleFunc("GET /listen/{station}", listen)
 	s.mux.HandleFunc("GET /hls/{station}/{file}", func(w http.ResponseWriter, r *http.Request) {
-		app.ServeHLS(w, r, r.PathValue("station"), r.PathValue("file"))
+		app.ServeHLS(w, r, r.PathValue("station"), "", r.PathValue("file"))
+	})
+	s.mux.HandleFunc("GET /hls/{station}/{code}/{file}", func(w http.ResponseWriter, r *http.Request) {
+		app.ServeHLS(w, r, r.PathValue("station"), r.PathValue("code"), r.PathValue("file"))
 	})
 	return s
 }

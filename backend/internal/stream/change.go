@@ -167,12 +167,13 @@ type Guest struct {
 	From    int64     `json:"from"` // the moment of the broadcast they heard first, or where they are in the past
 	Bytes   int64     `json:"bytes"`
 	Mount   string    `json:"mount"`
+	Pass    string    `json:"pass,omitempty"`
 	Pieces  bool      `json:"pieces"` // they listen by pieces: there is no connection to hand over, only the memory of them
 }
 
 func (c *Client) guest() Guest {
 	w := c.who()
-	g := Guest{Tag: c.Tag, IP: c.IP, Agent: c.UserAgent, Started: c.Started, From: c.from.Load(), Mount: c.Mount, Bytes: w.Bytes.Load(), Pieces: c.Kind == "hls"}
+	g := Guest{Tag: c.Tag, Pass: c.Pass, IP: c.IP, Agent: c.UserAgent, Started: c.Started, From: c.from.Load(), Mount: c.Mount, Bytes: w.Bytes.Load(), Pieces: c.Kind == "hls"}
 	select {
 	case <-w.ready:
 		g.Record = w.RecordID
@@ -255,14 +256,14 @@ func (h *Hub) Remember(station uint, all []Guest, at time.Time) {
 	for _, g := range all {
 		c := h.back(station, "hls", g)
 		c.lastSeen.Store(at.UnixNano())
-		h.hls[hlsKey(station, g.IP, g.Agent)] = c
+		h.hls[hlsKey(station, g.IP, g.Agent, g.Pass)] = c
 	}
 	h.changes.Add(1)
 }
 
 func (h *Hub) back(station uint, kind string, g Guest) *Client {
 	c := h.newClient(station, g.Mount, kind, g.IP, g.Agent)
-	c.Started, c.Tag = g.Started, g.Tag
+	c.Started, c.Tag, c.Pass = g.Started, g.Tag, g.Pass
 	c.Bytes.Store(g.Bytes)
 	c.from.Store(g.From)
 	if g.Record > 0 {

@@ -21,6 +21,7 @@ type Listener struct {
 	StartedAt time.Time  `gorm:"index:idx_lst,priority:2" json:"started_at"`
 	EndedAt   *time.Time `gorm:"index" json:"ended_at"`
 	Bytes     int64      `json:"bytes"`
+	NoAds     bool       `gorm:"default:false" json:"no_ads"` // they hear music in the place of the ads
 	Seconds   float64    `gorm:"-" json:"seconds"`
 }
 

@@ -27,6 +27,8 @@ type Gift struct {
 	Text     string
 	Amount   int64 // cents
 	Currency string
+	Receipt  string // the number that who gave can read, when it is not Ref
+	Email    string // for who gets something back
 }
 
 // Services are the ones that are understood. "other" is any program that sends a name and an amount.
@@ -116,6 +118,8 @@ func kofi(secret string, body []byte) (*Gift, error) {
 		Message  string `json:"message"`
 		Amount   string `json:"amount"`
 		Currency string `json:"currency"`
+		Email    string `json:"email"`
+		Receipt  string `json:"kofi_transaction_id"`
 	}
 	if json.Unmarshal([]byte(f.Get("data")), &m) != nil || m.ID == "" {
 		return nil, ErrUnclear
@@ -123,7 +127,7 @@ func kofi(secret string, body []byte) (*Gift, error) {
 	if secret != "" && !same(secret, m.Token) {
 		return nil, ErrForged
 	}
-	g := &Gift{Ref: m.ID, Name: m.Name, Text: m.Message, Currency: m.Currency}
+	g := &Gift{Ref: m.ID, Name: m.Name, Text: m.Message, Currency: m.Currency, Email: m.Email, Receipt: m.Receipt}
 	if m.Public != nil && !*m.Public {
 		g.Name, g.Text = "", ""
 	}
@@ -164,7 +168,7 @@ func stripe(secret, signature string, body []byte, now time.Time) (*Gift, error)
 				Total    int64  `json:"amount_total"`
 				Currency string `json:"currency"`
 				Customer struct {
-					Name string `json:"name"`
+					Email string `json:"email"`
 				} `json:"customer_details"`
 				Fields []struct {
 					Key  string `json:"key"`
@@ -182,7 +186,7 @@ func stripe(secret, signature string, body []byte, now time.Time) (*Gift, error)
 	if m.Type != "checkout.session.completed" && m.Type != "checkout.session.async_payment_succeeded" || o.Paid != "paid" {
 		return nil, nil
 	}
-	g := &Gift{Ref: o.ID, Amount: o.Total, Currency: o.Currency} // the name on the card is not for everybody: only the one written in a field of its own
+	g := &Gift{Ref: o.ID, Amount: o.Total, Currency: o.Currency, Email: o.Customer.Email} // the name on the card is not for everybody: only the one written in a field of its own
 	if slices.Contains(round, strings.ToUpper(g.Currency)) {
 		g.Amount *= 100
 	}
@@ -212,6 +216,7 @@ func coffee(secret, signature string, body []byte) (*Gift, error) {
 			Name     string      `json:"supporter_name"`
 			Note     string      `json:"support_note"`
 			Hidden   any         `json:"note_hidden"`
+			Email    string      `json:"supporter_email"`
 		} `json:"data"`
 	}
 	if json.Unmarshal(body, &m) != nil || m.Type == "" {
@@ -220,7 +225,7 @@ func coffee(secret, signature string, body []byte) (*Gift, error) {
 	if !slices.Contains([]string{"donation.created", "extra_purchase.created", "membership.started", "recurring_donation.started"}, m.Type) {
 		return nil, nil
 	}
-	g := &Gift{Ref: m.Data.Ref, Name: m.Data.Name, Text: m.Data.Note, Currency: m.Data.Currency}
+	g := &Gift{Ref: m.Data.Ref, Name: m.Data.Name, Text: m.Data.Note, Currency: m.Data.Currency, Email: m.Data.Email}
 	if g.Ref == "" {
 		g.Ref = m.Type + " " + m.Data.ID.String()
 	}
@@ -263,7 +268,7 @@ func paypal(ctx context.Context, body []byte, web *http.Client) (*Gift, error) {
 		}
 		return nil, ErrForged
 	}
-	g := &Gift{Ref: f.Get("txn_id"), Name: f.Get("first_name"), Text: f.Get("memo"), Currency: f.Get("mc_currency")} // never the surname
+	g := &Gift{Ref: f.Get("txn_id"), Name: f.Get("first_name"), Text: f.Get("memo"), Currency: f.Get("mc_currency"), Email: f.Get("payer_email")} // never the surname
 	if g.Amount, err = Money(f.Get("mc_gross")); err != nil {
 		return nil, err
 	}
@@ -284,7 +289,7 @@ func other(kind string, body []byte) (*Gift, error) {
 		return nil, ErrUnclear
 	}
 	text := func(k string) string { s, _ := m[k].(string); return s }
-	g := &Gift{Ref: text("id"), Name: text("name"), Text: text("message"), Currency: text("currency")}
+	g := &Gift{Ref: text("id"), Name: text("name"), Text: text("message"), Currency: text("currency"), Email: text("email")}
 	var err error
 	if g.Amount, err = Money(m["amount"]); err != nil {
 		return nil, err

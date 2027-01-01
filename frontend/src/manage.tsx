@@ -55,6 +55,7 @@ const InboxPage = page(() => import('./pages/inbox'), 'InboxPage')
 const room = () => import('./pages/room')
 const RoomPage = page(room, 'RoomPage')
 const RoomAlone = page(room, 'RoomAlone')
+const SupportersPage = page(() => import('./pages/supporters'), 'SupportersPage')
 const GoalsPage = page(() => import('./pages/goals'), 'GoalsPage')
 const MatchesPage = page(() => import('./pages/matches'), 'MatchesPage')
 const LanguagesPage = page(() => import('./pages/languages'), 'LanguagesPage')
@@ -272,6 +273,7 @@ export function Manage() {
           <Route path="djs" element={<DjsPage />} />
           <Route path="inbox" element={<InboxPage />} />
           <Route path="room" element={<RoomPage />} />
+          <Route path="supporters" element={<SupportersPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="matches" element={<MatchesPage />} />
           <Route path="languages" element={<LanguagesPage />} />

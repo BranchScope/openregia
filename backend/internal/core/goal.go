@@ -151,7 +151,7 @@ func CheckGoal(g *model.Goal) error {
 func (a *App) AddGift(station uint, service string, in gifts.Gift, show *bool) (bool, error) {
 	e := a.Engine(station)
 	goal, _ := e.Goal()
-	g := model.Gift{StationID: station, Service: service, Ref: Clip(in.Ref, 200), Name: Clip(OneLine(in.Name), 40), Text: Clip(strings.TrimSpace(in.Text), 500), Amount: in.Amount, Currency: in.Currency, CreatedAt: time.Now()}
+	g := model.Gift{StationID: station, Service: service, Ref: Clip(in.Ref, 200), Receipt: Clip(in.Receipt, 200), Name: Clip(OneLine(in.Name), 40), Text: Clip(strings.TrimSpace(in.Text), 500), Amount: in.Amount, Currency: in.Currency, CreatedAt: time.Now()}
 	if g.Ref == "" {
 		g.Ref = Token(12)
 	}
@@ -168,6 +168,7 @@ func (a *App) AddGift(station uint, service string, in gifts.Gift, show *bool) (
 	if r.Error != nil || r.RowsAffected == 0 {
 		return false, r.Error
 	}
+	e.reward(&g, in.Email)
 	e.GoalChanged()
 	if g.Shown {
 		e.sayThanks(goal, &g)

@@ -46,6 +46,12 @@ func (e *Engine) Health() []Check {
 	for _, id := range with {
 		filled[id] = true
 	}
+	if p := e.SupportPlan(); p.IsEnabled && p.Places > 0 {
+		var who model.Supporter
+		if db.Where("station_id = ? AND crowd_at IS NOT NULL AND NOT is_off", st.ID).Order("crowd_at DESC").Limit(1).Find(&who); who.ID != 0 {
+			add("warning", i18n.Note("an_address_was_given_around"), i18n.Note("this_address_played_in_n_places", "n", who.Most), "supporters", i18n.Note("see_whose_it_is"))
+		}
+	}
 	remote, always := false, false
 	for _, p := range pls {
 		remote = remote || p.Source == model.SourceRemote

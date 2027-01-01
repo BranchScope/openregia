@@ -167,7 +167,7 @@ function Quality() {
               <td>
                 <span className="flex flex-wrap items-center gap-1.5">
                   {x === main ? <Tag tone="brand">{t('main_address')}</Tag> : <Tag>{t('its_own_address')}</Tag>}
-                  {!x.is_visible && <Tag>{t('hidden')}</Tag>}
+                  {x.only_supporters ? <Tag>{t('only_for_who_supports_the_station')}</Tag> : !x.is_visible && <Tag>{t('hidden')}</Tag>}
                   {x.relay_url && <Tag>{t('rebroadcast')}</Tag>}
                   {x.sound && <Tag>{x.sound === 'ear' ? t('its_own_sound') : t('untouched_sound')}</Tag>}
                 </span>
@@ -338,7 +338,7 @@ const Bitrate = ({ value, onChange, format = 'mp3', ...p }: { value: number; onC
 
 function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () => void; again: () => void; top: ReactNode }) {
   const s = useStation()
-  const f = useForm<Partial<Mount>>({ name: '', display_name: '', format: 'mp3', bitrate: 128, is_visible: true, is_default: false, relay_url: '', custom_url: '', max_listener_hours: 0, ...m })
+  const f = useForm<Partial<Mount>>({ name: '', display_name: '', format: 'mp3', bitrate: 128, is_visible: true, only_supporters: false, is_default: false, relay_url: '', custom_url: '', max_listener_hours: 0, ...m })
   const [intro, setIntro] = useState<File | null>(null)
   const [drop, setDrop] = useState(false)
   const canIntro = ['mp3', 'aac', 'aacplus'].includes(f.v.format!)
@@ -382,8 +382,9 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
           <Input required={!!m.id} placeholder={suggested} {...f.text('name')} />
         </Field>
       </div>
-      <Switch {...f.flag('is_visible')} label={t('show_it_on_the_public_page')} />
-      <Switch {...f.flag('is_default')} label={t('its_the_main_address')} help={t('the_one_that_starts_when_you')} />
+      {!f.v.only_supporters && <Switch {...f.flag('is_visible')} label={t('show_it_on_the_public_page')} />}
+      {!f.v.only_supporters && <Switch {...f.flag('is_default')} label={t('its_the_main_address')} help={t('the_one_that_starts_when_you')} />}
+      {!f.v.is_default && <Switch {...f.flag('only_supporters')} label={t('only_for_who_supports_the_station')} help={t('it_opens_only_with_their_code')} />}
       <div className="grid gap-2">
         <p className="text-sm font-semibold">{t('intro')}</p>
         <p className="text-note text-muted">{canIntro ? t('a_file_every_listener_hears') : t('only_mp3_and_aac_can_have_an_intro')}</p>

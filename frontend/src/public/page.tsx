@@ -21,6 +21,9 @@ import { NextVote } from './nextvote'
 import { Audition } from './audition'
 import { Events } from './events'
 import { Goal } from './goal'
+import { usePerk, usePerked } from './perk'
+import type { Perk } from './perk'
+import type { Gives } from './supporter'
 import { LiveMatch } from './match'
 import { LanguageChoice } from './languages'
 import { Quiz } from './quiz'
@@ -71,6 +74,7 @@ export const FILES = {
   sleeve: () => import('./looks/sleeve'),
 }
 const Room = later<{ short: string; src?: Source; low: boolean }>(() => import('./room'), 'Room')
+const Supporter = later<{ short: string; gives: Gives; perk: Perk | null }>(() => import('./supporter'), 'Supporter')
 type Player = { h: Hero; video?: ReactNode }
 /** If it does not arrive the station can still be heard, with the classic one. */
 const player = (load: () => Promise<any>) => later<Player>(() => load().catch(() => ({ default: Classic })))
@@ -103,6 +107,7 @@ export interface PageData {
   goal?: PublicGoal | null
   match?: PublicMatch | null
   thanks?: Thanks | null
+  perk?: Perk | null
   list: Source[]
   src?: Source
   pick: (id: string) => void
@@ -113,9 +118,11 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const q = usePub(short)
   const live = useLive(short, q.data?.nowplaying)
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
-  const [list, src, pick] = useSources(live?.np)
-  const seen = usePast(short, live ?? undefined)
-  return { error: q.data ? null : q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, match: live.match, thanks: live.thanks, list, src, pick, rec } : undefined }
+  const perk = usePerk(short, !!q.data?.gives)
+  const mine = usePerked(live?.np, perk)
+  const [list, src, pick] = useSources(mine)
+  const seen = usePast(short, live && mine ? { ...live, np: mine } : undefined)
+  return { error: q.data ? null : q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, match: live.match, thanks: live.thanks, perk, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */
@@ -328,6 +335,11 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                 {d.match && <LiveMatch m={d.match} skew={d.clock} />}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
+                {pub.gives && (
+                  <Suspense fallback={null}>
+                    <Supporter short={short} gives={pub.gives} perk={d.perk ?? null} />
+                  </Suspense>
+                )}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}
                 {!!pub.auditions?.length && <Audition short={short} list={pub.auditions} src={d.src} />}
                 {!!pub.events && !has('events') && ( // a theme made before there were events

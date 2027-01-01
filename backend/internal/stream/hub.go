@@ -61,6 +61,7 @@ type Client struct {
 	Started   time.Time
 	Bytes     atomic.Int64
 	Tag       string // chosen by the player, to ask where it is: see Heard
+	Pass      string // whose personal address they listen from. Empty: everybody's
 
 	from     atomic.Int64 // the moment of the broadcast its first second belongs to, in milliseconds
 	ch       chan *chunk
@@ -80,6 +81,19 @@ type group struct {
 	first *Client
 	n     int
 }
+
+// Ear tells apart who can hear a version of their own: see Local. With a pass it comes first, then a space.
+func Ear(pass, ip string) string {
+	if pass == "" {
+		return ip
+	}
+	return pass + " " + ip
+}
+
+func (c *Client) ear() string { return Ear(c.Pass, c.IP) }
+
+// Hears is the version somebody hears. Below zero: that of everybody.
+func (c *Client) Hears(x *Local) int { return x.Version(c.ear()) }
 
 // who is the listener a connection belongs to.
 func (c *Client) who() *Client {
@@ -665,7 +679,7 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 		}
 		c := c
 		if local != nil {
-			if v := local.Version(cl.IP); v >= 0 {
+			if v := local.Version(cl.ear()); v >= 0 {
 				if own[v] == nil {
 					if own == nil {
 						own = map[int]*chunk{}
@@ -813,6 +827,7 @@ type Meta struct {
 	// going and protect it from network gaps, but they are also the delay with which everything else is heard.
 	Burst float64
 	Tag   string
+	Pass  string // of who has an address of their own
 	// From is the moment of the broadcast to start from. Zero is live.
 	From time.Time
 	// Part, when there is one, is all they receive: from a moment to another, zero until it comes. No beginning: it is over.
@@ -939,7 +954,7 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 	out := &icyWriter{w: w, icy: icy, said: carry.Titles{Left: metaInt}, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.Tag, c.pretend = meta.Tag, meta.Pretend || meta.Unseen
+	c.Tag, c.Pass, c.pretend = meta.Tag, meta.Pass, meta.Pretend || meta.Unseen
 	key, first := "", false
 	if !c.pretend {
 		key, first = h.join(c)
@@ -1237,11 +1252,13 @@ func (o *icyWriter) Write(b []byte) (int, error) {
 
 const hlsPerIP = 60 // listeners behind the same address: a school, an office
 
-func hlsKey(station uint, ip, ua string) string { return fmt.Sprintf("%d|%s", station, Hash(ip, ua)) }
+func hlsKey(station uint, ip, ua, pass string) string {
+	return fmt.Sprintf("%d|%s%s", station, Hash(ip, ua), pass)
+}
 
 // TouchHLS records the activity of HLS listeners, where there is no permanent connection.
-func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
-	k := hlsKey(station, ip, ua)
+func (h *Hub) TouchHLS(station uint, name, ip, ua, pass string, bytes int64) error {
+	k := hlsKey(station, ip, ua, pass)
 	h.mu.RLock()
 	c := h.hls[k]
 	if at, err := netip.ParseAddr(ip); c == nil && err == nil && !at.Unmap().IsPrivate() && !at.Unmap().IsLoopback() { // whoever changes the name of the player at every request would look like a crowd
@@ -1263,6 +1280,7 @@ func (h *Hub) TouchHLS(station uint, name, ip, ua string, bytes int64) error {
 			}
 		}
 		c = h.newClient(station, name, "hls", ip, ua)
+		c.Pass = pass
 		c.lastSeen.Store(time.Now().UnixNano())
 		h.mu.Lock()
 		if old := h.hls[k]; old != nil {
