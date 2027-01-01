@@ -362,6 +362,7 @@ interface Toast {
   text: string
   kind: 'ok' | 'error'
   change?: string // it can go back
+  of?: string // what was changed
 }
 let toasts: Toast[] = []
 let seq = 0
@@ -375,7 +376,7 @@ export function toast(text: string, kind: Toast['kind'] = 'ok') {
   const id = ++seq
   const change = kind === 'ok' && Date.now() - changed.at < 2500 ? changed.id : ''
   changed.at = 0
-  toasts = [...toasts.slice(-3), { id, text, kind, change }]
+  toasts = [...toasts.slice(-3), { id, text, kind, change, of: changed.of }]
   emit()
   leaves(toasts.at(-1)!)
 }
@@ -443,7 +444,10 @@ export function Overlays() {
       <div ref={host} popover="manual" role="status" aria-live="polite" className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] gap-2 bg-transparent p-1 open:grid [&:popover-open]:grid">
         {list.map((toast) => (
           <div key={toast.id} onPointerEnter={() => stays(toast)} onPointerLeave={() => leaves(toast)} onFocus={() => stays(toast)} onBlur={() => leaves(toast)} className={cx('flex items-start gap-2 rounded-ctl py-1.5 pr-1.5 pl-4 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
-            <span className="min-w-0 flex-1 py-1.5">{toast.text}</span>
+            <span className="min-w-0 flex-1 py-1.5">
+              {toast.text}
+              {toast.of && !toast.text.includes(toast.of) && toast.change && list.filter((x) => x.change).length > 1 && <span className="block truncate text-note font-normal opacity-80">{toast.of}</span>}
+            </span>
             {toast.change && (
               <button
                 type="button"
@@ -793,7 +797,7 @@ export function Sideways({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const e = ref.current!
-    const o = new ResizeObserver(() => (e.scrollWidth > e.clientWidth + 1 ? e.setAttribute('tabindex', '0') : e.removeAttribute('tabindex')))
+    const o = new ResizeObserver(() => (e.scrollWidth > e.clientWidth ? e.setAttribute('tabindex', '0') : e.removeAttribute('tabindex')))
     o.observe(e)
     o.observe(e.firstElementChild!)
     return () => o.disconnect()

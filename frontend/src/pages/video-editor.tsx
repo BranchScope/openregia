@@ -5,7 +5,7 @@ import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'reac
 import { useNavigate, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
-import { useStay } from '@/lib/awake'
+import { useLeave } from '@/lib/leave'
 import { useStation } from '@/lib/station'
 import type { Piece, Station, VideoInfo } from '@/lib/types'
 import { inkOn, isColor, mix, redOn } from '@/public/color'
@@ -222,7 +222,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const leave = async () => {
     if (!dirty || (await confirm({ title: t('leave_without_saving'), body: t('the_changes_to_the_video_will_be_lost'), action: t('leave'), danger: true }))) void nav(s.link('integrations/live'))
   }
-  useStay(dirty)
+  useLeave(dirty)
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return
@@ -280,7 +280,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-bg">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface px-3 py-2">
         <IconButton label={t('back_to_live_video')} onClick={() => void leave()}>
           <ArrowLeft className="size-5" />
         </IconButton>
@@ -296,7 +296,7 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
         <Button variant="primary" busy={busy === 'save'} disabled={!dirty} onClick={() => void save()}>
           {t('save')}
         </Button>
-      </header>
+      </div>
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <main className="flex min-h-0 flex-1 flex-col gap-3 p-3 sm:p-5">
           <div className="flex flex-wrap justify-center gap-2">

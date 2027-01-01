@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,6 +32,7 @@ type Ctx struct {
 	lang    string
 	code    int          // the status of the answer, when it is not the usual one
 	change  *core.Change // what they are doing, when it can be put back
+	about   string       // and the name of what they did it to
 }
 
 type Handler func(c *Ctx) error
@@ -146,6 +148,7 @@ func (c *Ctx) Audit(op, class string, id any, target string, changes map[string]
 	if c.Station != nil {
 		st = c.Station.ID
 	}
+	c.about = target
 	c.App.Audit(c.User, op, class, fmt.Sprint(id), target, st, changes)
 }
 
@@ -153,6 +156,7 @@ func (c *Ctx) Audit(op, class string, id any, target string, changes map[string]
 func (c *Ctx) mark() {
 	if c.change != nil && c.W.Header().Get("X-Change") == "" && c.App.Kept(c.change) {
 		c.W.Header().Set("X-Change", strconv.FormatInt(c.change.ID, 10))
+		c.W.Header().Set("X-Change-Of", url.PathEscape(clip(c.about, 60)))
 	}
 }
 

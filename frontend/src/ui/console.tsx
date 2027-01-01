@@ -160,7 +160,7 @@ export function Console({ url, creds, library, room, after, short, phone }: { ur
       <div className="grid gap-5 xl:grid-cols-[1fr_1fr_18rem]">
         <Deck k="a" name={t('deck_a')} mixer={table} m={m} library={library} now={now} near={!far} />
         <Deck k="b" name={t('deck_b')} mixer={table} m={m} library={library} now={now} near={!far} />
-        <Panel title={t('microphone')}>
+        <Panel title={t('microphone')} className="max-md:order-first">
           <div className="grid gap-4">
             <button type="button" aria-pressed={!!own?.micOn} onClick={() => void mic(!own?.micOn)} className={cx('flex min-h-16 items-center justify-center gap-3 rounded-panel text-base font-bold transition', own?.micOn ? 'bg-[#c9281e] text-white' : 'bg-sunken hover:bg-line')}>
               {own?.micOn ? <Mic className="size-5" /> : <MicOff className="size-5" />}

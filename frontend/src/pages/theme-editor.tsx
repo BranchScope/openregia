@@ -6,7 +6,7 @@ import { useNavigate, useParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { fetchAhead } from '@/lib/ahead'
 import { api, here } from '@/lib/api'
-import { useStay } from '@/lib/awake'
+import { useLeave } from '@/lib/leave'
 import { useScale } from '@/lib/size'
 import { useStation } from '@/lib/station'
 import { Shade, useDark } from '@/lib/theme'
@@ -182,7 +182,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
     if (!dirty || (fresh && !h.past.length) || (await confirm({ title: t('leave_without_saving'), body: t('the_changes_to_the_theme_will_be_lost'), action: t('leave'), danger: true }))) void nav(s.link('public-page'))
   }
 
-  useStay(dirty && h.past.length > 0)
+  useLeave(dirty && h.past.length > 0)
   useEffect(() => {
     const f = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return
@@ -300,7 +300,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
 
   return (
     <div className={cx('flex h-dvh flex-col overflow-hidden bg-bg', drag && 'cursor-grabbing select-none')}>
-      <header className="flex items-center gap-1.5 border-b border-line bg-surface px-2 py-2 sm:gap-2 sm:px-3">
+      <div className="flex items-center gap-1.5 border-b border-line bg-surface px-2 py-2 sm:gap-2 sm:px-3">
         <IconButton label={t('back_to_the_public_page')} onClick={() => void leave()}>
           <ArrowLeft className="size-5" />
         </IconButton>
@@ -349,7 +349,7 @@ function Editor({ st, d, first, fresh }: { st: Station; d: PageData; first: Them
         <Button variant="primary" busy={busy === 'save'} disabled={!dirty} onClick={() => void save(false)}>
           {t('save')}
         </Button>
-      </header>
+      </div>
       <div className={cx('flex min-h-0 flex-1', narrow && 'flex-col')}>
         {!narrow && (
           <aside className="relative flex w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r border-line bg-surface p-4">

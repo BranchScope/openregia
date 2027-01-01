@@ -27,6 +27,7 @@ export function DayButtons({ days, onChange }: { days: number[]; onChange: (d: n
             type="button"
             aria-pressed={on}
             title={d}
+            aria-label={d}
             onClick={() => {
               const cur = days.length ? days : [1, 2, 3, 4, 5, 6, 7]
               const next = cur.includes(k + 1) ? cur.filter((x) => x !== k + 1) : [...cur, k + 1].sort()

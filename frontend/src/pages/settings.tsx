@@ -2,14 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
 import { LANGUAGES, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { Activity } from './activity'
-import { useStay } from '@/lib/awake'
+import { useLeave } from '@/lib/leave'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
-import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, confirm, copy, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
@@ -18,21 +17,7 @@ import { ThemePicker } from './themes'
 /** Bar that only appears when there are changes to save. */
 export function SaveBar({ dirty, onSave, onReset, note }: { dirty: boolean; onSave: () => Promise<unknown>; onReset: () => void; note?: ReactNode }) {
   const { run, busy } = useAction()
-  const nav = useNavigate()
-  useStay(dirty)
-  useEffect(() => {
-    if (!dirty) return
-    // Before the router sees it: a link of the menu would take away what was written.
-    const ask = async (e: MouseEvent) => {
-      const a = (e.target as Element).closest('a')
-      if (!a?.href || a.target || a.download || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.pathname === location.pathname) return
-      e.preventDefault()
-      e.stopPropagation()
-      if (await confirm({ title: t('leave_without_saving'), action: t('leave'), danger: true })) void nav(a.pathname + a.search + a.hash)
-    }
-    document.addEventListener('click', ask, true)
-    return () => document.removeEventListener('click', ask, true)
-  }, [dirty]) // eslint-disable-line
+  useLeave(dirty)
   if (!dirty) return null
   return (
     <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-panel bg-rail px-5 py-3 text-rail-ink shadow-2xl">
