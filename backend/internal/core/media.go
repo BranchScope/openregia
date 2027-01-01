@@ -72,6 +72,29 @@ func (s *syncState) unlock(id uint) { s.mu.Lock(); delete(s.busy, id); s.mu.Unlo
 
 var syncing syncState
 
+// moves counts what changes place in a storage. While something moves, for a moment the file is already in the new place and
+// the library still says the old one: a scan that looked just then would take the tracks away, with their playlists.
+type moves struct {
+	sync.Mutex
+	n int
+}
+
+var inMotion sync.Map // by storage
+
+func movesIn(storage uint) *moves {
+	m, _ := inMotion.LoadOrStore(storage, &moves{})
+	return m.(*moves)
+}
+
+// still tells how many there have been, when nothing is moving right now.
+func (m *moves) still() (n int, ok bool) {
+	if ok = m.TryLock(); ok {
+		n = m.n
+		m.Unlock()
+	}
+	return n, ok
+}
+
 // undated is the date of a file that we moved: on S3 it gets a new one, which does not mean that it has changed.
 const undated = -1
 
@@ -98,6 +121,11 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 	if err != nil {
 		return nil, err
 	}
+	mv := movesIn(id)
+	before, still := mv.still()
+	if !still {
+		return nil, errBusy
+	}
 	files := map[string]storage.Info{}
 	var used int64
 	err = d.Walk(a.ctx, func(i storage.Info) error {
@@ -117,6 +145,9 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 
 	var known []model.Media
 	a.DB.Select("id", "path", "mtime", "size", "unique_id").Where("storage_id = ?", id).Find(&known)
+	if n, still := mv.still(); !still || n != before { // what was read is half old and half new: the next round will tell
+		return nil, errBusy
+	}
 	var bad []model.UnprocessableMedia
 	a.DB.Where("storage_id = ?", id).Find(&bad)
 	badAt := map[string]int64{}
@@ -205,17 +236,17 @@ func (a *App) syncStorage(id uint, complete bool) (*SyncResult, error) {
 		}()
 	}
 	wg.Wait()
-	var removed []uint
-	for part := range slices.Chunk(slices.Collect(maps.Keys(gone)), 1000) {
+	for part := range slices.Chunk(slices.Collect(maps.Keys(gone)), 100) { // a few at a time: whoever wants to move something waits
+		mv.Lock()
 		var now []model.Media // meanwhile the file may have been moved from the management area: check again
 		a.DB.Select("id", "path").Where("id IN ?", part).Find(&now)
 		ids, ok := lost(d, now)
-		if removed = append(removed, ids...); !ok {
+		a.removeMedia(ids)
+		mv.Unlock()
+		if res.Removed += len(ids); !ok {
 			break
 		}
 	}
-	a.removeMedia(removed)
-	res.Removed = len(removed)
 	if res.Added+res.Updated+res.Moved+res.Removed > 0 {
 		a.storageChanged(id)
 	}
@@ -398,10 +429,11 @@ func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 			ids[i], paths[m.ID] = m.ID, m.Path
 		}
 		var links []model.PlaylistMedia
-		a.DB.Where("media_id IN ? AND from_folder", ids).Find(&links)
+		a.DB.Select("id", "playlist_id", "media_id", "from_folder").Where("media_id IN ?", ids).Find(&links)
 		var wrong []uint
+		in := make(map[[2]uint]bool, len(links)) // already there: with the music of all the stations it is almost everything
 		for _, l := range links {
-			if !slices.ContainsFunc(fs, func(f model.PlaylistFolder) bool {
+			if in[[2]uint{l.PlaylistID, l.MediaID}] = true; l.FromFolder && !slices.ContainsFunc(fs, func(f model.PlaylistFolder) bool {
 				return f.PlaylistID == l.PlaylistID && belongs(paths[l.MediaID], f.Path)
 			}) {
 				wrong = append(wrong, l.ID)
@@ -411,13 +443,13 @@ func (a *App) relinkFolders(storageID uint, tracks []model.Media) {
 			a.DB.Where("id IN ?", wrong).Delete(&model.PlaylistMedia{})
 		}
 		for _, f := range fs {
-			var in []uint
+			var add []uint
 			for _, m := range part {
-				if belongs(m.Path, f.Path) {
-					in = append(in, m.ID)
+				if belongs(m.Path, f.Path) && !in[[2]uint{f.PlaylistID, m.ID}] {
+					add = append(add, m.ID)
 				}
 			}
-			a.AddToPlaylist(f.PlaylistID, in, true)
+			a.AddToPlaylist(f.PlaylistID, add, true)
 		}
 	}
 	a.dropJingles(fs)

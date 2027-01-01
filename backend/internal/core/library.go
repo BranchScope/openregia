@@ -2,6 +2,7 @@ package core
 
 import (
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,6 +37,10 @@ func (a *App) MovePath(storageID uint, from, to string) error {
 	if _, err := d.Stat(to); err == nil && !strings.EqualFold(from, to) {
 		return i18n.Err("an_item_called_name_already_exists", "name", path.Base(to))
 	}
+	mv := movesIn(storageID)
+	mv.Lock()
+	defer mv.Unlock()
+	mv.n++
 	if err := d.Rename(from, to); err != nil {
 		return err
 	}
@@ -76,16 +81,26 @@ func (a *App) DeletePath(storageID uint, p string) error {
 	if err := a.Discard(storageID, d, p); err != nil {
 		return err
 	}
-	var ids []uint
-	a.DB.Model(&model.Media{}).Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, p, p+"/").Pluck("id", &ids)
-	var freed int64
-	a.DB.Model(&model.Media{}).Where("id IN ?", ids).Select("coalesce(sum(size),0)").Scan(&freed)
+	var gone []model.Media
+	a.DB.Select("id", "size").Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, p, p+"/").Find(&gone)
+	ids, freed := make([]uint, len(gone)), int64(0)
+	for i, m := range gone {
+		ids[i], freed = m.ID, freed+m.Size
+	}
 	a.removeMedia(ids)
 	a.DB.Where("storage_id = ? AND (path = ? OR starts_with(path, ?))", storageID, p, p+"/").Delete(&model.UnprocessableMedia{})
 	a.DB.Exec(`DELETE FROM playlist_folders f USING playlists p, stations s WHERE p.id = f.playlist_id AND s.id = p.station_id AND s.media_storage_id = ? AND (f.path = ? OR starts_with(f.path, ?))`, storageID, p, p+"/")
 	a.DB.Exec(`UPDATE storage_locations SET used_bytes = GREATEST(used_bytes - ?, 0) WHERE id = ?`, freed, storageID)
 	a.storageChanged(storageID)
 	return nil
+}
+
+// Each runs a change on a long list of rows, some at a time: the database takes at most 65,535 values at once.
+func Each(ids []uint, change func(part []uint) *gorm.DB) (n int64) {
+	for part := range slices.Chunk(ids, 10_000) {
+		n += change(part).RowsAffected
+	}
+	return n
 }
 
 // FreeName returns a name not used yet: "track.mp3" → "track (2).mp3".
