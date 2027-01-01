@@ -25,6 +25,7 @@ type Station struct {
 	EnableOnDemandDownload bool `json:"enable_on_demand_download"`
 	BackMinutes            int  `json:"back_minutes"` // how far back people can go while listening. 0: they cannot
 	EnableHLS              bool `json:"enable_hls"`
+	EnableTogether         bool `json:"enable_together"` // several devices can play the same instant
 	EnableVotes            bool `json:"enable_votes"`
 	EnableHearts           bool `json:"enable_hearts"` // listeners keep the tracks they like in a list of their own
 	Dedications            bool `json:"dedications"`   // the words of those who request a track, once approved, are for everybody

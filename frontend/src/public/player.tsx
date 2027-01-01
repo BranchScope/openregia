@@ -1,4 +1,4 @@
-import { Cast, ChevronDown, Moon, MonitorPlay, Pause, Play, Square, ThumbsDown, ThumbsUp, Volume2, X } from 'lucide-react'
+import { Cast, ChevronDown, Moon, MonitorPlay, Pause, Play, Square, ThumbsDown, ThumbsUp, Users, Volume2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
@@ -35,6 +35,8 @@ export interface Hero {
   pick: (id: string) => void
   votes: boolean
   hearts: boolean
+  /** Several devices can play the same instant. */
+  together?: boolean
   main?: { name: string; short_name: string } | null
   watching: boolean
   watch: () => void
@@ -272,12 +274,21 @@ export const Next = ({ h, className }: { h: Hero; className?: string }) =>
     </span>
   ) : null
 
+/** The link to the page where several devices play the same instant, for the stations that want it. */
+export const WithOthers = ({ h, className }: { h: Hero; className?: string }) =>
+  h.together ? (
+    <Link to={`/${h.short}/together`} className={cx('inline-flex min-h-9 items-center gap-2 font-semibold underline-offset-4 hover:underline', className)}>
+      <Users className="size-4" aria-hidden /> {t('listen_together')}
+    </Link>
+  ) : null
+
 export const Extras = ({ h, className, select = 'min-h-9 max-w-full rounded-ctl border border-line bg-surface pl-2 font-semibold text-ink' }: { h: Hero; className?: string; select?: string }) => (
   <div className={cx('flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-sm', className)}>
     <Quality h={h} select={select} />
     <SendTo />
     <Sleep select={select} />
     <Alarm short={h.short} name={h.name} />
+    <WithOthers h={h} />
     <GoBack h={h} />
     <Next h={h} />
   </div>

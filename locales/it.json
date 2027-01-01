@@ -1960,7 +1960,26 @@
     "delete_my_tracks": "Cancella i miei brani",
     "delete_all_these_tracks": "Cancellare tutti questi brani?",
     "they_disappear_from_every_device": "Spariscono da tutti i dispositivi con questa lista e dal conto della radio. Non possono tornare.",
-    "your_list_is_deleted": "La tua lista è cancellata"
+    "your_list_is_deleted": "La tua lista è cancellata",
+    "listen_together": "Ascoltate insieme",
+    "every_device_that_opens_this_link": "Ogni dispositivo che apre questo link suona lo stesso istante: telefono, computer e TV della stessa casa senza eco, oppure amici lontani.",
+    "press_play_on_every_device": "Premi play su ogni dispositivo.",
+    "getting_in_step_with_the_others": "Mi metto al passo con gli altri…",
+    "n_devices_play_together": {
+      "one": "{n} dispositivo suona",
+      "other": "{n} dispositivi suonano lo stesso istante"
+    },
+    "this_is_the_only_device_for_now": "Suona. Per ora è l'unico dispositivo.",
+    "the_network_is_slow_here": "Qui la rete è lenta: riprende da solo.",
+    "add_a_device_or_a_friend": "Aggiungi un dispositivo o un amico",
+    "point_the_camera_of_the_other_device": "Inquadra qui con l'altro dispositivo, oppure manda il link.",
+    "do_you_have_a_code": "Hai un codice?",
+    "join": "Unisciti",
+    "do_you_still_hear_an_echo": "Senti ancora un'eco?",
+    "later_by_10_ms": "Suona 10 ms dopo",
+    "earlier_by_10_ms": "Suona 10 ms prima",
+    "wireless_speakers_play_later": "Casse senza filo, TV e soundbar spesso suonano un po' più tardi di quanto dicono. Sposta questo dispositivo finché l'eco sparisce: resta memorizzato qui.",
+    "keep_this_page_open_on_iphone": "Su iPhone e iPad tieni aperta questa pagina: quando lo schermo si spegne o cambi app, l'audio può fermarsi."
   },
   "queue": {
     "the_next_tracks_chosen": "I prossimi brani, scelti dalle tue playlist. Trascinali per cambiare l'ordine, toglili o aggiungine uno.",
@@ -2102,7 +2121,9 @@
     "play_button_next_to_the_tracks": "Tasto play accanto ai brani",
     "on_the_recent_tracks_and_in": "Sugli ultimi brani trasmessi e in un elenco dove cercare, per le playlist che lo permettono. Se è spento gli ultimi brani si vedono lo stesso, solo senza il tasto.",
     "download_button_too": "Anche il tasto per scaricarli",
-    "a_heart_keeps_a_track_to_find_it": "Un cuore accanto al brano in onda e agli ultimi brani. Chi ascolta ritrova la sua lista in I miei brani, senza iscriversi, e tu vedi i cuori in Statistiche"
+    "a_heart_keeps_a_track_to_find_it": "Un cuore accanto al brano in onda e agli ultimi brani. Chi ascolta ritrova la sua lista in I miei brani, senza iscriversi, e tu vedi i cuori in Statistiche",
+    "several_devices_play_the_same_instant": "Un pulsante nella pagina pubblica: chi apre lo stesso link, o inquadra il codice, sente lo stesso istante su ogni dispositivo, circa sette secondi dopo il momento in diretta.",
+    "listening_together_needs_the_automatic_quality": "Il pulsante compare quando la qualità automatica è accesa, in"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Spariscono playlist, palinsesto, DJ, storico e statistiche. Finché è nel cestino puoi riprenderla con Annulla, ma senza storico e statistiche.",
@@ -4075,7 +4096,10 @@
     "choose_how_to_record_what_goes_on_air": "Scegli come registrare tutto quello che va in onda",
     "where_a_moment_is_in_the_recordings": "Dove si trova un momento nelle registrazioni di quello che è andato in onda",
     "take_away_a_piece_of_what_went_on_air": "Scarica un pezzo di quello che è andato in onda",
-    "listen_to_an_hour_of_what_went_on_air": "Ascolta un'ora di quello che è andato in onda"
+    "listen_to_an_hour_of_what_went_on_air": "Ascolta un'ora di quello che è andato in onda",
+    "a_device_that_listens_together": "Un dispositivo che ascolta insieme ad altri: quando deve suonare ognuno",
+    "the_clock_of_the_server": "L'orologio del server, in millisecondi",
+    "the_link_to_listen_together": "Il link di una stanza per ascoltare insieme, con il suo codice QR"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

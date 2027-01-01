@@ -48,6 +48,7 @@ type hlsPiece struct {
 	number int64
 	data   []byte
 	began  time.Time // when its first sample was on air
+	pos    int64     // the place of that sample in the broadcast
 	bits   [][]byte
 
 	local  *Local // part of it is not the same for everybody
@@ -155,7 +156,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
 		err := h.Lazy.pour(ctx, q.Kbps, next, func(b []byte, samples int, p place) bool {
 			next = p.pos + int64(samples)
 			if count == 0 {
-				piece = &hlsPiece{number: number, began: p.at.Add(-time.Duration(samples) * time.Second / masterRate)}
+				piece = &hlsPiece{number: number, began: p.at.Add(-time.Duration(samples) * time.Second / masterRate), pos: p.pos}
 				if !h.Low {
 					piece.data = append(make([]byte, 0, int(float64(q.Kbps*125)*h.Seconds*1.1)+256), id3(number*long, p.title)...)
 				}
@@ -533,6 +534,50 @@ func (h *HLS) write(quality string) []byte { // with mu held
 		fmt.Fprintf(&b, "#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"%s_%d.%d.m4s\"\n", quality, n, k)
 	}
 	return []byte(b.String())
+}
+
+// Long is how many samples there are in a piece.
+func (h *HLS) Long() int64 { return h.frames() * 1024 }
+
+// Began says when the first sample of the broadcast was on air, in milliseconds. The sound reaches us late at times and never
+// early, so the earliest answer among what is set aside is the right one.
+func (h *HLS) Began() (ms float64, ok bool) {
+	m := h.Lazy.Master()
+	if m == nil || !m.Online() {
+		return 0, false
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, c := range m.ring {
+		if at := float64(c.at.UnixMicro())/1000 - float64(c.till)*1000/masterRate; c.till > 0 && (!ok || at < ms) {
+			ms, ok = at, true
+		}
+	}
+	return ms, ok
+}
+
+// Places are the samples where the pieces begin, for those that are not where their number says.
+func (h *HLS) Places() map[string]map[int64]int64 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := map[string]map[int64]int64{}
+	note := func(q string, p *hlsPiece) {
+		if p != nil && p.pos != 0 && p.pos != p.number*h.Long() {
+			if out[q] == nil {
+				out[q] = map[int64]int64{}
+			}
+			out[q][p.number] = p.pos
+		}
+	}
+	for q, l := range h.pieces {
+		for _, p := range l {
+			note(q, p)
+		}
+	}
+	for q, p := range h.open {
+		note(q, p)
+	}
+	return out
 }
 
 // Kbps measures the pieces of a quality. asleep: nobody asks for them.

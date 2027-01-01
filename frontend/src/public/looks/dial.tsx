@@ -7,7 +7,7 @@ import { DayPicker, useDays } from '../blocks'
 import { lch, toLch } from '../color'
 import { onAir } from '../data'
 import { Alarm } from '../alarm'
-import { Jumps, Masthead, Next, PlayIcon, PlayerState, Progress, Quality, SendTo, Sleep, Volume, Vote, Watch, artOf, qualities, titleOf, usePlay } from '../player'
+import { Jumps, Masthead, Next, PlayIcon, PlayerState, Progress, Quality, SendTo, Sleep, Volume, Vote, Watch, artOf, qualities, titleOf, usePlay, WithOthers } from '../player'
 import { GoBack } from '../past'
 import type { Hero } from '../player'
 import { inside } from '../themes'
@@ -78,6 +78,7 @@ export default function Dial({ h, video }: { h: Hero; video?: ReactNode }) {
             <SendTo />
             <Sleep select="ctl w-auto min-h-10" />
             <Alarm short={h.short} name={h.name} />
+            <WithOthers h={h} />
             <GoBack h={h} />
             <PlayerState />
           </div>

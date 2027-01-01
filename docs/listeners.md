@@ -8,6 +8,7 @@ Besides listening, voting and asking for a track, whoever opens your public page
 |---|---|---|
 | [Song requests](#song-requests) | Settings | Off |
 | [Going back](#going-back) | Settings | Off |
+| [Listen together](#listen-together) | Settings | Off |
 | [What song was that?](#what-song-was-that) | Settings | On |
 | [My tracks](#my-tracks) | Settings | Off |
 | [The listeners' room](#the-listeners-room) | Live shows > Listeners' room | Off |
@@ -34,6 +35,20 @@ Somebody comes in halfway through an interview, or wants to hear a track again. 
 You choose how far back, up to one hour. The sound stays on your server only for that long, then it is overwritten: half an hour takes about 45 MB. Who listens to the past counts as a listener, like everybody else.
 
 It is off to begin with, for a reason: the usual music licenses for a web radio are for listening live, and going back may not be covered. Ask your collecting society before you turn it on. A station that only talks has no such problem.
+
+## Listen together
+
+_From version 1.14.0._ The phone in the kitchen, the computer and the TV play the same instant, without an echo. Or two friends far apart hear the same note at the same moment while they talk on the phone.
+
+Turn it on in **Settings > What listeners can do > Listen together**. It needs the automatic quality, in **Audio**, which is on to begin with. A **Listen together** button appears on the public page. Who presses it finds a play button, a QR code, a link and a code of six signs: every device that opens the same link, or types the same code, plays together. Nobody has to sign in.
+
+- It is heard about seven seconds after the live moment, a little more if one of the devices has a slow network: everybody waits for the slowest, up to twenty seconds.
+- Measured with two Chromium and one Firefox on three different lines (good; 1% of the packets lost; 2% lost, 90 ms and 1.5 Mbit/s): the two Chromium were within 4 ms, Firefox within 20 ms. Under 30 ms nobody hears an echo.
+- Wireless speakers, TVs and sound bars often play later than they say, even a fifth of a second, and no page can know it. **Do you still hear an echo?** moves that device by 10 ms at a time, and remembers it.
+- On a mobile network the way up can be slower than the way down: two devices on different networks can then be some tens of ms apart.
+- On iPhone and iPad the page has to stay open and the screen on: the page asks the phone to keep it on. When the screen turns off, or another app comes forward, the sound may stop. We have not tried it on a real iPhone. The normal play button goes on with the screen off, as always.
+- It does not go to a speaker through Chromecast or AirPlay from the page: those play when they want.
+- Up to 100 devices for each link. Each one counts as a listener, as with the automatic quality.
 
 ## What song was that?
 

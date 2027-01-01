@@ -269,6 +269,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     pick: d.pick,
     votes: pub.votes && !r.past,
     hearts: pub.hearts,
+    together: pub.together,
     main: rec?.main,
     watching: watch,
     watch: () => {

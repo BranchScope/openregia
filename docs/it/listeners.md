@@ -8,6 +8,7 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 |---|---|---|
 | [Richieste dei brani](#richieste-dei-brani) | Impostazioni | Spento |
 | [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |
+| [Ascoltate insieme](#ascoltate-insieme) | Impostazioni | Spento |
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
 | [I miei brani](#i-miei-brani) | Impostazioni | Spento |
 | [La stanza degli ascoltatori](#la-stanza-degli-ascoltatori) | Dirette > Stanza degli ascoltatori | Spento |
@@ -34,6 +35,20 @@ Qualcuno arriva a metà di un'intervista, o vuole risentire un brano. Con **Torn
 Scegli tu di quanto si può tornare indietro, fino a un'ora. Il suono resta sul tuo server solo per quel tempo, poi viene sovrascritto: mezz'ora occupa circa 45 MB. Chi ascolta il passato conta come ascoltatore, come tutti gli altri.
 
 All'inizio è spento, e per un motivo: le solite licenze musicali di una web radio valgono per l'ascolto in diretta, e tornare indietro potrebbe non essere compreso. Chiedi alla tua società di gestione prima di accenderlo. Una radio dove si parla soltanto non ha questo problema.
+
+## Ascoltate insieme
+
+_Dalla versione 1.14.0._ Il telefono in cucina, il computer e la TV suonano lo stesso istante, senza eco. Oppure due amici lontani sentono la stessa nota nello stesso momento mentre parlano al telefono.
+
+Si accende in **Impostazioni > Cosa possono fare gli ascoltatori > Ascoltate insieme**. Serve la qualità automatica, in **Audio**, che all'inizio è accesa. Nella pagina pubblica compare il pulsante **Ascoltate insieme**. Chi lo preme trova un pulsante play, un codice QR, un link e un codice di sei segni: tutti i dispositivi che aprono lo stesso link, o scrivono lo stesso codice, suonano insieme. Nessuno deve registrarsi.
+
+- Si sente circa sette secondi dopo il momento in diretta, un po' di più se uno dei dispositivi ha la rete lenta: tutti aspettano il più lento, fino a venti secondi.
+- Misurato con due Chromium e un Firefox su tre linee diverse (buona; 1% dei pacchetti persi; 2% persi, 90 ms e 1,5 Mbit/s): i due Chromium erano entro 4 ms, Firefox entro 20 ms. Sotto i 30 ms nessuno sente l'eco.
+- Casse senza filo, TV e soundbar spesso suonano più tardi di quanto dicono, anche di un quinto di secondo, e nessuna pagina può saperlo. **Senti ancora un'eco?** sposta quel dispositivo di 10 ms alla volta, e se lo ricorda.
+- Su una rete mobile l'andata può essere più lenta del ritorno: due dispositivi su reti diverse possono allora essere distanti qualche decina di ms.
+- Su iPhone e iPad la pagina deve restare aperta e lo schermo acceso: la pagina chiede al telefono di tenerlo acceso. Quando lo schermo si spegne, o passi a un'altra app, l'audio può fermarsi. Non l'abbiamo provato su un iPhone vero. Il solito pulsante play continua anche a schermo spento, come sempre.
+- Dalla pagina non va a una cassa con Chromecast o AirPlay: quelle suonano quando vogliono loro.
+- Fino a 100 dispositivi per ogni link. Ognuno conta come un ascoltatore, come con la qualità automatica.
 
 ## Che canzone era?
 

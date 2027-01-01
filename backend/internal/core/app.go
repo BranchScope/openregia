@@ -102,6 +102,7 @@ type appState struct {
 
 	standby atomic.Pointer[Standby] // nil on a main server
 	Hub     *stream.Hub
+	lounges lounges // of who listens together
 	Bus     *Bus
 	Geo     *Geo
 	Jobs    *Jobs

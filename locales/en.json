@@ -1955,7 +1955,26 @@
     "delete_my_tracks": "Delete my tracks",
     "delete_all_these_tracks": "Delete all these tracks?",
     "they_disappear_from_every_device": "They disappear from every device with this list, and from the count of the station. They cannot come back.",
-    "your_list_is_deleted": "Your list is deleted"
+    "your_list_is_deleted": "Your list is deleted",
+    "listen_together": "Listen together",
+    "every_device_that_opens_this_link": "Every device that opens this link plays the same instant: phone, computer and TV in the same house without an echo, or friends far apart.",
+    "press_play_on_every_device": "Press play on every device.",
+    "getting_in_step_with_the_others": "Getting in step with the others…",
+    "n_devices_play_together": {
+      "one": "{n} device plays",
+      "other": "{n} devices play the same instant"
+    },
+    "this_is_the_only_device_for_now": "It plays. This is the only device for now.",
+    "the_network_is_slow_here": "The network is slow here: it comes back by itself.",
+    "add_a_device_or_a_friend": "Add a device or a friend",
+    "point_the_camera_of_the_other_device": "Point the camera of the other device here, or send the link.",
+    "do_you_have_a_code": "Do you have a code?",
+    "join": "Join",
+    "do_you_still_hear_an_echo": "Do you still hear an echo?",
+    "later_by_10_ms": "Play 10 ms later",
+    "earlier_by_10_ms": "Play 10 ms earlier",
+    "wireless_speakers_play_later": "Wireless speakers, TVs and sound bars often play a little later than they say. Move this device until the echo is gone: it is remembered here.",
+    "keep_this_page_open_on_iphone": "On iPhone and iPad keep this page open: when the screen turns off or you change app, the sound may stop."
   },
   "queue": {
     "the_next_tracks_chosen": "The next tracks, chosen by your playlists. Drag them to change the order, remove them or add one.",
@@ -2097,7 +2116,9 @@
     "play_button_next_to_the_tracks": "Play button next to the tracks",
     "on_the_recent_tracks_and_in": "On the recent tracks and in a searchable list, for the playlists that allow it. When it's off the recent tracks are still listed, just without the button.",
     "download_button_too": "Download button too",
-    "a_heart_keeps_a_track_to_find_it": "A heart next to the track on air and the last tracks. Listeners find their list again under My tracks, without signing up, and you see the hearts in Statistics"
+    "a_heart_keeps_a_track_to_find_it": "A heart next to the track on air and the last tracks. Listeners find their list again under My tracks, without signing up, and you see the hearts in Statistics",
+    "several_devices_play_the_same_instant": "A button on the public page: whoever opens the same link, or scans the code, plays the same instant on every device, about seven seconds after the live moment.",
+    "listening_together_needs_the_automatic_quality": "The button appears once the automatic quality is on, in"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Playlists, schedule, DJs, history and statistics go away. While it is in the bin you can bring it back with Undo, but without history and statistics.",
@@ -4067,7 +4088,10 @@
     "choose_how_to_record_what_goes_on_air": "Choose how to record everything that goes on air",
     "where_a_moment_is_in_the_recordings": "Where a moment is in the recordings of what went on air",
     "take_away_a_piece_of_what_went_on_air": "Download a piece of what went on air",
-    "listen_to_an_hour_of_what_went_on_air": "Listen to an hour of what went on air"
+    "listen_to_an_hour_of_what_went_on_air": "Listen to an hour of what went on air",
+    "a_device_that_listens_together": "A device that listens together with others: when everybody has to play",
+    "the_clock_of_the_server": "The clock of the server, in milliseconds",
+    "the_link_to_listen_together": "The link of a room to listen together, with its QR code"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

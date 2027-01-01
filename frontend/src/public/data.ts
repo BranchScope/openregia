@@ -34,6 +34,7 @@ export interface Pub {
   votes: boolean
   hearts: boolean
   room: boolean
+  together: boolean
   messages: boolean
   voice_messages: boolean
   next_vote: boolean

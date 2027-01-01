@@ -152,6 +152,7 @@ export interface Station {
   enable_on_demand: boolean
   enable_on_demand_download: boolean
   back_minutes: number
+  enable_together: boolean
   enable_hls: boolean
   enable_votes: boolean
   enable_hearts: boolean

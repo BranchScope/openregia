@@ -46,6 +46,9 @@ func (s *Server) publicRoutes() {
 	pub("GET", "/look", "how_the_live_video_looks", false, videoLook)
 	pub("GET", "/camera", "the_camera_of_the_host", false, s.reel)
 	pub("GET", "/heard", "the_moment_a_player_started_from", false, heard)
+	pub("POST", "/together", "a_device_that_listens_together", false, s.together)
+	pub("GET", "/together/clock", "the_clock_of_the_server", false, s.serverClock)
+	pub("GET", "/together/link", "the_link_to_listen_together", false, s.togetherLink)
 
 	// ------------------------------------------------ images
 	pub("GET", "/art/{id}", "cover_of_a_track", true, songArt)
@@ -115,7 +118,7 @@ func stationPage(a *core.App, st *model.Station) map[string]any {
 	if st.EnableOnDemand {
 		a.DB.Model(&model.Media{}).Select("1").Where("storage_id = ? AND "+core.Replayable, st.MediaStorageID, st.ID).Limit(1).Scan(&od) // one is enough to show the list
 	}
-	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
+	return map[string]any{"standby": a.StandbyAddress(), "nowplaying": a.Engine(st.ID).NowPlaying(), "branding": publicBranding(st), "theme": publicTheme(&st.Branding), "together": st.EnableTogether && st.EnableHLS, "votes": st.EnableVotes, "hearts": st.EnableHearts, "room": st.Room.Enabled, "messages": st.EnableMessages, "voice_messages": st.EnableMessages && st.EnableVoiceMessages, "next_vote": st.NextVote.Enabled, "auditions": a.Engine(st.ID).Auditions(), "dedications": st.Dedications, "chart": st.Chart.Enabled, "days": !st.HideDays && st.HistoryItems > 0, "requests": st.EnableRequests,
 		"on_demand": od > 0, "on_demand_download": st.EnableOnDemandDownload, "podcasts": n.Podcasts, "shows": n.Shows, "events": n.Events, "djs": st.EnableStreamers, "synthetic": a.Engine(st.ID).Synthetic(), "recommends": st.Recommend.Enabled || st.Recommend.MainLink}
 }
 

@@ -2,7 +2,7 @@ import { here } from '@/lib/api'
 import { Art, cx } from '@/ui'
 import { Alarm } from '../alarm'
 import { onAir } from '../data'
-import { Jumps, Masthead, Next, PlayButton, PlayerState, Progress, Quality, SendTo, Sleep, Volume, Vote, Watch, artOf, titleOf } from '../player'
+import { Jumps, Masthead, Next, PlayButton, PlayerState, Progress, Quality, SendTo, Sleep, Volume, Vote, Watch, artOf, titleOf, WithOthers } from '../player'
 import { GoBack } from '../past'
 import type { Hero } from '../player'
 
@@ -45,6 +45,7 @@ export default function Classic({ h, video }: { h: Hero; video?: React.ReactNode
               <SendTo />
               <Sleep />
               <Alarm short={h.short} name={h.name} />
+              <WithOthers h={h} />
               <GoBack h={h} />
               <Next h={h} />
             </div>

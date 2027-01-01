@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ArrowUp, Copy, ExternalLink, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -187,6 +188,15 @@ export function SettingsPage() {
               <Switch {...f.flag('enable_voice_messages')} label={t('voice_messages_too')} help={t('up_to_a_minute_recorded_on')} />
               {f.v.enable_voice_messages && <Switch {...f.flag('transcribe_messages')} label={t('write_down_what_they_say')} help={t('the_server_listens_to_them_by_itself')} />}
             </div>
+          )}
+          <Switch {...f.flag('enable_together')} label={t('listen_together')} help={t('several_devices_play_the_same_instant')} />
+          {f.v.enable_together && !f.v.enable_hls && (
+            <p className="text-sm font-medium text-lamp">
+              {t('listening_together_needs_the_automatic_quality')}{' '}
+              <Link to={s.link('audio')} className="underline">
+                {t('audio')}
+              </Link>
+            </p>
           )}
         </Section>
         <Section title={t('listening_again_and_downloads')} intro={t('off_to_begin_with_playing_a')}>
