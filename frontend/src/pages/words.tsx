@@ -264,7 +264,7 @@ function Editor({ rec, from: show, x, edit, again }: { rec: number; from: { host
                     className={btn('plain', true)}
                     disabled={!!busy}
                     onClick={async () => {
-                      if (!(await confirm({ title: t('delete_the_edited_copy'), body: t('the_recording_stays_as_it_is'), action: t('delete'), danger: true }))) return
+                      if (!(await confirm({ title: t('delete_the_edited_copy'), body: t('the_recording_stays'), action: t('delete'), danger: true }))) return
                       void run('del', async () => {
                         await api.del(`${s.base}/broadcasts/${rec}/edit`)
                         again()
