@@ -2,6 +2,15 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.13.4
+
+**The music always comes back, and the voices read numbers better**
+
+- 🎙️ A live show of about one second, for example a wrong click in the Studio, could leave the station silent until the next show. Now the music comes back every time
+- ☎️ The natural voices read a telephone number digit by digit, in its groups and with its zeros. Before, "0532 417 208" became three quantities
+- 💶 Prices are read the way people say them: "8,50 euro" is "otto euro e cinquanta", and "$8.50" is "eight dollars fifty". Before, they said "eight point five"
+- ✍️ Words written short are read whole: "dott." is "dottor", "sig.ra" is "signora", "Mr." is "mister". This works in Italian, English, German, Spanish, Portuguese and French. The voices are in **Programming > Announcements**
+
 ## 1.13.3
 
 **Update soon: a message from outside could stop a station**

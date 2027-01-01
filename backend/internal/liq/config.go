@@ -234,8 +234,12 @@ server.register(namespace="openregia", "shared_stop", fun(_) -> begin openregia_
 # DJs connect to OpenRegia, which checks who they are and forwards the audio here.
 live = input.harbor(id="live", port=%d, user="source", password=%s, buffer=%s, max=%s, timeout=20., replay_metadata=true, "live")
 openregia_live = ref(false)
-# While the DJ is connected a network gap stays silent: the AutoDJ does not step in.
-hold = source.available(blank(id="hold"), {openregia_live()})
+openregia_dj = ref(false)
+live.on_connect(synchronous=true, fun(_) -> openregia_dj := true)
+live.on_disconnect(synchronous=true, fun() -> begin openregia_dj := false openregia_live := false end)
+# While the DJ is connected a network gap stays silent: the AutoDJ does not step in. What is left of a show of one second can go on
+# air when the DJ has already gone: then there is nobody to wait for.
+hold = source.available(blank(id="hold"), {openregia_live() and openregia_dj()})
 # The track that a live show interrupts waits for its end, unless OpenRegia says that a new one must start.
 openregia_resume = ref(true)
 def openregia_leave() =
@@ -246,7 +250,7 @@ end
 def openregia_to_live(old, new) =
   # After a network gap we come back through here, but the interrupted track is already gone.
   if not openregia_live() then
-    openregia_live := true
+    openregia_live := openregia_dj()
     if not openregia_resume() then thread.run(delay=3., openregia_leave) end
   end
   (add(normalize=false, [(new:source), (fade.out(duration=2., old):source)]):source)
@@ -276,7 +280,6 @@ end`, p.HarborPort, Q(p.Station.HarborPass), F(buf), F(buf+1.5))
 	tr = append(tr, "openregia_enter", "openregia_plain", "openregia_plain")
 	w(`radio = fallback(id="openregia", track_sensitive=false, transition_length=2.5, transitions=[%s], [%s])
 radio = mksafe(id="safe", radio)`, strings.Join(tr, ", "), strings.Join(src, ", "))
-	w(`live.on_disconnect(synchronous=false, fun() -> openregia_live := false)`)
 
 	owns := Owns(p.Station, p.Mounts)
 	if needsEar(&c, owns) {

@@ -57,6 +57,16 @@ AT = {"it": "chiocciola", "en": "at", "de": "ät", "fr": "arobase", "es": "arrob
 SPACED = {"fr", "ru", "uk", "pl", "cs", "sk", "sv", "fi", "bg", "hu", "lt", "lv", "et"}  # 1 250
 CASES = {"ru", "uk", "pl", "cs", "sk", "sl", "hr", "bg", "lt", "lv", "ar", "hi", "ko", "el", "et"}  # where a small number changes with the word that follows: the voice knows better
 
+CENTS = {"it": " e ", "es": " con ", "pt": " e ", "ro": " și "}  # eight euro "and" fifty
+SHORT = {  # words written short, which a voice would read as they are
+    "it": {"dott.ssa": "dottoressa", "dott.": "dottor", "sig.ra": "signora", "sig.": "signor", "prof.ssa": "professoressa", "prof.": "professor", "avv.": "avvocato", "ing.": "ingegner", "tel.": "telefono", "ecc.": "eccetera"},
+    "en": {"dr.": "doctor", "mr.": "mister", "mrs.": "missus", "ms.": "miss", "prof.": "professor", "vs.": "versus", "tel.": "telephone", "etc.": "et cetera"},
+    "de": {"dr.": "Doktor", "hr.": "Herr", "fr.": "Frau", "prof.": "Professor", "usw.": "und so weiter", "z. b.": "zum Beispiel", "z.b.": "zum Beispiel", "tel.": "Telefon"},
+    "es": {"sr.": "señor", "sra.": "señora", "dr.": "doctor", "dra.": "doctora", "prof.": "profesor", "tel.": "teléfono", "etc.": "etcétera"},
+    "pt": {"sr.": "senhor", "sra.": "senhora", "dr.": "doutor", "dra.": "doutora", "prof.": "professor", "tel.": "telefone", "etc.": "et cetera"},
+    "fr": {"mme": "madame", "mlle": "mademoiselle", "dr": "docteur", "tél.": "téléphone", "etc.": "et cetera"},
+}
+
 
 def count(n, lang):
     from num2words import num2words
@@ -69,16 +79,41 @@ def count(n, lang):
 
 def addresses(t, lang):
     """radio.example.com and people@example.com, the way they are said."""
+    t = words(t, lang)
     dot, at = f" {DOT.get(lang, '.')} ", f" {AT.get(lang, 'at')} "
     t = re.sub(r"\bhttps?://(\S+?)/?(?=[\s,;]|[.!?]*(?:\s|$))", r"\1", t)
     return re.sub(r"(?<![\w.])(?:www\.)?((?:[\w-]+@)?(?:[\w-]+\.)+[a-z]{2,10})\b(?!\()", lambda m: m[1].replace(".", dot).replace("@", at), t)
 
 
+def words(t, lang):
+    """Titles and other words written short. At the end of a sentence the full stop stays."""
+    short = SHORT.get(lang)
+    if not short:
+        return t
+
+    def whole(m):
+        w = short[m[1].lower()]
+        last = m[1].endswith(".") and re.match(r"\s*$|\s+[A-ZÀ-Ý]", t[m.end() :]) and m[1].lower() in ("ecc.", "etc.", "usw.")
+        return (w[0].upper() + w[1:] if m[1][0].isupper() else w) + ("." if last else "")
+
+    return re.sub(r"(?<![\w.])(%s)(?!\w)" % "|".join(re.escape(k) for k in sorted(short, key=len, reverse=True)), whole, t, flags=re.I)
+
+
+def telephone(m):
+    """Nine digits or more in groups: a number to call. One that only separates the thousands is not."""
+    groups = re.findall(r"\d+", m[0])
+    if len("".join(groups)) < 9 or (m[0][0] not in "+0" and all(len(g) == 3 for g in groups[1:])):
+        return m[0]
+    return "\x01" + "\x01".join(groups) + "\x01"
+
+
 def numbers(t, lang):
+    t = re.sub(r"(?<![\d.,:/-])(?:\+ ?)?\d{1,4}(?:[ -]\d{2,4}){2,5}(?![\d:/-])(?![.,]\d)", telephone, t)
     if lang in SPACED:
         t = re.sub(r"(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?!\d)", lambda m: re.sub(r"\D", "", m[0]), t)
     group, dot = (",", ".") if lang in POINT else (".", ",")
     digits = lambda s: ", ".join(" ".join(count(int(c), lang) or c for c in s[i : i + 3]) for i in range(0, len(s), 3))  # noqa: E731
+    t = re.sub(r"\x01[\d\x01]+\x01", lambda m: ", ".join(" ".join(count(int(c), lang) or c for c in p) for p in re.findall(r"\d+", m[0])), t)
     t = re.sub(r"(?<![\d.,:/])\+?\d{2,4}[ /-]\d{5,}\b|(?<![\d.,:/])\+?\d{7,}\b", lambda m: ", ".join(digits(p) for p in re.findall(r"\d+", m[0])), t)  # telephones
     t = re.sub(r"\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b", lambda m: ", ".join((count(int(x), lang) or x) for x in m.groups()), t)
     t = re.sub(r"\b([A-Z]{1,2})(\d{1,3})\b", r"\1 \2", t)
@@ -87,6 +122,8 @@ def numbers(t, lang):
         if name:
             t = re.sub(r"%s ?(\d[\d.,]*\d|\d)" % re.escape(sign), r"\1 " + name, t)
             t = re.sub(r"(\d) ?%s" % re.escape(sign), r"\1 " + name, t)
+    coins = "|".join({x if isinstance(x, str) else x.get(lang, "euro") for x in MONEY.values()} | {"евро"})
+    t = re.sub(r"(?<![\d.,])(\d[\d.,]*)%s(\d\d) (%s)(s?)\b" % (re.escape(dot), coins), lambda m: m[1] + " " + (m[3][:-1] if lang == "en" and m[1] == "1" else m[3]) + m[4] + (CENTS.get(lang, " ") + str(int(m[2])) if int(m[2]) else ""), t, flags=re.I)
     if lang in PERCENT:
         t = re.sub(r"(\d) ?%", r"\1 " + PERCENT[lang], t)
     if lang in MINUS:
