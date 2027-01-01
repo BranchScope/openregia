@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"crypto/tls"
 	"encoding/base64"
 	"fmt"
@@ -65,6 +66,14 @@ func (a *App) SendPage(to []string, subject, body, page string) error {
 		return i18n.Err("the_email_server_cant_be_reached", "error", Explain(err))
 	}
 	defer cl.Close()
+	// Many servers refuse who introduces itself as "localhost", which is what happens when nothing is said.
+	me := s.HTTPSDomain
+	if _, host, ok := strings.Cut(s.SMTPFrom, "@"); me == "" && ok {
+		me = host
+	}
+	if err := cl.Hello(cmp.Or(me, "localhost")); err != nil {
+		return i18n.Err("the_email_server_cant_be_reached", "error", Explain(err))
+	}
 	if s.SMTPSecure && s.SMTPPort != 465 {
 		if ok, _ := cl.Extension("STARTTLS"); !ok {
 			return i18n.Err("the_email_server_doesnt_support_encrypted")
@@ -103,8 +112,8 @@ func (a *App) SendPage(to []string, subject, body, page string) error {
 	}
 	from := (&mail.Address{Name: name, Address: s.SMTPFrom}).String()
 	b := &strings.Builder{}
-	fmt.Fprintf(b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@openregia>\r\nMIME-Version: 1.0\r\n",
-		from, strings.Join(rcpt, ", "), mime.QEncoding.Encode("utf-8", strings.NewReplacer("\r", " ", "\n", " ").Replace(subject)), time.Now().Format(time.RFC1123Z), Token(12))
+	fmt.Fprintf(b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\n",
+		from, strings.Join(rcpt, ", "), mime.QEncoding.Encode("utf-8", strings.NewReplacer("\r", " ", "\n", " ").Replace(subject)), time.Now().Format(time.RFC1123Z), Token(12), cmp.Or(me, "openregia"))
 	part := func(kind, s string) {
 		fmt.Fprintf(b, "Content-Type: text/%s; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n", kind)
 		enc := base64.StdEncoding.EncodeToString([]byte(s))

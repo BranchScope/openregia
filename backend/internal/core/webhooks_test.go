@@ -117,7 +117,7 @@ func TestTurns(t *testing.T) {
 	}
 }
 
-// post is a mail server. It refuses who is called "gone", and hangs up rudely when asked to.
+// post is a mail server. It refuses who does not say where it writes from and who is called "gone", and hangs up rudely when asked to.
 func post(t *testing.T, rude bool) (port int, mails func() []string) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -138,6 +138,8 @@ func post(t *testing.T, rude bool) (port int, mails func() []string) {
 				to, r := "", bufio.NewScanner(c)
 				for r.Scan() {
 					switch s := r.Text(); {
+					case (strings.HasPrefix(s, "EHLO") || strings.HasPrefix(s, "HELO")) && !strings.Contains(s, "."):
+						fmt.Fprint(c, "504 need a complete name\r\n")
 					case strings.HasPrefix(s, "RCPT") && strings.Contains(s, "gone"):
 						fmt.Fprint(c, "550 no such user\r\n")
 					case strings.HasPrefix(s, "RCPT"):
