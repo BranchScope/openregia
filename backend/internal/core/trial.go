@@ -331,6 +331,9 @@ func (a *App) freeDisk() uint64 {
 	return d.Free
 }
 
+// HasRoom tells whether that many bytes fit, leaving some for the database.
+func (a *App) HasRoom(n int64) bool { return a.freeDisk() >= uint64(max(n, 0))+backupRoom }
+
 // tryOne makes room for a backup, has it tried, and cleans up.
 func (a *App) tryOne(ctx context.Context, o trialOrders) (p TrialPart, err error) {
 	p = TrialPart{Kind: o.Kind, Made: time.Now(), Untried: true}

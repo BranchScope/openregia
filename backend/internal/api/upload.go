@@ -56,6 +56,11 @@ func receiveChunk(c *Ctx) (string, error) {
 			return "", &Error{409, i18n.Err("resuming_the_upload"), "resume"}
 		}
 	}
+	if !c.App.HasRoom(total - offset) { // found at once, not after an hour of upload, and the database needs room to write too
+		os.Remove(p)
+		_, _ = io.Copy(io.Discard, io.LimitReader(c.R.Body, 64<<20)) // otherwise the browser sees a connection that drops, and tries again
+		return "", bad("the_disk_is_full")
+	}
 	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 	if err != nil {
 		return "", err
