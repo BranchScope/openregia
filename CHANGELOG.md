@@ -28,6 +28,13 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 ## 1.12.1
 
+**What the AutoDJ chooses**
+
+- 🎶 With few artists in a playlist, one of them could play twice in a row: with eight artists it happened about 7 times out of 100. Now somebody else comes in between, as long as there is somebody who has not just played, and every track still plays as often as the others
+- 🕑 On the night the clocks change, a show at 2 in the morning starts on time. Before, it could start up to an hour late
+- 📣 An ad that plays many times in a few hours always plays all of them. Before, the last one could be missing
+- 🎲 We tried the AutoDJ on 1,200 stations made at random, nine days each: no silence, every show in its hours, every jingle and every ad on time
+
 **What you write about a track reaches the file**
 
 - 🏷️ Ogg and Opus files with a cover take your changes. Before, OpenRegia said that they could not be written, and the file kept the old details
@@ -40,6 +47,7 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 - 🔇 The emergency track can be changed or removed while it is playing. Before, the audio engine stopped and started again, with a few seconds of silence
 - 🎬 The intro of an address follows the format and the bitrate of that address when you change them. On Ogg, Opus and FLAC, which cannot have one, the button is not there any more
+- 📶 When the line of a listener dies without a word, as when a router starts again, the music is back on its own after 19 seconds instead of 24
 - 👯 A station copied from another one has its own emergency track and its own intros. Before, it used the files of the first
 
 **Names, and big libraries**
@@ -47,6 +55,7 @@ The pages, the addresses, the music and the settings are the ones you know. What
 - 🈶 Stations, custom fields, storages and HLS qualities can have names in any alphabet: Japanese, Arabic, Greek. Before, some gave an error or an empty address
 - 🧹 Deleting a custom field also deletes what was written in it, in every track
 - ⚡ With a hundred thousand tracks, **Transitions** open in half a second instead of six, and the **Dress rehearsal** in less than half
+- 🎛️ On a phone the length written on a jingle button can be read, also in the sun
 - 🇩🇪 In German, nouns keep their capital letter in the middle of a sentence
 
 We also tried to go straight to this version from 1.1, 1.4, 1.7, 1.9 and 1.11, each with its music, people and playlists: everything is there, and the radio plays.

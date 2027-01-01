@@ -31,7 +31,9 @@ func playDays(t *testing.T, p *planner, d *drafted, from time.Time, n int) (out 
 			if !k.Again && k.Playlist.Order != model.OrderRandom {
 				d.take(k.Playlist, k.Item.RowID)
 			}
-			p.remember(k.Playlist, k.Item, at)
+			if p.remember(k.Playlist, k.Item, at); k.Campaign != nil {
+				p.recent[0].Campaign = k.Campaign.ID
+			}
 			out = append(out, onAirTrack{p.recent[0], k.Item.MediaID, k.Item})
 			at = at.Add(time.Duration(k.Item.Length * float64(time.Second)))
 		}
@@ -78,7 +80,12 @@ func aged(groups []model.RotationGroup, pls map[uint][]*draftRow, now time.Time)
 func station(now time.Time, groups []model.RotationGroup, lists map[uint][]*draftRow, pls ...*model.Playlist) (*planner, *drafted) {
 	rnd := rand.New(rand.NewSource(3))
 	p := newPlanner(&memItems{}, pls...)
-	d := &drafted{rows: lists, rnd: rnd}
+	d := &drafted{rows: lists, byID: map[uint]*draftRow{}, rnd: rnd}
+	for id, rows := range lists {
+		for _, r := range rows {
+			r.PlaylistID, d.byID[r.Item.RowID] = id, r
+		}
+	}
 	for _, pl := range pls {
 		d.sort(pl)
 	}

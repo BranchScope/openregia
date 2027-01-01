@@ -68,6 +68,7 @@ class RadioPlayer {
   private tries = 0
   private timer = 0
   private seen = { t: -1, at: 0 }
+  private got = { end: 0, at: 0 } // up to where the sound has arrived, and when
   private subs = new Set<() => void>()
   private quiet = 0
   private turn = 0 // what is playing now is the work of this connection, and of no other
@@ -114,7 +115,7 @@ class RadioPlayer {
     e.addEventListener('loadedmetadata', () => this.s.file && this.s.time && (e.currentTime = this.s.time)) // it dropped: from where it was
     e.addEventListener('timeupdate', () => this.s.file && Date.now() > this.quiet && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
-    setInterval(() => this.watch(), 2000)
+    setInterval(() => this.watch(), 1000)
     setInterval(() => this.s.state === 'on' && this.s.cast !== 'on' && this.chase?.tick(), 500)
     const ms = this.phone ? undefined : navigator.mediaSession
     if (ms) {
@@ -161,9 +162,14 @@ class RadioPlayer {
     if (this.phone) return // it looks after itself, also when this page is asleep
     if (this.s.sleepAt && Date.now() > this.s.sleepAt) return this.fade()
     if (!this.want || this.s.file || this.s.state === 'retry' || this.s.cast === 'on') return // the time of a speaker is its own
-    const time = this.el.currentTime
-    if (time !== this.seen.t) this.seen = { t: time, at: Date.now() }
-    else if (Date.now() - this.seen.at > 12_000) this.dropped() // connected but silent: start again
+    const now = Date.now()
+    const { currentTime: time, buffered: b } = this.el
+    const end = b.length ? b.end(b.length - 1) : 0
+    if (end !== this.got.end) this.got = { end, at: now }
+    if (time !== this.seen.t) this.seen = { t: time, at: now }
+    // Connected but silent: start again. Before ten seconds without news the browser would send the new request
+    // through the same dead line, without even checking it. It may have more of them: the first attempts are short.
+    else if (end ? now - this.seen.at > 2000 && now - this.got.at > 9500 : now - this.seen.at > (this.tries && this.tries < 5 ? 5000 : 12_000)) this.dropped()
   }
   private dropped() {
     if (this.from) this.from = { ...this.from, at: this.moment()! } // it goes on from here
@@ -206,6 +212,7 @@ class RadioPlayer {
     }
     if (!s) return
     this.seen = { t: -1, at: Date.now() }
+    this.got = { end: 0, at: 0 }
     this.tag = ''
     this.set({ state: 'wait' })
     if (this.from) {

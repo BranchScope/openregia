@@ -20,6 +20,7 @@ With **Mix the tracks like a DJ** on, OpenRegia finds the speed and the key of e
 - It works for music with a steady beat, such as house, techno, disco and much pop. Where the beat changes, or the speeds are too far apart, the tracks cross as usual.
 - **No track is sped up or slowed down**: the sound stays the one of your files. For this reason the two tracks play together for a few seconds, and not for a minute.
 - The limits on repeated songs and artists stay the same. The more music there is in the playlist, the better the choice.
+- With few artists, the time before one of them comes back gets shorter. The same artist never plays twice in a row, as long as somebody else in the playlist has not just played _(since version 1.12.1)_.
 - Each track is measured once, one at a time and with the lowest priority: a few seconds each.
 - If crossfades are off, in the **Audio** page, there is no mix.
 
