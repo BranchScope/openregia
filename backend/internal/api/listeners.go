@@ -118,6 +118,8 @@ func (s *Server) requestSong(c *Ctx) error {
 	if c.DB.Where("storage_id = ? AND unique_id = ? AND "+fmt.Sprintf(requestableSQL, "in_requests"), st.MediaStorageID, in.ID, st.ID).First(&m).Error != nil {
 		return bad("this_track_cant_be_requested")
 	}
+	s.asking.Lock()
+	defer s.asking.Unlock()
 	var n int64
 	// One that nobody answered for a day does not stand in the way of the others.
 	old := time.Now().Add(-24 * time.Hour)

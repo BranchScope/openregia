@@ -1,5 +1,6 @@
 """The audience: requests that go on air, votes, messages, listening on demand."""
 from lib import *
+import threading
 c=admin(); S="/api/stations/demo"; P="/api/public/demo"; a=C()
 def wait(f,t=60,every=.5):
     e=time.time()+t
@@ -11,7 +12,7 @@ now=lambda: a.get(P+"/nowplaying")["now"] or {}
 print("== requests")
 c.put(S,{"request_threshold":0,"request_delay":0}); r=a.get(P+"/requests"); L=r["rows"]; check("list of tracks",len(L)>=6 and all("path" not in x for x in L),L[:1])
 check("the jingle can't be requested",not any(x["title"]=="Jingle" for x in L)); cur=now()["title"]; q=[x["title"] for x in c.get(S+"/queue")]
-w=next((x for x in L if x["title"] not in [cur]+q[:1]),L[0]); r=a.post(P+"/requests",{"id":w["id"],"name":"Anna <b>","message":"For grandma"}); check("request accepted",a.status==200,r); print("   ",w["title"],r)
+w=next((x for x in L if x["title"] not in [cur]+q[:1]),L[0]); got=[]; ask=lambda: (lambda x: (x.post(P+"/requests",{"id":w["id"],"name":"Anna <b>","message":"For grandma"}),got.append(x.status)))(C()); ts=[threading.Thread(target=ask) for _ in range(6)]; [t.start() for t in ts]; [t.join() for t in ts]; check("request accepted, one of six at the same moment",sorted(got)==[200]+[400]*5,got); print("   ",w["title"])
 a.post(P+"/requests",{"id":w["id"]}); check("the same one twice: no",a.status==400,a.status)
 o=next(x for x in L if x["title"]!=w["title"]); a.post(P+"/requests",{"id":o["id"]}); check("too many in a row: no",a.status==400,a.status)
 check("unknown: no",a.post(P+"/requests",{"id":"nothere"}) and a.status in (400,404),a.status)
