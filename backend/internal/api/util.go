@@ -74,6 +74,16 @@ func validURL(s string) error {
 	return nil
 }
 
+// bare is an address without what opens it: a user with a password, or a key among the parameters.
+func bare(s string) string {
+	u, err := url.Parse(s)
+	if err != nil {
+		return ""
+	}
+	u.User, u.RawQuery = nil, ""
+	return u.String()
+}
+
 // sameHost tells whether two addresses belong to the same server, reached the same way.
 func sameHost(a, b string) bool {
 	x, e1 := url.Parse(strings.TrimSpace(a))

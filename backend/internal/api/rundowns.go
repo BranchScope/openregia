@@ -47,7 +47,7 @@ func (s *Server) rundownRoutes() {
 		if err != nil {
 			return err
 		}
-		return s.sse(c, c.Station.ID, func(e core.Event) bool {
+		return s.sse(c, c.Station.ID, func(e *core.Event) bool {
 			var x struct{ ID uint }
 			return e.Type == "rundown" && json.Unmarshal(e.Data, &x) == nil && x.ID == m.ID
 		}, func(send func(string, any)) { send("rundown", m) })
@@ -143,4 +143,5 @@ var rundowns = resource[model.Rundown]{
 			c.App.Bus.Publish(m.StationID, "rundown", m, false)
 		}
 	},
+	hide: func(m *model.Rundown) { m.Key = "" }, // with it one moves the show on
 }

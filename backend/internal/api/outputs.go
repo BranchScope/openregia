@@ -73,6 +73,7 @@ var mounts = resource[model.Mount]{
 		}
 		reloadStation(c)
 	},
+	hide: func(m *model.Mount) { m.RelayURL = bare(m.RelayURL) },
 }
 
 func uploadIntro(c *Ctx) error {

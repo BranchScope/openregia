@@ -137,7 +137,7 @@ func nowPlayingText(c *Ctx) error {
 }
 
 func (s *Server) publicEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, func(e core.Event) bool { return e.Public }, func(send func(string, any)) {
+	return s.sse(c, c.Station.ID, func(e *core.Event) bool { return e.Public }, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
 			send("next-vote", b)

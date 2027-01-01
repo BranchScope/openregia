@@ -25,7 +25,7 @@ import (
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
-func (s *Server) sse(c *Ctx, station uint, may func(core.Event) bool, hello func(send func(string, any))) error {
+func (s *Server) sse(c *Ctx, station uint, may func(*core.Event) bool, hello func(send func(string, any))) error {
 	fl := http.NewResponseController(c.W)
 	h := c.W.Header()
 	h.Set("Content-Type", "text/event-stream")
@@ -58,7 +58,7 @@ func (s *Server) sse(c *Ctx, station uint, may func(core.Event) bool, hello func
 				return nil
 			}
 		case e := <-ch:
-			if e.Station != station || !may(e) {
+			if e.Station != station || !may(&e) {
 				continue
 			}
 			if write(e.Type, e.Data) != nil {
@@ -101,7 +101,13 @@ func (s *Server) studioRoutes() {
 }
 
 func (s *Server) stationEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, func(core.Event) bool { return true }, func(send func(string, any)) {
+	studio := core.CanStation(c.User, c.Station.ID, "studio")
+	return s.sse(c, c.Station.ID, func(e *core.Event) bool {
+		if !studio && oneOf(e.Type, "message", "chat", "rundown") { // that there is something new, not what
+			e.Data = []byte("null")
+		}
+		return true
+	}, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 	})
 }

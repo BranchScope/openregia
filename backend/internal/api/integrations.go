@@ -87,6 +87,7 @@ var webhooks = resource[model.Webhook]{
 			w.Config = cfg
 		}
 	},
+	hide: func(w *model.Webhook) { w.Config = map[string]string{} }, // the address of a Discord channel is as good as its password
 }
 
 func testWebhook(c *Ctx) error {

@@ -3,6 +3,7 @@ package api
 import (
 	"math"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -69,10 +70,13 @@ func stationLog(c *Ctx) error {
 	return c.JSON(map[string]string{"text": core.Tail(c.App.Engine(c.Station.ID).LogPath(), 200_000)})
 }
 
+var typed = regexp.MustCompile(`((?:password|license_key)=")(?:[^"\\]|\\.)*"`)
+
 func audioConfig(c *Ctx) error {
 	st := c.Station
 	b, _ := os.ReadFile(c.App.Engine(st.ID).ConfigPath())
-	return c.JSON(map[string]string{"text": strings.NewReplacer(st.ApiSecret, "••••••", st.HarborPass, "••••••").Replace(string(b))})
+	text := strings.NewReplacer(st.ApiSecret, "••••••", st.HarborPass, "••••••").Replace(string(b))
+	return c.JSON(map[string]string{"text": typed.ReplaceAllString(text, `${1}••••••"`)})
 }
 
 func unqueue(c *Ctx) error {

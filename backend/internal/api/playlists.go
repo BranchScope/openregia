@@ -176,6 +176,7 @@ var playlists = resource[model.Playlist]{
 			}
 		}
 	},
+	hide: func(p *model.Playlist) { p.RemoteURL = bare(p.RemoteURL) },
 }
 
 func playlistsChanged(c *Ctx) {

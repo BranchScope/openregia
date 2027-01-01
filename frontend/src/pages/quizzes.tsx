@@ -90,7 +90,7 @@ function QuizCard({ x, edit, small }: { x: Quiz; edit?: () => void; small?: bool
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className={small ? 'font-bold break-words' : 'text-lg leading-tight font-bold break-words'}>{x.question}</p>
-          {!small && <p className="text-sm text-muted">{[x.prize && t('the_prize_is', { prize: x.prize }), x.answers.length ? t('right_answer_is', { answer: x.answers.join(', ') }) : t('every_answer_takes_part')].filter(Boolean).join(' ')}</p>}
+          {!small && <p className="text-sm text-muted">{[x.prize && t('the_prize_is', { prize: x.prize }), x.answers.length ? t('right_answer_is', { answer: x.answers.join(', ') }) : can && t('every_answer_takes_part')].filter(Boolean).join(' ')}</p>}
         </div>
         {x.status === 'open' ? <Tag tone="lamp">{x.closes_at ? <span className="num">{clock(left)}</span> : t('quiz_open')}</Tag> : x.status === 'closed' && <Tag>{t('closed')}</Tag>}
         {edit && can && x.status !== 'open' && (

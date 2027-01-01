@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
@@ -23,6 +24,7 @@ type resource[T any] struct {
 	after             func(c *Ctx, old, v *T)                    // old nil = created, v nil = deleted
 	leaving           func(c *Ctx, v *T) func()                  // before deleting; returns what to do afterwards
 	show              func(c *Ctx, list []*T)
+	hide              func(v *T) // takes away what people who may not change it must not read
 }
 
 func setUint(v any, field string, n uint) {
@@ -60,9 +62,7 @@ func (r resource[T]) list(c *Ctx) error {
 	if err := r.rows(c).Order("id").Find(&out).Error; err != nil {
 		return err
 	}
-	if r.show != nil {
-		r.show(c, out)
-	}
+	r.ready(c, out)
 	return c.JSON(out)
 }
 
@@ -164,10 +164,19 @@ func (r resource[T]) save(c *Ctx, old, v *T) error {
 	})
 }
 
-func (r resource[T]) answer(c *Ctx, v *T) error {
+func (r resource[T]) ready(c *Ctx, list []*T) {
 	if r.show != nil {
-		r.show(c, []*T{v})
+		r.show(c, list)
 	}
+	if r.hide != nil && !core.CanStation(c.User, c.Station.ID, r.perm) {
+		for _, v := range list {
+			r.hide(v)
+		}
+	}
+}
+
+func (r resource[T]) answer(c *Ctx, v *T) error {
+	r.ready(c, []*T{v})
 	return c.JSON(v)
 }
 
