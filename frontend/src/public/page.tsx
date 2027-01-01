@@ -91,7 +91,7 @@ export function usePage(short: string, home: boolean): { d?: PageData; error: un
   const rec = useQuery({ queryKey: ['pub-others', short], enabled: !!q.data?.recommends, refetchInterval: 30_000, queryFn: () => api.get<OthersData>(`/public/${short}/recommended`) }).data
   const [list, src, pick] = useSources(live?.np)
   const seen = usePast(short, live ?? undefined)
-  return { error: q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, thanks: live.thanks, list, src, pick, rec } : undefined }
+  return { error: q.data ? null : q.error, d: q.data && live && seen ? { short, home, pub: q.data, np: seen.np, skew: seen.skew, clock: live.skew, ballot: live.ballot, quiz: live.quiz, goal: live.goal, thanks: live.thanks, list, src, pick, rec } : undefined }
 }
 
 /** One part of the page. Where there is nothing to show it is empty, or says why in the theme editor. */

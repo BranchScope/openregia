@@ -55,7 +55,7 @@ export function ThemeEditor() {
   const q = useQuery({ queryKey: [s.id, 'station'], queryFn: () => api.get<Station>(s.base), refetchOnWindowFocus: false })
   const { d, error } = usePage(q.data?.short_name ?? '', false)
   const start = useRef<Theme | null>(null)
-  if (q.error || error) return <ErrorBox error={q.error ?? error} />
+  if ((q.error && !q.data) || error) return <ErrorBox error={q.error ?? error} />
   if (!q.data || !d) return <Loading rows={8} />
   const themes = q.data.branding.themes ?? []
   if (start.current?.id !== ref) {

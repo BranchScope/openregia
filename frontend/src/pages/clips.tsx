@@ -29,7 +29,7 @@ export function ClipsPage() {
         </LinkButton>
       }
     >
-      {q.error ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
+      {q.error && !d ? <ErrorBox error={q.error} /> : !d ? <Loading /> : d.transcript ? <Chooser rec={rec} x={d.transcript} clean={d.recording.clean} /> : <Begin rec={rec} d={d} again={() => void q.refetch()} />}
       <Made rec={rec} />
     </Page>
   )
