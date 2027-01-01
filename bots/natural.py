@@ -123,7 +123,7 @@ def numbers(t, lang):
             t = re.sub(r"%s ?(\d[\d.,]*\d|\d)" % re.escape(sign), r"\1 " + name, t)
             t = re.sub(r"(\d) ?%s" % re.escape(sign), r"\1 " + name, t)
     coins = "|".join({x if isinstance(x, str) else x.get(lang, "euro") for x in MONEY.values()} | {"евро"})
-    t = re.sub(r"(?<![\d.,])(\d[\d.,]*)%s(\d\d) (%s)(s?)\b" % (re.escape(dot), coins), lambda m: m[1] + " " + (m[3][:-1] if lang == "en" and m[1] == "1" else m[3]) + m[4] + (CENTS.get(lang, " ") + str(int(m[2])) if int(m[2]) else ""), t, flags=re.I)
+    t = re.sub(r"(?<![\d.,])(\d[\d.,]*)%s(\d\d) (%s)(s?)\b" % (re.escape(dot), coins), lambda m: m[1] + " " + ((m[3] + m[4]).rstrip("s") if lang == "en" and m[1] == "1" else m[3] + m[4]) + (CENTS.get(lang, " ") + str(int(m[2])) if int(m[2]) else ""), t, flags=re.I)
     if lang in PERCENT:
         t = re.sub(r"(\d) ?%", r"\1 " + PERCENT[lang], t)
     if lang in MINUS:

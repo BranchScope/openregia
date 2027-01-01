@@ -19,6 +19,7 @@ for lang, text, want in (
     ("it", "Ridotto 5,00 euro, in cassa €12,05", "Ridotto cinque euro, in cassa dodici euro e cinque"),
     ("en", "It is $8.50 or 20.00 pounds", "It is eight dollars fifty or twenty pounds"),
     ("fr", "8,50 euros", "huit euros cinquante"),
+    ("en", "€1.50, 1.50 euros, $1.20, 2.10 euros", "one euro fifty, one euro fifty, one dollar twenty, two euros ten"),
     ("it", "Chiama lo 0532 417 208 o il +39 347 123 4567", "Chiama lo zero cinque tre due, quattro uno sette, due zero otto o il tre nove, tre quattro sette, uno due tre, quattro cinque sei sette"),
     ("fr", "01 23 45 67 89, 1 250 personnes", "zéro un, deux trois, quatre cinq, six sept, huit neuf, mille deux cent cinquante personnes"),
     ("en", "100 200 300", "one hundred two hundred three hundred"),
