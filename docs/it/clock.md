@@ -37,6 +37,26 @@ In alto, **Cosa controllare** elenca quello che è meglio sistemare prima:
 
 La calcola lo stesso programma che sceglie la musica per davvero, su una copia dei suoi appunti: in onda non cambia niente e nessun brano viene consumato. Resta un esempio, perché playlist casuali, richieste, voti e dirette possono cambiarlo. Gli orari e l'ordine dell'orologio restano come li vedi.
 
+## Il canale di prova
+
+_Dalla versione 1.14.0._ **Programmazione > Palinsesto > Canale di prova.** Un indirizzo nascosto dove ascolti quello che non è ancora in onda: sul computer, sul telefono, in auto. La stazione va avanti come sempre, e nessun altro se ne accorge.
+
+1. Scegli cosa ascoltare: una **playlist**, oppure **un orario del palinsesto** entro due settimane.
+2. Scegli il suono: quello della stazione o un altro. Da **Audio > A orecchio**, il pulsante **Ascoltalo sul telefono o in auto** apre il canale per un'ora con il suono che stai facendo, prima di salvarlo.
+3. Scegli per quanto funziona l'indirizzo, da 1 a 24 ore, e premi **Apri il canale di prova**.
+4. Ascolta nella pagina, o inquadra il quadrato con il telefono. **Salta il brano** passa al successivo.
+
+Senti i brani come andrebbero in onda: la dissolvenza, i passaggi che hai sistemato, il volume e il trattamento del suono sono gli stessi.
+
+**Da sapere**
+
+- L'indirizzo contiene un lungo codice casuale. Chi ce l'ha può ascoltare senza accedere, quindi mandalo solo a chi deve sentirlo. **Chiudi** lo ferma subito.
+- Un canale per ogni stazione: quando ne apri un altro, l'indirizzo di prima smette di funzionare. Possono ascoltarlo insieme fino a cinque persone, e su un server possono suonare tre canali alla volta.
+- Finché nessuno ascolta non consuma niente: il suo motore audio parte con la prima persona, in un secondo o due, e si ferma mezzo minuto dopo l'ultima. Chi arriva dopo lo sente dall'inizio.
+- Un orario del palinsesto è una previsione, come la prova generale: ascolti tre ore, senza le dirette e gli stream esterni. Di una playlist ascolti al massimo 200 brani. Poi ricominciano.
+- Chi ascolta lì non conta tra gli ascoltatori, e i brani non entrano nella cronologia.
+- L'indirizzo non sopravvive a un riavvio o a un aggiornamento di OpenRegia: aprilo di nuovo.
+
 ## La rotazione di una grande radio
 
 _Dalla versione 1.12.0._ **Programmazione > Palinsesto > Rotazione.** Le novità passano spesso, poi sempre meno, poi diventano classici. È così che le grandi radio fanno conoscere una canzone, e qui va avanti da sola.

@@ -125,6 +125,7 @@ type Engine struct {
 	away     atomic.Pointer[comeback]
 
 	// While nobody listens: see nap.go.
+	channel atomic.Pointer[Channel] // the test channel that is open
 	nap     atomic.Pointer[nap]
 	napping sync.Mutex                    // it falls asleep or wakes up
 	rising  atomic.Pointer[chan struct{}] // closed when there is something to hear
@@ -533,6 +534,9 @@ func (e *Engine) leaving() bool { return e.app.ctx.Err() != nil }
 // shutdown ends a station that is being deleted, or that comes back when OpenRegia starts again.
 func (e *Engine) shutdown(back bool) {
 	e.once.Do(func() { close(e.quit) })
+	if c := e.Channel(); c != nil {
+		c.Close()
+	}
 	e.stopVideo(back)
 	select { // the record of what goes on air ends first
 	case <-e.looped:

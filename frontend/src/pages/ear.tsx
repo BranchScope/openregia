@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ear as EarIcon, Play, Shuffle, Square } from 'lucide-react'
+import { Ear as EarIcon, Play, Shuffle, Smartphone, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { locale, t } from '@/lib/i18n'
@@ -8,7 +8,8 @@ import { EarPlayer, silent } from '@/lib/ear'
 import type { EarTrial } from '@/lib/ear'
 import { useStation } from '@/lib/station'
 import type { Ear, Mount, Station } from '@/lib/types'
-import { Button, Choice, Field, Fold, Loading, Notice, Panel, Segmented, Select, Switch, confirm, cx, toast } from '@/ui'
+import { Button, Choice, Dialog, Field, Fold, Loading, Notice, Panel, Segmented, Select, Switch, confirm, cx, toast, useAction } from '@/ui'
+import { PhoneLink } from '@/ui/qr'
 import { SaveBar } from './settings'
 
 const FLAT: Ear = { eq: [0, 0, 0, 0, 0, 0], squeeze: [0, 0, 0], speed: 5, louder: 0, even: false }
@@ -44,6 +45,8 @@ export function ByEar() {
   const [after, setAfter] = useState(true)
   const [even, setEven] = useState(true)
   const [view, setView] = useState(silent)
+  const [address, setAddress] = useState('') // of the test channel
+  const { busy, run } = useAction()
   const player = useRef<EarPlayer>(null)
   useEffect(() => () => player.current?.stop(), [])
 
@@ -73,6 +76,8 @@ export function ByEar() {
     player.current?.stop()
     player.current = null
   }
+  // What goes on air from now, with this sound, where the headphones of the computer do not get.
+  const elsewhere = () => run('phone', async () => setAddress(location.origin + (await api.post<{ path: string }>(s.base + '/channel', { kind: 'time', at: new Date().toISOString(), sound: 'ear', ear: d.ear, hours: 1 })).path))
   if (!b || !mounts.data || !ready.data || !at) return st.data && mounts.data && !at ? <Notice>{t('add_an_address_first')}</Notice> : <Loading rows={8} />
 
   const save = async () => {
@@ -192,6 +197,11 @@ export function ByEar() {
             {t('only_you_hear_it')}
           </p>
         )}
+        {d.sound === 'ear' && s.can('playlists') && (
+          <Button small className="justify-self-start" icon={<Smartphone className="size-4" />} busy={busy === 'phone'} onClick={elsewhere}>
+            {t('hear_it_on_the_test_channel')}
+          </Button>
+        )}
         {view.cut && playing && d.sound === 'ear' && <Notice tone="amber">{t('the_highest_peaks_are_cut')}</Notice>}
       </section>
 
@@ -229,6 +239,9 @@ export function ByEar() {
         </Fold>
       </div>
       <SaveBar dirty={dirty.length > 0} onSave={save} note={t('only_you_hear_it_until_you_save')} onReset={() => { setDrafts({}); player.current?.change({ target: at, ...saved(at) }) }} />
+      <Dialog open={!!address} onClose={() => setAddress('')} title={t('hear_it_on_the_test_channel')} size="sm">
+        {address && <PhoneLink url={address} label={t('this_sound_for_an_hour')} />}
+      </Dialog>
     </>
   )
 }

@@ -116,6 +116,7 @@ type appState struct {
 	relays   relayStats
 	load     serverLoad
 	tryouts  tryouts
+	channels atomic.Int32 // the test channels that play
 	https    httpsState
 	vitals   vitals
 	proxy    frontProxy

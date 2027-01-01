@@ -71,6 +71,7 @@ const ConsentPage = page(() => import('./pages/consent'), 'ConsentPage')
 const EpisodePage = page(() => import('./pages/episode'), 'EpisodePage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
 const ClocksPage = page(() => import('./pages/clock'), 'ClocksPage')
+const ChannelPage = page(() => import('./pages/channel'), 'ChannelPage')
 const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
 const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
 const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
@@ -241,6 +242,7 @@ export function Manage() {
           <Route path="schedule" element={<CalendarPage />} />
           <Route path="schedule/clock" element={<ClocksPage />} />
           <Route path="schedule/rehearsal" element={<RehearsalPage />} />
+          <Route path="schedule/test" element={<ChannelPage />} />
           <Route path="schedule/rotation" element={<RotationPage />} />
           <Route path="schedule/energy" element={<EnergyPage />} />
           <Route path="schedule/transitions" element={<TransitionsPage />} />

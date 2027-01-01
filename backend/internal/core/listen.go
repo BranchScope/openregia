@@ -2,6 +2,7 @@ package core
 
 import (
 	"bufio"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -221,6 +222,10 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	st := a.StationByName(station)
 	if st == nil || !st.IsEnabled {
 		http.Error(w, i18n.T(i18n.Lang(r), "station_not_found"), http.StatusNotFound)
+		return
+	}
+	if c := a.Engine(st.ID).Channel(); c != nil && subtle.ConstantTimeCompare([]byte(mount), []byte(c.Code)) == 1 {
+		c.Serve(w, r)
 		return
 	}
 	base := strings.TrimSuffix(strings.TrimSuffix(mount, ".m3u"), ".pls")

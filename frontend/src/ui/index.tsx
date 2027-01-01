@@ -773,7 +773,7 @@ export async function copy(text: string) {
 export function CopyText({ text, label }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
   return (
-    <span className="flex min-w-0 items-center gap-1">
+    <span className="flex max-w-full min-w-0 items-center gap-1">
       <code className="min-w-0 truncate rounded-[4px] bg-sunken px-2 py-1 font-sans text-note font-medium" title={text}>
         {text}
       </code>

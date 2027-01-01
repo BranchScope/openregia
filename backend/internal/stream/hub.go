@@ -849,8 +849,11 @@ func aligned(first []*chunk) []byte {
 	for _, c := range first {
 		b = append(b, c.data...)
 	}
-	return b[syncOffset(b):]
+	return Aligned(b)
 }
+
+// Aligned cuts what comes before the first frame.
+func Aligned(b []byte) []byte { return b[syncOffset(b):] }
 
 // syncOffset finds the first frame.
 func syncOffset(b []byte) int { at, _ := syncPoint(b); return at }

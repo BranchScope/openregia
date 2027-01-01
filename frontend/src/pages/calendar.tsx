@@ -65,6 +65,7 @@ export function ScheduleTabs() {
         { to: s.link('schedule'), label: t('calendar'), end: true },
         { to: s.link('schedule/clock'), label: t('clock_of_the_radio') },
         { to: s.link('schedule/rehearsal'), label: t('dress_rehearsal') },
+        { to: s.link('schedule/test'), label: t('test_channel') },
         { to: s.link('schedule/rotation'), label: t('the_rotation_tab') },
         { to: s.link('schedule/energy'), label: t('the_energy_of_the_day') },
         { to: s.link('schedule/transitions'), label: t('the_transitions_tab') },

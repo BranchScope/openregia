@@ -37,6 +37,26 @@ At the top, **What to look at** lists what is better fixed first:
 
 It is worked out by the same program that chooses the music for real, on a copy of its notes: nothing changes on air, and no track is used up. It stays an example, because playlists in random order, requests, votes and live shows can change it. The hours and the order of the clock stay as you see them.
 
+## The test channel
+
+_From version 1.14.0._ **Programming > Schedule > Test channel.** A hidden address where you hear what is not on air yet: on the computer, on the phone, in the car. The station goes on as usual, and nobody else notices.
+
+1. Choose what to hear: a **playlist**, or **a time of the schedule** within two weeks.
+2. Choose the sound: the one of the station, or another one. From **Audio > By ear**, the button **Hear it on the phone or in the car** opens the channel for an hour with the sound you are making, before you save it.
+3. Choose how long the address works, from 1 to 24 hours, and press **Open the test channel**.
+4. Listen in the page, or point the camera of the phone at the square. **Skip the track** takes you to the next one.
+
+You hear the tracks as they would go on air: the crossfade, the transitions you fixed, the volume and the processing are the same.
+
+**Good to know**
+
+- The address holds a long random code. Whoever has it can listen without signing in, so send it only to those who have to hear it. **Close it** makes it stop at once.
+- One channel for each station: when you open another one, the address of before stops working. Up to five people can listen to it together, and three channels can play at the same time on a server.
+- It takes nothing while nobody listens: its audio engine starts with the first person, in a second or two, and stops half a minute after the last one. Then the next person hears it from the beginning.
+- A time of the schedule is a forecast, like the dress rehearsal: you hear three hours, without the live shows and the streams from outside. Of a playlist you hear at most 200 tracks. After that they begin again.
+- Who listens there does not count among the listeners, and the tracks do not enter the history.
+- The address does not survive a restart or an update of OpenRegia: open it again.
+
 ## The rotation of a big station
 
 _From version 1.12.0._ **Programming > Schedule > Rotation.** New music plays often, then less and less, then it becomes a classic. It is how the big stations make a song known, and here it goes on by itself.
