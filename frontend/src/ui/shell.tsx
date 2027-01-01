@@ -203,7 +203,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
         <div className="flex min-w-0 flex-1 items-center gap-3 md:w-60 md:flex-none">
           <span className="lamp h-4 w-6 shrink-0 rounded-[3px]" data-on={on} data-live={live} />
           <div className="min-w-0">
-            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('live_name', { name: o.live!.name }) : on ? t('on_air') : t('off_station_state')}</div>
+            <div className="truncate text-sm leading-tight font-bold">{!o ? '…' : live ? t('live_name', { name: o.live!.name }) : o.status.asleep ? t('asleep') : on ? t('on_air') : t('off_station_state')}</div>
             <div className="narrow truncate text-note leading-tight text-rail-muted" title={cur ? songLabel(cur) : undefined}>
               {on && cur ? (
                 <>

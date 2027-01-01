@@ -113,7 +113,7 @@ export function ByEar() {
         ]
   const playing = view.on !== 'off'
   const more = Math.round(view.louder * 2) / 2
-  const rests = at === 'auto' || (!!m && b.encode_on_demand && ['mp3', 'aac', 'aacplus'].includes(m.format))
+  const rests = at === 'auto' || (!!m && (b.encode_on_demand || b.sleep_minutes > 0) && ['mp3', 'aac', 'aacplus'].includes(m.format))
   return (
     <>
       <div className="grid gap-5">

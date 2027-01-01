@@ -267,6 +267,9 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		}
 		meta.Tag = g.Tag()
 	}
+	if r.Method != http.MethodHead && (meta.Pretend || a.allowListener(st.ID, a.ClientIP(r), r.UserAgent()) == nil) {
+		a.Engine(st.ID).Arouse(r.Context(), m.RelayURL == "" && liq.OnDemand(st, m))
+	}
 	a.Hub.Serve(w, r, hub, a.ClientIP(r), meta)
 }
 
@@ -311,6 +314,9 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 	}
 	e := a.Engine(st.ID)
 	if h := e.hls.Load(); h != nil && !watch {
+		if a.allowListener(st.ID, a.ClientIP(r), r.UserAgent()) == nil {
+			e.Arouse(r.Context(), true)
+		}
 		if b, local := h.FileFor(r.Context(), a.ClientIP(r), file, r.URL.Query()); b == nil {
 			http.NotFound(w, r)
 		} else if a.countHLS(w, r, st, file, int64(len(b))) {
@@ -333,6 +339,7 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 // ServeBotsSound hands the sound of a station to the calls before anything compresses it, as an endless WAV file. Discord
 // gets it this way, because every channel has a quality of its own.
 func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uint) {
+	a.Engine(station).Arouse(r.Context(), true)
 	m := a.Engine(station).master()
 	if m == nil {
 		http.NotFound(w, r)
@@ -349,6 +356,7 @@ func (a *App) ServeBotsSound(w http.ResponseWriter, r *http.Request, station uin
 
 // ServeBotsOpus hands the same sound already encoded, for the calls that can send it as it is.
 func (a *App) ServeBotsOpus(w http.ResponseWriter, r *http.Request, station uint) {
+	a.Engine(station).Arouse(r.Context(), true)
 	ch, stop, err := a.Engine(station).opus.Join()
 	if err != nil {
 		http.NotFound(w, r)

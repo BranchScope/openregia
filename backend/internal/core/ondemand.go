@@ -33,7 +33,7 @@ func (e *Engine) syncHLS(st *model.Station) {
 	if st.IsEnabled && st.EnableHLS {
 		var qs []model.HlsStream
 		e.app.DB.Where("station_id = ?", e.id).Order("bitrate").Find(&qs)
-		want = &stream.HLS{Lazy: e.lazy(st, "aac", liq.OwnHLS), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay, Always: !st.Broadcast.EncodeOnDemand && !st.Broadcast.LowDelay}
+		want = &stream.HLS{Lazy: e.lazy(st, "aac", liq.OwnHLS), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay, Always: !st.Broadcast.OnDemand() && !st.Broadcast.LowDelay}
 		for _, q := range qs {
 			want.Qualities = append(want.Qualities, stream.Quality{Name: q.Name, Kbps: q.Bitrate})
 		}

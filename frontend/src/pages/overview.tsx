@@ -98,6 +98,7 @@ function OnAirBand() {
               </p>
             )}
             {!on && <p className="text-rail-muted">{o.status.last_error || t('listeners_who_connect_hear_silence')}</p>}
+            {o.status.asleep && <p className="text-sm text-rail-muted">{t('nobody_listens_the_station_sleeps')}</p>}
             {on && cur && (
               <p className="num mt-1 text-sm text-rail-muted">{cur.is_live ? t('live_for_duration', { duration: span(el) }) : t('elapsed_of_length', { elapsed: clock(Math.min(el, cur.duration)), length: clock(cur.duration) })}</p>
             )}

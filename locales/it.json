@@ -301,7 +301,8 @@
     "podcast": "Podcast",
     "switch_to_the_light_theme": "Passa al tema chiaro",
     "switch_to_the_dark_theme": "Passa al tema scuro",
-    "go_to_the_content": "Vai al contenuto"
+    "go_to_the_content": "Vai al contenuto",
+    "asleep": "Dorme"
   },
   "studio": {
     "the_browser_isnt_allowed_to_use": "Il browser non ha il permesso di usare il microfono. Consentilo dall'icona accanto all'indirizzo.",
@@ -1564,7 +1565,8 @@
     "nothing_on_air": "Niente in onda",
     "the_tape_isnt_moving_the_station": "Il nastro è fermo: la stazione è spenta",
     "restart_the_station_question": "Riavviare la stazione?",
-    "the_sound_stops_for_a_few_seconds": "Il suono si ferma per qualche secondo, poi comincia un nuovo brano. Chi ascolta resta collegato, una diretta finisce."
+    "the_sound_stops_for_a_few_seconds": "Il suono si ferma per qualche secondo, poi comincia un nuovo brano. Chi ascolta resta collegato, una diretta finisce.",
+    "nobody_listens_the_station_sleeps": "Non c'è nessuno in ascolto: la stazione dorme e si sveglia con il primo che arriva."
   },
   "playlists": {
     "running_order_of_count": "Scaletta di {count}",
@@ -2953,7 +2955,27 @@
     "restart_now": "Riavvia adesso",
     "the_new_sound_is_on_air": "Il nuovo suono è in onda",
     "change_how_it_sounds": "Cambia come suona",
-    "open_by_ear": "Regolalo mentre lo ascolti"
+    "open_by_ear": "Regolalo mentre lo ascolti",
+    "when_nobody_listens": "Quando non ascolta nessuno",
+    "the_whole_station_sleeps": "Dorme tutta la stazione",
+    "the_station_turns_off_when_nobody": "Quando non c'è nessuno il suo motore audio si spegne, e non usa quasi niente. Il primo che arriva la sveglia e sente la programmazione al punto giusto, come se non si fosse mai fermata. MP3, AAC e la qualità automatica partono in meno di un secondo, gli altri formati in qualche secondo.",
+    "it_falls_asleep_after": "Si addormenta dopo",
+    "n_minutes_without_listeners": {
+      "one": "{n} minuto senza ascoltatori",
+      "other": "{n} minuti senza ascoltatori"
+    },
+    "asleep_since_time": "Dorme dalle {time}.",
+    "awake_because": "Adesso è sveglia. Cosa la tiene sveglia: {why}.",
+    "awake_and_about_to_sleep": "Adesso è sveglia e non c'è nessuno in ascolto: tra poco si addormenta.",
+    "awake_for_listeners": "qualcuno sta ascoltando",
+    "awake_for_live": "una diretta",
+    "awake_for_video": "un video in diretta",
+    "awake_for_calls": "una chiamata su Telegram o Discord",
+    "awake_for_shared_show": "un programma di un'altra radio",
+    "awake_for_relays": "un server esterno che riceve il suono",
+    "awake_for_standby": "il server di riserva",
+    "awake_for_sponsors": "i passaggi promessi oggi a uno sponsor",
+    "awake_for_recording": "la registrazione di tutto quello che va in onda"
   },
   "integrations": {
     "tell_other_services_when_something_happens": "Avvisa altri servizi quando succede qualcosa in onda: un nuovo brano, un DJ in diretta, un silenzio.",
@@ -4036,7 +4058,8 @@
     "the_private_link_of_a_list": "Il link privato di una lista e il suo codice QR",
     "put_two_lists_together": "Unisci due liste",
     "delete_a_list_of_tracks": "Cancella una lista di brani",
-    "the_tracks_in_peoples_hearts": "I brani nel cuore delle persone (by = now, period, few; format=csv)"
+    "the_tracks_in_peoples_hearts": "I brani nel cuore delle persone (by = now, period, few; format=csv)",
+    "whether_the_station_sleeps": "Se la stazione dorme, e cosa la tiene sveglia"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

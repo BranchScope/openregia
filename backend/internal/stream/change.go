@@ -475,7 +475,7 @@ type StandIn struct {
 func (m *Mount) StandIn(pos int64) *StandIn {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.standin = &StandIn{m: m, over: make(chan time.Time, 1)}
+	m.standin, m.resting = &StandIn{m: m, over: make(chan time.Time, 1)}, false
 	m.ctype, m.pos = Master, pos
 	m.ring, m.ringSize = nil, 0
 	return m.standin

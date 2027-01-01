@@ -95,7 +95,7 @@ func (h *HLS) wake() { // with mu held
 		return
 	}
 	master := h.Lazy.Master()
-	if master == nil || !master.Online() {
+	if master == nil || !master.Online() || master.Resting() {
 		return
 	}
 	var ctx context.Context

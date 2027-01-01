@@ -48,6 +48,7 @@ export interface Broadcast {
   dj_buffer: number
   listen_buffer: number
   encode_on_demand: boolean
+  sleep_minutes: number
   dj_timeout: number
   after_live?: '' | 'next'
   record_streams: boolean; record_voices: boolean; clean_recordings?: '' | 'copy' | 'use'
@@ -540,7 +541,7 @@ interface LiveView {
 }
 export interface Overview {
   station: Station
-  status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string }
+  status: { running: boolean; wanted: boolean; started_at: string | null; restarts: number; last_error: string; asleep: boolean }
   nowplaying: NowPlaying
   on_air: OnAir | null
   live: LiveView | null

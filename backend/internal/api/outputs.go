@@ -25,6 +25,7 @@ func (s *Server) outputRoutes() {
 	s.handle("DELETE", station+"/fallback", "station:profile", "remove_the_emergency_track", removeFallback)
 	s.handle("POST", station+"/quality", "station:mounts", "choose_a_ready_made_set", chooseQuality)
 	register(s, hlsQualities)
+	s.handle("GET", station+"/sleep", "station:view", "whether_the_station_sleeps", func(c *Ctx) error { return c.JSON(c.App.Engine(c.Station.ID).Sleep()) })
 	s.handle("GET", station+"/ear", "station:view", "ready_made_sounds", earStarts)
 	s.handle("GET", station+"/ear/try", "station:view", "hear_a_sound_before_it_goes_on_air_websocket", tryEar)
 	register(s, relays)
@@ -149,17 +150,23 @@ func chooseQuality(c *Ctx) error {
 		Set      string `json:"set"`
 		HLS      *bool  `json:"hls"`
 		OnDemand *bool  `json:"on_demand"`
+		Sleep    *int   `json:"sleep"` // minutes without listeners. 0: it never sleeps
 	}
 	if err := c.Bind(&in); err != nil {
 		return err
 	}
-	if in.OnDemand != nil {
+	if in.OnDemand != nil || in.Sleep != nil {
 		b := c.Station.Broadcast
-		b.EncodeOnDemand = *in.OnDemand
+		if in.OnDemand != nil {
+			b.EncodeOnDemand = *in.OnDemand
+		}
+		if in.Sleep != nil {
+			b.SleepMinutes = min(max(*in.Sleep, 0), 24*60)
+		}
 		if err := c.DB.Model(&model.Station{}).Where("id = ?", c.Station.ID).Select("Broadcast").Updates(&model.Station{Broadcast: b}).Error; err != nil {
 			return err
 		}
-		c.Audit("update", "station", c.Station.ID, c.Station.Name, map[string]any{"encode_on_demand": []any{c.Station.Broadcast.EncodeOnDemand, b.EncodeOnDemand}})
+		c.Audit("update", "station", c.Station.ID, c.Station.Name, map[string]any{"encode_on_demand": []any{c.Station.Broadcast.EncodeOnDemand, b.EncodeOnDemand}, "sleep_minutes": []any{c.Station.Broadcast.SleepMinutes, b.SleepMinutes}})
 		if in.Set == "" && in.HLS == nil {
 			reloadStation(c)
 			return c.OK()

@@ -45,6 +45,8 @@ type comeback struct {
 	start    int64 // the place in the broadcast where the station begins
 	since    time.Time
 	open     chan struct{} // closed when it does
+	waking   bool          // no update: the station slept. See nap.go
+	caught   chan struct{} // closed when it has gone through what was heard before
 	arriving sync.WaitGroup
 }
 
@@ -149,6 +151,15 @@ func (c *comeback) play() {
 		defer f.Close()
 	}
 	pos := max(c.note.Pos, c.place(time.Now())-12*sampleRate)
+	if c.waking {
+		pos = c.note.Pos
+	}
+	caughtUp := sync.OnceFunc(func() {
+		if c.waking {
+			close(c.caught)
+		}
+	})
+	defer caughtUp()
 	var others map[string]*os.File
 	if f != nil {
 		_, _ = f.Seek((pos-c.note.Pos)*4, io.SeekStart)
@@ -169,6 +180,7 @@ func (c *comeback) play() {
 			return
 		}
 		if wait := time.Until(c.when(pos)) - aheadOfTime; wait > 0 {
+			caughtUp()
 			select {
 			case <-time.After(wait):
 			case <-change:
@@ -369,7 +381,7 @@ func (c *comeback) Hurry() {
 func (c *comeback) choose(turn int) { // with mu held
 	c.chosen, c.sure = turn, true
 	c.changed()
-	if d := c.e.app.doors.Load(); d != nil {
+	if d := c.e.app.doors.Load(); d != nil && !c.waking {
 		_ = d.GiveBack(c.stock.Station, turn)
 	}
 }
@@ -414,17 +426,8 @@ func (c *comeback) first() string {
 		return ""
 	}
 	_, out := cues(m, e.Current().Broadcast)
-	s := span{in: t.Offset, out: out, file: file, media: m}
-	uri := e.goingOn(&q, s, t.Offset)
-	e.locked(func() {
-		q.Sent = true
-		e.sent[q.ID] = q
-		if e.spans == nil {
-			e.spans = map[uint]span{}
-		}
-		e.spans[q.ID] = s
-	})
-	return uri
+	e.app.DB.Model(&model.QueueItem{}).Where("id = ?", q.ID).Updates(map[string]any{"sent": true, "sent_at": time.Now()}) // it may not have begun yet
+	return e.fromHere(q, span{in: t.Offset, out: out, file: file, media: m}, t.Offset)
 }
 
 // finish forgets everything, once the listeners are back. Who did not come back has left.

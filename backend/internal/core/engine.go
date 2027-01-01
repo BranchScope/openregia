@@ -123,6 +123,15 @@ type Engine struct {
 	spans    map[uint]span     // by item too: what of its file goes on air
 	gone     atomic.Bool       // somebody else has its listeners: see leave
 	away     atomic.Pointer[comeback]
+
+	// While nobody listens: see nap.go.
+	nap     atomic.Pointer[nap]
+	napping sync.Mutex                    // it falls asleep or wakes up
+	rising  atomic.Pointer[chan struct{}] // closed when there is something to hear
+	first   atomic.Pointer[dream]         // what Liquidsoap begins with
+	needed  time.Time                     // the last moment somebody did; only for the loop
+	duties  kept[[]string]
+
 	hostTurn int // how many times the automatic host talked: see HostWords
 
 	// The sounds set by ear: see ownsound.go.
@@ -301,7 +310,8 @@ func (e *Engine) NeedsRestart() bool {
 
 // Running takes no locks: it can be called while holding e.mu too.
 // Rule: whoever holds pmu may take mu, never the other way around, or everything locks up.
-func (e *Engine) Running() bool { return e.on.Load() }
+// A station that sleeps is running too: see nap.go.
+func (e *Engine) Running() bool { return e.on.Load() || e.nap.Load() != nil }
 
 type ProcStatus struct {
 	Running   bool       `json:"running"`
@@ -309,13 +319,15 @@ type ProcStatus struct {
 	StartedAt *time.Time `json:"started_at"`
 	Restarts  int        `json:"restarts"`
 	LastError string     `json:"last_error"`
+	Asleep    bool       `json:"asleep"` // nobody listens: it wakes up with the first who arrives
 }
 
 func (e *Engine) Status() ProcStatus {
 	e.pmu.Lock()
 	defer e.pmu.Unlock()
-	s := ProcStatus{Running: e.cmd != nil, Wanted: e.want, Restarts: e.restarts, LastError: e.lastErr}
-	if e.cmd != nil {
+	asleep := e.nap.Load() != nil
+	s := ProcStatus{Running: e.cmd != nil || asleep, Wanted: e.want, Restarts: e.restarts, LastError: e.lastErr, Asleep: asleep}
+	if s.Running {
 		t := e.startedAt
 		s.StartedAt = &t
 	}
@@ -362,7 +374,7 @@ func (e *Engine) Start() error {
 	e.pmu.Lock()
 	defer e.pmu.Unlock()
 	e.want = true
-	if e.cmd != nil {
+	if e.cmd != nil || e.nap.Load() != nil {
 		return nil
 	}
 	e.plain = false
@@ -408,7 +420,7 @@ func (e *Engine) spawn() error { // with pmu held
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).Update("sent", false)
 	e.mu.Unlock()
 	go e.wait(cmd, e.exited)
-	if e.away.Load() == nil {
+	if e.away.Load() == nil && e.nap.Load() == nil {
 		e.announce("station_online")
 	}
 	return nil
@@ -421,7 +433,8 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	up := time.Since(e.startedAt)
 	e.cmd = nil
 	e.on.Store(false)
-	again := e.want
+	asleep := e.nap.Load() != nil
+	again := e.want && !asleep
 	if again {
 		e.restarts++
 		e.lastErr = i18n.Note("liquidsoap_stopped_on_its_own_after", "duration", up.Round(time.Second), "error", err)
@@ -436,7 +449,7 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	}
 	n := e.inARow
 	e.pmu.Unlock()
-	if !e.gone.Load() && e.away.Load() == nil { // for who listens it goes on
+	if !e.gone.Load() && e.away.Load() == nil && !asleep { // for who listens it goes on
 		e.closeSong()
 		e.announce("station_offline")
 	}
@@ -467,9 +480,21 @@ func (e *Engine) StopProc() {
 	if c := e.away.Load(); c != nil && !e.leaving() {
 		c.Surrender()
 	}
-	if cmd == nil {
-		return
+	e.napping.Lock()
+	slept := e.nap.Swap(nil)
+	e.napping.Unlock()
+	if slept != nil {
+		e.resting((*stream.Mount).Rise)
+		e.closeSong()
+		e.announce("station_offline")
 	}
+	if cmd != nil {
+		e.end(cmd, done)
+	}
+}
+
+// end stops the process and waits for it.
+func (e *Engine) end(cmd *exec.Cmd, done chan struct{}) {
 	if m := e.master(); m != nil {
 		m.Stopped()
 	}
@@ -521,7 +546,12 @@ func (e *Engine) logf(f string, a ...any) {
 	}
 }
 
-func (e *Engine) command(c string) (string, error) { return liq.Command(e.socket(), c) }
+func (e *Engine) command(c string) (string, error) {
+	if n := e.nap.Load(); n != nil {
+		return n.command(c)
+	}
+	return liq.Command(e.socket(), c)
+}
 
 // writeEmergency saves a list of tracks that Liquidsoap can play on its own.
 func (e *Engine) writeEmergency() {
@@ -570,19 +600,30 @@ func (e *Engine) loop() {
 		case <-e.quit:
 			return
 		case <-t.C:
-			if h := e.hls.Load(); h != nil && e.Running() {
-				h.StayAwake()
-			}
-			if e.Running() {
+			if s := e.nap.Load(); s != nil {
+				e.needed = time.Time{} // it counts again from when it wakes up
+				e.safely(s.goOn)
+				e.safely(e.tick)
+				e.safely(e.poll)
+				if len(e.keepsAwake()) > 0 || e.Current().Broadcast.SleepMinutes == 0 {
+					go e.Arouse(e.app.ctx, true)
+				}
+			} else if e.Running() {
+				if h := e.hls.Load(); h != nil {
+					h.StayAwake()
+				}
 				e.safely(e.tick)
 				e.safely(e.tellEars)
 				e.safely(e.share)
 				e.safely(e.poll)
+				if n%5 == 0 {
+					e.safely(e.mayDoze)
+				}
 			}
 			if n%3 == 0 {
 				e.safely(e.syncVideo)
 			}
-			if n%600 == 599 && e.Running() {
+			if n%600 == 599 && e.on.Load() {
 				e.writeEmergency()
 			}
 		}

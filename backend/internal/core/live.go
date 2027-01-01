@@ -245,6 +245,7 @@ func (e *Engine) goLive(line *Line, s *model.Streamer, ctype, client, after stri
 		time.Sleep(150 * time.Millisecond)
 	}
 	release := func() { e.lmu.Lock(); e.live = nil; e.lmu.Unlock() }
+	e.Arouse(context.Background(), false)
 	e.takeOver()
 
 	how := "off"

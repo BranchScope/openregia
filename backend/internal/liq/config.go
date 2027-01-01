@@ -90,7 +90,7 @@ func aac(bitrate int) string {
 
 // OnDemand tells whether a stream is encoded only while somebody listens: then it is not made here (see internal/stream).
 func OnDemand(st *model.Station, m *model.Mount) bool {
-	return (st.Broadcast.EncodeOnDemand || st.LocalAds) && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
+	return (st.Broadcast.OnDemand() || st.LocalAds) && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -343,7 +343,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 		master = "master = "
 	}
 	w(`%soutput.icecast(id="master", %s, host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		master, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
+		master, masterFormat, p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.OnDemand() || p.Station.LocalAds)
 	if master != "" {
 		w("openregia_since = ref(0.)\nmaster.on_connect(synchronous=true, fun() -> openregia_since := source.time(radio))")
 	}

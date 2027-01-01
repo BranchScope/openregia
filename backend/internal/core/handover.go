@@ -26,6 +26,9 @@ func (e *Engine) next() string {
 			return uri
 		}
 	}
+	if uri := e.firstTrack(); uri != "" {
+		return uri
+	}
 	skip := []uint{0}
 	warned := false
 	for limit, tries := time.Now().Add(35*time.Second), 0; tries < 10 && time.Now().Before(limit); tries++ {

@@ -92,6 +92,23 @@ Dalla versione 1.8.0 una qualità può riposare quando nessuno la ascolta. L'int
 
 Quanto fa risparmiare dipende da quante qualità hai. Su un processore da PC fisso ogni MP3 usa tra lo 0,4% e lo 0,9% di un core, e ogni AAC tra lo 0,2% e lo 0,4%. Con una stazione sola è poco. Con venti stazioni da quattro qualità ciascuna, quasi tutte senza ascoltatori, è circa mezzo core.
 
+## Una stazione che dorme
+
+Dalla versione 1.14.0 un'intera stazione può spegnersi mentre nessuno ascolta, e ripartire con il primo che arriva. Serve a chi ha un server con tante stazioni e pochi ascoltatori. L'interruttore è **Dorme tutta la stazione**, in **Audio > Qualità e indirizzi**, sotto **Quando non ascolta nessuno**. È spento finché non lo accendi. Scegli tu dopo quanti minuti senza ascoltatori si addormenta: all'inizio 10.
+
+- **La programmazione va avanti.** Mentre la stazione dorme OpenRegia tiene il tempo di ogni brano: il titolo, la pagina, la coda e la cronologia sono quelli di una stazione accesa. Chi arriva sente il brano che sarebbe in onda, nel punto a cui sarebbe arrivato.
+- **Chi arriva aspetta, e non riceve errori.** La svegliano un lettore, la pagina, la qualità automatica, una chiamata su Telegram o Discord, un relay esterno. MP3, AAC e la qualità automatica partono in meno di un secondo, perché i primi secondi li suona OpenRegia da sola mentre la stazione si prepara. Opus, Ogg Vorbis e FLAC aspettano la stazione, qualche secondo.
+- **Cosa la tiene sveglia.** Non si addormenta mai durante una diretta, un video in diretta, una chiamata o un programma di un'altra radio, finché un server esterno riceve il suo suono, finché un server di riserva la copia, finché registra tutto quello che va in onda, e nei giorni in cui uno sponsor deve ancora avere dei passaggi. Lo stesso riquadro ti dice cosa la tiene sveglia adesso.
+
+Misurato su un processore da PC fisso, con dieci stazioni da un MP3 e la qualità automatica: sveglie senza nessuno in ascolto occupano circa 750 MB di memoria e il 13% di un core, addormentate circa l'1% di un core e quasi niente memoria. Il primo ascoltatore di ognuna l'ha sentita dopo 0,1-0,7 secondi.
+
+**Da sapere.**
+
+- I primi secondi dopo il risveglio non hanno l'elaborazione del suono della stazione: il volume è giusto, il colore arriva con il resto.
+- Nessuno può tornare indietro a prima del risveglio, perché non è stato registrato niente.
+- I brani passati mentre dormiva restano nella cronologia con zero ascoltatori, e contano nei rapporti su cosa è stato trasmesso.
+- Un programma che controlla l'indirizzo ascoltandolo conta come un ascoltatore, e tiene sveglia la stazione.
+
 ## Quanto ci mette a partire, e quanto è in ritardo
 
 **Dal tocco al primo suono.** Chi si collega riceve subito gli ultimi secondi della stazione, come riserva per i piccoli singhiozzi della linea, e poi il suono in diretta. Quanti lo scegli in **Audio > Dirette e ritardo > Riserva per chi ascolta**: all'inizio 2. Dalla versione 1.10.0 nessuno riceve meno di 40 KB, perché molti browser aspettano di averli prima di suonare, e i dispositivi Apple ricevono almeno cinque secondi, perché li vuole Safari.

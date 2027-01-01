@@ -149,6 +149,7 @@ type BroadcastConfig struct {
 	DJBuffer           float64 `json:"dj_buffer"`        // seconds of reserve on the DJ's connection
 	ListenBuffer       float64 `json:"listen_buffer"`    // seconds of reserve sent to whoever connects
 	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
+	SleepMinutes       int     `json:"sleep_minutes"`    // without anybody listening, before the station sleeps. 0: it never does
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams      bool    `json:"record_streams"`
 	RecordVoices       bool    `json:"record_voices"`    // the host and each guest also on their own
@@ -180,6 +181,9 @@ type BroadcastConfig struct {
 	VotesWeight        int     `json:"votes_weight"` // how much the votes change the rotation, 0 (not at all) to 100
 	AdsGap             int     `json:"ads_gap"`      // minutes between two sponsors that compete
 }
+
+// OnDemand tells whether the qualities rest while nobody listens. Those of a station that sleeps always do.
+func (b *BroadcastConfig) OnDemand() bool { return b.EncodeOnDemand || b.SleepMinutes > 0 }
 
 func DefaultBroadcast() BroadcastConfig {
 	return BroadcastConfig{

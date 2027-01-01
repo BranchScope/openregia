@@ -3,9 +3,10 @@ import { MoreVertical, Pencil, Plus, SlidersHorizontal, Star, Trash2, Upload } f
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
-import { locale, rich, t } from '@/lib/i18n'
+import { locale, plural, rich, t } from '@/lib/i18n'
+import type { TextId } from '@/lib/i18n'
 import { api } from '@/lib/api'
-import { int } from '@/lib/format'
+import { hour, int, listed } from '@/lib/format'
 import { useMe, useStation } from '@/lib/station'
 import type { Broadcast, HlsStream, Mount, Relay } from '@/lib/types'
 import { Button, Choice, CopyText, Field, FilePick, FormDialog, Input, Loading, Menu, NumberInput, Page, Panel, Section, Sections, Select, Switch, Table, Tabs, Tag, Textarea, confirm, cx, useAction, useForm } from '@/ui'
@@ -219,7 +220,8 @@ function Quality() {
         <Panel title={t('when_the_sound_is_encoded')}>
           <div className="max-w-[72ch]">
             <Switch
-              checked={!!st.broadcast.encode_on_demand}
+              checked={!!st.broadcast.encode_on_demand || st.broadcast.sleep_minutes > 0}
+              disabled={st.broadcast.sleep_minutes > 0}
               onChange={(on) => void run('demand', () => api.post(s.base + '/quality', { on_demand: on }).then(again))}
               label={t('only_while_somebody_listens')}
               help={t('each_quality_rests_when_nobody')}
@@ -227,6 +229,8 @@ function Quality() {
           </div>
         </Panel>
       )}
+
+      {can && <Sleeps minutes={st.broadcast.sleep_minutes ?? 0} again={again} />}
 
       {can && (
         <Panel title={t('ready_made_sets')}>
@@ -254,6 +258,52 @@ function Quality() {
       {edit?.kind === 'own' && <MountForm key={edit.id ?? 'new'} m={mounts.data.find((x) => x.id === edit.id) ?? {}} onClose={() => setEdit(null)} again={again} top={!edit.id && <Kind v="own" set={(kind) => setEdit({ kind })} />} />}
       {edit?.kind === 'auto' && <HlsForm key={edit.id ?? 'new'} h={hls.data.find((x) => x.id === edit.id) ?? {}} onClose={() => setEdit(null)} again={again} top={!edit.id && <Kind v="auto" set={(kind) => setEdit({ kind })} />} />}
     </>
+  )
+}
+
+/** What the server says does not let it sleep: see core/nap.go. */
+const AWAKE: Record<string, TextId> = {
+  listeners: 'awake_for_listeners',
+  live: 'awake_for_live',
+  video: 'awake_for_video',
+  calls: 'awake_for_calls',
+  shared_show: 'awake_for_shared_show',
+  relays: 'awake_for_relays',
+  standby: 'awake_for_standby',
+  sponsors: 'awake_for_sponsors',
+  recording: 'awake_for_recording',
+}
+
+/** The whole station rests, and not only its encoders. */
+function Sleeps({ minutes, again }: { minutes: number; again: () => void }) {
+  const s = useStation()
+  const { run } = useAction()
+  const q = useQuery({ queryKey: [s.id, 'sleep', minutes], queryFn: () => api.get<{ since: string | null; awake: string[] }>(s.base + '/sleep'), refetchInterval: 5000, enabled: minutes > 0 })
+  const set = (m: number) => void run('sleep', () => api.post(s.base + '/quality', { sleep: m }).then(again), t('saved'))
+  return (
+    <Panel title={t('when_nobody_listens')}>
+      <div className="grid max-w-[72ch] gap-4">
+        <Switch checked={minutes > 0} onChange={(on) => set(on ? 10 : 0)} label={t('the_whole_station_sleeps')} help={t('the_station_turns_off_when_nobody')} />
+        {minutes > 0 && (
+          <>
+            <Field label={t('it_falls_asleep_after')}>
+              <Select value={String(minutes)} onChange={(e) => set(Number(e.target.value))} className="max-w-60">
+                {[...new Set([5, 10, 20, 30, 60, minutes])].sort((a, b) => a - b).map((m) => (
+                  <option key={m} value={m}>
+                    {plural(m, 'n_minutes_without_listeners')}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {q.data && (
+              <p className="text-sm" role="status">
+                {q.data.since ? t('asleep_since_time', { time: hour(q.data.since, s.overview?.nowplaying.station.timezone) }) : q.data.awake.length ? t('awake_because', { why: listed(q.data.awake.map((w) => t(AWAKE[w]))) }) : t('awake_and_about_to_sleep')}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </Panel>
   )
 }
 

@@ -92,6 +92,23 @@ From version 1.8.0 a quality can rest when nobody is listening to it. The switch
 
 How much it saves depends on how many qualities you have. On a desktop processor each MP3 takes between 0.4% and 0.9% of a core, and each AAC between 0.2% and 0.4%. With one station it is little. With twenty stations of four qualities each, mostly with nobody listening, it is about half a core.
 
+## A station that sleeps
+
+From version 1.14.0 a whole station can turn itself off while nobody listens, and start again with the first who arrives. It is for servers with many stations and few listeners. The switch is **The whole station sleeps**, in **Audio > Quality and addresses**, under **When nobody listens**. It is off until you turn it on. You choose after how many minutes without listeners it falls asleep: 10 to begin with.
+
+- **The schedule goes on.** While the station sleeps OpenRegia keeps the time of each track, so the title, the page, the queue and the history are those of a station that is on. Whoever arrives hears the track that would be on air, at the point it would have got to.
+- **Whoever arrives waits, and gets no error.** It wakes up for a player, the page, the automatic quality, a call on Telegram or Discord, an external relay. MP3, AAC and the automatic quality start in less than a second, because OpenRegia plays the first seconds by itself while the station gets ready. Opus, Ogg Vorbis and FLAC wait for the station, a few seconds.
+- **What keeps it awake.** It never falls asleep during a live show, a live video, a call or a show of another radio, while an external server gets its sound, while a standby server copies it, while it records everything that goes on air, and on the days when a sponsor still has plays to get. The same panel tells you what is keeping it awake now.
+
+Measured on a desktop processor, ten stations of one MP3 and the automatic quality: awake with nobody listening they take about 750 MB of memory and 13% of a core, asleep about 1% of a core and no memory to speak of. The first listener of each heard it after 0.1 to 0.7 seconds.
+
+**What to know.**
+
+- The first seconds after it wakes up do not have the sound processing of the station: the volume is right, the color comes with the rest.
+- Nobody can go back to before it woke up, because nothing was recorded.
+- The tracks played while it slept stay in the history with zero listeners, and count in the reports of what was played.
+- A program that keeps checking the address by listening to it counts as a listener, and keeps the station awake.
+
 ## How soon it starts, and how far behind it is
 
 **From the tap to the first sound.** Whoever connects receives the last seconds of the station at once, as a reserve for the small hiccups of the line, and then the live sound. You choose how many under **Audio > Live shows and delay > Reserve for listeners**: 2 to begin with. From version 1.10.0 nobody gets less than 40 KB, because many browsers wait for that much before they make a sound, and Apple devices get at least five seconds, because Safari wants them.

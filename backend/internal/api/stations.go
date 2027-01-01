@@ -87,6 +87,7 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	if br.CleanRecordings != "copy" && br.CleanRecordings != "use" {
 		br.CleanRecordings = ""
 	}
+	br.SleepMinutes = min(max(br.SleepMinutes, 0), 24*60)
 	if br.AfterLive != "next" {
 		br.AfterLive = ""
 	}

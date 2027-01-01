@@ -197,6 +197,7 @@ type Mount struct {
 	watch   *Watch        // OpenRegia is about to leave: see Cut
 	parted  chan struct{} // closed when the listeners have to go with somebody else
 	standin *StandIn      // what plays in place of the master
+	resting bool          // the station sleeps: see Rest
 }
 
 // Master is the content type of the sound as it comes out of the station, before any encoder: samples of 16 bits, in
@@ -332,7 +333,7 @@ func (m *Mount) speaks() bool {
 		from = x
 	}
 	from.mu.Lock()
-	online := from.src != nil
+	online := from.src != nil || from.resting
 	from.mu.Unlock()
 	return online || time.Since(from.last()) <= SourceGrace
 }
@@ -445,7 +446,7 @@ func (m *Mount) Online() bool {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return (m.src != nil || m.standin != nil) && time.Since(m.lastData) < 15*time.Second
+	return m.resting || (m.src != nil || m.standin != nil) && time.Since(m.lastData) < 15*time.Second
 }
 
 // Tap hands the sound of an address to a part of OpenRegia, which does not count as a listener.
@@ -509,7 +510,7 @@ func (h *Hub) Publish(m *Mount, ctype string, r io.Reader, closeFn func()) error
 	if m.src != nil {
 		m.src.close()
 	}
-	m.src, m.ctype, m.lastData, m.awake = s, ctype, time.Now(), false
+	m.src, m.ctype, m.lastData, m.awake, m.resting = s, ctype, time.Now(), false, false
 	if m.leaving {
 		m.lazy, m.leaving = nil, false
 	}
@@ -614,7 +615,9 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 			m.hub.holes.Add(1)
 			m.hub.silent.Add(int64(gap))
 		}
-		m.sounded = m.lastData
+		if m.sounded = m.lastData; m.resting { // the last words of who falls asleep
+			m.sounded = time.Time{}
+		}
 		m.pos += int64(len(d) / masterBlock)
 		c.till = m.pos
 		if x := m.local(); x != nil && x.hear(c) {
@@ -1126,7 +1129,7 @@ func (m *Mount) Flow() Flow {
 	f := Flow{Online: m.Online(), In: m.in.Read(), Out: m.out.Read()}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	f.Asleep = m.lazy != nil && m.src == nil
+	f.Asleep = m.src == nil && (m.lazy != nil || m.resting)
 	if m.src != nil {
 		at := m.src.since
 		f.Since = &at

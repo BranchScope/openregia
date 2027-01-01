@@ -256,3 +256,8 @@ func fade(before, after []byte, ch int) {
 }
 
 func (c Cut) String() string { return fmt.Sprintf("%.2f-%.2f", c[0], c[1]) }
+
+// Samples gives a piece of a file as it goes on air: 16 bits, in stereo, 44100 a second. Somebody is waiting for it.
+func Samples(ctx context.Context, p string, from, long float64) ([]byte, error) {
+	return Command(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-ss", strconv.FormatFloat(from, 'f', 3, 64), "-t", strconv.FormatFloat(long, 'f', 3, 64)}, In(p), []string{"-vn", "-ar", "44100", "-ac", "2", "-f", "s16le", "pipe:1"})...).Output()
+}
