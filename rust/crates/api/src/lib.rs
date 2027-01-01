@@ -492,7 +492,7 @@ impl Server {
             key = c.header(AUTHORIZATION.as_str()).strip_prefix("Bearer ").unwrap_or_default().into();
         }
         if !key.is_empty() {
-            c.user = Some(self.app.user_by_key(&key).await.map_err(|_| fault(401, "invalid_api_key"))?);
+            c.user = Some(self.app.user_by_key(&key).await.map_err(|e| fault(401, e))?);
             return Ok(());
         }
         let Some(cookie) = c.cookie(COOKIE) else { return Ok(()) };
@@ -526,6 +526,15 @@ impl Server {
             }
         } else {
             let u = c.user.as_ref().ok_or_else(sign_in)?;
+            if let Some(l) = &u.limits {
+                if l.reads && !reads {
+                    return Err(fault(403, "this_key_can_only_read"));
+                }
+                // The account stays with its owner: other keys, devices, the password.
+                if kind == "user" && (!reads || path.starts_with("/api/me/")) {
+                    return Err(denied());
+                }
+            }
             if kind == "global" && !can_global(u, action) || kind == "super" && !is_super(u) {
                 return Err(denied());
             }

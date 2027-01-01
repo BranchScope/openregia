@@ -580,7 +580,7 @@
     "new_passkey": "New passkey",
     "passkey_added": "Passkey added",
     "to_tell_it_apart_if_you": "To tell it apart if you have more than one.",
-    "they_let_a_program_use_openregia": "They let a program use OpenRegia in your place, with your own permissions. Don't share them.",
+    "they_let_a_program_use_openregia": "They let a program use OpenRegia in your place, with your own permissions or only some of them. Don't share them.",
     "new_key": "New key",
     "no_keys": "No keys",
     "you_need_one_to_connect_scripts": "You need one to connect scripts, apps or other services. There are examples in the API docs.",
@@ -614,7 +614,17 @@
     "right_for_this_screen_n": "Right for this screen ({n}%)",
     "right_for_this_screen": "Right for this screen",
     "smaller": "Smaller",
-    "bigger": "Bigger"
+    "bigger": "Bigger",
+    "until_when_it_works": "Until when it works",
+    "until_you_delete_it": "Until you delete it",
+    "n90_days": "90 days",
+    "one_year": "One year",
+    "everything_you_can_do": "Everything you can do",
+    "only_what_you_choose": "Only what you choose",
+    "it_can_only_look": "It can only look",
+    "it_reads_and_changes_nothing": "It reads, and changes nothing.",
+    "expired": "Expired",
+    "expires_on_date": "Expires on {date}"
   },
   "schedule": {
     "time_slots_for_playlists_and_djs": "Time slots for playlists and DJs. Where there's nothing, the playlists in rotation play.",
@@ -2306,7 +2316,12 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "Confirm the SFTP server's fingerprint: {fingerprint}",
     "the_storage_path_is_missing": "The storage path is missing",
     "unknown_storage_type_type": "Unknown storage type: {type}",
-    "the_station_isnt_broadcasting": "The station isn't broadcasting"
+    "the_station_isnt_broadcasting": "The station isn't broadcasting",
+    "this_key_can_only_read": "This key can only read",
+    "this_key_has_expired": "This key has expired: make a new one",
+    "choose_at_least_one_permission": "Choose at least one permission",
+    "choose_a_day_that_has_yet_to_come": "Choose a day that has yet to come",
+    "unknown_permission": "There is no such permission"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",

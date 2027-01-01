@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Fingerprint, KeyRound, Plus, Send, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { LANGUAGES, rich, setLanguage, t } from '@/lib/i18n'
+import { LANGUAGES, plural, rich, setLanguage, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, day } from '@/lib/format'
 import { passkeyCreate, passkeyError, passkeySupported } from '@/lib/passkey'
@@ -9,7 +9,7 @@ import { useMe } from '@/lib/station'
 import { SIZES, applySize, usualSize, useSize } from '@/lib/size'
 import { applyTheme } from '@/lib/theme'
 import type { Theme } from '@/lib/theme'
-import { Button, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
+import { Button, Checkbox, CopyText, Dialog, Empty, Field, FormDialog, IconButton, Input, Loading, Notice, Page, Panel, SearchInput, Section, Sections, Segmented, Select, Switch, Table, Tag, btn, confirm, toast, useAction } from '@/ui'
 
 export function AccountPage() {
   const me = useMe().data!.user
@@ -385,18 +385,26 @@ function NewPasskey({ onClose }: { onClose: () => void }) {
 
 // ---------------------------------------------------------------- API
 
+interface Limits {
+  reads: boolean
+  stations: number[]
+  actions: string[]
+  global: string[]
+}
 interface Key {
   id: string
   comment: string
   created_at: string
   last_used: string | null
+  expires_at: string | null
+  limits: Limits | null
   secret?: string
 }
+const NO_LIMITS: Limits = { reads: true, stations: [], actions: [], global: [] }
 export function KeysPage() {
   const q = useQuery({ queryKey: ['keys'], queryFn: () => api.get<Key[] | null>('/me/keys') })
   const { run } = useAction()
   const [add, setAdd] = useState(false)
-  const [comment, setComment] = useState('')
   const [made, setMade] = useState('')
   return (
     <Page
@@ -416,17 +424,22 @@ export function KeysPage() {
             {t('you_need_one_to_connect_scripts')}
           </Empty>
         ) : (
-          <Table head={[t('what_its_for'), t('created_key'), t('last_used'), '']}>
+          <Table head={[t('what_its_for'), t('what_it_can_do'), { label: t('created_key'), className: 'max-md:hidden' }, t('last_used'), '']}>
             {q.data.map((k) => (
               <tr key={k.id} className="row-hover">
-                <td className="font-semibold">{k.comment || t('no_name')}</td>
-                <td>{day(k.created_at)}</td>
+                <td>
+                  <p className="font-semibold">{k.comment || t('no_name')}</p>
+                  {k.expires_at && (new Date(k.expires_at) < new Date() ? <Tag tone="lamp">{t('expired')}</Tag> : <p className="text-note text-muted">{t('expires_on_date', { date: day(k.expires_at) })}</p>)}
+                </td>
+                <td className="text-muted">{k.limits ? [k.limits.reads && t('it_can_only_look'), plural(k.limits.actions.length + k.limits.global.length, 'n_permissions')].filter(Boolean).join(', ') : t('everything_you_can_do')}</td>
+                <td className="max-md:hidden">{day(k.created_at)}</td>
                 <td>{k.last_used ? ago(k.last_used) : t('never')}</td>
                 <td className="text-right">
                   <IconButton
                     label={t('delete_comment', { comment: k.comment })}
                     onClick={async () => {
-                      if (await confirm({ title: t('delete_the_key_comment', { comment: k.comment }), body: t('programs_using_it_stop_working_right'), action: t('delete'), danger: true })) await run('d', () => api.del(`/me/keys/${k.id}`).then(() => q.refetch()), t('key_deleted'))
+                      if (await confirm({ title: t('delete_the_key_comment', { comment: k.comment }), body: t('programs_using_it_stop_working_right'), action: t('delete'), danger: true }))
+                        await run('d', () => api.del(`/me/keys/${k.id}`).then(() => q.refetch()), t('key_deleted'))
                     }}
                   >
                     <Trash2 className="size-4" />
@@ -438,24 +451,14 @@ export function KeysPage() {
         )}
       </Panel>
       {add && (
-        <FormDialog
-          open
-          size="sm"
-          title={t('new_key')}
-          action={t('create')}
+        <NewKey
           onClose={() => setAdd(false)}
-          onSubmit={async () => {
-            const k = await api.post<Key>('/me/keys', { comment })
+          done={(k) => {
             setAdd(false)
-            setComment('')
             setMade(k.secret!)
             void q.refetch()
           }}
-        >
-          <Field label={t('what_its_for')}>
-            <Input autoFocus required placeholder={t('station_website')} value={comment} onChange={(e) => setComment(e.target.value)} />
-          </Field>
-        </FormDialog>
+        />
       )}
       <Dialog
         open={!!made}
@@ -473,6 +476,84 @@ export function KeysPage() {
         </div>
       </Dialog>
     </Page>
+  )
+}
+
+/** A program gets no more than it needs: some permissions, some stations, and an end. */
+function NewKey({ onClose, done }: { onClose: () => void; done: (k: Key) => void }) {
+  const me = useMe().data!
+  const perms = useQuery({ queryKey: ['permissions'], staleTime: Infinity, queryFn: () => api.get<{ global: [string, string][]; station: [string, string][] }>('/permissions') }).data
+  const [comment, setComment] = useState('')
+  const [days, setDays] = useState(0)
+  const [l, setL] = useState<Limits | null>(null)
+  const flip = <T,>(all: T[], x: T, on: boolean) => (on ? [...all, x] : all.filter((y) => y !== x))
+  const boxes = (key: 'actions' | 'global', all: [string, string][]) => (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {all.map(([id, text]) => (
+        <Checkbox key={id} label={text} checked={l![key].includes(id)} onChange={(v) => setL({ ...l!, [key]: flip(l![key], id, v) })} />
+      ))}
+    </div>
+  )
+  return (
+    <FormDialog
+      open
+      title={t('new_key')}
+      action={t('create')}
+      onClose={onClose}
+      onSubmit={async () => done(await api.post<Key>('/me/keys', { comment, limits: l, expires_at: days ? new Date(Date.now() + days * 864e5).toISOString() : null }))}
+    >
+      <Field label={t('what_its_for')}>
+        <Input autoFocus required placeholder={t('station_website')} value={comment} onChange={(e) => setComment(e.target.value)} />
+      </Field>
+      <Field label={t('until_when_it_works')}>
+        <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <option value={0}>{t('until_you_delete_it')}</option>
+          <option value={30}>{t('n30_days')}</option>
+          <option value={90}>{t('n90_days')}</option>
+          <option value={365}>{t('one_year')}</option>
+        </Select>
+      </Field>
+      <Field label={t('what_it_can_do')}>
+        <Select value={l ? 'some' : 'all'} onChange={(e) => setL(e.target.value === 'some' ? NO_LIMITS : null)}>
+          <option value="all">{t('everything_you_can_do')}</option>
+          <option value="some">{t('only_what_you_choose')}</option>
+        </Select>
+      </Field>
+      {l && perms && (
+        <>
+          <Switch checked={l.reads} onChange={(reads) => setL({ ...l, reads })} label={t('it_can_only_look')} help={t('it_reads_and_changes_nothing')} />
+          {boxes('actions', perms.station)}
+          {me.stations.length > 1 && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-sm font-semibold">{t('in_the_stations')}</legend>
+              <Checkbox
+                label={t('all_stations')}
+                checked={!l.stations.length}
+                onChange={(v) =>
+                  setL({
+                    ...l,
+                    stations: v ? [] : me.stations.map((s) => s.id),
+                  })
+                }
+              />
+              {l.stations.length > 0 &&
+                me.stations.map((s) => (
+                  <Checkbox key={s.id} label={s.name} disabled={l.stations.length === 1 && l.stations[0] === s.id} checked={l.stations.includes(s.id)} onChange={(v) => setL({ ...l, stations: flip(l.stations, s.id, v) })} />
+                ))}
+            </fieldset>
+          )}
+          {me.global.length > 0 && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-2 text-sm font-semibold">{t('across_the_whole_system')}</legend>
+              {boxes(
+                'global',
+                perms.global.filter((p) => me.global.includes(p[0])),
+              )}
+            </fieldset>
+          )}
+        </>
+      )}
+    </FormDialog>
   )
 }
 

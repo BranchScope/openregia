@@ -33,6 +33,10 @@ pub struct User {
     #[serde(rename = "is_admin")]
     #[col(none)]
     pub is_super_role: bool,
+    /// Of the key that it came in with.
+    #[serde(skip)]
+    #[col(none)]
+    pub limits: Option<Box<KeyLimits>>,
 }
 
 #[record("roles")]
@@ -78,6 +82,17 @@ pub struct Session {
     pub current: bool,
 }
 
+/// What a key can do of what its owner can.
+#[shape]
+pub struct KeyLimits {
+    /// It looks, and changes nothing.
+    pub reads: bool,
+    /// Empty: every station.
+    pub stations: Vec<i64>,
+    pub actions: Vec<String>,
+    pub global: Vec<String>,
+}
+
 #[record("api_keys")]
 pub struct ApiKey {
     pub id: String,
@@ -87,6 +102,13 @@ pub struct ApiKey {
     pub comment: String,
     pub created_at: Time,
     pub last_used: Option<Time>,
+    pub expires_at: Option<Time>,
+    /// None: whatever its owner can do.
+    #[col(json)]
+    pub limits: Option<KeyLimits>,
+    /// The hash of a key with limits or an end. 1.x knows nothing about them: going back there, such a key must open nothing.
+    #[serde(skip)]
+    pub sealed: String,
     #[serde(skip_serializing_if = "is_none")]
     #[col(none)]
     pub user: Option<Box<serde_json::Value>>,

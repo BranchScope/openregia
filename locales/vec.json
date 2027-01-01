@@ -615,7 +615,17 @@
     "right_for_this_screen_n": "Justa par sto schermo ({n}%)",
     "right_for_this_screen": "Justa par sto schermo",
     "smaller": "Pi picolo",
-    "bigger": "Pi grando"
+    "bigger": "Pi grando",
+    "until_when_it_works": "",
+    "until_you_delete_it": "",
+    "n90_days": "",
+    "one_year": "",
+    "everything_you_can_do": "",
+    "only_what_you_choose": "",
+    "it_can_only_look": "",
+    "it_reads_and_changes_nothing": "",
+    "expired": "",
+    "expires_on_date": ""
   },
   "schedule": {
     "time_slots_for_playlists_and_djs": "Fasse orarie de le playlist e dei DJ. 'Ndove che no ghe xe gnente, sona le playlist in rotasion.",
@@ -2307,7 +2317,12 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "",
     "the_storage_path_is_missing": "",
     "unknown_storage_type_type": "",
-    "the_station_isnt_broadcasting": "La stasion no la xe drio trasmétar"
+    "the_station_isnt_broadcasting": "La stasion no la xe drio trasmétar",
+    "this_key_can_only_read": "",
+    "this_key_has_expired": "",
+    "choose_at_least_one_permission": "",
+    "choose_a_day_that_has_yet_to_come": "",
+    "unknown_permission": ""
   },
   "api_reference": {
     "change_the_settings": "",

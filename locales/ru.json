@@ -634,7 +634,17 @@
     "right_for_this_screen_n": "Подходит для этого экрана ({n} %)",
     "right_for_this_screen": "Подходит для этого экрана",
     "smaller": "Меньше",
-    "bigger": "Больше"
+    "bigger": "Больше",
+    "until_when_it_works": "",
+    "until_you_delete_it": "",
+    "n90_days": "",
+    "one_year": "",
+    "everything_you_can_do": "",
+    "only_what_you_choose": "",
+    "it_can_only_look": "",
+    "it_reads_and_changes_nothing": "",
+    "expired": "",
+    "expires_on_date": ""
   },
   "schedule": {
     "time_slots_for_playlists_and_djs": "Временные промежутки для плейлистов и диджеев. Где ничего нет, играют плейлисты в ротации.",
@@ -2342,7 +2352,12 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "Подтвердите отпечаток SFTP-сервера: {fingerprint}",
     "the_storage_path_is_missing": "Не указан путь к хранилищу",
     "unknown_storage_type_type": "Неизвестный тип хранилища: {type}",
-    "the_station_isnt_broadcasting": "Станция не вещает"
+    "the_station_isnt_broadcasting": "Станция не вещает",
+    "this_key_can_only_read": "",
+    "this_key_has_expired": "",
+    "choose_at_least_one_permission": "",
+    "choose_a_day_that_has_yet_to_come": "",
+    "unknown_permission": ""
   },
   "api_reference": {
     "change_the_settings": "Изменить настройки",

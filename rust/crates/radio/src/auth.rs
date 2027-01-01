@@ -1,10 +1,10 @@
 //! Who people are, and what they may do.
 
 use crate::text::{clean, clip};
-use crate::{App, Result, other, refuse};
+use crate::{App, Result, refuse};
 use base64::Engine;
 use base64::prelude::{BASE64_STANDARD_NO_PAD, BASE64_URL_SAFE_NO_PAD};
-use data::{ApiKey, Role, RolePermission, Session, Time, User};
+use data::{ApiKey, KeyLimits, Role, RolePermission, Session, Time, User};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -102,20 +102,31 @@ pub fn valid_password(p: &str) -> Result<()> {
 
 // ------------------------------------------------------------------ permissions
 
-pub fn is_super(u: &User) -> bool {
-    u.roles.iter().any(|r| r.is_super)
+/// Tells whether the key that somebody came in with lets this through. Without a key, or with one that has no limits, everything goes.
+fn lets(u: &User, f: impl Fn(&KeyLimits) -> bool) -> bool {
+    u.limits.as_deref().is_none_or(f)
 }
 
-pub fn can_global(u: &User, action: &str) -> bool {
+fn holds(l: &[String], action: &str) -> bool {
+    l.iter().any(|a| a == "all" || a == action)
+}
+
+pub fn is_super(u: &User) -> bool {
+    u.limits.is_none() && u.roles.iter().any(|r| r.is_super)
+}
+
+fn given(u: &User, action: &str) -> bool {
     u.roles.iter().any(|r| r.is_super || r.global.iter().any(|g| g == action))
 }
 
+pub fn can_global(u: &User, action: &str) -> bool {
+    lets(u, |l| holds(&l.global, action)) && given(u, action)
+}
+
 pub fn can_station(u: &User, station: i64, action: &str) -> bool {
-    can_global(u, "stations")
-        || u.roles
-            .iter()
-            .flat_map(|r| &r.permissions)
-            .any(|p| p.station_id == station && (p.actions.iter().any(|a| a == "all" || a == action) || action == "view" && !p.actions.is_empty()))
+    let may = |l: &[String]| holds(l, action) || action == "view" && !l.is_empty();
+    lets(u, |l| (l.stations.is_empty() || l.stations.contains(&station)) && may(&l.actions))
+        && (given(u, "stations") || u.roles.iter().flat_map(|r| &r.permissions).any(|p| p.station_id == station && may(&p.actions)))
 }
 
 /// Tells whether `u` already has every permission of these roles: only then can they assign them, or edit someone who has them.
@@ -195,18 +206,25 @@ impl App {
         Ok(Some(s))
     }
 
-    pub async fn user_by_key(&self, key: &str) -> Result<User> {
-        let wrong = || other("invalid API key");
-        let (id, secret) = key.split_once(':').ok_or_else(wrong)?;
-        let mut k = self.db.one::<ApiKey>("WHERE id = $1", &[&id]).await?.ok_or_else(wrong)?;
-        if !same(&k.hash, &hash_token(secret)) {
-            return Err(wrong());
+    /// Whoever this key belongs to, or what is wrong with it.
+    pub async fn user_by_key(&self, key: &str) -> Result<User, &'static str> {
+        let wrong = "invalid_api_key";
+        let (id, secret) = key.split_once(':').ok_or(wrong)?;
+        let mut k = self.db.one::<ApiKey>("WHERE id = $1", &[&id]).await.ok().flatten().ok_or(wrong)?;
+        let h = hash_token(secret);
+        if !same(&k.hash, &h) && !same(&k.sealed, &h) {
+            return Err(wrong);
+        }
+        if k.expires_at.is_some_and(|t| t.ago() >= 0.0) {
+            return Err("this_key_has_expired");
         }
         if k.last_used.is_none_or(|t| t.ago() > 60.0) {
             k.last_used = Some(Time::now());
-            self.db.update(&mut k, &["last_used"]).await?;
+            let _ = self.db.update(&mut k, &["last_used"]).await;
         }
-        self.user_by_id(k.user_id).await?.ok_or_else(wrong)
+        let mut u = self.user_by_id(k.user_id).await.ok().flatten().ok_or(wrong)?;
+        u.limits = k.limits.map(Box::new);
+        Ok(u)
     }
 }
 
@@ -294,5 +312,24 @@ mod tests {
         let u = User { roles: vec![role(&["users"], 1, &["media", "studio"])], ..Default::default() };
         assert!(can_station(&u, 1, "view") && can_station(&u, 1, "media") && !can_station(&u, 1, "broadcast") && !can_station(&u, 2, "view"));
         assert!(covers(&u, &[role(&[], 1, &["media"])]) && !covers(&u, &[role(&["storage"], 1, &[])]) && !covers(&u, &[Role { is_super: true, ..Default::default() }]));
+    }
+
+    #[test]
+    fn a_key_with_limits() {
+        let all = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let key = |u: &User, stations: &[i64], actions: &[&str], global: &[&str]| User {
+            limits: Some(Box::new(KeyLimits { stations: stations.to_vec(), actions: all(actions), global: all(global), ..Default::default() })),
+            ..u.clone()
+        };
+        let boss = User { roles: vec![Role { is_super: true, ..Default::default() }], ..Default::default() };
+        let k = key(&boss, &[1], &["media"], &[]);
+        assert!(can_station(&k, 1, "view") && can_station(&k, 1, "media") && !can_station(&k, 1, "playlists") && !can_station(&k, 2, "media"));
+        assert!(!is_super(&k) && !can_global(&k, "users") && !covers(&k, &boss.roles), "not even the key of an administrator goes further");
+        let k = key(&boss, &[], &["all"], &["users"]);
+        assert!(can_station(&k, 7, "broadcast") && can_global(&k, "users") && !can_global(&k, "storage") && !is_super(&k));
+        // It gives nothing that its owner does not have.
+        let role = Role { permissions: vec![RolePermission { station_id: 1, actions: all(&["media"]), ..Default::default() }], ..Default::default() };
+        let k = key(&User { roles: vec![role], ..Default::default() }, &[], &["all"], &["users", "stations"]);
+        assert!(can_station(&k, 1, "media") && !can_station(&k, 1, "broadcast") && !can_station(&k, 2, "view") && !can_global(&k, "users"));
     }
 }

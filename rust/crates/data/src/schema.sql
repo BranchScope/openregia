@@ -55,6 +55,9 @@ CREATE TABLE api_keys (
     comment text,
     created_at timestamp with time zone,
     last_used timestamp with time zone,
+    expires_at timestamp with time zone,
+    limits jsonb,
+    sealed text DEFAULT '',
     PRIMARY KEY (id)
 );
 CREATE TABLE audit_logs (

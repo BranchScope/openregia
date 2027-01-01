@@ -615,7 +615,17 @@
     "right_for_this_screen_n": "Passend für diesen Bildschirm ({n} %)",
     "right_for_this_screen": "Passend für diesen Bildschirm",
     "smaller": "Kleiner",
-    "bigger": "Größer"
+    "bigger": "Größer",
+    "until_when_it_works": "",
+    "until_you_delete_it": "",
+    "n90_days": "",
+    "one_year": "",
+    "everything_you_can_do": "",
+    "only_what_you_choose": "",
+    "it_can_only_look": "",
+    "it_reads_and_changes_nothing": "",
+    "expired": "",
+    "expires_on_date": ""
   },
   "schedule": {
     "time_slots_for_playlists_and_djs": "Sendezeiten für Playlists und DJs. Wo nichts steht, laufen die Playlists in Rotation.",
@@ -2307,7 +2317,12 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "Bestätige den Fingerabdruck des SFTP-Servers: {fingerprint}",
     "the_storage_path_is_missing": "Der Speicherpfad fehlt",
     "unknown_storage_type_type": "Unbekannte Speicherart: {type}",
-    "the_station_isnt_broadcasting": "Der Sender sendet nicht"
+    "the_station_isnt_broadcasting": "Der Sender sendet nicht",
+    "this_key_can_only_read": "",
+    "this_key_has_expired": "",
+    "choose_at_least_one_permission": "",
+    "choose_a_day_that_has_yet_to_come": "",
+    "unknown_permission": ""
   },
   "api_reference": {
     "change_the_settings": "Einstellungen ändern",

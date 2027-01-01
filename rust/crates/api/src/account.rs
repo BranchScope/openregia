@@ -5,7 +5,7 @@ use crate::{Answer, Ctx, Fault, Table, bad, fault, slow};
 use base::i18n;
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
-use data::{ApiKey, Session, Station};
+use data::{ApiKey, KeyLimits, Session, Station, Time};
 use radio::{GLOBAL_ACTIONS, STATION_ACTIONS, can_global, can_station, check_password, hash_password, hash_token, is_super, token, valid_password};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -215,13 +215,40 @@ async fn new_key(c: Ctx) -> Answer {
     #[serde(default)]
     struct In {
         comment: String,
+        expires_at: Option<Time>,
+        limits: Option<KeyLimits>,
     }
     let i: In = c.json_in().await?;
     if i.comment.trim().is_empty() {
         return Err(bad("write_what_the_key_is_for"));
     }
+    if i.expires_at.is_some_and(|t| t.ago() > 0.0) {
+        return Err(bad("choose_a_day_that_has_yet_to_come"));
+    }
+    if let Some(l) = &i.limits {
+        if l.actions.is_empty() && l.global.is_empty() {
+            return Err(bad("choose_at_least_one_permission"));
+        }
+        let known = |all: &[(&str, &str)], l: &[String]| l.iter().all(|a| all.iter().any(|k| k.0 == a));
+        if !known(&STATION_ACTIONS, &l.actions) || !known(&GLOBAL_ACTIONS, &l.global) {
+            return Err(bad("unknown_permission"));
+        }
+    }
     let secret = token(24);
-    let mut k = ApiKey { id: hash_token(&token(8))[..12].into(), user_id: c.me().id, hash: hash_token(&secret), comment: i.comment, ..Default::default() };
+    let (mut hash, mut sealed) = (hash_token(&secret), String::new());
+    if i.limits.is_some() || i.expires_at.is_some() {
+        std::mem::swap(&mut hash, &mut sealed);
+    }
+    let mut k = ApiKey {
+        id: hash_token(&token(8))[..12].into(),
+        user_id: c.me().id,
+        hash,
+        sealed,
+        comment: i.comment,
+        expires_at: i.expires_at,
+        limits: i.limits,
+        ..Default::default()
+    };
     c.app.db.insert(&mut k).await?;
     k.secret = format!("{}:{secret}", k.id);
     c.audit("create", "api_key", &k.id, &k.comment, Map::new()).await;

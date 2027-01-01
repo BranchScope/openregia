@@ -596,7 +596,17 @@
     "right_for_this_screen_n": "适合此屏幕（{n}%）",
     "right_for_this_screen": "适合此屏幕",
     "smaller": "缩小",
-    "bigger": "放大"
+    "bigger": "放大",
+    "until_when_it_works": "",
+    "until_you_delete_it": "",
+    "n90_days": "",
+    "one_year": "",
+    "everything_you_can_do": "",
+    "only_what_you_choose": "",
+    "it_can_only_look": "",
+    "it_reads_and_changes_nothing": "",
+    "expired": "",
+    "expires_on_date": ""
   },
   "schedule": {
     "time_slots_for_playlists_and_djs": "播放列表和 DJ 的时段。空白处播放轮播中的播放列表。",
@@ -2272,7 +2282,12 @@
     "confirm_the_sftp_servers_fingerprint_fingerprint": "请确认 SFTP 服务器的指纹:{fingerprint}",
     "the_storage_path_is_missing": "缺少存储路径",
     "unknown_storage_type_type": "未知的存储类型:{type}",
-    "the_station_isnt_broadcasting": "电台未在播出"
+    "the_station_isnt_broadcasting": "电台未在播出",
+    "this_key_can_only_read": "",
+    "this_key_has_expired": "",
+    "choose_at_least_one_permission": "",
+    "choose_a_day_that_has_yet_to_come": "",
+    "unknown_permission": ""
   },
   "api_reference": {
     "change_the_settings": "更改设置",
