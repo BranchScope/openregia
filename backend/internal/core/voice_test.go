@@ -61,7 +61,7 @@ func TestWeatherThatHangs(t *testing.T) {
 	old := weatherAddress
 	weatherAddress = srv.URL
 	defer func() { weatherAddress = old }()
-	e := &Engine{app: &App{}}
+	e := &Engine{app: Bare(Config{})}
 	e.st.Store(&model.Station{Name: "Radio Lina", Timezone: "UTC"})
 	var cities []model.Place
 	for i := range 5 {
