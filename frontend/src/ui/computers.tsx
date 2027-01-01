@@ -5,8 +5,15 @@ import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
 import { ago, dec, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { Computer } from '@/lib/types'
+import type { Computer, NewerCodec } from '@/lib/types'
 import { Button, CopyText, Dialog, Field, FormDialog, Input, Menu, Panel, Segmented, Switch, Table, Tag, btn, confirm, useAction } from '@/ui'
+
+export const codecs: Record<NewerCodec, string> = { hevc: 'HEVC', av1: 'AV1' }
+
+export const useComputers = () => {
+  const s = useStation()
+  return useQuery({ queryKey: [s.id, 'computers'], queryFn: () => api.get<Computer[]>(s.base + '/computers'), refetchInterval: 3000 }).data
+}
 
 /** The computers that draw and encode the live videos in place of the server. */
 export function Computers({ needs }: { needs: number }) {
@@ -14,7 +21,7 @@ export function Computers({ needs }: { needs: number }) {
   const qc = useQueryClient()
   const { run } = useAction()
   const can = s.can('webhooks')
-  const list = useQuery({ queryKey: [s.id, 'computers'], queryFn: () => api.get<Computer[]>(s.base + '/computers'), refetchInterval: 3000 }).data
+  const list = useComputers()
   const again = () => qc.invalidateQueries({ queryKey: [s.id, 'computers'] })
   const [edit, setEdit] = useState<Partial<Computer> | null>(null)
   const [get, setGet] = useState<number | null>(null)
@@ -41,6 +48,7 @@ export function Computers({ needs }: { needs: number }) {
               <td>
                 <p className="font-semibold">{c.name}</p>
                 <p className="text-note text-muted">{listed([c.card, c.system].filter(Boolean)) || t('never_seen_yet')}</p>
+                {!!c.newer?.length && <p className="text-note text-muted">{t('it_can_also_make_codecs', { list: listed(c.newer.map((x) => codecs[x])) })}</p>}
               </td>
               <td>
                 {c.online ? <Tag tone={c.works ? 'ok' : undefined}>{c.works ? plural(c.works, 'computer_makes_n_videos', { list: listed(c.makes) }) : t('connected_nothing_to_do')}</Tag> : <span className="text-muted">{t('not_connected')}</span>}
