@@ -1,8 +1,9 @@
 """An update that listeners do not notice: the sound goes on, frame after frame, while OpenRegia is replaced. Somebody outside stops and
-starts it when /tmp/t72.go appears."""
+starts it when /tmp/t72.go appears. With "sounds", "sounds-demand" and
+"sounds-radio" every address has a sound of its own, and keeps it."""
 from lib import *
 import array, bisect, itertools, math, re, socket, struct, threading, urllib.parse, uuid
-c=admin(); DOOR=os.environ.get("DOOR","openregia-ci-carrier"); MODE=sys.argv[1] if len(sys.argv)>1 else "plain"; RATE=11025
+c=admin(); DOOR=os.environ.get("DOOR","openregia-ci-carrier"); MODE=sys.argv[1] if len(sys.argv)>1 else "plain"; RATE=11025; DEMAND=MODE in ("demand","sounds-demand","sounds-radio"); SOUNDS=MODE.startswith("sounds")
 def wait(f,t=60,every=.5):
     e=time.time()+t
     while time.time()<e:
@@ -20,13 +21,17 @@ for i,n in enumerate(LONG):
     a,k=tone(i); f=f"/tmp/t72-{i}.flac"
     subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"aevalsrc='0.35*sin(2*PI*({a}*t+{k}/2*t*t))|0.35*sin(2*PI*({a}*t+{k}/2*t*t))':s=44100:d={n}","-metadata",f"title=Tone {i}","-metadata","artist=Test",f],check=True)
     b=open(f,"rb").read(); c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":str(uuid.uuid4()),"offset":0,"total":len(b),"name":f"tone-{i}.flac","dir":""}),raw=b,want=200)
-b=c.get(S)["broadcast"]; b.update({"crossfade_type":"normal","crossfade_seconds":2,"loudness_enabled":False,"auto_cue":False,"encode_on_demand":MODE=="demand","low_delay":MODE=="demand","hls_segment":4,"processing":"radio" if MODE=="radio" else "none"})
+b=c.get(S)["broadcast"]; b.update({"crossfade_type":"normal","crossfade_seconds":2,"loudness_enabled":False,"auto_cue":False,"encode_on_demand":DEMAND,"low_delay":DEMAND,"hls_segment":4,"processing":"radio" if MODE=="radio" else "none"})
+def ear(louder,eq=(0,)*6,squeeze=(0,)*3): return {"eq":list(eq),"squeeze":list(squeeze),"speed":5,"louder":louder,"even":False}
+if SOUNDS: b.update({"processing":"radio" if MODE=="sounds-radio" else "ear","ear":ear(4),"hls_sound":"ear","hls_ear":ear(-2)})
+LOUD={"mp3":-5,"mp3 titles":-5,"aac":-15,"aacplus":-9,"pieces":-11,"new pieces":-11,"new mp3":-5,"new aac":-15} if SOUNDS else {} # dB, for each address. Who wakes one hears the station at first. The tones are at -9, and Opus has an equalizer and a compressor: how loud it is follows the pitch
+if MODE=="sounds-radio": LOUD={k:v for k,v in LOUD.items() if "mp3" not in k}
 c.put(S,{"broadcast":b,"enable_hls":True,"back_minutes":15})
 ms=c.get(S+"/mounts"); ms=ms if isinstance(ms,list) else ms["mounts"]
 for m in ms[1:]: c.delete(f"{S}/mounts/{m['id']}")
 main=ms[0]["name"]
 for n,f,k in (("high.aac","aac",96),("small.aac","aacplus",48),("open.opus","opus",64)):
-    c.post(S+"/mounts",{"name":n,"format":f,"bitrate":k})
+    c.post(S+"/mounts",{"name":n,"format":f,"bitrate":k,**({"sound":"plain"} if f=="aacplus" else {"sound":"ear","ear":ear(-6) if f=="aac" else ear(-3,(4,-3,3,-4,2,0),(5,7,5))} if SOUNDS else {})})
 print("   ",[(m["name"],m["format"],m["bitrate"]) for m in (lambda x:x if isinstance(x,list) else x["mounts"])(c.get(S+"/mounts"))])
 c.post(S+"/restart"); wait(lambda: c.get(S+"/overview")["status"]["running"])
 check("on air",wait(lambda: "Tone" in json.dumps(c.get(f"/api/public/{name}/nowplaying")["now"]),40),c.get(S+"/overview"))
@@ -106,6 +111,13 @@ def listen(x,label,clicks=0,skip=1.5):
         k=max(-1,min(1,num/den)); hz=math.acos(k)*RATE/2/math.pi; off=max(abs(y[j]-2*k*y[j+1]+y[j+2]) for j in range(w))
         pitch.append((i/RATE,hz,off/max(y)))
     return pitch
+def loud(x,label,s,skip=1.5):
+    """Whether one always hears the sound of that address, and never a step from one to another."""
+    if DEMAND and label[:3]!="new": skip=15
+    w=RATE//20; l=[(i/RATE,10*math.log10(max(sum(v*v for v in x[i:i+w])/w*2,1))-90.31) for i in range(int(skip*RATE),len(x)-w,w)]; alone=lambda t: any(a+2.6<t<b-2.6 for a,_,b,_ in s); mid=lambda y: sorted(v for _,v in y)[len(y)//2]
+    steps=[(round(l[n][0],2),round(mid(l[n:n+6])-mid(l[n-6:n]),1)) for n in range(6,len(l)-6) if alone(l[n-6][0]) and alone(l[n+5][0]) and abs(mid(l[n:n+6])-mid(l[n-6:n]))>1]
+    check("no step in the level",not steps,steps[:8])
+    if label in LOUD: off=[(round(t,2),round(v,1)) for t,v in l if alone(t) and abs(v-LOUD[label])>1.3]; check(f"always its own sound, {LOUD[label]} dB",not off,(len(off),off[:4],off[-2:]))
 def story(p):
     """The tracks in order, from when to when, with the jumps inside each."""
     out=[]; here=None; odd=0
@@ -190,6 +202,7 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
+    if SOUNDS: loud(x,k,s)
     quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=(3 if MODE!="twice" else 5),quiet[:20]); print("    silence:",quiet)
     near=lambda t: any(x-e.t0-6<t<x-e.t0+16 for x in (off,back)) or MODE=="twice" and e.t0+t<back+16 # where the sound changes hands
     clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
@@ -199,6 +212,7 @@ for k,h in (("pieces",hls),("new pieces",lateh)):
     print("==",k); ns=sorted(h.got); check("every number, none missing",ns and ns==list(range(ns[0],ns[-1]+1)),ns); check("nobody is told to go away",len(h.bad)<=(0 if k=="pieces" else 2),h.bad[:6])
     x,err=heard((h.init or b"")+b"".join(h.got[n] for n in ns),"mp4" if h.init else "aac"); p=listen(x,k); s=story(p); print(f"    {len(x)/RATE:.1f} s, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
+    if SOUNDS: loud(x,k,s)
 h=c.get(S+"/reports/timeline?limit=12"); h=h if isinstance(h,list) else h["rows"]; t=[(x["title"],x["started_at"][11:19],round(x.get("duration") or 0)) for x in h]; print("   ",t[:8])
 check("every track is in the history once",all(a[0]!=b[0] for a,b in zip(t,t[1:])),t[:8])
 done()
