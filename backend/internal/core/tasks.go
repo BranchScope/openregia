@@ -189,6 +189,7 @@ func (a *App) cleanup() {
 	}
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))
+	a.tendAuditions()
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, e := range a.Engines() {

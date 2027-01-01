@@ -40,6 +40,7 @@ type Station struct {
 	Recommend      Recommend       `gorm:"serializer:json;type:jsonb" json:"recommend"`
 	Video          VideoConfig     `gorm:"serializer:json;type:jsonb" json:"video"`
 	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
+	Audition       AuditionConfig  `gorm:"serializer:json;type:jsonb" json:"audition"`
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
 	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own

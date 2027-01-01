@@ -11,6 +11,7 @@ Besides listening, voting and asking for a track, whoever opens your public page
 | [What song was that?](#what-song-was-that) | Settings | On |
 | [Dedications](#dedications) | Settings, with the requests | Off |
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
+| [Listening test](#listening-test) | Programming > Listening test | Off |
 | [Quizzes and prizes](#quizzes-and-prizes) | Live shows > Quizzes | When you ask a question |
 
 The sound can also go to the speakers and the TV at home, and to Alexa: [Speakers, TVs and Alexa](speakers.md).
@@ -55,6 +56,24 @@ Votes, requests and plays of seven days become a chart, under **Programming > We
 - **With a voice**: a synthetic voice can introduce each track and say where it was the week before. It needs the voices, which are turned on under **Programming > Announcements**.
 
 A person has one vote for each track, however many times they press the button.
+
+## Listening test
+
+From version 1.12.0, before a track joins the rotation you can ask people what they think. They hear ten seconds of it on your public page and press **I like it** or **I don't like it**. You see the numbers, and you decide.
+
+1. Open **Programming > Listening test** and press **Choose the tracks**. Up to 10 together.
+2. OpenRegia takes ten seconds from where the singing starts, if it [knows that](studio.md#talk-up-to-the-vocals), or from a third of the way in. Hear them, and choose others with **Change the ten seconds**, in the menu of the track.
+3. Turn on **Show the test on the public page**.
+4. When you have seen enough, press **Put it in a playlist** or **Leave it out**.
+
+As long as a track is on this page it plays only where you put it: the playlists that fill by themselves, from a folder or with rules, leave it out. If you delete it from the page they take it again.
+
+**How to read the votes.** With fewer than 10 votes the page says they are too few. Above that, it says what most people think only when the difference is large enough not to be chance, 95 times out of 100. Otherwise it says that it is too close to tell. Remember who votes: the people who visit your page and feel like answering, not all your listeners.
+
+- **Ten seconds, and nothing more**: the page receives a separate file with only those ten seconds. The whole track has no public address, and the file does not say where it comes from.
+- **One vote each**: for each track, one vote from each internet connection, which can be changed. People on the same connection, as in an office, count as one. OpenRegia asks no names, and keeps the single votes for 30 days after the end of a test, with a code in place of the address they came from.
+- Nobody sees the numbers on the public page, so the first votes do not influence the others.
+- If the radio was playing, it starts again after the ten seconds.
 
 ## Quizzes and prizes
 

@@ -152,6 +152,7 @@ export interface Station {
   enable_voice_messages: boolean
   transcribe_messages: boolean
   next_vote: NextVote
+  audition: { enabled: boolean }
   chart: ChartConfig
   dedications: boolean
   hide_days: boolean
