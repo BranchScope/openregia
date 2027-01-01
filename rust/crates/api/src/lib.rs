@@ -1,6 +1,7 @@
 //! OpenRegia over HTTP: the API, the pages, and whoever comes to listen or to go live.
 
 mod account;
+mod alexa;
 mod apps;
 mod auth;
 mod bots;
@@ -29,6 +30,7 @@ mod listen;
 mod listeners;
 mod livevideo;
 mod media;
+mod month;
 mod outputs;
 mod pads;
 mod passkeys;
@@ -301,6 +303,8 @@ impl Server {
             integrations::routes,
             shows::routes,
             reports::routes,
+            month::routes,
+            alexa::routes,
             listeners::routes,
             games::routes,
             program::routes,

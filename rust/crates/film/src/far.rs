@@ -15,7 +15,7 @@ use crate::quality::Quality;
 use crate::trail::Trail;
 use crate::{BANDS, Bars, FPS};
 use base::Time;
-use base::flv::{self, Tag};
+use base::flv::{self, Codec, Tag};
 use base::rate::Meter;
 use bytes::{Buf, BufMut, Bytes, BytesMut};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -84,6 +84,9 @@ pub struct Hello {
     pub codec: String,
     /// The graphics card, as it calls itself.
     pub card: String,
+    /// The newer codecs it can make, each with its encoder.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub newer: BTreeMap<String, String>,
     #[serde(skip)]
     pub id: i64,
     /// kbps its line can send. 0: all it needs.
@@ -109,6 +112,8 @@ struct Make {
     job: u32,
     quality: Quality,
     first: i64,
+    /// Nobody watches it, so nobody is told about it.
+    apart: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -157,7 +162,8 @@ pub struct Far {
 }
 
 struct Job {
-    kbps: i64,
+    /// What it is, when it is for who watches.
+    q: Option<Quality>,
     give: Give,
     stop: Stop,
 }
@@ -226,10 +232,21 @@ impl Far {
         self.s.lock().unwrap().clips.get(name).cloned()
     }
 
-    /// Whether the line of the computer can carry one more video.
+    /// The newer codecs it can make.
+    pub fn codecs(&self) -> Vec<Codec> {
+        Codec::NEWER.into_iter().filter(|c| self.hello.newer.get(c.id()).is_some_and(|e| !e.is_empty())).collect()
+    }
+
+    /// Whether it can make a video like this.
+    pub fn can_make(&self, q: &Quality) -> bool {
+        (q.codec == Codec::H264 || self.codecs().contains(&q.codec)) && self.fits(q)
+    }
+
+    /// Whether the line of the computer can carry one more video. What goes out in H.264 in place of it is about to end.
     pub fn fits(&self, q: &Quality) -> bool {
-        let sum: i64 = self.s.lock().unwrap().jobs.values().map(|j| j.kbps).sum();
-        self.hello.limit <= 0 || sum + q.video as i64 <= self.hello.limit
+        let s = self.s.lock().unwrap();
+        let others = s.jobs.values().filter_map(|j| j.q).filter(|o| q.codec == Codec::H264 || *o != q.plain());
+        self.hello.limit <= 0 || others.map(|o| o.video as i64).sum::<i64>() + q.video as i64 <= self.hello.limit
     }
 
     /// Handles a message of the computer.
@@ -240,8 +257,7 @@ impl Far {
             VIDEO if body.len() >= 12 + 16 => {
                 let tags = flv::split(b.slice(13..));
                 let [t] = &tags[..] else { return Err("the video that arrives cannot be read".into()) };
-                let c = t.content();
-                if t.kind() != flv::PICTURE || c.len() < 6 || c[1] > 1 {
+                if t.kind() != flv::PICTURE || !t.setup() && !t.shown() {
                     return Err("the video that arrives cannot be read".into());
                 }
                 let (job, n) = (u32::from_be_bytes(*body.first_chunk().unwrap()), i64::from_be_bytes(body[4..12].try_into().unwrap()));
@@ -283,8 +299,9 @@ impl Far {
         good
     }
 
-    /// Asks for the pictures of a video, from that moment on. They end when `Stop` is stopped, or by themselves.
-    pub fn makes(self: &Arc<Self>, q: Quality, trail: Arc<Trail>, from: i64, give: Give) -> Stop {
+    /// Asks for the pictures of a video, from that moment on. They end when `Stop` is stopped, or by themselves. `apart`: they are not for
+    /// who watches, and not moments of the broadcast.
+    pub fn makes(self: &Arc<Self>, q: Quality, trail: Arc<Trail>, from: i64, apart: bool, give: Give) -> Stop {
         let stop = Stop::default();
         let mut s = self.s.lock().unwrap();
         if s.gone {
@@ -294,12 +311,12 @@ impl Far {
         }
         s.job += 1;
         let job = s.job;
-        s.jobs.insert(job, Job { kbps: q.video as i64, give, stop: stop.clone() });
+        s.jobs.insert(job, Job { q: (!apart).then_some(q), give, stop: stop.clone() });
         drop(s);
-        self.tell(told(MAKE, &Make { job, quality: q, first: q.picture_at(from) }));
+        self.tell(told(MAKE, &Make { job, quality: q, first: q.picture_at(from), apart }));
         let (f, it) = (self.clone(), stop.clone());
         thread("video-far", move || {
-            trail.follow(from, &it, |t| f.moment(job, &t, q.fps() > FPS));
+            trail.follow(from, &it, |t| f.moment(job, &t, q.fps() > FPS, apart));
             f.tell(message(ENOUGH, &[&job.to_be_bytes()]));
             f.s.lock().unwrap().jobs.remove(&job);
         });
@@ -307,10 +324,12 @@ impl Far {
     }
 
     /// Tells the computer what there is to see at a moment.
-    fn moment(&self, job: u32, t: &Tick, quick: bool) -> bool {
+    fn moment(&self, job: u32, t: &Tick, quick: bool, apart: bool) -> bool {
         let mut s = self.s.lock().unwrap();
         let Some(show) = self.known(&mut s, &t.show) else { return false };
-        self.watch(&mut s, t);
+        if !apart {
+            self.watch(&mut s, t);
+        }
         let smooth = t.smooth.as_ref().filter(|_| quick);
         let bars = [t.levels.as_ref(), smooth.map(|s| &s[0]), smooth.map(|s| &s[1])];
         let mut b = BytesMut::with_capacity(40 + 4 * BANDS);
@@ -430,6 +449,7 @@ pub enum Work<'a> {
 /// The other side: the computer that draws and encodes.
 pub struct There {
     codec: String,
+    newer: BTreeMap<String, String>,          // see `Hello`
     clip: Box<dyn Fn(&str) -> String + Send>, // where the film of a track can be read from
     say: Arc<dyn Fn(Work) + Send + Sync>,
     out: Sender<Bytes>,
@@ -443,9 +463,10 @@ pub struct There {
 }
 
 impl There {
-    pub fn new(codec: &str, out: Sender<Bytes>, clip: impl Fn(&str) -> String + Send + 'static, say: impl Fn(Work) + Send + Sync + 'static) -> There {
+    pub fn new(hello: &Hello, out: Sender<Bytes>, clip: impl Fn(&str) -> String + Send + 'static, say: impl Fn(Work) + Send + Sync + 'static) -> There {
         There {
-            codec: codec.into(),
+            codec: hello.codec.clone(),
+            newer: hello.newer.clone(),
             clip: Box::new(clip),
             say: Arc::new(say),
             out,
@@ -560,7 +581,13 @@ impl There {
         let (to, ticks) = sync_channel(5 * FPS as usize);
         let stop = Stop::default();
         self.jobs.insert(m.job, (to, stop.clone()));
-        let (codec, out, say, made) = (self.codec.clone(), self.out.clone(), self.say.clone(), self.made.clone());
+        let codec = if m.quality.codec == Codec::H264 { self.codec.clone() } else { self.newer.get(m.quality.codec.id()).cloned().unwrap_or_default() };
+        let (out, say, made, quiet) = (self.out.clone(), self.say.clone(), self.made.clone(), m.apart);
+        let say = move |w: Work| {
+            if !quiet {
+                say(w)
+            }
+        };
         thread("video-make", move || {
             say(Work::Begins(&m.quality));
             let said = Said::default();

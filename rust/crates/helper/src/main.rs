@@ -6,6 +6,7 @@ mod encoder;
 mod login;
 mod net;
 
+use base::flv::Codec;
 use bytes::Bytes;
 use door::{Door, ITSELF, under};
 use film::far::{self, Card, HEADER, Hello, There, Welcome, Work};
@@ -42,7 +43,7 @@ const LATER: Duration = Duration::from_secs(15);
 struct Settings {
     #[serde(flatten)]
     card: Card,
-    /// The encoder, when somebody chose one.
+    /// The encoders, when somebody chose them, with a comma in between.
     with: String,
     /// Whether to start by itself was asked already.
     asked: bool,
@@ -86,7 +87,7 @@ struct Args {
 fn arguments(l: impl IntoIterator<Item = String>) -> Result<Args, String> {
     let usage = || {
         format!(
-            "{ITSELF} [ADDRESS KEY]\n  -with CODEC      the encoder: {}, or auto\n  -at-login yes    start by itself when you turn on the computer: yes or no\n  -home FOLDER     where to keep the settings\n  -version         say the version",
+            "{ITSELF} [ADDRESS KEY]\n  -with CODEC      the encoder: {}, or auto.\n                   More of them, with a comma in between, for the newer codecs: libx265, libsvtav1...\n  -at-login yes    start by itself when you turn on the computer: yes or no\n  -home FOLDER     where to keep the settings\n  -version         say the version",
             CODECS.join(", ")
         )
     };
@@ -172,11 +173,14 @@ async fn main() {
     }
     encoder::find(&home).await.unwrap_or_else(|e| stop(&e));
     let _ = film::text::FOLDER.set(home.join("fonts"));
-    let with = s.with.clone();
-    let Ok(Some((codec, card))) = tokio::task::spawn_blocking(move || encoder::choose(&with)).await else {
-        stop(&format!("This encoder does not work here: {}", s.with))
-    };
-    say(&format!("Encoder: {card}"));
+    let wanted = encoder::named(&s.with);
+    let tried = tokio::task::spawn_blocking(move || {
+        let first = encoder::choose(wanted.get(&Codec::H264).map_or("", |c| c))?;
+        Some((first, encoder::newer_ones(&wanted)))
+    });
+    let Ok(Some(((codec, card), newer))) = tried.await else { stop(&format!("This encoder does not work here: {}", s.with)) };
+    let all = [Codec::H264].into_iter().chain(Codec::NEWER.into_iter().filter(|c| newer.contains_key(c.id())));
+    say(&format!("Encoder: {card} ({})", all.map(Codec::name).collect::<Vec<_>>().join(", ")));
     let system = if cfg!(windows) {
         "Windows"
     } else if cfg!(target_os = "macos") {
@@ -184,7 +188,7 @@ async fn main() {
     } else {
         "Linux"
     };
-    let hello = Hello { protocol: far::PROTOCOL, version: VERSION.into(), system: system.into(), codec: codec.into(), card, ..Default::default() };
+    let hello = Hello { protocol: far::PROTOCOL, version: VERSION.into(), system: system.into(), codec: codec.into(), card, newer, ..Default::default() };
     let mut p = Program { home, settings: Arc::new(Mutex::new(s)), server, door, hello, said: String::new(), served: false };
     tokio::select! {
         _ = p.run() => {}
@@ -247,7 +251,7 @@ impl Program {
                         say("The server does not answer. I try again by myself.");
                         println!("          {why}");
                     }
-                    (2 * wait).clamp(Duration::from_secs(2), Duration::from_secs(30))
+                    (2 * wait).clamp(Duration::from_secs(2), Duration::from_secs(10)) // not longer: a live in a newer codec waits for it
                 }
             };
             sleep(wait).await;
@@ -326,8 +330,8 @@ impl Program {
     /// Makes the videos, until the connection ends. It tells why.
     async fn make(&self, ws: tokio_tungstenite::WebSocketStream<Box<dyn net::Line>>) -> String {
         let (out, mut ready) = tokio::sync::mpsc::channel::<Bytes>(2048);
-        let mut there = There::new(&self.hello.codec, out, self.door.film(), |w| match w {
-            Work::Begins(q) => tell("pc_makes", &[("width", &q.size.w), ("height", &q.size.h), ("fps", &q.fps()), ("kbps", &q.video)]),
+        let mut there = There::new(&self.hello, out, self.door.film(), |w| match w {
+            Work::Begins(q) => tell("pc_makes", &[("width", &q.size.w), ("height", &q.size.h), ("codec", &q.codec.name()), ("fps", &q.fps()), ("kbps", &q.video)]),
             Work::Ends(q) => tell("pc_stops", &[("width", &q.size.w), ("height", &q.size.h)]),
             Work::Failed(why) => {
                 tell("pc_failed", &[]);

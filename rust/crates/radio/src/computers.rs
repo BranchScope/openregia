@@ -2,6 +2,7 @@
 
 use crate::engine::Engine;
 use crate::{App, Noted, Result, clip, hash_token, one_line, token};
+use base::flv::Codec;
 use data::{Computer, Time};
 use film::far::{Far, Hello};
 use std::collections::BTreeMap;
@@ -60,6 +61,7 @@ impl App {
         let say = |s: &str, n| clip(&one_line(s), n).to_string();
         (c.system, c.card, c.codec) = (say(&hello.system, 40), say(&hello.card, 80), say(&hello.codec, 40));
         c.seen_at = Some(Time::now());
+        hello.newer.retain(|codec, _| Codec::newer(codec).is_some());
         self.db.update(c, &["system", "card", "codec", "seen_at"]).await?;
         (hello.name, hello.id, hello.limit) = (c.name.clone(), c.id, c.upload * 1000);
         Ok(())
@@ -96,9 +98,12 @@ impl Engine {
         let Some(f) = v.helper() else { return };
         for c in list.iter_mut().filter(|c| c.id == f.hello.id) {
             (c.online, c.up, c.down) = (true, f.got.read().kbps, f.sent.read().kbps);
+            c.newer = f.codecs().into_iter().map(|c| c.id().into()).collect();
+            c.newer.sort();
             for x in v.encoders().iter().filter(|x| !x.by.is_empty()) {
                 let fps = if x.quality.frames > 0 { x.quality.frames as i64 } else { film::FPS };
-                c.makes.push(format!("{}p{fps}", x.quality.size.w.min(x.quality.size.h)));
+                let codec = if x.quality.codec == Codec::H264 { String::new() } else { format!(" {}", x.quality.codec.name()) };
+                c.makes.push(format!("{}p{fps}{codec}", x.quality.size.w.min(x.quality.size.h)));
             }
             c.works = c.makes.len() as i64;
         }

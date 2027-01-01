@@ -6,6 +6,7 @@ use data::Show;
 use http::HeaderMap;
 use http::header::*;
 use http::request::Parts;
+use radio::html;
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::sync::LazyLock;
@@ -33,10 +34,6 @@ fn accepts(h: &HeaderMap, name: &str) -> bool {
         .is_some_and(|(_, q)| q.is_empty() || !q.trim_matches([' ', 'q', '=', '0', '.']).is_empty())
 }
 
-pub fn escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&#34;").replace('\'', "&#39;")
-}
-
 /// JSON that can be put inside a page: nothing in it can close the tag it is in.
 pub fn inside(v: &Value) -> String {
     v.to_string().replace('<', "\\u003c").replace('>', "\\u003e").replace('&', "\\u0026").replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029")
@@ -62,6 +59,8 @@ impl Server {
         if let [station, "podcast", id, "feed"] = seg[..] {
             return self.feed(h, station, id, secure).await;
         }
+        // A private link says nothing of what it opens, and no search engine keeps it.
+        let private = matches!(seg[..], [_, "month", _]);
         let st = match seg[0] {
             "" => app.station_at(host(h)).or_else(|| self.main_station().filter(|_| app.settings().main_home)),
             name => self.station_by_name(name),
@@ -75,7 +74,7 @@ impl Server {
                 page.insert_str(i, &what);
             }
         };
-        if let Some(st) = st.filter(|s| s.enable_public_page || desk) {
+        if let Some(st) = st.filter(|s| !private && (s.enable_public_page || desk)) {
             // Shown when the link is shared.
             let base = format!("/api/public/{}", st.short_name);
             let mut text = if st.description.is_empty() { app.t("listen_to_station_online", &[("station", st.name.clone())]) } else { st.description.clone() };
@@ -94,7 +93,7 @@ impl Server {
                 image = app.url(&format!("{base}/shows/{id}/poster.jpg?shape=wide"));
                 manifest += &format!("?show={id}");
             }
-            let (name, text, image, manifest) = (escape(&name), escape(&text), escape(&image), escape(&manifest));
+            let (name, text, image, manifest) = (html(&name), html(&text), html(&image), html(&manifest));
             let tags = format!(
                 "<title>{name}</title><meta name=\"description\" content=\"{text}\"><meta property=\"og:title\" content=\"{name}\"><meta property=\"og:description\" content=\"{text}\">\
                  <meta property=\"og:type\" content=\"music.radio_station\"><meta property=\"og:image\" content=\"{image}\"><link rel=\"manifest\" href=\"{manifest}\">"
@@ -113,11 +112,14 @@ impl Server {
                 page = page.replacen("<head>", &format!("<head><script type=\"application/json\" id=\"openregia-first\">{}</script>", inside(&Value::Object(first))), 1);
             }
         } else {
-            page = TITLE.replace(&page, regex::NoExpand(&format!("<title>{}</title>", escape(&app.settings().instance_name)))).into_owned();
+            page = TITLE.replace(&page, regex::NoExpand(&format!("<title>{}</title>", html(&app.settings().instance_name)))).into_owned();
         }
-        put(&mut page, "</head>", format!("<meta name=\"openregia-build\" content=\"{}\">", escape(&self.build)));
+        put(&mut page, "</head>", format!("<meta name=\"openregia-build\" content=\"{}\">", html(&self.build)));
         let mut r = send::content(&h.headers, page, "text/html; charset=utf-8", None);
         r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+        if private {
+            r.headers_mut().insert("x-robots-tag", HeaderValue::from_static("noindex"));
+        }
         if let Some(v) = rules.and_then(|r| HeaderValue::from_str(&r).ok()) {
             r.headers_mut().insert(CONTENT_SECURITY_POLICY, v);
         }

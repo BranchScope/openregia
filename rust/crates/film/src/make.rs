@@ -8,7 +8,7 @@ use crate::program::{Said, Stop, ffmpeg, roomy, thread};
 use crate::quality::{Quality, threads};
 use crate::{Bars, FPS};
 use base::Time;
-use base::flv::{self, Tag};
+use base::flv::{self, Codec, Tag};
 use std::io::{BufReader, Read, Write};
 use std::process::Stdio;
 use std::sync::Arc;
@@ -91,6 +91,25 @@ pub const SOFTWARE: &str = "libx264";
 /// The encoders of the graphics cards, from the best one, and at the end the one that uses the processor.
 pub const CODECS: [&str; 6] = ["h264_nvenc", "h264_qsv", "h264_amf", "h264_videotoolbox", "h264_vaapi", SOFTWARE];
 
+/// Those of the newer codecs, from the best one. What uses the processor is not among them, because it takes too much of it: it has to
+/// be asked for.
+pub fn newer(codec: Codec) -> &'static [&'static str] {
+    match codec {
+        Codec::H264 => &[],
+        Codec::Hevc => &["hevc_nvenc", "hevc_qsv", "hevc_amf", "hevc_videotoolbox", "hevc_vaapi"],
+        Codec::Av1 => &["av1_nvenc", "av1_qsv", "av1_amf", "av1_vaapi"],
+    }
+}
+
+/// The codec that an encoder makes.
+pub fn family(encoder: &str) -> Codec {
+    match encoder {
+        "libx265" => Codec::Hevc,
+        "libsvtav1" => Codec::Av1,
+        _ => Codec::NEWER.into_iter().find(|c| encoder.strip_prefix(c.id()).is_some_and(|rest| rest.starts_with('_'))).unwrap_or_default(),
+    }
+}
+
 /// How a program of ours wants to receive a video.
 pub(crate) const AS_FLV: [&str; 7] = ["-flush_packets", "1", "-flvflags", "no_duration_filesize", "-f", "flv", "pipe:1"];
 
@@ -106,7 +125,7 @@ fn encoder(q: &Quality, codec: &str, light: bool) -> Vec<String> {
     let mut args = vec![];
     let mut add = |a: &[&str]| args.extend(a.iter().map(|a| a.to_string()));
     add(&["-hide_banner", "-loglevel", "error", "-nostats"]);
-    if codec == "h264_vaapi" {
+    if codec.ends_with("_vaapi") {
         add(&["-vaapi_device", "/dev/dri/renderD128"]);
     }
     add(&["-thread_queue_size", "4", "-probesize", "32", "-analyzeduration", "0"]);
@@ -121,18 +140,27 @@ fn encoder(q: &Quality, codec: &str, light: bool) -> Vec<String> {
     let (mut format, gops) = ("yuv420p", format!("expr:gte(t,n_forced*{})", gop / fps));
     let ahead;
     let how: Vec<&str> = match codec {
-        "h264_nvenc" => {
+        "h264_nvenc" | "hevc_nvenc" | "av1_nvenc" => {
             ahead = (fps / 3).to_string();
             let quality = ["-preset", "p5", "-tune", "hq", "-rc", "vbr", "-spatial-aq", "1", "-temporal-aq", "1", "-rc-lookahead", &ahead];
             [&quality[..], &["-no-scenecut", "1", "-forced-idr", "1"]].concat()
         }
-        "h264_qsv" => {
+        "h264_qsv" | "hevc_qsv" | "av1_qsv" => {
             format = "nv12";
             vec!["-preset", "slower", "-forced_idr", "1"]
         }
         "h264_amf" => vec!["-usage", "transcoding", "-quality", "quality", "-rc", "vbr_peak", "-vbaq", "1", "-forced_idr", "1"],
+        // Without forced_idr, which the older versions of ffmpeg do not have here.
+        "hevc_amf" => vec!["-usage", "transcoding", "-quality", "quality", "-rc", "vbr_peak", "-vbaq", "1"],
+        "av1_amf" => vec!["-usage", "transcoding", "-quality", "quality", "-rc", "vbr_peak", "-aq_mode", "caq"],
         "h264_videotoolbox" => vec!["-realtime", "1", "-allow_sw", "1"],
-        "h264_vaapi" => {
+        "hevc_videotoolbox" => vec!["-realtime", "1"],
+        "libx265" => {
+            ahead = format!("log-level=error:bframes=0:scenecut=0:open-gop=0:rc-lookahead={}", 5 * fps / FPS);
+            vec!["-preset", "superfast", "-forced-idr", "1", "-x265-params", &ahead]
+        }
+        "libsvtav1" => vec!["-preset", "11", "-svtav1-params", "pred-struct=1:rc=2:scd=0"],
+        "h264_vaapi" | "hevc_vaapi" | "av1_vaapi" => {
             filter += ",format=nv12,hwupload";
             format = "vaapi";
             vec!["-rc_mode", "VBR"]
@@ -151,12 +179,27 @@ fn encoder(q: &Quality, codec: &str, light: bool) -> Vec<String> {
         }
     };
     add(&["-vf", &filter, "-fps_mode", "passthrough", "-enc_time_base:v", &format!("1:{fps}"), "-force_key_frames", &gops]);
-    add(&["-c:v", codec, "-bf", "0", "-profile:v", "high"]);
+    add(&["-c:v", codec, "-bf", "0"]);
+    match family(codec) {
+        Codec::H264 => add(&["-profile:v", "high"]),
+        Codec::Hevc => add(&["-profile:v", "main"]),
+        // YouTube wants a picture this large in at least two columns. Where nothing is written the card does it as it wants.
+        Codec::Av1 if q.size.w * q.size.h >= 3840 * 2160 => match codec {
+            "av1_nvenc" => add(&["-tile-columns", "2"]),
+            "av1_qsv" => add(&["-tile_cols", "2"]),
+            "av1_vaapi" => add(&["-tiles", "2x1"]),
+            _ => {}
+        },
+        Codec::Av1 => {}
+    }
     add(&how);
     if codec == SOFTWARE {
         add(&["-keyint_min", &gop.to_string(), "-threads", &threads(q.size).to_string()]);
     }
-    add(&["-g", &gop.to_string(), "-b:v", &kbps(q.video), "-maxrate", &kbps(q.video), "-bufsize", &kbps(q.burst())]);
+    add(&["-g", &gop.to_string(), "-b:v", &kbps(q.video), "-bufsize", &kbps(q.burst())]);
+    if codec != "libsvtav1" {
+        add(&["-maxrate", &kbps(q.video)]); // that one does not take a limit together with a rate
+    }
     add(&colors(format));
     add(&AS_FLV);
     args
@@ -171,8 +214,11 @@ pub enum Made {
 }
 
 /// Gives a picture its moment, and to a complete one what is needed to read it: the pictures before it may be the work of somebody
-/// else.
+/// else. The newer codecs have only one who makes them, from the beginning to the end.
 pub fn dressed(t: &Tag, at: i64, setup: &[u8]) -> Tag {
+    if t.codec() != Some(Codec::H264) {
+        return t.moved(at);
+    }
     let c = t.content();
     picture_tag(c[0], 1, at, &[if t.whole() { setup } else { &[] }, &c[5..]])
 }
@@ -250,7 +296,7 @@ pub fn make(q: Quality, codec: &str, light: bool, first: i64, ticks: Receiver<Ti
     let (mut passing, mut base, mut going) = (Passing::default(), None, true);
     if r.read_exact(&mut [0; flv::OPENING.len()]).is_ok() {
         while going && let Ok(tag) = flv::read(&mut r) {
-            if tag.kind() != flv::PICTURE || tag.content().len() < 2 || tag.content()[1] > 1 {
+            if tag.kind() != flv::PICTURE || !tag.setup() && !tag.shown() {
                 continue;
             }
             same.pass(&mut passing, tag, |t| {
@@ -289,7 +335,7 @@ pub fn attempt(codec: &str) -> Result<(), String> {
     });
     let mut made = 0;
     let end = make(q, codec, false, 0, ticks, &stop, &said, |p| {
-        made += matches!(p, Made::Picture(..)) as i64;
+        made += matches!(p, Made::Picture(_, t) if t.codec() == Some(family(codec))) as i64;
         true
     });
     drop(done);
@@ -326,7 +372,7 @@ pub fn still(q: &Quality, f: &crate::frame::Frame, seconds: i64) -> Result<Vec<T
     let mut out = vec![];
     if r.read_exact(&mut [0; flv::OPENING.len()]).is_ok() {
         while let Ok(t) = flv::read(&mut r) {
-            if t.kind() == flv::PICTURE && t.content().len() > 5 && t.content()[1] < 2 {
+            if t.kind() == flv::PICTURE && (t.setup() || t.shown()) {
                 out.push(t);
             }
         }

@@ -29,6 +29,7 @@ hex = "0.4"
 html-escape = "0.2"
 hmac = "0.13"
 http = "1"
+image = { version = "0.25", default-features = false, features = ["png"] }
 instant-acme = { version = "0.8", default-features = false, features = ["aws-lc-rs", "hyper-rustls", "rcgen"] }
 ingest = { path = "../ingest" }
 ipnet = "2"
@@ -43,6 +44,7 @@ reqwest.workspace = true
 rustix = { version = "1", features = ["fs", "net", "process", "system"] }
 rustls = "0.23"
 rustls-platform-verifier = "0.7"
+rustls-webpki = { version = "0.103", default-features = false, features = ["aws-lc-rs", "std"] }
 serde.workspace = true
 serde_json.workspace = true
 sha1 = "0.11"
@@ -57,6 +59,7 @@ tokio-util = { version = "0.7", features = ["io", "io-util"] }
 tracing.workspace = true
 unicode-normalization = "0.1"
 url = "2"
+webpki-roots = "1"
 vault.workspace = true
 video.workspace = true
 wire.workspace = true

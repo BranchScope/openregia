@@ -10,13 +10,12 @@ pub struct Agent {
     pub device: &'static str,
 }
 
-const PLAYERS: [&str; 28] = [
+const PLAYERS: [&str; 23] = [
     "VLC",
     "Winamp",
     "foobar2000",
     "iTunes",
     "AppleCoreMedia",
-    "Sonos",
     "TuneIn",
     "RadioDroid",
     "ExoPlayer",
@@ -30,10 +29,6 @@ const PLAYERS: [&str; 28] = [
     "BASS",
     "GStreamer",
     "NSPlayer",
-    "Alexa",
-    "Google-Cast",
-    "CrKey",
-    "Roku",
     "Squeezebox",
     "stagefright",
     "VSaudio",
@@ -42,6 +37,19 @@ const PLAYERS: [&str; 28] = [
 ];
 
 /// Reads a `User-Agent`.
+/// The speakers and the televisions that say who they are. Many also call themselves a browser.
+const ROOMS: [(&str, &str, &str); 9] = [
+    ("crkey", "Chromecast", "tv"),
+    ("google-cast", "Chromecast", "tv"),
+    ("(apple tv", "Apple TV", "tv"),
+    ("appletv", "Apple TV", "tv"),
+    ("homepod", "HomePod", "speaker"),
+    ("audioaccessory", "HomePod", "speaker"),
+    ("alexa", "Alexa", "speaker"),
+    ("sonos", "Sonos", "speaker"),
+    ("roku", "Roku", "tv"),
+];
+
 pub fn agent(s: &str) -> Agent {
     if s.is_empty() {
         return Agent { device: "other", ..Default::default() };
@@ -54,6 +62,11 @@ pub fn agent(s: &str) -> Agent {
         () => "other",
     };
     let low = s.to_lowercase();
+    // A program that searches the web was called Alexa too.
+    if let Some((_, client, device)) = ROOMS.iter().find(|r| !u.bot && low.contains(r.0)) {
+        let device = if low.contains("speaker") { "speaker" } else { device };
+        return Agent { client: client.to_string(), os: u.os.into(), device };
+    }
     let client = match PLAYERS.iter().find(|p| !s.contains("Mozilla/") && low.contains(&p.to_lowercase())) {
         Some(p) => p.to_string(),
         None => clip(&u.name, 60).into(),
@@ -378,5 +391,17 @@ mod tests {
         assert_eq!(a("AppleCoreMedia/1.0.0.21F90 (iPhone; U; CPU OS 17_5_1 like Mac OS X; en_us)"), is("AppleCoreMedia", "iOS", "mobile"));
         assert_eq!(a("Dalvik/2.1.0 (Linux; U; Android 13; Pixel 7 Build/TQ3A)"), is("Dalvik", "Android", "mobile"));
         assert_eq!(a(""), is("", "", "other"));
+        let cast = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 CrKey/1.56.500000 DeviceType/AndroidTV";
+        assert_eq!(a(cast), is("Chromecast", "Android", "tv"));
+        for (s, client, device) in [
+            ("AppleCoreMedia/1.0.0.21L227 (Apple TV; U; CPU OS 17_2 like Mac OS X; en_us)", "Apple TV", "tv"),
+            ("AppleCoreMedia/1.0.0.21L227 (HomePod; U; CPU OS 17_2 like Mac OS X; it_it)", "HomePod", "speaker"),
+            ("Alexa Lavf/58.29", "Alexa", "speaker"),
+            ("Linux UPnP/1.0 Sonos/79.1", "Sonos", "speaker"),
+        ] {
+            let a = agent(s);
+            assert_eq!((&*a.client, a.device), (client, device), "{s}");
+        }
+        assert_eq!(agent("ia_archiver (+http://www.alexa.com/site/help/webmasters; crawler@alexa.com)").device, "bot");
     }
 }

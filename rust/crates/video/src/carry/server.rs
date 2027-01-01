@@ -4,7 +4,7 @@ use super::platform::{News, Platform, connect};
 use super::{BYE, CARD, Event, ORDER, Order, PIECE, START, receive};
 use crate::pieces::tag;
 use base::Time;
-use base::flv::{self, FACTS, PICTURE, SOUND, Tag};
+use base::flv::{self, Codec, FACTS, PICTURE, SOUND, Tag};
 use bytes::Bytes;
 use film::program::thread;
 use std::collections::HashMap;
@@ -20,7 +20,7 @@ const QUIET: Duration = Duration::from_secs(3); // without news from OpenRegia f
 const CLAIMED: Duration = Duration::from_secs(90); // how long OpenRegia has to ask for its lives, once it is back
 const BEAT: Duration = Duration::from_millis(15);
 
-type Open = Arc<dyn Fn(&str, Sender<News>) -> std::io::Result<Box<dyn Platform>> + Send + Sync>;
+type Open = Arc<dyn Fn(&str, Codec, Sender<News>) -> std::io::Result<Box<dyn Platform>> + Send + Sync>;
 
 pub struct Server(Arc<Lives>);
 
@@ -198,6 +198,7 @@ struct Line {
     open: Open,
     news: (Sender<News>, Receiver<News>),
     out: Option<Box<dyn Platform>>,
+    codec: Option<Codec>,
     heads: [Option<Bytes>; 2], // how to read the pictures and the sound
     src: Option<Source>,
     ready: bool, // the source said how to read its video
@@ -236,6 +237,7 @@ impl Line {
             open,
             news: channel(),
             out: None,
+            codec: None,
             heads: [None, None],
             src: None,
             ready: false,
@@ -320,9 +322,7 @@ impl Line {
         match m {
             Message::Quit => return Err(End::Bye),
             Message::Attach(mut c) => {
-                if let Some(since) = self.since {
-                    c.tell(&Event { on_air: true, since: Some(since), ..Default::default() });
-                }
+                c.tell(&Event { here: true, codec: self.codec, on_air: self.since.is_some(), since: self.since, ..Default::default() });
                 if let Some(old) = self.src.replace(c) {
                     let _ = old.conn.shutdown(Shutdown::Both);
                 }
@@ -401,8 +401,9 @@ impl Line {
                 let head = |kind| tags.iter().rfind(|t| t.kind() == kind).map(|t| Bytes::copy_from_slice(t.content()));
                 let heads = [head(PICTURE), head(SOUND)];
                 if self.out.is_none() {
-                    match (self.open)(&self.order.to, self.news.0.clone()) {
-                        Ok(o) => self.out = Some(o),
+                    let codec = first.codec().unwrap_or_default();
+                    match (self.open)(&self.order.to, codec, self.news.0.clone()) {
+                        Ok(o) => (self.out, self.codec) = (Some(o), Some(codec)),
                         Err(e) => return Err(End::Say(e.to_string())),
                     }
                     (self.heads, self.began, self.last, self.last_sound) = (heads, Instant::now(), -self.step(), -1);
@@ -560,7 +561,7 @@ mod tests {
             let l = UnixListener::bind(&at).unwrap();
             let seen: Arc<Mutex<Vec<Arc<Mutex<Paper>>>>> = Arc::default();
             let s = seen.clone();
-            let server = Server::with(Arc::new(move |_, news| {
+            let server = Server::with(Arc::new(move |_, _, news| {
                 let p = Arc::new(Mutex::new(Paper { news: Some(news), ..Default::default() }));
                 s.lock().unwrap().push(p.clone());
                 Ok(Box::new(Hand(p)) as Box<dyn Platform>)

@@ -134,23 +134,38 @@ impl App {
         Ok(out.flush().await?)
     }
 
+    /// Who wants to know what happens at a station, with the language they speak.
+    pub(crate) async fn chats_of(&self, station: i64, action: &str) -> Result<Vec<(TelegramChat, String)>> {
+        let mut out = vec![];
+        for c in self.db.all::<TelegramChat>("WHERE alerts ORDER BY id", &[]).await? {
+            if let Ok(Some(u)) = self.user_by_id(c.user_id).await
+                && can_station(&u, station, action)
+            {
+                let lang = either(&u.locale, &c.locale).into();
+                out.push((c, lang));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Writes to one of them. A chat that was closed is forgotten.
+    pub(crate) async fn write_to(&self, c: &TelegramChat, text: &str) -> Result<()> {
+        let r = self.telegram::<Value>(&self.telegram_bot(), "sendMessage", json!({"chat_id": c.chat_id, "text": text})).await;
+        if matches!(r, Err(Error::Gone)) {
+            self.db.delete::<TelegramChat>(c.id).await.noted("a chat that was closed");
+        }
+        r.map(|_| ())
+    }
+
     /// Writes to the people of a station who want to know, each in their own language. It returns at once.
     pub(crate) async fn tell(&self, station: i64, action: &'static str, text: impl Fn(&str) -> String + Send + 'static) {
-        let b = self.telegram_bot();
-        if b.token.is_empty() {
+        if !self.has_telegram() {
             return;
         }
         let me = self.arc();
         tokio::spawn(async move {
-            for c in me.db.all::<TelegramChat>("WHERE alerts", &[]).await.noted("the chats of the remote control").unwrap_or_default() {
-                let Ok(Some(u)) = me.user_by_id(c.user_id).await else { continue };
-                if !can_station(&u, station, action) {
-                    continue;
-                }
-                let what = json!({"chat_id": c.chat_id, "text": text(either(&u.locale, &c.locale))});
-                if matches!(me.telegram::<Value>(&b, "sendMessage", what).await, Err(Error::Gone)) {
-                    me.db.delete::<TelegramChat>(c.id).await.noted("a chat that was closed");
-                }
+            for (c, lang) in me.chats_of(station, action).await.noted("the chats of the remote control").unwrap_or_default() {
+                let _ = me.write_to(&c, &text(&lang)).await;
             }
         });
     }

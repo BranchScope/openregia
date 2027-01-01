@@ -122,6 +122,11 @@ impl Encoder {
         Joined { pieces, pcm: plain.then_some(pcm), encoder: self.clone(), n }
     }
 
+    /// How to read its pictures, once somebody has made one.
+    pub fn setup(&self) -> Option<Tag> {
+        self.s.lock().unwrap().head.get(&PICTURE).cloned()
+    }
+
     /// Whether nobody is receiving.
     pub fn alone(&self) -> bool {
         self.s.lock().unwrap().out.is_empty()
@@ -156,7 +161,7 @@ impl Encoder {
             if self.asleep() {
                 continue;
             }
-            if let Err(e) = end {
+            if let Err(crate::mix::Fault::Broken(e)) = end {
                 tracing::error!("the video encoder stopped: {e}");
             }
             let mut s = self.s.lock().unwrap();

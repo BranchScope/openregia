@@ -116,15 +116,15 @@ against this server. The others are the tests of the crate they name (`rust/test
 | Function | State | Proof |
 |---|---|---|
 | The fixes of 1.11.1 and 1.11.2 | yes | t82, t83, t87, t89, t91 |
-| Undo, and the bin | yes | t80 up to the month page and Alexa, which are not there yet; `radio::undo`, `radio::bin` |
+| Undo, and the bin | yes | t80; `radio::undo`, `radio::bin` |
 | Backups that test themselves | yes | t74, `radio::trial` |
 | Pretend listeners, to know how many the server can take | yes | t75, `radio::crowd` |
 | Doubles found by their sound | yes | t76, `files::twin`, `radio::doubles` |
 | Recordings with a better sound | yes | t77, `clean`, `radio::cleaned` |
 | Ads per area | yes | t81, also without crossfade and with the processing “radio”; `station::ads`, `sound::ad`, `base::area`, `radio::geo` |
-| Month page, and its mail | no | t78 |
-| HEVC and AV1 | no | t73 |
-| Alexa | no | t79 |
+| Month page, and its mail | yes | t78; `radio::month`, `radio::month_post`, `radio::mail` |
+| HEVC and AV1 | yes | t73; `video::newer`, `base::flv`, `radio::platforms` |
+| Alexa, and listeners from speakers and TVs | yes | t79; `radio::alexa`, `radio::alexa_pack`, `film::icon` |
 | Updates without a pause | no | t72 |
 
 ## Only in 2.0

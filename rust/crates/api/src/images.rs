@@ -1,11 +1,11 @@
 //! Covers, logos and photos.
 
 use crate::themes::{color, picture_id};
-use crate::web::escape;
 use crate::{Answer, Ctx, Response, full, missing};
 use data::Media;
 use http::header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, CONTENT_TYPE, HeaderValue};
 use radio::BRANDS;
+use radio::html;
 use std::path::Path;
 
 /// A picture, if there is one. Those with a version in their address never change.
@@ -68,7 +68,7 @@ pub async fn default(c: &Ctx) -> Answer {
     let fill = if color(&b.accent) { &b.accent } else { "#e4572e" };
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><rect width="600" height="600" fill="{fill}"/><g fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="26"><circle cx="0" cy="600" r="180"/><circle cx="0" cy="600" r="290"/><circle cx="0" cy="600" r="400"/><circle cx="0" cy="600" r="510"/></g><text x="548" y="236" text-anchor="end" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="210" font-weight="800" letter-spacing="-8" fill="#fff">{}</text></svg>"##,
-        escape(&letters)
+        html(&letters)
     );
     let mut r = Response::new(full(svg));
     for (k, v) in [(CONTENT_TYPE, "image/svg+xml"), (CACHE_CONTROL, "public, max-age=300"), (CONTENT_SECURITY_POLICY, "default-src 'none'; style-src 'unsafe-inline'")] {

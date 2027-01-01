@@ -1,8 +1,10 @@
 //! FFmpeg, and the graphics card.
 
 use crate::net;
-use film::make::{CODECS, attempt};
+use base::flv::Codec;
+use film::make::{CODECS, attempt, family, newer};
 use film::program::FFMPEG;
+use std::collections::BTreeMap;
 use std::io::{Error, Result, copy};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -66,6 +68,32 @@ fn unpack(all: &Path, name: &str, to: &Path) -> Result<()> {
     std::fs::rename(part, to)
 }
 
+/// The encoders that somebody chose, each for its codec.
+pub fn named(with: &str) -> BTreeMap<Codec, String> {
+    with.split(',').map(str::trim).filter(|c| !c.is_empty() && *c != "auto").map(|c| (family(c), c.to_string())).collect()
+}
+
+/// Tries the encoders of the newer codecs: for each of those the first one that works.
+pub fn newer_ones(wanted: &BTreeMap<Codec, String>) -> BTreeMap<String, String> {
+    let try_one = |codec: Codec| {
+        let one = wanted.get(&codec);
+        let list: Vec<&str> = one.map_or_else(|| newer(codec).to_vec(), |c| vec![c]);
+        list.into_iter()
+            .find(|c| {
+                let end = attempt(c);
+                if let (Err(e), Some(_)) = (&end, one) {
+                    println!("          {e}");
+                }
+                end.is_ok()
+            })
+            .map(|c| (codec.id().to_string(), c.to_string()))
+    };
+    std::thread::scope(|s| {
+        let all = Codec::NEWER.map(|c| s.spawn(move || try_one(c)));
+        all.into_iter().filter_map(|t| t.join().ok().flatten()).collect()
+    })
+}
+
 /// Tries the encoders, from the best one, until one works: it gives back that one, and the name of the graphics card.
 pub fn choose(wanted: &str) -> Option<(&'static str, String)> {
     for c in CODECS.into_iter().filter(|c| wanted.is_empty() || *c == wanted) {
@@ -98,6 +126,13 @@ fn nvidia() -> Option<String> {
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn what_somebody_chose() {
+        assert!(named("").is_empty() && named("auto").is_empty());
+        let n = named("libx264, libx265,av1_nvenc");
+        assert_eq!(n.into_iter().collect::<Vec<_>>(), [(Codec::H264, "libx264".into()), (Codec::Hevc, "libx265".into()), (Codec::Av1, "av1_nvenc".into())]);
+    }
 
     #[test]
     fn one_program_of_an_archive() {

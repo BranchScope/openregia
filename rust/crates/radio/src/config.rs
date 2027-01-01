@@ -7,6 +7,8 @@ pub struct Config {
     pub data: PathBuf,
     pub web: PathBuf,
     pub locales: PathBuf,
+    /// Where the certificates of Alexa are, instead of the store of Amazon. Only for the tests.
+    pub alexa_certs: String,
     pub http: String,
     pub https: String,
     pub stream: String,
@@ -60,6 +62,7 @@ impl Config {
             database: env("DATABASE_URL", "postgres://openregia:openregia@db:5432/openregia?sslmode=disable"),
             web: env("WEB_DIR", "/app/web").into(),
             locales: env("LOCALES_DIR", "/app/locales").into(),
+            alexa_certs: trim("ALEXA_CERTS"),
             http: env("HTTP_ADDR", ":8080"),
             https: env("HTTPS_ADDR", ":8443"),
             stream: env("STREAM_ADDR", ":8000"),

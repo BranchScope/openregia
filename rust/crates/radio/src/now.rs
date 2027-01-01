@@ -127,14 +127,18 @@ pub struct Airing {
 pub const REPLAYABLE: &str = "id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id
 	WHERE p.station_id = $1 AND p.is_enabled AND NOT p.is_jingle AND p.source = 'songs' AND p.in_on_demand)";
 
+pub(crate) fn art_path(st: &Station, m: Option<&Cover>) -> String {
+    let base = format!("/api/public/{}/art/", st.short_name);
+    match m {
+        Some(m) if m.art_at != 0 => format!("{base}{}?v={}", m.unique_id, m.art_at),
+        _ => base + "default",
+    }
+}
+
 impl App {
     /// The address of the cover of a track. Without a cover, it is the one of the station.
     pub fn art_url(&self, st: &Station, m: Option<&Cover>) -> String {
-        let base = self.url(&format!("/api/public/{}/art/", st.short_name));
-        match m {
-            Some(m) if m.art_at != 0 => format!("{base}{}?v={}", m.unique_id, m.art_at),
-            _ => base + "default",
-        }
+        self.url(&art_path(st, m))
     }
 
     /// What the page shows of some tracks.

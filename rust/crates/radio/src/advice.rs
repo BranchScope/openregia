@@ -9,15 +9,16 @@ use crate::{App, Engine, Result};
 use base::schedule;
 use data::{ScheduleItem, Show, Time};
 use jiff::tz::TimeZone;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::hash::Hash;
 use std::sync::Arc;
 use std::time::Duration;
 
-const DAYS: i64 = 60;
+pub(crate) const DAYS: i64 = 60;
 /// People who left: with fewer, no advice.
-const LEAST: i64 = 100;
+pub(crate) const LEAST: i64 = 100;
 const MOST: usize = 12;
 /// How far from what is expected, in standard deviations. Hundreds of tracks are compared at the same time, and every kind of music in every
 /// hour of the week: with the usual 2 some would be blamed by chance every day.
@@ -37,10 +38,11 @@ pub struct Advice {
 }
 
 /// A piece of advice, with its reason.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Tip {
     /// song_loses, song_keeps, playlist_loses, playlist_keeps, genre_more, genre_less, ads, jingles, voices, live_loses, live_keeps, empty_peak
-    pub kind: &'static str,
+    pub kind: Cow<'static, str>,
     pub name: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub artist: String,
@@ -63,7 +65,7 @@ pub struct Tip {
 
 /// A track that went on air, with who went away meanwhile.
 #[derive(Clone, Debug, Default)]
-struct Aired {
+pub(crate) struct Aired {
     id: i64,
     song_id: String,
     media: Option<i64>,
@@ -76,7 +78,7 @@ struct Aired {
     artist: String,
     genre: String,
     playlist_name: String,
-    started_at: Time,
+    pub started_at: Time,
     minutes: f64,
     /// Listening, on average.
     heads: f64,
@@ -88,7 +90,7 @@ struct Aired {
 /// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of a track was hearing
 /// the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
 const LOST: &str = "WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
-        WHERE l.station_id = $1 AND l.ended_at >= $2 AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
+        WHERE l.station_id = $1 AND l.ended_at >= $2 AND l.ended_at < $3 AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
             SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
                 AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
     SELECT h.id, count(*), max(g.same) FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
@@ -96,7 +98,7 @@ const LOST: &str = "WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY
 const AIRED: &str = "SELECT h.id, h.song_id, h.media_id, h.playlist_id, h.streamer_id, h.campaign_id, h.announce_id, h.visible, h.title, h.artist,
         coalesce(m.genre, ''), coalesce(p.name, ''), h.started_at, (extract(epoch FROM h.ended_at - h.started_at) / 60)::float8, ((h.listeners_start + h.listeners_end) / 2.0)::float8
     FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
-    WHERE h.station_id = $1 AND h.started_at >= $2 AND h.ended_at IS NOT NULL ORDER BY h.started_at";
+    WHERE h.station_id = $1 AND h.started_at >= $2 AND h.started_at < $3 AND h.ended_at IS NOT NULL ORDER BY h.started_at";
 
 impl Engine {
     /// Reads the last weeks again at most once an hour.
@@ -110,9 +112,17 @@ impl Engine {
         if a.off {
             return Ok(a);
         }
-        let since = now.days(-DAYS);
-        let lost: HashMap<i64, (i64, i64)> = self.app.db.rows(LOST, &[&self.id, &since]).await?.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
-        let rows = self.app.db.rows(AIRED, &[&self.id, &since]).await?;
+        (a.left, a.tips) = advise(self.what_aired(now.days(-DAYS), now).await?, &self.zone());
+        if a.left >= LEAST {
+            a.tips.extend(self.empty_peak(now).await?);
+        }
+        Ok(a)
+    }
+
+    /// Every track of a period, with how many people went away during it.
+    pub(crate) async fn what_aired(&self, from: Time, to: Time) -> Result<Vec<Aired>> {
+        let lost: HashMap<i64, (i64, i64)> = self.app.db.rows(LOST, &[&self.id, &from, &to]).await?.iter().map(|r| (r.get(0), (r.get(1), r.get(2)))).collect();
+        let rows = self.app.db.rows(AIRED, &[&self.id, &from, &to]).await?;
         let read = |r: &data::Row| {
             let id = r.get(0);
             let (left, burst) = lost.get(&id).copied().unwrap_or_default();
@@ -136,18 +146,14 @@ impl Engine {
                 burst,
             }
         };
-        (a.left, a.tips) = advise(rows.iter().map(read).collect(), &self.zone());
-        if a.left >= LEAST {
-            a.tips.extend(self.empty_peak(now).await?);
-        }
-        Ok(a)
+        Ok(rows.iter().map(read).collect())
     }
 
-    /// The hour of the week with most people and nobody at the microphone.
-    async fn empty_peak(&self, now: Time) -> Result<Option<Tip>> {
+    /// The hour of the week with most people, in the weeks before a day, and nobody at the microphone.
+    pub(crate) async fn empty_peak(&self, until: Time) -> Result<Option<Tip>> {
         let (db, zone) = (&self.app.db, self.zone());
-        let sql = "SELECT moment, avg::float8 FROM analytics WHERE station_id = $1 AND period = 'hour' AND moment >= $2";
-        let rows = db.rows(sql, &[&self.id, &now.days(-DAYS)]).await?;
+        let sql = "SELECT moment, avg::float8 FROM analytics WHERE station_id = $1 AND period = 'hour' AND moment >= $2 AND moment < $3";
+        let rows = db.rows(sql, &[&self.id, &until.days(-DAYS), &until]).await?;
         let mut sums: HashMap<(i64, i64), (f64, i64)> = HashMap::new();
         let mut all = 0.0;
         for r in &rows {
@@ -170,14 +176,14 @@ impl Engine {
         for sh in db.all::<Show>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&self.id]).await? {
             items.extend(self.app.show_times(&sh).await?);
         }
-        let today = now.at(&zone).date();
+        let today = Time::now().at(&zone).date();
         let days = (0..7).filter_map(|n| today.checked_add(jiff::Span::new().days(n)).ok());
         let day = days.into_iter().find(|d| d.weekday().to_sunday_zero_offset() as i64 == best.0).unwrap_or(today);
         let from = schedule::moment(day, best.1 * 100, &zone);
         if !schedule::between(&items, &from.at(&zone), &from.plus(3600.0).at(&zone)).is_empty() {
             return Ok(None);
         }
-        Ok(Some(Tip { kind: "empty_peak", day: best.0, hour: best.1, people: most, ..Default::default() }))
+        Ok(Some(Tip { kind: "empty_peak".into(), day: best.0, hour: best.1, people: most, ..Default::default() }))
     }
 }
 
@@ -249,7 +255,7 @@ impl Tally {
 
     fn told(&self, kind: &'static str, z: f64) -> Tip {
         let people = if self.time > 0.0 { self.heads / self.time } else { 0.0 };
-        Tip { kind, left: self.left, expected: self.expected, plays: self.plays, sure: z.abs(), people, ..self.tip.clone() }
+        Tip { kind: kind.into(), left: self.left, expected: self.expected, plays: self.plays, sure: z.abs(), people, ..self.tip.clone() }
     }
 }
 
@@ -258,7 +264,7 @@ fn of<K: Hash + Eq>(m: &mut HashMap<K, Tally>, k: K, tip: impl FnOnce() -> Tip) 
 }
 
 /// Compares every track, list, kind of music and break with what is usual at its hour.
-fn advise(mut rows: Vec<Aired>, zone: &TimeZone) -> (i64, Vec<Tip>) {
+pub(crate) fn advise(mut rows: Vec<Aired>, zone: &TimeZone) -> (i64, Vec<Tip>) {
     rows.retain(|x| {
         let real = x.minutes > 0.0 && x.minutes <= 24.0 * 60.0 && (x.heads > 0.0 || x.left > 0);
         real && x.burst < ((x.heads * 0.3) as i64).max(4) // everybody at the same instant: the server was restarted, or its network went down
@@ -323,9 +329,9 @@ fn advise(mut rows: Vec<Aired>, zone: &TimeZone) -> (i64, Vec<Tip>) {
 
 /// The best of each kind: ten tracks to take away are a chore, not advice.
 fn few(tips: Vec<Tip>) -> Vec<Tip> {
-    let mut n: HashMap<&str, i64> = HashMap::new();
+    let mut n: HashMap<Cow<str>, i64> = HashMap::new();
     let fits = |t: &Tip| {
-        let k = n.entry(t.kind).or_default();
+        let k = n.entry(t.kind.clone()).or_default();
         *k += 1;
         *k <= 3
     };

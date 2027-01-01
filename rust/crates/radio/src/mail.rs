@@ -41,20 +41,32 @@ fn word(s: &str) -> String {
     out.iter().map(|w| format!("=?utf-8?b?{}?=", BASE64_STANDARD.encode(w))).collect::<Vec<_>>().join("\r\n ")
 }
 
-fn letter(from: &str, name: &str, to: &[String], subject: &str, body: &str) -> String {
+fn letter(from: &str, name: &str, to: &[String], subject: &str, body: &str, page: &str) -> String {
     let name = if name.chars().all(|c| (' '..='~').contains(&c)) { format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\"")) } else { word(name) };
     let mut s = format!(
-        "From: {name} <{from}>\r\nTo: {}\r\nSubject: {}\r\nDate: {}\r\nMessage-ID: <{}@openregia>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n",
+        "From: {name} <{from}>\r\nTo: {}\r\nSubject: {}\r\nDate: {}\r\nMessage-ID: <{}@openregia>\r\nMIME-Version: 1.0\r\n",
         to.join(", "),
         word(&crate::one_line(subject)),
         Time::now().utc().strftime("%a, %d %b %Y %H:%M:%S +0000"),
         crate::token(12)
     );
-    for l in BASE64_STANDARD.encode(body).as_bytes().chunks(76) {
-        s += std::str::from_utf8(l).unwrap();
-        s += "\r\n";
+    let part = |s: &mut String, kind: &str, text: &str| {
+        *s += &format!("Content-Type: text/{kind}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n");
+        for l in BASE64_STANDARD.encode(text).as_bytes().chunks(76) {
+            *s += std::str::from_utf8(l).unwrap();
+            *s += "\r\n";
+        }
+    };
+    if page.is_empty() {
+        part(&mut s, "plain", body);
+        return s;
     }
-    s
+    let edge = crate::token(18);
+    s += &format!("Content-Type: multipart/alternative; boundary=\"{edge}\"\r\n\r\n--{edge}\r\n");
+    part(&mut s, "plain", body);
+    s += &format!("--{edge}\r\n");
+    part(&mut s, "html", page);
+    s + &format!("--{edge}--\r\n")
 }
 
 struct Post(BufReader<Box<dyn crate::Line>>);
@@ -89,6 +101,11 @@ impl Post {
 
 impl App {
     pub async fn send_mail(&self, to: &[&str], subject: &str, body: &str) -> Result<()> {
+        self.send_page(to, subject, body, "").await
+    }
+
+    /// Sends a letter as text and, for the programs that show it, as a page too.
+    pub async fn send_page(&self, to: &[&str], subject: &str, body: &str, page: &str) -> Result<()> {
         let s = self.settings();
         if !s.mail_ready() {
             refuse!("first_set_up_the_email_server");
@@ -150,7 +167,7 @@ impl App {
             }
             p.say("DATA", 354).await?;
             let name = crate::either(&s.smtp_from_name, &s.instance_name);
-            p.say(&format!("{}.", letter(&s.smtp_from, name, &all, subject, body)), 250).await?;
+            p.say(&format!("{}.", letter(&s.smtp_from, name, &all, subject, body, page)), 250).await?;
             let _ = p.say("QUIT", 221).await;
             Ok(())
         };
@@ -181,9 +198,12 @@ mod tests {
 
     #[test]
     fn letters_in_every_alphabet() {
-        let l = letter("radio@b.example", "Radio Però", &["a@b.example".into()], "Ciao\r\nBcc: x", "Perché?\n");
+        let l = letter("radio@b.example", "Radio Però", &["a@b.example".into()], "Ciao\r\nBcc: x", "Perché?\n", "");
         assert!(l.contains("From: =?utf-8?b?UmFkaW8gUGVyw7I=?= <radio@b.example>\r\n"), "{l}");
         assert!(l.contains("Subject: Ciao  Bcc: x\r\n") && l.ends_with("\r\n\r\nUGVyY2jDqT8K\r\n"), "{l}");
+        let l = letter("radio@b.example", "Radio", &["a@b.example".into()], "Ciao", "Testo", "<p>Testo</p>");
+        let edge = l.split("boundary=\"").nth(1).and_then(|s| s.split('"').next()).unwrap();
+        assert!(l.matches(&format!("\r\n--{edge}\r\nContent-Type: text/")).count() == 2 && l.ends_with(&format!("\r\n--{edge}--\r\n")), "{l}");
         let long = word(&"è".repeat(60));
         assert!(long.split("\r\n ").all(|w| w.len() <= 75), "{long}");
     }

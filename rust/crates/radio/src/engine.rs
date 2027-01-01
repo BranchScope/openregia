@@ -59,6 +59,8 @@ pub struct Engine {
     pub(crate) screen: crate::lives::Screen,
     pub(crate) chat: crate::chat::Chat,
     pub(crate) advised: Kept<Arc<crate::Advice>>,
+    /// The one in progress, and when it was counted.
+    pub(crate) month: tokio::sync::Mutex<Option<(Instant, crate::month::Month)>>,
     pub(crate) probed: crate::transmission::Probed,
     pub(crate) tv: crate::tv::Tv,
     pub(crate) host_turn: std::sync::atomic::AtomicUsize,
@@ -205,6 +207,7 @@ impl Engine {
             screen: Default::default(),
             chat: Default::default(),
             advised: Default::default(),
+            month: Default::default(),
             probed: Default::default(),
             tv: Default::default(),
             host_turn: Default::default(),

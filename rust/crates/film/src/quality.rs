@@ -3,6 +3,7 @@
 use crate::FPS;
 use crate::area::{Area, area};
 use crate::look::Size;
+use base::flv::Codec;
 use serde::{Deserialize, Serialize};
 
 /// Every output with the same quality shares the encoder.
@@ -23,12 +24,19 @@ pub struct Quality {
     pub rate: u32,
     /// Pictures a second. 0: as many as `FPS`.
     pub frames: u32,
+    /// Only a computer makes the newer ones.
+    pub codec: Codec,
 }
 
 /// The rate of the sound in a video, unless the platform wants another one.
 pub const USUAL: u32 = crate::RATE as u32;
 
 impl Quality {
+    /// The same video in H.264, which this server can make too.
+    pub fn plain(self) -> Quality {
+        Quality { codec: Codec::H264, ..self }
+    }
+
     pub fn fps(&self) -> i64 {
         if self.frames > 0 { self.frames as i64 } else { FPS }
     }

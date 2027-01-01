@@ -34,7 +34,7 @@ pub fn facts(q: &Quality) -> Tag {
         ("width", q.size.w as f64),
         ("height", q.size.h as f64),
         ("framerate", q.fps() as f64),
-        ("videocodecid", 7.0),
+        ("videocodecid", q.codec.code().map_or(7.0, |c| u32::from_be_bytes(c.as_bytes().try_into().unwrap()) as f64)),
         ("videodatarate", q.video as f64),
         ("audiocodecid", 10.0),
         ("audiodatarate", q.audio as f64),

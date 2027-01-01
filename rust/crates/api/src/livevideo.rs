@@ -82,7 +82,7 @@ impl Resource for LiveVideo {
             usual_quality(l);
             l.status = "off".into();
             if let Some(s) = states.remove(&l.id.to_string()).filter(|_| l.is_enabled) {
-                (l.status, l.since) = (s.status.name().into(), Some(s.since));
+                (l.status, l.since, l.instead) = (s.status.name().into(), Some(s.since), s.instead.into());
                 l.error = explain_video(&s.error).map(|m| m.pack()).unwrap_or_default();
                 (l.viewers, l.uncounted) = c.app.watching("live", l.id);
             }

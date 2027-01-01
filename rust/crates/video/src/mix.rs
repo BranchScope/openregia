@@ -4,7 +4,7 @@
 
 use crate::encoder::{Encoder, Pcm};
 use crate::pieces::{facts, sound_heading, tag};
-use base::flv::{SOUND, Tag};
+use base::flv::{Codec, SOUND, Tag};
 use film::far::Far;
 use film::frame::Frame;
 use film::h264::inside;
@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 pub const LEAD: i64 = 200;
 
 const PATIENCE: Duration = Duration::from_millis(1200); // without pictures for this long, the computer is gone
-const OPENING: Duration = Duration::from_secs(8); // the same, for the first one
+pub(crate) const OPENING: Duration = Duration::from_secs(8); // the same, for the first one
 const BEHIND: i64 = 4; // seconds: a computer that is later than this cannot keep up
 const RETRY: Duration = Duration::from_secs(20); // before giving the work again to a computer that did not manage
 const DOZE: Duration = Duration::from_secs(4); // with nobody receiving
@@ -50,9 +50,22 @@ fn heading(q: Quality) -> Result<Tag, String> {
     Ok(t)
 }
 
+/// Why a video stops.
+pub enum Fault {
+    /// There is no computer to make a video that this server cannot make.
+    Away,
+    Broken(String),
+}
+
+impl From<String> for Fault {
+    fn from(why: String) -> Fault {
+        Fault::Broken(why)
+    }
+}
+
 /// Makes the video, until nobody wants it any more or something goes wrong.
-pub fn encode(x: &Arc<Encoder>, ticks: &mut Receiver<(Tick, Pcm)>) -> Result<(), String> {
-    let apart = x.shared.expects() || x.shared.helper().is_some();
+pub fn encode(x: &Arc<Encoder>, ticks: &mut Receiver<(Tick, Pcm)>) -> Result<(), Fault> {
+    let apart = x.q.codec != Codec::H264 || x.shared.expects() || x.shared.helper().is_some();
     x.apart.store(apart, Relaxed);
     x.begin();
     let (to, news) = sync_channel(4096);
@@ -149,6 +162,7 @@ struct Mix<'a> {
     left: Option<Arc<Far>>, // the one that went away
     falls: u32,             // how many times one did
     empty: Option<Instant>, // since when nobody receives
+    over: bool,             // nobody can go on
 }
 
 impl<'a> Mix<'a> {
@@ -173,25 +187,38 @@ impl<'a> Mix<'a> {
             left: None,
             falls: 0,
             empty: None,
+            over: false,
         }
     }
 
-    fn tell(&mut self, picture: &Tag) {
+    /// Whether this server could make it.
+    fn plain(&self) -> bool {
+        self.x.q.codec == Codec::H264
+    }
+
+    /// Says how to read the video. In a newer codec the pictures tell it by themselves: it comes from who makes them.
+    fn tell(&mut self, picture: Option<&Tag>) {
         self.told = true;
-        [&facts(&self.x.q), &picture.moved(0), &sound_heading(&self.x.q)].into_iter().for_each(|t| self.x.share(t));
+        let picture = picture.map(|t| t.moved(0));
+        [Some(&facts(&self.x.q)), picture.as_ref(), Some(&sound_heading(&self.x.q))].into_iter().flatten().for_each(|t| self.x.share(t));
     }
 
-    fn run(mut self, news: &Receiver<News>) -> Result<(), String> {
-        if self.apart {
-            self.tell(&heading(Quality { steady: false, ..self.x.q })?);
+    fn run(mut self, news: &Receiver<News>) -> Result<(), Fault> {
+        let far = self.x.shared.helper().filter(|f| self.apart && f.can_make(&self.x.q));
+        if !self.plain() {
+            if far.is_none() {
+                return Err(Fault::Away);
+            }
+            self.tell(None);
+        } else if self.apart {
+            self.tell(Some(&heading(Quality { steady: false, ..self.x.q })?));
         }
-        let far = self.x.shared.helper().filter(|f| self.apart && f.fits(&self.x.q));
         self.now = Some(match far {
             Some(f) => self.far(f, 0),
             None => self.here(0),
         });
         let mut beat = Instant::now();
-        loop {
+        while !self.over {
             match news.recv_timeout(BEAT.saturating_sub(beat.elapsed())) {
                 Ok(News::Sound(Some(t))) => {
                     self.waiting.push_back(t);
@@ -199,10 +226,10 @@ impl<'a> Mix<'a> {
                         self.waiting.drain(..500); // half a minute: who would want it
                     }
                 }
-                Ok(News::Sound(None)) => return Err("the sound of the video stopped".into()),
+                Ok(News::Sound(None)) => return Err("the sound of the video stopped".to_string().into()),
                 Ok(News::Picture(n, p)) if self.now.as_ref().is_some_and(|m| m.n == n) => match p {
                     Some(p) => self.take(p),
-                    None if self.now.as_ref().unwrap().far.is_none() => return Err("the pictures of the video stopped".into()),
+                    None if self.now.as_ref().unwrap().far.is_none() => return Err("the pictures of the video stopped".to_string().into()),
                     None => self.take_over("it went away"),
                 },
                 Ok(News::Picture(n, p)) if self.next.as_ref().is_some_and(|m| m.n == n) => match p {
@@ -219,6 +246,7 @@ impl<'a> Mix<'a> {
                 }
             }
         }
+        Err(Fault::Away)
     }
 
     /// Whether nobody has been receiving for a few seconds.
@@ -261,7 +289,7 @@ impl<'a> Mix<'a> {
         self.makers += 1;
         let (n, to) = (self.makers, self.to.clone());
         // With nobody taking them they are thrown away: whoever decides sees that they do not arrive.
-        let stop = f.makes(self.x.q, self.trail.clone(), from, Box::new(move |p| drop(to.try_send(News::Picture(n, p)))));
+        let stop = f.makes(self.x.q, self.trail.clone(), from, false, Box::new(move |p| drop(to.try_send(News::Picture(n, p)))));
         self.maker(Some(f), stop)
     }
 
@@ -274,13 +302,14 @@ impl<'a> Mix<'a> {
     fn take(&mut self, p: Made) {
         let now = self.now.as_mut().unwrap();
         let (n, t) = match p {
-            Made::Setup(t) => {
+            Made::Setup(t) if t.codec() == Some(Codec::H264) => {
                 now.setup = inside(&t);
                 if !self.told {
-                    self.tell(&t);
+                    self.tell(Some(&t));
                 }
                 return;
             }
+            Made::Setup(t) => return self.x.share(&t.moved(0)),
             Made::Picture(n, t) => (n, t),
         };
         now.last = Some(Instant::now());
@@ -380,6 +409,12 @@ impl<'a> Mix<'a> {
     /// Makes the pictures here, from the one after the last that left.
     fn take_over(&mut self, why: &str) {
         let old = self.now.take().unwrap();
+        if !self.plain() {
+            // This server cannot: who receives it goes on with another one, see `Choice::lost`.
+            tracing::warn!("the computer {} does not make the video in {} any more: {why}", old.name(), self.x.q.codec.name());
+            self.over = true;
+            return;
+        }
         tracing::warn!("the server makes the video in place of the computer {}: {why}", old.name());
         self.left = old.far.clone();
         drop(old);

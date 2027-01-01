@@ -101,6 +101,8 @@ pub struct Shown {
     pub w: i32,
     pub h: i32,
     pub fps: u32,
+    /// As people call it.
+    pub codec: &'static str,
     /// kbps, planned.
     pub picture: u32,
     pub sound: u32,

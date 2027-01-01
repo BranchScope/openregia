@@ -5,6 +5,7 @@ use crate::jar::{Jar, RESERVE};
 use crate::push::{Push, Source, State};
 use crate::stage::{Beat, Beats, Song};
 use base::Time;
+use base::flv::Codec;
 use base::rate::Reading;
 use film::bars::Meter;
 use film::far::Far;
@@ -198,14 +199,17 @@ impl Engine {
             s.leaving.insert(id, p);
         }
         for o in want {
-            let x = s.encoders.entry(o.quality).or_insert_with(|| Encoder::new(o.quality, self.0.shared.clone())).clone();
+            let mut encoder = |q: Quality| s.encoders.entry(q).or_insert_with(|| Encoder::new(q, self.0.shared.clone())).clone();
+            // Both when it asks for a newer codec: the one that nobody takes sleeps.
+            let x = encoder(o.quality.plain());
+            let newer = (o.quality.codec != Codec::H264).then(|| encoder(o.quality));
             if !s.outputs.contains_key(&o.id) {
                 let before = s.leaving.get(&o.id).cloned();
-                s.outputs.insert(o.id.clone(), Push::new(o.clone(), Source::Drawn(x), before));
+                s.outputs.insert(o.id.clone(), Push::new(o.clone(), Source::Drawn(x, newer), before));
             }
         }
         s.encoders.retain(|q, x| {
-            let used = want.iter().any(|o| o.quality == *q);
+            let used = want.iter().any(|o| o.quality == *q || o.quality.plain() == *q);
             if !used {
                 x.close();
             }

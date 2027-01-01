@@ -8,6 +8,7 @@ use http::header::*;
 use http::request::Parts;
 use http::{HeaderMap, StatusCode, Version};
 use serde_json::json;
+use std::borrow::Cow;
 use std::os::fd::OwnedFd;
 use std::sync::Arc;
 use wire::{Found, Question, Visitor};
@@ -133,15 +134,18 @@ impl Server {
             return Heard::Said(self.playlist_file(h, &st, &m, &mount, secure).await);
         }
         let q = |n: &str| query(h.uri.query().unwrap_or_default(), n);
-        let player = agent_of(&h.headers);
+        let mut player = Cow::from(agent_of(&h.headers));
+        if q("on") == "alexa" && !player.contains("Alexa") {
+            player = format!("Alexa {player}").into(); // the skill says so, the device does not always
+        }
         let Some(state) = self.app.hub.mount(st.id, &m.name) else { return no(503, "stream_not_active") };
         let ogg = ogg(&state.kind);
         let mut v =
-            Visitor { mount: m.name.clone(), ip: ip.into(), agent: player.into(), tag: q("tag"), most: m.max_listener_hours as f64 * 3600.0, ..Default::default() };
+            Visitor { mount: m.name.clone(), ip: ip.into(), agent: player.to_string(), tag: q("tag"), most: m.max_listener_hours as f64 * 3600.0, ..Default::default() };
         // The management area asks for the shortest possible delay.
         v.burst = match q("burst").parse::<f64>() {
             Ok(b) if b >= 0.0 => b.min(MOST),
-            _ => reserve(st.broadcast.listen_buffer, m.bitrate, ogg, player),
+            _ => reserve(st.broadcast.listen_buffer, m.bitrate, ogg, &player),
         };
         // The second server takes each address once, for everybody who listens there.
         v.pretend = self.app.pretends(&h.headers);
@@ -173,7 +177,7 @@ impl Server {
         }
         if !second
             && !v.pretend
-            && let Err(e) = self.app.may_listen(st.id, ip, player)
+            && let Err(e) = self.app.may_listen(st.id, ip, &player)
         {
             return Heard::Said(plain(403, &e.say(&lang)));
         }

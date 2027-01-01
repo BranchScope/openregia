@@ -6,6 +6,7 @@ mod encoder;
 mod engine;
 mod jar;
 mod mix;
+mod newer;
 mod pieces;
 mod push;
 mod reel;

@@ -3,6 +3,8 @@
 
 mod advice;
 mod agent;
+pub mod alexa;
+pub mod alexa_pack;
 mod apart;
 mod apps;
 mod artists;
@@ -55,6 +57,8 @@ mod mail;
 pub mod media;
 pub mod messages;
 pub mod moments;
+pub mod month;
+pub mod month_post;
 pub mod next_vote;
 pub mod now;
 mod onair;
@@ -103,6 +107,7 @@ pub mod xml;
 
 pub use advice::{Advice, Tip};
 pub use agent::{Agent, agent};
+pub use alexa::{AlexaCall, alexa_can_open};
 pub use artists::{clean_credit, credit, split_artists};
 pub use asked::REQUESTABLE;
 pub use audience::pretend;
@@ -220,6 +225,9 @@ pub struct App {
     quick: quick::Quick,
     clips: clips::Clips,
     cleaning: cleaned::Cleaning,
+    alexa: alexa::Skills,
+    counting: tokio::sync::Mutex<()>, // the page of a month, one at a time
+    posting: tokio::sync::Mutex<()>,
     preparing: tv::Preparing,
     pub(crate) finder: find::Finder,
     pub(crate) viewers: viewers::Viewers,
@@ -317,6 +325,9 @@ impl App {
             lines: Default::default(),
             clips: Default::default(),
             cleaning: Default::default(),
+            alexa: Default::default(),
+            counting: Default::default(),
+            posting: Default::default(),
             preparing: Default::default(),
             finder: Default::default(),
             phones: Default::default(),

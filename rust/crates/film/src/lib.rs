@@ -11,6 +11,7 @@ pub mod cuts;
 pub mod far;
 pub mod frame;
 pub mod h264;
+pub mod icon;
 pub mod layout;
 pub mod look;
 pub mod lyrics;

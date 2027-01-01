@@ -7,7 +7,7 @@ use crate::{Answer, Ctx, Fault, Table, bad, bad_with, slow};
 use base::err;
 use data::{Announcement, Campaign, CampaignSpot, HostConfig, Media, Place, Time};
 use radio::voice::{MAX_CITIES, MAX_FEEDS, MAX_HEADLINES, check_host, find_voice, plain};
-use radio::{clip, either, slug};
+use radio::{Noted, clip, either, slug};
 use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -118,6 +118,12 @@ impl Resource for Campaign {
             && let Err(e) = c.app.sync_local(c.st.id).await
         {
             tracing::error!(station = c.st.id, err = %e, "the ads that change with the place");
+        }
+        if let (Some(old), None) = (old, now) {
+            for t in ["month_pages", "month_sents"] {
+                let sql = format!("DELETE FROM {t} WHERE station_id = $1 AND campaign_id = $2");
+                c.app.db.run(&sql, &[&c.st.id, &old.id]).await.noted("the months of a sponsor that is gone");
+            }
         }
     }
 

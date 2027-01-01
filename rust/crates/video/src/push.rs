@@ -3,12 +3,15 @@
 use crate::carry;
 use crate::encoder::Encoder;
 use crate::engine::{Flow, Output, To};
+use crate::mix::Fault;
+use crate::newer::{self, Begun, Choice};
 use crate::reel::{self, Reel};
 use base::Time;
-use base::flv::{self, SOUND, Tag};
+use base::flv::{self, Codec, SOUND, Tag};
 use base::rate::Meter;
+use bytes::Bytes;
 use film::program::{Said, Stop, thread};
-use film::{RATE, preview};
+use film::{Quality, RATE, preview};
 use serde::Serialize;
 use sound::encode::{Encoder as _, Opus};
 use std::io::Write;
@@ -48,6 +51,9 @@ pub struct State {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub error: String,
     pub since: Time,
+    /// Why H.264 goes out in place of the codec that the live asked for: no "computer" makes it, or the "platform" did not take it.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub instead: &'static str,
 }
 
 /// How long to stay away after a connection broke. The platform did not hear a goodbye, and keeps the old stream for a while (Telegram
@@ -62,8 +68,8 @@ const SOON: Duration = Duration::from_millis(20);
 /// What fills a connection.
 #[derive(Clone)]
 pub enum Source {
-    /// The video of the station, drawn and encoded here.
-    Drawn(Arc<Encoder>),
+    /// The video of the station, drawn and encoded here, and the same in the newer codec that the live asked for.
+    Drawn(Arc<Encoder>, Option<Arc<Encoder>>),
     /// Videos that were prepared before.
     Ready(Arc<dyn Reel>),
 }
@@ -75,15 +81,16 @@ pub struct Push {
     pub times: AtomicI64,
     /// It leaves because OpenRegia is about to start again: see `carry`.
     pub hold: AtomicBool,
-    st: Mutex<State>,
+    st: Mutex<(State, Quality)>,       // the quality is the one it sends now
     over: (Mutex<[bool; 2]>, Condvar), // it has to leave; it left
 }
 
 impl Push {
     /// Starts sending, once what was there before has left.
     pub fn new(out: Output, x: Source, before: Option<Arc<Push>>) -> Arc<Push> {
-        let st = State { status: Status::Connecting, error: String::new(), since: Time::now() };
-        let p = Arc::new(Push { out, sent: Meter::default(), times: AtomicI64::new(0), hold: AtomicBool::new(false), st: Mutex::new(st), over: Default::default() });
+        let st = State { status: Status::Connecting, error: String::new(), since: Time::now(), instead: "" };
+        let q = out.quality.plain();
+        let p = Arc::new(Push { out, sent: Meter::default(), times: AtomicI64::new(0), hold: AtomicBool::new(false), st: Mutex::new((st, q)), over: Default::default() });
         let it = p.clone();
         thread("video-push", move || {
             struct Gone(Arc<Push>);
@@ -122,36 +129,60 @@ impl Push {
     }
 
     pub fn state(&self) -> State {
-        self.st.lock().unwrap().clone()
+        self.st.lock().unwrap().0.clone()
     }
 
     pub fn flow(&self) -> Flow {
-        Flow { state: self.state(), quality: self.out.quality, sent: self.sent.read(), times: self.times.load(Relaxed) }
+        let (state, quality) = self.st.lock().unwrap().clone();
+        Flow { state, quality, sent: self.sent.read(), times: self.times.load(Relaxed) }
     }
 
     fn set(&self, status: Status, error: String, since: Time) {
-        let mut st = self.st.lock().unwrap();
+        let st = &mut self.st.lock().unwrap().0;
         if (st.status, &st.error) != (status, &error) {
-            *st = State { status, error, since };
+            (st.status, st.error, st.since) = (status, error, since);
         }
+    }
+
+    /// Says which encoder a connection gets.
+    fn uses(&self, c: &mut Choice, x: &Arc<Encoder>) {
+        tracing::info!("the video for {} goes out in {}", self.out.id, x.q.codec.name());
+        let mut st = self.st.lock().unwrap();
+        (st.0.instead, st.1) = (c.on(x), x.q);
     }
 
     fn run(&self, x: &Source) {
         let mut wait = Duration::from_secs(3);
         let mut good = Instant::now(); // the last time it was on air
+        let mut choice = match x {
+            Source::Drawn(_, Some(x)) => Some(Choice::new(x.clone())),
+            _ => None,
+        };
         while !self.over() {
             let at = Instant::now();
-            let mut said = match &self.out.to {
-                To::Platform(url) => self.carry(url, x),
+            let said = match &self.out.to {
+                To::Platform(url) => self.carry(url, x, &mut choice),
                 _ => match x {
-                    Source::Drawn(x) => self.write(x),
+                    Source::Drawn(x, _) => Some(self.write(x)),
                     Source::Ready(_) => return,
                 },
             };
             if self.over() {
                 return;
             }
-            if self.state().status == Status::OnAir {
+            let Some(mut said) = said else {
+                self.set(Status::Connecting, String::new(), Time::now());
+                continue;
+            };
+            let now = self.state();
+            if let Some(c) = &mut choice {
+                // Otherwise nobody was there to judge the codec.
+                if !said.contains("Cannot open connection") {
+                    c.ended(now.status == Status::OnAir && now.since.ago() > 30.0);
+                }
+                c.forget();
+            }
+            if now.status == Status::OnAir {
                 good = Instant::now();
                 if at.elapsed() > Duration::from_secs(60) {
                     wait = Duration::from_secs(3);
@@ -278,23 +309,29 @@ impl Push {
         }
     }
 
-    /// Hands the video to who keeps the connection with the platform: see `carry`.
-    fn carry(&self, url: &str, x: &Source) -> String {
+    /// Hands the video to who keeps the connection with the platform: see `carry`. None: the live goes on with another codec, and wants
+    /// another connection at once.
+    fn carry(&self, url: &str, x: &Source, choice: &mut Option<Choice>) -> Option<String> {
         let q = &self.out.quality;
         let order = carry::Order { id: self.out.id.clone(), to: url.into(), hold: HELD, fps: q.fps(), rate: q.rate() as i64 };
         let line = match carry::Line::open(&order) {
             Ok(l) => l,
-            Err(e) => return e.to_string(),
+            Err(e) => return Some(e.to_string()),
         };
         self.times.fetch_add(1, Relaxed);
         let over = &AtomicBool::new(false);
+        let gone = &|| over.load(Relaxed) || self.over();
         let (told, said) = channel();
+        let (tell, was) = channel();
         std::thread::scope(|s| {
             let line = &line;
             s.spawn(move || {
                 // The end of the connection is a goodbye too.
                 let mut last = "closed".to_string();
                 for e in line.events.lock().unwrap().iter() {
+                    if e.here {
+                        let _ = tell.send(e.codec);
+                    }
                     if e.on_air {
                         // Decided by the platform, and it may have begun before this program did.
                         self.set(Status::OnAir, String::new(), e.since.unwrap_or(Time::now()));
@@ -309,27 +346,43 @@ impl Push {
                 over.store(true, Relaxed);
                 let _ = told.send(last);
             });
-            if let Source::Drawn(x) = x {
-                s.spawn(move || self.refresh_card(over, x, line));
-            }
-            while !over.load(Relaxed) && !self.over() {
-                // Again when the encoder starts over: the platform does not notice.
-                let fed = match x {
-                    Source::Drawn(x) => self.feed(over, x, line),
-                    Source::Ready(r) => reel::feed(&**r, &|| over.load(Relaxed) || self.over(), &self.sent, line),
-                };
-                if fed.is_err() {
-                    break;
+            let mut turn = false; // the live goes on with another codec
+            match x {
+                Source::Drawn(plain, _) => {
+                    let mut from = Begun::of(plain);
+                    if let Some(c) = choice {
+                        let was = was.recv_timeout(Duration::from_secs(6)).ok().flatten();
+                        from = c.choose(plain, was, gone);
+                        if !gone() {
+                            self.uses(c, &from.x);
+                        }
+                        turn = was.is_some_and(|k| k != from.x.q.codec);
+                    }
+                    let it = from.x.clone();
+                    s.spawn(move || self.refresh_card(gone, &it, line));
+                    while !gone() && !turn {
+                        // Again when the encoder starts over: the platform does not notice.
+                        match self.feed(gone, &mut from, line, choice.as_mut()) {
+                            Err(_) => break,
+                            Ok(back) => turn = (back || choice.as_mut().is_some_and(|c| c.lost(&from.x, plain, gone))) && !gone(),
+                        }
+                    }
+                    if let Some(c) = choice {
+                        c.leave();
+                    }
                 }
+                Source::Ready(r) => while !gone() && reel::feed(&**r, gone, &self.sent, line).is_ok() {},
             }
             let answer = |said: &std::sync::mpsc::Receiver<String>| said.recv_timeout(Duration::from_secs(6)).unwrap_or("closed".into());
-            let end = if self.over() && line.apart && self.hold.load(Relaxed) {
-                String::new()
+            let leaves = self.over() || turn;
+            let end = if leaves && line.apart && self.hold.load(Relaxed) {
+                Some(String::new())
             } else {
-                if self.over() {
+                if leaves {
                     let _ = line.bye();
                 }
-                answer(&said)
+                let end = answer(&said);
+                (!turn).then_some(end)
             };
             over.store(true, Relaxed);
             line.hang_up(Shutdown::Both);
@@ -337,28 +390,36 @@ impl Push {
         })
     }
 
-    /// Gives the video of an encoder to a line, until one of the two ends.
-    fn feed(&self, over: &AtomicBool, x: &Arc<Encoder>, line: &carry::Line) -> std::io::Result<()> {
-        let join = x.join(false);
-        let mut first = true;
-        while !over.load(Relaxed) && !self.over() {
+    /// Gives the video of an encoder to a line, until one of the two ends, or until the newer codec is ready to take its place: then it
+    /// is true.
+    fn feed(&self, gone: &dyn Fn() -> bool, from: &mut Begun, line: &carry::Line, choice: Option<&mut Choice>) -> std::io::Result<bool> {
+        let mut back = choice.filter(|c| !c.is(&from.x));
+        // The next time it starts over.
+        let (join, first) = from.started.take().map_or_else(|| (from.x.join(false), None), |(j, b)| (j, Some(b)));
+        let mut started = false;
+        let mut pass = |b: Bytes| {
+            self.sent.add(b.len());
+            if std::mem::replace(&mut started, true) { line.piece(&b) } else { line.start(&b[flv::OPENING.len()..]) }
+        };
+        first.map_or(Ok(()), &mut pass)?;
+        while !gone() {
             match join.pieces.recv_timeout(SOON) {
-                Ok(b) => {
-                    if std::mem::take(&mut first) { line.start(&b[flv::OPENING.len()..]) } else { line.piece(&b) }?;
-                    self.sent.add(b.len());
-                }
+                Ok(b) => pass(b)?,
                 Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return Ok(()),
+                Err(RecvTimeoutError::Disconnected) => return Ok(false),
+            }
+            if back.as_mut().is_some_and(|c| c.come_back()) {
+                return Ok(true);
             }
         }
-        Ok(())
+        Ok(false)
     }
 
     /// Keeps ready what the platform shows while OpenRegia is away, with the look the video has now.
-    fn refresh_card(&self, over: &AtomicBool, x: &Arc<Encoder>, line: &carry::Line) {
+    fn refresh_card(&self, gone: &dyn Fn() -> bool, x: &Arc<Encoder>, line: &carry::Line) {
         let mut made = None;
         let mut next = Instant::now() + Duration::from_secs(2);
-        while !over.load(Relaxed) && !self.over() {
+        while !gone() {
             std::thread::sleep(POLL);
             if Instant::now() < next {
                 continue;
@@ -370,14 +431,20 @@ impl Push {
             }
             look.bars = false;
             card.started = Time::now();
-            match still_with_silence(x, &preview(x.q.size, &look, &card)) {
+            let b = match x.q.codec {
+                Codec::H264 => still_with_silence(x, &preview(x.q.size, &look, &card)).map_err(Fault::Broken),
+                _ => newer::card(x, look, card, gone).and_then(|b| Ok([&b[..], &silence(x)?.0].concat())),
+            };
+            match b {
                 Ok(b) => {
                     if line.card(&b).is_err() {
                         return;
                     }
                     made = Some(n);
                 }
-                Err(e) => tracing::warn!("the card for the updates could not be made: {e}"),
+                Err(Fault::Away) => next = Instant::now() + Duration::from_secs(2), // the computer is about to come
+                Err(Fault::Broken(_)) if gone() => {}
+                Err(Fault::Broken(e)) => tracing::warn!("the card for the updates could not be made: {e}"),
             }
         }
     }

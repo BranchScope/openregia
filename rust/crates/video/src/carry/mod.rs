@@ -10,6 +10,7 @@ pub use line::Line;
 pub use server::Server;
 
 use base::Time;
+use base::flv::Codec;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
@@ -44,6 +45,11 @@ pub struct Order {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Event {
+    /// The answer to an order, before anything else, with the codec of what the platform was already receiving, if it was.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub here: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub codec: Option<Codec>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub on_air: bool,
     #[serde(skip_serializing_if = "Option::is_none")]

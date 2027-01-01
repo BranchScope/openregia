@@ -1,5 +1,6 @@
 //! The other end of a line: ffmpeg sends the video, without touching it.
 
+use base::flv::Codec;
 use bytes::Bytes;
 use film::program::{Said, Stop, thread};
 use std::io::{BufRead, BufReader, Write};
@@ -44,11 +45,15 @@ pub(crate) fn follow(progress: impl std::io::Read, mut on_air: impl FnMut()) {
 }
 
 /// `news` receives what happens, unless `close` was called first.
-pub fn connect(to: &str, news: Sender<News>) -> std::io::Result<Box<dyn Platform>> {
+pub fn connect(to: &str, codec: Codec, news: Sender<News>) -> std::io::Result<Box<dyn Platform>> {
     let (stop, said) = (Stop::default(), Said::default());
     let mut c = Command::new("ffmpeg");
     c.args("-hide_banner -loglevel error -nostats -progress pipe:1 -stats_period 1 -f flv -probesize 4M -analyzeduration 3M -i pipe:0".split(' '));
-    c.args("-map 0:v:0 -map 0:a:0 -c copy -rw_timeout 20000000 -flvflags no_duration_filesize -f flv".split(' ')).arg(to);
+    c.args("-map 0:v:0 -map 0:a:0 -c copy -rw_timeout 20000000 -flvflags no_duration_filesize".split(' '));
+    if let Some(code) = codec.code() {
+        c.args(["-rtmp_enhanced_codecs", code]); // some platforms want to know before it arrives
+    }
+    c.args(["-f", "flv", to]);
     let mut pipes = stop.start(c.stdin(Stdio::piped()).stdout(Stdio::piped()), &said)?;
     let (mut input, progress) = (pipes.input.take().unwrap(), pipes.output.take().unwrap());
     let (lane, pieces) = sync_channel::<Bytes>(QUEUE);

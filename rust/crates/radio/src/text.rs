@@ -126,6 +126,11 @@ pub fn song_text(artist: &str, title: &str) -> String {
 }
 
 /// The first of these that is not empty.
+/// Text that can be put inside a page.
+pub fn html(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&#34;").replace('\'', "&#39;")
+}
+
 pub fn either<'a>(a: &'a str, b: &'a str) -> &'a str {
     if a.is_empty() { b } else { a }
 }

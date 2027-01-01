@@ -37,6 +37,9 @@ pub struct LiveVideo {
     pub error: String,
     #[col(none)]
     pub since: Option<Time>,
+    /// Why H.264 goes out in place of that codec: see `video::State`.
+    #[col(none)]
+    pub instead: String,
     #[col(none)]
     pub viewers: Option<i64>,
     /// Why the viewers are not known.
@@ -118,4 +121,7 @@ pub struct Computer {
     /// 1080p60 and the like.
     #[col(none)]
     pub makes: Vec<String>,
+    /// hevc, av1: what it can make besides H.264.
+    #[col(none)]
+    pub newer: Vec<String>,
 }

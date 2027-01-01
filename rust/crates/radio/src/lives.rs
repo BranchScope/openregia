@@ -1,10 +1,13 @@
 //! The live video of a station, as the radio sees it: who gets it, how good, with how many pictures a second, and when it starts and stops.
 
 use crate::engine::Engine;
-use crate::platforms::{AUTOMATIC, Platform, QUICKEST, SharedVideo, address, clean_frames, explain_video, light, platform, shared_videos, usual_quality};
+use crate::platforms::{
+    AUTOMATIC, Platform, QUICKEST, SharedVideo, address, clean_frames, codec_of, explain_video, in_codec, light, platform, shared_videos, usual_quality,
+};
 use crate::transmission::Pictures;
 use crate::viewers::telegram_chat;
 use crate::{App, Check, Kept, films};
+use base::flv::Codec;
 use base::note;
 use data::{Computer, LiveVideo, Station, Time};
 use film::{Camera, Comment, Goal, Quality};
@@ -206,7 +209,7 @@ impl Engine {
         if st.video.one_video {
             for x in shared_videos(&f.lives).iter().filter(|x| on().any(|l| x.lives.contains(&l.id))) {
                 let SharedVideo { encoded, quick, .. } = x;
-                let q = match pace(&format!("shared-{}", x.shape), x.frames) {
+                let q = match pace(&format!("shared-{}{}", x.shape, x.codec), x.frames) {
                     0 => *encoded,
                     n => Quality { frames: n, ..*quick },
                 };
@@ -219,7 +222,7 @@ impl Engine {
             let q = shared.get(&l.id).copied().unwrap_or_else(|| {
                 let mut l = l.clone();
                 usual_quality(&mut l);
-                p.send(&l.quality, &l.shape, pace(&id, &l.frames))
+                in_codec(p.send(&l.quality, &l.shape, pace(&id, &l.frames)), codec_of(&l))
             });
             out.push(Output { id, quality: q, to: To::Platform(address(p, l)), secret: l.key.clone() });
         }
@@ -247,7 +250,7 @@ impl Engine {
         let f = self.facts().await;
         let mut s = self.screen.s.lock().unwrap();
         let out = self.outputs(&mut s, &f);
-        let wide = out.iter().filter(|o| matches!(o.to, To::Platform(_)) && o.quality.size.w >= o.quality.size.h);
+        let wide = out.iter().filter(|o| matches!(o.to, To::Platform(_)) && o.quality.codec == Codec::H264 && o.quality.size.w >= o.quality.size.h);
         wide.map(|o| o.quality).max_by_key(|q| q.video).unwrap_or_else(|| {
             let n = self.pace(&mut s.paces, SHOW, &f.st.video.show_frames);
             light(&f.st.video.show_quality, n)
@@ -436,6 +439,7 @@ impl Engine {
                 w: q.size.w,
                 h: q.size.h,
                 fps: if q.frames > 0 { q.frames } else { film::FPS as u32 },
+                codec: q.codec.name(),
                 picture: q.video,
                 sound: q.audio,
                 kbps: f.sent.kbps,

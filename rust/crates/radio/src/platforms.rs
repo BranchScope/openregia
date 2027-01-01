@@ -2,6 +2,7 @@
 
 use crate::viewers::clean_channel;
 use crate::{Result, refuse};
+use base::flv::Codec;
 use base::note;
 use data::LiveVideo;
 use film::{Quality, Size};
@@ -35,6 +36,9 @@ pub struct Platform {
     /// Of the sound, 48000 when missing.
     #[serde(skip_serializing_if = "is_zero")]
     pub rate: u32,
+    /// Besides H.264: only where the platform writes that it takes them.
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pub codecs: &'static [Codec],
     /// A vertical video would arrive stretched.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wide: bool,
@@ -77,6 +81,7 @@ pub static PLATFORMS: LazyLock<Vec<Platform>> = LazyLock::new(|| {
             shape: "horizontal",
             quality: "1080",
             rate: 44100,
+            codecs: &Codec::NEWER,
             counts: "key",
             keys: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
             link: "https://studio.youtube.com/channel/UC/livestreaming",
@@ -182,6 +187,7 @@ pub static PLATFORMS: LazyLock<Vec<Platform>> = LazyLock::new(|| {
             name: "RTMP",
             shape: "horizontal",
             quality: "720",
+            codecs: &Codec::NEWER,
             qualities: takes(&[
                 ("2160", 25000, 320, 35000),
                 ("1440", 12000, 320, 18000),
@@ -273,6 +279,17 @@ impl Platform {
     }
 }
 
+/// The same video in a newer codec. Half the weight looks almost the same, and stays between the least and the best that YouTube writes for
+/// them. When no computer makes it H.264 goes out with this weight too: a line that carries one carries the other.
+pub(crate) fn in_codec(q: Quality, codec: Codec) -> Quality {
+    if codec == Codec::H264 { q } else { Quality { codec, video: q.video / 2, ..q } }
+}
+
+/// The codec that a live asked for.
+pub(crate) fn codec_of(l: &LiveVideo) -> Codec {
+    Codec::newer(&l.codec).unwrap_or_default()
+}
+
 // A video has 30 pictures a second. Whoever makes the radio can ask for 50 or 60 where the place takes them, or leave it on automatic: 60
 // while the processor has room for them or a computer makes the video, 30 otherwise.
 pub(crate) const AUTOMATIC: &str = "auto";
@@ -289,6 +306,8 @@ pub fn clean_frames(choice: &str) -> &str {
 pub struct SharedVideo {
     pub quality: &'static str,
     pub shape: &'static str,
+    /// Empty: H.264.
+    pub codec: &'static str,
     /// kbps
     pub video: u32,
     pub audio: u32,
@@ -306,18 +325,21 @@ pub(crate) fn joins(l: &LiveVideo, p: &Platform) -> bool {
     l.source.is_empty() && (l.together == "yes" || l.together.is_empty() && !p.seconds)
 }
 
-/// The videos that more than one live gets, one for each shape. They count also the lives that are off: turning one on must not change,
+/// The videos that more than one live gets, one for each shape and codec. They count also the lives that are off: turning one on must not change,
 /// and so interrupt, the others.
 pub fn shared_videos(lives: &[LiveVideo]) -> Vec<SharedVideo> {
     let mut out = vec![];
-    for shape in ["horizontal", "vertical"] {
-        let mut x = SharedVideo { shape, frames: AUTOMATIC, ..Default::default() };
+    for (codec, shape) in [Codec::H264, Codec::Hevc, Codec::Av1].into_iter().flat_map(|c| [(c, "horizontal"), (c, "vertical")]) {
+        let mut x = SharedVideo { shape, codec: if codec == Codec::H264 { "" } else { codec.id() }, frames: AUTOMATIC, ..Default::default() };
         let mut ps = vec![];
         let mut most = i32::MAX;
         for l in lives {
             let Some(p) = platform(&l.platform).filter(|p| joins(l, p) && (l.shape == "vertical" && !p.wide) == (shape == "vertical")) else { continue };
             let mut l = l.clone();
             usual_quality(&mut l);
+            if codec_of(&l) != codec {
+                continue;
+            }
             most = most.min(quality(&l.quality).unwrap().h);
             ps.push(p);
             x.lives.push(l.id);
@@ -329,13 +351,13 @@ pub fn shared_videos(lives: &[LiveVideo]) -> Vec<SharedVideo> {
         // From the largest.
         let Some(q) = QUALITIES.iter().find(|q| q.h <= most && ps.iter().all(|p| p.takes(q.id).is_some())) else { continue };
         x.quality = q.id;
-        x.encoded = strictest(&ps, q.id, shape, 0);
+        x.encoded = in_codec(strictest(&ps, q.id, shape, 0), codec);
         if ps.iter().any(|p| p.takes(q.id).unwrap().quick == 0) {
             x.frames = "";
         }
         (x.video, x.audio) = (x.encoded.video, x.encoded.audio);
         if !x.frames.is_empty() {
-            x.quick = strictest(&ps, q.id, shape, QUICKEST);
+            x.quick = in_codec(strictest(&ps, q.id, shape, QUICKEST), codec);
             x.video = x.quick.video;
         }
         out.push(x);
@@ -369,6 +391,9 @@ pub fn usual_quality(v: &mut LiveVideo) {
         v.quality = p.quality.into();
     }
     v.frames = if p.takes(&v.quality).unwrap().quick == 0 { String::new() } else { clean_frames(&v.frames).into() };
+    if !p.codecs.contains(&codec_of(v)) {
+        v.codec.clear();
+    }
 }
 
 /// Puts the data of a live video in order.
@@ -439,6 +464,27 @@ pub fn explain_video(s: &str) -> Option<base::Message> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A newer codec has its own shared video, with half the weight, and only where the platform takes it.
+    #[test]
+    fn newer_codecs() {
+        let live = |id, platform: &str, codec: &str| LiveVideo {
+            id,
+            platform: platform.into(),
+            quality: "720".into(),
+            shape: "horizontal".into(),
+            codec: codec.into(),
+            ..Default::default()
+        };
+        let l = [live(1, "youtube", ""), live(2, "youtube", "hevc"), live(3, "custom", "hevc"), live(4, "twitch", "hevc"), live(5, "youtube", "av1")];
+        let s = shared_videos(&l);
+        assert_eq!(s.iter().map(|x| (x.codec, &x.lives[..])).collect::<Vec<_>>(), [("", &[1, 4][..]), ("hevc", &[2, 3][..])]);
+        let (plain, hevc) = (&s[0].encoded, &s[1].encoded);
+        assert_eq!((plain.codec, hevc.codec, hevc.video * 2, s[1].video * 2), (Codec::H264, Codec::Hevc, 4000, 4000));
+        let mut odd = live(1, "youtube", "vp9");
+        usual_quality(&mut odd);
+        assert_eq!(odd.codec, "");
+    }
 
     #[test]
     fn what_each_platform_takes() {

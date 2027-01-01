@@ -278,9 +278,10 @@ struct Cable {
 fn connect(e: &Arc<Engine>, rt: &tokio::runtime::Runtime) -> Cable {
     let (to_far, mut from_server) = tokio::sync::mpsc::channel::<Bytes>(2048);
     let (to_server, mut from_far) = tokio::sync::mpsc::channel::<Bytes>(1024);
-    let far = Far::new(Hello { name: "Studio".into(), ..Default::default() }, to_far);
+    let hello = Hello { name: "Studio".into(), codec: "libx264".into(), ..Default::default() };
+    let far = Far::new(hello.clone(), to_far);
     let mut there = There::new(
-        "libx264",
+        &hello,
         to_server,
         |s| s.into(),
         |w| match w {
