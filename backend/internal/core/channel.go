@@ -318,8 +318,12 @@ func (c *Channel) give(ctx context.Context, b []byte) {
 		return
 	}
 	c.recent = append(c.recent, b)
-	for n := len(slices.Concat(c.recent...)); n > channelKbps*125*3; n -= len(c.recent[0]) {
-		c.recent = c.recent[1:]
+	n := 0
+	for _, x := range c.recent {
+		n += len(x)
+	}
+	for ; n > channelKbps*125*3; c.recent = c.recent[1:] {
+		n -= len(c.recent[0])
 	}
 	for ear := range c.ears {
 		select {
