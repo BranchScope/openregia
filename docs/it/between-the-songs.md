@@ -47,6 +47,7 @@ Buono a sapersi:
 - Per ogni sponsor aspettano al massimo dieci richieste. Poi deve attendere una risposta, o ritirarne una.
 - In onda va una copia in MP3 a 256 kbps fatta da OpenRegia, non il file che hanno mandato.
 - Che cosa si conserva: l'indirizzo per le risposte finché non lo cambi, la registrazione finché non rispondi, e la richiesta con la risposta per 180 giorni. Una registrazione rifiutata viene eliminata subito, una caricata e mai mandata dopo un giorno. Eliminando lo sponsor si elimina tutto, per sempre: annullando torna lo sponsor ma non le richieste, e la pagina va riaperta. Una registrazione accettata resta nella tua musica finché non la elimini lì.
+- Le registrazioni che aspettano una risposta non sono nel backup. Dopo un ripristino le richieste ci sono, e lo sponsor deve mandare di nuovo il suono.
 
 ## Annunci
 

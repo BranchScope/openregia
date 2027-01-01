@@ -47,6 +47,7 @@ Good to know:
 - At most ten requests wait for each sponsor. After that they have to wait for an answer, or take one back.
 - What goes on air is a copy in MP3 at 256 kbps made by OpenRegia, not the file they sent.
 - What is kept: the address for the answers until you change it, the recording until you answer, and the request with its answer for 180 days. A refused recording is deleted at once, one uploaded and never sent after a day. Deleting the sponsor deletes all of it, for good: undoing brings back the sponsor but not the requests, and the page has to be opened again. An accepted recording stays in your music until you delete it there.
+- Recordings that wait for an answer are not in the backup. After a restore the requests are there, and the sponsor has to send the sound again.
 
 ## Announcements
 
