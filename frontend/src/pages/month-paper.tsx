@@ -210,7 +210,7 @@ function Station({ m, link }: { m: StationMonth; link?: (to: string) => string }
           <ul className="grid gap-1.5 text-sm">
             {m.lives.map((x) => (
               <li key={'l' + x.name + x.of}>
-                <b>{x.name}</b>, <span className="capitalize">{x.of}</span>: {plural(x.peak, 'n_people_at_most')}, {hours(x.seconds)}
+                <b>{x.name}</b>, <span className="capitalize">{x.of === 'youtube' ? 'YouTube' : x.of}</span>: {plural(x.peak, 'n_people_at_most')}, {hours(x.seconds)}
               </li>
             ))}
             {m.episodes.map((x, i) => (
@@ -416,8 +416,8 @@ function Bars({ rows, label, head }: { rows: { name: string; mark: string; value
       </div>
       <div className="mt-1 flex gap-[2px] text-[0.6875rem] leading-tight text-muted sm:gap-1" aria-hidden>
         {rows.map((r, i) => (
-          <span key={i} className="min-w-0 flex-1 text-center">
-            <span className="-mx-2 whitespace-nowrap">{r.mark}</span>
+          <span key={i} className={cx('min-w-0 flex-1', i ? 'text-center' : 'text-left')}>
+            <span className={cx('whitespace-nowrap', i ? '-mx-2' : '-mr-4')}>{r.mark}</span>
           </span>
         ))}
       </div>
