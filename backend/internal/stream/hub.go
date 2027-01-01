@@ -67,6 +67,7 @@ type Client struct {
 	kickOnce sync.Once
 	lastSeen atomic.Int64
 	ready    chan struct{} // closed when RecordID is set
+	pretend  bool          // nobody is there: see Meta
 
 	first *Client     // the connection this one belongs with: see group
 	many  atomic.Bool // others belong with this one
@@ -173,6 +174,7 @@ type Mount struct {
 	ringSize int
 	head     []byte
 	clients  map[*Client]struct{}
+	pretend  int // how many of them are not people
 	taps     map[chan []byte]struct{}
 	lastData time.Time
 	in, out  rate.Meter
@@ -338,6 +340,9 @@ func (h *Hub) Clients(stationID uint) []*Client {
 		if stationID == 0 || m.StationID == stationID {
 			m.mu.Lock()
 			for c := range m.clients {
+				if c.pretend {
+					continue
+				}
 				if c = c.who(); c.many.Load() {
 					if seen[c] {
 						continue
@@ -565,7 +570,7 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 	d := c.data
 	m.lastData = time.Now()
 	m.in.Add(len(d))
-	m.out.Add(len(d) * len(m.clients))
+	m.out.Add(len(d) * (len(m.clients) - m.pretend))
 	if m.ctype == Master {
 		if gap := m.lastData.Sub(m.sounded); gap >= time.Second && gap < SourceGrace && !m.sounded.IsZero() { // longer than that, the station was off
 			m.hub.holes.Add(1)
@@ -611,9 +616,10 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 		select {
 		case cl.ch <- c:
 		default: // too slow: better to have it reconnect than to eat up memory
-			delete(m.clients, cl)
-			m.hub.changes.Add(1)
-			m.hub.dropped.Add(1)
+			m.exit(cl)
+			if !cl.pretend {
+				m.hub.dropped.Add(1)
+			}
 			cl.Kick()
 		}
 	}
@@ -725,6 +731,9 @@ type Meta struct {
 	From time.Time
 	// Part, when there is one, is all they receive: from a moment to another, zero until it comes. No beginning: it is over.
 	Part func() (from, to time.Time)
+	// Pretend is for the ones OpenRegia makes up to see how many the server can take: they get the same sound with the same work,
+	// and nobody counts them.
+	Pretend bool
 }
 
 // Reserve is how many seconds a player needs to start at once, never less than those the station chose. Browsers read blocks of
@@ -816,7 +825,7 @@ type visit struct {
 // welcome answers a listener and writes them down. nil: they may not stay, or only asked what there is.
 func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip string, meta Meta) *visit {
 	ua := r.UserAgent()
-	if h.Allow != nil {
+	if h.Allow != nil && !meta.Pretend {
 		if err := h.Allow(m.StationID, ip, ua); err != nil {
 			http.Error(w, i18n.Error(i18n.Lang(r), err), http.StatusForbidden)
 			return nil
@@ -846,8 +855,11 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 	out := &icyWriter{w: w, icy: icy, said: carry.Titles{Left: metaInt}, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.Tag = meta.Tag
-	key, first := h.join(c)
+	c.Tag, c.pretend = meta.Tag, meta.Pretend
+	key, first := "", false
+	if !c.pretend {
+		key, first = h.join(c)
+	}
 	if first && h.OnConnect != nil {
 		h.OnConnect(c)
 	}
@@ -860,7 +872,7 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 		c.who().Bytes.Add(int64(n))
 		return err == nil
 	}
-	v.give = func(held bool, from int64) { given = h.hand(m, c, rc, icy, out.said, held, from) }
+	v.give = func(held bool, from int64) { given = !c.pretend && h.hand(m, c, rc, icy, out.said, held, from) }
 	return v
 }
 
@@ -882,13 +894,35 @@ func ListenHead(hd http.Header, meta Meta, ct string, kbps int, icy bool) {
 	}
 }
 
+// enter and exit put a listener among the others of a mount, and take them away. With mu held.
+func (m *Mount) enter(c *Client) {
+	m.clients[c] = struct{}{}
+	if c.pretend {
+		m.pretend++
+	} else {
+		m.hub.changes.Add(1)
+	}
+}
+
+func (m *Mount) exit(c *Client) {
+	_, there := m.clients[c]
+	delete(m.clients, c)
+	if c.pretend && there {
+		m.pretend--
+	} else if !c.pretend {
+		m.hub.changes.Add(1)
+	}
+}
+
 // leaver forgets a listener. Who is given to somebody else is still listening.
 func (h *Hub) leaver(m *Mount, c *Client, key string, given *bool) func() {
 	return func() {
 		m.mu.Lock()
-		delete(m.clients, c)
+		m.exit(c)
 		m.mu.Unlock()
-		h.changes.Add(1)
+		if c.pretend {
+			return
+		}
 		if h.leave(key) && h.OnDisconnect != nil && !*given {
 			h.OnDisconnect(c.who())
 		}
@@ -908,9 +942,8 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	}
 	if p := m.past.Load(); p != nil && !meta.From.IsZero() {
 		m.mu.Lock()
-		m.clients[v.c] = struct{}{}
+		m.enter(v.c)
 		m.mu.Unlock()
-		h.changes.Add(1)
 		p.play(r.Context(), m, v, meta)
 		return
 	}
@@ -927,8 +960,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 		burst = slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool { return b.till <= start })
 	}
 	head := m.head
-	m.clients[c] = struct{}{}
-	h.changes.Add(1)
+	m.enter(c)
 	rate := float64(max(m.Bitrate, 64) * 125)
 	begins := func(b *chunk) { // a piece arrives when its last sample is ready
 		c.from.Store(b.at.Add(-time.Duration(float64(len(b.data)+len(meta.Intro)) / rate * float64(time.Second))).UnixMilli())
