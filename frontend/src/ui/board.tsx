@@ -3,68 +3,19 @@ import { AudioLines, MoreVertical, Music, Pencil, Pin, Plus, Podcast, StickyNote
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '@/lib/api'
+import { isAbout, useBoard } from '@/lib/board'
+import type { About, BoardItem, BoardKind } from '@/lib/board'
 import { ago, dayShort } from '@/lib/format'
 import { t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import { Button, Checkbox, Field, FormDialog, IconButton, Input, Menu, Panel, Segmented, Select, Tag, Textarea, confirm, useAction, useForm } from '.'
 import { SongPicker, mediaTitle } from './song-picker'
 
-export type BoardKind = 'todo' | 'shift' | 'note'
-export interface BoardItem {
-  id: number
-  kind: BoardKind
-  text: string
-  day: string
-  user_id: number | null
-  dj_id: number | null
-  media_id: number | null
-  episode_id: number | null
-  by_id: number
-  by_name: string
-  done_at: string | null
-  done_by: string
-  created_at: string
-  who: string
-  track: { id: number; title: string; artist: string } | null
-  episode: { id: number; title: string; podcast_id: number } | null
-  mine: boolean
-}
-export interface About {
-  media_id?: number
-  episode_id?: number
-}
-interface Board {
-  open: BoardItem[]
-  done: BoardItem[]
-  me: number
-}
 interface Person {
   dj: boolean
   id: number
   name: string
   by: '' | 'telegram' | 'email'
-}
-
-/** What is on the board of the team. It is asked once, and again when somebody changes it. */
-export function useBoard() {
-  const s = useStation()
-  return useQuery({ queryKey: [s.id, 'board'], queryFn: () => api.get<Board>(s.base + '/board'), staleTime: 60_000 }).data
-}
-/** What is waiting for whoever is looking. */
-export function useForMe() {
-  const b = useBoard()
-  return b?.open.filter((x) => x.user_id === b.me) ?? []
-}
-const isAbout = (x: BoardItem, a: About) => (a.media_id ? x.media_id === a.media_id : x.episode_id === a.episode_id)
-
-/** What the team wrote about a track, in a few lines. */
-export function useTrackNotes() {
-  const b = useBoard()
-  return (id: number) =>
-    b?.open
-      .filter((x) => x.media_id === id)
-      .map((x) => x.text)
-      .join('\n') || undefined
 }
 
 /** A pin beside the name of a track or an episode somebody wrote about. */

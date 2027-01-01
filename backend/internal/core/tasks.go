@@ -194,6 +194,7 @@ func (a *App) cleanup() {
 	a.cleanMessages(now.AddDate(0, 0, -30))
 	a.tendAuditions()
 	a.tendPractices()
+	a.tendAsks()
 	a.DB.Where("until < ?", now.AddDate(0, -2, 0)).Delete(&model.Shift{})
 	a.DB.Where("created_at < ?", now.AddDate(0, -12, 0)).Delete(&model.AuditLog{})
 	for _, e := range a.Engines() {

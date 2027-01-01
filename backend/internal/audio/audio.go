@@ -413,7 +413,7 @@ func Codec(format string, bitrate int) (args []string, ext, mime string) {
 	return []string{"-c:a", "libmp3lame", "-b:a", b, "-f", "mp3"}, "mp3", "audio/mpeg"
 }
 
-func Convert(src, dst, format string, bitrate int) error {
+func Convert(src, dst, format string, bitrate int, more ...string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 	args, _, _ := Codec(format, bitrate)
@@ -421,7 +421,7 @@ func Convert(src, dst, format string, bitrate int) error {
 	if format == "opus" {
 		hz = "48000"
 	}
-	a := slices.Concat([]string{"-v", "error", "-y"}, In(src), []string{"-vn", "-ar", hz, "-ac", "2"}, args, []string{arg(dst)})
+	a := slices.Concat([]string{"-v", "error", "-y"}, In(src), []string{"-vn", "-ar", hz, "-ac", "2"}, more, args, []string{arg(dst)})
 	_, _, err := run(ctx, "ffmpeg", a...)
 	return err
 }

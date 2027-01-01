@@ -1,9 +1,10 @@
 import { Pin, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useBoard } from '@/lib/board'
+import type { BoardItem } from '@/lib/board'
 import { t } from '@/lib/i18n'
 import { Button, Empty, Fold, Loading, Page, Panel } from '@/ui'
-import { BoardForm, BoardRow, useBoard } from '@/ui/board'
-import type { BoardItem } from '@/ui/board'
+import { BoardForm, BoardRow } from '@/ui/board'
 
 /** The board of the team: what there is to do, what goes from a shift to the next, and what to remember. */
 export function BoardPage() {

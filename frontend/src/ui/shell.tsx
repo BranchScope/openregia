@@ -9,8 +9,10 @@ import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { useForMe } from '@/lib/board'
 import { clock, songLabel } from '@/lib/format'
 import { preview, usePreview, usePreviewTime } from '@/lib/player'
+import { useAsks } from '@/lib/sponsor'
 import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/lib/station'
 import { SIZES, applySize, useScale, useSize } from '@/lib/size'
 import { applyTheme, useDark } from '@/lib/theme'
@@ -18,7 +20,6 @@ import { clearUploads, useUploads } from '@/lib/upload'
 import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
-import { useForMe } from './board'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
 
@@ -424,7 +425,7 @@ export function StationShell() {
             { to: s.link('jingles'), label: t('jingle_factory'), icon: <Megaphone /> },
             { to: s.link('chart'), label: t('weekly_chart'), icon: <Trophy /> },
             { to: s.link('auditions'), label: t('listening_test'), icon: <Ear /> },
-            { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro /> },
+            { to: s.link('sponsors'), label: t('sponsors'), icon: <BadgeEuro />, badge: useAsks()?.waiting.length },
           ]}
         />
         <Nav

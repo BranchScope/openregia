@@ -28,6 +28,26 @@ Buono a sapersi:
 - Funziona sugli indirizzi MP3 e AAC e sulla qualità automatica del player. Su Opus, FLAC e ripetitori tutti sentono la registrazione per tutti, e anche chi torna indietro nel tempo.
 - Finché uno sponsor ha delle zone, quegli indirizzi si codificano dentro OpenRegia, come con **Solo mentre qualcuno ascolta**. Senza zone non cambia niente.
 
+### Una pagina tutta loro
+
+Uno sponsor può fare da solo: mandare la registrazione, chiedere giorni e orari, e leggere come sta andando. In **Programmazione > Sponsor** apri il menu di uno sponsor e scegli **La sua pagina**, poi **Apri la pagina**. Copia l'indirizzo e daglielo. Non servono né account né password.
+
+In quella pagina lo sponsor:
+
+- carica una registrazione fino a 5 minuti e 60 MB, in qualsiasi formato audio comune. OpenRegia la legge dall'inizio alla fine e rifiuta quello che non è un suono, è troppo lungo o è solo silenzio. La riascolta e poi preme **Manda alla stazione**
+- chiede giorni e orari, e quante volte al giorno
+- legge quante volte è andato in onda e quante persone ascoltavano, e lo scarica in CSV
+
+**Niente va in onda senza il tuo sì.** Quello che mandano compare in cima a **Programmazione > Sponsor**, con un pulsante per ascoltarlo e, per gli orari, quelli di oggi accanto a quelli chiesti. Chi gestisce gli sponsor e ha collegato [Telegram](remote-control.md) riceve un messaggio, e il menu mostra quante richieste aspettano. **Rispondi sì** mette la registrazione nella tua musica, nella cartella degli sponsor, e in onda solo per quello sponsor, oppure cambia giorni e orari. **Rispondi no** non cambia niente. In entrambi i casi puoi aggiungere due parole. Lo sponsor legge la risposta nella sua pagina, e per email se hai scritto un indirizzo in **La sua pagina** e il server può mandarle.
+
+Buono a sapersi:
+
+- L'indirizzo è un lungo codice casuale: chi ce l'ha entra. **Cambia l'indirizzo** spegne subito quello vecchio, **Chiudi la pagina** non ne lascia nessuno. Ai motori di ricerca viene detto di non conservare la pagina.
+- Uno sponsor vede solo quello che è suo: mai gli altri sponsor, le note che hai scritto su di lui, o il resto della stazione. I totali di chi ascoltava sono gli stessi del **Resoconto**, senza nomi né indirizzi.
+- Per ogni sponsor aspettano al massimo dieci richieste. Poi deve attendere una risposta, o ritirarne una.
+- In onda va una copia in MP3 a 256 kbps fatta da OpenRegia, non il file che hanno mandato.
+- Che cosa si conserva: l'indirizzo per le risposte finché non lo cambi, la registrazione finché non rispondi, e la richiesta con la risposta per 180 giorni. Una registrazione rifiutata viene eliminata subito, una caricata e mai mandata dopo un giorno. Eliminando lo sponsor si elimina tutto, per sempre: annullando torna lo sponsor ma non le richieste, e la pagina va riaperta. Una registrazione accettata resta nella tua musica finché non la elimini lì.
+
 ## Annunci
 
 In **Annunci** una voce sintetica dice l'ora, il meteo o quello che scrivi, al suo minuto di ogni ora: 0 è l'ora in punto. Scrivi il testo e aggiungi con i pulsanti i pezzi che cambiano: l'ora, il giorno, il nome della stazione, la città, la temperatura e il cielo. **Senti come suona** te lo fa ascoltare prima che vada in onda.

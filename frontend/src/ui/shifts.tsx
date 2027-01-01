@@ -3,11 +3,11 @@ import { ArrowLeftRight, BellRing, CalendarPlus, Pin } from 'lucide-react'
 import { useState } from 'react'
 import { plural, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import type { BoardItem } from '@/lib/board'
 import { ago, dayShort, hourRange } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Streamer, Turn } from '@/lib/types'
 import { Button, CopyText, Field, FormDialog, Input, Panel, Select, Tag, Textarea, useAction } from '.'
-import type { BoardItem } from './board'
 
 export const remindTimes = (now: number): [number, string][] =>
   [...new Set([0, 15, 30, 60, 120, 1440, now])]

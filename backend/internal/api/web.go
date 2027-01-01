@@ -43,7 +43,8 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		st = s.app.MainStation()
 	}
 	desk := len(seg) == 2 && seg[1] == "dj" // it can be installed on a phone, as the page of the station can
-	if len(seg) == 3 && seg[1] == "month" { // a private link says nothing of what it opens, and no search engine keeps it
+	// A private link says nothing of what it opens, and no search engine keeps it.
+	if len(seg) == 3 && (seg[1] == "month" || seg[1] == "sponsor") {
 		w.Header().Set("X-Robots-Tag", "noindex")
 		st = nil
 	}
