@@ -2,6 +2,23 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.6
+
+**Live shows that keep everything, and keep going**
+
+- 🎙️ An update, a power cut or a sudden stop in the middle of a show no longer throws away its recording. What was recorded goes to the storage a minute after the start, and if the show goes on, its video and the voices recorded on their own go on too
+- 🧑‍🎤 "Record each voice" goes on to the end even if the line of the DJ drops, or the studio is opened on a second page
+- 🈵 With the disk full the DJ stays on air, and what was recorded until then is kept
+- 🎧 A microphone that is unplugged is heard again as soon as there is another one. A camera that is unplugged turns off, instead of leaving its last picture in the video
+- 📺 A live video that never stops no longer freezes after 24 days and 20 hours, which is when the times written in the video run out
+- 🧠 A long show with a camera and the program for the PC no longer fills the memory of the server
+- 🤖 The bots stay in the calls of Telegram and Discord when the database or the station restarts
+- 📡 An address that relays another radio comes back by itself when that radio goes mute without hanging up
+- ⏱️ With the short delay, players no longer stall for 8 seconds at a time after the station restarts
+- 🔒 Strangers can no longer take all the places for who sends by SRT, and the password of the phone number never goes to another server by itself
+
+There is nothing to turn on.
+
 ## 1.11.5
 
 **What goes on air is what you asked for**

@@ -4,12 +4,22 @@ import (
 	"context"
 	"math"
 	"os"
+	"os/exec"
 	"syscall"
 	"testing"
 )
 
 // The disk fills up in the middle of a show from the browser: the DJ stays on air, and what was recorded until then is good.
 func TestLineFullDisk(t *testing.T) {
+	// In a process of its own: the limit is of the whole program, and the tests write files too.
+	if os.Getenv("FULL_DISK") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestLineFullDisk$")
+		cmd.Env = append(os.Environ(), "FULL_DISK=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return
+	}
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	l := &Line{dir: t.TempDir(), news: make(chan struct{}), e: &Engine{app: &App{appState: &appState{ctx: ctx}}}}

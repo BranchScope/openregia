@@ -1,6 +1,5 @@
 {
   "_name": "Français",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Cette page ne s'est pas ouverte",
     "reload_the_page": "Recharger la page",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Faites glisser les éléments où vous voulez. Tirez le point blanc pour changer leur taille.",
     "back_to_the_usual_places": "Revenir à la disposition habituelle",
     "next_track": "Titre suivant",
-    "the_microphone_was_disconnected": "Le micro n’est plus là : rouvrez-le une fois rebranché."
+    "the_microphone_was_disconnected": "Le micro n’est plus là : rouvrez-le une fois rebranché.",
+    "the_camera_was_disconnected": "La caméra n’est plus là : rallumez-la une fois rebranchée.",
+    "your_microphone_is_gone": "Votre micro n’est plus là. Branchez-en un : il s’ouvre tout seul."
   }
 }

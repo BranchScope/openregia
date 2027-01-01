@@ -4,6 +4,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"syscall"
 	"testing"
@@ -12,6 +13,15 @@ import (
 
 // With the disk full the last minutes get old and go away, nothing is left behind, and they start again when there is room.
 func TestPastFullDisk(t *testing.T) {
+	// In a process of its own: the limit is of the whole program, and the tests write files too.
+	if os.Getenv("FULL_DISK") == "" {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestPastFullDisk$")
+		cmd.Env = append(os.Environ(), "FULL_DISK=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		return
+	}
 	h := NewHub()
 	h.Sync(1, map[string]int{"a/x": 128})
 	m := h.Mount("a/x")

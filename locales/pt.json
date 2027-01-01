@@ -1,6 +1,5 @@
 {
   "_name": "Português (Brasil)",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Esta página não abriu",
     "reload_the_page": "Recarregar a página",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Arrasta as peças para onde quiseres. Puxa o ponto branco para mudar o tamanho.",
     "back_to_the_usual_places": "Voltar à disposição habitual",
     "next_track": "Próxima faixa",
-    "the_microphone_was_disconnected": "O microfone sumiu: abra-o de novo quando estiver conectado."
+    "the_microphone_was_disconnected": "O microfone sumiu: abra-o de novo quando estiver conectado.",
+    "the_camera_was_disconnected": "A câmera não está mais aí: ligue-a de novo quando estiver conectada.",
+    "your_microphone_is_gone": "Seu microfone não está mais aí. Conecte um e ele abre sozinho."
   }
 }

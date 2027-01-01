@@ -1,6 +1,5 @@
 {
   "_name": "Nederlands",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Deze pagina ging niet open",
     "reload_the_page": "Pagina opnieuw laden",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Sleep de onderdelen naar hun plek. Trek aan de witte stip om de grootte te wijzigen.",
     "back_to_the_usual_places": "Terug naar de gewone plaatsen",
     "next_track": "Volgend nummer",
-    "the_microphone_was_disconnected": "De microfoon is weg: zet hem weer aan zodra hij is aangesloten."
+    "the_microphone_was_disconnected": "De microfoon is weg: zet hem weer aan zodra hij is aangesloten.",
+    "the_camera_was_disconnected": "De camera is weg: zet hem weer aan zodra hij is aangesloten.",
+    "your_microphone_is_gone": "Je microfoon is weg. Sluit er een aan, hij gaat vanzelf open."
   }
 }

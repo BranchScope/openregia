@@ -1,6 +1,5 @@
 {
   "_name": "Română",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Pagina nu s-a deschis",
     "reload_the_page": "Reîncarcă pagina",
@@ -5270,6 +5269,8 @@
     "drag_the_pieces_where_you_want": "Trage elementele unde vrei. Trage de punctul alb ca să le schimbi mărimea.",
     "back_to_the_usual_places": "Înapoi la aranjarea obișnuită",
     "next_track": "Piesa următoare",
-    "the_microphone_was_disconnected": "Microfonul nu mai este: deschide-l din nou după ce îl conectezi."
+    "the_microphone_was_disconnected": "Microfonul nu mai este: deschide-l din nou după ce îl conectezi.",
+    "the_camera_was_disconnected": "Camera nu mai este: pornește-o din nou după ce o conectezi.",
+    "your_microphone_is_gone": "Microfonul tău nu mai este. Conectează unul și se deschide singur."
   }
 }

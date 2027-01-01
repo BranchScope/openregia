@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,9 +16,9 @@ import (
 func TestRelayGoesMute(t *testing.T) {
 	relayMute = 300 * time.Millisecond
 	defer func() { relayMute = 20 * time.Second }()
-	talks := false
+	var talking atomic.Bool
 	far := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for i := 0; talks && i < 10; i++ { // for longer than it may be mute
+		for i := 0; talking.Load() && i < 10; i++ { // for longer than it may be mute
 			w.Header().Set("Content-Type", "audio/mpeg")
 			_, _ = w.Write(make([]byte, 8192))
 			w.(http.Flusher).Flush()
@@ -30,7 +31,8 @@ func TestRelayGoesMute(t *testing.T) {
 	a := &App{appState: &appState{Cfg: Config{StreamAddr: ":" + port}, Hub: stream.NewHub()}}
 	a.farOff = a.outside(0)
 	a.Hub.Sync(1, map[string]int{"demo/relay": 128})
-	for _, talks = range []bool{false, true} {
+	for _, talks := range []bool{false, true} {
+		talking.Store(talks)
 		began, done := time.Now(), make(chan error)
 		go func() { done <- a.pullOnce(context.Background(), "demo/relay", far.URL) }()
 		select {

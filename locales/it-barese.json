@@ -1,6 +1,5 @@
 {
   "_name": "Barese",
-  "_fallback": "it",
   "general": {
     "this_page_didnt_open": "Chessa pàgene non z'ha aperte",
     "reload_the_page": "Careche arrete la pàgene",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Trascine le pezze addò le vuè. Tire 'u pallene bianghe pe falle cchiù grosse o cchiù picche.",
     "back_to_the_usual_places": "Tuèrne a le poste de sembe",
     "next_track": "Prossime pezze",
-    "the_microphone_was_disconnected": ""
+    "the_microphone_was_disconnected": "",
+    "the_camera_was_disconnected": "",
+    "your_microphone_is_gone": ""
   }
 }

@@ -1,6 +1,5 @@
 {
   "_name": "Polski",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Ta strona się nie otworzyła",
     "reload_the_page": "Odśwież stronę",
@@ -5270,6 +5269,8 @@
     "drag_the_pieces_where_you_want": "Przeciągnij elementy, gdzie chcesz. Pociągnij białą kropkę, by zmienić rozmiar.",
     "back_to_the_usual_places": "Wróć do zwykłego układu",
     "next_track": "Następny utwór",
-    "the_microphone_was_disconnected": "Mikrofonu już nie ma: włącz go ponownie, gdy będzie podłączony."
+    "the_microphone_was_disconnected": "Mikrofonu już nie ma: włącz go ponownie, gdy będzie podłączony.",
+    "the_camera_was_disconnected": "Nie ma już kamery: włącz ją ponownie, gdy będzie podłączona.",
+    "your_microphone_is_gone": "Nie ma już Twojego mikrofonu. Podłącz jakiś, a włączy się sam."
   }
 }

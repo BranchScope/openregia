@@ -1,6 +1,5 @@
 {
   "_name": "Türkçe",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Bu sayfa açılmadı",
     "reload_the_page": "Sayfayı yenile",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Parçaları istediğin yere sürükle. Boyut için beyaz noktayı çek.",
     "back_to_the_usual_places": "Olağan yerleşime dön",
     "next_track": "Sıradaki parça",
-    "the_microphone_was_disconnected": "Mikrofon artık yok: bağlandığında yeniden açın."
+    "the_microphone_was_disconnected": "Mikrofon artık yok: bağlandığında yeniden açın.",
+    "the_camera_was_disconnected": "Kamera gitti: bağlanınca yeniden açın.",
+    "your_microphone_is_gone": "Mikrofonunuz gitti. Birini bağlayın, kendiliğinden açılır."
   }
 }

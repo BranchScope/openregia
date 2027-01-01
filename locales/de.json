@@ -1,6 +1,5 @@
 {
   "_name": "Deutsch",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "Diese Seite ließ sich nicht öffnen",
     "reload_the_page": "Seite neu laden",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Zieh die Elemente dorthin, wo du sie willst. Mit dem weißen Punkt änderst du die Größe.",
     "back_to_the_usual_places": "Zurück zur üblichen Anordnung",
     "next_track": "Nächster Titel",
-    "the_microphone_was_disconnected": "Das Mikrofon ist weg: Öffne es wieder, sobald es angeschlossen ist."
+    "the_microphone_was_disconnected": "Das Mikrofon ist weg: Öffne es wieder, sobald es angeschlossen ist.",
+    "the_camera_was_disconnected": "Die Kamera ist weg: Schalte sie wieder ein, sobald sie angeschlossen ist.",
+    "your_microphone_is_gone": "Dein Mikrofon ist weg. Schließ eines an, es geht von selbst auf."
   }
 }

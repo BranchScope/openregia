@@ -1,6 +1,7 @@
 package stream
 
 import (
+	"os/exec"
 	"strings"
 	"testing"
 	"time"
@@ -8,6 +9,9 @@ import (
 
 // What the carrier gives to the players of the automatic quality during an update: every piece that is due, in each quality.
 func TestBake(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("no ffmpeg")
+	}
 	for _, low := range []bool{false, true} {
 		x := &HLS{Lazy: &Lazy{Format: "aac", Encode: Encode}, Key: "s", Seconds: 2, List: 4, Low: low, Qualities: []Quality{{"low", 64}, {"high", 128}}}
 		long := x.frames() * 1024

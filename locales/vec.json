@@ -1,6 +1,5 @@
 {
   "_name": "Vèneto",
-  "_fallback": "it",
   "general": {
     "this_page_didnt_open": "Sta pagina no la se ga verto",
     "reload_the_page": "Recarga la pagina",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Strasina i tochi dove che te vol. Tira el balin bianco par farli pì grandi o pì picenini.",
     "back_to_the_usual_places": "Torna ai posti de senpre",
     "next_track": "Pròsimo toco",
-    "the_microphone_was_disconnected": ""
+    "the_microphone_was_disconnected": "",
+    "the_camera_was_disconnected": "",
+    "your_microphone_is_gone": ""
   }
 }

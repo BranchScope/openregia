@@ -1,6 +1,5 @@
 {
   "_name": "日本語",
-  "_fallback": "en",
   "general": {
     "this_page_didnt_open": "このページを開けませんでした",
     "reload_the_page": "ページを再読み込み",
@@ -5130,6 +5129,8 @@
     "drag_the_pieces_where_you_want": "要素を好きな場所へドラッグします。白い点を引くと大きさが変わります。",
     "back_to_the_usual_places": "いつもの配置に戻す",
     "next_track": "次の曲",
-    "the_microphone_was_disconnected": "マイクが見つかりません。接続し直してから、もう一度オンにしてください。"
+    "the_microphone_was_disconnected": "マイクが見つかりません。接続し直してから、もう一度オンにしてください。",
+    "the_camera_was_disconnected": "カメラの接続が切れました。つなぎ直してからもう一度オンにしてください。",
+    "your_microphone_is_gone": "マイクの接続が切れました。マイクをつなぐと自動的にオンになります。"
   }
 }

@@ -1,6 +1,5 @@
 {
   "_name": "Napulitano",
-  "_fallback": "it",
   "general": {
     "this_page_didnt_open": "Sta paggena nun s'è araputa",
     "reload_the_page": "Carreca n'ata vota 'a paggena",
@@ -5200,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Trascina 'e piezze addò 'e vuó. Tira 'o pallino janco p''e ffà cchiù gruosse o cchiù piccerille.",
     "back_to_the_usual_places": "Torna ê poste 'e sempe",
     "next_track": "Prossimo piezzo",
-    "the_microphone_was_disconnected": ""
+    "the_microphone_was_disconnected": "",
+    "the_camera_was_disconnected": "",
+    "your_microphone_is_gone": ""
   }
 }
