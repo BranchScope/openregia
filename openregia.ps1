@@ -8,7 +8,8 @@ param(
   [int]$HttpPort = 0,
   [int]$HttpsPort = 0,
   [switch]$Media,
-  [switch]$Unsigned
+  [switch]$Unsigned,
+  [switch]$NoCheck
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -26,6 +27,7 @@ function Show-Usage {
 Usage: .\openregia.ps1 COMMAND
 
   install [-Domain radio.example.com]   install OpenRegia in this folder
+  check [-Domain radio.example.com]     look at this computer, and change nothing
   update [-Unsigned]                    take a backup and move to the latest version;
                                         if it does not start, everything goes back
   start | stop | restart | status       turn on, turn off, restart, show status
@@ -46,7 +48,8 @@ Usage: .\openregia.ps1 COMMAND
   database back | forget                go back to the old one, or delete it
   uninstall                             stop everything; asks before deleting data
 
-Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned
+Install options: -Version 1.8.0|latest|edge, -HttpPort N, -HttpsPort N, -Unsigned,
+-NoCheck (without looking at the computer first)
 Every version is signed: -Unsigned installs one even if its signature can't be checked.
 '@
 }
@@ -190,6 +193,95 @@ function Show-Address {
   if ($d) { Write-Host "As soon as the DNS of $d points to this computer, the certificate arrives by itself and your radio moves to https://$d" }
 }
 
+# ---- before an installation: everything is looked at, and nothing is changed
+$Hosting = "https://github.com/$Repo/blob/main/docs/hosting.md"
+$script:No = 0; $script:Doubts = 0; $script:Free = @()
+function Write-Good($t) { Write-Host "  [ok] $t" }
+function Write-Doubt($t) { $script:Doubts++; Write-Host "  [??] $t" }
+function Write-Bad($t) { $script:No++; Write-Host "  [no] $t" }
+function Test-Port($port, $name) { # is it free? With the name it has in .env, when it is not one of the two for the web
+  $n = [int]("$port" -split ':')[-1]
+  $who = @(Get-NetTCPConnection -State Listen -LocalPort $n -ErrorAction SilentlyContinue | ForEach-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName } | Where-Object { $_ } | Select-Object -Unique)
+  $ours = if ($script:Docker) { docker ps --filter "publish=$n" --format '{{.Names}} {{.Labels}}' | Select-Object -First 1 }
+  $p = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { 'openregia' }
+  if ($ours -and $ours -match "[ ,]com\.docker\.compose\.project=$p(,|$)") { $script:Free += $n; return }
+  if ($ours) { $who = @("the container $(($ours -split ' ')[0])") }
+  if (-not $who) {
+    foreach ($l in (netsh int ipv4 show excludedportrange protocol=tcp)) {
+      if ($l -match '^\s*(\d+)\s+(\d+)' -and $n -ge [int]$Matches[1] -and $n -le [int]$Matches[2]) { $who = @('Windows, which keeps it aside') }
+    }
+  }
+  if (-not $who) { $script:Free += $n; return }
+  $w = $who -join ', '; if ($w -eq 'System') { $w = 'Windows itself, almost always for IIS (World Wide Web Publishing Service: stop it in Services)' }
+  if ($name) { Write-Bad "Port $n is used by $w. Give OpenRegia another one by writing it before the command: `$env:$name = $($n + 1000); .\openregia.ps1 install" }
+  else { Write-Bad "Port $n is used by $w. Close it, or give OpenRegia other ports: -HttpPort 8080 -HttpsPort 8443" }
+}
+function Test-Reach($url) { # any answer will do, also a "no"
+  try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 $url | Out-Null; return $true } catch { return $null -ne $_.Exception.Response }
+}
+
+function Test-Computer($domain, $http, $https) {
+  Write-Host 'Looking at this computer: nothing is changed until this is over.'
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+  if ([Environment]::Is64BitOperatingSystem) { Write-Good "Processor: $env:PROCESSOR_ARCHITECTURE" } else { Write-Bad 'OpenRegia needs Windows with 64 bits.' }
+  $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $script:Docker = $false
+  if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Write-Bad 'Docker Desktop is missing: get it from https://www.docker.com/products/docker-desktop' }
+  else {
+    docker info *> $null; $script:Docker = $LASTEXITCODE -eq 0
+    if ($script:Docker) { Write-Good 'Docker: it answers' } else { Write-Bad 'Docker is installed but not responding: open Docker Desktop and wait until it is ready.' }
+  }
+  # What counts is what Docker was given, not what the computer has.
+  $m = 0; if ($script:Docker) { $m = [int]([long]"0$(docker info -f '{{.MemTotal}}')" / 1MB) }
+  $ErrorActionPreference = $old
+  if (-not $m) { try { $m = [int]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB) } catch { } }
+  if ($m -and $m -lt 700) { Write-Bad "Memory: $m MB are too few. OpenRegia needs 1 GB, and is comfortable with 2." }
+  elseif ($m -and $m -lt 1500) { Write-Doubt "Memory: $m MB. It is enough for one station without video. In Docker Desktop, Settings > Resources gives it more." }
+  elseif ($m) { Write-Good "Memory: $m MB" }
+  $d = [int][math]::Floor((Get-PSDrive $env:SystemDrive[0]).Free / 1GB)
+  if ($d -lt 4) { Write-Bad "Disk: $d GB free on $env:SystemDrive. OpenRegia alone takes about 3, and then there is the music: make some room." }
+  elseif ($d -lt 10) { Write-Doubt "Disk: $d GB free on $env:SystemDrive. It is enough to begin, but 10 GB hold only about a thousand tracks." }
+  else { Write-Good "Disk: $d GB free" }
+  if (-not (Test-Reach 'https://github.com')) { Write-Bad "github.com can't be reached from here: look at the network and the firewall of this computer." }
+  elseif (-not (Test-Reach 'https://ghcr.io/v2/')) { Write-Bad "ghcr.io can't be reached from here. OpenRegia is downloaded from there: a firewall may be in the way." }
+  else { Write-Good 'Network: the addresses OpenRegia is downloaded from answer' }
+  $out = ''
+  try {
+    $r = Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 'https://1.1.1.1/cdn-cgi/trace'
+    if ("$($r.Content)" -match '(?m)^ip=([\d.]+)\s*$') { $out = $Matches[1] }
+    $off = [int][math]::Abs(([DateTimeOffset]::UtcNow - [DateTimeOffset]::Parse("$($r.Headers['Date'])", [Globalization.CultureInfo]::InvariantCulture)).TotalSeconds)
+    if ($off -gt 120) { Write-Doubt "The clock is wrong by $off seconds: programs would start at the wrong time. Settings > Time & language > Date & time > Sync now" } else { Write-Good 'Clock: right' }
+  } catch { }
+  Test-Port $http; Test-Port $https
+  foreach ($x in @('STREAM_PORT', 8000), @('SHOUTCAST_PORT', 8001), @('SFTP_PORT', 2022)) {
+    $n = [Environment]::GetEnvironmentVariable($x[0]); if (-not $n) { $n = Get-Setting $x[0] }; if (-not $n) { $n = $x[1] }
+    Test-Port $n $x[0]
+  }
+  if ($script:Free) { Write-Good "Free ports: $($script:Free -join ' ')" }
+  $mine = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })
+  if (-not $out) { Write-Doubt "I can't tell the address of this computer on the internet." }
+  elseif ($mine -contains $out) { Write-Good "Address on the internet: $out" }
+  else { Write-Doubt "This computer is behind a router: from outside it is $out. Listeners come in only if the router passes ports $http, $https and 8000 on to it. $Hosting says how, and how to know whether your line allows it." }
+  if ($domain) {
+    $to = @(Resolve-DnsName $domain -Type A -DnsOnly -ErrorAction SilentlyContinue | Where-Object { $_.Type -eq 'A' } | ForEach-Object { $_.IPAddress })
+    $six = @(Resolve-DnsName $domain -Type AAAA -DnsOnly -ErrorAction SilentlyContinue | Where-Object { $_.Type -eq 'AAAA' } | ForEach-Object { $_.IPAddress })
+    $server = ''; if ($to) { try { $server = "$((Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "http://$domain").Headers['Server'])" } catch { if ($_.Exception.Response) { $server = "$($_.Exception.Response.Headers['Server'])" } } }
+    if (-not $to) { Write-Doubt "$domain does not lead anywhere yet. Where you bought it, add a record of type A with value $(if ($out) { $out } else { 'the address of this computer' }). Until then the radio works at the address of the computer." }
+    elseif ($server -eq 'cloudflare') { Write-Doubt "$domain goes through the proxy of Cloudflare: the certificate may not arrive, and programs for DJs can't connect. In its DNS page press the orange cloud, so that it becomes grey (DNS only)." }
+    elseif (-not $out) { Write-Doubt "$domain leads to $($to -join ' '): check that it is this computer." }
+    elseif ($to.Count -eq 1 -and $to[0] -eq $out) { Write-Good "$domain leads here" }
+    else { Write-Doubt "$domain leads to $($to -join ' '), and this computer is $out. Where you bought the domain, leave only one record of type A, with value $out. If you have just changed it, it can take an hour." }
+    $ours6 = @(Get-NetIPAddress -AddressFamily IPv6 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })
+    if ($six -and $server -ne 'cloudflare' -and $ours6 -notcontains $six[0]) { Write-Doubt "$domain has a record of type AAAA too, for IPv6, and it leads to another computer: $($six[0]). Delete it, or the certificate does not arrive." }
+  }
+  Write-Host "  [  ] From here nobody can tell whether the ports are open from outside. Once it is installed, the Check-up of the station tries.`n"
+}
+function Show-Computer {
+  $h = if ($HttpPort) { $HttpPort } else { Get-Setting 'HTTP_PORT' }; $s = if ($HttpsPort) { $HttpsPort } else { Get-Setting 'HTTPS_PORT' }
+  Test-Computer $(if ($Domain) { $Domain } else { Get-Setting 'DOMAIN' }) $(if ($h) { $h } else { 80 }) $(if ($s) { $s } else { 443 })
+  if ($script:No) { Stop-Script 'OpenRegia would not work here yet: put right what has [no].' }
+  if ($script:Doubts) { Write-Host 'OpenRegia can be installed. Read what has [??] first.' } else { Write-Host 'OpenRegia can be installed.' }
+}
+
 function Assert-Alone { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
   $p = if ($env:COMPOSE_PROJECT_NAME) { $env:COMPOSE_PROJECT_NAME } else { 'openregia' }
   if (-not (docker volume ls -q --filter "name=^${p}_db(18)?`$")) { return }
@@ -204,6 +296,11 @@ function Assert-Alone { # without its .env a new installation would take over th
 
 function Install-Radio {
   if ($Domain -and $Domain -notmatch '^([a-z0-9-]+\.)+[a-z0-9-]+$') { Stop-Script 'Write only the domain, for example radio.example.com' }
+  if (-not (Test-Path $EnvFile) -and -not $NoCheck) {
+    Test-Computer $Domain $(if ($HttpPort) { $HttpPort } else { 80 }) $(if ($HttpsPort) { $HttpsPort } else { 443 })
+    if ($script:No) { Stop-Script 'Nothing was changed. Put right what has [no] and run this again, or add -NoCheck to go on anyway.' }
+    if ($script:Doubts -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not (Confirm-Choice 'Go on with the installation?')) { Stop-Script 'Nothing was changed.' }
+  }
   Assert-Docker
   $v = $Version -replace '^v', ''
   if (-not $v) { $v = Get-Setting 'OPENREGIA_VERSION' }
@@ -220,6 +317,7 @@ function Install-Radio {
   if ($Domain) { Set-Setting 'DOMAIN' $Domain }
   if ($HttpPort) { Set-Setting 'HTTP_PORT' $HttpPort }
   if ($HttpsPort) { Set-Setting 'HTTPS_PORT' $HttpsPort }
+  foreach ($k in 'STREAM_PORT', 'SHOUTCAST_PORT', 'SFTP_PORT') { $x = [Environment]::GetEnvironmentVariable($k); if ($x) { Set-Setting $k $x } }
   Start-Radio; Show-Address
 }
 
@@ -476,6 +574,7 @@ function Uninstall-Radio {
 
 switch ($Command) {
   'install' { Install-Radio }
+  'check' { Show-Computer }
   'update' { Update-Radio }
   'start' { Assert-Docker; Start-Up; Show-Address }
   'stop' { Assert-Docker; docker compose stop }

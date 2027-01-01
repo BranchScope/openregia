@@ -17,6 +17,7 @@ usage() {
   say "Usage: ./openregia.sh COMMAND
 
   install [--domain radio.example.com]  install OpenRegia in this folder
+  check [--domain radio.example.com]    look at this computer, and change nothing
   update [--unsigned]                   take a backup and move to the latest version;
                                         if it does not start, everything goes back
   start | stop | restart | status       turn on, turn off, restart, show status
@@ -37,7 +38,8 @@ usage() {
   database back | forget                go back to the old one, or delete it
   uninstall                             stop everything; asks before deleting data
 
-Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned
+Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --unsigned,
+--no-check (without looking at the computer first)
 Every version is signed: --unsigned installs one even if its signature can't be checked."
 }
 
@@ -61,6 +63,7 @@ $1"
   put COMPOSE_PROFILES "$(printf '%s\n' "$l" | sed '/^$/d' | paste -sd , -)"
 }
 random() { head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+meminfo() { awk -v k="$1:" '$1 == k { print int($2 / 1024) }' "${PRETEND:-}/proc/meminfo" 2>/dev/null || true; } # in MB. PRETEND: see backend/livetest/install/check.sh
 
 extra_file() { # extra_file FILE on|off: one more Compose file, next to those already in use
   local s l f x='' out; s=$(get COMPOSE_PATH_SEPARATOR); s=${s:-:}; l=$(get COMPOSE_FILE)
@@ -193,6 +196,137 @@ finish() {
   fi
 }
 
+# ---- before an installation: everything is looked at, and nothing is changed
+
+NO=0 DOUBTS=0 FREE=''
+HELP=https://github.com/BranchScope/openregia/blob/main/docs/hosting.md
+good() { say "  [ok] $1"; }
+doubt() { DOUBTS=$((DOUBTS + 1)); say "  [??] $1"; }
+bad() { NO=$((NO + 1)); say "  [no] $1"; }
+private() { case "$1" in 10.*|192.168.*|127.*|169.254.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*) return 0 ;; *) return 1 ;; esac; }
+provider() { # those that write their name in the computer they rent
+  local dmi=${PRETEND:-}/sys/class/dmi/id
+  case "$(cat "$dmi/sys_vendor" "$dmi/chassis_asset_tag" 2>/dev/null | tr '\n' ' ')" in
+    *Hetzner*) echo Hetzner ;; *DigitalOcean*) echo DigitalOcean ;; *OracleCloud*) echo Oracle ;;
+  esac
+}
+taken() { # who listens on a TCP port: nothing if it is free, "?" if the system does not say who
+  local l=''
+  if command -v ss >/dev/null 2>&1; then
+    l=$(ss -Hltnp "sport = :$1" 2>/dev/null) && [ -n "$l" ] || return 0
+    l=$(printf %s "$l" | sed -n 's/.*(("\([^"]*\)".*/\1/p' | sed -n 1p)
+  elif command -v lsof >/dev/null 2>&1; then
+    l=$(lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR == 2 { print $1 }' || true); [ -n "$l" ] || return 0
+  else
+    (exec 3<> "/dev/tcp/127.0.0.1/$1") 2>/dev/null || return 0
+  fi
+  echo "${l:-?}"
+}
+leads() { # where a name leads: $1 is 4 or 6
+  if command -v getent >/dev/null 2>&1; then getent "ahostsv$1" "$2" | awk '{ print $1 }' | grep -v '^::ffff:' | sort -u
+  elif [ "$1" = 4 ] && command -v dscacheutil >/dev/null 2>&1; then dscacheutil -q host -a name "$2" | awk '$1 == "ip_address:" { print $2 }' | sort -u; fi
+}
+
+port() { # is it free? With the name it has in .env and its usual number, when it is not one of the two for the web
+  local n=${1:-${3:-}} who ours; n=${n##*:}
+  who=$(taken "$n")
+  ours=$($DOCKER ps --filter "publish=$n" --format '{{.Names}} {{.Label "com.docker.compose.project"}}' 2>/dev/null | sed -n 1p || true)
+  if [ -z "$who" ] || [ "${ours##* }" = "${COMPOSE_PROJECT_NAME:-openregia}" ]; then FREE="$FREE $n"; return; fi
+  if [ -n "$ours" ]; then who="the container ${ours%% *}"; elif [ "$who" = '?' ]; then who="another program (sudo ss -ltnp shows which)"; fi
+  if [ -n "${2:-}" ]; then bad "Port $n is used by $who. Give OpenRegia another one by writing it before the command: $2=$((n + 1000)) ./openregia.sh install"; return; fi
+  case "$who" in
+    nginx|apache2|httpd|caddy|lighttpd|litespeed|openlitespeed|traefik|haproxy) bad "Port $n is used by another web server, $who. If you don't need it: sudo systemctl disable --now $who. If it has other websites, keep both: install with --http-port 8080 --https-port 8443, and let $who pass your domain on to port 8080. $HELP says how." ;;
+    *) bad "Port $n is used by $who. Close it, or give OpenRegia other ports: --http-port 8080 --https-port 8443" ;;
+  esac
+}
+
+look() { # domain, HTTP port, HTTPS port
+  local domain=$1 http=${2##*:} https=${3##*:} a m f n d ip mine out='' host cloud=''
+  say "Looking at this computer: nothing is changed until this is over."
+  host=$(provider)
+
+  a=$(uname -m)
+  case "$a" in
+    x86_64|amd64|aarch64|arm64) if [ "$(getconf LONG_BIT 2>/dev/null || echo 64)" = 32 ]; then bad "The processor has 64 bits, but the system has 32: install the 64-bit one (on a Raspberry Pi it is in the list of Raspberry Pi Imager)."; else good "Processor: $a"; fi ;;
+    *) bad "OpenRegia needs a 64-bit processor, Intel/AMD or ARM. This one is $a." ;;
+  esac
+  case "$(systemd-detect-virt 2>/dev/null || true)" in
+    openvz) bad "This server is of the OpenVZ kind, where Docker does not work. Ask the provider for one of the KVM kind." ;;
+    lxc) doubt "This is an LXC container: Docker works in it only if who manages the host has turned on nesting." ;;
+  esac
+
+  m=$(meminfo MemTotal); [ -n "$m" ] || m=$(($(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1048576))
+  if [ "$m" = 0 ]; then :
+  elif [ "$m" -lt 700 ]; then bad "Memory: $m MB are too few. OpenRegia needs 1 GB, and is comfortable with 2."
+  elif [ "$m" -lt 1500 ] && [ "$(meminfo SwapTotal)" = 0 ]; then doubt "Memory: $m MB. It is enough for one station without video, but there is no swap: if the memory runs out, something gets closed. Add 1 GB of swap: $HELP says how."
+  elif [ "$m" -lt 1500 ]; then good "Memory: $m MB, enough for one station without video"
+  else good "Memory: $m MB"; fi
+
+  d=$($DOCKER info -f '{{.DockerRootDir}}' 2>/dev/null || true); [ -d "$d" ] || d=/var/lib/docker; [ -d "$d" ] || d=.
+  f=$(df -Pk "$d" 2>/dev/null | awk 'NR == 2 { print int($4 / 1048576) }' || true)
+  if [ -z "$f" ]; then :
+  elif [ "$f" -lt 4 ]; then bad "Disk: $f GB free. OpenRegia alone takes about 3, and then there is the music: make some room."
+  elif [ "$f" -lt 10 ]; then doubt "Disk: $f GB free. It is enough to begin, but 10 GB hold only about a thousand tracks."
+  else good "Disk: $f GB free"; fi
+
+  if ! curl -sS -o /dev/null --max-time 10 https://github.com 2>/dev/null; then
+    if command -v ip >/dev/null 2>&1 && [ -z "$(ip -4 route show default 2>/dev/null)" ] && [ -n "$(ip -6 route show default 2>/dev/null)" ]; then
+      bad "This server has only an IPv6 address, and GitHub, where OpenRegia comes from, has only IPv4. Add an IPv4 address in the panel of your provider. Many listeners need it too."
+    else bad "github.com can't be reached from here: look at the network, the DNS and the firewall of this computer."; fi
+  elif ! curl -sS -o /dev/null --max-time 10 https://ghcr.io/v2/ 2>/dev/null; then bad "ghcr.io can't be reached from here. OpenRegia is downloaded from there: a firewall may be in the way."
+  else good "Network: the addresses OpenRegia is downloaded from answer"; fi
+  [ -z "${http_proxy:-}${https_proxy:-}${HTTPS_PROXY:-}" ] || doubt "This computer goes out through a proxy. Docker has to know it too: https://docs.docker.com/engine/daemon/proxy/"
+  # Without encryption on purpose: with a wrong clock every certificate looks expired.
+  n=$(curl -sI --max-time 10 http://1.1.1.1/ 2>/dev/null | tr -d '\r' | sed -n 's/^[Dd]ate: //p' | sed -n 1p || true)
+  if [ -n "$n" ] && n=$(date -d "$n" +%s 2>/dev/null || date -j -u -f '%a, %d %b %Y %H:%M:%S GMT' "$n" +%s 2>/dev/null); then
+    n=$(($(date +%s) - n)); n=${n#-}
+    if [ "$n" -gt 120 ]; then doubt "The clock is wrong by $n seconds: programs would start at the wrong time, and certificates may be refused. On Linux: sudo timedatectl set-ntp true"; else good "Clock: right"; fi
+  fi
+
+  if ! command -v docker >/dev/null 2>&1; then
+    if [ "$(uname -s)" = Linux ]; then good "Docker: missing. I will ask you whether to install it"; else bad "Docker Desktop is missing: get it from https://www.docker.com/products/docker-desktop"; fi
+  elif docker --version 2>/dev/null | grep -i podman >/dev/null; then bad "The docker of this computer is Podman with another name, and OpenRegia has never been tried with it. Install Docker: https://docs.docker.com/engine/install/"
+  else
+    $DOCKER info >/dev/null 2>&1 || ! sudo -n docker info >/dev/null 2>&1 || DOCKER="sudo docker"
+    case "$(readlink -f "$(command -v docker)" 2>/dev/null || true)" in
+      */snap*) case "$PWD" in "$HOME"/*) doubt "Docker comes from a snap: it can't read folders outside of your home, and restarts when it updates itself. The one from https://docs.docker.com/engine/install/ has neither problem." ;; *) bad "Docker comes from a snap, and can't read this folder. Install the one from https://docs.docker.com/engine/install/, or put this folder in your home." ;; esac ;;
+      *) if ! $DOCKER info >/dev/null 2>&1; then doubt "Docker is here, but it does not answer to you: it may be off, or need sudo. I will try both."
+         elif $DOCKER compose version >/dev/null 2>&1; then good "Docker: $($DOCKER version -f '{{.Server.Version}}' 2>/dev/null || echo here), with Compose"
+         else bad "Docker is here, but Compose v2 is missing: https://docs.docker.com/compose/install/linux/"; fi ;;
+    esac
+  fi
+
+  FREE=''
+  port "$http"; port "$https"; port "${STREAM_PORT:-$(get STREAM_PORT)}" STREAM_PORT 8000; port "${SHOUTCAST_PORT:-$(get SHOUTCAST_PORT)}" SHOUTCAST_PORT 8001; port "${SFTP_PORT:-$(get SFTP_PORT)}" SFTP_PORT 2022
+  [ -z "$FREE" ] || good "Free ports:$FREE"
+
+  mine=$( (ip -4 route get 1.1.1.1 2>/dev/null || true) | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+  if [ -n "$mine" ] && ! private "$mine"; then out=$mine
+  else out=$(curl -s --max-time 8 https://1.1.1.1/cdn-cgi/trace 2>/dev/null | sed -n 's/^ip=//p' || true); case "$out" in *:*) out='' ;; esac; fi
+  if [ -n "$host" ]; then good "Address on the internet: ${out:-unknown}. This is a server of $host: what to click in its panel is in $HELP"
+  elif [ -z "$out" ]; then doubt "I can't tell the address of this computer on the internet."
+  elif [ "$out" = "$mine" ]; then good "Address on the internet: $out"
+  else doubt "This computer is behind a router: from outside it is $out, from inside ${mine:-?}. Listeners come in only if the router passes ports $http, $https and 8000 on to it. $HELP says how, and how to know whether your line allows it."; fi
+  [ "$host" != Oracle ] || doubt "Oracle keeps every port closed until you open it in the Security List of its panel: $http, $https and 8000."
+
+  if [ -n "$domain" ]; then
+    ip=$(leads 4 "$domain" | paste -sd ' ' - || true)
+    case " $ip " in
+      "  ") doubt "$domain does not lead anywhere yet. Where you bought it, add a record of type A with value ${out:-the address of this server}. Until then the radio works at the address of the server." ;;
+      *" 127."*) doubt "$domain is the name of this very computer, so I can't see where it leads from outside. It has to be ${out:-the address of this server}." ;;
+      *) if [ "$(curl -sI --max-time 8 "http://$domain" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ss]erver: //p' | sed -n 1p)" = cloudflare ]; then cloud=1; doubt "$domain goes through the proxy of Cloudflare: the certificate may not arrive, and programs for DJs can't connect. In its DNS page press the orange cloud, so that it becomes grey (DNS only)."
+         elif [ -z "$out" ]; then doubt "$domain leads to $ip: check that it is this server."
+         elif [ "$ip" = "$out" ]; then good "$domain leads here"
+         else doubt "$domain leads to $ip, and this server is $out. Where you bought the domain, leave only one record of type A, with value $out. If you have just changed it, it can take an hour."; fi ;;
+    esac
+    ip=$([ -n "$cloud" ] || leads 6 "$domain" | sed -n 1p || true)
+    if [ -n "$ip" ] && command -v ip >/dev/null 2>&1 && ! ip -6 addr show scope global 2>/dev/null | grep -iF " $ip/" >/dev/null; then
+      doubt "$domain has a record of type AAAA too, for IPv6, and it leads to another computer: $ip. Delete it, or the certificate does not arrive."
+    fi
+  fi
+  say "  [  ] From here nobody can tell whether the ports are open from outside. Once it is installed, the Check-up of the station tries."
+}
+
 alone() { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
   local p=${COMPOSE_PROJECT_NAME:-openregia} id dir=''
   $DOCKER volume inspect "${p}_db" >/dev/null 2>&1 || $DOCKER volume inspect "${p}_db$NEWEST" >/dev/null 2>&1 || return 0
@@ -207,7 +341,7 @@ moved() { # the button of the control panel works on this folder, wherever it is
 }
 
 cmd_install() {
-  local domain='' version='' http='' https='' zone
+  local domain='' version='' http='' https='' sure='' zone k
   while [ $# -gt 0 ]; do
     case "$1" in
       --domain) domain=${2:?}; shift 2 ;;
@@ -215,11 +349,17 @@ cmd_install() {
       --http-port) http=${2:?}; shift 2 ;;
       --https-port) https=${2:?}; shift 2 ;;
       --unsigned) UNSIGNED=1; shift ;;
+      --no-check) sure=1; shift ;;
       *) usage; exit 1 ;;
     esac
   done
   if [ -n "$domain" ]; then
     [[ $domain =~ ^([a-z0-9-]+\.)+[a-z0-9-]+$ ]] || die "Write only the domain, for example radio.example.com"
+  fi
+  if [ ! -f .env ] && [ -z "$sure" ]; then
+    look "$domain" "${http:-80}" "${https:-443}"; echo
+    [ "$NO" = 0 ] || die "Nothing was changed. Put right what has [no] and run this again, or add --no-check to go on anyway."
+    if [ "$DOUBTS" != 0 ] && { : < /dev/tty; } 2>/dev/null; then ask "Go on with the installation?" || die "Nothing was changed."; fi # who started it with nobody in front goes on, as before
   fi
   need_docker; [ -f .env ] || alone
   version=${version:-$(get OPENREGIA_VERSION)}; version=${version:-latest}
@@ -235,8 +375,19 @@ cmd_install() {
   [ -z "$domain" ] || put DOMAIN "$domain"
   [ -z "$http" ] || put HTTP_PORT "$http"
   [ -z "$https" ] || put HTTPS_PORT "$https"
-  if ! grep -q "^SMALL=" .env && [ "$(memory)" ] && [ "$(memory)" -lt 1500 ] && ask "This server has $(memory) MB of memory. Use the settings for small servers? You can go back with ./openregia.sh small off"; then put SMALL 1; fi
+  for k in STREAM_PORT SHOUTCAST_PORT SFTP_PORT; do [ -z "${!k:-}" ] || put $k "${!k}"; done
+  if ! grep -q "^SMALL=" .env && [ "$(meminfo MemTotal)" ] && [ "$(meminfo MemTotal)" -lt 1500 ] && ask "This server has $(meminfo MemTotal) MB of memory. Use the settings for small servers? You can go back with ./openregia.sh small off"; then put SMALL 1; fi
   up; finish
+}
+
+cmd_check() {
+  local domain http https; domain=$(get DOMAIN); http=$(get HTTP_PORT); https=$(get HTTPS_PORT)
+  while [ $# -gt 0 ]; do
+    case "$1" in --domain) domain=${2:?} ;; --http-port) http=${2:?} ;; --https-port) https=${2:?} ;; *) usage; exit 1 ;; esac
+    shift 2
+  done
+  look "$domain" "${http:-80}" "${https:-443}"; echo
+  if [ "$NO" != 0 ]; then die "OpenRegia would not work here yet: put right what has [no]."; elif [ "$DOUBTS" != 0 ]; then say "OpenRegia can be installed. Read what has [??] first."; else say "OpenRegia can be installed."; fi
 }
 
 back() { # the files and the images of the version before; the data too, once the new one has been started
@@ -422,8 +573,6 @@ services:
   esac
 }
 
-memory() { awk '/^MemTotal/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || true; } # in MB
-
 cmd_small() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
   case "${1:-}" in
@@ -434,7 +583,7 @@ cmd_small() {
   raise; dc restart db; raise # the database divides the memory when it starts
   if [ "$1" = off ]; then say "OpenRegia uses the memory it likes again."; return; fi
   say "OpenRegia now keeps within a small server. What each feature costs is under System > Server status."
-  [ "$(awk '/^SwapTotal/ { print $2 }' /proc/meminfo 2>/dev/null)" != 0 ] || say "This server has no swap, which helps when something needs more memory for a moment. To add 1 GB:
+  [ "$(meminfo SwapTotal)" != 0 ] || say "This server has no swap, which helps when something needs more memory for a moment. To add 1 GB:
   sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab"
 }
@@ -542,6 +691,7 @@ cmd_uninstall() {
 main() {
   case "${1:-}" in
     install) shift; cmd_install "$@" ;;
+    check) shift; cmd_check "$@" ;;
     update) shift; cmd_update "$@" ;;
     start) need_docker; moved; raise; finish ;;
     stop) need_docker; dc stop ;;
