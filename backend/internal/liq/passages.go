@@ -33,6 +33,9 @@ left = ref(%d)
 	if fades {
 		crossing(b, c)
 	}
+	if needsEar(&c, nil) {
+		earFunctions(b)
+	}
 	b.WriteString(`
 def joint(n, tracks, file) =
   waiting = ref(tracks)

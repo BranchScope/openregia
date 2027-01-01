@@ -273,7 +273,7 @@ func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64, own *l
 	cmd.Dir = dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	if said, err := cmd.Output(); err != nil {
-		return nil, fmt.Errorf("liquidsoap: %w: %s", err, bytes.TrimSpace(said[max(0, len(said)-300):]))
+		return nil, fmt.Errorf("liquidsoap: %w: %s", err, complaint(said))
 	}
 	pcm, err := os.ReadFile(file)
 	if err != nil {
@@ -412,4 +412,12 @@ func (a *App) tendLocal() {
 			_ = os.Remove(a.Path("ads", f.Name()))
 		}
 	}
+}
+
+// complaint is the part of what Liquidsoap printed that says what went wrong: its error, or else the last words.
+func complaint(said []byte) string {
+	if i := bytes.Index(said, []byte("Error ")); i >= 0 {
+		said = said[i:min(len(said), i+400)]
+	}
+	return string(bytes.TrimSpace(said[max(0, len(said)-400):]))
 }

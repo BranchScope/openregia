@@ -51,11 +51,12 @@ func F(v float64) string {
 }
 
 func encoder(format string, bitrate int) string {
+	bitrate = model.Bitrate(format, bitrate)
 	switch format {
 	case "aac":
 		return aac(bitrate)
 	case "aacplus":
-		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bitrate=%d, afterburner=true, aot="mpeg4_he_aac", transmux="adts", sbr_mode=true)`, min(bitrate, 128))
+		return fmt.Sprintf(`%%fdkaac(channels=2, samplerate=44100, bitrate=%d, afterburner=true, aot="mpeg4_he_aac", transmux="adts", sbr_mode=true)`, bitrate)
 	case "ogg":
 		return fmt.Sprintf(`%%vorbis.cbr(samplerate=44100, channels=2, bitrate=%d)`, bitrate)
 	case "opus":
@@ -473,9 +474,11 @@ radio = normalize(id="agc", target=-14., up=4., down=.5, gain_min=-8., gain_max=
 radio = compress(id="comp", threshold=-18., ratio=3., attack=15., release=180., knee=4., gain=4., radio)
 radio = limit(id="limiter", threshold=-1., attack=3., release=60., radio)`)
 	case "voice":
+		// The two halves of a Butterworth filter of the fourth order. Made in one piece, as Liquidsoap 2.4 does, at so low a frequency
+		// it grows without end, and after a few seconds the station is silent.
 		w(`
 # Processing: speech
-radio = filter.iir.butterworth.high(frequency=75., radio)
+radio = filter.iir.eq.high(frequency=75., q=1.3066, (filter.iir.eq.high(frequency=75., q=.5412, radio):source))
 radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., knee=3., gain=5., radio)
 radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
 	case "ear":

@@ -2,6 +2,15 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.13.2
+
+**Settings tried at random, until nothing stays silent**
+
+- 🎙️ The sound for speech is heard. With **Speech** in **Station > Audio**, the station went on air silent: the filter that takes away the rumble broke after a few seconds
+- 🎚️ An Ogg address at 32 kbps, or an MP3 with a bitrate that does not exist, no longer stops the station. Now each format takes the closest bitrate it can have, and the page shows only those. The form is in **Station > Audio**
+- 👂 With the sound set by ear you can hear how two tracks go one into the other, in **Programming > Schedule > Transitions**. Before, it answered that the transition could not be prepared
+- 🎲 A new test starts stations with random settings, listens to every address and measures the sound
+
 ## 1.13.1
 
 **Small things put in order**

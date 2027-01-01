@@ -638,7 +638,7 @@ func (a *App) moveMounts(mounts, hls []row, st *model.Station, res *MovedStation
 		if f == "" || !MountName.MatchString(name) || !m.yes("enable_autodj") {
 			continue
 		}
-		list = append(list, model.Mount{StationID: st.ID, Name: name, DisplayName: m["display_name"], IsDefault: m.yes("is_default"), IsVisible: m.yes("is_visible_on_public_pages"), Format: f, Bitrate: min(max(m.num("autodj_bitrate"), 32), 320),
+		list = append(list, model.Mount{StationID: st.ID, Name: name, DisplayName: m["display_name"], IsDefault: m.yes("is_default"), IsVisible: m.yes("is_visible_on_public_pages"), Format: f, Bitrate: model.Bitrate(f, m.num("autodj_bitrate")),
 			RelayURL: a.movedAddress(m["relay_url"]), CustomURL: a.movedAddress(m["custom_listen_url"]), MaxListenerHours: m.num("max_listener_duration") / 3600})
 	}
 	if len(list) > 0 { // the addresses people already have in their players

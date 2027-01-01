@@ -1,6 +1,6 @@
 """The joints between the tracks, heard before they go on air: what you hear is what the station does, what somebody fixes holds on air too, and an overlap longer than the crossfade is as long as it says."""
 from lib import *
-import array, datetime as D, math, threading, uuid
+import array, datetime as D, math, subprocess, threading, uuid
 c=admin(); T="/tmp/t113"; os.makedirs(T,exist_ok=True)
 def wait(f,t=60,every=1):
     e=time.time()+t
@@ -57,6 +57,15 @@ l=joints(); check("each pair of the playlist, once, with how many times they mee
 t0=time.time(); f=heard(sound("Ann","Bob"),"a.mp3"); took=time.time()-t0; check("it can be heard",f,c.status); n=notes(f); t=together(n,"Ann","Bob"); print(f"     made in {took:.1f} s, {length(f):.1f} s long, together for {t} s"); check("eight seconds before, eight after",18<=length(f)<=20,length(f)); check("together for three seconds, two of them fading",1.7<=t<=3.1,t); usual=t
 t0=time.time(); heard(sound("Ann","Bob"),"a2.mp3"); check("the second time it is there already",time.time()-t0<1,time.time()-t0)
 r=[]; th=[threading.Thread(target=lambda q: r.append((lambda k: (setattr(k,"ck",c.ck),k.get(q),k.status)[2])(C())),args=(sound(a,b),)) for a,b in (("Bob","Cat"),("Cat","Dan"),("Dan","Ann"),("Ann","Cat"))]; [x.start() for x in th]; [x.join() for x in th]; check("four people at the same time",r==[200]*4,r)
+
+print("== with every kind of sound")
+was=c.get(S)["broadcast"]
+def level(f):
+    """The quietest second of a file, in dB: a filter that breaks is silent from some point on."""
+    p=subprocess.run(["ffmpeg","-v","error","-i",f,"-ac","1","-ar","8000","-f","s16le","-"],capture_output=True); a=array.array("h",p.stdout); return min(round(20*math.log10(max(1,math.sqrt(sum(x*x for x in a[i:i+8000])/8000))/32768),1) for i in range(0,len(a)-8000,8000))
+for p in ("soft","radio","voice","ear"):
+    c.put(S,{"broadcast":{**was,"processing":p}}); f=heard(sound("Ann","Bob"),p+".mp3"); l=level(f) if f else None; check("heard with the sound: "+p,f and l>-45,l)
+c.put(S,{"broadcast":was})
 
 print("== tried before it is kept")
 f=heard(sound("Ann","Bob","&out=35&in=4&long=8"),"b.mp3"); t=together(notes(f),"Ann","Bob") if f else None; check("longer than the crossfade, and truly so",t and 6<=t<=8.2,t); tried=t; check("nothing was kept",pair(joints(),"Ann","Bob")["long"]==3 and c.get(J+"/fixed")==[])

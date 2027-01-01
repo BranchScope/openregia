@@ -41,7 +41,7 @@ radio.on_track(synchronous=true, fun(m) -> begin
 end)
 thread.run(delay=10., fun() -> if not began() then shutdown(code=1) end) # files that are not there any more
 `, strings.Join(l, ", "))
-	if c.Processing == "ear" {
+	if needsEar(&c, nil) {
 		earFunctions(b)
 	}
 	process(b, c)

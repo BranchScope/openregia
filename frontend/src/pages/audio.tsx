@@ -270,9 +270,11 @@ const Kind = ({ v, set }: { v: 'own' | 'auto'; set: (v: 'own' | 'auto') => void 
 )
 
 const bitrates = [32, 48, 64, 96, 128, 160, 192, 256, 320]
-const Bitrate = ({ value, onChange, ...p }: { value: number; onChange: (v: number) => void }) => (
+// Ogg begins at 48 kbps and AAC+ ends at 128: the server does the same.
+const near = (format: string, b: number) => (format === 'ogg' ? Math.max(b, 48) : format === 'aacplus' ? Math.min(b, 128) : b)
+const Bitrate = ({ value, onChange, format = 'mp3', ...p }: { value: number; onChange: (v: number) => void; format?: string }) => (
   <Select {...p} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-    {[...new Set([...bitrates, value])]
+    {[...new Set([...bitrates.map((b) => near(format, b)), value])]
       .sort((a, b) => a - b)
       .map((b) => (
         <option key={b} value={b}>
@@ -288,7 +290,8 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
   const [intro, setIntro] = useState<File | null>(null)
   const [drop, setDrop] = useState(false)
   const canIntro = ['mp3', 'aac', 'aacplus'].includes(f.v.format!)
-  const suggested = `${f.v.format}${f.v.format === 'flac' ? '' : `-${f.v.bitrate}`}.${EXT[f.v.format!]}`
+  const kbps = near(f.v.format!, f.v.bitrate!)
+  const suggested = `${f.v.format}${f.v.format === 'flac' ? '' : `-${kbps}`}.${EXT[f.v.format!]}`
   return (
     <FormDialog
       open
@@ -296,7 +299,7 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
       title={m.id ? t('edit_name', { name: m.name }) : t('new_quality')}
       onClose={onClose}
       onSubmit={async () => {
-        const v = { ...f.v, name: f.v.name || suggested }
+        const v = { ...f.v, bitrate: kbps, name: f.v.name || suggested }
         const r = m.id ? await api.put(`${s.base}/mounts/${m.id}`, v) : await api.post(s.base + '/mounts', v)
         if (intro && canIntro) await api.upload(`${s.base}/mounts/${r.id}/intro`, intro)
         else if (drop) await api.del(`${s.base}/mounts/${r.id}/intro`)
@@ -317,10 +320,10 @@ function MountForm({ m, onClose, again, top }: { m: Partial<Mount>; onClose: () 
         </Field>
         {f.v.format !== 'flac' && (
           <Field label={t('bitrate')}>
-            <Bitrate value={f.v.bitrate!} onChange={(v) => f.set('bitrate', v)} />
+            <Bitrate format={f.v.format} value={kbps} onChange={(v) => f.set('bitrate', v)} />
           </Field>
         )}
-        <Field label={t('name_for_listeners')} help={t('if_empty_name', { name: fmt(f.v.format!, f.v.bitrate!) })}>
+        <Field label={t('name_for_listeners')} help={t('if_empty_name', { name: fmt(f.v.format!, kbps) })}>
           <Input placeholder={t('high_quality')} {...f.text('display_name')} />
         </Field>
         <Field label={t('name_in_the_address')} help={t('it_becomes_host_listen_name', { host: location.host, name: f.v.name || suggested })}>
@@ -690,7 +693,7 @@ function RelayForm({ r, onClose, again }: { r: Partial<Relay>; onClose: () => vo
             </Select>
           </Field>
           <Field label={t('bitrate')}>
-            <Bitrate value={f.v.bitrate!} onChange={(v) => f.set('bitrate', v)} />
+            <Bitrate format={f.v.format} value={near(f.v.format!, f.v.bitrate!)} onChange={(v) => f.set('bitrate', v)} />
           </Field>
           <Switch {...f.flag('is_public')} label={t('list_it_in_the_servers_directory')} />
         </div>
