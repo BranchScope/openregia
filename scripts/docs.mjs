@@ -55,7 +55,7 @@ const words = (lang) => {
 const text = (s) => s.replace(/<[^>]+>/g, '').replace(/[.:,]$/, '').trim()
 const en = words('en'), it = words('it'), ids = new Map()
 for (const [k, v] of Object.entries(en)) ids.set(text(v), [...(ids.get(text(v)) ?? []), k])
-const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS', 'Storage Boxes', 'External Reachability', 'Alexa'] // buttons of Telegram, Discord, Cloudflare and Hetzner, and names that are the same everywhere
+const theirs = ['Start', 'Bot', 'Reset Token', 'Server settings', 'Edit zone DNS', 'Storage Boxes', 'External Reachability', 'Image', 'Networking', 'SSH keys', 'Bare Metal Cloud', 'IP addresses', 'Create Droplet', 'Choose an image', 'Authentication', 'Apply to Droplets', 'Virtual Cloud Networks', 'Security', 'Add Ingress Rules', 'GET request in background', 'Alexa'] // buttons of Telegram, Discord, Cloudflare, Elgato and the hosting companies, and names that are the same everywhere
 for (const f of list('docs')) {
   const italian = existsSync(join(root, 'docs/it', f)) ? read('docs/it/' + f).toLowerCase() : ''
   for (const [, before, bold] of bare(read('docs/' + f)).matchAll(/(\w+(?: the)?)? ?\*\*([^*\n]+)\*\*/g))

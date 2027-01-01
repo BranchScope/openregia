@@ -107,6 +107,20 @@ scrape_configs:
 
 Tutti i nomi cominciano con `openregia_`: per esempio `openregia_station_listeners`, `openregia_sound_holes_total`, `openregia_video_frames_late_total` e `openregia_machine_cpu_stolen_seconds_total`.
 
+## Chiedere aiuto
+
+_Dalla versione 1.17.0._ **Sistema > Chiedi aiuto > Crea il file.** Un solo file di testo con quello che serve a qualcuno per capire il tuo server:
+
+- le versioni, il sistema, il processore, la memoria e il disco;
+- le misure degli ultimi due giorni;
+- le impostazioni: interruttori e numeri come sono, e di ogni testo solo se c'è;
+- gli avvisi, i controlli di ogni stazione, e com'è andata l'ultima prova dei backup e l'ultima prova d'emergenza;
+- che cosa è andato storto nei registri, e le loro ultime righe.
+
+**Che cosa non c'è**: password e chiavi, nomi di persone, di stazioni e di playlist, email, indirizzi internet e IP, titoli dei brani. Dove ce n'era uno, c'è scritto `[hidden]`. OpenRegia non cerca che cosa togliere: tiene solo le parole che usa lei e quelle degli errori comuni, e toglie tutte le altre. Quindi ogni tanto se ne va anche una parola innocua.
+
+Leggi tutto il file nella pagina prima di scaricarlo, e puoi cancellare quello che vuoi: scarichi esattamente quello che vedi. OpenRegia non lo manda a nessuno. Lo trovi solo se sei un amministratore. È in inglese, per chi ti aiuta.
+
 ## Aggiornamenti
 
 **Sistema > Aggiornamenti** dice se c'è una versione nuova e che cosa cambia. Una volta al giorno OpenRegia legge l'elenco pubblico su GitHub, e non gli racconta niente della tua radio. Puoi spegnere questa ricerca dalla stessa pagina.

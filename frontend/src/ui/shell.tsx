@@ -516,6 +516,7 @@ export function SystemShell() {
             { to: '/system/fields', label: t('custom_fields'), icon: <Tags />, show: has('custom_fields') },
             { to: '/system/status', label: t('server_status'), icon: <Server />, show: has('logs') || has('settings') },
             { to: '/system/updates', label: t('updates'), icon: <Download />, show: me.user.is_admin },
+            { to: '/system/help', label: t('help_file'), icon: <LifeBuoy />, show: me.user.is_admin },
             { to: '/system/activity', label: t('activity_log'), icon: <ScrollText />, show: has('logs') },
           ]}
         />

@@ -43,7 +43,7 @@ print("== the broker"); d=c.get(H); check("off, and it suggests a topic",not d["
 for why,x in (("no address",{"is_enabled":True,"address":""}),("the inside of the server",{"is_enabled":True,"address":"127.0.0.1:5432"}),("a topic with a wildcard",{"is_enabled":True,"address":B,"topic":"a/#"}),("the topic of Home Assistant",{"is_enabled":True,"address":B,"topic":"homeassistant"})): c.put(H,x); check("refused: "+why,c.status==400,c.status)
 say=lambda: c.get(H)["state"]
 c.put(H,{"is_enabled":True,"address":B,"user":"radio","password":"wrong"},want=200); check("a wrong password, in plain words",wait(lambda: "password" in say()["error"]),say())
-c.put(H,{"address":f"{HOST}:2022","password":"x"},want=200); check("another kind of server is not a broker",wait(lambda: "isn’t an MQTT broker" in say()["error"]),say())
+c.put(H,{"address":f"{HOST}:2022","password":"x"},want=200); check("another kind of server is not a broker",wait(lambda: "isn't an MQTT broker" in say()["error"]),say())
 home=Broker(); c.put(H,{"address":B,"user":"radio","password":"t170 sample","topic":"openregia/t170"},want=200); check("connected",wait(lambda: say()["since"]),say())
 d=c.get(H); check("the password does not come back",d["password"]=="••••••••"); check("and in the database it is closed","t170 sample" not in sql(f"SELECT password FROM smart_homes WHERE station_id={I}")[0][0])
 c.put(H,{"address":"other.example.com","password":"••••••••"}); check("to another address it does not go by itself",c.status==400,c.status)

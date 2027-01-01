@@ -228,23 +228,23 @@ const (
 )
 
 func (s *Server) faceOf(k *model.DeckKey) keyFace {
-	e, t := s.app.Engine(k.StationID), s.app.T
+	e, word := s.app.Engine(k.StationID), s.app.T
 	f := keyFace{Name: k.Name, Do: k.Do, Color: keyDark}
 	switch k.Do {
 	case "mic":
 		if f.On = e.MicOpen(); f.On {
-			f.Color, f.Text = keyRed, t("key_open")
+			f.Color, f.Text = keyRed, word("key_open")
 		} else {
-			f.Text = t("key_closed")
+			f.Text = word("key_closed")
 		}
 	case "light":
 		switch np := e.NowPlaying(); {
 		case np.Live.Active:
-			f.On, f.Color, f.Text = true, keyRed, t("key_live")
+			f.On, f.Color, f.Text = true, keyRed, word("key_live")
 		case np.Online:
-			f.Color, f.Text = keyTeal, t("key_music")
+			f.Color, f.Text = keyTeal, word("key_music")
 		default:
-			f.Text = t("key_off")
+			f.Text = word("key_off")
 		}
 	case "listeners":
 		np := e.NowPlaying()

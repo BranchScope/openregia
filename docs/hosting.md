@@ -68,7 +68,7 @@ Here every port is closed except the one of SSH, and this is what stops most peo
 1. Create an instance with Ubuntu. Both the ARM kind and the AMD one work. Let it have a public IPv4 address.
 2. Open **Virtual Cloud Networks**, then the network of the instance.
 3. In the **Security** tab open the security list, then **Security rules**, and press **Add Ingress Rules**.
-4. Write `0.0.0.0/0` as source, TCP as protocol, and `80,443,8000` as destination ports. Add 8001 and 2022 only if you need them.
+4. Write `0.0.0.0/0` as source, TCP as protocol, and the destination ports `80`, `443` and `8000`, with commas between them. Add 8001 and 2022 only if you need them.
 
 The Ubuntu images of Oracle also have rules of their own inside the server. Docker writes its rules before those, so you do not have to touch them.
 
@@ -84,7 +84,7 @@ It works, with three conditions: the computer stays on, the line is good enough,
 **Does your line let people in?** Find the address that your router has on the internet, in its page, and compare it with the one that `openregia.sh check` writes.
 
 - If they are the same, go on.
-- If they are different, or if the one of the router begins with `100.64` to `100.127`, your provider shares one address among many customers. Nobody can come in. Ask them for a public IPv4 address: some give it for free to who asks, some for a fee, some never. Otherwise rent a server.
+- If they are different, or if the one of the router begins with 100 and a second number from 64 to 127, your provider shares one address among many customers. Nobody can come in. Ask them for a public IPv4 address: some give it for free to who asks, some for a fee, some never. Otherwise rent a server.
 
 **On the router:**
 

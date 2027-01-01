@@ -408,3 +408,17 @@ func Then(lang string) string {
 	}
 	return ""
 }
+
+// Every goes through the texts in English. For who has to recognize them: see core/helpfile.go.
+func Every(fn func(text string)) {
+	if en := langs["en"]; en != nil {
+		for _, s := range en.texts {
+			fn(s)
+		}
+		for _, forms := range en.plurals {
+			for _, s := range forms {
+				fn(s)
+			}
+		}
+	}
+}

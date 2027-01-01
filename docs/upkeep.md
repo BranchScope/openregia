@@ -107,6 +107,20 @@ scrape_configs:
 
 Every name starts with `openregia_`: for example `openregia_station_listeners`, `openregia_sound_holes_total`, `openregia_video_frames_late_total` and `openregia_machine_cpu_stolen_seconds_total`.
 
+## Ask for help
+
+_From version 1.17.0._ **System > Ask for help > Make the file.** One text file with what somebody needs to understand your server:
+
+- the versions, the system, the processor, the memory and the disk;
+- the measures of the last two days;
+- the settings: switches and numbers as they are, and of each text only whether it is there;
+- the warnings, the checks of each station, and how the last test of the backups and the last fire drill went;
+- what went wrong in the logs, and their last lines.
+
+**What is not in it**: passwords and keys, names of people, of stations and of playlists, emails, internet and IP addresses, titles of tracks. Where there was one, it says `[hidden]`. OpenRegia does not look for what to take out: it keeps only the words it uses itself and those of common errors, and takes out all the others. So now and then a harmless word goes too.
+
+You read the whole file on the page before you download it, and you can delete what you want: you download exactly what you see. OpenRegia sends it to nobody. You find it only if you are an administrator. It is in English, for who helps you.
+
 ## Updates
 
 **System > Updates** says whether there is a new version and what changes in it. Once a day OpenRegia reads the public list on GitHub, and tells it nothing about your radio. You can turn this off on the same page.

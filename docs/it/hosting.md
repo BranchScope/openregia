@@ -68,7 +68,7 @@ Qui tutte le porte sono chiuse tranne quella di SSH, ed è quello che ferma quas
 1. Crea un'istanza con Ubuntu. Vanno bene sia il tipo ARM sia quello AMD. Falle avere un indirizzo IPv4 pubblico.
 2. Apri **Virtual Cloud Networks**, poi la rete dell'istanza.
 3. Nella scheda **Security** apri l'elenco di sicurezza, poi **Security rules**, e premi **Add Ingress Rules**.
-4. Scrivi `0.0.0.0/0` come origine, TCP come protocollo, e `80,443,8000` come porte di destinazione. Aggiungi 8001 e 2022 solo se ti servono.
+4. Scrivi `0.0.0.0/0` come origine, TCP come protocollo, e le porte di destinazione `80`, `443` e `8000`, separate da virgole. Aggiungi 8001 e 2022 solo se ti servono.
 
 Le immagini di Ubuntu di Oracle hanno anche regole loro dentro il server. Docker scrive le sue prima di quelle, quindi non devi toccarle.
 
@@ -84,7 +84,7 @@ Funziona, a tre condizioni: il computer resta acceso, la linea è abbastanza buo
 **La tua linea lascia entrare le persone?** Cerca l'indirizzo che il tuo router ha su internet, nella sua pagina, e confrontalo con quello che scrive `openregia.sh check`.
 
 - Se sono uguali, vai avanti.
-- Se sono diversi, o se quello del router comincia con un numero da `100.64` a `100.127`, il tuo fornitore divide un indirizzo tra molti clienti. Nessuno può entrare. Chiedigli un indirizzo IPv4 pubblico: alcuni lo danno gratis a chi lo chiede, alcuni a pagamento, alcuni mai. Altrimenti affitta un server.
+- Se sono diversi, o se quello del router comincia con 100 e un secondo numero da 64 a 127, il tuo fornitore divide un indirizzo tra molti clienti. Nessuno può entrare. Chiedigli un indirizzo IPv4 pubblico: alcuni lo danno gratis a chi lo chiede, alcuni a pagamento, alcuni mai. Altrimenti affitta un server.
 
 **Sul router:**
 
@@ -131,7 +131,7 @@ server {
 }
 ```
 
-In OpenRegia accendi **Sistema > Impostazioni > Davanti a questo server c'è un altro proxy**: senza, sembrerebbe che tutti ascoltino dallo stesso indirizzo. Lì lascia vuoto **Dominio**, altrimenti anche OpenRegia chiede un certificato, e scrivi `https://radio.example.com` in **Indirizzo pubblico**.
+In OpenRegia accendi **Sistema > Impostazioni > Davanti a questo server c'è un altro proxy, per esempio Cloudflare**: senza, sembrerebbe che tutti ascoltino dallo stesso indirizzo. Lì lascia vuoto **Dominio**, altrimenti anche OpenRegia chiede un certificato, e scrivi `https://radio.example.com` in **Indirizzo pubblico**.
 
 Con Cloudflare davanti, nella sua pagina del DNS premi la nuvola arancione, così diventa grigia. Una radio è uno scaricamento che non finisce mai, e i programmi dei DJ non riescono a passare dal suo proxy.
 

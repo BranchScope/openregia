@@ -23,7 +23,7 @@ export function listen(path: string, on: Record<string, (data: any) => void>, ba
     es.addEventListener('away', (e) => away.told(JSON.parse(e.data).state))
     for (const [name, fn] of Object.entries(on)) es.addEventListener(name, (e) => fn(JSON.parse((e as MessageEvent).data || 'null')))
     es.onerror = () => {
-      void moved().then((there) => there || away.lost()) // at the second address everything goes on
+      void moved().then((there) => there || base() || away.lost()) // at the second address everything goes on
       if (es?.readyState !== EventSource.CLOSED) return // the browser tries again by itself
       clearTimeout(timer)
       timer = window.setTimeout(open, 5000 + Math.random() * 5000) // a server that comes back does not find everybody at the door together
