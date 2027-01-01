@@ -195,17 +195,26 @@ func linkPicture(c *Ctx) error {
 	if in.Text == "" || len(in.Text) > 1000 {
 		return bad("the_text_is_too_long")
 	}
-	code, err := qr.Encode(in.Text, qr.M, qr.Auto)
+	img, err := squareOf(in.Text)
 	if err != nil {
 		return err
 	}
+	return c.JSON(map[string]string{"image": img})
+}
+
+// squareOf draws the QR code of a text.
+func squareOf(text string) (string, error) {
+	code, err := qr.Encode(text, qr.M, qr.Auto)
+	if err != nil {
+		return "", err
+	}
 	side := code.Bounds().Dx()
 	if code, err = barcode.Scale(code, side*6, side*6); err != nil {
-		return err
+		return "", err
 	}
 	var b bytes.Buffer
 	_ = png.Encode(&b, code)
-	return c.JSON(map[string]string{"image": "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes())})
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b.Bytes()), nil
 }
 
 func enableTwoFactor(c *Ctx) error {

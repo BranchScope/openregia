@@ -26,8 +26,9 @@ type Station struct {
 	BackMinutes            int  `json:"back_minutes"` // how far back people can go while listening. 0: they cannot
 	EnableHLS              bool `json:"enable_hls"`
 	EnableVotes            bool `json:"enable_votes"`
-	Dedications            bool `json:"dedications"` // the words of those who request a track, once approved, are for everybody
-	HideDays               bool `json:"hide_days"`   // no page with what went on air day by day
+	EnableHearts           bool `json:"enable_hearts"` // listeners keep the tracks they like in a list of their own
+	Dedications            bool `json:"dedications"`   // the words of those who request a track, once approved, are for everybody
+	HideDays               bool `json:"hide_days"`     // no page with what went on air day by day
 	EnableMessages         bool `json:"enable_messages"`
 	EnableVoiceMessages    bool `json:"enable_voice_messages"` // listeners can record what they want to say
 	TranscribeMessages     bool `json:"transcribe_messages"`   // and the server writes it down

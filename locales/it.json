@@ -1508,7 +1508,8 @@
     "turned_off_group": "Spente",
     "search_a_playlist": "Cerca una playlist",
     "no_playlist_plays_all_day": "Nessuna playlist suona tutto il giorno: negli orari senza una playlist non c'è niente da suonare.",
-    "to_add_many_at_once": "Per aggiungerne tanti insieme, spuntali in <a>Musica</a> e premi Playlist."
+    "to_add_many_at_once": "Per aggiungerne tanti insieme, spuntali in <a>Musica</a> e premi Playlist.",
+    "those_with_most_hearts": "Quelli con più cuori"
   },
   "podcasts": {
     "arts": "Arte",
@@ -1733,7 +1734,34 @@
     "play_on_a_speaker_or_tv": "Ascolta su una cassa o una TV",
     "it_plays_on_another_device": "Si sente su un altro dispositivo",
     "no_speaker_or_tv_found": "Nessuna cassa o TV trovata. Deve essere sulla stessa rete di questo dispositivo.",
-    "the_sound_could_not_be_sent": "Non è stato possibile mandare lì il suono. Riprova."
+    "the_sound_could_not_be_sent": "Non è stato possibile mandare lì il suono. Riprova.",
+    "my_tracks": "I miei brani",
+    "keep_among_my_tracks": "Tieni tra i miei brani",
+    "keep_title_among_my_tracks": "Tieni “{title}” tra i miei brani",
+    "kept_find_it_under_my_tracks": "Tenuto. Lo ritrovi in I miei brani, anche tra un mese",
+    "the_tracks_you_left_a_heart_on": "I brani su cui hai lasciato un cuore, da ritrovare quando vuoi.",
+    "the_station_turned_this_off": "La radio ha spento i cuori: ora non puoi aggiungere brani. La tua lista è ancora qui.",
+    "this_list_is_not_there_any_more": "Questa lista non c’è più: chi l’aveva l’ha cancellata.",
+    "this_list_comes_from_elsewhere": "Questa lista viene da un altro dispositivo. Tienila anche qui, e quello che aggiungi sarà su entrambi.",
+    "this_list_comes_from_elsewhere_and_n_here": {
+      "one": "Questa lista viene da un altro dispositivo. Qui hai già {n} brano: puoi farne una lista sola.",
+      "many": "Questa lista viene da un altro dispositivo. Qui hai già {n} brani: puoi farne una lista sola.",
+      "other": "Questa lista viene da un altro dispositivo. Qui hai già {n} brani: puoi farne una lista sola."
+    },
+    "put_them_together_here": "Uniscile",
+    "keep_it_on_this_device_too": "Tienila anche su questo dispositivo",
+    "see_my_own_tracks": "Guarda i brani di questo dispositivo",
+    "press_the_heart_next_to_a_track": "Qui non c’è ancora niente. Premi il cuore accanto al brano in onda, o a uno degli ultimi brani, e lo ritrovi qui.",
+    "go_to_the_station": "Vai alla radio",
+    "open_it_on_another_device": "Aprila su un altro dispositivo",
+    "whoever_has_the_link_sees_your_list": "Con un link privato apri questa lista sul telefono o sul computer. Chi ha il link vede la lista e può cambiarla: tienilo per te.",
+    "show_the_private_link": "Mostra il link privato",
+    "delete_everything": "Cancella tutto",
+    "what_is_kept_of_my_tracks": "La radio tiene solo i brani e il giorno in cui li hai scelti, senza nome, email o indirizzo. Conta quante persone tengono ogni brano. Una lista che nessuno apre per due anni si cancella da sola.",
+    "delete_my_tracks": "Cancella i miei brani",
+    "delete_all_these_tracks": "Cancellare tutti questi brani?",
+    "they_disappear_from_every_device": "Spariscono da tutti i dispositivi con questa lista e dal conto della radio. Non possono tornare.",
+    "your_list_is_deleted": "La tua lista è cancellata"
   },
   "queue": {
     "the_next_tracks_chosen": "I prossimi brani, scelti dalle tue playlist. Trascinali per cambiare l'ordine, toglili o aggiungine uno.",
@@ -1874,7 +1902,8 @@
     "off_to_begin_with_playing_a": "Spenti di base: far ascoltare un brano a scelta, o farlo scaricare, di solito richiede una licenza diversa da quella per lo streaming della radio. Accendili solo se la tua lo comprende.",
     "play_button_next_to_the_tracks": "Tasto play accanto ai brani",
     "on_the_recent_tracks_and_in": "Sugli ultimi brani trasmessi e in un elenco dove cercare, per le playlist che lo permettono. Se è spento gli ultimi brani si vedono lo stesso, solo senza il tasto.",
-    "download_button_too": "Anche il tasto per scaricarli"
+    "download_button_too": "Anche il tasto per scaricarli",
+    "a_heart_keeps_a_track_to_find_it": "Un cuore accanto al brano in onda e agli ultimi brani. Chi ascolta ritrova la sua lista in I miei brani, senza iscriversi, e tu vedi i cuori in Statistiche"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Spariscono playlist, palinsesto, DJ, storico e statistiche. Finché è nel cestino puoi riprenderla con Annulla, ma senza storico e statistiche.",
@@ -2145,7 +2174,44 @@
     "times_on_air_each_hour": "Volte in onda a ogni ora del giorno",
     "where_who_heard_it_was": "Da dove l'hanno ascoltato",
     "places_with_few_people_are_left_out": "I posti con meno di tre persone non ci sono.",
-    "other": "Altro"
+    "other": "Altro",
+    "hearts": "Cuori",
+    "n_hearts": {
+      "one": "{n} cuore",
+      "many": "{n} cuori",
+      "other": "{n} cuori"
+    },
+    "no_hearts_yet": "Ancora nessun cuore",
+    "listeners_cannot_leave_hearts": "Chi ascolta non può ancora lasciare cuori",
+    "the_heart_is_next_to_the_player": "Il cuore è sulla tua pagina pubblica, accanto al brano in onda e agli ultimi brani. Quando qualcuno lo preme, lo vedi qui.",
+    "turn_on_my_tracks_in_the_settings": "Accendi I miei brani nelle impostazioni: le persone tengono i brani che amano in una lista loro, e qui vedi quali.",
+    "hearts_are_off_now": "I cuori sono spenti: nessuno può lasciarne di nuovi. Si accendono nelle impostazioni.",
+    "in_peoples_hearts": "Nel cuore delle persone",
+    "how_many_lists_each_track_is_in": "Quante persone tengono ogni brano tra i loro, oggi.",
+    "left_in_this_period": "Lasciati in questo periodo",
+    "the_hearts_left_in_these_days": "Solo i cuori lasciati nei giorni che hai scelto sopra.",
+    "no_hearts_in_this_period": "Nessuno ha lasciato un cuore in questo periodo.",
+    "heard_a_lot_few_hearts": "Molto sentiti, pochi cuori",
+    "few_hearts_explained": "Brani che in questo periodo hanno sentito in molti e quasi nessuno tiene. Sono qui solo quando il caso non basta a spiegarlo: su cento brani che piacciono quanto gli altri, meno di uno andrebbe così male.",
+    "no_track_does_worse_than_chance": "Nessun brano ha così pochi cuori da voler dire qualcosa. Con pochi ascoltatori, o pochi cuori, è presto per dirlo: scegli un periodo più lungo.",
+    "hearts_left_by_people": "{hearts}, tenuti da {people}.",
+    "n_of_them_in_this_period": {
+      "one": "{n} è di questo periodo.",
+      "many": "{n} sono di questo periodo.",
+      "other": "{n} sono di questo periodo."
+    },
+    "make_a_playlist_of_them": "Fanne una playlist",
+    "about_n_expected": "circa {n} attesi",
+    "hearts_at_least": "Cuori, almeno",
+    "the_playlist_keeps_itself_up_to_date": "La playlist si aggiorna da sola: un brano entra quando ha abbastanza cuori ed esce quando non li ha più. Questa regola si cambia nella playlist",
+    "now_they_are": "Adesso: {n}",
+    "turn_it_on_right_away": "Accendila subito",
+    "otherwise_look_at_it_first": "Se lasci spento, la playlist aspetta che tu la guardi prima di suonare",
+    "listened_n_times": {
+      "one": "sentito {n} volta",
+      "many": "sentito {n} volte",
+      "other": "sentito {n} volte"
+    }
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Sto chiedendo il certificato a Let's Encrypt: di solito basta mezzo minuto.",
@@ -3483,7 +3549,12 @@
     "not_asked": "non chiesto",
     "withdrawn_on": "ritirato il {date}",
     "live_shows_they_were_in": "Dirette in cui c'era",
-    "what_they_read": "Cosa ha letto"
+    "what_they_read": "Cosa ha letto",
+    "this_track_was_not_on_air_here": "Questo brano non è stato in onda su questa radio",
+    "your_list_is_full": "La tua lista ha già {n} brani: prima togline qualcuno",
+    "hearts_in_the_period": "Cuori nel periodo",
+    "times_heard": "Volte sentito",
+    "hearts_expected": "Cuori attesi"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -3762,7 +3833,13 @@
     "answers_of_the_guests": "Risposte degli ospiti. Con format=csv, in un file",
     "answers_of_the_guests_of_some_live_shows": "A cosa hanno detto no gli ospiti di alcune dirette: shows è un elenco di numeri",
     "write_down_an_answer_given_by_voice": "Scrivi una risposta data a voce",
-    "delete_the_answer_of_a_guest": "Cancella la risposta di un ospite"
+    "delete_the_answer_of_a_guest": "Cancella la risposta di un ospite",
+    "keep_a_track_among_ones_own": "Tieni un brano tra i propri, o toglilo (song_id, on, key)",
+    "the_tracks_of_a_list": "I brani di una lista, con la sua chiave",
+    "the_private_link_of_a_list": "Il link privato di una lista e il suo codice QR",
+    "put_two_lists_together": "Unisci due liste",
+    "delete_a_list_of_tracks": "Cancella una lista di brani",
+    "the_tracks_in_peoples_hearts": "I brani nel cuore delle persone (by = now, period, few; format=csv)"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

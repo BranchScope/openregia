@@ -32,6 +32,7 @@ export interface Pub {
   branding: Brand
   standby: string
   votes: boolean
+  hearts: boolean
   messages: boolean
   voice_messages: boolean
   next_vote: boolean

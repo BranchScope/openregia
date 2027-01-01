@@ -31,6 +31,7 @@ func (s *Server) reportRoutes() {
 
 	// ------------------------------------------------ likes and requests
 	s.handle("GET", base+"/votes", "station:reports", "how_much_tracks_are_liked", votesReport)
+	s.handle("GET", base+"/hearts", "station:reports", "the_tracks_in_peoples_hearts", heartsReport)
 	s.handle("GET", base+"/requests", "station:view", "listener_requests", listRequests)
 	s.handle("POST", base+"/requests/{id}/accept", "station:broadcast", "approve_a_request", acceptRequest)
 	s.handle("DELETE", base+"/requests/{id}", "station:broadcast", "reject_a_request", rejectRequest)

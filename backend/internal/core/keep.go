@@ -231,6 +231,11 @@ func takePlaces(tx *gorm.DB, stations []uint, m *model.Media, others []model.Med
 			AND v.id = (SELECT max(w.id) FROM song_votes w WHERE w.station_id = v.station_id AND w.ip_hash = v.ip_hash AND w.song_id IN @songs)`,
 		`DELETE FROM song_votes v WHERE station_id IN @stations AND song_id IN @songs AND EXISTS (SELECT 1 FROM song_votes k WHERE k.station_id = v.station_id AND k.song_id = @song AND k.ip_hash = v.ip_hash)
 			AND NOT EXISTS (SELECT 1 FROM media o WHERE o.song_id = v.song_id AND o.id NOT IN @gone AND o.id <> @keep AND o.storage_id = (SELECT storage_id FROM media WHERE id = @keep))`,
+		// The hearts do the same: a track is in a list once.
+		`UPDATE hearts v SET song_id = @song, title = @title, artist = @artist WHERE station_id IN @stations AND song_id IN @songs AND NOT EXISTS (SELECT 1 FROM media o WHERE o.song_id = v.song_id AND o.id NOT IN @gone AND o.id <> @keep AND o.storage_id = (SELECT storage_id FROM media WHERE id = @keep))
+			AND NOT EXISTS (SELECT 1 FROM hearts k WHERE k.list_id = v.list_id AND k.song_id = @song) AND v.song_id = (SELECT max(w.song_id) FROM hearts w WHERE w.list_id = v.list_id AND w.song_id IN @songs)`,
+		`DELETE FROM hearts v WHERE station_id IN @stations AND song_id IN @songs AND EXISTS (SELECT 1 FROM hearts k WHERE k.list_id = v.list_id AND k.song_id = @song)
+			AND NOT EXISTS (SELECT 1 FROM media o WHERE o.song_id = v.song_id AND o.id NOT IN @gone AND o.id <> @keep AND o.storage_id = (SELECT storage_id FROM media WHERE id = @keep))`,
 	} {
 		if err := tx.Exec(q, of).Error; err != nil {
 			return err

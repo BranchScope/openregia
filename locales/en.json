@@ -1508,7 +1508,8 @@
     "turned_off_group": "Turned off",
     "search_a_playlist": "Search a playlist",
     "no_playlist_plays_all_day": "No playlist plays all day: when none has a time of its own, there is nothing to play.",
-    "to_add_many_at_once": "To add many at once, tick them in <a>Music</a> and press Playlists."
+    "to_add_many_at_once": "To add many at once, tick them in <a>Music</a> and press Playlists.",
+    "those_with_most_hearts": "Those with most hearts"
   },
   "podcasts": {
     "arts": "Arts",
@@ -1733,7 +1734,33 @@
     "play_on_a_speaker_or_tv": "Play on a speaker or a TV",
     "it_plays_on_another_device": "It is playing on another device",
     "no_speaker_or_tv_found": "No speaker or TV was found. It has to be on the same network as this device.",
-    "the_sound_could_not_be_sent": "The sound could not be sent there. Try again."
+    "the_sound_could_not_be_sent": "The sound could not be sent there. Try again.",
+    "my_tracks": "My tracks",
+    "keep_among_my_tracks": "Keep it among my tracks",
+    "keep_title_among_my_tracks": "Keep “{title}” among my tracks",
+    "kept_find_it_under_my_tracks": "Kept. You find it under My tracks, even in a month",
+    "the_tracks_you_left_a_heart_on": "The tracks you left a heart on, to find them again whenever you like.",
+    "the_station_turned_this_off": "The station turned the hearts off: you cannot add tracks now. Your list is still here.",
+    "this_list_is_not_there_any_more": "This list is not there any more: whoever had it deleted it.",
+    "this_list_comes_from_elsewhere": "This list comes from another device. Keep it here too, and what you add will be on both.",
+    "this_list_comes_from_elsewhere_and_n_here": {
+      "one": "This list comes from another device. Here you already have {n} track: you can make one list of the two.",
+      "other": "This list comes from another device. Here you already have {n} tracks: you can make one list of the two."
+    },
+    "put_them_together_here": "Put them together",
+    "keep_it_on_this_device_too": "Keep it on this device too",
+    "see_my_own_tracks": "See the tracks of this device",
+    "press_the_heart_next_to_a_track": "There is nothing here yet. Press the heart next to the track on air, or next to one of the last tracks, and it waits for you here.",
+    "go_to_the_station": "Go to the station",
+    "open_it_on_another_device": "Open it on another device",
+    "whoever_has_the_link_sees_your_list": "With a private link you open this list on your phone or your computer. Whoever has the link sees the list and can change it: keep it for yourself.",
+    "show_the_private_link": "Show the private link",
+    "delete_everything": "Delete everything",
+    "what_is_kept_of_my_tracks": "The station keeps only the tracks and the day you chose them, without a name, an email or an address. It counts how many people keep each track. A list that nobody opens for two years is deleted by itself.",
+    "delete_my_tracks": "Delete my tracks",
+    "delete_all_these_tracks": "Delete all these tracks?",
+    "they_disappear_from_every_device": "They disappear from every device with this list, and from the count of the station. They cannot come back.",
+    "your_list_is_deleted": "Your list is deleted"
   },
   "queue": {
     "the_next_tracks_chosen": "The next tracks, chosen by your playlists. Drag them to change the order, remove them or add one.",
@@ -1874,7 +1901,8 @@
     "off_to_begin_with_playing_a": "Off to begin with: playing a chosen track, or downloading it, usually needs a different license from streaming the radio. Turn these on only if yours covers them.",
     "play_button_next_to_the_tracks": "Play button next to the tracks",
     "on_the_recent_tracks_and_in": "On the recent tracks and in a searchable list, for the playlists that allow it. When it's off the recent tracks are still listed, just without the button.",
-    "download_button_too": "Download button too"
+    "download_button_too": "Download button too",
+    "a_heart_keeps_a_track_to_find_it": "A heart next to the track on air and the last tracks. Listeners find their list again under My tracks, without signing up, and you see the hearts in Statistics"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Playlists, schedule, DJs, history and statistics go away. While it is in the bin you can bring it back with Undo, but without history and statistics.",
@@ -2145,7 +2173,41 @@
     "times_on_air_each_hour": "Times on air at each hour of the day",
     "where_who_heard_it_was": "Where who heard it was",
     "places_with_few_people_are_left_out": "Places with fewer than three people are left out.",
-    "other": "Other"
+    "other": "Other",
+    "hearts": "Hearts",
+    "n_hearts": {
+      "one": "{n} heart",
+      "other": "{n} hearts"
+    },
+    "no_hearts_yet": "No hearts yet",
+    "listeners_cannot_leave_hearts": "Listeners cannot leave hearts yet",
+    "the_heart_is_next_to_the_player": "The heart is on your public page, next to the track on air and the last tracks. When somebody presses it, you see it here.",
+    "turn_on_my_tracks_in_the_settings": "Turn on My tracks in the settings: people keep the tracks they like in a list of their own, and here you see which ones.",
+    "hearts_are_off_now": "The hearts are off: nobody can leave new ones. You turn them on in the settings.",
+    "in_peoples_hearts": "In people's hearts",
+    "how_many_lists_each_track_is_in": "How many people keep each track among their own, today.",
+    "left_in_this_period": "Left in this period",
+    "the_hearts_left_in_these_days": "Only the hearts left in the days you chose above.",
+    "no_hearts_in_this_period": "Nobody left a heart in this period.",
+    "heard_a_lot_few_hearts": "Heard a lot, few hearts",
+    "few_hearts_explained": "Tracks that many people heard in this period and hardly anybody keeps. They are here only when chance cannot explain it: of a hundred tracks that people like as much as the others, less than one would do so badly.",
+    "no_track_does_worse_than_chance": "No track has so few hearts that it means something. With few listeners, or few hearts, it is too early to tell: choose a longer period.",
+    "hearts_left_by_people": "{hearts}, kept by {people}.",
+    "n_of_them_in_this_period": {
+      "one": "{n} was left in this period.",
+      "other": "{n} were left in this period."
+    },
+    "make_a_playlist_of_them": "Make a playlist",
+    "about_n_expected": "about {n} expected",
+    "hearts_at_least": "Hearts, at least",
+    "the_playlist_keeps_itself_up_to_date": "The playlist keeps itself up to date: a track comes in when it has enough hearts, and leaves when it has not any more. You can change this rule in the playlist",
+    "now_they_are": "Now: {n}",
+    "turn_it_on_right_away": "Turn it on right away",
+    "otherwise_look_at_it_first": "If you leave this off, the playlist waits for you to look at it before it plays",
+    "listened_n_times": {
+      "one": "heard {n} time",
+      "other": "heard {n} times"
+    }
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Asking Let's Encrypt for the certificate: it usually takes half a minute.",
@@ -3483,7 +3545,12 @@
     "not_asked": "not asked",
     "withdrawn_on": "withdrawn on {date}",
     "live_shows_they_were_in": "Live shows they were in",
-    "what_they_read": "What they read"
+    "what_they_read": "What they read",
+    "this_track_was_not_on_air_here": "This track has not been on air on this station",
+    "your_list_is_full": "Your list already has {n} tracks: take some out first",
+    "hearts_in_the_period": "Hearts in the period",
+    "times_heard": "Times heard",
+    "hearts_expected": "Hearts expected"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -3762,7 +3829,13 @@
     "answers_of_the_guests": "Answers of the guests. With format=csv, as a file",
     "answers_of_the_guests_of_some_live_shows": "What the guests of some live shows said no to: shows is a list of numbers",
     "write_down_an_answer_given_by_voice": "Write down an answer given by voice",
-    "delete_the_answer_of_a_guest": "Delete the answer of a guest"
+    "delete_the_answer_of_a_guest": "Delete the answer of a guest",
+    "keep_a_track_among_ones_own": "Keep a track among one's own, or take it out (song_id, on, key)",
+    "the_tracks_of_a_list": "The tracks of a list, with its key",
+    "the_private_link_of_a_list": "The private link of a list, and its QR code",
+    "put_two_lists_together": "Put two lists together",
+    "delete_a_list_of_tracks": "Delete a list of tracks",
+    "the_tracks_in_peoples_hearts": "The tracks in people's hearts (by = now, period, few; format=csv)"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

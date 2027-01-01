@@ -112,12 +112,19 @@ export function BlockView({ x, d, empty = null }: { x: BlockData; d: PageData; e
     case 'history':
       return np.history.length ? (
         <Block title={x.title || t('recently_played')}>
-          <History np={np} again={pub.on_demand} download={pub.on_demand_download} />
-          {pub.days && (
-            <Link to={`/${short}/songs`} className="min-h-9 justify-self-start text-sm font-semibold underline underline-offset-4">
-              {t('what_song_was_that')}
-            </Link>
-          )}
+          <History np={np} again={pub.on_demand} download={pub.on_demand_download} hearts={pub.hearts} />
+          <div className="flex flex-wrap gap-x-6 text-sm font-semibold underline underline-offset-4 empty:hidden">
+            {pub.days && (
+              <Link to={`/${short}/songs`} className="min-h-9">
+                {t('what_song_was_that')}
+              </Link>
+            )}
+            {pub.hearts && (
+              <Link to={`/${short}/my-tracks`} className="min-h-9">
+                {t('my_tracks')}
+              </Link>
+            )}
+          </div>
         </Block>
       ) : (
         empty
@@ -257,6 +264,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
     many: d.list.length > 1,
     pick: d.pick,
     votes: pub.votes && !r.past,
+    hearts: pub.hearts,
     main: rec?.main,
     watching: watch,
     watch: () => {
@@ -303,7 +311,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                   </div>
                 )}
               </main>
-              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} />
+              <Foot b={b} np={np} short={short} djs={pub.djs} home={d.home} synthetic={pub.synthetic} hearts={pub.hearts} />
             </>
           )}
         </div>

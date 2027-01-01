@@ -9,6 +9,7 @@ Besides listening, voting and asking for a track, whoever opens your public page
 | [Song requests](#song-requests) | Settings | Off |
 | [Going back](#going-back) | Settings | Off |
 | [What song was that?](#what-song-was-that) | Settings | On |
+| [My tracks](#my-tracks) | Settings | Off |
 | [Dedications](#dedications) | Settings, with the requests | Off |
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
 | [Listening test](#listening-test) | Programming > Listening test | Off |
@@ -40,6 +41,17 @@ Under the last tracks on the public page there is a link, **What song was that?*
 - anything else is looked for among titles and artists of the last three months.
 
 It understands the language of the page. Nobody can listen again from here: it is only a list.
+
+## My tracks
+
+From version 1.13.0. With **My tracks**, in **Settings > What listeners can do**, a heart appears next to the track on air, next to the last tracks and in the page of each day. Whoever presses it finds that track again under **My tracks**, even a month later, without signing up. The link is under the last tracks and at the bottom of the page.
+
+- **On another device**: in the list, **Show the private link** gives an address and a square to point the phone at. Whoever has the link sees the list and can change it, so it is not one to share. If the other device already has a list, the two can be put together.
+- **What is kept**: the browser remembers the list and its key. Your server keeps the tracks and the day each one was chosen, and only a fingerprint of the key. There is no name, no email and no address of the connection, so neither you nor anybody else can tell whose list it is.
+- **For how long**: until the person presses **Delete my tracks**, which takes the list off every device and out of your numbers. A list that nobody opens for two years is deleted by itself.
+- Whoever clears the data of the browser, without having the link somewhere else, loses the list: nobody can give it back, because nobody knows whose it was.
+
+A heart is not a vote: it changes nothing in what goes on air, unless you [make a playlist of them](statistics.md#hearts).
 
 ## Dedications
 

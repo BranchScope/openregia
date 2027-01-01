@@ -153,6 +153,7 @@ export interface Station {
   back_minutes: number
   enable_hls: boolean
   enable_votes: boolean
+  enable_hearts: boolean
   enable_messages: boolean
   enable_voice_messages: boolean
   transcribe_messages: boolean

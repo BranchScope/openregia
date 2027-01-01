@@ -6,7 +6,7 @@ Two things a playlist can do from version 1.7.0. Both are in its window: **Playl
 
 Choose **It fills by itself** and write the rules, such as "genre contains jazz", "year at least 1990", "last time on air at least 7 days ago". The tracks that follow them come in, and leave when they no longer do. The window says how many there are while you write.
 
-- A rule can look at title, artist, album, genre, record label, folder and file name, year, length, speed of the beat, how many days ago the track was added or last played, plays in the last 30 days, likes minus dislikes, and whether it has a video.
+- A rule can look at title, artist, album, genre, record label, folder and file name, year, length, speed of the beat, how many days ago the track was added or last played, plays in the last 30 days, likes minus dislikes, [hearts](statistics.md#hearts), and whether it has a video.
 - Choose whether a track has to follow **All the rules** or **At least one**.
 - **How many tracks at most** keeps only the first ones, in the order you choose: the newest, the oldest, the most liked, the most or the least played.
 - The tracks you add by hand stay, whatever the rules say.

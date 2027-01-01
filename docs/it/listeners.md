@@ -9,6 +9,7 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 | [Richieste dei brani](#richieste-dei-brani) | Impostazioni | Spento |
 | [Tornare indietro](#tornare-indietro) | Impostazioni | Spento |
 | [Che canzone era?](#che-canzone-era) | Impostazioni | Acceso |
+| [I miei brani](#i-miei-brani) | Impostazioni | Spento |
 | [Dediche](#dediche) | Impostazioni, insieme alle richieste | Spento |
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
 | [Prova d'ascolto](#prova-dascolto) | Programmazione > Prova d'ascolto | Spento |
@@ -40,6 +41,17 @@ Sotto gli ultimi brani della pagina pubblica c'è un link, **Che canzone era?**.
 - tutto il resto viene cercato fra titoli e artisti degli ultimi tre mesi.
 
 Capisce la lingua della pagina. Da qui non si può riascoltare niente: è solo un elenco.
+
+## I miei brani
+
+Dalla versione 1.13.0. Con **I miei brani**, in **Impostazioni > Cosa possono fare gli ascoltatori**, compare un cuore accanto al brano in onda, agli ultimi brani e nella pagina di ogni giorno. Chi lo preme ritrova quel brano in **I miei brani**, anche un mese dopo, senza iscriversi. Il link è sotto gli ultimi brani e in fondo alla pagina.
+
+- **Su un altro dispositivo**: nella lista, **Mostra il link privato** dà un indirizzo e un quadrato da inquadrare con il telefono. Chi ha il link vede la lista e può cambiarla, quindi non è da condividere. Se l'altro dispositivo ha già una lista, le due si possono unire.
+- **Cosa resta**: il browser ricorda la lista e la sua chiave. Il tuo server tiene i brani e il giorno in cui ognuno è stato scelto, e della chiave solo un'impronta. Non ci sono nome, email o indirizzo della connessione, quindi né tu né altri potete sapere di chi è una lista.
+- **Per quanto tempo**: finché la persona non preme **Cancella i miei brani**, che toglie la lista da ogni dispositivo e dai tuoi numeri. Una lista che nessuno apre per due anni si cancella da sola.
+- Chi svuota i dati del browser, senza avere il link da un'altra parte, perde la lista: nessuno può ridargliela, perché nessuno sa di chi era.
+
+Un cuore non è un voto: non cambia niente di quello che va in onda, a meno che tu non [ne faccia una playlist](statistics.md#cuori).
 
 ## Dediche
 
