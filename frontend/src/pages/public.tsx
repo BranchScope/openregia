@@ -97,7 +97,7 @@ export function PublicPodcast() {
   useEffect(() => void (pod && (document.title = pod.title)), [pod?.title]) // eslint-disable-line
   const theme = dress(pub.data?.theme, b?.accent ?? '', useDark())
   useFont(theme.font)
-  if (q.error && !q.data) return <Missing />
+  if (q.error && !q.data) return <Missing why={q.error} />
   if (!q.data || !pod) return <div className="min-h-dvh" aria-busy />
   return (
     <div style={theme.style} className={cx('themed min-h-dvh pb-28', theme.dark ? 'shade-dark' : 'shade-light')}>
@@ -144,7 +144,7 @@ export function PublicShow() {
   useEffect(() => void (x && (document.title = x.name)), [x?.name]) // eslint-disable-line
   const theme = dress(pub.data?.theme, b?.accent ?? '', useDark())
   useFont(theme.font)
-  if (q.error && !x) return <Missing />
+  if (q.error && !x) return <Missing why={q.error} />
   if (!x || !pub.data) return <div className="min-h-dvh" aria-busy />
   const st = pub.data.nowplaying.station
   return (

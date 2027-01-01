@@ -63,7 +63,7 @@ export function PublicDay() {
   useEffect(() => {
     if (hit >= 0 && !q.isPlaceholderData) target.current?.scrollIntoView({ block: 'center' })
   }, [hit, q.data?.date, q.isPlaceholderData])
-  if ((q.error && !q.data) || (pub.error && !pub.data) || (pub.data && !pub.data.days)) return <Missing />
+  if ((q.error && !q.data) || (pub.error && !pub.data) || (pub.data && !pub.data.days)) return <Missing why={q.error ?? pub.error} />
   if (!pub.data || !st || !q.data) return <div className="min-h-dvh" aria-busy />
   const d = q.data
   const go = (x: { day?: string; at?: number; find?: string }) => {

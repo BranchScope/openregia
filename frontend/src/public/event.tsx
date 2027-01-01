@@ -31,7 +31,7 @@ export function EventPage() {
   useEffect(() => void (x && (document.title = x.title)), [x?.title]) // eslint-disable-line
   const theme = dress(pub.data?.theme, pub.data?.branding.accent ?? '', useDark())
   useFont(theme.font)
-  if (q.error && !x) return <Missing />
+  if (q.error && !x) return <Missing why={q.error} />
   if (!x || !pub.data) return <div className="min-h-dvh" aria-busy />
   const st = pub.data.nowplaying.station
   const open = !x.canceled && !x.over

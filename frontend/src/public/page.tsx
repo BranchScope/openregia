@@ -1,9 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import type { ComponentType, CSSProperties, ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
-import { api, here } from '@/lib/api'
+import { ApiError, api, here } from '@/lib/api'
 import { later } from '@/lib/later'
 import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
@@ -30,7 +30,24 @@ import { Stage } from './stage'
 import { Wake } from './alarm'
 import { LOOKS, dress, startingBlocks, useFont, FONTS } from './themes'
 
-export function Missing() {
+/** Nothing is at this address. While OpenRegia starts again the address is right: the page waits for it, then goes on. */
+export function Missing({ why }: { why?: unknown }) {
+  const qc = useQueryClient()
+  const away = why instanceof ApiError && !(why.status >= 400 && why.status < 500)
+  useEffect(() => {
+    if (!away) return
+    const timer = setInterval(async () => {
+      const r = await fetch(location.pathname, { method: 'HEAD' }).catch(() => null)
+      if (r && r.status < 500) void qc.refetchQueries({ type: 'active', predicate: (q) => q.state.status === 'error' })
+    }, 5000 + Math.random() * 3000)
+    return () => clearInterval(timer)
+  }, [away]) // eslint-disable-line
+  if (away)
+    return (
+      <main role="status" className="grid min-h-dvh place-content-center p-6 text-center font-semibold">
+        {t('connection_lost_reconnecting')}
+      </main>
+    )
   return (
     <main className="grid min-h-dvh place-content-center gap-3 p-6 text-center">
       <h1 className="wide text-2xl font-extrabold">{t('this_station_doesnt_exist')}</h1>
@@ -353,7 +370,7 @@ export function Station({ short, home }: { short: string; home: boolean }) {
     document.title = on && np?.now ? `${np.now.text} – ${name}` : name || t('radio')
     if (on && np?.now) p.info({ title: np.now.title || name, artist: np.now.artist || name, art: np.now.art })
   }, [on, np?.now?.text, name]) // eslint-disable-line
-  if (error) return <Missing />
+  if (error) return <Missing why={error} />
   if (!d) return <div className="min-h-dvh" aria-busy />
   return (
     <>

@@ -49,7 +49,7 @@ export function PublicTogether() {
     document.addEventListener('visibilitychange', stay)
     return () => (document.removeEventListener('visibilitychange', stay), void lock?.release())
   }, [on])
-  if ((pub.error && !pub.data) || (pub.data && !pub.data.together)) return <Missing />
+  if ((pub.error && !pub.data) || (pub.data && !pub.data.together)) return <Missing why={pub.error} />
   if (!pub.data || !np) return <div className="min-h-dvh" aria-busy />
   const toggle = () => {
     if (on) {

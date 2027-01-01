@@ -36,7 +36,7 @@ export function MyTracks() {
   const other = key && key !== h.mine.key ? key : '' // the list of another device, or of another person
   const q = useQuery({ queryKey: ['pub', short, 'hearts', other], enabled: !!other, retry: false, queryFn: () => openList(short, other) })
   const [busy, setBusy] = useState(false)
-  if (pub.error && !pub.data) return <Missing />
+  if (pub.error && !pub.data) return <Missing why={pub.error} />
   if (!pub.data || !st || (other && q.isPending)) return <div className="min-h-dvh" aria-busy />
   if (!pub.data.hearts && !key && !h.mine.key) return <Missing />
   const rows = other ? q.data : h.mine.rows
