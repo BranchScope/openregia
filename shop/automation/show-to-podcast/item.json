@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "From the show to the podcast",
+    "it": "Dalla diretta al podcast"
+  },
+  "about": {
+    "en": "When the recording of a show is ready, it becomes an episode of the podcast you choose.",
+    "it": "Quando la registrazione di una diretta è pronta, diventa un episodio del podcast che scegli."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

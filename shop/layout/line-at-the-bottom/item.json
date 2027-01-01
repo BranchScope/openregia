@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "A line at the bottom",
+    "it": "Una riga in basso"
+  },
+  "about": {
+    "en": "As on television: cover and title in a line at the bottom, and the rest is for the background.",
+    "it": "Come in televisione: copertina e titolo in una riga in basso, e il resto è per lo sfondo."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

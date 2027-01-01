@@ -81,6 +81,7 @@ const StatusPage = page(system, 'StatusPage')
 const MovePage = page(() => import('./pages/move'), 'MovePage')
 const UpdatesPage = page(() => import('./pages/updates'), 'UpdatesPage')
 const ExtensionsPage = page(() => import('./pages/extensions'), 'ExtensionsPage')
+const ShopPage = page(() => import('./pages/shop'), 'ShopPage')
 const AuditPage = page(system, 'AuditPage')
 const UsersPage = page(() => import('./pages/users'), 'UsersPage')
 const account = () => import('./pages/account')
@@ -238,6 +239,7 @@ export function Manage() {
           <Route path="streams" element={<Navigate to="../audio" replace />} />
           <Route path="integrations/:view?" element={<IntegrationsPage />} />
           <Route path="public-page" element={<BrandingPage />} />
+          <Route path="shop" element={<ShopPage />} />
           <Route path="audio/:view?" element={<AudioPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="logs" element={<LogPage />} />

@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Clean titles",
+    "it": "Titoli puliti"
+  },
+  "about": {
+    "en": "It removes from the titles what belongs to videos: (Official Video), [Lyrics] and the like.",
+    "it": "Toglie dai titoli quello che appartiene ai video: (Official Video), [Lyrics] e simili."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "AGPL-3.0-or-later",
+  "version": "1.0"
+}

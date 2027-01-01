@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Jingle of the record",
+    "it": "Jingle del record"
+  },
+  "about": {
+    "en": "When the station has more listeners than ever, it plays a jingle after the track.",
+    "it": "Quando la stazione ha più ascoltatori che mai, manda un jingle dopo il brano."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "AGPL-3.0-or-later",
+  "version": "1.0"
+}

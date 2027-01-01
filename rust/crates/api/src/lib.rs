@@ -43,6 +43,7 @@ mod settings;
 mod sftp;
 mod shared;
 mod shifts;
+mod shop;
 mod shows;
 mod sign_ins;
 mod stage;
@@ -304,6 +305,7 @@ impl Server {
             passkeys::routes,
             sign_ins::routes,
             extensions::routes,
+            shop::routes,
             bots::routes,
             remote::routes,
             shared::routes,

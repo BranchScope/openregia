@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "A hundred listeners",
+    "it": "Cento ascoltatori"
+  },
+  "about": {
+    "en": "When a hundred people are listening, it plays a track of yours after the one on air and tells your group on Telegram.",
+    "it": "Quando ascoltano in cento, manda un tuo brano dopo quello in onda e lo dice al tuo gruppo su Telegram."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

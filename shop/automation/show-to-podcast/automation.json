@@ -1,0 +1,17 @@
+{
+  "name": "From the show to the podcast",
+  "when": "recording",
+  "listeners": 0,
+  "clock": 0,
+  "days": [],
+  "pause": 0,
+  "then": [
+    {
+      "do": "podcast",
+      "id": 0,
+      "text": "",
+      "next": false,
+      "wait": 0
+    }
+  ]
+}

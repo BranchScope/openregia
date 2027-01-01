@@ -120,3 +120,4 @@ against this server. The others are the tests of the crate they name (`rust/test
 | A fence around each station: processors, memory, bandwidth, space, quality, addresses, live videos | yes | `livetest/new.py fence`, `station::limits` |
 | A station given to somebody, with a domain of its own | yes | the same. Its certificate: `livetest/outside.sh` |
 | Extensions: small programs in WebAssembly, with permissions, servers, settings and a memory of their own | yes | `livetest/new.py extensions` with the three of `samples/extensions`, `extension` (never ending, too much memory, no files), `radio::extensions` |
+| Shop of the community: themes, looks of the video, jingles, automations and extensions, each with its fingerprint | yes | `livetest/new.py shop` with a copy of `shop/`, `radio::shop`, `scripts/shop.mjs --check` |

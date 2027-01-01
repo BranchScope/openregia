@@ -54,6 +54,8 @@ jobs:
         run: npm run locales
       - name: The guides are translated and their links work
         run: node ../scripts/docs.mjs
+      - name: The shop is in order, and its list is up to date
+        run: node ../scripts/shop.mjs --check
       - run: npm run build
 
   audio:

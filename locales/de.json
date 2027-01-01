@@ -2605,7 +2605,12 @@
     "choose_what_an_extension_may_do": "",
     "remove_an_extension": "",
     "what_an_extension_has_written": "",
-    "run_an_extension_now": ""
+    "run_an_extension_now": "",
+    "what_is_in_the_shop_of_the": "",
+    "a_theme_a_layout_or_an_automation": "",
+    "preview_of_something_in_the_shop": "",
+    "put_a_jingle_of_the_shop_among": "",
+    "install_an_extension_of_the_shop": ""
   },
   "video": {
     "your_station_on_the_other_platforms": "Dein Sender auf anderen Plattformen: Benachrichtigungen, Live-Video, Anrufe.",
@@ -4889,5 +4894,34 @@
     "it_works_in_your_name_and": "",
     "off_it_starts_only_with_the": "",
     "where_it_works": ""
+  },
+  "shop": {
+    "shop": "",
+    "things_made_by_others_all_free": "",
+    "looks_of_the_video": "",
+    "everything": "",
+    "nothing_here_yet": "",
+    "read_the_list_again": "",
+    "take_it": "",
+    "listen_to_name": "",
+    "it_cant_be_heard_now": "",
+    "name_is_in_the_folder_jingles": "",
+    "name_waits_for_your_yes_in": "",
+    "name_is_among_your_themes": "",
+    "use_this_look_in_the_live": "",
+    "it_takes_the_place_of_the": "",
+    "the_automation_is_on": "",
+    "share_something_of_yours": "",
+    "the_look_of_the_live_video": "",
+    "make_a_theme_a_look_of": "",
+    "what_to_share": "",
+    "the_file_holds_no_pictures_tracks": "",
+    "how_to_send_it": "",
+    "download_the_file": "",
+    "the_shop_is_closed": "",
+    "the_shop_does_not_answer": "",
+    "the_shop_asks_for_a_newer_openregia": "",
+    "this_file_did_not_arrive_whole": "",
+    "themes_of_the_shop": ""
   }
 }

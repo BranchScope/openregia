@@ -128,7 +128,7 @@ export function Automations() {
   )
 }
 
-function AutomationForm({ x, onClose, again }: { x: Partial<Automation>; onClose: () => void; again: () => unknown }) {
+export function AutomationForm({ x, onClose, again }: { x: Partial<Automation>; onClose: () => void; again: () => unknown }) {
   const s = useStation()
   const f = useForm<Partial<Automation>>({ name: '', is_enabled: true, when: 'live_connect', listeners: 50, clock: 800, days: [], pause: 0, then: [step('telegram')], ...x })
   const v = f.v

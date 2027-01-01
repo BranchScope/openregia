@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Rising wind",
+    "it": "Vento che sale"
+  },
+  "about": {
+    "en": "A breath that grows and ends on a chord, between two tracks.",
+    "it": "Un soffio che cresce e finisce su un accordo, tra due brani."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

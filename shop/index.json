@@ -1,0 +1,320 @@
+{
+  "format": 1,
+  "items": [
+    {
+      "id": "automation/hundred-listeners",
+      "kind": "automation",
+      "name": {
+        "en": "A hundred listeners",
+        "it": "Cento ascoltatori"
+      },
+      "about": {
+        "en": "When a hundred people are listening, it plays a track of yours after the one on air and tells your group on Telegram.",
+        "it": "Quando ascoltano in cento, manda un tuo brano dopo quello in onda e lo dice al tuo gruppo su Telegram."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "automation/hundred-listeners/automation.json",
+        "size": 380,
+        "sha256": "78734d1a27ec5735b2dafb698d45d4a0ef1bd20698f3d9653746c1bb47177f18"
+      }
+    },
+    {
+      "id": "automation/show-to-podcast",
+      "kind": "automation",
+      "name": {
+        "en": "From the show to the podcast",
+        "it": "Dalla diretta al podcast"
+      },
+      "about": {
+        "en": "When the recording of a show is ready, it becomes an episode of the podcast you choose.",
+        "it": "Quando la registrazione di una diretta è pronta, diventa un episodio del podcast che scegli."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "automation/show-to-podcast/automation.json",
+        "size": 250,
+        "sha256": "13b429122a7bb4af60fecdb7c949266fd6d4b22300162cb9c165dc052b3735c5"
+      }
+    },
+    {
+      "id": "automation/silence-alarm",
+      "kind": "automation",
+      "name": {
+        "en": "Alarm for silence",
+        "it": "Allarme per il silenzio"
+      },
+      "about": {
+        "en": "If nothing is heard on air, it tells your group on Telegram. At most once every ten minutes.",
+        "it": "Se in onda non si sente niente, avvisa il tuo gruppo su Telegram. Al massimo una volta ogni dieci minuti."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "automation/silence-alarm/automation.json",
+        "size": 263,
+        "sha256": "968c9db56b2f4ed4ad5c2b07da8f202f14043514d8c0fb68d1b2cf67d4422eab"
+      }
+    },
+    {
+      "id": "extension/clean-titles",
+      "kind": "extension",
+      "name": {
+        "en": "Clean titles",
+        "it": "Titoli puliti"
+      },
+      "about": {
+        "en": "It removes from the titles what belongs to videos: (Official Video), [Lyrics] and the like.",
+        "it": "Toglie dai titoli quello che appartiene ai video: (Official Video), [Lyrics] e simili."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "AGPL-3.0-or-later",
+      "version": "1.0",
+      "file": {
+        "path": "extension/clean-titles/clean-titles.zip",
+        "size": 533731,
+        "sha256": "04cbc9853ef0a46839330927124c8c1557cf478e1e1819d62a61d42dc8cb02d8"
+      }
+    },
+    {
+      "id": "extension/earthquakes",
+      "kind": "extension",
+      "name": {
+        "en": "Earthquakes nearby",
+        "it": "Terremoti in zona"
+      },
+      "about": {
+        "en": "It keeps the text of an announcement up to date with the earthquakes around your town.",
+        "it": "Tiene aggiornato il testo di un annuncio con i terremoti intorno alla tua città."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "AGPL-3.0-or-later",
+      "version": "1.0",
+      "file": {
+        "path": "extension/earthquakes/earthquakes.zip",
+        "size": 954694,
+        "sha256": "0e6c9d5b2e8319866cf0652ce93f576eee06411d5c79315ba68ea6db1d656921"
+      }
+    },
+    {
+      "id": "extension/jingle-record",
+      "kind": "extension",
+      "name": {
+        "en": "Jingle of the record",
+        "it": "Jingle del record"
+      },
+      "about": {
+        "en": "When the station has more listeners than ever, it plays a jingle after the track.",
+        "it": "Quando la stazione ha più ascoltatori che mai, manda un jingle dopo il brano."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "AGPL-3.0-or-later",
+      "version": "1.0",
+      "file": {
+        "path": "extension/jingle-record/jingle-record.zip",
+        "size": 39969,
+        "sha256": "38748f0c1b7f5846ba8842574c0cef778e8c7ec65e056bf44e100f8cd0c2f34b"
+      }
+    },
+    {
+      "id": "jingle/evening-bells",
+      "kind": "jingle",
+      "name": {
+        "en": "Evening bells",
+        "it": "Campane della sera"
+      },
+      "about": {
+        "en": "Slow bells that fade away, for the last hours of the day.",
+        "it": "Campane lente che si spengono, per le ultime ore della giornata."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "jingle/evening-bells/evening-bells.mp3",
+        "size": 161526,
+        "sha256": "490ef8d96479b180bcfcf5b0d29519497268f2a90ffbc98dbe7adf203ef8ddbd"
+      }
+    },
+    {
+      "id": "jingle/news-pulse",
+      "kind": "jingle",
+      "name": {
+        "en": "Pulse of the news",
+        "it": "Battito delle notizie"
+      },
+      "about": {
+        "en": "Five seconds with a steady beat, to open the news.",
+        "it": "Cinque secondi con un battito regolare, per aprire il notiziario."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "jingle/news-pulse/news-pulse.mp3",
+        "size": 101442,
+        "sha256": "6634fb226cd25f3bc1b01c8905c78e957f8dc1cb7ab948f37f86551dc2f2f4cf"
+      }
+    },
+    {
+      "id": "jingle/rising-wind",
+      "kind": "jingle",
+      "name": {
+        "en": "Rising wind",
+        "it": "Vento che sale"
+      },
+      "about": {
+        "en": "A breath that grows and ends on a chord, between two tracks.",
+        "it": "Un soffio che cresce e finisce su un accordo, tra due brani."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "jingle/rising-wind/rising-wind.mp3",
+        "size": 93606,
+        "sha256": "676061819dbc7acba55647e88757b0c19c449843d161fe6b8ad10251579526cc"
+      }
+    },
+    {
+      "id": "jingle/three-notes",
+      "kind": "jingle",
+      "name": {
+        "en": "Three notes",
+        "it": "Tre note"
+      },
+      "about": {
+        "en": "A short signal of three bright notes, before an announcement.",
+        "it": "Un segnale breve di tre note chiare, prima di un annuncio."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "jingle/three-notes/three-notes.mp3",
+        "size": 49198,
+        "sha256": "fe3fbf84dbd5cb21443cc25b920d4db4559339c2b5c6f94f5586378542c13568"
+      }
+    },
+    {
+      "id": "layout/big-cover",
+      "kind": "layout",
+      "name": {
+        "en": "Big cover",
+        "it": "Copertina grande"
+      },
+      "about": {
+        "en": "The cover takes the whole left side, and the title stays next to it.",
+        "it": "La copertina prende tutto il lato sinistro, e il titolo le sta accanto."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "layout/big-cover/layout.json",
+        "size": 1942,
+        "sha256": "cc333917c0bfaaffb43e6e078f0f978f2a35037ca4a054f3b58f3182a195c9e0"
+      }
+    },
+    {
+      "id": "layout/line-at-the-bottom",
+      "kind": "layout",
+      "name": {
+        "en": "A line at the bottom",
+        "it": "Una riga in basso"
+      },
+      "about": {
+        "en": "As on television: cover and title in a line at the bottom, and the rest is for the background.",
+        "it": "Come in televisione: copertina e titolo in una riga in basso, e il resto è per lo sfondo."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "layout/line-at-the-bottom/layout.json",
+        "size": 1788,
+        "sha256": "535fb649c132c9632c3c15669a8768cc3abb4c998ed7ea83a90a7933a83710a9"
+      }
+    },
+    {
+      "id": "theme/night-drive",
+      "kind": "theme",
+      "name": {
+        "en": "Night drive",
+        "it": "Notte in auto"
+      },
+      "about": {
+        "en": "Dark, with an orange dial, for a station of the small hours.",
+        "it": "Scuro, con una scala parlante arancione, per una radio notturna."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "theme/night-drive/theme.json",
+        "size": 761,
+        "sha256": "049b24e7b16308075b356ee4b9f6d7a3af1db23c5a346af555e903ad0ae85634"
+      }
+    },
+    {
+      "id": "theme/record-shop",
+      "kind": "theme",
+      "name": {
+        "en": "Record shop",
+        "it": "Negozio di dischi"
+      },
+      "about": {
+        "en": "The cover of the record in the foreground, on warm paper.",
+        "it": "La copertina del disco in primo piano, su carta calda."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "theme/record-shop/theme.json",
+        "size": 916,
+        "sha256": "5195067af251d641cd14e955db2f4d7a67af80298be6bd48d23432ef534a109e"
+      }
+    },
+    {
+      "id": "theme/seaside",
+      "kind": "theme",
+      "name": {
+        "en": "Seaside",
+        "it": "Mare"
+      },
+      "about": {
+        "en": "Light blue and sand, round corners: schedule and requests first.",
+        "it": "Azzurro e sabbia, angoli tondi: prima il palinsesto e le richieste."
+      },
+      "author": "OpenRegia",
+      "home": "https://github.com/BranchScope/openregia",
+      "license": "CC0-1.0",
+      "version": "1.0",
+      "file": {
+        "path": "theme/seaside/theme.json",
+        "size": 759,
+        "sha256": "069e4e5942848f67e500e2dbd23c7169bde90b1da690b917688045417fa2f475"
+      }
+    }
+  ]
+}

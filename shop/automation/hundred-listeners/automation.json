@@ -1,0 +1,24 @@
+{
+  "name": "A hundred listeners",
+  "when": "listeners",
+  "listeners": 100,
+  "clock": 0,
+  "days": [],
+  "pause": 720,
+  "then": [
+    {
+      "do": "track",
+      "id": 0,
+      "text": "",
+      "next": true,
+      "wait": 0
+    },
+    {
+      "do": "telegram",
+      "id": 0,
+      "text": "A hundred people are listening!",
+      "next": false,
+      "wait": 0
+    }
+  ]
+}

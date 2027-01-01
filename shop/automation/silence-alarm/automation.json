@@ -1,0 +1,17 @@
+{
+  "name": "Alarm for silence",
+  "when": "silence",
+  "listeners": 0,
+  "clock": 0,
+  "days": [],
+  "pause": 10,
+  "then": [
+    {
+      "do": "telegram",
+      "id": 0,
+      "text": "Nothing is heard on air!",
+      "next": false,
+      "wait": 0
+    }
+  ]
+}

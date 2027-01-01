@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Record shop",
+    "it": "Negozio di dischi"
+  },
+  "about": {
+    "en": "The cover of the record in the foreground, on warm paper.",
+    "it": "La copertina del disco in primo piano, su carta calda."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

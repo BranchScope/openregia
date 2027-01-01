@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Three notes",
+    "it": "Tre note"
+  },
+  "about": {
+    "en": "A short signal of three bright notes, before an announcement.",
+    "it": "Un segnale breve di tre note chiare, prima di un annuncio."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

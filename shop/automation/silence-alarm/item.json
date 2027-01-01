@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Alarm for silence",
+    "it": "Allarme per il silenzio"
+  },
+  "about": {
+    "en": "If nothing is heard on air, it tells your group on Telegram. At most once every ten minutes.",
+    "it": "Se in onda non si sente niente, avvisa il tuo gruppo su Telegram. Al massimo una volta ogni dieci minuti."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

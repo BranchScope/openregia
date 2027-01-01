@@ -1738,7 +1738,7 @@
     "the_addresses_stay_the_same": "Gli indirizzi restano gli stessi.",
     "use_the_name_set": "Usare il set «{name}»?",
     "the_station_restarts_people_listening_hear": "La stazione si riavvia: chi ascolta sente una breve pausa.",
-    "use_it": "Usa questo",
+    "use_it": "Usa questa",
     "qualities_updated": "Qualità aggiornate",
     "addresses_to_share": "Indirizzi da condividere",
     "main_address": "Indirizzo principale",
@@ -2604,7 +2604,12 @@
     "choose_what_an_extension_may_do": "Scegli che cosa può fare un'estensione, dove, e le sue impostazioni",
     "remove_an_extension": "Togli un'estensione",
     "what_an_extension_has_written": "Che cosa ha scritto di recente un'estensione",
-    "run_an_extension_now": "Avvia subito un'estensione"
+    "run_an_extension_now": "Avvia subito un'estensione",
+    "what_is_in_the_shop_of_the": "Che cosa c'è nella bottega della comunità",
+    "a_theme_a_layout_or_an_automation": "Un tema, una grafica del video o un'automazione della bottega",
+    "preview_of_something_in_the_shop": "Anteprima di una cosa della bottega: un'immagine, o il suono di un jingle",
+    "put_a_jingle_of_the_shop_among": "Metti un jingle della bottega nella musica",
+    "install_an_extension_of_the_shop": "Installa un'estensione della bottega"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",
@@ -4888,5 +4893,34 @@
     "it_works_in_your_name_and": "Lavora a nome tuo, e non fa mai più di quello che puoi fare tu. Se una nuova versione chiede di più, si ferma e aspetta un altro sì.",
     "off_it_starts_only_with_the": "Spenta, parte solo con il pulsante.",
     "where_it_works": "Dove lavora"
+  },
+  "shop": {
+    "shop": "Bottega",
+    "things_made_by_others_all_free": "Fatto da altre persone che hanno una radio, e tutto libero: ogni cosa va al suo posto con un clic.",
+    "looks_of_the_video": "Grafiche del video",
+    "everything": "Tutto",
+    "nothing_here_yet": "Qui non c'è ancora niente",
+    "read_the_list_again": "Rileggi l'elenco",
+    "take_it": "Prendi",
+    "listen_to_name": "Ascolta {{name}}",
+    "it_cant_be_heard_now": "Adesso non si riesce ad ascoltare",
+    "name_is_in_the_folder_jingles": "{{name}} è nella musica, nella cartella Jingles",
+    "name_waits_for_your_yes_in": "{{name}} è installata: in Sistema, Estensioni, scegli che cosa può fare",
+    "name_is_among_your_themes": "{{name}} è tra i tuoi temi: sceglilo in Pagina pubblica",
+    "use_this_look_in_the_live": "Usare questa grafica nel video in diretta?",
+    "it_takes_the_place_of_the": "Prende il posto di quella che hai adesso. Dall'editor del video puoi tornare a quella di base.",
+    "the_automation_is_on": "L'automazione è salvata",
+    "share_something_of_yours": "Condividi qualcosa di tuo",
+    "the_look_of_the_live_video": "La grafica del video in diretta",
+    "make_a_theme_a_look_of": "Prima crea un tema, una grafica del video o un'automazione: poi da qui puoi condividerli.",
+    "what_to_share": "Che cosa condividere",
+    "the_file_holds_no_pictures_tracks": "Immagini, link, brani e playlist della tua stazione restano fuori dal file. Rileggi i testi prima di mandarlo: li vedranno tutti.",
+    "how_to_send_it": "Come mandarlo alla bottega",
+    "download_the_file": "Scarica il file",
+    "the_shop_is_closed": "L'indirizzo della bottega non è valido",
+    "the_shop_does_not_answer": "La bottega adesso non risponde. Riprova tra un po'.",
+    "the_shop_asks_for_a_newer_openregia": "La bottega richiede una versione più nuova di OpenRegia",
+    "this_file_did_not_arrive_whole": "Il file non è arrivato intero, quindi non è stato usato. Riprova.",
+    "themes_of_the_shop": "Temi"
   }
 }

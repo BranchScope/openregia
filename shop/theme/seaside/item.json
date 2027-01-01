@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Seaside",
+    "it": "Mare"
+  },
+  "about": {
+    "en": "Light blue and sand, round corners: schedule and requests first.",
+    "it": "Azzurro e sabbia, angoli tondi: prima il palinsesto e le richieste."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

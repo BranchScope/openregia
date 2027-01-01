@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
   Download,
   Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
-  Radio, RefreshCw, Server, Settings, Share2, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
+  Radio, RefreshCw, Server, Settings, Share2, Store, SkipForward, Stethoscope, UserRound, Trophy, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -395,6 +395,7 @@ export function StationShell() {
             { to: s.link('audio'), label: t('audio'), icon: <Radio /> },
             { to: s.link('integrations'), label: t('integrations'), icon: <Webhook /> },
             { to: s.link('public-page'), label: t('public_page'), icon: <Palette />, show: s.can('profile') },
+            { to: s.link('shop'), label: t('shop'), icon: <Store /> },
             { to: s.link('settings'), label: t('settings'), icon: <Settings />, show: s.can('profile') },
             { to: s.link('logs'), label: t('log'), icon: <FileText />, show: s.can('logs') },
           ]}

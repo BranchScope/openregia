@@ -1,0 +1,55 @@
+{
+  "name": "Record shop",
+  "look": "sleeve",
+  "accent": "#a3322b",
+  "page": "#efe6d5",
+  "font": "forum",
+  "corners": "soft",
+  "blocks": [
+    {
+      "id": "block1",
+      "kind": "about",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block2",
+      "kind": "chart",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block3",
+      "kind": "history",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block4",
+      "kind": "ondemand",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block5",
+      "kind": "podcasts",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    }
+  ]
+}

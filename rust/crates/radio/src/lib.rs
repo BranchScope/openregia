@@ -69,6 +69,7 @@ mod scene;
 mod settings;
 mod shared;
 mod shifts;
+mod shop;
 mod shows;
 mod smart;
 pub mod standby;
@@ -119,6 +120,7 @@ pub use queue::VOICES;
 pub use rehearsal::{Rehearsal, Rehearsed, Remark};
 pub use settings::Settings;
 pub use shifts::Turn;
+pub use shop::{ShopFile, ShopItem};
 pub use smart::check_smart;
 pub use stations::valid_short_name;
 pub use tasks::listen_span;
@@ -178,6 +180,7 @@ pub struct App {
     telegram: telegram::Telegram,
     autos: automations::Automations,
     exts: extensions::Extensions,
+    shop: shop::Shop,
     lookups: credits::Lookups,
     moving: transfer::Transfers,
     lines: line::Lines,
@@ -273,6 +276,7 @@ impl App {
             telegram: Default::default(),
             autos: Default::default(),
             exts: Default::default(),
+            shop: Default::default(),
             lookups: Default::default(),
             moving: Default::default(),
             lines: Default::default(),

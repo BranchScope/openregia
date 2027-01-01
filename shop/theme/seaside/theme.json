@@ -1,0 +1,46 @@
+{
+  "name": "Seaside",
+  "look": "sky",
+  "accent": "#0e7c9b",
+  "page": "#f4efe4",
+  "font": "hanken",
+  "corners": "round",
+  "blocks": [
+    {
+      "id": "block1",
+      "kind": "schedule",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block2",
+      "kind": "requests",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block3",
+      "kind": "history",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block4",
+      "kind": "about",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    }
+  ]
+}

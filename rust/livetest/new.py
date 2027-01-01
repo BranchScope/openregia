@@ -1,4 +1,4 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop"""
 from lib import *
 c=admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
@@ -77,6 +77,51 @@ elif part=="fence": # a station with limits, in somebody else's hands
         if x["email"].endswith("@radio.example"): c.delete(f"/api/users/{x['id']}")
     for x in c.get("/api/roles"):
         if "Guest radio" in x["name"]: c.delete(f"/api/roles/{x['id']}")
+    done()
+elif part=="shop": # what others share: run.sh puts SHOP_URL at this container, with a copy of shop/ in /t/shop
+    import hashlib,http.server,shutil,threading
+    W="/tmp/shop"; shutil.rmtree(W,ignore_errors=True); shutil.copytree("/t/shop",W); asked=[]
+    class Serve(http.server.SimpleHTTPRequestHandler):
+        def __init__(self,*a): super().__init__(*a,directory=W)
+        def do_GET(self): asked.append(self.path); super().do_GET()
+        def log_message(self,*a): pass
+    web=http.server.ThreadingHTTPServer(("",8099),Serve); threading.Thread(target=web.serve_forever,daemon=True).start()
+    def gone(*l): c.post(S+"/media/batch",{"do":"delete","ids":[x["id"] for x in l]}); assert c.status==200,c.status
+    def again(): r=c.get("/api/shop?again=1"); return c.status,r
+    def raw(p): r=c.req("GET",p,raw=b""); return c.status,r
+    code,l=again(); kinds={x["kind"] for x in l}
+    check("the whole shop is in the list",code==200 and kinds=={"theme","layout","automation","jingle","extension"} and len(l)==len(json.load(open(W+"/index.json"))["items"]),[x["id"] for x in l])
+    n=len(asked); c.get("/api/shop"); check("the list is not read again each time",len(asked)==n)
+    was=c.get(S); t=c.get("/api/shop/theme/seaside"); r=c.put(S,{"branding":{"themes":[{**t,"id":"seaside"}]}})
+    check("a theme goes among those of the station",c.status==200 and r["branding"]["themes"][0]["look"]=="sky",r)
+    c.put(S,{"branding":{"themes":was["branding"]["themes"]}})
+    good=[]
+    for x in l:
+        if x["kind"]=="theme": c.put(S,{"branding":{"themes":[{**c.get(f"/api/shop/{x['id']}"),"id":x["id"].split("/")[1].replace("-","")}]}}); good.append(c.status==200)
+        if x["kind"]=="layout":
+            y=c.get(f"/api/shop/{x['id']}")["layouts"]; c.put(S+"/video",{"layouts":y}); mine=c.get(S+"/video/layouts")["mine"]
+            good.append(c.status==200 and all([(p["id"],p["x"],p["y"],p["w"],p["h"]) for p in y[k]]==[(p["id"],p["x"],p["y"],p["w"],p["h"]) for p in mine[k]] for k in y))
+    c.put(S+"/video",{"layouts":{}}); c.put(S,{"branding":{"themes":was["branding"]["themes"]}})
+    check("every theme and every look of the shop is accepted as it is",len(good)>=5 and all(good),good)
+    a=c.get("/api/shop/automation/show-to-podcast"); check("an automation arrives ready to be filled in",a["when"]=="recording" and a["then"][0]["do"]=="podcast",a)
+    r=c.post(S+"/shop/jingle/three-notes"); m=r
+    check("a jingle goes among the music, in its folder",c.status==201 and r["path"].startswith("Jingles/three-notes") and r["length"]>2,r)
+    r=c.post(S+"/shop/jingle/three-notes"); check("taken twice it stays one",c.status==201 and r["id"]==m["id"],r)
+    other=open(W+"/jingle/rising-wind/rising-wind.mp3","rb").read(); gone(m)
+    c.req("POST",S+"/media/upload?"+urllib.parse.urlencode({"id":"jingle-of-ours-0000","offset":0,"total":len(other),"name":"three-notes.mp3","dir":"Jingles"}),raw=other); mine=c.get(S+"/media?dir=Jingles")["files"]
+    r=c.post(S+"/shop/jingle/three-notes"); check("a file of the station with the same name stays where it is",c.status==201 and r["path"]=="Jingles/three-notes (2).mp3" and len(mine)==1 and {x["path"]:x["size"] for x in c.get(S+"/media?dir=Jingles")["files"]}["Jingles/three-notes.mp3"]==mine[0]["size"],(r,mine))
+    gone(r,*mine)
+    r=c.post("/api/shop/extension/clean-titles"); x=next((y for y in c.get("/api/extensions") if y["about"]["id"]=="clean-titles"),None)
+    check("an extension is installed, and waits for a yes",x is not None and not x["is_enabled"],r)
+    if x: c.delete(f"/api/extensions/{x['id']}")
+    # A file that is not the one of the list.
+    with open(W+"/jingle/three-notes/three-notes.mp3","r+b") as f: f.seek(3000); f.write(b"another")
+    r=c.post(S+"/shop/jingle/three-notes"); check("a file that is not the one of the list is not used",c.status==400 and "whole" in str(r),(c.status,r))
+    j=json.load(open(W+"/index.json")); first=j["items"][0]
+    j["items"]+=[{**first,"id":"theme/../../etc"},{**first,"id":"program/x","kind":"program"},{**first,"id":"theme/evil","home":"javascript:alert(1)"}]
+    json.dump(j,open(W+"/index.json","w")); code,r=again(); check("what is written badly is left out",code==200 and len(r)==len(l),[x["id"] for x in r])
+    json.dump({"format":2,"items":[]},open(W+"/index.json","w")); code,r=again(); check("a list of the future asks for a newer OpenRegia",code==400 and "newer" in str(r),r)
+    web.shutdown(); web.server_close(); code,r=again(); check("without the shop there is a sentence, not a fault",code==400 and "answer" in str(r),(code,r))
     done()
 elif part=="extensions": # small programs of others, each inside what was allowed: the packages are those of samples/extensions/dist
     import io,zipfile,urllib.request

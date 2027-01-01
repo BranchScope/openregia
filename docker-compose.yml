@@ -50,6 +50,7 @@ services:
       PUBLIC_IP: ${PUBLIC_IP:-}
       PUBLIC_SHOUTCAST_PORT: ${SHOUTCAST_PORT:-8001}
       PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
+      SHOP_URL: ${SHOP_URL:-}
     ports:
       - "${STREAM_PORT:-8000}:8000"
       - "${STREAM_PORT:-8000}:8000/udp"

@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Pulse of the news",
+    "it": "Battito delle notizie"
+  },
+  "about": {
+    "en": "Five seconds with a steady beat, to open the news.",
+    "it": "Cinque secondi con un battito regolare, per aprire il notiziario."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

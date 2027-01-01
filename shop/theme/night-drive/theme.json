@@ -1,0 +1,46 @@
+{
+  "name": "Night drive",
+  "look": "dial",
+  "accent": "#ff7a1a",
+  "page": "#14161c",
+  "font": "saira",
+  "corners": "square",
+  "blocks": [
+    {
+      "id": "block1",
+      "kind": "history",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block2",
+      "kind": "chart",
+      "half": true,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block3",
+      "kind": "shows",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    },
+    {
+      "id": "block4",
+      "kind": "messages",
+      "half": false,
+      "title": "",
+      "text": "",
+      "image": "",
+      "link": ""
+    }
+  ]
+}

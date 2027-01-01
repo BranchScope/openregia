@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Evening bells",
+    "it": "Campane della sera"
+  },
+  "about": {
+    "en": "Slow bells that fade away, for the last hours of the day.",
+    "it": "Campane lente che si spengono, per le ultime ore della giornata."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

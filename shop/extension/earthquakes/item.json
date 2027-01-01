@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Earthquakes nearby",
+    "it": "Terremoti in zona"
+  },
+  "about": {
+    "en": "It keeps the text of an announcement up to date with the earthquakes around your town.",
+    "it": "Tiene aggiornato il testo di un annuncio con i terremoti intorno alla tua città."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "AGPL-3.0-or-later",
+  "version": "1.0"
+}

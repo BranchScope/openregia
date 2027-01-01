@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Night drive",
+    "it": "Notte in auto"
+  },
+  "about": {
+    "en": "Dark, with an orange dial, for a station of the small hours.",
+    "it": "Scuro, con una scala parlante arancione, per una radio notturna."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}

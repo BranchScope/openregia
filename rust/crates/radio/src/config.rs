@@ -41,6 +41,8 @@ pub struct Config {
     pub no_stations: bool,
     /// Megabytes that the process of a station may take. 0: no limit.
     pub station_memory: u64,
+    /// Where the list of the shop of the community is.
+    pub shop: String,
 }
 
 pub fn env(k: &str, usual: &str) -> String {
@@ -77,6 +79,7 @@ impl Config {
             station: vec![std::env::current_exe().map_or_else(|_| "openregia".into(), |p| p.to_string_lossy().into_owned()), "station".into()],
             no_stations: false,
             station_memory: env("STATION_MEMORY_MB", "1024").parse().unwrap_or(1024),
+            shop: env("SHOP_URL", "https://raw.githubusercontent.com/BranchScope/openregia/main/shop/index.json"),
             data,
         }
     }

@@ -2604,7 +2604,12 @@
     "choose_what_an_extension_may_do": "Choose what an extension may do, where, and its settings",
     "remove_an_extension": "Remove an extension",
     "what_an_extension_has_written": "What an extension has written lately",
-    "run_an_extension_now": "Run an extension now"
+    "run_an_extension_now": "Run an extension now",
+    "what_is_in_the_shop_of_the": "What is in the shop of the community",
+    "a_theme_a_layout_or_an_automation": "A theme, a layout of the video or an automation of the shop",
+    "preview_of_something_in_the_shop": "Preview of something in the shop: a picture, or the sound of a jingle",
+    "put_a_jingle_of_the_shop_among": "Put a jingle of the shop among the music",
+    "install_an_extension_of_the_shop": "Install an extension of the shop"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",
@@ -4888,5 +4893,34 @@
     "it_works_in_your_name_and": "It works in your name, and never does more than you can. If a new version asks for more, it stops and waits for another yes.",
     "off_it_starts_only_with_the": "Off, it starts only with the button.",
     "where_it_works": "Where it works"
+  },
+  "shop": {
+    "shop": "Shop",
+    "things_made_by_others_all_free": "Made by other people who run a station, and all free: each goes to its place with a click.",
+    "looks_of_the_video": "Looks of the video",
+    "everything": "Everything",
+    "nothing_here_yet": "Nothing here yet",
+    "read_the_list_again": "Read the list again",
+    "take_it": "Take it",
+    "listen_to_name": "Listen to {{name}}",
+    "it_cant_be_heard_now": "It can't be heard right now",
+    "name_is_in_the_folder_jingles": "{{name}} is among the music, in the folder Jingles",
+    "name_waits_for_your_yes_in": "{{name}} is installed: in System, Extensions, choose what it may do",
+    "name_is_among_your_themes": "{{name}} is among your themes: choose it in Public page",
+    "use_this_look_in_the_live": "Use this look in the live video?",
+    "it_takes_the_place_of_the": "It takes the place of the one you have now. You can go back to the usual one from the editor of the video.",
+    "the_automation_is_on": "The automation is saved",
+    "share_something_of_yours": "Share something of yours",
+    "the_look_of_the_live_video": "The look of the live video",
+    "make_a_theme_a_look_of": "Make a theme, a look of the live video or an automation first: then you can share it from here.",
+    "what_to_share": "What to share",
+    "the_file_holds_no_pictures_tracks": "Pictures, links, tracks and playlists of your station stay out of the file. Read the texts again before sending it: everybody will see them.",
+    "how_to_send_it": "How to send it to the shop",
+    "download_the_file": "Download the file",
+    "the_shop_is_closed": "The address of the shop isn't valid",
+    "the_shop_does_not_answer": "The shop doesn't answer right now. Try again in a while.",
+    "the_shop_asks_for_a_newer_openregia": "The shop needs a newer version of OpenRegia",
+    "this_file_did_not_arrive_whole": "The file didn't arrive whole, so it wasn't used. Try again.",
+    "themes_of_the_shop": "Themes"
   }
 }

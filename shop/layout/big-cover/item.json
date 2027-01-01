@@ -1,0 +1,14 @@
+{
+  "name": {
+    "en": "Big cover",
+    "it": "Copertina grande"
+  },
+  "about": {
+    "en": "The cover takes the whole left side, and the title stays next to it.",
+    "it": "La copertina prende tutto il lato sinistro, e il titolo le sta accanto."
+  },
+  "author": "OpenRegia",
+  "home": "https://github.com/BranchScope/openregia",
+  "license": "CC0-1.0",
+  "version": "1.0"
+}
