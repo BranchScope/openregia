@@ -2,7 +2,7 @@
 //! lyrics, when they have their times, then what was heard in the sound.
 
 use crate::doubles::{HUNTABLE, ONCE};
-use crate::{App, Noted, Result, lower};
+use crate::{App, Engine, Noted, Result, lower};
 use data::{Media, MediaSinging, TrackLyrics};
 use film::read_lrc;
 use regex::Regex;
@@ -202,6 +202,21 @@ fn first_line(m: &Media, found: &str) -> Option<f64> {
 /// Seconds between the last word and the first one that is sung.
 const BREATH: f64 = 0.4;
 const LONG_TALK: f64 = 25.0;
+/// Of the voice, that is heard alone.
+const FIRST_WORD: f64 = 0.8;
+
+impl Engine {
+    /// Has the host talk over the beginning of the next track, up to where somebody starts to sing. False: nobody knows where that is.
+    pub(crate) async fn talk_up(&self, voice: &mut Media, said: f64, next: i64) -> Result<bool> {
+        let Some(m) = self.app.db.get::<Media>(next).await? else { return Ok(false) };
+        let from = crate::queue::cues(&m, &self.st().broadcast).0;
+        let Some(sung) = self.app.singing_of(&m).await?.at else { return Ok(false) };
+        // Never with the join that every jingle has: it would cover who sings at once.
+        let at = (said - run_up(sung, from)).max(FIRST_WORD).min(said - 0.05);
+        (voice.cue_out, voice.start_next, voice.path) = (Some(said), Some(at), format!("{}/", crate::queue::VOICES));
+        Ok(true)
+    }
+}
 
 /// How long a voice can stay over the beginning of a track before somebody sings.
 pub(crate) fn run_up(at: f64, from: f64) -> f64 {

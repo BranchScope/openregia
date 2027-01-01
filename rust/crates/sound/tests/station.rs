@@ -149,12 +149,45 @@ fn jingles_do_not_fade_and_words_end_over_the_music() {
     );
     r.play(24.0);
     let b = r.began();
+    close(b[1].1 - b[0].1, 7.4, 0.001); // it covers little of the track before
     close(level(r.at(b[1].1 + 0.05, 0.1), 1000.0), 0.5, 0.01);
     close(b[2].1 - b[1].1, 3.4, 0.001);
     close(level(r.at(b[2].1 + 0.45, 0.1), 1000.0), 0.5, 0.01);
     close(level(r.at(b[4].1 + 1.0, 0.1), 700.0), 0.5, 0.02);
     assert!(level(r.at(b[4].1 + 0.9, 0.1), 5000.0) < 0.1, "music under a voice stays low");
     close(level(r.at(b[4].1 + 2.1, 0.1), 5000.0), 0.5, 0.01);
+}
+
+/// A long link: it begins over little of the track before, and the next one stays low until its last words.
+#[test]
+fn many_words_over_the_music() {
+    let d = Folder::new("words");
+    let voice = Track { jingle: true, talk: 8.0, cross: Some(8.0), cover: Some(2.0), ..track(2, d.tone("v.wav", 700.0, 0.5, 11.0)) };
+    let next = Track { cover: Some(8.0), ..track(3, d.tone("b.wav", 3000.0, 0.5, 20.0)) };
+    let mut r = Radio::new(Settings::default(), vec![track(1, d.tone("a.wav", 440.0, 0.5, 10.0)), voice, next]);
+    r.play(26.0);
+    let b = r.began();
+    close(b[1].1 - b[0].1, 8.0, 0.001);
+    close(b[2].1 - b[1].1, 3.0, 0.001);
+    for (at, want) in [(1.0, 0.1), (4.0, 0.1), (6.3, 0.1), (8.1, 0.5)] {
+        close(level(r.at(b[2].1 + at, 0.1), 3000.0), want, 0.01);
+        close(level(r.at(b[2].1 + at, 0.1), 700.0), if at < 8.0 { 0.5 } else { 0.0 }, 0.01);
+    }
+    let rises = level(r.at(b[2].1 + 7.5, 0.1), 3000.0);
+    assert!(rises > 0.15 && rises < 0.45, "{rises} before the last word");
+}
+
+/// A joint that somebody wants longer than the crossfade: the next one has to know too.
+#[test]
+fn the_shorter_of_two_decides() {
+    let d = Folder::new("shorter");
+    for (cover, want) in [(None, 3.0), (Some(6.0), 6.0), (Some(1.0), 1.0)] {
+        let long = Track { cross: Some(6.0), mix: 6.0, ..track(1, d.tone("a.wav", 440.0, 0.5, 20.0)) };
+        let mut r = Radio::new(Settings::default(), vec![long, Track { cover, ..track(2, d.tone("b.wav", 3000.0, 0.5, 20.0)) }]);
+        r.play(22.0);
+        let b = r.began();
+        close(b[1].1 - b[0].1, 20.0 - want, 0.001);
+    }
 }
 
 #[test]

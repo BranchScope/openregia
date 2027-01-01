@@ -71,6 +71,7 @@ pub mod next_vote;
 pub mod now;
 mod onair;
 pub mod outside;
+pub mod passages;
 mod phone;
 pub mod plan;
 pub mod platforms;

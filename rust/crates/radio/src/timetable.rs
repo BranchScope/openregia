@@ -32,6 +32,7 @@ impl Engine {
     pub async fn mark_dirty(&self) {
         self.plan.forget();
         self.clocks.forget();
+        self.joints.forget();
         self.deck.lock().await.dirty_at = Some(std::time::Instant::now());
     }
 
@@ -103,6 +104,7 @@ impl Engine {
                 (d.dirty_at, new) = (None, true);
                 self.plan.forget();
                 self.clocks.forget(); // somebody may have looked while the change was being written
+                self.joints.forget();
             }
             let m = self.moment(&mut d, now).await;
             changed = new || !d.sched_key.is_empty() && m.slots != d.sched_key;

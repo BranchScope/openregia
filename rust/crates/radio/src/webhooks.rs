@@ -294,12 +294,13 @@ impl Call<'_> {
             }
         })?;
         let code = r.status();
-        let b = crate::outside::body(r, 1 << 20).await.unwrap_or_default();
+        // Everything about a song that the whole world knows takes more than one.
+        let b = crate::outside::body(r, 16 << 20).await;
         if code.as_u16() >= 300 {
-            let text = crate::clip(&crate::one_line(&String::from_utf8_lossy(&b)), 200).to_string();
+            let text = crate::clip(&crate::one_line(&String::from_utf8_lossy(&b.unwrap_or_default())), 200).to_string();
             refuse!("the_service_answered_with_status_code", "code" = code.as_u16(), "text" = text);
         }
-        Ok(b)
+        b
     }
 
     async fn post(&self, address: &str, v: Value, auth: Option<String>) -> Result<()> {

@@ -202,7 +202,8 @@ impl App {
 
 /// One of their numbers, as a piece of an address.
 pub(crate) fn piece(s: &str) -> String {
-    percent_encoding::utf8_percent_encode(s, percent_encoding::NON_ALPHANUMERIC).to_string()
+    const ODD: percent_encoding::AsciiSet = percent_encoding::NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.').remove(b'~');
+    percent_encoding::utf8_percent_encode(s, &ODD).to_string()
 }
 
 pub(crate) fn quoted(s: &str) -> String {

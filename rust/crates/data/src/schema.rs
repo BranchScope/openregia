@@ -92,6 +92,8 @@ const DATA: &[&str] = &[
     "UPDATE listeners SET client = CASE client WHEN 'Sconosciuto' THEN '' ELSE client END, os = CASE os WHEN 'Sconosciuto' THEN '' ELSE os END WHERE 'Sconosciuto' IN (client, os)
         AND EXISTS (SELECT 1 FROM roles WHERE is_super AND name NOT LIKE 'i18n:%')",
     "UPDATE roles SET name = 'i18n:[\"Administrator\"]' WHERE is_super AND name NOT LIKE 'i18n:%'",
+    // Up to 1.11 an episode of a track that was deleted stayed in the podcast, without a sound.
+    "UPDATE episodes SET media_id = NULL, media_name = '', size = 0, length = 0 WHERE media_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM media WHERE media.id = episodes.media_id)",
 ];
 
 type There = (HashMap<String, HashMap<String, String>>, HashSet<String>);

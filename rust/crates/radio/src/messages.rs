@@ -148,6 +148,6 @@ impl Engine {
         if !file.exists() {
             return Err(other("the message was deleted"));
         }
-        Ok((voice_media(&file).await, file))
+        Ok((voice_media(&file).await.0, file))
     }
 }

@@ -3,7 +3,7 @@
 use crate::{Engine, Result};
 use base::i18n::clock;
 use base::{note, schedule};
-use data::{Playlist, StorageLocation, Time, kind};
+use data::{Automation, Playlist, StorageLocation, Time, kind};
 use jiff::ToSpan;
 use serde::Serialize;
 
@@ -74,6 +74,18 @@ impl Engine {
         }
         for p in pls.iter().filter(|p| p.source == kind::SONGS && !p.schedule.is_empty() && !filled.contains(&p.id)) {
             add("warning", note("the_playlist_name_is_scheduled", &[("name", &p.name)]), n("the_playlists_in_rotation_will_play"), "playlists", "open_the_playlists");
+        }
+        let today = Time::now().at(&self.zone()).strftime("%Y-%m-%d").to_string();
+        let sql = "SELECT c.name FROM campaigns c WHERE c.station_id = $1 AND c.is_enabled AND (c.start_date = '' OR c.start_date <= $2) AND (c.end_date = '' OR c.end_date >= $2)
+			AND NOT EXISTS (SELECT 1 FROM media m WHERE m.storage_id = $3 AND coalesce(c.spots, '[]')::jsonb @> to_jsonb(m.id)) ORDER BY c.id";
+        for name in db.list::<String>(sql, &[&st.id, &today, &st.media_storage_id]).await? {
+            add("warning", note("the_sponsor_name_has_nothing_to_play", &[("name", &name)]), n("its_recordings_are_no_longer_in_music"), "sponsors", "open_the_sponsors");
+        }
+        for mut a in db.all::<Automation>("WHERE station_id = $1 AND is_enabled ORDER BY id", &[&st.id]).await? {
+            if self.app.check_automation(&mut a).await.is_err() {
+                let what = note("the_automation_name_uses_something_deleted", &[("name", &a.name)]);
+                add("warning", what, n("open_it_and_choose_again"), "integrations/automations", "open_the_automations");
+            }
         }
         let mounts = self.mounts();
         if mounts.is_empty() {

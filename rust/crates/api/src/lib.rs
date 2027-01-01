@@ -39,6 +39,7 @@ mod phone;
 mod playlists;
 mod podcasts;
 mod program;
+mod programming;
 mod public;
 mod remote;
 mod reports;
@@ -304,6 +305,7 @@ impl Server {
             doubles::routes,
             xray::routes,
             details::routes,
+            programming::routes,
             singing::routes,
             playlists::routes,
             podcasts::routes,

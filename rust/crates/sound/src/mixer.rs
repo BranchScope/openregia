@@ -62,6 +62,8 @@ pub struct Track {
     pub fade_out: Option<f64>,
     /// How long it overlaps the one after, when it is not the usual.
     pub cross: Option<f64>,
+    /// How long the one before may play over its beginning, when it is not as long as its own end.
+    pub cover: Option<f64>,
     /// How long it plays together with the next one, on the beat.
     pub mix: f64,
     /// The same, with the one before.
@@ -180,8 +182,13 @@ struct Tracks {
 }
 
 impl Tracks {
-    fn overlap(now: &Track, s: &Settings) -> usize {
-        if s.crossfade == Crossfade::None || s.seconds <= 0.0 { 0 } else { frames(now.cross.unwrap_or(s.seconds)) }
+    /// The end of a track and the beginning of the next one: the shorter of the two decides.
+    fn overlap(now: &Track, next: Option<&Track>, s: &Settings) -> usize {
+        if s.crossfade == Crossfade::None || s.seconds <= 0.0 {
+            return 0;
+        }
+        let end = now.cross.unwrap_or(s.seconds);
+        frames(next.filter(|n| !n.apart).map_or(end, |n| end.min(n.cover.or(n.cross).unwrap_or(s.seconds))))
     }
 
     /// Something can be heard now, or in a moment.
@@ -192,7 +199,7 @@ impl Tracks {
     /// Keeps the decoders going and asks for the next track.
     fn prepare(&mut self, s: &Settings, passed: usize, wait: bool, events: &mut Vec<Event>) {
         if let Some(p) = &mut self.now {
-            p.feed.fill(Self::overlap(&p.track, s) + RATE, wait);
+            p.feed.fill(Self::overlap(&p.track, None, s) + RATE, wait);
         }
         for p in &mut self.tails {
             p.feed.fill(RATE, wait);
@@ -260,7 +267,8 @@ impl Tracks {
             };
             let mut n = out.len() - done;
             if let Some(left) = now.feed.left() {
-                let overlap = if now.alone { 0 } else { Self::overlap(&now.track, s) };
+                let next = self.next.as_ref().filter(|p| p.feed.ready()).map(|p| &p.track);
+                let overlap = if now.alone { 0 } else { Self::overlap(&now.track, next, s) };
                 if left == 0 {
                     let rise = now.alone.then(|| Self::rise(None, self.next.as_ref().map(|p| &p.track), s)).flatten();
                     self.now = None;
@@ -307,7 +315,7 @@ impl Tracks {
         let new = new?;
         if let Some(o) = old {
             if o.talk > 0.0 {
-                return Some(Fade::rise(Shape::Exponential, frames(o.talk)));
+                return Some(Fade::rise(if o.talk > 4.0 { Shape::Under } else { Shape::Exponential }, frames(o.talk)));
             }
             if o.jingle || new.jingle {
                 return None;
@@ -502,7 +510,7 @@ impl Engine {
         let t = &self.tracks;
         let p = t.now.as_ref().filter(|p| p.rise.is_none() && p.fall.is_none() && t.tails.is_empty() && !t.skip)?;
         let alone = self.on_tracks() && self.came.is_none() && self.gone.is_none();
-        let near = p.feed.left().is_some_and(|l| l < Tracks::overlap(&p.track, &self.settings) + 10 * RATE);
+        let near = p.feed.left().is_some_and(|l| l < Tracks::overlap(&p.track, None, &self.settings) + 10 * RATE);
         (alone && !near).then(|| (p.track.id, p.track.from + seconds(p.done)))
     }
 

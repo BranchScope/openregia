@@ -91,8 +91,8 @@ impl Engine {
     }
 
     /// Prepares what the automatic host says between the tracks around it. The next one does not change any more: its name has been said.
-    pub(super) async fn host_break(&self, q: &QueueItem) -> Result<PathBuf> {
-        let (mut was, mut next, mut follows, mut found) = (None, None, 0, false);
+    pub(super) async fn host_break(&self, q: &QueueItem) -> Result<(PathBuf, Option<i64>)> {
+        let (mut was, mut next, mut follows, mut track, mut found) = (None, None, 0, None, false);
         let rows = {
             let d = self.deck.lock().await;
             if let Some(n) = d.now.as_ref().filter(|n| !n.is_jingle && !n.is_live) {
@@ -112,7 +112,7 @@ impl Engine {
                     let who: Vec<String> = self.app.db.list("SELECT name FROM song_requests WHERE id = $1", &[&id]).await?;
                     s.asked = who.into_iter().next().unwrap_or_default();
                 }
-                (next, follows) = (Some(s), r.id);
+                (next, follows, track) = (Some(s), r.id, r.media_id);
                 break;
             }
         }
@@ -121,7 +121,7 @@ impl Engine {
         let text = self.host_words(&h, turn, was.as_ref(), next.as_ref(), q.play_at);
         let file = self.speak(&h.voice, &text, h.speed, SPEAK_IN).await?;
         self.app.db.run("UPDATE queue_items SET manual = true WHERE id = $1 AND station_id = $2", &[&follows, &self.id]).await?;
-        Ok(file)
+        Ok((file, track))
     }
 
     /// What the host could say now, with the tracks of the station.

@@ -52,6 +52,8 @@ pub struct Mix {
     pub long: f64,
     /// Where the second one starts.
     pub start: f64,
+    /// On the beat.
+    pub beat: bool,
 }
 
 /// Puts the beginning of a track on a beat of the one before. None: their beats do not go together.
@@ -75,6 +77,6 @@ pub fn plan_mix(a: &Media, b: &Media, (a_in, a_out): (f64, f64), (b_in, b_out): 
             return None;
         }
         let at = x.out + ((end - long - x.out) / x.out_period).floor() * x.out_period;
-        (at > a_in && at + long <= a_out + 0.05 && y.r#in >= b_in - 0.05).then_some(Mix { next: b.id, out: at + long, long, start: y.r#in })
+        (at > a_in && at + long <= a_out + 0.05 && y.r#in >= b_in - 0.05).then_some(Mix { next: b.id, out: at + long, long, start: y.r#in, beat: true })
     })
 }

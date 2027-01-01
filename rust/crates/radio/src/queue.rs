@@ -254,7 +254,8 @@ impl Engine {
             at = at.plus(r.duration - self.laps(r.is_jingle, r.duration));
             unsent += (!r.sent && !stuck.contains(&r.id)) as i64;
         }
-        let want = st.broadcast.queue_length.max(1);
+        // Where somebody has fixed some joints, the end of a track depends on the one that follows.
+        let want = st.broadcast.queue_length.max(if self.fixed().await.is_empty() { 1 } else { 2 });
         if unsent >= want {
             return Ok(());
         }
@@ -395,8 +396,7 @@ impl Engine {
 
     /// Seconds that two tracks play together.
     pub(crate) fn overlap(&self) -> f64 {
-        let st = self.st();
-        if st.broadcast.crossfade_type == "none" { 0.0 } else { st.broadcast.crossfade_seconds }
+        overlap(&self.st().broadcast)
     }
 
     /// How long the end of a track is heard together with the next one: a jingle and what is short must not be eaten by the crossfade.
@@ -420,6 +420,10 @@ impl Deck {
         let now = Time::now();
         self.now.as_ref().filter(|c| c.duration > 0.0).map(|c: &OnAir| c.started_at.plus(c.duration)).filter(|e| *e > now).unwrap_or(now)
     }
+}
+
+pub(crate) fn overlap(b: &data::BroadcastConfig) -> f64 {
+    if b.crossfade_type == "none" { 0.0 } else { b.crossfade_seconds }
 }
 
 pub fn announce_item(a: &data::Announcement) -> QueueItem {

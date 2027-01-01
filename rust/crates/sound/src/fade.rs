@@ -1,6 +1,6 @@
 //! How the volume goes from a value to another.
 
-use crate::Frame;
+use crate::{Frame, RATE};
 use std::f64::consts::PI;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -9,7 +9,12 @@ pub enum Shape {
     Sine,
     /// Slow at the start: music that rises under a voice.
     Exponential,
+    /// Under many words: it stays low, and rises with the last ones.
+    Under,
 }
+
+/// How loud the music stays under a long voice.
+const LOW: f64 = 0.2;
 
 impl Shape {
     fn at(self, x: f64) -> f64 {
@@ -17,6 +22,7 @@ impl Shape {
             Shape::Linear => x,
             Shape::Sine => (1.0 + ((x - 0.5) * PI).sin()) / 2.0,
             Shape::Exponential => ((3.0 * x - 1.0).exp() - (-1f64).exp()) / (2f64.exp() - (-1f64).exp()),
+            Shape::Under => x, // see `gain`: it depends on how long it is
         }
     }
 }
@@ -47,6 +53,11 @@ impl Fade {
     }
 
     fn gain(&self, i: usize) -> f32 {
+        if self.shape == Shape::Under {
+            let part = |from: f64, long: f64| ((i as f64 / RATE as f64 - from) / long).clamp(0.0, 1.0);
+            let words = self.long as f64 / RATE as f64;
+            return (LOW * Shape::Sine.at(part(0.0, 0.5)) + (1.0 - LOW) * Shape::Exponential.at(part(words - 1.5, 1.5))) as f32;
+        }
         let x = if i < self.wait {
             0.0
         } else if i >= self.wait + self.long {

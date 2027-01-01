@@ -1,7 +1,8 @@
 //! How the next track reaches the station: it asks for one, and says what is really playing.
 
 use crate::engine::{Deck, Engine};
-use crate::queue::{cues, is_voice};
+use crate::passages::{Joint, talks_over};
+use crate::queue::cues;
 use crate::{Noted, other};
 use base::i18n::t;
 use data::{BroadcastConfig, Media, QueueItem, Time};
@@ -161,28 +162,14 @@ impl Engine {
         let Some(m) = m else { return t };
         let st = self.st();
         let b = &st.broadcast;
-        let cue = cues(m, b);
-        let x = self.mix_for(d, q, m, cue).await.noted("how two tracks mix").unwrap_or(crate::rotation::Mixed { from: cue.0, to: cue.1, ..Default::default() });
-        (t.mix, t.mix_after) = (x.long, x.after);
-        if x.long > 0.0 || x.after > 0.0 {
-            q.duration = x.to - x.from;
+        let (from, to) = cues(m, b);
+        let j = self.mix_for(d, q, m, (from, to)).await.noted("how two tracks mix").unwrap_or(Joint { from, to, ..Default::default() });
+        if j.long.is_some() || j.after.is_some() {
+            q.duration = j.to - j.from;
         }
-        t.from = x.from.max(0.0);
-        if x.to < m.length {
-            t.to = x.to;
-        }
-        (t.fade_in, t.fade_out) = (m.fade_in, m.fade_out);
-        if x.long > 0.0 {
-            t.cross = Some(x.long);
-        } else if let Some(s) = m.start_next.filter(|s| *s > x.from && *s < x.to) {
-            t.cross = Some((x.to - s).min(30.0));
-            if q.is_jingle && is_voice(&m.path) {
-                t.talk = (x.to - s).min(30.0);
-            }
-        } else if q.is_jingle || q.duration < 15.0 {
-            t.cross = Some(b.crossfade_seconds.min(0.6)); // as in `laps`
-        }
-        t.gain = gain(m, b);
+        let long = j.sound(&mut t, m, b);
+        let l = d.leaving.entry(q.id).or_default();
+        (l.long, l.voice) = (long, talks_over(m, j.from, j.to));
         t
     }
 

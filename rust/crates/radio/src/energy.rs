@@ -150,7 +150,7 @@ impl Engine {
     /// How the energies of the library are spread, a hundred steps. Empty while there is too little to tell.
     pub(crate) async fn ranks_now(&self) -> Arc<Vec<f64>> {
         let read = || async {
-            let sql = "SELECT x.energy FROM media_energies x JOIN media m ON m.id = x.media_id WHERE m.storage_id = $1 AND x.energy >= 0 ORDER BY x.energy";
+            let sql = "SELECT x.energy::float8 FROM media_energies x JOIN media m ON m.id = x.media_id WHERE m.storage_id = $1 AND x.energy >= 0 ORDER BY x.energy";
             let all: Vec<f64> = self.app.db.list(sql, &[&self.st().media_storage_id]).await?;
             let at = |i: usize| all[(i as f64 * (all.len() - 1) as f64 / 100.0).round() as usize];
             Ok(Arc::new(if all.len() < 5 { vec![] } else { (0..=100).map(at).collect() }))
@@ -195,7 +195,8 @@ impl Engine {
             return Ok(vec![]);
         }
         let sql = format!(
-            "SELECT m.id, m.title, m.artist, x.energy FROM media_energies x JOIN media m ON m.id = x.media_id WHERE x.energy >= 0 AND m.id IN ({CHOOSABLE}) ORDER BY abs(x.energy - $2), m.id LIMIT 3"
+            "SELECT m.id, m.title, m.artist, x.energy::float8 FROM media_energies x JOIN media m ON m.id = x.media_id WHERE x.energy >= 0 AND m.id IN ({CHOOSABLE})
+				ORDER BY abs(x.energy - $2::float8), m.id LIMIT 3"
         );
         let mut out = vec![];
         for h in heights {

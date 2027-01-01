@@ -44,8 +44,9 @@ pub struct Engine {
     pub(crate) songs: Kept<Arc<Airing>>,
     pub(crate) past_songs: Kept<Arc<Vec<SongView>>>,
     pub(crate) taken: Kept<Arc<Vec<TakenShow>>>,
-    pub(crate) kept_since: Kept<i64>,      // how far back one can go
-    pub(crate) ranks: Kept<Arc<Vec<f64>>>, // see `energy`
+    pub(crate) kept_since: Kept<i64>,                                 // how far back one can go
+    pub(crate) ranks: Kept<Arc<Vec<f64>>>,                            // see `energy`
+    pub(crate) joints: Kept<Arc<HashMap<(i64, i64), data::Passage>>>, // those that somebody fixed
     /// The queue, the track on air and the schedule.
     pub deck: tokio::sync::Mutex<Deck>,
     pub(crate) warming: tokio::sync::Mutex<()>, // one preparation at a time
@@ -95,7 +96,8 @@ pub struct Deck {
     pub(crate) paused: Option<OnAir>,
     pub(crate) paused_at: Time,
     pub(crate) silent: bool,
-    pub(crate) mixes: crate::rotation::Mixes,
+    /// By item of the queue: how it leaves.
+    pub(crate) leaving: HashMap<i64, crate::passages::Leaving>,
     /// Playlist and track of what was passed over because the storage did not answer.
     pub(crate) unheard: std::collections::HashSet<(i64, i64)>,
 }
@@ -200,6 +202,7 @@ impl Engine {
             taken: Kept::default(),
             kept_since: Kept::default(),
             ranks: Kept::default(),
+            joints: Kept::default(),
             deck: Default::default(),
             warming: Default::default(),
             ads: Default::default(),
@@ -320,26 +323,7 @@ impl Engine {
             station: self.id,
             name: st.name.clone(),
             genre: st.genre.clone(),
-            sound: sound::Settings {
-                crossfade: match &*b.crossfade_type {
-                    "none" => Crossfade::None,
-                    "smart" => Crossfade::Smart,
-                    _ => Crossfade::Normal,
-                },
-                seconds: b.crossfade_seconds,
-                processing: match &*b.processing {
-                    "soft" => Processing::Soft,
-                    "radio" => Processing::Radio,
-                    "voice" => Processing::Voice,
-                    "stereotool" if !b.stereo_tool_library.is_empty() => {
-                        Processing::StereoTool { library: b.stereo_tool_library.clone(), key: b.stereo_tool_key.clone(), preset: b.stereo_tool_preset.clone() }
-                    }
-                    _ => Processing::None,
-                },
-                silence: b.silence_seconds,
-                emergency: self.emergency().to_string_lossy().into_owned(),
-                courtesy,
-            },
+            sound: sound::Settings { silence: b.silence_seconds, emergency: self.emergency().to_string_lossy().into_owned(), courtesy, ..sound_of(b) },
             mounts: (mounts.iter())
                 .map(|m| wire::Mount {
                     name: m.name.clone(),
@@ -630,7 +614,7 @@ impl Engine {
                 continue;
             }
             let up = began.elapsed();
-            fails = if up > Duration::from_secs(300) { 0 } else { fails + 1 };
+            fails = if up > Duration::from_secs(300) { 1 } else { fails + 1 };
             {
                 let mut a = self.air.lock().unwrap();
                 a.restarts += 1;
@@ -645,7 +629,7 @@ impl Engine {
             if was {
                 self.announce("station_offline");
             }
-            let wait = if fails == 0 { 1 } else { (1 << fails.min(5)).min(30) };
+            let wait = (1 << (fails - 1).min(5)).min(30); // 1, 2, 4… the radio is silent meanwhile
             let _ = tokio::time::timeout(Duration::from_secs(wait), self.changed.notified()).await;
         }
         if let Some(mut c) = child {
@@ -869,6 +853,28 @@ static TYPED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"((?:password|lice
 
 fn players_like(names: &[String]) -> Vec<Regex> {
     (names.iter().map(|n| n.trim()).filter(|n| !n.is_empty())).filter_map(|n| Regex::new(&format!("(?is)^{}$", regex::escape(n).replace(r"\*", ".*"))).ok()).collect()
+}
+
+/// What the sound of a station is like, by its settings.
+pub(crate) fn sound_of(b: &BroadcastConfig) -> sound::Settings {
+    sound::Settings {
+        crossfade: match &*b.crossfade_type {
+            "none" => Crossfade::None,
+            "smart" => Crossfade::Smart,
+            _ => Crossfade::Normal,
+        },
+        seconds: b.crossfade_seconds,
+        processing: match &*b.processing {
+            "soft" => Processing::Soft,
+            "radio" => Processing::Radio,
+            "voice" => Processing::Voice,
+            "stereotool" if !b.stereo_tool_library.is_empty() => {
+                Processing::StereoTool { library: b.stereo_tool_library.clone(), key: b.stereo_tool_key.clone(), preset: b.stereo_tool_preset.clone() }
+            }
+            _ => Processing::None,
+        },
+        ..Default::default()
+    }
 }
 
 #[cfg(test)]

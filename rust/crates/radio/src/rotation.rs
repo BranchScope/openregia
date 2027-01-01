@@ -1,8 +1,8 @@
 //! What the planner has to know about a station.
 
 use crate::engine::{Deck, Engine, PLAN_KEPT};
-use crate::plan::{Ads, Mix, Planner, Track, plan_mix};
-use crate::queue::cues;
+use crate::passages::{Joint, Leaving, plan_for};
+use crate::plan::{Ads, Planner, Track};
 use crate::{App, Result, refuse};
 use data::{Campaign, Clock, Media, Playlist, PlaylistMedia, QueueItem, kind};
 use std::collections::HashMap;
@@ -84,15 +84,13 @@ impl Engine {
         Ok(())
     }
 
-    /// Where a track of a playlist that mixes starts and ends, how long it plays together with the next one, and with the one before.
-    pub(crate) async fn mix_for(&self, d: &mut Deck, q: &QueueItem, m: &Media, (from, to): (f64, f64)) -> Result<Mixed> {
-        let mut x = Mixed { from, to, ..Default::default() };
-        if self.overlap() == 0.0 {
-            return Ok(x); // whoever turned the crossfades off wants none
+    /// How a track of the queue begins and ends, with the one before and the one after that it has.
+    pub(crate) async fn mix_for(&self, d: &mut Deck, q: &QueueItem, m: &Media, (from, to): (f64, f64)) -> Result<Joint> {
+        let mut j = Joint { from, to, ..Default::default() };
+        if d.leaving.len() > 50 {
+            d.leaving.clear();
         }
-        if d.mixes.len() > 50 {
-            d.mixes.clear();
-        }
+        d.leaving.remove(&q.id); // what was planned the last time it was asked may not hold any more
         let rows = self.rows().await;
         let i = rows.iter().position(|r| r.id == q.id);
         // The one before is already on its way.
@@ -101,33 +99,30 @@ impl Engine {
             Some(i) => Some(&rows[i - 1]).filter(|r| r.sent).map(|r| r.id),
             None => None,
         };
-        if let Some(p) = before.and_then(|b| d.mixes.get(&b)).filter(|p| p.next == m.id) {
-            (x.from, x.after) = (p.start, p.long);
+        if let Some(b) = before.and_then(|b| d.leaving.get(&b)) {
+            (j.before, j.voice) = (b.long, b.voice);
+            if let Some(p) = b.mix.filter(|p| p.next == m.id) {
+                (j.from, j.after, j.beats) = (p.start, Some(p.long), p.beat);
+            }
         }
-        let Some(n) = i.and_then(|i| rows.get(i + 1)) else { return Ok(x) };
-        let (Some(next), Some(a), Some(b), false) = (n.media_id, q.playlist_id, n.playlist_id, q.is_jingle || n.is_jingle) else { return Ok(x) };
-        let mixing = self.app.db.count::<Playlist>("WHERE id = ANY($1) AND mix", &[&vec![a, b]]).await?;
-        if mixing == 0 || a != b && mixing < 2 {
-            return Ok(x);
+        let (fades, fixed) = (self.overlap() > 0.0, self.fixed().await);
+        let Some(n) = i.and_then(|i| rows.get(i + 1)) else { return Ok(j) };
+        let Some(next) = n.media_id.filter(|_| fades || !fixed.is_empty()) else { return Ok(j) };
+        let mix = match (q.playlist_id, n.playlist_id) {
+            (Some(a), Some(b)) if fades && !q.is_jingle && !n.is_jingle => {
+                let mixing = self.app.db.count::<Playlist>("WHERE id = ANY($1) AND mix", &[&vec![a, b]]).await?;
+                mixing == 2 || mixing == 1 && a == b
+            }
+            _ => false,
+        };
+        if !mix && fixed.is_empty() {
+            return Ok(j);
         }
-        let Some(next) = self.app.db.get::<Media>(next).await? else { return Ok(x) };
-        if let Some(p) = plan_mix(m, &next, (x.from, to), cues(&next, &self.st().broadcast)) {
-            (x.to, x.long) = (p.out, p.long);
-            d.mixes.insert(q.id, p);
+        let Some(next) = self.app.db.get::<Media>(next).await? else { return Ok(j) };
+        if let Some(p) = plan_for(&self.st().broadcast, &fixed, m, &next, (j.from, to), mix) {
+            (j.to, j.long, j.beat) = (p.out, Some(p.long), p.beat);
+            d.leaving.insert(q.id, Leaving { mix: Some(p), ..Default::default() });
         }
-        Ok(x)
+        Ok(j)
     }
 }
-
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct Mixed {
-    pub from: f64,
-    pub to: f64,
-    /// Together with the next one.
-    pub long: f64,
-    /// Together with the one before.
-    pub after: f64,
-}
-
-/// By item of the queue: what was planned after it.
-pub(crate) type Mixes = HashMap<i64, Mix>;

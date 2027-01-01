@@ -118,7 +118,7 @@ impl Aging {
 
 /// How far back the plays of a group are counted.
 fn span8(t: f64) -> f64 {
-    (8.0 * t).min(DAY).max(HOUR)
+    (8.0 * t).clamp(HOUR, DAY)
 }
 
 /// When each song and each artist were last on air, and the song before this one.

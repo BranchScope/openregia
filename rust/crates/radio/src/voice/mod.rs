@@ -276,12 +276,13 @@ fn clean_speech(folder: &Path) {
 }
 
 /// How long a voice is and how loud, as if it were a track.
-pub(crate) async fn voice_media(file: &Path) -> Media {
+pub(crate) async fn voice_media(file: &Path) -> (Media, f64) {
     let mut m = Media { length: files::probe(file).await.map_or(0.0, |i| i.duration), ..Default::default() };
+    let mut said = m.length;
     if let Ok(a) = files::analyze(file, m.length).await {
-        (m.loudness, m.true_peak) = (Some(a.loudness), Some(a.true_peak));
+        (m.loudness, m.true_peak, said) = (Some(a.loudness), Some(a.true_peak), a.cue_out);
     }
-    m
+    (m, said)
 }
 
 impl Engine {
@@ -296,16 +297,23 @@ impl Engine {
             return self.message_sound(id).await;
         }
         let (mut m, file, over) = if q.host {
-            let file = self.host_break(q).await?;
-            (voice_media(&file).await, file, self.st().host.over)
+            let (file, track) = self.host_break(q).await?;
+            let (mut m, said) = voice_media(&file).await;
+            let host = &self.st().host;
+            if let Some(next) = track.filter(|_| host.vocals)
+                && self.talk_up(&mut m, said, next).await?
+            {
+                return Ok((m, file));
+            }
+            (m, file, host.over)
         } else if let Some(s) = &q.says {
             let file = self.speak(&s.voice, &s.text, s.speed, SPEAK_IN).await?;
-            (voice_media(&file).await, file, self.st().host.over.min(4.0))
+            (voice_media(&file).await.0, file, self.st().host.over.min(4.0))
         } else {
             let id = q.announce_id.ok_or(Error::Missing)?;
             let n = self.app.db.get(id).await?.ok_or(Error::Missing)?;
             let (_, file) = self.prepare_announcement(&n, q.play_at, SPEAK_IN).await?;
-            (voice_media(&file).await, file, 0.0)
+            (voice_media(&file).await.0, file, 0.0)
         };
         if over > 0.0 && m.length > over + 1.5 {
             // Its last words go over the beginning of the track.
