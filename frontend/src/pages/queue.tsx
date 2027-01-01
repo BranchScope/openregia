@@ -74,7 +74,7 @@ export function QueuePage() {
               void run('order', () => api.put(s.base + '/queue/order', next.map((x) => x.id)).finally(again))
             }}
           >
-            <ul className="pt-2">
+            <ul className={on ? undefined : 'pt-2'}>
               {on && (
                 <li className="flex items-center gap-3 border-b border-line/60 bg-brand-soft/40 px-5 py-2.5 max-sm:gap-2 max-sm:px-3">
                   <span className="lamp ml-1 h-3 w-4 shrink-0 rounded-[3px]" data-on data-live={!!on.is_live} />

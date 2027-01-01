@@ -19,7 +19,7 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
   }, [title, st])
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(20rem,2fr)_3fr]">
-      <div className="hidden content-between bg-rail p-10 text-rail-ink lg:grid">
+      <header className="hidden content-between bg-rail p-10 text-rail-ink lg:grid">
         <Wordmark name={st?.name} />
         <Bars />
         <p className="text-sm text-rail-muted">
@@ -28,7 +28,7 @@ function Gate({ title, intro, children }: { title: string; intro?: ReactNode; ch
             {t('free_software')}
           </a>
         </p>
-      </div>
+      </header>
       <main className="grid content-center justify-items-center px-5 py-10">
         <div className="grid w-full max-w-md gap-6">
           <div className="grid gap-2">
