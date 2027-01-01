@@ -329,6 +329,7 @@ func (a *App) seed() error {
 		a.DB.Create(&model.StorageLocation{Type: model.StoreBackup, Name: i18n.Note("local_backups"), Adapter: "local", Path: a.Path("backups")})
 	}
 	a.closeOpen()
+	os.Remove(a.Path("restore.sql")) // before 1.11.7 a restore that was stopped halfway left it here
 	a.emptyTmp()
 	return os.MkdirAll(a.Path("tmp"), 0o755)
 }

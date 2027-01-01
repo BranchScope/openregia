@@ -468,6 +468,9 @@ func Restore(cfg Config, file string, who *Asker) error {
 		return err
 	}
 	defer root.Close()
+	if err := root.MkdirAll("tmp", 0o755); err != nil { // emptied at every start: a restore that is stopped halfway leaves nothing behind
+		return err
+	}
 	tr := tar.NewReader(gz)
 	done, changes := false, ""
 	for {
@@ -483,7 +486,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 		}
 		name := filepath.ToSlash(filepath.Clean(h.Name))
 		if name == "changes.jsonl" { // what came after the copy: see moments.go
-			changes = filepath.Join(cfg.DataDir, "restore.jsonl")
+			changes = filepath.Join(cfg.DataDir, "tmp", "restore.jsonl")
 			_ = os.Remove(changes)
 			defer os.Remove(changes)
 			if err := save(changes, tr); err != nil {
@@ -495,7 +498,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			if v := h.PAXRecords[madeBy]; Newer(v, Version) { // nothing has been touched yet: the database comes first
 				return i18n.Err("this_backup_is_of_a_newer_version", "version", v, "here", Version)
 			}
-			tmp := filepath.Join(cfg.DataDir, "restore.sql")
+			tmp := filepath.Join(cfg.DataDir, "tmp", "restore.sql")
 			_ = os.Remove(tmp)
 			out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // every secret is in there
 			if err != nil {
