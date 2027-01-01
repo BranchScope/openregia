@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"log/slog"
 	"slices"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -129,7 +130,7 @@ func (e *Engine) recent(queue []model.QueueItem) []played {
 func (e *Engine) currentEnd() time.Time {
 	now := time.Now()
 	if c := e.now; c != nil && c.Duration > 0 {
-		if end := c.StartedAt.Add(time.Duration(c.Duration * float64(time.Second))); end.After(now) {
+		if end := c.ends(); end.After(now) {
 			return end
 		}
 	}
@@ -274,7 +275,7 @@ func without(pls []*model.Playlist, id uint) []*model.Playlist {
 
 func (e *Engine) itemFor(m *model.Media, pl *model.Playlist) *model.QueueItem {
 	in, out := cues(m, e.st.Load().Broadcast)
-	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in}
+	q := &model.QueueItem{MediaID: &m.ID, SongID: m.SongID, Title: m.Title, Artist: m.Artist, Album: m.Album, Duration: out - in, Prepared: strings.HasPrefix(m.Path, PreparedDir+"/")}
 	if pl != nil {
 		q.PlaylistID, q.IsJingle = &pl.ID, pl.IsJingle || IsVoice(m.Path) && out-in < 120 // a few words are not a track, a long talk is
 	}

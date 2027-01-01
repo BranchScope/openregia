@@ -140,7 +140,7 @@ export function VoiceDialog({ onClose, link, onSaved }: { onClose: () => void; l
 }
 
 /** The track next to the link: its last or its first seconds, to know what to say and in which tone. */
-function Neighbor({ x, end, label }: { x: { title: string; media_id: number | null }; end?: boolean; label: string }) {
+export function Neighbor({ x, end, label }: { x: { title: string; media_id: number | null }; end?: boolean; label: string }) {
   const s = useStation()
   const audio = useRef<HTMLAudioElement>(null)
   const [on, setOn] = useState(false)

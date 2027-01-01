@@ -83,6 +83,7 @@ func (e *Engine) moment(now time.Time) (m moment) {
 
 // tick runs every second.
 func (e *Engine) tick() {
+	e.turnPiece(time.Now())
 	var (
 		first                  []*model.QueueItem
 		from, to               uint // the relay on air before, and now

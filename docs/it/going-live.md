@@ -90,6 +90,35 @@ Quello che va insieme al suono ritarda con lui: i titoli, la telecamera, il cont
 - I titoli scritti dentro un suono Ogg non vengono letti finché la sicurezza è accesa. Quelli mandati nel modo solito funzionano.
 - Il suono viene codificato una volta in più, a 320 kbps, prima di arrivare alla radio. Con 0 secondi non cambia niente, nemmeno un istante di ritardo.
 
+## Una puntata registrata a pezzi
+
+_Dalla versione 1.15.0._ Prepara una puntata senza farla in diretta, e **registra solo quando parli**. OpenRegia mette i brani in mezzo, li abbassa sotto la tua voce e manda in onda la puntata all’ora che scegli. Basta il telefono, dall’inizio alla fine.
+
+Si trova in **Dirette > Puntate a pezzi**, per chi può usare lo Studio.
+
+1. Premi **Nuova puntata** e dalle un titolo.
+2. Premi **Aggiungi brani**, e mettili in ordine con le frecce.
+3. Tra un brano e l’altro premi **Parla qui**. Prima di registrare puoi sentire come finisce il brano di prima e come inizia quello dopo. Poi premi **Inizia a registrare**, parla e ferma.
+4. **Sentilo con i brani** ti fa sentire la tua voce con la musica attorno, come andrà in onda. Se non ti piace, premi **Rifallo**. Scegli anche quanti secondi inizi sopra la fine del brano di prima, e quanti secondi prima che tu finisca parte quello dopo.
+5. In fondo scegli il giorno e l’ora in **Quando va in onda**, e premi **In onda a quell’ora**. Oppure premi **Metti solo insieme**, per ascoltarla prima tutta.
+
+**Quello che hai registrato non si perde.** Mentre parli, il suono viene scritto sul dispositivo ogni secondo, e arriva al server appena ti fermi. Se la pagina si chiude, la batteria finisce o la linea cade, riapri la puntata sullo stesso dispositivo: quello che mancava parte da solo e torna al suo posto.
+
+I brani vengono presi dalla tua musica così come sono, non da quello che sente il telefono, e la puntata è fatta a 320 kbps. La tua voce e i brani hanno lo stesso volume, e il silenzio prima e dopo le tue parole viene tolto. Due brani senza nessuno che parla in mezzo si incrociano come fanno di solito sulla radio.
+
+**In onda ogni brano conta come un passaggio.** Chi ascolta legge il titolo di quello che sente. Lo storico, le statistiche e il resoconto per i diritti hanno ogni brano alla sua ora, e non un solo file di un’ora. Mentre parli, il titolo è quello della puntata. Nel palinsesto è una data a sé, con una playlist che ha il nome della puntata.
+
+**Cosa sapere**
+
+- Un’ora di puntata è stata messa insieme in 36 secondi sul nostro computer, e in 66 con un processore solo. Un server piccolo o occupato ci mette di più. Le puntate vengono messe insieme una alla volta, dopo tutto il resto: scegli un’ora non troppo vicina. Se per quell’ora la puntata non è pronta, non va in onda, e la pagina te lo dice.
+- Parte entro mezzo minuto dalla sua ora, e interrompe il brano che sta suonando. Se in mezzo inizia una diretta, la puntata aspetta e poi riprende da lì.
+- **Salta il brano** fa finire tutta la puntata, perché in onda è un file solo.
+- Una modifica fatta dopo aver messo insieme la puntata non c’è finché non la metti insieme di nuovo. La pagina te lo dice.
+- Chi non può cambiare il palinsesto può registrare e mettere insieme, e l’ora la sceglie qualcun altro. I DJ che hanno solo un nome e una password non possono usare questa pagina: serve un account.
+- Una puntata dura al massimo 6 ore, con al massimo 200 pezzi. Ogni registrazione dura al massimo 20 minuti.
+- Il file resta nella tua musica, nella cartella `Recorded shows`. Se cancelli la puntata si cancellano le voci che hai registrato, non quel file.
+- Quando fai una copia della radio, queste puntate non vengono copiate, come le registrazioni.
+
 ## Due conduttori con la stessa regia
 
 Due persone in due città possono condurre la stessa puntata, con gli stessi piatti, jingle, volumi e ospiti.

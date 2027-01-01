@@ -307,6 +307,7 @@ def openregia_feedback(m) =
   ignore(openregia_post("feedback", json.stringify(compact=true, m)))
 end
 radio.on_metadata(synchronous=false, openregia_feedback)
+radio_tracks = radio
 
 # Jingles do not change the title shown to listeners.
 openregia_last_meta = ref([])
@@ -401,7 +402,15 @@ def openregia_live_meta(t) =
   live.insert_metadata([("title", t)])
   "OK"
 end
-server.register(namespace="openregia", "live_meta", openregia_live_meta)`)
+server.register(namespace="openregia", "live_meta", openregia_live_meta)
+
+# A show recorded in pieces is one file: the title changes inside it.
+def openregia_piece(m) =
+  let json.parse (m : [(string * string)] as json.object) = m
+  radio_tracks.insert_metadata(m)
+  "OK"
+end
+server.register(namespace="openregia", "piece", openregia_piece)`)
 	section(b, "fine", c.CustomBottom)
 	return b.String()
 }

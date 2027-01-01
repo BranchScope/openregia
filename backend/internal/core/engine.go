@@ -174,6 +174,7 @@ type OnAir struct {
 	Live         bool      `json:"is_live"`
 
 	Dedication *Dedication `json:"dedication"`
+	Show       *Pieces     `json:"show,omitempty"` // recorded in pieces: see prepared.go
 }
 
 func newEngine(a *App, id uint) *Engine {

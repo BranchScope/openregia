@@ -103,6 +103,9 @@ func (e *Engine) airs(q model.QueueItem, at time.Time) {
 		e.app.DB.Model(&model.SongRequest{}).Where("id = ?", *q.RequestID).Update("played_at", time.Now())
 		o.Dedication = e.dedicationOf(*q.RequestID)
 	}
+	if q.Prepared {
+		e.openShow(o)
+	}
 	e.startSong(o)
 }
 
@@ -130,6 +133,9 @@ func (e *Engine) goOn(qid uint) {
 	}
 	e.endSong(time.Now())
 	o.StartedAt = o.StartedAt.Add(time.Since(e.pausedAt))
+	if o.Show != nil {
+		o.Show.Begun, o.Show.told = o.Show.Begun.Add(time.Since(e.pausedAt)), 0
+	}
 	// As if it had started later: otherwise the time of the show would count for the track too, and be listened to twice.
 	e.app.DB.Model(&model.SongHistory{}).Where("id = ?", o.HistoryID).Updates(map[string]any{"started_at": o.StartedAt, "ended_at": nil, "listen_seconds": nil})
 	e.held, e.paused, e.now = 0, nil, o
@@ -177,7 +183,7 @@ func (e *Engine) startSong(o *OnAir) {
 		from = ""
 	}
 	h := &model.SongHistory{StationID: e.id, StartedAt: o.StartedAt, SongID: o.SongID, MediaID: o.MediaID, PlaylistID: o.PlaylistID, StreamerID: o.StreamerID, RequestID: o.RequestID, CampaignID: o.CampaignID, AnnounceID: o.AnnounceID, Host: o.Host,
-		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, Relayed: from, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle}
+		Title: o.Title, Artist: o.Artist, Album: o.Album, Duration: o.Duration, Relayed: from, ListenersStart: c.Total, Unique: c.Unique, Visible: !o.Jingle && (o.Show == nil || o.MediaID != nil)}
 	e.app.DB.Create(h)
 	o.HistoryID = h.ID
 	e.now = o

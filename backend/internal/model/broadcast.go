@@ -31,6 +31,7 @@ type QueueItem struct {
 	Log        []string   `gorm:"serializer:json;type:jsonb" json:"log"`
 	Block      string     `json:"block"` // tracks of the same lineup block: they always stay together
 	SentAt     *time.Time `json:"-"`
+	Prepared   bool       `json:"-"` // a show recorded in pieces
 }
 
 type SongHistory struct {

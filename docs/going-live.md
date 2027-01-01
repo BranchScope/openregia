@@ -90,6 +90,35 @@ What goes with the sound goes late with it: the titles, the camera, the count of
 - Titles written inside an Ogg sound are not read while the safety is on. The ones sent in the usual way work.
 - The sound is encoded once more, at 320 kbps, before it reaches the station. With 0 seconds nothing changes, not even one instant of delay.
 
+## A show recorded in pieces
+
+_From version 1.15.0._ Prepare a show without doing it live, and **record only when you talk**. OpenRegia puts the tracks in between, lowers them under your voice, and sends the show on air at the time you choose. A phone is enough, from beginning to end.
+
+It is in **Live shows > Shows in pieces**, for whoever can use the Studio.
+
+1. Press **New show** and give it a title.
+2. Press **Add tracks**, and put them in order with the arrows.
+3. Between one track and the other press **Talk here**. Before recording you can hear how the last track ends and how the next one starts. Then press **Start recording**, talk, and stop.
+4. **Hear it with the tracks** plays your voice with the music around it, as it will go on air. If you don't like it, press **Do it again**. You also choose how many seconds you begin over the end of the track before, and how many before you finish the next one starts.
+5. At the bottom, choose the day and the time under **When it goes on air**, and press **On air at that time**. Or press **Only put it together**, to listen to it all first.
+
+**What you recorded is not lost.** While you talk, the sound is written on the device every second, and it reaches the server as soon as you stop. If the page closes, the battery runs out or the line drops, open the show again on the same device: what was missing leaves by itself and goes back in its place.
+
+The tracks are taken from your music as they are, not from what the phone hears, and the show is made at 320 kbps. Your voice and the tracks get the same loudness, and the silence before and after your words is taken away. Two tracks with nobody talking between them cross as they do on the station.
+
+**On air, each track counts as a play.** Listeners read the title of what they hear. The history, the statistics and the report for the rights have every track at its time, and not one file of an hour. While you talk, the title is the one of the show. In the schedule it is a date of its own, with a playlist that has the name of the show.
+
+**What to know**
+
+- An hour of show was put together in 36 seconds on our computer, and in 66 with one processor only. A small or busy server takes longer. Shows are put together one at a time, behind everything else, so choose a time that is not too near. If the show is not ready by then, it does not go on air, and the page says so.
+- It starts within half a minute of its time, and interrupts the track that is playing. If a live show begins in the middle, the show waits and then goes on from there.
+- **Skip track** ends the whole show, because on air it is one file.
+- A change made after the show was put together is not in it until you put it together again. The page says so.
+- Who can't change the schedule can record and put together, and somebody else chooses the time. DJs who have only a name and a password can't use this page: they need an account.
+- A show lasts up to 6 hours, with up to 200 pieces. Each recording lasts up to 20 minutes.
+- The file stays in your music, in the folder `Recorded shows`. Deleting the show deletes the voices you recorded, not that file.
+- When you make a copy of the station, these shows are not copied, as it is for recordings.
+
 ## Two hosts with the same desk
 
 Two people in two cities can host the same show, with the same decks, jingles, volumes and guests.

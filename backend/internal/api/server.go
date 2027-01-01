@@ -292,6 +292,7 @@ func New(app *core.App) *Server {
 	s.roomRoutes()
 	s.padRoutes()
 	s.practiceRoutes()
+	s.preparedRoutes()
 	s.boardRoutes()
 	s.sponsorRoutes()
 	s.shiftRoutes()

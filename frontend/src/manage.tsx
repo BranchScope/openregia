@@ -77,6 +77,9 @@ const RehearsalPage = page(() => import('./pages/rehearsal'), 'RehearsalPage')
 const RotationPage = page(() => import('./pages/rotation'), 'RotationPage')
 const EnergyPage = page(() => import('./pages/energy'), 'EnergyPage')
 const TransitionsPage = page(() => import('./pages/transitions'), 'TransitionsPage')
+const prepared = () => import('./pages/prepared')
+const PreparedPage = page(prepared, 'PreparedPage')
+const PreparedShowPage = page(prepared, 'PreparedShowPage')
 const RundownsPage = page(() => import('./pages/rundowns'), 'RundownsPage')
 const RundownPage = page(() => import('./pages/rundowns'), 'RundownPage')
 const ShowsPage = page(() => import('./pages/shows'), 'ShowsPage')
@@ -252,6 +255,8 @@ export function Manage() {
           <Route path="schedule/transitions" element={<TransitionsPage />} />
           <Route path="rundowns" element={<RundownsPage />} />
           <Route path="rundowns/:id" element={<RundownPage />} />
+          <Route path="prepared" element={<PreparedPage />} />
+          <Route path="prepared/:id" element={<PreparedShowPage />} />
           <Route path="studio" element={<StudioPage />} />
           <Route path="board" element={<BoardPage />} />
           <Route path="practice" element={<PracticePage />} />
