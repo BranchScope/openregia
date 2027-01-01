@@ -335,19 +335,30 @@ func (s *Server) talk(c *Ctx, most int, hello func(roomMsg, *seat) error, each f
 		ws.Close(websocket.StatusPolicyViolation, "")
 		return
 	}
-	go func() {
+	go func() { // on its own: the answer to a ping takes a while, and the sound cannot wait for it
 		beat := time.NewTicker(25 * time.Second) // proxies close the connections where nothing passes
 		defer beat.Stop()
+		for {
+			select {
+			case <-beat.C:
+			case <-ctx.Done():
+				return
+			}
+			w, done := context.WithTimeout(ctx, 20*time.Second)
+			err := ws.Ping(w)
+			done()
+			if err != nil { // gone without saying so
+				cancel()
+				return
+			}
+		}
+	}()
+	go func() {
 		defer ws.CloseNow()
 		for {
 			select {
 			case b := <-p.out:
 				if write(b) != nil {
-					cancel()
-					return
-				}
-			case <-beat.C:
-				if ws.Ping(ctx) != nil {
 					cancel()
 					return
 				}
