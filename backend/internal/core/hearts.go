@@ -50,7 +50,7 @@ func (a *App) Heart(station uint, key, song string, on bool) (string, error) {
 	if song == "" || a.DB.Where("station_id = ? AND song_id = ? AND visible", station, song).Order("id DESC").Limit(1).Find(&h).RowsAffected == 0 {
 		return "", i18n.Err("this_track_was_not_on_air_here")
 	}
-	return key, a.DB.Transaction(func(tx *gorm.DB) error {
+	err := a.DB.Transaction(func(tx *gorm.DB) error {
 		now := time.Now()
 		if l == nil {
 			key = Token(24)
@@ -65,6 +65,7 @@ func (a *App) Heart(station uint, key, song string, on bool) (string, error) {
 		}
 		return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&model.Heart{ListID: l.ID, SongID: song, StationID: station, Title: h.Title, Artist: h.Artist, CreatedAt: now}).Error
 	})
+	return key, err
 }
 
 // KeptTrack is a track of a list, as its owner sees it.
