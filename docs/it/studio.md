@@ -93,7 +93,7 @@ Chiunque può entrare nella stazione legge la bacheca, ci scrive e spunta quello
 
 - su Telegram, se l'ha collegato nel proprio account (vedi [Telecomando su Telegram](remote-control.md)), altrimenti per email, se il server può mandarle
 - i DJ senza account solo su Telegram, se l'hanno collegato con **Ricordamelo su Telegram**. Trovano la bacheca nella loro pagina, `tuo-dominio/stazione/dj`, in **I miei turni**: quello che è stato lasciato per il loro turno, e **Lascia detto**
-- quello che è per il prossimo turno e per nessuno in particolare arriva al DJ del turno successivo, se i DJ hanno degli orari. Senza orari non parte nessun messaggio, e la cosa aspetta in bacheca
+- quello che è per il prossimo turno e per nessuno in particolare arriva al DJ del turno successivo, se i DJ hanno degli orari. Chi scrive non riceve mai il proprio messaggio. Senza orari non parte nessun messaggio, e la cosa aspetta in bacheca
 
 Mentre scegli una persona, la finestra dice come le arriva il messaggio. Se niente può raggiungerla, dice anche quello.
 

@@ -156,15 +156,16 @@ func (s *Server) writeBoard(c *Ctx) error {
 	if err := c.takeBoard(x); err != nil {
 		return err
 	}
-	if err := s.addBoard(c, x, "board:"+itoa(c.User.ID)); err != nil {
+	if err := s.addBoard(c, x, 0); err != nil {
 		return err
 	}
 	return c.JSON(x)
 }
 
-// addBoard keeps something new and tells who has to act. Each message leaves the station, so there are not too many.
-func (s *Server) addBoard(c *Ctx, x *model.BoardItem, who string) error {
-	if !s.limit.Allow(who, 60, 10*time.Minute) {
+// addBoard keeps something new and tells who has to act. Each message leaves the station, so there are not too many. It is written
+// by somebody with an account, or by that DJ.
+func (s *Server) addBoard(c *Ctx, x *model.BoardItem, byDJ uint) error {
+	if !s.limit.Allow("board:"+itoa(x.ByID)+":"+itoa(byDJ), 60, 10*time.Minute) {
 		return errSlow
 	}
 	var n int64
@@ -178,7 +179,7 @@ func (s *Server) addBoard(c *Ctx, x *model.BoardItem, who string) error {
 		return err
 	}
 	c.Audit("create", "board_item", x.ID, clip(x.Text, 60), nil)
-	c.App.TellBoard(x)
+	c.App.TellBoard(x, byDJ)
 	c.boardChanged(x)
 	return nil
 }
@@ -204,7 +205,7 @@ func (s *Server) changeBoard(c *Ctx) error {
 	if x.Day < old.Day {
 		x.Reminded = ""
 	}
-	if !s.limit.Allow("board:"+itoa(c.User.ID), 60, 10*time.Minute) {
+	if !s.limit.Allow("board:"+itoa(c.User.ID)+":0", 60, 10*time.Minute) {
 		return errSlow
 	}
 	if err := c.DB.Model(x).Select("Kind", "Text", "Day", "UserID", "StreamerID", "MediaID", "EpisodeID", "Reminded").Updates(x).Error; err != nil {
@@ -212,7 +213,7 @@ func (s *Server) changeBoard(c *Ctx) error {
 	}
 	c.Audit("update", "board_item", x.ID, clip(x.Text, 60), diff(before, toMap(x)))
 	if (x.UserID != nil || x.StreamerID != nil) && !(same(x.UserID, old.UserID) && same(x.StreamerID, old.StreamerID)) { // it is somebody else's now
-		c.App.TellBoard(x)
+		c.App.TellBoard(x, 0)
 	}
 	c.boardChanged(x)
 	return c.JSON(x)

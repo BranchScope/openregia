@@ -80,8 +80,9 @@ func (a *App) BoardPeople(station uint) []BoardPerson {
 	return out
 }
 
-// TellBoard writes to who has to act. For the next shift it is who goes on air next, when somebody has shifts.
-func (a *App) TellBoard(x *model.BoardItem) {
+// TellBoard writes to who has to act. For the next shift it is who goes on air next, when somebody has shifts, and never who wrote
+// it: byDJ says which DJ without an account did.
+func (a *App) TellBoard(x *model.BoardItem, byDJ uint) {
 	station := a.Engine(x.StationID).Station().Name
 	head := func(lang string) string {
 		id := i18n.Key("name_gives_you_something_to_do")
@@ -93,7 +94,9 @@ func (a *App) TellBoard(x *model.BoardItem) {
 	user, dj := x.UserID, x.StreamerID
 	if x.Kind == "shift" && user == nil && dj == nil {
 		now := time.Now()
-		t := nextTurn(a.Turns(x.StationID, 0, now, now.AddDate(0, 0, 14)), now)
+		var own []uint
+		a.DB.Model(&model.Streamer{}).Where("station_id = ? AND (id = ? OR username = ?)", x.StationID, byDJ, "studio-"+utoa(x.ByID)).Pluck("id", &own)
+		t := nextTurn(a.Turns(x.StationID, 0, now, now.AddDate(0, 0, 14)), now, own)
 		if t == nil {
 			return
 		}
@@ -116,9 +119,9 @@ func (a *App) TellBoard(x *model.BoardItem) {
 	}
 }
 
-// nextTurn is the one that begins after now: who is at work is handing over.
-func nextTurn(l []Turn, now time.Time) *Turn {
-	if i := slices.IndexFunc(l, func(t Turn) bool { return t.Start.After(now) }); i >= 0 {
+// nextTurn is the one that begins after now: who is at work is handing over. Those of who writes do not count.
+func nextTurn(l []Turn, now time.Time, own []uint) *Turn {
+	if i := slices.IndexFunc(l, func(t Turn) bool { return t.Start.After(now) && !slices.Contains(own, t.DJ) }); i >= 0 {
 		return &l[i]
 	}
 	return nil

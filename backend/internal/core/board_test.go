@@ -33,10 +33,13 @@ func TestBoardDue(t *testing.T) {
 func TestNextTurn(t *testing.T) {
 	now := time.Date(2027, 1, 5, 18, 30, 0, 0, time.UTC)
 	l := []Turn{{Start: now.Add(-30 * time.Minute), DJ: 1}, {Start: now.Add(30 * time.Minute), DJ: 2}, {Start: now.Add(time.Hour), DJ: 3}}
-	if x := nextTurn(l, now); x == nil || x.DJ != 2 {
+	if x := nextTurn(l, now, nil); x == nil || x.DJ != 2 {
 		t.Error("who is on air hands over to the one after", x)
 	}
-	if nextTurn(l[:1], now) != nil {
+	if x := nextTurn(l, now, []uint{2}); x == nil || x.DJ != 3 {
+		t.Error("nobody hands over to themselves", x)
+	}
+	if nextTurn(l[:1], now, nil) != nil || nextTurn(l[:2], now, []uint{2}) != nil {
 		t.Error("nobody comes next")
 	}
 }

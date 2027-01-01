@@ -55,7 +55,7 @@ func (s *Server) shiftRoutes() {
 		if err := c.checkBoard(x); err != nil {
 			return err
 		}
-		return s.addBoard(c, x, "board:dj"+itoa(d.ID))
+		return s.addBoard(c, x, d.ID)
 	})
 	does("remind", "when_to_be_reminded_of_a_shift", func(c *Ctx, d *model.Streamer, in shiftAsk) error {
 		if in.Minutes < 0 { // no more messages

@@ -93,7 +93,7 @@ Everybody who can enter the station reads the board, writes on it and ticks what
 
 - on Telegram, if they connected it in their account (see [Remote control on Telegram](remote-control.md)), or else by email, if the server can send them
 - DJs without an account only on Telegram, if they connected it with **Remind me on Telegram**. They find the board in their page, `your-domain/station/dj`, under **My shifts**: what is left for their shift, and **Leave word**
-- what is for the next shift and for nobody in particular goes to the DJ of the next turn, if the DJs have hours. Without hours nobody gets a message, and it waits on the board
+- what is for the next shift and for nobody in particular goes to the DJ of the next turn, if the DJs have hours. Whoever writes never gets their own message. Without hours nobody gets a message, and it waits on the board
 
 While you choose a person, the window says how the message reaches them. If nothing can reach them, it says that too.
 
