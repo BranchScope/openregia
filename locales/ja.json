@@ -1047,7 +1047,6 @@
     "new_episode": "新しいエピソード",
     "more_podcast_actions": "ポッドキャストのその他の操作",
     "delete_title": "{title} を削除しますか?",
-    "all_episodes_and_their_files": "すべてのエピソードとファイルが削除され、購読者には何も届かなくなります。元に戻せません。",
     "delete_the_podcast": "ポッドキャストを削除",
     "podcast_deleted": "ポッドキャストを削除しました",
     "theres_no_description_it_helps_people": "説明がありません。初めての人に、何の番組かを伝えられます。",
@@ -1065,7 +1064,6 @@
     "audio_is_missing": "音声がありません",
     "scheduled": "予約済み",
     "the_track_stays_in_your_music": "曲は音楽に残ります。",
-    "the_audio_file_is_deleted_too": "音声ファイルも削除されます。元に戻せません。",
     "episode_deleted": "エピソードを削除しました",
     "choose_the_tracks_to_publish": "公開する曲を選択",
     "publish": "公開",
@@ -4573,7 +4571,6 @@
   "themes": {
     "the_page_now_wears_name": "公開ページのテーマを「{name}」にしました",
     "theme_of_the_page": "テーマ",
-    "choose_how_the_page_looks": "公開ページの見た目です。テーマは選ぶとすぐに反映され、いつでも変更できます。",
     "create_your_own_theme": "自分のテーマを作る",
     "starts_from_name": "プレーヤー: {name}",
     "copy_of_name": "{name}のコピー",
@@ -5253,6 +5250,15 @@
     "share_the_link": "リンクを共有",
     "save_and_send": "保存して送信",
     "say_first_who_receives_it": "まず送り先を指定してください。メールアドレスか Telegram です。",
-    "who_has_the_link_sees_the_ads_of_name": "リンクを持つ人は、アカウントなしで{name}の終了した月を見られます。表示されるのはそのCMだけです。"
+    "who_has_the_link_sees_the_ads_of_name": "リンクを持つ人は、アカウントなしで{name}の終了した月を見られます。表示されるのはそのCMだけです。",
+    "choose_a_theme_or_customize_it": "公開ページの見た目です。テーマは選ぶとすぐに反映されます。「カスタマイズ」では、ページの各部分を移動したり、テキスト、画像、ボタンを追加したり、色や文字を変えたりできます。",
+    "the_server_is_fine": "サーバーは正常です。プロセッサー、メモリ、ディスク、音声に問題はありません。",
+    "how_name_signs_in": "{name}さんのログイン方法",
+    "send_this_now_the_password_is_not_shown_again": "今すぐ送ってください。パスワードは二度と表示されません。本人がプロフィールで変更できます。",
+    "the_episodes_go_too_until_the_bin_is_emptied": "エピソードもすべて削除され、購読者には配信されなくなります。ごみ箱を空にするまでは、ステーションの操作の記録から元に戻せます。",
+    "the_sound_goes_too_until_the_bin_is_emptied": "音声ファイルも削除されます。ごみ箱を空にするまでは、ステーションの操作の記録から元に戻せます。",
+    "for_the_podcast_apps": "Apple Podcasts、Spotify などのアプリ向け: 作者、メール、カテゴリ、言語",
+    "the_apps_also_want_what": "Apple Podcasts と Spotify では次も必要です: {what}。",
+    "add_them": "足りない項目を追加"
   }
 }

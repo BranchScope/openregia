@@ -1081,7 +1081,6 @@
     "new_episode": "Yeni bölüm",
     "more_podcast_actions": "Diğer podcast işlemleri",
     "delete_title": "{title} silinsin mi?",
-    "all_episodes_and_their_files": "Tüm bölümler ve dosyaları silinir, aboneler artık bir şey almaz. Bu geri alınamaz.",
     "delete_the_podcast": "Podcast'i sil",
     "podcast_deleted": "Podcast silindi",
     "theres_no_description_it_helps_people": "Açıklama yok: seni tanımayanların neden söz ettiğini anlamasına yardımcı olur.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Ses eksik",
     "scheduled": "Zamanlandı",
     "the_track_stays_in_your_music": "Parça müziklerinde kalır.",
-    "the_audio_file_is_deleted_too": "Ses dosyası da silinir. Bu geri alınamaz.",
     "episode_deleted": "Bölüm silindi",
     "choose_the_tracks_to_publish": "Yayımlanacak parçaları seç",
     "publish": "Yayımla",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "Herkese açık sayfa artık “{name}” temasını kullanıyor",
     "theme_of_the_page": "Tema",
-    "choose_how_the_page_looks": "Herkese açık sayfanın görünümü. Tema, seçtiğin anda uygulanır ve istediğin zaman değiştirebilirsin.",
     "create_your_own_theme": "Kendi temanı oluştur",
     "starts_from_name": "Oynatıcı: {name}",
     "copy_of_name": "{name} kopyası",
@@ -5333,6 +5330,15 @@
     "share_the_link": "Bağlantıyı paylaş",
     "save_and_send": "Kaydet ve gönder",
     "say_first_who_receives_it": "Önce kime gideceğini yaz: bir e-posta adresi ya da Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Bağlantıya sahip olan herkes, hesap açmadan {name} için biten ayları görür: yalnızca kendi reklamlarını, başka hiçbir şeyi değil."
+    "who_has_the_link_sees_the_ads_of_name": "Bağlantıya sahip olan herkes, hesap açmadan {name} için biten ayları görür: yalnızca kendi reklamlarını, başka hiçbir şeyi değil.",
+    "choose_a_theme_or_customize_it": "Herkese açık sayfanın görünümü: bir tema seçtiğin anda uygulanır. Özelleştir ile sayfanın bölümlerini taşır, metin, resim ve düğme ekler, renkleri ve yazı tiplerini değiştirirsin.",
+    "the_server_is_fine": "Sunucu iyi durumda: işlemci, bellek, disk ve seste sorun yok.",
+    "how_name_signs_in": "{name} nasıl giriş yapar",
+    "send_this_now_the_password_is_not_shown_again": "Bunu şimdi gönder: parola bir daha gösterilmez. Profilinden değiştirebilir.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Tüm bölümleri de silinir ve aboneler artık almaz. Çöp kutusu boşaltılana kadar istasyonun günlüğünden geri getirebilirsin.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Ses dosyası da silinir. Çöp kutusu boşaltılana kadar istasyonun günlüğünden geri getirebilirsin.",
+    "for_the_podcast_apps": "Apple Podcasts, Spotify ve diğer uygulamalar için: yazar, e-posta, kategori, dil",
+    "the_apps_also_want_what": "Apple Podcasts ve Spotify şunları da isteyecek: {what}.",
+    "add_them": "Eksikleri ekle"
   }
 }

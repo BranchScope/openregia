@@ -1081,7 +1081,6 @@
     "new_episode": "Novo episódio",
     "more_podcast_actions": "Mais ações do podcast",
     "delete_title": "Apagar {title}?",
-    "all_episodes_and_their_files": "Todos os episódios e os arquivos deles são apagados, e os assinantes não recebem mais nada. Não dá para desfazer.",
     "delete_the_podcast": "Apagar o podcast",
     "podcast_deleted": "Podcast apagado",
     "theres_no_description_it_helps_people": "Não há descrição: ela ajuda quem não conhece você a entender do que se trata.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Falta o áudio",
     "scheduled": "Agendado",
     "the_track_stays_in_your_music": "A faixa fica na sua música.",
-    "the_audio_file_is_deleted_too": "O arquivo de áudio também é apagado. Não dá para desfazer.",
     "episode_deleted": "Episódio apagado",
     "choose_the_tracks_to_publish": "Escolher as faixas para publicar",
     "publish": "Publicar",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "A página pública agora usa “{name}”",
     "theme_of_the_page": "Tema",
-    "choose_how_the_page_looks": "A aparência da página pública. Um tema vale assim que você o escolhe, e você pode trocar quando quiser.",
     "create_your_own_theme": "Crie seu próprio tema",
     "starts_from_name": "Player: {name}",
     "copy_of_name": "Cópia de {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "Compartilhar o link",
     "save_and_send": "Salvar e enviar",
     "say_first_who_receives_it": "Primeiro diga para quem vai: um endereço de e-mail ou o Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Quem tiver o link vê, sem conta, os meses encerrados de {name}: só os próprios anúncios."
+    "who_has_the_link_sees_the_ads_of_name": "Quem tiver o link vê, sem conta, os meses encerrados de {name}: só os próprios anúncios.",
+    "choose_a_theme_or_customize_it": "A aparência da página pública: um tema é aplicado assim que você o escolhe. Com Personalizar você move as partes da página, adiciona textos, imagens e botões e muda cores e fontes.",
+    "the_server_is_fine": "O servidor está bem: nenhum problema com processador, memória, disco ou som.",
+    "how_name_signs_in": "Como {name} entra",
+    "send_this_now_the_password_is_not_shown_again": "Envie agora: a senha não aparece de novo. A pessoa pode mudá-la no perfil.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Todos os episódios também somem, e os assinantes deixam de recebê-los. Você pode recuperá-lo pelo registro de atividades da estação até a lixeira ser esvaziada.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "O arquivo de áudio também some. Você pode recuperá-lo pelo registro de atividades da estação até a lixeira ser esvaziada.",
+    "for_the_podcast_apps": "Para Apple Podcasts, Spotify e outros aplicativos: autor, e-mail, categoria, idioma",
+    "the_apps_also_want_what": "Apple Podcasts e Spotify também vão pedir: {what}.",
+    "add_them": "Adicionar o que falta"
   }
 }

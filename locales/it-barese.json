@@ -1081,7 +1081,6 @@
     "new_episode": "Puntata nove",
     "more_podcast_actions": "Alde aziune du podcast",
     "delete_title": "Ue scangellà {title}?",
-    "all_episodes_and_their_files": "Se scangellene totte le puntate e le file lore, e a l'abbonate non arrive cchiù nudde. Non ze pote turnà arrete.",
     "delete_the_podcast": "Scangille u podcast",
     "podcast_deleted": "Podcast scangellate",
     "theres_no_description_it_helps_people": "Manghe la descrizione: aiute ci non te canosce a capì de ce parle.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Manghe l'audio",
     "scheduled": "N'palinsèste",
     "the_track_stays_in_your_music": "U pezze remane jind'a la museca tò.",
-    "the_audio_file_is_deleted_too": "Se scangelle pure u file audio. Non ze pote turnà arrete.",
     "episode_deleted": "Puntate scangellate",
     "choose_the_tracks_to_publish": "Scigghie le pezze da pubblecà",
     "publish": "Pubbleche",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "La pàgene pubbleche mò ause “{name}”",
     "theme_of_the_page": "Teme",
-    "choose_how_the_page_looks": "Come se vete la pàgene pubbleche. Nu teme vale appene u scigghie, e u pute cangià quanne uè.",
     "create_your_own_theme": "Fatte u teme tu",
     "starts_from_name": "Letture: {name}",
     "copy_of_name": "Copie de {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "",
     "save_and_send": "",
     "say_first_who_receives_it": "",
-    "who_has_the_link_sees_the_ads_of_name": ""
+    "who_has_the_link_sees_the_ads_of_name": "",
+    "choose_a_theme_or_customize_it": "",
+    "the_server_is_fine": "",
+    "how_name_signs_in": "",
+    "send_this_now_the_password_is_not_shown_again": "",
+    "the_episodes_go_too_until_the_bin_is_emptied": "",
+    "the_sound_goes_too_until_the_bin_is_emptied": "",
+    "for_the_podcast_apps": "",
+    "the_apps_also_want_what": "",
+    "add_them": ""
   }
 }

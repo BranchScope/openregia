@@ -2,6 +2,23 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.13
+
+**The public page, users, podcasts and settings**
+
+- 📱 On a phone the public page takes you straight to requests and messages, and today's songs begin from the last one
+- ♿ Screen readers find the player, its title and its heading in every theme, and in the players for other sites
+- 💾 **Settings** and **Backups** ask before a click in the menu throws away what you changed
+- 👥 A new user can be given a new role without starting again, and there is a message ready that tells them how to sign in
+- 🎙️ A new podcast only asks for what is needed to begin, and lists what Apple and Spotify will want
+- 📜 The log is split by day, and calls a recording by who was live and the time
+- 🎥 The editor of the live video opens on the shape you are broadcasting
+- 📖 The prompter can be read in the light theme too, and moves from the keyboard
+- 🔔 The places to notify begin with the ones people know. The webhook for programs is last
+- 📣 When nobody is listening, the address to share is one click away
+
+There is nothing to turn on.
+
 ## 1.11.12
 
 **DJs, recordings and the Studio**

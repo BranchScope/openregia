@@ -1081,7 +1081,6 @@
     "new_episode": "Puntata nova",
     "more_podcast_actions": "Ate azziune p''o podcast",
     "delete_title": "Vuó scancellà {title}?",
-    "all_episodes_and_their_files": "Se scancellano tutte 'e puntate e 'e file lloro, e chi è abbunato nun riceve cchiù niente. Nun se pò turnà arreto.",
     "delete_the_podcast": "Scancella 'o podcast",
     "podcast_deleted": "Podcast scancellato",
     "theres_no_description_it_helps_people": "Manca 'a descrizzione: aiuta chi nun te canosce a capì 'e che parle.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Manca l'audio",
     "scheduled": "Prugrammata",
     "the_track_stays_in_your_music": "'O piezzo rummane dint'â museca toja.",
-    "the_audio_file_is_deleted_too": "Se scancella pure 'o file audio. Nun se pò turnà arreto.",
     "episode_deleted": "Puntata scancellata",
     "choose_the_tracks_to_publish": "Scìglie 'e piezze 'a pubbrecà",
     "publish": "Pubbreca",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "'A paggena pubbreca mo ausa “{name}”",
     "theme_of_the_page": "Tema",
-    "choose_how_the_page_looks": "Comme se vede 'a paggena pubbreca. Nu tema vale appena 'o scigle, e 'o può cagnà quanno vuò.",
     "create_your_own_theme": "Fatte 'o tema tuojo",
     "starts_from_name": "Lettore: {name}",
     "copy_of_name": "Copia 'e {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "",
     "save_and_send": "",
     "say_first_who_receives_it": "",
-    "who_has_the_link_sees_the_ads_of_name": ""
+    "who_has_the_link_sees_the_ads_of_name": "",
+    "choose_a_theme_or_customize_it": "",
+    "the_server_is_fine": "",
+    "how_name_signs_in": "",
+    "send_this_now_the_password_is_not_shown_again": "",
+    "the_episodes_go_too_until_the_bin_is_emptied": "",
+    "the_sound_goes_too_until_the_bin_is_emptied": "",
+    "for_the_podcast_apps": "",
+    "the_apps_also_want_what": "",
+    "add_them": ""
   }
 }

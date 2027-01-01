@@ -1081,7 +1081,6 @@
     "new_episode": "Neue Folge",
     "more_podcast_actions": "Weitere Aktionen für den Podcast",
     "delete_title": "{title} löschen?",
-    "all_episodes_and_their_files": "Alle Folgen und ihre Dateien werden gelöscht, und Abonnenten bekommen nichts mehr. Das lässt sich nicht rückgängig machen.",
     "delete_the_podcast": "Podcast löschen",
     "podcast_deleted": "Podcast gelöscht",
     "theres_no_description_it_helps_people": "Es gibt keine Beschreibung: Sie hilft Leuten, die dich nicht kennen, zu verstehen, worum es geht.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Der Ton fehlt",
     "scheduled": "Eingeplant",
     "the_track_stays_in_your_music": "Der Titel bleibt in deiner Musik.",
-    "the_audio_file_is_deleted_too": "Die Audiodatei wird auch gelöscht. Das lässt sich nicht rückgängig machen.",
     "episode_deleted": "Folge gelöscht",
     "choose_the_tracks_to_publish": "Titel zum Veröffentlichen auswählen",
     "publish": "Veröffentlichen",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "Die öffentliche Seite nutzt jetzt „{name}“",
     "theme_of_the_page": "Design",
-    "choose_how_the_page_looks": "So sieht die öffentliche Seite aus. Ein Design gilt, sobald du es auswählst, und du kannst es jederzeit wechseln.",
     "create_your_own_theme": "Eigenes Design erstellen",
     "starts_from_name": "Player: {name}",
     "copy_of_name": "Kopie von {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "Link teilen",
     "save_and_send": "Speichern und senden",
     "say_first_who_receives_it": "Gib zuerst an, an wen es geht: eine E-Mail-Adresse oder Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Wer den Link hat, sieht ohne Konto die abgeschlossenen Monate von {name}: nur die eigene Werbung."
+    "who_has_the_link_sees_the_ads_of_name": "Wer den Link hat, sieht ohne Konto die abgeschlossenen Monate von {name}: nur die eigene Werbung.",
+    "choose_a_theme_or_customize_it": "So sieht die öffentliche Seite aus: Ein Design gilt, sobald du es wählst. Mit Anpassen verschiebst du die Teile der Seite, fügst Texte, Bilder und Buttons hinzu und änderst Farben und Schriften.",
+    "the_server_is_fine": "Dem Server geht es gut: keine Probleme mit Prozessor, Arbeitsspeicher, Festplatte oder Ton.",
+    "how_name_signs_in": "So meldet sich {name} an",
+    "send_this_now_the_password_is_not_shown_again": "Schick das jetzt: Das Passwort wird nicht noch einmal angezeigt. Es lässt sich im Profil ändern.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Auch alle Folgen verschwinden, und Abonnenten erhalten sie nicht mehr. Du kannst ihn über das Aktivitätsprotokoll des Senders zurückholen, bis der Papierkorb geleert wird.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Auch die Audiodatei verschwindet. Du kannst sie über das Aktivitätsprotokoll des Senders zurückholen, bis der Papierkorb geleert wird.",
+    "for_the_podcast_apps": "Für Apple Podcasts, Spotify und andere Apps: Autor, E-Mail, Kategorie, Sprache",
+    "the_apps_also_want_what": "Apple Podcasts und Spotify verlangen außerdem: {what}.",
+    "add_them": "Fehlendes ergänzen"
   }
 }

@@ -1081,7 +1081,6 @@
     "new_episode": "Nuevo episodio",
     "more_podcast_actions": "Más acciones del pódcast",
     "delete_title": "¿Eliminar {title}?",
-    "all_episodes_and_their_files": "Se eliminan todos los episodios y sus archivos, y los suscriptores dejan de recibir nada. No se puede deshacer.",
     "delete_the_podcast": "Eliminar el pódcast",
     "podcast_deleted": "Pódcast eliminado",
     "theres_no_description_it_helps_people": "No tiene descripción: ayuda a quien no te conoce a entender de qué hablas.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Falta el audio",
     "scheduled": "Programado",
     "the_track_stays_in_your_music": "La canción se queda en tu música.",
-    "the_audio_file_is_deleted_too": "También se elimina el archivo de audio. No se puede deshacer.",
     "episode_deleted": "Episodio eliminado",
     "choose_the_tracks_to_publish": "Elige las canciones que publicar",
     "publish": "Publicar",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "La página pública ahora usa «{name}»",
     "theme_of_the_page": "Tema",
-    "choose_how_the_page_looks": "El aspecto de la página pública. Un tema se aplica en cuanto lo eliges y puedes cambiarlo cuando quieras.",
     "create_your_own_theme": "Crea tu propio tema",
     "starts_from_name": "Reproductor: {name}",
     "copy_of_name": "Copia de {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "Compartir el enlace",
     "save_and_send": "Guardar y enviar",
     "say_first_who_receives_it": "Primero di a quién va: una dirección de correo o Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Quien lo tenga ve, sin cuenta, los meses ya terminados de {name}: solo sus anuncios."
+    "who_has_the_link_sees_the_ads_of_name": "Quien lo tenga ve, sin cuenta, los meses ya terminados de {name}: solo sus anuncios.",
+    "choose_a_theme_or_customize_it": "El aspecto de la página pública: un tema se aplica en cuanto lo eliges. Con Personalizar mueves las partes de la página, añades textos, imágenes y botones, y cambias colores y tipos de letra.",
+    "the_server_is_fine": "El servidor está bien: sin problemas de procesador, memoria, disco ni sonido.",
+    "how_name_signs_in": "Cómo entra {name}",
+    "send_this_now_the_password_is_not_shown_again": "Envíalo ahora: la contraseña no se vuelve a mostrar. Puede cambiarla desde su perfil.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "También desaparecen todos sus episodios y los suscriptores dejan de recibirlos. Puedes recuperarlo desde el registro de actividad de la emisora hasta que se vacíe la papelera.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "También desaparece su archivo de audio. Puedes recuperarlo desde el registro de actividad de la emisora hasta que se vacíe la papelera.",
+    "for_the_podcast_apps": "Para Apple Podcasts, Spotify y las demás apps: autor, correo, categoría, idioma",
+    "the_apps_also_want_what": "Apple Podcasts y Spotify también pedirán: {what}.",
+    "add_them": "Añadir lo que falta"
   }
 }

@@ -1047,7 +1047,6 @@
     "new_episode": "新建节目",
     "more_podcast_actions": "更多播客操作",
     "delete_title": "删除 {title}?",
-    "all_episodes_and_their_files": "所有节目及其文件都会被删除,订阅者将不再收到任何内容。此操作无法撤销。",
     "delete_the_podcast": "删除播客",
     "podcast_deleted": "播客已删除",
     "theres_no_description_it_helps_people": "还没有简介:它能帮助不认识你的人了解你在聊什么。",
@@ -1065,7 +1064,6 @@
     "audio_is_missing": "缺少音频",
     "scheduled": "已定时",
     "the_track_stays_in_your_music": "曲目会保留在你的音乐中。",
-    "the_audio_file_is_deleted_too": "音频文件也会被删除。此操作无法撤销。",
     "episode_deleted": "节目已删除",
     "choose_the_tracks_to_publish": "选择要发布的曲目",
     "publish": "发布",
@@ -4573,7 +4571,6 @@
   "themes": {
     "the_page_now_wears_name": "公开页面现在使用“{name}”",
     "theme_of_the_page": "主题",
-    "choose_how_the_page_looks": "公开页面的外观。选中主题后立即生效,随时可以更换。",
     "create_your_own_theme": "制作自己的主题",
     "starts_from_name": "播放器:{name}",
     "copy_of_name": "{name} 的副本",
@@ -5253,6 +5250,15 @@
     "share_the_link": "分享链接",
     "save_and_send": "保存并发送",
     "say_first_who_receives_it": "请先指定发给谁：邮箱地址或 Telegram。",
-    "who_has_the_link_sees_the_ads_of_name": "持有链接的人无需账号，即可查看 {name} 已结束的月份：只能看到自己的广告，别无其他。"
+    "who_has_the_link_sees_the_ads_of_name": "持有链接的人无需账号，即可查看 {name} 已结束的月份：只能看到自己的广告，别无其他。",
+    "choose_a_theme_or_customize_it": "公开页面的外观：主题选中后立即生效。点击“自定义”可以移动页面各部分，添加文字、图片和按钮，更改颜色和字体。",
+    "the_server_is_fine": "服务器运行正常：处理器、内存、磁盘和声音都没有问题。",
+    "how_name_signs_in": "{name} 如何登录",
+    "send_this_now_the_password_is_not_shown_again": "请现在发送：密码不会再次显示。对方可以在个人资料中修改。",
+    "the_episodes_go_too_until_the_bin_is_emptied": "所有单集也会一并删除，订阅者将无法再收到。清空回收站之前，你可以从电台的操作记录中恢复。",
+    "the_sound_goes_too_until_the_bin_is_emptied": "它的音频文件也会一并删除。清空回收站之前，你可以从电台的操作记录中恢复。",
+    "for_the_podcast_apps": "用于 Apple Podcasts、Spotify 等应用：作者、邮箱、分类、语言",
+    "the_apps_also_want_what": "Apple Podcasts 和 Spotify 还会要求：{what}。",
+    "add_them": "补充缺少的信息"
   }
 }

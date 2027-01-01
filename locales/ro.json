@@ -1115,7 +1115,6 @@
     "new_episode": "Episod nou",
     "more_podcast_actions": "Mai multe acțiuni pentru podcast",
     "delete_title": "Ștergi {title}?",
-    "all_episodes_and_their_files": "Toate episoadele și fișierele lor sunt șterse, iar abonații nu mai primesc nimic. Nu se poate anula.",
     "delete_the_podcast": "Șterge podcastul",
     "podcast_deleted": "Podcast șters",
     "theres_no_description_it_helps_people": "Nu există descriere: îi ajută pe cei care nu te cunosc să înțeleagă despre ce vorbești.",
@@ -1133,7 +1132,6 @@
     "audio_is_missing": "Lipsește sunetul",
     "scheduled": "Programat",
     "the_track_stays_in_your_music": "Piesa rămâne în muzica ta.",
-    "the_audio_file_is_deleted_too": "Se șterge și fișierul audio. Nu se poate anula.",
     "episode_deleted": "Episod șters",
     "choose_the_tracks_to_publish": "Alege piesele de publicat",
     "publish": "Publică",
@@ -4715,7 +4713,6 @@
   "themes": {
     "the_page_now_wears_name": "Pagina publică folosește acum „{name}”",
     "theme_of_the_page": "Temă",
-    "choose_how_the_page_looks": "Cum arată pagina publică. O temă se aplică imediat ce o alegi și o poți schimba oricând.",
     "create_your_own_theme": "Creează-ți propria temă",
     "starts_from_name": "Player: {name}",
     "copy_of_name": "Copie după {name}",
@@ -5413,6 +5410,15 @@
     "share_the_link": "Distribuie linkul",
     "save_and_send": "Salvează și trimite",
     "say_first_who_receives_it": "Spune mai întâi unde ajunge: o adresă de e-mail sau Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Cine are linkul vede, fără cont, lunile încheiate ale sponsorului {name}: doar spoturile lui și nimic altceva."
+    "who_has_the_link_sees_the_ads_of_name": "Cine are linkul vede, fără cont, lunile încheiate ale sponsorului {name}: doar spoturile lui și nimic altceva.",
+    "choose_a_theme_or_customize_it": "Cum arată pagina publică: o temă se aplică imediat ce o alegi. Cu Personalizează muți părțile paginii, adaugi texte, imagini și butoane și schimbi culorile și literele.",
+    "the_server_is_fine": "Serverul e în regulă: nicio problemă cu procesorul, memoria, discul sau sunetul.",
+    "how_name_signs_in": "Cum se conectează {name}",
+    "send_this_now_the_password_is_not_shown_again": "Trimite asta acum: parola nu mai apare. Poate fi schimbată din profil.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Dispar și toate episoadele, iar abonații nu le mai primesc. Îl poți pune la loc din jurnalul stației până când se golește coșul.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Dispare și fișierul audio. Îl poți pune la loc din jurnalul stației până când se golește coșul.",
+    "for_the_podcast_apps": "Pentru Apple Podcasts, Spotify și celelalte aplicații: autor, e-mail, categorie, limbă",
+    "the_apps_also_want_what": "Apple Podcasts și Spotify vor mai cere: {what}.",
+    "add_them": "Adaugă ce lipsește"
   }
 }

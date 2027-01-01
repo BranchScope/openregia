@@ -1081,7 +1081,6 @@
     "new_episode": "Nouvel épisode",
     "more_podcast_actions": "Autres actions sur le podcast",
     "delete_title": "Supprimer {title} ?",
-    "all_episodes_and_their_files": "Tous les épisodes et leurs fichiers sont supprimés, et les abonnés ne reçoivent plus rien. C'est irréversible.",
     "delete_the_podcast": "Supprimer le podcast",
     "podcast_deleted": "Podcast supprimé",
     "theres_no_description_it_helps_people": "Il n'y a pas de description : elle aide ceux qui ne vous connaissent pas à comprendre de quoi vous parlez.",
@@ -1099,7 +1098,6 @@
     "audio_is_missing": "Il manque le son",
     "scheduled": "Programmé",
     "the_track_stays_in_your_music": "Le titre reste dans votre musique.",
-    "the_audio_file_is_deleted_too": "Le fichier audio est supprimé lui aussi. C'est irréversible.",
     "episode_deleted": "Épisode supprimé",
     "choose_the_tracks_to_publish": "Choisir les titres à publier",
     "publish": "Publier",
@@ -4644,7 +4642,6 @@
   "themes": {
     "the_page_now_wears_name": "La page publique utilise maintenant « {name} »",
     "theme_of_the_page": "Thème",
-    "choose_how_the_page_looks": "L'apparence de la page publique. Un thème s'applique dès que tu le choisis, et tu peux en changer quand tu veux.",
     "create_your_own_theme": "Crée ton propre thème",
     "starts_from_name": "Lecteur : {name}",
     "copy_of_name": "Copie de {name}",
@@ -5333,6 +5330,15 @@
     "share_the_link": "Partager le lien",
     "save_and_send": "Enregistrer et envoyer",
     "say_first_who_receives_it": "Indiquez d'abord à qui l'envoyer : une adresse e-mail ou Telegram.",
-    "who_has_the_link_sees_the_ads_of_name": "Qui a le lien voit, sans compte, les mois terminés de {name} : ses publicités et rien d'autre."
+    "who_has_the_link_sees_the_ads_of_name": "Qui a le lien voit, sans compte, les mois terminés de {name} : ses publicités et rien d'autre.",
+    "choose_a_theme_or_customize_it": "L'apparence de la page publique : un thème s'applique dès que vous le choisissez. Avec Personnaliser, vous déplacez les parties de la page, ajoutez des textes, des images et des boutons, et changez les couleurs et les polices.",
+    "the_server_is_fine": "Le serveur va bien : aucun problème avec le processeur, la mémoire, le disque ou le son.",
+    "how_name_signs_in": "Comment {name} se connecte",
+    "send_this_now_the_password_is_not_shown_again": "Envoyez ceci maintenant : le mot de passe ne s'affichera plus. Il pourra être changé dans son profil.",
+    "the_episodes_go_too_until_the_bin_is_emptied": "Tous ses épisodes disparaissent aussi, et les abonnés ne les reçoivent plus. Vous pouvez le rétablir depuis le journal d'activité de la station tant que la corbeille n'est pas vidée.",
+    "the_sound_goes_too_until_the_bin_is_emptied": "Son fichier audio disparaît aussi. Vous pouvez le rétablir depuis le journal d'activité de la station tant que la corbeille n'est pas vidée.",
+    "for_the_podcast_apps": "Pour Apple Podcasts, Spotify et les autres applications : auteur, e-mail, catégorie, langue",
+    "the_apps_also_want_what": "Apple Podcasts et Spotify demanderont aussi : {what}.",
+    "add_them": "Ajouter ce qui manque"
   }
 }
