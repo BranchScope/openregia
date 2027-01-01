@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlignCenter, AlignLeft, AlignRight, ArrowLeft, Captions, Clock, Disc3, Globe, Image as Picture, ListEnd, Minus, Music, Pencil, Plus, Quote, Radio, Redo2, RotateCcw, StickyNote, Trash2, Undo2, Upload } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as PointerDown, ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
 import { useStay } from '@/lib/awake'
@@ -57,7 +57,8 @@ function Editor({ usual, first, st }: { usual: Layouts; first: Draft; st: Statio
   const { run, busy } = useAction()
   const [h, setH] = useState({ past: [] as Draft[], now: first, next: [] as Draft[] })
   const [saved, setSaved] = useState(JSON.stringify(first))
-  const [shape, setShape] = useState<'wide' | 'tall'>(narrow ? 'tall' : 'wide')
+  const asked = useSearchParams()[0].get('shape')
+  const [shape, setShape] = useState<'wide' | 'tall'>(asked === 'vertical' || (!asked && narrow) ? 'tall' : 'wide')
   const [sing, setSing] = useState(false)
   const [sel, setSel] = useState<ID | null>(null)
   const [open, setOpen] = useState(false) // the settings of the chosen piece, in place of the list

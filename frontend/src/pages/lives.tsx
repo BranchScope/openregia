@@ -37,7 +37,8 @@ export function Lives() {
   const again = () => Promise.all([qc.invalidateQueries({ queryKey: [s.id, 'lives'] }), qc.invalidateQueries({ queryKey: [s.id, 'video'] })])
   const [pick, setPick] = useState(false)
   const [edit, setEdit] = useState<Partial<LiveVideo> | null>(null)
-  const [shape, setShape] = useState<'horizontal' | 'vertical'>('horizontal')
+  const [picked, setShape] = useState<'horizontal' | 'vertical'>()
+  const shape = picked ?? (list?.length && list.every((x) => x.shape === 'vertical') ? 'vertical' : 'horizontal')
   if (!info || !list) return <Loading rows={8} />
   const platform = (x: string) => info.platforms.find((p) => p.type === x)
   const song = s.overview?.nowplaying
@@ -176,7 +177,7 @@ export function Lives() {
               </div>
             )}
             {can && (
-              <LinkButton to={s.link('live-video')} icon={<LayoutGrid className="size-4" />}>
+              <LinkButton to={`${s.link('live-video')}?shape=${shape}`} icon={<LayoutGrid className="size-4" />}>
                 {t('move_the_pieces_of_the_video')}
               </LinkButton>
             )}
