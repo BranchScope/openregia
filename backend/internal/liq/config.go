@@ -17,16 +17,15 @@ const SharedBuffer = 8
 type Params struct {
 	Station    *model.Station
 	Mounts     []model.Mount
-	HLS        []model.HlsStream
 	Relays     []model.Relay
 	Remotes    []model.Playlist // playlists that rebroadcast an external stream
 	APIURL     string
 	StreamPort int
 	HarborPort int
 	SocketPath string
-	HLSDir     string
 	Emergency  string // m3u used if OpenRegia does not respond
 	Fallback   string // courtesy file
+	Wait       bool   // silent until it is told to go on: its listeners are still hearing what was prepared before
 }
 
 // Q turns any text into a safe Liquidsoap string.
@@ -88,7 +87,7 @@ func aac(bitrate int) string {
 
 // OnDemand tells whether a stream is encoded only while somebody listens: then it is not made here (see internal/stream).
 func OnDemand(st *model.Station, m *model.Mount) bool {
-	return st.Broadcast.EncodeOnDemand && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
+	return (st.Broadcast.EncodeOnDemand || st.LocalAds) && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -219,7 +218,9 @@ end`, F(d))
 # ------------------------------------------------- if OpenRegia is not responding
 openregia_emergency = ref(false)
 openregia_missing = ref(0)
-emergency = source.available(playlist(id="emergency", mode="randomize", reload_mode="watch", %s), {openregia_emergency()})
+# After an update of OpenRegia the listeners are still hearing what was prepared for them: the station waits for its turn.
+openregia_wait = ref(%t)
+emergency = source.available(playlist(id="emergency", mode="randomize", reload_mode="watch", %s), {openregia_emergency() and not openregia_wait()})
 def openregia_watch() =
   if autodj_queue.is_ready() then
     openregia_missing := 0
@@ -229,7 +230,9 @@ def openregia_watch() =
     if openregia_missing() >= 5 then openregia_emergency := true end
   end
 end
-thread.run(every=2., openregia_watch)`, Q(p.Emergency))
+thread.run(every=2., openregia_watch)
+radio = source.available(radio, {not openregia_wait()})
+server.register(namespace="openregia", "go", fun(_) -> begin openregia_wait := false "OK" end)`, p.Wait, Q(p.Emergency))
 	if p.Fallback != "" {
 		w("courtesy = single(id=\"courtesy\", %s)", Q(p.Fallback))
 	} else {
@@ -297,6 +300,16 @@ end
 def openregia_plain(_, new) = (new:source) end
 def openregia_smooth(old, new) =
   (add(normalize=false, [(fade.in(duration=1., new):source), (fade.out(duration=1.5, old):source)]):source)
+end
+openregia_entered = ref(not openregia_wait())
+def openregia_enter(old, new) =
+  # It takes the place of the same music, at the beginning of a track: nothing to fade.
+  if openregia_entered() then
+    openregia_smooth(old, new)
+  else
+    openregia_entered := true
+    (new:source)
+  end
 end`, p.HarborPort, Q(p.Station.HarborPass), F(buf), F(buf+1.5))
 
 	src := []string{"(live:source)", "(hold:source)"}
@@ -306,35 +319,12 @@ end`, p.HarborPort, Q(p.Station.HarborPass), F(buf), F(buf+1.5))
 		tr = append(tr, "openregia_smooth")
 	}
 	src = append(src, "radio", "(emergency:source)", "(courtesy:source)")
-	tr = append(tr, "openregia_smooth", "openregia_plain", "openregia_plain")
+	tr = append(tr, "openregia_enter", "openregia_plain", "openregia_plain")
 	w(`radio = fallback(id="openregia", track_sensitive=false, transition_length=2.5, transitions=[%s], [%s])
 radio = mksafe(id="safe", radio)`, strings.Join(tr, ", "), strings.Join(src, ", "))
 	w(`live.on_disconnect(synchronous=false, fun() -> openregia_live := false)`)
 
-	// ---------------------------------------------- audio processing
-	switch c.Processing {
-	case "soft":
-		w(`
-# Processing: natural
-radio = normalize(id="agc", target=-15., up=8., down=1., gain_min=-6., gain_max=6., radio)
-radio = limit(id="limiter", threshold=-1.5, attack=5., release=80., radio)`)
-	case "radio":
-		w(`
-# Processing: FM radio
-radio = normalize(id="agc", target=-14., up=4., down=.5, gain_min=-8., gain_max=8., radio)
-radio = compress(id="comp", threshold=-18., ratio=3., attack=15., release=180., knee=4., gain=4., radio)
-radio = limit(id="limiter", threshold=-1., attack=3., release=60., radio)`)
-	case "voice":
-		w(`
-# Processing: speech
-radio = filter.iir.butterworth.high(frequency=75., radio)
-radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., knee=3., gain=5., radio)
-radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
-	case "stereotool":
-		if c.StereoToolLibrary != "" {
-			w("\n# Processing: Stereo Tool\nradio = stereotool(library_file=%s, license_key=%s, preset=%s, radio)", Q(c.StereoToolLibrary), Q(c.StereoToolKey), Q(c.StereoToolPreset))
-		}
-	}
+	process(b, c)
 
 	if c.SilenceSeconds > 0 {
 		w(`
@@ -376,7 +366,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
 	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand)
+		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
@@ -400,14 +390,6 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 				r.ID, encoder(r.Format, r.Bitrate), Q(r.SourceHost), r.SourcePort, Q(pass), Q(p.Station.Name), Q(p.Station.Genre), r.IsPublic)
 		}
 	}
-	if p.Station.EnableHLS && len(p.HLS) > 0 && !p.Station.OwnHLS() {
-		var s []string
-		for _, h := range p.HLS {
-			s = append(s, fmt.Sprintf("(%s, %s)", Q(h.Name), aac(h.Bitrate)))
-		}
-		w(`output.file.hls(id="hls", playlist="live.m3u8", segment_duration=%s, segments=%d, segments_overhead=4, %s, [%s], radio)`,
-			F(max(c.HLSSegment, 2)), max(c.HLSSegments, 3), Q(p.HLSDir), strings.Join(s, ",\n  "))
-	}
 
 	w(`
 # ------------------------------------------------- commands from OpenRegia
@@ -430,6 +412,34 @@ end
 server.register(namespace="openregia", "live_meta", openregia_live_meta)`)
 	section(b, "fine", c.CustomBottom)
 	return b.String()
+}
+
+// process changes the character of the sound. It is the same for the station and for what it prepares in advance.
+func process(b *strings.Builder, c model.BroadcastConfig) {
+	w := func(f string, a ...any) { fmt.Fprintf(b, f+"\n", a...) }
+	switch c.Processing {
+	case "soft":
+		w(`
+# Processing: natural
+radio = normalize(id="agc", target=-15., up=8., down=1., gain_min=-6., gain_max=6., radio)
+radio = limit(id="limiter", threshold=-1.5, attack=5., release=80., radio)`)
+	case "radio":
+		w(`
+# Processing: FM radio
+radio = normalize(id="agc", target=-14., up=4., down=.5, gain_min=-8., gain_max=8., radio)
+radio = compress(id="comp", threshold=-18., ratio=3., attack=15., release=180., knee=4., gain=4., radio)
+radio = limit(id="limiter", threshold=-1., attack=3., release=60., radio)`)
+	case "voice":
+		w(`
+# Processing: speech
+radio = filter.iir.butterworth.high(frequency=75., radio)
+radio = compress(id="comp", threshold=-20., ratio=4., attack=8., release=150., knee=3., gain=5., radio)
+radio = limit(id="limiter", threshold=-1.5, attack=3., release=60., radio)`)
+	case "stereotool":
+		if c.StereoToolLibrary != "" {
+			w("\n# Processing: Stereo Tool\nradio = stereotool(library_file=%s, license_key=%s, preset=%s, radio)", Q(c.StereoToolLibrary), Q(c.StereoToolKey), Q(c.StereoToolPreset))
+		}
+	}
 }
 
 // Annotate builds the URI with the metadata of the track.

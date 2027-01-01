@@ -13,6 +13,7 @@ type Station struct {
 	Timezone    string    `gorm:"default:Europe/Rome" json:"timezone"`
 	IsEnabled   bool      `json:"is_enabled"`
 	CreatedAt   time.Time `json:"created_at"`
+	LocalAds    bool      `gorm:"default:false" json:"-"` // some ads change with the place: see SyncLocal
 
 	EnablePublicPage       bool `json:"enable_public_page"`
 	EnableRequests         bool `json:"enable_requests"`
@@ -41,6 +42,7 @@ type Station struct {
 	NextVote       NextVote        `gorm:"serializer:json;type:jsonb" json:"next_vote"`
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
+	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id"`
@@ -134,7 +136,8 @@ type BroadcastConfig struct {
 	EncodeOnDemand     bool    `json:"encode_on_demand"` // the qualities are encoded only while somebody listens
 	DJTimeout          int     `json:"dj_timeout"`       // seconds without data before closing the live show
 	RecordStreams      bool    `json:"record_streams"`
-	RecordVoices       bool    `json:"record_voices"` // the host and each guest also on their own
+	RecordVoices       bool    `json:"record_voices"`    // the host and each guest also on their own
+	CleanRecordings    string  `json:"clean_recordings"` // a copy with a better sound: empty never, copy, use: in place of the recording
 	LiveMessage        string  `json:"live_message"`
 	AfterLive          string  `json:"after_live"` // the track that a live show interrupted: empty goes on from where it was, next leaves it there
 	Processing         string  `json:"processing"` // none, soft, radio, voice, stereotool
@@ -174,9 +177,4 @@ type AccessRules struct {
 	AllowedIPs      []string `json:"allowed_ips"`
 	BannedCountries []string `json:"banned_countries"`
 	BannedAgents    []string `json:"banned_agents"`
-}
-
-// OwnHLS tells whether the automatic quality is made here, piece by piece (see internal/stream), and not by Liquidsoap.
-func (s *Station) OwnHLS() bool {
-	return s.EnableHLS && (s.Broadcast.EncodeOnDemand || s.Broadcast.LowDelay)
 }

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/storage"
 )
@@ -42,6 +43,20 @@ func (s *Server) storageRoutes() {
 	})
 	s.handle("POST", "/api/backups/moments", "super", "go_back_to_a_moment", goBack)
 	s.handle("DELETE", "/api/backups", "global:backups", "delete_a_backup", deleteBackup)
+	s.handle("GET", "/api/backups/test", "global:backups", "how_the_tests_of_the_backups_went", func(c *Ctx) error {
+		return c.JSON(map[string]any{"work": c.App.TrialWork(), "tests": c.App.Trials()})
+	})
+	s.handle("POST", "/api/backups/test", "global:backups", "test_the_last_backup", func(c *Ctx) error {
+		if err := c.App.StartTrial(); err != nil {
+			return err
+		}
+		c.Audit("action", "backup", "", i18n.Note("tested"), nil)
+		return c.JSON(c.App.TrialWork())
+	})
+	s.handle("DELETE", "/api/backups/test", "global:backups", "stop_the_test_of_the_backup", func(c *Ctx) error {
+		c.App.StopTest("trial")
+		return c.JSON(c.App.TrialWork())
+	})
 }
 
 func goBack(c *Ctx) error {
@@ -59,7 +74,9 @@ func goBack(c *Ctx) error {
 func listStorage(c *Ctx) error {
 	out := []model.StorageLocation{}
 	c.DB.Order("type, id").Find(&out)
+	bin := c.App.BinSize()
 	for i := range out {
+		out[i].BinBytes = bin[out[i].ID]
 		c.DB.Model(&model.Station{}).Where("media_storage_id = ? OR recordings_storage_id = ? OR podcasts_storage_id = ?", out[i].ID, out[i].ID, out[i].ID).Count(&out[i].Stations)
 		if t := c.App.Transfer(out[i].ID); t != nil {
 			out[i].Transfer = t
@@ -106,7 +123,7 @@ func saveStorage(c *Ctx, l *model.StorageLocation) error {
 		if !storage.Under(l.Path, root) || l.Path == root {
 			return bad("the_path_must_be_inside_folder", "folder", root)
 		}
-		for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "cache", "branding", "voices", "speech", "transcripts", "clips", "messages", "continuous", "waiting", "lines", "openregia.log", "standby.json"} {
+		for _, d := range []string{"stations", "art", "keys", "tmp", "uploads", "geo", "waveforms", "prints", "cache", "branding", "voices", "speech", "transcripts", "clips", "messages", "continuous", "waiting", "lines", "openregia.log", "standby.json"} {
 			if storage.Under(l.Path, path.Join(root, d)) {
 				return bad("this_folder_is_reserved_for_openregia")
 			}

@@ -30,6 +30,17 @@ Quando qualcosa sta per farsi sentire, in cima alla pagina compare un avviso, ch
 
 OpenRegia guarda ogni dieci secondi e scrive una riga ogni cinque minuti. Le conserva per sette giorni.
 
+### Quanti ascoltatori regge
+
+_Dalla versione 1.11.0._ **Sistema > Stato del server > Quanti ascoltatori regge > Provalo.** OpenRegia finge 100 ascoltatori, poi 250, 500, 1.000 e così via fino a 4.000 (2.000 con la qualità automatica). Entrano da dove entrano quelli veri e ricevono lo stesso suono allo stesso ritmo, prima con una connessione a testa e poi, se è accesa, con la qualità automatica. In due-quattro minuti ti dice qualcosa come "Circa 2.300 persone a 128 kbit/s. La prima a cedere è la rete", con i numeri per ogni qualità.
+
+- **Quelli finti non sono persone.** Non entrano nelle statistiche, nel conto di chi ascolta, nei limiti o nelle automazioni. Nessun altro può farsi passare per uno di loro.
+- **Chi ascolta davvero viene prima.** Smette di salire quando il processore arriva al 75%, quando la memoria sta per finire o quando il suono arriva tardi a qualcuno. Non parte durante una diretta, e se ne comincia una si ferma. Il pulsante **Ferma** manda via tutti subito.
+- **La rete è calcolata, non provata**: dentro il server la linea verso internet non viene usata. Scrivi la **Velocità in uscita del server**, in Mbit/s. Per un server in affitto è nella pagina dell'offerta, dove 1 Gbit/s è 1000; a casa è l'upload di un test di velocità. Non c'è un pulsante per misurarla, perché servirebbe il server di qualcun altro. OpenRegia conta sul 90%, toglie quello che già esce per altro e aggiunge al suono il 6% per i pacchetti che lo portano.
+- **Il disco** non rilegge per ogni ascoltatore: tutti ricevono lo stesso suono dalla memoria. Viene misurato lo stesso, e se da te non è così la pagina lo dice.
+
+È una stima. Oltre il numero provato dà per scontato che ogni ascoltatore costi quanto quelli di prima, e non dice mai più di dieci volte quel numero. Un video in diretta, una programmazione più pesante o la linea del fornitore in una sera affollata possono abbassarla, quindi tieniti ben sotto. Se intanto il server fa altro, la pagina avverte che il numero del processore è meno sicuro: riprova quando è tranquillo. L'ultimo risultato resta lì con la sua data.
+
 ### Quando il disco si blocca
 
 Anche il disco di un server a noleggio è spesso condiviso, e a volte non risponde per qualche secondo. Dalla versione 1.10.1 la stazione va avanti da sola: i pezzi della qualità automatica e del video stanno in memoria, ogni brano viene letto prima del suo turno e una registrazione aspetta senza fermare il DJ.
@@ -64,9 +75,27 @@ Sul server, nella cartella di OpenRegia:
 ./openregia.sh update
 ```
 
-Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. Le stazioni tacciono per circa un minuto. Le [dirette video](live-video.md#gli-aggiornamenti-non-interrompono-le-dirette) restano in onda, con un cartello che dice che torni subito.
+Salva un backup, scarica la versione nuova e la avvia. Controlla [chi l'ha firmata](encryption.md#versioni-firmate), e se la versione nuova non parte tutto torna com'era, dati compresi. [Chi ascolta non se ne accorge](#chi-ascolta-non-se-ne-accorge), e le [dirette video](live-video.md#gli-aggiornamenti-non-interrompono-le-dirette) restano in onda.
 
 Le pagine rimaste aperte durante l'aggiornamento si ricaricano da sole: quelle pubbliche quando nessuno ascolta o scrive, il gestionale quando passi a un'altra pagina o torni sulla sua scheda.
+
+### Chi ascolta non se ne accorge
+
+_Per gli aggiornamenti dopo la 1.11.0._ Mentre OpenRegia viene sostituito, la musica va avanti. Non c'è niente da accendere.
+
+1. Poco prima di andarsene, OpenRegia prepara i prossimi minuti di ogni stazione che qualcuno sta ascoltando: il resto del brano e quelli che seguono nella coda, con gli stessi volumi e le stesse dissolvenze. Ci mette pochi secondi, con la stazione in onda.
+2. Li lascia al **carrier**, il piccolo contenitore accanto che tiene già le dirette video. Lui va avanti da quel punto esatto, senza scollegare nessuno.
+3. La versione nuova parte, si riprende gli ascoltatori tra un brano e l'altro e continua con la coda. Quello che è passato nel frattempo è nello storico, e il tempo di ascolto di ognuno non si spezza.
+
+Dura da 4 a 12 minuti, molto più di quanto serve a un aggiornamento. Succede anche quando riavvii il programma con `./openregia.sh restart`, e quando una versione nuova non parte e OpenRegia torna a quella di prima.
+
+Buono a sapersi:
+
+- L'aggiornamento **alla** 1.11.0 è l'ultimo che ferma il suono: devono cambiare anche il carrier e nginx.
+- Se in quel momento un DJ è in diretta, chi ascolta sente la musica della stazione finché il programma del DJ non si ricollega, da solo, appena c'è la versione nuova. Meglio aggiornare quando nessuno è in diretta.
+- Restano collegati gli ascoltatori di tutti gli indirizzi della porta 8000, dell'HTTPS e della pagina pubblica. Quelli della porta Shoutcast e dei ripetitori di altre stazioni si ricollegano, come prima.
+- Le servono quei pochi secondi di preavviso. Se il programma si blocca di colpo, chi ascolta si ricollega, come prima.
+- Non serve se si riavvia tutta la macchina o manca la corrente: per quello c'è il [server di riserva](standby-server.md).
 
 ### Con un pulsante
 

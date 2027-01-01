@@ -19,6 +19,11 @@ import (
 func (a *App) MailReady() bool { s := a.Settings(); return s.SMTPHost != "" && s.SMTPFrom != "" }
 
 func (a *App) SendMail(to []string, subject, body string) error {
+	return a.SendPage(to, subject, body, "")
+}
+
+// SendPage sends a mail as text and, for the programs that show it, as a page too.
+func (a *App) SendPage(to []string, subject, body, page string) error {
 	s := a.Settings()
 	if !a.MailReady() {
 		return i18n.Err("first_set_up_the_email_server")
@@ -89,15 +94,28 @@ func (a *App) SendMail(to []string, subject, body string) error {
 		name = s.InstanceName
 	}
 	from := (&mail.Address{Name: name, Address: s.SMTPFrom}).String()
-	enc := base64.StdEncoding.EncodeToString([]byte(body))
 	b := &strings.Builder{}
-	fmt.Fprintf(b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@openregia>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n",
+	fmt.Fprintf(b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@openregia>\r\nMIME-Version: 1.0\r\n",
 		from, strings.Join(rcpt, ", "), mime.QEncoding.Encode("utf-8", strings.NewReplacer("\r", " ", "\n", " ").Replace(subject)), time.Now().Format(time.RFC1123Z), Token(12))
-	for len(enc) > 76 {
-		b.WriteString(enc[:76] + "\r\n")
-		enc = enc[76:]
+	part := func(kind, s string) {
+		fmt.Fprintf(b, "Content-Type: text/%s; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n", kind)
+		enc := base64.StdEncoding.EncodeToString([]byte(s))
+		for len(enc) > 76 {
+			b.WriteString(enc[:76] + "\r\n")
+			enc = enc[76:]
+		}
+		b.WriteString(enc + "\r\n")
 	}
-	b.WriteString(enc + "\r\n")
+	if page == "" {
+		part("plain", body)
+	} else {
+		edge := Token(18)
+		fmt.Fprintf(b, "Content-Type: multipart/alternative; boundary=\"%s\"\r\n\r\n--%s\r\n", edge, edge)
+		part("plain", body)
+		fmt.Fprintf(b, "--%s\r\n", edge)
+		part("html", page)
+		fmt.Fprintf(b, "--%s--\r\n", edge)
+	}
 	if _, err := w.Write([]byte(b.String())); err != nil {
 		return err
 	}

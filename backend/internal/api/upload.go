@@ -1,6 +1,7 @@
 package api
 
 import (
+	"hash/crc32"
 	"io"
 	"os"
 	"path"
@@ -21,6 +22,8 @@ var uploading sync.Map
 var uploadID = regexp.MustCompile(`^[A-Za-z0-9-]{8,64}$`)
 
 const maxUpload = 4 << 30
+
+var saving [64]sync.Mutex // by name
 
 // receiveChunk appends a part of a file. Files arrive in parts so that a large upload is
 // not lost when the connection drops: it resumes from where it was.
@@ -90,6 +93,10 @@ func uploadMedia(c *Ctx) error {
 		return err
 	}
 	dst := storage.Clean(c.Q("dir") + "/" + name)
+	// Two files with the same name that arrive together: the second looks for a free one when the first is in its place.
+	lock := &saving[crc32.ChecksumIEEE([]byte(itoa(c.Station.MediaStorageID)+"/"+strings.ToLower(dst)))%uint32(len(saving))]
+	lock.Lock()
+	defer lock.Unlock()
 	// Same name but a different file: both are kept, nothing is silently overwritten.
 	if old, err := d.Stat(dst); err == nil {
 		if fi, e := os.Stat(tmp); e == nil && fi.Size() != old.Size && c.Q("overwrite") != "1" {

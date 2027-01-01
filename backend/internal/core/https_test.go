@@ -8,7 +8,7 @@ import (
 )
 
 func TestClientIP(t *testing.T) {
-	a := &App{Cfg: Config{Proxy: "nginx"}}
+	a := &App{appState: &appState{Cfg: Config{Proxy: "nginx"}}}
 	a.proxy.ips, a.proxy.at = map[string]bool{"172.18.0.4": true}, time.Now()
 	for _, c := range []struct {
 		name, remote string

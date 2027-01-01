@@ -24,7 +24,7 @@ func TestWords(t *testing.T) {
 	old := weatherAddress
 	weatherAddress = srv.URL
 	defer func() { weatherAddress = old }()
-	a := &App{}
+	a := &App{appState: &appState{}}
 	a.weathers.seen = map[string]weather{"?lat=41.10&lon=16.90": {Degrees: 14, Sky: skyID("clearsky_day"), at: time.Now()}, "?lat=59.90&lon=10.70": {Degrees: -3, Sky: skyID("clearsky_day"), at: time.Now()}}
 	e := &Engine{app: a}
 	e.st.Store(&model.Station{Name: "Radio Lina", Timezone: "UTC"})

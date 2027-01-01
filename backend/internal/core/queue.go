@@ -3,6 +3,7 @@ package core
 import (
 	"cmp"
 	"log/slog"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -116,7 +117,10 @@ func (e *Engine) overlap() time.Duration {
 }
 
 // fill brings the queue to the wanted length and recalculates the expected times. Call it with e.mu held.
-func (e *Engine) fill() {
+func (e *Engine) fill() { e.fillPast(nil) }
+
+// fillPast is fill for when some of the tracks waiting cannot play now: they stay, but they do not count.
+func (e *Engine) fillPast(stuck []uint) {
 	defer e.songs.forget()
 	rows := e.rows()
 	at := e.currentEnd()
@@ -127,7 +131,7 @@ func (e *Engine) fill() {
 			e.app.DB.Model(&model.QueueItem{}).Where("id = ?", rows[i].ID).UpdateColumn("play_at", at)
 		}
 		at = at.Add(time.Duration(rows[i].Duration*float64(time.Second)) - e.overlap())
-		if !rows[i].Sent {
+		if !rows[i].Sent && !slices.Contains(stuck, rows[i].ID) {
 			unsent++
 		}
 	}

@@ -55,6 +55,11 @@ var quizzes = resource[model.Quiz]{
 			c.App.QuizWinner(q)
 		}
 	},
+	hide: func(q *model.Quiz) {
+		if q.Answers = []string{}; q.Winner != nil {
+			q.Winner.Contact = ""
+		}
+	},
 }
 
 func (s *Server) gameRoutes() {

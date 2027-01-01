@@ -116,6 +116,7 @@ func (x *calls) begin(c *Ctx) error {
 	h := c.W.Header()
 	h.Set("Content-Type", "application/sdp")
 	h.Set("Location", "/api/public/"+c.Station.ShortName+"/whip/"+id)
+	c.mark()
 	c.W.WriteHeader(http.StatusCreated)
 	_, err = io.WriteString(c.W, answer)
 	return err

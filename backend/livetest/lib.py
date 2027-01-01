@@ -36,12 +36,12 @@ def check(name, cond, info=""):
 def done(): print(f"--- {ok} ok, {failed} failed")
 class Computer:
     """A computer that makes the live videos in place of the server: "t59.py far" checks that they are the same."""
-    def __init__(s,c,S):
+    def __init__(s,c,S,codecs="libx264"):
         s.c,s.S=c,S
         for x in c.get(S+"/computers"): c.delete(f"{S}/computers/{x['id']}")
         s.id=c.post(S+"/computers",{"name":"Far"})["id"]; key=c.get(f"{S}/computers/{s.id}/key")["key"]
         subprocess.run(["sh","-c","gzip -dc /app/programs/openregia-video-linux-*.gz > /tmp/far && chmod +x /tmp/far"],check=True)
-        s.p=subprocess.Popen(["/tmp/far","-home","/tmp/far-home","-with","libx264",f"http://{HOST}:8080",key],stdin=subprocess.DEVNULL,stdout=open("/tmp/far.log","w"),stderr=subprocess.STDOUT)
+        s.p=subprocess.Popen(["/tmp/far","-home","/tmp/far-home","-with",codecs,f"http://{HOST}:8080",key],stdin=subprocess.DEVNULL,start_new_session=True,stdout=open("/tmp/far.log","w"),stderr=subprocess.STDOUT)
         e=time.time()+20
         while time.time()<e and not s.now()["online"]: time.sleep(.5)
         check("a computer is ready",s.now()["online"],open("/tmp/far.log").read()[-300:])

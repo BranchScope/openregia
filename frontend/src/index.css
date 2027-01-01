@@ -71,33 +71,36 @@
   --c-s5: #d6457f;
   --c-other: #9fb0b3;
 }
-.dark {
-  color-scheme: dark;
-  --c-bg: #0e1a1d;
-  --c-surface: #15262a;
-  --c-sunken: #0b1518;
-  --c-line: #2a4147;
-  --c-ink: #e7efee;
-  --c-muted: #9ab0b3;
-  --c-brand: #56b7bb;
-  --c-on-brand: #06191b;
-  --c-brand-soft: #1b3d42;
-  --c-lamp: #ff6452;
-  --c-lamp-soft: #43201d;
-  --c-amber: #e8b04a;
-  --c-amber-soft: #3a2f16;
-  --c-ok: #55c78d;
-  --c-ok-soft: #17382a;
-  --c-rail: #0a1518;
-  --c-rail-ink: #e7efee;
-  --c-rail-muted: #8fa8ab;
-  --c-rail-line: #1d3237;
-  --c-s1: #1ba3ad;
-  --c-s2: #e76624;
-  --c-s3: #9887ef;
-  --c-s4: #d28e05;
-  --c-s5: #e24d8b;
-  --c-other: #5d7478;
+/* On paper it is always day. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --c-bg: #0e1a1d;
+    --c-surface: #15262a;
+    --c-sunken: #0b1518;
+    --c-line: #2a4147;
+    --c-ink: #e7efee;
+    --c-muted: #9ab0b3;
+    --c-brand: #56b7bb;
+    --c-on-brand: #06191b;
+    --c-brand-soft: #1b3d42;
+    --c-lamp: #ff6452;
+    --c-lamp-soft: #43201d;
+    --c-amber: #e8b04a;
+    --c-amber-soft: #3a2f16;
+    --c-ok: #55c78d;
+    --c-ok-soft: #17382a;
+    --c-rail: #0a1518;
+    --c-rail-ink: #e7efee;
+    --c-rail-muted: #8fa8ab;
+    --c-rail-line: #1d3237;
+    --c-s1: #1ba3ad;
+    --c-s2: #e76624;
+    --c-s3: #9887ef;
+    --c-s4: #d28e05;
+    --c-s5: #e24d8b;
+    --c-other: #5d7478;
+  }
 }
 
 @layer base {
@@ -276,5 +279,30 @@ dialog[open] {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A page made to be printed leaves alone: without menus, buttons and what is around it. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body:has([data-paper]) *:not(:has([data-paper]), [data-paper], [data-paper] *) {
+    display: none;
+  }
+  body:has([data-paper]),
+  body:has([data-paper]) *:has([data-paper]) {
+    display: block;
+    height: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+  [data-paper] {
+    padding: 0;
+    font-size: 0.8125rem;
+    print-color-adjust: exact;
   }
 }

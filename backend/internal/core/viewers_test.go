@@ -33,7 +33,7 @@ func (p *platforms) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func counting(t *testing.T, say func(r *http.Request, form string) (int, string)) (*App, *platforms) {
 	p := &platforms{t: t, say: say}
-	return &App{ctx: context.Background(), HTTP: &http.Client{Transport: p}}, p
+	return &App{appState: &appState{ctx: context.Background(), HTTP: &http.Client{Transport: p}}}, p
 }
 
 func TestTwitchViewers(t *testing.T) {

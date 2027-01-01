@@ -13,6 +13,8 @@ Besides listening, voting and asking for a track, whoever opens your public page
 | [Weekly chart](#weekly-chart) | Programming > Weekly chart | Off |
 | [Quizzes and prizes](#quizzes-and-prizes) | Live shows > Quizzes | When you ask a question |
 
+The sound can also go to the speakers and the TV at home, and to Alexa: [Speakers, TVs and Alexa](speakers.md).
+
 ## Song requests
 
 With **Request a track** people look for a song on your public page and ask for it, with their name and a few words if they like.

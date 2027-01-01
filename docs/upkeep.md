@@ -30,6 +30,17 @@ When something is about to be heard, a warning appears at the top of the page an
 
 OpenRegia looks every ten seconds and writes one row every five minutes. It keeps them for seven days.
 
+### How many listeners it can take
+
+_From version 1.11.0._ **System > Server status > How many listeners it can take > Try it.** OpenRegia pretends to be 100 listeners, then 250, 500, 1,000 and so on up to 4,000 (2,000 with the automatic quality). They come in from where the real ones do and get the same sound at the same pace, first with one connection each and then, if it is on, with the automatic quality. In two to four minutes it tells you something like "About 2,300 people at 128 kbit/s. What gives in first is the network", with the numbers for each quality.
+
+- **The pretend ones are not people.** They are not in the statistics, in the count of who is listening, in the limits or in the automations. Nobody else can pass for one of them.
+- **Who is really listening comes first.** It stops climbing when the processor gets to 75%, when the memory is about to run out or when the sound is late for anybody. It does not begin during a live show, and if one begins it stops. The **Stop** button sends everybody away at once.
+- **The network is worked out, not tried**: inside the server the line to the internet is not used. Write the **Upload speed of the server**, in Mbit/s. For a rented server it is on the page of the plan, where 1 Gbit/s is 1000; at home it is the upload in a speed test. There is no button to measure it, because it would take somebody else's server. OpenRegia counts on 90% of it, takes away what already leaves for something else, and adds 6% to the sound for the packets that carry it.
+- **The disk** does not read again for each listener: everybody gets the same sound from memory. It is measured anyway, and the page says so if it is not true for you.
+
+It is an estimate. Beyond the number it tried, it takes for granted that each listener costs as much as the ones before, and it never says more than ten times that number. A live video, a heavier program, or the line of the provider on a busy evening can lower it, so stay well below. If the server is doing other things meanwhile, the page says that the number of the processor is less certain: try again when it is quiet. The last result stays there with its date.
+
 ### When the disk stops
 
 The disk of a rented server is often shared too, and sometimes it does not answer for a few seconds. From version 1.10.1 the station goes on by itself: the pieces of the automatic quality and of the video are kept in memory, each track is read before its turn, and a recording waits without stopping the DJ.
@@ -64,9 +75,27 @@ On the server, in the OpenRegia folder:
 ./openregia.sh update
 ```
 
-It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. The stations are silent for about a minute. The [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air, with a card that says you will be right back.
+It saves a backup, downloads the new version and starts it. It checks [who signed it](encryption.md#signed-versions), and if the new version does not start, everything goes back as it was, data included. [Whoever is listening does not notice](#who-is-listening-does-not-notice), and the [live videos](live-video.md#updates-do-not-interrupt-the-lives) stay on air.
 
 Pages that were open during the update load themselves again: the public ones when nobody is listening or typing, the control panel when you move to another page or come back to its tab.
+
+### Who is listening does not notice
+
+_For the updates after 1.11.0._ While OpenRegia is replaced, the music goes on. There is nothing to turn on.
+
+1. Just before leaving, OpenRegia prepares the next minutes of each station that somebody is listening to: the rest of the track, and those that follow in the queue, with the same volumes and the same crossfades. It takes a few seconds, with the station on air.
+2. It leaves them to the **carrier**, the small container next to it that already holds the live videos. The carrier goes on from that exact point, without disconnecting anybody.
+3. The new version starts, takes the listeners back between two tracks, and goes on with the queue. What played meanwhile is in the history, and the listening time of each person is not cut.
+
+It lasts from 4 to 12 minutes, much more than an update needs. It is the same when you restart the server's program with `./openregia.sh restart`, and when a new version does not start and OpenRegia goes back to the one before.
+
+Good to know:
+
+- The update **to** 1.11.0 is the last one that stops the sound: the carrier and nginx have to change too.
+- If a DJ is live at that moment, listeners hear the station's music until the DJ's program connects again, by itself, when the new version is there. Better to update when nobody is live.
+- Listeners stay connected on all the addresses of port 8000, on HTTPS and on the public page. Those on the Shoutcast port and on relays of other stations connect again, as before.
+- It needs those few seconds of warning. If the program crashes, listeners connect again, as before.
+- It does not help if the whole machine restarts, or the power goes: for that there is the [standby server](standby-server.md).
 
 ### With a button
 

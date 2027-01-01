@@ -127,6 +127,7 @@ func createSource(c *Ctx) error {
 		return err
 	}
 	c.Audit("create", "music_source", m.ID, m.Name, nil)
+	c.mark()
 	c.W.WriteHeader(http.StatusCreated)
 	showSource(c, m)
 	return c.JSON(m)

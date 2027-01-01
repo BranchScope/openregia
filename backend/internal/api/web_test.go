@@ -20,7 +20,7 @@ func TestWebFile(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s := &Server{app: &core.App{Cfg: core.Config{WebDir: dir}}}
+	s := &Server{app: core.Bare(core.Config{WebDir: dir})}
 	for _, c := range []struct{ path, accept, asked, encoding, body string }{
 		{"/assets/a.js", "gzip, deflate, br, zstd", "", "br", "small"},
 		{"/assets/a.js", "gzip, br;q=0", "", "gzip", "medium"},

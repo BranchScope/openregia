@@ -436,6 +436,15 @@ function LiveAndDelay({ f }: { f: Form }) {
       <Section title={t('live_shows')}>
         <Switch {...b.flag('record_streams')} label={t('record_all_live_shows')} />
         <Switch {...b.flag('record_voices')} label={t('record_each_voice_on_its_own')} help={t('record_each_voice_help')} />
+        {v.record_streams && (
+          <Field label={t('clean_up_the_recordings')} help={t(v.record_voices ? 'clean_up_the_recordings_help' : 'clean_up_without_the_voices')} className="max-w-md">
+            <Select value={v.clean_recordings ?? ''} onChange={(e) => b.set('clean_recordings', e.target.value as '' | 'copy' | 'use')}>
+              <option value="">{t('leave_them_as_they_are')}</option>
+              <option value="copy">{t('clean_copy_beside')}</option>
+              <option value="use">{t('clean_copy_in_place')}</option>
+            </Select>
+          </Field>
+        )}
         {(v.record_streams || v.record_voices) && (
           <Field label={t('keep_recordings_for')} help={t('n0_forever')} className="max-w-64">
             <NumberInput unit={t('days_lowercase')} {...b.num('recordings_keep_days')} />

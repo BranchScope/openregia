@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"openregia/internal/flv"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/stream"
@@ -39,6 +40,7 @@ type VideoPlatform struct {
 	Wide      bool              `json:"wide,omitempty"`    // a vertical video would arrive stretched
 	Counts    string            `json:"counts,omitempty"`  // what it wants to tell how many people watch: account (of Telegram), app (id and secret), key. Empty: it does not tell
 	Keys      string            `json:"keys,omitempty"`    // where to get them
+	Codecs    []string          `json:"codecs,omitempty"`  // besides H.264: only where the platform writes that it takes them
 }
 
 // PlatformQuality is a quality that a platform takes, with the most it accepts for that size.
@@ -53,7 +55,7 @@ type PlatformQuality struct {
 // told OBS; where not even that, they stay on the safe side.
 var VideoPlatforms = []VideoPlatform{
 	// https://support.google.com/youtube/answer/2853702
-	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Counts: "key", Keys: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", Link: "https://studio.youtube.com/channel/UC/livestreaming",
+	{Type: "youtube", Name: "YouTube", Address: "rtmps://a.rtmps.youtube.com:443/live2", Shape: "horizontal", Quality: "1080", Rate: 44100, Codecs: []string{flv.HEVC, flv.AV1}, Counts: "key", Keys: "https://console.cloud.google.com/apis/library/youtube.googleapis.com", Link: "https://studio.youtube.com/channel/UC/livestreaming",
 		Qualities: []PlatformQuality{{"2160", 42000, 320, 50000}, {"1440", 21000, 320, 34000}, {"1080", 14000, 320, 17000}, {"720", 8000, 320, 8000}, {"480", 4000, 320, 0}, {"360", 4000, 320, 0}},
 		Help:      []any{i18n.Note("open_youtube_studio_and_choose_create"), i18n.Note("in_the_stream_settings_copy_the_key")}},
 	// https://github.com/obsproject/obs-studio/blob/master/plugins/rtmp-services/data/services.json
@@ -80,7 +82,7 @@ var VideoPlatforms = []VideoPlatform{
 	{Type: "tiktok", Name: "TikTok", Shape: "vertical", Quality: "720", NewKey: true, Link: "https://www.tiktok.com/",
 		Qualities: []PlatformQuality{{"1080", 4000, 256, 0}, {"720", 4000, 256, 0}, {"480", 2000, 192, 0}, {"360", 1000, 128, 0}},
 		Help:      []any{i18n.Note("tiktok_gives_a_key_only_to_some_accounts")}},
-	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720",
+	{Type: "custom", Name: "RTMP", Shape: "horizontal", Quality: "720", Codecs: []string{flv.HEVC, flv.AV1},
 		Qualities: []PlatformQuality{{"2160", 25000, 320, 35000}, {"1440", 12000, 320, 18000}, {"1080", 6000, 320, 9000}, {"720", 4000, 256, 6000}, {"480", 2000, 192, 3000}, {"360", 1000, 128, 1500}},
 		Help:      []any{i18n.Note("any_service_that_gives_you_an_rtmp_address")}},
 }
@@ -166,11 +168,21 @@ func (p *VideoPlatform) quality(id, shape string, frames int) video.Quality {
 	return x
 }
 
+// inCodec is the same video in a newer codec. Half the weight looks almost the same, and stays between the least and the best that
+// YouTube writes for them. When no computer makes it H.264 goes out with this weight too: a line that carries one carries the other.
+func inCodec(q video.Quality, codec string) video.Quality {
+	if q.Codec = codec; codec != "" {
+		q.Video /= 2
+	}
+	return q
+}
+
 // SharedVideo is the one video that several platforms get, encoded once: the largest size that all of them take, no larger than
 // the smallest that was chosen, with the weight of the strictest.
 type SharedVideo struct {
 	Quality string `json:"quality"`
 	Shape   string `json:"shape"`
+	Codec   string `json:"codec"`
 	Video   int    `json:"video"` // kbps
 	Audio   int    `json:"audio"`
 	Lives   []uint `json:"lives"`
@@ -185,12 +197,13 @@ func joins(l *model.LiveVideo, p *VideoPlatform) bool {
 	return l.Together == "yes" || l.Together == "" && !p.Seconds
 }
 
-// SharedVideos are the videos that more than one live gets, one for each shape. They count also the lives that are off: turning
-// one on must not change, and so interrupt, the others.
+// SharedVideos are the videos that more than one live gets, one for each shape and codec. They count also the lives that are off:
+// turning one on must not change, and so interrupt, the others.
 func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 	var out []*SharedVideo
-	for _, shape := range []string{"horizontal", "vertical"} {
-		x := &SharedVideo{Shape: shape, Frames: automatic}
+	for _, x := range []*SharedVideo{{Shape: "horizontal"}, {Shape: "vertical"}, {Shape: "horizontal", Codec: flv.HEVC}, {Shape: "vertical", Codec: flv.HEVC}, {Shape: "horizontal", Codec: flv.AV1}, {Shape: "vertical", Codec: flv.AV1}} {
+		shape := x.Shape
+		x.Frames = automatic
 		var ps []*VideoPlatform
 		most := 0
 		for _, l := range lives {
@@ -198,7 +211,9 @@ func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 			if p == nil || !joins(&l, p) || (l.Shape == "vertical" && !p.Wide) != (shape == "vertical") {
 				continue
 			}
-			UsualQuality(&l)
+			if UsualQuality(&l); l.Codec != x.Codec {
+				continue
+			}
 			if h := findQuality(l.Quality).H; most == 0 || h < most {
 				most = h
 			}
@@ -213,13 +228,13 @@ func SharedVideos(lives []model.LiveVideo) []*SharedVideo {
 				continue
 			}
 			x.Quality = q.ID
-			x.encoded = strictest(ps, q.ID, shape, 0)
+			x.encoded = inCodec(strictest(ps, q.ID, shape, 0), x.Codec)
 			if slices.ContainsFunc(ps, func(p *VideoPlatform) bool { return p.takes(q.ID).Quick == 0 }) {
 				x.Frames = ""
 			}
 			x.Video, x.Audio = x.encoded.Video, x.encoded.Audio
 			if x.Frames != "" {
-				x.quick = strictest(ps, q.ID, shape, quickest)
+				x.quick = inCodec(strictest(ps, q.ID, shape, quickest), x.Codec)
 				x.Video = x.quick.Video
 			}
 			out = append(out, x)
@@ -262,6 +277,9 @@ func UsualQuality(v *model.LiveVideo) {
 	}
 	if v.Frames = CleanFrames(v.Frames); p.takes(v.Quality).Quick == 0 {
 		v.Frames = ""
+	}
+	if !slices.Contains(p.Codecs, v.Codec) {
+		v.Codec = ""
 	}
 }
 
@@ -331,7 +349,7 @@ func (e *Engine) videoOutputs() []video.Output {
 				continue
 			}
 			q := x.encoded
-			if n := pace("shared-"+x.Shape, x.Frames); n > 0 {
+			if n := pace("shared-"+x.Shape+x.Codec, x.Frames); n > 0 {
 				q = x.quick
 				q.Frames = n
 			}
@@ -352,7 +370,7 @@ func (e *Engine) videoOutputs() []video.Output {
 		q, ok := shared[l.ID]
 		if !ok {
 			UsualQuality(&l)
-			q = p.quality(l.Quality, l.Shape, pace(strconv.Itoa(int(l.ID)), l.Frames))
+			q = inCodec(p.quality(l.Quality, l.Shape, pace(strconv.Itoa(int(l.ID)), l.Frames)), l.Codec)
 		}
 		out = append(out, video.Output{ID: strconv.Itoa(int(l.ID)), Quality: q, URL: u, Secret: l.Key})
 	}

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
@@ -72,7 +74,9 @@ func (s *Server) mediaBatch(c *Ctx) error {
 		}
 		for _, pid := range in.Remove {
 			if p, err := c.playlist(pid); err == nil {
-				done += int(c.DB.Where("playlist_id = ? AND media_id IN ?", p.ID, ids).Delete(&model.PlaylistMedia{}).RowsAffected)
+				done += int(core.Each(ids, func(part []uint) *gorm.DB {
+					return c.DB.Where("playlist_id = ? AND media_id IN ?", p.ID, part).Delete(&model.PlaylistMedia{})
+				}))
 			}
 		}
 		e.MarkDirty()
@@ -127,13 +131,17 @@ func (s *Server) mediaBatch(c *Ctx) error {
 		}
 	case "analyze":
 		ids := all()
-		c.DB.Model(&model.Media{}).Where("id IN ?", ids).Update("analyzed", false)
+		core.Each(ids, func(part []uint) *gorm.DB {
+			return c.DB.Model(&model.Media{}).Where("id IN ?", part).Update("analyzed", false)
+		})
 		for _, id := range ids {
 			c.App.Jobs.Analyze(id)
 		}
 		done = len(ids)
 	case "reset": // back to the automatic values
-		done = int(c.DB.Model(&model.Media{}).Where("id IN ?", all()).Updates(map[string]any{"amplify": nil, "cue_in": nil, "cue_out": nil, "fade_in": nil, "fade_out": nil, "start_next": nil}).RowsAffected)
+		done = int(core.Each(all(), func(part []uint) *gorm.DB {
+			return c.DB.Model(&model.Media{}).Where("id IN ?", part).Updates(map[string]any{"amplify": nil, "cue_in": nil, "cue_out": nil, "fade_in": nil, "fade_out": nil, "start_next": nil})
+		}))
 		e.MarkDirty()
 	case "edit": // same album, genre, label… for many tracks at once
 		for i := range ms {

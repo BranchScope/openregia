@@ -10,11 +10,10 @@ import (
 	"sync"
 	"syscall"
 
-	"openregia/internal/model"
 	"openregia/internal/video"
 )
 
-// The pieces of the automatic quality and of the video change every second, and are gone within a minute. They stay in memory, as
+// The pieces of the video change every second, and are gone within a minute. They stay in memory, as
 // long as there is room: the disk of a rented server may stop for a few seconds, whoever is writing on it waits, and the sound
 // waits with them.
 
@@ -99,30 +98,6 @@ func (q *quick) free(disk string) {
 			delete(q.taken, d)
 		}
 	}
-}
-
-// HLSDir is where the sound engine leaves the pieces of the automatic quality.
-func (e *Engine) HLSDir() string { return e.app.quick.at(e.dir("hls")) }
-
-// quickHLS finds a place for them, before the sound engine starts.
-func (e *Engine) quickHLS() {
-	var list []model.HlsStream
-	e.app.DB.Where("station_id = ?", e.id).Find(&list)
-	st := e.Station()
-	e.app.quick.take(e.dir("hls"), roomForHLS(&st, list))
-}
-
-// roomForHLS is how much they take at most.
-func roomForHLS(st *model.Station, list []model.HlsStream) (bytes int64) {
-	if !st.EnableHLS || st.OwnHLS() {
-		return 0
-	}
-	kbps := 0
-	for _, h := range list {
-		kbps += h.Bitrate + 16
-	}
-	b := st.Broadcast
-	return int64(float64(kbps) * 125 * max(b.HLSSegment, 2) * float64(max(b.HLSSegments, 3)+6) * 1.3)
 }
 
 // VideoDir is where the video of the public page is, CallsVideoDir the one of the calls.

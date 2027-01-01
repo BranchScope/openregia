@@ -1,7 +1,9 @@
 package api
 
 import (
+	"errors"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -102,9 +104,11 @@ func saveUser(c *Ctx, u *model.User) error {
 			}
 		}
 		if in.Password != "" && !create {
-			return tx.Where("user_id = ?", u.ID).Delete(&model.Session{}).Error
+			if err := tx.Where("user_id = ?", u.ID).Delete(&model.Session{}).Error; err != nil {
+				return err
+			}
 		}
-		return nil
+		return dropLinks(tx, u.ID)
 	})
 }
 
@@ -125,6 +129,7 @@ func editUser(c *Ctx) error {
 	if err := saveUser(c, u); err != nil {
 		return err
 	}
+	offAir(c)
 	c.Audit("update", "user", u.ID, u.Email, nil)
 	return c.JSON(u)
 }
@@ -146,8 +151,29 @@ func deleteUser(c *Ctx) error {
 	if err := c.DB.Select("Roles").Delete(u).Error; err != nil {
 		return err
 	}
+	offAir(c)
 	c.Audit("delete", "user", u.ID, u.Email, nil)
 	return c.OK()
+}
+
+// offAir ends the live shows from the browser of those who may not make them anymore.
+func offAir(c *Ctx) {
+	for _, e := range c.App.Engines() {
+		l := e.Live()
+		var d model.Streamer
+		if l == nil || c.DB.First(&d, l.StreamerID).Error != nil {
+			continue
+		}
+		id, ok := strings.CutPrefix(d.Username, "studio-") // see studioDJ
+		n, err := strconv.ParseUint(id, 10, 0)
+		if !ok || err != nil {
+			continue
+		}
+		u, err := c.App.UserByID(uint(n))
+		if errors.Is(err, gorm.ErrRecordNotFound) || err == nil && !core.CanStation(u, d.StationID, "studio") {
+			e.KickLive(0)
+		}
+	}
 }
 
 func superCount(db *gorm.DB) (n int64) {
@@ -235,6 +261,7 @@ func editRole(c *Ctx) error {
 	if err := saveRole(c, &r); err != nil {
 		return err
 	}
+	offAir(c)
 	c.Audit("update", "role", r.ID, r.Name, nil)
 	return c.JSON(r)
 }
@@ -254,6 +281,7 @@ func deleteRole(c *Ctx) error {
 	if err := c.DB.Delete(&r).Error; err != nil {
 		return err
 	}
+	offAir(c)
 	c.Audit("delete", "role", r.ID, r.Name, nil)
 	return c.OK()
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 
 	"openregia/internal/core"
+	"openregia/internal/i18n"
 	"openregia/internal/model"
 )
 
@@ -29,6 +30,19 @@ func (s *Server) systemRoutes() {
 	s.handle("POST", "/api/system/bots", "super", "turn_the_bots_on_or_off", turnBots)
 	s.handle("GET", "/api/system/logs", "global:logs", "openregias_log", systemLog)
 	s.handle("GET", "/api/system", "user", "server_status", systemStatus)
+	s.handle("GET", "/api/system/crowd", "user", "how_many_listeners_the_server_can_take", func(c *Ctx) error {
+		if !seesServer(c) {
+			return errDenied
+		}
+		s := c.App.CrowdState()
+		return c.JSON(map[string]any{"line": s.Line, "run": s.Run, "verdicts": s.Verdicts(), "work": c.App.CrowdWork()})
+	})
+	s.handle("POST", "/api/system/crowd", "global:settings", "try_with_pretend_listeners", startCrowd)
+	s.handle("PUT", "/api/system/crowd", "global:settings", "write_how_fast_the_line_is", setLine)
+	s.handle("DELETE", "/api/system/crowd", "global:settings", "stop_the_pretend_listeners", func(c *Ctx) error {
+		c.App.StopTest("crowd")
+		return c.JSON(c.App.CrowdWork())
+	})
 	s.handle("GET", "/api/system/history", "user", "how_the_server_did_in_the_last_days", func(c *Ctx) error {
 		if !seesServer(c) {
 			return errDenied
@@ -89,6 +103,37 @@ func systemLog(c *Ctx) error {
 	return c.JSON(map[string]string{"text": core.Tail(c.App.Path("openregia.log"), 200_000)})
 }
 
+func startCrowd(c *Ctx) error {
+	var in struct {
+		Station uint `json:"station"`
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	var st model.Station
+	if c.DB.First(&st, in.Station).Error != nil || !core.CanStation(c.User, st.ID, "view") {
+		return bad("station_not_found")
+	}
+	if err := c.App.StartCrowd(st.ID); err != nil {
+		return err
+	}
+	c.Audit("action", "system", "", i18n.Note("trial_with_pretend_listeners"), nil)
+	return c.JSON(c.App.CrowdWork())
+}
+
+func setLine(c *Ctx) error {
+	var in struct {
+		Line int `json:"line"` // Mbit/s, towards the internet
+	}
+	if err := c.Bind(&in); err != nil {
+		return err
+	}
+	if in.Line < 0 || in.Line > 1_000_000 {
+		return bad("write_the_speed_in_mbit")
+	}
+	return c.App.SetLine(in.Line)
+}
+
 func seesServer(c *Ctx) bool {
 	return core.CanGlobal(c.User, "logs") || core.CanGlobal(c.User, "settings")
 }
@@ -102,8 +147,12 @@ func systemStatus(c *Ctx) error {
 	du, _ := disk.Usage(c.App.Cfg.DataDir)
 	la, _ := load.Avg()
 	in, out := network.speed()
+	warnings := c.App.Warnings()
+	if w := c.App.TrialTrouble(); w != nil {
+		warnings = append(warnings, *w)
+	}
 	res := map[string]any{"version": core.Version, "go": runtime.Version(), "started_at": c.App.Started, "cpus": runtime.NumCPU(), "net_in": in, "net_out": out, "analysis_pending": c.App.Jobs.Pending(),
-		"work": c.App.Work(), "warnings": c.App.Warnings()}
+		"work": c.App.Work(), "warnings": warnings}
 	if len(pc) > 0 {
 		res["cpu"] = pc[0]
 	}

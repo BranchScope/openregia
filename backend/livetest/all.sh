@@ -6,8 +6,8 @@
 cd "$(dirname "$0")" || exit 1
 export MSYS_NO_PATHCONV=1
 R=.results; mkdir -p $R; rm -f $R/*.log $R/errors*.txt $R/done $R/again; : > $R/done; : > $R/again; started=$SECONDS
-all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71)
-alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
+all=(t3 t4 t5 t6 t7 t8 t9 t9.restart t10 t11 t12 t13 t14 t15 t16 t17 t18 t19 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t34 t35 t36 t37 t38 t39 t40 t41 t42 t43 t44 t45 t46 t47 t48 t49 t50 t51 t52 t53 t54 t55 t56 t57 t58 t59 t60 t61 t62 t63 t64 t65 t66 t67 t68 t69 t70 t71 t72 t73 t74 t75 t76 t77 t78 t79 t80 t81)
+alone=" t37 t38 t43 t44 t45 t51 t53 t59 t61 t64 t70 t72 t73 t75 " # they measure video frame by frame, or bring the whole server back in time: nothing else may run meanwhile
 [ $# -gt 0 ] && all=("$@")
 
 docker image inspect openregia-ci-tool >/dev/null 2>&1 || docker build -q -t openregia-ci-tool . >/dev/null
@@ -42,9 +42,15 @@ one() { # one test, with what it needs around it
     t11) # backup and restore: in between, the server must be off, as the README says
       a=$(try t11.py before); echo "$a"; f=$(echo "$a" | sed -n 's/^FILE //p'); docker stop -t 20 "$N-app" >/dev/null
       docker run --rm --network "openregia-test$L" -e DATABASE_URL='postgres://openregia:openregia@openregia-ci-db:5432/openregia?sslmode=disable' -v openregia-ci-bin:/app -v "$N-data:/var/openregia" --entrypoint /app/openregia openregia-base restore "/var/openregia/backups/$f" || echo "--- 0 ok, 1 failed"
-      fresh; try t11.py after ;;
+      docker start "$N-app" >/dev/null; healthy; sleep 3; try t11.py after ;; # the same box: it remembers how things were
     t17) # music on another server, which goes down and comes back
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
+    t72) # an update while people listen: when the test says so, the program is replaced
+      for p in plain demand; do
+        docker exec "$N-tool" rm -f /tmp/t72.go 2>/dev/null
+        ( for _ in $(seq 1 600); do docker exec "$N-tool" test -f /tmp/t72.go 2>/dev/null && { docker restart -t 90 "$N-app" >/dev/null; break; }; sleep .5; done ) & a=$!
+        try t72.py $p; kill $a 2>/dev/null; wait $a 2>/dev/null
+      done ;;
     t18) # a second server that takes over
       bash spare.sh
       for p in join down up promote; do
@@ -73,7 +79,7 @@ one() { # one test, with what it needs around it
       docker run -d --name "$N-voice" --network "openregia-test$L" --read-only --tmpfs /tmp:mode=1777 --cap-drop ALL -v "$N-bots:/bots:ro" openregia-bots:test >/dev/null
       try "$1.py"; docker rm -f "$N-voice" >/dev/null; [ "$1" = t69 ] && $keep 'cp -u /d/voices/st3/* /v/st3/' ;;
     t53) # an update, then a crash, with the lives on
-      try t53.py open; docker stop -t 40 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
+      try t53.py open; docker stop -t 90 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t53.py back
       docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t53.py crash; try t53.py end
       sql53() { docker exec "$N-db" psql -qtAU openregia -c "$1"; } # the power goes away for three hours while somebody listens
       docker kill "$N-app" >/dev/null; sql53 "DELETE FROM vitals; INSERT INTO vitals (moment, samples, cpu, cpu_max, stolen, memory, late, holes, silent, dropped) VALUES (now() - interval '3 hours', 1, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -82,12 +88,19 @@ one() { # one test, with what it needs around it
       if [ "$a" = 20 ]; then echo "  ok  hours without power are not listening"; else echo "  FAIL  hours without power are not listening ($a minutes)"; fi
       docker stop -t 20 "$N-app" "$N-db" >/dev/null; docker start "$N-app" >/dev/null; sleep 5; docker start "$N-db" >/dev/null; a=$SECONDS; healthy; a=$((SECONDS - a)) # the computer turns on, and the database is the last one ready
       if [ "$a" -lt 15 ]; then echo "  ok  it waits for a database that starts later"; else echo "  FAIL  it waits for a database that starts later ($a s)"; fi ;;
+    t73) # lives in HEVC and AV1: an update, a crash, and the computer that goes away
+      try t73.py open; docker stop -t 90 "$N-app" >/dev/null; sleep 15; docker start "$N-app" >/dev/null; healthy; try t73.py back
+      docker kill "$N-app" >/dev/null; sleep 5; docker start "$N-app" >/dev/null; healthy; try t73.py crash; try t73.py away; try t73.py end ;;
     t52) # the sound stops three times
       try t52.py; for _ in 1 2 3; do docker exec "$N-app" sh -c 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = liquidsoap ] && kill -STOP "${p#/proc/}" && sleep 2.5 && kill -CONT "${p#/proc/}"; done'; sleep 4; done; try t52.py holes ;;
     t57) # a month of listening, made up
       a=$(try t57.py new); echo "$a"; read -r _ st pl sto <<< "$(echo "$a" | grep '^STATION ')"
       docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v storage="$sto" < t57.sql
       try t57.py advice ;;
+    t78) # two months of a station, made up
+      a=$(try t78.py new); echo "$a"; read -r _ st pl ev sto shop rival _ <<< "$(echo "$a" | grep '^STATION ')"
+      docker exec -i "$N-db" psql -qU openregia -v ON_ERROR_STOP=1 -v station="$st" -v playlist="$pl" -v evening="$ev" -v storage="$sto" -v shop="$shop" -v rival="$rival" < t78.sql
+      T=600 try t78.py month ;;
     t33) # the database freezes
       (sleep 6; docker pause "$N-db"; sleep 50; docker unpause "$N-db") >/dev/null & T=300 try t33.py; wait $! ;;
     t59|t61) try "$1.py"; try "$1.py" far ;; # made by the server, then by a computer somewhere else
@@ -97,7 +110,7 @@ one() { # one test, with what it needs around it
 run() { # one test and its result: name, ok, failed, seconds
   local s=$SECONDS f=$R/$1${2:-}.log bad; one "$1" > "$f"
   docker rm -f "$N-sftp" >/dev/null 2>&1
-  awk -v t="$1" -v s=$((SECONDS - s)) '/^--- /{ok+=$2; bad+=$4; n++} END{print t, ok+0, n?bad+0:1, s}' "$f" > "$f.sum"
+  awk -v t="$1" -v s=$((SECONDS - s)) '/^Traceback/{bad++} /^--- /{ok+=$2; bad+=$4; n++} END{print t, ok+0, n?bad+0:1, s}' "$f" > "$f.sum"
   cat "$f.sum" >> $R/done; read -r _ _ bad _ < "$f.sum"; rm "$f.sum"
   [ "$bad" = 0 ]
 }

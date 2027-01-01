@@ -28,6 +28,9 @@ type songView struct {
 }
 
 func publicSongs(c *Ctx, flag string) error {
+	if c.Q("q") != "" && !c.S.limit.Allow("songs:"+c.Net(), 200, 10*time.Minute) {
+		return errSlow
+	}
 	q := searchMedia(c.DB.Model(&model.Media{}).Where("storage_id = ? AND "+fmt.Sprintf(requestableSQL, flag), c.Station.MediaStorageID, c.Station.ID), c.Q("q"))
 	var total int64
 	q.Session(&gorm.Session{}).Count(&total)

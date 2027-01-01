@@ -54,8 +54,8 @@ const (
 	momentsBatch = 2000
 )
 
-// notCopied are the tables whose changes do not leave: how the computer is doing, and who is signed in. The daily copy has them.
-var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens"}
+// notCopied are the tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
+var notCopied = []string{"vitals", "viewer_samples", "sessions", "login_tokens", "media_sounds"}
 
 // Moments is the continuous backup of this server.
 type Moments struct {
@@ -843,8 +843,13 @@ type Back struct {
 
 var serverShape = regexp.MustCompile(`^[a-z0-9]{12}$`)
 
+// goingBack shows how far it has gone.
+func (a *App) goingBack(done, total int) {
+	a.moments.going.Store(&MomentsWork{Step: "reading", Done: done, Total: total})
+}
+
 // momentFile puts together an ordinary backup with everything as it was at a moment.
-func (a *App) momentFile(ctx context.Context, w Back, to string, encrypt bool) (got time.Time, err error) {
+func (a *App) momentFile(ctx context.Context, w Back, to string, encrypt bool, work func(done, total int)) (got time.Time, err error) {
 	if !serverShape.MatchString(w.Server) {
 		return got, i18n.Err("there_is_nothing_that_old")
 	}
@@ -877,10 +882,8 @@ func (a *App) momentFile(ctx context.Context, w Back, to string, encrypt bool) (
 	if len(list) > 0 {
 		got = list[len(list)-1].at
 	}
-	work := func(done int) {
-		a.moments.going.Store(&MomentsWork{Step: "reading", Done: done, Total: len(list) + 1})
-	}
-	work(0)
+	total := len(list) + 1
+	work(0, total)
 	keys := vault.NewOpener(a.Keys.Keys(), w.Code)
 	last := map[string]string{} // a row that has changed many times counts once
 	each := func(in io.Reader, tw *tar.Writer) error {
@@ -939,7 +942,7 @@ func (a *App) momentFile(ctx context.Context, w Back, to string, encrypt bool) (
 		if err != nil {
 			return err
 		}
-		work(1)
+		work(1, total)
 		done := 1
 		for some := range slices.Chunk(list, 16) { // a day has more than a thousand: a few at a time
 			got := make([][]byte, len(some))
@@ -961,7 +964,7 @@ func (a *App) momentFile(ctx context.Context, w Back, to string, encrypt bool) (
 				return ctx.Err()
 			}
 			done += len(some)
-			work(done)
+			work(done, total)
 		}
 		n := 0
 		for _, b := range last {
@@ -1075,7 +1078,7 @@ func RestoreMoment(cfg Config, at time.Time, who *Asker) (got time.Time, err err
 		for _, t := range l {
 			w := Back{Storage: id, Server: t.Server, At: at, Code: who.Typed}
 			for {
-				if got, err = a.momentFile(a.ctx, w, tmp, false); !errors.Is(err, vault.ErrWrong) || who.Ask == nil {
+				if got, err = a.momentFile(a.ctx, w, tmp, false, a.goingBack); !errors.Is(err, vault.ErrWrong) || who.Ask == nil {
 					break
 				}
 				if w.Code = who.Ask(); w.Code == "" {
@@ -1107,7 +1110,7 @@ func (a *App) goBack(w Back) (got time.Time, file string, err error) {
 	tmp := a.Path("tmp", Token(8)+backupEnd)
 	defer os.Remove(tmp)
 	encrypt := w.File && s.BackupEncrypt
-	if got, err = a.momentFile(a.ctx, w, tmp, encrypt); err != nil {
+	if got, err = a.momentFile(a.ctx, w, tmp, encrypt, a.goingBack); err != nil {
 		return got, "", err
 	}
 	if w.File {

@@ -42,7 +42,7 @@ func viewShow(c *Ctx, sh *model.Show) showView {
 		}
 	}
 	if sh.PodcastID != nil {
-		c.DB.Model(&model.Episode{}).Where("podcast_id IN (SELECT id FROM podcasts WHERE id = ? AND station_id = ? AND is_enabled) AND (publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)", *sh.PodcastID, sh.StationID).Count(&v.Episodes)
+		c.DB.Model(&model.Episode{}).Where("podcast_id IN (SELECT id FROM podcasts WHERE id = ? AND station_id = ? AND is_enabled) AND "+core.PublishedRows, *sh.PodcastID, sh.StationID).Count(&v.Episodes)
 		if v.Episodes > 0 {
 			v.Podcast = sh.PodcastID
 		}

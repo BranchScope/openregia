@@ -43,8 +43,8 @@ func (e *Engine) filmShow(sess *model.LiveSession) {
 	e.vmu.Lock()
 	f.quality = lightQuality(st.Video.ShowQuality, e.pace(showVideo, st.Video.ShowFrames))
 	var best video.Quality
-	for _, o := range e.videoOutputs() { // one that is already being made
-		if o.URL != "" && !o.Quality.Size.Vertical() && o.Quality.Video > best.Video {
+	for _, o := range e.videoOutputs() { // one that is already being made, in the codec that every browser plays
+		if o.URL != "" && o.Quality.Codec == "" && !o.Quality.Size.Vertical() && o.Quality.Video > best.Video {
 			best = o.Quality
 		}
 	}

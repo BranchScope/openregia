@@ -9,12 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,6 +42,7 @@ var backupMu sync.Mutex
 const (
 	backupPrefix = "openregia-"
 	backupEnd    = ".tar.gz"
+	madeBy       = "OPENREGIA.version" // in the header of the database: the version that made the backup
 )
 
 // IsBackup recognizes a backup from its name, encrypted or not.
@@ -115,7 +117,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	defer os.Remove(sql)
 	ctx, cancel := context.WithTimeout(a.ctx, time.Hour)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "-f", sql)
+	cmd := exec.CommandContext(ctx, "nice", "-n", "10", "pg_dump", "--clean", "--if-exists", "--no-owner", "--no-privileges", "--exclude-table-data=public.openregia_undo", "-f", sql)
 	cmd.Env = env
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", "", i18n.Err("copying_the_database_failed_error", "error", strings.TrimSpace(string(out)))
@@ -138,6 +140,9 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 	tw := tar.NewWriter(gz)
 	add := func(src, name string) error {
 		in, err := os.Open(src)
+		if errors.Is(err, fs.ErrNotExist) && name != "database.sql" {
+			return nil // deleted in the meantime: with all the music this takes a while
+		}
 		if err != nil {
 			return err
 		}
@@ -146,7 +151,7 @@ func (a *App) archive(withMedia, encrypt bool) (name, tmp string, err error) {
 		if err != nil {
 			return err
 		}
-		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: fi.Size(), ModTime: fi.ModTime()}); err != nil {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: fi.Size(), ModTime: fi.ModTime(), PAXRecords: map[string]string{madeBy: Version}}); err != nil {
 			return err
 		}
 		_, err = io.CopyN(tw, in, fi.Size())
@@ -197,19 +202,30 @@ func (a *App) Backups() []BackupFile {
 	var ls []model.StorageLocation
 	a.DB.Where("type = ?", model.StoreBackup).Find(&ls)
 	for _, l := range ls {
-		d, err := a.Store.For(&l)
-		if err != nil {
-			continue
-		}
-		_ = d.Walk(a.ctx, func(i storage.Info) error {
-			if !i.Dir && IsBackup(i.Path) && !storage.Under(i.Path, momentsDir) {
-				out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
-			}
-			return nil
-		})
+		some, _ := a.backupsIn(&l)
+		out = append(out, some...)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	sortBackups(out)
 	return out
+}
+
+func (a *App) backupsIn(l *model.StorageLocation) (out []BackupFile, err error) {
+	d, err := a.Store.For(l)
+	if err != nil {
+		return nil, err
+	}
+	err = d.Walk(a.ctx, func(i storage.Info) error {
+		if !i.Dir && IsBackup(i.Path) && !storage.Under(i.Path, momentsDir) {
+			out = append(out, BackupFile{l.ID, l.Name, i.Path, i.Size, time.Unix(i.Mtime, 0), strings.HasSuffix(i.Path, ".age")})
+		}
+		return nil
+	})
+	sortBackups(out)
+	return out, err
+}
+
+func sortBackups(l []BackupFile) {
+	slices.SortStableFunc(l, func(x, y BackupFile) int { return y.CreatedAt.Compare(x.CreatedAt) })
 }
 
 func (a *App) scheduledBackup() {
@@ -330,14 +346,24 @@ func checkBackup(cfg Config, file string, who *Asker) error {
 	return nil
 }
 
+// dropAll takes away every table, except the ones an extension of the database brought.
+const dropAll = `DO $$ DECLARE t text; BEGIN FOR t IN SELECT format('%I', relname) FROM pg_class c WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p') ` +
+	`AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = c.oid AND d.deptype = 'e') LOOP EXECUTE 'DROP TABLE IF EXISTS public.' || t || ' CASCADE'; END LOOP; END $$;`
+
 // onlySQL copies the content of a database so that psql runs nothing but SQL: its own commands, which can start programs, stay
 // closed behind a key that whoever wrote the file cannot know. Our backups have such a lock too, with another key: it goes.
-func onlySQL(to io.Writer, from io.Reader) error {
+// Each line is shown to look, if there is one.
+func onlySQL(to io.Writer, from io.Reader, look func(line []byte)) error {
 	w, r := bufio.NewWriter(to), bufio.NewReaderSize(from, 1<<16)
 	fmt.Fprintf(w, "\\restrict %s\n", HashToken(Token(24)))
-	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;") // of the continuous backup: it would stay on the tables this backup does not know
+	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_changed() CASCADE;")                                              // of the continuous backup: it would stay on the tables this backup does not know
+	fmt.Fprintln(w, "DROP FUNCTION IF EXISTS public.openregia_remember() CASCADE; DROP TABLE IF EXISTS public.openregia_undo;") // how things were has nothing to do with what comes now
+	fmt.Fprintln(w, dropAll)                                                                                                    // a table this backup does not know would hold on to the others, or keep the rows of today
 	for begins := true; ; {
 		b, err := r.ReadSlice('\n')
+		if begins && look != nil {
+			look(b)
+		}
 		if !(begins && (bytes.HasPrefix(b, []byte("\\restrict ")) || bytes.HasPrefix(b, []byte("\\unrestrict ")))) {
 			if _, err := w.Write(b); err != nil {
 				return err
@@ -370,7 +396,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 			return err
 		}
 	}
-	a := &App{Cfg: cfg}
+	a := &App{appState: &appState{Cfg: cfg}}
 	f, err := OpenBackup(cfg, file, who)
 	if err != nil {
 		return err
@@ -409,13 +435,16 @@ func Restore(cfg Config, file string, who *Asker) error {
 			continue
 		}
 		if name == "database.sql" {
+			if v := h.PAXRecords[madeBy]; Newer(v, Version) { // nothing has been touched yet: the database comes first
+				return i18n.Err("this_backup_is_of_a_newer_version", "version", v, "here", Version)
+			}
 			tmp := filepath.Join(cfg.DataDir, "restore.sql")
 			_ = os.Remove(tmp)
 			out, err := os.OpenFile(tmp, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // every secret is in there
 			if err != nil {
 				return err
 			}
-			err = onlySQL(out, tr)
+			err = onlySQL(out, tr, nil)
 			out.Close()
 			defer os.Remove(tmp)
 			if err != nil {
@@ -426,7 +455,7 @@ func Restore(cfg Config, file string, who *Asker) error {
 				return err
 			}
 			cmd := exec.Command("psql", "-v", "ON_ERROR_STOP=1", "--single-transaction", "-q", "-f", tmp)
-			cmd.Env = env
+			cmd.Env = append(env, "PGOPTIONS=-c client_min_messages=warning") // otherwise an error is under a hundred lines about what goes
 			if b, err := cmd.CombinedOutput(); err != nil {
 				return i18n.Err("restoring_the_database_failed_error", "error", strings.TrimSpace(string(b)))
 			}

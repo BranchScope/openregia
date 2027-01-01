@@ -4,7 +4,7 @@ import {
   Activity, AudioLines, AudioWaveform, Blocks, BookOpen, CalendarDays, ChevronsUpDown, Gauge, Gift, Headphones, History, HandCoins, KeyRound, LayoutGrid, ListMusic, ListOrdered, LogOut, Menu as MenuIcon, BadgeEuro, MessageSquare, MessageSquareQuote, Mic, Mic2, Music, Palette, Pause, Play, Podcast,
   Radio, RefreshCw, Server, Settings, Share2, Smartphone, Store, SkipForward, Stethoscope, UserRound, Trophy, Tv, Users, Webhook, X, FileText, Database, Tags, Archive, ScrollText, Search, ShieldCheck, LifeBuoy, Minus, Moon, Plus, Sun, ZoomIn,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { plural, t } from '@/lib/i18n'
@@ -15,6 +15,7 @@ import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/
 import { SIZES, applySize, useScale, useSize } from '@/lib/size'
 import { applyTheme, useDark } from '@/lib/theme'
 import { clearUploads, useUploads } from '@/lib/upload'
+import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { Tape } from './tape'
 import { TransmissionDialog } from './transmission'
@@ -347,8 +348,15 @@ function RestartNotice() {
   )
 }
 
+/** Changes when something went back: the page begins again. Not the Studio, where somebody may be talking. */
+function useAgain() {
+  const n = useSyncExternalStore(undone.sub, undone.get)
+  return useLocation().pathname.endsWith('/studio') ? -1 : n
+}
+
 export function StationShell() {
   const s = useStation()
+  const again = useAgain()
   const [open, setOpen] = useState(false)
   const mail = useMessages().data
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
@@ -419,7 +427,7 @@ export function StationShell() {
         <LockedNotice />
         <RestartNotice />
         <main className="pb-24">
-          <Outlet />
+          <Outlet key={again} />
         </main>
       </div>
       <Dock />
@@ -429,6 +437,7 @@ export function StationShell() {
 
 export function SystemShell() {
   const me = useMe().data!
+  const again = useAgain()
   const [open, setOpen] = useState(false)
   const has = (g: string) => me.global.includes(g)
   return (
@@ -476,7 +485,7 @@ export function SystemShell() {
             <SizeButton className="hover:bg-sunken hover:text-ink" />
             <ThemeButton className="hover:bg-sunken hover:text-ink" />
           </div>
-          <Outlet />
+          <Outlet key={again} />
         </main>
       </div>
       <Dock />

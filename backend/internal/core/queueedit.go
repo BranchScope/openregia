@@ -41,6 +41,9 @@ func (e *Engine) PlayFirst(items []*model.QueueItem, skip bool) error {
 		if !e.waitPrepared() {
 			return i18n.Err("the_track_wasnt_prepared_in_time")
 		}
+		if e.takeOver() {
+			return nil
+		}
 		if _, err := e.command("openregia.skip"); err != nil {
 			return err
 		}
@@ -70,8 +73,21 @@ func (e *Engine) Skip() error {
 	if !e.waitPrepared() {
 		return i18n.Err("theres_no_next_track_ready_check")
 	}
+	if e.takeOver() {
+		return nil
+	}
 	_, err := e.command("openregia.skip")
 	return err
+}
+
+// takeOver is a skip for who is still hearing what was prepared before an update: the station begins with its next track.
+func (e *Engine) takeOver() bool {
+	c := e.away.Load()
+	if c == nil {
+		return false
+	}
+	c.Hurry()
+	return true
 }
 
 // dropEarly leaves out an announcement already prepared for later: skipping a track would make it tell the wrong time.

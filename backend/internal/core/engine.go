@@ -45,8 +45,7 @@ type Engine struct {
 	calls     kept[[]model.BotCall]
 	computers kept[int64] // how many are registered to make the videos
 	relays    kept[[]model.Relay]
-	hls       atomic.Pointer[stream.HLS] // the automatic quality, when it is made on demand
-	ownHLS    atomic.Bool                // the automatic quality is made here, as Liquidsoap is running now
+	hls       atomic.Pointer[stream.HLS] // the automatic quality
 	songs     kept[airing]
 	pastSongs kept[[]SongView]
 	past      atomic.Pointer[keeping]
@@ -57,6 +56,7 @@ type Engine struct {
 	now      *OnAir
 	visible  *OnAir // last track shown to the public (jingles do not change it)
 	sent     map[uint]model.QueueItem
+	unheard  map[[2]uint]bool // playlist and track of what was passed over because the storage did not answer
 	block    string
 	dirtyAt  time.Time
 	schedKey string
@@ -106,9 +106,17 @@ type Engine struct {
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
-	voting   voting           // for the next track
-	mixes    map[uint]mixPlan // by item of the queue: what was planned after it. See mixFor
-	hostTurn int              // how many times the automatic host talked: see HostWords
+	month    kept[*Month]      // the one in progress
+	voting   voting            // for the next track
+	mixes    map[uint]mixPlan  // by item of the queue: what was planned after it. See mixFor
+	local    map[uint]*localAd // the ad that was handed over with its versions, by item
+	airing   *stream.Local     // the one on air
+	airingID uint              // its item
+	localMu  sync.Mutex        // one at a time prepares them
+	spans    map[uint]span     // by item too: what of its file goes on air
+	gone     atomic.Bool       // somebody else has its listeners: see leave
+	away     atomic.Pointer[comeback]
+	hostTurn int // how many times the automatic host talked: see HostWords
 
 	quit chan struct{}
 	once sync.Once
@@ -142,6 +150,7 @@ func newEngine(a *App, id uint) *Engine {
 	e.st.Store(&model.Station{ID: id})
 	e.opus.Master = e.master
 	e.Reload()
+	e.resume()
 	return e
 }
 
@@ -222,9 +231,8 @@ func (e *Engine) script() string {
 		st.Broadcast = withoutCode(st.Broadcast)
 	}
 	p := liq.Params{Station: &st, APIURL: fmt.Sprintf("http://%s/internal/%d", e.app.Cfg.InternalAddr, e.id), StreamPort: portOf(e.app.Cfg.StreamAddr), HarborPort: e.harborPort(),
-		SocketPath: e.socket(), HLSDir: e.HLSDir(), Emergency: e.dir("emergency.m3u")}
+		SocketPath: e.socket(), Emergency: e.dir("emergency.m3u")}
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&p.Mounts)
-	e.app.DB.Where("station_id = ?", e.id).Order("bitrate").Find(&p.HLS)
 	e.app.DB.Where("station_id = ?", e.id).Order("id").Find(&p.Relays)
 	e.app.DB.Where("station_id = ? AND is_enabled AND source = ? AND remote_type <> 'playlist' AND remote_url <> ''", e.id, model.SourceRemote).Order("id").Find(&p.Remotes)
 	if st.FallbackPath != "" {
@@ -232,10 +240,15 @@ func (e *Engine) script() string {
 			p.Fallback = st.FallbackPath
 		}
 	}
+	p.Wait = e.away.Load() != nil
 	return liq.Generate(p)
 }
 
-func hashOf(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeToString(h[:]) }
+// hashOf tells two configurations apart. Whether it had to wait for its turn when it started makes no difference.
+func hashOf(s string) string {
+	h := sha256.Sum256([]byte(strings.Replace(s, "openregia_wait = ref(true)", "openregia_wait = ref(false)", 1)))
+	return hex.EncodeToString(h[:])
+}
 
 // NeedsRestart compares the running configuration with the one that would be generated
 // now: no false alarms and no forgotten changes.
@@ -325,9 +338,7 @@ func (e *Engine) spawn() error { // with pmu held
 	if err := os.MkdirAll(e.dir(), 0o755); err != nil {
 		return err
 	}
-	os.RemoveAll(e.HLSDir()) // the pieces of renamed or deleted streams do not stay
-	e.quickHLS()
-	_ = os.MkdirAll(e.HLSDir(), 0o755)
+	os.RemoveAll(e.dir("hls")) // up to 1.10 its pieces were there
 	os.Remove(e.socket())
 	e.writeEmergency()
 	s := e.script()
@@ -337,8 +348,6 @@ func (e *Engine) spawn() error { // with pmu held
 	if e.logw == nil {
 		e.logw = &rotating{path: e.LogPath(), max: 8 << 20}
 	}
-	now := e.Current()
-	e.ownHLS.Store(now.OwnHLS())
 	cmd := exec.Command("liquidsoap", e.ConfigPath())
 	cmd.Dir = e.dir()
 	cmd.Stdout, cmd.Stderr = e.logw, e.logw
@@ -355,7 +364,9 @@ func (e *Engine) spawn() error { // with pmu held
 	e.app.DB.Model(&model.QueueItem{}).Where("station_id = ? AND sent", e.id).Update("sent", false)
 	e.mu.Unlock()
 	go e.wait(cmd, e.exited)
-	e.announce("station_online")
+	if e.away.Load() == nil {
+		e.announce("station_online")
+	}
 	return nil
 }
 
@@ -378,8 +389,10 @@ func (e *Engine) wait(cmd *exec.Cmd, done chan struct{}) {
 	}
 	n := e.restarts
 	e.pmu.Unlock()
-	e.closeSong()
-	e.announce("station_offline")
+	if !e.gone.Load() && e.away.Load() == nil { // for who listens it goes on
+		e.closeSong()
+		e.announce("station_offline")
+	}
 	if !again {
 		return
 	}
@@ -408,6 +421,9 @@ func (e *Engine) StopProc() {
 	e.restarts, e.lastErr = 0, ""
 	e.pmu.Unlock()
 	e.cutLive()
+	if c := e.away.Load(); c != nil && !e.leaving() {
+		c.Surrender()
+	}
 	if cmd == nil {
 		return
 	}
@@ -434,6 +450,9 @@ func (e *Engine) Restart() error {
 	}
 	return e.Start()
 }
+
+// leaving tells whether the whole program is stopping, and not only this station.
+func (e *Engine) leaving() bool { return e.app.ctx.Err() != nil }
 
 // shutdown ends a station that is being deleted, or that comes back when OpenRegia starts again.
 func (e *Engine) shutdown(back bool) {
@@ -505,6 +524,9 @@ func (e *Engine) loop() {
 		case <-e.quit:
 			return
 		case <-t.C:
+			if h := e.hls.Load(); h != nil && e.Running() {
+				h.StayAwake()
+			}
 			if e.Running() {
 				e.safely(e.tick)
 				e.safely(e.share)

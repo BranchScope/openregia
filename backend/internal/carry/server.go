@@ -23,7 +23,9 @@ const (
 type Server struct {
 	mu    sync.Mutex
 	lines map[string]*line
-	open  func(to string) (platform, error) // for the tests; empty is ffmpeg
+	open  func(to, codec string) (platform, error) // for the tests; empty is ffmpeg
+
+	Porter *Porter // who looks after the listeners; only in the separate program
 }
 
 // Serve answers OpenRegia until the listener is closed.
@@ -76,6 +78,10 @@ func (c *source) tell(e Event) {
 func (s *Server) handle(conn net.Conn) {
 	r := bufio.NewReaderSize(conn, 1<<16)
 	kind, b, err := receive(r)
+	if err == nil && s.Porter != nil && (kind == stockIn || kind == stockOut) {
+		s.Porter.stock(conn, r, kind)
+		return
+	}
 	var o Order
 	if err != nil || kind != order || json.Unmarshal(b, &o) != nil {
 		conn.Close()
@@ -156,6 +162,7 @@ type line struct {
 	once   sync.Once
 
 	out   platform
+	codec string
 	heads map[byte][]byte // how to read the video, by type
 	src   *source
 	ready bool // the source said how to read its video
@@ -176,6 +183,7 @@ type line struct {
 	from    int64
 	hushed  int64 // the same for the silence
 	hush    int64
+	voice   [][]byte // the sound of the station, in the place of the silence: what is still to be sent
 	until   time.Time
 }
 
@@ -241,9 +249,7 @@ func (l *line) run() {
 		case c := <-l.attach:
 			l.drop()
 			l.src, l.ready, l.on, l.fed, l.until = c, false, false, time.Now(), time.Time{}
-			if !l.since.IsZero() {
-				c.tell(Event{OnAir: true, Since: l.since})
-			}
+			c.tell(Event{Here: true, Codec: l.codec, OnAir: !l.since.IsZero(), Since: l.since})
 		case <-l.claim:
 			if l.src == nil {
 				l.until = sooner(l.until, time.Now().Add(claimed))
@@ -346,15 +352,16 @@ func (l *line) take(m message) (why string, ok bool) {
 			heads[t.Kind()] = t.Content()
 		}
 		if l.out == nil {
-			var err error
-			if l.server.open != nil {
-				l.out, err = l.server.open(l.order.To)
-			} else {
-				l.out, err = connect(l.order.To)
+			open := l.server.open
+			if open == nil {
+				open = connect
 			}
+			codec := tags[len(tags)-1].Codec()
+			out, err := open(l.order.To, codec)
 			if err != nil {
 				return err.Error(), false
 			}
+			l.out, l.codec = out, codec
 			l.heads, l.began, l.last, l.lastSound = heads, time.Now(), -l.step(), -1
 			first := []byte(flv.Opening)
 			for _, t := range tags[:len(tags)-1] {
@@ -433,6 +440,7 @@ func (l *line) rest() bool {
 	l.from = max(l.last+l.step(), l.now()-int64(l.lag))
 	l.hush = max(l.lastSound+l.sound(1), l.from)
 	l.drawn, l.hushed = 0, 0
+	l.voice = l.server.Porter.voice(l.order.ID, cmp.Or(l.order.Rate, 48000), l.began.Add(time.Duration(l.hush+int64(l.lag))*time.Millisecond))
 	return l.show()
 }
 
@@ -447,7 +455,11 @@ func (l *line) show() bool {
 		l.drawn++
 	}
 	for at := l.hush + l.sound(l.hushed); at <= now; at = l.hush + l.sound(l.hushed) {
-		if !l.out.write(tag(flv.Sound, at, l.still.silence)) {
+		sound := l.still.silence
+		if len(l.voice) > 0 {
+			sound, l.voice = l.voice[0], l.voice[1:]
+		}
+		if !l.out.write(tag(flv.Sound, at, sound)) {
 			return false
 		}
 		l.lastSound = at

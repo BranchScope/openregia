@@ -69,10 +69,11 @@ var mounts = resource[model.Mount]{
 	},
 	after: func(c *Ctx, old, m *model.Mount) {
 		if m == nil && old.IntroPath != "" {
-			os.Remove(old.IntroPath)
+			c.App.DiscardLocal(old.IntroPath)
 		}
 		reloadStation(c)
 	},
+	hide: func(m *model.Mount) { m.RelayURL = bare(m.RelayURL) },
 }
 
 func uploadIntro(c *Ctx) error {

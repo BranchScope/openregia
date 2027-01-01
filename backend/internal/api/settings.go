@@ -90,7 +90,7 @@ func (s *Server) settingsRoutes() {
 	s.handle("POST", "/api/custom-fields", "global:custom_fields", "create_a_field", createField)
 	s.handle("PUT", "/api/custom-fields/{id}", "global:custom_fields", "edit_a_field", editField)
 	s.handle("DELETE", "/api/custom-fields/{id}", "global:custom_fields", "delete_a_field", deleteField)
-	s.handle("GET", "/api/audit", "global:logs", "activity_log", activityLog)
+	s.changeRoutes()
 }
 
 func getSettings(c *Ctx) error {
@@ -190,22 +190,4 @@ func editField(c *Ctx) error {
 func deleteField(c *Ctx) error {
 	c.DB.Delete(&model.CustomField{}, c.ID("id"))
 	return c.OK()
-}
-
-func activityLog(c *Ctx) error {
-	q := c.DB.Model(&model.AuditLog{})
-	if v := c.Q("q"); v != "" {
-		l := "%" + strings.ToLower(v) + "%"
-		q = q.Where("lower(user_name) LIKE ? OR lower(target) LIKE ? OR lower(class) LIKE ?", l, l, l)
-	}
-	var total int64
-	q.Count(&total)
-	out := []model.AuditLog{}
-	q.Order("id DESC").Limit(c.QInt("limit", 50, 200)).Offset(c.QInt("offset", 0, 1<<30)).Find(&out)
-	for i := range out { // up to 1.4 these were written without a mark
-		if out[i].Class == i18n.Note("broadcast") {
-			out[i].Target = i18n.Note(out[i].Target)
-		}
-	}
-	return c.JSON(map[string]any{"total": total, "rows": out})
 }

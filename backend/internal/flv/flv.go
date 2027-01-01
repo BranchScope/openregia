@@ -12,6 +12,19 @@ const (
 	Facts   = 18
 )
 
+// The codecs of the pictures.
+const (
+	H264 = "h264"
+	HEVC = "hevc"
+	AV1  = "av1"
+)
+
+// Names are how people call them.
+var Names = map[string]string{H264: "H.264", HEVC: "HEVC", AV1: "AV1"}
+
+// FourCC are the names of the newer codecs in Enhanced RTMP, which carries them: https://github.com/veovera/enhanced-rtmp
+var FourCC = map[string]string{HEVC: "hvc1", AV1: "av01"}
+
 // Tag is one piece of sound or one picture: 11 bytes of heading, the content, and 4 bytes with its length.
 type Tag []byte
 
@@ -41,13 +54,41 @@ func Split(b []byte) (out []Tag) {
 
 func (t Tag) Kind() byte { return t[0] & 0x1f }
 
+// newer tells whether it is a picture in one of the newer codecs. Its first byte then says what comes: 0 how to read the pictures,
+// 1 and 3 a picture, the others something about them.
+func (t Tag) newer() bool { return t.Kind() == Picture && len(t) >= 20 && t[11]&0x80 != 0 }
+
+// Codec is the one of a picture. Empty: one that nobody here knows.
+func (t Tag) Codec() string {
+	if !t.newer() {
+		return H264
+	}
+	for name, code := range FourCC {
+		if string(t[12:16]) == code {
+			return name
+		}
+	}
+	return ""
+}
+
 // Setup tells whether it says how to read what comes next, instead of being sound or a picture.
 func (t Tag) Setup() bool {
+	if t.newer() {
+		return t[11]&0x0f == 0
+	}
 	return t.Kind() == Facts || (t.Kind() == Sound || t.Kind() == Picture) && len(t) > 16 && t[12] == 0
 }
 
+// Shown tells whether it is a picture, and not something about the pictures.
+func (t Tag) Shown() bool {
+	if t.newer() {
+		return t[11]&0x0f == 1 || t[11]&0x0f == 3
+	}
+	return t.Kind() == Picture && len(t) > 16 && t[12] == 1
+}
+
 // Whole tells whether it is a complete picture, from which the video can start.
-func (t Tag) Whole() bool { return t.Kind() == Picture && !t.Setup() && t[11]>>4 == 1 }
+func (t Tag) Whole() bool { return t.Shown() && t[11]>>4&7 == 1 }
 
 func (t Tag) Content() []byte { return t[11 : len(t)-4] }
 

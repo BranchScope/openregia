@@ -161,7 +161,7 @@ function Editor({ rec, x, edit, again }: { rec: number; x: Transcript; edit: Rec
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)]">
-      <audio ref={sound} preload="metadata" src={file} className="hidden" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      <audio ref={sound} preload="metadata" src={edit.clean ? file + '?clean=1' : file} className="hidden" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
       <Panel title={t('everything_that_was_said')} className="max-lg:order-2">
         <p className="mb-3 text-muted">{t('choose_words_and_take_them_out')}</p>
         <div className="sticky top-0 z-10 -mx-1 mb-4 flex flex-wrap items-center gap-2 bg-surface px-1 py-2" role="toolbar" aria-label={t('edit_from_the_words')}>

@@ -25,7 +25,7 @@ import (
 )
 
 // Real-time events (Server-Sent Events): the browser reconnects by itself.
-func (s *Server) sse(c *Ctx, station uint, may func(core.Event) bool, hello func(send func(string, any))) error {
+func (s *Server) sse(c *Ctx, station uint, may func(*core.Event) bool, hello func(send func(string, any))) error {
 	fl := http.NewResponseController(c.W)
 	h := c.W.Header()
 	h.Set("Content-Type", "text/event-stream")
@@ -58,7 +58,7 @@ func (s *Server) sse(c *Ctx, station uint, may func(core.Event) bool, hello func
 				return nil
 			}
 		case e := <-ch:
-			if e.Station != station || !may(e) {
+			if e.Station != station || !may(&e) {
 				continue
 			}
 			if write(e.Type, e.Data) != nil {
@@ -101,7 +101,21 @@ func (s *Server) studioRoutes() {
 }
 
 func (s *Server) stationEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, func(core.Event) bool { return true }, func(send func(string, any)) {
+	in, studio, seen := true, core.CanStation(c.User, c.Station.ID, "studio"), time.Now()
+	return s.sse(c, c.Station.ID, func(e *core.Event) bool {
+		if time.Since(seen) > 20*time.Second { // a page stays open for days, and in the meantime somebody can be taken off the staff
+			x, no := &Ctx{W: c.W, R: c.R, S: s, App: c.App, DB: c.DB}, (*Error)(nil)
+			err := s.authorize(x, "station:view")
+			if in = !errors.As(err, &no); err == nil {
+				studio = core.CanStation(x.User, c.Station.ID, "studio")
+			}
+			seen = time.Now()
+		}
+		if !studio && oneOf(e.Type, "message", "chat", "rundown") { // that there is something new, not what
+			e.Data = []byte("null")
+		}
+		return in
+	}, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 	})
 }

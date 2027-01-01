@@ -10,12 +10,14 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -25,6 +27,7 @@ import (
 	"golang.org/x/term"
 
 	"openregia/internal/farpc"
+	"openregia/internal/flv"
 	"openregia/internal/video"
 )
 
@@ -34,7 +37,7 @@ var Version = "dev"
 // settings stay on this computer.
 type settings struct {
 	farpc.Card
-	With  string `json:"with"`  // the encoder, when somebody chose one
+	With  string `json:"with"`  // the encoders, when somebody chose them
 	Asked bool   `json:"asked"` // whether to start by itself was asked already
 }
 
@@ -77,7 +80,7 @@ var home = func() string { // where the program keeps its things
 }()
 
 func main() {
-	with := flag.String("with", "", "the encoder: "+strings.Join(video.Codecs, ", "))
+	with := flag.String("with", "", "the encoder: "+strings.Join(video.Codecs, ", ")+". More of them, with a comma in between, for the newer codecs: libx265, libsvtav1...")
 	login := flag.String("at-login", "", "start by itself when you turn on the computer: yes or no")
 	version := flag.Bool("version", false, "say the version")
 	flag.StringVar(&home, "home", home, "where to keep the settings")
@@ -121,12 +124,18 @@ func main() {
 	}
 	video.FilmsFrom(d.film)
 	video.FontDir = filepath.Join(home, "fonts")
-	codec, card := choose(ctx, cfg.With)
+	wanted := named(cfg.With)
+	codec, card := choose(ctx, wanted[flv.H264])
 	if codec == "" {
 		stop(fmt.Sprintf(words["pc_no_codec"], cfg.With))
 	}
-	say("pc_which", card)
-	p := &program{cfg: &cfg, door: d, hello: video.FarHello{Protocol: video.FarProtocol, Version: Version, System: system(), Codec: codec, Card: card}}
+	more := newer(ctx, wanted)
+	what := card + ", H.264"
+	for _, c := range slices.Sorted(maps.Keys(more)) {
+		what += ", " + flv.Names[c]
+	}
+	say("pc_which", what)
+	p := &program{cfg: &cfg, door: d, hello: video.FarHello{Protocol: video.FarProtocol, Version: Version, System: system(), Codec: codec, Card: card, Newer: more}}
 	for wait := time.Duration(0); ctx.Err() == nil; {
 		again, err := p.work(ctx)
 		if ctx.Err() != nil {
@@ -135,7 +144,7 @@ func main() {
 		if again > 0 {
 			wait = again
 		} else {
-			if wait = min(max(2*wait, 2*time.Second), 30*time.Second); p.served {
+			if wait = min(max(2*wait, 2*time.Second), 10*time.Second); p.served { // not longer: a live in HEVC or AV1 waits for it
 				wait = 2 * time.Second
 			}
 			if err != nil && !p.served && p.said != "pc_lost" {
@@ -224,7 +233,7 @@ func (p *program) work(ctx context.Context) (again time.Duration, err error) {
 	} else {
 		say("pc_keep_open")
 	}
-	h := &video.There{Pipe: pipe, Codec: p.hello.Codec, Clip: p.door.address, Say: func(what string, args ...any) {
+	h := &video.There{Pipe: pipe, Codec: p.hello.Codec, Newer: p.hello.Newer, Clip: p.door.address, Say: func(what string, args ...any) {
 		switch what {
 		case "start":
 			say("pc_makes", args...)

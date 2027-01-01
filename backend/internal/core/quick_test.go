@@ -4,8 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"openregia/internal/model"
 )
 
 func TestQuick(t *testing.T) {
@@ -75,19 +73,6 @@ func TestQuickOpen(t *testing.T) {
 	}
 	if f := filepath.Join(q.take("/data/hls", 1), "x"); os.MkdirAll(filepath.Dir(f), 0o755) != nil || os.WriteFile(f, nil, 0o600) != nil {
 		t.Error("it can't be used")
-	}
-}
-
-func TestRoomForHLS(t *testing.T) {
-	list := []model.HlsStream{{Bitrate: 64}, {Bitrate: 128}, {Bitrate: 320}}
-	st := model.Station{EnableHLS: true}
-	st.Broadcast.HLSSegment, st.Broadcast.HLSSegments = 4, 6
-	if n := roomForHLS(&st, list); n < 512*125*4*10 || n > 6<<20 {
-		t.Error(n)
-	}
-	st.EnableHLS = false
-	if roomForHLS(&st, list) != 0 {
-		t.Error("off, it takes nothing")
 	}
 }
 

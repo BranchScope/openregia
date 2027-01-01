@@ -17,6 +17,9 @@ import (
 func stationView(c *Ctx, st *model.Station) *model.Station {
 	e := c.App.Engine(st.ID)
 	st.IsRunning, st.NeedsRestart = e.Running(), e.NeedsRestart()
+	if b := &st.Broadcast; !core.CanStation(c.User, st.ID, "profile") { // the code can have passwords in it
+		b.StereoToolKey, b.CustomTop, b.CustomBeforeFade, b.CustomBeforeLive, b.CustomBeforeOutput, b.CustomBottom = "", "", "", "", "", ""
+	}
 	return st
 }
 
@@ -80,6 +83,9 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	br.CrossfadeSeconds, br.QueueLength = clamp(br.CrossfadeSeconds, 0, 15), int(clamp(float64(br.QueueLength), 1, 25))
 	br.DJBuffer, br.ListenBuffer, br.LoudnessTarget = clamp(br.DJBuffer, 0.5, 30), clamp(br.ListenBuffer, 0.5, stream.MaxBurst), clamp(br.LoudnessTarget, -30, -8)
 	br.HLSSegment, br.HLSSegments = clamp(br.HLSSegment, 2, 10), int(clamp(float64(br.HLSSegments), 3, 20))
+	if br.CleanRecordings != "copy" && br.CleanRecordings != "use" {
+		br.CleanRecordings = ""
+	}
 	if br.AfterLive != "next" {
 		br.AfterLive = ""
 	}

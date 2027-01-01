@@ -1,0 +1,392 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"openregia/internal/liq"
+	"openregia/internal/model"
+	"openregia/internal/stream"
+)
+
+// An ad for each area. Everybody's recording goes on air as always, between two short silences; the ones of the areas are made
+// ready once, with the character of the station and in every quality, and take its place for who listens from there: see
+// internal/stream/local.go. The places come from the addresses of the listeners, on this server.
+
+const (
+	localLead  = 0.5  // seconds of silence before everybody's recording
+	localPause = 0.4  // and after it
+	localCross = 0.05 // how long it stays over what comes before and next
+	localMost  = 180.
+)
+
+// localAd is an ad with its versions, ready to go on air.
+type localAd struct {
+	campaign *model.Campaign
+	names    []string
+	sounds   []map[string][][]byte // of each version, by format and quality
+	long     int64                 // samples of everybody's recording
+}
+
+func soundKey(format string, kbps int) string { return format + "-" + strconv.Itoa(kbps) }
+
+// SyncLocal writes down whether a station has ads that change with the place: its addresses are encoded here then.
+func (a *App) SyncLocal(station uint) {
+	a.DB.Exec(`UPDATE stations SET local_ads = EXISTS (SELECT 1 FROM campaigns WHERE station_id = stations.id AND is_enabled
+		AND jsonb_typeof(versions) = 'array' AND jsonb_array_length(versions) > 0) WHERE id = ?`, station)
+	e := a.Engine(station)
+	e.Reload()
+	go e.safely(e.readyLocal)
+}
+
+// readyLocal prepares the sounds of the ads before it is time.
+func (e *Engine) readyLocal() {
+	if !e.Current().LocalAds {
+		return
+	}
+	var l []model.Campaign
+	e.app.DB.Where("station_id = ? AND is_enabled", e.id).Find(&l)
+	for _, c := range l {
+		for i := range c.Spots {
+			if len(c.Versions) > 0 {
+				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+				if _, _, _, err := e.localSounds(ctx, &c, i); err != nil {
+					slog.Warn("the versions of an ad could not be prepared", "sponsor", c.ID, "err", err)
+				}
+				cancel()
+			}
+		}
+	}
+}
+
+// localSounds prepares a recording of a sponsor: everybody's, as samples, and its versions.
+func (e *Engine) localSounds(ctx context.Context, c *model.Campaign, spot int) (ad *localAd, all []byte, m *model.Media, err error) {
+	e.localMu.Lock() // each one is made once
+	defer e.localMu.Unlock()
+	if all, m, err = e.trimmed(ctx, c.Spots[spot]); err != nil {
+		return nil, nil, nil, err
+	}
+	ad = &localAd{campaign: c, long: int64(len(all) / 4)}
+	qualities := e.localQualities()
+	for _, v := range c.Versions {
+		sounds := map[string][][]byte{}
+		if len(v.Spots) > 0 {
+			if sounds, err = e.versionSounds(ctx, v.Spots[spot%len(v.Spots)], ad.long, qualities); err != nil {
+				return nil, nil, nil, fmt.Errorf("%s: %w", v.Name, err)
+			}
+		}
+		ad.names, ad.sounds = append(ad.names, v.Name), append(ad.sounds, sounds)
+	}
+	return ad, all, m, nil
+}
+
+// localQualities are those in which a version is needed.
+func (e *Engine) localQualities() map[string]func() (string, int) {
+	out := map[string]func() (string, int){}
+	add := func(format string, kbps int) {
+		out[soundKey(format, kbps)] = func() (string, int) { return format, kbps }
+	}
+	st := e.Current()
+	for _, m := range e.Mounts() {
+		if liq.OnDemand(st, &m) {
+			add(m.Format, m.Bitrate)
+		}
+	}
+	if h := e.hls.Load(); h != nil {
+		for _, q := range h.Qualities {
+			add("aac", q.Kbps)
+		}
+	}
+	return out
+}
+
+// spotFile finds a recording, and a name for what is made from it: another one when the file changes, or how it has to sound.
+func (e *Engine) spotFile(id uint) (m *model.Media, file, key string, err error) {
+	if m, err = first[model.Media](e.app, id); err != nil {
+		return nil, "", "", err
+	}
+	d, err := e.app.Driver(m.StorageID)
+	if err != nil {
+		return nil, "", "", err
+	}
+	if file, err = fetch(d, m.Path, 20*time.Second); err != nil {
+		return nil, "", "", err
+	}
+	b := e.Station().Broadcast
+	in, out := cues(m, b)
+	g, _ := gain(m, b)
+	how, _ := json.Marshal([]any{1, m.StorageID, m.Path, m.Size, m.Mtime, in, out, g, b.Processing, b.StereoToolLibrary, b.StereoToolPreset})
+	h := sha256.Sum256(how)
+	return m, file, hex.EncodeToString(h[:12]), nil
+}
+
+func first[T any](a *App, id uint) (*T, error) { v := new(T); return v, a.DB.First(v, id).Error }
+
+// trimmed returns the samples of a recording without the silence around it.
+func (e *Engine) trimmed(ctx context.Context, id uint) ([]byte, *model.Media, error) {
+	m, file, key, err := e.spotFile(id)
+	if err != nil {
+		return nil, nil, err
+	}
+	kept := e.app.Path("ads", key+".pcm")
+	if b, err := os.ReadFile(kept); err == nil && len(b) > 0 {
+		now := time.Now()
+		_ = os.Chtimes(kept, now, now)
+		return b, m, nil
+	}
+	in, out := cues(m, e.Station().Broadcast)
+	const cut = "silenceremove=start_periods=1:start_threshold=-50dB:detection=peak"
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-ss", fmt.Sprintf("%.3f", in), "-t", fmt.Sprintf("%.3f", min(out-in, localMost)), "-i", file, "-vn", "-map", "0:a:0",
+		"-af", "aresample=44100,"+cut+",areverse,"+cut+",areverse", "-f", "s16le", "-ar", "44100", "-ac", "2", "pipe:1")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	b, err := cmd.Output()
+	if err != nil {
+		return nil, nil, err
+	}
+	if b = b[:len(b)/4*4]; len(b) < sampleRate*4/2 {
+		return nil, nil, errors.New("there is no sound in the recording")
+	}
+	return b, m, e.keepSound(kept, b)
+}
+
+func (e *Engine) keepSound(file string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	if err := os.WriteFile(file+".tmp", b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(file+".tmp", file)
+}
+
+// versionSounds are the frames of a version in every quality, as long as everybody's recording at most.
+func (e *Engine) versionSounds(ctx context.Context, id uint, long int64, qualities map[string]func() (string, int)) (map[string][][]byte, error) {
+	m, _, key, err := e.spotFile(id)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][][]byte{}
+	var pcm []byte
+	for q, of := range qualities {
+		file := e.app.Path("ads", fmt.Sprintf("%s-%d-%s", key, long, q))
+		if b, err := os.ReadFile(file); err == nil {
+			if l, err := stream.Split(b); err == nil {
+				now := time.Now()
+				_ = os.Chtimes(file, now, now)
+				out[q] = l
+				continue
+			}
+		}
+		if pcm == nil {
+			if pcm, err = e.asOnAir(ctx, m, long); err != nil {
+				return nil, err
+			}
+		}
+		format, kbps := of()
+		l, err := stream.Prepare(ctx, format, kbps, pcm)
+		if err != nil {
+			return nil, err
+		}
+		if err := e.keepSound(file, bytes.Join(l, nil)); err != nil {
+			return nil, err
+		}
+		out[q] = l
+	}
+	return out, nil
+}
+
+// asOnAir plays a recording as the station would.
+func (e *Engine) asOnAir(ctx context.Context, m *model.Media, long int64) ([]byte, error) {
+	raw, _, err := e.trimmed(ctx, m.ID)
+	if err != nil {
+		return nil, err
+	}
+	if most := int(long+sampleRate/20) * 4; len(raw) > most { // the end of what is too long fades in a moment
+		raw = bytes.Clone(raw[:most])
+		const fade = sampleRate / 20
+		for i := range fade {
+			at := most - (i+1)*4
+			for c := at; c < at+4; c += 2 {
+				binary.LittleEndian.PutUint16(raw[c:], uint16(int16(float64(int16(binary.LittleEndian.Uint16(raw[c:])))*float64(i)/fade)))
+			}
+		}
+	}
+	dir, err := os.MkdirTemp(e.app.Path("tmp"), "ad")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	wav, script, file := filepath.Join(dir, "ad.wav"), filepath.Join(dir, "ad.liq"), filepath.Join(dir, "ad.pcm")
+	const around = sampleRate * 3 / 10
+	b := e.Station().Broadcast
+	if err := writeWav(wav, around, raw, around); err != nil {
+		return nil, err
+	}
+	meta := [][2]string{{"openregia_qid", "1"}}
+	if g, ok := gain(m, b); ok {
+		meta = append(meta, [2]string{"liq_amplify", strconv.FormatFloat(g, 'f', 2, 64) + " dB"})
+	}
+	uri := liq.Annotate(meta, wav)
+	// Twice: what sets the volume by itself has settled by the second time.
+	if err := os.WriteFile(script, []byte(liq.Stock(b, []string{uri, uri}, file, 2*localMost+10)), 0o600); err != nil {
+		return nil, err
+	}
+	cmd := exec.CommandContext(ctx, "liquidsoap", script)
+	cmd.Dir = dir
+	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+	if said, err := cmd.Output(); err != nil {
+		return nil, fmt.Errorf("liquidsoap: %w: %s", err, bytes.TrimSpace(said[max(0, len(said)-300):]))
+	}
+	pcm, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	whole := (len(raw)/4 + 2*around) * 4
+	if len(pcm) < whole*3/2 {
+		return nil, errors.New("the recording did not play to its end")
+	}
+	from := min(whole, len(pcm)-whole+around*4)
+	return bytes.Clone(pcm[from+(around-sampleRate/10)*4:]), nil // a tenth of a second of silence stays before it
+}
+
+// writeWav writes some samples, with silence around them.
+func writeWav(file string, before int, pcm []byte, after int) error {
+	size := uint32((before+after)*4 + len(pcm))
+	h := stream.MasterHead()
+	binary.LittleEndian.PutUint32(h[4:], size+uint32(len(h))-8)
+	binary.LittleEndian.PutUint32(h[len(h)-4:], size)
+	return os.WriteFile(file, slices.Concat(h, make([]byte, before*4), pcm, make([]byte, after*4)), 0o600)
+}
+
+// localSpot prepares an ad that is about to be handed over. Nothing changes if it is the same everywhere, or if something goes wrong:
+// then everybody hears the same.
+func (e *Engine) localSpot(q *model.QueueItem, m *model.Media, file string) (*model.Media, string) {
+	if q.CampaignID == nil || q.MediaID == nil || !e.Current().LocalAds {
+		return m, file
+	}
+	c, err := first[model.Campaign](e.app, *q.CampaignID)
+	if err != nil || len(c.Versions) == 0 {
+		return m, file
+	}
+	i := slices.Index(c.Spots, *q.MediaID)
+	if i < 0 {
+		return m, file
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	ad, pcm, _, err := e.localSounds(ctx, c, i)
+	if err != nil {
+		e.logf("The versions of %s for each area are not ready: everybody hears the same (%v)", c.Name, err)
+		return m, file
+	}
+	dir := e.app.Path("ads")
+	if l, err := filepath.Glob(filepath.Join(dir, fmt.Sprintf("air-%d-*.wav", e.id))); err == nil {
+		for _, old := range l {
+			if fi, err := os.Stat(old); err == nil && time.Since(fi.ModTime()) > 3*time.Hour {
+				_ = os.Remove(old)
+			}
+		}
+	}
+	air := filepath.Join(dir, fmt.Sprintf("air-%d-%d.wav", e.id, q.ID))
+	const before = int((localCross + localLead) * sampleRate)
+	if err := writeWav(air, before, pcm, int(localPause*sampleRate)); err != nil {
+		return m, file
+	}
+	x := *m
+	x.Length = float64(before+len(pcm)/4)/sampleRate + localPause
+	none, next := 0., x.Length-localCross
+	x.CueIn, x.CueOut, x.AutoCueIn, x.AutoCueOut, x.FadeIn, x.FadeOut, x.StartNext = nil, nil, nil, nil, &none, &none, &next
+	q.Duration = x.Length
+	e.mu.Lock()
+	e.local = map[uint]*localAd{q.ID: ad}
+	e.mu.Unlock()
+	return &x, air
+}
+
+// beginLocal is called when an item goes on air. With e.mu held.
+func (e *Engine) beginLocal(qid uint) {
+	ad := e.local[qid]
+	if ad == nil {
+		return
+	}
+	e.local = nil
+	master := e.master()
+	if master == nil {
+		return
+	}
+	at := master.Until()
+	sec := func(s float64) int64 { return int64(s * sampleRate) }
+	x := &stream.Local{Versions: len(ad.sounds), Long: ad.long, After: at - sec(0.2), Until: at + sec(localLead+0.5),
+		Of:    func(ip string) int { return ad.campaign.VersionFor(e.app.Geo.Lookup(ip).Spot()) },
+		Sound: func(v int, format string, kbps int) [][]byte { return ad.sounds[v][soundKey(format, kbps)] }}
+	e.airing, e.airingID = x, qid
+	e.app.Hub.SetLocal(e.id, x)
+	time.AfterFunc(3*time.Second, func() { e.heardLocal(qid, ad, x) })
+}
+
+// heardLocal writes down how many heard each version.
+func (e *Engine) heardLocal(qid uint, ad *localAd, x *stream.Local) {
+	if !x.Began() {
+		e.logf("%s: there was no silence before the ad, and everybody heard the same", ad.campaign.Name)
+		return
+	}
+	n := map[string]int{}
+	for _, c := range e.app.Hub.Clients(e.id) {
+		if c.Kind != "hls" {
+			if m := e.app.Hub.Mount(c.Mount); m == nil || !m.Localized() {
+				continue
+			}
+		}
+		if v := x.Version(c.IP); v >= 0 && len(ad.sounds[v]) > 0 {
+			n[ad.names[v]]++
+		}
+	}
+	e.mu.Lock()
+	id := uint(0)
+	if e.now != nil && e.now.QID == qid {
+		id = e.now.HistoryID
+	}
+	e.mu.Unlock()
+	if id > 0 && len(n) > 0 {
+		e.app.DB.Model(&model.SongHistory{ID: id}).Select("areas").Updates(&model.SongHistory{Areas: n})
+	}
+}
+
+// endLocal brings everybody together when what is on air ends. With e.mu held.
+func (e *Engine) endLocal() {
+	if e.airing == nil {
+		return
+	}
+	if m := e.master(); m != nil {
+		e.airing.Stop(m.Until())
+	}
+	e.airing, e.airingID = nil, 0
+}
+
+// Spot is the place of an address.
+func (g GeoInfo) Spot() model.Spot { return model.Spot{Country: g.Country, Lat: g.Lat, Lon: g.Lon} }
+
+// tendLocal throws away the sounds that nobody has used for a month.
+func (a *App) tendLocal() {
+	l, _ := os.ReadDir(a.Path("ads"))
+	for _, f := range l {
+		if fi, err := f.Info(); err == nil && (time.Since(fi.ModTime()) > 30*24*time.Hour || strings.HasPrefix(f.Name(), "air-") && time.Since(fi.ModTime()) > 24*time.Hour) {
+			_ = os.Remove(a.Path("ads", f.Name()))
+		}
+	}
+}

@@ -57,6 +57,19 @@ func quietly(ctx context.Context, name string, args ...string) *exec.Cmd {
 	return exec.CommandContext(ctx, "nice", append([]string{"-n", "19", name}, args...)...)
 }
 
+type behind struct{}
+
+// Behind is for what is needed soon, but never at the expense of what is on air: see Command.
+func Behind(ctx context.Context) context.Context { return context.WithValue(ctx, behind{}, true) }
+
+// Command is exec.CommandContext, and looks at whether the program has to stay behind.
+func Command(ctx context.Context, name string, args ...string) *exec.Cmd {
+	if ctx.Value(behind{}) != nil {
+		name, args = "nice", append([]string{"-n", "10", name}, args...)
+	}
+	return exec.CommandContext(ctx, name, args...)
+}
+
 func run(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
 	var out, errb bytes.Buffer
 	cmd := quietly(ctx, name, args...)

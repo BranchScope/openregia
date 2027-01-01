@@ -58,10 +58,13 @@ func (a *App) runScheduler() {
 		{10, 0, guard("podcast", a.SyncPodcasts)},
 		{10, 3, guard("shared programs", a.followShared)},
 		{10, 0, guard("playlists with rules", a.SyncSmarts)},
+		{10, 8, guard("doubles", a.resumeDoubles)},
 		{60, 2, guard("updates", a.checkUpdates)},
+		{5, 1, guard("page of the month", a.PostMonths)},
 		{10, 6, guard("shows over a shaky line", a.cleanLines)},
+		{10, 8, guard("trial of the backups", a.scheduledTrial)},
 		{2, 1, guard("recordings that wait for the storage", a.sendWaiting)},
-		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes() })},
+		{60, 5, guard("cleanup", func() { a.cleanup(); a.cleanQuizzes(); a.tendBin(); a.tendChanges(); a.tendLocal() })},
 		{60, 35, guard("second copies", a.MirrorAll)},
 	}
 	a.autostart()
@@ -70,6 +73,7 @@ func (a *App) runScheduler() {
 	if !a.Passive() {
 		a.resumeMoves()
 		a.resumeClips()
+		go a.resumeDoubles()
 	}
 	minute, often := time.NewTicker(time.Minute), time.NewTicker(5*time.Second)
 	defer minute.Stop()
@@ -105,6 +109,7 @@ func (a *App) autostart() {
 	if a.Cfg.DisableEngines || a.Passive() {
 		return
 	}
+	go a.cleanRecordings()
 	var ids []uint // a standby server that takes over has not met them yet
 	a.DB.Model(&model.Station{}).Where("is_enabled").Order("id").Pluck("id", &ids)
 	for _, id := range ids {
@@ -120,6 +125,8 @@ func (a *App) SyncAll() {
 	for _, l := range ls {
 		if r, err := a.SyncStorage(l.ID); err != nil && !errors.Is(err, errBusy) {
 			slog.Warn("scan failed", "storage", l.ID, "err", err)
+		} else if err == nil && r.Kept > 0 {
+			slog.Warn("almost all the tracks are missing: is the disk connected?", "storage", l.ID, "missing", r.Kept)
 		} else if err == nil && r.Added+r.Updated+r.Moved+r.Removed > 0 {
 			slog.Info("scan finished", "storage", l.ID, "added", r.Added, "updated", r.Updated, "moved", r.Moved, "removed", r.Removed, "failed", r.Failed)
 		}
@@ -214,14 +221,17 @@ func (a *App) DeleteRecording(st *model.Station, s *model.LiveSession) error {
 	if err := a.ForgetEdit(st, s); err != nil {
 		return err
 	}
+	if err := a.ForgetClean(st, s); err != nil {
+		return err
+	}
 	d, err := a.Driver(st.RecordingsStorageID)
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(s.RecordingPath); err != nil {
+	if err := a.Discard(st.RecordingsStorageID, d, s.RecordingPath); err != nil {
 		return err
 	}
-	_ = os.Remove(a.transcriptPath(s.ID)) // the short videos made from it stay
+	a.discardLocal(a.transcriptPath(s.ID)) // the short videos made from it stay
 	return a.DB.Model(s).Updates(map[string]any{"recording_path": "", "recording_size": 0}).Error
 }
 
@@ -234,7 +244,7 @@ func (a *App) DeleteShowVideo(st *model.Station, s *model.LiveSession) error {
 	if err != nil {
 		return err
 	}
-	if err := d.Delete(s.VideoPath); err != nil {
+	if err := a.Discard(st.RecordingsStorageID, d, s.VideoPath); err != nil {
 		return err
 	}
 	return a.DB.Model(s).Updates(map[string]any{"video_path": "", "video_size": 0}).Error

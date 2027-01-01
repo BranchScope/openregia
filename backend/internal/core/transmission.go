@@ -2,11 +2,8 @@ package core
 
 import (
 	"cmp"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -15,6 +12,7 @@ import (
 	psnet "github.com/shirou/gopsutil/v4/net"
 
 	"openregia/internal/audio"
+	"openregia/internal/flv"
 	"openregia/internal/level"
 	"openregia/internal/model"
 	"openregia/internal/video"
@@ -88,6 +86,7 @@ type AirPicture struct {
 	W       int    `json:"w"`
 	H       int    `json:"h"`
 	FPS     int    `json:"fps"`
+	Codec   string `json:"codec"`   // as people call it
 	Picture int    `json:"picture"` // kbps, planned
 	Sound   int    `json:"sound"`   // kbps, planned
 	Kbps    int    `json:"kbps"`    // measured
@@ -170,10 +169,8 @@ func (e *Engine) Transmission() Transmission {
 		t.HLS.Out = hub.HLSOut(st.ID).Kbps
 		for _, v := range vs {
 			x := AirAudio{Kind: "hls", Name: v.Name, Format: v.Format, Bitrate: v.Bitrate, Rate: 44100}
-			if h := e.lazyHLS(); h != nil {
+			if h := e.hls.Load(); h != nil {
 				x.Kbps, x.Asleep = h.Kbps(v.Name)
-			} else {
-				x.Kbps = hlsKbps(e.HLSDir(), v.Name)
 			}
 			x.Online = (x.Kbps > 0 || x.Asleep) && status.Running
 			t.HLS.Listeners += per[v.Name].Total
@@ -236,7 +233,7 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 		}
 		p.State, p.W, p.H, p.FPS = f.State, f.Quality.Size.W, f.Quality.Size.H, cmp.Or(f.Quality.Frames, video.FPS)
 		p.Picture, p.Sound, p.Kbps, p.Peak, p.Times = f.Quality.Video, f.Quality.Audio, f.Sent.Kbps, f.Sent.Peak, f.Times
-		p.By = by[f.Quality]
+		p.By, p.Codec = by[f.Quality], flv.Names[cmp.Or(f.Quality.Codec, flv.H264)]
 		v.Outputs = append(v.Outputs, p)
 	}
 	for _, l := range lives {
@@ -251,26 +248,6 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 }
 
 var hlsPiece = regexp.MustCompile(`#EXTINF:([\d.]+)[^\n]*\n(?:#[^\n]*\n)*([^#\n]+)`)
-
-// hlsKbps measures the pieces of an HLS quality that are on the disk.
-func hlsKbps(dir, name string) int {
-	b, err := os.ReadFile(filepath.Join(dir, name+".m3u8"))
-	if err != nil {
-		return 0
-	}
-	size, seconds := int64(0), 0.0
-	for _, m := range hlsPiece.FindAllStringSubmatch(string(b), -1) {
-		s, _ := strconv.ParseFloat(m[1], 64)
-		if fi, err := os.Stat(filepath.Join(dir, filepath.Base(strings.TrimSpace(m[2])))); err == nil && s > 0 {
-			size += fi.Size()
-			seconds += s
-		}
-	}
-	if seconds == 0 {
-		return 0
-	}
-	return int(float64(size) * 8 / 1000 / seconds)
-}
 
 // Levels measures the sound as it leaves the station. ok is false while there is none.
 func (e *Engine) Levels() (m *level.Meter, stop func(), ok bool) {

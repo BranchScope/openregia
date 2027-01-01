@@ -8,9 +8,25 @@ Under **Sponsors** add whoever supports the station: the recordings to play, the
 
 - With more than one recording, they take turns.
 - **Sector** keeps competitors apart: two restaurants never play close to each other. You choose the distance in the **Settings** of the station.
-- **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over.
+- **Report** shows every time a sponsor was on air and how many people were listening. It opens on paper or downloads as CSV, ready to hand over. Each sponsor can also receive [their own page every month](statistics.md#the-month-on-one-page), by itself.
 
 Sponsors do not appear among the tracks on the public page. Only the people who manage the station see them in the queue and in the history.
+
+### An ad for each area
+
+From version 1.11.0 the same break can say different things in different places: who listens from Milan hears the sponsor of Milan, who listens from Naples hears theirs, and everybody else hears the usual one.
+
+1. Open **Sponsors**, add a sponsor or edit one, and put the recording for everybody in **Recordings to play**.
+2. Under **A different ad for some areas** press **Add an area**. Choose one or more cities and how far from them, or some countries.
+3. Add what they hear. It can last as long as the recording for everybody, at most one second more. If it is shorter, silence fills the rest.
+
+The ads are prepared once, with the same sound as the station, and are joined to what each person is hearing: nothing is encoded again for each listener, and there is no gap. **Report** says how many people heard each one.
+
+Good to know:
+
+- Places come from the address of who listens, with the map of addresses in **System > Settings**. OpenRegia looks it up on your server and asks nobody. On a phone network the address can belong to another city, the one of the operator. Around a city is usually right, a single neighborhood is not.
+- It works on MP3 and AAC addresses and on the automatic quality of the player. On Opus, FLAC and relays everybody hears the recording for everybody, and so does who goes back in time.
+- While a sponsor has areas, those addresses are encoded inside OpenRegia, as with [**Only while somebody listens**](sound.md#encoded-only-while-somebody-listens). Without areas nothing changes.
 
 ## Announcements
 

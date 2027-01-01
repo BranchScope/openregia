@@ -21,9 +21,10 @@ import (
 
 var mediaSorts = map[string]string{"title": "lower(title)", "artist": "lower(artist)", "album": "lower(album)", "genre": "lower(genre)", "length": "length", "uploaded_at": "uploaded_at", "path": "path", "year": "year", "size": "size"}
 
-// searchMedia looks for every word in title, artist, album and path.
+// searchMedia looks for every word in title, artist, album and path. Each one goes through the whole library: beyond ten, nobody is looking for a track.
 func searchMedia(q *gorm.DB, text string) *gorm.DB {
-	for _, w := range strings.Fields(text) {
+	l := strings.Fields(text)
+	for _, w := range l[:min(len(l), 10)] {
 		q = q.Where("(title || ' ' || artist || ' ' || coalesce(artists::text, '') || ' ' || album || ' ' || genre || ' ' || path) ILIKE ?", "%"+core.Like(w)+"%")
 	}
 	return q
@@ -94,7 +95,7 @@ func browseMedia(c *Ctx) error {
 	}
 	q = searchMedia(q, text)
 	if pl > 0 {
-		q = q.Where("id IN (SELECT media_id FROM playlist_media WHERE playlist_id = ?)", pl)
+		q = q.Where("id IN (SELECT pm.media_id FROM playlist_media pm JOIN playlists p ON p.id = pm.playlist_id WHERE p.id = ? AND p.station_id = ?)", pl, c.Station.ID)
 	}
 	switch filter {
 	case "no-playlist":
@@ -166,6 +167,9 @@ func rescanMedia(c *Ctx) error {
 	r, err := c.App.SyncStorage(c.Station.MediaStorageID)
 	if err != nil {
 		return &Error{400, err, ""}
+	}
+	if r.Kept > 0 {
+		return bad("almost_all_the_tracks_are_missing", "n", r.Kept)
 	}
 	return c.JSON(map[string]int{"found": r.Found, "added": r.Added, "updated": r.Updated, "moved": r.Moved, "removed": r.Removed, "failed": r.Failed})
 }

@@ -105,4 +105,8 @@ type AuditLog struct {
 	Target    string         `json:"target"`
 	StationID uint           `gorm:"index" json:"station_id"`
 	Changes   map[string]any `gorm:"serializer:json;type:jsonb" json:"changes"`
+	Change    int64          `gorm:"index" json:"change"` // see core/undo.go
+	Access    string         `json:"-"`                   // the permission it took
+	UndoneAt  *time.Time     `json:"undone_at"`
+	CanUndo   bool           `gorm:"-" json:"can_undo"`
 }

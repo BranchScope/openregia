@@ -13,6 +13,8 @@ Oltre ad ascoltare, votare e chiedere un brano, chi apre la tua pagina pubblica 
 | [Classifica della settimana](#classifica-della-settimana) | Programmazione > Classifica della settimana | Spento |
 | [Quiz e premi](#quiz-e-premi) | Dirette > Quiz | Quando fai una domanda |
 
+Il suono può andare anche sulle casse e sulla TV di casa, e su Alexa: [Casse, TV e Alexa](speakers.md).
+
 ## Richieste dei brani
 
 Con **Richiedere un brano** le persone cercano una canzone sulla tua pagina pubblica e la chiedono, con il loro nome e due parole se vogliono.

@@ -40,7 +40,7 @@ func TestPagesStayInTheirFolder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s := &Server{app: &core.App{Cfg: core.Config{WebDir: filepath.Join(dir, "web")}}}
+	s := &Server{app: core.Bare(core.Config{WebDir: filepath.Join(dir, "web")})}
 	for _, p := range []string{"/../secret.txt", "../secret.txt", "/assets/../../secret.txt", "/assets/..\\..\\secret.txt", "//../secret.txt"} {
 		r := httptest.NewRequest(http.MethodGet, "/", nil)
 		r.URL.Path = p

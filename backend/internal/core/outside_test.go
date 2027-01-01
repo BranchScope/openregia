@@ -9,7 +9,7 @@ import (
 )
 
 func TestOutside(t *testing.T) {
-	a := &App{Cfg: Config{HTTPAddr: ":8080", StreamAddr: ":8000"}}
+	a := &App{appState: &appState{Cfg: Config{HTTPAddr: ":8080", StreamAddr: ":8000"}}}
 	for u, ok := range map[string]bool{
 		"http://127.0.0.1:6010/internal": false, "http://localhost:6010": false, "http://[::1]:6010": false, "http://[::ffff:127.0.0.1]:6010": false, "http://0.0.0.0:6010": false, "http://127.9.9.9": false,
 		"http://169.254.169.254/latest/meta-data": false, "http://[fd00:ec2::254]/": false, "http://[fe80::1]/": false, "http://224.0.0.1": false, "rtmp://127.0.0.1/live": false, "nonsense": false,

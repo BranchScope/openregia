@@ -2,7 +2,7 @@
 
 [AzuraCast](https://www.azuracast.com) showed that anyone can run a radio on their own server, and OpenRegia is inspired by it. The idea is the same: one installation, several stations, everything from the browser. The engine is new, written in Rust and React, and contains none of AzuraCast's code, text or artwork.
 
-This page compares OpenRegia 1.10.0 with AzuraCast 0.24.5, both as they were in December 2026. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
+This page compares OpenRegia 1.11.0 with AzuraCast 0.24.5, both as they were in January 2027. If something is wrong or has changed, [tell us](https://github.com/BranchScope/openregia/issues).
 
 ## What OpenRegia adds
 
@@ -24,15 +24,18 @@ This page compares OpenRegia 1.10.0 with AzuraCast 0.24.5, both as they were in 
 | [Sponsors](between-the-songs.md#sponsors) | So many times a day, competitors kept apart, report to hand over | With playlists you set up yourself |
 | [Clock of the radio](clock.md#the-clock) | A typical hour drawn on a wheel | Playlists at a given minute of each hour |
 | [Dress rehearsal](clock.md#the-dress-rehearsal) | What would go on air on another day, with what to fix | The tracks in the queue |
+| [An ad for each area](between-the-songs.md#an-ad-for-each-area) | Who listens from Milan hears one sponsor, who listens from Naples another | No |
 | [Announcements](between-the-songs.md#announcements) | A natural voice says the time, the weather or your text, with foreign names in their language | No |
 | [Voice between two songs](between-the-songs.md#your-voice-between-two-songs), recorded in advance | Yes, hearing the end of one and the start of the other | No |
 | [Short videos](shows.md#short-videos-for-social-media) from the recordings, with the words written | Yes, all on your server | No |
 | [Editing a recording from its words](shows.md#editing-a-recording-from-its-words) | Delete a sentence, and it leaves the sound too | No |
+| [Recordings that sound good by themselves](going-live.md#recordings-that-sound-good-by-themselves) | Noise away, voices as loud as each other, music lower under who speaks | No |
 | [Shows in common](shows.md#shows-in-common-with-other-radios) between two stations | One link: your station moves over when the show really begins, and comes back when it ends | A playlist that plays the address of a stream at fixed times |
 | [Posters](shows.md#posters) before each show | Yes, sent by themselves | No |
 | [Remote control](remote-control.md) on Telegram | Yes | No |
 | [Studio in the browser](studio.md) | Two decks, microphone, jingle buttons, sounds for your voice, voice messages from listeners | Two decks and a microphone |
 | [Playlists that fill themselves](playlists.md) | From rules on genre, year, plays, votes and more | From folders |
+| [The same recording twice](playlists.md#the-same-recording-twice) | Recognized from its sound; the copy you keep takes the place of the others | Recognized from title and artist |
 | [Find music](find-music.md) you don't have yet | From a search or the link of a playlist, if you turn it on | No |
 | [Mix on the beat](playlists.md#mixing-like-a-dj) | Yes, with tracks that go well together | Crossfades by volume |
 | [Automatic host](between-the-songs.md#automatic-host) and [news](between-the-songs.md#news) | Yes | No |
@@ -41,19 +44,25 @@ This page compares OpenRegia 1.10.0 with AzuraCast 0.24.5, both as they were in 
 | [Goals and thanks](goals.md) for who supports the station | A bar and the names, on the page and in the video | No |
 | [Quizzes, dedications and a weekly chart](listeners.md) | On the page, in the comments of the lives and on air | No |
 | ["What song was that?"](listeners.md#what-song-was-that) | A page for each day, that you can search | The last tracks |
+| [Speakers and TVs](speakers.md) | Chromecast and AirPlay from the public page, and a skill for Alexa | No |
 | [Going back](listeners.md#going-back) while listening | Yes, if the station turns it on | No |
 | [Look of the public page](themes.md) | Six themes and an editor with blocks to drag | Pictures and your own CSS and JavaScript |
 | [Statistics that give advice](statistics.md) | What makes people leave or stay, and what to do about it | The tracks that gain and lose the most listeners |
+| [The month on one page](statistics.md#the-month-on-one-page) | For you and for your sponsors, sent by itself if you want | No |
 | Stations that recommend each other | Yes, at the times you choose | List of the stations |
+| [Undo](undo.md) | Every change goes back with a button, for 30 days | A log of the changes |
+| [Backups that test themselves](backups.md#does-it-really-open) | Once a week the last one is opened for real | No |
 | [Going back to a given minute](backups.md#going-back) | Yes, with the continuous backup | To the time of a backup |
 | [Standby server](standby-server.md) | Goes on air by itself if the first one stops | No |
 | [Second copy of the music](storage.md) | Steps in if the first storage stops answering | No |
 | [Keys and passwords](encryption.md) of the other services | Encrypted in the database and in the backups, with a recovery code | Written as they are |
 | [Sound encoded only while somebody listens](sound.md#encoded-only-while-somebody-listens) | If you want, address by address | Always encoded |
 | [What the server is doing](upkeep.md#what-the-server-is-doing) | Now and in the last seven days, with warnings, and for Prometheus | Now, and for Prometheus |
+| [How many listeners it can take](upkeep.md#how-many-listeners-it-can-take) | Tried with pretend ones, with what gives in first | No |
 | [What goes out right now](sound.md), measured | Levels, bitrates and videos in a window | Logs |
 | [Check-up](upkeep.md#check-up) | One button tries sound, domain, ports, platforms and server | State of the services, and logs |
 | Restarting a station | Nobody is disconnected | Listeners are disconnected |
+| [Updating to a new version](upkeep.md#who-is-listening-does-not-notice) | The music goes on, nobody is disconnected | Listeners are disconnected |
 
 ## Moving your stations here
 
@@ -80,16 +89,16 @@ Before pointing your domain here, let the two servers play together for a day. W
 
 We measured both on the same computer, side by side, with the same work: one station, the same eight tracks, one MP3 address at 192 kbit/s, two seconds of crossfade, HLS off. The listeners were real connections, through the public address of each one.
 
-| | OpenRegia 1.10.0 | AzuraCast 0.24.5 |
+| | OpenRegia 1.11.0 | AzuraCast 0.24.5 |
 | --- | --- | --- |
-| Processor, nobody listening | 2.7% | 6.9% |
-| Processor, 500 listeners | 12.6% | 16.9% |
-| Memory, nobody listening | 199 MB | 846 MB |
-| Memory, 500 listeners | 252 MB | 878 MB |
-| From the start to the first song | 4.2 s | 11.4 s |
-| To download, everything included | 564 MB | 861 MB |
+| Processor, nobody listening | 2.7% | 6.4% |
+| Processor, 500 listeners | 13.8% | 19.2% |
+| Memory, nobody listening | 208 MB | 848 MB |
+| Memory, 500 listeners | 262 MB | 879 MB |
+| From the start to the first song | 4.4 s | 11.7 s |
+| To download, everything included | 567 MB | 861 MB |
 
-Measured on December 31, 2026. The time to the first song is the middle one of three starts.
+Measured on January 1, 2027. The time to the first song is the middle one of three starts.
 
 "Processor" is the share of one core, counting every container. "Memory" does not count the files that the system keeps at hand and gives back when it needs room. On another computer the numbers change, but the proportion should stay close.
 

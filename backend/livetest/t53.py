@@ -37,6 +37,6 @@ if step=="end":
         o=[int(x) for x in re.findall(r"out_time_us=(\d+)",open(f"/tmp/{n}.progress").read())]; o=o[8:]; low=min(b-a for a,b in zip(o,o[4:])) if len(o)>8 else 0; check("and at the pace of a clock",low>1_000_000,low) # in two seconds, more than one goes by
         p=subprocess.run(["ffmpeg","-hide_banner","-nostats","-i",f,"-vf","freezedetect=n=0.001:d=3","-af","silencedetect=n=-60dB:d=2","-f","null","-"],capture_output=True,text=True).stderr
         bad=[l for l in p.splitlines() if re.search(r"error|corrupt|invalid|non.?monoton|missing",l,re.I)]; check("a player has nothing to complain about",not bad,bad[:3])
-        s=[float(x) for x in re.findall(r"silence_duration: ([\d.]+)",p)]; print("   silent for",s); check("silent only while OpenRegia was away",len(s)==2,s)
+        s=[float(x) for x in re.findall(r"silence_duration: ([\d.]+)",p)]; print("   silent for",s); check("silent only after the crash: an update leaves the music on",len(s)==1,s)
         for i,m in enumerate(re.findall(r"silence_start: ([\d.]+)",p)[:1]): subprocess.run(["ffmpeg","-v","error","-y","-ss",str(float(m)+1),"-i",f,"-frames:v","1",f"/tmp/{n}-card.png"])
 done()

@@ -94,7 +94,7 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **AutoDJ**: playlist casuali, in ordine, ogni tot brani o minuti, a un minuto preciso; blocchi, sigle, flussi remoti e un palinsesto settimanale. Ogni brano in coda spiega perché è stato scelto.
 - **[Playlist che si riempiono da sole](docs/it/playlists.md)** con le regole che scrivi, e un mix che unisce i brani a tempo, come un DJ.
 - **[L'orologio della radio](docs/it/clock.md)**: disegni una volta un'ora tipo e la radio la fa da sola, puntuale. Una prova generale mostra che cosa andrebbe in onda stasera, con i buchi e le ripetizioni da sistemare.
-- **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, doppioni, import ed export M3U e CSV. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
+- **Musica**: trascinamento o SFTP, cartelle collegate alle playlist, modifica dei tag, punti di inizio e fine sulla forma d'onda, import ed export M3U e CSV. [La stessa registrazione due volte](docs/it/playlists.md#la-stessa-registrazione-due-volte) si riconosce dal suono, anche con un altro nome. Il volume è uniforme secondo EBU R128 e i silenzi si tagliano senza toccare i file.
 - **[Cerca musica](docs/it/find-music.md)**: cerchi i brani che ti mancano, uno per uno o dal link di una playlist di Spotify, e li metti nella libreria. Le fonti le scegli tu, e finché non lo fai OpenRegia non chiede niente a nessuno.
 - **Dirette**: uno studio nel browser con due piatti e microfono, oppure BUTT, Mixxx e programmi Shoutcast. Account per i DJ con i loro orari e una registrazione per ogni collegamento.
 - **[Lo studio](docs/it/studio.md)**: pulsanti dei jingle per mouse, tastiera e MIDI, una voce da radio senza il rumore della stanza, messaggi vocali degli ascoltatori, e turni che i DJ si possono scambiare.
@@ -102,15 +102,18 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Ospiti](docs/it/shows.md#ospiti-in-diretta)**: chi inviti entra nel programma dal suo browser, con un link e senza installare niente, da qualunque rete.
 - **[Programmi](docs/it/shows.md)**: una pagina per ognuno con conduttori, orari e puntate passate, un avviso sul telefono quando comincia, e una locandina che parte da sola poco prima.
 - **[Video brevi](docs/it/shows.md#video-brevi-per-i-social)**: i momenti migliori di un programma registrato, con le parole scritte sopra, pronti per i social. Le parole si riconoscono sul tuo server.
+- **[Registrazioni che suonano bene da sole](docs/it/going-live.md#registrazioni-che-suonano-bene-da-sole)**: dopo un programma il server toglie il rumore, porta ogni voce allo stesso volume e abbassa la musica sotto chi parla. L'originale resta.
 - **[La tua voce tra due brani](docs/it/between-the-songs.md#la-tua-voce-tra-due-brani)**, registrata dal computer o dal telefono sentendo come finisce uno e come inizia l'altro.
-- **[Sponsor e annunci](docs/it/between-the-songs.md)**: registrazioni distribuite nella giornata con un resoconto da consegnare, e una voce sintetica che dice l'ora, il meteo, le notizie o quello che scrivi. Può anche presentare i brani quando non c'è nessuno.
+- **[Sponsor e annunci](docs/it/between-the-songs.md)**: registrazioni distribuite nella giornata con un resoconto da consegnare, e una voce sintetica che dice l'ora, il meteo, le notizie o quello che scrivi. Può anche presentare i brani quando non c'è nessuno. [Chi ascolta da Milano](docs/it/between-the-songs.md#una-pubblicità-per-ogni-zona) può sentire lo sponsor di Milano.
 - **Pubblico**: pagina della stazione con player, [richieste dei brani](docs/it/listeners.md#richieste-dei-brani) che aspettano il tuo sì, voti, [scelta del prossimo brano](docs/it/between-the-songs.md#il-pubblico-sceglie-il-prossimo-brano), [sveglia](docs/it/shows.md#sveglia), messaggi allo studio, un elenco di brani da riascoltare (spento finché non lo attivi), podcast con RSS e player da incorporare nel tuo sito.
+- **[Casse, TV e Alexa](docs/it/speakers.md)**: dalla tua pagina a un Chromecast o a una cassa AirPlay, e una skill tutta tua, così la gente chiede la tua radio ad Alexa per nome.
 - **[Quiz, dediche e classifica della settimana](docs/it/listeners.md)**: domande con un premio, a cui si risponde dalla pagina o nei commenti delle tue dirette; due parole insieme a una richiesta, che tutti leggono dopo il tuo sì; e i brani più amati, mandati in onda come un programma se vuoi. Chi ha sentito una canzone ieri verso le tre scopre qual era.
 - **[Obiettivi e grazie](docs/it/goals.md)**: per cosa ti servono i soldi, a che punto sei, e un grazie per nome a chi dona su Ko-fi, PayPal, Stripe o Buy Me a Coffee. I soldi non passano mai da qui.
 - **[Programmi in comune](docs/it/shows.md#programmi-in-comune-con-altre-radio)**: due radio con OpenRegia trasmettono lo stesso programma. All'ora giusta la tua passa sull'altra, poi torna alla sua musica senza buchi.
 - **[Montaggio dalle parole](docs/it/shows.md#montare-una-registrazione-dalle-parole)**: togli una frase dal testo di una registrazione e sparisce anche dal suono.
 - **[Temi](docs/it/themes.md)**: sei aspetti già pronti per la pagina pubblica, e un editor per creare il tuo trascinando i blocchi, con i tuoi testi, immagini e pulsanti.
 - **Statistiche**: quali brani e playlist si ascoltano davvero, quando ci si collega, che cosa fa andare via, [che cosa cambiare](docs/it/statistics.md), da dove e con quale dispositivo, e quanti ti seguono su Telegram, YouTube, Twitch e Kick. Ogni grafico ha la sua tabella di numeri e le classifiche si scaricano in CSV.
+- **[Il mese in una pagina](docs/it/statistics.md#il-mese-in-una-pagina)**: ascoltatori, brani, momenti migliori e che cosa provare il mese dopo, per te e per i tuoi sponsor. Se vuoi si manda da sola.
 - **Le tue stazioni insieme**: scegli la principale per la prima pagina e lascia che ogni stazione consigli le altre, agli orari e nella forma che vuoi.
 - **[Borderò per le società dei diritti](docs/it/reports.md)**, con compositori e codici mancanti cercati per te.
 - **Chiaro e scuro, grande o piccolo**: ogni pagina segue il sistema o il tema che scegli, e il gestionale cresce con lo schermo o fino alla dimensione che preferisci.
@@ -137,10 +140,12 @@ Su Windows i comandi sono gli stessi, con `openregia.ps1`.
 - **[Bottega](docs/it/shop.md)**: temi, grafiche del video, jingle liberi e automazioni fatti da altri, da prendere con un clic.
 - **[Notifiche](docs/it/notifications.md)** sul telefono, per email, su Telegram, Discord, Slack, Mastodon, Bluesky o a un tuo indirizzo: un nuovo brano, un DJ che va in diretta, un silenzio che dura troppo.
 - **[Automazioni](docs/it/automations.md)**: quando succede una cosa, fanne un'altra. Quando una registrazione è pronta, pubblicala e avvisa la squadra; alle undici di sera, cambia playlist.
-- **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte.
+- **[Check-up e aggiornamenti](docs/it/upkeep.md)**: un pulsante prova tutto e dice che cosa sistemare, un altro passa alla versione nuova e torna indietro da solo se non parte. [Chi ascolta non se ne accorge](docs/it/upkeep.md#chi-ascolta-non-se-ne-accorge): la musica continua.
+- **[Quanti ascoltatori regge](docs/it/upkeep.md#quanti-ascoltatori-regge)**: il server prova con ascoltatori finti e ti dice che cosa cede per primo.
 - **[Trasloco da AzuraCast](docs/it/azuracast.md#portare-qui-le-tue-stazioni)** con il suo file di backup: stazioni, musica, playlist, palinsesto e DJ.
 - **[Chiavi e password cifrate](docs/it/encryption.md)**, nel database e nei backup, con un codice di recupero che le riapre se il server va perso. Ogni versione è firmata, e un aggiornamento rifiuta quella che non lo è.
-- **[Backup](docs/it/backups.md)** ogni giorno o a ogni cambiamento, sul server o altrove, cifrati se vuoi: puoi tornare a com'era ieri alle 9:42.
+- **[Annulla](docs/it/undo.md)** per ogni modifica, anche il giorno dopo: chi ha cambiato che cosa, com'era, e un pulsante che lo rimette.
+- **[Backup](docs/it/backups.md)** ogni giorno o a ogni cambiamento, sul server o altrove, cifrati se vuoi: puoi tornare a com'era ieri alle 9:42. Una volta a settimana l'ultimo viene [aperto davvero](docs/it/backups.md#si-apre-davvero), per essere sicuri che funzioni.
 - Riavviare una stazione o cambiarne le impostazioni non scollega chi ascolta.
 - API REST documentata, in **Il mio account > Documentazione API**.
 

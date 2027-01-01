@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { here } from './api'
+import { Cast } from './cast'
+import type { Sent } from './cast'
 import { Chase } from './chase'
 import { Feed, canFeed } from './feed'
 import { Phone, app } from './phone'
@@ -18,6 +20,8 @@ export interface Source {
   low?: boolean
   /** The shortest possible delay, for whoever is in the control room. */
   tight?: boolean
+  /** A speaker or a TV can open it by itself. */
+  plain?: boolean
 }
 type State = {
   /** off: stopped. wait: connecting. on: playing. retry: the line dropped, trying again by itself. */
@@ -30,6 +34,8 @@ type State = {
   blocked: boolean
   /** Listening to a moment that has already gone by. */
   past: boolean
+  /** near: there is a speaker or a TV that can play. on: it is playing. */
+  cast: '' | 'near' | 'on'
 }
 const read = (k: string, d: string) => {
   try {
@@ -71,7 +77,12 @@ class RadioPlayer {
   private tag = ''
   /** Where in the past this connection starts from, in milliseconds. */
   private from: { url: string; at: number } | null = null
-  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false, past: false }
+  /** What was playing here before the sound went to a speaker or a TV. */
+  private home: Source | null = null
+  /** What a speaker or a TV can open by itself, among the qualities of the station. */
+  plain: Source | undefined
+  private cast = new Cast(this.el, () => this.sent())
+  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false, past: false, cast: '' }
 
   constructor() {
     const e = this.el
@@ -81,6 +92,7 @@ class RadioPlayer {
       this.tries = 0
       this.seen = { t: -1, at: Date.now() }
       this.set({ state: 'on', blocked: false })
+      if (!this.s.file && this.plain) this.cast.look()
     })
     e.addEventListener('waiting', () => {
       if (!this.want || this.s.state !== 'on') return
@@ -97,7 +109,7 @@ class RadioPlayer {
     e.addEventListener('timeupdate', () => this.s.file && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
     addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
     setInterval(() => this.watch(), 2000)
-    setInterval(() => this.s.state === 'on' && this.chase?.tick(), 500)
+    setInterval(() => this.s.state === 'on' && this.s.cast !== 'on' && this.chase?.tick(), 500)
     const ms = this.phone ? undefined : navigator.mediaSession
     if (ms) {
       ms.setActionHandler('play', () => (this.s.file ? this.resume() : this.src && this.play(this.src)))
@@ -142,7 +154,7 @@ class RadioPlayer {
   private watch() {
     if (this.phone) return // it looks after itself, also when this page is asleep
     if (this.s.sleepAt && Date.now() > this.s.sleepAt) return this.fade()
-    if (!this.want || this.s.file || this.s.state === 'retry') return
+    if (!this.want || this.s.file || this.s.state === 'retry' || this.s.cast === 'on') return // the time of a speaker is its own
     const time = this.el.currentTime
     if (time !== this.seen.t) this.seen = { t: time, at: Date.now() }
     else if (Date.now() - this.seen.at > 12_000) this.dropped() // connected but silent: start again
@@ -155,11 +167,13 @@ class RadioPlayer {
   }
   private clear() {
     this.quiet = Date.now() + 400
+    const away = this.want && this.cast.on // the new address takes the place of the old one there too
     this.hls?.destroy()
     this.hls = null
     this.chase = null
     this.feed?.close()
     this.feed = null
+    if (away) return
     this.el.pause()
     this.el.removeAttribute('src') // really closes the connection, otherwise the live stream would resume from minutes ago
     this.el.load()
@@ -226,8 +240,46 @@ class RadioPlayer {
   }
   /** Changes quality without stopping if it is already playing. */
   source(s: Source) {
-    if (this.want && !this.s.file && !this.from && this.src?.id !== s.id) this.play(s)
+    if (this.home) this.home = s // for when the sound comes back here
+    else if (this.want && !this.s.file && !this.from && this.src?.id !== s.id) this.play(s)
     else this.src = s
+  }
+  /** Opens the list of speakers and TVs. They open the stream by themselves, so a plain one takes the place of what is
+   *  playing when that is not. */
+  async send(): Promise<Sent> {
+    const now = this.src
+    if (!now || !this.want) return 'error'
+    if (!this.cast.any && !now.plain) {
+      if (!this.plain) return 'error'
+      this.home = now
+      this.src = this.plain
+      await this.connect()
+      await this.ready()
+    }
+    const r = await this.cast.ask()
+    if (r !== 'ok') this.comeHome()
+    return r
+  }
+  private ready = () =>
+    new Promise<void>((done) => {
+      const end = () => (clearTimeout(timer), this.el.removeEventListener('loadedmetadata', end), done())
+      const timer = setTimeout(end, 4000) // after five seconds a tap is no longer worth anything
+      this.el.addEventListener('loadedmetadata', end)
+    })
+  private sent() {
+    const was = this.s.cast
+    if (this.cast.on && was !== 'on') this.quiet = Date.now() + 3000 // what stops here goes on there
+    this.set({ cast: this.cast.on ? 'on' : this.cast.near ? 'near' : '' })
+    if (was !== 'on' || this.cast.on) return
+    if (!this.want) this.cast.rest()
+    else if (!this.comeHome() && !this.s.file) void this.connect() // from where the radio is now, not from where it was left
+  }
+  /** Plays here again what was playing before. */
+  private comeHome() {
+    const s = this.home
+    this.home = null
+    if (s && this.want && !this.s.file) this.play(s)
+    return !!s
   }
   playFile(f: Track) {
     if (this.s.file?.url === f.url) return this.s.state === 'on' ? this.el.pause() : this.resume()
@@ -257,7 +309,9 @@ class RadioPlayer {
     this.from = null
     clearTimeout(this.timer)
     this.clear()
+    this.home = null
     this.set({ state: 'off', file: null, sleepAt: null, time: 0, length: 0, past: false })
+    this.cast.rest()
   }
   volume(v: number) {
     this.el.volume = v

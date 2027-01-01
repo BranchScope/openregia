@@ -5,7 +5,7 @@ import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { first } from '@/lib/first'
 import { app } from '@/lib/phone'
-import { remember, useRadio } from '@/lib/radio'
+import { radio, remember, useRadio } from '@/lib/radio'
 import { ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, Thanks, Theme } from '@/lib/types'
@@ -113,10 +113,11 @@ export function useExtras(b?: Brand, js = true) {
 export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id: string) => void] {
   const [id, setId] = useState(() => remember.read('openregia-quality', ''))
   const list = useMemo(() => {
-    const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url) }))
+    const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url), plain: /^(mp3|aac|aacplus)$/.test(m.format) }))
     if (np?.hls_url && (!app || app.apple)) l.push({ id: 'hls', url: here(np.hls_url), hls: true, low: np.low_delay })
     return l
   }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay]) // eslint-disable-line
+  useEffect(() => void (radio().plain = list.find((x) => x.plain)), [list])
   return [
     list,
     list.find((x) => x.id === id) ?? list.find((x) => x.low) ?? list[0],

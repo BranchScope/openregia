@@ -1,6 +1,8 @@
 package model
 
 import (
+	"math"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -23,9 +25,53 @@ type Campaign struct {
 	IsEnabled bool      `json:"is_enabled"`
 	CreatedAt time.Time `json:"created_at"`
 
+	Versions []CampaignVersion `gorm:"serializer:json;type:jsonb" json:"versions"` // what who listens from some places hears in its place
+
 	Today int            `gorm:"-" json:"today"` // plays
 	Total int            `gorm:"-" json:"total"`
 	Files []CampaignSpot `gorm:"-" json:"files"`
+}
+
+// CampaignVersion is the ad of an area.
+type CampaignVersion struct {
+	Name      string         `json:"name"` // the area, or who pays for it
+	Places    []Place        `json:"places"`
+	Km        int            `json:"km"` // around each place
+	Countries []string       `json:"countries"`
+	Spots     []uint         `json:"spots"`
+	Files     []CampaignSpot `json:"files,omitempty"`
+}
+
+// Spot is where somebody listens from, as far as it is known.
+type Spot struct {
+	Country  string
+	Lat, Lon float64
+}
+
+// VersionFor is the version for who listens from a place: the nearest of those around a city, or else the one of the country. Below
+// zero: none.
+func (c *Campaign) VersionFor(s Spot) int {
+	best, far := -1, math.Inf(1)
+	if s.Lat != 0 || s.Lon != 0 {
+		for i, v := range c.Versions {
+			for _, p := range v.Places {
+				if d := p.Distance(s.Lat, s.Lon); d <= float64(v.Km) && d < far {
+					best, far = i, d
+				}
+			}
+		}
+	}
+	if best < 0 && s.Country != "" {
+		best = slices.IndexFunc(c.Versions, func(v CampaignVersion) bool { return slices.Contains(v.Countries, s.Country) })
+	}
+	return best
+}
+
+// Distance is in kilometers, as the crow flies.
+func (p Place) Distance(lat, lon float64) float64 {
+	rad := func(d float64) float64 { return d * math.Pi / 180 }
+	a := math.Pow(math.Sin(rad(lat-p.Lat)/2), 2) + math.Cos(rad(p.Lat))*math.Cos(rad(lat))*math.Pow(math.Sin(rad(lon-p.Lon)/2), 2)
+	return 2 * 6371 * math.Asin(math.Min(1, math.Sqrt(a)))
 }
 
 type CampaignSpot struct {

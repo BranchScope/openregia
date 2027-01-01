@@ -75,7 +75,9 @@ jobs:
       - name: The install script is clean
         run: shellcheck -S warning openregia.sh updater/run.sh
       - name: Install as a user would
-        run: bash .github/loud.sh bash openregia.sh install --https-port 8443 # port 443 is taken on GitHub's machines
+        run: | # port 443 is taken on GitHub's machines. The second try takes FFmpeg from a mirror: the same file, its checksum is checked
+          go() { bash openregia.sh install --https-port 8443 2>&1 | tee install.log; return "${PIPESTATUS[0]}"; }
+          go || { sed -i 's#https://ffmpeg.org/releases/#https://distfiles.alpinelinux.org/distfiles/edge/#' carrier/Dockerfile; sleep 30; go; } || { echo "::error::$(tail -n 6 install.log | tr '\n' ' ')"; exit 1; }
       - name: The demo station goes on air, through nginx
         run: |
           pw=$(openssl rand -hex 12); code=$(sed -n 's/^SETUP_CODE=//p' .env)

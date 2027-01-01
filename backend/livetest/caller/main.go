@@ -1,9 +1,11 @@
 // Command caller speaks WebRTC for the live tests, which are written in Python.
 //
 //	caller whip URL KEY FILM.h264 SOUND.ogg SECONDS
+//	caller talk SOUND.ogg    it writes an offer, reads the answer, says "up", and speaks when it reads another line
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -23,6 +25,12 @@ import (
 func main() {
 	log.SetFlags(0)
 	a := os.Args[1:]
+	if len(a) == 2 && a[0] == "talk" {
+		if err := talk(a[1]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(a) < 6 || a[0] != "whip" {
 		log.Fatal("whip URL KEY FILM.h264 SOUND.ogg SECONDS")
 	}
@@ -100,34 +108,86 @@ func whip(url, key, film, sound string, d time.Duration) error {
 	return err
 }
 
+// talk is somebody with a microphone, in the room of a show.
+func talk(sound string) error {
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		return err
+	}
+	defer pc.Close()
+	up := make(chan struct{})
+	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
+		if s == webrtc.PeerConnectionStateConnected {
+			close(up)
+		}
+	})
+	a := track(webrtc.MimeTypeOpus)
+	if _, err := pc.AddTransceiverFromTrack(a, webrtc.RTPTransceiverInit{Direction: webrtc.RTPTransceiverDirectionSendonly}); err != nil {
+		return err
+	}
+	o, err := pc.CreateOffer(nil)
+	if err != nil {
+		return err
+	}
+	ready := webrtc.GatheringCompletePromise(pc)
+	if err := pc.SetLocalDescription(o); err != nil {
+		return err
+	}
+	<-ready
+	_ = json.NewEncoder(os.Stdout).Encode(pc.LocalDescription().SDP)
+	in := json.NewDecoder(os.Stdin)
+	var answer, now string
+	if err := in.Decode(&answer); err != nil {
+		return err
+	}
+	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: answer}); err != nil {
+		return err
+	}
+	select {
+	case <-up:
+	case <-time.After(15 * time.Second):
+		return errors.New("no connection")
+	}
+	fmt.Println("up")
+	if err := in.Decode(&now); err != nil {
+		return err
+	}
+	speak(a, sound, time.Now())
+	_, _ = io.Copy(io.Discard, os.Stdin)
+	return nil
+}
+
+// speak sends a file at its own pace.
+func speak(a *webrtc.TrackLocalStaticSample, sound string, begin time.Time) {
+	f, err := os.Open(sound)
+	if err != nil {
+		log.Fatal(err)
+	}
+	o, _, err := oggreader.NewWith(f)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var last uint64
+	at := time.Duration(0)
+	for {
+		b, h, err := o.ParseNextPage()
+		if err != nil {
+			return
+		}
+		n := time.Duration(h.GranulePosition-last) * time.Second / 48000
+		if last = h.GranulePosition; n <= 0 || n > time.Second {
+			continue
+		}
+		_ = a.WriteSample(media.Sample{Data: b, Duration: n})
+		at += n
+		time.Sleep(time.Until(begin.Add(at)))
+	}
+}
+
 // play sends the two together, at their own pace.
 func play(v, a *webrtc.TrackLocalStaticSample, film, sound string) {
 	begin := time.Now()
-	go func() {
-		f, err := os.Open(sound)
-		if err != nil {
-			log.Fatal(err)
-		}
-		o, _, err := oggreader.NewWith(f)
-		if err != nil {
-			log.Fatal(err)
-		}
-		var last uint64
-		at := time.Duration(0)
-		for {
-			b, h, err := o.ParseNextPage()
-			if err != nil {
-				return
-			}
-			n := time.Duration(h.GranulePosition-last) * time.Second / 48000
-			if last = h.GranulePosition; n <= 0 || n > time.Second {
-				continue
-			}
-			_ = a.WriteSample(media.Sample{Data: b, Duration: n})
-			at += n
-			time.Sleep(time.Until(begin.Add(at)))
-		}
-	}()
+	go speak(a, sound, begin)
 	f, err := os.Open(film)
 	if err != nil {
 		log.Fatal(err)

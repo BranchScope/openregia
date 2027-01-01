@@ -4,10 +4,11 @@ name: openregia
 
 services:
   nginx: # the front door: pages, listening and HTTPS
-    image: nginx:1.31-alpine
+    # This very build, and not the newest one: another image at every update would disconnect who listens from the page.
+    image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
     restart: unless-stopped
     user: "100:101" # the same user as the application, to read the certificates
-    depends_on: [openregia]
+    depends_on: [openregia, carrier]
     ports:
       - "${HTTP_PORT:-80}:8080"
       - "${HTTPS_PORT:-443}:8443"
@@ -36,7 +37,7 @@ services:
     init: true
     shm_size: 512m # at most: the last pieces of the sound and of the video stay in memory, so that a slow disk does not stop them
     restart: unless-stopped
-    depends_on: [db, carrier] # it waits by itself until the database answers
+    depends_on: [db] # it waits by itself until the database answers
     environment:
       DATABASE_URL: postgres://openregia:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from the .env file}@db:5432/openregia?sslmode=disable
       TZ: ${TZ:-UTC}
@@ -52,8 +53,7 @@ services:
       PUBLIC_SFTP_PORT: ${SFTP_PORT:-2022}
       SHOP_URL: ${SHOP_URL:-}
     ports:
-      - "${STREAM_PORT:-8000}:8000"
-      - "${STREAM_PORT:-8000}:8000/udp"
+      - "${STREAM_PORT:-8000}:8000/udp" # the one for TCP belongs to the carrier
       - "${SHOUTCAST_PORT:-8001}:8001"
       - "${SFTP_PORT:-2022}:2022"
     volumes:
@@ -67,12 +67,17 @@ services:
     security_opt: ["no-new-privileges:true"]
     ulimits:
       nofile: 65536
-    stop_grace_period: 40s
+    stop_grace_period: 90s # before leaving, it prepares the sound of the next minutes for who is listening
     logging: *logs
 
-  carrier: # keeps the lives connected to the platforms while OpenRegia is updated. It has a number of its own: an update leaves it alone
-    image: ghcr.io/branchscope/openregia:carrier-1
+  # Keeps the listeners, and the lives on the platforms, connected while OpenRegia is updated. It has a number of its own: an update
+  # leaves it alone.
+  carrier:
+    image: ghcr.io/branchscope/openregia:carrier-2
     restart: unless-stopped
+    depends_on: [openregia] # which had the port of the streams up to 1.10
+    ports:
+      - "${STREAM_PORT:-8000}:8000"
     environment:
       TZ: ${TZ:-UTC}
     volumes:
@@ -80,6 +85,8 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    ulimits:
+      nofile: 65536
     stop_grace_period: 15s
     logging: *logs
 

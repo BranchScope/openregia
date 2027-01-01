@@ -72,6 +72,9 @@ func (s *Server) publicRoutes() {
 	pub("POST", "/quiz/{id}", "answer_a_quiz", false, s.answerQuiz)
 	pub("GET", "/chart", "the_last_weekly_chart", true, publicChart)
 	pub("GET", "/day", "what_went_on_air_in_a_day", false, s.publicDay)
+	pub("GET", "/month/{key}", "the_page_of_a_month_through_its_link", true, s.openMonth)
+	pub("POST", "/alexa", "what_alexa_asks", true, s.alexa)
+	pub("GET", "/alexa/{file}", "the_pictures_alexa_shows", true, alexaPicture)
 
 	// ------------------------------------------------ on demand
 	pub("GET", "/ondemand", "tracks_to_listen_to_on_demand", false, onDemand)
@@ -134,7 +137,7 @@ func nowPlayingText(c *Ctx) error {
 }
 
 func (s *Server) publicEvents(c *Ctx) error {
-	return s.sse(c, c.Station.ID, func(e core.Event) bool { return e.Public }, func(send func(string, any)) {
+	return s.sse(c, c.Station.ID, func(e *core.Event) bool { return e.Public }, func(send func(string, any)) {
 		send("nowplaying", c.App.Engine(c.Station.ID).NowPlaying())
 		if b := c.App.Engine(c.Station.ID).NextVote(); b != nil {
 			send("next-vote", b)

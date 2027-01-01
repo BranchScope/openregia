@@ -53,7 +53,8 @@ type download struct {
 
 func hash(s string) string { h := sha1.Sum([]byte(s)); return hex.EncodeToString(h[:]) }
 
-func missing(err error) bool {
+// Missing tells whether a storage said that a file is not there, and not that it could not be asked.
+func Missing(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || minio.ToErrorResponse(err).StatusCode == http.StatusNotFound
 }
 
@@ -77,7 +78,7 @@ func (c *cache) get(d Driver, p string) (string, error) {
 	c.mu.Unlock()
 
 	b.path, b.err = c.fetch(d, p)
-	if b.err != nil && !missing(b.err) {
+	if b.err != nil && !Missing(b.err) {
 		c.mu.Lock()
 		c.down = time.Now().Add(downFor)
 		c.bad = true

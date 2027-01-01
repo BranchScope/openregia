@@ -26,16 +26,20 @@ func Encode(ctx context.Context, format string, kbps int) (io.WriteCloser, io.Re
 	var cmd *exec.Cmd
 	switch format {
 	case "aac":
-		cmd = exec.CommandContext(ctx, audio.AAC, rate, strconv.Itoa(kbps))
+		cmd = audio.Command(ctx, audio.AAC, rate, strconv.Itoa(kbps))
 	case "aacplus":
-		cmd = exec.CommandContext(ctx, audio.AAC, rate, strconv.Itoa(min(kbps, 128)), rate, "plus")
+		cmd = audio.Command(ctx, audio.AAC, rate, strconv.Itoa(min(kbps, 128)), rate, "plus")
 	default:
 		effort := "2"
 		if kbps >= 256 {
 			effort = "5"
 		}
-		cmd = exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-fflags", "+nobuffer", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0",
-			"-c:a", "libmp3lame", "-b:a", strconv.Itoa(kbps)+"k", "-compression_level", effort, "-write_xing", "0", "-id3v2_version", "0", "-flush_packets", "1", "-f", "mp3", "pipe:1")
+		reservoir := "1"
+		if format == "mp3 alone" { // every frame has all it needs
+			reservoir = "0"
+		}
+		cmd = audio.Command(ctx, "ffmpeg", "-v", "error", "-probesize", "32", "-analyzeduration", "0", "-f", "s16le", "-ar", rate, "-ac", "2", "-i", "pipe:0",
+			"-c:a", "libmp3lame", "-b:a", strconv.Itoa(kbps)+"k", "-compression_level", effort, "-reservoir", reservoir, "-write_xing", "0", "-id3v2_version", "0", "-flush_packets", "1", "-f", "mp3", "pipe:1")
 	}
 	together(cmd)
 	in, err := cmd.StdinPipe()

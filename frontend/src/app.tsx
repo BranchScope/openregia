@@ -23,6 +23,7 @@ const EmbedPage = later(pub, 'EmbedPage')
 const PublicDj = later(() => allTexts().then(() => import('./pages/dj')), 'PublicDj')
 const PrompterPage = later(() => allTexts().then(() => import('./pages/prompter')), 'PrompterPage')
 const GuestPage = later(() => allTexts().then(() => import('./pages/guest')), 'GuestPage')
+const MonthPage = later(() => allTexts().then(() => import('./pages/month-open')), 'MonthPage')
 const Manage = later(() => allTexts().then(() => import('./manage')), 'Manage')
 
 /** Brings what a listener is about to see, so that the first thing shown is the page and not an empty one. */
@@ -78,6 +79,7 @@ export function App() {
         <Route path="/:station/songs" element={<PublicDay />} />
         <Route path="/:station/tv" element={<PublicTv />} />
         <Route path="/:station/app" element={<PublicApp />} />
+        <Route path="/:station/month/:key" element={<MonthPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

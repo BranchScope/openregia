@@ -29,7 +29,9 @@ type HLS struct {
 	List      int     // pieces in the list
 	Low       bool    // each piece is given out in bits, as they are ready: who listens is about three seconds behind
 	Qualities []Quality
+	Always    bool // also when nobody asks: who comes first does not wait
 
+	upTo   int64 // the last piece to make. Zero: it never ends. See Bake
 	mu     sync.Mutex
 	asked  time.Time
 	cancel context.CancelFunc
@@ -38,6 +40,7 @@ type HLS struct {
 	heads  map[string][]byte    // what to know before the first piece, with Low
 	lists  map[string][]byte    // the playlists as they are now
 	news   chan struct{}        // closed when there is something new
+	shift  map[string]int64     // samples between where the next piece begins and where its number says: the sound had stopped for a while
 }
 
 type hlsPiece struct {
@@ -45,6 +48,9 @@ type hlsPiece struct {
 	data   []byte
 	began  time.Time // when its first sample was on air
 	bits   [][]byte
+
+	local  *Local // part of it is not the same for everybody
+	others map[int]*hlsPiece
 }
 
 const (
@@ -63,13 +69,22 @@ func (h *HLS) frames() int64 {
 // Reserve is how many seconds of the master it needs set aside: a player starts three pieces before the live moment.
 func (h *HLS) Reserve() float64 { return float64(h.frames()*1024)/masterRate*4 + 1 }
 
+// StayAwake turns the encoders on, if they have to be on all the time.
+func (h *HLS) StayAwake() {
+	if h.Always {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.wake()
+	}
+}
+
 // Stop turns the encoders off.
 func (h *HLS) Stop() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.cancel != nil {
 		h.cancel()
-		h.cancel, h.pieces, h.open, h.heads, h.lists = nil, nil, nil, nil, nil
+		h.cancel, h.pieces, h.open, h.heads, h.lists, h.shift = nil, nil, nil, nil, nil, nil
 	}
 }
 
@@ -84,13 +99,29 @@ func (h *HLS) wake() { // with mu held
 	}
 	var ctx context.Context
 	ctx, h.cancel = context.WithCancel(context.Background())
-	h.pieces, h.news = map[string][]*hlsPiece{}, make(chan struct{})
+	if h.pieces == nil { // or they come from before: see Seed
+		h.pieces = map[string][]*hlsPiece{}
+	}
+	if h.shift == nil {
+		h.shift = map[string]int64{}
+	}
+	h.news = make(chan struct{})
 	h.open, h.heads, h.lists = map[string]*hlsPiece{}, map[string][]byte{}, map[string][]byte{}
 	long := h.frames() * 1024
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
 	first := (max(master.oldest()+preroll*2048, master.position()-4*long) + long - 1) / long
 	for _, q := range h.Qualities {
-		go h.encode(ctx, q, first, long)
+		from := first
+		if l := h.pieces[q.Name]; len(l) > 0 {
+			switch last := l[len(l)-1].number; {
+			case last+1 >= first && last < first+int64(h.List): // it goes on from there
+				from = last + 1
+			default:
+				delete(h.pieces, q.Name)
+				delete(h.shift, q.Name)
+			}
+		}
+		go h.encode(ctx, q, from, from*long+h.shift[q.Name], long)
 	}
 	go func() {
 		t := time.NewTicker(Rest / 10)
@@ -112,10 +143,12 @@ func (h *HLS) wake() { // with mu held
 	}()
 }
 
-func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
-	next, count := number*long, int64(0)
+func (h *HLS) encode(ctx context.Context, q Quality, number, next, long int64) {
+	count := int64(0)
 	var piece *hlsPiece
 	var bit [][]byte
+	var own bits // those of the versions
+	var x *Local
 	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
 		began := time.Now()
 		err := h.Lazy.pour(ctx, q.Kbps, next, func(b []byte, samples int, p place) bool {
@@ -127,6 +160,14 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 				}
 			}
 			count += int64(samples)
+			if y := h.local(); y != nil {
+				x = y
+				before := bit
+				if !h.Low {
+					before = nil
+				}
+				own.add(x, x.Versions, q.Kbps, before, b, p.pos, samples)
+			}
 			if h.Low {
 				if bit = append(bit, b); len(bit) == bitFrames {
 					title := ""
@@ -134,7 +175,11 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 						title = p.title
 					}
 					n := number*long/1024/bitFrames + int64(len(piece.bits))
-					x := mp4Piece(uint32(n), n*bitFrames*1024, bit, title)
+					one := mp4Piece(uint32(n), n*bitFrames*1024, bit, title)
+					theirs := map[int][]byte{}
+					for v, l := range own {
+						theirs[v] = mp4Piece(uint32(n), n*bitFrames*1024, l, title)
+					}
 					h.mu.Lock()
 					if ctx.Err() != nil {
 						h.mu.Unlock()
@@ -143,15 +188,35 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 					if h.heads[q.Name] == nil {
 						h.heads[q.Name] = mp4Head(b)
 					}
-					piece.bits = append(piece.bits, x)
+					for v := range own {
+						piece.other(x, v)
+					}
+					for v, o := range piece.others {
+						if theirs[v] == nil {
+							theirs[v] = one
+						}
+						o.bits = append(o.bits, theirs[v])
+					}
+					piece.bits = append(piece.bits, one)
 					h.open[q.Name] = piece
 					if count < long {
 						h.told(q.Name)
 					}
 					h.mu.Unlock()
-					bit = nil
+					bit, own = nil, nil
 				}
 			} else {
+				for v := range own {
+					piece.other(x, v)
+				}
+				for v, o := range piece.others {
+					if l := own[v]; len(l) > 0 {
+						o.data = append(o.data, l[len(l)-1]...)
+					} else {
+						o.data = append(o.data, b...)
+					}
+				}
+				own = nil
 				piece.data = append(piece.data, b...)
 			}
 			if count < long {
@@ -164,21 +229,28 @@ func (h *HLS) encode(ctx context.Context, q Quality, number, long int64) {
 			}
 			if h.Low {
 				piece.data = bytes.Join(piece.bits, nil)
+				for _, o := range piece.others {
+					o.data = bytes.Join(o.bits, nil)
+				}
 				delete(h.open, q.Name)
 			}
 			l := append(h.pieces[q.Name], piece)
-			h.pieces[q.Name] = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
+			if h.upTo == 0 {
+				l = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
+			}
+			h.pieces[q.Name] = l
 			h.told(q.Name)
 			number, count = number+1, 0
-			return true
+			h.shift[q.Name] = next - number*long
+			return h.upTo == 0 || number <= h.upTo
 		})
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || h.upTo > 0 && number > h.upTo {
 			return
 		}
 		if len(bit) > 0 { // it goes on from the first frame that has not gone out
 			next -= int64(len(bit)) * 1024
 			count -= int64(len(bit)) * 1024
-			bit = nil
+			bit, own = nil, nil
 		}
 		if time.Since(began) > time.Minute {
 			wait = 100 * time.Millisecond
@@ -223,65 +295,82 @@ func id3(sample int64, title string) []byte {
 // File returns a playlist or a piece, waking the encoders if they sleep. nil: there is no such file. A player that wants to
 // be close to the live moment asks for what is not there yet, and the answer comes when it is.
 func (h *HLS) File(ctx context.Context, name string, ask url.Values) []byte {
+	b, _ := h.FileFor(ctx, "", name, ask)
+	return b
+}
+
+// FileFor is the same for a listener. local: for others it may be different.
+func (h *HLS) FileFor(ctx context.Context, ip, name string, ask url.Values) (b []byte, local bool) {
 	base, ext, _ := strings.Cut(name, ".")
 	if name == "live.m3u8" {
 		h.mu.Lock()
 		h.wake() // by the time the player asks for a quality, its pieces are ready
 		h.mu.Unlock()
-		return h.master()
+		return h.master(), false
 	}
 	if ext == "m3u8" {
 		for _, q := range h.Qualities {
 			if q.Name == base {
-				return h.list(ctx, base, ask)
+				return h.list(ctx, base, ask), false
 			}
 		}
-		return nil
+		return nil, false
 	}
 	i := strings.LastIndex(base, "_")
 	if i < 0 {
-		return nil
+		return nil, false
 	}
 	quality := base[:i]
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.wake()
 	if h.Low {
-		return h.bit(ctx, quality, base[i+1:], ext)
+		return h.bit(ctx, ip, quality, base[i+1:], ext)
 	}
 	n, err := strconv.ParseInt(base[i+1:], 10, 64)
 	if err != nil || ext != "aac" {
-		return nil
+		return nil, false
 	}
 	for _, p := range h.pieces[quality] {
 		if p.number == n {
-			return p.data
+			p, local = p.of(ip)
+			return p.data, local
 		}
+	}
+	return nil, false
+}
+
+func (h *HLS) local() *Local {
+	if m := h.Lazy.Master(); m != nil {
+		return m.local()
 	}
 	return nil
 }
 
 // bit finds a part of a piece ("120.3"), a whole one ("120") or what comes before all of them ("init"). With mu held.
-func (h *HLS) bit(ctx context.Context, quality, name, ext string) []byte {
+func (h *HLS) bit(ctx context.Context, ip, quality, name, ext string) (data []byte, local bool) {
 	if name == "init" && ext == "mp4" {
 		h.until(ctx, readyWithin, func() bool { return h.heads[quality] != nil })
-		return h.heads[quality]
+		return h.heads[quality], false
 	}
 	n, err := strconv.ParseInt(name, 10, 64)
 	part, isPart := -1, false
 	if s, ok := strings.CutSuffix(ext, ".m4s"); ok {
 		isPart = true
 		if part, err = strconv.Atoi(s); part < 0 || int64(part) >= h.frames()/bitFrames {
-			return nil
+			return nil, false
 		}
 	} else if ext != "m4s" {
-		return nil
+		return nil, false
 	}
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	find := func() []byte {
 		for _, p := range h.pieces[quality] {
+			if p.number == n {
+				p, local = p.of(ip)
+			}
 			switch {
 			case p.number != n:
 			case isPart:
@@ -291,18 +380,20 @@ func (h *HLS) bit(ctx context.Context, quality, name, ext string) []byte {
 			}
 		}
 		if p := h.open[quality]; p != nil && p.number == n && isPart && part < len(p.bits) {
+			p, local = p.of(ip)
 			return p.bits[part]
 		}
 		return nil
 	}
 	if b := find(); b != nil || !isPart {
-		return b
+		return b, local
 	}
 	if m, k := h.last(quality); m == 0 || n != m && (n != m+1 || part > 0) || n == m && part != k+1 { // only the next one is worth waiting for
-		return nil
+		return nil, false
 	}
 	h.until(ctx, 3*time.Second, func() bool { return find() != nil })
-	return find()
+	data = find()
+	return data, local
 }
 
 // last is the number of the last piece that has something in it, and of its last part. With mu held.

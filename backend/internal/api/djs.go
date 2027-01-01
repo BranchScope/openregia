@@ -68,6 +68,15 @@ var streamers = resource[model.Streamer]{
 		return checkSchedule(d.Schedule)
 	},
 	saved: func(_ *Ctx, tx *gorm.DB, _, d *model.Streamer) error { return saveSchedule(tx, nil, &d.ID, d.Schedule) },
+	after: func(c *Ctx, old, d *model.Streamer) {
+		if old == nil || d != nil && (d.IsActive || !old.IsActive) {
+			return
+		}
+		e := c.App.Engine(c.Station.ID) // who may not go live anymore does not stay live either
+		if l := e.Live(); l != nil && l.StreamerID == old.ID {
+			e.KickLive(0)
+		}
+	},
 }
 
 func uploadStreamerArt(c *Ctx) error {
@@ -108,6 +117,10 @@ func recordingAudio(c *Ctx) error {
 	file := l.RecordingPath
 	if c.Q("edited") == "1" {
 		if file = l.EditedPath; file == "" {
+			return errNotFound
+		}
+	} else if c.Q("clean") == "1" {
+		if file = l.CleanPath; file == "" {
 			return errNotFound
 		}
 	}

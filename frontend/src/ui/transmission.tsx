@@ -13,7 +13,7 @@ type Levels = { left: number; right: number; loudness: number; full: number }
 
 const FORMATS: Record<string, string> = { mp3: 'MP3', aac: 'AAC', aacplus: 'AAC+', ogg: 'Ogg Vorbis', vorbis: 'Ogg Vorbis', opus: 'Opus', flac: 'FLAC', alac: 'ALAC', wav: 'WAV', wmav2: 'WMA' }
 const format = (f: string) => FORMATS[f] ?? f.toUpperCase()
-const kbps = (n: number) => `${int(n)} kbps`
+const kbps = (n: number) => `${int(n)} kbit/s`
 const flow = (n: number) => (n >= 1000 ? `${dec(n / 1000)} Mbps` : kbps(n))
 const khz = (n: number) => `${dec(n / 1000)} kHz`
 const db = (n: number) => `${n > 0 ? '+' : ''}${dec(n)} dB`
@@ -245,7 +245,7 @@ function VideoOut({ d }: { d: Transmission }) {
             {o.status === 'on_air' ? <Tag tone="ok">{t('on_air')}</Tag> : o.status === 'connecting' ? <Tag>{t('connecting')}</Tag> : <Tag tone="lamp">{t('error')}</Tag>}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-            <Cell k={t('picture')} v={`${o.w}×${o.h}, ${o.fps} fps`} />
+            <Cell k={t('picture')} v={`${o.w}×${o.h}, ${o.fps} fps, ${o.codec}`} />
             <Cell k={t('planned')} v={`${int(o.picture)} + ${kbps(o.sound)}`} />
             <Cell k={t('measured')} v={flow(o.kbps)} />
             <Cell k={t('heaviest_second')} v={`${int(o.peak)} KB`} />

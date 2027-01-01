@@ -16,7 +16,7 @@ import (
 
 // Protocol goes in the name of the image. An update replaces the program only when this number changes, so change it only
 // when something in this package, or in the image, really has to change: that update interrupts the lives.
-const Protocol = 1
+const Protocol = 2
 
 // Socket is where the program waits. Only the containers with that volume can get there.
 const Socket = "/carrier/lives.sock"
@@ -32,6 +32,10 @@ type Order struct {
 
 // Event is what OpenRegia gets to know.
 type Event struct {
+	// The answer to Open, before anything else: the codec of what the platform was already receiving. Empty when nothing was.
+	Here  bool   `json:"here,omitempty"`
+	Codec string `json:"codec,omitempty"`
+
 	OnAir  bool      `json:"on_air,omitempty"`
 	Since  time.Time `json:"since,omitzero"`
 	Closed bool      `json:"closed,omitempty"`
@@ -44,6 +48,9 @@ const (
 	piece = 'T'
 	card  = 'C'
 	bye   = 'B'
+
+	stockIn  = 'P' // what the listeners hear meanwhile: see Porter
+	stockOut = 'G'
 )
 
 const biggest = 32 << 20

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LANGUAGES, t } from '@/lib/i18n'
 import { api } from '@/lib/api'
+import { Activity } from './activity'
 import { useStay } from '@/lib/awake'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
@@ -536,31 +537,32 @@ function Embed({ short }: { short: string }) {
 export function LogPage() {
   const s = useStation()
   const admin = useMe().data?.global.includes('stations')
-  const [tab, setTab] = useState<'log' | 'config'>('log')
-  const q = useQuery({ queryKey: [s.id, 'log', tab], queryFn: () => api.get<{ text: string }>(`${s.base}/${tab === 'log' ? 'logs' : 'config'}`), refetchInterval: tab === 'log' ? 10_000 : false })
+  const [tab, setTab] = useState<'activity' | 'log' | 'config'>('activity')
+  const q = useQuery({ queryKey: [s.id, 'log', tab], enabled: tab !== 'activity', queryFn: () => api.get<{ text: string }>(`${s.base}/${tab === 'log' ? 'logs' : 'config'}`), refetchInterval: tab === 'log' ? 10_000 : false })
   return (
     <Page
       wide
       title={t('log')}
-      intro={t('what_the_audio_engine_has_done')}
+      intro={tab === 'activity' ? t('who_changed_what_and_when') : t('what_the_audio_engine_has_done')}
       actions={
-        <Button icon={<RefreshCw className="size-4" />} onClick={() => q.refetch()}>
-          {t('refresh')}
-        </Button>
+        tab !== 'activity' && (
+          <Button icon={<RefreshCw className="size-4" />} onClick={() => q.refetch()}>
+            {t('refresh')}
+          </Button>
+        )
       }
     >
-      {admin && (
-        <Segmented
-          label={t('what_to_show')}
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'log', label: t('log') },
-            { value: 'config', label: t('generated_configuration') },
-          ]}
-        />
-      )}
-      <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>
+      <Segmented
+        label={t('what_to_show')}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'activity', label: t('activity_log') },
+          { value: 'log', label: t('log_of_the_audio_engine') },
+          ...(admin ? [{ value: 'config' as const, label: t('generated_configuration') }] : []),
+        ]}
+      />
+      {tab === 'activity' ? <Activity base={`${s.base}/activity`} /> : <Panel flush>{q.data ? <LogText text={q.data.text} follow={tab === 'log'} /> : <Loading />}</Panel>}
     </Page>
   )
 }

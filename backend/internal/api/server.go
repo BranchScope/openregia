@@ -2,6 +2,7 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -93,6 +94,17 @@ func (s *Server) handle(method, p, access, summary string, h Handler) {
 			s.fail(w, r, err)
 			return
 		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && c.User != nil && access != "public" {
+			ctx, change := core.WithChange(r.Context(), access)
+			c.change, c.DB, c.App = change, s.app.DB.WithContext(ctx), s.app.With(context.WithoutCancel(ctx))
+			defer func() {
+				st := uint(0)
+				if c.Station != nil {
+					st = c.Station.ID
+				}
+				s.app.Closed(change, c.User, i18n.Note(summary), st)
+			}()
+		}
 		if err := h(c); err != nil {
 			s.fail(w, r, err)
 		}
@@ -128,6 +140,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 
 const cookieName = "openregia_session"
 
+// identify finds out who is asking. An *Error is for them; any other means that the database didn't answer, and nobody knows yet.
 func (s *Server) identify(c *Ctx) error {
 	if u, ok := c.R.Context().Value(asUser{}).(*model.User); ok {
 		c.User = u
@@ -139,19 +152,21 @@ func (s *Server) identify(c *Ctx) error {
 	}
 	if key != "" {
 		u, err := c.App.UserByAPIKey(key)
-		if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return &Error{401, i18n.Err("invalid_api_key"), ""}
 		}
 		c.User = u
-		return nil
+		return err
 	}
 	ck, err := c.R.Cookie(cookieName)
 	if err != nil {
 		return nil
 	}
 	ses, err := c.App.SessionByToken(ck.Value)
-	if err != nil {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
+	} else if err != nil {
+		return err
 	}
 	c.Session = ses
 	if !ses.TwoFAOk {
@@ -161,14 +176,17 @@ func (s *Server) identify(c *Ctx) error {
 	if m := c.R.Method; m != http.MethodGet && m != http.MethodHead && c.R.Header.Get("X-OpenRegia") == "" {
 		return &Error{403, i18n.Err("request_refused_the_x_openregia_header"), ""}
 	}
-	if u, err := c.App.UserByID(ses.UserID); err == nil {
-		c.User = u
+	u, err := c.App.UserByID(ses.UserID)
+	if c.User = u; errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
 	}
-	return nil
+	return err
 }
 
 func (s *Server) authorize(c *Ctx, access string) error {
-	if err := s.identify(c); err != nil {
+	kind, action, _ := strings.Cut(access, ":")
+	var told *Error
+	if err := s.identify(c); errors.As(err, &told) || err != nil && kind != "public" {
 		return err
 	}
 	if m := c.R.Method; m != http.MethodGet && m != http.MethodHead && c.App.Passive() {
@@ -176,7 +194,6 @@ func (s *Server) authorize(c *Ctx, access string) error {
 			return &Error{409, i18n.Err("this_is_the_standby_server_make"), "standby"}
 		}
 	}
-	kind, action, _ := strings.Cut(access, ":")
 	switch {
 	case kind == "public":
 		// Another site could sign people in with an account of its own, and see what they do with it.
@@ -219,10 +236,11 @@ func (s *Server) station(ref string) (*model.Station, error) {
 	} else {
 		q = q.Where("short_name = ?", ref)
 	}
-	if err := q.First(&st).Error; err != nil {
+	err := q.First(&st).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) || refused(err) {
 		return nil, &Error{404, i18n.Err("station_not_found"), ""}
 	}
-	return &st, nil
+	return &st, err
 }
 
 func New(app *core.App) *Server {
@@ -242,11 +260,14 @@ func New(app *core.App) *Server {
 	s.broadcastRoutes()
 	s.outputRoutes()
 	s.integrationRoutes()
+	s.alexaRoutes()
 	s.videoRoutes()
 	s.botRoutes()
 	s.clipRoutes()
 	s.djRoutes()
 	s.mediaRoutes()
+	s.doubleRoutes()
+	s.cleanRoutes()
 	s.playlistRoutes()
 	s.clockRoutes()
 	s.rundownRoutes()

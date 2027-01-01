@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"openregia/internal/flv"
 )
 
 // platform is the other end of a line.
@@ -28,11 +30,15 @@ type program struct {
 	words tail
 }
 
-func connect(to string) (platform, error) {
+func connect(to, codec string) (platform, error) {
 	p := &program{lane: make(chan []byte, queue), air: make(chan struct{}), over: make(chan string, 1)}
-	p.cmd = exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "1",
 		"-f", "flv", "-probesize", "4M", "-analyzeduration", "3M", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a:0", "-c", "copy",
-		"-rw_timeout", "20000000", "-flvflags", "no_duration_filesize", "-f", "flv", to)
+		"-rw_timeout", "20000000", "-flvflags", "no_duration_filesize"}
+	if code := flv.FourCC[codec]; code != "" { // some platforms want to know before it arrives
+		args = append(args, "-rtmp_enhanced_codecs", code)
+	}
+	p.cmd = exec.Command("ffmpeg", append(args, "-f", "flv", to)...)
 	p.cmd.Stderr = &p.words
 	in, err := p.cmd.StdinPipe()
 	if err != nil {

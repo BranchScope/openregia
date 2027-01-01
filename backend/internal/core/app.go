@@ -35,7 +35,7 @@ import (
 	"openregia/internal/stream"
 )
 
-var Version = "1.10.3"
+var Version = "1.11.2"
 
 type Config struct {
 	DatabaseURL    string
@@ -56,12 +56,14 @@ type Config struct {
 	ACMEDirectory  string // who issues the certificates; empty = Let's Encrypt
 	Domain         string // domain chosen during the installation
 	Proxy          string // name of the nginx installed together with OpenRegia
+	CrowdAddress   string // where the pretend listeners come in, when it is not one of our own doors: see crowd.go
 	SetupCode      string // needed to create the first administrator
 	HarborBase     int
 	SRTAddr        string // inside this computer
 	PublicIP       string // where browsers find this server, when it cannot tell by itself
 	DisableEngines bool
 	CloudflareAPI  string // only for the tests
+	AlexaCerts     string // the same: where the certificates of Amazon are, with root.pem next to them
 }
 
 func env(k, def string) string {
@@ -81,15 +83,20 @@ func LoadConfig() Config {
 		InternalAddr: "127.0.0.1:6010", SRTAddr: "127.0.0.1:6011", PublicIP: strings.TrimSpace(os.Getenv("PUBLIC_IP")),
 		PublicStream: env("PUBLIC_STREAM_PORT", "8000"), PublicShout: env("PUBLIC_SHOUTCAST_PORT", "8001"), PublicSFTP: env("PUBLIC_SFTP_PORT", "2022"),
 		KeyDir:  env("KEY_DIR", filepath.Join(data, "secret")),
-		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
-		Proxy: os.Getenv("TRUSTED_PROXY"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
+		CertDir: env("CERT_DIR", filepath.Join(data, "keys")), ACMEDirectory: os.Getenv("ACME_DIRECTORY"), CloudflareAPI: os.Getenv("CLOUDFLARE_API"), AlexaCerts: os.Getenv("ALEXA_CERTS"), Domain: strings.ToLower(strings.TrimSpace(os.Getenv("DOMAIN"))),
+		Proxy: os.Getenv("TRUSTED_PROXY"), CrowdAddress: os.Getenv("CROWD_ADDRESS"), SetupCode: strings.TrimSpace(os.Getenv("SETUP_CODE")),
 		HarborBase: 10000,
 	}
 }
 
 type App struct {
+	*appState
+	DB *gorm.DB // see With
+}
+
+// appState is all the rest, the same for everybody.
+type appState struct {
 	Cfg   Config
-	DB    *gorm.DB
 	Store *storage.Manager
 	Keys  *keyring // seals the secrets in the database
 
@@ -115,8 +122,10 @@ type App struct {
 	upd      updates
 	speech   speech
 	viewers  viewers
+	alexa    alexa
 	push     pushKey
 	telegram telegram
+	monthly  kept[[]model.MonthPost] // who receives the page of the month
 	lookups  lookups
 	posters  posters
 	kick     kickKey
@@ -125,8 +134,12 @@ type App struct {
 	patient  *http.Client // for answers that take their time
 	far      *http.Client // for the addresses people write in the settings
 
-	converting sync.Mutex // voice messages, one at a time
-	measuring  sync.Mutex // tempo and key, the same
+	converting sync.Mutex    // voice messages, one at a time
+	measuring  sync.Mutex    // tempo and key, the same
+	counting   sync.Mutex    // the page of a month, the same
+	posting    sync.Mutex    // and its copies for everybody
+	hunts      map[uint]hunt // searches for doubles, by storage
+	cleaning   cleaning
 	syncing    sync.Mutex // the playlists with rules, one round at a time
 	smartSoon  struct {   // the playlists with rules, a moment after the music has changed
 		mu sync.Mutex
@@ -138,9 +151,14 @@ type App struct {
 	weathers  weathers
 	lyrics    lyricsDesk
 	moments   Moments
+	apart     apart
+	crowd     pretenders
+	trying    atomic.Pointer[TrialWork] // the trial of the backups
 	lines     lines
 	quick     quick
 	leaving   leaving
+	doors     atomic.Pointer[carry.Doors] // nil: listeners come in from our own ports only
+	stored    map[string]*comeback        // what people are hearing since OpenRegia left
 	Started   time.Time
 	ctx       context.Context
 	stop      context.CancelFunc
@@ -177,6 +195,9 @@ func OpenDB(cfg Config) (*gorm.DB, *keyring, error) {
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("database not reachable: %w", err)
+	}
+	if err := tellChanges(db); err != nil {
+		return nil, nil, err
 	}
 	if s, err := db.DB(); err == nil {
 		s.SetMaxOpenConns(40)
@@ -233,12 +254,12 @@ func Migrate(db *gorm.DB) error {
 			return err
 		}
 	}
-	return nil
+	return keepChanges(db)
 }
 
 func New(cfg Config) (*App, error) {
 	i18n.Load(cfg.LocalesDir)
-	for _, d := range []string{"stations", "art/media", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
+	for _, d := range []string{"stations", "art/media", "art/station", "art/podcast", "art/episode", "art/streamer", "waveforms", "prints", "cache", "tmp", "uploads", "media", "recordings", "podcasts", "backups", "geo", "keys", "branding"} {
 		if err := os.MkdirAll(filepath.Join(cfg.DataDir, d), 0o755); err != nil {
 			return nil, fmt.Errorf("data folder not writable: %w", err)
 		}
@@ -250,8 +271,8 @@ func New(cfg Config) (*App, error) {
 	if err := Migrate(db); err != nil {
 		return nil, fmt.Errorf("database upgrade: %w", err)
 	}
-	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
-		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}
+	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(),
+		engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}, patient: &http.Client{}}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	if err := a.fillArtists(); err != nil {
@@ -283,6 +304,7 @@ func New(cfg Config) (*App, error) {
 	a.initHTTPS()
 	a.loadStandby()
 	a.startBots()
+	a.takeStock()
 	if err := a.seed(); err != nil {
 		return nil, err
 	}
@@ -318,8 +340,16 @@ func (a *App) closeOpen() {
 			end = at
 		}
 	}
+	stations, songs := a.awayListeners() // after an update these are still there
 	for _, m := range []any{&model.Listener{}, &model.LiveSession{}, &model.SongHistory{}} {
-		a.DB.Model(m).Where("ended_at IS NULL").Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
+		q := a.DB.Model(m).Where("ended_at IS NULL")
+		switch m.(type) {
+		case *model.Listener:
+			q = q.Where("station_id NOT IN ?", append(stations, 0))
+		case *model.SongHistory:
+			q = q.Where("id NOT IN ?", append(songs, 0))
+		}
+		q.Update("ended_at", gorm.Expr("GREATEST(started_at, ?)", end))
 	}
 	a.DB.Model(&model.QueueItem{}).Where("sent").Updates(map[string]any{"sent": false})
 	// Before 1.9.1 requests joined the queue by themselves: these go back to wait for a yes.
@@ -332,6 +362,8 @@ func (a *App) Start() {
 	for _, id := range ids {
 		a.Engine(id)
 	}
+	a.callBack()
+	a.tidyTrial()
 	a.Jobs.Start()
 	go a.runFinder()
 	go a.runHelper()
@@ -348,6 +380,15 @@ func (a *App) Start() {
 
 func (a *App) Stop() {
 	a.stop()
+	if d := a.doors.Load(); d != nil { // who comes in from now on waits for the next one
+		d.Close()
+	}
+	kept := []uint{0}
+	for _, e := range a.Engines() {
+		if e.gone.Load() {
+			kept = append(kept, e.id)
+		}
+	}
 	var wg sync.WaitGroup
 	wg.Go(a.TendPhones)
 	for _, e := range a.Engines() {
@@ -357,7 +398,7 @@ func (a *App) Stop() {
 	now := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second) // if the database is gone, closeOpen does it at the next start
 	defer cancel()
-	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL").Update("ended_at", now)
+	a.DB.WithContext(ctx).Model(&model.Listener{}).Where("ended_at IS NULL AND station_id NOT IN ?", kept).Update("ended_at", now)
 }
 
 // Engines are the stations of this server, in order.
@@ -424,6 +465,7 @@ type Settings struct {
 	HistoryDays    int    `json:"history_days"`    // 0 = forever
 	ListenerDays   int    `json:"listener_days"`
 	SyncMinutes    int    `json:"sync_minutes"`
+	BinDays        int    `json:"bin_days"`     // what was deleted can be put back for this long. 0: it is deleted at once
 	UpdateCheck    bool   `json:"update_check"` // asks GitHub once a day whether a new version is out
 	CacheGB        int    `json:"cache_gb"`     // local copies of each remote storage
 	GeoAuto        bool   `json:"geo_auto"`
@@ -455,6 +497,7 @@ type Settings struct {
 	BackupContinuousDays    int    `json:"backup_continuous_days"`    // how far back one can go
 	BackupContinuousID      string `json:"backup_continuous_id"`
 	BackupLastError         string `json:"backup_last_error"`
+	BackupTest              bool   `json:"backup_test"` // opens the last one, once a week: see trial.go
 
 	Secret string `json:"secret,omitempty"` // salt for the IP hashes
 }
@@ -476,8 +519,8 @@ func (a *App) StunServer() string {
 }
 
 func defaultSettings() *Settings {
-	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, CacheGB: 5,
-		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, Secret: Token(24)}
+	return &Settings{InstanceName: "OpenRegia", Locale: "en", PublicHome: true, AnalyticsLevel: "full", UpdateCheck: true, HistoryDays: 730, ListenerDays: 365, SyncMinutes: 5, BinDays: 7, CacheGB: 5,
+		SMTPPort: 587, BackupEnabled: true, BackupTime: 330, BackupKeep: 7, BackupContinuousDays: 7, BackupTest: true, Secret: Token(24)}
 }
 
 // SetupCodeOK checks the code needed to use a server that has no administrator yet.
@@ -555,12 +598,19 @@ func (a *App) URL(p string) string { return strings.TrimRight(a.Settings().BaseU
 func (a *App) T(text string, args ...any) string { return i18n.T(a.Settings().Locale, text, args...) }
 
 func (a *App) Audit(user *model.User, op, class, id, target string, station uint, changes map[string]any) {
-	l := &model.AuditLog{Operation: op, Class: i18n.Note(class), TargetID: id, Target: target, StationID: station, Changes: changes}
+	if class != "" {
+		class = i18n.Note(class)
+	}
+	l := &model.AuditLog{Operation: op, Class: class, TargetID: id, Target: target, StationID: station, Changes: changes}
 	if user != nil {
 		l.UserID, l.UserName = user.ID, user.Name
 		if l.UserName == "" {
 			l.UserName = user.Email
 		}
+	}
+	if c := a.change(); c != nil {
+		l.Change, l.Access = c.ID, c.Access
+		c.said.Store(true)
 	}
 	a.DB.Create(l)
 }
@@ -573,7 +623,7 @@ func Attach(cfg Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &App{Cfg: cfg, DB: db, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}
+	a := &App{DB: db, appState: &appState{Cfg: cfg, Keys: keys, Store: storage.NewManager(filepath.Join(cfg.DataDir, "cache")), Hub: stream.NewHub(), Bus: NewBus(), engines: map[uint]*Engine{}, Started: time.Now(), HTTP: &http.Client{Timeout: 20 * time.Second}}}
 	a.far, a.farOff = a.outside(20*time.Second), a.outside(0)
 	a.ctx, a.stop = context.WithCancel(context.Background())
 	return a, a.loadSettings()

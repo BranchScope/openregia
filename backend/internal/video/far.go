@@ -12,6 +12,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"maps"
 	"math"
 	"slices"
 	"sync"
@@ -62,6 +63,8 @@ type FarHello struct {
 	System   string `json:"system"`
 	Codec    string `json:"codec"`
 	Card     string `json:"card"` // the graphics card, as it calls itself
+	// The newer codecs it can make, each with its encoder.
+	Newer map[string]string `json:"newer,omitempty"`
 
 	ID    uint `json:"-"`
 	Limit int  `json:"-"` // kbps its line can send. 0: all it needs
@@ -80,6 +83,7 @@ type farMake struct {
 	Job     uint32
 	Quality Quality
 	First   int64
+	Apart   bool // nobody watches it, so nobody is told about it
 }
 
 type farShow struct {
@@ -133,7 +137,7 @@ type Far struct {
 
 	mu     sync.Mutex
 	jobs   map[uint32]chan pic
-	takes  map[uint32]int // kbps of each
+	takes  map[uint32]Quality // what each of them is, when it is for who watches
 	job    uint32
 	shown  []*shown // the last ones, with their numbers
 	shows  []uint32
@@ -158,7 +162,7 @@ func (e *Engine) Serve(ctx context.Context, p Pipe, hello FarHello) error {
 	}
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
-	f := &Far{FarHello: hello, Since: time.Now(), pipe: p, takes: map[uint32]int{}, out: make(chan []byte, 2048), done: make(chan struct{}), stop: stop, jobs: map[uint32]chan pic{}, names: map[image.Image]string{}, there: map[string]bool{}, clips: map[string]string{}, taken: map[*take]bool{}}
+	f := &Far{FarHello: hello, Since: time.Now(), pipe: p, takes: map[uint32]Quality{}, out: make(chan []byte, 2048), done: make(chan struct{}), stop: stop, jobs: map[uint32]chan pic{}, names: map[image.Image]string{}, there: map[string]bool{}, clips: map[string]string{}, taken: map[*take]bool{}}
 	e.mu.Lock()
 	old := e.far
 	e.far = f
@@ -210,7 +214,7 @@ func (e *Engine) Serve(ctx context.Context, p Pipe, hello FarHello) error {
 				continue
 			}
 			tags := flv.Split(body[12:])
-			if len(tags) != 1 || tags[0].Kind() != flv.Picture || len(tags[0]) < 17 || tags[0][12] > 1 {
+			if len(tags) != 1 || tags[0].Kind() != flv.Picture || !tags[0].Setup() && !tags[0].Shown() {
 				return errors.New("the video that arrives cannot be read")
 			}
 			n := int64(binary.BigEndian.Uint64(body[4:]))
@@ -262,13 +266,23 @@ func (f *Far) leave() {
 	}
 }
 
-// fits tells whether the line of the computer can carry one more video.
+// Codecs are the newer ones it can make.
+func (f *Far) Codecs() []string { return slices.Sorted(maps.Keys(f.Newer)) }
+
+// makesIt tells whether it can make a video like this.
+func (f *Far) makesIt(q Quality) bool {
+	return (q.Codec == "" || f.Newer[q.Codec] != "") && f.fits(q)
+}
+
+// fits tells whether the line of the computer can carry one more video. What goes out in H.264 in place of it is about to end.
 func (f *Far) fits(q Quality) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	sum := q.Video
-	for _, n := range f.takes {
-		sum += n
+	for _, o := range f.takes {
+		if q.Codec == "" || o != q.plain() {
+			sum += o.Video
+		}
 	}
 	return f.Limit <= 0 || sum <= f.Limit
 }
@@ -313,8 +327,8 @@ func (f *Far) tellAs(kind byte, v any) bool {
 	return err == nil && f.tell(kind, b)
 }
 
-// makes asks for the pictures of a video, from that moment on.
-func (f *Far) makes(ctx context.Context, x *encoder, l *trail, from int64) *maker {
+// makes asks for the pictures of a video, from that moment on. apart: they are not for who watches, see encoder.card.
+func (f *Far) makes(ctx context.Context, q Quality, l *trail, from int64, apart bool) *maker {
 	ctx, cancel := context.WithCancel(ctx)
 	ch := make(chan pic, 16*FPS)
 	f.mu.Lock()
@@ -327,13 +341,15 @@ func (f *Far) makes(ctx context.Context, x *encoder, l *trail, from int64) *make
 	}
 	f.job++
 	job := f.job
-	f.jobs[job], f.takes[job] = ch, x.q.Video
+	if f.jobs[job] = ch; !apart {
+		f.takes[job] = q
+	}
 	f.mu.Unlock()
-	f.tellAs(msgMake, farMake{job, x.q, x.q.pictureAt(from)})
+	f.tellAs(msgMake, farMake{job, q, q.pictureAt(from), apart})
 	go func() {
 		defer f.tell(msgEnough, binary.BigEndian.AppendUint32(nil, job))
 		l.follow(ctx, from, func(_ int64, t tick) bool {
-			return ctx.Err() == nil && f.moment(job, &t, x.q.fps() > FPS)
+			return ctx.Err() == nil && f.moment(job, &t, q.fps() > FPS)
 		})
 	}()
 	now := time.Now()
@@ -348,7 +364,9 @@ func (f *Far) moment(job uint32, t *tick, quick bool) bool {
 	if !ok {
 		return false
 	}
-	f.watch(t)
+	if !t.apart {
+		f.watch(t)
+	}
 	h := farTick{Job: job, Show: show, N: t.n, At: t.at.UnixNano()}
 	if t.camera != nil {
 		h.Camera = t.camera.ID
@@ -520,6 +538,7 @@ func (w *farTake) Close() error {
 type There struct {
 	Pipe  Pipe
 	Codec string
+	Newer map[string]string        // see FarHello
 	Clip  func(name string) string // where the film of a track can be read from
 	Say   func(event string, args ...any)
 
@@ -695,14 +714,22 @@ func (h *There) start(ctx context.Context, m farMake, send func([]byte) bool) {
 	h.mu.Lock()
 	h.jobs[m.Job] = j
 	h.mu.Unlock()
-	h.Say("start", "width", m.Quality.Size.W, "height", m.Quality.Size.H, "fps", m.Quality.fps(), "kbps", m.Quality.Video)
+	say := h.Say
+	if m.Apart {
+		say = func(string, ...any) {}
+	}
+	say("start", "width", m.Quality.Size.W, "height", m.Quality.Size.H, "fps", m.Quality.fps(), "kbps", m.Quality.Video, "codec", flv.Names[m.Quality.codec()])
 	go func() {
 		defer stop()
 		var said tail
 		q := m.Quality
 		q.Steady = true // every picture goes through the graphics card: it does not mind
 		n := int64(0)
-		err := q.make(ctx, h.Codec, false, m.First, j.ticks, &said, func(p pic) bool {
+		encoder := h.Codec
+		if q.Codec != "" {
+			encoder = h.Newer[q.Codec]
+		}
+		err := q.make(ctx, encoder, false, m.First, j.ticks, &said, func(p pic) bool {
 			if p.number >= 0 { // in order, without looking at the time: every one of them comes out
 				p.number = m.First + n
 				n++
@@ -717,10 +744,10 @@ func (h *There) start(ctx context.Context, m farMake, send func([]byte) bool) {
 			if why == "" && err != nil {
 				why = err.Error()
 			}
-			h.Say("failed", "said", why)
+			say("failed", "said", why)
 			send(append(binary.BigEndian.AppendUint32([]byte{msgEnd}, m.Job), why...))
 		} else {
-			h.Say("stop", "width", m.Quality.Size.W, "height", m.Quality.Size.H)
+			say("stop", "width", m.Quality.Size.W, "height", m.Quality.Size.H)
 		}
 		h.end(m.Job)
 	}()
