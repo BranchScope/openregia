@@ -74,8 +74,8 @@ func (a *App) discard(storageID uint, d storage.Driver, p string, swap bool) (st
 	return b.Bin, nil
 }
 
-// Replace puts another sound in the file of a track, which stays the same one wherever it is. The old file goes to the bin.
-func (a *App) Replace(storageID uint, p, tmp string) error {
+// Overwrite puts another sound in the file of a track, which stays the same one wherever it is. The old file goes to the bin.
+func (a *App) Overwrite(storageID uint, p, tmp string) error {
 	d, err := a.Driver(storageID)
 	if err != nil {
 		return err

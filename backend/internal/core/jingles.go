@@ -88,7 +88,7 @@ func (a *App) MakeJingle(ctx context.Context, j *model.Jingle) error {
 		return err
 	}
 	if m.ID != 0 && strings.EqualFold(filepath.Ext(m.Path), ".mp3") {
-		if err := a.Replace(m.StorageID, m.Path, tmp); err != nil {
+		if err := a.Overwrite(m.StorageID, m.Path, tmp); err != nil {
 			return err
 		}
 		if _, err := a.ImportFile(m.StorageID, m.Path); err != nil {
