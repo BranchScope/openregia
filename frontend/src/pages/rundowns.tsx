@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import { clock, dayShort, hour, instant, wall } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Rundown, RundownItem, ShowPage } from '@/lib/types'
-import { Button, Dialog, Empty, Field, IconButton, Input, Loading, Menu, Page, Panel, Select, Tag, Textarea, confirm, cx, useAction } from '@/ui'
+import { Button, Dialog, Empty, ErrorBox, Field, IconButton, Input, LinkButton, Loading, Menu, Page, Panel, Select, Tag, Textarea, confirm, cx, useAction } from '@/ui'
 import { PhoneLink } from '@/ui/qr'
 import { SongPicker, mediaTitle } from '@/ui/song-picker'
 
@@ -121,7 +121,14 @@ export function RundownPage() {
     if (q.data && !dirty) setV(q.data)
   }, [q.data]) // eslint-disable-line
   useLeave(dirty)
-  if (!v) return <Loading />
+  if (!v)
+    return q.error ? (
+      <Page title={t('rundown')} actions={<LinkButton to={s.link('rundowns')}>{t('all_the_rundowns')}</LinkButton>}>
+        <ErrorBox error={q.error} retry={q.refetch} />
+      </Page>
+    ) : (
+      <Loading />
+    )
   const set = (o: Partial<Rundown>) => {
     setV({ ...v, ...o })
     setDirty(true)

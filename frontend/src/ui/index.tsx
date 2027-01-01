@@ -720,7 +720,7 @@ export const Empty = ({ title, children, action, icon }: { title: string; childr
 )
 
 export const Loading = ({ rows = 4 }: { rows?: number }) => (
-  <div aria-busy="true" aria-label={t('loading')} className="grid gap-3 p-5">
+  <div role="status" aria-busy="true" aria-label={t('loading')} className="grid gap-3 p-5">
     {Array.from({ length: rows }, (_, i) => (
       <div key={i} className="h-5 animate-pulse rounded-[4px] bg-sunken" style={{ width: `${92 - ((i * 23) % 45)}%` }} />
     ))}
