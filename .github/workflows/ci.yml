@@ -1,5 +1,7 @@
 name: Checks
 on:
+  schedule:
+    - cron: "17 4 * * 1" # see "install"
   push:
     branches: [main, "next/**"] # next/1.2.3: the checks of a version before its turn
   pull_request:
@@ -55,6 +57,25 @@ jobs:
       - uses: actions/checkout@v7
       - name: The install script is clean
         run: shellcheck -S warning openregia.sh updater/run.sh
+      # What the main branch has already built does not have to be built again: what is missing is, in the next step. Every Monday
+      # there is no such help, as for somebody who installs it for the first time.
+      - if: github.event_name != 'schedule'
+        continue-on-error: true
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: |
+            docker-compose.yml
+            docker-compose.build.yml
+          targets: openregia,carrier,bots
+          set: |
+            *.output=type=cacheonly
+            openregia.cache-from=type=gha,scope=buildkit-X64
+            bots.cache-from=type=gha,scope=bots-X64
+            carrier.cache-from=type=gha,scope=carrier-X64
+            ${{ github.ref == 'refs/heads/main' && 'carrier.cache-to=type=gha,mode=max,scope=carrier-X64' || '' }}
+        env:
+          POSTGRES_PASSWORD: nobody uses it here
       - name: Install as a user would
         run: | # port 443 is taken on GitHub's machines. The second try takes FFmpeg from a mirror: the same file, its checksum is checked
           go() { bash openregia.sh install --https-port 8443 2>&1 | tee install.log; return "${PIPESTATUS[0]}"; }
