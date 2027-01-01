@@ -1,6 +1,6 @@
 # Idee per la versione 1.14.0: sotto il cofano
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. Prima escono la [1.11.0](ideas.md), la [1.12.0](ideas-1.12.md) e la [1.13.0](ideas-1.13.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
+Idee, non promesse: niente di tutto questo è ancora realizzato. Prima escono la [1.12.0](ideas.md) e la [1.13.0](ideas-1.13.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
 
 1. 🛏️ **Stazioni che dormono**: una stazione che nessuno ascolta si spegne del tutto, e riparte quando arriva qualcuno, al punto giusto della scaletta. Con dieci stazioni sullo stesso server fa la differenza. Chi entra per primo aspetta un paio di secondi (stima).
 2. 🧪 **Canale di prova**: un indirizzo nascosto dove senti un suono nuovo, una playlist o una fascia oraria prima di mandarli in onda. La radio intanto va avanti come sempre.

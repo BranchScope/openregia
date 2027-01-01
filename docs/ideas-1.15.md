@@ -1,6 +1,6 @@
 # Ideas for version 1.15.0: the live show
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.11.0](ideas.md) to [1.14.0](ideas-1.14.md). Then [1.16.0](ideas-1.16.md) and [1.17.0](ideas-1.17.md).
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.12.0](ideas.md) to [1.14.0](ideas-1.14.md). Then [1.16.0](ideas-1.16.md) and [1.17.0](ideas-1.17.md).
 
 1. 🎛️ **A full mixer in the Studio**: bass, mids, treble and a filter for every channel, and a track in your headphones while another is on air. Your browser does it: the server does not notice.
 2. 🔁 **Hot cues and loops**: mark the chorus and go back to it with a key, repeat four bars, bring two tracks to the same beat. With a MIDI controller too.

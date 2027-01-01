@@ -1,6 +1,6 @@
 # Ideas for version 1.17.0: light and unbreakable
 
-Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.11.0](ideas.md) to [1.16.0](ideas-1.16.md). After it comes [2.0.0](ideas-2.0.md), which stays as it is.
+Ideas, not promises: none of them exists yet, and none comes in without a yes. First come the versions from [1.12.0](ideas.md) to [1.16.0](ideas-1.16.md). After it comes [2.0.0](ideas-2.0.md), which stays as it is.
 
 1. 🖥️ **The graphics card of the server**: if the server has one, even the one inside an Intel or AMD processor, it makes the video of the lives. Today only another computer can.
 2. 🪶 **OpenRegia with 1 GB of memory**: a profile for the smallest and cheapest servers, which keeps on only what you use and tells you what each feature costs before you turn it on.

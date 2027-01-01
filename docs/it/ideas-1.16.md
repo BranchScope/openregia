@@ -1,6 +1,6 @@
 # Idee per la versione 1.16.0: la radio che cresce
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.11.0](ideas.md) alla [1.15.0](ideas-1.15.md). Poi viene la [1.17.0](ideas-1.17.md).
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.12.0](ideas.md) alla [1.15.0](ideas-1.15.md). Poi viene la [1.17.0](ideas-1.17.md).
 
 1. 🎟️ **Un ascolto speciale per chi ti sostiene**: un indirizzo personale senza pubblicità, o con la qualità più alta, per chi dona con Ko-fi, PayPal, Stripe o Buy Me a Coffee. I soldi non passano da OpenRegia.
 2. 📊 **La tua radio in una pagina, per gli sponsor**: ascolti, città e fasce orarie sempre aggiornati, da mandare con un link. Scegli tu quali numeri si vedono.

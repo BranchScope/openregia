@@ -1,6 +1,6 @@
 # Idee per la versione 1.13.0: il pubblico e la squadra
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. Prima escono la [1.11.0](ideas.md) e la [1.12.0](ideas-1.12.md). Poi viene la [1.14.0](ideas-1.14.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. Prima esce la [1.12.0](ideas.md). Poi viene la [1.14.0](ideas-1.14.md).
 
 1. ❤️ **I miei brani**: chi ascolta mette un cuore e ritrova la sua lista, anche il mese dopo, senza registrarsi. Tu vedi che cosa resta nel cuore e che cosa no.
 2. 💬 **La stanza di chi ascolta**: una chat accanto al player. Di base ogni messaggio aspetta il tuo sì. Se vuoi, la lasci libera e scegli chi tiene l'ordine.

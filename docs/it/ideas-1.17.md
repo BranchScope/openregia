@@ -1,6 +1,6 @@
 # Idee per la versione 1.17.0: leggera e indistruttibile
 
-Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.11.0](ideas.md) alla [1.16.0](ideas-1.16.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
+Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. Prima escono le versioni dalla [1.12.0](ideas.md) alla [1.16.0](ideas-1.16.md). Dopo viene la [2.0.0](ideas-2.0.md), che resta com'è.
 
 1. 🖥️ **La scheda video del server**: se il server ha una scheda grafica, anche quella integrata di un processore Intel o AMD, il video delle dirette lo fa lei. Oggi può farlo solo un altro computer.
 2. 🪶 **OpenRegia con 1 GB di memoria**: un profilo per i server più piccoli ed economici, che tiene acceso solo quello che usi e ti dice quanto costa ogni funzione prima di accenderla.

@@ -1,14 +1,14 @@
-# Idee per la versione 1.11.0
+# Idee per la versione 1.12.0: la musica
 
-Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione normale: la [1.10.0](../../CHANGELOG.md#1100) è uscita con tutte e tredici le sue idee. Più avanti: la [2.0.0](ideas-2.0.md).
+Idee, non promesse: niente di tutto questo è ancora realizzato. È la prossima versione: la [1.11.0](../../CHANGELOG.md#1110) è uscita con tutte e dieci le sue idee. Poi vengono la [1.13.0](ideas-1.13.md) e la [1.14.0](ideas-1.14.md).
 
-1. 🔁 **Aggiornare senza che chi ascolta se ne accorga**: dalla 1.8.0 le dirette video restano collegate durante un aggiornamento. Qui tocca a chi ascolta: la musica continua, nessuno viene staccato.
-2. ↩️ **Annulla, per ogni cosa**: ogni modifica nel gestionale si può riportare indietro, anche il giorno dopo. Vedi chi ha cambiato che cosa, com'era prima, e lo rimetti con un clic.
-3. 🧪 **Backup che si provano da soli**: una volta alla settimana OpenRegia riapre l'ultimo backup in un angolo, controlla che ci sia tutto e te lo dice. Un backup mai provato è solo una speranza.
-4. 📊 **Quanto regge il tuo server?**: un pulsante finge cento, cinquecento, mille ascoltatori e ti dice dove si ferma: processore, rete o disco.
-5. 🧬 **Libreria senza doppioni**: riconosce lo stesso brano dal suono, anche con nomi diversi. Tieni la copia migliore, e le playlist si aggiornano da sole.
-6. 🎚️ **Registrazioni che suonano bene da sole**: via il fruscio e l'eco, tutte le voci allo stesso volume, la musica più bassa sotto chi parla. Il server lo fa quando ha tempo libero, e l'originale resta.
-7. 📍 **Una pubblicità per ogni zona**: chi ascolta da Milano sente lo sponsor di Milano, chi ascolta da Napoli il suo. I pezzi si preparano una volta sola e si attaccano al volo, senza codificare di nuovo.
-8. 📡 **HEVC e AV1 verso YouTube**: la stessa qualità con circa metà della banda (stima). Li codifica la scheda video del tuo PC, con [il programma](live-video.md#creato-dal-tuo-computer) arrivato con la 1.10.0.
-9. 📬 **Il mese in una pagina**: ascolti, brani, momenti migliori e che cosa provare il mese dopo. Arriva da sola a te e a chi ti sponsorizza.
-10. 🔊 **Casse e televisori**: Chromecast e AirPlay dalla tua pagina, e una skill da pubblicare per Alexa con il nome della radio.
+1. 🎚️ **Il suono della radio, regolato a orecchio**: un equalizzatore e un compressore a più bande, da muovere mentre ascolti. Il prima e il dopo li senti solo tu: va in onda quando salvi.
+2. 📻 **Un suono diverso per ogni indirizzo**: compatto per chi è in auto, morbido di notte, senza ritocchi in FLAC. Ogni suono in più costa un po' di processore, e si accende solo se serve.
+3. 🩻 **Radiografia dei file**: trova i finti 320 kbit/s, che in realtà nascono da file più piccoli, i brani tagliati, quelli distorti e quelli con un canale muto. Ti dice quali conviene sostituire.
+4. 🔥 **Rotazione da grande radio**: le novità passano spesso, poi sempre meno, poi diventano classici. Decidi tu i gruppi, le settimane e i passaggi al giorno. E mai lo stesso artista, o due brani troppo simili, uno dopo l'altro.
+5. 🌡️ **L'energia della giornata**: il server misura quanto ogni brano è calmo o carico. Tu disegni una curva, piano al mattino e forte il sabato sera, e la scaletta la segue.
+6. 🧪 **Prova d'ascolto**: prima di mettere un brano in rotazione, chi ascolta ne sente dieci secondi sulla tua pagina e dice se gli piace. Tu vedi i numeri e decidi.
+7. 🏷️ **Schede dei brani complete**: anno, genere, copertina e codici che mancano, riconosciuti dal suono grazie a un'enciclopedia aperta. Ti arrivano come proposte: niente cambia senza il tuo sì.
+8. 🎺 **Fabbrica dei jingle**: scrivi la frase, scegli la voce, la base e un effetto, e la sigla è pronta. Se cambi lo slogan, si rifanno tutte insieme.
+9. ⏱️ **Parlare fino all'attacco**: OpenRegia trova il punto in cui comincia il canto. In Studio vedi i secondi che restano, e il conduttore automatico finisce la frase giusto in tempo.
+10. 🎧 **I passaggi, ascoltati prima**: le giunture tra i brani di domani, una dopo l'altra, in pochi minuti. Se una non ti piace la sistemi, e da allora va sempre così.

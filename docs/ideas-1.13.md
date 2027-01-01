@@ -1,6 +1,6 @@
 # Ideas for version 1.13.0: the audience and the team
 
-Ideas, not promises: none of this exists yet. First come [1.11.0](ideas.md) and [1.12.0](ideas-1.12.md). Then [1.14.0](ideas-1.14.md).
+Ideas, not promises: none of this exists yet. First comes [1.12.0](ideas.md). Then [1.14.0](ideas-1.14.md).
 
 1. ❤️ **My tracks**: listeners leave a heart and find their list again, even a month later, without signing up. You see what stays in people's hearts and what doesn't.
 2. 💬 **The listeners' room**: a chat next to the player. By default every message waits for your yes. If you want, you leave it free and choose who keeps order.
