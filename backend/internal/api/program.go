@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"openregia/internal/core"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
+	"openregia/internal/stream"
 )
 
 // What plays among the tracks at its own moment: sponsors, and announcements read by a synthetic voice.
@@ -38,10 +40,12 @@ func checkHours(days []int, start, end int) error {
 }
 
 type campaignPlay struct {
-	At        time.Time `json:"at"`
-	Title     string    `json:"title"`
-	Seconds   float64   `json:"seconds"`
-	Listeners int       `json:"listeners"`
+	At        time.Time      `json:"at"`
+	Title     string         `json:"title"`
+	Seconds   float64        `json:"seconds"`
+	Listeners int            `json:"listeners"`
+	Areas     *string        `json:"-"`
+	Heard     map[string]int `gorm:"-" json:"heard,omitempty"` // by area
 }
 
 func (s *Server) programRoutes() {
@@ -57,6 +61,15 @@ func (s *Server) programRoutes() {
 	s.handle("GET", base+"/feed", "station:playlists", "try_a_site_with_news", s.tryFeed)
 	s.handle("GET", base+"/host/words", "station:view", "what_the_automatic_host_would_say", hostWords)
 	s.handle("POST", base+"/host/play", "station:broadcast", "have_the_automatic_host_talk_now", hostPlay)
+	s.handle("GET", base+"/areas", "station:view", "where_the_ads_can_change_with_the_place", func(c *Ctx) error {
+		same := []string{} // what is not encoded here
+		for _, m := range c.App.Engine(c.Station.ID).Mounts() {
+			if m.RelayURL != "" || stream.LazyFormats[m.Format] == "" {
+				same = append(same, m.Name)
+			}
+		}
+		return c.JSON(map[string]any{"installed": c.App.Geo.Info()["installed"], "same": same})
+	})
 	s.handle("GET", base+"/announcements/now", "station:view", "what_the_announcements_would_say_now", announcementsNow)
 	s.handle("POST", base+"/announcements/{id}/play", "station:broadcast", "put_an_announcement_on_air", playAnnouncement)
 	s.handle("POST", base+"/announcements/listen", "station:playlists", "hear_an_announcement", hearAnnouncement)
@@ -86,24 +99,101 @@ var campaigns = resource[model.Campaign]{
 		var ids []uint
 		c.DB.Model(&model.Media{}).Where("id IN ? AND storage_id = ?", append(m.Spots, 0), c.Station.MediaStorageID).Pluck("id", &ids)
 		m.Spots = slices.DeleteFunc(m.Spots, func(id uint) bool { return !slices.Contains(ids, id) })
+		if err := checkVersions(c, m); err != nil {
+			return err
+		}
 		return checkHours(m.Days, m.StartTime, m.EndTime)
 	},
-	after: func(c *Ctx, _, _ *model.Campaign) { c.App.Engine(c.Station.ID).MarkDirty() },
+	after: func(c *Ctx, old, now *model.Campaign) {
+		c.App.Engine(c.Station.ID).MarkDirty()
+		if old != nil && len(old.Versions) > 0 || now != nil && len(now.Versions) > 0 {
+			c.App.SyncLocal(c.Station.ID)
+		}
+	},
 	show: func(c *Ctx, l []*model.Campaign) {
 		now := time.Now().In(c.Loc())
 		today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 		for _, m := range l {
-			m.Files = []model.CampaignSpot{}
+			all := slices.Clone(m.Spots)
+			for _, v := range m.Versions {
+				all = append(all, v.Spots...)
+			}
 			var ms []model.Media
-			c.DB.Where("id IN ?", append(m.Spots, 0)).Find(&ms)
-			for _, id := range m.Spots {
-				if i := slices.IndexFunc(ms, func(x model.Media) bool { return x.ID == id }); i >= 0 {
-					m.Files = append(m.Files, model.CampaignSpot{ID: id, Title: cmp.Or(ms[i].Title, ms[i].Path), Length: ms[i].Length})
+			c.DB.Where("id IN ?", append(all, 0)).Find(&ms)
+			files := func(spots []uint) []model.CampaignSpot {
+				out := []model.CampaignSpot{}
+				for _, id := range spots {
+					if i := slices.IndexFunc(ms, func(x model.Media) bool { return x.ID == id }); i >= 0 {
+						out = append(out, model.CampaignSpot{ID: id, Title: cmp.Or(ms[i].Title, ms[i].Path), Length: ms[i].Length})
+					}
 				}
+				return out
+			}
+			m.Files = files(m.Spots)
+			for i := range m.Versions {
+				m.Versions[i].Files = files(m.Versions[i].Spots)
 			}
 			c.DB.Raw(`SELECT count(*) AS total, count(*) FILTER (WHERE started_at >= ?) AS today FROM song_histories WHERE station_id = ? AND campaign_id = ?`, today, c.Station.ID, m.ID).Row().Scan(&m.Total, &m.Today)
 		}
 	},
+}
+
+var isCountry = regexp.MustCompile(`^[A-Z]{2}$`)
+
+// checkVersions checks the ads that change with the place.
+func checkVersions(c *Ctx, m *model.Campaign) error {
+	if len(m.Versions) == 0 {
+		m.Versions = []model.CampaignVersion{}
+		return nil
+	}
+	if len(m.Versions) > 20 {
+		return bad("at_most_n_areas", "n", 20)
+	}
+	if len(m.Spots) == 0 {
+		return bad("everybody_else_needs_a_recording_too")
+	}
+	length := map[uint]float64{}
+	var ms []model.Media
+	ids := slices.Clone(m.Spots)
+	for _, v := range m.Versions {
+		ids = append(ids, v.Spots...)
+	}
+	c.DB.Select("id", "length").Where("id IN ? AND storage_id = ?", ids, c.Station.MediaStorageID).Find(&ms)
+	for _, x := range ms {
+		length[x.ID] = x.Length
+	}
+	names := map[string]bool{}
+	for i := range m.Versions {
+		v := &m.Versions[i]
+		v.Files = nil
+		if v.Name = core.Clip(strings.TrimSpace(v.Name), 80); v.Name == "" {
+			return bad("give_each_area_a_name")
+		}
+		if names[v.Name] {
+			return bad("two_areas_have_the_same_name", "name", v.Name)
+		}
+		names[v.Name] = true
+		v.Countries = slices.DeleteFunc(v.Countries, func(s string) bool { return !isCountry.MatchString(s) })
+		v.Places = slices.DeleteFunc(v.Places, func(p model.Place) bool {
+			return p.Name == "" || p.Lat < -90 || p.Lat > 90 || p.Lon < -180 || p.Lon > 180
+		})
+		if len(v.Places) == 0 && len(v.Countries) == 0 {
+			return bad("choose_where_name_is_heard", "name", v.Name)
+		}
+		if v.Km = min(max(v.Km, 0), 2000); v.Km == 0 {
+			v.Km = 50
+		}
+		v.Spots = slices.DeleteFunc(v.Spots, func(id uint) bool { _, ok := length[id]; return !ok })
+		if len(v.Spots) == 0 {
+			return bad("name_needs_a_recording", "name", v.Name)
+		}
+		for k, id := range m.Spots {
+			if l := length[v.Spots[k%len(v.Spots)]]; l > length[id]+1 {
+				return bad("the_recording_of_name_is_too_long", "name", v.Name, "most", int(length[id]+0.5), "long", int(l+0.5))
+			}
+		}
+	}
+	return nil
 }
 
 func campaignReport(c *Ctx) error {
@@ -116,13 +206,42 @@ func campaignReport(c *Ctx) error {
 		return err
 	}
 	plays := []campaignPlay{}
-	c.DB.Raw(`SELECT started_at AS at, title, coalesce(extract(epoch FROM ended_at - started_at), duration) AS seconds, listeners_start AS listeners
+	c.DB.Raw(`SELECT started_at AS at, title, coalesce(extract(epoch FROM ended_at - started_at), duration) AS seconds, listeners_start AS listeners, areas
 		FROM song_histories WHERE station_id = ? AND campaign_id = ? AND started_at >= ? AND started_at < ? ORDER BY started_at`, c.Station.ID, m.ID, w.from, w.to).Scan(&plays)
+	type area struct {
+		Name  string `json:"name"`
+		Heard int    `json:"heard"`
+	}
+	areas := []area{}
+	for _, v := range m.Versions {
+		areas = append(areas, area{Name: v.Name})
+	}
+	for i := range plays {
+		p := &plays[i]
+		if p.Areas == nil || json.Unmarshal([]byte(*p.Areas), &p.Heard) != nil {
+			continue
+		}
+		for _, name := range slices.Sorted(maps.Keys(p.Heard)) {
+			k := slices.IndexFunc(areas, func(a area) bool { return a.Name == name })
+			if k < 0 { // it is not there any more
+				k, areas = len(areas), append(areas, area{Name: name})
+			}
+			areas[k].Heard += p.Heard[name]
+		}
+	}
 	if c.Q("format") == "csv" {
-		return c.CSV("sponsor-"+core.Slug(m.Name)+".csv", i18n.Keys("date", "time", "recording", "seconds", "listeners"), func(add func(...any)) {
+		head := i18n.Keys("date", "time", "recording", "seconds", "listeners")
+		for _, a := range areas {
+			head = append(head, a.Name)
+		}
+		return c.CSV("sponsor-"+core.Slug(m.Name)+".csv", head, func(add func(...any)) {
 			for _, p := range plays {
 				at := p.At.In(c.Loc())
-				add(at.Format("2006-01-02"), at.Format("15:04:05"), p.Title, int(p.Seconds+0.5), p.Listeners)
+				row := []any{at.Format("2006-01-02"), at.Format("15:04:05"), p.Title, int(p.Seconds + 0.5), p.Listeners}
+				for _, a := range areas {
+					row = append(row, p.Heard[a.Name])
+				}
+				add(row...)
 			}
 		})
 	}
@@ -143,7 +262,7 @@ func campaignReport(c *Ctx) error {
 		heard += p.Listeners
 	}
 	slices.Reverse(plays)
-	return c.JSON(map[string]any{"name": m.Name, "from": w.from, "to": w.to, "total": len(plays), "heard": heard, "days": days, "plays": plays[:min(len(plays), 300)]})
+	return c.JSON(map[string]any{"name": m.Name, "from": w.from, "to": w.to, "total": len(plays), "heard": heard, "areas": areas, "days": days, "plays": plays[:min(len(plays), 300)]})
 }
 
 var announcements = resource[model.Announcement]{

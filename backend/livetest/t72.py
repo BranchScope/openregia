@@ -34,7 +34,7 @@ check("on air",wait(lambda: "Tone" in json.dumps(c.get(f"/api/public/{name}/nowp
 class Ear(threading.Thread):
     """Somebody who listens, through the door of the carrier."""
     def __init__(s,path,titles=False,quiet=False):
-        super().__init__(daemon=True); s.path,s.titles,s.data,s.said,s.gone,s.head,s.slow,s.at=path,titles,b"",[],0,{},0,[]; s.start()
+        super().__init__(daemon=True); s.t0=time.time(); s.path,s.titles,s.data,s.said,s.gone,s.head,s.slow,s.at=path,titles,b"",[],0,{},0,[]; s.start()
     def run(s):
         k=socket.create_connection((DOOR,8000),timeout=40); s.k=k
         k.sendall(f"GET /listen/{name}/{s.path} HTTP/1.1\r\nHost: x\r\nUser-Agent: Ear/{s.path}{'t' if s.titles else ''}\r\n{'Icy-MetaData: 1' if s.titles else 'X: 1'}\r\n\r\n".encode())
@@ -149,7 +149,8 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
     quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=7,quiet[:20]); print("    silence:",quiet)
-    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not (kind=="opus" and abs(t-near)<12) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
+    near=lambda t: any(x-e.t0-6<t<x-e.t0+16 for x in (off,back)) # where the sound changes hands
+    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>.25 and not (kind=="opus" and near(t)) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
     order=[i for _,i,_,_ in s][1:]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
     if e.titles: print("   ",e.said); check("the titles go on",len(e.said)>=2 and all("Tone" in t for t in e.said if "=" in t and "''" not in t),e.said)
 for k,h in (("pieces",hls),("new pieces",lateh)):

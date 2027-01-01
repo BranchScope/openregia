@@ -59,6 +59,9 @@ func (e *Engine) next() string {
 			slog.Warn("track skipped", "station", e.id, "title", q.Title, "err", err)
 			warned = true
 		}
+		if err == nil && m != nil {
+			m, file = e.localSpot(&q, m, file)
+		}
 		var uri string
 		e.locked(func() {
 			if e.app.DB.Where("NOT sent").First(&model.QueueItem{}, q.ID).Error != nil {

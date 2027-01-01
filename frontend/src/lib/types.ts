@@ -805,10 +805,20 @@ export interface Campaign {
   today: number
   total: number
   files: { id: number; title: string; length: number }[]
+  versions: CampaignVersion[] | null
+}
+export interface CampaignVersion {
+  name: string
+  places: Place[] | null
+  km: number
+  countries: string[] | null
+  spots: number[]
+  files?: { id: number; title: string; length: number }[]
 }
 export interface CampaignReport {
   total: number
   heard: number
+  areas: { name: string; heard: number }[] | null
   days: { day: string; plays: number; listeners: number }[]
   plays: { at: string; title: string; seconds: number; listeners: number }[]
 }

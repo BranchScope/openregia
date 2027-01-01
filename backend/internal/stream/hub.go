@@ -225,6 +225,8 @@ type Hub struct {
 	changes atomic.Uint64 // goes up every time somebody comes or goes
 	counted sync.Map      // station -> *count, good until then
 
+	locals sync.Map // station -> *Local
+
 	groupMu sync.Mutex
 	groups  map[string]*group
 
@@ -574,6 +576,9 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 		m.sounded = m.lastData
 		m.pos += int64(len(d) / masterBlock)
 		c.till = m.pos
+		if x := m.local(); x != nil && x.hear(c) {
+			time.AfterFunc(time.Duration(x.Long)*time.Second/masterRate+localKept, func() { m.hub.forget(m.StationID, x) })
+		}
 	}
 	for f := range m.followers {
 		select {
@@ -604,9 +609,26 @@ func (m *Mount) deliver(c *chunk, header bool) { // with mu held
 			return
 		}
 	}
+	var own map[int]*chunk
+	local := m.local()
+	if m.lazy == nil || header {
+		local = nil
+	}
 	for cl := range m.clients {
 		if cl.ch == nil { // listening to the past
 			continue
+		}
+		c := c
+		if local != nil {
+			if v := local.Version(cl.IP); v >= 0 {
+				if own[v] == nil {
+					if own == nil {
+						own = map[int]*chunk{}
+					}
+					own[v] = local.instead(v, m.lazy.Format, m.Bitrate, c)
+				}
+				c = own[v]
+			}
 		}
 		select {
 		case cl.ch <- c:
@@ -926,6 +948,7 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, m *Mount, ip string,
 	if start > 0 { // its encoder may still be catching up: the rest of the reserve comes in a moment
 		burst = slices.DeleteFunc(slices.Clone(m.ring), func(b *chunk) bool { return b.till <= start })
 	}
+	burst = m.own(c, burst)
 	head := m.head
 	m.clients[c] = struct{}{}
 	h.changes.Add(1)

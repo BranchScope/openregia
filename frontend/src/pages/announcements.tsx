@@ -5,9 +5,10 @@ import { t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { fromHhmm, hhmm } from '@/lib/format'
 import { useStation } from '@/lib/station'
-import type { Announcement, Place } from '@/lib/types'
+import type { Announcement } from '@/lib/types'
 import { Button, Empty, ErrorBox, Field, FormDialog, IconButton, Input, Loading, Menu, NumberInput, Page, Panel, Switch, Tag, Textarea, confirm, useAction, useForm } from '@/ui'
 import { BotsOff } from '@/ui/bots'
+import { Cities } from '@/ui/cities'
 import { HostPanel } from '@/ui/host'
 import { MediaField } from '@/ui/media-field'
 import { DayButtons, slotText } from '@/ui/schedule-editor'
@@ -216,7 +217,7 @@ function AnnouncementForm({ x, onClose, onSaved }: { x: Partial<Announcement>; o
         </div>
         <VoiceMarks voice={f.v.voice} area={area} value={f.v.text ?? ''} onChange={(v) => f.set('text', v)} />
       </div>
-      {weather && <Cities value={f.v.cities ?? []} onChange={(l) => f.setV((o) => ({ ...o, cities: l, city: l[0]?.name ?? '', lat: l[0]?.lat ?? 0, lon: l[0]?.lon ?? 0 }))} />}
+      {weather && <Cities title={t('cities_for_the_weather')} note={t('the_weather_is_said_for_each_city')} value={f.v.cities ?? []} onChange={(l) => f.setV((o) => ({ ...o, cities: l, city: l[0]?.name ?? '', lat: l[0]?.lat ?? 0, lon: l[0]?.lon ?? 0 }))} />}
       {NEWS(f.v) && (
         <>
           <Feeds value={f.v.feeds ?? []} onChange={(l) => f.set('feeds', l)} />
@@ -309,103 +310,6 @@ function Feeds({ value, onChange }: { value: string[]; onChange: (l: string[]) =
         </div>
       )}
       <p className="text-note leading-snug text-muted">{t('almost_every_news_site_has_one')}</p>
-    </div>
-  )
-}
-
-/** The cities of the weather: each can be changed or taken away, and others added. */
-function Cities({ value, onChange }: { value: Place[]; onChange: (l: Place[]) => void }) {
-  const [at, setAt] = useState<number | null>(null) // the one being changed. After the last: a new one
-  const open = at ?? (value.length ? null : 0)
-  const find = (i: number) => (
-    <FindCity
-      label={value[i] ? t('in_place_of_city', { city: value[i].name }) : t('type_the_name_of_the_city')}
-      onPick={(p) => {
-        onChange(value[i] ? value.map((o, k) => (k === i ? p : o)) : [...value, p])
-        setAt(null)
-      }}
-      onClose={value.length ? () => setAt(null) : undefined}
-    />
-  )
-  return (
-    <div className="grid gap-2">
-      <p className="text-sm font-semibold">{t('cities_for_the_weather')}</p>
-      {!!value.length && (
-        <ul className="rounded-ctl border border-line">
-          {value.map((p, i) => (
-            <li key={`${p.lat},${p.lon}`} className="border-b border-line/60 last:border-0">
-              {open === i ? (
-                <div className="p-2">{find(i)}</div>
-              ) : (
-                <div className="flex min-h-12 items-center gap-2 py-1 pr-1.5 pl-3">
-                  <MapPin className="size-4 shrink-0 text-muted" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold" title={p.full || undefined}>
-                    {p.name}
-                  </span>
-                  <IconButton label={t('edit') + ': ' + p.name} onClick={() => setAt(i)}>
-                    <Pencil className="size-4" />
-                  </IconButton>
-                  <IconButton label={t('remove') + ': ' + p.name} onClick={() => (onChange(value.filter((_, k) => k !== i)), setAt(null))}>
-                    <Trash2 className="size-4" />
-                  </IconButton>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {open === value.length ? (
-        find(value.length)
-      ) : (
-        value.length < 5 && (
-          <Button small className="justify-self-start" icon={<Plus className="size-4" />} onClick={() => setAt(value.length)}>
-            {t('add_a_city')}
-          </Button>
-        )
-      )}
-      {value.length > 1 && <p className="text-note text-muted">{t('the_weather_is_said_for_each_city')}</p>}
-    </div>
-  )
-}
-
-function FindCity({ label, onPick, onClose }: { label: string; onPick: (p: Place) => void; onClose?: () => void }) {
-  const s = useStation()
-  const [text, setText] = useState('')
-  const [q, setQ] = useState('')
-  useEffect(() => {
-    const id = setTimeout(() => setQ(text.trim()), 500)
-    return () => clearTimeout(id)
-  }, [text])
-  const r = useQuery({ queryKey: ['places', q], enabled: q.length > 1, staleTime: Infinity, retry: false, queryFn: () => api.get<Place[]>(`${s.base}/places${qs({ q })}`) })
-  return (
-    <div className="grid gap-2">
-      <div className="flex items-start gap-2">
-        <div className="grid min-w-0 flex-1 gap-1.5">
-          <Input type="search" autoFocus={!!onClose} aria-label={label} placeholder={label} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} />
-          {r.error && <p className="text-note text-bad">{r.error.message}</p>}
-        </div>
-        {onClose && <Button onClick={onClose}>{t('cancel')}</Button>}
-      </div>
-      {q.length > 1 && r.data && (
-        <ul className="rounded-ctl border border-line">
-          {r.data.map((p) => (
-            <li key={`${p.lat},${p.lon}`} className="border-b border-line/60 last:border-0">
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-sunken"
-                onClick={() => {
-                  onPick(p)
-                  setText('')
-                }}
-              >
-                <MapPin className="size-4 shrink-0 text-muted" />
-                {p.full}
-              </button>
-            </li>
-          ))}
-          {!r.data.length && <li className="px-3 py-2.5 text-sm text-muted">{t('no_city_with_this_name')}</li>}
-        </ul>
-      )}
     </div>
   )
 }

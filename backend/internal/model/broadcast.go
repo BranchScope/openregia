@@ -57,6 +57,8 @@ type SongHistory struct {
 	Delta          int        `json:"delta"`
 	Visible        bool       `json:"visible"`
 	Listened       *float64   `gorm:"column:listen_seconds" json:"listen_seconds"` // seconds listened, added up over everyone; nil until the track is over
+
+	Areas map[string]int `gorm:"serializer:json;type:jsonb" json:"areas,omitempty"` // how many heard each version of an ad
 }
 
 type SongRequest struct {

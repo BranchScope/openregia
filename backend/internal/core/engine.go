@@ -105,10 +105,14 @@ type Engine struct {
 	sharing  sharing // the show of another radio
 	taken    kept[[]*model.TakenShow]
 	advice   kept[*Advice]
-	voting   voting           // for the next track
-	mixes    map[uint]mixPlan // by item of the queue: what was planned after it. See mixFor
-	spans    map[uint]span    // by item too: what of its file goes on air
-	gone     atomic.Bool      // somebody else has its listeners: see leave
+	voting   voting            // for the next track
+	mixes    map[uint]mixPlan  // by item of the queue: what was planned after it. See mixFor
+	local    map[uint]*localAd // the ad that was handed over with its versions, by item
+	airing   *stream.Local     // the one on air
+	airingID uint              // its item
+	localMu  sync.Mutex        // one at a time prepares them
+	spans    map[uint]span     // by item too: what of its file goes on air
+	gone     atomic.Bool       // somebody else has its listeners: see leave
 	away     atomic.Pointer[comeback]
 	hostTurn int // how many times the automatic host talked: see HostWords
 

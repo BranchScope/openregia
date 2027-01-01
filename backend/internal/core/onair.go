@@ -83,6 +83,8 @@ func (e *Engine) feedback(body []byte) {
 
 // airs puts on air an item of the queue, from now or from a moment of a while ago. With e.mu held.
 func (e *Engine) airs(q model.QueueItem, at time.Time) {
+	e.endLocal()
+	e.beginLocal(q.ID)
 	o := &OnAir{QID: q.ID, SongID: q.SongID, MediaID: q.MediaID, Title: q.Title, Artist: q.Artist, Album: q.Album, PlaylistID: q.PlaylistID,
 		RequestID: q.RequestID, CampaignID: q.CampaignID, AnnounceID: q.AnnounceID, Host: q.Host, Duration: q.Duration, Jingle: q.IsJingle, StartedAt: at}
 	e.block = q.Block
@@ -187,6 +189,9 @@ func (e *Engine) startSong(o *OnAir) {
 func (e *Engine) endSong(now time.Time) {
 	if e.now == nil {
 		return
+	}
+	if e.now.QID == e.airingID {
+		e.endLocal()
 	}
 	c, _ := e.app.Hub.Count(e.id)
 	var h model.SongHistory

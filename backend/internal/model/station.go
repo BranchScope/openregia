@@ -13,6 +13,7 @@ type Station struct {
 	Timezone    string    `gorm:"default:Europe/Rome" json:"timezone"`
 	IsEnabled   bool      `json:"is_enabled"`
 	CreatedAt   time.Time `json:"created_at"`
+	LocalAds    bool      `gorm:"default:false" json:"-"` // some ads change with the place: see SyncLocal
 
 	EnablePublicPage       bool `json:"enable_public_page"`
 	EnableRequests         bool `json:"enable_requests"`

@@ -306,9 +306,12 @@ func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file str
 	}
 	e := a.Engine(st.ID)
 	if h := e.hls.Load(); h != nil && !watch {
-		if b := h.File(r.Context(), file, r.URL.Query()); b == nil {
+		if b, local := h.FileFor(r.Context(), a.ClientIP(r), file, r.URL.Query()); b == nil {
 			http.NotFound(w, r)
 		} else if a.countHLS(w, r, st, file, int64(len(b))) {
+			if local { // who listens from elsewhere gets another one
+				w.Header().Set("Cache-Control", "private, max-age=60")
+			}
 			w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 			_, _ = w.Write(b)
 		}

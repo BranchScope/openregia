@@ -108,6 +108,15 @@ func (w *Watch) add(c *chunk) *chunk {
 	}
 	x := *c
 	x.data = c.data[:end-was]
+	if x.till > 0 {
+		for b := c.data[end-was:]; len(b) > 0; {
+			size, samples := frame(b)
+			if size <= 0 {
+				break
+			}
+			x.till, b = x.till-int64(samples), b[size:]
+		}
+	}
 	return &x
 }
 
@@ -334,6 +343,7 @@ func (h *Hub) Adopt(m *Mount, g Guest, l carry.Listener, conn net.Conn, at Retur
 		}
 		return b.at.Before(at.Since)
 	})
+	ready = m.own(c, ready)
 	head := m.head
 	m.clients[c] = struct{}{}
 	m.mu.Unlock()

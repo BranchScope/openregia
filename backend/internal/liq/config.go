@@ -87,7 +87,7 @@ func aac(bitrate int) string {
 
 // OnDemand tells whether a stream is encoded only while somebody listens: then it is not made here (see internal/stream).
 func OnDemand(st *model.Station, m *model.Mount) bool {
-	return st.Broadcast.EncodeOnDemand && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
+	return (st.Broadcast.EncodeOnDemand || st.LocalAds) && m.RelayURL == "" && stream.LazyFormats[m.Format] != ""
 }
 
 func section(b *strings.Builder, title, code string) {
@@ -366,7 +366,7 @@ radio = metadata.map(id="visible", update=false, openregia_visible, radio)`)
 	}
 	// The sound before any encoder, for the video, the calls and the meters: what is encoded once stays better.
 	w(`output.icecast(id="master", %%wav(stereo=true, samplerate=44100, samplesize=16, header=false), format="audio/wav", host="127.0.0.1", port=%d, user="source", password=%s, mount=%s, encoding="UTF-8", send_icy_metadata=%t, public=false, radio)`,
-		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand)
+		p.StreamPort, Q(p.Station.ApiSecret), Q("/"+p.Station.ShortName+"/.master"), c.EncodeOnDemand || p.Station.LocalAds)
 	for _, r := range p.Relays {
 		if !r.EnableAutodj || r.SourceHost == "" || vault.Locked(r.SourcePassword) {
 			continue
