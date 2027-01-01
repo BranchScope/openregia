@@ -106,3 +106,14 @@ export const DAYS = Array.from({ length: 7 }, (_, i) => {
   return d[0].toLocaleUpperCase(locale) + d.slice(1)
 })
 export const songLabel = (s: { title: string; artist: string }) => (s.artist ? `${s.artist} – ${s.title}` : s.title)
+
+/** The wall clock of the station as the field wants it, and back. */
+export function wall(at: Date, tz?: string) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((x) => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+export function instant(s: string, tz?: string) {
+  const guess = new Date(s + ':00Z')
+  const seen = new Date(wall(guess, tz) + ':00Z')
+  return new Date(+guess - (+seen - +guess))
+}

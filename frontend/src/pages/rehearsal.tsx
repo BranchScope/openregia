@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
-import { clock, dayShort, hour, hourSec } from '@/lib/format'
+import { clock, dayShort, hour, hourSec, instant, wall } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Rehearsal, Rehearsed } from '@/lib/types'
 import { Button, ErrorBox, Field, Input, LinkButton, Loading, Page, Panel, Select, Tag, cx } from '@/ui'
@@ -14,17 +14,6 @@ import { ScheduleTabs } from './calendar'
 
 const icons: Record<Rehearsed['kind'], ReactNode> = { track: <Music />, jingle: <BellRing />, announcement: <Megaphone />, sponsor: <BadgeEuro />, host: <Sparkles />, relay: <RadioTower />, live: <Mic2 />, shared: <RadioTower />, silence: <VolumeX /> }
 
-
-/** The wall clock of the station as the field wants it, and back. */
-function wall(at: Date, tz?: string) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at).map((x) => [x.type, x.value]))
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
-}
-function instant(s: string, tz?: string) {
-  const guess = new Date(s + ':00Z')
-  const seen = new Date(wall(guess, tz) + ':00Z')
-  return new Date(+guess - (+seen - +guess))
-}
 
 /** Why it was chosen, and the page where it can be changed. */
 function Why({ x, playlist }: { x: Rehearsed; playlist?: number }) {
