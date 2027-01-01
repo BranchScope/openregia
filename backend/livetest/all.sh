@@ -51,7 +51,8 @@ one() { # one test, with what it needs around it
     t17) # music on another server, which goes down and comes back
       try t17.py move; docker stop -t 2 "$N-sftp" >/dev/null; try t17.py down; docker start "$N-sftp" >/dev/null; sleep 25; try t17.py up ;;
     t72) # an update while people listen: when the test says so, the program is replaced
-      for p in plain demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
+      for p in plain demand sounds sounds-demand; do during /tmp/t72.go "docker restart -t 90 $N-app" t72.py $p; done ;;
+    t81) for p in plain sounds; do try t81.py $p; done ;;
     t92) try t92.py; during /tmp/t92.go "docker restart -t 20 $N-app" t92.py app; healthy; during /tmp/t92.go "docker restart -t 20 $N-db" t92.py db; healthy ;;
     t118) for p in mp3 vorbis opus flac browser rtmp; do during /tmp/t118.go "bash killaudio.sh $N-app" t118.py $p; done; try t118.py noise ;;
     t95) try t95.py; during /tmp/t95.go "docker restart -t 90 $N-app" t95.py restart; healthy; try t95.py twice ;;
