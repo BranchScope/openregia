@@ -166,6 +166,7 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     print("==",k); gone=e.gone; e.stop(); kind=k.split()[-1] if "titles" not in k else "mp3"; kind={"aacplus":"aac"}.get(kind,kind)
     check("connected all the time",not gone,(gone and gone-off,getattr(e,"why","")))
     check("it never waits for the sound",e.slow<1.6,e.slow)
+    open(f"/tmp/t72-{k.replace(chr(32),chr(45))}.bin","wb").write(e.data)
     x,err=heard(e.data,kind); p=listen(x,k); s=story(p); tot=len(x)/RATE
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])

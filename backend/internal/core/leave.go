@@ -93,6 +93,7 @@ func (a *App) Leave(ctx context.Context) {
 					slog.Error("internal error while leaving", "station", e.id, "err", r)
 				}
 			}()
+			e.settle(ctx)
 			began := time.Now()
 			if err := e.leave(ctx); err != nil {
 				slog.Warn("the listeners of a station have to connect again", "station", e.id, "err", err)
@@ -102,6 +103,28 @@ func (a *App) Leave(ctx context.Context) {
 		})
 	}
 	wg.Wait()
+}
+
+// settle waits for a station that has just come back from an update, and has to leave again: first its listeners return, and it is
+// known what they hear.
+func (e *Engine) settle(ctx context.Context) {
+	c := e.away.Load()
+	if c == nil {
+		return
+	}
+	select {
+	case <-c.open:
+	case <-ctx.Done():
+		return
+	}
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end) && ctx.Err() == nil; time.Sleep(100 * time.Millisecond) {
+		e.mu.Lock()
+		ok := e.now != nil && e.now.StartedAt.After(c.since.Add(-time.Second)) || e.now != nil && e.sent[e.now.QID].ID != 0
+		e.mu.Unlock()
+		if ok || e.isLive() {
+			return
+		}
+	}
 }
 
 // sendsVideo tells whether a live video takes the sound from here.
