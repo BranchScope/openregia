@@ -44,7 +44,6 @@ type part struct {
 	field string // that has its name
 	of    shelf
 	stays bool // it has a history that goes away with it: a file does not do that
-	want  int  // what it may refer to comes first
 }
 
 var fileParts = []part{
