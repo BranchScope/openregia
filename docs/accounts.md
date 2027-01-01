@@ -38,7 +38,7 @@ Under **My account > Sign-in and security** everyone can turn on a code from the
 
 ## API keys
 
-A program can do with a key what you do with the pages. You create them under **My account > API keys**, and the whole list of addresses is under **My account > API documentation**. A key goes in the `X-API-Key` header, or in `Authorization: Bearer`.
+A program can do with a key what you do with the pages. You create them under **My account > API keys**, and the whole list of addresses is under **My account > API docs**. A key goes in the `X-API-Key` header, or in `Authorization: Bearer`.
 
 From version 2.0.0 a key can be smaller than its owner:
 
