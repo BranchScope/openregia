@@ -512,7 +512,7 @@ export function Shows({ short, tz, title, empty = null }: { short: string; tz: s
 export function Foot({ b, np, short, djs, home, synthetic, hearts }: { b: Brand; np: NowPlaying; short: string; djs: boolean; home: boolean; synthetic?: boolean; hearts?: boolean }) {
   const link = 'inline-flex min-h-9 items-center font-semibold underline underline-offset-4'
   const wa = b.whatsapp.replace(/\D/g, '')
-  const url = /^https?:\/\//.test(b.privacy.trim())
+  const url = !b.notice && /^https?:\/\//.test(b.privacy.trim())
   const safe = (u: string) => (/^https?:\/\//.test(u) ? u : `https://${u}`)
   return (
     <footer className="mx-auto grid max-w-6xl gap-4 border-t border-line px-5 pt-8 text-sm @min-[40rem]:px-8">
@@ -557,6 +557,11 @@ export function Foot({ b, np, short, djs, home, synthetic, hearts }: { b: Brand;
             {t('station_login')}
           </Link>
         )}
+        {b.notice && (
+          <Link className={link} to={`/${short}/privacy`}>
+            Privacy
+          </Link>
+        )}
         {url && (
           <a className={link} href={b.privacy.trim()}>
             Privacy
@@ -564,7 +569,7 @@ export function Foot({ b, np, short, djs, home, synthetic, hearts }: { b: Brand;
         )}
       </div>
       {b.contacts && <p className="whitespace-pre-line text-muted">{b.contacts}</p>}
-      {b.privacy && !url && (
+      {b.privacy && !url && !b.notice && (
         <details>
           <summary className="font-semibold">Privacy</summary>
           <p className="mt-2 max-w-[70ch] whitespace-pre-line text-muted">{b.privacy}</p>

@@ -343,7 +343,17 @@ export function BrandingPage() {
           <Field label={t('contacts')} help={t('email_phone_address_shown')}>
             <Textarea {...b.text('contacts')} />
           </Field>
-          <Field label={t('privacy_notice')} help={t('some_text_or_an_https_address')}>
+          <Field
+            label={t('privacy_notice')}
+            help={
+              <>
+                {t('some_text_or_an_https_address')}{' '}
+                <Link className="font-semibold underline underline-offset-2" to="../privacy" relative="path">
+                  {t('privacy_writes_itself')}
+                </Link>
+              </>
+            }
+          >
             <Textarea {...b.text('privacy')} />
           </Field>
         </Section>

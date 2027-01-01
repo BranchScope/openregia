@@ -207,6 +207,7 @@ func (a *App) cleanup() {
 	now := time.Now()
 	a.DB.Where("expires_at < ?", now).Delete(&model.Session{})
 	a.DB.Where("expires_at < ?", now).Delete(&model.LoginToken{})
+	a.DB.Where("expires_at < ?", now).Delete(&model.PersonCode{})
 	// The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
 	if s.HistoryDays > 0 {
 		a.DB.Where("station_id IN (SELECT id FROM stations) AND started_at < ?", now.AddDate(0, 0, -s.HistoryDays)).Delete(&model.SongHistory{})
@@ -218,6 +219,7 @@ func (a *App) cleanup() {
 	a.DB.Where("moment < ?", now.AddDate(-2, 0, 0)).Delete(&model.ViewerSample{})
 	a.cleanMessages(now.AddDate(0, 0, -30))
 	a.tendAuditions()
+	a.tendNotices()
 	a.tendPractices()
 	a.tendShows()
 	a.tendAsks()

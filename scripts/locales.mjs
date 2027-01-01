@@ -18,6 +18,7 @@ const dir = path.join(root, 'locales')
 /** Server functions that take the id of a text, with the position of the id among the arguments. The last column: it changes with a number. */
 const SERVER = [
   ['i18n\\.(?:Err|Note|Key)', 0],
+  ['\\bn\\.t', 0], // core/notice.go
   ['i18n\\.Keys', -1],
   ['i18n\\.T', 1],
   ['i18n\\.Plural', 2, true],

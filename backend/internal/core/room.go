@@ -343,13 +343,20 @@ func (e *Engine) LeaveRoom(key string, only uint) error {
 	} else if err != nil { // who asked to be forgotten must know that it did not happen
 		return err
 	}
-	if err := e.forgetSaid(p.ID, only); err != nil || only > 0 {
+	if only > 0 {
+		return e.forgetSaid(p.ID, only)
+	}
+	return e.forgetPerson(&p)
+}
+
+func (e *Engine) forgetPerson(p *model.RoomPerson) error {
+	if err := e.forgetSaid(p.ID, 0); err != nil {
 		return err
 	}
-	if roomOut(&p, time.Now()) != nil {
-		return e.app.DB.Model(&p).Updates(map[string]any{"nick": "", "plain": "-" + strconv.Itoa(int(p.ID))}).Error
+	if roomOut(p, time.Now()) != nil {
+		return e.app.DB.Model(p).Updates(map[string]any{"nick": "", "plain": "-" + strconv.Itoa(int(p.ID))}).Error
 	}
-	return e.app.DB.Delete(&p).Error
+	return e.app.DB.Delete(p).Error
 }
 
 // DeskLine is a message as who keeps order sees it.

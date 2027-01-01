@@ -21,6 +21,7 @@ export interface Brand {
   tagline: string
   contacts: string
   privacy: string
+  notice: boolean
   instagram: string
   facebook: string
   whatsapp: string

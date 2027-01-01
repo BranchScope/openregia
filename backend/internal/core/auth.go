@@ -48,6 +48,7 @@ var StationActions = [][2]string{
 	{"record", i18n.Note("hear_the_recording_of_everything_on_air")},
 	{"practice", i18n.Note("practice_in_the_studio_nobody_hears")}, // who uses the studio, or manages the DJs, can too
 	{"room", i18n.Note("keep_order_in_the_room")},
+	{"privacy", i18n.Note("find_and_delete_the_data_of_a_person")},
 }
 
 func Token(n int) string {

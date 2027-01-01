@@ -469,6 +469,7 @@ export function StationShell() {
             { to: s.link('audio'), label: t('audio'), icon: <Radio /> },
             { to: s.link('integrations'), label: t('integrations'), icon: <Webhook /> },
             { to: s.link('public-page'), label: t('public_page'), icon: <Palette />, show: s.can('profile') },
+            { to: s.link('privacy'), label: t('privacy_page'), icon: <ShieldCheck />, badge: st?.privacy_news, show: s.can('profile') || s.can('privacy') },
             { to: s.link('settings'), label: t('settings'), icon: <Settings />, show: s.can('profile') },
             { to: s.link('logs'), label: t('log'), icon: <FileText />, show: s.can('logs') },
           ]}

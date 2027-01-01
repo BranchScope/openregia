@@ -183,6 +183,7 @@ export interface Station {
   needs_restart: boolean
   is_running: boolean
   asks_guests: boolean
+  privacy_news: number
 }
 
 export interface Song {

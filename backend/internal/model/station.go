@@ -55,6 +55,7 @@ type Station struct {
 	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`
 	Forecast       ForecastConfig  `gorm:"serializer:json;type:jsonb" json:"-" file:"name=forecast"`
 	Swap           *Swap           `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // the experiment going on
+	Privacy        Privacy         `gorm:"serializer:json;type:jsonb" json:"-" file:"-"` // it has a page of its own
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
 	MediaStorageID      uint `json:"media_storage_id" file:"-"`
@@ -67,7 +68,8 @@ type Station struct {
 
 	NeedsRestart bool `gorm:"-" json:"needs_restart"`
 	IsRunning    bool `gorm:"-" json:"is_running"`
-	AsksGuests   bool `gorm:"-" json:"asks_guests"` // there may be answers of the guests to look at
+	AsksGuests   bool `gorm:"-" json:"asks_guests"`  // there may be answers of the guests to look at
+	PrivacyNews  int  `gorm:"-" json:"privacy_news"` // parts of the privacy notice that nobody here has read yet
 }
 
 // Pronunciation is how the synthetic voices say a word that they get wrong.

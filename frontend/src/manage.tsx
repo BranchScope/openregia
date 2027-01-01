@@ -73,6 +73,7 @@ const PodcastPage = page(podcasts, 'PodcastPage')
 const WordsPage = page(() => import('./pages/words'), 'WordsPage')
 const SaidPage = page(() => import('./pages/said'), 'SaidPage')
 const OnAirPage = page(() => import('./pages/on-air'), 'OnAirPage')
+const PrivacyPage = page(() => import('./pages/privacy'), 'PrivacyPage')
 const ConsentPage = page(() => import('./pages/consent'), 'ConsentPage')
 const EpisodePage = page(() => import('./pages/episode'), 'EpisodePage')
 const ClipsPage = page(() => import('./pages/clips'), 'ClipsPage')
@@ -304,6 +305,7 @@ export function Manage() {
           <Route path="words" element={<SaidPage />} />
           <Route path="on-air" element={<OnAirPage />} />
           <Route path="consent" element={<ConsentPage />} />
+          <Route path="privacy/:view?" element={<PrivacyPage />} />
           <Route path="streams" element={<Navigate to="../audio" replace />} />
           <Route path="integrations/:view?" element={<IntegrationsPage />} />
           <Route path="public-page" element={<BrandingPage />} />

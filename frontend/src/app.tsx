@@ -18,6 +18,7 @@ const PublicShow = later(pub, 'PublicShow')
 const PublicDay = later(() => import('./public/day'), 'PublicDay')
 const MyTracks = later(() => import('./public/tracks'), 'MyTracks')
 const EventPage = later(() => import('./public/event'), 'EventPage')
+const NoticePage = later(() => import('./public/notice'), 'NoticePage')
 const PublicTogether = later(() => import('./public/together'), 'PublicTogether')
 const LetterPage = later(() => import('./public/letter'), 'LetterPage')
 const ThanksPage = later(() => import('./public/thanks'), 'ThanksPage')
@@ -95,6 +96,7 @@ export function App() {
         <Route path="/:station/letter/:key" element={<LetterPage />} />
         <Route path="/:station/thanks" element={<ThanksPage />} />
         <Route path="/:station/together" element={<PublicTogether />} />
+        <Route path="/:station/privacy" element={<NoticePage />} />
         <Route path="/:station/month/:key" element={<MonthPage />} />
         <Route path="/:station/numbers/:key" element={<NumbersPage />} />
         <Route path="/:station/sponsor/:key" element={<SponsorPage />} />
