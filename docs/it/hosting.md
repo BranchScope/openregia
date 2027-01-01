@@ -24,6 +24,7 @@ Si trovano nelle impostazioni della stazione, alla voce **Limiti e indirizzo**. 
 | Processori | L'audio e i video della stazione restano su quel numero di processori, e gli altri sono liberi per il resto |
 | Memoria | Se il suo processo ne chiede di più, quella stazione riparte da sola. Le altre continuano |
 | Dirette video | Si possono spegnere del tutto: usano più processore di tutto il resto |
+| TV | Si può spegnere: chi guarda occupa più banda di chi ascolta |
 
 Senza limiti tutto funziona come prima: ognuno è spento finché non scrivi un numero.
 

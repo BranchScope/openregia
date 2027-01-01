@@ -73,6 +73,9 @@ async fn snapshot(c: Ctx) -> Answer {
 }
 
 async fn storage(c: &Ctx) -> Result<Drive, Fault> {
+    if c.q("storage") == "0" {
+        return Ok(c.app.tv_drive().map_err(radio::Error::from)?);
+    }
     let l = c.app.db.one::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 AND id = $2", &[&STORE_BACKUP, &c.q_int("storage", 0, 1 << 30)]).await?;
     Ok(c.app.store.get(&l.ok_or_else(missing)?).map_err(radio::Error::from)?)
 }

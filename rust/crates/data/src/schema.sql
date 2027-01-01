@@ -393,6 +393,7 @@ CREATE TABLE live_videos (
     station_id bigint,
     name text,
     platform text,
+    source text,
     address text,
     key text,
     shape text,
@@ -972,6 +973,65 @@ CREATE TABLE track_lyrics (
     checked_at timestamp with time zone,
     PRIMARY KEY (media_id)
 );
+CREATE TABLE tv_airings (
+    id bigserial,
+    station_id bigint,
+    video_id bigint,
+    list_id bigint,
+    title text,
+    kind text,
+    starts_at timestamp with time zone,
+    seconds numeric,
+    first bigint,
+    pieces bigint,
+    seq bigint,
+    breaks bigint,
+    plan jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE tv_channels (
+    id bigserial,
+    station_id bigint,
+    is_enabled boolean,
+    quality bigint,
+    frames bigint,
+    jingle_every bigint,
+    ad_every bigint,
+    ads_in_a_row bigint,
+    break_long boolean,
+    on_page boolean,
+    PRIMARY KEY (id)
+);
+CREATE TABLE tv_lists (
+    id bigserial,
+    station_id bigint,
+    name text,
+    is_enabled boolean,
+    how text,
+    on_time boolean,
+    videos jsonb,
+    schedule jsonb,
+    PRIMARY KEY (id)
+);
+CREATE TABLE tv_videos (
+    id bigserial,
+    station_id bigint,
+    title text,
+    kind text,
+    start_date text,
+    end_date text,
+    status text,
+    progress numeric,
+    error text,
+    key text,
+    source text,
+    length numeric,
+    quality bigint,
+    frames bigint,
+    size bigint,
+    created_at timestamp with time zone,
+    PRIMARY KEY (id)
+);
 CREATE TABLE unprocessable_media (
     id bigserial,
     storage_id bigint,
@@ -1152,6 +1212,11 @@ CREATE INDEX idx_studio_messages_station_id ON studio_messages (station_id);
 CREATE INDEX idx_taken_shows_station_id ON taken_shows (station_id);
 CREATE UNIQUE INDEX idx_telegram_chats_chat_id ON telegram_chats (chat_id);
 CREATE INDEX idx_telegram_chats_user_id ON telegram_chats (user_id);
+CREATE INDEX idx_tv_airings_seq ON tv_airings (station_id, seq);
+CREATE INDEX idx_tv_airings_video_id ON tv_airings (video_id);
+CREATE UNIQUE INDEX idx_tv_channels_station_id ON tv_channels (station_id);
+CREATE INDEX idx_tv_lists_station_id ON tv_lists (station_id);
+CREATE INDEX idx_tv_videos_station_id ON tv_videos (station_id);
 CREATE UNIQUE INDEX idx_unproc ON unprocessable_media (storage_id, path);
 CREATE UNIQUE INDEX idx_users_email ON users (email);
 CREATE UNIQUE INDEX idx_viewers ON viewer_samples (station_id, kind, ref_id, moment);

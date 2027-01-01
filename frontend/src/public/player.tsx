@@ -47,7 +47,7 @@ export const titleOf = (h: Hero) => h.np.now?.title || (h.np.online ? h.name : h
 export const artOf = (h: Hero) => here(h.np.now?.art ?? `/api/public/${h.short}/art/default`)
 
 /** The live video of the station, in place of the cover. */
-export function Screen({ url, onClose, onSound }: { url: string; onClose: () => void; onSound?: (on: boolean) => void }) {
+export function Screen({ url, onClose, onSound, quiet }: { url: string; onClose?: () => void; onSound?: (on: boolean) => void; quiet?: boolean }) {
   const el = useRef<HTMLVideoElement>(null)
   const [mute, setMute] = useState(false) // the browser wants a tap before letting the sound out
   const tell = useRef(onSound)
@@ -56,6 +56,7 @@ export function Screen({ url, onClose, onSound }: { url: string; onClose: () => 
   useEffect(() => {
     const v = el.current
     if (!v) return
+    if (quiet) v.muted = true
     let gone = false
     let stop = () => {}
     const start = () =>
@@ -110,7 +111,7 @@ export function Screen({ url, onClose, onSound }: { url: string; onClose: () => 
       v.removeAttribute('src')
       v.load()
     }
-  }, [url])
+  }, [url]) // eslint-disable-line
   return (
     <div className="grid gap-3">
       <video ref={el} controls playsInline className="aspect-video w-full rounded-panel bg-black shadow-2xl" onVolumeChange={(e) => !e.currentTarget.muted && mute && (setMute(false), onSound?.(true))} />
@@ -119,9 +120,11 @@ export function Screen({ url, onClose, onSound }: { url: string; onClose: () => 
           <Volume2 className="size-5" /> {t('turn_on_the_sound')}
         </button>
       )}
-      <button className="justify-self-start text-sm font-semibold underline underline-offset-4" onClick={onClose}>
-        {t('back_to_audio_only')}
-      </button>
+      {onClose && (
+        <button className="justify-self-start text-sm font-semibold underline underline-offset-4" onClick={onClose}>
+          {t('back_to_audio_only')}
+        </button>
+      )}
     </div>
   )
 }

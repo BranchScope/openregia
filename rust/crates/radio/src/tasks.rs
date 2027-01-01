@@ -88,6 +88,7 @@ fn tasks() -> Vec<Task> {
         task(60, 2, "updates", |a| async move { Ok(a.look_for_updates().await) }),
         task(60, 5, "cleanup", |a| async move { a.clean_up().await }),
         task(60, 5, "old quizzes", |a| async move { a.clean_quizzes().await }),
+        task(60, 7, "what went on the TV long ago", |a| async move { a.forget_airings().await }),
     ]
 }
 
@@ -101,6 +102,7 @@ pub(crate) async fn keep(me: Weak<App>) {
         if !a.passive() {
             a.resume_moves().await;
             a.resume_clips().await;
+            a.resume_tv().await.noted("the videos of the TV");
         }
         let me = a.clone();
         tokio::spawn(async move { me.clean_lines().await });

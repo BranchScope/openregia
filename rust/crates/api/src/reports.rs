@@ -480,7 +480,10 @@ async fn people_by_source(c: &Ctx, w: &Window) -> Result<BTreeMap<String, usize>
 
 /// Where viewers can be counted, as people call it.
 fn platform_name(p: &str) -> Option<&'static str> {
-    [("discord", "Discord"), ("youtube", "YouTube"), ("twitch", "Twitch"), ("telegram", "Telegram"), ("kick", "Kick")].iter().find(|x| x.0 == p).map(|x| x.1)
+    [("discord", "Discord"), ("youtube", "YouTube"), ("twitch", "Twitch"), ("telegram", "Telegram"), ("kick", "Kick"), ("tv", "TV")]
+        .iter()
+        .find(|x| x.0 == p)
+        .map(|x| x.1)
 }
 
 /// Adds up each platform in the period. `only` picks one of them.

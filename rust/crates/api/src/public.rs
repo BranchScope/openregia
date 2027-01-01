@@ -87,7 +87,7 @@ pub async fn station_page(s: &Server, st: &Station) -> Result<Value, Fault> {
         "votes": st.enable_votes, "messages": st.enable_messages, "voice_messages": st.enable_messages && st.enable_voice_messages,
         "next_vote": st.next_vote.enabled, "dedications": st.dedications, "chart": st.chart.enabled, "days": !st.hide_days && st.history_items > 0,
         "requests": st.enable_requests, "on_demand": replay > 0, "on_demand_download": st.enable_on_demand_download, "podcasts": podcasts, "shows": shows,
-        "djs": st.enable_streamers, "synthetic": e.synthetic().await, "recommends": st.recommend.enabled || st.recommend.main_link}))
+        "tv": e.public_tv().await, "djs": st.enable_streamers, "synthetic": e.synthetic().await, "recommends": st.recommend.enabled || st.recommend.main_link}))
 }
 
 async fn title(c: Ctx) -> Answer {

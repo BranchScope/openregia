@@ -59,6 +59,7 @@ pub struct Engine {
     pub(crate) chat: crate::chat::Chat,
     pub(crate) advised: Kept<Arc<crate::Advice>>,
     pub(crate) probed: crate::transmission::Probed,
+    pub(crate) tv: crate::tv::Tv,
     pub(crate) host_turn: std::sync::atomic::AtomicUsize,
     changed: Notify, // the process has to be looked after now
     gone: AtomicBool,
@@ -201,6 +202,7 @@ impl Engine {
             chat: Default::default(),
             advised: Default::default(),
             probed: Default::default(),
+            tv: Default::default(),
             host_turn: Default::default(),
             changed: Notify::new(),
             gone: AtomicBool::new(false),
@@ -489,7 +491,7 @@ impl Engine {
     /// The station is being deleted, or it comes back when OpenRegia starts again.
     async fn end(self: &Arc<Self>, back: bool) {
         self.gone.store(true, Ordering::Relaxed);
-        tokio::join!(self.stop(), self.stop_video(back));
+        tokio::join!(self.stop(), self.stop_video(back), self.stop_tv());
         self.order(&Order::Bye);
         self.changed.notify_one();
     }
@@ -500,7 +502,7 @@ impl Engine {
             p.close();
         }
         self.changed.notify_one();
-        self.stop_video(true).await;
+        tokio::join!(self.stop_video(true), self.stop_tv());
     }
 
     /// Everything stops: the whole server is being turned off.
@@ -538,6 +540,9 @@ impl Engine {
         }
         if n % 3 == 0 {
             self.tend_video().await;
+        }
+        if n % 5 == 0 {
+            self.tend_tv().await;
         }
     }
 

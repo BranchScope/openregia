@@ -24,6 +24,7 @@ They are in the settings of the station, under **Limits and address**. Whoever m
 | Processors | The sound and the videos of the station stay on that many processors, and the others are left to the rest |
 | Memory | If its process needs more, that station starts again by itself. The others go on |
 | Live videos | They can be turned off altogether: they take more processor than everything else |
+| TV | It can be turned off: whoever watches takes more bandwidth than whoever listens |
 
 Without limits everything works as before: each one is off until you write a number.
 

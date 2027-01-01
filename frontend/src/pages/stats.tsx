@@ -791,7 +791,7 @@ function AudienceView({ p, words }: View) {
 
 // ---------------------------------------------------------------- platforms
 
-const PLATFORMS = ['telegram', 'youtube', 'twitch', 'kick', 'discord']
+const PLATFORMS = ['telegram', 'youtube', 'twitch', 'kick', 'discord', 'tv']
 /** The colors follow the platform. The first one is for the station itself. */
 const platformColors = (rows: { platform: string }[]) => {
   const here = PLATFORMS.filter((x) => rows.some((r) => r.platform === x))
@@ -851,7 +851,7 @@ function PlatformsView({ p, words }: View) {
       return n
     })
   const known = new Map([...(all.data?.now ?? []).map((x) => [x.platform, ''] as const), ...(all.data?.rows ?? []).map((x) => [x.platform, x.name] as const)])
-  const label = (x: string) => known.get(x) || x[0].toUpperCase() + x.slice(1)
+  const label = (x: string) => (x === 'tv' ? t('tv') : known.get(x) || x[0].toUpperCase() + x.slice(1))
   const tabs = PLATFORMS.filter((x) => known.has(x) || x === one)
   return (
     <Body q={q}>
@@ -873,9 +873,11 @@ function PlatformsView({ p, words }: View) {
                     <li key={i} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line/60 px-5 py-3 first:border-0">
                       <span>
                         <strong>{x.name || label(x.platform)}</strong>
-                        <span className="text-muted">
-                          , {label(x.platform)}, {x.kind === 'call' ? t('call').toLowerCase() : t('live_video').toLowerCase()}
-                        </span>
+                        {x.kind !== 'tv' && (
+                          <span className="text-muted">
+                            , {label(x.platform)}, {x.kind === 'call' ? t('call').toLowerCase() : t('live_video').toLowerCase()}
+                          </span>
+                        )}
                       </span>
                       {x.viewers == null ? <span className="max-w-[56ch] text-note text-muted">{x.why}</span> : <strong className="num">{plural(x.viewers, 'n_people_now')}</strong>}
                     </li>

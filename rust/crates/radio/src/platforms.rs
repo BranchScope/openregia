@@ -303,7 +303,7 @@ pub struct SharedVideo {
 
 /// Whether a live gets the shared video. Telegram stays apart unless it is asked: it takes so little that the others would lose too much.
 pub(crate) fn joins(l: &LiveVideo, p: &Platform) -> bool {
-    l.together == "yes" || l.together.is_empty() && !p.seconds
+    l.source.is_empty() && (l.together == "yes" || l.together.is_empty() && !p.seconds)
 }
 
 /// The videos that more than one live gets, one for each shape. They count also the lives that are off: turning one on must not change,

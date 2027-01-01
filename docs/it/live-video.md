@@ -24,6 +24,8 @@ Da quel momento la diretta parte e si ferma insieme alla stazione. Se la piattaf
 
 Ogni piattaforma può avere il suo formato e la sua qualità, e puoi cambiarli quando vuoi. L'audio viene preso [prima che un indirizzo lo comprima](sound.md).
 
+Se la stazione ha una [TV](tv.md), a una piattaforma può andare quella al posto della radio.
+
 ### Il massimo che accetta ogni piattaforma
 
 Puoi scegliere qualsiasi qualità, da 360p fino alla migliore che la piattaforma accetta. OpenRegia manda tutto quello che prende per quella misura:

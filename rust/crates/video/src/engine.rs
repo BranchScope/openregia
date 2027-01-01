@@ -2,7 +2,7 @@
 
 use crate::encoder::{Encoder, Pcm};
 use crate::jar::{Jar, RESERVE};
-use crate::push::{Push, State};
+use crate::push::{Push, Source, State};
 use crate::stage::{Beat, Beats, Song};
 use base::Time;
 use base::rate::Reading;
@@ -201,7 +201,7 @@ impl Engine {
             let x = s.encoders.entry(o.quality).or_insert_with(|| Encoder::new(o.quality, self.0.shared.clone())).clone();
             if !s.outputs.contains_key(&o.id) {
                 let before = s.leaving.get(&o.id).cloned();
-                s.outputs.insert(o.id.clone(), Push::new(o.clone(), x, before));
+                s.outputs.insert(o.id.clone(), Push::new(o.clone(), Source::Drawn(x), before));
             }
         }
         s.encoders.retain(|q, x| {
@@ -264,8 +264,7 @@ impl Engine {
 
     /// What goes to each output.
     pub fn flows(&self) -> HashMap<String, Flow> {
-        let flow = |p: &Push| Flow { state: p.state(), quality: p.out.quality, sent: p.sent.read(), times: p.times.load(Relaxed) };
-        self.state().outputs.iter().map(|(id, p)| (id.clone(), flow(p))).collect()
+        self.state().outputs.iter().map(|(id, p)| (id.clone(), p.flow())).collect()
     }
 
     /// How each encoder at work is doing, from the heaviest one.

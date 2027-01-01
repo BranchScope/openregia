@@ -208,6 +208,7 @@ impl App {
                     folders.push((l.path.clone().into(), rel.to_string_lossy().into_owned()));
                 }
             }
+            folders.push((self.path("tv"), "tv".into()));
         }
         let (sql, tmp) = (self.tmp(".sql"), self.tmp(END));
         let made = async {

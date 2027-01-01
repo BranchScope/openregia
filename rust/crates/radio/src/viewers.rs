@@ -374,7 +374,7 @@ impl App {
     pub(crate) async fn sample_viewers(self: &Arc<Self>) {
         let now = Time::now().unix();
         let span = Time::from_unix(now - now.rem_euclid(SPAN));
-        let all = join_all(self.running().into_iter().map(|e| async move {
+        let all = join_all(self.engines().into_iter().filter(|e| e.running() || e.tv_is_on()).map(|e| async move {
             let mut out = vec![];
             for l in e.live_ones().await {
                 let people = self.count_live(&l).await.map_err(|e| e.pack());
@@ -384,6 +384,9 @@ impl App {
                 if let Some((platform, n)) = self.count_call(c).await {
                     out.push((("call", c.id), Seen { station: e.id, platform, name: c.title.clone(), people: Ok(n), at: Time::now() }));
                 }
+            }
+            if e.tv_is_on() {
+                out.push((("tv", e.id), Seen { station: e.id, platform: "tv".into(), name: String::new(), people: Ok(e.tv_watching()), at: Time::now() }));
             }
             let mut rows = vec![];
             for ((kind, id), s) in &out {

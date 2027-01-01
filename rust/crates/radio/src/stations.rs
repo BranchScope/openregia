@@ -116,6 +116,7 @@ impl App {
             .await?;
         }
         let _ = tokio::fs::remove_dir_all(self.path("stations").join(id.to_string())).await;
+        let _ = tokio::fs::remove_dir_all(self.path("tv").join(id.to_string())).await;
         self.tend_phones().await;
         self.drop_branding(&st).await;
         for s in HashSet::from([st.media_storage_id, st.recordings_storage_id, st.podcasts_storage_id]) {
@@ -194,6 +195,10 @@ impl App {
 
 /// What belongs to a station and goes away with it.
 const OF_A_STATION: &[&str] = &[
+    "tv_airings",
+    "tv_channels",
+    "tv_lists",
+    "tv_videos",
     "extension_notes",
     "queue_items",
     "playlists",

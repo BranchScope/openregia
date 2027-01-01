@@ -17,6 +17,7 @@ The pages, the addresses, the music and the settings are the ones you know. What
 - 🗝️ **[API keys made to measure](docs/accounts.md#api-keys)**: each with its permissions, its stations and its end. A program can read the tracks and nothing else
 - 🧩 **[Extensions](docs/extensions.md)**: small programs that add what is missing, written by anybody in Rust, Go or TypeScript. You read what each asks for, and it does only what you allow
 - 🧰 **[A shop of the community](docs/shop.md)**: themes of the public page, looks of the live video, free jingles and automations made by others. You take them with a click, and you can share yours
+- 📺 **[OpenRegia TV](docs/tv.md)**: a channel made of your videos, with schedule, jingles and ads, day and night. Each video is prepared once, then being on air costs very little. It opens on your page and in smart TVs, and can go to YouTube, Twitch or Telegram as it is
 - 🌍 **[Two servers for the same listeners](docs/standby-server.md#sharing-the-listeners)**: the standby server can carry the stations while it waits, to the countries you choose or beyond a number of listeners. If the main one stops, whoever listens from there stays connected
 - 🔔 Integrations can tell of a track request and of a message for the studio: you could choose them in 1.x too, but they never left
 - 🔎 Programs that use the API find the same answers: we asked 1.10.3 and 2.0.0 more than 800 questions, on copies of the same radio

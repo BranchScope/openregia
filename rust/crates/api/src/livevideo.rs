@@ -53,6 +53,7 @@ impl Resource for LiveVideo {
             }
         }
         platforms::check_live_video(l)?;
+        c.engine().check_tv_live(l).await?;
         if c.st.limits.no_lives && l.is_enabled {
             return Err(bad("this_station_cant_make_live_videos"));
         }
@@ -95,7 +96,7 @@ async fn video(c: Ctx) -> Answer {
     let lives = c.app.db.all::<LiveVideo>("WHERE station_id = $1 ORDER BY id", &[&c.st.id]).await?;
     let page = e.video_states().remove("page").map(|s| json!(s));
     c.json(&json!({"shared": platforms::shared_videos(&lives), "settings": c.st.video, "platforms": &*platforms::PLATFORMS, "qualities": platforms::QUALITIES,
-        "page": page.unwrap_or_else(|| json!({"status": "", "since": base::Time::ZERO})), "late": e.video_late()}))
+        "page": page.unwrap_or_else(|| json!({"status": "", "since": base::Time::ZERO})), "late": e.video_late(), "tv": e.tv_is_on()}))
 }
 
 async fn change(c: Ctx) -> Answer {

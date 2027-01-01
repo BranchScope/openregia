@@ -551,7 +551,9 @@ impl App {
             }
             self.restore_live(&file.0).await?;
         }
-        for l in self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await? {
+        let places = self.db.all::<StorageLocation>("WHERE adapter = 'local' AND type <> $1 ORDER BY id", &[&STORE_BACKUP]).await?;
+        // The videos of the TV are in no storage: theirs is number 0.
+        for l in places.into_iter().chain([self.tv_place()]) {
             if !Path::new(&l.path).starts_with(&self.cfg.data) {
                 continue;
             }

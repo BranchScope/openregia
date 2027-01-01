@@ -44,7 +44,7 @@ export function Lives() {
   const picture = `/api${s.base}/video/preview?shape=${shape}&v=${encodeURIComponent((song?.now?.text ?? '') + JSON.stringify(info.settings))}`
   const sharing = (l: LiveVideo) => (info.settings.one_video ? info.shared?.find((x) => x.lives.includes(l.id)) : undefined)
   const needed = (l: LiveVideo) => sharing(l)?.video ?? weight(info.qualities.find((q) => q.id === l.quality)!, l.frames, platform(l.platform)) ?? 0
-  const needs = [...new Map(list.filter((l) => l.is_enabled).map((l) => [sharing(l)?.shape ?? l.id, needed(l)])).values()].reduce((a, b) => a + b, 0)
+  const needs = [...new Map(list.filter((l) => l.is_enabled && !l.source).map((l) => [sharing(l)?.shape ?? l.id, needed(l)])).values()].reduce((a, b) => a + b, 0)
   const oneVideo = async (on: boolean) => {
     if (list.some((l) => l.status === 'on_air') && !(await confirm({ title: on ? t('send_one_video_to_every_platform') : t('a_video_for_each_platform'), body: t('the_lives_on_air_stop_for_a_moment'), action: t('go_on') }))) return
     void set({ one_video: on })
@@ -78,6 +78,7 @@ export function Lives() {
                 <td className="text-muted max-md:hidden">
                   {sharing(l)?.quality ?? l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
                   {sharing(l) && <p className="text-note">{t('shared_video')}</p>}
+                  {l.source && <p className="text-note">{t('the_tv')}</p>}
                 </td>
                 <td>
                   {l.status === 'on_air' ? (
@@ -87,7 +88,7 @@ export function Lives() {
                   ) : l.status === 'error' ? (
                     <Tag tone="lamp">{t('error')}</Tag>
                   ) : (
-                    <span className="text-muted">{l.is_enabled ? t('starts_with_the_station') : t('off')}</span>
+                    <span className="text-muted">{l.is_enabled ? t(l.source ? 'starts_with_the_tv' : 'starts_with_the_station') : t('off')}</span>
                   )}
                   {l.status === 'on_air' && l.since && (
                     <p className="mt-0.5 text-note text-muted">
@@ -252,14 +253,14 @@ export function Lives() {
         </ul>
         <p className="mt-4 text-note text-muted">{t('your_music_licenses_may_not_cover')}</p>
       </Dialog>
-      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} shared={info.settings.one_video} />}
+      {edit && <LiveForm l={edit} p={platform(edit.platform!)!} qualities={info.qualities} onClose={() => setEdit(null)} again={again} shared={info.settings.one_video} tv={!!info.tv} />}
     </>
   )
 }
 
-function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean }) {
+function LiveForm({ l, p, qualities, onClose, again, shared, tv }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean; tv: boolean }) {
   const s = useStation()
-  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
+  const [f, setF] = useState({ name: l.name ?? p.name, source: l.source ?? '', address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
   return (
     <FormDialog
@@ -298,6 +299,22 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
       <Field label={t('stream_key')} help={t('whoever_has_it_can_go_live')}>
         <Input type="password" autoComplete="off" required={p.type !== 'custom'} value={f.key} onChange={(e) => put({ key: e.target.value })} />
       </Field>
+      {(tv || f.source) && (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-semibold">{t('what_goes_there')}</legend>
+          <Choice
+            name="source"
+            columns={2}
+            value={f.source}
+            onChange={(source) => put({ source })}
+            options={[
+              { value: '', label: t('the_radio'), help: t('with_the_video_openregia_draws') },
+              { value: 'tv', label: t('the_tv'), help: t('your_videos_as_they_are') },
+            ]}
+          />
+        </fieldset>
+      )}
+      {!f.source && (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('quality')}>
           <Select value={f.quality} onChange={(e) => put({ quality: e.target.value })}>
@@ -312,7 +329,8 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
           </div>
         )}
       </div>
-      {shared && (
+      )}
+      {shared && !f.source && (
         <Switch
           label={t('the_same_video_as_the_other_platforms')}
           help={p.type === 'telegram' ? t('telegram_takes_little_and_lowers_the_others') : t('the_quality_is_the_one_everybody_accepts')}
@@ -320,8 +338,8 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
           onChange={(v) => put({ together: v ? 'yes' : 'no' })}
         />
       )}
-      {p.type === 'telegram' && <p className="text-note text-muted">{t('telegram_shows_every_live_at_720p')}</p>}
-      {Number(f.quality) > 1080 && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
+      {p.type === 'telegram' && !f.source && <p className="text-note text-muted">{t('telegram_shows_every_live_at_720p')}</p>}
+      {Number(f.quality) > 1080 && !f.source && <p className="text-note text-muted">{t('this_quality_wants_a_strong_processor')}</p>}
       <fieldset className="grid gap-3 rounded-ctl border border-line p-3">
         <legend className="px-1 text-sm font-semibold">{t('count_who_is_watching')}</legend>
         <p className="text-note text-muted">

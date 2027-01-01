@@ -24,6 +24,8 @@ From then on the live starts and stops with the station. If the platform hangs u
 
 Every platform can have its own shape and quality, and you can change both at any time. The sound is taken [before any address compresses it](sound.md).
 
+If the station has a [TV](tv.md), a platform can get that in place of the radio.
+
 ### The best each platform takes
 
 You can choose any quality from 360p up to the best the platform accepts. OpenRegia sends as much as it takes for that size:

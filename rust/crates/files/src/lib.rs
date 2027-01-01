@@ -5,11 +5,13 @@ mod cut;
 mod demo;
 mod id3;
 mod input;
+mod ladder;
 pub mod tempo;
 
 pub use cut::{Cut, take_out, tidy};
 pub use demo::{DemoTrack, demo_jingle, demo_tracks};
 pub use input::{from_pipe, input, input_from};
+pub use ladder::{COPIES, PIECE, Pieces, SOUND, heaviest, still, two_copies, weight};
 pub use tempo::{Tempo, measure, near_keys};
 
 use base::{Message, err};

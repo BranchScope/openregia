@@ -102,6 +102,8 @@ pub struct StationLimits {
     /// MB for its process.
     pub memory: i64,
     pub no_lives: bool,
+    /// It cannot have a TV.
+    pub no_tv: bool,
 }
 
 /// How the synthetic voices say a word that they get wrong.

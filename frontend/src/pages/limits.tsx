@@ -33,7 +33,7 @@ export function Limits({ v, set, edit }: { v: Station; set: <K extends keyof Sta
   const fenced = Object.values(l).some(Boolean) || v.max_listeners > 0
   if (!edit && !fenced && !v.domain) return null
   const n = q.data?.now
-  const num = (k: Exclude<keyof StationLimits, 'no_lives'>) => ({ value: l[k] || null, onValue: (x: number | null) => set('limits', { ...l, [k]: x ?? 0 }), min: 0, placeholder: t('no_limit') })
+  const num = (k: Exclude<keyof StationLimits, 'no_lives' | 'no_tv'>) => ({ value: l[k] || null, onValue: (x: number | null) => set('limits', { ...l, [k]: x ?? 0 }), min: 0, placeholder: t('no_limit') })
   const rows: [string, number | undefined, number, (x: number) => string][] = [
     [t('space_of_the_files'), n?.space, l.space_gb * 2 ** 30, bytes],
     [t('listeners'), n?.listeners, v.max_listeners, int],
@@ -94,6 +94,7 @@ export function Limits({ v, set, edit }: { v: Station; set: <K extends keyof Sta
             </Field>
           </div>
           <Switch checked={!l.no_lives} onChange={(x) => set('limits', { ...l, no_lives: !x })} label={t('it_can_make_live_videos')} help={t('they_take_more_processor_than')} />
+          <Switch checked={!l.no_tv} onChange={(x) => set('limits', { ...l, no_tv: !x })} label={t('it_can_have_a_tv')} help={t('whoever_watches_takes_more_bandwidth')} />
           <Field label={t('its_own_domain')} help={q.data?.own_https ? t('the_page_of_the_station_opens') : t('the_page_opens_there_too_but')}>
             <Input value={v.domain ?? ''} placeholder="radio.example.com" autoCapitalize="none" spellCheck={false} onChange={(e) => set('domain', e.target.value.trim().toLowerCase())} />
           </Field>

@@ -2,7 +2,8 @@
 
 use crate::carry;
 use crate::encoder::Encoder;
-use crate::engine::{Output, To};
+use crate::engine::{Flow, Output, To};
+use crate::reel::{self, Reel};
 use base::Time;
 use base::flv::{self, SOUND, Tag};
 use base::rate::Meter;
@@ -58,6 +59,15 @@ const POLL: Duration = Duration::from_millis(250);
 /// How soon a live is handed over once OpenRegia leaves: until then the platform receives nothing.
 const SOON: Duration = Duration::from_millis(20);
 
+/// What fills a connection.
+#[derive(Clone)]
+pub enum Source {
+    /// The video of the station, drawn and encoded here.
+    Drawn(Arc<Encoder>),
+    /// Videos that were prepared before.
+    Ready(Arc<dyn Reel>),
+}
+
 pub struct Push {
     pub out: Output,
     pub sent: Meter,
@@ -71,7 +81,7 @@ pub struct Push {
 
 impl Push {
     /// Starts sending, once what was there before has left.
-    pub fn new(out: Output, x: Arc<Encoder>, before: Option<Arc<Push>>) -> Arc<Push> {
+    pub fn new(out: Output, x: Source, before: Option<Arc<Push>>) -> Arc<Push> {
         let st = State { status: Status::Connecting, error: String::new(), since: Time::now() };
         let p = Arc::new(Push { out, sent: Meter::default(), times: AtomicI64::new(0), hold: AtomicBool::new(false), st: Mutex::new(st), over: Default::default() });
         let it = p.clone();
@@ -106,8 +116,17 @@ impl Push {
         drop(self.over.1.wait_while(self.over.0.lock().unwrap(), |o| !o[1]));
     }
 
+    /// Whether it has left.
+    pub fn left(&self) -> bool {
+        self.over.0.lock().unwrap()[1]
+    }
+
     pub fn state(&self) -> State {
         self.st.lock().unwrap().clone()
+    }
+
+    pub fn flow(&self) -> Flow {
+        Flow { state: self.state(), quality: self.out.quality, sent: self.sent.read(), times: self.times.load(Relaxed) }
     }
 
     fn set(&self, status: Status, error: String, since: Time) {
@@ -117,14 +136,17 @@ impl Push {
         }
     }
 
-    fn run(&self, x: &Arc<Encoder>) {
+    fn run(&self, x: &Source) {
         let mut wait = Duration::from_secs(3);
         let mut good = Instant::now(); // the last time it was on air
         while !self.over() {
             let at = Instant::now();
             let mut said = match &self.out.to {
                 To::Platform(url) => self.carry(url, x),
-                _ => self.write(x),
+                _ => match x {
+                    Source::Drawn(x) => self.write(x),
+                    Source::Ready(_) => return,
+                },
             };
             if self.over() {
                 return;
@@ -257,8 +279,9 @@ impl Push {
     }
 
     /// Hands the video to who keeps the connection with the platform: see `carry`.
-    fn carry(&self, url: &str, x: &Arc<Encoder>) -> String {
-        let order = carry::Order { id: self.out.id.clone(), to: url.into(), hold: HELD, fps: x.q.fps(), rate: x.q.rate() as i64 };
+    fn carry(&self, url: &str, x: &Source) -> String {
+        let q = &self.out.quality;
+        let order = carry::Order { id: self.out.id.clone(), to: url.into(), hold: HELD, fps: q.fps(), rate: q.rate() as i64 };
         let line = match carry::Line::open(&order) {
             Ok(l) => l,
             Err(e) => return e.to_string(),
@@ -286,10 +309,16 @@ impl Push {
                 over.store(true, Relaxed);
                 let _ = told.send(last);
             });
-            s.spawn(move || self.refresh_card(over, x, line));
+            if let Source::Drawn(x) = x {
+                s.spawn(move || self.refresh_card(over, x, line));
+            }
             while !over.load(Relaxed) && !self.over() {
                 // Again when the encoder starts over: the platform does not notice.
-                if self.feed(over, x, line).is_err() {
+                let fed = match x {
+                    Source::Drawn(x) => self.feed(over, x, line),
+                    Source::Ready(r) => reel::feed(&**r, &|| over.load(Relaxed) || self.over(), &self.sent, line),
+                };
+                if fed.is_err() {
                     break;
                 }
             }

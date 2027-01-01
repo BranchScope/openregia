@@ -7,6 +7,8 @@ pub struct LiveVideo {
     pub station_id: i64,
     pub name: String,
     pub platform: String,
+    /// What goes there: tv, or the video of the radio when empty.
+    pub source: String,
     /// Only when the platform gives a different one to everybody.
     #[col(secret)]
     pub address: String,

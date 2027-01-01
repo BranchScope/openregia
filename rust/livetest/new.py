@@ -1,4 +1,4 @@
-"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share"""
+"""What only 2.0 has, one part at a time: new.py keys|ways|fence|extensions|shop|share|tv"""
 from lib import *
 c=None if sys.argv[1]=="share" else admin(); S="/api/stations/demo"; part=sys.argv[1]
 def key(limits=None,end=None,**more):
@@ -122,6 +122,86 @@ elif part=="shop": # what others share: run.sh puts SHOP_URL at this container, 
     json.dump(j,open(W+"/index.json","w")); code,r=again(); check("what is written badly is left out",code==200 and len(r)==len(l),[x["id"] for x in r])
     json.dump({"format":2,"items":[]},open(W+"/index.json","w")); code,r=again(); check("a list of the future asks for a newer OpenRegia",code==400 and "newer" in str(r),r)
     web.shutdown(); web.server_close(); code,r=again(); check("without the shop there is a sentence, not a fault",code==400 and "answer" in str(r),(code,r))
+    done()
+elif part=="tv": # the TV: videos prepared once, and sent as they are
+    import re,uuid,os
+    T=S+"/tv"; W="/tmp/tv"; os.makedirs(W,exist_ok=True)
+    def tv(): return c.get(T)
+    def wait(f,s=60):
+        e=time.time()+s
+        while time.time()<e:
+            r=f()
+            if r: return r
+            time.sleep(.5)
+    def make(name,size,rate,sec,color,hz):
+        sound=["-f","lavfi","-i",f"sine=f={hz}:r=44100","-c:a","aac"] if hz else []
+        subprocess.run(["ffmpeg","-v","error","-y","-f","lavfi","-i",f"testsrc2=s={size}:r={rate}",*sound,"-vf",f"drawbox=c={color}:t=40","-c:v","libx264","-preset","ultrafast","-pix_fmt","yuv420p","-t",str(sec),f"{W}/{name}"],check=True)
+        return f"{W}/{name}"
+    def send(file,kind):
+        b=open(file,"rb").read(); i=str(uuid.uuid4()); half=len(b)//2; r=None
+        for a,z in ((0,half),(half,len(b))): r=c.req("POST",f"{T}/videos?id={i}&offset={a}&total={len(b)}&name={os.path.basename(file)}&kind={kind}",raw=b[a:z])
+        return r["video"]
+    def one(i): return next(v for v in c.get(T+"/videos") if v["id"]==i)
+    def text(p): r=c.req("GET",p,raw=b""); return r.decode() if isinstance(r,bytes) else json.dumps(r)
+    live="/hls/demo/tv/"
+    for v in c.get(T+"/videos"): c.delete(f"{T}/videos/{v['id']}")
+    for l in c.get(T+"/lists"): c.delete(f"{T}/lists/{l['id']}")
+    c.put(T,{"is_enabled":False,"quality":720,"frames":30,"jingle_every":0,"ad_every":0,"on_page":True})
+    check("a TV that is off shows nothing",text(live+"live.m3u8") and c.status==404,c.status); C().get("/api/public/demo/tv"); o=C(); o.get("/api/public/demo/tv"); check("not even to the public",o.status==404,o.status)
+    a=send(make("First_one.mp4","1280x720",30,22,"red",440),"program"); b=send(make("tall.mkv","360x640",25,14,"blue",0),"program"); j=send(make("jingle.mov","640x480",50,5,"green",880),"jingle")
+    check("the title comes from the name",a["title"]=="First one",a)
+    r=wait(lambda: all(one(x["id"])["status"]=="ready" for x in (a,b,j)),120); l=c.get(T+"/videos"); check("the videos are ready",r,l)
+    check("with their length",[round(one(x["id"])["length"]) for x in (a,b,j)]==[22,14,5],[x["length"] for x in l]); c.req("GET",f"{T}/videos/{a['id']}/still",raw=b""); check("and a picture",c.status==200)
+    open(W+"/no.mp4","wb").write(b"\x00"*5000); n=send(W+"/no.mp4","program"); r=wait(lambda: one(n["id"])["status"]=="error"); check("what is not a video says so",r and one(n["id"])["error"],one(n["id"])); c.delete(f"{T}/videos/{n['id']}")
+    t=text(f"{T}/videos/{b['id']}/watch.m3u8"); check("one can be watched alone",t.count(".ts")==4 and "ENDLIST" in t,t)
+    # on air
+    c.put(T,{"is_enabled":True,"jingle_every":1}); d=wait(lambda: (lambda d: d if d["air"]["on"] else None)(tv()),20); check("on air without a list",d and d["air"]["now"]["title"] in ("First one","tall","jingle"),d or tv())
+    g=d["air"]["guide"]; check("the day to come is known",len(g)>1000 and {x["title"] for x in g[1:3]}=={"First one","tall"} and g[1]["title"]==g[3]["title"],(len(g),g[:3]))
+    m=text(live+"live.m3u8"); check("two copies",m.count("STREAM-INF")==2 and "1280x720" in m and "640x360" in m,m)
+    t=text(live+"hi.m3u8"); check("the playlist goes on",".ts" in t and "ENDLIST" not in t and tv()["air"]["watching"]>0,t)
+    k=re.search(r"\n(\S+)/(\d+)-hi.ts",t); x=c.req("GET",live+k[0].strip(),raw=b""); check("a piece is a piece",c.status==200 and len(x)%188==0 and x[0]==0x47 and "immutable" in c.headers.get("Cache-Control",c.headers.get("cache-control","")),(c.status,c.headers)); c.req("GET",live+k[1]+"/999-hi.ts",raw=b""); check("beyond the end there is nothing",c.status==404)
+    # somebody watches for a while: every video and jingle follow each other without holes
+    t0=time.time(); p=subprocess.run(["ffmpeg","-v","warning","-y","-t","60","-i",f"http://{HOST}:8080{live}hi.m3u8","-map","0:v","-vf","scale=64:36,fps=10","-f","rawvideo","-pix_fmt","rgb24",W+"/seen.rgb","-map","0:a","-ac","1","-ar","8000","-f","s16le",W+"/heard.pcm"],capture_output=True,text=True,timeout=150)
+    px=open(W+"/seen.rgb","rb").read(); n=64*36*3; frames=len(px)//n; print("   watched",frames/10,"s in",round(time.time()-t0),"s")
+    def color(i):
+        q=px[i*n:(i+1)*n]; best=None # the frame of each video has its color: the box is in the middle of the left edge, or after the black bars
+        for x in range(0,40): 
+            r,gg,bb=q[(18*64+x)*3:(18*64+x)*3+3]
+            if max(r,gg,bb)>110 and min(r,gg,bb)<90 and sorted((r,gg,bb))[1]<110: return "red" if r==max(r,gg,bb) else "blue" if bb==max(r,gg,bb) else "green"
+        return None
+    def colors():
+        runs=[]
+        for i in range(len(px)//n):
+            k=color(i)
+            if k and (not runs or runs[-1][0]!=k): runs.append([k,0])
+            if runs: runs[-1][1]+=1
+        return [(k,v/10) for k,v in runs if v>10]
+    runs=colors(); print("   ",runs); seq=[k for k,v in runs]
+    check("nearly all of it was seen",frames>=560,(frames,p.stderr[-300:])); check("video, jingle, the other video, jingle",len(seq)>=4 and all((a=="green")!=(b=="green") for a,b in zip(seq,seq[1:])) and {"red","blue"}<=set(seq),seq)
+    full=[v for k,v in runs[1:-1] if k=="green"]; check("each jingle lasts as long as it should",full and all(4.4<=x<=5.6 for x in full),full)
+    import array; h=array.array("h",open(W+"/heard.pcm","rb").read()); check("the sound lasts as long as the picture",abs(len(h)/8000-frames/10)<1.5,(len(h)/8000,frames/10))
+    # a platform gets the same pieces: nothing is encoded again
+    ME="openregia-ci-tool"; rec=subprocess.Popen(["ffmpeg","-hide_banner","-v","error","-nostdin","-y","-listen","1","-timeout","60","-i","rtmp://0.0.0.0:1961/live/x","-c","copy",W+"/sent.flv"],stdin=subprocess.DEVNULL); time.sleep(1)
+    for x in c.get(S+"/lives"): c.delete(f"{S}/lives/{x['id']}")
+    v=c.post(S+"/lives",{"name":"Everywhere","platform":"custom","address":f"rtmp://{ME}:1961/live","key":"x","source":"tv","quality":"360","shape":"vertical"}); check("a platform that gets the TV",c.status==201 and (v["source"],v["quality"],v["shape"])==("tv","720","horizontal"),v)
+    now=lambda: next(x for x in c.get(S+"/lives") if x["id"]==v["id"]); r=wait(lambda: now()["status"]=="on_air",30); check("it receives it",r,now()); t0=time.time(); time.sleep(45)
+    shared=c.get(S+"/video")["shared"]; check("it stays out of the one video of the radio",not shared,shared); c.delete(f"{S}/lives/{v['id']}"); took=time.time()-t0; rec.wait(20)
+    def times(kind): return [float(x.split(",")[0]) for x in subprocess.run(["ffprobe","-v","error","-select_streams",kind,"-show_entries","packet=dts_time","-of","csv=p=0",W+"/sent.flv"],capture_output=True,text=True).stdout.split() if x[0].isdigit()]
+    pv,pa=times("v:0"),times("a:0"); long=max(b-a for a,b in zip(pv,pv[1:])); check("as long as it was on air",-2<pv[-1]-pv[0]-took<8,(pv[-1]-pv[0],took)); check("without holes, from one video to the next",long<.2 and max(b-a for a,b in zip(pa,pa[1:]))<.2 and min(b-a for a,b in zip(pv,pv[1:]))>=0,(long,max(b-a for a,b in zip(pa,pa[1:]))))
+    p=subprocess.run(["ffmpeg","-v","error","-y","-i",W+"/sent.flv","-vf","scale=64:36,fps=10","-f","rawvideo","-pix_fmt","rgb24",W+"/seen.rgb"],capture_output=True,text=True); px=open(W+"/seen.rgb","rb").read(); seq=colors(); print("   ",seq); check("the videos follow each other there too",len(seq)>=3 and all((a=="green")!=(b=="green") for a,b in zip([x[0] for x in seq],[x[0] for x in seq][1:])),(seq,p.stderr[-300:]))
+    # one skips, changes, deletes
+    d=tv()["air"]; was=d["now"]["title"]; c.post(T+"/skip"); wait(lambda: tv()["air"]["now"]["title"]!=was,14); check("skipped",tv()["air"]["now"]["title"]!=was,tv()["air"]["now"])
+    no=time.gmtime(time.time()+75); at=no.tm_hour*100+no.tm_min; zone=c.get(S)["timezone"]; 
+    import zoneinfo,datetime; lt=datetime.datetime.now(zoneinfo.ZoneInfo(zone))+datetime.timedelta(seconds=75); at=lt.hour*100+lt.minute
+    c.post(T+"/lists",{"name":"Always","videos":[a["id"]]}); e=c.post(T+"/lists",{"name":"News","videos":[b["id"]],"schedule":[{"start_time":at,"end_time":at,"days":[]}],"on_time":True}); check("two lists, one at its hour",c.status in (200,201),e)
+    g=tv()["air"]["guide"]; x=next((x for x in g if x["list"]=="News"),None); start=lt.replace(second=0,microsecond=0).timestamp(); got=x and datetime.datetime.fromisoformat(x["at"].replace("Z","+00:00")).timestamp(); check("it starts on the dot",x and abs(got-start)<=2.1,(x,start,got))
+    time.sleep(max(0,start+6-time.time())); d=tv()["air"]; check("and it did",d["now"]["title"]=="tall",d["now"])
+    c.post(T+"/lists",{"name":"Bad","how":"sideways"}); check("an order that does not exist is refused",c.status==400)
+    o=C(); r=o.get("/api/public/demo/tv"); check("the public sees what is on",o.status==200 and r["now"] and r["guide"],r); check("and the page knows that there is a TV",C().get("/api/public/demo").get("tv") is True)
+    c.delete(f"{T}/videos/{b['id']}"); time.sleep(13); d=tv()["air"]; check("a deleted video leaves the air",d["now"]["title"]!="tall" and all(x["title"]!="tall" for x in d["guide"]),d["now"]); l=c.get(T+"/lists"); check("and its list",not next(x for x in l if x["name"]=="News")["videos"],l)
+    c.put(T,{"is_enabled":False}); text(live+"hi.m3u8"); check("off again",c.status==404 and not tv()["air"]["on"],c.status)
+    c.put(T,{"quality":999}); check("a quality that does not exist is refused",c.status==400)
+    for l in c.get(T+"/lists"): c.delete(f"{T}/lists/{l['id']}")
     done()
 elif part=="share": # two servers for the same listeners: the phases are join, share, down, up. own.sh starts and stops the main one in between
     import re,threading

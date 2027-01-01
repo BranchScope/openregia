@@ -11,6 +11,7 @@ mod playlist;
 mod shows;
 mod station;
 mod streams;
+mod tv;
 mod video;
 
 pub use air::*;
@@ -24,6 +25,7 @@ pub use playlist::*;
 pub use shows::*;
 pub use station::*;
 pub use streams::*;
+pub use tv::*;
 pub use video::*;
 
 use crate::{Column, Record};
@@ -48,5 +50,6 @@ pub fn tables() -> Vec<(&'static str, &'static [Column])> {
         SongVote Campaign Announcement StudioMessage Pad Shift DjChat Automation Alarm
         Listener Analytics Webhook LiveVideo ViewerSample ChartWeek GivenShow TakenShow Quiz QuizAnswer BotAccount BotCall SftpUser
         Podcast Episode Show Clip PushSub TelegramChat Vital MusicSource Fetch Extension ExtensionProgram ExtensionNote
+        TvChannel TvVideo TvList TvAiring
     ]
 }

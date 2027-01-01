@@ -22,6 +22,7 @@ import { Quiz } from './quiz'
 import { Chart } from './chart'
 import { usePast } from './past'
 import { Bar, Screen } from './player'
+import { TvNow } from './tv-now'
 import type { Hero } from './player'
 import { films } from './film'
 import { Stage } from './stage'
@@ -286,6 +287,7 @@ export function PageView({ d, theme, player, arrange, bar }: { d: PageData; them
                     <figcaption className="text-sm text-muted">{np.now.dedication.from ? t('a_dedication_from_name', { name: np.now.dedication.from }) : t('a_dedication')}</figcaption>
                   </figure>
                 )}
+                {pub.tv && <TvNow short={short} />}
                 {d.quiz && <Quiz short={short} q={d.quiz} skew={d.clock} />}
                 {d.goal && <Goal g={d.goal} thanks={d.thanks ?? null} />}
                 {d.ballot && <NextVote short={short} b={d.ballot} skew={d.clock} />}

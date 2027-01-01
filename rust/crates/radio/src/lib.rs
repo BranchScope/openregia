@@ -81,6 +81,7 @@ mod timetable;
 mod together;
 mod transfer;
 mod transmission;
+pub mod tv;
 mod updates;
 mod viewers;
 mod vitals;
@@ -195,6 +196,7 @@ pub struct App {
     leaving: leftover::Leaving,
     quick: quick::Quick,
     clips: clips::Clips,
+    preparing: tv::Preparing,
     pub(crate) finder: find::Finder,
     pub(crate) viewers: viewers::Viewers,
     kick: chat::Kick,
@@ -283,6 +285,7 @@ impl App {
             moving: Default::default(),
             lines: Default::default(),
             clips: Default::default(),
+            preparing: Default::default(),
             finder: Default::default(),
             phones: Default::default(),
             mover: Default::default(),

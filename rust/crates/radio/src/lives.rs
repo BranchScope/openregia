@@ -164,7 +164,7 @@ impl Engine {
     /// The ones that a platform is receiving.
     pub(crate) async fn live_ones(&self) -> Vec<LiveVideo> {
         let now = self.video_states();
-        if !self.running() || now.is_empty() {
+        if now.is_empty() {
             return vec![];
         }
         let mut l = self.lives().await;
@@ -193,7 +193,7 @@ impl Engine {
     fn outputs(&self, s: &mut Showing, f: &Facts) -> Vec<Output> {
         let st = &f.st;
         let mut out = vec![];
-        let on = || f.lives.iter().filter(|l| l.is_enabled);
+        let on = || f.lives.iter().filter(|l| l.is_enabled && l.source.is_empty());
         let mut used = HashMap::new(); // what automatic decided, only for who is still there
         let mut pace = |id: &str, choice: &str| {
             let n = self.pace(&mut s.paces, id, choice);
@@ -262,6 +262,7 @@ impl Engine {
         self.calls.forget();
         self.screen.computers.forget();
         self.tend_video().await;
+        self.send_tv().await;
     }
 
     /// Starts and stops the video according to the settings and to the station. It runs every few seconds.
@@ -385,7 +386,9 @@ impl Engine {
 
     /// How each output is doing. The key is the number of the live, or "page".
     pub fn video_states(&self) -> HashMap<String, State> {
-        self.video().map(|v| v.states()).unwrap_or_default()
+        let mut all = self.video().map(|v| v.states()).unwrap_or_default();
+        all.extend(self.tv_states());
+        all
     }
 
     /// Pictures of the video skipped because the processor could not keep up.
@@ -415,9 +418,13 @@ impl Engine {
         let st = self.st();
         let watchers = self.screen.watchers.load(Ordering::Relaxed);
         let mut out = Pictures { device: st.enable_public_page && st.video.on_device(), watchers, ..Default::default() };
-        let Some(v) = self.video() else { return Ok(out) };
+        let (v, tv) = (self.video(), self.tv_flows());
+        if v.is_none() && tv.is_empty() {
+            return Ok(out);
+        }
         let lives: Vec<LiveVideo> = self.app.db.all("WHERE station_id = $1 ORDER BY id", &[&self.id]).await?;
-        let (flows, makers) = (v.flows(), v.encoders());
+        let (mut flows, makers) = v.map(|v| (v.flows(), v.encoders())).unwrap_or_default();
+        flows.extend(tv);
         let mut add = |id: &str, name: &str| {
             let Some(f) = flows.get(id) else { return };
             let q = &f.quality;

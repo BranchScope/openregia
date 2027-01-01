@@ -53,6 +53,7 @@ mod storages;
 mod studio;
 mod system;
 mod themes;
+mod tv;
 mod upload;
 mod users;
 mod web;
@@ -297,6 +298,7 @@ impl Server {
             system::routes,
             studio::routes,
             clips::routes,
+            tv::routes,
             find::routes,
             feeds::routes,
             livevideo::routes,

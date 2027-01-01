@@ -185,6 +185,7 @@ export interface StationLimits {
   cores: number
   memory: number // MB
   no_lives: boolean
+  no_tv: boolean
 }
 
 export interface Song {
@@ -434,6 +435,8 @@ export interface LiveVideo {
   id: number
   name: string
   platform: string
+  /** What goes there: empty is the radio. */
+  source: '' | 'tv'
   address: string
   key: string
   shape: 'horizontal' | 'vertical'
@@ -513,6 +516,8 @@ export interface VideoInfo {
   shared: { quality: string; shape: 'horizontal' | 'vertical'; video: number; audio: number; lives: number[]; frames: string }[] | null
   settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; page_frames?: string; keep_shows: boolean; show_quality: string; show_frames?: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
+  /** The TV is on. */
+  tv?: boolean
   qualities: VideoQuality[]
   late: number
 }
@@ -550,7 +555,7 @@ export interface Overview {
 }
 /** A live or a call in progress on another platform. */
 export interface Elsewhere {
-  kind: 'live' | 'call'
+  kind: 'live' | 'call' | 'tv'
   platform: string
   name: string
   viewers: number | null

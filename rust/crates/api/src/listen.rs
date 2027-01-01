@@ -251,6 +251,10 @@ impl Server {
     }
 
     async fn hls(&self, h: &Parts, station: &str, file: &str, ip: &str) -> Response {
+        if let Some(file) = file.strip_prefix("tv/") {
+            let Some(st) = self.station_by_name(station) else { return send::not_found() };
+            return self.tv(&h.headers, &self.app.engine(st.id), file, ip).await;
+        }
         let kind = match file.rsplit('.').next().unwrap_or_default() {
             "m3u8" => "application/vnd.apple.mpegurl",
             "aac" => "audio/aac",

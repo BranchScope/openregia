@@ -57,6 +57,7 @@ export function StationProvider({ station, children }: { station: Me['stations']
         message: () => again('messages'),
         chat: () => again('chat'),
         clips: () => again('clips'),
+        tv: () => again('tv'),
         automations: () => again('automations'),
         rundown: () => again('rundowns'),
         gifts: () => again('goals', 'gifts'),
