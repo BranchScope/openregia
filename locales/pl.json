@@ -2741,7 +2741,8 @@
     "there_is_no_cleaned_copy": "Nie ma jeszcze oczyszczonej kopii",
     "recordings_over_n_hours_are_not_cleaned": "Nagrania dłuższe niż {n} godz. nie są oczyszczane",
     "cleaning_needs_n_gb_free": "Potrzeba {n} GB wolnego miejsca na dysku serwera, a jest {free} GB. Usuń coś i spróbuj ponownie.",
-    "this_backup_is_of_a_newer_version": "Ta kopia pochodzi z OpenRegia {version}, a tutaj działa {here}: najpierw zaktualizuj OpenRegia, a potem ją przywróć"
+    "this_backup_is_of_a_newer_version": "Ta kopia pochodzi z OpenRegia {version}, a tutaj działa {here}: najpierw zaktualizuj OpenRegia, a potem ją przywróć",
+    "almost_all_the_tracks_are_missing": "{n} utworów nie ma już w magazynie, to prawie wszystkie: czy dysk jest podłączony? Zostają w bibliotece razem z playlistami i wszystkim, co zostało wpisane. Jeśli pliki zostały usunięte celowo, usuń utwory także w sekcji Muzyka."
   },
   "api_reference": {
     "change_the_settings": "Zmień ustawienia",

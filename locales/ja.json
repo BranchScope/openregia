@@ -2643,7 +2643,8 @@
     "there_is_no_cleaned_copy": "処理後のコピーはまだありません",
     "recordings_over_n_hours_are_not_cleaned": "{n}時間を超える録音は処理できません",
     "cleaning_needs_n_gb_free": "サーバーのディスクに {n} GB の空きが必要ですが、{free} GB しかありません。何か削除してもう一度お試しください。",
-    "this_backup_is_of_a_newer_version": "このバックアップは OpenRegia {version} で作成されましたが、こちらは {here} です。先に OpenRegia を更新してから復元してください"
+    "this_backup_is_of_a_newer_version": "このバックアップは OpenRegia {version} で作成されましたが、こちらは {here} です。先に OpenRegia を更新してから復元してください",
+    "almost_all_the_tracks_are_missing": "{n} 曲がストレージに見つかりません。ほとんどすべてです。ディスクは接続されていますか？曲はプレイリストや入力した内容と一緒にライブラリに残ります。自分でファイルを削除した場合は、「音楽」でも曲を削除してください。"
   },
   "api_reference": {
     "change_the_settings": "設定を変更する",

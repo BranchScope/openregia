@@ -2,6 +2,23 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.2
+
+**Nothing gets lost in the library**
+
+- 💽 If a disk or a network folder was not connected, the library looked empty and all the tracks went away, with their playlists and everything you had written. Now, when almost nothing is left, the tracks stay and a warning tells you
+- 📁 A folder moved while the library was being scanned could lose its tracks: in our trial 14,637 out of 70,000. Now none. Moving 70,000 tracks also went from 78 seconds to less than 5
+- ⬆️ Files with the same name uploaded together are all kept. Before, only one was left
+- ☁️ If your storage on the internet doesn't answer, requests and tracks added by hand wait for it, and playlists in order don't skip ahead
+- ✍️ Renaming a folder on S3 no longer brings back the old titles over the ones you wrote, and a download that got stuck ends by itself
+- 🏷️ If you leave the destination empty, tracks go to the main folder, and not into one called "untitled"
+- 🔁 A file replaced by another one just as long is measured again: cue points, loudness and waveform are the new ones
+- 🗂️ With more than 65,535 tracks, removing them, putting a playlist in order or analyzing them again said "done" and did nothing. Now it works, and quickly
+- 🎧 The episodes of a podcast survive a database that fails for a moment, and deleted ones give back their room
+- 🧰 A backup no longer fails because a track was deleted while it was being made
+
+There is nothing to turn on.
+
 ## 1.11.1
 
 **Who can see what, and nobody signed out by mistake**

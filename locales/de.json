@@ -2692,7 +2692,8 @@
     "there_is_no_cleaned_copy": "Es gibt noch keine bereinigte Kopie",
     "recordings_over_n_hours_are_not_cleaned": "Aufnahmen über {n} Stunden werden nicht bereinigt",
     "cleaning_needs_n_gb_free": "Dafür sind {n} GB freier Speicherplatz auf dem Server nötig, vorhanden sind {free} GB. Lösche etwas und versuch es noch einmal.",
-    "this_backup_is_of_a_newer_version": "Dieses Backup stammt von OpenRegia {version}, hier läuft {here}: Aktualisiere zuerst OpenRegia und stelle es dann wieder her"
+    "this_backup_is_of_a_newer_version": "Dieses Backup stammt von OpenRegia {version}, hier läuft {here}: Aktualisiere zuerst OpenRegia und stelle es dann wieder her",
+    "almost_all_the_tracks_are_missing": "{n} Titel sind nicht mehr im Speicher, fast alle: Ist die Festplatte angeschlossen? Sie bleiben in der Mediathek, mit ihren Playlists und allem, was du geschrieben hast. Wenn du die Dateien selbst gelöscht hast, lösche die Titel auch unter „Musik“."
   },
   "api_reference": {
     "change_the_settings": "Einstellungen ändern",

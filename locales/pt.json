@@ -2692,7 +2692,8 @@
     "there_is_no_cleaned_copy": "Ainda não há cópia limpa",
     "recordings_over_n_hours_are_not_cleaned": "Gravações com mais de {n} horas não são limpas",
     "cleaning_needs_n_gb_free": "São precisos {n} GB livres no disco do servidor, e há {free} GB. Apague algo e tente de novo.",
-    "this_backup_is_of_a_newer_version": "Este backup foi feito com o OpenRegia {version} e aqui está o {here}: atualize primeiro o OpenRegia e depois restaure"
+    "this_backup_is_of_a_newer_version": "Este backup foi feito com o OpenRegia {version} e aqui está o {here}: atualize primeiro o OpenRegia e depois restaure",
+    "almost_all_the_tracks_are_missing": "{n} faixas já não estão no armazenamento, quase todas: o disco está conectado? Elas continuam na biblioteca com as playlists e tudo o que você escreveu. Se você mesmo apagou os arquivos, apague também as faixas em Música."
   },
   "api_reference": {
     "change_the_settings": "Mudar as configurações",

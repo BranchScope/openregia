@@ -2692,7 +2692,8 @@
     "there_is_no_cleaned_copy": "Er is nog geen opgeschoonde kopie",
     "recordings_over_n_hours_are_not_cleaned": "Opnames langer dan {n} uur worden niet opgeschoond",
     "cleaning_needs_n_gb_free": "Hiervoor is {n} GB vrije ruimte op de schijf van de server nodig, en er is {free} GB. Verwijder iets en probeer opnieuw.",
-    "this_backup_is_of_a_newer_version": "Deze back-up is gemaakt met OpenRegia {version} en hier draait {here}: werk eerst OpenRegia bij en zet hem dan terug"
+    "this_backup_is_of_a_newer_version": "Deze back-up is gemaakt met OpenRegia {version} en hier draait {here}: werk eerst OpenRegia bij en zet hem dan terug",
+    "almost_all_the_tracks_are_missing": "{n} nummers staan niet meer in de opslag, bijna allemaal: is de schijf aangesloten? Ze blijven in de bibliotheek, met hun playlists en alles wat je hebt geschreven. Heb je de bestanden zelf verwijderd, verwijder de nummers dan ook in Muziek."
   },
   "api_reference": {
     "change_the_settings": "De instellingen wijzigen",

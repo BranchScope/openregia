@@ -2692,7 +2692,8 @@
     "there_is_no_cleaned_copy": "",
     "recordings_over_n_hours_are_not_cleaned": "",
     "cleaning_needs_n_gb_free": "",
-    "this_backup_is_of_a_newer_version": ""
+    "this_backup_is_of_a_newer_version": "",
+    "almost_all_the_tracks_are_missing": ""
   },
   "api_reference": {
     "change_the_settings": "",
