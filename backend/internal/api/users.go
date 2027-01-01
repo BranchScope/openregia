@@ -102,9 +102,11 @@ func saveUser(c *Ctx, u *model.User) error {
 			}
 		}
 		if in.Password != "" && !create {
-			return tx.Where("user_id = ?", u.ID).Delete(&model.Session{}).Error
+			if err := tx.Where("user_id = ?", u.ID).Delete(&model.Session{}).Error; err != nil {
+				return err
+			}
 		}
-		return nil
+		return dropLinks(tx, u.ID)
 	})
 }
 

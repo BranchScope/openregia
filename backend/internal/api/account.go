@@ -11,6 +11,7 @@ import (
 	"github.com/boombuler/barcode"
 	"github.com/boombuler/barcode/qr"
 	"github.com/pquerna/otp/totp"
+	"gorm.io/gorm"
 
 	"openregia/internal/core"
 	"openregia/internal/i18n"
@@ -119,6 +120,11 @@ func (s *Server) editMe(c *Ctx) error {
 		if err := c.DB.Model(&model.User{}).Where("id = ?", c.User.ID).Updates(up).Error; err != nil {
 			return err
 		}
+		if up["email"] != nil {
+			if err := dropLinks(c.DB, c.User.ID); err != nil {
+				return err
+			}
+		}
 	}
 	return c.OK()
 }
@@ -140,13 +146,25 @@ func (s *Server) changePassword(c *Ctx) error {
 	if err := core.ValidPassword(in.Password); err != nil {
 		return err
 	}
-	c.DB.Model(&model.User{}).Where("id = ?", c.User.ID).Update("password_hash", core.HashPassword(in.Password))
+	if err := c.DB.Model(&model.User{}).Where("id = ?", c.User.ID).Update("password_hash", core.HashPassword(in.Password)).Error; err != nil {
+		return err
+	}
+	if err := dropLinks(c.DB, c.User.ID); err != nil {
+		return err
+	}
 	q := c.DB.Where("user_id = ?", c.User.ID) // whoever was signed in elsewhere has to sign in again
 	if c.Session != nil {
 		q = q.Where("id <> ?", c.Session.ID)
 	}
-	q.Delete(&model.Session{})
+	if err := q.Delete(&model.Session{}).Error; err != nil {
+		return err
+	}
 	return c.OK()
+}
+
+// dropLinks makes the links to choose a password worth nothing, once the password or the address they went to is another one.
+func dropLinks(db *gorm.DB, user uint) error {
+	return db.Where("user_id = ?", user).Delete(&model.LoginToken{}).Error
 }
 
 func beginTwoFactor(c *Ctx) error {
@@ -236,7 +254,9 @@ func (s *Server) disableTwoFactor(c *Ctx) error {
 		return bad("the_password_isnt_right")
 	}
 	c.User.TotpSecret, c.User.RecoveryCodes = "", nil
-	c.DB.Model(c.User).Select("TotpSecret", "RecoveryCodes").Updates(c.User)
+	if err := c.DB.Model(c.User).Select("TotpSecret", "RecoveryCodes").Updates(c.User).Error; err != nil {
+		return err
+	}
 	c.Audit("update", "user", c.User.ID, c.User.Email, map[string]any{"2fa": false})
 	return c.OK()
 }
