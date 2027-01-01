@@ -4,6 +4,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"openregia/internal/model"
 )
@@ -53,5 +54,36 @@ func TestRestoreAcrossVersions(t *testing.T) {
 	var left []string
 	if a.DB.Raw("SELECT tablename FROM pg_tables WHERE tablename IN ('of_tomorrow', 'Odd name')").Scan(&left); len(left) > 0 {
 		t.Errorf("tables of the later version are still there: %v", left)
+	}
+}
+
+// The backup of the night: once a day, late if the server was off, and again when it went wrong.
+func TestBackupDue(t *testing.T) {
+	at := func(day, hour, minute int) time.Time { return time.Date(2027, 1, day, hour, minute, 0, 0, time.Local) }
+	for _, c := range []struct {
+		now, last time.Time
+		failed    bool
+		want      bool
+	}{
+		{at(2, 2, 59), at(1, 3, 0), false, false},
+		{at(2, 3, 0), at(1, 3, 0), false, true},
+		{at(2, 3, 1), at(2, 3, 0), false, false},
+		{at(2, 11, 0), at(1, 3, 0), false, true}, // it was off during the night
+		{at(2, 3, 30), at(2, 3, 0), true, false},
+		{at(2, 4, 0), at(2, 3, 0), true, true},
+		{at(2, 7, 30), at(2, 6, 0), true, true},
+		{at(2, 9, 0), at(2, 7, 30), true, false}, // enough: the storage is not coming back by itself
+		{at(3, 3, 0), at(2, 7, 30), true, true},
+	} {
+		s := &Settings{BackupEnabled: true, BackupTime: 300, BackupLast: &c.last}
+		if c.failed {
+			s.BackupLastError = "no answer"
+		}
+		if got := backupDue(s, c.now); got != c.want {
+			t.Errorf("now %s, last %s, failed %t: %t", c.now.Format("2 15:04"), c.last.Format("2 15:04"), c.failed, got)
+		}
+	}
+	if backupDue(&Settings{BackupTime: 300}, at(2, 4, 0)) {
+		t.Error("it is off")
 	}
 }

@@ -273,15 +273,22 @@ func sortBackups(l []BackupFile) {
 	slices.SortStableFunc(l, func(x, y BackupFile) int { return y.CreatedAt.Compare(x.CreatedAt) })
 }
 
-func (a *App) scheduledBackup() {
-	s := a.Settings()
-	if !s.BackupEnabled {
-		return
-	}
-	now := time.Now()
+// backupDue tells whether the backup of today is still to be made. If the server was off at the planned time, it runs as soon as
+// possible. If it failed it is tried again every hour, for a while: a storage that is down for ten minutes is not worth a day.
+func backupDue(s *Settings, now time.Time) bool {
 	due := time.Date(now.Year(), now.Month(), now.Day(), s.BackupTime/100, s.BackupTime%100, 0, 0, now.Location())
-	// If the server was off at the planned time, the backup runs as soon as possible.
-	if now.Before(due) || (s.BackupLast != nil && !s.BackupLast.Before(due)) || now.Sub(a.Started) < 2*time.Minute {
+	if !s.BackupEnabled || now.Before(due) {
+		return false
+	}
+	if last := s.BackupLast; last != nil && !last.Before(due) {
+		return s.BackupLastError != "" && now.Sub(*last) >= time.Hour && now.Sub(due) < 5*time.Hour
+	}
+	return true
+}
+
+func (a *App) scheduledBackup() {
+	s, now := a.Settings(), time.Now()
+	if !backupDue(s, now) || now.Sub(a.Started) < 2*time.Minute {
 		return
 	}
 	_, err := a.Backup(s.BackupStorageID, s.BackupMedia)
