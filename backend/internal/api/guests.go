@@ -407,8 +407,8 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 			x.desk.Again()
 		}
 		s.rooms.onAir(d.ID)
+		s.rooms.phone(c.Station.ID, x)
 		s.rooms.mu.Lock()
-		s.rooms.phone(x)
 		s.rooms.link1(x, true)
 		s.rooms.mu.Unlock()
 		return nil
@@ -445,8 +445,8 @@ func (s *Server) hosting(c *Ctx, who func(roomMsg) (*model.Streamer, string, err
 		case "calls":
 			s.rooms.mu.Lock()
 			x.deaf = !m.On
-			s.rooms.phone(x)
 			s.rooms.mu.Unlock()
+			s.rooms.phone(x.station, x)
 			return
 		case "dial":
 			if x.desk != nil {
@@ -692,29 +692,26 @@ func (r *rooms) ring(station uint, c *phone.Call) bool {
 	return true
 }
 
-// phone tells a host which number brings people here, and whether it works. With r.mu held.
-func (r *rooms) phone(x *room) {
-	if x.host == nil {
-		return
-	}
+// phone tells the hosts of a station, or only one of them, which number brings people here, and whether it works. The database is
+// asked before taking the lock: while it is slow, the others go on talking.
+func (r *rooms) phone(station uint, only *room) {
 	var p model.PhoneLine
-	m := roomMsg{Type: "phone", On: !x.deaf}
-	if r.app.DB.Where("station_id = ? AND is_enabled", x.station).First(&p).Error == nil && x.hall != nil {
+	m := roomMsg{Type: "phone"}
+	if r.app.DB.Where("station_id = ? AND is_enabled", station).Limit(1).Find(&p); p.ID != 0 && r.app.RTC != nil {
 		m.Phone, m.Name = true, cmp.Or(p.Number, p.User)
-		m.Hall = r.app.PhoneState(x.station).Up
+		m.Hall = r.app.PhoneState(station).Up
 	}
-	x.host.send(m)
-}
-
-func (r *rooms) phones(station uint) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for _, x := range r.host {
-		if x.station == station {
-			r.phone(x)
+		if x.station == station && x.host != nil && (only == nil || x == only) {
+			m.On = !x.deaf
+			x.host.send(m)
 		}
 	}
 }
+
+func (r *rooms) phones(station uint) { r.phone(station, nil) }
 
 func (s *Server) guestRoutes() {
 	s.rooms.app = s.app
