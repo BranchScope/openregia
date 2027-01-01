@@ -218,16 +218,18 @@ impl App {
         Ok(())
     }
 
-    async fn clean_up(&self) -> Result<()> {
+    pub(crate) async fn clean_up(&self) -> Result<()> {
         let (db, s, now) = (&self.db, self.settings(), Time::now());
         db.run("DELETE FROM track_lyrics t WHERE NOT EXISTS (SELECT 1 FROM media m WHERE m.id = t.media_id)", &[]).await?;
         db.run("DELETE FROM sessions WHERE expires_at < now()", &[]).await?;
         db.run("DELETE FROM login_tokens WHERE expires_at < now()", &[]).await?;
+        // The stations are named because the indexes begin with them: otherwise these two read years of rows, every hour.
         if s.history_days > 0 {
-            db.run("DELETE FROM song_histories WHERE started_at < $1", &[&now.days(-s.history_days)]).await?;
+            db.run("DELETE FROM song_histories WHERE station_id IN (SELECT id FROM stations) AND started_at < $1", &[&now.days(-s.history_days)]).await?;
         }
         if s.listener_days > 0 {
-            db.run("DELETE FROM listeners WHERE started_at < $1 AND ended_at IS NOT NULL", &[&now.days(-s.listener_days)]).await?;
+            db.run("DELETE FROM listeners WHERE station_id IN (SELECT id FROM stations) AND started_at < $1 AND ended_at IS NOT NULL", &[&now.days(-s.listener_days)])
+                .await?;
         }
         db.run("DELETE FROM viewer_samples WHERE moment < now() - interval '2 years'", &[]).await?;
         self.clean_messages(now.days(-30)).await.noted("old messages");

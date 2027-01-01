@@ -182,7 +182,7 @@ impl Planner {
     }
 
     /// Whether it is the turn of a playlist that plays now and then, and why.
-    fn due(&self, pl: &Playlist, at: Time) -> Option<String> {
+    pub(crate) fn due(&self, pl: &Playlist, at: Time) -> Option<String> {
         let (last, songs) = self.last_played(pl);
         match &*pl.r#type {
             kind::PER_SONGS => {

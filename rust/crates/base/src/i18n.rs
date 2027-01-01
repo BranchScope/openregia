@@ -23,7 +23,8 @@ const MARK: &str = "i18n:";
 const CLOCK: &str = "@clock";
 
 struct Language {
-    texts: HashMap<String, String>, // id → text
+    texts: HashMap<String, String>,                    // id → text
+    plurals: HashMap<String, HashMap<String, String>>, // id → form → text
     fallback: String,
 }
 
@@ -56,16 +57,23 @@ pub fn load(dir: &Path) {
                 continue;
             }
         };
-        let mut l = Language { texts: HashMap::new(), fallback: "en".into() };
+        let mut l = Language { texts: HashMap::new(), plurals: HashMap::new(), fallback: "en".into() };
         for (name, section) in sections {
             match section {
                 Value::String(s) if name == "_fallback" => l.fallback = s,
                 Value::Object(o) if !name.starts_with('_') => {
                     for (id, v) in o {
-                        if let Value::String(s) = v // plural forms are only used by the interface
-                            && !s.is_empty()
-                        {
-                            l.texts.insert(id, s);
+                        match v {
+                            Value::String(s) if !s.is_empty() => {
+                                l.texts.insert(id, s);
+                            }
+                            Value::Object(o) => {
+                                let forms: HashMap<String, String> = o.into_iter().filter_map(|(k, v)| Some((k, v.as_str()?.to_string()))).collect();
+                                if forms.get(form(&code, 2.0)).is_some_and(|s| !s.is_empty()) {
+                                    l.plurals.insert(id, forms);
+                                }
+                            }
+                            _ => {}
                         }
                     }
                 }
@@ -126,7 +134,56 @@ pub fn t(lang: &str, id: &str, args: &[(&str, String)]) -> String {
     if args.is_empty() {
         return s.to_string();
     }
+    fill(lang, s, args)
+}
+
+fn fill(lang: &str, s: &str, args: &[(&str, String)]) -> String {
     HOLE.replace_all(s, |c: &regex::Captures| args.iter().find(|(n, _)| *n == &c[1]).map(|(_, v)| show(lang, v)).unwrap_or_else(|| c[0].to_string())).into_owned()
+}
+
+/// The form of a text that goes with n: "1 hour", "2 hours". How n is written is up to who calls.
+pub fn plural(lang: &str, n: f64, id: &str, args: &[(&str, String)]) -> String {
+    let all = texts();
+    let mut l = lang;
+    for _ in 0..6 {
+        match all.langs.get(l) {
+            Some(x) => {
+                if let Some(f) = x.plurals.get(id) {
+                    let s = f.get(form(l, n)).filter(|s| !s.is_empty()).or_else(|| f.get("other"));
+                    return fill(lang, s.map_or("", |s| s), args);
+                }
+                if l == "en" {
+                    break;
+                }
+                l = &x.fallback;
+            }
+            None if l == "en" => break,
+            None => l = "en",
+        }
+    }
+    id.to_string()
+}
+
+/// The plural form that a language uses for n, by the rules of Unicode CLDR that the browsers follow too. A number with decimals takes the form
+/// of 2 where the browsers would ask for one more form, which the files do not have.
+fn form(lang: &str, n: f64) -> &'static str {
+    let (i, whole) = (n.abs() as i64, n == n.trunc());
+    let (ten, hundred) = (i % 10, i % 100);
+    let few = (2..=4).contains(&ten) && !(12..=14).contains(&hundred);
+    match lang.split('-').next().unwrap_or_default() {
+        "ja" | "zh" | "ko" | "th" | "vi" | "id" => "other",
+        "fr" | "pt" if i < 2 => "one",
+        "fr" | "pt" => "other",
+        "ro" if whole && i == 1 => "one",
+        "ro" if !whole || i == 0 || (1..20).contains(&hundred) => "few",
+        "ro" => "other",
+        "pl" | "ru" | "uk" if !whole || few => "few",
+        "pl" if i == 1 => "one",
+        "ru" | "uk" if ten == 1 && hundred != 11 => "one",
+        "pl" | "ru" | "uk" => "many",
+        _ if n == 1.0 => "one",
+        _ => "other",
+    }
 }
 
 // ---------------------------------------------------------------- errors
@@ -302,6 +359,58 @@ mod tests {
             ("", "", "../../etc", "it-IT", "it"),
         ] {
             assert_eq!(choose(header, query, cookie, accept), want);
+        }
+        plurals(); // not a test of its own: the texts are the same for all
+    }
+
+    /// The languages that count in more than two ways, by the rules the browsers follow.
+    fn plurals() {
+        let dir = std::env::temp_dir().join(format!("openregia-plurals-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for (name, text) in [
+            ("en.json", r#"{"a": {"n_hours": {"one": "{n} hour", "other": "{n} hours"}}}"#),
+            ("it.json", r#"{"a": {"n_hours": {"one": "{n} ora", "other": "{n} ore"}}}"#),
+            ("ve.json", r#"{"_fallback": "it", "a": {"n_hours": {"one": "", "other": ""}}}"#),
+            ("fr.json", r#"{"a": {"n_hours": {"one": "{n} heure", "other": "{n} heures"}}}"#),
+            ("ja.json", r#"{"a": {"n_hours": {"other": "{n}時間"}}}"#),
+            ("pl.json", r#"{"a": {"n_hours": {"one": "{n} godzina", "few": "{n} godziny", "many": "{n} godzin"}}}"#),
+            ("ru.json", r#"{"a": {"n_hours": {"one": "{n} час", "few": "{n} часа", "many": "{n} часов"}}}"#),
+            ("uk.json", r#"{"a": {"n_hours": {"one": "{n} година", "few": "{n} години", "many": "{n} годин"}}}"#),
+            ("ro.json", r#"{"a": {"n_hours": {"one": "{n} oră", "few": "{n} ore", "other": "{n} de ore"}}}"#),
+        ] {
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        load(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
+        for (lang, n, want) in [
+            ("en", 1.0, "1 hour"),
+            ("en", 1.5, "1.5 hours"),
+            ("en", 0.0, "0 hours"),
+            ("??", 2.0, "2 hours"),
+            ("it", 1.0, "1 ora"),
+            ("it", 2.0, "2 ore"),
+            ("ve", 1.0, "1 ora"),
+            ("ve", 2.0, "2 ore"),
+            ("fr", 0.0, "0 heure"),
+            ("fr", 2.0, "2 heures"),
+            ("ja", 1.0, "1時間"),
+            ("pl", 1.0, "1 godzina"),
+            ("pl", 3.0, "3 godziny"),
+            ("pl", 12.0, "12 godzin"),
+            ("pl", 21.0, "21 godzin"),
+            ("pl", 22.0, "22 godziny"),
+            ("pl", 1.5, "1.5 godziny"),
+            ("ru", 21.0, "21 час"),
+            ("ru", 11.0, "11 часов"),
+            ("ru", 104.0, "104 часа"),
+            ("uk", 4.0, "4 години"),
+            ("uk", 14.0, "14 годин"),
+            ("ro", 1.0, "1 oră"),
+            ("ro", 15.0, "15 ore"),
+            ("ro", 20.0, "20 de ore"),
+            ("ro", 101.0, "101 ore"),
+        ] {
+            assert_eq!(plural(lang, n, "n_hours", &[("n", n.to_string())]), want, "{lang} {n}");
         }
     }
 }

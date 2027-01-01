@@ -5,7 +5,7 @@ use crate::mail::address;
 use crate::month::{Month, SponsorMonth, first_day, months_from, name_of, span};
 use crate::text::html;
 use crate::{App, Engine, Error, Noted, Result, either, hash_token, refuse, said, token};
-use base::i18n::{decimal_comma, t};
+use base::i18n::{self, decimal_comma, t};
 use base::{Time, schedule};
 use data::{Campaign, MonthPost, MonthSent, MonthSponsor};
 use jiff::ZonedDateTime;
@@ -266,7 +266,7 @@ impl Engine {
         let say = |id: &str, args: &[(&str, String)]| t(lang, id, args);
         let n = |n: f64| ("n", figure(lang, n));
         let title = say("month_of_station", &[("month", month_name(lang, &m.month, 0)), ("station", self.st().name.clone())]);
-        let mut l = vec![say("month_hours_listened", &[n(m.heard.seconds / 3600.0)])];
+        let mut l = vec![amount(lang, "month_hours_listened", m.heard.seconds / 3600.0)];
         if let Some(b) = &m.before {
             let (p, month) = ((b.change * 100.0).round(), ("month", month_name(lang, &b.month, 0)));
             l.push(match p {
@@ -276,7 +276,7 @@ impl Engine {
             });
         }
         if m.heard.people > 0 {
-            l.push(say(if m.level == "full" { "month_people" } else { "month_people_a_day" }, &[n(m.heard.people as f64)]));
+            l.push(amount(lang, if m.level == "full" { "month_people" } else { "month_people_a_day" }, m.heard.people as f64));
         }
         if let Some(at) = m.peak_at.filter(|_| m.peak > 0) {
             l.push(say("month_peak", &[n(m.peak as f64), ("day", month_name(lang, &m.month, at.at(&self.zone()).day()))]));
@@ -294,7 +294,7 @@ impl Engine {
     }
 
     fn sponsor_words(&self, lang: &str, m: &SponsorMonth) -> (String, Vec<String>) {
-        let n = |id: &str, n: i64| t(lang, id, &[("n", figure(lang, n as f64))]);
+        let n = |id: &str, n: i64| amount(lang, id, n as f64);
         let title = t(lang, "month_of_sponsor", &[("name", m.name.clone()), ("month", month_name(lang, &m.month, 0)), ("station", self.st().name.clone())]);
         let mut l = vec![n("sponsor_plays", m.plays)];
         if m.contacts > 0 {
@@ -324,11 +324,30 @@ impl Engine {
 
 const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
+/// The days too: many languages write the name of a month in another way next to a day.
+const DAYS: [&str; 12] = [
+    "day_in_january",
+    "day_in_february",
+    "day_in_march",
+    "day_in_april",
+    "day_in_may",
+    "day_in_june",
+    "day_in_july",
+    "day_in_august",
+    "day_in_september",
+    "day_in_october",
+    "day_in_november",
+    "day_in_december",
+];
+
 /// "December 2026". With a day, "December 13".
 fn month_name(lang: &str, month: &str, day: i8) -> String {
     let Some(d) = first_day(month) else { return month.into() };
-    let name = ("month", t(lang, MONTHS[d.month() as usize - 1], &[]));
-    if day > 0 { t(lang, "day_of_the_month", &[name, ("day", day.to_string())]) } else { t(lang, "month_and_year", &[name, ("year", d.year().to_string())]) }
+    let n = d.month() as usize - 1;
+    if day > 0 {
+        return t(lang, DAYS[n], &[("day", day.to_string())]);
+    }
+    t(lang, "month_and_year", &[("month", t(lang, MONTHS[n], &[])), ("year", d.year().to_string())])
 }
 
 /// A number the way a language writes it: 12,345 or 12.345, and 1.5 or 1,5 below ten.
@@ -344,6 +363,12 @@ fn figure(lang: &str, n: f64) -> String {
         }
     }
     s
+}
+
+/// How many, with the plural of the language.
+fn amount(lang: &str, id: &str, n: f64) -> String {
+    let shown = if n < 10.0 { (n * 10.0).round() / 10.0 } else { n.round() }; // what `figure` writes
+    i18n::plural(lang, shown, id, &[("n", figure(lang, n))])
 }
 
 /// The letter as a page. The colors are written in it, because programs for the mail ignore everything else.

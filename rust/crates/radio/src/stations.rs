@@ -141,8 +141,15 @@ impl App {
     /// Copies a station: only the chosen parts, and never the music.
     pub async fn clone_station(&self, from: i64, name: &str, short: &str, parts: &HashSet<String>) -> Result<Station> {
         let old = self.db.get::<Station>(from).await?.ok_or(Error::Missing)?;
-        let mut new =
-            Station { name: name.into(), short_name: crate::either(short, &slug(name)).into(), recordings_storage_id: 0, podcasts_storage_id: 0, ..old.clone() };
+        // The skill of Alexa is not copied: it belongs to one station.
+        let mut new = Station {
+            name: name.into(),
+            short_name: crate::either(short, &slug(name)).into(),
+            recordings_storage_id: 0,
+            podcasts_storage_id: 0,
+            alexa: Default::default(),
+            ..old.clone()
+        };
         let has = |p: &str| parts.contains(p);
         if !has("media") {
             new.media_storage_id = 0;

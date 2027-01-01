@@ -76,6 +76,8 @@ pub mod queue;
 mod queue_edit;
 mod quick;
 pub mod quiz;
+#[cfg(test)]
+mod real;
 mod rehearsal;
 pub mod relays;
 mod rescue;

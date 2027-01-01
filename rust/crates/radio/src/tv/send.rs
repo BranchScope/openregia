@@ -64,6 +64,7 @@ impl Engine {
         }
         (l.quality, l.shape) = (lines.to_string(), "horizontal".into());
         l.frames.clear();
+        l.codec.clear(); // the pieces are in H.264
         l.together.clear();
         platforms::usual_quality(l);
         Ok(())

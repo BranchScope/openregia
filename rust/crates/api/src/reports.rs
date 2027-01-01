@@ -715,6 +715,37 @@ async fn look_up_credits(c: Ctx) -> Answer {
     c.json(&c.app.credits_lookup(c.st.id))
 }
 
+/// Counts the listeners of each play: the ones who came before it ended, without the ones who had left before it began. Looking for them play
+/// by play took minutes on a month of a large radio.
+async fn count_audience(c: &Ctx, rows: &mut [Object]) -> Result<(), Fault> {
+    let (Some(from), Some(to)) = (rows.first().map(|r| int(r, "began")), rows.iter().map(|r| int(r, "over")).max()) else { return Ok(()) };
+    let sql = format!(
+        "SELECT (extract(epoch FROM started_at) * 1000000)::bigint, (extract(epoch FROM ended_at) * 1000000)::bigint FROM listeners l
+        WHERE station_id = $1 AND device <> 'bot' AND (ended_at IS NULL OR ended_at > started_at) AND {} && tstzrange(to_timestamp($2::bigint / 1000000.0), to_timestamp($3::bigint / 1000000.0))",
+        listen_span("l")
+    );
+    let (mut came, mut left) = (vec![], vec![]);
+    for r in c.app.db.rows(&sql, &[&c.st.id, &from, &to]).await? {
+        came.push(r.get::<_, i64>(0));
+        left.extend(r.get::<_, Option<i64>>(1)); // nothing: still here
+    }
+    came.sort_unstable();
+    left.sort_unstable();
+    for r in rows {
+        let n = heard_between(&came, &left, int(r, "began"), int(r, "over"));
+        r.insert("audience".into(), n.into());
+    }
+    Ok(())
+}
+
+/// How many were there at some time between two moments, from the moments people came and left, in order.
+fn heard_between(came: &[i64], left: &[i64], from: i64, to: i64) -> i64 {
+    if to <= from {
+        return 0;
+    }
+    came.partition_point(|t| *t < to) as i64 - left.partition_point(|t| *t <= from) as i64
+}
+
 /// The data that collecting societies such as SIAE, SCF or SoundExchange need. The audience of a track is the number of listeners connected at
 /// any time while it played.
 async fn royalties(c: Ctx) -> Answer {
@@ -722,15 +753,13 @@ async fn royalties(c: Ctx) -> Answer {
     if to.since(from) > 100.0 * 86400.0 {
         return Err(bad("choose_a_period_of_at_most"));
     }
-    let sql = format!(
-        "SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label, '') AS label, coalesce(m.composer, '') AS composer, coalesce(m.isrc, '') AS isrc, coalesce(p.name, '') AS playlist,
+    let sql = "SELECT h.started_at, h.title, h.artist, h.album, coalesce(m.label, '') AS label, coalesce(m.composer, '') AS composer, coalesce(m.isrc, '') AS isrc, coalesce(p.name, '') AS playlist,
             (CASE WHEN h.ended_at IS NOT NULL THEN extract(epoch FROM h.ended_at - h.started_at) ELSE h.duration END)::float8 AS seconds,
-            (SELECT count(*) FROM listeners l WHERE l.station_id = h.station_id AND l.device <> 'bot' AND {} && tstzrange(h.started_at, coalesce(h.ended_at, now()))) AS audience
+            (extract(epoch FROM h.started_at) * 1000000)::bigint AS began, (extract(epoch FROM coalesce(h.ended_at, now())) * 1000000)::bigint AS over
         FROM song_histories h LEFT JOIN media m ON m.id = h.media_id LEFT JOIN playlists p ON p.id = h.playlist_id
-        WHERE h.station_id = $1 AND h.visible AND h.started_at >= $2 AND h.started_at < $3 AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at",
-        listen_span("l")
-    );
-    let rows = table(&c, &sql, &[&c.st.id, &from, &to]).await?;
+        WHERE h.station_id = $1 AND h.visible AND h.started_at >= $2 AND h.started_at < $3 AND (h.title <> '' OR h.artist <> '') ORDER BY h.started_at";
+    let mut rows = table(&c, sql, &[&c.st.id, &from, &to]).await?;
+    count_audience(&c, &mut rows).await?;
     let day = |t: Time| t.at(&c.zone()).strftime("%Y%m%d").to_string();
     let name = format!("{}-{}-{}", c.st.short_name, day(from), day(to.plus(-1.0)));
     fn cell(r: &Object, k: &str) -> Cell {
@@ -799,4 +828,30 @@ async fn royalties(c: Ctx) -> Answer {
         ),
     };
     c.csv(&format!("{file}-{name}.csv"), head, sum.iter().map(|r| cols.iter().map(|k| cell(r, k)).collect()).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The audience of a track, compared with looking at every listener: a whole month is asked at once.
+    #[test]
+    fn who_was_there() {
+        let mut seed = 7u64;
+        let mut upto = |n: i64| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as i64 % n
+        };
+        for _ in 0..300 {
+            let all: Vec<(i64, Option<i64>)> =
+                (0..upto(30)).map(|_| upto(50)).collect::<Vec<_>>().into_iter().map(|a| (a, (upto(6) > 0).then(|| a + 1 + upto(20)))).collect();
+            let (mut came, mut left): (Vec<_>, Vec<_>) = (all.iter().map(|s| s.0).collect(), all.iter().filter_map(|s| s.1).collect());
+            came.sort();
+            left.sort();
+            let from = upto(60);
+            let to = from + upto(10);
+            let want = all.iter().filter(|(a, b)| from < to && *a < to && b.is_none_or(|b| b > from)).count();
+            assert_eq!(heard_between(&came, &left, from, to), want as i64, "{all:?} from {from} to {to}");
+        }
+    }
 }

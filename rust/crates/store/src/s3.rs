@@ -515,16 +515,15 @@ mod tests {
                 tokio::spawn(async move {
                     let (mut b, mut got) = (vec![0; 1 << 20], 0);
                     while got < most {
-                        let Ok(n) = c.read(&mut b).await else { return };
-                        got += n;
-                        if n == 0 {
+                        if c.read_exact(&mut b).await.is_err() {
                             return;
                         }
-                        if got > 8 << 20 {
+                        got += b.len();
+                        if got >= 32 << 20 {
                             let _ = c.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n").await;
                             return;
                         }
-                        tokio::time::sleep(Duration::from_millis(400)).await;
+                        tokio::time::sleep(Duration::from_millis(100)).await;
                     }
                     std::future::pending::<()>().await;
                 });
@@ -544,7 +543,7 @@ mod tests {
     #[tokio::test]
     async fn a_slow_upload_goes_on_and_one_that_is_stuck_ends() {
         let f = tempfile::NamedTempFile::new().unwrap();
-        f.as_file().set_len(8 << 20).unwrap();
+        f.as_file().set_len(32 << 20).unwrap();
         let t = std::time::Instant::now();
         let s = S3::new(&lazy(usize::MAX).await, Lock(false)).unwrap();
         assert_eq!(s.put("a.mp3", f.path()).await, Ok(()));

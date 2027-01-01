@@ -238,6 +238,8 @@ pub struct Server {
     /// Which pages this program serves: whoever has others loads them again.
     build: String,
     pub limit: Limiter,
+    /// The beginning of the public lists of tracks.
+    pub(crate) lists: listeners::Lists,
     near: computers::Near,
     pub(crate) rooms: Arc<guests::Rooms>,
     pub(crate) remote: remote::Remote,
@@ -344,6 +346,7 @@ impl Server {
             table: t,
             page,
             limit: Limiter::default(),
+            lists: Default::default(),
             near: Default::default(),
             remote: Default::default(),
             staff: Default::default(),

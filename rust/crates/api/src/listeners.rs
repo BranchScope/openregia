@@ -3,9 +3,11 @@
 use crate::{Answer, Ctx, Fault, Table, bad, missing, slow};
 use data::{Media, SongHistory, SongRequest, StudioMessage, Time};
 use radio::now::REPLAYABLE;
-use radio::{REQUESTABLE, clip, ext, safe_name, song_text};
+use radio::{Kept, REQUESTABLE, clip, ext, safe_name, song_text};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 pub fn routes(r: &mut Table) {
@@ -32,23 +34,41 @@ pub fn routes(r: &mut Table) {
 const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(3600);
 
-async fn songs(c: Ctx, which: &str) -> Answer {
-    if !c.q("q").is_empty() && !c.s.limit.allow(&format!("songs:{}", c.net()), 200, Duration::from_secs(600)) {
-        return Err(slow());
-    }
+/// What the page shows before anybody searches.
+const FIRST: i64 = 100;
+
+/// The beginning of each list, kept for a moment: everybody who opens the page asks for it, and it goes through the whole library.
+pub(crate) type Lists = Mutex<HashMap<(i64, &'static str), Arc<Kept<(i64, Vec<Value>)>>>>;
+
+async fn songs(c: Ctx, which: &'static str) -> Answer {
+    let (q, from, n) = (c.q("q"), c.q_int("offset", 0, 1 << 30), c.q_int("limit", 50, FIRST));
+    let (total, rows) = if !q.is_empty() || from > 0 {
+        if !c.s.limit.allow(&format!("songs:{}", c.net()), 200, Duration::from_secs(600)) {
+            return Err(slow());
+        }
+        list(&c, which, &q, from, n).await?
+    } else {
+        let kept = c.s.lists.lock().unwrap().entry((c.st.id, which)).or_default().clone();
+        let (total, mut rows) = kept.get(Duration::from_secs(5), || list(&c, which, "", 0, FIRST)).await;
+        rows.truncate(n as usize);
+        (total, rows)
+    };
+    c.json(&json!({"total": total, "rows": rows}))
+}
+
+async fn list(c: &Ctx, which: &str, text: &str, from: i64, n: i64) -> radio::Result<(i64, Vec<Value>)> {
     let mut f = data::Filter::default();
     f.with("storage_id = ?", c.st.media_storage_id);
     f.with(&which.replace("$1", "?"), c.st.id);
-    crate::media::search(&mut f, &c.q("q"));
+    crate::media::search(&mut f, text);
     let (rest, args) = (f.text(), f.args());
     let total = c.app.db.count::<Media>(rest, &args).await?;
-    let page = format!("{rest} ORDER BY lower(artist), lower(title), id LIMIT {} OFFSET {}", c.q_int("limit", 50, 100), c.q_int("offset", 0, 1 << 30));
+    let page = format!("{rest} ORDER BY lower(artist), lower(title), id LIMIT {n} OFFSET {from}");
     let view = |m: Media| {
         let art = format!("/api/public/{}/art/{}?v={}", c.st.short_name, m.unique_id, m.art_at);
         json!({"id": m.unique_id, "title": m.title, "artist": m.artist, "album": m.album, "length": m.length, "art": art})
     };
-    let l: Vec<_> = c.app.db.all::<Media>(&page, &args).await?.into_iter().map(view).collect();
-    c.json(&json!({"total": total, "rows": l}))
+    Ok((total, c.app.db.all::<Media>(&page, &args).await?.into_iter().map(view).collect()))
 }
 
 async fn audio(c: Ctx) -> Answer {

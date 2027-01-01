@@ -287,7 +287,7 @@ mod tests {
             (r, got.lock().unwrap().clone())
         };
         let (r, got) = send(false, &["a", "gone", "b"]).await;
-        assert!(r.unwrap().unwrap().to_string().contains("gone@example.com"));
+        assert!(r.unwrap().unwrap().pack().contains("gone@example.com"));
         assert_eq!(got, ["<a@example.com><b@example.com>"]);
         let (r, got) = send(false, &["gone"]).await;
         assert!(r.is_err() && got.is_empty(), "nobody");

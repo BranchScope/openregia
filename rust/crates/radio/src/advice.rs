@@ -89,9 +89,12 @@ pub(crate) struct Aired {
 
 /// Players keep some seconds in reserve, and it takes a moment to turn a radio off: who goes away in the first seconds of a track was hearing
 /// the one before. Whoever is back within two minutes never went away: a tunnel, a change of network.
-const LOST: &str = "WITH gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM listeners l
-        WHERE l.station_id = $1 AND l.ended_at >= $2 AND l.ended_at < $3 AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
-            SELECT 1 FROM listeners n WHERE n.hash = l.hash AND l.hash <> '' AND n.station_id = l.station_id AND n.id <> l.id
+/// The listeners of the period are read once: looking for the same person again in the whole archive took minutes.
+const LOST: &str = "WITH s AS MATERIALIZED (SELECT id, hash, device, started_at, ended_at FROM listeners
+        WHERE station_id = $1 AND started_at < $3::timestamptz + interval '2 minutes' AND (ended_at IS NULL OR ended_at >= $2)),
+    gone AS (SELECT l.ended_at, count(*) OVER (PARTITION BY date_trunc('second', l.ended_at)) AS same FROM s l
+        WHERE l.ended_at >= $2 AND l.ended_at < $3 AND l.device <> 'bot' AND l.ended_at - l.started_at > interval '30 seconds' AND NOT EXISTS (
+            SELECT 1 FROM s n WHERE n.hash = l.hash AND n.hash <> '' AND n.id <> l.id
                 AND n.started_at > l.started_at AND n.started_at < l.ended_at + interval '2 minutes' AND coalesce(n.ended_at, now()) > l.ended_at))
     SELECT h.id, count(*), max(g.same) FROM gone g CROSS JOIN LATERAL (SELECT id FROM song_histories
         WHERE station_id = $1 AND started_at <= g.ended_at - interval '5 seconds' ORDER BY started_at DESC LIMIT 1) h GROUP BY h.id";

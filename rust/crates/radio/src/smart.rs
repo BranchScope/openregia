@@ -140,7 +140,7 @@ fn question(r: &SmartRules) -> (String, Vec<String>) {
 }
 
 impl App {
-    async fn follow_rules(&self, station: i64, storage: i64, r: &SmartRules) -> Result<Vec<i64>> {
+    pub(crate) async fn follow_rules(&self, station: i64, storage: i64, r: &SmartRules) -> Result<Vec<i64>> {
         let (sql, texts) = question(r);
         let mut args: Vec<&(dyn data::ToSql + Sync)> = vec![&station, &storage];
         args.extend(texts.iter().map(|t| t as &(dyn data::ToSql + Sync)));

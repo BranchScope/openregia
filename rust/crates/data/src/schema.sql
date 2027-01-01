@@ -1247,6 +1247,7 @@ CREATE INDEX idx_identities_user_id ON identities (user_id);
 CREATE UNIQUE INDEX idx_extension_notes ON extension_notes (extension_id, station_id);
 CREATE UNIQUE INDEX idx_extensions_slug ON extensions (slug);
 CREATE INDEX idx_hist ON song_histories (station_id, started_at);
+CREATE INDEX idx_hist_open ON song_histories (station_id) WHERE (ended_at IS NULL);
 CREATE INDEX idx_hist_todo ON song_histories (id) WHERE (listen_seconds IS NULL);
 CREATE INDEX idx_hls_streams_station_id ON hls_streams (station_id);
 CREATE INDEX idx_listeners_ended_at ON listeners (ended_at);

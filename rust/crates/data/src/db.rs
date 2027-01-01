@@ -125,8 +125,11 @@ impl Db {
         config.application_name("openregia");
         let manager = Manager::from_config(config, NoTls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
         // Our questions are many and short: preparing machine code for the longer ones takes more than answering them. And on the disks
-        // of today jumping from one point to another costs like reading in a row, so the indexes are worth using.
-        let ours = Hook::async_fn(|c, _| Box::pin(async move { c.batch_execute("SET jit = off; SET random_page_cost = 1.1").await.map_err(HookError::Backend) }));
+        // of today jumping from one point to another costs like reading in a row, so the indexes are worth using. With more room than the 4
+        // MB it has by itself, the database reads a month of a large radio through them, and not all the years.
+        const OURS: &str = "SET jit = off; SET random_page_cost = 1.1;
+            SELECT set_config('work_mem', '16MB', false) WHERE pg_size_bytes(current_setting('work_mem')) < 16 * 1024 * 1024";
+        let ours = Hook::async_fn(|c, _| Box::pin(async move { c.batch_execute(OURS).await.map_err(HookError::Backend) }));
         let pool = Pool::builder(manager).max_size(40).runtime(Runtime::Tokio1).post_create(ours).build().map_err(|e| Error::Other(e.to_string()))?;
         let db = Db { pool, vault };
         let mut tries = 0;

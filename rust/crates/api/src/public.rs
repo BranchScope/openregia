@@ -78,16 +78,16 @@ pub async fn station_page(s: &Server, st: &Station) -> Result<Value, Fault> {
     let (a, e) = (&s.app, s.app.engine(st.id));
     let shows: i64 = a.db.value("SELECT count(*) FROM shows WHERE station_id = $1 AND is_enabled", &[&st.id]).await?;
     let podcasts: i64 = a.db.value("SELECT count(*) FROM podcasts WHERE station_id = $1 AND is_enabled", &[&st.id]).await?;
-    let mut replay = 0i64;
+    let mut replay = false;
     if st.enable_on_demand {
-        let sql = format!("SELECT count(*) FROM media WHERE storage_id = $2 AND {}", radio::now::REPLAYABLE);
+        let sql = format!("SELECT EXISTS (SELECT 1 FROM media WHERE storage_id = $2 AND {})", radio::now::REPLAYABLE);
         replay = a.db.value(&sql, &[&st.id, &st.media_storage_id]).await?;
     }
     let app: Option<i64> = a.db.value("SELECT code FROM station_apps WHERE station_id = $1 AND is_enabled", &[&st.id]).await?;
     Ok(json!({"standby": a.standby_address().await, "nowplaying": e.now_playing().await, "branding": branding(st), "theme": themes::public(&st.branding),
         "votes": st.enable_votes, "messages": st.enable_messages, "voice_messages": st.enable_messages && st.enable_voice_messages,
         "next_vote": st.next_vote.enabled, "dedications": st.dedications, "chart": st.chart.enabled, "days": !st.hide_days && st.history_items > 0,
-        "requests": st.enable_requests, "on_demand": replay > 0, "on_demand_download": st.enable_on_demand_download, "podcasts": podcasts, "shows": shows,
+        "requests": st.enable_requests, "on_demand": replay, "on_demand_download": st.enable_on_demand_download, "podcasts": podcasts, "shows": shows,
         "tv": e.public_tv().await, "app": app, "djs": st.enable_streamers, "synthetic": e.synthetic().await, "recommends": st.recommend.enabled || st.recommend.main_link}))
 }
 
