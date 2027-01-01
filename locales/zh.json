@@ -1313,6 +1313,7 @@
     "the_dj_is_not_there_any_more": "这位 DJ 已不在：请选择其他人",
     "this_event_is_over": "此活动已结束或已取消",
     "canceled_when": "已取消。原定时间：{when}",
+    "changed_now_when": "有变动。新时间：{when}",
     "upload_the_picture_of_an_event": "上传活动图片",
     "the_events_that_are_coming": "即将举行的活动",
     "an_event": "活动",

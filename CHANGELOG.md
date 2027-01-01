@@ -26,6 +26,18 @@ The pages, the addresses, the music and the settings are the ones you know. What
 
 **Before you update**: if your station has Liquidsoap code of your own, it does not run any more, because Liquidsoap is not there. The text stays where it is, and the station says so. The settings of Stereo Tool stay, but we have not been able to try it with a license yet: if you use it, listen after the update.
 
+## 1.13.1
+
+**Small things put in order**
+
+- 🔔 Whoever asked for the reminder of an event is told when you change the day, the time or the place. Before, they were told only if you canceled it
+- 🕑 If you change the time zone of a station, the DJ of an event goes on air at the same instant as before
+- 🔒 After an installation or a restart with a new domain, the HTTPS certificate arrives in a few seconds. Before, the second try came after a minute
+- 🧹 Whoever asks for their messages to be deleted from the listeners’ room is told if something went wrong. Before, the page could say it was done when the database was not answering
+- 🔊 When you add an address for listening and make it the main one, your page keeps playing. Before, whoever pressed play heard silence until you applied the changes
+- 📁 A station with a very long address starts like the others. Before, its folders could not be made, and it stayed silent
+- 🐒 We let a program press and type at random on every page for an hour and a half, and opened all of them in seven languages, on phone and computer: that is how we found the last two
+
 ## 1.13.0
 
 **The audience and the team: what people do on your page, and how you work together**

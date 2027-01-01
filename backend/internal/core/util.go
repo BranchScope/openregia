@@ -55,7 +55,8 @@ func Slug(s string) string {
 	if err != nil {
 		out = s
 	}
-	return strings.Trim(unsafe.ReplaceAllString(strings.ToLower(out), "-"), "-")
+	out = strings.Trim(unsafe.ReplaceAllString(strings.ToLower(out), "-"), "-")
+	return strings.TrimRight(out[:min(len(out), 100)], "-") // it is the name of folders too, and a disk refuses long ones
 }
 
 func SafeName(s string) string {

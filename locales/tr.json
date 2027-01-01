@@ -1360,6 +1360,7 @@
     "the_dj_is_not_there_any_more": "Bu DJ artık yok: başka birini seç",
     "this_event_is_over": "Bu etkinlik sona erdi ya da iptal edildi",
     "canceled_when": "İptal edildi. Tarihi: {when}",
+    "changed_now_when": "Değişti. Yeni tarih: {when}",
     "upload_the_picture_of_an_event": "Bir etkinliğin görselini yükle",
     "the_events_that_are_coming": "Yaklaşan etkinlikler",
     "an_event": "Bir etkinlik",

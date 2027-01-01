@@ -2,7 +2,6 @@ package core
 
 import (
 	"cmp"
-	"regexp"
 	"strconv"
 	"sync"
 	"time"
@@ -246,8 +245,6 @@ func (e *Engine) airVideo(st *model.Station) AirVideo {
 	}
 	return v
 }
-
-var hlsPiece = regexp.MustCompile(`#EXTINF:([\d.]+)[^\n]*\n(?:#[^\n]*\n)*([^#\n]+)`)
 
 // Levels measures the sound as it leaves the station. ok is false while there is none.
 func (e *Engine) Levels() (m *level.Meter, stop func(), ok bool) {

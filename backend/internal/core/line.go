@@ -54,7 +54,6 @@ type Line struct {
 	live   *Live
 	kicked bool
 	ended  bool // nothing else goes on air
-	saving sync.Mutex
 }
 
 // lineState is what a new start of the program has to know.

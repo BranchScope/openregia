@@ -119,7 +119,7 @@ It does not change what the playlists play: if nobody goes live, the radio goes 
 - **I'll be there** counts people with one tap, and another tap takes it back. The page shows how many they are. Nobody knows who, not even you. Without an account nobody can be sure that each one is a different person: take the number as an idea, not as a guest list. One connection can add 30 in an hour.
 - **Add to the calendar** gives a file that the calendars of phones and computers open. If you change the time later, the calendar of who already added it does not know.
 - **Remind me** sends one notification, as long before as you choose in **Reminder on the phone**. It asks for the same things as the [alerts](#alerts-on-the-phone): HTTPS, and the Home Screen on iPhone and iPad.
-- If you mark the event as **canceled**, it stays on the page with that word, and people who asked for the reminder are told as soon as you save. Deleting it tells nobody.
+- If you mark the event as **canceled**, it stays on the page with that word, and people who asked for the reminder are told as soon as you save. From version 1.13.1 they are also told when you change the day, the time or the place. Deleting it tells nobody.
 
 ### What is kept, and for how long
 

@@ -119,7 +119,7 @@ Non cambia quello che suonano le playlist: se nessuno va in diretta, la radio co
 - **Ci sarò** conta le persone con un tocco, e un altro tocco lo toglie. La pagina mostra quanti sono. Chi sono non lo sa nessuno, nemmeno tu. Senza un account nessuno può essere sicuro che siano tutte persone diverse: prendi il numero come un'idea, non come una lista di invitati. Una connessione può aggiungerne 30 in un'ora.
 - **Aggiungi al calendario** dà un file che i calendari di telefoni e computer aprono. Se poi cambi l'ora, il calendario di chi l'aveva già aggiunto non lo sa.
 - **Ricordamelo** manda una sola notifica, con l'anticipo che scegli in **Promemoria sul telefono**. Chiede le stesse cose degli [avvisi](#avvisi-sul-telefono): HTTPS, e la schermata Home su iPhone e iPad.
-- Se segni l'evento come **annullato**, resta sulla pagina con quella scritta, e chi ha chiesto il promemoria viene avvisato appena salvi. Se lo elimini non viene avvisato nessuno.
+- Se segni l'evento come **annullato**, resta sulla pagina con quella scritta, e chi ha chiesto il promemoria viene avvisato appena salvi. Dalla versione 1.13.1 viene avvisato anche quando cambi il giorno, l'ora o il posto. Se lo elimini non viene avvisato nessuno.
 
 ### Cosa resta salvato, e per quanto
 

@@ -1360,6 +1360,7 @@
     "the_dj_is_not_there_any_more": "Este DJ não existe mais: escolha outro",
     "this_event_is_over": "Este evento já acabou ou foi cancelado",
     "canceled_when": "Cancelado. Era: {when}",
+    "changed_now_when": "Mudou. Agora é: {when}",
     "upload_the_picture_of_an_event": "Enviar a imagem de um evento",
     "the_events_that_are_coming": "Os próximos eventos",
     "an_event": "Um evento",

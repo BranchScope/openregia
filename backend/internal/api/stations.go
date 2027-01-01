@@ -233,6 +233,9 @@ func editStation(c *Ctx) error {
 	c.Audit("update", "station", st.ID, st.Name, diff(before, toMap(st)))
 	e := c.App.Engine(st.ID)
 	e.Reload()
+	if old.Timezone != st.Timezone {
+		c.App.MoveEventSlots(st.ID)
+	}
 	if old.IsEnabled && !st.IsEnabled {
 		go e.StopProc()
 	} else if !old.IsEnabled && st.IsEnabled {

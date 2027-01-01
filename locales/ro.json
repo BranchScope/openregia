@@ -1407,6 +1407,7 @@
     "the_dj_is_not_there_any_more": "Acest DJ nu mai există: alege altul",
     "this_event_is_over": "Acest eveniment s-a încheiat sau a fost anulat",
     "canceled_when": "Anulat. Era: {when}",
+    "changed_now_when": "S-a schimbat. Acum este: {when}",
     "upload_the_picture_of_an_event": "Încarcă imaginea unui eveniment",
     "the_events_that_are_coming": "Evenimentele care urmează",
     "an_event": "Un eveniment",
