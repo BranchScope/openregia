@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
 use tokio::time::{sleep, timeout};
@@ -164,6 +164,14 @@ fn tags(q: &QueueItem) -> Vec<(String, String)> {
 
 // ------------------------------------------------------------ leaving
 
+pub struct Asking<'a>(&'a AtomicUsize);
+
+impl Drop for Asking<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 impl App {
     /// Leaves the stations that somebody is listening to with who answers at the doors. It takes as long as it takes to make the sound.
     pub async fn hand_over(&self) {
@@ -180,6 +188,31 @@ impl App {
             }
         });
         futures_util::future::join_all(all).await;
+        // Who had asked for something a moment before still gets it from here.
+        let end = Instant::now() + Duration::from_secs(4);
+        while !self.left().is_empty() && self.asking.load(Ordering::Relaxed) > 0 && Instant::now() < end {
+            sleep(Duration::from_millis(50)).await;
+        }
+    }
+
+    /// What an address says from now on, of a station that has left. `mark`: of a list that grows, the number they ask for.
+    pub async fn meanwhile(&self, station: &str, path: &str, mark: i64) -> Option<Vec<u8>> {
+        let mut all = self.stocks.lock().await;
+        if !all.iter().any(|s| s.station == station) {
+            let read = tokio::task::spawn_blocking(|| porter::stored(&video::carry::socket())).await.ok()?;
+            *all = read.noted("what the stations have left")?.into();
+        }
+        let now = all.clone();
+        drop(all);
+        let (f, wait) = now.iter().find(|s| s.station == station)?.find(path, mark)?;
+        sleep(wait).await;
+        Some(f.data.clone())
+    }
+
+    /// Somebody asks for a piece or a list, until this is dropped.
+    pub fn asked(&self) -> Asking<'_> {
+        self.asking.fetch_add(1, Ordering::Relaxed);
+        Asking(&self.asking)
     }
 
     /// The stations whose listeners are not here any more, and still listen.
@@ -189,6 +222,18 @@ impl App {
 }
 
 impl Engine {
+    /// Its listeners are with who answers at the doors.
+    pub fn has_left(&self) -> bool {
+        self.left.load(Ordering::Relaxed)
+    }
+
+    /// Waits for that.
+    pub async fn leaves(&self) {
+        while !self.has_left() {
+            sleep(Duration::from_millis(100)).await;
+        }
+    }
+
     async fn hand_over(self: &Arc<Self>) -> Result<()> {
         if self.settle().await {
             self.left.store(true, Ordering::Relaxed);

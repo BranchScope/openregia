@@ -260,13 +260,27 @@ impl Server {
             }
             let n = |n: &str| query(h.uri.query().unwrap_or_default(), n).parse::<i64>().ok();
             let spot = if st.local_ads { self.app.geo.look(ip).spot() } else { Spot::default() };
-            let q = Question::File { name: file.into(), piece: n("_HLS_msn"), part: n("_HLS_part").and_then(|p| p.try_into().ok()), spot };
-            match e.ask::<Found>(&q).await {
-                Some((f, b)) if f.there => {
+            let (piece, part) = (n("_HLS_msn"), n("_HLS_part"));
+            let q = Question::File { name: file.into(), piece, part: part.and_then(|p| p.try_into().ok()), spot };
+            let _here = self.app.asked();
+            let got = tokio::select! {
+                f = e.ask::<Found>(&q) => f.filter(|f| f.0.there),
+                () = e.leaves() => None,
+            };
+            match got {
+                Some((f, b)) => {
                     own = f.own;
                     send::content(&h.headers, b, kind, None)
                 }
-                _ => return send::not_found(),
+                // What comes next is in what the station has left for who listens.
+                None if e.has_left() => {
+                    let mark = piece.map_or(0, |n| n * 1000 + part.unwrap_or(999));
+                    let Some(b) = self.app.meanwhile(&st.short_name, &format!("/hls/{}/{file}", st.short_name), mark).await else { return send::not_found() };
+                    let mut r = send::content(&h.headers, b, kind, None);
+                    r.headers_mut().insert(CONNECTION, HeaderValue::from_static("close"));
+                    r
+                }
+                None => return send::not_found(),
             }
         };
         if r.status().as_u16() >= 400 {

@@ -1,7 +1,7 @@
 //! What is said in the recordings: short videos for social media, and copies without some pieces.
 
 use crate::{Answer, Ctx, Table, bad, missing};
-use data::{Clip, LiveSession};
+use data::{Clip, Episode, LiveSession, Podcast};
 use http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, HeaderValue};
 use serde::Deserialize;
 use serde_json::{Map, json};
@@ -15,6 +15,7 @@ pub fn routes(r: &mut Table) {
     r.on("PUT", &one("edit"), p, "take_pieces_out_of_a_recording", edit);
     r.on("DELETE", &one("edit"), p, "delete_the_edited_copy_of_a_recording", forget);
     r.on("POST", &one("edit/episode"), p, "put_the_edited_copy_in_the_episode", publish);
+    r.on("POST", &one("episode"), p, "publish_a_recording_as_an_episode", episode);
     r.on("POST", &one("clips"), p, "make_a_short_video", create);
     let base = "/api/stations/{station}/clips";
     r.on("GET", base, p, "the_short_videos", list);
@@ -30,7 +31,7 @@ async fn words(c: Ctx) -> Answer {
     let l = c.live_session().await?;
     let (t, now) = c.app.transcript_of(l.id).await;
     let h = c.app.hears();
-    let host = l.streamer.as_ref().map_or("", |s| radio::live::dj_name(s));
+    let host = l.streamer.as_ref().map_or(&*l.host, |s| radio::live::dj_name(s));
     c.json(&json!({
         "state": now, "transcript": t, "able": h.able, "fast": h.fast, "precise": h.precise, "prefer_precise": radio::clips::precise_suits(),
         "recording": {"id": l.id, "start": l.started_at, "end": l.ended_at, "host": host, "here": !l.recording_path.is_empty(), "clean": l.sound() != l.recording_path},
@@ -84,6 +85,40 @@ async fn forget(c: Ctx) -> Answer {
     c.app.forget_edit(&c.st, &mut l).await?;
     c.audit("delete", "recording", l.id, &l.recording_path, Map::new()).await;
     c.ok()
+}
+
+/// Publishes a recording in a podcast that is there, or in a new one.
+async fn episode(c: Ctx) -> Answer {
+    #[derive(Default, Deserialize)]
+    #[serde(default)]
+    struct Ask {
+        podcast: i64,
+        /// Of the new one.
+        name: String,
+        title: String,
+    }
+    let mut l = c.live_session().await?;
+    let q: Ask = c.json_in().await?;
+    over(&l)?;
+    if let Some(e) = l.episode_id
+        && c.app.db.get::<Episode>(e).await?.is_some()
+    {
+        return Err(bad("this_recording_is_already_an_episode"));
+    }
+    let (title, name) = (q.title.trim(), q.name.trim());
+    if title.is_empty() {
+        return Err(bad("give_the_episode_a_title"));
+    }
+    let p = if q.podcast != 0 {
+        c.app.db.one("WHERE station_id = $1 AND source = 'manual' AND id = $2", &[&c.st.id, &q.podcast]).await?.ok_or_else(missing)?
+    } else if name.is_empty() {
+        return Err(bad("give_the_podcast_a_title"));
+    } else {
+        Podcast { title: name.into(), ..Default::default() }
+    };
+    let e = c.app.publish_recording(&c.st, &mut l, p, title).await?;
+    c.audit("create", "episode", e.id, &e.title, Map::new()).await;
+    c.json(&json!({"podcast": e.podcast_id, "episode": e.id}))
 }
 
 async fn publish(c: Ctx) -> Answer {

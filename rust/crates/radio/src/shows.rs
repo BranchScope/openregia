@@ -120,20 +120,8 @@ impl App {
         };
         let hosts = sh.hosts.join(", ");
         if p.is_none() {
-            let mut n = Podcast {
-                station_id: sh.station_id,
-                storage_id: st.podcasts_storage_id,
-                guid: token(16),
-                title: sh.name.clone(),
-                description: sh.text.clone(),
-                language: self.settings().locale.clone(),
-                author: either(&hosts, &st.name).into(),
-                is_enabled: true,
-                source: "manual".into(),
-                created_at: Time::now(),
-                ..Default::default()
-            };
-            self.db.insert(&mut n).await?;
+            let n = Podcast { title: sh.name.clone(), description: sh.text.clone(), author: hosts.clone(), ..Default::default() };
+            let mut n = self.new_podcast(&st, n).await?;
             if let Ok(b) = tokio::fs::read(self.show_art(sh.id)).await
                 && self.save_image(&b, &self.path("art/podcast").join(format!("{}.jpg", n.id)), 3000).await.is_ok()
             {
@@ -147,13 +135,42 @@ impl App {
         self.recording_episode(&st, &p.unwrap_or_default(), l, &sh.name, &hosts).await
     }
 
-    /// Copies a recording into a podcast.
+    async fn new_podcast(&self, st: &Station, p: Podcast) -> Result<Podcast> {
+        let mut p = Podcast {
+            station_id: st.id,
+            storage_id: st.podcasts_storage_id,
+            guid: token(16),
+            language: self.settings().locale.clone(),
+            author: either(&p.author, &st.name).into(),
+            is_enabled: true,
+            source: "manual".into(),
+            created_at: Time::now(),
+            ..p
+        };
+        self.db.insert(&mut p).await?;
+        Ok(p)
+    }
+
+    /// Publishes a recording in a podcast, which is created if it is a new one.
+    pub async fn publish_recording(&self, st: &Station, l: &mut LiveSession, p: Podcast, title: &str) -> Result<Episode> {
+        if l.recording_path.is_empty() {
+            refuse!("this_show_was_not_recorded");
+        }
+        let p = if p.id == 0 { self.new_podcast(st, p).await? } else { p };
+        self.episode(st, &p, l, title, "").await
+    }
+
+    /// Copies a recording into a podcast, with its day next to the title.
     pub(crate) async fn recording_episode(&self, st: &Station, p: &Podcast, l: &mut LiveSession, title: &str, about: &str) -> Result<Episode> {
         let day = l.started_at.at(&self.engine(st.id).zone()).date();
+        self.episode(st, p, l, &format!("{title}, {day}"), about).await
+    }
+
+    async fn episode(&self, st: &Station, p: &Podcast, l: &mut LiveSession, title: &str, about: &str) -> Result<Episode> {
         let mut e = Episode {
             podcast_id: p.id,
             guid: token(12),
-            title: format!("{title}, {day}"),
+            title: title.into(),
             description: about.into(),
             publish_at: Some(Time::now()),
             created_at: Time::now(),

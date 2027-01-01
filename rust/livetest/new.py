@@ -416,6 +416,8 @@ elif part=="extensions": # small programs of others, each inside what was allowe
     check("before a yes it does nothing",go(x)[0]==400 and save(x,agreed="")[0]==400 and save(x,agreed="0.9")[0]==400)
     m=c.get(S+"/media?flat=1")["files"]; jingle=m[0]
     s,y=save(x,settings={"jingle":str(jingle["id"]),"least":"1"}); check("with a yes it works",s==200 and y["is_enabled"] and not y["waits"],y)
+    who=lambda: [(l.get("player"),l.get("mount"),l.get("since") or l.get("started_at")) for l in c.get(S+"/reports/listeners/live")]
+    check("nobody is listening yet",wait(lambda: not who(),75),who()) # who was there a moment ago has to leave first
     check("with nobody listening it has nothing to say",go(x)[0]==200 and log(x)==[],log(x))
     def listen(): r=urllib.request.urlopen(f"http://{HOST}:8080/listen/demo/radio.mp3",timeout=20); r.read(4000); return r
     a=listen(); check("somebody listens, and it starts by itself",wait(lambda: log(x))==["New record: 1 listeners. It was 0."],log(x))

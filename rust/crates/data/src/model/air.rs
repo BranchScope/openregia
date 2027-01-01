@@ -207,8 +207,13 @@ pub struct LiveSession {
     pub voices_path: String,
     pub voices_size: i64,
     pub client: String,
+    /// The name of a DJ who was deleted: the recordings can stay.
+    pub host: String,
     /// The episode made out of the recording.
     pub episode_id: Option<i64>,
+    #[serde(skip_serializing_if = "is_zero")]
+    #[col(none)]
+    pub podcast_id: i64,
     /// The copy with a better sound.
     pub clean_path: String,
     pub clean_size: i64,

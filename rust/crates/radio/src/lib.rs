@@ -165,7 +165,7 @@ pub use vitals::{Warning, Work};
 use arc_swap::ArcSwap;
 use data::{Db, Role, StorageLocation, Time};
 use std::collections::{BTreeMap, HashSet};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::time::Duration;
 use tokio::sync::watch;
@@ -196,6 +196,10 @@ pub struct App {
     on: AtomicBool, // the stations are being looked after
     turns: webhooks::Turns,
     going: AtomicBool, // the program is about to end: what a show leaves behind is for the next one
+    /// Who is asking for a piece or a list right now.
+    asking: AtomicUsize,
+    /// What the stations have left for who listens, once somebody needed it.
+    stocks: tokio::sync::Mutex<Arc<[porter::Stock]>>,
     settings: ArcSwap<Settings>,
     writing: tokio::sync::Mutex<()>, // the settings, one change at a time
     keys: keys::Keys,
@@ -311,6 +315,8 @@ impl App {
             on: Default::default(),
             turns: Default::default(),
             going: Default::default(),
+            asking: Default::default(),
+            stocks: Default::default(),
             settings: ArcSwap::default(),
             writing: Default::default(),
             keys: keys::Keys::default(),

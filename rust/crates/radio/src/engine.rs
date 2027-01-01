@@ -773,6 +773,7 @@ impl Engine {
                 self.shared_reset();
                 if back.is_none() {
                     self.app.db.run("UPDATE queue_items SET sent = false WHERE station_id = $1 AND sent", &[&self.id]).await.noted("the queue");
+                    self.not_again().await;
                 }
             }
             self.air.lock().unwrap().since = Some(Time::now());

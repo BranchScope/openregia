@@ -4,7 +4,7 @@ use crate::{Body, Fault, Response, Server, bad};
 use base::{Time, i18n};
 use bytes::{Bytes, BytesMut};
 use data::{Record, Session, Station, User};
-use http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_TYPE, HeaderName, HeaderValue};
+use http::header::{CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_ENCODING, CONTENT_TYPE, HeaderName, HeaderValue, VARY};
 use http::{HeaderMap, StatusCode};
 use http_body_util::BodyExt;
 use jiff::tz::TimeZone;
@@ -12,6 +12,7 @@ use radio::{App, Config, Error, clean, hash_token, net_of};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
+use std::io::Write;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -21,6 +22,24 @@ pub type Answer = Result<Response, Fault>;
 
 /// No JSON is longer than this.
 pub const LONGEST: usize = 8 << 20;
+
+/// A playlist of fifty thousand tracks is 15 MB of text, and 2.4 when it is packed. Short answers stay as they are: there are many more of
+/// them, and nothing to gain.
+const PACK_FROM: usize = 16 << 10;
+
+fn packed(b: &[u8]) -> std::io::Result<Vec<u8>> {
+    let pack = || {
+        let mut z = flate2::write::GzEncoder::new(Vec::with_capacity(b.len() / 4), flate2::Compression::fast());
+        z.write_all(b)?;
+        z.finish()
+    };
+    // The longest ones would keep everybody else waiting.
+    if b.len() > 1 << 20 && tokio::runtime::Handle::current().runtime_flavor() == tokio::runtime::RuntimeFlavor::MultiThread {
+        tokio::task::block_in_place(pack)
+    } else {
+        pack()
+    }
+}
 
 pub struct Ctx {
     pub s: Arc<Server>,
@@ -217,7 +236,15 @@ impl Ctx {
     pub fn json(&self, v: &(impl Serialize + ?Sized)) -> Answer {
         let mut b = i18n::json(&self.lang, serde_json::to_vec(v)?);
         b.push(b'\n');
-        let mut r = Response::new(crate::full(b));
+        let long = b.len() >= PACK_FROM;
+        let pack = long && crate::web::accepts(&self.head.headers, "gzip");
+        let mut r = Response::new(crate::full(if pack { packed(&b)? } else { b }));
+        if long {
+            r.headers_mut().insert(VARY, HeaderValue::from_static("Accept-Encoding"));
+        }
+        if pack {
+            r.headers_mut().insert(CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+        }
         r.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json; charset=utf-8"));
         r.headers_mut().insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
         Ok(r)

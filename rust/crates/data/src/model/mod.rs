@@ -41,6 +41,10 @@ fn is_none<T>(v: &Option<T>) -> bool {
     v.is_none()
 }
 
+fn is_zero(v: &i64) -> bool {
+    *v == 0
+}
+
 /// The columns of every table.
 pub fn tables() -> Vec<(&'static str, &'static [Column])> {
     macro_rules! all {

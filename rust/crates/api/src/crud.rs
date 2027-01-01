@@ -38,6 +38,11 @@ pub trait Resource: Record + Serialize + Clone + Default + 'static {
         async {}
     }
 
+    /// Before deleting: an error leaves everything as it is.
+    fn parting(_c: &Ctx, _v: &Self) -> impl Future<Output = Result<(), Fault>> + Send {
+        async { Ok(()) }
+    }
+
     /// Before deleting. It gives back what to do afterwards.
     fn leaving(_c: &Ctx, _v: &Self) -> impl Future<Output = Then> + Send {
         async { None }
@@ -127,6 +132,7 @@ async fn edit<T: Resource>(c: Ctx) -> Answer {
 
 async fn remove<T: Resource>(c: Ctx) -> Answer {
     let v = find::<T>(&c).await?;
+    T::parting(&c, &v).await?;
     let then = T::leaving(&c, &v).await;
     c.app.db.delete::<T>(v.row_id()).await?;
     if let Some(f) = then {

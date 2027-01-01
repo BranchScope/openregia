@@ -321,6 +321,18 @@ impl Engine {
         self.app.db.delete::<QueueItem>(q.id).await.noted("a track goes back");
     }
 
+    /// A station that starts again does not begin with the track it was playing. The queue may be of when there was nothing else.
+    pub(crate) async fn not_again(&self) {
+        let sql = "SELECT coalesce(song_id, '') FROM song_histories WHERE station_id = $1 AND away IS NOT TRUE ORDER BY started_at DESC LIMIT 1";
+        let last = self.app.db.value::<String>(sql, &[&self.id]).await.unwrap_or_default();
+        for q in self.rows().await {
+            if last.is_empty() || q.song_id != last || q.manual || !q.block.is_empty() {
+                break;
+            }
+            self.restore(&q).await;
+        }
+    }
+
     /// Takes the automatic choices out of the queue. What people chose, and the lineups that have already begun, stay. True: the station
     /// had one of them ready.
     pub(crate) async fn clear_auto(&self, d: &Deck, sent_too: bool) -> bool {

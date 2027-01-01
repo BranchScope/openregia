@@ -6,6 +6,7 @@ use data::{LiveSession, SftpUser, Streamer, Time, Tx};
 use radio::{either, hash_password};
 use regex::Regex;
 use serde_json::json;
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,40}$").unwrap());
@@ -120,6 +121,18 @@ impl Resource for Streamer {
         save_schedule(tx, None, Some(d.id), &mut d.schedule).await
     }
 
+    /// The recordings of a DJ stay under their name, unless who deletes the DJ wants them gone too.
+    async fn parting(c: &Ctx, d: &Self) -> Result<(), Fault> {
+        if c.q("recordings") == "delete" {
+            for mut l in c.app.db.all::<LiveSession>("WHERE streamer_id = $1 AND ended_at IS NOT NULL", &[&d.id]).await? {
+                c.app.delete_recording(&c.st, &mut l).await?;
+                c.app.db.delete::<LiveSession>(l.id).await?;
+            }
+        }
+        c.app.db.run("UPDATE live_sessions SET streamer_id = NULL, host = $2 WHERE streamer_id = $1", &[&d.id, &d.name()]).await?;
+        Ok(())
+    }
+
     async fn leaving(c: &Ctx, d: &Self) -> Then {
         for sql in [
             "DELETE FROM shifts WHERE streamer_id = $1 OR taken_by = $1",
@@ -153,14 +166,32 @@ async fn photo(c: Ctx) -> Answer {
 async fn past(c: Ctx) -> Answer {
     let (who, limit, offset) = (c.q_int("streamer", 0, 1 << 30), c.q_int("limit", 50, 200), c.q_int("offset", 0, 1 << 30));
     const SOME: &str = "WHERE station_id = $1 AND ($2::bigint = 0 OR streamer_id = $2)";
-    let total = c.app.db.count::<LiveSession>(SOME, &[&c.st.id, &who]).await?;
+    let all = format!(
+        "SELECT count(*), count(*) FILTER (WHERE recording_path <> '' OR video_path <> ''),
+        coalesce(sum(coalesce(recording_size, 0) + coalesce(edited_size, 0) + coalesce(clean_size, 0) + coalesce(video_size, 0) + coalesce(voices_size, 0)), 0)::int8
+        FROM live_sessions {SOME}"
+    );
+    let all = c.app.db.rows(&all, &[&c.st.id, &who]).await?;
+    let all = |i: usize| all.first().map_or(0, |r| r.get::<_, i64>(i));
     let sql = format!("{SOME} ORDER BY started_at DESC LIMIT $3 OFFSET $4");
     let mut l = c.app.db.all::<LiveSession>(&sql, &[&c.st.id, &who, &limit, &offset]).await?;
     let djs = c.app.db.all::<Streamer>("WHERE station_id = $1", &[&c.st.id]).await?;
     for s in &mut l {
         s.streamer = djs.iter().find(|d| d.id == s.streamer_id).cloned();
     }
-    c.json(&json!({"total": total, "rows": l}))
+    // In which podcast each recording is. An episode that was deleted no longer counts.
+    let ids: Vec<i64> = l.iter().filter_map(|s| s.episode_id).collect();
+    if !ids.is_empty() {
+        let rows = c.app.db.rows("SELECT id, podcast_id FROM episodes WHERE id = ANY($1)", &[&ids]).await?;
+        let of: HashMap<i64, i64> = rows.iter().map(|r| (r.get(0), r.get(1))).collect();
+        for s in &mut l {
+            match s.episode_id.and_then(|e| of.get(&e)) {
+                Some(p) => s.podcast_id = *p,
+                None => s.episode_id = None,
+            }
+        }
+    }
+    c.json(&json!({"total": all(0), "kept": all(1), "size": all(2), "rows": l}))
 }
 
 async fn sound(c: Ctx) -> Answer {

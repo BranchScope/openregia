@@ -183,6 +183,7 @@ dependencies = [
  "data",
  "files",
  "film",
+ "flate2",
  "futures-util",
  "hex",
  "hmac 0.13.0",

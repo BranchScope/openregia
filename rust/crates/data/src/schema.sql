@@ -389,6 +389,7 @@ CREATE TABLE live_sessions (
     voices_path text,
     voices_size bigint,
     client text,
+    host text,
     episode_id bigint,
     clean_path text,
     clean_size bigint,

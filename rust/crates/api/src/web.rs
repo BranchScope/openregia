@@ -26,7 +26,7 @@ fn clean(p: &str) -> String {
 }
 
 /// Whether a browser can open a kind of compression.
-fn accepts(h: &HeaderMap, name: &str) -> bool {
+pub(crate) fn accepts(h: &HeaderMap, name: &str) -> bool {
     let all = h.get(ACCEPT_ENCODING).and_then(|v| v.to_str().ok()).unwrap_or_default();
     all.split(',')
         .map(|x| x.trim().split_once(';').unwrap_or((x.trim(), "")))
