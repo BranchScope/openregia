@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG VERSION=1.11.3
+ARG VERSION=1.11.4
 
 # 1. Interface
 FROM --platform=$BUILDPLATFORM node:26-alpine AS web

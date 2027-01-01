@@ -2,6 +2,19 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.4
+
+**The standby server, the Telegram bot and the automations**
+
+- 🛟 If the [standby server](docs/standby-server.md) had to go on air in the middle of a copy, the copy could take it off the air, or delete what it had recorded. Now it stays on air, with everything it records
+- 👤 After a copy, who was signed in on the standby server could become another person. Now only the same person stays in
+- ⏰ An automation that goes by the clock also runs when an update falls on its minute
+- 🤖 The Telegram bot answers again after you change it for another one, or after a week without messages. It also shows the last messages when they are long
+- 🔌 If too many files were open for a moment, programs that use Shoutcast and SFTP could no longer connect until a restart. Now they can
+- ❓ A quiz closes even when its winner can't be drawn, and you can draw again
+
+There is nothing to turn on.
+
 ## 1.11.3
 
 **Live shows that don't close by themselves**
