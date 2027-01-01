@@ -69,7 +69,7 @@ func (c *Ctx) JSON(v any) error {
 	return z.Close()
 }
 
-// A playlist of fifty thousand tracks is 15 MB of text, and one tenth of that when it is packed: on a phone it is the
+// A playlist of fifty thousand tracks is 15 MB of text, and 2.4 when it is packed: on a phone it is the
 // difference between waiting and not. Short answers stay as they are, there are many more of them and nothing to gain.
 const packFrom = 16 << 10
 

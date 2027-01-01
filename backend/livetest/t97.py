@@ -1,4 +1,4 @@
-"""Long answers travel packed: a playlist with many tracks is a tenth of its size, and says the same things. Who cannot open
+"""Long answers travel packed: a playlist with many tracks is a fraction of its size, and says the same things. Who cannot open
 them gets them as before, short ones are left alone, and what is made new is still told as JSON."""
 from lib import *
 import gzip, zlib
