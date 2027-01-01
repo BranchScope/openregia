@@ -2213,6 +2213,7 @@
     "the_one_that_starts_when_you": "按下播放键时启动的那个。",
     "intro": "欢迎音频",
     "a_file_every_listener_hears": "每位听众连接时,在电台内容之前听到的音频。",
+    "only_mp3_and_aac_can_have_an_intro": "只有 MP3 和 AAC 流可以有欢迎音频。",
     "replace": "替换",
     "choose_a_file": "选择文件",
     "advanced_options": "高级选项",

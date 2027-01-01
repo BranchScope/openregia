@@ -2213,6 +2213,7 @@
     "the_one_that_starts_when_you": "再生を押すと始まるものです。",
     "intro": "オープニング",
     "a_file_every_listener_hears": "接続したリスナーが、ステーションの前に聴くファイルです。",
+    "only_mp3_and_aac_can_have_an_intro": "オープニングを付けられるのはMP3とAACのストリームだけです。",
     "replace": "差し替える",
     "choose_a_file": "ファイルを選択",
     "advanced_options": "詳細オプション",

@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "O que começa quando se aperta o play.",
     "intro": "Abertura",
     "a_file_every_listener_hears": "Um arquivo que todo ouvinte escuta ao se conectar, antes da estação.",
+    "only_mp3_and_aac_can_have_an_intro": "Só os streams MP3 e AAC podem ter uma abertura.",
     "replace": "Trocar",
     "choose_a_file": "Escolher um arquivo",
     "advanced_options": "Opções avançadas",

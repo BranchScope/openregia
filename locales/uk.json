@@ -2347,6 +2347,7 @@
     "the_one_that_starts_when_you": "Та, що починає грати після натискання відтворення.",
     "intro": "Вступ",
     "a_file_every_listener_hears": "Файл, який кожен слухач чує після під'єднання, перед станцією.",
+    "only_mp3_and_aac_can_have_an_intro": "Вступ буває лише в потоків MP3 та AAC.",
     "replace": "Замінити",
     "choose_a_file": "Вибрати файл",
     "advanced_options": "Додаткові параметри",

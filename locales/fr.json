@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "Celle qui démarre quand on appuie sur lecture.",
     "intro": "Accueil",
     "a_file_every_listener_hears": "Un fichier que chaque auditeur entend en se connectant, avant la station.",
+    "only_mp3_and_aac_can_have_an_intro": "Seuls les flux MP3 et AAC peuvent avoir un accueil.",
     "replace": "Remplacer",
     "choose_a_file": "Choisir un fichier",
     "advanced_options": "Options avancées",

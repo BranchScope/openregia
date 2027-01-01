@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "Oynat düğmesine basınca başlayan.",
     "intro": "Karşılama",
     "a_file_every_listener_hears": "Her dinleyicinin bağlandığında istasyondan önce duyduğu dosya.",
+    "only_mp3_and_aac_can_have_an_intro": "Yalnızca MP3 ve AAC yayınlarının karşılaması olabilir.",
     "replace": "Değiştir",
     "choose_a_file": "Dosya seç",
     "advanced_options": "Gelişmiş seçenekler",

@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "Die, die beim Druck auf Abspielen startet.",
     "intro": "Begrüßung",
     "a_file_every_listener_hears": "Eine Datei, die jeder Hörer beim Verbinden vor dem Sender hört.",
+    "only_mp3_and_aac_can_have_an_intro": "Nur MP3- und AAC-Streams können eine Begrüßung haben.",
     "replace": "Ersetzen",
     "choose_a_file": "Datei auswählen",
     "advanced_options": "Weitere Optionen",

@@ -2,6 +2,33 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.12.1
+
+**What you write about a track reaches the file**
+
+- 🏷️ Ogg and Opus files with a cover take your changes. Before, OpenRegia said that they could not be written, and the file kept the old details
+- ✍️ The words of a song in an MP3 are seen by the other programs too. Before, they ended up where nobody looks, next to the old ones
+- 🖼️ A cover, the words or an ISRC that you remove leave the file as well. Before, they stayed there, and could come back
+- 📅 When you change a title, the whole date of a track stays in the file, not only the year. AAC and AIFF files keep their details
+- ↩️ Covers, logos and the photos of the DJs are in **Activity**, and go back with a click like everything else
+
+**Nothing stops while you change it**
+
+- 🔇 The emergency track can be changed or removed while it is playing. Before, the audio engine stopped and started again, with a few seconds of silence
+- 🎬 The intro of an address follows the format and the bitrate of that address when you change them. On Ogg, Opus and FLAC, which cannot have one, the button is not there any more
+- 👯 A station copied from another one has its own emergency track and its own intros. Before, it used the files of the first
+
+**Names, and big libraries**
+
+- 🈶 Stations, custom fields, storages and HLS qualities can have names in any alphabet: Japanese, Arabic, Greek. Before, some gave an error or an empty address
+- 🧹 Deleting a custom field also deletes what was written in it, in every track
+- ⚡ With a hundred thousand tracks, **Transitions** open in half a second instead of six, and the **Dress rehearsal** in less than half
+- 🇩🇪 In German, nouns keep their capital letter in the middle of a sentence
+
+We also tried to go straight to this version from 1.1, 1.4, 1.7, 1.9 and 1.11, each with its music, people and playlists: everything is there, and the radio plays.
+
+There is nothing to turn on.
+
 ## 1.12.0
 
 **The music: how it sounds, in what order it comes, and what is missing from it**

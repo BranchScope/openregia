@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "La que empieza cuando pulsas reproducir.",
     "intro": "Introducción",
     "a_file_every_listener_hears": "Un archivo que cada oyente oye al conectarse, antes de la emisora.",
+    "only_mp3_and_aac_can_have_an_intro": "Solo los streams MP3 y AAC pueden tener una introducción.",
     "replace": "Sustituir",
     "choose_a_file": "Elegir un archivo",
     "advanced_options": "Opciones avanzadas",

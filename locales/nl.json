@@ -2280,6 +2280,7 @@
     "the_one_that_starts_when_you": "Wat start als je op afspelen drukt.",
     "intro": "Intro",
     "a_file_every_listener_hears": "Een bestand dat elke luisteraar hoort bij het verbinden, vóór de zender.",
+    "only_mp3_and_aac_can_have_an_intro": "Alleen MP3- en AAC-streams kunnen een intro hebben.",
     "replace": "Vervangen",
     "choose_a_file": "Bestand kiezen",
     "advanced_options": "Geavanceerde opties",

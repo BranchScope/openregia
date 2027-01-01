@@ -2347,6 +2347,7 @@
     "the_one_that_starts_when_you": "Cea care pornește când apeși redare.",
     "intro": "Introducere",
     "a_file_every_listener_hears": "Un fișier pe care fiecare ascultător îl aude la conectare, înaintea stației.",
+    "only_mp3_and_aac_can_have_an_intro": "Doar fluxurile MP3 și AAC pot avea o introducere.",
     "replace": "Înlocuiește",
     "choose_a_file": "Alege un fișier",
     "advanced_options": "Opțiuni avansate",

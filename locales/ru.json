@@ -2347,6 +2347,7 @@
     "the_one_that_starts_when_you": "Тот, что включается по кнопке воспроизведения.",
     "intro": "Вступление",
     "a_file_every_listener_hears": "Файл, который каждый слушатель слышит при подключении, до станции.",
+    "only_mp3_and_aac_can_have_an_intro": "Вступление бывает только у потоков MP3 и AAC.",
     "replace": "Заменить",
     "choose_a_file": "Выбрать файл",
     "advanced_options": "Дополнительные параметры",
