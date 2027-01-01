@@ -12,3 +12,4 @@ Idee, non promesse: nessuna è ancora realizzata, e nessuna entra senza un sì. 
 8. 💿 **La scheda di ogni brano**: quante volte è passato, quando, chi è rimasto e chi è andato via, i voti, il testo, le altre versioni che hai. Tutto in una pagina.
 9. 👏 **Una scatola di effetti**: applausi, risate, campanelli e sigle brevi, liberi da diritti, già pronti sui tasti dello Studio.
 10. 🗄️ **La memoria della radio**: chi è stato ospite, di che cosa avete parlato e che cosa avete suonato, puntata per puntata. Una pagina per ogni persona passata dal microfono.
+11. 🗣️ **Voci che sembrano una persona**: di migliori per annunci, notizie e presentazioni, scelte ascoltandole accanto a quelle di oggi. Le tue restano finché non le cambi tu.

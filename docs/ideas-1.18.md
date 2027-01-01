@@ -12,3 +12,4 @@ Ideas, not promises: none of them exists yet, and none comes in without a yes. F
 8. 💿 **A page for every track**: how many times it played, when, who stayed and who left, the votes, the lyrics, the other versions you have. All on one page.
 9. 👏 **A box of effects**: applause, laughs, bells and short stings, free of rights, ready on the buttons of the Studio.
 10. 🗄️ **The memory of the station**: who was a guest, what you talked about and what you played, episode by episode. A page for every person who came to the microphone.
+11. 🗣️ **Voices that sound like a person**: better ones for announcements, news and introductions, chosen by listening to them next to those of today. Yours stay until you change them.
