@@ -30,9 +30,9 @@ func TestReachable(t *testing.T) {
 		want  int
 	}{
 		"one core more every four hundred people": {[]CrowdStep{{People: 100, CPU: 1, Ours: 0.1}, {People: 500, CPU: 1.9, Own: 0.1, Ours: 0.5}}, 900},
-		"nothing to see yet":                      {[]CrowdStep{{People: 100, CPU: 0.2, Ours: 0.1}, {People: 200, CPU: 0.1, Ours: 0.2}}, 1166},
-		"a passing job":                           {[]CrowdStep{{People: 100, CPU: 0.1, Ours: 0.1}, {People: 200, CPU: 1.5, Ours: 0.2}}, 700},
-		"too much to do already":                  {[]CrowdStep{{People: 100, CPU: 3.3, Ours: 0.1}}, 0},
+		"nothing to see yet":                      {[]CrowdStep{{People: 100, CPU: 0.2, Ours: 0.1}, {People: 200, CPU: 0.1, Ours: 0.2}}, 890},
+		"a passing job":                           {[]CrowdStep{{People: 100, CPU: 0.1, Ours: 0.1}, {People: 200, CPU: 1.5, Ours: 0.2}}, 557},
+		"too much to do already":                  {[]CrowdStep{{People: 100, CPU: 3.3, Ours: 0.1}}, 29},
 	} {
 		if n := c.reachable(x.steps); max(n, 0) < x.want-1 || n > x.want+1 {
 			t.Errorf("%s: %d", name, n)
@@ -56,17 +56,17 @@ func TestSum(t *testing.T) {
 	if w.Doubt || math.Abs(w.CPU-0.0006) > 1e-9 || math.Abs(w.Idle-1) > 1e-9 || w.Bytes != 100<<20/1000.0 {
 		t.Errorf("quiet: %+v", w)
 	}
-	for name, x := range map[string]struct{ each, more, after float64 }{"moving": {0.0006, 1, 1}, "busier and busier": {0.003, 0, 3.5}} {
+	for name, x := range map[string]struct{ each, more, after float64 }{"moving": {0.0006, 1, 1}, "busier and busier": {0.0008, 0, 1.7}, "too much to be true": {0.003, 0, 1}} {
 		w = &CrowdWay{Top: 1000, Steps: steps(x.each, x.more)}
 		c.sum(w, last, rest, CrowdStep{CPU: x.after})
-		if !w.Doubt || math.Abs(w.CPU-0.0002) > 1e-9 {
+		if !w.Doubt || math.Abs(w.CPU-0.00028) > 1e-9 {
 			t.Errorf("%s: %+v", name, w)
 		}
 	}
 	c.run.Through = "nginx"
 	w = &CrowdWay{Top: 1000, Steps: steps(0, 0)}
 	c.sum(w, rest, rest, CrowdStep{CPU: 1})
-	if math.Abs(w.CPU-0.0004) > 1e-9 || w.Bytes != 72<<10 {
+	if math.Abs(w.CPU-0.00056) > 1e-9 || w.Bytes != 72<<10 {
 		t.Errorf("nothing seen behind nginx: %+v", w)
 	}
 }

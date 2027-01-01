@@ -47,8 +47,10 @@ const (
 	crowdLine   = 0.9  // of the line towards the internet
 	crowdExtra  = 1.06 // what the network adds to the sound, to carry it
 
-	// What a listener takes at the very least, for when the server is too busy with something else to tell. nginx works as much as
-	// this program does, and puts aside something for each connection: more when it is encrypted.
+	// What a listener takes, for when the server is too busy with something else to tell. The system carries the sound through the
+	// network on nobody's account. nginx works as much as this program does, and puts aside something for each connection: more
+	// when it is encrypted.
+	crowdSystem      = 1.4
 	crowdNginx       = 2
 	crowdBytes       = 32 << 10
 	crowdBytesNginx  = 40 << 10
@@ -641,7 +643,7 @@ func (c *climber) climb(ctx context.Context, way string) (*CrowdWay, error) {
 }
 
 // reachable tells how many there can be before the processor is as busy as we want it, counting who pretends too. Where something
-// else is going on the machine says little: then it is three times what this program takes for each of them.
+// else is going on the machine says little: then it is three times what we can tell from this program.
 func (c *climber) reachable(l []CrowdStep) int {
 	all := func(s CrowdStep) float64 { return s.CPU + s.Own }
 	last := l[len(l)-1]
@@ -653,13 +655,13 @@ func (c *climber) reachable(l []CrowdStep) int {
 	return last.People + int(left/each)
 }
 
-// least is the processor that each of them takes for sure.
+// least is the processor that each of them takes, as far as we can tell from this program alone.
 func (c *climber) least(l []CrowdStep) float64 {
 	_, each := slope(l, c.idle, func(s CrowdStep) float64 { return s.Ours })
 	if c.run.Through == "nginx" {
 		each *= crowdNginx
 	}
-	return max(each, 1e-6)
+	return max(each*crowdSystem, 1e-6)
 }
 
 // slope is how much of something each listener takes, and how much there is without any: the line that passes closest to the steps.
@@ -681,8 +683,8 @@ func slope(l []CrowdStep, nobody CrowdStep, of func(CrowdStep) float64) (idle, e
 }
 
 // sum tells what one of them costs. The machine has the whole of it, nginx and the network too, but also whatever else happened
-// meanwhile. So it is believed only when what they took stands out from how much the rest moved by itself: otherwise it is worked
-// out from what this program alone took.
+// meanwhile. So it is believed only when what they took stands out from how much the rest moved by itself, and is not too much to be
+// true: otherwise it is worked out from what this program alone took.
 func (c *climber) sum(w *CrowdWay, last, rest glance, idle CrowdStep) {
 	if w.Top == 0 {
 		return
@@ -703,7 +705,7 @@ func (c *climber) sum(w *CrowdWay, last, rest glance, idle CrowdStep) {
 		moved = max(moved, math.Abs(s.CPU-base-each*float64(s.People)))
 	}
 	w.CPU = max(each, least)
-	if w.Doubt = each*top < 3*moved; w.Doubt {
+	if w.Doubt = each*top < 3*moved || each > 3*least; w.Doubt {
 		w.CPU = least
 	}
 	for _, s := range w.Steps {
