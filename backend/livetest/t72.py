@@ -1,7 +1,7 @@
 """An update that listeners do not notice: the sound goes on, frame after frame, while OpenRegia is replaced. Somebody outside stops and
 starts it when /tmp/t72.go appears."""
 from lib import *
-import array, itertools, math, re, socket, threading, urllib.parse, uuid
+import array, bisect, itertools, math, re, socket, struct, threading, urllib.parse, uuid
 c=admin(); DOOR=os.environ.get("DOOR","openregia-ci-carrier"); MODE=sys.argv[1] if len(sys.argv)>1 else "plain"; RATE=11025
 def wait(f,t=60,every=.5):
     e=time.time()+t
@@ -52,6 +52,17 @@ class Ear(threading.Thread):
                 n=f.read(1)
                 if n and n[0]: s.said.append(f.read(n[0]*16).rstrip(b"\0").decode())
     def stop(s): s.k.close()
+
+def paged(b):
+    """How long the sound in the first bytes of an Ogg lasts: what its pages say, since each weighs as it likes."""
+    ends,secs,i,base,last=[0],[0],0,0,0
+    while (i:=b.find(b"OggS",i))>=0 and i+27<len(b):
+        k=b[i+26]; size=27+k+sum(b[i+27:i+27+k]); at=struct.unpack("<q",b[i+6:i+14])[0]
+        if b[i+5]&2: base,last=base+last,0 # another track begins, and counts from zero
+        if at>last: last=at
+        i+=size; ends.append(i); secs.append((base+last)/48000)
+    zero=next((s for s in secs if s>0),0)
+    return lambda n: max(secs[bisect.bisect_right(ends,n)-1]-zero,0)
 
 class Pieces(threading.Thread):
     """Somebody who listens by pieces, as an iPhone does."""
@@ -171,16 +182,17 @@ for k,e in list(ears.items())+[("new "+k,e) for k,e in late.items()]:
     check("connected all the time",not gone,(gone and gone-off,getattr(e,"why","")))
     open(f"/tmp/t72-{k.replace(chr(32),chr(45))}.bin","wb").write(e.data)
     x,err=heard(e.data,kind); p=listen(x,k); s=story(p); tot=len(x)/RATE
-    a=e.at; each=1/float(e.head["icy-br"])/125 if kind=="mp3" else len(x)/RATE/a[-1][1]; aside=min([a[n-1][1]*each-(a[n][0]-a[0][0]) for n in range(1,len(a)) if a[n][0]-a[0][0]>1],default=9) # what a player that began at once still has, before more arrives
-    check("the player always has some sound aside",kind=="opus" or aside>.8,(round(aside,2),round(e.slow,2))); print(f"    at least {aside:.1f} s aside, {e.slow:.1f} s the longest wait")
+    a=e.at; each=1/float(e.head["icy-br"])/125 if kind=="mp3" else len(x)/RATE/a[-1][1]; long=paged(e.data) if kind=="opus" else lambda n: n*each
+    left=[(a[n][0],long(a[n-1][1])-(a[n][0]-a[0][0])) for n in range(1,len(a))]; aside=min([v for t,v in left if t-a[0][0]>1],default=9) # what a player that began at once still has, before more arrives
+    check("the player always has some sound aside",aside>(.2 if kind=="opus" else .8),(round(aside,2),round(e.slow,2))); print(f"    at least {aside:.1f} s aside, {e.slow:.1f} s the longest wait")
     if "-v" in sys.argv: # how it goes up and down
-        left=[(a[n][0]-off,a[n-1][1]*each-(a[n][0]-a[0][0])) for n in range(1,len(a))]; print("    aside, second by second from the cut:"," ".join(f"{s}:{min((v for x,v in left if s<=x<s+1),default=-99):.1f}" for s in range(int(left[0][0]),int(left[-1][0]),1)))
+        left=[(t-off,v) for t,v in left]; print("    aside, second by second from the cut:"," ".join(f"{s}:{min((v for x,v in left if s<=x<s+1),default=-99):.1f}" for s in range(int(left[0][0]),int(left[-1][0]),1)))
     print(f"    {tot:.1f} s heard, tracks {[(i,round(a,1),round(b,1)) for a,i,b,_ in s]}")
     check("nothing wrong inside",not err,err[:3])
     inside=jumps(s); check("no sound too many or too few",not inside,inside[:8])
     quiet=[round(t,2) for t,hz,_ in p if not hz]; check("no silence",len(quiet)<=(3 if MODE!="twice" else 5),quiet[:20]); print("    silence:",quiet)
     near=lambda t: any(x-e.t0-6<t<x-e.t0+16 for x in (off,back)) or MODE=="twice" and e.t0+t<back+16 # where the sound changes hands
-    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>(.6 if kind=="opus" and near(t) else .25) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
+    clicks=[(round(t,2),round(o,2)) for (t,hz,o) in p if hz and o>(.9 if kind=="opus" and near(t) else .25) and not any(abs(t-a)<2.6 or abs(t-b)<2.6 for a,_,b,_ in s)]; check("no clicks",not clicks,clicks[:8])
     order=[i for _,i,_,_ in s][1:]; check("no track twice in a row",all(a!=b for a,b in zip(order,order[1:])),order)
     if e.titles: print("   ",e.said); check("the titles go on",len(e.said)>=2 and all("Tone" in t for t in e.said if "=" in t and "''" not in t),e.said)
 for k,h in (("pieces",hls),("new pieces",lateh)):

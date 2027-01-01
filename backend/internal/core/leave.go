@@ -13,7 +13,6 @@ import (
 	"math"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -23,6 +22,7 @@ import (
 	"syscall"
 	"time"
 
+	"openregia/internal/audio"
 	"openregia/internal/carry"
 	"openregia/internal/liq"
 	"openregia/internal/model"
@@ -145,6 +145,7 @@ type prepared struct {
 }
 
 func (e *Engine) leave(ctx context.Context) error {
+	ctx = audio.Behind(ctx) // on a small server the radio needs the processor right now
 	st := e.Current()
 	master := e.app.Hub.Mount(st.ShortName + "/" + masterMount)
 	if master == nil || !master.Online() {
@@ -480,7 +481,7 @@ func (e *Engine) prepare(ctx context.Context, base *onItsOwn, elapsed time.Durat
 	}
 	rctx, cancel := context.WithTimeout(ctx, 40*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(rctx, "liquidsoap", script)
+	cmd := audio.Command(rctx, "liquidsoap", script)
 	cmd.Dir = dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	said, err := cmd.Output()

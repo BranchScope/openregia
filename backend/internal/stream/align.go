@@ -6,11 +6,12 @@ import (
 	"encoding/binary"
 	"errors"
 	"math"
-	"os/exec"
 	"slices"
 	"strconv"
 	"sync"
 	"time"
+
+	"openregia/internal/audio"
 )
 
 // To go on from a sound with another copy of the same one, one has to know where it is in the copy, to the sample.
@@ -95,7 +96,7 @@ func Decode(ctx context.Context, format string, b []byte) ([]byte, error) {
 	case LazyFormats[format] == "":
 		kind = "ogg"
 	}
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "pipe:1")
+	cmd := audio.Command(ctx, "ffmpeg", "-v", "fatal", "-f", kind, "-i", "pipe:0", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "pipe:1")
 	cmd.Stdin = bytes.NewReader(b)
 	return cmd.Output()
 }

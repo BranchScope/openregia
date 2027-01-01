@@ -7,13 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"openregia/internal/audio"
 	"openregia/internal/carry"
 )
 
@@ -74,7 +74,7 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 		codec = []string{"flac"}
 	}
 	args := slices.Concat([]string{"-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a"}, codec, []string{"-page_duration", "200000", "-f", "ogg", "pipe:1"})
-	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
+	cmd := audio.Command(ctx, "ffmpeg", args...)
 	cmd.Stdin = bytes.NewReader(pcm)
 	b, err := cmd.Output()
 	if err != nil {
@@ -103,7 +103,7 @@ func Pages(ctx context.Context, format string, kbps int, pcm []byte) ([]Page, er
 
 // Raw encodes some sound in AAC for a live video, and returns each piece as it goes in there.
 func Raw(ctx context.Context, rate, kbps int, pcm []byte) (out [][]byte, err error) {
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-ar", strconv.Itoa(rate), "-f", "adts", "pipe:1")
+	cmd := audio.Command(ctx, "ffmpeg", "-v", "error", "-f", "s16le", "-ar", strconv.Itoa(masterRate), "-ac", "2", "-i", "pipe:0", "-c:a", "aac", "-b:a", strconv.Itoa(kbps)+"k", "-ar", strconv.Itoa(rate), "-f", "adts", "pipe:1")
 	cmd.Stdin = bytes.NewReader(pcm)
 	b, err := cmd.Output()
 	if err != nil {
