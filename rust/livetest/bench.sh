@@ -15,7 +15,7 @@ for v in old new; do
 	if [ $v = old ]; then curl -fsSL "https://github.com/BranchScope/openregia/releases/download/v$old/openregia-install.tar.gz" | tar -xz --strip-components=1 -C "$tmp/$v"; i=ghcr.io/branchscope/openregia:$old
 	else cp -r "$W/docker-compose.yml" "$W/nginx" "$tmp/$v/"; i=$IMAGE; fi
 	printf 'POSTGRES_PASSWORD=%s\nSETUP_CODE=off\n' "$key" > "$tmp/$v/.env"
-	printf 'services:\n  nginx: { ports: !reset [] }\n  openregia: { ports: !reset [], image: "%s" }\n' "$i" > "$tmp/$v/here.yml"
+	printf 'services:\n  nginx: { ports: !reset [] }\n  openregia: { ports: !reset [], image: "%s" }\n  carrier: { ports: !reset [] }\n' "$i" > "$tmp/$v/here.yml"
 	project $v up -d --wait 2>&1 | tail -1; tool $N-${v}_default setup openregia
 done
 U=http://nginx:8080/listen/measure/radio.mp3
