@@ -1,0 +1,7 @@
+# What 2.0 does in another way than 1.x, on purpose. The live tests are those of 1.x as they are: these checks do not count as failures, and
+# the run says each of them. test | check | why
+t105 | the first time the station has to start again | a new sound is heard at once, without starting again
+t106 | a new sound waits for the station to start again | a new sound is heard at once, without starting again
+t106 | until then it sounds as the station | a new sound is heard at once, without starting again
+t106 | when it starts again | the sound of the station comes back at once, without starting again
+t128 | it asks for a restart | the next time it is needed, the emergency track is the new one, without starting again
