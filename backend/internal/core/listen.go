@@ -238,6 +238,12 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 		servePlaylistFile(w, r, a, st, m, mount)
 		return
 	}
+	if e := a.Engine(st.ID); r.URL.Query().Get("show") == "" {
+		if site := e.Stranger(r); site != "" {
+			e.serveInvite(w, r, site)
+			return
+		}
+	}
 	hub := a.Hub.Mount(st.ShortName + "/" + m.Name)
 	if hub == nil {
 		http.Error(w, i18n.T(i18n.Lang(r), "stream_not_active"), http.StatusServiceUnavailable)
@@ -312,6 +318,15 @@ var hlsName = regexp.MustCompile(`^[A-Za-z0-9_.-]+\.(m3u8|ts|aac|mp4|m4s)$`)
 
 func (a *App) ServeHLS(w http.ResponseWriter, r *http.Request, station, file string) {
 	st := a.StationByName(station)
+	if st != nil {
+		if e := a.Engine(st.ID); e.visitors.sites.Load() != nil {
+			if site := e.Stranger(r); site != "" || file == inviteFile {
+				e.inviteHLS(w, r, file, site)
+				return
+			}
+			w.Header().Set("Vary", "Origin, Referer")
+		}
+	}
 	watch := strings.HasPrefix(file, "video")
 	if st == nil || !hlsName.MatchString(file) || !watch && !st.EnableHLS || watch && !a.Engine(st.ID).pageHere(st) {
 		http.NotFound(w, r)

@@ -200,4 +200,15 @@ type AccessRules struct {
 	AllowedIPs      []string `json:"allowed_ips" file:"-"`
 	BannedCountries []string `json:"banned_countries"`
 	BannedAgents    []string `json:"banned_agents"`
+	OnlySites       bool     `json:"only_sites"` // only these sites may have the station in their pages: see core/sites.go
+	Sites           []string `json:"sites"`
+	NoDirectories   bool     `json:"no_directories"` // not even the sites that list the radios
+	Invite          Invite   `json:"invite"`
+}
+
+// Invite is what people hear on the other sites: a text read aloud, or a recording of the library.
+type Invite struct {
+	Text    string `json:"text"`
+	Voice   string `json:"voice"`
+	MediaID *uint  `json:"media_id" file:"track"`
 }

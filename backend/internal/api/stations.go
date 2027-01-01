@@ -91,6 +91,9 @@ func checkStation(c *Ctx, old, st *model.Station) error {
 	if br.AfterLive != "next" {
 		br.AfterLive = ""
 	}
+	if err := core.CheckSites(&st.Access); err != nil {
+		return &Error{400, err, ""}
+	}
 	br.SilenceSeconds, br.DJTimeout = clamp(br.SilenceSeconds, 0, 600), int(clamp(float64(br.DJTimeout), 5, 300))
 	st.BackMinutes = int(clamp(float64(st.BackMinutes), 0, 60))
 	st.HistoryItems = int(clamp(float64(st.HistoryItems), 0, 50))
@@ -103,6 +106,7 @@ func (s *Server) stationRoutes() {
 	s.handle("GET", "/api/stations", "user", "stations_you_can_access", listStations)
 	s.handle("POST", "/api/stations", "global:stations", "create_a_station", createStation)
 	s.handle("POST", station+"/clone", "global:stations", "duplicate_a_station", cloneStation)
+	s.handle("GET", station+"/sites", "station:profile", "other_sites_and_the_invitation", otherSites)
 	s.handle("DELETE", station, "global:stations", "delete_a_station", deleteStation)
 	s.handle("GET", station, "station:view", "station_profile", func(c *Ctx) error { return c.JSON(stationView(c, c.Station)) })
 	s.handle("PUT", station, "station:profile", "edit_the_station", editStation)
@@ -254,7 +258,21 @@ func editStation(c *Ctx) error {
 	if st.Host.Enabled && (!old.Host.Enabled || old.Host.Voice != st.Host.Voice) {
 		go e.WakeHost()
 	}
+	if st.Access.OnlySites {
+		go e.MakeInvite()
+	}
 	return c.JSON(stationView(c, st))
+}
+
+// otherSites is for the page where the station decides who may have it in their pages.
+func otherSites(c *Ctx) error {
+	e := c.App.Engine(c.Station.ID)
+	ready, err := e.InviteState()
+	wrong := ""
+	if err != nil {
+		wrong = i18n.Error(c.Lang(), err)
+	}
+	return c.JSON(map[string]any{"own": e.OwnSites(), "turned": e.TurnedAway(), "ready": ready, "wrong": wrong, "text": e.InviteText()})
 }
 
 func uploadBrandImage(c *Ctx) error {

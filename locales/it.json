@@ -6743,5 +6743,39 @@
     "automatic_qualities": "Qualità automatiche",
     "clocks_of_the_radio": "Orologi",
     "buttons_of_the_studio": "Tasti dello studio"
+  },
+  "other_sites": {
+    "other_sites_and_the_invitation": "I siti che possono avere la stazione nelle loro pagine, e l'invito che sentono gli altri",
+    "on_the_sites_of_others": "Sui siti degli altri",
+    "on_the_sites_of_others_intro": "Chiunque può mettere la tua stazione nelle sue pagine. Qui puoi scegliere chi può farlo: sugli altri siti si sente un invito a venire sul tuo.",
+    "only_on_the_sites_i_choose": "Solo sui siti che scelgo",
+    "only_on_the_sites_i_choose_help": "App, radio, altoparlanti e programmi come VLC continuano a funzionare, perché non arrivano da una pagina.",
+    "sites_that_may": "Siti che possono",
+    "sites_that_may_help": "Uno per riga, per esempio example.com. Sono compresi www e tutto quello che c'è sotto.",
+    "sites_that_may_help_own": "Uno per riga, per esempio example.com. Sono compresi www e tutto quello che c'è sotto. Questi possono sempre: {own}.",
+    "directories_too": "Anche i siti che elencano le radio, come TuneIn e Radio Garden",
+    "what_the_others_hear": "Che cosa si sente sugli altri",
+    "invite_says": "La voce dice",
+    "the_invitation_needs_a_voice": "Per far leggere l'invito a una voce, accendi le voci. Oppure scegli qui sotto una tua registrazione.",
+    "or_a_recording_of_yours": "Oppure una tua registrazione",
+    "or_a_recording_of_yours_help": "Un brano della libreria: si sente il primo minuto, in continuazione.",
+    "without_an_invitation": "Senza una voce o una registrazione, sugli altri siti non si sente niente.",
+    "the_invitation_is_ready": "L'invito è pronto.",
+    "the_invitation_is_being_made": "L'invito si sta preparando…",
+    "sites_that_hear_the_invitation": "Siti dove si è sentito l'invito",
+    "no_site_so_far": "Nessuno dall'ultimo avvio.",
+    "let_it_in": "Fai entrare",
+    "let_site_in": "Fai entrare {site}",
+    "let_in_when_you_save": "Entra quando salvi",
+    "this_is_not_a_site": "“{site}” non è un sito. Scrivilo così: example.com",
+    "too_many_sites": "I siti possono essere al massimo {max}",
+    "invite_text": "{name} si ascolta sulla sua pagina. Vieni a trovarci lì.",
+    "invite_text_at": "{name} si ascolta sulla sua pagina. Vieni a trovarci su {site}.",
+    "the_recording_is_not_here_any_more": "La registrazione non è più nella libreria: scegline un'altra",
+    "only_on_the_site_of_the_station": "Questa stazione si ascolta solo sulla sua pagina",
+    "invited_n_times": {
+      "one": "{n} volta, {when}",
+      "other": "{n} volte, {when}"
+    }
   }
 }

@@ -39,8 +39,20 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 	}
 	seg := strings.Split(strings.Trim(p, "/"), "/")
 	st := s.app.StationByName(seg[0])
+	frames := "" // the pages that may show the player, when the station chose them
 	if seg[0] == "" && s.app.Settings().MainHome {
 		st = s.app.MainStation()
+	}
+	if st != nil && len(seg) == 2 && seg[1] == "embed" {
+		e := s.app.Engine(st.ID)
+		if site := e.Stranger(r); site != "" && r.Header.Get("Sec-Fetch-Dest") != "document" {
+			e.InvitePage(w, r, site)
+			return
+		}
+		if l := e.Ancestors(); l != "" {
+			frames = "; frame-ancestors " + l
+			w.Header().Set("Content-Security-Policy", w.Header().Get("Content-Security-Policy")+frames)
+		}
 	}
 	desk := len(seg) == 2 && seg[1] == "dj" // it can be installed on a phone, as the page of the station can
 	// A private link says nothing of what it opens, and no search engine keeps it.
@@ -82,7 +94,7 @@ func (s *Server) web(w http.ResponseWriter, r *http.Request) {
 		}
 		b = titleTag.ReplaceAllLiteral(b, []byte(tags))
 		if st.Branding.PublicJS != "" { // the administrator's own code runs in this page and in no other: see useExtras
-			w.Header().Set("Content-Security-Policy", pageRules(anyScript, s.app.Secure(r), strings.Contains(p, "/embed")))
+			w.Header().Set("Content-Security-Policy", pageRules(anyScript, s.app.Secure(r), strings.Contains(p, "/embed"))+frames)
 			b = bytes.Replace(b, []byte("</head>"), []byte(`<meta name="openregia-own-code" content="yes"></head>`), 1)
 		}
 		if st.EnablePublicPage && st.IsEnabled && !desk {

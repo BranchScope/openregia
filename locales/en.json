@@ -6735,5 +6735,39 @@
     "automatic_qualities": "Automatic qualities",
     "clocks_of_the_radio": "Clocks",
     "buttons_of_the_studio": "Buttons of the studio"
+  },
+  "other_sites": {
+    "other_sites_and_the_invitation": "The sites that may have the station in their pages, and the invitation the others hear",
+    "on_the_sites_of_others": "On the sites of others",
+    "on_the_sites_of_others_intro": "Anybody can put your station in their pages. Here you can choose who may: on the others people hear an invitation to come to yours.",
+    "only_on_the_sites_i_choose": "Only on the sites I choose",
+    "only_on_the_sites_i_choose_help": "Apps, radios, smart speakers and programs such as VLC go on working, because they do not come from a page.",
+    "sites_that_may": "Sites that may",
+    "sites_that_may_help": "One per line, for example example.com. www and everything under it are included.",
+    "sites_that_may_help_own": "One per line, for example example.com. www and everything under it are included. These always may: {own}.",
+    "directories_too": "The sites that list the radios too, such as TuneIn and Radio Garden",
+    "what_the_others_hear": "What people hear on the others",
+    "invite_says": "The voice says",
+    "the_invitation_needs_a_voice": "To have the invitation read by a voice, turn on the voices. Or choose a recording of yours here below.",
+    "or_a_recording_of_yours": "Or a recording of yours",
+    "or_a_recording_of_yours_help": "A track of the library: the first minute plays, again and again.",
+    "without_an_invitation": "Without a voice or a recording, on the other sites people hear nothing.",
+    "the_invitation_is_ready": "The invitation is ready.",
+    "the_invitation_is_being_made": "The invitation is being prepared…",
+    "sites_that_hear_the_invitation": "Sites where people heard the invitation",
+    "no_site_so_far": "None since the last start.",
+    "let_it_in": "Let it in",
+    "let_site_in": "Let {site} in",
+    "let_in_when_you_save": "In when you save",
+    "this_is_not_a_site": "“{site}” is not a site. Write it like example.com",
+    "too_many_sites": "There can be up to {max} sites",
+    "invite_text": "You can listen to {name} on its own page. Come and find us there.",
+    "invite_text_at": "You can listen to {name} on its own page. Come and find us at {site}.",
+    "the_recording_is_not_here_any_more": "The recording is not in the library any more: choose another one",
+    "only_on_the_site_of_the_station": "This station can only be listened to on its own page",
+    "invited_n_times": {
+      "one": "{n} time, {when}",
+      "other": "{n} times, {when}"
+    }
   }
 }

@@ -11,6 +11,7 @@ import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLoca
 import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, LinkButton, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
+import { SitesSection } from '@/ui/sites'
 import { slug } from './stations'
 import { ThemePicker } from './themes'
 
@@ -72,7 +73,7 @@ export function useStationForm() {
       flag: (n: keyof Station[K]) => ({ checked: !!o[n], onChange: (x: boolean) => set(n, x as any) }),
     }
   }
-  return { ...f, ready, sub, now, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => f.setV(JSON.parse(saved.current))} /> }
+  return { ...f, ready, sub, now, saved: () => JSON.parse(saved.current) as Station, refresh: q.refetch, bar: <SaveBar dirty={ready && JSON.stringify(f.v) !== saved.current} onSave={save} onReset={() => f.setV(JSON.parse(saved.current))} /> }
 }
 
 const zones: string[] = (() => {
@@ -256,6 +257,7 @@ export function SettingsPage() {
             </Field>
           </div>
         </Section>
+        <SitesSection v={a.v} set={(x) => f.set('access', { ...a.v, ...x })} saved={f.saved().access} />
         {admin && (
           <Section title={t('administration')} intro={t('only_visible_to_people_who_manage')}>
             <Switch {...f.flag('is_enabled')} label={t('station_enabled')} help={t('when_disabled_it_doesnt_broadcast')} />

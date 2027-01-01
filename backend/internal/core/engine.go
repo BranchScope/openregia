@@ -55,6 +55,7 @@ type Engine struct {
 	pastMu    sync.Mutex
 	fitting   sync.Mutex // one at a time makes the openings again
 	crowd     crowd
+	visitors  siteGate // which sites may have the station
 
 	mu       sync.Mutex // queue, track on air and schedule
 	now      *OnAir
@@ -217,6 +218,7 @@ func (e *Engine) Reload() {
 		go e.safely(func() { e.fitIntros(mounts) })
 	}
 	e.refused.Store(playersLike(st.Access.BannedAgents))
+	e.syncSites(&st)
 	e.relays.forget()
 	e.duties.forget()
 	e.songs.forget()

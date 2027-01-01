@@ -110,14 +110,14 @@ type reader struct {
 	bad []Trouble
 }
 
-func (r *reader) say(n *yaml.Node, id string, args ...any) {
-	r.bad = append(r.bad, Trouble{n.Line, i18n.Note(id, args...)})
+func (r *reader) say(n *yaml.Node, text string) {
+	r.bad = append(r.bad, Trouble{n.Line, text})
 }
 
 func (r *reader) object(t reflect.Type, n *yaml.Node) map[string]any {
 	out := map[string]any{}
 	if n.Kind != yaml.MappingNode {
-		r.say(n, "this_line_is_not_understood")
+		r.say(n, i18n.Note("this_line_is_not_understood"))
 		return out
 	}
 	all := fields(t)
@@ -125,7 +125,7 @@ func (r *reader) object(t reflect.Type, n *yaml.Node) map[string]any {
 		k, v := n.Content[i], n.Content[i+1]
 		j := slices.IndexFunc(all, func(f field) bool { return f.name == k.Value })
 		if j < 0 {
-			r.say(k, "the_setting_name_does_not_exist", "name", k.Value)
+			r.say(k, i18n.Note("the_setting_name_does_not_exist", "name", k.Value))
 			continue
 		}
 		f := all[j]
@@ -140,7 +140,7 @@ func (r *reader) object(t reflect.Type, n *yaml.Node) map[string]any {
 		}
 		x, err := r.value(t.Field(f.i).Type, kind, v)
 		if err != nil {
-			r.say(v, "the_field_name_isnt_valid", "name", k.Value)
+			r.say(v, i18n.Note("the_field_name_isnt_valid", "name", k.Value))
 			continue
 		}
 		out[cmpName(f)] = x
@@ -271,7 +271,7 @@ func (r *reader) named(t reflect.Type, kind string, n *yaml.Node) (any, error) {
 		}
 		id := r.b.ID(kind, x.Value)
 		if id == 0 {
-			r.say(x, "name_is_not_in_this_station", "name", x.Value)
+			r.say(x, i18n.Note("name_is_not_in_this_station", "name", x.Value))
 		}
 		return id, nil
 	}

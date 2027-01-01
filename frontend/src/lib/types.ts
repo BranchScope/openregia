@@ -170,7 +170,7 @@ export interface Station {
   broadcast: Broadcast
   branding: Branding
   recommend: Recommend
-  access: { banned_ips: string[] | null; allowed_ips: string[] | null; banned_countries: string[] | null; banned_agents: string[] | null }
+  access: { banned_ips: string[] | null; allowed_ips: string[] | null; banned_countries: string[] | null; banned_agents: string[] | null; only_sites: boolean; sites: string[] | null; no_directories: boolean; invite: { text: string; voice: string; media_id: number | null } }
   media_storage_id: number
   recordings_storage_id: number
   podcasts_storage_id: number

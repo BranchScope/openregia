@@ -425,3 +425,14 @@ func Convert(src, dst, format string, bitrate int, more ...string) error {
 	_, _, err := run(ctx, "ffmpeg", a...)
 	return err
 }
+
+// Loop makes a small MP3, in mono, that can be sent again and again as it is: no heading, no piece that leans on the one before, and a
+// breath at the end.
+func Loop(src, dst string, kbps int, longest float64) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	a := slices.Concat([]string{"-v", "error", "-y"}, In(src), []string{"-vn", "-t", strconv.FormatFloat(longest, 'f', -1, 64), "-af", "loudnorm=I=-16:TP=-1.5,apad=pad_dur=1.5", "-ar", "24000", "-ac", "1",
+		"-c:a", "libmp3lame", "-b:a", strconv.Itoa(kbps) + "k", "-reservoir", "0", "-write_xing", "0", "-id3v2_version", "0", "-f", "mp3", arg(dst)})
+	_, _, err := run(ctx, "ffmpeg", a...)
+	return err
+}

@@ -138,3 +138,23 @@ Quando si chiude, chi ha vinto compare nella pagina e nel video. Se non si fa vi
 **Privacy.** Ognuno risponde una volta sola. Il telefono o l'email si chiedono solo se vuoi, solo nella pagina, e li vedi soltanto tu. Nomi e contatti vengono eliminati 30 giorni dopo la chiusura del quiz.
 
 **La legge.** In molti paesi dare premi a chi indovina o viene estratto è un concorso a premi, con le sue regole, anche se il premio è piccolo. In Italia di solito serve una comunicazione al ministero. OpenRegia queste regole non le conosce: informati prima.
+
+## Sui siti degli altri
+
+Una stazione si può mettere in qualsiasi pagina: con il player che trovi in **Stazione > Pagina pubblica**, sotto **Sul tuo sito**, o con l'indirizzo del flusso. Spesso è proprio quello che vuoi. Se invece qualcuno riempie il suo sito con la tua stazione, puoi scegliere chi può farlo.
+
+In **Stazione > Impostazioni**, sotto **Sui siti degli altri**, accendi **Solo sui siti che scelgo**:
+
+- **Siti che possono**, uno per riga. `example.com` comprende `www.example.com` e tutto quello che c'è sotto. Questo server e il sito scritto nelle impostazioni della stazione possono sempre.
+- **Anche i siti che elencano le radio** lascia funzionare TuneIn, Radio Garden e gli altri elenchi più conosciuti. È acceso fin dall'inizio.
+- **Che cosa si sente sugli altri**: un testo letto da una voce sintetica, o una registrazione della tua libreria. Si ripete in continuazione, e al posto del tuo player c'è un link alla tua pagina. Ti costa poco: 32 kbps, mentre un ascoltatore di solito ne prende 128 o più, per non più di 10 minuti, a 200 persone alla volta.
+- **Siti dove si è sentito l'invito** mostra quali erano, dall'ultimo avvio. Se uno è un amico, premi **Fai entrare** e salva.
+
+App, radio, altoparlanti, automobili, Chromecast e programmi come VLC continuano come prima. Lo stesso vale per le altre radio che ti ritrasmettono.
+
+Che cosa non può fare:
+
+- Si fida del browser, che dice da quale pagina arriva. Una pagina può chiedere al browser di non dirlo: in quel caso il flusso lì si sente. Il tuo player invece no, perché l'elenco lo controlla il browser stesso.
+- Chi prende il flusso con un suo programma, e lo rimanda in onda dal suo server, sembra un ascoltatore come gli altri. Se scopri qual è il suo indirizzo, bloccalo in **Chi può ascoltare**.
+- Alcuni servizi per fare siti mostrano quello che inserisci dentro una pagina con un altro nome. Se sul sito di un amico si sente l'invito, cerca nell'elenco il nome da far entrare.
+- Nei pochi secondi di un aggiornamento, o di un riavvio, non si controlla nessuno.

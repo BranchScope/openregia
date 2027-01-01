@@ -138,3 +138,23 @@ When it closes the winner appears on the page and in the video. If they don't sh
 **Privacy.** Each person answers once. A phone number or an email is asked for only if you want it, only on the page, and only you see it. Names and contacts are deleted 30 days after the quiz closes.
 
 **The law.** In many countries giving prizes to those who guess or are drawn is a prize contest, with rules of its own, even when the prize is small. OpenRegia doesn't know them: ask first.
+
+## On the sites of others
+
+A station can be put in any page: with the player you find in **Station > Public page**, under **On your site**, or with the address of its stream. That is often what you want. If instead somebody fills their own site with your station, you can choose who may.
+
+**Station > Settings**, under **On the sites of others**, turn on **Only on the sites I choose**:
+
+- **Sites that may**, one per line. `example.com` includes `www.example.com` and everything under it. This server and the site written in the settings of the station always may.
+- **The sites that list the radios too** keeps TuneIn, Radio Garden and the other well-known directories working. It is on from the start.
+- **What people hear on the others**: a text read by a synthetic voice, or a recording from your library. It plays again and again, and in place of your player there is a link to your page. It costs you little: 32 kbps, where a listener usually takes 128 or more, for 10 minutes at most, to 200 people at a time.
+- **Sites where people heard the invitation** shows which ones they were since the last start. If one is a friend, press **Let it in** and save.
+
+Apps, radios, smart speakers, cars, Chromecast and programs such as VLC go on as before. So do other radios that relay you.
+
+What it cannot do:
+
+- It believes the browser, which says from which page it comes. A page can ask the browser not to say it: then your stream plays there. Your player does not, because there the browser itself checks the list.
+- Somebody who takes the stream with a program of their own, and sends it out again from their server, looks like any other listener. If you find out which address it is, block it under **Who can listen**.
+- Some site builders show what you insert inside a page with another name. If a friend's site has the invitation, look in the list for the name to let in.
+- For the few seconds of an update, or of a restart, nobody is checked.

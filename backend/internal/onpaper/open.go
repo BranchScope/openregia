@@ -20,12 +20,7 @@ func Open(s string) bool {
 	if ip, err := netip.ParseAddr(h); err == nil {
 		return ip.IsGlobalUnicast() && !ip.IsPrivate()
 	}
-	for _, inside := range []string{".local", ".lan", ".internal", ".home", ".localhost", ".home.arpa"} {
-		if strings.HasSuffix(h, inside) {
-			return false
-		}
-	}
-	if !strings.Contains(h, ".") {
+	if Inside(h) {
 		return false
 	}
 	for p := range strings.SplitSeq(u.Path, "/") {
@@ -34,6 +29,16 @@ func Open(s string) bool {
 		}
 	}
 	return true
+}
+
+// Inside tells whether a name only means something inside a network.
+func Inside(host string) bool {
+	for _, end := range []string{".local", ".lan", ".internal", ".home", ".localhost", ".home.arpa"} {
+		if strings.HasSuffix(host, end) {
+			return true
+		}
+	}
+	return !strings.Contains(host, ".")
 }
 
 // likeKey tells whether a word looks made by chance: long, with letters and digits mixed together.

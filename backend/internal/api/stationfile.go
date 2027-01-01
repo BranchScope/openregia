@@ -361,7 +361,7 @@ func (t *taking) note(part, name string, n *yaml.Node, text string) {
 func (s *Server) takeStation(c *Ctx) error {
 	body, err := io.ReadAll(http.MaxBytesReader(c.W, c.R.Body, 4<<20))
 	if err != nil {
-		return bad("the_file_is_too_large")
+		return bad("this_file_is_too_large")
 	}
 	root, err := onpaper.Parse(body)
 	if err != nil {
@@ -464,11 +464,11 @@ func (t *taking) parts(root *yaml.Node, remove bool) error {
 		for _, x := range items {
 			name := textOf(onpaper.Child(x, p.key()))
 			if name == "" || seen[name] {
-				id := "this_line_has_no_name"
+				why := i18n.Note("this_line_has_no_name")
 				if name != "" {
-					id = "name_is_there_twice"
+					why = i18n.Note("name_is_there_twice", "name", name)
 				}
-				t.note(p.name, name, x, i18n.Note(id, "name", name))
+				t.note(p.name, name, x, why)
 				continue
 			}
 			seen[name] = true
