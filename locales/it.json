@@ -1487,7 +1487,7 @@
     "day_from_from_to_to": "{day}, dalle {from} alle {to}",
     "no_data": "nessun dato",
     "n_listeners_on_average_2": "{n} ascoltatori in media",
-    "hover_over_a_cell_to_read": "Passa sopra una casella per leggere il valore.",
+    "hover_over_a_cell_to_read": "Tocca una casella, o passaci sopra, per leggere il valore.",
     "see_the_chart": "Vedi il grafico",
     "see_the_numbers": "Vedi i numeri",
     "yesterday_at_the_same_time_after": "a ieri alla stessa ora",
@@ -1529,7 +1529,6 @@
     "also_on_telegram": "Anche su Telegram",
     "to_the_chats_of_the_remote_control": "Alle persone di questa radio che usano il telecomando con gli avvisi accesi e possono vedere le statistiche.",
     "the_language_of_the_server": "Quella di OpenRegia",
-    "private_link": "Link privato",
     "who_has_the_link_sees_the_months": "Chi ce l'ha vede i mesi finiti, senza un account. È nei messaggi che partono da soli.",
     "each_sponsor_sees_only_their_own": "Ognuno vede solo le sue pubblicità: niente consigli, niente altri sponsor. L'email parte solo se in quel mese sono andate in onda.",
     "email_of_the_sponsor": "Email dello sponsor",
@@ -5330,6 +5329,10 @@
     "on_this_page": "In questa pagina",
     "open_the_recordings": "Apri le registrazioni",
     "the_show_of_name_is_over_recorded": "La diretta di {name} è finita. La registrazione è tra le dirette passate: puoi riascoltarla, montarla e pubblicarla.",
-    "the_show_of_name_is_over_not_recorded": "La diretta di {name} è finita e non è stata registrata. Per avere le prossime accendi la registrazione."
+    "the_show_of_name_is_over_not_recorded": "La diretta di {name} è finita e non è stata registrata. Per avere le prossime accendi la registrazione.",
+    "share_the_link": "Condividi il link",
+    "save_and_send": "Salva e manda",
+    "say_first_who_receives_it": "Prima di' a chi va: un indirizzo email, oppure Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Chi ce l'ha vede, senza un account, i mesi finiti di {name}: solo i suoi spot."
   }
 }

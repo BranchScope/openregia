@@ -34,7 +34,7 @@ Per le email serve un server di posta, in **Sistema > Impostazioni**.
 
 **Ogni sponsor ha la sua versione.** Scegli lo sponsor in **Scritta per**: quante volte è andato in onda, in quali giorni e a che ore, quante persone l'hanno sentito dall'inizio alla fine e da dove. Non dice niente degli altri sponsor e non contiene consigli. Scrivi l'indirizzo dello sponsor in **Chi la riceve** e gli arriva ogni mese in cui è andato in onda.
 
-**Link privati.** I messaggi contengono un link che apre la pagina senza account. Chi ha il link vede solo i mesi finiti. In **Chi la riceve** puoi crearne uno nuovo, e quello di prima smette di funzionare, oppure chiuderlo.
+**Link privati.** I messaggi contengono un link che apre la pagina senza account. Chi ha il link vede solo i mesi finiti. **Condividi il link**, sopra la pagina, lo crea, pronto da copiare. Lì puoi anche crearne uno nuovo, e quello di prima smette di funzionare, oppure chiuderlo. Con uno sponsor scelto in **Scritta per** è il link di quello sponsor.
 
 Da sapere:
 

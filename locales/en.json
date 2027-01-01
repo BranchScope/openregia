@@ -1487,7 +1487,7 @@
     "day_from_from_to_to": "{day}, from {from} to {to}",
     "no_data": "no data",
     "n_listeners_on_average_2": "{n} listeners on average",
-    "hover_over_a_cell_to_read": "Hover over a cell to read its value.",
+    "hover_over_a_cell_to_read": "Tap a cell, or point at it, to read its value.",
     "see_the_chart": "See the chart",
     "see_the_numbers": "See the numbers",
     "yesterday_at_the_same_time_after": "yesterday at the same time",
@@ -1529,7 +1529,6 @@
     "also_on_telegram": "On Telegram too",
     "to_the_chats_of_the_remote_control": "To the people of this station who use the remote control with the notices on and can see the statistics.",
     "the_language_of_the_server": "The one of OpenRegia",
-    "private_link": "Private link",
     "who_has_the_link_sees_the_months": "Whoever has it sees the months that are over, without an account. It is in the messages that leave by themselves.",
     "each_sponsor_sees_only_their_own": "Each one sees only their own ads: no advice, no other sponsors. The email leaves only if they went on air that month.",
     "email_of_the_sponsor": "Email of the sponsor",
@@ -5330,6 +5329,10 @@
     "on_this_page": "On this page",
     "open_the_recordings": "Open the recordings",
     "the_show_of_name_is_over_recorded": "The show of {name} is over. Its recording is among the past shows, to listen to it again, cut it and publish it.",
-    "the_show_of_name_is_over_not_recorded": "The show of {name} is over, and was not recorded. Turn on recording to have the next ones."
+    "the_show_of_name_is_over_not_recorded": "The show of {name} is over, and was not recorded. Turn on recording to have the next ones.",
+    "share_the_link": "Share the link",
+    "save_and_send": "Save and send",
+    "say_first_who_receives_it": "First say who it goes to: an email address, or Telegram.",
+    "who_has_the_link_sees_the_ads_of_name": "Whoever has it sees, without an account, the months of {name} that are over: their own ads and nothing else."
   }
 }
