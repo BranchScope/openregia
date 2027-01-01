@@ -1,0 +1,3 @@
+#!/bin/bash
+o=; for x; do [ "$p" != -o ] || o=$x; p=$x; done
+case "$*" in *openregia-install.tar.gz.sigstore*) exit 1 ;; *openregia-install.tar.gz*) [ ! -f $ST/fail-net ] || exit 6; cp /new.tar.gz "$o" ;; *api/status*) echo '{"setup_done":true}' ;; esac

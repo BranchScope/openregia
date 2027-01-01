@@ -1,0 +1,26 @@
+#!/bin/bash
+# pretends to be docker. $ST is where it keeps its state; files called fail-X make X go wrong, slow-X make it last
+a="$*"; echo "$a" >> $ST/log
+bad() { [ -f $ST/slow-$1 ] && { touch $ST/reached; sleep 30; }; [ ! -f $ST/fail-$1 ] || { echo "$1: no space left on device" >&2; exit 1; }; }
+case "$a" in
+  info|"compose version") ;;
+  "volume inspect"*) [ -f $ST/volume ] ;;
+  "volume ls"*) printf 'openregia_db\nopenregia_data\n' ;;
+  "ps -aq --filter label"*) cat $ST/other 2>/dev/null; true ;;
+  "inspect -f {{index"*) cat $ST/other ;;
+  "compose ps -q --status running openregia"|"compose ps -q openregia") [ "$(cat $ST/radio)" != on ] || echo abc ;;
+  "compose ps --services") [ "$(cat $ST/radio)" != on ] || printf 'nginx\ncarrier\nopenregia\npostgres\n' ;;
+  "compose ps -aq") echo abc ;;
+  "inspect -f {{.Image}}"*) cat >/dev/null; echo "sha256:old ghcr.io/branchscope/openregia:latest" ;;
+  "compose stop openregia") echo off > $ST/radio ;;
+  "compose up -d --force-recreate --wait nginx") touch $ST/recreated ;;
+  "compose up"*) bad up; echo on > $ST/radio; grep -c NEW docker-compose.yml > $ST/with; true ;;
+  "compose config nginx") printf '    entrypoint:\n      - nginx\n'; for i in $(seq 1 20000); do echo "      - more"; done ;;
+  "compose config --images") ;;
+  "compose pull") bad pull ;;
+  "compose run"*"cat >"*) bad cat; cat >/dev/null ;;
+  "compose run"*" restore "*) bad restore ;;
+  "compose exec -T openregia openregia backup"*) bad backup; echo "saved openregia-data-2027-01-01_00-00-00.tar.gz" ;;
+  "compose exec -T openregia cat"*) bad copy; echo data ;;
+  "compose restart"*) echo "$a" > $ST/restarted ;;
+esac

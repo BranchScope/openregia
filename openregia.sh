@@ -35,12 +35,14 @@ Install options: --version 1.8.0|latest|edge, --http-port N, --https-port N, --u
 Every version is signed: --unsigned installs one even if its signature can't be checked."
 }
 
-DOCKER=docker SAVED='' UNSIGNED='' CHECKED=''
+DOCKER=docker BEFORE='' IMAGES='' STARTED='' SAVED='' UNSIGNED='' CHECKED=''
 COSIGN=ghcr.io/sigstore/cosign/cosign@sha256:14c59b6bf8c81a92558aef3628978860e0ca4997797cff8d1bb363d61266134d # v3.1.7: it checks the signatures
 from_source() { [ -f Dockerfile ] && [ -d backend ]; }
-get() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
+get() { # the value of a KEY, without the quotes and the carriage return that an editor may have left
+  [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/"
+}
 put() { # writes KEY=value to .env, replacing the one already there
-  local t; t=$(umask 077; mktemp ./.env.XXXXXX)
+  local t; t=$(umask 077; mktemp ./.env.XXXXXX); cp -p .env "$t" # with sudo too, the file stays of who it is
   k=$1 v=$2 awk 'BEGIN { k = ENVIRON["k"] "=" } index($0, k) == 1 { if (!n++) print k ENVIRON["v"]; next } { print } END { if (!n) print k ENVIRON["v"] }' .env > "$t"
   mv "$t" .env
 }
@@ -96,7 +98,7 @@ signed() { # are the images just downloaded the ones this repository built?
 
 # Downloads the files that come with a version: Compose, nginx and this very script.
 fetch() {
-  local v=$1 url t
+  local v=$1 url t b; command -v curl >/dev/null 2>&1 || die "curl is missing: install it and run this again."
   case "$v" in
     latest) url="https://github.com/$REPO/releases/latest/download/openregia-install.tar.gz" ;;
     edge) url="https://github.com/$REPO/archive/refs/heads/main.tar.gz" ;;
@@ -110,7 +112,9 @@ fetch() {
   fi
   tar -xzf "$t/files.tar.gz" -C "$t" --strip-components=1 || die "Could not open version $v."
   if [ -n "${2:-}" ]; then # an update: keep what is about to be replaced, now that there is something to replace it with
-    before=$(umask 077; mktemp -d ./.before.XXXXXX); cp -R docker-compose.yml .env nginx openregia.sh "$before/"
+    b=$(umask 077; mktemp -d ./.before.XXXXXX)
+    cp -R docker-compose.yml .env nginx openregia.sh "$b/" || { rm -rf "$b" "$t"; die "There is no room for the new version: nothing was changed."; }
+    BEFORE=$b
   fi
   mkdir -p nginx
   cp "$t/docker-compose.yml" "$t/.env.example" .
@@ -128,7 +132,7 @@ It did not start. If you see \"address already in use\" or \"port is already all
 }
 
 address() { # how to reach this server
-  local port ip; port=$(get HTTP_PORT); port=${port:-80}; [ "$port" = 80 ] && port= || port=":$port"
+  local port ip; port=$(get HTTP_PORT); port=${port##*:}; port=${port:-80}; [ "$port" = 80 ] && port= || port=":$port"
   ip=$( (ip -4 route get 1.1.1.1 2>/dev/null || true) | sed -n 's/.* src \([0-9.]*\).*/\1/p')
   case "$ip" in ''|10.*|192.168.*|127.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ip=localhost ;; esac
   echo "http://$ip$port"
@@ -137,7 +141,7 @@ address() { # how to reach this server
 front() { # nginx reads its file again only if it is another one. Who is connected stays connected
   dc up -d --wait nginx || return 1
   [ -z "${1:-}" ] || ! cmp -s "$1/nginx/nginx.conf" nginx/nginx.conf || return 0
-  dc config nginx | grep -q '^ *- nginx$' || { dc up -d --force-recreate --wait nginx; return; } # somebody starts it their own way
+  dc config nginx | grep '^ *- nginx$' >/dev/null || { dc up -d --force-recreate --wait nginx; return; } # somebody starts it their own way
   dc exec -T nginx nginx -t -q && dc exec -T nginx nginx -s reload
 }
 
@@ -146,7 +150,7 @@ finish() {
   echo
   # The domain already leads here: there is nothing left to say about it.
   if [ -n "$dom" ] && [[ $(curl -fsS --max-time 8 "https://$dom/api/status" 2>/dev/null || true) == *'"setup_done":'* ]]; then url="https://$dom"; dom=''; fi
-  port=$(get HTTP_PORT); st=$(curl -fsS "http://127.0.0.1:${port:-80}/api/status" 2>/dev/null || true)
+  port=$(get HTTP_PORT); port=${port##*:}; st=$(curl -fsS "http://127.0.0.1:${port:-80}/api/status" 2>/dev/null || true)
   if [[ $st == *'"setup_done":false'* ]]; then
     say "OpenRegia is ready. Create your account here:"
     echo; echo "    $url/setup?code=$(get SETUP_CODE)"; echo
@@ -157,6 +161,19 @@ finish() {
   if [ -n "$dom" ]; then
     say "As soon as the DNS of $dom points to this server, the certificate arrives by itself and your radio moves to https://$dom"
   fi
+}
+
+alone() { # without its .env a new installation would take over the one that is already here, and lock it out of its own data
+  local p=${COMPOSE_PROJECT_NAME:-openregia} id dir=''
+  $DOCKER volume inspect "${p}_db" >/dev/null 2>&1 || return 0
+  id=$($DOCKER ps -aq --filter "label=com.docker.compose.project=$p" | sed -n 1p)
+  [ -z "$id" ] || dir=$($DOCKER inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$id")
+  [ -z "$dir" ] || [ "$dir" = "$PWD" ] || die "OpenRegia is already installed on this computer, in $dir: go there and use ./openregia.sh update. To move it here, copy that whole folder, .env included."
+  die "The data of an OpenRegia installed earlier is still on this computer, but its .env file, which has the password of the database, is not in this folder. Copy it here and run this again. To start over without that data: docker volume rm $($DOCKER volume ls -q --filter "label=com.docker.compose.project=$p" | paste -sd ' ' -)"
+}
+
+moved() { # the button of the control panel works on this folder, wherever it is now
+  case "$(get HERE)" in ''|"$PWD") return 0 ;; /*) put HERE "$PWD"; put HERE_INSIDE "$PWD" ;; esac
 }
 
 cmd_install() {
@@ -174,7 +191,7 @@ cmd_install() {
   if [ -n "$domain" ]; then
     [[ $domain =~ ^([a-z0-9-]+\.)+[a-z0-9-]+$ ]] || die "Write only the domain, for example radio.example.com"
   fi
-  need_docker
+  need_docker; [ -f .env ] || alone
   version=${version:-$(get OPENREGIA_VERSION)}; version=${version:-latest}
   from_source || fetch "$version"
   if [ ! -f .env ]; then
@@ -190,13 +207,26 @@ cmd_install() {
   up; finish
 }
 
+back() { # the files and the images of the version before; the data too, once the new one has been started
+  local id name f b=$BEFORE; BEFORE=''
+  if [ -n "$STARTED" ] && [ -z "$IMAGES" ]; then rm -rf "$b"; return; fi # it was not running before either
+  for f in docker-compose.yml .env openregia.sh; do mv "$b/$f" "$f"; done # a full disk has no room for a copy
+  cp -R "$b/nginx" . || mv "$b"/nginx/* nginx/ # written over, not replaced: nginx is reading these very files
+  rm -rf "$b"
+  [ -z "$IMAGES" ] || while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$IMAGES"
+  [ -n "$STARTED" ] || return 0
+  dc up -d --wait --remove-orphans || true
+  [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") || say "The data could not be put back by itself: ./openregia.sh restore $SAVED" # the new version may have changed it
+  dc up -d --force-recreate --wait nginx
+}
+
 cmd_update() {
   need_docker; [ -f .env ] || die "OpenRegia is not installed here: use ./openregia.sh install"
-  local before='' images='' id name a new=''
+  local id name a new=''
   for a in "$@"; do if [ "$a" = --unsigned ]; then UNSIGNED=1; else new=$a; fi; done
   if [ -n "$(dc ps -q --status running openregia)" ]; then
     say "Saving a backup of the data, without the music…"; cmd_backup
-    images=$(dc ps -aq | xargs $DOCKER inspect -f '{{.Image}} {{.Config.Image}}' | grep "ghcr.io/branchscope/openregia" || true) # what is running now
+    IMAGES=$(dc ps -aq | xargs $DOCKER inspect -f '{{.Image}} {{.Config.Image}}' | grep "ghcr.io/branchscope/openregia" || true) # what is running now
   fi
   if from_source; then
     say "Source install: update with git pull; rebuilding what is here."
@@ -204,38 +234,42 @@ cmd_update() {
   fi
   local v; v=$(get OPENREGIA_VERSION)
   if [ -n "$new" ] && [ "$v" != latest ] && [ "$v" != edge ]; then v=$new; fi # who follows "latest" goes on following it
-  fetch "$v" keep; put OPENREGIA_VERSION "$v"
-  back() { # the files and the images of the version before
-    cp -R "$before"/. .; rm -rf "$before"
-    [ -z "$images" ] || while read -r id name; do $DOCKER tag "$id" "$name"; done <<< "$images"
-  }
-  if ! dc pull || ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
-  if ! (up; front "$before"); then
-    if [ -z "$images" ]; then rm -rf "$before"; exit 1; fi # it was not running before either
+  # Ctrl+C, a full disk, a connection to the server that drops: an update either arrives at its end or leaves everything as it was.
+  trap 'exit 130' INT TERM HUP
+  trap '[ -z "$BEFORE" ] || { { say "The update stopped halfway: going back to the version before." >&2; } || true; back; }' EXIT
+  moved; fetch "$v" keep; put OPENREGIA_VERSION "$v"
+  if ! dc pull; then back; die "The new version did not arrive whole, and nothing was changed. The reason is above: no room left on the disk, perhaps, or no network."; fi
+  if ! signed; then back; die "The new version was not installed, and nothing was changed. $WHY"; fi
+  STARTED=1
+  if ! (up; front "$BEFORE"); then
+    if [ -z "$IMAGES" ]; then back; exit 1; fi
     say "
 The new version did not start: going back to the one before."
     dc logs --tail 30 openregia || true
     back
-    dc up -d --wait --remove-orphans || true
-    [ -z "$SAVED" ] || (OPENREGIA_YES=1 cmd_restore "$SAVED") # the new version may have changed the data
-    dc up -d --force-recreate --wait nginx
     die "OpenRegia is back as it was before the update. Tell us what happened: https://github.com/$REPO/issues"
   fi
-  rm -rf "$before"
+  BEFORE=''; rm -rf ./.before.* # those of an update that a power cut interrupted too
   while read -r id name; do # the old images take up a lot of room
     [ -z "$id" ] || [ -n "$($DOCKER ps -aq --filter "ancestor=$id")" ] || $DOCKER rmi "$id" >/dev/null 2>&1 || true
-  done <<< "$images"
+  done <<< "$IMAGES"
   finish
 }
 
 cmd_backup() {
-  local f; f=$(dc exec -T openregia openregia backup ${1:+"$1"} | tr -d '\r' | sed -n -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\.age\).*/\1/p' -e t -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\).*/\1/p' | tail -1)
+  local f; f=$({ dc exec -T openregia openregia backup ${1:+"$1"} || true; } | tr -d '\r' | sed -n -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\.age\).*/\1/p' -e t -e 's/.*\(openregia-[a-z0-9_-]*\.tar\.gz\).*/\1/p' | tail -1)
   [ -n "$f" ] || die "The backup failed: look at ./openregia.sh logs"
   if ! (umask 077; mkdir -p backups; dc exec -T openregia cat "/var/openregia/backups/$f" > "backups/$f"); then
-    rm -f "backups/$f"; die "Could not copy the backup into this folder."
+    rm -f "backups/$f"; dc exec -T openregia rm -f "/var/openregia/backups/$f" || true
+    die "Could not copy the backup into this folder: is there room on the disk?"
   fi
   dc exec -T openregia rm -f "/var/openregia/backups/$f" # it now lives outside the container
   SAVED=backups/$f; say "Backup saved to $SAVED"
+}
+
+again() { # from here on the station is off: whatever happens, it goes back on air
+  trap 'exit 130' INT TERM HUP
+  trap '{ say "Interrupted: starting the station again." >&2; } || true; dc up -d --wait' EXIT
 }
 
 cmd_restore() {
@@ -243,20 +277,21 @@ cmd_restore() {
   local ok=1 t=-T; [ ! -t 0 ] || t=-i # it may ask for the recovery code
   if [ ! -f "$f" ] && [[ $f =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}$ ]]; then
     ask "Settings, playlists, schedule and statistics will go back to $f. Continue?" || exit 1
-    dc stop openregia
+    again; dc stop openregia
     dc run --rm "$t" -e RECOVERY_CODE openregia restore "$f" || ok=
-    dc up -d --wait
+    trap - EXIT; dc up -d --wait
     [ -n "$ok" ] || die "Nothing was changed."
     finish; return
   fi
   [ -f "$f" ] || die "File $f not found"
   ask "Everything here will be replaced by the contents of $(basename "$f"). Continue?" || exit 1
   local n; n=$(basename "$f")
-  dc stop openregia
-  dc run --rm -T --entrypoint sh openregia -c 'cat > "/var/openregia/backups/$1"' sh "$n" < "$f"
-  dc run --rm "$t" -e RECOVERY_CODE openregia restore "/var/openregia/backups/$n" || ok=
-  dc run --rm -T --entrypoint rm openregia -f "/var/openregia/backups/$n"
-  dc up -d --wait
+  again; dc stop openregia
+  if dc run --rm -T --entrypoint sh openregia -c 'mkdir -p /var/openregia/backups && cat > "/var/openregia/backups/$1"' sh "$n" < "$f"; then
+    dc run --rm "$t" -e RECOVERY_CODE openregia restore "/var/openregia/backups/$n" || ok=
+  else ok=; say "The backup could not be copied inside: is there room on the disk?" >&2; fi
+  dc run --rm -T --entrypoint rm openregia -f "/var/openregia/backups/$n" || true
+  trap - EXIT; dc up -d --wait
   [ -n "$ok" ] || die "The restore failed."
   finish
 }
@@ -293,9 +328,12 @@ main() {
   case "${1:-}" in
     install) shift; cmd_install "$@" ;;
     update) shift; cmd_update "$@" ;;
-    start) need_docker; dc up -d --wait; finish ;;
+    start) need_docker; moved; dc up -d --wait; finish ;;
     stop) need_docker; dc stop ;;
-    restart) need_docker; dc ps --services | grep -vx 'carrier\|nginx' | xargs $DOCKER compose restart; front; finish ;; # those two keep listeners and lives connected
+    restart) # not the carrier and nginx, which keep listeners and lives connected
+      need_docker
+      if [ -n "$(dc ps -q openregia)" ]; then dc ps --services | grep -vx -e carrier -e nginx | xargs $DOCKER compose restart; front; else dc up -d --wait; fi
+      finish ;;
     status) need_docker; dc ps ;;
     logs) need_docker; dc logs -f --tail 100 ;;
     backup) need_docker; shift; cmd_backup "$@" ;;
