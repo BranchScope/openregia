@@ -2696,7 +2696,10 @@
     "the_backups_go_to_this_storage": "The automatic backups go to this storage: choose another one for them first",
     "the_certificate_expires_and_is_not_renewed": "The HTTPS certificate of {domain} expires on {date} and could not be renewed. {error}",
     "the_certificate_has_expired": "The HTTPS certificate of {domain} expired on {date}. {error}",
-    "port_80_has_to_reach_this_server": "To renew it, Let's Encrypt has to reach this server on port 80: check the domain, the router and the firewall. It is tried again by itself."
+    "port_80_has_to_reach_this_server": "To renew it, Let's Encrypt has to reach this server on port 80: check the domain, the router and the firewall. It is tried again by itself.",
+    "check_the_storage_and_make_one_by_hand": "Open System > Backups and make one by hand. If it fails again, check the storage or choose another one.",
+    "the_continuous_backup_is_stuck": "The continuous backup has not reached its storage for hours: {error}",
+    "making_a_backup_needs_n_gb": "Making a backup needs {need} GB of free disk, and there are {free} GB: make some room and try again"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",

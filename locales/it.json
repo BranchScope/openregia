@@ -2696,7 +2696,10 @@
     "the_backups_go_to_this_storage": "I backup automatici vanno in questo archivio: prima scegline un altro",
     "the_certificate_expires_and_is_not_renewed": "Il certificato HTTPS di {domain} scade il {date} e non si riesce a rinnovarlo. {error}",
     "the_certificate_has_expired": "Il certificato HTTPS di {domain} è scaduto il {date}. {error}",
-    "port_80_has_to_reach_this_server": "Per rinnovarlo Let's Encrypt deve raggiungere questo server sulla porta 80: controlla il dominio, il router e il firewall. Riprova da solo."
+    "port_80_has_to_reach_this_server": "Per rinnovarlo Let's Encrypt deve raggiungere questo server sulla porta 80: controlla il dominio, il router e il firewall. Riprova da solo.",
+    "check_the_storage_and_make_one_by_hand": "Apri Sistema > Backup e fanne uno a mano. Se non riesce neanche così, controlla l'archivio o scegline un altro.",
+    "the_continuous_backup_is_stuck": "Il backup continuo non arriva al suo archivio da ore: {error}",
+    "making_a_backup_needs_n_gb": "Per fare un backup servono {need} GB liberi sul disco, e ce ne sono {free}: fai spazio e riprova"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",

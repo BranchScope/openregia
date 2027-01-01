@@ -47,11 +47,12 @@ import (
 // In the storage: continuous/<server>/<moment of the copy>/base.tar.gz, and next to it <number>_<moment>.tar.gz.
 
 const (
-	momentsDir   = "continuous"
-	momentsBase  = "base"
-	momentStamp  = "20060102T150405Z"
-	momentsEvery = 20 * time.Second
-	momentsBatch = 2000
+	momentsDir      = "continuous"
+	momentsBase     = "base"
+	momentStamp     = "20060102T150405Z"
+	momentsEvery    = 20 * time.Second
+	momentsBatch    = 2000
+	momentsPatience = 3 * time.Hour // a storage that does not answer for longer than this needs somebody
 )
 
 // notCopied are the tables whose changes do not leave: how the computer is doing, who is signed in, what can be worked out again. The daily copy has them.
@@ -73,6 +74,7 @@ type MomentsState struct {
 	Sent    *time.Time `json:"sent"`    // up to when everything is in the storage
 	Waiting int        `json:"waiting"` // files that have not left yet
 	Error   string     `json:"error"`
+	failing time.Time  // since when
 }
 
 // MomentsWork is how far the return to a moment has gone.
@@ -159,7 +161,11 @@ func (a *App) followChanges() {
 	}
 	if err != nil && a.ctx.Err() == nil {
 		st.Error = i18n.Pack(err)
-		if old := m.state.Load(); old == nil || old.Error != st.Error {
+		old := m.state.Load()
+		if st.failing = time.Now(); old != nil && old.Error != "" {
+			st.failing = old.failing
+		}
+		if old == nil || old.Error != st.Error {
 			slog.Warn("the continuous backup is waiting", "err", err)
 		}
 	}
@@ -1025,12 +1031,21 @@ func openPiece(in io.Reader, keys *vault.Opener) (io.Reader, error) {
 	return gz, nil
 }
 
+// claim lets one return to a moment begin at a time. Once everything is back the program is about to start again: it is not the
+// moment for another one.
+func (m *Moments) claim() bool {
+	g := m.going.Load()
+	if g != nil && (g.Step == "reading" || g.Step == "writing" || g.Step == "done" && g.File == "") {
+		return false
+	}
+	return m.going.CompareAndSwap(g, &MomentsWork{Step: "reading"})
+}
+
 // GoBack brings everything back to a moment, or only writes a backup of it. It works on its own: see MomentsWork.
 func (a *App) GoBack(w Back) error {
-	if g := a.MomentsWork(); g != nil && (g.Step == "reading" || g.Step == "writing") {
+	if !a.moments.claim() {
 		return i18n.Err("a_backup_is_already_running")
 	}
-	a.moments.going.Store(&MomentsWork{Step: "reading"})
 	go func() {
 		got, file, err := a.goBack(w)
 		x := &MomentsWork{Step: "done", Got: &got, File: file}

@@ -369,6 +369,11 @@ func (a *App) Warnings() []Warning {
 	if stay > 0 {
 		out = append(out, Warning{"waiting", i18n.Note("the_storage_of_the_recordings_does_not_answer", "n", stay), i18n.Note("the_files_are_safe_and_leave_by_themselves")})
 	}
+	for _, w := range []*Warning{a.BackupTrouble(), a.CertTrouble()} {
+		if w != nil {
+			out = append(out, *w)
+		}
+	}
 	return out
 }
 
