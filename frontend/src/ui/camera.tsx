@@ -61,11 +61,13 @@ function Preview({ short, c, plan, put, title, live }: { short: string; c: Camer
   const { look, branding: b, on } = q.data
 
   const real = c?.everybody.filter((f) => f.shown) ?? []
-  const count = { now: 0, nobody: 0, me: 1, guest: 2, more: 4 }[what]
+  const cut = !!c && c.cutting !== 'all' // one place, for whoever is seen
+  const count = Math.min(cut ? 1 : 4, { now: 0, nobody: 0, me: 1, guest: 2, more: 4 }[what])
+  const together = cut && what === 'now' && c.visible && c.faces.length > 1 ? c.faces : []
   const me = real.find((f) => !f.id)
   const others = real.filter((f) => f.id)
   const shown: (Partial<Face> & { id: string; name: string })[] =
-    what === 'now' ? (c?.visible ? c.faces : []) : Array.from({ length: count }, (_, i) => (i ? others[i - 1] : me) ?? { id: i ? `${i}` : '', name: i ? t('guest_number', { n: i }) : '' })
+    what === 'now' ? (c?.visible ? c.faces.slice(0, cut ? 1 : undefined) : []) : Array.from({ length: count }, (_, i) => (i ? others[i - 1] : me) ?? { id: i ? `${i}` : '', name: i ? t('guest_number', { n: i }) : '' })
   const n = shown.length
 
   const pieces = look.layouts[shape].filter((p) => !(look.still && p.id === 'bars') && !(look.hide_next && p.id === 'next') && !(look.hide_address && p.id === 'address'))
@@ -225,8 +227,10 @@ function Preview({ short, c, plan, put, title, live }: { short: string; c: Camer
               className={cx('absolute cursor-move touch-none overflow-visible outline-2 -outline-offset-2 transition-[outline-color]', sel === i ? 'z-10 outline-white' : 'outline-transparent hover:outline-white/70')}
               style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
             >
-              <div className="size-full overflow-hidden">{f.stream ? <Shot stream={f.stream} /> : <Somebody n={i} />}</div>
-              {f.id && (
+              <div className="size-full overflow-hidden">{together.length ? (
+                  <div className="grid size-full grid-cols-2">{together.map((x) => <Shot key={x.id || 'me'} stream={x.stream} />)}</div>
+                ) : f.stream ? <Shot stream={f.stream} /> : <Somebody n={i} />}</div>
+              {f.id && !f.phone && !together.length && (
                 <span className="absolute max-w-[calc(100%-1em)] truncate bg-black/60 px-[0.6em] py-[0.25em] font-semibold text-white" style={{ left: '0.6em', bottom: '0.6em', fontSize: `max(9px, ${px(Math.min(26, w * area.w * 0.075))})` }}>
                   {f.name}
                 </span>

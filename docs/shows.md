@@ -226,7 +226,7 @@ Except for **Large**, you also choose the shape: wide, square or upright. You ca
 
 You are in the video a few seconds after you turn the camera on. The voice and the picture reach the server by different roads, so at first the delay is estimated. OpenRegia then listens to your voice and puts lips and sound in step: say a few words at the beginning.
 
-**From a phone** you choose between the **Front** and the **Back** camera, and the phone should lie on its side, because the video is wide. A browser on a phone opens one camera at a time: for a second angle, open the link of a guest on another phone.
+**From a phone** you choose between the **Front** and the **Back** camera, and the phone should lie on its side, because the video is wide. A browser on a phone opens one camera at a time: for a second angle, add another phone: see [Several cameras](cameras.md).
 
 Even a few words are seen from the first to the last: the video runs some seconds behind you, so the camera stays in it until it has shown everything you filmed.
 

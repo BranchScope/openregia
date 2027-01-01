@@ -226,7 +226,7 @@ Tranne che **In grande**, scegli anche la forma: larga, quadrata o in piedi. Puo
 
 Sei nel video pochi secondi dopo aver acceso la telecamera. La voce e l'immagine arrivano al server per strade diverse, quindi all'inizio il ritardo è stimato. Poi OpenRegia ascolta la tua voce e mette a tempo labbra e suono: di' due parole all'inizio.
 
-**Dal telefono** scegli tra la telecamera **Davanti** e quella **Dietro**, e conviene tenerlo in orizzontale, perché il video è largo. Un browser sul telefono apre una telecamera alla volta: per una seconda inquadratura apri il link di un ospite su un altro telefono.
+**Dal telefono** scegli tra la telecamera **Davanti** e quella **Dietro**, e conviene tenerlo in orizzontale, perché il video è largo. Un browser sul telefono apre una telecamera alla volta: per una seconda inquadratura aggiungi un altro telefono: vedi [Più telecamere](cameras.md).
 
 Anche due parole si vedono dalla prima all'ultima: il video è qualche secondo indietro rispetto a te, quindi la telecamera ci resta finché ha mostrato tutto quello che hai ripreso.
 

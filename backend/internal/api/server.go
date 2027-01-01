@@ -33,6 +33,7 @@ type Server struct {
 	limit  core.Limiter
 	lists  sync.Map // the beginning of the public lists of tracks: see publicSongs
 	rooms  rooms
+	films  filmSets
 	remote remote
 	asking sync.Mutex // one request of a track at a time: two that arrive together would both find that nobody has asked for it
 }
@@ -304,6 +305,7 @@ func New(app *core.App) *Server {
 	s.goalRoutes()
 	s.languageRoutes()
 	s.matchRoutes()
+	s.cameraRoutes()
 	s.sharedRoutes()
 	s.showRoutes()
 	s.eventRoutes()

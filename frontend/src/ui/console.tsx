@@ -10,9 +10,10 @@ import type { DeckTrack, Table } from '@/lib/mixer'
 import { Beside } from '@/lib/beside'
 import type { Room } from '@/lib/guests'
 import { useNow } from '@/lib/station'
-import { Camera, handheld } from '@/lib/camera'
+import { Camera, cameraSupported, handheld } from '@/lib/camera'
 import { CameraPanel } from './camera'
 import { DeskTools } from './desk-tools'
+import { Cuts } from './cuts'
 import { Guests } from './guests'
 import { SafetyChoice, SafetyKey } from './safety'
 import { DjPads, StationPads } from './pads'
@@ -204,6 +205,7 @@ export function Console({ url, creds, library, room, after, late, short, phone, 
       {creds ? short && <DjPads short={short} creds={creds} mixer={table} m={m} /> : <StationPads mixer={table} m={m} />}
       {room && <Guests {...room} phone={phone} room={call} beside={beside.current} sit={sit} creds={creds} mixer={mixer} m={own} live={live} far={far} golive={() => goLive()} camera={camera} c={cam.current} mic={(v) => void mic(v)} />}
       {!head && !far && <CameraPanel camera={camera} c={cam.current} m={own} short={short} title={title} />}
+      {room && !head && !far && cameraSupported() && <Cuts camera={camera} c={cam.current} m={own} url={room.url.replace(/room$/, 'cameras')} link={room.link.replace(/guest$/, 'camera')} creds={creds} />}
       {!head && !far && <StagePanel camera={camera} c={cam.current} live={live} short={short} />}
     </div>
   )

@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import type { Mixer } from './mixer'
+import { Director } from './director'
 import { FILMED, cell, cuts, remember, remembered } from './places'
 import type { Plan, Rect } from './places'
 import { Stage } from './stage'
@@ -31,13 +32,24 @@ export interface Face {
   on: boolean
   /** Whether they can be in the video: the host decides. */
   shown: boolean
+  /** A phone that films: its name is for the host only. */
+  phone?: boolean
+  /** The pictures that came, when the last one did, and how late it is, in milliseconds. */
+  count: number
+  at: number
+  late: number
 }
+/** Which cameras are seen: all of them, the one of who speaks, or one chosen by hand. */
+export type Cutting = 'all' | 'auto' | 'one'
 
+const now = () => performance.now() / 1000
 const player = (stream: MediaStream) => {
   const el = Object.assign(document.createElement('video'), { muted: true, playsInline: true, srcObject: stream })
   void el.play().catch(() => undefined)
   return el
 }
+
+const fresh = { count: 0, at: now(), late: 0 }
 
 export class Camera {
   on = false
@@ -50,6 +62,14 @@ export class Camera {
   /** On a phone: the camera in front or the one behind. */
   side: Side = 'user'
   onchange = () => {}
+  /** Who is seen, among those who could be. */
+  cutting: Cutting = 'all'
+  chosen = ''
+  readonly director = new Director()
+  /** Who is seen has changed. */
+  oncut = (_ids: string[]) => {}
+  private seen = ''
+  private tick = 0
   /** Where the cameras go in the video. */
   plan: Plan = remembered()
   readonly canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
@@ -85,7 +105,7 @@ export class Camera {
     const was = hand ? this.side : this.device
     const open = async (x: string) => {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { ...(hand ? { facingMode: x } : x && { deviceId: { exact: x } }), width: { ideal: W }, height: { ideal: H }, frameRate: { ideal: FPS } } })
-      this.own = { id: '', name: '', on: true, shown: !this.kept.has(''), stream, el: player(stream) }
+      this.own = { id: '', name: '', on: true, shown: !this.kept.has(''), stream, el: player(stream), ...fresh }
       this.own.el.onresize = () => this.onchange() // the phone was turned
       stream.getVideoTracks()[0].onended = () => { // unplugged: without this the last picture stays in the video
         if (this.own?.stream !== stream) return
@@ -147,11 +167,12 @@ export class Camera {
     this.onchange()
   }
   /** A guest turned their camera on (stream) or off. */
-  face(id: string, name: string, stream: MediaStream | null) {
+  face(id: string, name: string, stream: MediaStream | null, phone = false) {
     const was = this.guests.get(id)
     if (was) was.el.srcObject = null
-    if (stream) this.guests.set(id, { id, stream, el: player(stream), name, on: was?.on ?? false, shown: !this.kept.has(id) })
+    if (stream) this.guests.set(id, { id, stream, el: player(stream), name, on: was?.on ?? phone, shown: !this.kept.has(id), phone, ...fresh })
     else this.guests.delete(id)
+    if (!stream) this.director.forget(id)
     this.run()
     this.sync()
     this.onchange()
@@ -160,9 +181,47 @@ export class Camera {
   get everybody(): Face[] {
     return [...(this.own ? [this.own] : []), ...this.guests.values()]
   }
+  /** Those who could be in the picture. */
+  get able(): Face[] {
+    return this.everybody.filter((f) => f.on && f.shown && f.el.videoWidth > 0)
+  }
   /** Those who are in the picture. */
   get faces(): Face[] {
-    return this.everybody.filter((f) => f.on && f.shown && f.el.videoWidth > 0)
+    const l = this.able
+    if (this.cutting === 'all') return l
+    const now = l.filter((f) => this.director.now.includes(f.id))
+    return now.length ? now : l.slice(0, 1)
+  }
+  /** Who is seen from now on. */
+  cut(how: Cutting, id = '') {
+    this.cutting = how
+    this.chosen = id
+    this.direct()
+    this.who = '-' // drawn again, perhaps in other places
+    this.sync()
+    this.onchange()
+  }
+  hear(id: string, level: number) {
+    this.director.hear(id, level, now())
+  }
+  /** Ten times a second: who is seen. A camera that sends nothing new is never chosen, and is left at once. */
+  private direct() {
+    const at = now()
+    const l = this.able
+    for (const f of l) {
+      const n = f.el.getVideoPlaybackQuality?.().totalVideoFrames ?? 0
+      if (n !== f.count || !n) [f.count, f.at] = [n, at]
+      if (!f.phone) this.hear(f.id, f.id ? this.mixer.guestLevel(f.id) : this.mixer.voices() ? this.mixer.level('mic') : 0)
+    }
+    const shots = l.map((f) => ({ id: f.id, fresh: at - f.at < 0.7 && !f.stream.getVideoTracks()[0]?.muted }))
+    const one = this.cutting === 'one' && shots.find((x) => x.id === this.chosen && x.fresh)
+    if (one) this.director.took([one.id], at)
+    else this.director.decide(shots, at)
+    const seen = this.faces.map((f) => f.id).join()
+    if (seen === this.seen) return
+    this.seen = seen
+    this.oncut(this.faces.map((f) => f.id))
+    this.onchange()
   }
   /** Keeps somebody out of the video, or lets them in again. */
   keep(id: string, shown: boolean) {
@@ -176,7 +235,8 @@ export class Camera {
   }
   /** The guests, in the order they are shown. */
   order(ids: string[]) {
-    this.guests = new Map(ids.flatMap((id) => (this.guests.has(id) ? [[id, this.guests.get(id)!]] : [])))
+    const rest = [...this.guests.keys()].filter((id) => !ids.includes(id)) // the phones that film
+    this.guests = new Map([...ids, ...rest].flatMap((id) => (this.guests.has(id) ? [[id, this.guests.get(id)!]] : [])))
     this.onchange()
   }
   /** Puts the cameras somewhere else. later: they are still moving. */
@@ -210,8 +270,12 @@ export class Camera {
     } else if (this.visible && !this.hide) this.hide = window.setTimeout(() => ((this.hide = 0), this.show(false)), this.mode === 'never' || !this.faces.length ? 0 : 1500)
     else this.show(this.visible) // perhaps in another place
   }
+  /** How many places there are in the video. With a director there is one, whoever is in it: the server never knows of a cut. */
+  private get places() {
+    return this.cutting === 'all' ? this.faces.length : Math.min(1, this.faces.length)
+  }
   private show(on: boolean) {
-    const list = this.stage.active ? [] : cuts(this.plan, this.faces.length) // what the host shows takes the whole video
+    const list = this.stage.active ? [] : cuts(this.plan, this.places) // what the host shows takes the whole video
     const spot = !list.length ? '' : this.plan.spot === 'cover' ? 'cover' : 'free'
     const key = JSON.stringify([on, spot, list])
     if (this.told === key || this.ws?.readyState !== 1) return
@@ -224,12 +288,17 @@ export class Camera {
   }
 
   private draw() {
+    if (++this.tick % 3 === 0) this.direct()
     const faces = this.faces
     const who = faces.map((f) => f.id).join() + faces.length
     if (who !== this.who) { // somebody came in or left: the places change with the picture
       this.who = who
-      const list = cuts(this.plan, faces.length)
-      this.parts = faces.map((_, i) => list[i]?.src ?? cell(i, faces.length))
+      const list = cuts(this.plan, this.places)
+      const [x, y, w, h] = list[0]?.src ?? cell(0, 1)
+      this.parts = faces.map((_, i) => {
+        const c = cell(i, faces.length)
+        return this.cutting === 'all' ? (list[i]?.src ?? c) : [x + c[0] * w, y + c[1] * h, c[2] * w, c[3] * h]
+      })
       this.sync()
     }
     const st = this.stage
@@ -243,7 +312,7 @@ export class Camera {
       const sw = w / k
       const sh = h / k
       p.drawImage(f.el, (f.el.videoWidth - sw) / 2, (f.el.videoHeight - sh) / 2, sw, sh, x, y, w, h)
-      if (!f.name) return
+      if (!f.name || f.phone) return
       const s = alone ? Math.max(0.6, Math.min(1, w / 480)) : Math.max(1, (Math.min(w, h * 1.4) * 0.075) / 26) // it gets smaller with the face
       p.font = `600 ${26 * s}px "Archivo Variable", Archivo, sans-serif`
       const long = Math.min(p.measureText(f.name).width, w - 72 * s)
@@ -352,4 +421,3 @@ export class Camera {
   }
 }
 
-const now = () => performance.now() / 1000
