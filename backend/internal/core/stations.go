@@ -151,6 +151,7 @@ func (a *App) CloneStation(src uint, name, short string, parts map[string]bool) 
 	n := o
 	n.Name, n.ShortName = name, cmp.Or(short, Slug(name))
 	n.RecordingsStorageID, n.PodcastsStorageID = 0, 0
+	n.Alexa = model.Alexa{} // a skill belongs to one station
 	if !parts["media"] {
 		n.MediaStorageID = 0
 	}
