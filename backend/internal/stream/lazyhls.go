@@ -30,7 +30,8 @@ type HLS struct {
 	List      int     // pieces in the list
 	Low       bool    // each piece is given out in bits, as they are ready: who listens is about three seconds behind
 	Qualities []Quality
-	Always    bool // also when nobody asks: who comes first does not wait
+	Always    bool    // also when nobody asks: who comes first does not wait
+	Aside     float64 // seconds a phone stays behind, so that it has something to play when the line drops. Zero: nobody does
 
 	end    int64 // the place where the sound ends. Zero: it never does. See Bake
 	turn   int   // how many times the sound has changed its rate
@@ -74,7 +75,23 @@ func (h *HLS) framesAt(hz Hz) int64 {
 }
 
 // Reserve is how many seconds of the master it needs set aside: a player starts three pieces before the live moment.
-func (h *HLS) Reserve() float64 { return h.Lazy.hz().Sec(h.frames()*1024)*4 + 1 }
+func (h *HLS) Reserve() float64 { return h.Lazy.hz().Sec(h.frames()*1024)*float64(h.back()) + 1 }
+
+// back is how many pieces are made of what has already been on air, when somebody comes.
+func (h *HLS) back() int64 {
+	if h.Aside == 0 {
+		return 4
+	}
+	return int64(h.Aside/h.Lazy.hz().Sec(h.frames()*1024)) + 4
+}
+
+// window is how many pieces are kept. After a tunnel, who stays behind has to find what it missed.
+func (h *HLS) window() int {
+	if h.Aside == 0 {
+		return h.List
+	}
+	return max(h.List, int(h.back()*5/2))
+}
 
 // StayAwake turns the encoders on, if they have to be on all the time.
 func (h *HLS) StayAwake() {
@@ -120,7 +137,7 @@ func (h *HLS) wake() { // with mu held
 	hz := h.Lazy.hz()
 	long := h.framesAt(hz) * 1024
 	// From the first piece that is whole among what is set aside. At least three: they are the reserve of a player.
-	first := (max(master.oldest()+preroll*2048, master.position()-4*long) + long - 1) / long
+	first := (max(master.oldest()+preroll*2048, master.position()-h.back()*long) + long - 1) / long
 	for _, q := range h.Qualities {
 		from := first
 		if l := h.pieces[q.Name]; len(l) > 0 {
@@ -129,7 +146,7 @@ func (h *HLS) wake() { // with mu held
 			switch at := next*long + h.shift[q.Name]; {
 			case last.turn != h.turn && time.Since(last.began) < time.Minute:
 				from, h.shift[q.Name] = next, (first-next)*long
-			case last.turn == h.turn && at >= first*long && at <= (first+int64(h.List))*long: // it goes on from there
+			case last.turn == h.turn && at >= first*long && at <= (first+int64(h.window()))*long: // it goes on from there
 				from = next
 			default:
 				delete(h.pieces, q.Name)
@@ -258,7 +275,7 @@ func (h *HLS) encode(ctx context.Context, q Quality, hz Hz, turn int, number, ne
 			}
 			l := append(h.pieces[q.Name], piece)
 			if h.end == 0 {
-				l = l[max(0, len(l)-h.List-4):] // a few more than in the list, for who is slow
+				l = l[max(0, len(l)-h.window()-4):] // a few more than in the list, for who is slow
 			}
 			h.pieces[q.Name] = l
 			h.told(q.Name, next)
@@ -336,6 +353,7 @@ func (h *HLS) turned(ctx context.Context) {
 func (h *HLS) told(quality string, reach int64) { // with mu held
 	h.reach[quality] = reach
 	delete(h.lists, quality)
+	delete(h.lists, quality+asideList)
 	close(h.news)
 	h.news = make(chan struct{})
 }
@@ -377,7 +395,7 @@ func (h *HLS) FileFor(ctx context.Context, ip, name string, ask url.Values) (b [
 		h.mu.Lock()
 		h.wake() // by the time the player asks for a quality, its pieces are ready
 		h.mu.Unlock()
-		return h.master(), false
+		return h.master(ask.Get("aside") != ""), false
 	}
 	if ext == "m3u8" {
 		for _, q := range h.Qualities {
@@ -491,6 +509,12 @@ func (h *HLS) close(quality string) bool {
 	return h.reach[quality]+bitFrames*1024 > master.position()-master.Hz().Of(.25)
 }
 
+// caught tells whether it is at the last whole piece. With mu held.
+func (h *HLS) caught(quality string) bool {
+	master := h.Lazy.Master()
+	return master == nil || h.reach[quality] > master.position()-2*h.Long()
+}
+
 // until waits for something to come true. With mu held.
 func (h *HLS) until(ctx context.Context, most time.Duration, ok func() bool) bool {
 	late := time.NewTimer(most)
@@ -517,7 +541,7 @@ func (h *HLS) until(ctx context.Context, most time.Duration, ok func() bool) boo
 	return true
 }
 
-func (h *HLS) master() []byte {
+func (h *HLS) master(aside bool) []byte {
 	var b strings.Builder
 	b.WriteString("#EXTM3U\n#EXT-X-VERSION:")
 	if h.Low {
@@ -525,19 +549,30 @@ func (h *HLS) master() []byte {
 	} else {
 		b.WriteString("3\n")
 	}
+	more := ""
+	if aside && h.Aside > 0 {
+		more = "?aside=1"
+	}
 	for _, q := range h.Qualities {
-		fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=%d,CODECS=\"mp4a.40.2\"\n%s.m3u8\n", q.Kbps*1000, q.Name)
+		fmt.Fprintf(&b, "#EXT-X-STREAM-INF:BANDWIDTH=%d,CODECS=\"mp4a.40.2\"\n%s.m3u8%s\n", q.Kbps*1000, q.Name, more)
 	}
 	return []byte(b.String())
 }
 
 const readyWithin = 8 * time.Second
 
+// asideList marks, among the playlists, the one of who stays behind.
+const asideList = " aside"
+
 func (h *HLS) list(ctx context.Context, quality string, ask url.Values) []byte {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.until(ctx, readyWithin, func() bool { return len(h.pieces[quality]) >= 3 && h.close(quality) }) // the first listener waits for what the encoder does in an instant
-	if n, err := strconv.ParseInt(ask.Get("_HLS_msn"), 10, 64); err == nil && h.Low {
+	aside, key, close := h.Aside > 0 && ask.Has("aside"), quality, h.close
+	if aside {
+		key, close = quality+asideList, h.caught
+	}
+	h.until(ctx, readyWithin, func() bool { return len(h.pieces[quality]) >= 3 && close(quality) }) // the first listener waits for what the encoder does in an instant
+	if n, err := strconv.ParseInt(ask.Get("_HLS_msn"), 10, 64); err == nil && h.Low && !aside {
 		part, err := strconv.Atoi(ask.Get("_HLS_part"))
 		if err != nil {
 			part = int(h.frames()/bitFrames) - 1 // the whole piece
@@ -546,22 +581,26 @@ func (h *HLS) list(ctx context.Context, quality string, ask url.Values) []byte {
 			h.until(ctx, 3*time.Second, func() bool { m, k := h.last(quality); return m > n || m == n && k >= part })
 		}
 	}
-	if b := h.lists[quality]; b != nil {
+	if b := h.lists[key]; b != nil {
 		return b
 	}
-	b := h.write(quality)
+	b := h.write(quality, aside)
 	if b != nil && h.lists != nil {
-		h.lists[quality] = b
+		h.lists[key] = b
 	}
 	return b
 }
 
-func (h *HLS) write(quality string) []byte { // with mu held
+func (h *HLS) write(quality string, aside bool) []byte { // with mu held
 	l := h.pieces[quality]
 	if len(l) == 0 {
 		return nil
 	}
-	l = l[max(0, len(l)-h.List):]
+	list, low := h.List, h.Low && !aside
+	if aside {
+		list = h.window()
+	}
+	l = l[max(0, len(l)-list):]
 	hz := h.Lazy.hz()
 	long, bit := hz.Sec(h.frames()*1024), max(hz.Sec(bitFrames*1024), l[len(l)-1].hz.Sec(bitFrames*1024))
 	var b strings.Builder
@@ -570,8 +609,11 @@ func (h *HLS) write(quality string) []byte { // with mu held
 		version = 9
 	}
 	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:%d\n#EXT-X-TARGETDURATION:%d\n", version, int(math.Ceil(long-0.5)))
-	if h.Low {
+	if low {
 		fmt.Fprintf(&b, "#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=%.3f\n#EXT-X-PART-INF:PART-TARGET=%.5f\n", bit*bitHold, bit)
+	}
+	if aside { // where to begin from
+		fmt.Fprintf(&b, "#EXT-X-START:TIME-OFFSET=-%.3f\n", min(h.Aside, long*float64(len(l)-1)))
 	}
 	fmt.Fprintf(&b, "#EXT-X-MEDIA-SEQUENCE:%d\n", l[0].number)
 	turn := l[0].turn
@@ -607,12 +649,12 @@ func (h *HLS) write(quality string) []byte { // with mu held
 			fmt.Fprintf(&b, "#EXTINF:%.5f,\n%s_%d.aac\n", long, quality, p.number)
 			continue
 		}
-		if i >= len(l)-3 {
+		if low && i >= len(l)-3 {
 			parts(p)
 		}
 		fmt.Fprintf(&b, "#EXTINF:%.5f,\n%s_%d.m4s\n", long, quality, p.number)
 	}
-	if h.Low {
+	if low {
 		n, k := l[len(l)-1].number+1, 0
 		follow(h.turn)
 		if p := h.open[quality]; p != nil && p.number == n {

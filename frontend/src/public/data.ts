@@ -5,7 +5,7 @@ import { api, here } from '@/lib/api'
 import { listen } from '@/lib/events'
 import { first } from '@/lib/first'
 import { radio, remember, useRadio } from '@/lib/radio'
-import { ownCode } from '@/lib/where'
+import { handheld, ownCode } from '@/lib/where'
 import type { Source } from '@/lib/radio'
 import type { PublicMatch } from '@/lib/score'
 import type { Ballot, Look, NowPlaying, PublicGoal, PublicQuiz, RoomNews, Thanks, Theme } from '@/lib/types'
@@ -135,8 +135,10 @@ export function useExtras(b?: Brand, js = true) {
   }, [b?.css, b?.js]) // eslint-disable-line
 }
 
+/** What plays for who never chose: on a phone, what goes on in a tunnel. */
+const usual = (list: Source[]): Source | undefined => (handheld() && list.find((x) => x.aside)) || list.find((x) => x.low) || list[0]
 /** What plays when no language was chosen. */
-export const usualID = (list: Source[]) => (list.find((x) => x.id === remember.read('openregia-quality', '')) ?? list.find((x) => x.low) ?? list[0])?.id ?? ''
+export const usualID = (list: Source[]) => (list.find((x) => x.id === remember.read('openregia-quality', '')) ?? usual(list))?.id ?? ''
 /** What a language is called among the sources. */
 export const languageID = (url: string) => `language-${url}`
 
@@ -145,14 +147,15 @@ export function useSources(np?: NowPlaying): [Source[], Source | undefined, (id:
   const list = useMemo(() => {
     const l: Source[] = (np?.mounts ?? []).map((m) => ({ id: `${m.kind}-${m.id}`, url: m.kind === 'relay' ? m.url : here(m.url), plain: /^(mp3|aac|aacplus)$/.test(m.format) }))
     if (np?.hls_url) l.push({ id: 'hls', url: here(np.hls_url), hls: true, low: np.low_delay })
+    if (np?.hls_url && np.aside) l.push({ id: 'aside', url: here(np.hls_url) + '?aside=1', hls: true, aside: np.aside })
     return l
-  }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay]) // eslint-disable-line
+  }, [JSON.stringify(np?.mounts.map((m) => m.url)), np?.hls_url, np?.low_delay, np?.aside]) // eslint-disable-line
   useEffect(() => void (radio().plain = list.find((x) => x.plain)), [list])
   const language = np?.languages?.find((l) => languageID(l.url) === id)
   const spoken = useMemo<Source | undefined>(() => language && { id: languageID(language.url), url: here(language.url), plain: true }, [language?.url]) // eslint-disable-line
   return [
     list,
-    spoken ?? list.find((x) => x.id === id) ?? list.find((x) => x.low) ?? list[0],
+    spoken ?? list.find((x) => x.id === id) ?? usual(list),
     (v) => {
       if (!v.startsWith('language-')) remember.write('openregia-quality', v) // a language is chosen for one show
       setId(v)

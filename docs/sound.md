@@ -153,6 +153,28 @@ Before 1.10.0 up to half of the starts of an MP3 in Chrome took more than four s
 
 It is off to begin with, and only shows when the automatic quality is on.
 
+### Listening in a tunnel
+
+From version 1.17.0 the page can keep a minute of the station aside. Turn on **Audio > Live shows and delay > On phones, keep a minute aside**, under **HLS**, which shows when the automatic quality is on. It is off to begin with, and it counts at once, without starting the station again.
+
+Who opens the public page from a phone or a tablet then hears the station one minute after the live moment, and the page already has that minute. In a tunnel the music goes on, and the page says for how long. On the way out it takes what it missed, and the minute is whole again. Titles and covers follow what is heard. On a computer nothing changes, but anybody can choose **Automatic, with a minute aside for tunnels** among the qualities, or another quality on the phone: the page remembers it.
+
+We cut the line by losing every packet, and measured how long the page stayed silent:
+
+| The line is down for | MP3 | Automatic quality | With a minute aside |
+|---|---|---|---|
+| 30 s, Chromium | 30 s, and 14 s of music lost | 24 s, and 20 s lost | not needed: see 50 s |
+| 50 s, Chromium and WebKit | – | – | 0 s, nothing lost |
+| 85 s, Chromium | – | – | 33 s, nothing lost |
+| 85 s, WebKit | – | – | 26 s, nothing lost |
+
+- **After a tunnel longer than a minute** the music stops, and then goes on from the note where it was. Whoever is more than a minute behind plays 2% faster until it is right again, as an old radio did with its turntables: half a minute is made up in about 25 minutes.
+- **What arrives late.** Quizzes, votes for the next track, match scores and phone calls are live, so these listeners are a minute late for them.
+- **Right after the station starts**, or after this is turned on, there is no minute to give yet: it fills up in a minute.
+- **iPhones and iPads** play HLS with the player of Apple. It starts a minute behind, and decides by itself how much to keep. We have not tried it on a real one.
+- Other programs and apps play as before. Those that know HLS can have the minute too, with `?aside=1` at the end of the address of the automatic quality.
+- The server keeps about 20 MB more in memory for each station, and the same traffic.
+
 ## AAC, for HLS and live video
 
 HLS and the video platforms want AAC. From version 1.7.1 OpenRegia makes it with the encoder that Fraunhofer wrote for Android, in a small program of its own. At the same bitrate the noise it leaves is further below the music: by 2 dB at 320 kbit/s, by 5 dB at 128 kbit/s. It also takes about a seventh of the processor that the usual encoder of FFmpeg takes.

@@ -6229,7 +6229,11 @@
     "it_is_making_list": "Sta facendo {list}",
     "nothing_to_do_now": "Niente da fare ora",
     "the_card_stopped_at_time": "La scheda si è fermata il {time} e ha continuato il processore. OpenRegia la riprova da solo.",
-    "hand_the_card_over_with_a_command": "Se questo server ha una scheda grafica, anche quella dentro un processore Intel o AMD, può fare lei i video. Esegui <c>./openregia.sh card on</c> nella cartella di OpenRegia, poi torna qui."
+    "hand_the_card_over_with_a_command": "Se questo server ha una scheda grafica, anche quella dentro un processore Intel o AMD, può fare lei i video. Esegui <c>./openregia.sh card on</c> nella cartella di OpenRegia, poi torna qui.",
+    "a_minute_aside": "Sui telefoni, tieni da parte un minuto",
+    "a_minute_aside_help": "Chi ascolta dal telefono è indietro di un minuto, e la pagina ha già quel minuto con sé: in galleria la musica continua. Titoli e copertine seguono quello che si sente. Quiz, voti e telefonate arrivano un minuto dopo. Tutti gli altri possono sceglierla tra le qualità.",
+    "automatic_a_minute_aside": "Automatica, con un minuto da parte per le gallerie",
+    "no_line_n_seconds_left": "Connessione assente: la musica continua per circa {n} secondi"
   },
   "bots": {
     "calls_tab": "Chiamate",

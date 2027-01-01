@@ -156,7 +156,7 @@ export function PlayButton({ src, big, className }: { src?: Source; big?: boolea
 }
 export function PlayerState() {
   const [r] = useRadio()
-  const s = r.blocked ? t('your_browser_is_waiting') : r.file ? '' : r.state === 'wait' ? t('connecting') : r.state === 'retry' ? t('connection_lost_reconnecting') : ''
+  const s = r.blocked ? t('your_browser_is_waiting') : r.file ? '' : r.left ? t('no_line_n_seconds_left', { n: r.left }) : r.left === 0 ? t('connection_lost_reconnecting') : r.state === 'wait' ? t('connecting') : r.state === 'retry' ? t('connection_lost_reconnecting') : ''
   return (
     <span role="status" className="text-sm font-medium empty:hidden">
       {s}
@@ -243,7 +243,7 @@ const Select = ({ className, ...o }: ComponentProps<'select'>) => (
 const plainSelect = 'min-h-9 rounded-ctl border border-current bg-brand pl-2 font-semibold'
 const mountName = (m: NowPlaying['mounts'][number]) => (/kbps|kbit|flac/i.test(m.name) ? m.name : `${m.name}, ${m.format === 'flac' ? 'FLAC' : `${m.bitrate} kbps`}`)
 /** The qualities on offer, the automatic one last. */
-export const qualities = (np: NowPlaying) => [...np.mounts.map((m) => ({ id: `${m.kind}-${m.id}`, name: mountName(m) })), ...(np.hls_url ? [{ id: 'hls', name: np.low_delay ? t('automatic_three_seconds_behind') : t('automatic_for_unstable_networks') }] : [])]
+export const qualities = (np: NowPlaying) => [...np.mounts.map((m) => ({ id: `${m.kind}-${m.id}`, name: mountName(m) })), ...(np.hls_url ? [{ id: 'hls', name: np.low_delay ? t('automatic_three_seconds_behind') : t('automatic_for_unstable_networks') }] : []), ...(np.hls_url && np.aside ? [{ id: 'aside', name: t('automatic_a_minute_aside') }] : [])]
 export function Quality({ h, select = plainSelect }: { h: Hero; select?: string }) {
   if (!h.many) return null
   return (

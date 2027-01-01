@@ -74,6 +74,7 @@ export interface Broadcast {
   hls_segment: number
   hls_segments: number
   low_delay: boolean
+  aside: boolean
   custom_top: string
   custom_before_fade: string
   custom_before_live: string
@@ -438,6 +439,7 @@ export interface NowPlaying {
   listen_url: string
   hls_url: string
   low_delay?: boolean
+  aside?: number // seconds a phone can stay behind, to have something to play in a tunnel
   sample_rate?: number // of hls_url, when it is not 44100
   /** When people can watch the station: the address of a video, or it is drawn right here. */
   video_url?: string

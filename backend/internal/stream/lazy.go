@@ -396,7 +396,8 @@ func (m *Mount) encode(ctx context.Context, s *source, next int64) {
 	lasts := 0
 	for wait := 100 * time.Millisecond; ; wait = min(wait*2, 5*time.Second) {
 		began := time.Now()
-		enough := l.hz().Of(pieceLength)
+		hz := l.hz()
+		enough := hz.Of(pieceLength)
 		err := l.pour(ctx, kbps, next, func(b []byte, samples int, p place) bool {
 			next = p.pos + int64(samples)
 			piece, lasts = append(piece, b...), lasts+samples
@@ -414,6 +415,13 @@ func (m *Mount) encode(ctx context.Context, s *source, next int64) {
 		}
 		if time.Since(began) > time.Minute {
 			wait = 100 * time.Millisecond
+		}
+		if l.hz() != hz { // the station started again with another rate: what was set aside would be heard before it
+			m.mu.Lock()
+			m.ring, m.ringSize = nil, 0
+			m.mu.Unlock()
+			piece, lasts = nil, 0
+			continue
 		}
 		slog.Warn("the encoder of an address stopped: starting it again", "mount", m.Key, "err", err)
 		select { // from where it was: who listens hears nothing of this

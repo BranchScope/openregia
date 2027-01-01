@@ -6229,7 +6229,11 @@
     "it_is_making_list": "It is making {list}",
     "nothing_to_do_now": "Nothing to do now",
     "the_card_stopped_at_time": "The card stopped on {time}, and the processor took over. OpenRegia tries the card again by itself.",
-    "hand_the_card_over_with_a_command": "If this server has a graphics card, even the one inside an Intel or AMD processor, it can make the videos. Run <c>./openregia.sh card on</c> in the folder of OpenRegia, then come back here."
+    "hand_the_card_over_with_a_command": "If this server has a graphics card, even the one inside an Intel or AMD processor, it can make the videos. Run <c>./openregia.sh card on</c> in the folder of OpenRegia, then come back here.",
+    "a_minute_aside": "On phones, keep a minute aside",
+    "a_minute_aside_help": "Who listens from a phone is one minute behind, and the page already has that minute: in a tunnel the music goes on. Titles and covers follow what is heard. Quizzes, votes and calls reach them a minute late. Everybody else can choose it among the qualities.",
+    "automatic_a_minute_aside": "Automatic, with a minute aside for tunnels",
+    "no_line_n_seconds_left": "No connection: the music goes on for about {n} seconds"
   },
   "bots": {
     "calls_tab": "Calls",

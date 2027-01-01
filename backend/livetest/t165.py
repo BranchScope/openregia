@@ -76,7 +76,7 @@ start(processing="none",crossfade_type="smart",crossfade_seconds=3,loudness_enab
 print("== live")
 start(crossfade_type="none",loudness_enabled=False); c.post(S+"/streamers",{"username":"t165dj","password":"secret999","display_name":"Dj"})
 for hz in (44100,48000):
-    time.sleep(2); d=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i",f"sine=3000:d=40:r={hz}","-af","volume=4dB","-ac","2","-c:a","libmp3lame","-b:a","192k","-content_type","audio/mpeg","-f","mp3",f"icecast://t165dj:secret999@{HOST}:8000/live"],stderr=subprocess.DEVNULL)
+    time.sleep(2); d=subprocess.Popen(["ffmpeg","-v","error","-re","-f","lavfi","-i",f"sine=3000:d=40:r={hz}","-af","volume=4dB","-ac","2","-c:a","libmp3lame","-b:a","192k","-content_type","audio/mpeg","-f","mp3",f"icecast://t165dj:secret999@{HOST}:8000/{NAME}"],stderr=subprocess.DEVNULL)
     on=wait(lambda: c.get(P+"/nowplaying")["live"]["active"],25); time.sleep(5); raw=get(f"/listen/{NAME}/m-mp3",5); open(T+"x.bin","wb").write(raw); pcm=ff("-i",T+"x.bin","-ss","2","-t","1","-ac","2","-ar","48000","-f","s16le","-",stdout=subprocess.PIPE).stdout
     check(f"a show at {hz}: at its own pitch",on and level(pcm,3000,48000)>-30,(on,level(pcm,3000,48000))); d.kill(); wait(lambda: not c.get(P+"/nowplaying")["live"]["active"],30)
 

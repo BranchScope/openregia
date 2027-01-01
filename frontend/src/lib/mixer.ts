@@ -1,6 +1,6 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
-import { handheld } from './camera'
+import { handheld } from './where'
 import { Player } from './deck'
 import { Line, PIECE } from './line'
 import type { LineView } from './line'

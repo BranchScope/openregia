@@ -27,6 +27,9 @@ func (e *Engine) lazy(st *model.Station, format, sound string) *stream.Lazy {
 	return &stream.Lazy{Format: format, Encode: stream.Encode, Reserve: st.Broadcast.ListenBuffer, Own: e.own(sound), Master: func() *stream.Mount { return e.app.Hub.Mount(key) }}
 }
 
+// asideFor is how many seconds a phone stays behind, to have something to play in a tunnel.
+const asideFor = 60
+
 // syncHLS prepares the automatic quality.
 func (e *Engine) syncHLS(st *model.Station) {
 	var want *stream.HLS
@@ -34,12 +37,15 @@ func (e *Engine) syncHLS(st *model.Station) {
 		var qs []model.HlsStream
 		e.app.DB.Where("station_id = ?", e.id).Order("bitrate").Find(&qs)
 		want = &stream.HLS{Lazy: e.lazy(st, "aac", liq.OwnHLS), Seconds: max(st.Broadcast.HLSSegment, 2), List: max(st.Broadcast.HLSSegments, 3), Key: st.ShortName, Low: st.Broadcast.LowDelay, Always: !st.Broadcast.OnDemand() && !st.Broadcast.LowDelay}
+		if st.Broadcast.Aside {
+			want.Aside = asideFor
+		}
 		for _, q := range qs {
 			want.Qualities = append(want.Qualities, stream.Quality{Name: q.Name, Kbps: q.Bitrate})
 		}
 	}
 	old := e.hls.Load()
-	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && old.Always == want.Always && old.Lazy.Own == want.Lazy.Own && slices.Equal(old.Qualities, want.Qualities) {
+	if old != nil && want != nil && old.Key == want.Key && old.Seconds == want.Seconds && old.List == want.List && old.Low == want.Low && old.Always == want.Always && old.Aside == want.Aside && old.Lazy.Own == want.Lazy.Own && slices.Equal(old.Qualities, want.Qualities) {
 		return // whoever listens is left alone
 	}
 	e.hls.Store(want)

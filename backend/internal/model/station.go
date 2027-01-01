@@ -194,6 +194,7 @@ type BroadcastConfig struct {
 	HLSSegment         float64 `json:"hls_segment"`
 	HLSSegments        int     `json:"hls_segments"`
 	LowDelay           bool    `json:"low_delay"` // the automatic quality is heard about three seconds after the live moment
+	Aside              bool    `json:"aside"`     // phones stay a minute behind the live moment, and go on playing when the line drops
 	CustomTop          string  `json:"custom_top" file:"-"`
 	CustomBeforeFade   string  `json:"custom_before_fade" file:"-"`
 	CustomBeforeLive   string  `json:"custom_before_live" file:"-"`

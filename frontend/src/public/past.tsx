@@ -16,17 +16,18 @@ export function usePast(short: string, live: { np: NowPlaying; skew: number } | 
   const [r, p] = useRadio()
   const [songs, setSongs] = useState<Song[]>()
   const [seen, setSeen] = useState<{ song?: Song; skew: number }>()
-  const past = r.past
+  const past = r.past || p.aside
   const last = live?.np.now?.started_at
   useEffect(() => {
     if (!past) return setSongs(undefined)
+    if (!r.past) return setSongs([live?.np.now, ...(live?.np.history ?? [])].filter((s): s is Song => !!s?.started_at)) // a minute ago
     let gone = false
     api.get<Song[]>(`/public/${short}/past`).then(
       (s) => gone || setSongs(s),
       () => {},
     )
     return () => void (gone = true)
-  }, [past, last, short])
+  }, [past, r.past, last, short]) // eslint-disable-line
   useEffect(() => {
     if (!past || !songs) return setSeen(undefined)
     const look = () => {
@@ -41,7 +42,7 @@ export function usePast(short: string, live: { np: NowPlaying; skew: number } | 
     return () => clearInterval(id)
   }, [past, songs, p])
   if (!live || !past) return live
-  return { np: { ...live.np, now: seen ? (seen.song ?? null) : live.np.now, next: null }, skew: seen?.skew ?? live.skew }
+  return { np: { ...live.np, now: seen ? (seen.song ?? null) : live.np.now, next: r.past || !seen?.song ? null : (songs?.[songs.indexOf(seen.song) - 1] ?? live.np.next) }, skew: seen?.skew ?? live.skew }
 }
 
 /** Moves the cursor back in the last minutes of the station. */

@@ -575,6 +575,7 @@ function LiveAndDelay({ f }: { f: Form }) {
             </Field>
           </div>
           <Switch {...b.flag('low_delay')} label={t('about_three_seconds_behind')} help={t('about_three_seconds_behind_help')} />
+          <Switch {...b.flag('aside')} label={t('a_minute_aside')} help={t('a_minute_aside_help')} />
         </Section>
       )}
       <Section title={t('silence_and_emergencies')}>

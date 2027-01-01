@@ -226,7 +226,7 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 		out = append(out, f)
 	}
 	const list = "application/vnd.apple.mpegurl"
-	file("live.m3u8", list, began, time.Time{}, 0, h.master())
+	file("live.m3u8", list, began, time.Time{}, 0, h.master(false))
 	h.mu.Lock()
 	maps.Copy(x.heads, h.heads)
 	h.mu.Unlock()
@@ -239,7 +239,7 @@ func (h *HLS) Bake(ctx context.Context, t *Tape, before HLSPieces, from, to int6
 		var steps []step
 		view := &HLS{Key: h.Key, Seconds: h.Seconds, List: h.List, Low: h.Low, Lazy: x.Lazy, turn: turn, pieces: map[string][]*hlsPiece{q.Name: before[q.Name]}, open: map[string]*hlsPiece{}}
 		say := func(at time.Time, mark int64) {
-			if b := view.write(q.Name); b != nil {
+			if b := view.write(q.Name, false); b != nil {
 				steps = append(steps, step{at, mark, b})
 			}
 		}

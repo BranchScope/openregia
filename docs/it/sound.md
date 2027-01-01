@@ -153,6 +153,28 @@ Prima della 1.10.0 fino a metà degli avvii di un MP3 su Chrome impiegava più d
 
 All'inizio è spento, e compare solo quando la qualità automatica è accesa.
 
+### Ascoltare in galleria
+
+Dalla versione 1.17.0 la pagina può tenere da parte un minuto della stazione. Accendi **Audio > Dirette e ritardo > Sui telefoni, tieni da parte un minuto**, sotto **HLS**, che compare quando la qualità automatica è accesa. All'inizio è spento, e vale subito, senza riavviare la stazione.
+
+Chi apre la pagina pubblica da un telefono o da un tablet sente allora la stazione un minuto dopo la diretta, e la pagina quel minuto ce l'ha già. In galleria la musica continua, e la pagina dice per quanto. All'uscita prende quello che mancava, e il minuto è di nuovo intero. Titoli e copertine seguono quello che si sente. Sul computer non cambia niente, ma chiunque può scegliere **Automatica, con un minuto da parte per le gallerie** tra le qualità, o un'altra qualità sul telefono: la pagina se lo ricorda.
+
+Abbiamo interrotto la linea perdendo tutti i pacchetti, e misurato per quanto la pagina è rimasta in silenzio:
+
+| La linea manca per | MP3 | Qualità automatica | Con un minuto da parte |
+|---|---|---|---|
+| 30 s, Chromium | 30 s, e 14 s di musica persi | 24 s, e 20 s persi | non serve: vedi 50 s |
+| 50 s, Chromium e WebKit | – | – | 0 s, niente perso |
+| 85 s, Chromium | – | – | 33 s, niente perso |
+| 85 s, WebKit | – | – | 26 s, niente perso |
+
+- **Dopo una galleria più lunga di un minuto** la musica si ferma, e poi riprende dalla nota in cui era. Chi è più indietro di un minuto ascolta il 2% più veloce finché non torna a posto, come facevano le vecchie radio con i giradischi: mezzo minuto si recupera in circa 25 minuti.
+- **Che cosa arriva tardi.** Quiz, voti per il prossimo brano, risultati delle partite e telefonate sono in diretta, quindi per questi ascoltatori arrivano con un minuto di ritardo.
+- **Appena la stazione parte**, o appena accendi questa scelta, il minuto non c'è ancora: si riempie in un minuto.
+- **iPhone e iPad** suonano l'HLS con il lettore di Apple. Parte un minuto indietro, e decide da solo quanto tenere. Non l'abbiamo provato su uno vero.
+- Gli altri programmi e le app suonano come prima. Quelli che conoscono l'HLS possono avere anche loro il minuto, con `?aside=1` alla fine dell'indirizzo della qualità automatica.
+- Il server tiene in memoria circa 20 MB in più per ogni stazione, e il traffico è lo stesso.
+
 ## AAC, per HLS e diretta video
 
 HLS e le piattaforme video vogliono l'AAC. Dalla versione 1.7.1 OpenRegia lo crea con il codificatore scritto dal Fraunhofer per Android, in un piccolo programma tutto suo. A parità di bitrate il rumore che lascia sta più in basso rispetto alla musica: di 2 dB a 320 kbit/s, di 5 dB a 128 kbit/s. Usa anche circa un settimo del processore che chiede il codificatore solito di FFmpeg.

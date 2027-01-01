@@ -1,6 +1,7 @@
 import { t } from '@/lib/i18n'
 import { toast } from '@/ui'
 import type { Mixer } from './mixer'
+import { handheld } from './where'
 import { Director } from './director'
 import { FILMED, cell, cuts, remember, remembered } from './places'
 import type { Plan, Rect } from './places'
@@ -21,8 +22,6 @@ export const cameraSupported = () => typeof MediaRecorder !== 'undefined' && !!H
 
 export type CameraMode = 'voice' | 'always' | 'never'
 export type Side = 'user' | 'environment'
-/** A phone or a tablet: it has a camera in front and one behind, each with several lenses that nobody knows by name. */
-export const handheld = () => matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0
 export interface Face {
   id: string // empty: the host
   name: string

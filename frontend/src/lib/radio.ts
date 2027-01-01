@@ -22,6 +22,8 @@ export interface Source {
   low?: boolean
   /** The shortest possible delay, for whoever is in the control room. */
   tight?: boolean
+  /** How many seconds behind the live moment it stays, to have something to play when the line drops. */
+  aside?: number
   /** A speaker or a TV can open it by itself. */
   plain?: boolean
 }
@@ -36,6 +38,8 @@ type State = {
   blocked: boolean
   /** Listening to a moment that has already gone by. */
   past: boolean
+  /** The line is down, and this many seconds are left to play. */
+  left: number | null
   /** near: there is a speaker or a TV that can play. on: it is playing. */
   cast: '' | 'near' | 'on'
 }
@@ -52,6 +56,13 @@ const write = (k: string, v: string) => {
   } catch {
     /* private browsing: carry on without remembering */
   }
+}
+
+/** How HLS behaves for who stays behind: it takes all there is, and when the line drops it asks again soon and for as long as it takes. */
+const patient = (behind: number) => {
+  const retry = { maxNumRetry: 3, retryDelayMs: 500, maxRetryDelayMs: 2000 }
+  const policy = { default: { maxTimeToFirstByteMs: 5000, maxLoadTimeMs: 15_000, timeoutRetry: retry, errorRetry: retry } }
+  return { liveSyncDuration: behind, maxBufferLength: behind * 2, maxMaxBufferLength: behind * 3, playlistLoadPolicy: policy, manifestLoadPolicy: policy, fragLoadPolicy: policy }
 }
 
 /** One player for live streams and files. Live streams reconnect by themselves when they drop. */
@@ -73,6 +84,8 @@ class RadioPlayer {
   private chase: Chase | null = null
   private feed: Feed | null = null
   private native = !canFeed()
+  /** What comes next does not arrive: see keepStep. */
+  private down = false
   /** Tells the server which connection this is: see heard. */
   private tag = ''
   /** Where in the past this connection starts from, in milliseconds. */
@@ -82,7 +95,7 @@ class RadioPlayer {
   /** What a speaker or a TV can open by itself, among the qualities of the station. */
   plain: Source | undefined
   private cast = new Cast(this.el, () => this.sent())
-  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false, past: false, cast: '' }
+  s: State = { state: 'off', file: null, time: 0, length: 0, volume: Number(read('openregia-volume', '0.85')), sleepAt: null, blocked: false, past: false, left: null, cast: '' }
 
   constructor() {
     const e = this.el
@@ -112,7 +125,10 @@ class RadioPlayer {
     e.addEventListener('loadedmetadata', () => this.s.file && this.s.time && (e.currentTime = this.s.time)) // it dropped: from where it was
     e.addEventListener('timeupdate', () => this.s.file && !e.paused && heard(this.s.file.url, e.currentTime))
     e.addEventListener('timeupdate', () => this.s.file && Date.now() > this.quiet && this.set({ time: e.currentTime, length: Number.isFinite(e.duration) ? e.duration : 0 }))
-    addEventListener('online', () => this.want && this.s.state === 'retry' && this.connect())
+    addEventListener('online', () => {
+      if (this.want && this.s.state === 'retry') void this.connect()
+      else if (this.down) this.hls?.startLoad()
+    })
     setInterval(() => this.watch(), 1000)
     setInterval(() => this.s.state === 'on' && this.s.cast !== 'on' && this.chase?.tick(), 500)
     const ms = navigator.mediaSession
@@ -133,9 +149,13 @@ class RadioPlayer {
     const end = this.hls ? (this.hls.liveSyncPosition ?? time) : this.src?.hls && k.length ? k.end(k.length - 1) : b.length ? b.end(b.length - 1) : time
     return { tag: this.tag, time, behind: Math.max(0, Math.min(30, end - time)) + (this.src?.hls ? 6 : 0.5) }
   }
+  /** What plays is a minute behind, on purpose. */
+  get aside() {
+    return !!this.src?.aside && !this.from && !this.s.file && this.s.state !== 'off'
+  }
   /** The moment of the broadcast heard now, when it is not the live one. */
   moment() {
-    return this.from && this.from.at + this.el.currentTime * 1000
+    return this.from ? this.from.at + this.el.currentTime * 1000 : this.aside ? (this.heard()?.at ?? null) : null
   }
   /** Goes back to a moment of the broadcast. */
   back(url: string, at: number) {
@@ -162,11 +182,28 @@ class RadioPlayer {
     const now = Date.now()
     const { currentTime: time, buffered: b } = this.el
     const end = b.length ? b.end(b.length - 1) : 0
+    if (this.src?.aside && this.hls) this.keepStep()
     if (end !== this.got.end) this.got = { end, at: now }
     if (time !== this.seen.t) this.seen = { t: time, at: now }
+    else if (this.src?.aside && this.hls && end && now - this.seen.at < 90_000) return // what comes next is still on the server: see keepStep
     // Connected but silent: start again. Before ten seconds without news the browser would send the new request
     // through the same dead line, without even checking it. It may have more of them: the first attempts are short.
     else if (end ? now - this.seen.at > 2000 && now - this.got.at > 9500 : now - this.seen.at > (this.tries && this.tries < 5 ? 5000 : 12_000)) this.dropped()
+  }
+  /** After a tunnel longer than what was set aside one is further behind: 2% faster, like a record on a quick turntable, until it
+   *  is right again. Nobody hears it, and nothing is skipped. */
+  private keepStep() {
+    const left = this.down ? this.ahead : null
+    const late = this.hls.liveSyncPosition - this.el.currentTime
+    const fast = !this.down && late > (this.el.playbackRate > 1 ? 1 : 6)
+    this.el.playbackRate = fast ? 1.02 : 1
+    if (this.s.left !== left) this.set({ left })
+  }
+  /** The seconds of sound that are already here, ten by ten. */
+  private get ahead() {
+    const { currentTime: time, buffered: b } = this.el
+    const left = b.length ? b.end(b.length - 1) - time : 0
+    return left < 1 ? 0 : Math.ceil(left / 10) * 10
   }
   private dropped() {
     if (this.from) this.from = { ...this.from, at: this.moment()! } // it goes on from here
@@ -180,6 +217,9 @@ class RadioPlayer {
   }
   private clear() {
     this.turn++
+    this.el.playbackRate = 1
+    this.down = false
+    if (this.s.left !== null) this.set({ left: null })
     this.quiet = Date.now() + 400
     const away = this.want && this.cast.on // the new address takes the place of the old one there too
     this.hls?.destroy()
@@ -217,14 +257,22 @@ class RadioPlayer {
       this.el.src = `${this.where(this.from.url)}?from=${Math.round(this.from.at)}&tag=${this.tag}`
       return this.start()
     }
-    // Chrome plays these lists by itself too, but not in bits: only Apple's devices do.
-    const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !(s.low && 'MediaSource' in window && !('getStartDate' in this.el))
+    // Chrome plays these lists by itself too, but not in bits, and it keeps little aside: only Apple's devices do.
+    const alone = this.el.canPlayType('application/vnd.apple.mpegurl') && !((s.low || s.aside) && 'MediaSource' in window && !('getStartDate' in this.el))
     if (s.hls && !alone) {
       const { turn } = this
       const { default: Hls } = await import('hls.js/light')
       if (this.turn !== turn || !this.want) return
-      const h = new Hls(s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
-      h.on(Hls.Events.ERROR, (_: unknown, d: any) => d.fatal && this.hls === h && this.want && this.dropped())
+      if (s.aside) Object.assign(this.el, { preservesPitch: false, webkitPreservesPitch: false }) // to stretch the sound would spoil it
+      const h = new Hls(s.aside ? patient(s.aside) : s.low ? { liveSyncDuration: 2.3, liveMaxLatencyDuration: 8 } : { liveSyncDurationCount: 2 })
+      h.on(Hls.Events.ERROR, (_: unknown, d: any) => {
+        if (this.hls !== h || !this.want) return
+        if (s.aside && d.type === Hls.ErrorTypes.NETWORK_ERROR && this.el.buffered.length) {
+          this.down = true
+          if (d.fatal) this.timer = window.setTimeout(() => this.hls === h && h.startLoad(), 1000)
+        } else if (d.fatal) this.dropped()
+      })
+      if (s.aside) h.on(Hls.Events.FRAG_LOADED, () => (this.down = false))
       h.loadSource(this.where(s.url))
       h.attachMedia(this.el)
       this.hls = h
