@@ -208,6 +208,13 @@ func saveRole(c *Ctx, r *model.Role) error {
 	if strings.TrimSpace(in.Name) == "" {
 		return bad("give_the_role_a_name")
 	}
+	known := func(l [][2]string, in []string) []string { // a name that means nothing is left out
+		return slices.DeleteFunc(in, func(a string) bool { return !slices.ContainsFunc(l, func(k [2]string) bool { return k[0] == a }) })
+	}
+	in.Global = known(core.GlobalActions, in.Global)
+	for i := range in.Permissions {
+		in.Permissions[i].Actions = known(core.StationActions, in.Permissions[i].Actions)
+	}
 	for _, g := range in.Global { // nobody can grant more than they have
 		if !core.CanGlobal(c.User, g) {
 			return bad("you_cant_grant_a_permission_you")
