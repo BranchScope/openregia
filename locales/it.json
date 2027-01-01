@@ -2175,7 +2175,8 @@
     "the_interpreter_went_away_usual_program": "Ora l'interprete non c'è: senti il programma di sempre.",
     "the_match_home_away": "La partita {home} – {away}",
     "who_scored": "Chi ha segnato",
-    "it_has_not_started_yet": "Non è ancora cominciata"
+    "it_has_not_started_yet": "Non è ancora cominciata",
+    "nothing_here_for_now": "Per ora non c'è niente."
   },
   "queue": {
     "the_next_tracks_chosen": "I prossimi brani, scelti dalle tue playlist. Trascinali per cambiare l'ordine, toglili o aggiungine uno.",
@@ -2319,7 +2320,11 @@
     "download_button_too": "Anche il tasto per scaricarli",
     "a_heart_keeps_a_track_to_find_it": "Un cuore accanto al brano in onda e agli ultimi brani. Chi ascolta ritrova la sua lista in I miei brani, senza iscriversi, e tu vedi i cuori in Statistiche",
     "several_devices_play_the_same_instant": "Un pulsante nella pagina pubblica: chi apre lo stesso link, o inquadra il codice, sente lo stesso istante su ogni dispositivo, circa sette secondi dopo il momento in diretta.",
-    "listening_together_needs_the_automatic_quality": "Il pulsante compare quando la qualità automatica è accesa, in"
+    "listening_together_needs_the_automatic_quality": "Il pulsante compare quando la qualità automatica è accesa, in",
+    "is_your_site_made_with_wordpress": "Il tuo sito è fatto con WordPress?",
+    "wordpress_in_a_sentence": "C'è un plugin: aggiungi a una pagina il blocco OpenRegia e scegli da un menu che cosa mostra. Nessun codice da copiare.",
+    "download_the_plugin": "Scarica il plugin",
+    "the_plugin_asks_for_this_address": "In WordPress: Plugin > Aggiungi plugin > Carica plugin. Poi ti chiede questo indirizzo, una volta sola:"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Spariscono playlist, palinsesto, DJ, storico e statistiche. Finché è nel cestino puoi riprenderla con Annulla, ma senza storico e statistiche.",

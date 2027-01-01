@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "openregia/station",
+  "title": "OpenRegia",
+  "category": "embed",
+  "icon": "microphone",
+  "description": "Your web radio: player, schedule, podcasts, chart, events or latest tracks.",
+  "keywords": ["radio", "podcast", "player", "schedule"],
+  "textdomain": "openregia",
+  "attributes": {
+    "show": { "type": "string", "default": "player" },
+    "theme": { "type": "string", "default": "" },
+    "lang": { "type": "string", "default": "" },
+    "height": { "type": "string", "default": "" },
+    "station": { "type": "string", "default": "" }
+  },
+  "supports": { "html": false, "align": ["wide", "full"], "spacing": { "margin": true } },
+  "editorScript": "openregia-block"
+}

@@ -154,6 +154,32 @@ Quando si chiude, chi ha vinto compare nella pagina e nel video. Se non si fa vi
 
 **La legge.** In molti paesi dare premi a chi indovina o viene estratto è un concorso a premi, con le sue regole, anche se il premio è piccolo. In Italia di solito serve una comunicazione al ministero. OpenRegia queste regole non le conosce: informati prima.
 
+## Nel tuo sito WordPress
+
+_Dalla versione 1.16.0._ Se il tuo sito è fatto con WordPress, la stazione entra nelle sue pagine senza copiare codice.
+
+1. In **Stazione > Pagina pubblica**, sotto **Sul tuo sito**, apri **Il tuo sito è fatto con WordPress?** e premi **Scarica il plugin**.
+2. In WordPress, carica il file in Plugin > Aggiungi plugin > Carica plugin, e attivalo.
+3. In WordPress, in Impostazioni > OpenRegia, scrivi l'indirizzo della pagina pubblica della tua stazione. Viene chiesto una volta sola, e ti dice subito se la stazione è stata trovata.
+4. Modifica una pagina, premi + e cerca OpenRegia. Un menu sul blocco sceglie che cosa mostra: il lettore, il lettore come barra sottile, il palinsesto della settimana, i podcast, la classifica settimanale, gli eventi, gli ultimi brani o le richieste di brani.
+
+Ogni pezzo prende il colore della stazione, la lingua del sito e l'altezza che gli serve. Un podcast si apre al suo posto, e le puntate si ascoltano senza lasciare la pagina. Gli altri link aprono la pagina della stazione in una nuova scheda.
+
+Con un tema vecchio, o un altro editor, scrivi `[openregia show="player"]` dove la vuoi. Le altre parole sono `bar`, `schedule`, `podcasts`, `chart`, `events`, `history` e `requests`. L'elenco completo è nella pagina delle impostazioni in WordPress.
+
+Senza WordPress, gli stessi pezzi sono in **Sul tuo sito**, con il codice da copiare.
+
+Buono a sapersi:
+
+- Servono WordPress 6.9 o successivo e PHP 8.1 o successivo.
+- La pagina pubblica della stazione deve essere accesa.
+- Se il tuo sito ha il lucchetto (HTTPS), deve averlo anche l'indirizzo della stazione: altrimenti i browser non la mostrano. Il plugin te lo dice.
+- Se hai acceso **Solo sui siti che scelgo**, aggiungi il tuo sito all'elenco. Il plugin ti dice anche questo.
+- Il browser di chi visita la pagina si collega alla tua stazione, e a nessun altro. WordPress non conserva niente di queste persone.
+- Il plugin non si aggiorna da solo: scarica quello nuovo e caricalo nello stesso modo.
+- Se il lettore suona e si passa a un'altra pagina del tuo sito, il suono si ferma. Le pagine di WordPress funzionano così.
+- Senza HTTPS un browser tiene aperti pochi collegamenti alla volta: nella stessa pagina non mettere più di quattro lettori o elenchi degli ultimi brani.
+
 ## Sui siti degli altri
 
 _Dalla versione 1.14.0._ Una stazione si può mettere in qualsiasi pagina: con il player che trovi in **Stazione > Pagina pubblica**, sotto **Sul tuo sito**, o con l'indirizzo del flusso. Spesso è proprio quello che vuoi. Se invece qualcuno riempie il suo sito con la tua stazione, puoi scegliere chi può farlo.

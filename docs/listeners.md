@@ -154,6 +154,32 @@ When it closes the winner appears on the page and in the video. If they don't sh
 
 **The law.** In many countries giving prizes to those who guess or are drawn is a prize contest, with rules of its own, even when the prize is small. OpenRegia doesn't know them: ask first.
 
+## In your WordPress site
+
+_From version 1.16.0._ If your site is made with WordPress, the station goes into its pages without copying any code.
+
+1. In **Station > Public page**, under **On your site**, open **Is your site made with WordPress?** and press **Download the plugin**.
+2. In WordPress, upload the file under Plugins > Add plugin > Upload plugin, and activate it.
+3. In WordPress, under Settings > OpenRegia, write the address of the public page of your station. It is asked only once, and it says at once whether the station was found.
+4. Edit a page, press +, and look for OpenRegia. A menu on the block chooses what it shows: the player, the player as a thin bar, the schedule of the week, the podcasts, the weekly chart, the events, the latest tracks or the song requests.
+
+Each piece takes the color of the station, the language of the site, and the height it needs. A podcast opens in its place, and its episodes play without leaving the page. The other links open the page of the station in a new tab.
+
+With an old theme, or another editor, write `[openregia show="player"]` where you want it. The other words are `bar`, `schedule`, `podcasts`, `chart`, `events`, `history` and `requests`. The page of the settings in WordPress has the whole list.
+
+Without WordPress, the same pieces are in **On your site**, with the code to copy.
+
+Good to know:
+
+- It needs WordPress 6.9 or later and PHP 8.1 or later.
+- The public page of the station must be on.
+- If your site has the padlock (HTTPS), the address of the station must have it too: otherwise browsers do not show it. The plugin tells you.
+- If you turned on **Only on the sites I choose**, add your site to the list. The plugin tells you this too.
+- The browser of who visits the page connects to your station, and to nobody else. WordPress keeps nothing about them.
+- The plugin does not update by itself: download the new one and upload it in the same way.
+- If a player is playing and somebody moves to another page of your site, the sound stops. It is how WordPress pages work.
+- Without HTTPS, a browser keeps few connections open at a time: put no more than four players or lists of latest tracks on the same page.
+
 ## On the sites of others
 
 _From version 1.14.0._ A station can be put in any page: with the player you find in **Station > Public page**, under **On your site**, or with the address of its stream. That is often what you want. If instead somebody fills their own site with your station, you can choose who may.

@@ -44,6 +44,8 @@ jobs:
       - run: npm ci
       - name: Translation files match the texts in the code
         run: npm run locales
+      - name: The plugin for WordPress is valid PHP
+        run: find ../integrations/wordpress -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: The guides are translated and their links work
         run: node ../scripts/docs.mjs
       - run: npm run build

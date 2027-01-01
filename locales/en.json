@@ -2175,7 +2175,8 @@
     "the_interpreter_went_away_usual_program": "The interpreter is not there now: you hear the usual program.",
     "the_match_home_away": "The match {home} – {away}",
     "who_scored": "Who scored",
-    "it_has_not_started_yet": "Not started yet"
+    "it_has_not_started_yet": "Not started yet",
+    "nothing_here_for_now": "Nothing here for now."
   },
   "queue": {
     "the_next_tracks_chosen": "The next tracks, chosen by your playlists. Drag them to change the order, remove them or add one.",
@@ -2319,7 +2320,11 @@
     "download_button_too": "Download button too",
     "a_heart_keeps_a_track_to_find_it": "A heart next to the track on air and the last tracks. Listeners find their list again under My tracks, without signing up, and you see the hearts in Statistics",
     "several_devices_play_the_same_instant": "A button on the public page: whoever opens the same link, or scans the code, plays the same instant on every device, about seven seconds after the live moment.",
-    "listening_together_needs_the_automatic_quality": "The button appears once the automatic quality is on, in"
+    "listening_together_needs_the_automatic_quality": "The button appears once the automatic quality is on, in",
+    "is_your_site_made_with_wordpress": "Is your site made with WordPress?",
+    "wordpress_in_a_sentence": "There is a plugin: you add the OpenRegia block to a page and choose from a menu what it shows. No code to copy.",
+    "download_the_plugin": "Download the plugin",
+    "the_plugin_asks_for_this_address": "In WordPress: Plugins > Add plugin > Upload plugin. Then it asks for this address, once:"
   },
   "stations": {
     "playlists_schedule_djs_history_and_statistics": "Playlists, schedule, DJs, history and statistics go away. While it is in the bin you can bring it back with Undo, but without history and statistics.",

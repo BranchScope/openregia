@@ -48,11 +48,17 @@ jobs:
           cp -r docker-compose.yml .env.example nginx openregia.sh openregia.ps1 LICENSE openregia/
           tar -czf openregia-install.tar.gz openregia
           zip -qr openregia-install.zip openregia
+      - name: Plugin for WordPress
+        working-directory: integrations/wordpress
+        run: |
+          sed -i "s/^\( \* Version: *\).*/\1${GITHUB_REF_NAME#v}/" openregia/openregia.php
+          sed -i "s/^Stable tag: .*/Stable tag: ${GITHUB_REF_NAME#v}/" openregia/readme.txt
+          zip -qr ../../openregia-wordpress.zip openregia
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - run: for f in openregia-install.tar.gz openregia-install.zip; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
+      - run: for f in openregia-install.tar.gz openregia-install.zip openregia-wordpress.zip; do cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"; done
       - run: |
           node .github/announce.mjs notes "${GITHUB_REF_NAME#v}" > notes.md # from CHANGELOG.md
-          publish() { gh release create "$GITHUB_REF_NAME" openregia-install.* --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"; }
+          publish() { gh release create "$GITHUB_REF_NAME" openregia-install.* openregia-wordpress.zip* --verify-tag --notes-file notes.md --title "OpenRegia ${GITHUB_REF_NAME#v}"; }
           for wait in 20 60 180; do publish && exit; sleep $wait; done # GitHub stumbles now and then
           publish
         env:

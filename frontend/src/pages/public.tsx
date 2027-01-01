@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Download, Rss } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { t } from '@/lib/i18n'
 import { api, here } from '@/lib/api'
@@ -9,7 +10,9 @@ import { useRadio } from '@/lib/radio'
 import { useDark } from '@/lib/theme'
 import type { Chapter, NowPlaying } from '@/lib/types'
 import { AlertButton } from '@/public/alerts'
-import { FileButton, History, Requests, nextTime, useWeek } from '@/public/blocks'
+import { FileButton, History, Podcasts, Requests, nextTime, useWeek } from '@/public/blocks'
+import { Chart } from '@/public/chart'
+import { Events } from '@/public/events'
 import type { Pod, ShowView } from '@/public/blocks'
 import { onAir, useExtras, useLive, usePub, useSources } from '@/public/data'
 import type { Brand } from '@/public/data'
@@ -207,7 +210,9 @@ export function EmbedPage() {
   const [sp] = useSearchParams()
   const kind = sp.get('type') ?? 'player'
   const q = usePub(short)
-  const live = useLive(short, q.data?.nowplaying)
+  // These do not change with what is on air: many on the same page would take all the connections a browser allows without HTTPS.
+  const still = ['schedule', 'podcasts', 'chart', 'events'].includes(kind)
+  const live = useLive(still ? '' : short, q.data?.nowplaying)
   const [, p] = useRadio()
   const np = live?.np
   const b = q.data?.branding
@@ -238,9 +243,11 @@ export function EmbedPage() {
       <p className="truncate text-sm">{now?.artist}</p>
     </div>
   )
+  const tz = np.station.timezone
+  const none = <p className="text-muted">{t('nothing_here_for_now')}</p>
   return (
     <main style={colors(b.accent, dark)} className="min-h-dvh bg-surface">
-      {['requests', 'history', 'schedule'].includes(kind) && <h1 className="sr-only">{np.station.name}</h1>}
+      {(still || kind === 'requests' || kind === 'history') && <h1 className="sr-only">{np.station.name}</h1>}
       {kind === 'bar' ? (
         <div className="flex min-h-dvh items-center gap-3 bg-brand px-3 text-on-brand">
           <PlayButton src={np.online ? src : undefined} className="bg-(--c-on-brand) text-brand" />
@@ -251,14 +258,20 @@ export function EmbedPage() {
           <SendTo small />
           <Volume className="max-sm:hidden" />
         </div>
+      ) : kind === 'podcasts' ? (
+        <EmbedPodcasts short={short} none={none} />
+      ) : kind === 'chart' || kind === 'events' ? (
+        <Tall className="@container p-4">{kind === 'chart' ? <Chart short={short} tz={tz} empty={none} /> : <Events short={short} tz={tz} empty={none} />}</Tall>
       ) : kind === 'requests' ? (
         <div className="p-4">{q.data?.requests ? <Requests short={short} /> : <p>{t('requests_are_closed_sentence')}</p>}</div>
       ) : kind === 'history' ? (
-        <div className="p-4">
+        <Tall className="p-4">
           <History np={np} />
-        </div>
+        </Tall>
       ) : kind === 'schedule' ? (
-        <WeekList short={short} tz={np.station.timezone} />
+        <Tall>
+          <WeekList short={short} tz={tz} />
+        </Tall>
       ) : (
         <div className="flex min-h-dvh items-center gap-4 bg-brand p-4 text-on-brand">
           <Art src={now?.art ?? `/api/public/${short}/art/default`} className="size-32 rounded-ctl max-[22rem]:hidden" />
@@ -274,6 +287,71 @@ export function EmbedPage() {
         </div>
       )}
     </main>
+  )
+}
+
+/** What is in here tells the page around it how tall it is, if that page wants to know: the plugin for WordPress does. Its links open on their own, out of the frame. */
+function Tall({ className, onPodcast, children }: { className?: string; onPodcast?: (id: string) => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (parent === window) return
+    const tell = () => parent.postMessage({ openregia: 'height', height: Math.ceil(box.current!.getBoundingClientRect().height) }, '*')
+    const asked = (e: MessageEvent) => e.source === parent && e.data?.openregia === 'how tall' && tell()
+    const o = new ResizeObserver(tell)
+    o.observe(box.current!)
+    addEventListener('message', asked)
+    return () => {
+      o.disconnect()
+      removeEventListener('message', asked)
+    }
+  }, [])
+  const out = (e: MouseEvent) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]')
+    if (!a || a.hasAttribute('download') || a.search.includes('download=')) return
+    e.preventDefault()
+    e.stopPropagation()
+    const id = onPodcast && /\/podcast\/(\d+)$/.exec(a.pathname)?.[1]
+    if (id) onPodcast(id)
+    else window.open(a.href, '_blank', 'noopener')
+  }
+  return (
+    <div ref={box} className={className} onClickCapture={out}>
+      {children}
+    </div>
+  )
+}
+/** The podcasts of the station: one opens in the same place, so that its episodes play without leaving the site. */
+function EmbedPodcasts({ short, none }: { short: string; none: ReactNode }) {
+  const [sp] = useSearchParams()
+  const [r] = useRadio()
+  const list = useQuery({ queryKey: ['pub', short, 'podcasts'], queryFn: () => api.get<Pod[]>(`/public/${short}/podcasts`) }).data
+  const [pick, setPick] = useState(sp.get('podcast') ?? '')
+  const only = list?.length === 1 ? String(list[0].id) : ''
+  const id = pick || only
+  const q = useQuery({ queryKey: ['pub', short, 'podcast', id], enabled: !!id, queryFn: () => api.get<{ podcast: Pod; episodes: Ep[] }>(`/public/${short}/podcasts/${id}`) })
+  return (
+    <Tall className={cx('@container grid grid-cols-1 gap-4 p-4', r.file && 'pb-24')} onPodcast={setPick}>
+      {!id || q.error ? (
+        list && <Podcasts short={short} empty={none} />
+      ) : (
+        q.data && (
+          <>
+            {!only && !sp.get('podcast') && (
+              <button className="flex min-h-9 items-center gap-1 justify-self-start text-sm font-semibold underline underline-offset-4" onClick={() => setPick('')}>
+                <ChevronLeft className="size-4" />
+                {t('podcasts')}
+              </button>
+            )}
+            <div className="flex items-center gap-4">
+              <Art src={q.data.podcast.art} className="size-20 rounded-panel" />
+              <h2 className="wide min-w-0 text-2xl leading-tight font-extrabold break-words">{q.data.podcast.title}</h2>
+            </div>
+            <Episodes pod={q.data.podcast} list={q.data.episodes} />
+          </>
+        )
+      )}
+      {r.file && <Bar />}
+    </Tall>
   )
 }
 function WeekList({ short, tz }: { short: string; tz: string }) {

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Copy, ExternalLink, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, Download, ExternalLink, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LANGUAGES, t } from '@/lib/i18n'
@@ -509,11 +509,11 @@ function BrandImage({ kind, title, help, short, v, done }: { kind: 'logo' | 'def
 }
 
 function Embed({ short }: { short: string }) {
-  const [kind, setKind] = useState<'player' | 'bar' | 'requests' | 'schedule' | 'history'>('player')
+  const [kind, setKind] = useState<'player' | 'bar' | 'requests' | 'schedule' | 'history' | 'podcasts' | 'chart' | 'events'>('player')
   const [theme, setTheme] = useState('')
   const [auto, setAuto] = useState(false)
   const [lang, setLang] = useState('')
-  const h = { player: 170, bar: 84, requests: 560, schedule: 560, history: 420 }[kind]
+  const h = { player: 170, bar: 84, requests: 560, schedule: 560, history: 420, podcasts: 560, chart: 620, events: 420 }[kind]
   const url = `${location.origin}/${short}/embed?type=${kind}${theme ? `&theme=${theme}` : ''}${lang ? `&lang=${lang}` : ''}${auto ? '&autoplay=1' : ''}`
   const code = `<iframe src="${url}" title="Radio" width="100%" height="${h}" style="border:0" allow="autoplay"></iframe>`
   return (
@@ -528,6 +528,9 @@ function Embed({ short }: { short: string }) {
           { value: 'requests', label: t('requests') },
           { value: 'schedule', label: t('schedule') },
           { value: 'history', label: t('latest_tracks') },
+          { value: 'podcasts', label: t('podcasts') },
+          { value: 'chart', label: t('weekly_chart') },
+          { value: 'events', label: t('events') },
         ]}
       />
       <div className="flex flex-wrap items-center gap-5">
@@ -553,6 +556,18 @@ function Embed({ short }: { short: string }) {
         </Button>
       </div>
       <iframe key={url} src={url} title={t('preview')} className="w-full rounded-ctl border border-line" style={{ height: h }} />
+      <details>
+        <summary className="min-h-9 cursor-pointer py-1.5 font-semibold">{t('is_your_site_made_with_wordpress')}</summary>
+        <div className="grid justify-items-start gap-3 pt-2">
+          <p className="max-w-[65ch] text-sm text-muted">{t('wordpress_in_a_sentence')}</p>
+          <a className={btn('soft')} href="https://github.com/BranchScope/openregia/releases/latest/download/openregia-wordpress.zip">
+            <Download className="size-4" />
+            {t('download_the_plugin')}
+          </a>
+          <p className="max-w-[65ch] text-sm text-muted">{t('the_plugin_asks_for_this_address')}</p>
+          <code className="max-w-full rounded-ctl bg-sunken px-3 py-2 font-sans text-note break-all select-all">{`${location.origin}/${short}`}</code>
+        </div>
+      </details>
     </Section>
   )
 }
