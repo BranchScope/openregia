@@ -19,6 +19,8 @@ p=a.put(P,{**SET,"password":"wrong"}); check("a wrong password is said at once",
 p=a.put(P,{"password":"sesame"}); check("then it works", p["up"] and p["set"] and p["password"]=="" and c.contact,p)
 p=a.put(P,{"number":"010 7654321","password":""}); check("the password stays when it is not written", p["up"] and p["number"]=="010 7654321",p)
 check("nobody else sees it", "sesame" not in str(a.get(P)))
+a.put(P,{"server":"203.0.113.9","password":""},want=400); p=a.get(P); check("nor does it go to another address by itself", p["server"]==me and p["set"],p)
+a.put(P,{"server":"","password":"","is_enabled":False}); p=a.get(P); check("without an address it is forgotten", not p["set"],p); p=a.put(P,SET); check("and written again it works", p["up"],p)
 print("== who calls")
 def busy(why,**o):
     x=c.call(**o); x.wait("over"); check(why,x.code==486,(x.state,x.code)); return x

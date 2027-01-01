@@ -63,8 +63,10 @@ func (s *Server) savePhone(c *Ctx) error {
 			p.Server = strings.ToLower(h)
 		}
 	}
-	if p.Password == "" {
+	if p.Password == "" && (old.Server == "" || sameHost("sip://"+p.Server, "sip://"+old.Server)) {
 		p.Password = old.Password
+	} else if p.Password == "" && old.Password != "" && p.Server != "" { // it would go to whoever is at the new address
+		return bad("type_the_secret_again")
 	}
 	p.Blocked = core.Numbers(p.Blocked)
 	if !slices.Contains([]string{"udp", "tcp", "tls"}, p.Transport) {
