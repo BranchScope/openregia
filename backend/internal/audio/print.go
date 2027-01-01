@@ -1,14 +1,13 @@
 package audio
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"math"
 	"slices"
 	"strconv"
 	"time"
-
-	"openregia/internal/fourier"
 )
 
 // Listened is at most how much of a file Print listens to, in seconds.
@@ -27,7 +26,6 @@ func Print(ctx context.Context, p string) ([]byte, error) {
 func Top(ctx context.Context, p string, length float64) (float64, error) {
 	const (
 		rate = 44100
-		size = 4096
 		long = 20
 	)
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -37,18 +35,11 @@ func Top(ctx context.Context, p string, length float64) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	hann, sum := fourier.Hann(size), make([]float64, size/2)
-	buf := make([]complex128, size)
-	for at := 0; at+size*4 <= len(raw); at += size * 4 {
-		for i := range buf {
-			buf[i] = complex(float64(math.Float32frombits(binary.LittleEndian.Uint32(raw[at+i*4:])))*hann[i], 0)
-		}
-		fourier.Transform(buf)
-		for i := range sum {
-			sum[i] += fourier.Power(buf[i])
-		}
+	t := newTopper(rate, 0)
+	for at := 0; at+4 <= len(raw); at += 4 {
+		t.add(math.Float32frombits(binary.LittleEndian.Uint32(raw[at:])))
 	}
-	return topOf(sum, rate/2), nil
+	return t.top(), nil
 }
 
 // topOf finds where a spectrum falls into nothing. Encoders cut everything above a point: up to there something is always heard.
@@ -62,4 +53,12 @@ func topOf(sum []float64, khz float64) float64 {
 		}
 	}
 	return 0
+}
+
+// Recognizable is the fingerprint of the first two minutes, as AcoustID wants it.
+func Recognizable(ctx context.Context, p string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	out, _, err := run(ctx, "ffmpeg", slices.Concat([]string{"-v", "error", "-t", "120"}, In(p), []string{"-map", "0:a:0", "-ac", "1", "-ar", "11025", "-f", "chromaprint", "-fp_format", "base64", "-"})...)
+	return string(bytes.TrimSpace(out)), err
 }

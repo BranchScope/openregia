@@ -297,12 +297,13 @@ var (
 	reEnd   = regexp.MustCompile(`silence_end: (-?[\d.]+)`)
 )
 
+const analysis = "silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet"
+
 // Analyze measures perceived loudness (EBU R128) and leading and trailing silence in one pass.
 func Analyze(p string, duration float64) (*Analysis, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
-	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af",
-		"silencedetect=noise=-48dB:d=0.25,ebur128=peak=true:framelog=quiet", "-f", "null", "-"})...)
+	_, errb, err := run(ctx, "ffmpeg", slices.Concat([]string{"-hide_banner", "-nostats"}, In(p), []string{"-vn", "-af", analysis, "-f", "null", "-"})...)
 	if err != nil {
 		return nil, err
 	}
