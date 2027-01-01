@@ -25,6 +25,8 @@ func (s *Server) outputRoutes() {
 	s.handle("DELETE", station+"/fallback", "station:profile", "remove_the_emergency_track", removeFallback)
 	s.handle("POST", station+"/quality", "station:mounts", "choose_a_ready_made_set", chooseQuality)
 	register(s, hlsQualities)
+	s.handle("GET", station+"/ear", "station:view", "ready_made_sounds", earStarts)
+	s.handle("GET", station+"/ear/try", "station:view", "hear_a_sound_before_it_goes_on_air_websocket", tryEar)
 	register(s, relays)
 }
 
@@ -41,6 +43,10 @@ var mounts = resource[model.Mount]{
 		if !oneOf(m.Format, "mp3", "aac", "aacplus", "ogg", "opus", "flac") {
 			return bad("unsupported_audio_format")
 		}
+		if !oneOf(m.Sound, "", "plain", "ear") {
+			return bad("invalid_audio_setting")
+		}
+		m.Ear.Kept()
 		m.Bitrate = int(clamp(float64(m.Bitrate), 16, 320))
 		for _, u := range []string{m.RelayURL, m.CustomURL} {
 			if u != "" {
