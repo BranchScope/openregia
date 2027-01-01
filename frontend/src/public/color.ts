@@ -78,13 +78,14 @@ export function shades(page: string, accent: string, text?: string): Shades {
   const ink = text ? readable(text, night ? '#ffffff' : '#000000', page) : contrast(soft, page) >= 7 ? soft : night ? '#ffffff' : '#0c1213'
   const lift = lch(Math.min(1, L + 0.055), C * 0.95, H)
   const surface = !night ? mix(page, '#ffffff', L > 0.93 ? 0.7 : 0.86) : contrast(ink, lift) >= 5 ? lift : lch(L - 0.06, C, H)
+  const sunken = night ? lch(Math.max(0, L - 0.035), C, H) : mix(page, ink, 0.07)
   return {
     bg: page,
     surface,
-    sunken: night ? lch(Math.max(0, L - 0.035), C, H) : mix(page, ink, 0.07),
+    sunken,
     line: mix(page, ink, night ? 0.2 : 0.18),
     ink,
-    muted: readable(mix(ink, page, 0.32), ink, page, surface),
+    muted: readable(mix(ink, page, 0.32), ink, page, surface, sunken),
     brand: accent,
     'on-brand': inkOn(accent),
     'brand-ink': readable(accent, night ? '#ffffff' : '#000000', page, surface),
