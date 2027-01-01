@@ -159,9 +159,9 @@ impl App {
 }
 
 /// A track that plays with the news, and what it needs to reach the volume of the voice.
-struct Under {
-    file: PathBuf,
-    gain: f64,
+pub(crate) struct Under {
+    pub file: PathBuf,
+    pub gain: f64,
 }
 
 impl Engine {
@@ -222,7 +222,7 @@ impl Engine {
     }
 
     /// Finds a track that plays with the news. Without it the news goes on air anyway.
-    async fn under(&self, id: Option<i64>) -> Option<Under> {
+    pub(crate) async fn under(&self, id: Option<i64>) -> Option<Under> {
         let m: Media = self.app.db.one("WHERE storage_id = $1 AND id = $2", &[&self.st().media_storage_id, &id?]).await.ok()??;
         let d = self.app.driver(m.storage_id).await.ok()?;
         let file = timeout(Duration::from_secs(8), d.local(&m.path)).await.ok()?.ok()?;

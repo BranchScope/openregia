@@ -390,6 +390,13 @@ impl App {
         if !roots.is_empty() {
             self.db.run(sql, &[&roots]).await?;
         }
+        // A track of the listening test stays out of every folder: the station has yet to decide, or has decided. A jingle made from a
+        // sentence is never a song.
+        let sql = "DELETE FROM playlist_media pm USING playlists p, auditions x WHERE p.id = pm.playlist_id AND pm.from_folder AND x.media_id = pm.media_id AND x.station_id = p.station_id";
+        self.db.run(sql, &[]).await?;
+        let sql = "DELETE FROM playlist_media pm USING playlists p, playlist_folders f, jingles g WHERE p.id = pm.playlist_id AND NOT p.is_jingle AND pm.from_folder
+			AND f.playlist_id = p.id AND f.path = '' AND g.media_id = pm.media_id";
+        self.db.run(sql, &[]).await?;
         Ok(())
     }
 
@@ -627,7 +634,7 @@ impl App {
         });
     }
 
-    async fn analyze_media(&self, id: i64) -> Result<()> {
+    pub(crate) async fn analyze_media(&self, id: i64) -> Result<()> {
         let Some(mut m) = self.db.get::<Media>(id).await?.filter(|m| !m.analyzed) else { return Ok(()) };
         let p = self.file_of(&m).await?;
         // With an X-ray to take, everything in one pass. When the processor has other things to do, it waits for its moment.

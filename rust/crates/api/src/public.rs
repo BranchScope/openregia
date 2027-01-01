@@ -86,7 +86,7 @@ pub async fn station_page(s: &Server, st: &Station) -> Result<Value, Fault> {
     let app: Option<i64> = a.db.value("SELECT code FROM station_apps WHERE station_id = $1 AND is_enabled", &[&st.id]).await?;
     Ok(json!({"standby": a.standby_address().await, "nowplaying": e.now_playing().await, "branding": branding(st), "theme": themes::public(&st.branding),
         "votes": st.enable_votes, "messages": st.enable_messages, "voice_messages": st.enable_messages && st.enable_voice_messages,
-        "next_vote": st.next_vote.enabled, "dedications": st.dedications, "chart": st.chart.enabled, "days": !st.hide_days && st.history_items > 0,
+        "next_vote": st.next_vote.enabled, "auditions": e.auditions().await?, "dedications": st.dedications, "chart": st.chart.enabled, "days": !st.hide_days && st.history_items > 0,
         "requests": st.enable_requests, "on_demand": replay, "on_demand_download": st.enable_on_demand_download, "podcasts": podcasts, "shows": shows,
         "tv": e.public_tv().await, "app": app, "djs": st.enable_streamers, "synthetic": e.synthetic().await, "recommends": st.recommend.enabled || st.recommend.main_link}))
 }

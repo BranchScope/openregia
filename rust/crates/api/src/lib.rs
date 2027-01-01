@@ -3,6 +3,7 @@
 mod account;
 mod alexa;
 mod apps;
+mod auditions;
 mod auth;
 mod bots;
 mod broadcast;
@@ -25,6 +26,7 @@ mod gate;
 mod guests;
 mod images;
 mod integrations;
+mod jingles;
 mod keys;
 mod library;
 mod listen;
@@ -305,6 +307,8 @@ impl Server {
             doubles::routes,
             xray::routes,
             details::routes,
+            auditions::routes,
+            jingles::routes,
             programming::routes,
             singing::routes,
             playlists::routes,
