@@ -56,7 +56,7 @@ var liveVideos = resource[model.LiveVideo]{
 			core.UsualQuality(l)
 			l.Status = "off"
 			if s, ok := states[itoa(l.ID)]; ok && l.IsEnabled {
-				l.Status, l.Since = string(s.Status), &s.Since
+				l.Status, l.Since, l.Instead = string(s.Status), &s.Since, s.Instead
 				if err := core.ExplainVideo(s.Error); err != nil {
 					l.Error = i18n.Error(c.Lang(), err)
 				}

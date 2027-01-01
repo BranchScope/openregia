@@ -3977,7 +3977,7 @@
     "there_is_no_program_for_this_system": "Non c'è un programma per questo sistema.",
     "pc_ready": "Collegato a {station}. È tutto pronto.",
     "pc_waiting": "Per ora non c'è niente da fare: parto da solo quando c'è un video da creare.",
-    "pc_makes": "Creo un video: {width}×{height}, {fps} immagini al secondo, {kbps} kbit/s",
+    "pc_makes": "Creo un video: {width}×{height}, {codec}, {fps} immagini al secondo, {kbps} kbit/s",
     "pc_stops": "Questo video è finito: {width}×{height}",
     "pc_failed": "Questo computer non è riuscito a creare il video. Lo fa il server, e tra poco riprovo.",
     "pc_lost": "Il server non risponde. Riprovo da solo.",
@@ -4069,7 +4069,16 @@
     "two_areas_have_the_same_name": "Due zone hanno lo stesso nome: {name}.",
     "choose_where_name_is_heard": "Scegli dove si sente «{name}»: delle città, o dei Paesi.",
     "name_needs_a_recording": "A «{name}» serve una registrazione.",
-    "the_recording_of_name_is_too_long": "La registrazione di «{name}» dura {long} secondi: qui può durarne al massimo {most}, come quella per tutti."
+    "the_recording_of_name_is_too_long": "La registrazione di «{name}» dura {long} secondi: qui può durarne al massimo {most}, come quella per tutti.",
+    "compression": "Compressione",
+    "hevc_and_av1_weigh_half": "HEVC e AV1 pesano la metà e si vedono quasi uguali. Se ne occupa il tuo computer.",
+    "hevc_and_av1_want_a_computer": "HEVC e AV1 pesano la metà e si vedono quasi uguali. Serve un computer con una scheda video recente: aggiungilo in \"Crea i video sul tuo computer\" e lascia aperto il suo programma.",
+    "codec_no_computer_makes_it": "{codec} (serve un computer)",
+    "the_computer_makes_codec": "Metà del peso, con un'immagine quasi uguale. La crea il tuo computer. Se il computer se ne va, la diretta continua in H.264 dopo una pausa di qualche secondo. Torna a {codec} quando il computer è collegato da almeno 10 minuti, con un'altra breve pausa, oppure la prossima volta che la diretta parte.",
+    "not_every_service_takes_codec": "Usa {codec} solo se questo servizio dice di accettarlo via RTMP. Se chiude la connessione due volte, OpenRegia va avanti in H.264. Se accetta la connessione ma non mostra niente, OpenRegia non può accorgersene: scegli di nuovo \"Automatico\".",
+    "h264_until_a_computer_comes": "Per ora H.264. {codec} torna quando il tuo computer è collegato da almeno 10 minuti. Per averlo subito spegni e riaccendi questa diretta.",
+    "h264_because_of_the_platform": "Per ora H.264: la piattaforma non ha accettato {codec}",
+    "it_can_also_make_codecs": "Può creare anche {list}"
   },
   "bots": {
     "calls_tab": "Chiamate",

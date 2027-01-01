@@ -3,12 +3,14 @@ package core
 import (
 	"context"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"time"
 
+	"openregia/internal/flv"
 	"openregia/internal/i18n"
 	"openregia/internal/model"
 	"openregia/internal/vault"
@@ -66,6 +68,7 @@ func (a *App) ServeComputer(ctx context.Context, c *model.Computer, p video.Pipe
 		return err
 	}
 	hello.Name, hello.ID, hello.Limit = c.Name, c.ID, c.Upload*1000
+	maps.DeleteFunc(hello.Newer, func(codec, _ string) bool { return flv.FourCC[codec] == "" })
 	err := e.videoEngine().Serve(ctx, p, hello)
 	a.DB.Model(c).Update("seen_at", time.Now())
 	return err
@@ -113,11 +116,15 @@ func (a *App) ShowComputers(station uint, list []*model.Computer) {
 		if c.ID != f.ID {
 			continue
 		}
-		c.Online, c.Up, c.Down, c.Makes = true, f.Got.Read().Kbps, f.Sent.Read().Kbps, []string{}
+		c.Online, c.Up, c.Down, c.Makes, c.Newer = true, f.Got.Read().Kbps, f.Sent.Read().Kbps, []string{}, f.Codecs()
 		for _, x := range v.Encoders() {
 			if x.By != "" {
 				c.Works++
-				c.Makes = append(c.Makes, strconv.Itoa(min(x.Quality.Size.W, x.Quality.Size.H))+"p"+strconv.Itoa(x.Quality.FPS()))
+				name := strconv.Itoa(min(x.Quality.Size.W, x.Quality.Size.H)) + "p" + strconv.Itoa(x.Quality.FPS())
+				if x.Quality.Codec != "" {
+					name += " " + flv.Names[x.Quality.Codec]
+				}
+				c.Makes = append(c.Makes, name)
 			}
 		}
 	}

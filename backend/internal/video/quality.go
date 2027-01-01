@@ -3,6 +3,8 @@ package video
 import (
 	"cmp"
 	"runtime"
+
+	"openregia/internal/flv"
 )
 
 // threads is as many as the picture needs: every one of them costs a little more work.
@@ -26,7 +28,15 @@ type Quality struct {
 	Steady  bool // always the same weight, even when the picture hardly moves: what some platforms ask for
 	Rate    int  // of the sound. 0: the one it already has
 	Frames  int  // pictures per second. 0: as many as FPS
+
+	Codec string // flv.HEVC or flv.AV1: only a computer makes it. Empty: H.264
 }
+
+// codec is what its pictures are encoded with.
+func (q Quality) codec() string { return cmp.Or(q.Codec, flv.H264) }
+
+// plain is the same video in H.264, which this server can make too.
+func (q Quality) plain() Quality { q.Codec = ""; return q }
 
 // fps is how many pictures it has in a second.
 func (q Quality) fps() int { return cmp.Or(q.Frames, FPS) }

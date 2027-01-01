@@ -3977,7 +3977,7 @@
     "there_is_no_program_for_this_system": "There is no program for this system.",
     "pc_ready": "Connected to {station}. Everything is ready.",
     "pc_waiting": "Nothing to do for now: I start by myself when there is a video to make.",
-    "pc_makes": "I make a video: {width}×{height}, {fps} pictures a second, {kbps} kbit/s",
+    "pc_makes": "I make a video: {width}×{height}, {codec}, {fps} pictures a second, {kbps} kbit/s",
     "pc_stops": "This video is over: {width}×{height}",
     "pc_failed": "This computer could not make the video. The server does it, and I try again in a moment.",
     "pc_lost": "The server does not answer. I try again by myself.",
@@ -4069,7 +4069,16 @@
     "two_areas_have_the_same_name": "Two areas have the same name: {name}.",
     "choose_where_name_is_heard": "Choose where “{name}” is heard: some cities, or some countries.",
     "name_needs_a_recording": "“{name}” needs a recording.",
-    "the_recording_of_name_is_too_long": "The recording of “{name}” lasts {long} seconds: here it can last {most} at most, as long as the one for everybody."
+    "the_recording_of_name_is_too_long": "The recording of “{name}” lasts {long} seconds: here it can last {most} at most, as long as the one for everybody.",
+    "compression": "Compression",
+    "hevc_and_av1_weigh_half": "HEVC and AV1 weigh half as much and look almost the same. Your computer makes them.",
+    "hevc_and_av1_want_a_computer": "HEVC and AV1 weigh half as much and look almost the same. They want a computer with a recent graphics card: add one in \"Make the videos on your computer\" and keep its program open.",
+    "codec_no_computer_makes_it": "{codec} (wants a computer)",
+    "the_computer_makes_codec": "Half the weight, with a picture that looks almost the same. Your computer makes it. If it goes away, the live goes on in H.264 after a pause of a few seconds. It goes back to {codec} when the computer has been connected for at least 10 minutes, with another short pause, or the next time the live starts.",
+    "not_every_service_takes_codec": "Use {codec} only if this service says that it takes it over RTMP. If it closes the connection twice, OpenRegia goes on in H.264. If it takes the connection and shows no picture, OpenRegia cannot notice: choose \"Automatic\" again.",
+    "h264_until_a_computer_comes": "H.264 for now. {codec} comes back when your computer has been connected for at least 10 minutes. To have it at once, turn this live off and on.",
+    "h264_because_of_the_platform": "H.264 for now: the platform did not take {codec}",
+    "it_can_also_make_codecs": "It can also make {list}"
   },
   "bots": {
     "calls_tab": "Calls",

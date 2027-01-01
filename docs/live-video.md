@@ -75,8 +75,37 @@ From version 1.8.0. Each platform normally gets a video made for its own limits,
 - **Who takes part** is up to you: every live has a switch in its window. Telegram stays apart unless you turn it on, because it takes at most 720p at 3.7 Mbit/s and the others would go down to that.
 - **Horizontal and vertical** lives do not mix: they are two different pictures.
 - The lives that are off count too. This way turning one on or off never interrupts the others.
+- **Lives in HEVC or AV1** share only with lives in the same [compression](#hevc-and-av1-half-the-weight). If their computer goes away, the server makes one more video for them.
 
 The bandwidth stays the same: every platform still gets its own copy.
+
+### HEVC and AV1: half the weight
+
+_From version 1.11.0._ HEVC and AV1 are newer ways of compressing a video. They weigh half as much as the usual one, H.264, and look almost the same. They help when the line of your server, or of your computer, is the limit. Only [a computer of yours](#made-by-your-computer) with a recent graphics card can make them: for the server it would be too much work.
+
+1. Add your computer in **Integrations > Live video > Make the videos on your computer**, and keep its program open. Under its name the page says what else it can make.
+2. Open the live, or add one, and choose HEVC or AV1 in **Compression**. **Automatic** is H.264, as before. When no connected computer makes one of the two, the list says so and you cannot choose it.
+
+| YouTube | 2160p | 1440p | 1080p | 720p | 480p | 360p |
+|---|---|---|---|---|---|---|
+| H.264, 30 frames | 42 Mbit/s | 21 Mbit/s | 14 Mbit/s | 8 Mbit/s | 4 Mbit/s | 4 Mbit/s |
+| HEVC or AV1, 30 frames | 21 Mbit/s | 10.5 Mbit/s | 7 Mbit/s | 4 Mbit/s | 2 Mbit/s | 2 Mbit/s |
+| H.264, 50 or 60 frames | 50 Mbit/s | 34 Mbit/s | 17 Mbit/s | 8 Mbit/s | 30 only | 30 only |
+| HEVC or AV1, 50 or 60 frames | 25 Mbit/s | 17 Mbit/s | 8.5 Mbit/s | 4 Mbit/s | 30 only | 30 only |
+
+They all stay within what [YouTube asks for](https://support.google.com/youtube/answer/2853702) with these two.
+
+**Where you can use them.** On YouTube, and on an address of your own. Facebook and Kick write that they take only H.264. Twitch takes HEVC only through its Enhanced Broadcasting, which is another way of sending, and Instagram, TikTok and Telegram say nothing about it, so there the choice is missing. On an address of your own, choose them only if that service says that it takes them over RTMP. If it closes the connection twice, OpenRegia goes on in H.264. If it takes the connection and shows nothing, OpenRegia cannot notice: go back to **Automatic**.
+
+**When the computer goes away.** The server makes only H.264, and no platform says that it can change compression halfway. So OpenRegia closes the connection and opens a new one in H.264, with the same weight. In our test the new pictures arrived 2.6 seconds after the computer went off, and the platform was without a connection for 1.7. Whoever watches sees a short pause. YouTube ends a live only after about a minute without video, so yours goes on.
+
+**When it comes back.** The live stays in H.264, made by the computer, because going back costs another short pause. It goes back once the computer has been connected for 10 minutes in a row. If the computer goes away again the wait grows by 10 minutes each time, up to an hour. To have it back at once, turn the live off and on. Meanwhile the page says **H.264 for now**, and why.
+
+**Updates** do not interrupt these lives either: the platform sees the [same card](#updates-do-not-interrupt-the-lives), in the same compression, and then the live again on the same connection. If the computer is not back within a minute from the restart, the live goes on in H.264 as above.
+
+**How much you gain.** With the cover and the bars you see no difference: at 1080p all three look perfect already at 3 Mbit/s. With a picture that moves all the time, HEVC and AV1 at 7 Mbit/s came out like H.264 at about 8.5: better than H.264 at the same weight, not as good as H.264 at 14. We measured it with an NVIDIA RTX 5070 Ti.
+
+**What we have not tried.** We tried the two with that NVIDIA card and without a card, towards a pretend platform. We have not tried them on the real YouTube, nor with Intel, AMD and Apple cards: the program tries those by itself when it starts, and offers only what works. The video that you [keep of a whole show](#the-video-of-a-whole-show), your public page and the calls stay in H.264, which every browser plays.
 
 ### Updates do not interrupt the lives
 
@@ -177,7 +206,7 @@ _From version 1.10.0._ Drawing and encoding the video is the heaviest work your 
 2. The window asks which computer it is and gives you its program, for Windows, Mac or Linux. Open it there. As soon as it connects the page says so, and which card it encodes with.
 3. That's all. The lives that are on move to that computer by themselves, without a break.
 
-**If the computer goes off or loses its line, the server takes over** within a second or two: whoever watches sees no jump, and the platforms notice nothing. When the computer comes back it takes the video again.
+**If the computer goes off or loses its line, the server takes over** within a second or two: whoever watches sees no jump, and the platforms notice nothing. When the computer comes back it takes the video again. Only the lives in [HEVC or AV1](#hevc-and-av1-half-the-weight) have a short pause.
 
 | Two lives, 1080p at 60 and 720p at 30, and the page | Made by the server | Made by the computer |
 |---|---|---|

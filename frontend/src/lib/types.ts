@@ -390,7 +390,7 @@ export interface Transmission {
     device: boolean
     watchers: number
     late: number
-    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; picture: number; sound: number; kbps: number; peak: number; times: number; by: string }[]
+    outputs: { name: string; page: boolean; calls: boolean; status: string; error: string; since: string; w: number; h: number; fps: number; codec: string; picture: number; sound: number; kbps: number; peak: number; times: number; by: string }[]
   }
   server: { cpu: number; cores: number; memory: number; total: number; in: number; out: number }
 }
@@ -414,6 +414,7 @@ export interface NowPlaying {
   back?: { url: string; minutes: number; since: string }
   time: string
 }
+export type NewerCodec = 'hevc' | 'av1'
 export interface LiveVideo {
   id: number
   name: string
@@ -424,6 +425,8 @@ export interface LiveVideo {
   quality: string
   /** Pictures a second: 50, 60, auto. Empty is 30. */
   frames?: string
+  /** Only a computer makes the ones that are not empty, which is H.264. */
+  codec?: '' | NewerCodec
   /** With the one video of the station: empty, as usual for the platform. */
   together: '' | 'yes' | 'no'
   is_enabled: boolean
@@ -433,6 +436,8 @@ export interface LiveVideo {
   app_secret: string
   status: 'off' | 'connecting' | 'on_air' | 'error'
   error: string
+  /** Why H.264 goes out in place of the codec of this live. */
+  instead: '' | 'computer' | 'platform'
   since: string | null
   viewers: number | null
   /** Why the viewers are not known. */
@@ -476,6 +481,8 @@ export interface VideoPlatform {
   new_key: boolean
   /** What it takes, best first, in kbit/s. quick is the one with 50 or 60 pictures a second, if it takes them. */
   qualities: { id: string; video: number; audio: number; quick?: number }[]
+  /** What it takes besides H.264. */
+  codecs?: NewerCodec[]
   /** Only horizontal. */
   wide?: boolean
   /** It has rules of its own, and usually stays out of the shared video. */
@@ -494,7 +501,7 @@ export interface VideoQuality {
 }
 export interface VideoInfo {
   /** What the platforms get when they share one video. */
-  shared: { quality: string; shape: 'horizontal' | 'vertical'; video: number; audio: number; lives: number[]; frames: string }[] | null
+  shared: { quality: string; shape: 'horizontal' | 'vertical'; codec: '' | NewerCodec; video: number; audio: number; lives: number[]; frames: string }[] | null
   settings: { still: boolean; no_clips: boolean; hide_next: boolean; hide_address: boolean; layouts?: Record<string, Piece[]> | null; page: boolean; page_server: boolean; page_quality: string; page_frames?: string; keep_shows: boolean; show_quality: string; show_frames?: string; one_video: boolean; lyrics: boolean; lyrics_online: boolean }
   platforms: VideoPlatform[]
   qualities: VideoQuality[]
@@ -1192,4 +1199,6 @@ export interface Computer {
   up: number
   down: number
   makes: string[]
+  /** What it can make besides H.264. */
+  newer: NewerCodec[] | null
 }

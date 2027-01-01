@@ -133,7 +133,7 @@ func (x *encoder) run(ctx context.Context) {
 		if x.asleep.Load() {
 			continue
 		}
-		if err != nil && ctx.Err() == nil {
+		if err != nil && ctx.Err() == nil && err != errAway {
 			x.log.Error("video encoder", "error", err)
 		}
 		x.mu.Lock() // whoever was receiving starts over with the new encoder
@@ -209,7 +209,7 @@ func (x *encoder) encode(outer context.Context) error {
 	defer cancel()
 	x.again.Store(&cancel)
 	defer x.by.Store(nil)
-	if x.apart.Store(x.expects.Load() || x.helper() != nil); x.apart.Load() {
+	if x.apart.Store(x.q.Codec != "" || x.expects.Load() || x.helper() != nil); x.apart.Load() {
 		return x.encodeApart(again)
 	}
 	err := x.encodeHere(again)

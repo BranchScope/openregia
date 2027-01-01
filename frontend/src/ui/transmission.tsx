@@ -246,7 +246,7 @@ function VideoOut({ d }: { d: Transmission }) {
             {o.status === 'on_air' ? <Tag tone="ok">{t('on_air')}</Tag> : o.status === 'connecting' ? <Tag>{t('connecting')}</Tag> : <Tag tone="lamp">{t('error')}</Tag>}
           </div>
           <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
-            <Cell k={t('picture')} v={`${o.w}×${o.h}, ${o.fps} fps`} />
+            <Cell k={t('picture')} v={`${o.w}×${o.h}, ${o.fps} fps, ${o.codec}`} />
             <Cell k={t('planned')} v={`${int(o.picture)} + ${kbps(o.sound)}`} />
             <Cell k={t('measured')} v={flow(o.kbps)} />
             <Cell k={t('heaviest_second')} v={`${int(o.peak)} KB`} />

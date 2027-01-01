@@ -94,10 +94,10 @@ func TestGoodbye(t *testing.T) {
 	}()
 
 	o := Output{ID: "platform", URL: "rtmp://" + door.Addr().String() + "/live/key"}
-	first := newPush(o, x, slog.Default(), nil)
+	first := newPush(o, x, nil, slog.Default(), nil)
 	time.Sleep(7 * time.Second)
 	first.close()
-	second := newPush(o, x, slog.Default(), first)
+	second := newPush(o, x, nil, slog.Default(), first)
 	time.Sleep(5 * time.Second)
 	second.close()
 	<-second.gone

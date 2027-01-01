@@ -18,12 +18,13 @@ import (
 
 // paper is a platform that writes down what it receives, and when.
 type paper struct {
-	mu   sync.Mutex
-	b    bytes.Buffer
-	at   []time.Time
-	air  chan struct{}
-	over chan string
-	bye  time.Time
+	mu    sync.Mutex
+	b     bytes.Buffer
+	at    []time.Time
+	air   chan struct{}
+	over  chan string
+	bye   time.Time
+	codec string
 }
 
 func (p *paper) write(b []byte) bool {
@@ -51,10 +52,10 @@ type city struct {
 	seen []*paper
 }
 
-func (c *city) open(string) (platform, error) {
+func (c *city) open(_, codec string) (platform, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	p := &paper{air: make(chan struct{}), over: make(chan string, 1)}
+	p := &paper{codec: codec, air: make(chan struct{}), over: make(chan string, 1)}
 	c.seen = append(c.seen, p)
 	return p, nil
 }
@@ -67,9 +68,22 @@ func (c *city) visits() []*paper {
 
 func film(t *testing.T, dir, name, picture, size, seconds string) []flv.Tag {
 	t.Helper()
+	return filmIn(t, flv.H264, dir, name, picture, size, seconds)
+}
+
+func filmIn(t *testing.T, codec, dir, name, picture, size, seconds string) []flv.Tag {
+	t.Helper()
 	to := filepath.Join(dir, name)
-	if b, err := exec.Command("ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", picture+"s="+size+":r=30", "-f", "lavfi", "-i", "sine=r=48000", "-t", seconds, "-c:v", "libx264", "-preset", "superfast", "-pix_fmt", "yuv420p", "-g", "30",
-		"-sc_threshold", "0", "-bf", "0", "-c:a", "aac", "-flvflags", "no_duration_filesize", "-f", "flv", to).CombinedOutput(); err != nil {
+	args := []string{"-v", "error", "-y", "-f", "lavfi", "-i", picture + "s=" + size + ":r=30", "-f", "lavfi", "-i", "sine=r=48000", "-t", seconds, "-pix_fmt", "yuv420p", "-g", "30", "-c:v"}
+	args = append(args, map[string][]string{
+		flv.H264: {"libx264", "-preset", "superfast", "-sc_threshold", "0", "-bf", "0"},
+		flv.HEVC: {"libx265", "-preset", "ultrafast", "-x265-params", "log-level=none:bframes=0:scenecut=0:open-gop=0"},
+		flv.AV1:  {"libsvtav1", "-preset", "12", "-svtav1-params", "pred-struct=1:rc=2:scd=0", "-b:v", "500k"},
+	}[codec]...)
+	if b, err := exec.Command("ffmpeg", append(args, "-c:a", "aac", "-flvflags", "no_duration_filesize", "-f", "flv", to)...).CombinedOutput(); err != nil {
+		if codec != flv.H264 {
+			t.Skipf("this ffmpeg does not make it: %s", b)
+		}
 		t.Fatalf("%v %s", err, b)
 	}
 	b, _ := os.ReadFile(to)
@@ -184,14 +198,23 @@ func raw(tags []flv.Tag) (b []byte) {
 
 // An update: OpenRegia goes away for a while and comes back. The platform must see one stream, with the card in between.
 func TestUpdate(t *testing.T) {
+	for _, codec := range []string{flv.H264, flv.HEVC, flv.AV1} {
+		t.Run(codec, func(t *testing.T) { update(t, codec) })
+	}
+}
+
+func update(t *testing.T, codec string) {
 	c := serve(t)
 	dir := t.TempDir()
-	live, card := film(t, dir, "live.flv", "testsrc2=", "320x180", "20"), film(t, dir, "card.flv", "color=c=navy:", "320x180", "2")
+	live, card := filmIn(t, codec, dir, "live.flv", "testsrc2=", "320x180", "20"), filmIn(t, codec, dir, "card.flv", "color=c=navy:", "320x180", "2")
 	order := Order{ID: "7", To: "rtmp://x/y", Hold: 60, FPS: 30, Rate: 48000}
 	for round := range 3 {
 		l, err := Open(order)
 		if err != nil || !l.Apart {
 			t.Fatal(err)
+		}
+		if e := <-l.Events; !e.Here || e.Codec != []string{"", codec, codec}[round] || e.OnAir != (round > 0) {
+			t.Errorf("who comes the time number %d hears %+v", round+1, e)
 		}
 		go func() {
 			for range l.Events {
@@ -218,6 +241,9 @@ func TestUpdate(t *testing.T) {
 		t.Fatalf("the platform was called %d times", n)
 	}
 	p := c.visits()[0]
+	if p.codec != codec {
+		t.Errorf("the platform was told %q", p.codec)
+	}
 	if n := p.look(t, dir); n < 730 {
 		t.Errorf("only %d pictures in 26 seconds", n)
 	}

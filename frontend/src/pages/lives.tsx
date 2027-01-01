@@ -7,7 +7,7 @@ import { ago, dec, int, listed } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { LiveVideo, VideoInfo, VideoPlatform, VideoQuality } from '@/lib/types'
 import { Button, Choice, Dialog, Empty, Field, FormDialog, Input, LinkButton, Loading, Menu, Notice, Panel, Segmented, Select, Switch, Table, Tag, confirm, cx, toast, useAction } from '@/ui'
-import { Computers } from '@/ui/computers'
+import { Computers, codecs, useComputers } from '@/ui/computers'
 import { Frames } from '@/ui/frames'
 
 const shapes = () => [
@@ -15,14 +15,14 @@ const shapes = () => [
   { value: 'vertical' as const, label: t('vertical') },
 ]
 
-/** What a platform, or the public page, really gets with this quality: null when it cannot be used there. */
-const weight = (q: VideoQuality, frames?: string, p?: VideoPlatform) => {
+/** What a platform, or the public page, really gets with this quality: null when it cannot be used there. The newer codecs weigh half. */
+const weight = (q: VideoQuality, frames?: string, p?: VideoPlatform, codec?: string) => {
   const x = p?.qualities.find((y) => y.id === q.id)
-  return p ? (x ? ((frames && x.quick) || x.video) + x.audio : null) : Number(q.id) > 1080 ? null : q.light * (frames ? 1.25 : 1) + q.audio
+  return p ? (x ? ((frames && x.quick) || x.video) / (codec ? 2 : 1) + x.audio : null) : Number(q.id) > 1080 ? null : q.light * (frames ? 1.25 : 1) + q.audio
 }
-const options = (list: VideoQuality[], frames?: string, p?: VideoPlatform) =>
+const options = (list: VideoQuality[], frames?: string, p?: VideoPlatform, codec?: string) =>
   list.flatMap((q) => {
-    const w = weight(q, frames, p)
+    const w = weight(q, frames, p, codec)
     return w ? <option key={q.id} value={q.id}>{`${q.id}p, ${dec(w / 1000)} Mbit/s`}</option> : []
   })
 
@@ -43,8 +43,8 @@ export function Lives() {
   const song = s.overview?.nowplaying
   const picture = `/api${s.base}/video/preview?shape=${shape}&v=${encodeURIComponent((song?.now?.text ?? '') + JSON.stringify(info.settings))}`
   const sharing = (l: LiveVideo) => (info.settings.one_video ? info.shared?.find((x) => x.lives.includes(l.id)) : undefined)
-  const needed = (l: LiveVideo) => sharing(l)?.video ?? weight(info.qualities.find((q) => q.id === l.quality)!, l.frames, platform(l.platform)) ?? 0
-  const needs = [...new Map(list.filter((l) => l.is_enabled).map((l) => [sharing(l)?.shape ?? l.id, needed(l)])).values()].reduce((a, b) => a + b, 0)
+  const needed = (l: LiveVideo) => sharing(l)?.video ?? weight(info.qualities.find((q) => q.id === l.quality)!, l.frames, platform(l.platform), l.codec) ?? 0
+  const needs = [...new Map(list.filter((l) => l.is_enabled).map((l) => [sharing(l)?.lives[0] ?? l.id, needed(l)])).values()].reduce((a, b) => a + b, 0)
   const oneVideo = async (on: boolean) => {
     if (list.some((l) => l.status === 'on_air') && !(await confirm({ title: on ? t('send_one_video_to_every_platform') : t('a_video_for_each_platform'), body: t('the_lives_on_air_stop_for_a_moment'), action: t('go_on') }))) return
     void set({ one_video: on })
@@ -77,6 +77,7 @@ export function Lives() {
                 </td>
                 <td className="text-muted max-md:hidden">
                   {sharing(l)?.quality ?? l.quality}p, {l.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}
+                  {l.codec && `, ${codecs[l.codec]}`}
                   {sharing(l) && <p className="text-note">{t('shared_video')}</p>}
                 </td>
                 <td>
@@ -95,6 +96,7 @@ export function Lives() {
                       {l.viewers != null && <>, {plural(l.viewers, 'n_people_now')}</>}
                     </p>
                   )}
+                  {l.codec && l.instead && <p className="mt-0.5 max-w-[34ch] text-note text-muted">{t(l.instead === 'platform' ? 'h264_because_of_the_platform' : 'h264_until_a_computer_comes', { codec: codecs[l.codec] })}</p>}
                   {l.status === 'on_air' && l.uncounted && platform(l.platform)?.counts && <p className="mt-0.5 max-w-[34ch] text-note text-muted max-md:hidden">{l.uncounted}</p>}
                 </td>
                 <td>
@@ -143,10 +145,10 @@ export function Lives() {
             {info.settings.one_video &&
               (info.shared?.length ? (
                 info.shared.map((x) => (
-                  <p key={x.shape} className="text-sm">
+                  <p key={x.shape + x.codec} className="text-sm">
                     {t('names_get_the_same_video', {
                       names: listed(x.lives.map((id) => list.find((l) => l.id === id)?.name ?? '')),
-                      quality: `${x.quality}p, ${x.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}, ${dec((x.video + x.audio) / 1000)} Mbit/s`,
+                      quality: `${x.quality}p, ${x.shape === 'vertical' ? t('vertical').toLowerCase() : t('horizontal').toLowerCase()}, ${x.codec ? codecs[x.codec] + ', ' : ''}${dec((x.video + x.audio) / 1000)} Mbit/s`,
                     })}
                   </p>
                 ))
@@ -259,8 +261,9 @@ export function Lives() {
 
 function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<LiveVideo>; p: VideoPlatform; qualities: VideoInfo['qualities']; onClose: () => void; again: () => unknown; shared: boolean }) {
   const s = useStation()
-  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
+  const [f, setF] = useState({ name: l.name ?? p.name, address: l.address ?? '', key: l.key ?? '', shape: l.shape ?? p.shape, quality: l.quality ?? p.quality, frames: l.frames ?? '', codec: l.codec ?? '', together: l.together ?? '', channel: l.channel ?? '', app_id: l.app_id ?? '', app_secret: l.app_secret ?? '' })
   const put = (v: Partial<typeof f>) => setF({ ...f, ...v })
+  const makes = useComputers()?.flatMap((c) => (c.online && c.newer) || []) ?? []
   return (
     <FormDialog
       open
@@ -301,7 +304,7 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t('quality')}>
           <Select value={f.quality} onChange={(e) => put({ quality: e.target.value })}>
-            {options(qualities, f.frames, p)}
+            {options(qualities, f.frames, p, f.codec)}
           </Select>
         </Field>
         {p.qualities.some((q) => q.id === f.quality && q.quick) && <Frames value={f.frames} onChange={(frames) => put({ frames })} />}
@@ -312,6 +315,19 @@ function LiveForm({ l, p, qualities, onClose, again, shared }: { l: Partial<Live
           </div>
         )}
       </div>
+      {p.codecs && (
+        <Field label={t('compression')} help={f.codec && makes.includes(f.codec) ? t('the_computer_makes_codec', { codec: codecs[f.codec] }) : makes.length && !f.codec ? t('hevc_and_av1_weigh_half') : t('hevc_and_av1_want_a_computer')}>
+          <Select value={f.codec} onChange={(e) => put({ codec: e.target.value as typeof f.codec })}>
+            <option value="">{t('automatic')} (H.264)</option>
+            {p.codecs.map((c) => (
+              <option key={c} value={c} disabled={!makes.includes(c)}>
+                {makes.includes(c) ? codecs[c] : t('codec_no_computer_makes_it', { codec: codecs[c] })}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+      {f.codec && p.type === 'custom' && <Notice>{t('not_every_service_takes_codec', { codec: codecs[f.codec] })}</Notice>}
       {shared && (
         <Switch
           label={t('the_same_video_as_the_other_platforms')}

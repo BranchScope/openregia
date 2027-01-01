@@ -23,7 +23,7 @@ const (
 type Server struct {
 	mu    sync.Mutex
 	lines map[string]*line
-	open  func(to string) (platform, error) // for the tests; empty is ffmpeg
+	open  func(to, codec string) (platform, error) // for the tests; empty is ffmpeg
 
 	Porter *Porter // who looks after the listeners; only in the separate program
 }
@@ -162,6 +162,7 @@ type line struct {
 	once   sync.Once
 
 	out   platform
+	codec string
 	heads map[byte][]byte // how to read the video, by type
 	src   *source
 	ready bool // the source said how to read its video
@@ -248,9 +249,7 @@ func (l *line) run() {
 		case c := <-l.attach:
 			l.drop()
 			l.src, l.ready, l.on, l.fed, l.until = c, false, false, time.Now(), time.Time{}
-			if !l.since.IsZero() {
-				c.tell(Event{OnAir: true, Since: l.since})
-			}
+			c.tell(Event{Here: true, Codec: l.codec, OnAir: !l.since.IsZero(), Since: l.since})
 		case <-l.claim:
 			if l.src == nil {
 				l.until = sooner(l.until, time.Now().Add(claimed))
@@ -353,15 +352,16 @@ func (l *line) take(m message) (why string, ok bool) {
 			heads[t.Kind()] = t.Content()
 		}
 		if l.out == nil {
-			var err error
-			if l.server.open != nil {
-				l.out, err = l.server.open(l.order.To)
-			} else {
-				l.out, err = connect(l.order.To)
+			open := l.server.open
+			if open == nil {
+				open = connect
 			}
+			codec := tags[len(tags)-1].Codec()
+			out, err := open(l.order.To, codec)
 			if err != nil {
 				return err.Error(), false
 			}
+			l.out, l.codec = out, codec
 			l.heads, l.began, l.last, l.lastSound = heads, time.Now(), -l.step(), -1
 			first := []byte(flv.Opening)
 			for _, t := range tags[:len(tags)-1] {

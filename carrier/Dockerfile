@@ -17,7 +17,7 @@ WORKDIR /src
 ADD --checksum=sha256:d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz ffmpeg.tar.xz
 RUN tar -xJf ffmpeg.tar.xz --strip-components=1 && ./configure --disable-everything --disable-autodetect --disable-doc --disable-x86asm --disable-ffplay --disable-ffprobe \
     --enable-version3 --enable-openssl --enable-static --disable-shared --extra-ldflags=-static --pkg-config-flags=--static \
-    --enable-protocol=pipe,tcp,tls,rtmp,rtmps --enable-demuxer=flv --enable-muxer=flv --enable-parser=h264,aac --enable-decoder=h264,aac \
+    --enable-protocol=pipe,tcp,tls,rtmp,rtmps --enable-demuxer=flv --enable-muxer=flv --enable-parser=h264,hevc,av1,aac --enable-decoder=h264,aac \
     --enable-bsf=aac_adtstoasc,h264_mp4toannexb,extract_extradata,null >/dev/null \
  && make -j"$(nproc)" ffmpeg >/dev/null 2>&1 && strip ffmpeg
 

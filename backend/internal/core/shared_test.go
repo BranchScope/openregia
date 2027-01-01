@@ -1,6 +1,7 @@
 package core
 
 import (
+	"slices"
 	"testing"
 
 	"openregia/internal/model"
@@ -39,5 +40,24 @@ func TestSharedVideo(t *testing.T) {
 	all[1].Together, all[2].Together, all[3].Together = "no", "no", "no"
 	if x = SharedVideos(all); len(x) != 0 {
 		t.Errorf("one alone does not share: %+v", x[0])
+	}
+}
+
+func TestSharedVideoInAnotherCodec(t *testing.T) {
+	live := func(id uint, platform, codec string) model.LiveVideo {
+		return model.LiveVideo{ID: id, Platform: platform, Key: "x", Quality: "1080", Shape: "horizontal", Codec: codec}
+	}
+	all := []model.LiveVideo{live(1, "youtube", "hevc"), live(2, "twitch", "hevc"), live(3, "facebook", ""), live(4, "youtube", "hevc"), live(5, "youtube", "av1")}
+	x := SharedVideos(all)
+	if len(x) != 2 || !slices.Equal(x[0].Lives, []uint{2, 3}) || !slices.Equal(x[1].Lives, []uint{1, 4}) {
+		t.Fatalf("Twitch takes only H.264, and who has another codec cannot get the same video: %+v", x)
+	}
+	if x[0].Codec != "" || x[0].encoded.Codec != "" || x[0].Video != 6000 || x[1].Codec != "hevc" || x[1].encoded.Codec != "hevc" || x[1].Video != 7000 || x[1].encoded.Video != 7000 {
+		t.Errorf("%+v %+v", x[0], x[1])
+	}
+	for _, l := range all[:2] {
+		if err := CheckLiveVideo(&l); l.Codec != map[string]string{"youtube": "hevc"}[l.Platform] {
+			t.Errorf("%s: %q %v", l.Platform, l.Codec, err)
+		}
 	}
 }
