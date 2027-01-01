@@ -13,7 +13,7 @@ export interface Mark {
 const COLORS: Record<string, string> = { track: 'var(--c-s1)', chapter: 'var(--c-s1)', sponsor: 'var(--c-s2)', jingle: 'var(--c-other)', announcement: 'var(--c-other)', host: 'var(--c-other)' }
 
 /** Who is there minute by minute, who comes in and who leaves, and under them what was on. "may": who may have got there, without being sure. */
-export function FlowChart({ here, may, came, left, marks, talk, label, title, note }: { here: number[]; may?: number[]; came: number[]; left: number[]; marks: Mark[]; talk: [number, number][]; label: (m: number) => string; title: (m: number) => string; note: (m: number) => string | undefined }) {
+export function FlowChart({ here, may, came, left, all, marks, talk, label, title, note }: { here: number[]; may?: number[]; came: number[]; left: number[]; all: number[]; marks: Mark[]; talk: [number, number][]; label: (m: number) => string; title: (m: number) => string; note: (m: number) => string | undefined }) {
   const [ref, w, k] = useWidth()
   const n = here.length
   const c = useCursor(n)
@@ -29,8 +29,9 @@ export function FlowChart({ here, may, came, left, marks, talk, label, title, no
   const x = (m: number) => L + (m / n) * (w - L - R)
   const y = (v: number) => T + (1 - v / top) * A
   const mid = T + A + 14 + M / 2
-  const most = Math.max(...came, ...left, 1)
-  const bar = (v: number) => (v / most) * (M / 2 - 2)
+  // A minute when everybody left at once would make all the others disappear.
+  const most = Math.max(...came, ...left.filter((_, m) => !all.includes(m)), 1)
+  const bar = (v: number) => Math.min(v / most, 1) * (M / 2 - 2)
   const wide = Math.max(1, Math.min((w - L - R) / n - 1, 14))
   const path = (vs: number[]) => vs.map((v, i) => `${i ? 'L' : 'M'}${x(i + 0.5).toFixed(1)},${y(v).toFixed(1)}`).join('')
   const every = Math.max(1, [1, 2, 5, 10, 15, 20, 30, 60, 120].find((e) => ((w - L - R) / n) * e >= 56) ?? 240)
@@ -66,7 +67,7 @@ export function FlowChart({ here, may, came, left, marks, talk, label, title, no
           {here.map(
             (_, m) =>
               m % every === 0 && (
-                <text key={m} x={x(m)} y={height - 6} textAnchor={m === 0 ? 'start' : x(m) > w - 40 ? 'end' : 'middle'} fontSize={12} fill="var(--c-muted)">
+                <text key={m} x={x(m)} y={height - 6} textAnchor={x(m) > w - 40 ? 'end' : 'middle'} fontSize={12} fill="var(--c-muted)">
                   {label(m)}
                 </text>
               ),

@@ -84,7 +84,7 @@ export function CurveView() {
           ]}
         />
         {(rows.length > 0 || own) && (
-          <Field label={kind === 'air' ? t('show') : t('episode')} className="w-full min-w-0 sm:w-auto sm:max-w-xl sm:flex-1">
+          <Field label={kind === 'air' ? t('show_or_live') : t('episode')} className="w-full min-w-0 sm:w-auto sm:max-w-xl sm:flex-1">
             <Select value={kind === 'air' ? `${pick?.from}|${pick?.to}` : (pick?.episode ?? '')} onChange={(e) => setAt(kind === 'air' ? { from: e.target.value.split('|')[0], to: e.target.value.split('|')[1] } : { episode: e.target.value }, { replace: true })}>
               {own && from && to && (
                 <option value={`${from}|${to}`}>
@@ -156,6 +156,8 @@ function Drawn({ c, tz }: { c: Curve; tz?: string }) {
   const over = (x: Mark, m: number) => Math.min(x.at + x.seconds, (m + 1) * 60) - Math.max(x.at, m * 60)
   const what = (x?: Mark) => (x ? (x.kind === 'track' ? songLabel({ title: x.title, artist: x.artist ?? '' }) : x.title) : '')
   const said = (m: number) => c.words?.[m] ?? ''
+  /** People leave because of what they have just heard. */
+  const before = (m: number) => [m > 0 && said(m - 1), said(m)].filter(Boolean).join(' ')
   const people = Math.max(...c.here, 0)
   const w = c.words_at
   const words = w && (w.recording ? `shows/recordings/${w.recording}/words` : `podcasts/${w.podcast}/episodes/${w.episode}`)
@@ -181,7 +183,7 @@ function Drawn({ c, tz }: { c: Curve; tz?: string }) {
             head={[t('time'), t('people'), t('came_in'), t('left_word'), t('on_air')]}
             rows={c.here.map((v, m) => [when(m), Math.round(v), c.in[m], c.out[m], what(main(m))])}
           >
-            <FlowChart here={c.here} may={c.apps ?? undefined} came={c.in} left={c.out} marks={c.marks} talk={c.talk} label={when} title={when} note={(m) => [what(main(m)), said(m) && `“${said(m)}”`].filter(Boolean).join(' · ') || undefined} />
+            <FlowChart here={c.here} may={c.apps ?? undefined} came={c.in} left={c.out} all={c.all} marks={c.marks} talk={c.talk} label={when} title={when} note={(m) => [what(main(m)), said(m) && `“${said(m)}”`].filter(Boolean).join(' · ') || undefined} />
             <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-note text-muted">
               <Key color="var(--c-ok)" text={t('came_in')} />
               <Key color="var(--c-lamp)" text={t('left_word')} />
@@ -208,7 +210,7 @@ function Drawn({ c, tz }: { c: Curve; tz?: string }) {
                       <p className="text-base font-semibold">{t(x.lost ? 'at_time_n_left' : 'at_time_n_came', { time: when(x.minute), n: int(x.n) })}</p>
                       <p className="text-muted">{t('usually_in_a_minute', { n: dec(x.usual, x.usual < 10 ? 1 : 0) })}</p>
                       {main(x.minute) && <p className="mt-1 break-words">{t('on_air_was', { what: what(main(x.minute)) })}</p>}
-                      {said(x.minute) && <p className="mt-1 max-w-prose break-words text-muted">“{said(x.minute)}”</p>}
+                      {before(x.minute) && <p className="mt-1 max-w-prose break-words text-muted">“{before(x.minute)}”</p>}
                     </div>
                   </li>
                 ))}

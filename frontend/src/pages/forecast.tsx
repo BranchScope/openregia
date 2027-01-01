@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
 import { api } from '@/lib/api'
 import { country, date, dayShort, dec, hour, int } from '@/lib/format'
-import { rich, t } from '@/lib/i18n'
+import { t } from '@/lib/i18n'
 import { useStation } from '@/lib/station'
 import { Empty, ErrorBox, Field, Loading, Notice, Panel, Select, Switch, Table, useAction } from '@/ui'
 import { BandChart } from '@/ui/band-chart'
@@ -58,7 +58,7 @@ export function ForecastView() {
   return (
     <div className="grid gap-5">
       <Lead>{t('the_most_people_will_be', { when: when(best), n: int(best.people), low: int(best.low), high: int(best.high) })}</Lead>
-      {f.listening < now.low ? (
+      {now.low >= 5 && f.listening < now.low * 0.6 ? (
         <Notice tone="amber">{t('now_fewer_people_than_usual', { n: int(f.listening), low: int(now.low), high: int(now.high) })}</Notice>
       ) : (
         <p className="text-sm text-muted">{t('now_people_are_listening', { n: int(f.listening), low: int(now.low), high: int(now.high) })}</p>
@@ -107,7 +107,7 @@ export function ForecastView() {
           </div>
         </Panel>
       </div>
-      <p className="max-w-prose text-note text-muted">{rich('how_the_forecast_is_made', { weeks: f.weeks, wrong: dec(f.wrong * 100, 0) })}</p>
+      <p className="max-w-prose text-note text-muted">{t('how_the_forecast_is_made', { weeks: f.weeks, wrong: dec(f.wrong * 100, 0) })}</p>
     </div>
   )
 }
