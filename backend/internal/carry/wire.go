@@ -32,6 +32,10 @@ type Order struct {
 
 // Event is what OpenRegia gets to know.
 type Event struct {
+	// The answer to Open, before anything else: the codec of what the platform was already receiving. Empty when nothing was.
+	Here  bool   `json:"here,omitempty"`
+	Codec string `json:"codec,omitempty"`
+
 	OnAir  bool      `json:"on_air,omitempty"`
 	Since  time.Time `json:"since,omitzero"`
 	Closed bool      `json:"closed,omitempty"`
