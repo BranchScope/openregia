@@ -268,6 +268,8 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 	p.times.Add(1)
 	over, stop := context.WithCancel(ctx)
 	defer stop()
+	fresh, tire := context.WithCancel(over) // until the connection is too old: see longest
+	defer tire()
 	said, was := make(chan string, 1), make(chan string, 1)
 	go func() {
 		defer stop()
@@ -277,6 +279,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 			}
 			if e.OnAir {
 				p.onAir(e.Since)
+				defer time.AfterFunc(time.Until(e.Since.Add(longest)), tire).Stop()
 			}
 			if e.Closed {
 				said <- cmp.Or(e.Said, "closed")
@@ -285,7 +288,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 		}
 		said <- "closed"
 	}()
-	from, turn := &begun{x: x}, false // turn: the live goes on with another codec, on another connection
+	from, turn := &begun{x: x}, false // turn: the live goes on with another codec, or for another while, on another connection
 	var back chan *begun              // the newer codec, when it is time to go back to it
 	if c := p.newer; c != nil {
 		before := ""
@@ -311,7 +314,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 	}
 	go p.refreshCard(over, from.x, l)
 	for over.Err() == nil && !turn { // again when the encoder starts over: the platform does not notice
-		next, err := p.feed(over, from, l, back)
+		next, err := p.feed(fresh, from, l, back)
 		if err != nil {
 			break
 		}
@@ -320,6 +323,7 @@ func (p *push) carry(ctx context.Context, x *encoder) string {
 				turn = over.Err() == nil
 			}
 		}
+		turn = turn || fresh.Err() != nil && over.Err() == nil
 	}
 	if from.pieces != nil {
 		from.leave()
