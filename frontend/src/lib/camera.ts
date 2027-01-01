@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n'
+import { toast } from '@/ui'
 import type { Mixer } from './mixer'
 import { FILMED, cell, cuts, remember, remembered } from './places'
 import type { Plan, Rect } from './places'
@@ -85,6 +87,11 @@ export class Camera {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { ...(hand ? { facingMode: x } : x && { deviceId: { exact: x } }), width: { ideal: W }, height: { ideal: H }, frameRate: { ideal: FPS } } })
       this.own = { id: '', name: '', on: true, shown: !this.kept.has(''), stream, el: player(stream) }
       this.own.el.onresize = () => this.onchange() // the phone was turned
+      stream.getVideoTracks()[0].onended = () => { // unplugged: without this the last picture stays in the video
+        if (this.own?.stream !== stream) return
+        this.turnOff()
+        toast(t('the_camera_was_disconnected'), 'error')
+      }
       if (hand) this.side = x as Side
       else this.device = stream.getVideoTracks()[0].getSettings().deviceId ?? x
     }

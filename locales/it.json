@@ -5199,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Trascina i pezzi dove li vuoi. Tira il pallino bianco per ingrandirli o rimpicciolirli.",
     "back_to_the_usual_places": "Torna alle posizioni di sempre",
     "next_track": "Prossimo brano",
-    "the_microphone_was_disconnected": "Il microfono non c'è più: riaprilo quando è di nuovo collegato."
+    "the_microphone_was_disconnected": "Il microfono non c'è più: riaprilo quando è di nuovo collegato.",
+    "the_camera_was_disconnected": "La telecamera non c'è più: riaccendila quando è di nuovo collegata.",
+    "your_microphone_is_gone": "Il tuo microfono non c'è più. Collegane uno: si apre da solo."
   }
 }

@@ -20,6 +20,7 @@ export class Hall {
   private places: RTCRtpTransceiver[] = []
   private who: string[] = []
   private calls: RTCRtpTransceiver[] = []
+  private first?: RTCRtpTransceiver
   private camera?: RTCRtpTransceiver
   private filmed?: MediaStreamTrack | null
   private dialed: (MediaStreamTrack | null)[] = Array(PHONES).fill(null)
@@ -45,6 +46,7 @@ export class Hall {
     this.pc = pc
     const put = (kind: 'audio' | 'video', direction: RTCRtpTransceiverDirection, track?: MediaStreamTrack | null) => pc.addTransceiver(track ?? kind, { direction })
     const sound = put('audio', 'sendonly', this.sound)
+    this.first = sound
     const mic = this.mic ? put('audio', 'sendonly', this.mic) : undefined
     this.camera = put('video', 'sendonly', this.filmed)
     const voices = Array.from({ length: VOICES }, () => put('audio', 'recvonly'))
@@ -105,6 +107,11 @@ export class Hall {
   private lost() {
     for (const [i, id] of this.who.entries()) if (id) this.places[i]?.receiver.track.kind === 'video' ? this.onface(id, null) : this.onvoice(id, null)
     this.who = []
+  }
+  /** What goes to everybody comes from somewhere else: another microphone. */
+  speak(track: MediaStreamTrack) {
+    this.sound = track
+    void this.first?.sender.replaceTrack(track)
   }
   /** Films, or stops. */
   async film(track: MediaStreamTrack | null, rate: number) {

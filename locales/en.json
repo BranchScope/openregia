@@ -5199,6 +5199,8 @@
     "drag_the_pieces_where_you_want": "Drag the pieces where you want them. Pull the white dot to make one larger or smaller.",
     "back_to_the_usual_places": "Back to the usual places",
     "next_track": "Next track",
-    "the_microphone_was_disconnected": "The microphone is gone: open it again once it is connected."
+    "the_microphone_was_disconnected": "The microphone is gone: open it again once it is connected.",
+    "the_camera_was_disconnected": "The camera is gone: turn it on again once it is connected.",
+    "your_microphone_is_gone": "Your microphone is gone. Connect one and it opens by itself."
   }
 }
