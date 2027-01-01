@@ -234,9 +234,29 @@ func (a *App) pullMount(ctx context.Context, key, u string) {
 	}
 }
 
+// relayMute is how long a stream can say nothing: some servers keep the connection open when their source is gone.
+var relayMute = 20 * time.Second
+
+// heard puts off an alarm every time something arrives.
+type heard struct {
+	r     io.Reader
+	alarm *time.Timer
+}
+
+func (h heard) Read(p []byte) (int, error) {
+	n, err := h.r.Read(p)
+	if n > 0 {
+		h.alarm.Reset(relayMute)
+	}
+	return n, err
+}
+
 func (a *App) pullOnce(ctx context.Context, key, u string) error {
-	ctx, cancel := context.WithCancel(ctx)
+	ctx, leave := context.WithCancelCause(ctx)
+	cancel := func() { leave(nil) }
 	defer cancel()
+	alarm := time.AfterFunc(relayMute, func() { leave(errors.New("no sound from there")) })
+	defer alarm.Stop()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return err
@@ -255,10 +275,10 @@ func (a *App) pullOnce(ctx context.Context, key, u string) error {
 	if m == nil {
 		return errors.New("mount not active")
 	}
-	var r io.Reader = res.Body
+	var r io.Reader = heard{res.Body, alarm}
 	var n int
 	if fmt.Sscan(res.Header.Get("icy-metaint"), &n); n > 0 {
-		r = &deICY{r: res.Body, every: n, left: n, m: m}
+		r = &deICY{r: r, every: n, left: n, m: m}
 	}
 	return a.Hub.Publish(m, res.Header.Get("Content-Type"), r, cancel)
 }
