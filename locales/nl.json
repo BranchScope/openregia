@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Opnames langer dan {n} uur worden niet opgeschoond",
     "cleaning_needs_n_gb_free": "Hiervoor is {n} GB vrije ruimte op de schijf van de server nodig, en er is {free} GB. Verwijder iets en probeer opnieuw.",
     "this_backup_is_of_a_newer_version": "Deze back-up is gemaakt met OpenRegia {version} en hier draait {here}: werk eerst OpenRegia bij en zet hem dan terug",
-    "almost_all_the_tracks_are_missing": "{n} nummers staan niet meer in de opslag, bijna allemaal: is de schijf aangesloten? Ze blijven in de bibliotheek, met hun playlists en alles wat je hebt geschreven. Heb je de bestanden zelf verwijderd, verwijder de nummers dan ook in Muziek."
+    "almost_all_the_tracks_are_missing": "{n} nummers staan niet meer in de opslag, bijna allemaal: is de schijf aangesloten? Ze blijven in de bibliotheek, met hun playlists en alles wat je hebt geschreven. Heb je de bestanden zelf verwijderd, verwijder de nummers dan ook in Muziek.",
+    "the_backups_go_to_this_storage": "De automatische back-ups gaan naar deze opslag: kies er eerst een andere voor",
+    "the_certificate_expires_and_is_not_renewed": "Het HTTPS-certificaat van {domain} verloopt op {date} en kon niet worden vernieuwd. {error}",
+    "the_certificate_has_expired": "Het HTTPS-certificaat van {domain} is op {date} verlopen. {error}",
+    "port_80_has_to_reach_this_server": "Om het te vernieuwen moet Let’s Encrypt deze server bereiken op poort 80: controleer het domein, de router en de firewall. Het wordt vanzelf opnieuw geprobeerd.",
+    "check_the_storage_and_make_one_by_hand": "Open Systeem > Back-ups en maak er een met de hand. Mislukt het weer, controleer dan de opslag of kies een andere.",
+    "the_continuous_backup_is_stuck": "De doorlopende back-up heeft zijn opslag al uren niet bereikt: {error}",
+    "making_a_backup_needs_n_gb": "Een back-up heeft {need} GB vrije schijfruimte nodig en er is {free} GB: maak ruimte en probeer het opnieuw",
+    "the_email_server_refused_address": "De mailserver weigerde {address}: {error}",
+    "the_address_has_moved_to": "Het adres is verhuisd naar {address}: wijzig het hier, anders raken berichten onderweg kwijt"
   },
   "api_reference": {
     "change_the_settings": "De instellingen wijzigen",

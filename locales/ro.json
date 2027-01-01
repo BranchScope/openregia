@@ -2741,7 +2741,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Înregistrările mai lungi de {n} ore nu se curăță",
     "cleaning_needs_n_gb_free": "E nevoie de {n} GB liberi pe discul serverului, dar sunt {free} GB. Șterge ceva și încearcă din nou.",
     "this_backup_is_of_a_newer_version": "Această copie a fost făcută de OpenRegia {version}, iar aici este {here}: actualizează întâi OpenRegia, apoi restaureaz-o",
-    "almost_all_the_tracks_are_missing": "{n} piese nu mai sunt în spațiul de stocare, aproape toate: este conectat discul? Rămân în bibliotecă, cu playlisturile lor și tot ce ai scris. Dacă ai șters chiar tu fișierele, șterge piesele și din Muzică."
+    "almost_all_the_tracks_are_missing": "{n} piese nu mai sunt în spațiul de stocare, aproape toate: este conectat discul? Rămân în bibliotecă, cu playlisturile lor și tot ce ai scris. Dacă ai șters chiar tu fișierele, șterge piesele și din Muzică.",
+    "the_backups_go_to_this_storage": "Copiile automate ajung în acest spațiu de stocare: alege întâi altul pentru ele",
+    "the_certificate_expires_and_is_not_renewed": "Certificatul HTTPS pentru {domain} expiră pe {date} și nu a putut fi reînnoit. {error}",
+    "the_certificate_has_expired": "Certificatul HTTPS pentru {domain} a expirat pe {date}. {error}",
+    "port_80_has_to_reach_this_server": "Pentru reînnoire, Let’s Encrypt trebuie să ajungă la acest server prin portul 80: verifică domeniul, routerul și firewallul. Se încearcă din nou de la sine.",
+    "check_the_storage_and_make_one_by_hand": "Deschide Sistem > Backupuri și fă unul manual. Dacă eșuează din nou, verifică spațiul de stocare sau alege altul.",
+    "the_continuous_backup_is_stuck": "Copia continuă nu a mai ajuns de ore întregi în spațiul ei de stocare: {error}",
+    "making_a_backup_needs_n_gb": "O copie are nevoie de {need} GB liberi pe disc, iar acum sunt {free} GB: eliberează spațiu și încearcă din nou",
+    "the_email_server_refused_address": "Serverul de e-mail a refuzat {address}: {error}",
+    "the_address_has_moved_to": "Adresa s-a mutat la {address}: schimb-o aici, altfel mesajele se pierd pe drum"
   },
   "api_reference": {
     "change_the_settings": "Schimbă setările",

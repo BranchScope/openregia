@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "",
     "cleaning_needs_n_gb_free": "",
     "this_backup_is_of_a_newer_version": "",
-    "almost_all_the_tracks_are_missing": ""
+    "almost_all_the_tracks_are_missing": "",
+    "the_backups_go_to_this_storage": "",
+    "the_certificate_expires_and_is_not_renewed": "",
+    "the_certificate_has_expired": "",
+    "port_80_has_to_reach_this_server": "",
+    "check_the_storage_and_make_one_by_hand": "",
+    "the_continuous_backup_is_stuck": "",
+    "making_a_backup_needs_n_gb": "",
+    "the_email_server_refused_address": "",
+    "the_address_has_moved_to": ""
   },
   "api_reference": {
     "change_the_settings": "",

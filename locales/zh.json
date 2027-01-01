@@ -2643,7 +2643,16 @@
     "recordings_over_n_hours_are_not_cleaned": "超过 {n} 小时的录音不做净化",
     "cleaning_needs_n_gb_free": "服务器磁盘需要 {n} GB 可用空间，目前有 {free} GB。请删除一些内容后重试。",
     "this_backup_is_of_a_newer_version": "此备份由 OpenRegia {version} 创建，而这里是 {here}：请先更新 OpenRegia，再恢复备份",
-    "almost_all_the_tracks_are_missing": "存储中已找不到 {n} 首曲目，几乎是全部：磁盘连接好了吗？它们会连同播放列表和你填写的内容一起保留在曲库中。如果是你自己删除了文件，请在“音乐”中也删除这些曲目。"
+    "almost_all_the_tracks_are_missing": "存储中已找不到 {n} 首曲目，几乎是全部：磁盘连接好了吗？它们会连同播放列表和你填写的内容一起保留在曲库中。如果是你自己删除了文件，请在“音乐”中也删除这些曲目。",
+    "the_backups_go_to_this_storage": "自动备份保存在此存储中：请先为它们选择另一个存储",
+    "the_certificate_expires_and_is_not_renewed": "{domain} 的 HTTPS 证书将于 {date} 到期，但未能续期。{error}",
+    "the_certificate_has_expired": "{domain} 的 HTTPS 证书已于 {date} 到期。{error}",
+    "port_80_has_to_reach_this_server": "要续期，Let’s Encrypt 必须能通过 80 端口访问此服务器：请检查域名、路由器和防火墙。系统会自动重试。",
+    "check_the_storage_and_make_one_by_hand": "打开“系统 > 备份”手动创建一份。如果再次失败，请检查存储或选择另一个。",
+    "the_continuous_backup_is_stuck": "连续备份已有数小时未能到达其存储：{error}",
+    "making_a_backup_needs_n_gb": "创建备份需要 {need} GB 可用磁盘空间，现在只有 {free} GB：请腾出一些空间后重试",
+    "the_email_server_refused_address": "邮件服务器拒绝了 {address}：{error}",
+    "the_address_has_moved_to": "该地址已移至 {address}：请在此处修改，否则消息会在途中丢失"
   },
   "api_reference": {
     "change_the_settings": "更改设置",

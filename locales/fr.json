@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Les enregistrements de plus de {n} heures ne sont pas nettoyés",
     "cleaning_needs_n_gb_free": "Il faut {n} Go libres sur le disque du serveur, et il y en a {free} Go. Supprimez quelque chose et réessayez.",
     "this_backup_is_of_a_newer_version": "Cette sauvegarde vient d’OpenRegia {version} et ici c’est la {here} : mettez d’abord OpenRegia à jour, puis restaurez-la",
-    "almost_all_the_tracks_are_missing": "{n} titres ne sont plus dans le stockage, presque tous : le disque est-il branché ? Ils restent dans la bibliothèque avec leurs playlists et tout ce que vous avez écrit. Si vous avez supprimé les fichiers vous-même, supprimez aussi les titres dans Musique."
+    "almost_all_the_tracks_are_missing": "{n} titres ne sont plus dans le stockage, presque tous : le disque est-il branché ? Ils restent dans la bibliothèque avec leurs playlists et tout ce que vous avez écrit. Si vous avez supprimé les fichiers vous-même, supprimez aussi les titres dans Musique.",
+    "the_backups_go_to_this_storage": "Les sauvegardes automatiques vont sur ce stockage : choisissez-en d’abord un autre pour elles",
+    "the_certificate_expires_and_is_not_renewed": "Le certificat HTTPS de {domain} expire le {date} et n’a pas pu être renouvelé. {error}",
+    "the_certificate_has_expired": "Le certificat HTTPS de {domain} a expiré le {date}. {error}",
+    "port_80_has_to_reach_this_server": "Pour le renouveler, Let’s Encrypt doit joindre ce serveur sur le port 80 : vérifiez le domaine, la box et le pare-feu. Une nouvelle tentative se fait toute seule.",
+    "check_the_storage_and_make_one_by_hand": "Ouvrez Système > Sauvegardes et faites-en une à la main. Si elle échoue encore, vérifiez le stockage ou choisissez-en un autre.",
+    "the_continuous_backup_is_stuck": "La sauvegarde continue n’atteint plus son stockage depuis des heures : {error}",
+    "making_a_backup_needs_n_gb": "Une sauvegarde demande {need} Go libres sur le disque et il y en a {free} : faites de la place et réessayez",
+    "the_email_server_refused_address": "Le serveur de messagerie a refusé {address} : {error}",
+    "the_address_has_moved_to": "L’adresse a déménagé vers {address} : changez-la ici, sinon des messages se perdent en route"
   },
   "api_reference": {
     "change_the_settings": "Modifier les réglages",

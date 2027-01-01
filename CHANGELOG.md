@@ -2,6 +2,23 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.7
+
+**The server notices by itself when something goes wrong**
+
+- 💾 If the backup of the night fails, you get a notice and OpenRegia tries again every hour until the morning. Before, it was only written in **System > Backups**
+- 🈵 A backup or an upload that doesn't fit on the disk is refused at once, and 200 MB always stay free. With a full disk the database stops, and the station with it
+- 🔐 When the HTTPS certificate can't be renewed you get a notice long before it expires, with the reason. An expired one is replaced without restarting
+- ⬆️ An upload never takes the place of a different file with the same name, even when the storage doesn't say if the name is free
+- 🗄️ A storage that stops answering no longer holds up the others
+- 📬 If one address no longer exists, everybody else still gets the mail, once. Servers that refused the mail because of how OpenRegia introduced itself now take it
+- 🔗 Integrations: if an address has moved, a message says where to. Before, its messages arrived empty
+- 📣 A Telegram notice such as "the disk is almost full" is sent again if it doesn't get through
+- ⏰ Automations at a fixed time start once on the nights when the clocks change
+- 🧹 A restore stopped halfway no longer leaves a copy of the database among the files
+
+There is nothing to turn on.
+
 ## 1.11.6
 
 **Live shows that keep everything, and keep going**

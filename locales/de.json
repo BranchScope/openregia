@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Aufnahmen über {n} Stunden werden nicht bereinigt",
     "cleaning_needs_n_gb_free": "Dafür sind {n} GB freier Speicherplatz auf dem Server nötig, vorhanden sind {free} GB. Lösche etwas und versuch es noch einmal.",
     "this_backup_is_of_a_newer_version": "Dieses Backup stammt von OpenRegia {version}, hier läuft {here}: Aktualisiere zuerst OpenRegia und stelle es dann wieder her",
-    "almost_all_the_tracks_are_missing": "{n} Titel sind nicht mehr im Speicher, fast alle: Ist die Festplatte angeschlossen? Sie bleiben in der Mediathek, mit ihren Playlists und allem, was du geschrieben hast. Wenn du die Dateien selbst gelöscht hast, lösche die Titel auch unter „Musik“."
+    "almost_all_the_tracks_are_missing": "{n} Titel sind nicht mehr im Speicher, fast alle: Ist die Festplatte angeschlossen? Sie bleiben in der Mediathek, mit ihren Playlists und allem, was du geschrieben hast. Wenn du die Dateien selbst gelöscht hast, lösche die Titel auch unter „Musik“.",
+    "the_backups_go_to_this_storage": "Die automatischen Backups gehen auf diesen Speicher: Wähle zuerst einen anderen für sie aus",
+    "the_certificate_expires_and_is_not_renewed": "Das HTTPS-Zertifikat von {domain} läuft am {date} ab und konnte nicht erneuert werden. {error}",
+    "the_certificate_has_expired": "Das HTTPS-Zertifikat von {domain} ist am {date} abgelaufen. {error}",
+    "port_80_has_to_reach_this_server": "Zum Erneuern muss Let’s Encrypt diesen Server über Port 80 erreichen: Prüfe Domain, Router und Firewall. Es wird von selbst erneut versucht.",
+    "check_the_storage_and_make_one_by_hand": "Öffne System > Backups und erstelle eines von Hand. Wenn es wieder fehlschlägt, prüfe den Speicher oder wähle einen anderen.",
+    "the_continuous_backup_is_stuck": "Das laufende Backup hat seinen Speicher seit Stunden nicht erreicht: {error}",
+    "making_a_backup_needs_n_gb": "Ein Backup braucht {need} GB freien Platz, frei sind {free} GB: Schaffe etwas Platz und versuche es noch einmal",
+    "the_email_server_refused_address": "Der E-Mail-Server hat {address} abgelehnt: {error}",
+    "the_address_has_moved_to": "Die Adresse ist nach {address} umgezogen: Ändere sie hier, sonst gehen unterwegs Nachrichten verloren"
   },
   "api_reference": {
     "change_the_settings": "Einstellungen ändern",

@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Las grabaciones de más de {n} horas no se limpian",
     "cleaning_needs_n_gb_free": "Hacen falta {n} GB libres en el disco del servidor, y hay {free} GB. Elimina algo e inténtalo de nuevo.",
     "this_backup_is_of_a_newer_version": "Esta copia se hizo con OpenRegia {version} y aquí está la {here}: primero actualiza OpenRegia y luego restáurala",
-    "almost_all_the_tracks_are_missing": "{n} canciones ya no están en el almacenamiento, casi todas: ¿está conectado el disco? Siguen en la biblioteca con sus listas y todo lo que escribiste. Si borraste tú los archivos, elimina también las canciones en Música."
+    "almost_all_the_tracks_are_missing": "{n} canciones ya no están en el almacenamiento, casi todas: ¿está conectado el disco? Siguen en la biblioteca con sus listas y todo lo que escribiste. Si borraste tú los archivos, elimina también las canciones en Música.",
+    "the_backups_go_to_this_storage": "Las copias automáticas van a este almacenamiento: elige antes otro para ellas",
+    "the_certificate_expires_and_is_not_renewed": "El certificado HTTPS de {domain} caduca el {date} y no se ha podido renovar. {error}",
+    "the_certificate_has_expired": "El certificado HTTPS de {domain} caducó el {date}. {error}",
+    "port_80_has_to_reach_this_server": "Para renovarlo, Let’s Encrypt tiene que llegar a este servidor por el puerto 80: revisa el dominio, el router y el cortafuegos. Se vuelve a intentar solo.",
+    "check_the_storage_and_make_one_by_hand": "Abre Sistema > Copias de seguridad y haz una a mano. Si vuelve a fallar, revisa el almacenamiento o elige otro.",
+    "the_continuous_backup_is_stuck": "La copia continua lleva horas sin llegar a su almacenamiento: {error}",
+    "making_a_backup_needs_n_gb": "Para hacer una copia hacen falta {need} GB libres en el disco y hay {free} GB: haz sitio y vuelve a intentarlo",
+    "the_email_server_refused_address": "El servidor de correo ha rechazado {address}: {error}",
+    "the_address_has_moved_to": "La dirección se ha mudado a {address}: cámbiala aquí o los mensajes se pierden por el camino"
   },
   "api_reference": {
     "change_the_settings": "Cambiar los ajustes",

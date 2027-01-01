@@ -2643,7 +2643,16 @@
     "recordings_over_n_hours_are_not_cleaned": "{n}時間を超える録音は処理できません",
     "cleaning_needs_n_gb_free": "サーバーのディスクに {n} GB の空きが必要ですが、{free} GB しかありません。何か削除してもう一度お試しください。",
     "this_backup_is_of_a_newer_version": "このバックアップは OpenRegia {version} で作成されましたが、こちらは {here} です。先に OpenRegia を更新してから復元してください",
-    "almost_all_the_tracks_are_missing": "{n} 曲がストレージに見つかりません。ほとんどすべてです。ディスクは接続されていますか？曲はプレイリストや入力した内容と一緒にライブラリに残ります。自分でファイルを削除した場合は、「音楽」でも曲を削除してください。"
+    "almost_all_the_tracks_are_missing": "{n} 曲がストレージに見つかりません。ほとんどすべてです。ディスクは接続されていますか？曲はプレイリストや入力した内容と一緒にライブラリに残ります。自分でファイルを削除した場合は、「音楽」でも曲を削除してください。",
+    "the_backups_go_to_this_storage": "自動バックアップの保存先がこのストレージです。先に別の保存先を選んでください",
+    "the_certificate_expires_and_is_not_renewed": "{domain} の HTTPS 証明書は {date} に期限が切れますが、更新できませんでした。{error}",
+    "the_certificate_has_expired": "{domain} の HTTPS 証明書は {date} に期限が切れました。{error}",
+    "port_80_has_to_reach_this_server": "更新するには、Let’s Encrypt がポート 80 でこのサーバーに接続できる必要があります。ドメイン、ルーター、ファイアウォールを確認してください。自動的に再試行されます。",
+    "check_the_storage_and_make_one_by_hand": "「システム > バックアップ」を開いて手動で作成してください。再び失敗する場合は、ストレージを確認するか別のものを選んでください。",
+    "the_continuous_backup_is_stuck": "連続バックアップが何時間もストレージに届いていません: {error}",
+    "making_a_backup_needs_n_gb": "バックアップには {need} GB の空き容量が必要ですが、残りは {free} GB です。空きを増やしてからもう一度お試しください",
+    "the_email_server_refused_address": "メールサーバーが {address} を拒否しました: {error}",
+    "the_address_has_moved_to": "アドレスは {address} に移動しました。ここで変更しないとメッセージが途中で失われます"
   },
   "api_reference": {
     "change_the_settings": "設定を変更する",

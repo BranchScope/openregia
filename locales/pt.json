@@ -2692,7 +2692,16 @@
     "recordings_over_n_hours_are_not_cleaned": "Gravações com mais de {n} horas não são limpas",
     "cleaning_needs_n_gb_free": "São precisos {n} GB livres no disco do servidor, e há {free} GB. Apague algo e tente de novo.",
     "this_backup_is_of_a_newer_version": "Este backup foi feito com o OpenRegia {version} e aqui está o {here}: atualize primeiro o OpenRegia e depois restaure",
-    "almost_all_the_tracks_are_missing": "{n} faixas já não estão no armazenamento, quase todas: o disco está conectado? Elas continuam na biblioteca com as playlists e tudo o que você escreveu. Se você mesmo apagou os arquivos, apague também as faixas em Música."
+    "almost_all_the_tracks_are_missing": "{n} faixas já não estão no armazenamento, quase todas: o disco está conectado? Elas continuam na biblioteca com as playlists e tudo o que você escreveu. Se você mesmo apagou os arquivos, apague também as faixas em Música.",
+    "the_backups_go_to_this_storage": "Os backups automáticos vão para este armazenamento: escolha antes outro para eles",
+    "the_certificate_expires_and_is_not_renewed": "O certificado HTTPS de {domain} expira em {date} e não pôde ser renovado. {error}",
+    "the_certificate_has_expired": "O certificado HTTPS de {domain} expirou em {date}. {error}",
+    "port_80_has_to_reach_this_server": "Para renová-lo, o Let’s Encrypt precisa alcançar este servidor pela porta 80: verifique o domínio, o roteador e o firewall. Uma nova tentativa é feita sozinha.",
+    "check_the_storage_and_make_one_by_hand": "Abra Sistema > Backups e faça um manualmente. Se falhar de novo, verifique o armazenamento ou escolha outro.",
+    "the_continuous_backup_is_stuck": "O backup contínuo não chega ao seu armazenamento há horas: {error}",
+    "making_a_backup_needs_n_gb": "Um backup precisa de {need} GB livres no disco e há {free} GB: libere espaço e tente de novo",
+    "the_email_server_refused_address": "O servidor de e-mail recusou {address}: {error}",
+    "the_address_has_moved_to": "O endereço mudou para {address}: altere-o aqui, ou as mensagens se perdem no caminho"
   },
   "api_reference": {
     "change_the_settings": "Mudar as configurações",
