@@ -15,6 +15,7 @@ import { releaseOf, useMe, useMessages, useNow, useStation, useStatus } from '@/
 import { SIZES, applySize, useScale, useSize } from '@/lib/size'
 import { applyTheme, useDark } from '@/lib/theme'
 import { clearUploads, useUploads } from '@/lib/upload'
+import { usePlace } from '@/lib/scroll'
 import { undone } from '@/lib/undo'
 import { Button, IconButton, confirm, cx, useAction } from '.'
 import { Tape } from './tape'
@@ -64,6 +65,19 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
   const status = useStatus().data
   const qc = useQueryClient()
   const nav = useNavigate()
+  const x = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const from = document.activeElement as HTMLElement | null
+    x.current?.focus()
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      close()
+      from?.focus()
+    }
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [open]) // eslint-disable-line
   return (
     <>
       {open && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={close} />}
@@ -72,7 +86,7 @@ function Rail({ children, open, close }: { children: ReactNode; open: boolean; c
           <Link to="/stations" className="min-w-0">
             <Wordmark name={status?.name} />
           </Link>
-          <button className="lg:hidden" aria-label={t('close_the_menu')} onClick={close}>
+          <button ref={x} className="-m-2.5 p-2.5 lg:hidden" aria-label={t('close_the_menu')} onClick={close}>
             <X className="size-5" />
           </button>
         </div>
@@ -118,14 +132,24 @@ function StationSwitch() {
   const s = useStation()
   const me = useMe().data
   const [open, setOpen] = useState(false)
+  const [text, setText] = useState('')
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    setText('')
     if (!open) return
     const f = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.stopImmediatePropagation() // only the list, not the menu of a phone it is in
+      setOpen(false)
+      ref.current?.querySelector('button')?.focus()
+    }
     addEventListener('click', f)
-    return () => removeEventListener('click', f)
+    addEventListener('keydown', esc, true)
+    return () => (removeEventListener('click', f), removeEventListener('keydown', esc, true))
   }, [open])
   const cur = me?.stations.find((x) => x.id === s.id)
+  const found = (me?.stations ?? []).filter((x) => !text || x.name.toLowerCase().includes(text.toLowerCase()))
   return (
     <div ref={ref} className="relative mb-1" onClick={(e) => e.stopPropagation()}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-ctl border border-rail-line px-3 py-2 text-left hover:bg-white/7">
@@ -135,7 +159,8 @@ function StationSwitch() {
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-ctl border border-rail-line bg-rail p-1 shadow-xl">
-          {me?.stations.map((x) => (
+          {(me?.stations.length ?? 0) > 12 && <input autoFocus className="sticky top-0 mb-1 w-full rounded-[4px] border border-rail-line bg-rail px-2.5 py-2 text-sm" aria-label={t('search')} placeholder={t('search')} value={text} onChange={(e) => setText(e.target.value)} />}
+          {found.map((x) => (
             <Link key={x.id} to={`/station/${x.uuid}`} onClick={() => setOpen(false)} className="flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-sm font-medium hover:bg-white/10">
               <span className="size-3 shrink-0 rounded-full" style={{ background: x.accent || '#e4572e' }} />
               <span className="truncate">{x.name}</span>
@@ -169,7 +194,7 @@ function OnAirBar({ menu }: { menu: () => void }) {
   return (
     <header className="sticky top-0 z-20 bg-rail text-rail-ink">
       <div className="flex items-center gap-4 px-4 py-2.5 sm:px-6">
-        <button className="lg:hidden" aria-label={t('open_the_menu')} onClick={menu}>
+        <button className="-m-2 p-2 lg:hidden" aria-label={t('open_the_menu')} onClick={menu}>
           <MenuIcon className="size-6" />
         </button>
         <div className="flex min-w-0 flex-1 items-center gap-3 md:w-60 md:flex-none">
@@ -352,9 +377,19 @@ function useAgain() {
   return useLocation().pathname.endsWith('/studio') ? -1 : n
 }
 
+function Main({ children, ...p }: { className: string; children?: ReactNode; 'data-corner'?: boolean }) {
+  const again = useAgain()
+  const ref = usePlace()
+  return (
+    <main ref={ref} tabIndex={-1} {...p} className={cx('outline-none', p.className)}>
+      {children}
+      <Outlet key={again} />
+    </main>
+  )
+}
+
 export function StationShell() {
   const s = useStation()
-  const again = useAgain()
   const [open, setOpen] = useState(false)
   const mail = useMessages().data
   const unread = (mail?.unread ?? 0) + (mail?.asked ?? 0)
@@ -421,9 +456,7 @@ export function StationShell() {
         <StandbyNotice />
         <LockedNotice />
         <RestartNotice />
-        <main className="pb-24">
-          <Outlet key={again} />
-        </main>
+        <Main className="pb-24" />
       </div>
       <Dock />
     </div>
@@ -432,7 +465,6 @@ export function StationShell() {
 
 export function SystemShell() {
   const me = useMe().data!
-  const again = useAgain()
   const [open, setOpen] = useState(false)
   const has = (g: string) => me.global.includes(g)
   return (
@@ -466,7 +498,7 @@ export function SystemShell() {
       </Rail>
       <div className="min-w-0">
         <header className="flex items-center gap-3 bg-rail px-4 py-3 text-rail-ink lg:hidden">
-          <button aria-label={t('open_the_menu')} onClick={() => setOpen(true)}>
+          <button className="-m-2 p-2" aria-label={t('open_the_menu')} onClick={() => setOpen(true)}>
             <MenuIcon className="size-6" />
           </button>
           <Wordmark />
@@ -474,13 +506,12 @@ export function SystemShell() {
         </header>
         <StandbyNotice />
         <LockedNotice />
-        <main className="relative pb-24" data-corner>
+        <Main className="relative pb-24" data-corner>
           <div className="absolute top-8 right-8 z-10 flex text-muted max-lg:hidden">
             <SizeButton className="hover:bg-sunken hover:text-ink" />
             <ThemeButton className="hover:bg-sunken hover:text-ink" />
           </div>
-          <Outlet key={again} />
-        </main>
+        </Main>
       </div>
       <Dock />
     </div>

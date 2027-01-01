@@ -108,7 +108,7 @@ export function Tape({ tall }: { tall?: boolean }) {
             {r - l > 3 && (
               <div className="narrow truncate text-note leading-tight font-semibold">
                 {b.title}
-                {tall && <div className="truncate text-xs font-normal opacity-80">{b.artist}</div>}
+                {tall && <div className="truncate text-xs font-normal">{b.artist}</div>}
               </div>
             )}
           </div>

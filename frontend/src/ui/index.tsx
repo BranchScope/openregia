@@ -33,7 +33,7 @@ const variants: Record<Variant, string> = {
 }
 export const btn = (v: Variant = 'soft', small = false) =>
   cx(
-    'inline-flex shrink-0 items-center justify-center gap-2 rounded-ctl font-semibold whitespace-nowrap transition disabled:opacity-50',
+    'inline-flex shrink-0 items-center justify-center gap-2 rounded-ctl font-semibold whitespace-nowrap transition disabled:opacity-50 aria-disabled:cursor-default aria-disabled:opacity-50',
     small ? 'min-h-8 px-2.5 py-1 text-note' : 'min-h-10 px-4 py-2 text-sm',
     variants[v],
   )
@@ -48,7 +48,8 @@ export function Button({
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; small?: boolean; busy?: boolean; icon?: ReactNode }) {
   return (
-    <button type="button" {...p} disabled={p.disabled || busy} className={cx(btn(variant, small), className)}>
+    // While it works it only stops answering: a button that is turned off loses the focus, and who uses the keyboard starts again from the top.
+    <button type="button" {...p} aria-disabled={busy || p['aria-disabled']} onClick={busy ? (e) => e.preventDefault() : p.onClick} className={cx(btn(variant, small), className)}>
       {busy ? <Loader2 className="size-4 animate-spin" /> : icon}
       {children}
     </button>
@@ -89,9 +90,10 @@ export function Field({ label, help, error, children, className }: { label: Reac
     </div>
   )
 }
-export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx('ctl', className)} />
-export const Textarea = ({ className, ...p }: ComponentProps<'textarea'>) => <textarea rows={3} {...p} className={cx('ctl', className)} />
-export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('ctl', className)} />
+// data-first: a dialog opens after React has given the focus, and has to give it again.
+export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} data-first={p.autoFocus || undefined} className={cx('ctl', className)} />
+export const Textarea = ({ className, ...p }: ComponentProps<'textarea'>) => <textarea rows={3} {...p} data-first={p.autoFocus || undefined} className={cx('ctl', className)} />
+export const Select = ({ className, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} data-first={p.autoFocus || undefined} className={cx('ctl', className)} />
 
 /** A list of names: each one is added with Enter, or by leaving the field, so that nothing written is lost. */
 export function Names({ value, onChange, add, id, ...p }: { value: string[]; onChange: (v: string[]) => void; add: string; id?: string; 'aria-describedby'?: string }) {
@@ -183,7 +185,8 @@ export const Checkbox = ({ checked, onChange, label, mixed, disabled }: { checke
     if (ref.current) ref.current.indeterminate = !!mixed
   }, [mixed])
   return (
-    <label className="flex items-center gap-2.5 text-sm">
+    // In a table there is only the box: the room around it answers too, or a finger misses it.
+    <label className="flex items-center gap-2.5 text-sm has-[>.sr-only]:-m-2.5 has-[>.sr-only]:w-fit has-[>.sr-only]:gap-0 has-[>.sr-only]:p-2.5">
       <input ref={ref} type="checkbox" className="size-4.25 shrink-0 accent-(--c-brand)" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {typeof label === 'string' ? <span>{label}</span> : label}
     </label>
@@ -241,12 +244,26 @@ export function SearchInput({ value, onChange, placeholder = t('search'), classN
 
 // ---------------------------------------------------------------- dialogs
 
+const touch = matchMedia('(pointer: coarse)')
 export function Dialog({ open, onClose, title, children, footer, tools, size = 'md' }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; tools?: ReactNode; size?: 'sm' | 'md' | 'lg' | 'xl' }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  const gone = useRef(false)
+  const name = useId()
+  useLayoutEffect(() => {
     const d = ref.current
-    if (open && d && !d.open) d.showModal()
-  }, [open])
+    if (!open || !d) return
+    gone.current = false
+    d.showModal()
+    // Where who uses the keyboard starts: the field to fill in, or the answer that changes nothing if it is a dangerous one.
+    // On a phone the keyboard would cover a long form before anybody has read it.
+    const at = (q: string) => d.querySelector<HTMLElement>(q)
+    const field = size === 'sm' || !touch.matches ? (at('[data-first]') ?? at('form :is(input, select, textarea):not([type=file], :disabled)')) : null
+    ;(field ?? at('[data-then]'))?.focus()
+    return () => {
+      gone.current = true
+      d.close() // before it leaves the page: the browser gives the focus back to the button that opened it
+    }
+  }, [open]) // eslint-disable-line
   if (!open) return null
   const w = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }[size]
   return createPortal(
@@ -256,16 +273,22 @@ export function Dialog({ open, onClose, title, children, footer, tools, size = '
         e.preventDefault()
         onClose()
       }}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget || e.currentTarget.open || gone.current) return
+        e.currentTarget.showModal() // browsers close it at the second Esc whatever the page says: it is the page that decides
+        onClose()
+      }}
+      aria-labelledby={name}
       className={cx('max-h-[92dvh] short:max-h-[97dvh] w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-panel bg-surface text-ink shadow-2xl open:flex', w)}
     >
       <header className="flex items-center justify-between gap-4 px-6 pt-5 pb-3 short:pt-3 short:pb-2">
-        <h2 className="wide mr-auto text-lg leading-tight font-bold">{title}</h2>
+        <h2 id={name} className="wide mr-auto min-w-0 text-lg leading-tight font-bold wrap-anywhere">{title}</h2>
         <IconButton label={t('close')} onClick={onClose} className="order-last -mr-2">
           <X className="size-5" />
         </IconButton>
         {tools}
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-1 pb-6 short:pb-4">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-1 pb-6 max-sm:px-4 short:pb-4">{children}</div>
       {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
     </dialog>,
     document.body,
@@ -277,10 +300,19 @@ export function FormDialog({ onSubmit, action = t('save'), extra, danger, ...p }
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const id = useId()
-  useEffect(() => setErr(''), [p.open])
+  const written = useRef(false)
+  useEffect(() => {
+    setErr('')
+    written.current = false
+  }, [p.open])
+  // Esc and the X are easy to press by mistake: what was written in a long form does not go away without a question. "Cancel" says it already.
+  const close = async () => {
+    if (!written.current || p.size === 'sm' || (await confirm({ title: t('leave_without_saving'), action: t('leave'), danger: true }))) p.onClose()
+  }
   return (
     <Dialog
       {...p}
+      onClose={() => void close()}
       footer={
         <>
           {err && (
@@ -289,8 +321,10 @@ export function FormDialog({ onSubmit, action = t('save'), extra, danger, ...p }
             </p>
           )}
           {!err && extra && <div className="mr-auto">{extra}</div>}
-          <Button onClick={p.onClose}>{t('cancel')}</Button>
-          <Button type="submit" form={id} variant={danger ? 'lamp' : 'primary'} busy={busy}>
+          <Button onClick={p.onClose} data-then={danger || undefined}>
+            {t('cancel')}
+          </Button>
+          <Button type="submit" form={id} variant={danger ? 'lamp' : 'primary'} busy={busy} data-then={!danger || undefined}>
             {action}
           </Button>
         </>
@@ -299,9 +333,11 @@ export function FormDialog({ onSubmit, action = t('save'), extra, danger, ...p }
       <form
         id={id}
         className="grid gap-5"
+        onInput={() => (written.current = true)}
         onSubmit={async (e) => {
           e.preventDefault()
           e.stopPropagation()
+          if (busy) return
           setBusy(true)
           setErr('')
           try {
@@ -341,9 +377,14 @@ export function toast(text: string, kind: Toast['kind'] = 'ok') {
   changed.at = 0
   toasts = [...toasts.slice(-3), { id, text, kind, change }]
   emit()
-  setTimeout(() => drop(id), kind === 'error' || change ? 8000 : 3500)
+  leaves(toasts.at(-1)!)
 }
+/** What can be undone stays longer. With the mouse or the keyboard on it, a message waits. */
+const timers = new Map<number, number>()
+const leaves = (x: Toast) => timers.set(x.id, window.setTimeout(() => drop(x.id), x.change ? 12_000 : x.kind === 'error' ? 8000 : 3500))
+const stays = (x: Toast) => clearTimeout(timers.get(x.id))
 const drop = (id: number) => {
+  timers.delete(id)
   if (!toasts.some((x) => x.id === id)) return
   toasts = toasts.filter((x) => x.id !== id)
   emit()
@@ -370,6 +411,18 @@ export function Overlays() {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => setTyped(''), [q])
   useEffect(() => {
+    // The button to undo is far away for who uses the keyboard: the keys everybody knows do the same, as long as the message is there.
+    const undo = (e: KeyboardEvent) => {
+      const last = toasts.findLast((x) => x.change)
+      if (!last || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || (e.target as HTMLElement).closest?.('input:not([type=checkbox], [type=radio]), textarea, [contenteditable]')) return
+      e.preventDefault()
+      drop(last.id)
+      void putBack(last.change!)
+    }
+    addEventListener('keydown', undo)
+    return () => removeEventListener('keydown', undo)
+  }, [])
+  useEffect(() => {
     // The popover layer keeps toasts above open dialogs.
     const h = host.current as any
     if (!h?.showPopover) return
@@ -389,11 +442,12 @@ export function Overlays() {
     <>
       <div ref={host} popover="manual" role="status" aria-live="polite" className="fixed inset-auto right-4 bottom-4 m-0 w-[min(24rem,calc(100vw-2rem))] gap-2 bg-transparent p-1 open:grid [&:popover-open]:grid">
         {list.map((toast) => (
-          <div key={toast.id} className={cx('flex items-start gap-2 rounded-ctl py-1.5 pr-1.5 pl-4 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
+          <div key={toast.id} onPointerEnter={() => stays(toast)} onPointerLeave={() => leaves(toast)} onFocus={() => stays(toast)} onBlur={() => leaves(toast)} className={cx('flex items-start gap-2 rounded-ctl py-1.5 pr-1.5 pl-4 text-sm font-medium shadow-lg', toast.kind === 'error' ? 'bg-[#a51f16] text-white' : 'bg-rail text-rail-ink')}>
             <span className="min-w-0 flex-1 py-1.5">{toast.text}</span>
             {toast.change && (
               <button
                 type="button"
+                title="Ctrl+Z"
                 className="min-h-8 shrink-0 rounded-ctl px-2.5 font-semibold underline underline-offset-2 hover:bg-white/15"
                 onClick={() => {
                   drop(toast.id)
@@ -472,8 +526,12 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
   useEffect(() => {
     if (!open) return
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+      if (e instanceof KeyboardEvent && e.key !== 'Escape' && e.key !== 'Tab') return
       if (e instanceof MouseEvent && pop.current?.contains(e.target as Node)) return
+      if (e instanceof KeyboardEvent) {
+        if (e.key === 'Escape') e.preventDefault() // only the menu, not the dialog it is in
+        ref.current?.focus()
+      }
       setOpen(false)
     }
     const timer = setTimeout(() => {
@@ -518,11 +576,11 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
             style={{ top: pos.top, left: pos.left, transform: pos.up ? 'translateY(-100%)' : undefined }}
             className="fixed z-50 w-56 rounded-ctl border border-line bg-surface p-1 shadow-xl"
             onKeyDown={(e) => {
-              if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
               e.preventDefault()
-              const bs = [...pop.current!.querySelectorAll('button')]
+              const bs = [...pop.current!.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')]
               const i = bs.indexOf(document.activeElement as HTMLButtonElement)
-              bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus()
+              bs.at(e.key === 'Home' ? 0 : e.key === 'End' ? -1 : (i + (e.key === 'ArrowDown' ? 1 : -1)) % bs.length)?.focus()
             }}
           >
             {list.map((i) => (
@@ -534,6 +592,7 @@ export function Menu({ label, icon, items, button }: { label: string; icon?: Rea
                 onClick={(e) => {
                   e.stopPropagation()
                   setOpen(false)
+                  ref.current?.focus({ preventScroll: true }) // the dialog that may open gives the focus back here
                   i.onClick()
                 }}
                 className={cx('flex w-full items-center gap-2.5 rounded-[4px] px-3 py-2 text-left text-sm font-medium transition outline-none focus-visible:bg-sunken disabled:opacity-40', i.danger ? 'text-lamp hover:bg-lamp-soft' : 'hover:bg-sunken')}
@@ -714,8 +773,25 @@ export function CopyText({ text, label }: { text: string; label?: string }) {
   )
 }
 
+/** What is wider than the screen moves sideways: with the keyboard too. */
+export function Sideways({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const e = ref.current!
+    const o = new ResizeObserver(() => (e.scrollWidth > e.clientWidth + 1 ? e.setAttribute('tabindex', '0') : e.removeAttribute('tabindex')))
+    o.observe(e)
+    o.observe(e.firstElementChild!)
+    return () => o.disconnect()
+  }, [])
+  return (
+    <div ref={ref} className="relative overflow-x-auto">
+      {children}
+    </div>
+  )
+}
+
 export const Table = ({ head, children, className }: { head: (ReactNode | { label: ReactNode; className: string })[]; children: ReactNode; className?: string }) => (
-  <div className="relative overflow-x-auto">
+  <Sideways>
     <table className={cx('w-full border-collapse text-left text-sm', className)}>
       <thead>
         <tr className="border-b border-line text-note text-muted">
@@ -731,23 +807,29 @@ export const Table = ({ head, children, className }: { head: (ReactNode | { labe
       </thead>
       <tbody className="[&>tr]:border-b [&>tr]:border-line/60 [&>tr:last-child]:border-0 [&_td]:px-2 [&_td]:py-2.5 sm:[&_td]:px-3 [&_td:first-child]:pl-4 sm:[&_td:first-child]:pl-5 [&_td:last-child]:pr-3 sm:[&_td:last-child]:pr-5">{children}</tbody>
     </table>
-  </div>
+  </Sideways>
 )
 
 /** With more, there are others after the total: nobody knows yet how many. */
 export function Pager({ total, limit, offset, more, busy, onChange }: { total: number; limit: number; offset: number; more?: boolean; busy?: boolean; onChange: (o: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
   if (total <= limit && !more) return null
   const to = Math.min(offset + limit, total)
+  const go = (o: number) => {
+    onChange(o)
+    const list = ref.current?.parentElement // a new page is read from its first line
+    if (list && list.getBoundingClientRect().top < 0) scrollTo(0, scrollY + list.getBoundingClientRect().top - 80)
+  }
   return (
-    <div className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
+    <div ref={ref} className="flex items-center justify-between gap-3 px-5 py-3 text-sm text-muted">
       <span className="num">
         {more ? t('songs_from_to', { from: offset + 1, to }) : t('from_to_to_of_total', { from: offset + 1, to, total: total.toLocaleString(locale) })}
       </span>
       <div className="flex gap-2">
-        <Button small disabled={offset === 0 || busy} onClick={() => onChange(Math.max(0, offset - limit))}>
+        <Button small disabled={offset === 0 || busy} onClick={() => go(Math.max(0, offset - limit))}>
           {t('previous')}
         </Button>
-        <Button small busy={busy} disabled={offset + limit >= total && !more} onClick={() => onChange(offset + limit)}>
+        <Button small busy={busy} disabled={offset + limit >= total && !more} onClick={() => go(offset + limit)}>
           {t('next_page')}
         </Button>
       </div>

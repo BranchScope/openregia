@@ -43,7 +43,7 @@ export function MusicPage() {
     const n = new URLSearchParams(sp)
     if (!('offset' in o)) n.delete('offset')
     for (const [k, v] of Object.entries(o)) v ? n.set(k, String(v)) : n.delete(k)
-    setSp(n)
+    setSp(n, { replace: 'q' in o }) // "Back" goes to the page before, not through the words one letter at a time
     setSel(none())
   }
   const bad = p.filter === 'errors'
@@ -329,11 +329,11 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
             <th className="w-10 pl-5!">
               <Checkbox label={<span className="sr-only">{t('select_all')}</span>} checked={n > 0 && n === all} mixed={n > 0 && n < all} onChange={(v) => setSel(v ? { ids: new Set(b.files.map((f) => f.id)), dirs: new Set(b.dirs.map((d) => d.path)) } : none())} />
             </th>
-            <th className="w-10" />
+            <td className="w-10" />
             {heads.map(([k, l, c]) => (
-              <th key={l} className={cx('font-semibold whitespace-nowrap', c)}>
+              <th key={l} aria-sort={!k || p.sort !== k ? undefined : p.desc ? 'descending' : 'ascending'} className={cx('font-semibold whitespace-nowrap', c)}>
                 {k ? (
-                  <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => go({ sort: k, desc: p.sort === k && !p.desc ? '1' : '' })}>
+                  <button className="-my-2 inline-flex items-center gap-1 py-2 hover:text-ink" onClick={() => go({ sort: k, desc: p.sort === k && !p.desc ? '1' : '' })}>
                     {l}
                     {p.sort === k && (p.desc ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />)}
                   </button>
@@ -342,7 +342,7 @@ function List({ b, p, go, sel, setSel, can, flat, open, remove }: { b: Browse; p
                 )}
               </th>
             ))}
-            <th className="w-12" />
+            <td className="w-12" />
           </tr>
         </thead>
         <tbody>
