@@ -93,9 +93,13 @@ func main() {
 			break
 		}
 		err = decrypt(os.Args[2], os.Args[3])
-	case "test-backup": // OpenRegia starts it by itself: see core/trial.go
+	case "test-backup", "crowd": // OpenRegia starts them by itself: see core/trial.go and core/crowd.go
+		work := core.TryBackup
+		if cmd == "crowd" {
+			work = core.Crowd
+		}
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-		err = core.TryBackup(ctx, os.Stdin, os.Stdout)
+		err = work(ctx, os.Stdin, os.Stdout)
 		stop()
 	default:
 		fmt.Printf(usage, core.Version)

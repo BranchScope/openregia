@@ -30,6 +30,17 @@ When something is about to be heard, a warning appears at the top of the page an
 
 OpenRegia looks every ten seconds and writes one row every five minutes. It keeps them for seven days.
 
+### How many listeners it can take
+
+_From version 1.11.0._ **System > Server status > How many listeners it can take > Try it.** OpenRegia pretends to be 100 listeners, then 250, 500, 1,000 and so on up to 4,000 (2,000 with the automatic quality). They come in from where the real ones do and get the same sound at the same pace, first with one connection each and then, if it is on, with the automatic quality. In two to four minutes it tells you something like "About 2,300 people at 128 kbit/s. What gives in first is the network", with the numbers for each quality.
+
+- **The pretend ones are not people.** They are not in the statistics, in the count of who is listening, in the limits or in the automations. Nobody else can pass for one of them.
+- **Who is really listening comes first.** It stops climbing when the processor gets to 75%, when the memory is about to run out or when the sound is late for anybody. It does not begin during a live show, and if one begins it stops. The **Stop** button sends everybody away at once.
+- **The network is worked out, not tried**: inside the server the line to the internet is not used. Write the **Upload speed of the server**, in Mbit/s. For a rented server it is on the page of the plan, where 1 Gbit/s is 1000; at home it is the upload in a speed test. There is no button to measure it, because it would take somebody else's server. OpenRegia counts on 90% of it, takes away what already leaves for something else, and adds 6% to the sound for the packets that carry it.
+- **The disk** does not read again for each listener: everybody gets the same sound from memory. It is measured anyway, and the page says so if it is not true for you.
+
+It is an estimate. Beyond the number it tried, it takes for granted that each listener costs as much as the ones before, and it never says more than ten times that number. A live video, a heavier program, or the line of the provider on a busy evening can lower it, so stay well below. If the server is doing other things meanwhile, the page says that the number of the processor is less certain: try again when it is quiet. The last result stays there with its date.
+
 ### When the disk stops
 
 The disk of a rented server is often shared too, and sometimes it does not answer for a few seconds. From version 1.10.1 the station goes on by itself: the pieces of the automatic quality and of the video are kept in memory, each track is read before its turn, and a recording waits without stopping the DJ.

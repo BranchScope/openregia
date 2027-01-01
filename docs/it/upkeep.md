@@ -30,6 +30,17 @@ Quando qualcosa sta per farsi sentire, in cima alla pagina compare un avviso, ch
 
 OpenRegia guarda ogni dieci secondi e scrive una riga ogni cinque minuti. Le conserva per sette giorni.
 
+### Quanti ascoltatori regge
+
+_Dalla versione 1.11.0._ **Sistema > Stato del server > Quanti ascoltatori regge > Prova.** OpenRegia finge 100 ascoltatori, poi 250, 500, 1.000 e così via fino a 4.000 (2.000 con la qualità automatica). Entrano da dove entrano quelli veri e ricevono lo stesso suono allo stesso ritmo, prima con una connessione a testa e poi, se è accesa, con la qualità automatica. In due-quattro minuti ti dice qualcosa come "Circa 2.300 persone a 128 kbit/s. La prima a cedere è la rete", con i numeri per ogni qualità.
+
+- **Quelli finti non sono persone.** Non entrano nelle statistiche, nel conto di chi ascolta, nei limiti o nelle automazioni. Nessun altro può farsi passare per uno di loro.
+- **Chi ascolta davvero viene prima.** Smette di salire quando il processore arriva al 75%, quando la memoria sta per finire o quando il suono arriva tardi a qualcuno. Non parte durante una diretta, e se ne comincia una si ferma. Il pulsante **Ferma** manda via tutti subito.
+- **La rete è calcolata, non provata**: dentro il server la linea verso internet non viene usata. Scrivi la **Velocità in uscita del server**, in Mbit/s. Per un server in affitto è nella pagina dell'offerta, dove 1 Gbit/s è 1000; a casa è l'upload di un test di velocità. Non c'è un pulsante per misurarla, perché servirebbe il server di qualcun altro. OpenRegia conta sul 90%, toglie quello che già esce per altro e aggiunge al suono il 6% per i pacchetti che lo portano.
+- **Il disco** non rilegge per ogni ascoltatore: tutti ricevono lo stesso suono dalla memoria. Viene misurato lo stesso, e se da te non è così la pagina lo dice.
+
+È una stima. Oltre il numero provato dà per scontato che ogni ascoltatore costi quanto quelli di prima, e non dice mai più di dieci volte quel numero. Un video in diretta, una programmazione più pesante o la linea del fornitore in una sera affollata possono abbassarla, quindi tieniti ben sotto. Se intanto il server fa altro, la pagina avverte che il numero del processore è meno sicuro: riprova quando è tranquillo. L'ultimo risultato resta lì con la sua data.
+
 ### Quando il disco si blocca
 
 Anche il disco di un server a noleggio è spesso condiviso, e a volte non risponde per qualche secondo. Dalla versione 1.10.1 la stazione va avanti da sola: i pezzi della qualità automatica e del video stanno in memoria, ogni brano viene letto prima del suo turno e una registrazione aspetta senza fermare il DJ.
