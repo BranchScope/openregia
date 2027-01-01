@@ -17,10 +17,12 @@ export function Recorder({ short, name, button }: { short: string; name: string;
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const rec = useRef<MediaRecorder | null>(null)
+  const turn = useRef(0)
   const dot = useRef<HTMLSpanElement>(null)
   useEffect(() => () => stop(true), []) // eslint-disable-line
   useEffect(() => () => void (done && URL.revokeObjectURL(done.url)), [done])
   const stop = (drop = false) => {
+    turn.current++
     const r = rec.current
     if (!r) return
     if (drop) r.onstop = null
@@ -30,6 +32,7 @@ export function Recorder({ short, name, button }: { short: string; name: string;
     setSince(0)
   }
   const start = async () => {
+    const mine = ++turn.current
     setMsg(null)
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return setMsg({ ok: false, text: t('this_browser_cannot_record') })
     let mic: MediaStream
@@ -38,6 +41,7 @@ export function Recorder({ short, name, button }: { short: string; name: string;
     } catch (e: any) {
       return setMsg({ ok: false, text: e.name === 'NotAllowedError' ? t('the_browser_isnt_allowed_to_use') : t('i_cant_find_a_microphone') })
     }
+    if (mine !== turn.current) return mic.getTracks().forEach((x) => x.stop()) // pressed twice, or gone before answering the browser
     const p = radio()
     if (p.get().state !== 'off') p.stop() // the radio would end up in the message
     const parts: Blob[] = []
