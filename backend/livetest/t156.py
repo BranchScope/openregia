@@ -31,6 +31,8 @@ if "long" in sys.argv:
         def do_POST(s): got.append((time.time(),s.rfile.read(int(s.headers["Content-Length"] or 0)).decode())); s.send_response(200); s.end_headers(); s.wfile.write(b"ok")
         def log_message(s,*a): pass
     threading.Thread(target=http.server.ThreadingHTTPServer(("0.0.0.0",9156),H).serve_forever,daemon=True).start()
+    for x in c.get(S+"/webhooks"):
+        if x["name"]=="T156": c.delete(f"{S}/webhooks/{x['id']}")
     hook=c.post(S+"/webhooks",{"name":"T156","type":"discord","is_enabled":True,"triggers":["few_listeners"],"config":{"url":f"http://{socket.gethostbyname(socket.gethostname())}:9156/few","message":"{{event}}: {{listeners.total}}"}}); check("the integration",c.status==201,hook)
     again(); start=time.time()
     while time.time()-start<45*60 and not got: time.sleep(5)
