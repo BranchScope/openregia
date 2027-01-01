@@ -90,7 +90,7 @@ La 2.0 apre un'installazione della 1.x così com'è. Aggiunge quello che manca e
 
 La prima volta che parte, la 2.0 fa anche un backup prima di toccare qualunque cosa. Si chiama `before-2-` seguito dalla data, lo trovi in **Sistema > Backup**, e resta lì finché non lo cancelli tu.
 
-Quel backup serve solo per tornare a una versione prima della 1.8, che non sa leggere i [segreti cifrati](encryption.md). Scaricalo prima, poi:
+Quel backup serve solo per tornare a una versione prima della 1.8, che non sa leggere i [segreti cifrati](encryption.md). Scaricalo, mettilo nella cartella di OpenRegia sul server, poi:
 
 ```bash
 ./openregia.sh update 1.7.1

@@ -196,7 +196,7 @@ impl App {
     /// The first song in line, of the sources that this computer takes or of those that another one does.
     async fn next_fetch(&self, away: bool, only: i64) -> Result<Option<Fetch>> {
         let sql =
-            "WHERE status = 'waiting' AND source_id IN (SELECT id FROM music_sources WHERE is_enabled AND away = $1 AND ($2::bigint = 0 OR id = $2)) ORDER BY id LIMIT 1";
+            "WHERE status = 'waiting' AND source_id IN (SELECT id FROM music_sources WHERE is_enabled AND away = $1 AND ($2::bigint = 0 OR id = $2)) ORDER BY id";
         let Some(f) = self.db.one::<Fetch>(sql, &[&away, &only]).await? else { return Ok(None) };
         let mine = self.db.run("UPDATE fetches SET status = 'taking', taken_at = now() WHERE id = $1 AND status = 'waiting'", &[&f.id]).await?;
         Ok((mine > 0).then_some(f)) // or somebody took it back in the meantime

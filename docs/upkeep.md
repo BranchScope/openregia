@@ -90,7 +90,7 @@ The button needs a small extra container that is allowed to use Docker, which on
 
 The first time it starts, 2.0 also makes a backup before touching anything. It is called `before-2-` followed by the date, you find it in **System > Backups**, and it stays there until you delete it.
 
-You need that backup only to go back to a version before 1.8, which can't read the [encrypted secrets](encryption.md). Download it first, then:
+You need that backup only to go back to a version before 1.8, which can't read the [encrypted secrets](encryption.md). Download it, put it in the OpenRegia folder on the server, then:
 
 ```bash
 ./openregia.sh update 1.7.1

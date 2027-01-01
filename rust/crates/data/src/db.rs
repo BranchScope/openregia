@@ -233,6 +233,7 @@ macro_rules! questions {
         }
 
         pub async fn one<T: Record>(&self, rest: &str, args: Args<'_>) -> Result<Option<T>, Error> {
+            debug_assert!(!rest.contains(" LIMIT "), "it is added here: {rest}");
             Ok(self.all(&format!("{rest} LIMIT 1"), args).await?.pop())
         }
 

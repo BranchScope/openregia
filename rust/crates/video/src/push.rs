@@ -232,7 +232,7 @@ impl Push {
             let (slow, sent) = (&slow, &self.sent);
             s.spawn(move || {
                 loop {
-                    match join.pieces.recv_timeout(SOON) {
+                    match join.pieces.recv_timeout(POLL) {
                         Ok(b) if input.write_all(&b).is_ok() => sent.add(b.len()),
                         Err(RecvTimeoutError::Timeout) if !self.over() => {}
                         Err(RecvTimeoutError::Disconnected) => return slow.store(true, Relaxed),
@@ -313,7 +313,7 @@ impl Push {
         let join = x.join(false);
         let mut first = true;
         while !over.load(Relaxed) && !self.over() {
-            match join.pieces.recv_timeout(POLL) {
+            match join.pieces.recv_timeout(SOON) {
                 Ok(b) => {
                     if std::mem::take(&mut first) { line.start(&b[flv::OPENING.len()..]) } else { line.piece(&b) }?;
                     self.sent.add(b.len());
