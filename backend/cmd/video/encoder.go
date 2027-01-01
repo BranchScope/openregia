@@ -31,21 +31,28 @@ var build = map[string][2]string{
 	"arm64": {"ffmpeg-n8.1.3-1018-g945159fc5b-winarm64-gpl-8.1.zip", "2c33782b84f6f6693a6a850a0905cfe570cc49016514c72c4c20b71ae52bfdd8"},
 }
 
-// findFFmpeg looks for it next to this program, among those of the system and in the places where people install it. On Windows it
-// downloads it.
-func findFFmpeg(ctx context.Context) error {
+// localFFmpeg looks for it next to this program, among those of the system and in the places where people install it.
+func localFFmpeg(ctx context.Context) string {
 	name := "ffmpeg"
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
 	me, _ := os.Executable()
-	mine := filepath.Join(home, name)
-	for _, p := range []string{filepath.Join(filepath.Dir(me), name), mine, "ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"} {
+	for _, p := range []string{filepath.Join(filepath.Dir(me), name), filepath.Join(home, name), filepath.Join(filepath.Dir(home), "openregia-video", name), "ffmpeg", "/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"} {
 		if q, err := exec.LookPath(p); err == nil && exec.CommandContext(ctx, q, "-version").Run() == nil {
-			video.FFmpeg = q
-			return nil
+			return q
 		}
 	}
+	return ""
+}
+
+// findFFmpeg downloads it on Windows, when there is none.
+func findFFmpeg(ctx context.Context) error {
+	if video.FFmpeg = localFFmpeg(ctx); video.FFmpeg != "" {
+		return nil
+	}
+	name := "ffmpeg.exe"
+	mine := filepath.Join(home, name)
 	b, ok := build[runtime.GOARCH]
 	if runtime.GOOS != "windows" || !ok {
 		how := map[string]string{"darwin": "brew install ffmpeg", "windows": "winget install Gyan.FFmpeg"}[runtime.GOOS]

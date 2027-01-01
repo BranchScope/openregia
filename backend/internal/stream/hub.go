@@ -807,6 +807,8 @@ type Meta struct {
 	// Pretend is for the ones OpenRegia makes up to see how many the server can take: they get the same sound with the same work,
 	// and nobody counts them.
 	Pretend bool
+	// Unseen is for who only looks whether the station is there: it has to be let in like everybody, and nobody counts it.
+	Unseen bool
 }
 
 // Reserve is how many seconds a player needs to start at once, never less than those the station chose. Browsers read blocks of
@@ -924,7 +926,7 @@ func (h *Hub) welcome(w http.ResponseWriter, r *http.Request, m *Mount, ip strin
 	out := &icyWriter{w: w, icy: icy, said: carry.Titles{Left: metaInt}, rc: rc}
 
 	c := h.newClient(m.StationID, m.Key, "stream", ip, ua)
-	c.Tag, c.pretend = meta.Tag, meta.Pretend
+	c.Tag, c.pretend = meta.Tag, meta.Pretend || meta.Unseen
 	key, first := "", false
 	if !c.pretend {
 		key, first = h.join(c)

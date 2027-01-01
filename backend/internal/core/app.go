@@ -153,6 +153,7 @@ type appState struct {
 	}
 	headlines  headlines
 	coming    arrivals // playlists and points of another program, waiting for a yes
+	eyes      eyes
 	autos      automations
 	farOff     *http.Client // the same, for streams that never end
 	weathers   weathers
@@ -405,6 +406,7 @@ func (a *App) Start() {
 	go a.keepCertificate()
 	go a.runMoments()
 	go a.TendPhones()
+	a.EyesChanged()
 	if s := a.standby.Load(); s != nil {
 		go a.runStandby(s)
 	}

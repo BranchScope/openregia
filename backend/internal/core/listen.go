@@ -28,6 +28,7 @@ import (
 	"golang.org/x/text/encoding/charmap"
 
 	"openregia/internal/guard"
+	"openregia/internal/eye"
 	"openregia/internal/i18n"
 	"openregia/internal/liq"
 	"openregia/internal/model"
@@ -254,14 +255,17 @@ func (a *App) ServeListen(w http.ResponseWriter, r *http.Request, station, mount
 	}
 	meta := stream.Meta{Pretend: a.pretends(r), Name: st.Name, Genre: st.Genre, Description: st.Description, URL: st.URL, MaxDuration: time.Duration(m.MaxListenerHours) * time.Hour,
 		Burst: st.Broadcast.ListenBuffer, Tag: r.URL.Query().Get("tag")}
-	if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
+	look := strings.HasPrefix(r.UserAgent(), eye.Agent) // see internal/eye: only what is on air right now, and not for long
+	if look {
+		meta.Unseen, meta.Burst, meta.MaxDuration = true, 0, eye.Longest
+	} else if v, err := strconv.ParseFloat(r.URL.Query().Get("burst"), 64); err == nil && v >= 0 { // the management area asks for the shortest possible delay
 		meta.Burst = min(v, stream.MaxBurst)
 	} else {
 		meta.Burst = hub.Reserve(meta.Burst, r.UserAgent())
 	}
 	if ms, err := strconv.ParseInt(r.URL.Query().Get("from"), 10, 64); err == nil && ms > 0 && st.BackMinutes > 0 {
 		meta.From = time.UnixMilli(ms)
-	} else if m.IntroPath != "" && r.URL.Query().Get("show") == "" {
+	} else if m.IntroPath != "" && !look && r.URL.Query().Get("show") == "" {
 		meta.Intro, _ = os.ReadFile(m.IntroPath)
 	}
 	if key := r.URL.Query().Get("show"); key != "" { // another radio takes a show from here: that and nothing else

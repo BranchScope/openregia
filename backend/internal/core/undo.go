@@ -144,7 +144,7 @@ func tellChanges(db *gorm.DB) error {
 // Not here: what happened (who listened, what was played), what is happening (the queue), and what lets people in.
 var undoTables = map[string][]string{
 	"alarms": nil, "announcements": nil, "auditions": {"yes", "no"}, "board_items": {"reminded"}, "automations": {"last_run", "last_error"}, "bot_accounts": {"session", "open"}, "bot_calls": {"asked"}, "campaigns": nil, "clips": nil, "clocks": nil,
-	"computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "episodes": nil, "events": {"reminded_at", "went"}, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil,
+	"computers": {"seen_at", "codec", "card", "system", "upload"}, "custom_fields": nil, "episodes": nil, "events": {"reminded_at", "went"}, "eyes": {"seen_at", "system", "state", "until", "deaf", "error", "own_hash"}, "feeds": {"key", "key_hash", "bare"}, "gift_doors": nil,
 	"given_shows": {"listeners", "on_air", "seen_at", "page", "partner", "key", "hash"}, "goals": nil, "hls_streams": nil, "jingles": nil, "live_sessions": {"ended_at", "clean_path", "clean_size", "clean_way", "clean_state", "clean_error", "clean_first"}, "live_videos": nil,
 	"media": {"size", "mtime", "analyzed", "measured", "beats", "bpm", "music_key", "loudness", "true_peak", "auto_cue_in", "auto_cue_out", "has_video"}, "media_details": {"how", "sure", "heard", "recording", "fields", "cover", "looked_at"}, "media_xrays": {"faults", "worst", "codec", "kbps", "lossless", "looked_at"}, "month_pages": nil, "month_posts": {"last", "key", "hash"}, "month_sponsors": {"key", "hash"}, "mounts": nil, "music_sources": {"away"}, "pads": nil, "passages": nil,
 	"phone_lines": nil, "playlist_folders": nil, "playlist_media": {"shuffle_pos", "pending"}, "playlists": {"queue_reset_at"}, "podcasts": nil,
@@ -701,6 +701,9 @@ func (u *undoing) refresh() {
 	}
 	if u.touched["music_sources"] {
 		a.SourcesChanged()
+	}
+	if u.touched["eyes"] {
+		a.EyesChanged()
 	}
 }
 

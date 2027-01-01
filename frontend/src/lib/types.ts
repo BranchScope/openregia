@@ -1296,6 +1296,24 @@ export interface Rundown {
 }
 
 /** A computer that draws and encodes the live videos in place of the server. */
+/** Who listens to a station from outside. Without an address it is a computer that listens to this one. */
+export interface Eye {
+  id: number
+  name: string
+  address: string
+  minutes: number
+  telegram: boolean
+  emails: string[] | null
+  is_enabled: boolean
+  system: string
+  seen_at: string | null
+  until: string | null
+  deaf: boolean
+  error: string
+  what: string
+  since: string | null
+  told: boolean
+}
 export interface Computer {
   id: number
   name: string

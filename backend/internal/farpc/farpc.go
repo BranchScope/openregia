@@ -21,6 +21,7 @@ const (
 type Card struct {
 	Address string `json:"address"`
 	Key     string `json:"key"`
+	Eye     bool   `json:"eye,omitempty"` // it listens from outside, and makes no videos
 }
 
 var mark = []byte("\x00OpenRegia card\x00")

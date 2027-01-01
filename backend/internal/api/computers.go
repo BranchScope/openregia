@@ -236,6 +236,9 @@ func sendProgram(c *Ctx, system string, card farpc.Card) error {
 	}
 	var more []byte
 	name := "openregia-video"
+	if card.Eye {
+		name = "openregia-eye"
+	}
 	if strings.HasPrefix(system, "windows") {
 		name += ".exe"
 		if card.Key != "" {

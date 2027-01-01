@@ -8,6 +8,7 @@ import { ago } from '@/lib/format'
 import { useStation } from '@/lib/station'
 import type { Webhook, WebhookType } from '@/lib/types'
 import { Button, Checkbox, Dialog, Empty, Field, FormDialog, Input, Loading, Menu, Notice, Page, Panel, Switch, Table, Tabs, Tag, Textarea, confirm, toast, useAction } from '@/ui'
+import { Eyes } from '@/ui/eyes'
 import { Alexa } from './alexa'
 import { Automations } from './automations'
 import { Calls } from './calls'
@@ -135,6 +136,7 @@ function Notifications() {
           ))}
         </ul>
       </Dialog>
+      <Eyes />
       {edit && types && <WebhookForm w={edit} kind={type(edit.type!)!} triggers={types.triggers} onClose={() => setEdit(null)} again={again} />}
     </>
   )

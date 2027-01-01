@@ -261,6 +261,7 @@ func New(app *core.App) *Server {
 	s.stationRoutes()
 	s.stationFileRoutes()
 	s.arrivalRoutes()
+	s.eyeRoutes()
 	s.broadcastRoutes()
 	s.airRoutes()
 	s.channelRoutes()

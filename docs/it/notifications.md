@@ -36,6 +36,42 @@ Il messaggio lo scrivi tu. Queste parole vengono sostituite con quello che sta s
 | `{{listeners.total}}` | Quante persone ascoltano |
 | `{{event}}` | Cosa è successo, a parole |
 
+## Un occhio da fuori
+
+Quando il server è spento, non può scriverti. Qualcosa su un'altra linea sì. Ascolta la stazione come farebbe un ascoltatore, e ti scrive su Telegram o per email quando il suono sparisce, e di nuovo quando torna.
+
+È in **Integrazioni > Notifiche**, nel riquadro **Un occhio da fuori**. Ce ne sono di due tipi.
+
+**Un tuo computer che resta acceso**, a casa se il server è altrove. Può prepararlo solo chi gestisce il server.
+
+1. Scegli a chi scrive: **Telegram** raggiunge chi lavora alla stazione ed è collegato al bot del [telecomando](remote-control.md), l'**email** vuole il server di posta in **Sistema > Impostazioni**.
+2. Premi **Usa un computer**, poi scarica il programma per Windows, Mac o Linux e aprilo lì.
+3. Ti scrive subito per dire che ascolta. Se quel messaggio non arriva, la pagina dice perché.
+
+Lascia aperta la sua finestra. La prima volta chiede se deve partire da solo con il computer. Non fa i video e non vuole nient'altro di installato.
+
+**La radio di un amico.** Premi **Ascolta un'altra radio** e scrivi l'indirizzo della sua pagina, se è fatta con OpenRegia, o del suo stream, con qualunque cosa sia fatta. È questo server ad ascoltarla. Chiedi al tuo amico di fare lo stesso con la tua, e di scrivere il tuo indirizzo tra le email.
+
+### Quando scrive
+
+Ogni minuto ascolta per otto secondi e apre la pagina. Se qualcosa va storto guarda di nuovo ogni 15 secondi, e scrive solo quando è andato storto per i minuti che hai scelto, all'inizio 3. Un pacchetto perso o un riavvio non ti svegliano. Può volerci un minuto in più, perché guarda una volta al minuto. Scrive quando:
+
+- il server non risponde
+- lo stream si apre e non arriva nessun suono, o c'è solo silenzio
+- la pagina non si apre
+- il certificato di sicurezza non è valido, o sta per scadere e nessuno l'ha rinnovato
+
+Se è la sua linea a essere giù, o quel computer dormiva, quel tempo non conta. Se fermi tu la stazione, non avvisa nessuno.
+
+### Da sapere
+
+- Per scriverti a server spento, quel computer tiene il token del bot e la password del server di posta. In Windows sono chiusi con la chiave della persona che lo usa, in Mac e Linux il file lo legge solo quella persona. Scegli un computer che usano solo persone di cui ti fidi, e metti la stazione in HTTPS prima di collegarlo.
+- La chiave dentro il programma è buona per un computer solo, il primo che la usa. Per spostarlo, scegli **Dagli una nuova chiave** nel suo menu.
+- Se perdi il computer, eliminalo dalla pagina e cambia il token e la password: quello che aveva già ricevuto resta lì.
+- Se quel computer è spento, non ascolta nessuno. La pagina dice quando si è visto l'ultima volta.
+- Il silenzio si riconosce negli stream MP3 quando è completo. Con FFmpeg su quel computer anche il fruscio di una linea aperta, e anche negli altri formati. Un server che ascolta un amico ha sempre FFmpeg.
+- Usa circa 180 MB al giorno con uno stream a 128 kbit/s, e non è contato tra i tuoi ascoltatori. Una radio che non è fatta con OpenRegia lo conta.
+
 ## Da non confondere con
 
 - Le [automazioni](automations.md), che fanno qualcosa quando succede qualcosa: avviano una diretta, accendono una playlist, pubblicano una registrazione.

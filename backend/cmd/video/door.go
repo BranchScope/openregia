@@ -26,11 +26,13 @@ import (
 type door struct {
 	server *url.URL
 	key    string
+	path   string // of this kind of program
+	header string
 	here   net.Listener
 	at     string // http://127.0.0.1:port/secret
 }
 
-const itself = "openregia-video"
+var itself = "openregia-video"
 
 // open starts the door. It says no when this program is already running for the same station.
 func (d *door) open() bool {
@@ -81,11 +83,11 @@ func (d *door) film(address string) []string { return audio.InFrom(address) }
 
 // get saves something of the server.
 func (d *door) get(ctx context.Context, what, to string, mode os.FileMode) error {
-	r, err := http.NewRequestWithContext(ctx, "GET", d.server.JoinPath(farpc.Path, what).String(), nil)
+	r, err := http.NewRequestWithContext(ctx, "GET", d.server.JoinPath(d.path, what).String(), nil)
 	if err != nil {
 		return err
 	}
-	r.Header.Set(farpc.Header, d.key)
+	r.Header.Set(d.header, d.key)
 	return fetch(r, to, mode)
 }
 

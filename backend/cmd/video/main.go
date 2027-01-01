@@ -26,6 +26,7 @@ import (
 	"github.com/coder/websocket"
 	"golang.org/x/term"
 
+	"openregia/internal/eye"
 	"openregia/internal/farpc"
 	"openregia/internal/flv"
 	"openregia/internal/video"
@@ -83,13 +84,20 @@ func main() {
 	with := flag.String("with", "", "the encoder: "+strings.Join(video.Codecs, ", ")+". More of them, with a comma in between, for the newer codecs: libx265, libsvtav1...")
 	login := flag.String("at-login", "", "start by itself when you turn on the computer: yes or no")
 	version := flag.Bool("version", false, "say the version")
-	flag.StringVar(&home, "home", home, "where to keep the settings")
+	listens := flag.Bool("eye", false, "listen to the station from outside, and tell when it is gone: no videos")
+	at := flag.String("home", "", "where to keep the settings")
 	flag.Parse()
 	if *version {
 		fmt.Println(Version)
 		return
 	}
 	slog.SetDefault(slog.New(slog.DiscardHandler))
+	if c, ok := carried(); *listens || ok && c.Eye {
+		becomeEye()
+	}
+	if *at != "" {
+		home = *at
+	}
 	if err := os.MkdirAll(home, 0o700); err != nil {
 		stop(err.Error())
 	}
@@ -108,7 +116,10 @@ func main() {
 	cleanUp()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	d := &door{server: u, key: cfg.Key}
+	d := &door{server: u, key: cfg.Key, path: farpc.Path, header: farpc.Header}
+	if cfg.Eye {
+		d.path, d.header = eye.Path, eye.Header
+	}
 	if !d.open() {
 		stop(words["pc_already"])
 	}
@@ -118,6 +129,10 @@ func main() {
 			stop(err.Error())
 		}
 		cfg.save()
+	}
+	if cfg.Eye {
+		watch(ctx, &cfg, d)
+		return
 	}
 	if err := findFFmpeg(ctx); err != nil {
 		stop(err.Error())
@@ -277,6 +292,7 @@ func load() (s settings) {
 	} else if c, ok := carried(); ok {
 		s.Card = c
 	}
+	s.Eye = itself == eyeName
 	return s
 }
 
@@ -328,7 +344,11 @@ func ask(s *settings) {
 		say("pc_at_login_no")
 	}
 	s.save()
-	say("pc_keep_open")
+	if s.Eye {
+		say("eye_keep_open")
+	} else {
+		say("pc_keep_open")
+	}
 }
 
 // stop ends with a message. On Windows the window would close before anybody could read it.
