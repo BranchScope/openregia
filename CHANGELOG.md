@@ -2,6 +2,25 @@
 
 Every version of OpenRegia, newest first. The same news is on [t.me/openregia](https://t.me/openregia) and in the [releases](https://github.com/BranchScope/openregia/releases).
 
+## 1.11.5
+
+**What goes on air is what you asked for**
+
+- 💼 On a busy station a sponsor could play twice as many times as it bought: 8 instead of 4. Now the count is right, whatever the station plays in between
+- 📋 A lineup every hour took over almost the whole program, 22 tracks out of 24. Now it plays once an hour. And "play once" means once
+- 🔇 After a lineup with its own hours the station could stay silent, if there was no other music. Now it plays the same tracks by themselves
+- 🆕 In playlists that fill by themselves, "at most 100 tracks, the newest first" took any 100. Now it takes the newest. With 50,000 tracks it also takes 0.4 seconds
+- 🎷 "Genre is not jazz" also leaves out "Rock; Jazz", and the copy of such a playlist also lets tracks go
+- 🕰️ The times in the **Queue** are the ones at which the tracks start, also with jingles in between
+- 🔄 **Rebuild the queue** really chooses other tracks
+- 🎭 The dress rehearsal counts the sponsors right, and sees what has just been on air
+- 🌦️ An announcement with the weather is said even when the forecast doesn't answer
+- 🌙 The night summer time ends, the news plays once an hour
+- 📄 The track details exported as CSV have every track, once. You can edit the file and import it again in every language
+- 🩹 A damaged file no longer makes the queue start over every five minutes
+
+There is nothing to turn on.
+
 ## 1.11.4
 
 **The standby server, the Telegram bot and the automations**
