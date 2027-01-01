@@ -155,9 +155,14 @@ func (c *Curve) turns() {
 		}
 		c.Moments = append(c.Moments, out...)
 	}
+	count := c.In
+	if c.Kind == "episode" && len(count) > 1 { // everybody begins at the beginning: that says nothing
+		count = slices.Clone(count)
+		in, count[0] = in-count[0], 0
+	}
 	if here > 0 && n > 1 {
 		look(true, c.Out, func(m int) float64 { return c.Here[max(m-1, 0)] * float64(out) / here })
-		look(false, c.In, func(int) float64 { return float64(in) / float64(n) })
+		look(false, count, func(int) float64 { return float64(in) / float64(n) })
 	}
 	slices.SortFunc(c.Moments, func(a, b CurveTurn) int { return cmp.Compare(a.Minute, b.Minute) })
 }
@@ -187,7 +192,7 @@ func (c *Curve) say(t *Transcript, from float64) {
 }
 
 func newCurve(kind, title string, seconds float64) *Curve {
-	n := int(math.Ceil(seconds / 60))
+	n := max(int(math.Ceil((seconds-20)/60)), 1) // the last seconds go with the minute before
 	return &Curve{Kind: kind, Title: title, Length: seconds, Needed: curveFew, Here: make([]float64, n), In: make([]int, n), Out: make([]int, n), All: []int{}, Marks: []CurveMark{}, Talk: [][2]int{}}
 }
 
@@ -209,7 +214,7 @@ func (e *Engine) airedMarks(from, to time.Time) ([]CurveMark, error) {
 			kind = "track"
 		}
 		end := to
-		if h.EndedAt != nil {
+		if h.EndedAt != nil && h.EndedAt.Before(to) {
 			end = *h.EndedAt
 		}
 		at := h.StartedAt.Sub(from).Seconds()
