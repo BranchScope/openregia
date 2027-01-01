@@ -14,6 +14,7 @@ import type { Layer } from '@/ui/charts'
 import { usePeriod } from '@/ui/period'
 import type { Period, PeriodWords } from '@/ui/period'
 import { AdviceView } from './advice'
+import { CurveView } from './curve'
 import { ForecastView } from './forecast'
 import { HeartsView } from './hearts'
 import { MonthView } from './month'
@@ -186,13 +187,14 @@ export function StatsPage() {
             { to: to('audience'), label: t('audience') },
             { to: to('platforms'), label: t('platforms') },
             { to: to('podcasts'), label: t('podcasts') },
+            { to: to('moments'), label: t('minute_by_minute') },
             { to: to('forecast'), label: t('forecast') },
             { to: to('advice'), label: t('advice') },
             { to: to('month'), label: t('month') },
           ]}
         />
       </div>
-      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'podcasts' ? <PodcastNumbers p={p} words={words} /> : view === 'forecast' ? <ForecastView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
+      {view === 'tracks' ? <SongsView p={p} words={words} /> : view === 'artists' ? <ArtistsView p={p} words={words} /> : view === 'hearts' ? <HeartsView p={p} /> : view === 'playlists' ? <PlaylistsView p={p} words={words} /> : view === 'audience' ? <AudienceView p={p} words={words} /> : view === 'advice' ? <AdviceView /> : view === 'month' ? <MonthView /> : view === 'podcasts' ? <PodcastNumbers p={p} words={words} /> : view === 'forecast' ? <ForecastView /> : view === 'moments' ? <CurveView /> : view === 'platforms' ? <PlatformsView p={p} words={words} /> : <TrendView p={p} words={words} />}
     </Page>
   )
 }

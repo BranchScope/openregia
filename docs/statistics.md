@@ -96,3 +96,28 @@ What to know:
 - It doesn't know about special events: a match, an interview, a strike. You do.
 - It counts who listens to your streams, not who follows on YouTube or on the other platforms.
 - If the server is off it cannot write: for that there is [an eye from outside](notifications.md#an-eye-from-outside).
+
+## The curve of a show and of an episode
+
+**Statistics > Minute by minute**, from version 1.16.0, shows who comes in and who leaves in every minute, next to what was on and to the words.
+
+Choose a show: there are the live shows of the last three months and the shows made of playlists of the last two weeks. With **Choose day and hours** you look at any other moment, up to twelve hours. The line is how many people are there. Under it, upwards who came in, downwards who left, then the tracks, the jingles and the sponsors, and where somebody is talking. Go over it with the mouse, a finger or the arrow keys to read one minute.
+
+Below are **the minutes that matter**: the ones when many more people than usual left or came in, so many that chance hardly explains it, three of each kind at most. Each one says what was on and, if the recording was [written down](shows.md#editing-a-recording-from-its-words), what was being said.
+
+**For an episode of a podcast** the page says what is known and what is not:
+
+- on your public page the player tells which minutes came out of the speakers: the line is made of these people only;
+- some apps take the sound in pieces while they play it: the dots say how far they got, at most;
+- the other apps download everything at once, and nobody, neither you nor the big platforms that host podcasts, can know from the file what was heard. The page says how many they are.
+
+The link is also next to each episode in **Statistics > Podcasts**.
+
+What to know:
+
+- With fewer than 20 people the curve is drawn, but no minute is pointed out: two people who leave together are not a judgment.
+- Whoever is back within two minutes never left, and who stays less than half a minute never came.
+- When everybody leaves at the same instant it was the server or its network: the page says so and doesn't count it.
+- Players keep some seconds in reserve: people hear things a little after the clock of the studio, some of them half a minute after.
+- It counts who listens to your streams, not who follows on other platforms. When the statistics are off there is nothing to draw.
+- The curve says what happened together, not why.

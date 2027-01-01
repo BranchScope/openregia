@@ -2676,7 +2676,39 @@
     "by_the_time_zone_country": "{country}, by the time zone",
     "by_the_time_zone": "The country of the time zone, if it is known",
     "do_not_count_holidays": "None: all days are ordinary",
-    "how_the_forecast_is_made": "Made from the same hours of the last {weeks} weeks, and from whether you are growing. In the last weeks it was wrong by less than {wrong}% half of the times. It counts who listens to your streams, not who follows on other platforms, and it does not know about special events."
+    "how_the_forecast_is_made": "Made from the same hours of the last {weeks} weeks, and from whether you are growing. In the last weeks it was wrong by less than {wrong}% half of the times. It counts who listens to your streams, not who follows on other platforms, and it does not know about special events.",
+    "curve_of_what": "What to look at",
+    "on_air_shows": "On air",
+    "choose_day_and_hours": "Choose day and hours",
+    "show_the_curve": "Show the curve",
+    "twelve_hours_at_most": "Twelve hours at most.",
+    "no_show_to_look_at": "No shows yet",
+    "no_show_to_look_at_why": "Here you find the live shows of the last three months, and the shows made of playlists of the last two weeks. You can also choose any day and hours.",
+    "no_episode_to_look_at": "No episode has listens yet",
+    "nobody_was_listening": "Nobody was listening",
+    "nobody_heard_it_on_your_page": "Nobody has heard it on your page yet",
+    "nobody_heard_it_on_your_page_why": "Only your public page tells which minutes come out of the speakers. The apps that download everything at once do not say what people hear.",
+    "what_is_known_of_an_episode": "Heard on your page, minute by minute: {page}. Taken in pieces by an app, so they got there at most: {pieces}. Downloaded all at once, so nobody knows what they heard: {whole}.",
+    "who_listens_minute_by_minute": "Who listens, minute by minute",
+    "n_different_people_at_most_n_together": "{people} in all, at most {n} at the same time",
+    "the_line_is_your_page": "The line is who heard it on your page. The dots are the apps, at most.",
+    "came_in": "Came in",
+    "left_word": "Left",
+    "n_came_n_left": "{came} came in, {left} left",
+    "apps_up_to_here": "Apps that got here at most: {n}",
+    "jingles_and_voices": "Jingles and voices",
+    "somebody_is_talking": "Somebody is talking",
+    "the_minutes_that_matter": "The minutes that matter",
+    "too_few_to_say_which_minutes": "The curve is made of {people}: with fewer than {needed} nobody can tell a minute that matters from chance.",
+    "no_minute_stands_out": "No minute stands out: people came and left a little at a time, as they always do.",
+    "at_time_n_left": "{time}: {n} left",
+    "at_time_n_came": "{time}: {n} came in",
+    "usually_in_a_minute": "Usually in a minute of this show: {n}.",
+    "on_air_was": "On air: {what}",
+    "everybody_left_together": "At {times} everybody left at the same instant: it was the server or its network, not what was on.",
+    "write_down_the_words_to_see_them_here": "Write down what is said, to see the words next to the curve",
+    "how_to_read_the_curve": "Whoever is back within two minutes never left: a tunnel, a phone that changed network. Players keep some seconds in reserve, so people hear things a little later than the clock of the studio. The curve says what happened together, not why.",
+    "how_to_read_the_curve_of_an_episode": "Whoever skips ahead leaves at one minute and comes in at another. The end of the episode does not count as leaving. The curve says what happened together, not why."
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Asking Let's Encrypt for the certificate: it usually takes half a minute.",
@@ -4093,7 +4125,8 @@
     "this_step_of_the_match_is_not_right": "This step of the match is not right",
     "far_fewer_people_than_usual_listen": "Far fewer people than usual are listening",
     "few_people_listen_to_station": "{station}: far fewer people than usual have been listening for {minutes} minutes.\nNow: {n}. Usually at this hour: about {usual}.\nMost times it is a fault. Listen to the station as your listeners do, from the public page, and look at the log.",
-    "forecast_of_the_listeners": "Forecast of the listeners"
+    "forecast_of_the_listeners": "Forecast of the listeners",
+    "choose_from_a_minute_to_twelve_hours": "Choose from a minute to twelve hours"
   },
   "api_reference": {
     "change_the_settings": "Change the settings",
@@ -4417,7 +4450,9 @@
     "podcasts_counted_by_the_rules_of_advertisers": "Listens of the podcasts by episode, country and app, by the rules of advertisers (format=csv)",
     "which_seconds_of_an_episode_were_heard": "Which seconds of an episode came out of the speakers on the public page",
     "how_many_people_are_expected": "How many people are expected in each hour of the next seven days",
-    "choose_the_notice_and_the_holidays": "Choose the notice for too few listeners, and whose holidays count"
+    "choose_the_notice_and_the_holidays": "Choose the notice for too few listeners, and whose holidays count",
+    "shows_and_episodes_with_a_curve": "Shows and episodes that have a curve",
+    "minute_by_minute_who_comes_in_and_who_leaves": "Minute by minute who comes in and who leaves, for an episode or from an instant to another"
   },
   "video": {
     "your_station_on_the_other_platforms": "Your station on other platforms: notifications, live video, calls.",

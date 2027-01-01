@@ -2676,7 +2676,39 @@
     "by_the_time_zone_country": "{country}, dal fuso orario",
     "by_the_time_zone": "Il paese del fuso orario, se si sa",
     "do_not_count_holidays": "Nessuno: tutti i giorni sono normali",
-    "how_the_forecast_is_made": "Fatta con le stesse ore delle ultime {weeks} settimane, e guardando se stai crescendo. Nelle ultime settimane ha sbagliato di meno del {wrong}% la metà delle volte. Conta chi ascolta i tuoi flussi, non chi segue da altre piattaforme, e non sa niente degli eventi speciali."
+    "how_the_forecast_is_made": "Fatta con le stesse ore delle ultime {weeks} settimane, e guardando se stai crescendo. Nelle ultime settimane ha sbagliato di meno del {wrong}% la metà delle volte. Conta chi ascolta i tuoi flussi, non chi segue da altre piattaforme, e non sa niente degli eventi speciali.",
+    "curve_of_what": "Che cosa guardare",
+    "on_air_shows": "In onda",
+    "choose_day_and_hours": "Scegli giorno e ore",
+    "show_the_curve": "Mostra la curva",
+    "twelve_hours_at_most": "Dodici ore al massimo.",
+    "no_show_to_look_at": "Ancora nessun programma",
+    "no_show_to_look_at_why": "Qui trovi le dirette degli ultimi tre mesi e i programmi fatti di playlist delle ultime due settimane. Puoi anche scegliere un giorno e delle ore qualsiasi.",
+    "no_episode_to_look_at": "Nessun episodio ha ancora ascolti",
+    "nobody_was_listening": "Non ascoltava nessuno",
+    "nobody_heard_it_on_your_page": "Nessuno l'ha ancora sentito sulla tua pagina",
+    "nobody_heard_it_on_your_page_why": "Solo la tua pagina pubblica dice quali minuti escono dalle casse. Le app che scaricano tutto in una volta non dicono che cosa sente la gente.",
+    "what_is_known_of_an_episode": "Sentito sulla tua pagina, minuto per minuto: {page}. Preso a pezzi da un'app, quindi sono arrivati al massimo fin lì: {pieces}. Scaricato tutto in una volta, quindi non si sa che cosa hanno sentito: {whole}.",
+    "who_listens_minute_by_minute": "Chi ascolta, minuto per minuto",
+    "n_different_people_at_most_n_together": "{people} in tutto, al massimo {n} insieme",
+    "the_line_is_your_page": "La linea è chi l'ha sentito sulla tua pagina. I puntini sono le app, al massimo.",
+    "came_in": "Arrivati",
+    "left_word": "Andati via",
+    "n_came_n_left": "{came} arrivati, {left} andati via",
+    "apps_up_to_here": "App arrivate al massimo fin qui: {n}",
+    "jingles_and_voices": "Jingle e voci",
+    "somebody_is_talking": "Qualcuno parla",
+    "the_minutes_that_matter": "I minuti che contano",
+    "too_few_to_say_which_minutes": "La curva è fatta di {people}: con meno di {needed} non si può distinguere un minuto che conta dal caso.",
+    "no_minute_stands_out": "Nessun minuto spicca: la gente è arrivata e andata via un po' alla volta, come sempre.",
+    "at_time_n_left": "{time}: {n} andati via",
+    "at_time_n_came": "{time}: {n} arrivati",
+    "usually_in_a_minute": "Di solito in un minuto di questo programma: {n}.",
+    "on_air_was": "In onda: {what}",
+    "everybody_left_together": "Alle {times} sono andati via tutti nello stesso istante: era il server o la sua rete, non quello che andava in onda.",
+    "write_down_the_words_to_see_them_here": "Trascrivi quello che si dice, per vedere le parole accanto alla curva",
+    "how_to_read_the_curve": "Chi torna entro due minuti non se n'è mai andato: una galleria, un telefono che ha cambiato rete. I lettori tengono qualche secondo di scorta, quindi la gente sente le cose un po' dopo l'orologio dello studio. La curva dice che cosa è successo insieme, non perché.",
+    "how_to_read_the_curve_of_an_episode": "Chi salta in avanti va via a un minuto e arriva a un altro. La fine dell'episodio non conta come andare via. La curva dice che cosa è successo insieme, non perché."
   },
   "system": {
     "asking_lets_encrypt_for_the_certificate": "Sto chiedendo il certificato a Let's Encrypt: di solito basta mezzo minuto.",
@@ -4093,7 +4125,8 @@
     "this_step_of_the_match_is_not_right": "Questo passaggio della partita non è corretto",
     "far_fewer_people_than_usual_listen": "Ascoltano molte meno persone del solito",
     "few_people_listen_to_station": "{station}: da {minutes} minuti ascoltano molte meno persone del solito.\nAdesso: {n}. Di solito a quest'ora: circa {usual}.\nQuasi sempre è un guasto. Ascolta la radio come fanno gli ascoltatori, dalla pagina pubblica, e guarda il registro.",
-    "forecast_of_the_listeners": "Previsione degli ascoltatori"
+    "forecast_of_the_listeners": "Previsione degli ascoltatori",
+    "choose_from_a_minute_to_twelve_hours": "Scegli da un minuto a dodici ore"
   },
   "api_reference": {
     "change_the_settings": "Modifica impostazioni",
@@ -4417,7 +4450,9 @@
     "podcasts_counted_by_the_rules_of_advertisers": "Ascolti dei podcast per episodio, paese e app, con le regole degli inserzionisti (format=csv)",
     "which_seconds_of_an_episode_were_heard": "Quali secondi di un episodio sono usciti dalle casse sulla pagina pubblica",
     "how_many_people_are_expected": "Quante persone sono previste in ogni ora dei prossimi sette giorni",
-    "choose_the_notice_and_the_holidays": "Scegli l'avviso per troppo pochi ascoltatori, e i giorni festivi di quale paese contano"
+    "choose_the_notice_and_the_holidays": "Scegli l'avviso per troppo pochi ascoltatori, e i giorni festivi di quale paese contano",
+    "shows_and_episodes_with_a_curve": "Programmi ed episodi che hanno una curva",
+    "minute_by_minute_who_comes_in_and_who_leaves": "Minuto per minuto chi arriva e chi va via, per un episodio o da un istante a un altro"
   },
   "video": {
     "your_station_on_the_other_platforms": "La tua stazione sulle altre piattaforme: notifiche, dirette video, chiamate.",

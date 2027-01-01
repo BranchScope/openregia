@@ -96,3 +96,28 @@ Da sapere:
 - Non sa niente degli eventi speciali: una partita, un'intervista, uno sciopero. Tu sì.
 - Conta chi ascolta i tuoi flussi, non chi segue da YouTube o dalle altre piattaforme.
 - Se il server è spento non può scrivere: per quello c'è [un occhio da fuori](notifications.md#un-occhio-da-fuori).
+
+## La curva di un programma e di un episodio
+
+**Statistiche > Minuto per minuto**, dalla versione 1.16.0, mostra chi arriva e chi va via in ogni minuto, accanto a quello che andava in onda e alle parole.
+
+Scegli un programma: ci sono le dirette degli ultimi tre mesi e i programmi fatti di playlist delle ultime due settimane. Con **Scegli giorno e ore** guardi qualsiasi altro momento, fino a dodici ore. La linea è quante persone ci sono. Sotto, verso l'alto chi è arrivato, verso il basso chi è andato via, poi i brani, i jingle e gli sponsor, e dove qualcuno parla. Passaci sopra con il mouse, con un dito o con i tasti freccia per leggere un minuto.
+
+Più in basso ci sono **i minuti che contano**: quelli in cui è andata via o è arrivata molta più gente del solito, così tanta che il caso non basta quasi mai a spiegarlo, tre per tipo al massimo. Ognuno dice che cosa andava in onda e, se la registrazione è stata [trascritta](shows.md#montare-una-registrazione-dalle-parole), che cosa si stava dicendo.
+
+**Per un episodio di un podcast** la pagina dice che cosa si sa e che cosa no:
+
+- sulla tua pagina pubblica il lettore dice quali minuti sono usciti dalle casse: la linea è fatta solo di queste persone;
+- alcune app prendono il suono a pezzi mentre lo riproducono: i puntini dicono fin dove sono arrivate, al massimo;
+- le altre app scaricano tutto in una volta, e nessuno, né tu né le grandi piattaforme che ospitano podcast, può sapere dal file che cosa è stato sentito. La pagina dice quante sono.
+
+Il link è anche accanto a ogni episodio in **Statistiche > Podcast**.
+
+Da sapere:
+
+- Con meno di 20 persone la curva c'è, ma nessun minuto viene indicato: due persone che vanno via insieme non sono un giudizio.
+- Chi torna entro due minuti non se n'è mai andato, e chi resta meno di mezzo minuto non è mai arrivato.
+- Quando vanno via tutti nello stesso istante era il server o la sua rete: la pagina lo dice e non lo conta.
+- I lettori tengono qualche secondo di scorta: la gente sente le cose un po' dopo l'orologio dello studio, qualcuno anche mezzo minuto dopo.
+- Conta chi ascolta i tuoi flussi, non chi segue da altre piattaforme. Con le statistiche spente non c'è niente da disegnare.
+- La curva dice che cosa è successo insieme, non perché.
