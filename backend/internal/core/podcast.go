@@ -18,6 +18,20 @@ func Published(e *model.Episode) bool {
 // PublishedRows is the same, for the database.
 const PublishedRows = `(publish_at IS NULL OR publish_at <= now()) AND (media_path <> '' OR media_id IS NOT NULL)`
 
+// CountPodcasts works out again how much the podcasts of a storage take. The tracks of the library are not theirs.
+func (a *App) CountPodcasts(storage uint) {
+	a.DB.Exec(`UPDATE storage_locations SET used_bytes = (SELECT coalesce(sum(e.size), 0) FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE p.storage_id = storage_locations.id AND e.media_path <> '') WHERE id = ?`, storage)
+}
+
+// SaveSound writes down only the sound of an episode: while it was arriving somebody may have changed the title.
+func (a *App) SaveSound(p *model.Podcast, e *model.Episode) error {
+	if err := a.DB.Model(e).Select("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID").Updates(e).Error; err != nil {
+		return err
+	}
+	a.CountPodcasts(p.StorageID)
+	return nil
+}
+
 // EpisodeFile returns storage, path and name of the audio file of an episode.
 func (a *App) EpisodeFile(p *model.Podcast, ep *model.Episode) (storage uint, path, name string, ok bool) {
 	if ep.MediaID != nil {

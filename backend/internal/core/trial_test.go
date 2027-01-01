@@ -1,45 +1,67 @@
 package core
 
 import (
-	"maps"
+	"os"
 	"strings"
 	"testing"
-	"time"
+
+	"openregia/internal/model"
 )
 
-func TestTrialDue(t *testing.T) {
-	now := time.Date(2026, 12, 31, 4, 0, 0, 0, time.UTC)
-	ago := func(d time.Duration) time.Time { return now.Add(-d) }
-	const day = 24 * time.Hour
-	for _, x := range []struct {
-		name       string
-		last, made time.Time
-		want       bool
-	}{
-		{"no backup yet", time.Time{}, time.Time{}, false},
-		{"the first one, right after it", time.Time{}, ago(5 * time.Minute), false},
-		{"the first one", time.Time{}, ago(30 * time.Minute), true},
-		{"the first one, in the middle of the day", time.Time{}, ago(10 * time.Hour), false},
-		{"yesterday", ago(day), ago(30 * time.Minute), false},
-		{"a week ago, a little later in the night", ago(7*day - 20*time.Minute), ago(30 * time.Minute), true},
-		{"a week ago, but it is day", ago(8 * day), ago(12 * time.Hour), false},
-		{"too long ago: at any hour", ago(11 * day), ago(12 * time.Hour), true},
-		{"too long ago, but a backup is about to come", ago(11 * day), ago(5 * time.Minute), false},
-	} {
-		if got := trialDue(now, x.last, x.made); got != x.want {
-			t.Errorf("%s: %v", x.name, got)
-		}
+// trial is OpenRegia with an empty database of its own and one station, for what only a database can prove. It needs a
+// server where it can create one, otherwise these tests are skipped:
+//
+//	DEV_ARGS="--network … -e TEST_DATABASE_URL=postgres://user:password@host:5432/postgres?sslmode=disable" ./dev.sh go test ./internal/core
+func trial(t *testing.T) (*App, *Engine) {
+	t.Helper()
+	address := os.Getenv("TEST_DATABASE_URL")
+	if address == "" {
+		t.Skip("no TEST_DATABASE_URL")
 	}
-}
-
-func TestCopied(t *testing.T) {
-	c := copied{rows: map[string]int{}}
-	var b strings.Builder
-	dump := "CREATE TABLE public.users (\n);\nCOPY public.users (id, name) FROM stdin;\n1\tCOPY public.none (x) FROM stdin;\n2\t" + strings.Repeat("long ", 30000) + "\n\\.\n\nCOPY public.\"order\" (id) FROM stdin;\n\\.\nSELECT 1;\n"
-	if err := onlySQL(&b, strings.NewReader(dump), c.line); err != nil {
+	server, _, err := OpenDB(Config{DatabaseURL: address, DataDir: t.TempDir(), KeyDir: t.TempDir()})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if want := map[string]int{"users": 2, "order": 0}; !maps.Equal(c.rows, want) {
-		t.Errorf("%v instead of %v", c.rows, want)
+	name := "trial_" + strings.ToLower(HashToken(Token(16)))[:12]
+	if err := server.Exec("CREATE DATABASE " + name).Error; err != nil {
+		t.Fatal(err)
 	}
+	before, query, _ := strings.Cut(address, "?")
+	before = before[:strings.LastIndex(before, "/")+1]
+	dir := t.TempDir()
+	a, err := New(Config{DatabaseURL: before + name + "?" + query, DataDir: dir, KeyDir: t.TempDir(), CertDir: t.TempDir(), LocalesDir: "../../../locales", SetupCode: "off", DisableEngines: true, HarborBase: 10000})
+	t.Cleanup(func() {
+		if a != nil {
+			a.stop()
+			if db, err := a.DB.DB(); err == nil {
+				db.Close()
+			}
+		}
+		server.Exec("DROP DATABASE " + name + " WITH (FORCE)")
+		if db, err := server.DB(); err == nil {
+			db.Close()
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := &model.Station{Name: "Trial", IsEnabled: true, Timezone: "Europe/Rome", Broadcast: model.DefaultBroadcast()}
+	if err := a.CreateStation(st); err != nil {
+		t.Fatal(err)
+	}
+	return a, a.Engine(st.ID)
+}
+
+// music puts some tracks in the library of the station, without files.
+func (e *Engine) music(t *testing.T, n int, seconds float64) []model.Media {
+	t.Helper()
+	ms := make([]model.Media, n)
+	for i := range ms {
+		x := utoa(uint(i + 1))
+		ms[i] = model.Media{StorageID: e.st.Load().MediaStorageID, UniqueID: "u" + x, Path: "t/" + x + ".mp3", Title: "Title " + x, Artist: "Artist " + x, SongID: SongID("Artist "+x, "Title "+x), Length: seconds}
+	}
+	if err := e.app.DB.CreateInBatches(&ms, 500).Error; err != nil {
+		t.Fatal(err)
+	}
+	return ms
 }

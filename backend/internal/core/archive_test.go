@@ -17,7 +17,7 @@ func TestBackupGoesOnWithoutAFileThatIsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+":"+os.Getenv("PATH"))
-	a := &App{Cfg: Config{DataDir: dir, DatabaseURL: "postgres://x:y@127.0.0.1/z"}, ctx: t.Context()}
+	a := &App{appState: &appState{Cfg: Config{DataDir: dir, DatabaseURL: "postgres://x:y@127.0.0.1/z"}, ctx: t.Context()}}
 	for _, d := range []string{"tmp", "art"} {
 		if err := os.Mkdir(a.Path(d), 0o755); err != nil {
 			t.Fatal(err)

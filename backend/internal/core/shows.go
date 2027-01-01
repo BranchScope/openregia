@@ -141,16 +141,16 @@ func (a *App) ReplaceEpisode(st *model.Station, l *model.LiveSession) error {
 	if err := a.DB.Preload("Podcast").First(&e, *l.EpisodeID).Error; err != nil {
 		return err
 	}
-	old, size := e.MediaPath, e.Size
+	old := e.MediaPath
 	if e.MediaID != nil {
-		old, size = "", 0 // it was in the library, and stays there
+		old = "" // it was in the library, and stays there
 	}
 	if err := a.episodeSound(st, e.Podcast, l, &e); err != nil {
 		return err
 	}
 	if old != "" && old != e.MediaPath {
-		if d, err := a.Driver(e.Podcast.StorageID); err == nil && a.Discard(e.Podcast.StorageID, d, old) == nil {
-			a.DB.Exec("UPDATE storage_locations SET used_bytes = greatest(used_bytes - ?, 0) WHERE id = ?", size, e.Podcast.StorageID)
+		if d, err := a.Driver(e.Podcast.StorageID); err == nil {
+			_ = a.Discard(e.Podcast.StorageID, d, old)
 		}
 	}
 	return nil
@@ -195,11 +195,7 @@ func (a *App) episodeSound(st *model.Station, p *model.Podcast, l *model.LiveSes
 	}
 	name := SafeName(e.Title) + ext
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), size, info.Duration, nil
-	if err := a.DB.Omit("Podcast").Save(e).Error; err != nil {
-		return err
-	}
-	a.DB.Exec("UPDATE storage_locations SET used_bytes = used_bytes + ? WHERE id = ?", size, p.StorageID)
-	return nil
+	return a.SaveSound(p, e)
 }
 
 // publishLive publishes a new recording by itself, for the shows that want so.

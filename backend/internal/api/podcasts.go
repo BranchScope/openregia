@@ -35,6 +35,7 @@ func (c *Ctx) dropEpisode(p *model.Podcast, e *model.Episode) {
 	}
 	c.App.DiscardLocal(episodeArt(c, e))
 	c.DB.Delete(e)
+	c.App.CountPodcasts(p.StorageID)
 }
 
 func (s *Server) podcastRoutes() {
@@ -105,6 +106,7 @@ var podcasts = resource[model.Podcast]{
 			if d, err := c.App.Driver(old.StorageID); err == nil {
 				_ = c.App.Discard(old.StorageID, d, "podcast-"+itoa(old.ID))
 			}
+			c.App.CountPodcasts(old.StorageID)
 		} else if p.Source == "playlist" {
 			c.App.SyncPodcast(p)
 		}
@@ -151,7 +153,11 @@ func saveEpisode(c *Ctx, e *model.Episode) error {
 	if strings.TrimSpace(e.Title) == "" {
 		return bad("give_the_episode_a_title")
 	}
-	if err := c.DB.Save(e).Error; err != nil {
+	q := c.DB
+	if e.ID != 0 { // its sound or its cover can be arriving right now
+		q = q.Omit("MediaPath", "MediaName", "Mime", "Size", "Length", "MediaID", "ArtAt")
+	}
+	if err := q.Save(e).Error; err != nil {
 		return err
 	}
 	e.IsPublished = core.Published(e)
@@ -230,6 +236,7 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 	if err != nil {
 		return err
 	}
+	c.App.CountPodcasts(p.StorageID)
 	if c.DB.First(&l, p.StorageID).Error == nil && l.QuotaBytes > 0 && l.UsedBytes+fi.Size() > l.QuotaBytes {
 		return bad("no_space_left_the_podcast_storage")
 	}
@@ -241,17 +248,18 @@ func uploadEpisodeAudio(c *Ctx, p *model.Podcast) error {
 	if err := d.Put(dst, tmp); err != nil {
 		return err
 	}
-	if e.MediaPath != "" {
-		_ = c.App.Discard(p.StorageID, d, e.MediaPath)
-	}
+	old := e.MediaPath
 	if info.HasArt && e.ArtAt == 0 && audio.ExtractArt(tmp, episodeArt(c, e), info) == nil {
 		e.ArtAt = time.Now().Unix()
+		c.DB.Model(e).Update("art_at", e.ArtAt)
 	}
 	e.MediaPath, e.MediaName, e.Mime, e.Size, e.Length, e.MediaID = dst, name, audio.Mime(name), fi.Size(), info.Duration, nil
-	if err := c.DB.Save(e).Error; err != nil {
+	if err := c.App.SaveSound(p, e); err != nil {
 		return err
 	}
-	c.DB.Exec("UPDATE storage_locations SET used_bytes = used_bytes + ? WHERE id = ?", fi.Size(), p.StorageID)
+	if old != "" && old != dst {
+		_ = c.App.Discard(p.StorageID, d, old)
+	}
 	return c.JSON(map[string]any{"done": true, "episode": e})
 }
 
