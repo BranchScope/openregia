@@ -16,12 +16,12 @@ type Podcast struct {
 	Description   string    `json:"description"`
 	Language      string    `json:"language"`
 	Author        string    `json:"author"`
-	Email         string    `json:"email"`
+	Email         string    `json:"email" file:"-"`
 	Categories    []string  `gorm:"serializer:json;type:jsonb" json:"categories"`
 	Explicit      bool      `json:"explicit"`
 	IsEnabled     bool      `json:"is_enabled"`
 	Source        string    `json:"source"` // manual, playlist
-	PlaylistID    *uint     `json:"playlist_id"`
+	PlaylistID    *uint     `json:"playlist_id" file:"playlist"`
 	AutoPublish   bool      `json:"auto_publish"`
 	AllowDownload bool      `json:"allow_download"` // the button on the page; podcast apps download anyway
 	ArtAt         int64     `json:"art_updated_at"`

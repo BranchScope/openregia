@@ -5,13 +5,13 @@ import "time"
 type Station struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
 	UUID        string    `gorm:"type:uuid;default:gen_random_uuid();uniqueIndex" json:"uuid"` // in the addresses of the control panel
-	Name        string    `gorm:"not null" json:"name"`
-	ShortName   string    `gorm:"uniqueIndex;not null" json:"short_name"`
+	Name        string    `gorm:"not null" json:"name" file:"-"`
+	ShortName   string    `gorm:"uniqueIndex;not null" json:"short_name" file:"-"`
 	Description string    `json:"description"`
 	Genre       string    `json:"genre"`
 	URL         string    `json:"url"`
 	Timezone    string    `gorm:"default:Europe/Rome" json:"timezone"`
-	IsEnabled   bool      `json:"is_enabled"`
+	IsEnabled   bool      `json:"is_enabled" file:"-"`
 	CreatedAt   time.Time `json:"created_at"`
 	LocalAds    bool      `gorm:"default:false" json:"-"` // some ads change with the place: see SyncLocal
 
@@ -44,20 +44,20 @@ type Station struct {
 	Audition       AuditionConfig  `gorm:"serializer:json;type:jsonb" json:"audition"`
 	Host           HostConfig      `gorm:"serializer:json;type:jsonb" json:"host"`
 	Chart          ChartConfig     `gorm:"serializer:json;type:jsonb" json:"chart"`
-	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"` // it has a page of its own
-	Room           RoomConfig      `gorm:"serializer:json;type:jsonb" json:"-"` // this too
-	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-"` // these two as well
-	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-"`
+	Alexa          Alexa           `gorm:"serializer:json;type:jsonb" json:"-"`                      // it has a page of its own
+	Room           RoomConfig      `gorm:"serializer:json;type:jsonb" json:"-" file:"name=room"`     // this too
+	Rotation       Rotation        `gorm:"serializer:json;type:jsonb" json:"-" file:"name=rotation"` // these two as well
+	Energy         EnergyCurve     `gorm:"serializer:json;type:jsonb" json:"-" file:"name=energy"`
 	Words          WordsHunt       `gorm:"serializer:json;type:jsonb" json:"-"`
-	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-"`
-	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-"`
+	Consent        Consent         `gorm:"serializer:json;type:jsonb" json:"-" file:"name=consent"`
+	AirLog         AirLog          `gorm:"serializer:json;type:jsonb" json:"-" file:"name=air_log"`
 	Pronunciations []Pronunciation `gorm:"serializer:json;type:jsonb" json:"pronunciations"`
 
-	MediaStorageID      uint `json:"media_storage_id"`
-	RecordingsStorageID uint `json:"recordings_storage_id"`
-	PodcastsStorageID   uint `json:"podcasts_storage_id"`
+	MediaStorageID      uint `json:"media_storage_id" file:"-"`
+	RecordingsStorageID uint `json:"recordings_storage_id" file:"-"`
+	PodcastsStorageID   uint `json:"podcasts_storage_id" file:"-"`
 
-	FallbackPath string `json:"fallback_path"`
+	FallbackPath string `json:"fallback_path" file:"-"`
 	ApiSecret    string `gorm:"serializer:secret" json:"-"` // key Liquidsoap uses to talk to OpenRegia
 	HarborPass   string `gorm:"serializer:secret" json:"-"`
 
@@ -81,11 +81,11 @@ type WordsHunt struct {
 // NextVote lets the listeners choose the next track among some.
 type NextVote struct {
 	Enabled    bool `json:"enabled"`
-	PlaylistID uint `json:"playlist_id"` // where the choices come from. 0: all the tracks that can be requested
-	Every      int  `json:"every"`       // tracks between a vote and the next
-	Choices    int  `json:"choices"`     // 2 to 4
-	Chat       bool `json:"chat"`        // votes also arrive as comments of the live videos: 1, 2, 3
-	Video      bool `json:"video"`       // the live video shows it
+	PlaylistID uint `json:"playlist_id" file:"playlist"` // where the choices come from. 0: all the tracks that can be requested
+	Every      int  `json:"every"`                       // tracks between a vote and the next
+	Choices    int  `json:"choices"`                     // 2 to 4
+	Chat       bool `json:"chat"`                        // votes also arrive as comments of the live videos: 1, 2, 3
+	Video      bool `json:"video"`                       // the live video shows it
 }
 
 // HostConfig is the synthetic voice that talks between the tracks.
@@ -94,9 +94,9 @@ type HostConfig struct {
 	Voice     string   `json:"voice"`
 	Speed     float64  `json:"speed"`
 	Every     int      `json:"every"` // tracks between a break and the next
-	Days      []int    `json:"days"`
-	StartTime int      `json:"start_time"` // HHMM. The same as the end: all day
-	EndTime   int      `json:"end_time"`
+	Days      []int    `json:"days" file:"day"`
+	StartTime int      `json:"start_time" file:"time"` // HHMM. The same as the end: all day
+	EndTime   int      `json:"end_time" file:"time"`
 	Before    bool     `json:"before"`   // what has just played
 	After     bool     `json:"after"`    // what comes next
 	Requests  bool     `json:"requests"` // who asked for the track, and why
@@ -161,9 +161,9 @@ type BroadcastConfig struct {
 	Ear                Ear     `json:"ear"`
 	HLSSound           string  `json:"hls_sound"` // of the automatic quality, as in Mount
 	HLSEar             Ear     `json:"hls_ear"`
-	StereoToolLibrary  string  `json:"stereo_tool_library"`
-	StereoToolPreset   string  `json:"stereo_tool_preset"`
-	StereoToolKey      string  `json:"stereo_tool_key"`
+	StereoToolLibrary  string  `json:"stereo_tool_library" file:"-"`
+	StereoToolPreset   string  `json:"stereo_tool_preset" file:"-"`
+	StereoToolKey      string  `json:"stereo_tool_key" file:"-"`
 	LoudnessEnabled    bool    `json:"loudness_enabled"`
 	LoudnessTarget     float64 `json:"loudness_target"`
 	AutoCue            bool    `json:"auto_cue"`
@@ -173,11 +173,11 @@ type BroadcastConfig struct {
 	HLSSegment         float64 `json:"hls_segment"`
 	HLSSegments        int     `json:"hls_segments"`
 	LowDelay           bool    `json:"low_delay"` // the automatic quality is heard about three seconds after the live moment
-	CustomTop          string  `json:"custom_top"`
-	CustomBeforeFade   string  `json:"custom_before_fade"`
-	CustomBeforeLive   string  `json:"custom_before_live"`
-	CustomBeforeOutput string  `json:"custom_before_output"`
-	CustomBottom       string  `json:"custom_bottom"`
+	CustomTop          string  `json:"custom_top" file:"-"`
+	CustomBeforeFade   string  `json:"custom_before_fade" file:"-"`
+	CustomBeforeLive   string  `json:"custom_before_live" file:"-"`
+	CustomBeforeOutput string  `json:"custom_before_output" file:"-"`
+	CustomBottom       string  `json:"custom_bottom" file:"-"`
 	RecordingsKeepDays int     `json:"recordings_keep_days"`
 	VotesWeight        int     `json:"votes_weight"` // how much the votes change the rotation, 0 (not at all) to 100
 	AdsGap             int     `json:"ads_gap"`      // minutes between two sponsors that compete
@@ -196,8 +196,8 @@ func DefaultBroadcast() BroadcastConfig {
 }
 
 type AccessRules struct {
-	BannedIPs       []string `json:"banned_ips"`
-	AllowedIPs      []string `json:"allowed_ips"`
+	BannedIPs       []string `json:"banned_ips" file:"-"`
+	AllowedIPs      []string `json:"allowed_ips" file:"-"`
 	BannedCountries []string `json:"banned_countries"`
 	BannedAgents    []string `json:"banned_agents"`
 }

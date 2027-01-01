@@ -2,9 +2,9 @@ package model
 
 type Branding struct {
 	Accent     string  `json:"accent"`
-	DefaultArt string  `json:"default_art"`
-	Background string  `json:"background"`
-	Logo       string  `json:"logo"`
+	DefaultArt string  `json:"default_art" file:"-"`
+	Background string  `json:"background" file:"-"`
+	Logo       string  `json:"logo" file:"-"`
 	PublicCSS  string  `json:"public_css"`
 	PublicJS   string  `json:"public_js"`
 	Tagline    string  `json:"tagline"`
@@ -37,7 +37,7 @@ type Block struct {
 	Half  bool   `json:"half"` // next to another one, where there is room
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Image string `json:"image"`
+	Image string `json:"image" file:"own"`
 	Link  string `json:"link"`
 }
 
@@ -53,8 +53,8 @@ type Recommend struct {
 }
 
 type Recommended struct {
-	StationID uint           `json:"station_id"`
+	StationID uint           `json:"station_id" file:"station"`
 	Text      string         `json:"text"`
-	When      string         `json:"when"`  // always, on_air or live
-	Slots     []ScheduleItem `json:"slots"` // empty: at any time
+	When      string         `json:"when"`             // always, on_air or live
+	Slots     []ScheduleItem `json:"slots" file:"set"` // empty: at any time
 }

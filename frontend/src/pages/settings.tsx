@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Copy, ExternalLink, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Copy, ExternalLink, FileText, Plus, RefreshCw, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { LANGUAGES, t } from '@/lib/i18n'
@@ -8,7 +8,7 @@ import { Activity } from './activity'
 import { useLeave } from '@/lib/leave'
 import { useMe, useStation, useStatus } from '@/lib/station'
 import type { Branding, NowPlaying, Recommend, Recommended, Station, StorageLocation } from '@/lib/types'
-import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
+import { Art, Button, Checkbox, Field, FilePick, IconButton, Input, LinkButton, Loading, Notice, NumberInput, Page, Panel, Section, Sections, Segmented, Select, Switch, Textarea, btn, copy, toast, useAction, useForm } from '@/ui'
 import { usePlaylists } from '@/ui/tape'
 import { ScheduleEditor } from '@/ui/schedule-editor'
 import { slug } from './stations'
@@ -86,6 +86,7 @@ const lines = (l: string[] | null) => (l ?? []).join('\n')
 const unlines = (s: string) => s.split(/[\n,]+/).map((x) => x.trim())
 
 export function SettingsPage() {
+  const s = useStation()
   const f = useStationForm()
   const admin = useMe().data?.global.includes('stations')
   const a = f.sub('access')
@@ -96,7 +97,15 @@ export function SettingsPage() {
   if (!f.ready) return <Loading rows={10} />
   const list = (k: 'banned_ips' | 'allowed_ips' | 'banned_countries' | 'banned_agents') => ({ value: lines(a.v[k]), onChange: (e: { target: { value: string } }) => a.set(k, unlines(e.target.value)) })
   return (
-    <Page title={t('settings')} intro={f.v.name}>
+    <Page
+      title={t('settings')}
+      intro={f.v.name}
+      actions={
+        <LinkButton to={s.link('settings/file')} icon={<FileText className="size-4" />}>
+          {t('in_a_file')}
+        </LinkButton>
+      }
+    >
       <Sections>
         <Section title={t('the_station')} intro={t('the_name_and_description_appear')}>
           <Field label={t('name')}>

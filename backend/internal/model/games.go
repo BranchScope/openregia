@@ -7,9 +7,9 @@ type ChartConfig struct {
 	Enabled  bool      `json:"enabled"`
 	Air      bool      `json:"air"` // broadcast it as a show, from the last place to the first. Otherwise it is only on the page
 	Size     int       `json:"size"`
-	Day      int       `json:"day"`   // 1 Monday, 7 Sunday
-	Time     int       `json:"time"`  // HHMM
-	Votes    int       `json:"votes"` // how much each of the three counts, from 0 to 10
+	Day      int       `json:"day" file:"day"`   // 1 Monday, 7 Sunday
+	Time     int       `json:"time" file:"time"` // HHMM
+	Votes    int       `json:"votes"`            // how much each of the three counts, from 0 to 10
 	Requests int       `json:"requests"`
 	Plays    int       `json:"plays"`
 	Voice    string    `json:"voice"` // who presents it. Empty: only the tracks

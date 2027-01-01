@@ -10,23 +10,23 @@ type Automation struct {
 	IsEnabled bool   `json:"is_enabled"`
 	When      string `gorm:"column:trigger" json:"when"`
 
-	Listeners int   `json:"listeners"` // for "listeners": this many, or more
-	Clock     int   `json:"clock"`     // for "clock": HHMM
-	Days      []int `gorm:"serializer:json;type:jsonb" json:"days"`
+	Listeners int   `json:"listeners"`         // for "listeners": this many, or more
+	Clock     int   `json:"clock" file:"time"` // for "clock": HHMM
+	Days      []int `gorm:"serializer:json;type:jsonb" json:"days" file:"day"`
 	Pause     int   `json:"pause"` // minutes that must pass before it runs again
 
 	Then      []AutoStep `gorm:"serializer:json;type:jsonb" json:"then"`
 	LastRun   *time.Time `json:"last_run"`
-	LastError string     `json:"last_error"`
+	LastError string     `json:"last_error" file:"-"`
 }
 
 // AutoStep is one of the things an automation does, in order.
 type AutoStep struct {
 	Do   string `json:"do"`
-	ID   uint   `json:"id"`   // of what it acts on
-	Text string `json:"text"` // to write
-	Next bool   `json:"next"` // after the track, not over it
-	Wait int    `json:"wait"` // seconds, for "wait"
+	ID   uint   `json:"id" file:"step"` // of what it acts on
+	Text string `json:"text"`           // to write
+	Next bool   `json:"next"`           // after the track, not over it
+	Wait int    `json:"wait"`           // seconds, for "wait"
 }
 
 // Alarm wakes a listener up with the radio.

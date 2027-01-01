@@ -18,8 +18,8 @@ type LiveVideo struct {
 	IsEnabled bool   `json:"is_enabled"`
 
 	// What it takes to ask the platform how many people are watching. Optional.
-	Channel   string `json:"channel"`
-	AppID     string `json:"app_id"`
+	Channel   string `json:"channel" file:"-"`
+	AppID     string `json:"app_id" file:"-"`
 	AppSecret string `gorm:"serializer:secret" json:"app_secret"`
 
 	Status    string     `gorm:"-" json:"status"` // off, connecting, on_air, error

@@ -206,8 +206,8 @@ func (a *App) Against(station, session uint, use string) (n int) {
 	return n
 }
 
-// SaveConsent changes what the guests are asked. Those who are already in stay, with what they answered.
-func (a *App) SaveConsent(st *model.Station, in model.Consent) error {
+// CheckConsent keeps what can be asked, and when it was first turned on.
+func CheckConsent(st *model.Station, in model.Consent) (model.Consent, error) {
 	c := model.Consent{On: in.On, Uses: []string{}, Texts: map[string]string{}, Since: st.Consent.Since}
 	for _, u := range consentUses {
 		if slices.Contains(in.Uses, u.id) {
@@ -219,12 +219,21 @@ func (a *App) SaveConsent(st *model.Station, in model.Consent) error {
 			continue
 		}
 		if utf8.RuneCountInString(s) > 5000 {
-			return i18n.Err("the_text_is_too_long")
+			return c, i18n.Err("the_text_is_too_long")
 		}
 		c.Texts[lang] = s
 	}
 	if c.On && c.Since == nil {
 		c.Since = new(time.Now())
+	}
+	return c, nil
+}
+
+// SaveConsent changes what the guests are asked. Those who are already in stay, with what they answered.
+func (a *App) SaveConsent(st *model.Station, in model.Consent) error {
+	c, err := CheckConsent(st, in)
+	if err != nil {
+		return err
 	}
 	if err := a.DB.Model(&model.Station{ID: st.ID}).Select("Consent").Updates(&model.Station{Consent: c}).Error; err != nil {
 		return err

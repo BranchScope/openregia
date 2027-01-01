@@ -16,12 +16,12 @@ type Campaign struct {
 	Sector    string    `json:"sector"`     // two campaigns of the same sector keep their distance
 	StartDate string    `json:"start_date"` // YYYY-MM-DD or empty
 	EndDate   string    `json:"end_date"`
-	Days      []int     `gorm:"serializer:json;type:jsonb" json:"days"` // 1=Monday … 7=Sunday, empty: every day
-	StartTime int       `json:"start_time"`                             // HHMM. The same as the end: all day
-	EndTime   int       `json:"end_time"`
+	Days      []int     `gorm:"serializer:json;type:jsonb" json:"days" file:"day"` // 1=Monday … 7=Sunday, empty: every day
+	StartTime int       `json:"start_time" file:"time"`                            // HHMM. The same as the end: all day
+	EndTime   int       `json:"end_time" file:"time"`
 	PerDay    int       `json:"per_day"`
-	Spots     []uint    `gorm:"serializer:json;type:jsonb" json:"spots"` // media, one after the other
-	Notes     string    `json:"notes"`
+	Spots     []uint    `gorm:"serializer:json;type:jsonb" json:"spots" file:"track"` // media, one after the other
+	Notes     string    `json:"notes" file:"-"`
 	IsEnabled bool      `json:"is_enabled"`
 	CreatedAt time.Time `json:"created_at"`
 
@@ -38,8 +38,8 @@ type CampaignVersion struct {
 	Places    []Place        `json:"places"`
 	Km        int            `json:"km"` // around each place
 	Countries []string       `json:"countries"`
-	Spots     []uint         `json:"spots"`
-	Files     []CampaignSpot `json:"files,omitempty"`
+	Spots     []uint         `json:"spots" file:"track"`
+	Files     []CampaignSpot `json:"files,omitempty" file:"-"`
 }
 
 // Spot is where somebody listens from, as far as it is known.
@@ -86,23 +86,23 @@ type Announcement struct {
 	StationID uint    `gorm:"index" json:"station_id"`
 	Name      string  `json:"name"`
 	Minute    int     `json:"minute"`
-	Days      []int   `gorm:"serializer:json;type:jsonb" json:"days"`
-	StartTime int     `json:"start_time"` // HHMM. The same as the end: all day
-	EndTime   int     `json:"end_time"`
+	Days      []int   `gorm:"serializer:json;type:jsonb" json:"days" file:"day"`
+	StartTime int     `json:"start_time" file:"time"` // HHMM. The same as the end: all day
+	EndTime   int     `json:"end_time" file:"time"`
 	Voice     string  `json:"voice"`
 	Speed     float64 `json:"speed"`
-	Text      string  `json:"text"` // what to say, with {time}, {weather}, {station}
-	City      string  `json:"city"` // the first of Cities, the only one up to 1.6.0
-	Lat       float64 `json:"lat"`
-	Lon       float64 `json:"lon"`
+	Text      string  `json:"text"`          // what to say, with {time}, {weather}, {station}
+	City      string  `json:"city" file:"-"` // the first of Cities, the only one up to 1.6.0
+	Lat       float64 `json:"lat" file:"-"`
+	Lon       float64 `json:"lon" file:"-"`
 	Cities    []Place `gorm:"serializer:json;type:jsonb" json:"cities"` // the weather of each, one after the other
 	IsEnabled bool    `json:"is_enabled"`
 
-	Feeds     []string `gorm:"serializer:json;type:jsonb" json:"feeds"` // where {news} comes from: RSS or Atom
-	NewsCount int      `json:"news_count"`                              // headlines
-	NewsMore  bool     `json:"news_more"`                               // the first lines of each too, not only the title
-	IntroID   *uint    `json:"intro_id"`                                // a jingle before the voice
-	BedID     *uint    `json:"bed_id"`                                  // music under the voice
+	Feeds     []string `gorm:"serializer:json;type:jsonb" json:"feeds" file:"url"` // where {news} comes from: RSS or Atom
+	NewsCount int      `json:"news_count"`                                         // headlines
+	NewsMore  bool     `json:"news_more"`                                          // the first lines of each too, not only the title
+	IntroID   *uint    `json:"intro_id" file:"track"`                              // a jingle before the voice
+	BedID     *uint    `json:"bed_id" file:"track"`                                // music under the voice
 }
 
 type Place struct {
@@ -123,7 +123,7 @@ func (n *Announcement) AfterFind(*gorm.DB) error {
 type Pad struct {
 	ID        uint    `gorm:"primaryKey" json:"id"`
 	StationID uint    `gorm:"index" json:"station_id"`
-	MediaID   uint    `gorm:"index" json:"media_id"`
+	MediaID   uint    `gorm:"index" json:"media_id" file:"track"`
 	Label     string  `json:"label"` // empty: the title of the track
 	Color     string  `json:"color"`
 	Mode      string  `json:"mode"` // once, loop (until it is pressed again) or hold (while it is pressed)

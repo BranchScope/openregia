@@ -38,7 +38,7 @@ type Playlist struct {
 	InRequests      bool   `json:"include_in_requests"`
 	InOnDemand      bool   `json:"include_in_on_demand"`
 
-	RemoteURL    string  `json:"remote_url"`
+	RemoteURL    string  `json:"remote_url" file:"url"`
 	RemoteType   string  `json:"remote_type"` // stream, playlist
 	RemoteBuffer float64 `json:"remote_buffer"`
 
@@ -50,8 +50,8 @@ type Playlist struct {
 	QueueResetAt time.Time `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 
-	Schedule []ScheduleItem   `gorm:"foreignKey:PlaylistID;constraint:OnDelete:CASCADE" json:"schedule"`
-	Folders  []PlaylistFolder `gorm:"constraint:OnDelete:CASCADE" json:"folders"`
+	Schedule []ScheduleItem   `gorm:"foreignKey:PlaylistID;constraint:OnDelete:CASCADE" json:"schedule" file:"set"`
+	Folders  []PlaylistFolder `gorm:"constraint:OnDelete:CASCADE" json:"folders" file:"path"`
 
 	NumSongs    int64   `gorm:"-" json:"num_songs"`
 	TotalLength float64 `gorm:"-" json:"total_length"`
@@ -74,7 +74,7 @@ type SmartRule struct {
 
 // GroupMember is a slot of the lineup: "take Count tracks from playlist X".
 type GroupMember struct {
-	PlaylistID uint `json:"playlist_id"`
+	PlaylistID uint `json:"playlist_id" file:"playlist"`
 	Count      int  `json:"count"`
 }
 
@@ -100,13 +100,13 @@ type PlaylistFolder struct {
 
 type ScheduleItem struct {
 	ID         uint   `gorm:"primaryKey" json:"id"`
-	PlaylistID *uint  `gorm:"index" json:"playlist_id,omitempty"`
-	StreamerID *uint  `gorm:"index" json:"streamer_id,omitempty"`
-	StartTime  int    `json:"start_time"` // HHMM
-	EndTime    int    `json:"end_time"`   // HHMM
-	StartDate  string `json:"start_date"` // YYYY-MM-DD or empty
+	PlaylistID *uint  `gorm:"index" json:"playlist_id,omitempty" file:"-"`
+	StreamerID *uint  `gorm:"index" json:"streamer_id,omitempty" file:"-"`
+	StartTime  int    `json:"start_time" file:"time"` // HHMM
+	EndTime    int    `json:"end_time" file:"time"`   // HHMM
+	StartDate  string `json:"start_date"`             // YYYY-MM-DD or empty
 	EndDate    string `json:"end_date"`
-	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days"` // 1=Monday … 7=Sunday
+	Days       []int  `gorm:"serializer:json;type:jsonb" json:"days" file:"day"` // 1=Monday … 7=Sunday
 	LoopOnce   bool   `json:"loop_once"`
 	EventID    *uint  `gorm:"index" json:"-"` // it is the time of an event, and goes with it
 }

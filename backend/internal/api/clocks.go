@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"openregia/internal/model"
 )
 
@@ -62,21 +64,22 @@ var clocks = resource[model.Clock]{
 		return nil
 	},
 	// An hour has one clock: the last one that asks for it takes it from the others.
-	after: func(c *Ctx, _, m *model.Clock) {
-		if m != nil && m.IsEnabled {
+	saved: func(c *Ctx, tx *gorm.DB, _, m *model.Clock) error {
+		if m.IsEnabled {
 			var others []model.Clock
-			c.DB.Where("station_id = ? AND id <> ?", c.Station.ID, m.ID).Find(&others)
+			tx.Where("station_id = ? AND id <> ?", c.Station.ID, m.ID).Find(&others)
 			for i := range others {
 				o := &others[i]
 				left := slices.DeleteFunc(slices.Clone(o.Hours), func(h int) bool { return slices.Contains(m.Hours, h) })
 				if o.IsEnabled && len(left) < len(o.Hours) {
 					o.Hours = left
-					c.DB.Model(o).Select("Hours").Updates(o)
+					tx.Model(o).Select("Hours").Updates(o)
 				}
 			}
 		}
-		c.App.Engine(c.Station.ID).MarkDirty()
+		return nil
 	},
+	after: func(c *Ctx, _, _ *model.Clock) { c.App.Engine(c.Station.ID).MarkDirty() },
 }
 
 func rehearse(c *Ctx) error {

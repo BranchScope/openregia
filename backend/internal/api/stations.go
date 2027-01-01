@@ -186,17 +186,8 @@ func deleteStation(c *Ctx) error {
 	return c.OK()
 }
 
-func editStation(c *Ctx) error {
-	b, err := readBody(c)
-	if err != nil {
-		return err
-	}
-	old := *c.Station
-	before := toMap(c.Station)
-	st := c.Station
-	if err := patch(st, b); err != nil {
-		return err
-	}
+// checkProfile is for who writes the settings of a station, in the page or in a file.
+func checkProfile(c *Ctx, old, st *model.Station) error {
 	admin := core.CanGlobal(c.User, "stations")
 	if !admin { // whoever manages only the profile cannot move the station
 		st.IsEnabled, st.ShortName, st.MaxListeners = old.IsEnabled, old.ShortName, old.MaxListeners
@@ -211,7 +202,7 @@ func editStation(c *Ctx) error {
 	if _, err := time.LoadLocation(st.Timezone); err != nil {
 		return bad("unknown_time_zone")
 	}
-	if err := checkStation(c, &old, st); err != nil {
+	if err := checkStation(c, old, st); err != nil {
 		return err
 	}
 	if err := core.CheckHost(&st.Host); err != nil {
@@ -224,6 +215,23 @@ func editStation(c *Ctx) error {
 	}
 	if admin && st.MediaStorageID != old.MediaStorageID && checkStore(c, st.MediaStorageID, model.StoreMedia) == 0 {
 		return bad("invalid_music_storage")
+	}
+	return nil
+}
+
+func editStation(c *Ctx) error {
+	b, err := readBody(c)
+	if err != nil {
+		return err
+	}
+	old := *c.Station
+	before := toMap(c.Station)
+	st := c.Station
+	if err := patch(st, b); err != nil {
+		return err
+	}
+	if err := checkProfile(c, &old, st); err != nil {
+		return err
 	}
 	if err := c.DB.Save(st).Error; err != nil {
 		return err

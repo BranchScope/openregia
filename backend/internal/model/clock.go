@@ -9,7 +9,7 @@ type Clock struct {
 	Name      string      `json:"name"`
 	Color     string      `json:"color"`
 	Slots     []ClockSlot `gorm:"serializer:json;type:jsonb" json:"slots"`
-	Hours     []int       `gorm:"serializer:json;type:jsonb" json:"hours"` // from 0, Monday at midnight, to 167, Sunday at 23
+	Hours     []int       `gorm:"serializer:json;type:jsonb" json:"hours" file:"hours"` // from 0, Monday at midnight, to 167, Sunday at 23
 	IsEnabled bool        `json:"is_enabled"`
 	CreatedAt time.Time   `json:"created_at"`
 }
@@ -23,8 +23,8 @@ const (
 type ClockSlot struct {
 	At         int    `json:"at"` // the minute
 	Do         string `json:"do"`
-	PlaylistID uint   `json:"playlist_id"`
-	AnnounceID uint   `json:"announce_id"`
+	PlaylistID uint   `json:"playlist_id" file:"playlist"`
+	AnnounceID uint   `json:"announce_id" file:"announcement"`
 	Count      int    `json:"count"` // how many tracks. 0: until the next slot that goes on like this one
 	Sharp      bool   `json:"sharp"` // on the dot, even in the middle of a track
 }

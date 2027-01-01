@@ -13,14 +13,14 @@ type Streamer struct {
 	Username        string         `gorm:"uniqueIndex:idx_streamer,priority:2" json:"username"`
 	PasswordHash    string         `json:"-"`
 	DisplayName     string         `json:"display_name"`
-	Comments        string         `json:"comments"`
+	Comments        string         `json:"comments" file:"-"`
 	IsActive        bool           `json:"is_active"`
 	EnforceSchedule bool           `json:"enforce_schedule"`
 	BlockedUntil    *time.Time     `json:"blocked_until"`
 	ArtAt           int64          `json:"art_updated_at"`
 	RemindMinutes   int            `gorm:"not null;default:60" json:"remind_minutes"` // before a shift, on Telegram. 0: never
 	RemindedAt      *time.Time     `json:"-"`                                         // the start of the last shift they were reminded of
-	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule"`
+	Schedule        []ScheduleItem `gorm:"foreignKey:StreamerID;constraint:OnDelete:CASCADE" json:"schedule" file:"set"`
 	Password        string         `gorm:"-" json:"password,omitempty"`
 }
 

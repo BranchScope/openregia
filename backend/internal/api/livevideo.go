@@ -76,6 +76,18 @@ func getVideo(c *Ctx) error {
 	return c.JSON(map[string]any{"shared": core.SharedVideos(lives), "settings": c.Station.Video, "platforms": core.VideoPlatforms, "qualities": core.VideoQualities, "page": states["page"], "late": late})
 }
 
+// checkVideo keeps the settings of the live video within what it can do.
+func checkVideo(v *model.VideoConfig) {
+	v.Layouts = video.CleanLayouts(v.Layouts)
+	if !core.PageQuality(v.PageQuality) {
+		v.PageQuality = "720"
+	}
+	if !core.PageQuality(v.ShowQuality) {
+		v.ShowQuality = "720"
+	}
+	v.PageFrames, v.ShowFrames = core.CleanFrames(v.PageFrames), core.CleanFrames(v.ShowFrames)
+}
+
 func editVideo(c *Ctx) error {
 	b, err := readBody(c)
 	if err != nil {
@@ -86,14 +98,7 @@ func editVideo(c *Ctx) error {
 	if err := patch(&st.Video, b); err != nil {
 		return err
 	}
-	st.Video.Layouts = video.CleanLayouts(st.Video.Layouts)
-	if !core.PageQuality(st.Video.PageQuality) {
-		st.Video.PageQuality = "720"
-	}
-	if !core.PageQuality(st.Video.ShowQuality) {
-		st.Video.ShowQuality = "720"
-	}
-	st.Video.PageFrames, st.Video.ShowFrames = core.CleanFrames(st.Video.PageFrames), core.CleanFrames(st.Video.ShowFrames)
+	checkVideo(&st.Video)
 	if err := c.DB.Model(st).Select("video").Updates(st).Error; err != nil {
 		return err
 	}

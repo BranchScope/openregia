@@ -9,9 +9,9 @@ type Show struct {
 	Name        string     `json:"name"`
 	Text        string     `json:"text"`
 	Hosts       []string   `gorm:"serializer:json;type:jsonb" json:"hosts"`
-	Playlists   []uint     `gorm:"serializer:json;type:jsonb" json:"playlists"` // its times are those of these playlists
-	Streamers   []uint     `gorm:"serializer:json;type:jsonb" json:"streamers"` // and of these DJs
-	PodcastID   *uint      `json:"podcast_id"`
+	Playlists   []uint     `gorm:"serializer:json;type:jsonb" json:"playlists" file:"playlist"` // its times are those of these playlists
+	Streamers   []uint     `gorm:"serializer:json;type:jsonb" json:"streamers" file:"dj"`       // and of these DJs
+	PodcastID   *uint      `json:"podcast_id" file:"podcast"`
 	AutoPublish bool       `json:"auto_publish"` // every new recording becomes an episode by itself
 	Alerts      bool       `json:"alerts"`       // people can ask to know when it starts
 	IsEnabled   bool       `json:"is_enabled"`

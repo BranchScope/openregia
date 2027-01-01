@@ -91,6 +91,7 @@ const AudioPage = page(() => import('./pages/audio'), 'AudioPage')
 const settings = () => import('./pages/settings')
 const SettingsPage = page(settings, 'SettingsPage')
 const BrandingPage = page(settings, 'BrandingPage')
+const StationFilePage = page(() => import('./pages/station-file'), 'StationFilePage')
 const LogPage = page(settings, 'LogPage')
 const VideoEditor = page(() => import('./pages/video-editor'), 'VideoEditor')
 const ThemeEditor = page(() => import('./pages/theme-editor'), 'ThemeEditor')
@@ -282,6 +283,7 @@ export function Manage() {
           <Route path="public-page" element={<BrandingPage />} />
           <Route path="audio/:view?" element={<AudioPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/file" element={<StationFilePage />} />
           <Route path="logs" element={<LogPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>

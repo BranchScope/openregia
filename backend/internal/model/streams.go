@@ -9,9 +9,9 @@ type Mount struct {
 	IsVisible        bool   `json:"is_visible"`
 	Format           string `json:"format"` // mp3, aac, aacplus, ogg, opus, flac
 	Bitrate          int    `json:"bitrate"`
-	RelayURL         string `json:"relay_url"`
-	CustomURL        string `json:"custom_url"`
-	IntroPath        string `json:"intro_path"`
+	RelayURL         string `json:"relay_url" file:"url"`
+	CustomURL        string `json:"custom_url" file:"url"`
+	IntroPath        string `json:"intro_path" file:"-"`
 	MaxListenerHours int    `json:"max_listener_hours"`
 	Sound            string `json:"sound"` // empty as the station, plain nothing changes the music, ear its own
 	Ear              Ear    `gorm:"serializer:json;type:jsonb" json:"ear"`
@@ -30,16 +30,16 @@ type Relay struct {
 	StationID       uint   `gorm:"index" json:"station_id"`
 	DisplayName     string `json:"display_name"`
 	Type            string `json:"type"` // icecast, shoutcast1, shoutcast2
-	URL             string `json:"url"`
+	URL             string `json:"url" file:"url"`
 	Mount           string `json:"mount"`
-	AdminUser       string `json:"admin_user"`
+	AdminUser       string `json:"admin_user" file:"-"`
 	AdminPassword   string `gorm:"serializer:secret" json:"admin_password"`
 	IsVisible       bool   `json:"is_visible"`
 	EnableAutodj    bool   `json:"enable_autodj"`
-	SourceHost      string `json:"source_host"`
-	SourcePort      int    `json:"source_port"`
-	SourceMount     string `json:"source_mount"`
-	SourceUser      string `json:"source_user"`
+	SourceHost      string `json:"source_host" file:"-"`
+	SourcePort      int    `json:"source_port" file:"-"`
+	SourceMount     string `json:"source_mount" file:"-"`
+	SourceUser      string `json:"source_user" file:"-"`
 	SourcePassword  string `gorm:"serializer:secret" json:"source_password"`
 	Format          string `json:"format"`
 	Bitrate         int    `json:"bitrate"`

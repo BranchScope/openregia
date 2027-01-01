@@ -86,6 +86,9 @@ func (a *App) With(ctx context.Context) *App {
 	return &App{appState: a.appState, DB: a.DB.WithContext(ctx)}
 }
 
+// In is the same program inside a transaction: nothing it writes is there until this one ends.
+func (a *App) In(tx *gorm.DB) *App { return &App{appState: a.appState, DB: tx} }
+
 func (a *App) change() *Change {
 	if a.DB == nil || a.DB.Statement == nil || a.DB.Statement.Context == nil {
 		return nil

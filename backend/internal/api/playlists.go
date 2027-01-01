@@ -335,7 +335,14 @@ func unlinkFolder(c *Ctx, p *model.Playlist) error {
 	if err := c.DB.Where("playlist_id = ?", p.ID).First(&f, c.ID("folder")).Error; err != nil {
 		return err
 	}
-	c.DB.Delete(&f)
+	n := dropFolder(c, p, &f)
+	playlistsChanged(c)
+	return c.JSON(map[string]int{"removed": n})
+}
+
+// dropFolder takes a folder away from a playlist, with the tracks that came from there.
+func dropFolder(c *Ctx, p *model.Playlist, f *model.PlaylistFolder) int {
+	c.DB.Delete(f)
 	// Tracks added by hand or covered by another linked folder stay.
 	var rows []struct {
 		ID   uint
@@ -357,8 +364,7 @@ func unlinkFolder(c *Ctx, p *model.Playlist) error {
 		core.Each(del, func(part []uint) *gorm.DB { return c.DB.Where("id IN ?", part).Delete(&model.PlaylistMedia{}) })
 		then()
 	}
-	playlistsChanged(c)
-	return c.JSON(map[string]int{"removed": len(del)})
+	return len(del)
 }
 
 func clonePlaylist(c *Ctx, p *model.Playlist) error {

@@ -8,7 +8,7 @@ type AirLog struct {
 	Format    string `json:"format"` // opus, mp3
 	Kbps      int    `json:"kbps"`
 	Days      int    `json:"days"`
-	StorageID uint   `json:"storage_id"` // 0: where the recordings of the shows are
+	StorageID uint   `json:"storage_id" file:"-"` // 0: where the recordings of the shows are
 }
 
 // AirPart is a file of that record: an hour, or less when it began or stopped in the middle.

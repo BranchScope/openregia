@@ -61,6 +61,44 @@ Da sapere:
 
 Se il server è perso, installa OpenRegia su uno nuovo, aggiungi lo stesso archivio di tipo **Backup** e apri **Scegli il momento**: sotto **Momenti di** c'è anche **Un altro server**. Chiede il [codice di recupero](encryption.md#la-prima-cosa-da-fare), o la password dei backup, del server che non c'è più. È quel codice ad aprire chiavi e password, quindi fallo prima che ti serva.
 
+## Le impostazioni in un file
+
+Un backup serve a rimettere a posto tutto. Per guardare le impostazioni, confrontarle o copiarle, ogni stazione può scriverle tutte in un testo che si legge: flussi, playlist con i loro orari, DJ, orologi, annunci, programmi, sponsor, automazioni, l'aspetto della pagina, il suono.
+
+**Stazione > Impostazioni**, pulsante **In un file**:
+
+- **Scarica le impostazioni** ti dà `la-tua-stazione.yaml`. L'ordine è sempre lo stesso, quindi due file di due giorni sono diversi solo dove è cambiato qualcosa.
+- **Scegli il file** confronta un file con la stazione com'è adesso, e mostra una per una le cose che cambierebbero. Finché non premi **Applica** non tocca niente. Arriva tutto come un'unica modifica: **Annulla** rimette tutto com'era.
+- **Oppure da un'altra tua stazione** fa lo stesso senza scaricare niente.
+
+Nel file puoi anche scrivere a mano, o tenerne solo un pezzo. Questo è un file intero:
+
+```yaml
+openregia: 1
+playlists:
+  - name: Musica del mattino
+    weight: 5
+    schedule:
+      - start_time: "07:00"
+        end_time: "10:00"
+        days: [mon, tue, wed, thu, fri]
+```
+
+Quello che il file non dice resta com'è. Per togliere le playlist, i DJ e il resto che nel file non c'è, spunta **Togli anche quello che nel file non c'è**. Podcast, sponsor e obiettivi restano sempre, perché con loro se ne andrebbe la loro storia.
+
+Da sapere:
+
+- **Nel file non ci sono mai**: chiavi, password, codici di accesso, gli account delle integrazioni, gli indirizzi IP bloccati, le note su un DJ o su uno sponsor, il codice Liquidsoap. Un indirizzo che potrebbe aprire qualcosa, come `http://utente:password@…`, dice che è stato lasciato fuori. In un'altra stazione li riscrivi a mano, e l'elenco ti dice quali.
+- Musica, jingle, registrazioni, immagini, episodi e i brani scelti a mano per una playlist non sono impostazioni: quelli stanno nel [backup](#backup-e-tornare-a-un-momento). Le cartelle collegate e le regole di una playlist nel file ci sono.
+- In un'altra stazione le cose si ritrovano per nome. Se un nome non c'è, l'elenco lo dice.
+- Puoi cambiare solo quello che il tuo ruolo permette.
+
+Per tenerlo in Git, un programma può scaricarlo con una [chiave API](upkeep.md) di chi si occupa della stazione:
+
+```sh
+curl -fsS -H "Authorization: Bearer LA-TUA-CHIAVE" https://radio.example.com/api/stations/la-tua-stazione/file > la-tua-stazione.yaml
+```
+
 ## Prima delle versioni
 
 `./openregia.sh update` fa un backup suo prima di ogni aggiornamento, qualunque cosa tu abbia acceso qui. Vedi [Check-up e aggiornamenti](upkeep.md).

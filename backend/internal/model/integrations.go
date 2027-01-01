@@ -11,7 +11,7 @@ type Webhook struct {
 	Triggers  []string          `gorm:"serializer:json;type:jsonb" json:"triggers"`
 	Config    map[string]string `gorm:"serializer:secret;type:jsonb" json:"config"`
 	LastSent  *time.Time        `json:"last_sent"`
-	LastError string            `json:"last_error"`
+	LastError string            `json:"last_error" file:"-"`
 }
 
 type SftpUser struct {

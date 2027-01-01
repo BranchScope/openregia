@@ -259,6 +259,7 @@ func New(app *core.App) *Server {
 	s.keyRoutes()
 	s.systemRoutes()
 	s.stationRoutes()
+	s.stationFileRoutes()
 	s.broadcastRoutes()
 	s.airRoutes()
 	s.channelRoutes()
