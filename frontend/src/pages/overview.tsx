@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ExternalLink, Info, PhoneOff, Play, Power, RefreshCw, SkipForward, Stethoscope, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, Headphones, Info, Pause, PhoneOff, Play, Power, RefreshCw, SkipForward, Stethoscope, XCircle } from 'lucide-react'
 import { Link } from 'react-router'
 import { plural, t } from '@/lib/i18n'
 import { api, qs } from '@/lib/api'
 import { clock, hour, songLabel, span } from '@/lib/format'
+import { preview, usePreview } from '@/lib/player'
 import { useNow, useStation } from '@/lib/station'
 import type { HealthCheck } from '@/lib/types'
 import { Art, Button, CopyText, Empty, Loading, Panel, Table, btn, confirm, cx, useAction, useTitle } from '@/ui'
@@ -35,7 +36,7 @@ export function Overview() {
                   <li className="grid gap-1">
                     <span className="flex items-center justify-between gap-3 text-sm font-semibold">
                       {t('public_page')}
-                      <a className="inline-flex items-center gap-1.5 text-brand-ink hover:underline" href={`/${st.short_name}`} target="_blank" rel="noreferrer">
+                      <a className="-my-1 inline-flex items-center gap-1.5 py-1 text-brand-ink hover:underline" href={`/${st.short_name}`} target="_blank" rel="noreferrer">
                         {t('open')}
                         <ExternalLink className="size-3.5" />
                       </a>
@@ -75,6 +76,9 @@ function OnAirBand() {
   const now = useNow()
   const { run, busy } = useAction()
   const power = usePower()
+  const pv = usePreview()
+  const url = o.nowplaying.listen_url
+  const src = url.startsWith('http') ? new URL(url).pathname : url
   const on = o.status.running
   const cur = o.on_air
   const np = o.nowplaying.now
@@ -98,9 +102,14 @@ function OnAirBand() {
               <p className="num mt-1 text-sm text-rail-muted">{cur.is_live ? t('live_for_duration', { duration: span(el) }) : t('elapsed_of_length', { elapsed: clock(Math.min(el, cur.duration)), length: clock(cur.duration) })}</p>
             )}
           </div>
-          {ctl && (
+          {(on || ctl) && (
             <div className="flex flex-wrap gap-2">
-              {on ? (
+              {on && (
+                <BandButton icon={pv.is(src) ? <Pause className="size-4" /> : <Headphones className="size-4" />} onClick={() => preview.toggle({ src, title: t('name_live', { name: o.station.name }), live: true })}>
+                  {pv.is(src) ? t('stop_listening') : t('listen')}
+                </BandButton>
+              )}
+              {!ctl ? null : on ? (
                 <>
                   {o.live ? (
                     <BandButton
@@ -116,7 +125,7 @@ function OnAirBand() {
                       {t('skip_track')}
                     </BandButton>
                   )}
-                  <BandButton icon={<RefreshCw className="size-4" />} disabled={!!busy} onClick={() => run('restart', () => api.post(s.base + '/restart'), t('station_restarted'))}>
+                  <BandButton icon={<RefreshCw className="size-4" />} disabled={!!busy} onClick={async () => (await confirm({ title: t('restart_the_station_question'), body: t('the_sound_stops_for_a_few_seconds'), action: t('restart') })) && run('restart', () => api.post(s.base + '/restart'), t('station_restarted'))}>
                     {t('restart')}
                   </BandButton>
                   <BandButton icon={<Power className="size-4" />} disabled={!!power.busy} onClick={power.stop}>
@@ -240,7 +249,7 @@ function Recent() {
       flush
       actions={
         s.can('reports') && (
-          <Link to={s.link('history')} className="text-sm font-semibold text-brand-ink hover:underline">
+          <Link to={s.link('history')} className="py-1 text-sm font-semibold text-brand-ink hover:underline">
             {t('full_history')}
           </Link>
         )
@@ -272,7 +281,7 @@ function Upcoming() {
       title={t('coming_up')}
       flush
       actions={
-        <Link to={s.link('queue')} className="text-sm font-semibold text-brand-ink hover:underline">
+        <Link to={s.link('queue')} className="py-1 text-sm font-semibold text-brand-ink hover:underline">
           {t('manage_the_queue')}
         </Link>
       }

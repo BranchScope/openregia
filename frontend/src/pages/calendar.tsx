@@ -201,7 +201,7 @@ export function CalendarPage() {
         {narrow && (
           <div role="group" aria-label={t('day')} className="grid grid-cols-7 gap-1 border-b border-line p-2">
             {days.map((d, i) => (
-              <button key={+d} type="button" aria-pressed={i === day} aria-label={date(d, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={() => go(d)} className={cx('grid justify-items-center gap-0.5 rounded-ctl py-1.5 text-xs font-medium', i === day ? 'bg-brand text-on-brand' : isoDay(d) === today.day ? 'text-brand-ink' : 'text-muted')}>
+              <button key={+d} type="button" aria-pressed={i === day} onClick={() => go(d)} className={cx('grid justify-items-center gap-0.5 rounded-ctl py-1.5 text-xs font-medium', i === day ? 'bg-brand text-on-brand' : isoDay(d) === today.day ? 'text-brand-ink' : 'text-muted')}>
                 {date(d, { weekday: 'short' })}
                 <span className="num text-base leading-none font-bold">{d.getDate()}</span>
                 <span className={cx('h-1 w-3 rounded-full', cols[i].length ? 'bg-current opacity-60' : 'bg-transparent')} />

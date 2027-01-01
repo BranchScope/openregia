@@ -285,9 +285,12 @@ export function Setup() {
           </Button>
         </div>
         {step === 1 && (
-          <button type="button" className="justify-self-center text-sm font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
-            {t('this_is_a_standby_server')}
-          </button>
+          <p className="text-center text-note text-muted">
+            {t('this_one_takes_over_if_the_other_stops')}{' '}
+            <button type="button" className="py-1 font-semibold text-brand-ink hover:underline" onClick={() => setStandby(true)}>
+              {t('this_is_a_standby_server')}
+            </button>
+          </p>
         )}
       </form>
       {standby && <JoinForm setup={f.v.code} onClose={() => setStandby(false)} />}
