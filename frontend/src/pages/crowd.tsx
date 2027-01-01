@@ -69,7 +69,7 @@ export function CrowdPanel({ stations, change }: { stations: { id: number; name:
   const going = !!work && work.step !== 'stopped'
   const first = verdicts[0]
   const chosen = stations.some((x) => x.id === station) ? station : stations[0]?.id
-  const ways = last ? ([['one_connection_each', last.direct], ['automatic_quality_hls', last.auto]] as const).filter((x): x is [(typeof x)[0], Way] => !!x[1]?.top) : []
+  const ways = last ? ([[t('one_connection_each'), last.direct], [t('automatic_quality_hls'), last.auto]] as const).filter((x): x is [string, Way] => !!x[1]?.top) : []
   const disk = Math.max(0, ...ways.map(([, w]) => w.disk))
   return (
     <Panel title={t('how_many_listeners_it_can_take')}>
@@ -151,7 +151,7 @@ export function CrowdPanel({ stations, change }: { stations: { id: number; name:
               <p>{t('crowd_tried_on', { when: dateTime(last.at), station: last.station })}</p>
               {ways.map(([name, w]) => (
                 <p key={name}>
-                  {t(name)}: {plural(w.top, 'n_pretend_listeners_together')} {t('a_thousand_take', { cores: dec(w.cpu * 1000, 2), memory: bytes(w.bytes * 1000), time: int(w.first) })}
+                  {name}: {plural(w.top, 'n_pretend_listeners_together')} {t('a_thousand_take', { cores: dec(w.cpu * 1000, 2), memory: bytes(w.bytes * 1000), time: int(w.first) })}
                 </p>
               ))}
               <p>{disk > 1000 ? t('a_thousand_make_the_disk_read', { speed: bytes(disk * 1000) }) : t('the_disk_is_not_read_for_them')}</p>
